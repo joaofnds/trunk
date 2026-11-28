@@ -300,3 +300,28 @@ it("keeps the visible syntax and whitespace in an ordinary multiline output", as
 	expect(mirror.querySelector(".syn-string")?.textContent).toBe(line.slice(3));
 	expect(mirror.textContent).toBe(`${text}\u200b`);
 });
+
+it("draws a seam before the line where a conflict with nothing taken sits", async () => {
+	vi.mocked(invoke).mockResolvedValue(null);
+	const view = render(MergeOutput, {
+		filePath: "notes.txt",
+		text: "a\nb",
+		readonly: false,
+		lineHeight: 18,
+		sources: [null, null],
+		seams: [
+			{ region: 1, line: 1 },
+			{ region: 3, line: 2 },
+		],
+		oninput: vi.fn(),
+		onscroll: vi.fn(),
+	});
+	await tick();
+
+	const decor = view.container.querySelector(".output-decor");
+	const rows = Array.from(
+		decor?.querySelectorAll("[data-seam], .output-line") ?? [],
+		(el) => el.getAttribute("data-seam") ?? el.textContent,
+	);
+	expect(rows).toEqual(["1", "1", "2", "3"]);
+});

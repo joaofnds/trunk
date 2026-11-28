@@ -172,6 +172,19 @@ for (const [side, ink, fill] of [
 check("taken status", "var(--color-success)", "var(--color-surface)", { layers: ["var(--color-success-bg)"] });
 check("unresolved status", "var(--color-text-muted)", "var(--color-surface)");
 
+section("Merge Output: where each line came from, the conflicts left, and the choices on a seam");
+for (const [side, ink] of [["current", "var(--color-merge-current)"], ["incoming", "var(--color-merge-incoming)"]]) {
+	check(`${side} provenance chevron in the Output gutter`, ink, PAGE, { layers: [`var(--color-merge-${side}-line)`], target: 3 });
+}
+check("seam where a conflict has nothing taken", "var(--color-warning)", PAGE, { target: 3 });
+check("conflicts left on the Output bar", "var(--color-warning)", "var(--color-surface)");
+check("all resolved on the Output bar", "var(--color-success)", "var(--color-surface)");
+check("key legend on its bar", "var(--color-text-muted)", "var(--color-surface)");
+check("chooser conflict status", "var(--color-text-muted)", "var(--color-surface-raised)");
+check("chooser Take Current", "var(--color-merge-current)", "var(--color-surface-raised)", { layers: ["var(--color-accent-bg)"] });
+check("chooser Take Both", "var(--color-text)", "var(--color-surface-raised)");
+check("chooser Take Incoming", "var(--color-merge-incoming)", "var(--color-surface-raised)", { layers: ["var(--color-merge-incoming-bg)"] });
+
 section("Rendered markdown marks (TRUNK-166): same rule, mark sits alone on the page");
 for (const [origin, word, rule] of [
 	["add", "var(--color-md-word-add-bg)", "var(--ok)"],

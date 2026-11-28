@@ -26,11 +26,13 @@ import {
 	getConflictIndices,
 	isUnresolved,
 	lineEndingOf,
+	outputLayout,
 	outputRegions,
 	pickKey,
 	sideProgress,
 	takeAllCurrent,
 	takeAllIncoming,
+	takeBoth,
 	toggleHunk,
 	toggleLine,
 } from "../lib/merge-parser.js";
@@ -55,9 +57,11 @@ import { measureRowMetrics, type RowMetrics } from "../lib/row-metrics.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import type { MergedSpan, MergeSides } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
+import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
 import Chip from "../lib/ui/Chip.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import GutterGrip from "../lib/ui/GutterGrip.svelte";
+import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusPill from "../lib/ui/StatusPill.svelte";
@@ -107,6 +111,12 @@ function handleMergeKeydown(event: KeyboardEvent) {
 	)
 		return;
 	const key = event.key;
+	if (key === "Enter" && event.metaKey && !keyInDialog(event)) {
+		if (!canSave) return;
+		event.preventDefault();
+		handleSaveAndResolve();
+		return;
+	}
 	if (key !== "[" && key !== "]") return;
 	if (
 		event.metaKey ||
@@ -328,6 +338,15 @@ let hasNext = $derived(focusedConflictIdx < conflictIndices.length - 1);
 let hasConflicts = $derived(conflictIndices.length > 0);
 let unresolved = $derived(countUnresolved(regions, takenLines));
 let needsReview = $derived(manualEdit && unresolved > 0);
+// Typed output no longer follows the picks, so nothing in it is marked.
+let layout = $derived(manualEdit ? null : outputLayout(regions, takenLines));
+// The choices ride the seam of the conflict in view, or the first one left.
+let chooserRegion = $derived.by(() => {
+	const seams = layout?.seams ?? [];
+	const focused = conflictIndices[focusedConflictIdx];
+	return (seams.find((seam) => seam.region === focused) ?? seams[0])?.region;
+});
+let canSave = $derived(!saving && (manualEdit || unresolved === 0));
 
 let aligned = $derived.by(() => {
 	void measurementVersion;
@@ -711,6 +730,12 @@ function handleTakeAllIncoming() {
 	});
 }
 
+function handleTakeBoth(regionIdx: number) {
+	afterDiscardingTypedOutput(() => {
+		takenLines = takeBoth(regionIdx, regions, takenLines);
+	});
+}
+
 function handleToggleHunk(side: "ours" | "theirs", regionIdx: number) {
 	afterDiscardingTypedOutput(() => {
 		takenLines = toggleHunk(side, regionIdx, regions, takenLines);
@@ -966,6 +991,44 @@ registerUpdateBlocker(
 			{/if}
 		</Row>
 	</div>
+{/snippet}
+
+{#snippet outputChooser()}
+	{@const region = chooserRegion ?? -1}
+	{@const number = conflictIndices.indexOf(region) + 1}
+	<fieldset
+		aria-label="Resolve conflict {number}"
+		class="flex items-center gap-2 p-1 rounded bg-surface-raised border border-border shadow-md"
+	>
+		<StatusPill
+			><StateGlyph state="open" size={11} />Conflict {number}</StatusPill
+		>
+		<ButtonGroup size="sm">
+			<Button
+				joined
+				size="sm"
+				variant="accent"
+				disabled={saving}
+				onclick={() => handleToggleHunk("ours", region)}
+				>Take Current</Button
+			>
+			<Button
+				joined
+				size="sm"
+				disabled={saving}
+				onclick={() => handleTakeBoth(region)}
+				>Take Both</Button
+			>
+			<Button
+				joined
+				size="sm"
+				variant="incoming"
+				disabled={saving}
+				onclick={() => handleToggleHunk("theirs", region)}
+				>Take Incoming</Button
+			>
+		</ButtonGroup>
+	</fieldset>
 {/snippet}
 
 {#snippet sourceText(line: SideLine, spans: readonly MergedSpan[] | undefined)}
@@ -1356,9 +1419,14 @@ registerUpdateBlocker(
 							review</span
 						>
 					{:else if unresolved > 0}
-						<span class="text-caption text-text-muted whitespace-nowrap"
+						<span class="text-caption text-warning whitespace-nowrap"
 							>{unresolved}
-							{unresolved === 1 ? "conflict" : "conflicts"} unresolved</span
+							{unresolved === 1 ? "conflict" : "conflicts"} left</span
+						>
+					{:else if hasConflicts && !manualEdit}
+						<span
+							class="flex items-center gap-1 text-caption text-success whitespace-nowrap"
+							><StateGlyph state="done" size={11} />All resolved</span
 						>
 					{:else if manualEdit}
 						<span class="text-caption text-text-muted whitespace-nowrap"
@@ -1410,7 +1478,8 @@ registerUpdateBlocker(
 						size="sm"
 						variant="success"
 						onclick={handleSaveAndResolve}
-						disabled={saving || (!manualEdit && unresolved > 0)}
+						disabled={!canSave}
+						aria-keyshortcuts="Meta+Enter"
 						>{needsReview
 							? "Review and Save…"
 							: "Save and Mark Resolved"}</Button
@@ -1436,11 +1505,27 @@ registerUpdateBlocker(
 					showInvisibles={diffPreferences.showInvisibles}
 					bind:element={panelRefs[OUTPUT_PANEL]}
 					bind:wrapColumns={outputColumns}
+					sources={layout?.sources}
+					seams={layout?.seams}
+					chooser={chooserRegion === undefined
+						? null
+						: { region: chooserRegion, content: outputChooser }}
 					oninput={handleOutputEdit}
 					onscroll={() => handleScroll(OUTPUT_PANEL)}
 				/>
 			{/key}
 		</div>
+		<footer
+			class="h-bar bg-surface border-t border-border flex items-center gap-4 px-2 shrink-0 text-small text-text-muted"
+		>
+			<span class="flex items-center gap-1"
+				><Keycap>[</Keycap><Keycap>]</Keycap
+				><span>previous / next conflict</span></span
+			>
+			<span class="flex items-center gap-1"
+				><Keycap>⌘↵</Keycap><span>save and mark resolved</span></span
+			>
+		</footer>
 	{/if}
 </section>
 

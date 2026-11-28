@@ -1240,7 +1240,7 @@ describe("MergeEditor", () => {
 			await output();
 
 			expect(save()).toBeDisabled();
-			expect(screen.getByText("1 conflict unresolved")).toBeInTheDocument();
+			expect(screen.getByText("1 conflict left")).toBeInTheDocument();
 		});
 
 		it("saves once every conflict has a side taken", async () => {
@@ -1256,7 +1256,7 @@ describe("MergeEditor", () => {
 				expectedRevision: "snapshot",
 				content: "first\nours one\nours two\nours three\nlast\n",
 			});
-			expect(screen.queryByText(/unresolved$/)).toBeNull();
+			expect(screen.queryByText(/left$/)).toBeNull();
 		});
 
 		it("returns every conflict to unresolved on reset", async () => {
@@ -1354,6 +1354,88 @@ describe("MergeEditor", () => {
 			expect(line("theirs one").closest(".merge-line")).not.toHaveClass(
 				"taken",
 			);
+		});
+
+		it("counts the conflicts left in the warning color", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			expect(screen.getByText("1 conflict left")).toHaveClass("text-warning");
+		});
+
+		it("says every conflict is resolved once each has a side taken", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.click(header("Current (Ours)"));
+
+			expect(screen.getByText("All resolved")).toHaveClass("text-success");
+		});
+
+		it("saves with Command-Return once every conflict has a side taken", async () => {
+			render(MergeEditor, { props });
+			await output();
+			await fireEvent.click(header("Incoming (Theirs)"));
+
+			await fireEvent.keyDown(window, { key: "Enter", metaKey: true });
+
+			expect(mockInvoke).toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.objectContaining({
+					content: "first\ntheirs one\ntheirs two\ntheirs three\nlast\n",
+				}),
+			);
+		});
+
+		it("ignores Command-Return while a conflict has no side taken", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.keyDown(window, { key: "Enter", metaKey: true });
+
+			expect(mockInvoke).not.toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.anything(),
+			);
+		});
+
+		it("takes both sides, the current first, from the choices in Output", async () => {
+			render(MergeEditor, { props });
+			const result = await output();
+			const choices = screen.getByRole("group", {
+				name: "Resolve conflict 1",
+			});
+
+			await fireEvent.click(
+				within(choices).getByRole("button", { name: "Take Both" }),
+			);
+
+			expect(result.value).toBe(
+				"first\nours one\nours two\nours three\ntheirs one\ntheirs two\ntheirs three\nlast\n",
+			);
+			expect(
+				screen.queryByRole("group", { name: "Resolve conflict 1" }),
+			).toBeNull();
+		});
+
+		it("marks each Output line with the side it was taken from", async () => {
+			const { container } = render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.click(line("theirs two"));
+
+			const marks = [...container.querySelectorAll(".output-line")].map(
+				(line) => line.getAttribute("data-source"),
+			);
+			expect(marks).toEqual([null, "theirs", null, null]);
+		});
+
+		it("names the keys that step between conflicts and save", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			expect(screen.getByText("previous / next conflict")).toBeVisible();
+			expect(screen.getByText("save and mark resolved")).toBeVisible();
 		});
 
 		it("says which lines are taken", async () => {
