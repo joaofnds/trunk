@@ -11,6 +11,7 @@ import {
 } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { FileTreeExpansion } from "../lib/file-tree-expansion.svelte.js";
 import type { ReviewTally } from "../lib/types.js";
 import TreeFileList from "./TreeFileList.svelte";
 
@@ -69,7 +70,7 @@ describe("TreeFileList", () => {
 		expect(screen.getByText("README.md")).toBeInTheDocument();
 	});
 
-	it("rolls descendant comment counts by state into a collapsed directory", () => {
+	it("rolls descendant comment counts by state into a collapsed directory", async () => {
 		const files = [makeFile("src/a.ts"), makeFile("src/b.ts")];
 
 		render(TreeFileList, {
@@ -90,6 +91,8 @@ describe("TreeFileList", () => {
 		});
 
 		const directory = screen.getByRole("treeitem", { name: /src/ });
+		await fireEvent.click(directory);
+
 		const pills = [...directory.querySelectorAll(".comment-badge-pill")];
 		expect(pills.map((pill) => pill.textContent?.trim())).toEqual(["2", "1"]);
 		expect(pills[0]).toHaveClass("tone-open");
@@ -355,14 +358,14 @@ describe("TreeFileList", () => {
 			await fireEvent.click(directory);
 
 			expect(directory).toHaveFocus();
-			expect(directory).toHaveAttribute("aria-expanded", "true");
+			expect(directory).toHaveAttribute("aria-expanded", "false");
 		});
 
 		it("opens the child under the cursor after navigating from a focused directory", async () => {
 			const onfileclick = vi.fn();
 			render(TreeFileList, { props: { ...props, onfileclick } });
 			const directory = screen.getByRole("treeitem", { name: /src/ });
-			await fireEvent.click(directory);
+			directory.focus();
 			await fireEvent.keyDown(directory, { key: "ArrowRight" });
 			expect(
 				screen.getByRole("treeitem", { selected: true }),
@@ -395,22 +398,29 @@ describe("TreeFileList", () => {
 				const unhandled = await fireEvent.keyDown(directory, { key });
 
 				expect(unhandled).toBe(true);
-				expect(directory).toHaveAttribute("aria-expanded", "true");
+				expect(directory).toHaveAttribute("aria-expanded", "false");
 				expect(opened).toEqual([]);
 			},
 		);
 
-		it("keeps the cursor on the selected file when a directory is clicked", async () => {
-			render(TreeFileList, {
-				props: { ...props, selectedPath: "README.md" },
-			});
+		it.each(["README.md", "docs/a.ts"])(
+			"keeps the cursor on the selected %s when a directory is clicked",
+			async (selectedPath) => {
+				render(TreeFileList, {
+					props: {
+						...props,
+						files: [makeFile("src/a.ts"), makeFile(selectedPath)],
+						selectedPath,
+					},
+				});
 
-			await fireEvent.click(screen.getByRole("treeitem", { name: /src/ }));
+				await fireEvent.click(screen.getByRole("treeitem", { name: /src/ }));
 
-			expect(
-				screen.getByRole("treeitem", { selected: true }),
-			).toHaveTextContent("README.md");
-		});
+				expect(
+					screen.getByRole("treeitem", { selected: true }),
+				).toHaveAttribute("data-path", selectedPath);
+			},
+		);
 
 		it.each(["Enter", " ", "ArrowRight"])(
 			"opens it once on %j",
@@ -423,6 +433,7 @@ describe("TreeFileList", () => {
 						onfileaction: () => {},
 					},
 				});
+				await fireEvent.click(screen.getByRole("treeitem", { expanded: true }));
 
 				await fireEvent.keyDown(screen.getByRole("tree"), { key });
 
@@ -432,27 +443,23 @@ describe("TreeFileList", () => {
 			},
 		);
 
-		it.each(["Enter", " ", "ArrowLeft"])(
-			"closes it again on %j",
-			async (key) => {
-				render(TreeFileList, {
-					props: {
-						files: [makeFile("src/a.ts")],
-						treeMode: true,
-						actionLabel: "Stage",
-						onfileaction: () => {},
-					},
-				});
-				const tree = screen.getByRole("tree");
-				await fireEvent.keyDown(tree, { key: "Enter" });
+		it.each(["Enter", " ", "ArrowLeft"])("closes it on %j", async (key) => {
+			render(TreeFileList, {
+				props: {
+					files: [makeFile("src/a.ts")],
+					treeMode: true,
+					actionLabel: "Stage",
+					onfileaction: () => {},
+				},
+			});
+			const tree = screen.getByRole("tree");
 
-				await fireEvent.keyDown(tree, { key });
+			await fireEvent.keyDown(tree, { key });
 
-				expect(
-					screen.getByRole("treeitem", { expanded: false }),
-				).toHaveTextContent("src");
-			},
-		);
+			expect(
+				screen.getByRole("treeitem", { expanded: false }),
+			).toHaveTextContent("src");
+		});
 	});
 
 	describe("with more files than its viewport holds", () => {
@@ -550,6 +557,47 @@ describe("TreeFileList", () => {
 
 			expect(list.scrollTop).toBe(401 * ROW - VIEWPORT);
 			expect(screen.getByText("file-400.ts")).toBeInTheDocument();
+		});
+
+		it("keeps the scroll position when a sibling toggles an unrelated folder", async () => {
+			const sharedExpansion = new FileTreeExpansion(
+				() => true,
+				() => "",
+			);
+			const props = {
+				treeMode: true,
+				sharedExpansion,
+				actionLabel: "",
+				onfileaction: () => {},
+			};
+			const staged = render(TreeFileList, {
+				props: {
+					...props,
+					files: [
+						makeFile("docs/readme.md"),
+						makeFile("notes/guide.md"),
+						...files,
+					],
+				},
+			});
+			const unstaged = render(TreeFileList, {
+				props: { ...props, files: [makeFile("work/task.md")] },
+			});
+			const list = within(staged.container).getByRole("tree");
+			await fireEvent.click(
+				within(list).getByRole("treeitem", { name: /^notes/ }),
+			);
+			await staged.rerender({ selectedPath: "file-499.ts" });
+			expect(list.scrollTop).toBeGreaterThan(0);
+			list.scrollTop = 0;
+			await fireEvent.scroll(list);
+
+			await fireEvent.click(
+				within(unstaged.container).getByRole("treeitem", { name: /^work/ }),
+			);
+
+			expect(list.scrollTop).toBe(0);
+			expect(within(list).getByTitle("file-000.ts")).toBeVisible();
 		});
 
 		it("keeps a nested selected file visible through a list and tree round trip", async () => {

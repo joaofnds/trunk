@@ -81,7 +81,10 @@ test("fits the staging tree controls and filter at the pane minimum", async (con
 			const { filter, bulk, mode, expand, collapse, input, close } =
 				fileControls(page);
 
-			await page.getByRole("treeitem", { name: /^working / }).waitFor(options);
+			const unstaged = page.getByTestId("staging-unstaged-section");
+			const file = unstaged.getByTitle("working/new.ts", { exact: true });
+			await file.waitFor(options);
+			await collapse.waitFor(options);
 			expect(
 				(
 					await page
@@ -100,7 +103,6 @@ test("fits the staging tree controls and filter at the pane minimum", async (con
 			await page
 				.getByRole("switch", { name: "Switch to tree view" })
 				.click(options);
-			const file = page.getByTitle("working/new.ts", { exact: true });
 			await file.waitFor(options);
 			await collapse.waitFor(options);
 
@@ -127,6 +129,16 @@ test("fits the staging tree controls and filter at the pane minimum", async (con
 			await input.fill("new.ts", options);
 			await bulk.press("Escape", options);
 			await filter.waitFor(options);
+
+			await page
+				.getByRole("button", { name: "Stage all changes" })
+				.click(options);
+			const stagedFile = page
+				.getByTestId("staging-staged-section")
+				.getByTitle("working/new.ts", { exact: true });
+			await stagedFile.waitFor(options);
+			expect(await isHit(stagedFile, signal)).toBe(true);
+			await collapse.waitFor(options);
 		},
 	);
 });

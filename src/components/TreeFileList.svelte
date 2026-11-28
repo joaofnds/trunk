@@ -1,7 +1,3 @@
-<script module lang="ts">
-export type DirectoryExpansion = "empty" | "expandable" | "expanded";
-</script>
-
 <script lang="ts">
 import { tick, untrack } from "svelte";
 import {
@@ -11,12 +7,16 @@ import {
 } from "../lib/build-tree.js";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 import { fileKey } from "../lib/file-status.js";
+import {
+	type DirectoryExpansion,
+	describeExpansion,
+	FileTreeExpansion,
+} from "../lib/file-tree-expansion.svelte.js";
 import type { FlatRow } from "../lib/flatten-tree.js";
 import {
 	collectDirPaths,
 	findFocusIndex,
 	flattenTree,
-	migrateExpanded,
 } from "../lib/flatten-tree.js";
 import type { FilteredFile } from "../lib/path-filter.js";
 import type { FileStatus, ReviewTally } from "../lib/types.js";
@@ -27,7 +27,7 @@ import FileRow from "./FileRow.svelte";
 interface Props {
 	files: FilteredFile[];
 	treeMode: boolean;
-	startExpanded?: boolean;
+	sharedExpansion?: FileTreeExpansion;
 	filterQuery?: string;
 	actionLabel: string;
 	loadingFiles?: Set<string>;
@@ -53,7 +53,7 @@ interface Props {
 let {
 	files,
 	treeMode,
-	startExpanded = false,
+	sharedExpansion,
 	filterQuery = "",
 	actionLabel,
 	loadingFiles,
@@ -67,15 +67,21 @@ let {
 	commentTallies,
 }: Props = $props();
 
-// A null set follows the current directories until the user folds one.
-let expanded = $state<Set<string> | null>(
-	untrack(() => (treeMode && startExpanded ? null : new Set())),
+const expansionState = $derived(
+	sharedExpansion ??
+		new FileTreeExpansion(
+			() => treeMode,
+			() => filterQuery,
+		),
 );
 let focusIndex = $state(0);
 let lastFocusedPath = $state<string | null>(null);
 let list = $state<HTMLElement>();
 let listFocused = $state(false);
 let keepViewportForSelection: string | null = null;
+let lastSelection:
+	| { path: string | null; index: number; treeMode: boolean }
+	| undefined;
 // The part of the list in sight, in the list's own content coordinates.
 let viewTop = $state(0);
 let viewHeight = $state(0);
@@ -117,57 +123,26 @@ let prevTreeMode: boolean | undefined;
 
 let tree = $derived(buildTree(files));
 let dirPaths = $derived(collectDirPaths(tree));
-
-// Migrate expanded paths when tree structure changes (e.g. directory compression)
-$effect(() => {
-	if (filterQuery) return;
-	const paths = dirPaths;
-	const current = untrack(() => expanded);
-	if (current === null) return;
-
-	const migrated = migrateExpanded(current, paths);
-	if (migrated) {
-		expanded = migrated;
-	}
-});
-
-// Each query starts with its matching folders open. Toggling one during the
-// search edits that view only; clearing the query returns to the original tree.
-let matchingExpanded = $derived.by(() => {
-	void filterQuery;
-	return dirPaths;
-});
-const activeExpansion = $derived(
-	filterQuery ? matchingExpanded : (expanded ?? dirPaths),
+const activeExpansion = $derived(expansionState.expandedPaths(tree, dirPaths));
+const expansion = $derived(
+	treeMode ? describeExpansion(dirPaths, activeExpansion) : "empty",
 );
-const expansion = $derived.by((): DirectoryExpansion => {
-	if (!treeMode || dirPaths.size === 0) return "empty";
-	if (activeExpansion === dirPaths) return "expanded";
-	if (activeExpansion.size < dirPaths.size) return "expandable";
-
-	for (const path of dirPaths) {
-		if (!activeExpansion.has(path)) return "expandable";
-	}
-
-	return "expanded";
-});
 
 export function directoryExpansion(): DirectoryExpansion {
 	return expansion;
 }
 
 export function setDirectoriesExpanded(shouldExpand: boolean) {
+	preserveViewportForBulkChange(shouldExpand);
+	expansionState.setAll(shouldExpand);
+}
+
+export function preserveViewportForBulkChange(shouldExpand: boolean) {
 	if (expansion === "empty") return;
 	if (shouldExpand ? expansion === "expanded" : activeExpansion.size === 0)
 		return;
 
 	keepViewportForSelection = selectedPath;
-	setExpansion(shouldExpand ? dirPaths : new Set());
-}
-
-function setExpansion(next: Set<string>) {
-	if (filterQuery) matchingExpanded = next;
-	else expanded = next;
 }
 
 let flatRows = $derived<FlatRow[]>(
@@ -189,12 +164,6 @@ let flatRows = $derived<FlatRow[]>(
 $effect(() => {
 	const currentMode = treeMode;
 	if (prevTreeMode !== undefined && prevTreeMode !== currentMode) {
-		expanded = currentMode ? null : new Set();
-		if (currentMode) {
-			untrack(() => {
-				if (filterQuery) matchingExpanded = dirPaths;
-			});
-		}
 		focusIndex = 0;
 		lastFocusedPath = null;
 	}
@@ -207,16 +176,25 @@ $effect(() => {
 	// here would also scroll the toolbar away in commit details.
 	const keepViewport = selectedPath === keepViewportForSelection;
 	keepViewportForSelection = null;
-	if (selectedPath && flatRows.length > 0) {
-		const idx = flatRows.findIndex(
-			(r) => r.type === "file" && r.node.path === selectedPath,
-		);
-		if (idx >= 0) {
-			focusIndex = idx;
-			lastFocusedPath = selectedPath;
-			if (!keepViewport) untrack(() => revealRow(idx));
-		}
-	}
+	const idx = selectedPath
+		? flatRows.findIndex(
+				(r) => r.type === "file" && r.node.path === selectedPath,
+			)
+		: -1;
+	// An action in a sibling tree can recalculate this list without moving the row.
+	if (
+		lastSelection?.path === selectedPath &&
+		lastSelection.index === idx &&
+		lastSelection.treeMode === treeMode
+	)
+		return;
+
+	lastSelection = { path: selectedPath, index: idx, treeMode };
+	if (selectedPath === null || idx < 0) return;
+
+	focusIndex = idx;
+	lastFocusedPath = selectedPath;
+	if (!keepViewport) untrack(() => revealRow(idx));
 });
 
 // Focus preservation on data change (D-13)
@@ -341,14 +319,9 @@ function takeFocus() {
 	list?.focus({ preventScroll: true });
 }
 
-function toggleExpanded(path: string) {
-	const next = new Set(activeExpansion);
-	if (next.has(path)) {
-		next.delete(path);
-	} else {
-		next.add(path);
-	}
-	setExpansion(next);
+function toggleExpanded(node: DirectoryNode) {
+	lastSelection = undefined;
+	expansionState.setDirectory(node, !activeExpansion.has(node.path));
 }
 
 function handleKeydown(e: KeyboardEvent) {
@@ -386,7 +359,7 @@ function handleKeydown(e: KeyboardEvent) {
 			e.preventDefault();
 			if (row.type === "directory") {
 				if (!row.expanded) {
-					toggleExpanded(row.node.path);
+					toggleExpanded(row.node);
 				} else {
 					// Move to first child
 					focusIndex = Math.min(focusIndex + 1, flatRows.length - 1);
@@ -396,7 +369,7 @@ function handleKeydown(e: KeyboardEvent) {
 		case "ArrowLeft":
 			e.preventDefault();
 			if (row.type === "directory" && row.expanded) {
-				toggleExpanded(row.node.path);
+				toggleExpanded(row.node);
 			} else if (row.parentPath) {
 				// Jump to parent directory
 				const parentIdx = flatRows.findIndex(
@@ -411,14 +384,14 @@ function handleKeydown(e: KeyboardEvent) {
 			if (row.type === "file") {
 				onfileclick?.(row.node.path);
 			} else {
-				toggleExpanded(row.node.path);
+				toggleExpanded(row.node);
 			}
 			break;
 		case " ":
 			if (fromRow) break;
 			if (row.type === "directory") {
 				e.preventDefault();
-				toggleExpanded(row.node.path);
+				toggleExpanded(row.node);
 			}
 			break;
 	}
@@ -456,7 +429,7 @@ function handleKeydown(e: KeyboardEvent) {
 				selected={isMarked(i, row)}
 				ontoggle={() => {
 					focusRow(i, row.node.path);
-					toggleExpanded(row.node.path);
+					toggleExpanded(row.node);
 				}}
 				actionLabel={ondirectoryaction ? actionLabel : ""}
 				onaction={ondirectoryaction

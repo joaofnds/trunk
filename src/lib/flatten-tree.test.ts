@@ -7,7 +7,6 @@ import {
 	collectDirPaths,
 	findFocusIndex,
 	flattenTree,
-	migrateExpanded,
 } from "./flatten-tree.js";
 
 describe("flattenTree", () => {
@@ -282,32 +281,5 @@ describe("collectDirPaths", () => {
 		const tree = buildTree([makeFile("a.ts")]);
 		const paths = collectDirPaths(tree);
 		expect(paths.size).toBe(0);
-	});
-});
-
-describe("migrateExpanded", () => {
-	it("returns null when no migration needed", () => {
-		const expanded = new Set(["src"]);
-		const dirPaths = new Set(["src", "docs"]);
-		const result = migrateExpanded(expanded, dirPaths);
-		expect(result).toBeNull();
-	});
-
-	it("returns empty set for empty old set", () => {
-		const expanded = new Set<string>();
-		const dirPaths = new Set(["src", "docs"]);
-		const result = migrateExpanded(expanded, dirPaths);
-		// Empty set has nothing to migrate, so no change needed
-		expect(result).toBeNull();
-	});
-
-	it("migrates compressed directory path", () => {
-		// Old tree had "src", new tree compressed to "src/lib"
-		const expanded = new Set(["src"]);
-		const dirPaths = new Set(["src/lib"]);
-		const result = migrateExpanded(expanded, dirPaths);
-		expect(result).not.toBeNull();
-		expect(result?.has("src/lib")).toBe(true);
-		expect(result?.has("src")).toBe(false);
 	});
 });

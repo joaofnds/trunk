@@ -64,8 +64,8 @@ it("opens every folder when selecting a commit in tree view", async () => {
 it("expands and collapses the files in a comparison", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
-	await app.repo.selectCompare("Add value", "Update value");
 	(await control(document, "Switch to tree view")).click();
+	await app.repo.selectCompare("Add value", "Update value");
 
 	await collapseAndExpand(document);
 });
@@ -73,6 +73,7 @@ it("expands and collapses the files in a comparison", async () => {
 it("expands and collapses the files in a focused rebase commit", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
+	(await control(document, "Switch to tree view")).click();
 	await app.repo.selectCommit("Add value");
 	await app.repo.contextMenu("Add value");
 	app.contextMenu.choose("Interactive Rebase...");
@@ -80,6 +81,5 @@ it("expands and collapses the files in a focused rebase commit", async () => {
 	const rebase = await waitFor("the interactive rebase pane", () =>
 		document.querySelector('section[aria-label="Interactive rebase"]'),
 	);
-	(await control(rebase, "Switch to tree view")).click();
 	await collapseAndExpand(rebase);
 });

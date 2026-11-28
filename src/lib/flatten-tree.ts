@@ -26,7 +26,7 @@ export type FlatRow = FlatFileRow | FlatDirRow;
  */
 export function flattenTree(
 	nodes: TreeNode[],
-	expanded: Set<string>,
+	expanded: ReadonlySet<string>,
 	depth: number = 0,
 	parentPath: string | null = null,
 ): FlatRow[] {
@@ -37,7 +37,7 @@ export function flattenTree(
 
 function appendRows(
 	nodes: TreeNode[],
-	expanded: Set<string>,
+	expanded: ReadonlySet<string>,
 	depth: number,
 	parentPath: string | null,
 	result: FlatRow[],
@@ -62,47 +62,23 @@ function appendRows(
 }
 
 /**
- * Collect all directory paths from a tree.
+ * Collect directory paths, visiting descendants even if a parent is excluded.
  */
-export function collectDirPaths(nodes: TreeNode[]): Set<string> {
+export function collectDirPaths(
+	nodes: TreeNode[],
+	include?: (node: DirectoryNode) => boolean,
+): Set<string> {
 	const paths = new Set<string>();
-	for (const node of nodes) {
-		if (node.type === "directory") {
-			paths.add(node.path);
-			for (const p of collectDirPaths(node.children)) {
-				paths.add(p);
+	function collect(children: TreeNode[]) {
+		for (const node of children) {
+			if (node.type === "directory") {
+				if (!include || include(node)) paths.add(node.path);
+				collect(node.children);
 			}
 		}
 	}
+	collect(nodes);
 	return paths;
-}
-
-/**
- * Migrate an expanded set to match a new tree's directory paths.
- * Handles compressed directory changes: if "src" was expanded but the tree
- * now has "src/lib" (compressed), migrates "src" → "src/lib".
- * Returns null if no migration needed.
- */
-export function migrateExpanded(
-	expanded: Set<string>,
-	dirPaths: Set<string>,
-): Set<string> | null {
-	const next = new Set<string>();
-	let changed = false;
-	for (const p of expanded) {
-		if (dirPaths.has(p)) {
-			next.add(p);
-		} else {
-			// Path no longer exists — find compressed successors
-			changed = true;
-			for (const dp of dirPaths) {
-				if (dp.startsWith(`${p}/`)) {
-					next.add(dp);
-				}
-			}
-		}
-	}
-	return changed ? next : null;
 }
 
 /**

@@ -196,20 +196,16 @@ describe("StagingPanel", () => {
 
 		await screen.findByRole("treeitem", { name: /^src/ });
 		const bulk = screen.getByRole("button", {
-			name: "Expand all directories",
+			name: "Collapse all directories",
 		});
 		const mode = screen.getByRole("switch", { name: "Switch to list view" });
-		bulk.focus();
-		await fireEvent.click(bulk);
 		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-		expect(
-			screen.getByRole("button", { name: "Collapse all directories" }),
-		).toBe(bulk);
-		expect(bulk).toHaveFocus();
 
+		bulk.focus();
 		await fireEvent.click(bulk);
 		expect(screen.queryByTitle("src/main.ts")).toBeNull();
 		expect(bulk).toHaveAccessibleName("Expand all directories");
+		expect(bulk).toHaveFocus();
 
 		await fireEvent.click(mode);
 		expect(props.ontreeviewtoggle).toHaveBeenCalledOnce();
@@ -233,9 +229,42 @@ describe("StagingPanel", () => {
 		await fireEvent.click(staged);
 		await fireEvent.click(staged);
 		expect(screen.queryByTitle("src/main.ts")).toBeNull();
+
+		await fireEvent.click(staged);
+		const expandWhileFolded = screen.getByRole("button", {
+			name: "Expand all directories",
+		});
+		expect(expandWhileFolded).toBeEnabled();
+		await fireEvent.click(expandWhileFolded);
+		await fireEvent.click(staged);
+		expect(screen.getByTitle("src/main.ts")).toBeVisible();
 	});
 
-	it("applies one action across open staging sections and skips a closed section", async () => {
+	it("opens matching folders when filtering a collapsed staging tree", async () => {
+		render(StagingPanel, {
+			props: { ...noReviewCounts(), repoPath: "/repo", treeViewEnabled: true },
+		});
+		await screen.findByTitle("src/main.ts");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Collapse all directories" }),
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Filter files" }));
+
+		await fireEvent.input(
+			screen.getByRole("textbox", { name: "Filter files" }),
+			{
+				target: { value: "main" },
+			},
+		);
+
+		expect(screen.getByTitle("src/main.ts")).toBeVisible();
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Close filter files" }),
+		);
+		expect(screen.queryByTitle("src/main.ts")).toBeNull();
+	});
+
+	it("preserves the shared bulk action when a folded staging section reopens", async () => {
 		mockInvoke.mockImplementation(async (command) => {
 			if (command === "get_status")
 				return {
@@ -253,40 +282,29 @@ describe("StagingPanel", () => {
 			props: { ...noReviewCounts(), repoPath: "/repo", treeViewEnabled: true },
 		});
 
-		await fireEvent.click(
-			await screen.findByRole("treeitem", { name: /^src / }),
-		);
+		await screen.findByTitle("src/deep/one.ts");
 		const staged = screen.getByRole("button", { name: /^Staged files/ });
 		await fireEvent.click(staged);
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Expand all directories" }),
+			screen.getByRole("button", { name: "Collapse all directories" }),
 		);
 
-		expect(screen.getByTitle("src/main.ts")).toBeVisible();
-		expect(screen.getByTitle("src/deep/one.ts")).toBeVisible();
-		expect(screen.getByTitle("lib/merge.ts")).toBeVisible();
 		expect(screen.queryByRole("treeitem", { name: /^docs / })).toBeNull();
-		const collapse = screen.getByRole("button", {
-			name: "Collapse all directories",
-		});
-
 		await fireEvent.click(staged);
 		expect(screen.getByRole("treeitem", { name: /^docs / })).toHaveAttribute(
 			"aria-expanded",
 			"false",
 		);
-		expect(collapse).toHaveAccessibleName("Expand all directories");
-
-		await fireEvent.click(collapse);
-		expect(screen.getByTitle("docs/guide.md")).toBeVisible();
-		await fireEvent.click(collapse);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Expand all directories" }),
+		);
 		for (const path of [
 			"src/main.ts",
 			"src/deep/one.ts",
 			"lib/merge.ts",
 			"docs/guide.md",
 		]) {
-			expect(screen.queryByTitle(path)).toBeNull();
+			expect(screen.getByTitle(path)).toBeVisible();
 		}
 	});
 
@@ -457,6 +475,7 @@ describe("StagingPanel", () => {
 		});
 		const folder = await screen.findByRole("treeitem", {
 			name: /Byte escapes/,
+			expanded: true,
 		});
 		await fireEvent.mouseEnter(folder);
 		await fireEvent.click(

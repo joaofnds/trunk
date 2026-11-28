@@ -9,6 +9,7 @@ export interface DirectoryNode {
 	name: string; // Display name, may be compressed ("src/lib")
 	path: string; // Full relative path prefix ("src/lib")
 	children: TreeNode[];
+	compressedParents?: string[];
 	positions?: number[];
 }
 
@@ -112,6 +113,8 @@ function finishTree(
 			}
 
 			start = node.name.length + 1;
+			node.compressedParents ??= [];
+			node.compressedParents.push(part.path);
 			node.name += `/${next.name}`;
 			node.path = next.path;
 			node.children = next.children;

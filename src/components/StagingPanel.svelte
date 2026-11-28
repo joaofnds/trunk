@@ -3,7 +3,8 @@ import AlertTriangle from "@lucide/svelte/icons/alert-triangle";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import { onDestroy, untrack } from "svelte";
+import { onDestroy } from "svelte";
+import { buildTree, type TreeNode } from "../lib/build-tree.js";
 import { copyText } from "../lib/clipboard.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
@@ -13,7 +14,13 @@ import { ask } from "../lib/dialog.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import { fileMenuPosition, pathMenuEntriesOf } from "../lib/file-menu.js";
 import { displayPath, fileKey, gitPathArgument } from "../lib/file-status.js";
+import {
+	type DirectoryExpansion,
+	describeExpansion,
+	FileTreeExpansion,
+} from "../lib/file-tree-expansion.svelte.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
+import { collectDirPaths } from "../lib/flatten-tree.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import {
 	computeOutput,
@@ -46,7 +53,7 @@ import CommitForm from "./CommitForm.svelte";
 import FileViewControls from "./FileViewControls.svelte";
 import ListFilter from "./ListFilter.svelte";
 import OperationBanner from "./OperationBanner.svelte";
-import TreeFileList, { type DirectoryExpansion } from "./TreeFileList.svelte";
+import TreeFileList from "./TreeFileList.svelte";
 
 interface Props {
 	mergePicks?: MergePicksStore;
@@ -107,6 +114,10 @@ let status = $state.raw<WorkingTreeStatus | null>(null);
 let query = $state("");
 let filterOpen = $state(false);
 let filter = $state<ListFilter>();
+const sharedExpansion = new FileTreeExpansion(
+	() => treeViewEnabled,
+	() => query,
+);
 
 const filterUnstaged = $derived(createPathFilter(status?.unstaged ?? []));
 const filterStaged = $derived(createPathFilter(status?.staged ?? []));
@@ -209,38 +220,27 @@ let operationInfo = $state<OperationInfo | null>(null);
 let conflictedTree = $state<TreeFileList | null>(null);
 let unstagedTree = $state<TreeFileList | null>(null);
 let stagedTree = $state<TreeFileList | null>(null);
-let previousTreeView: boolean | undefined;
-let expandOnMount = $state({
-	conflicted: false,
-	unstaged: false,
-	staged: false,
-});
-
-// Mounted lists handle the switch themselves. Folded sections catch up once
-// when they reopen.
-$effect.pre(() => {
-	const treeView = treeViewEnabled;
-	if (treeView && previousTreeView === false) {
-		expandOnMount = untrack(() => ({
-			conflicted: !conflictedTree,
-			unstaged: !unstagedTree,
-			staged: !stagedTree,
-		}));
-	}
-	previousTreeView = treeView;
-});
-
-$effect(() => {
-	if (conflictedTree) expandOnMount.conflicted = false;
-	if (unstagedTree) expandOnMount.unstaged = false;
-	if (stagedTree) expandOnMount.staged = false;
-});
-
 const fileTrees = $derived([conflictedTree, unstagedTree, stagedTree]);
+const foldedTrees = $derived.by(() => {
+	const trees: TreeNode[][] = [];
+	if (!treeViewEnabled) return [];
+
+	if (!conflicted_expanded && showConflicted)
+		trees.push(buildTree(conflictedMatches));
+	if (!unstaged_expanded && showUnstaged)
+		trees.push(buildTree(unstagedMatches));
+	if (!staged_expanded) trees.push(buildTree(stagedMatches));
+	return trees.map((tree) => ({ tree, paths: collectDirPaths(tree) }));
+});
 const directoryExpansion = $derived.by((): DirectoryExpansion => {
 	let anyExpanded = false;
-	for (const tree of fileTrees) {
-		const expansion = tree?.directoryExpansion();
+	const expansions = [
+		...fileTrees.map((tree) => tree?.directoryExpansion()),
+		...foldedTrees.map(({ tree, paths }) =>
+			describeExpansion(paths, sharedExpansion.expandedPaths(tree, paths)),
+		),
+	];
+	for (const expansion of expansions) {
 		if (expansion === "expandable") return "expandable";
 		if (expansion === "expanded") anyExpanded = true;
 	}
@@ -249,12 +249,16 @@ const directoryExpansion = $derived.by((): DirectoryExpansion => {
 });
 
 function setDirectoriesExpanded(expanded: boolean) {
-	for (const tree of fileTrees) tree?.setDirectoriesExpanded(expanded);
+	for (const tree of fileTrees) tree?.preserveViewportForBulkChange(expanded);
+	sharedExpansion.setAll(expanded);
 }
 
 let isMerge = $derived(operationInfo?.op_type === "Merge");
 let isRebase = $derived(operationInfo?.op_type === "Rebase");
 let isOperation = $derived(isMerge || isRebase);
+const showConflicted = $derived(
+	isRebase || (status?.conflicted.length ?? 0) > 0,
+);
 // The user's own edits stay listed beside a merge's conflicts so they can be
 // staged or discarded. An empty list under the conflicts is only noise.
 let showUnstaged = $derived(
@@ -1219,7 +1223,7 @@ registerUpdateBlocker(() => {
 		<!-- File sections: the expanded ones share the height evenly -->
 		<div class="flex-1 flex flex-col overflow-hidden min-h-0">
 			<!-- Conflicted Files section (rebase: always shown; otherwise only when conflicts exist) -->
-			{#if isRebase || (status?.conflicted.length ?? 0) > 0}
+			{#if showConflicted}
 				<div
 					class="flex flex-col overflow-hidden min-h-0"
 					class:flex-1={conflicted_expanded && staged_expanded}
@@ -1268,9 +1272,8 @@ registerUpdateBlocker(() => {
 						<TreeFileList
 							bind:this={conflictedTree}
 							files={conflictedMatches}
-							filterQuery={query}
 							treeMode={treeViewEnabled}
-							startExpanded={expandOnMount.conflicted}
+							{sharedExpansion}
 							actionLabel="+"
 							{loadingFiles}
 							onfileaction={(path) => stageFile(path, "conflicted")}
@@ -1346,9 +1349,8 @@ registerUpdateBlocker(() => {
 						<TreeFileList
 							bind:this={unstagedTree}
 							files={unstagedMatches}
-							filterQuery={query}
 							treeMode={treeViewEnabled}
-							startExpanded={expandOnMount.unstaged}
+							{sharedExpansion}
 							actionLabel="+"
 							{loadingFiles}
 							onfileaction={(path) => stageFile(path, "unstaged")}
@@ -1412,9 +1414,8 @@ registerUpdateBlocker(() => {
 					<TreeFileList
 						bind:this={stagedTree}
 						files={stagedMatches}
-						filterQuery={query}
 						treeMode={treeViewEnabled}
-						startExpanded={expandOnMount.staged}
+						{sharedExpansion}
 						actionLabel="−"
 						{loadingFiles}
 						onfileaction={(path) => unstageFile(path)}

@@ -5,15 +5,16 @@ import { waitFor } from "./harness/wait.js";
 
 /** doc-17's `conflict` shape, as in interactive-rebase.test.ts: every commit
  *  rewrites the same file, so dropping one strands the next on a conflict. */
+const FILE = "src/deep/g.txt";
 const ONE_REWRITTEN_FILE: RepoSpec = {
 	steps: [
-		{ step: "file", path: "g.txt", content: "one" },
+		{ step: "file", path: FILE, content: "one" },
 		{ step: "commit", message: "G-one" },
-		{ step: "file", path: "g.txt", content: "two" },
+		{ step: "file", path: FILE, content: "two" },
 		{ step: "commit", message: "G-two" },
-		{ step: "file", path: "g.txt", content: "three" },
+		{ step: "file", path: FILE, content: "three" },
 		{ step: "commit", message: "G-three" },
-		{ step: "file", path: "g.txt", content: "four" },
+		{ step: "file", path: FILE, content: "four" },
 		{ step: "commit", message: "G-four" },
 	],
 };
@@ -30,6 +31,7 @@ describe("a stopped rebase", () => {
 		await app.rebaseEditor.setAction(1, "drop");
 		await app.rebaseEditor.start();
 		await waitFor("the rebase banner", () => app.staging.banner());
+		await app.staging.switchToTreeView();
 
 		app.dialog.confirms();
 		await app.staging.abortRebase();
@@ -57,8 +59,16 @@ describe("a stopped rebase", () => {
 		await app.rebaseEditor.start();
 		await waitFor("the rebase banner", () => app.staging.banner());
 
-		app.repo.writeWorkingTreeFile("g.txt", "four");
+		await waitFor("the nested conflicted file visible in tree view", () =>
+			document.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
+		);
+		app.repo.writeWorkingTreeFile(FILE, "four");
 		await app.staging.markAllResolved();
+		await waitFor("the nested file visible in Resolved", () =>
+			document.querySelector(
+				`[data-testid="staging-staged-section"] [role="treeitem"][data-path="${FILE}"]`,
+			),
+		);
 		await app.staging.continueRebase();
 
 		await waitFor("the banner to clear", () =>
