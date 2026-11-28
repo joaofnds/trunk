@@ -1,23 +1,14 @@
 const POLL_MS = 5;
 const TIMEOUT_MS = 5_000;
 
-/**
- * Points a timeout back at the cards that investigated it. Two sessions ruled
- * out the deadline, the harness's old quiet window, splitting the wait, and
- * reproducing by loading the machine (TRUNK-62, archived); TRUNK-413 carries the
- * open investigation. A session meeting this failure fresh would otherwise
- * re-derive all of it, so this message is how it comes back.
- */
-const KNOWN_FLAKE =
-	"This wait has expired before under contention without the application " +
-	"being broken. Before investigating, read TRUNK-413 " +
-	"(`backlog task 413 --plain`), the open investigation, and the archived " +
-	"TRUNK-62 (backlog/archive/tasks/trunk-62*), which records what is already " +
-	"ruled out and how to reproduce two of the three known sites on demand. The " +
-	"outstanding commands above are the evidence: a command with a large age " +
-	"means the host never answered, and none outstanding means it answered and " +
-	"the frontend did not act on it. Attach them, and any stall sample the host " +
-	"client printed, to TRUNK-413.";
+const READING_A_TIMEOUT =
+	"A wait reaches its deadline only when its state never arrived, so this is " +
+	"a defect in the application or in what this test waits for, and a longer " +
+	"deadline or a rerun will not fix it. The outstanding commands above tell " +
+	"the two apart: a command with a large age means the host never answered, " +
+	"and none outstanding means it answered and the frontend, or this test's " +
+	"condition, did not see the reply. docs/application-harness.md, under " +
+	"Writing a test, has the measurements behind this.";
 
 /**
  * What the running application was still owed when a wait expired. The harness
@@ -68,7 +59,7 @@ export async function waitFor<T>(
 		if (value !== null) return value;
 		if (Date.now() > deadline) {
 			throw new Error(
-				`timed out waiting for ${description}${diagnostics()}\n\n${KNOWN_FLAKE}`,
+				`timed out waiting for ${description}${diagnostics()}\n\n${READING_A_TIMEOUT}`,
 			);
 		}
 		driveApplication?.(POLL_MS);
