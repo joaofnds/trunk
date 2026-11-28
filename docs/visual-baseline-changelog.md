@@ -409,3 +409,11 @@ the framed tab is compact at the user's direction (2026-11-25): less left paddin
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-11-28
+
+pressed toggles draw the soft accent tint instead of solid accent, at João's direction 2026-11-28 that every pressed toggle use the chosen style
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

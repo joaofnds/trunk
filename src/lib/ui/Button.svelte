@@ -45,8 +45,8 @@ const BASE =
 	"transition-colors motion-reduce:transition-none " +
 	"disabled:pointer-events-none disabled:opacity-50 " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
-	"aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent " +
-	"aria-pressed:hover:border-accent-strong aria-pressed:hover:bg-accent-strong";
+	"aria-pressed:border-accent-border aria-pressed:bg-accent-bg aria-pressed:text-accent " +
+	"aria-pressed:hover:text-accent-strong";
 
 const FRAMES = {
 	standalone: "rounded border",
