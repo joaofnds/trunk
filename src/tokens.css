@@ -276,6 +276,28 @@
 		var(--color-merge-incoming) 30%,
 		transparent
 	);
+	/* A conflict line nothing has taken yet: the tint and the rail faded, so
+	   the lines the output holds stand out at full strength. */
+	--color-merge-current-line-faint: color-mix(
+		in oklch,
+		var(--color-merge-current) 6%,
+		transparent
+	);
+	--color-merge-current-rail-faint: color-mix(
+		in oklch,
+		var(--color-merge-current) 40%,
+		transparent
+	);
+	--color-merge-incoming-line-faint: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 6%,
+		transparent
+	);
+	--color-merge-incoming-rail-faint: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 40%,
+		transparent
+	);
 	--color-merge-current-line: color-mix(
 		in oklch,
 		var(--color-merge-current) 15%,

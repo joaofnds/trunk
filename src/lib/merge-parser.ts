@@ -17,7 +17,7 @@ export function* pickedConflictLines(
 		const lines = side === "ours" ? region.oursLines : region.theirsLines;
 		for (let i = 0; i < lines.length; i++) {
 			const key = pickKey(side, index, i);
-			if (taken.has(key)) yield { key, text: lines[i] };
+			if (taken.has(key)) yield { key, side, text: lines[i] };
 		}
 	}
 }
@@ -212,13 +212,20 @@ export function countUnresolved(
 	regions: readonly MergeRegion[],
 	takenLines: Set<string>,
 ): number {
-	return getConflictIndices(regions).filter(
-		(i) =>
-			![
-				...sideKeys("ours", i, regions),
-				...sideKeys("theirs", i, regions),
-			].some((key) => takenLines.has(key)),
+	return getConflictIndices(regions).filter((i) =>
+		isUnresolved(i, regions, takenLines),
 	).length;
+}
+
+export function isUnresolved(
+	regionIdx: number,
+	regions: readonly MergeRegion[],
+	takenLines: ReadonlySet<string>,
+): boolean {
+	return ![
+		...sideKeys("ours", regionIdx, regions),
+		...sideKeys("theirs", regionIdx, regions),
+	].some((key) => takenLines.has(key));
 }
 
 /**
@@ -252,6 +259,68 @@ export function toggleHunk(
 	}
 
 	return result;
+}
+
+/** How many of one side's selection keys in a conflict are taken. */
+export function sideProgress(
+	side: "ours" | "theirs",
+	regionIdx: number,
+	regions: readonly MergeRegion[],
+	takenLines: ReadonlySet<string>,
+): { taken: number; total: number } {
+	const keys = sideKeys(side, regionIdx, regions);
+	return {
+		taken: keys.filter((key) => takenLines.has(key)).length,
+		total: keys.length,
+	};
+}
+
+/** Take every line of both sides of a conflict, which the output writes with
+ *  the current side's lines first. Returns a new Set. */
+export function takeBoth(
+	regionIdx: number,
+	regions: readonly MergeRegion[],
+	takenLines: ReadonlySet<string>,
+): Set<string> {
+	return new Set([
+		...takenLines,
+		...sideKeys("ours", regionIdx, regions),
+		...sideKeys("theirs", regionIdx, regions),
+	]);
+}
+
+export type OutputSource = "ours" | "theirs" | null;
+
+/** Where an unresolved conflict sits in the output: before output line `line`
+ *  (zero-based), which is one past the last line when it ends the file. */
+export interface OutputSeam {
+	readonly region: number;
+	readonly line: number;
+}
+
+/**
+ * The side each output line was taken from, null for text git merged, and a
+ * seam for each conflict nothing is taken from, which writes no line.
+ */
+export function outputLayout(
+	regions: readonly MergeRegion[],
+	takenLines: Set<string>,
+): { sources: OutputSource[]; seams: OutputSeam[] } {
+	const sources: OutputSource[] = [];
+	const seams: OutputSeam[] = [];
+	regions.forEach((region, i) => {
+		if (region.type === "merged") {
+			for (const _ of region.mergedLines) sources.push(null);
+			return;
+		}
+		if (isUnresolved(i, regions, takenLines)) {
+			seams.push({ region: i, line: sources.length });
+		}
+		for (const line of pickedConflictLines(region, i, takenLines)) {
+			sources.push(line.side);
+		}
+	});
+	return { sources, seams };
 }
 
 /**

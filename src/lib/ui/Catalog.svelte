@@ -54,8 +54,10 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
+import Circle from "@lucide/svelte/icons/circle";
 import Eye from "@lucide/svelte/icons/eye";
 import GitBranch from "@lucide/svelte/icons/git-branch";
+import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { treeIndent } from "../chrome-heights";
@@ -73,6 +75,7 @@ import Radio from "./Radio.svelte";
 import Row from "./Row.svelte";
 import RowAction from "./RowAction.svelte";
 import Splitter from "./Splitter.svelte";
+import StatusPill from "./StatusPill.svelte";
 import Tab from "./Tab.svelte";
 import TabStrip from "./TabStrip.svelte";
 import Tag from "./Tag.svelte";
@@ -426,6 +429,34 @@ import ToastCard from "./ToastCard.svelte";
 			>
 			<Chip truncate
 				><GitBranch size={11} /><span data-catalog-text>main</span></Chip
+			>
+			<span class="catalog-lane flex min-w-0"
+				><Chip variant="label" tone="lane" truncate
+					><span data-catalog-text
+						>origin/a-label-far-too-long-for-its-row</span
+					></Chip
+				></span
+			>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>StatusPill</h2
+		>
+		<div class="flex items-center gap-2">
+			<StatusPill tone="done"
+				><Check size={11} /><span data-catalog-text>Taken</span></StatusPill
+			>
+			<span class="catalog-lane flex"
+				><StatusPill tone="lane"
+					><Minus size={11} />
+					<span data-catalog-text>1 of 2 lines</span></StatusPill
+				></span
+			>
+			<StatusPill
+				><Circle size={11} />
+				<span data-catalog-text>Unresolved</span></StatusPill
 			>
 		</div>
 	</section>

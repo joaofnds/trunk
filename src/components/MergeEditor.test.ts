@@ -709,6 +709,29 @@ describe("MergeEditor", () => {
 		).not.toHaveClass("bg-success-bg");
 	});
 
+	it("names each side's revision in a chip of the side's color", async () => {
+		mockInvoke.mockImplementation((cmd: string) =>
+			Promise.resolve(
+				cmd === "get_merge_sides"
+					? { ...MERGE_SIDES, current_label: "main", incoming_label: "feature" }
+					: undefined,
+			),
+		);
+		render(MergeEditor, {
+			props: {
+				repoPath: "/test/repo",
+				filePath: "src/main.ts",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+
+		const current = await screen.findByText("main");
+
+		expect(current.parentElement).toHaveClass("chip-lane");
+		expect(screen.getByText("feature").parentElement).toHaveClass("chip-lane");
+	});
+
 	it("tints each Take All in the color of the side it takes", async () => {
 		render(MergeEditor, {
 			props: {
@@ -1272,6 +1295,65 @@ describe("MergeEditor", () => {
 					name: "Take conflict 1 from Incoming (Theirs)",
 				}),
 			).toHaveAttribute("aria-pressed", "mixed");
+		});
+
+		it("shows how much of each side of a conflict is taken", async () => {
+			render(MergeEditor, { props });
+			await output();
+			const current = header("Current (Ours)");
+			const incoming = header("Incoming (Theirs)");
+			expect(within(current).getByText("Unresolved")).toBeVisible();
+
+			await fireEvent.click(line("theirs two"));
+			await fireEvent.click(current);
+
+			expect(within(current).getByText("Taken")).toBeVisible();
+			expect(within(incoming).getByText(/1 of 3\s+lines/)).toBeVisible();
+		});
+
+		it("says a side was not taken once the other side resolves the conflict", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.click(header("Current (Ours)"));
+
+			expect(
+				within(header("Incoming (Theirs)")).getByText("Not taken"),
+			).toBeVisible();
+		});
+
+		it("offers the rest of a side once some of it is taken, and its removal once all is", async () => {
+			render(MergeEditor, { props });
+			const result = await output();
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Take Incoming for conflict 1" }),
+			);
+			await fireEvent.click(line("ours two"));
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Take Rest for conflict 1" }),
+			);
+			await fireEvent.click(
+				screen.getByRole("button", {
+					name: "Remove Incoming from conflict 1",
+				}),
+			);
+
+			expect(result.value).toBe(
+				"first\nours one\nours two\nours three\nlast\n",
+			);
+		});
+
+		it("draws a conflict line at full strength only once it is taken", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.click(line("theirs two"));
+
+			expect(line("theirs two").closest(".merge-line")).toHaveClass("taken");
+			expect(line("theirs one").closest(".merge-line")).not.toHaveClass(
+				"taken",
+			);
 		});
 
 		it("says which lines are taken", async () => {

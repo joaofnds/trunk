@@ -10,9 +10,12 @@ import {
 	editedOutput,
 	getConflictIndices,
 	lineEndingOf,
+	outputLayout,
 	outputRegions,
+	sideProgress,
 	takeAllCurrent,
 	takeAllIncoming,
+	takeBoth,
 	toggleHunk,
 	toggleLine,
 } from "./merge-parser.js";
@@ -107,6 +110,66 @@ describe("toggleHunk", () => {
 
 		expect(afterAdd).toEqual(new Set(["ours-0-0", "ours-0-1"]));
 		expect(afterRemove).toEqual(new Set());
+	});
+});
+
+describe("takeBoth", () => {
+	it("takes every line of both sides, the current side's first in the output", () => {
+		const regions = [merged("A"), conflict(["X1", "X2"], ["Y1"]), merged("C")];
+
+		const taken = takeBoth(1, regions, new Set(["theirs-1-0"]));
+
+		expect(computeOutput(regions, taken)).toBe("A\nX1\nX2\nY1\nC");
+	});
+});
+
+describe("sideProgress", () => {
+	it("counts the lines of one side that are taken", () => {
+		const regions = [conflict(["X1", "X2", "X3"], ["Y1"])];
+
+		const progress = sideProgress("ours", 0, regions, new Set(["ours-0-1"]));
+
+		expect(progress).toEqual({ taken: 1, total: 3 });
+	});
+
+	it("counts a side that deleted the lines as one choice", () => {
+		const regions = [conflict([], ["Y1"])];
+
+		const progress = sideProgress("ours", 0, regions, new Set(["ours-0-none"]));
+
+		expect(progress).toEqual({ taken: 1, total: 1 });
+	});
+});
+
+describe("outputLayout", () => {
+	it("names the side each output line was taken from, and none for text git merged", () => {
+		const regions = [merged("A"), conflict(["X"], ["Y1", "Y2"]), merged("C")];
+
+		const layout = outputLayout(regions, new Set(["ours-1-0", "theirs-1-1"]));
+
+		expect(layout.sources).toEqual([null, "ours", "theirs", null]);
+		expect(layout.seams).toEqual([]);
+	});
+
+	it("marks where a conflict with nothing taken sits, before the next output line", () => {
+		const regions = [
+			merged("A"),
+			conflict(["X"], ["Y"]),
+			merged("C"),
+			conflict(["Z"], ["W"]),
+		];
+
+		const layout = outputLayout(regions, new Set(["ours-1-0"]));
+
+		expect(layout.seams).toEqual([{ region: 3, line: 3 }]);
+	});
+
+	it("marks no seam for a conflict resolved to a deletion", () => {
+		const regions = [merged("A"), conflict([], ["Y"]), merged("C")];
+
+		const layout = outputLayout(regions, new Set(["ours-1-none"]));
+
+		expect(layout).toEqual({ sources: [null, null], seams: [] });
 	});
 });
 

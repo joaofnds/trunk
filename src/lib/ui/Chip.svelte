@@ -17,7 +17,7 @@ interface ButtonChip extends Omit<HTMLButtonAttributes, "class" | "style"> {
 interface LabelChip {
 	variant: "label";
 	tone?: ChipTone;
-	truncate?: never;
+	truncate?: boolean;
 	type?: never;
 	children: Snippet;
 }
@@ -67,7 +67,8 @@ const HOVERS: Record<ChipTone, string> = {
 	glyph and the name or short SHA.
 -->
 {#if variant === "label"}
-	<span class={[FRAME, LABEL, TONES[tone], FACES[tone]]}
+	<span
+		class={[FRAME, LABEL, TONES[tone], FACES[tone], truncate ? SHRINK : null]}
 		>{@render children?.()}</span
 	>
 {:else}

@@ -153,6 +153,11 @@ for (const [side, accent] of [["current", "var(--color-merge-current)"], ["incom
 	check(`${side} whitespace on line`, "var(--color-invisible)", PAGE, { layers: [line] });
 	check(`${side} trailing whitespace on line`, "var(--color-trailing-ws-fg)", PAGE, { layers: [line, "var(--color-trailing-ws-bg)"] });
 	checkSurfaces(`${side} word stands apart from its line`, PAGE, [line], [line, word], 2);
+	const faint = `var(--color-merge-${side}-line-faint)`;
+	for (const hue of SYN) check(`${side} untaken syntax ${hue}`, `var(--color-syn-${hue})`, PAGE, { layers: [faint] });
+	check(`${side} untaken plain conflict text`, "var(--color-diff-text)", PAGE, { layers: [faint] });
+	check(`${side} untaken line number`, "var(--color-text-muted)", PAGE, { layers: [faint] });
+	check(`${side} take icon on an untaken line`, "var(--color-text-muted)", PAGE, { layers: [faint], target: 3 });
 }
 
 section("Merge sides: the side's soft Take buttons and its chips on the bars");
@@ -162,7 +167,10 @@ for (const [side, ink, fill] of [
 ]) {
 	check(`${side} Take button label`, ink, "var(--color-surface)", { layers: [fill] });
 	check(`${side} chip label`, ink, "var(--color-surface)", { layers: [t(ink, 14)] });
+	check(`${side} partly taken status`, ink, "var(--color-surface)", { layers: [t(ink, 9)] });
 }
+check("taken status", "var(--color-success)", "var(--color-surface)", { layers: ["var(--color-success-bg)"] });
+check("unresolved status", "var(--color-text-muted)", "var(--color-surface)");
 
 section("Rendered markdown marks (TRUNK-166): same rule, mark sits alone on the page");
 for (const [origin, word, rule] of [

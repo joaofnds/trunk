@@ -5,7 +5,6 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import CircleX from "@lucide/svelte/icons/circle-x";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
@@ -25,10 +24,11 @@ import {
 	countUnresolved,
 	createMergeEditHistory,
 	getConflictIndices,
+	isUnresolved,
 	lineEndingOf,
 	outputRegions,
 	pickKey,
-	sideKeys,
+	sideProgress,
 	takeAllCurrent,
 	takeAllIncoming,
 	toggleHunk,
@@ -55,16 +55,19 @@ import { measureRowMetrics, type RowMetrics } from "../lib/row-metrics.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import type { MergedSpan, MergeSides } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
+import Chip from "../lib/ui/Chip.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import GutterGrip from "../lib/ui/GutterGrip.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
+import StatusPill from "../lib/ui/StatusPill.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 import { windowFor } from "../lib/virtual-window.js";
 import DiffTextControls from "./diff/DiffTextControls.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import MergeOutput from "./MergeOutput.svelte";
 import MergeText from "./MergeText.svelte";
+import StateGlyph from "./review/StateGlyph.svelte";
 
 interface Props {
 	diffPreferences?: DiffPreferences;
@@ -884,10 +887,9 @@ function sideTaken(
 	regionIdx: number,
 ): boolean | "mixed" {
 	if (regions[regionIdx]?.type !== "conflict") return false;
-	const keys = sideKeys(side, regionIdx, regions);
-	const taken = keys.filter((key) => takenLines.has(key)).length;
+	const { taken, total } = sideProgress(side, regionIdx, regions, takenLines);
 	if (taken === 0) return false;
-	return taken === keys.length ? true : "mixed";
+	return taken === total ? true : "mixed";
 }
 registerUpdateBlocker(
 	() => "Finish or close the merge editor before restarting.",
@@ -898,7 +900,9 @@ registerUpdateBlocker(
 
 {#snippet conflictHeader(side: "ours" | "theirs", row: FlatRow)}
 	{@const taken = sideTaken(side, row.regionIdx)}
-	<div class="source-divider conflict-header shrink-0">
+	{@const progress = sideProgress(side, row.regionIdx, regions, takenLines)}
+	{@const name = side === "ours" ? "Current" : "Incoming"}
+	<div class="source-divider conflict-header shrink-0 font-sans">
 		<Row
 			variant="divider"
 			reveal="always"
@@ -920,15 +924,46 @@ registerUpdateBlocker(
 						>Base</Button
 					>
 				{/if}
+				{#if taken === true}
+					<Button
+						size="sm"
+						variant="ghost"
+						disabled={saving}
+						aria-label="Remove {name} from conflict {row.conflictNum}"
+						onclick={() => handleToggleHunk(side, row.regionIdx)}
+						>Remove</Button
+					>
+				{:else}
+					<Button
+						size="sm"
+						variant={side === "ours" ? "accent" : "incoming"}
+						disabled={saving}
+						aria-label="{taken
+							? "Take Rest"
+							: `Take ${name}`} for conflict {row.conflictNum}"
+						onclick={() => handleToggleHunk(side, row.regionIdx)}
+						>{taken ? "Take Rest" : `Take ${name}`}</Button
+					>
+				{/if}
 			{/snippet}
+			<span class="text-callout font-semibold text-text"
+				>Conflict {row.conflictNum}</span
+			>
 			{#if taken === true}
-				<Check size={14} class="text-success" />
+				<StatusPill tone="done"
+					><StateGlyph state="done" size={11} />Taken</StatusPill
+				>
 			{:else if taken === "mixed"}
-				<Minus size={14} class="text-success" />
+				<StatusPill tone="lane"
+					><StateGlyph state="addressed" size={11} />{progress.taken} of
+					{progress.total}
+					lines</StatusPill
+				>
+			{:else if isUnresolved(row.regionIdx, regions, takenLines)}
+				<StatusPill><StateGlyph state="open" size={11} />Unresolved</StatusPill>
 			{:else}
-				<span class="icon-slot inline-block"></span>
+				<StatusPill><StateGlyph state="open" size={11} />Not taken</StatusPill>
 			{/if}
-			Conflict {row.conflictNum}
 		</Row>
 	</div>
 {/snippet}
@@ -985,6 +1020,7 @@ registerUpdateBlocker(
 	{@const taken = takenLines.has(line.key)}
 	<div
 		class="merge-line shrink-0 flex min-w-0"
+		class:taken
 		data-conflict={row.regionIdx}
 		style:height="{row.height}px"
 	>
@@ -1029,16 +1065,16 @@ registerUpdateBlocker(
 )}
 	{@const label = side === "ours" ? "Current" : "Incoming"}
 	<div
-		class="source-header h-bar bg-surface border-b border-border flex items-center px-2 gap-2 shrink-0"
+		class="h-bar bg-surface border-b border-border flex items-center px-2 gap-2 shrink-0"
 	>
 		<span
-			class="source-label flex-1 min-w-0 truncate text-callout text-text"
+			class="flex flex-1 min-w-0 items-center gap-2"
 			title={revision ? `${label} · ${flattened(revision)}` : SIDE_LABEL[side]}
 		>
-			{label}{#if revision}
-				<span class="source-revision text-text-muted"
-					><span class="source-separator">{" · "}</span>
-					{flattened(revision)}</span
+			<span class="shrink-0 text-callout font-semibold text-text">{label}</span>
+			{#if revision}
+				<Chip variant="label" tone="lane" truncate
+					><span>{flattened(revision)}</span></Chip
 				>
 			{/if}
 		</span>
@@ -1250,10 +1286,7 @@ registerUpdateBlocker(
 			/>
 		</section>
 		<!-- Top row: Current + Incoming side by side (50% height) -->
-		<div
-			class="merge-sources flex flex-1 min-h-0"
-			class:has-revision={sources?.current_label || sources?.incoming_label}
-		>
+		<div class="merge-sources flex flex-1 min-h-0">
 			<!-- Current (Ours) Panel -->
 			<section
 				class="current-side flex-1 flex flex-col min-w-0 min-h-0 border-r border-border"
@@ -1473,9 +1506,18 @@ registerUpdateBlocker(
 .source-divider {
 	width: 100cqi;
 }
+/* A line waits in a faint tint and rail until it is taken, which paints both
+   at full strength, so the lines the output holds stand out from the rest. */
 .merge-line .source-gutter {
 	display: flex;
 	background-color: var(--color-bg);
+	background-image: linear-gradient(
+		var(--merge-line-faint),
+		var(--merge-line-faint)
+	);
+	box-shadow: inset 4px 0 var(--merge-rail-faint);
+}
+.merge-line.taken .source-gutter {
 	background-image: linear-gradient(var(--merge-line-bg), var(--merge-line-bg));
 	box-shadow: inset 4px 0 var(--merge-source);
 }
@@ -1496,21 +1538,6 @@ registerUpdateBlocker(
 	display: none;
 }
 @container merge-sources (max-width: 20rem) {
-	.has-revision .source-label {
-		min-height: calc(2 * var(--text-callout--line-height));
-	}
-	.source-header {
-		height: auto;
-		min-height: var(--bar-h);
-		padding-block: var(--space-1);
-		gap: var(--space-1);
-	}
-	.source-revision {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.source-separator,
 	.take-all-text {
 		display: none;
 	}
@@ -1542,33 +1569,32 @@ registerUpdateBlocker(
 	height: calc(var(--bar-h) + 1px);
 }
 
-.icon-slot {
-	width: calc(7 * var(--u) / 2);
-	height: calc(7 * var(--u) / 2);
-}
-
 .line-no {
 	width: calc(12 * var(--u));
 }
 
 .current-side {
+	--lane: var(--color-merge-current);
 	--merge-source: var(--color-merge-current);
 	--merge-line-bg: var(--color-merge-current-line);
+	--merge-line-faint: var(--color-merge-current-line-faint);
+	--merge-rail-faint: var(--color-merge-current-rail-faint);
 	--merge-word-bg: var(--color-merge-current-word);
 }
 
 .incoming-side {
+	--lane: var(--color-merge-incoming);
 	--merge-source: var(--color-merge-incoming);
 	--merge-line-bg: var(--color-merge-incoming-line);
+	--merge-line-faint: var(--color-merge-incoming-line-faint);
+	--merge-rail-faint: var(--color-merge-incoming-rail-faint);
 	--merge-word-bg: var(--color-merge-incoming-word);
 }
 
-.source-label {
-	border-inline-start: 2px solid var(--merge-source);
-	padding-inline-start: var(--space-1);
-}
-
 .merge-line {
+	background: var(--merge-line-faint);
+}
+.merge-line.taken {
 	background: var(--merge-line-bg);
 }
 

@@ -128,6 +128,10 @@
 	--color-merge-incoming: var(--color-merge-incoming);
 	--color-merge-incoming-bg: var(--color-merge-incoming-bg);
 	--color-merge-incoming-border: var(--color-merge-incoming-border);
+	--color-merge-current-line-faint: var(--color-merge-current-line-faint);
+	--color-merge-current-rail-faint: var(--color-merge-current-rail-faint);
+	--color-merge-incoming-line-faint: var(--color-merge-incoming-line-faint);
+	--color-merge-incoming-rail-faint: var(--color-merge-incoming-rail-faint);
 	--color-merge-current-line: var(--color-merge-current-line);
 	--color-merge-current-word: var(--color-merge-current-word);
 	--color-merge-incoming-line: var(--color-merge-incoming-line);

@@ -425,3 +425,11 @@ the merge editor's incoming side takes the graph's pink lane through its own tok
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-11-28
+
+StatusPill joins the catalog for the merge editor's per-side conflict status, and a label chip can truncate, at João's direction 2026-11-28
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

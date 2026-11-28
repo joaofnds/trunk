@@ -128,6 +128,17 @@ describe("Chip", () => {
 	});
 
 	describe("as a label", () => {
+		it("ends a long name in an ellipsis when told to truncate", () => {
+			const { container } = render(Chip, {
+				props: { variant: "label", truncate: true, children: refName },
+			});
+
+			expect(container.firstElementChild).toHaveClass(
+				"chip-truncate",
+				"min-w-0",
+			);
+		});
+
 		it("names a ref without being a control", () => {
 			render(Chip, { props: { variant: "label", children: refName } });
 
