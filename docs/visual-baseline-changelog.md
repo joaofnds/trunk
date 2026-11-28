@@ -428,7 +428,7 @@ Changed baselines:
 
 ## 2026-11-28
 
-StatusPill joins the catalog for the merge editor's per-side conflict status, and a label chip can truncate, at João's direction 2026-11-28
+StatusPill joins the catalog for the merge editor's per-side conflict status, a label chip can truncate, and the color grid gains the four faint swatches for a conflict line nothing has taken yet, at João's direction 2026-11-28
 
 Changed baselines:
 
