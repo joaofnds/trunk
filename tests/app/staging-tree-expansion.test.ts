@@ -34,6 +34,16 @@ function visibleFiles(kind: "staged" | "unstaged") {
 	);
 }
 
+function folderIn(kind: "staged" | "unstaged", expanded: boolean) {
+	return waitFor(
+		`the ${expanded ? "open" : "closed"} folder in ${kind}`,
+		() =>
+			section(kind)?.querySelector<HTMLElement>(
+				`[role="treeitem"][aria-expanded="${expanded}"]`,
+			) ?? null,
+	);
+}
+
 afterEach(teardown);
 
 it("opens every work-in-progress folder when returning from commit details in tree view", async () => {
@@ -89,34 +99,20 @@ it("shares a folder's expansion while it appears as a compressed path in the oth
 	await app.staging.open();
 	await app.staging.switchToTreeView();
 	await app.staging.stageFile(NESTED_FILE);
-	const stagedFolder = await waitFor(
-		"the open src/lib folder",
-		() =>
-			section("staged")?.querySelector<HTMLElement>(
-				'[role="treeitem"][aria-expanded="true"]',
-			) ?? null,
-	);
-	stagedFolder.click();
+
+	(await folderIn("staged", true)).click();
 	await button("Expand all directories");
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([]);
-	stagedFolder.click();
+	(await folderIn("staged", false)).click();
 	await button("Collapse all directories");
 
-	const unstagedFolder = await waitFor(
-		"the open src folder",
-		() =>
-			section("unstaged")?.querySelector<HTMLElement>(
-				'[role="treeitem"][aria-expanded="true"]',
-			) ?? null,
-	);
-
-	unstagedFolder.click();
+	(await folderIn("unstaged", true)).click();
 	await button("Expand all directories");
 
 	expect(visibleFiles("unstaged")).toEqual([]);
 	expect(visibleFiles("staged")).toEqual([]);
-	stagedFolder.click();
+	(await folderIn("staged", false)).click();
 	await button("Collapse all directories");
 	expect(visibleFiles("unstaged")).toEqual([FILE]);
 	expect(visibleFiles("staged")).toEqual([NESTED_FILE]);

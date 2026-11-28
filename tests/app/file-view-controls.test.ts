@@ -44,6 +44,18 @@ async function collapseAndExpand(owner: ParentNode) {
 	).not.toBeNull();
 }
 
+async function switchToListAndBack(owner: ParentNode) {
+	(await control(owner, "Switch to list view")).click();
+	await waitFor("the file in list view", () =>
+		owner.querySelector(`[role="option"][data-path="${FILE}"]`),
+	);
+
+	(await control(owner, "Switch to tree view")).click();
+	await waitFor("the expanded file after switching to tree view", () =>
+		owner.querySelector(`[role="treeitem"][data-path="${FILE}"]`),
+	);
+}
+
 it("opens every folder when selecting a commit in tree view", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
@@ -61,16 +73,17 @@ it("opens every folder when selecting a commit in tree view", async () => {
 	).not.toBeNull();
 });
 
-it("expands and collapses the files in a comparison", async () => {
+it("opens the comparison tree expanded and supports both file views", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	(await control(document, "Switch to tree view")).click();
 	await app.repo.selectCompare("Add value", "Update value");
 
 	await collapseAndExpand(document);
+	await switchToListAndBack(document);
 });
 
-it("expands and collapses the files in a focused rebase commit", async () => {
+it("opens the focused rebase tree expanded and supports both file views", async () => {
 	const app = await setup({ repo: REPO });
 	await app.repo.open();
 	(await control(document, "Switch to tree view")).click();
@@ -82,4 +95,5 @@ it("expands and collapses the files in a focused rebase commit", async () => {
 		document.querySelector('section[aria-label="Interactive rebase"]'),
 	);
 	await collapseAndExpand(rebase);
+	await switchToListAndBack(rebase);
 });
