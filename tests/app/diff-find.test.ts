@@ -43,6 +43,54 @@ describe("find in a diff", () => {
 		expect(app.diffPane.selectedPath()).toBe("notes.txt");
 	});
 
+	it("opens while the commit's diff loads and searches it once it arrives", async () => {
+		const app = await setup({
+			repo: {
+				steps: [
+					{ step: "file", path: "notes.txt", content: "value in the diff\n" },
+					{ step: "commit", message: "Change notes" },
+				],
+			},
+		});
+		await app.repo.open();
+		await app.repo.selectCommit("Change notes");
+		const diff = app.holdNextCommandReply("diff_commit_file");
+		await app.repo.openCommitFile("notes.txt");
+		await diff.entered;
+
+		await app.events.searchToggle();
+		await app.search.query("value");
+		diff.release();
+
+		await expect(
+			waitFor("the marked line", () => app.diffPane.markedLine()),
+		).resolves.toBe("value in the diff");
+	});
+
+	it("closes when the diff that arrives has no text to search", async () => {
+		const app = await setup({
+			repo: {
+				steps: [
+					{ step: "file", path: "bundle.zip", content: "PK\u0000\u0001" },
+					{ step: "commit", message: "Add bundle" },
+				],
+			},
+		});
+		await app.repo.open();
+		await app.repo.selectCommit("Add bundle");
+		const diff = app.holdNextCommandReply("diff_commit_file");
+		await app.repo.openCommitFile("bundle.zip");
+		await diff.entered;
+
+		await app.events.searchToggle();
+		await app.search.query("PK");
+		diff.release();
+
+		await expect(
+			waitFor("the search bar to close", () => !app.search.isOpen() || null),
+		).resolves.toBe(true);
+	});
+
 	it("searches the open working-tree diff from the native Find command", async () => {
 		const added = Array.from(
 			{ length: 400 },

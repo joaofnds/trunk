@@ -894,16 +894,56 @@ let showMergeEditor = $derived(selectedFile?.kind === "conflicted");
 // and scroll position the user left rather than to the top of a fresh first page.
 const graphCovered = $derived(reviewPanelShown || showDiff || showRebaseEditor);
 
+// The view the Find command searches, named apart from its component so a Find
+// pressed while that component's code still loads can wait for it.
+type FindRoute = "graph" | "rebase-diff" | "rebase-plan" | "diff";
+const findRoute = $derived<FindRoute | null>(
+	!graphCovered
+		? "graph"
+		: showRebaseEditor
+			? rebaseDiffFile
+				? "rebase-diff"
+				: "rebase-plan"
+			: reviewPanelShown
+				? null
+				: "diff",
+);
+let pendingFind = $state<FindRoute | null>(null);
+
+function findTarget(route: FindRoute | null): { openFind(): void } | null {
+	if (route === "graph") return commitGraphRef;
+	if (route === "rebase-diff") return rebaseDiffPanel;
+	if (route === "rebase-plan") return rebasePlan;
+	if (route === "diff") return diffPanelRef;
+	return null;
+}
+
+// A Find pressed before its view mounted opens once the view arrives, and is
+// dropped when the user moves to another view first.
+$effect(() => {
+	const route = pendingFind;
+	if (route === null) return;
+
+	if (route !== findRoute || !tabActive) {
+		pendingFind = null;
+		return;
+	}
+	const target = findTarget(route);
+	if (!target) return;
+
+	pendingFind = null;
+	untrack(() => target.openFind());
+});
+
 onMount(() => {
 	let mounted = true;
 	const registration = listen("search-toggle", () => {
 		if (!mounted || !tabActive || isUpdateFrozen() || keyInDialog()) return;
 
 		if (openFocusedFind(repoRoot)) return;
-		if (!graphCovered) commitGraphRef?.openFind();
-		else if (showRebaseEditor)
-			(rebaseDiffFile ? rebaseDiffPanel : rebasePlan)?.openFind();
-		else if (!reviewPanelShown) diffPanelRef?.openFind();
+		const target = findTarget(findRoute);
+		if (target) target.openFind();
+		else pendingFind = findRoute;
 	}).catch((error: unknown) => {
 		reportErrorToast(error, "Could not register the Find command");
 	});

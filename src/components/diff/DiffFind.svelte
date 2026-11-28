@@ -39,7 +39,7 @@ export function currentMatch() {
 }
 
 export function openFind() {
-	if (!enabled || !source) return;
+	if (!enabled) return;
 
 	if (open) {
 		bar?.focusQuery();

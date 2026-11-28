@@ -1447,7 +1447,8 @@ function extendDrag(e: MouseEvent) {
 				!renderedView &&
 				!emptyCommit &&
 				!loadError &&
-				fileDiffs.some((file) => !file.is_binary && file.hunks.length > 0)}
+				(loading ||
+					fileDiffs.some((file) => !file.is_binary && file.hunks.length > 0))}
 		/>
 	</DiffViewer>
 </div>

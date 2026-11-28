@@ -49,6 +49,11 @@ export class SearchDriver {
 		);
 	}
 
+	/** Whether a search bar is showing. */
+	isOpen(): boolean {
+		return document.querySelector(INPUT) !== null;
+	}
+
 	/** The match count beside the input, as the user reads it, or null while
 	 *  the bar is not showing one. */
 	matchCount(): string | null {
