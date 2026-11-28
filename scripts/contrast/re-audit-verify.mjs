@@ -139,7 +139,7 @@ check("whitespace in context and Output", "var(--color-invisible)", PAGE);
 check("trailing whitespace in context and Output", "var(--color-trailing-ws-fg)", PAGE, { layers: ["var(--color-trailing-ws-bg)"] });
 check("plain Output text", "var(--color-text)", PAGE);
 check("Output caret against the page", "var(--color-text)", PAGE, { target: 3 });
-for (const [side, accent] of [["current", "var(--color-accent)"], ["incoming", "var(--color-accent-alt)"]]) {
+for (const [side, accent] of [["current", "var(--color-merge-current)"], ["incoming", "var(--color-merge-incoming)"]]) {
 	const line = `var(--color-merge-${side}-line)`;
 	const word = `var(--color-merge-${side}-word)`;
 	for (const hue of SYN) check(`${side} syntax ${hue}`, `var(--color-syn-${hue})`, PAGE, { layers: [line] });
@@ -153,6 +153,15 @@ for (const [side, accent] of [["current", "var(--color-accent)"], ["incoming", "
 	check(`${side} whitespace on line`, "var(--color-invisible)", PAGE, { layers: [line] });
 	check(`${side} trailing whitespace on line`, "var(--color-trailing-ws-fg)", PAGE, { layers: [line, "var(--color-trailing-ws-bg)"] });
 	checkSurfaces(`${side} word stands apart from its line`, PAGE, [line], [line, word], 2);
+}
+
+section("Merge sides: the side's soft Take buttons and its chips on the bars");
+for (const [side, ink, fill] of [
+	["current", "var(--color-merge-current)", "var(--color-accent-bg)"],
+	["incoming", "var(--color-merge-incoming)", "var(--color-merge-incoming-bg)"],
+]) {
+	check(`${side} Take button label`, ink, "var(--color-surface)", { layers: [fill] });
+	check(`${side} chip label`, ink, "var(--color-surface)", { layers: [t(ink, 14)] });
 }
 
 section("Rendered markdown marks (TRUNK-166): same rule, mark sits alone on the page");

@@ -6,7 +6,8 @@ export type ButtonVariant =
 	| "accent"
 	| "danger"
 	| "success"
-	| "warning";
+	| "warning"
+	| "incoming";
 /** `xs` sets its text in the small step, whose 14px line fills the 16px frame
  *  inside its border with nothing to split. */
 export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
@@ -63,6 +64,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	danger: "border-danger-border bg-danger-bg text-danger",
 	success: "border-success-border bg-success-bg text-success",
 	warning: "border-warning-border bg-warning-bg text-warning",
+	incoming:
+		"border-merge-incoming-border bg-merge-incoming-bg text-merge-incoming",
 };
 
 const HEIGHTS: Record<ButtonSize, string> = {

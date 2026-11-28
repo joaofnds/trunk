@@ -1044,6 +1044,7 @@ registerUpdateBlocker(
 		</span>
 		<Button
 			size="sm"
+			variant={side === "ours" ? "accent" : "incoming"}
 			disabled={saving || !hasConflicts}
 			onclick={take}
 			aria-label="Take All {label}"
@@ -1551,13 +1552,13 @@ registerUpdateBlocker(
 }
 
 .current-side {
-	--merge-source: var(--color-accent);
+	--merge-source: var(--color-merge-current);
 	--merge-line-bg: var(--color-merge-current-line);
 	--merge-word-bg: var(--color-merge-current-word);
 }
 
 .incoming-side {
-	--merge-source: var(--color-accent-alt);
+	--merge-source: var(--color-merge-incoming);
 	--merge-line-bg: var(--color-merge-incoming-line);
 	--merge-word-bg: var(--color-merge-incoming-word);
 }

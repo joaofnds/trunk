@@ -417,3 +417,11 @@ pressed toggles draw the soft accent tint instead of solid accent, at João's di
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-11-28
+
+the merge editor's incoming side takes the graph's pink lane through its own tokens, and Button gains the incoming variant for actions that take that side, at João's direction 2026-11-28
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

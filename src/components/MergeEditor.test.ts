@@ -709,6 +709,25 @@ describe("MergeEditor", () => {
 		).not.toHaveClass("bg-success-bg");
 	});
 
+	it("tints each Take All in the color of the side it takes", async () => {
+		render(MergeEditor, {
+			props: {
+				repoPath: "/test/repo",
+				filePath: "src/main.ts",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+
+		const current = await screen.findByRole("button", {
+			name: "Take All Current",
+		});
+		const incoming = screen.getByRole("button", { name: "Take All Incoming" });
+
+		expect(current).toHaveClass("bg-accent-bg");
+		expect(incoming).toHaveClass("bg-merge-incoming-bg");
+	});
+
 	it("draws the conflict chrome as small icon controls", async () => {
 		render(MergeEditor, {
 			props: {

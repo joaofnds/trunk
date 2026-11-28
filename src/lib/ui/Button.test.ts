@@ -37,6 +37,7 @@ describe("Button", () => {
 		["danger", "bg-danger-bg"],
 		["success", "bg-success-bg"],
 		["warning", "bg-warning-bg"],
+		["incoming", "bg-merge-incoming-bg"],
 	] as const)("paints the %s variant from its token", (variant, paint) => {
 		render(Button, { props: { variant, children: label } });
 

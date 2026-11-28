@@ -19,6 +19,7 @@ const VARIANTS: ButtonVariant[] = [
 	"danger",
 	"success",
 	"warning",
+	"incoming",
 ];
 const SIZES: ButtonSize[] = ["xs", "sm", "base", "md", "lg"];
 const TONES: RowActionTone[] = [

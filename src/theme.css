@@ -124,6 +124,10 @@
 	--color-diff-word-delete-bg: var(--color-diff-word-delete-bg);
 	--color-md-word-add-bg: var(--color-md-word-add-bg);
 	--color-md-word-delete-bg: var(--color-md-word-delete-bg);
+	--color-merge-current: var(--color-merge-current);
+	--color-merge-incoming: var(--color-merge-incoming);
+	--color-merge-incoming-bg: var(--color-merge-incoming-bg);
+	--color-merge-incoming-border: var(--color-merge-incoming-border);
 	--color-merge-current-line: var(--color-merge-current-line);
 	--color-merge-current-word: var(--color-merge-current-word);
 	--color-merge-incoming-line: var(--color-merge-incoming-line);

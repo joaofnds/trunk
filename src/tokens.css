@@ -261,24 +261,39 @@
 	   to --color-diff-text like the source view. Same gate, same record. */
 	--color-md-word-add-bg: color-mix(in oklch, var(--ok) 38%, transparent);
 	--color-md-word-delete-bg: color-mix(in oklch, var(--err) 38%, transparent);
+	/* The merge editor's two sides: current in the accent, incoming in the
+	   graph's pink lane, so neither reads as the other's state color. The
+	   soft pair is the accent variant's 9% fill and 30% frame. */
+	--color-merge-current: var(--color-accent);
+	--color-merge-incoming: var(--lane-2);
+	--color-merge-incoming-bg: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 9%,
+		transparent
+	);
+	--color-merge-incoming-border: color-mix(
+		in oklch,
+		var(--color-merge-incoming) 30%,
+		transparent
+	);
 	--color-merge-current-line: color-mix(
 		in oklch,
-		var(--color-accent) 15%,
+		var(--color-merge-current) 15%,
 		transparent
 	);
 	--color-merge-current-word: color-mix(
 		in oklch,
-		var(--color-accent) 35%,
+		var(--color-merge-current) 35%,
 		transparent
 	);
 	--color-merge-incoming-line: color-mix(
 		in oklch,
-		var(--color-accent-alt) 15%,
+		var(--color-merge-incoming) 15%,
 		transparent
 	);
 	--color-merge-incoming-word: color-mix(
 		in oklch,
-		var(--color-accent-alt) 35%,
+		var(--color-merge-incoming) 35%,
 		transparent
 	);
 	--color-diff-phantom-bg: color-mix(in oklch, var(--fg-3) 5%, transparent);
