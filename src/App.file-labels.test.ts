@@ -36,10 +36,8 @@ describe("App file labels", () => {
 
 		await app.host.emit("file-label-style-changed", "filename-first");
 
-		await waitFor(() =>
-			expect(screen.getAllByText("index.ts")).toHaveLength(2),
-		);
-		expect(screen.queryByText(fullPath)).toBeNull();
+		await waitFor(() => expect(screen.queryByText(fullPath)).toBeNull());
+		expect(screen.getAllByText("index.ts")).toHaveLength(2);
 	});
 
 	it("keeps a newer menu choice when an older stored value arrives", async () => {
