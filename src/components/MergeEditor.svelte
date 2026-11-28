@@ -19,7 +19,12 @@ import { flattened } from "../lib/display-text.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import { showFilePathMenu } from "../lib/file-menu.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
-import { focusInEditable, keyInDialog } from "../lib/keyboard.js";
+import {
+	focusInEditable,
+	keyInDialog,
+	onMac,
+	shortcutModifier,
+} from "../lib/keyboard.js";
 import {
 	countUnresolved,
 	createMergeEditHistory,
@@ -111,10 +116,16 @@ function handleMergeKeydown(event: KeyboardEvent) {
 	)
 		return;
 	const key = event.key;
-	if (key === "Enter" && event.metaKey && !keyInDialog(event)) {
-		if (!canSave) return;
+	if (key === "Enter" && shortcutModifier(event)) {
+		// A field outside the editor, or a dialog over it, keeps its own Return.
+		const active = document.activeElement;
+		if (
+			keyInDialog(event) ||
+			(focusInEditable(active) && !editorRoot?.contains(active))
+		)
+			return;
 		event.preventDefault();
-		handleSaveAndResolve();
+		if (!event.repeat) handleSaveAndResolve();
 		return;
 	}
 	if (key !== "[" && key !== "]") return;
@@ -347,6 +358,7 @@ let chooserRegion = $derived.by(() => {
 	return (seams.find((seam) => seam.region === focused) ?? seams[0])?.region;
 });
 let canSave = $derived(!saving && (manualEdit || unresolved === 0));
+let editorRoot = $state<HTMLElement>();
 
 let aligned = $derived.by(() => {
 	void measurementVersion;
@@ -824,8 +836,7 @@ function scrollToConflict(idx: number) {
 }
 
 async function handleSaveAndResolve() {
-	if (!displayed || loading || saving || (!manualEdit && unresolved > 0))
-		return;
+	if (!displayed || loading || !canSave) return;
 	const version = loadVersion;
 	const { path, repo } = displayed;
 	const edited = manualText;
@@ -964,7 +975,7 @@ registerUpdateBlocker(
 						variant={side === "ours" ? "accent" : "incoming"}
 						disabled={saving}
 						aria-label="{taken
-							? "Take Rest"
+							? `Take Rest of ${name}`
 							: `Take ${name}`} for conflict {row.conflictNum}"
 						onclick={() => handleToggleHunk(side, row.regionIdx)}
 						>{taken ? "Take Rest" : `Take ${name}`}</Button
@@ -993,8 +1004,7 @@ registerUpdateBlocker(
 	</div>
 {/snippet}
 
-{#snippet outputChooser()}
-	{@const region = chooserRegion ?? -1}
+{#snippet outputChooser(region: number)}
 	{@const number = conflictIndices.indexOf(region) + 1}
 	<fieldset
 		aria-label="Resolve conflict {number}"
@@ -1232,6 +1242,7 @@ registerUpdateBlocker(
 {/snippet}
 
 <section
+	bind:this={editorRoot}
 	aria-label="Merge editor"
 	class="h-full flex flex-col bg-bg"
 	aria-busy={loading}
@@ -1479,7 +1490,7 @@ registerUpdateBlocker(
 						variant="success"
 						onclick={handleSaveAndResolve}
 						disabled={!canSave}
-						aria-keyshortcuts="Meta+Enter"
+						aria-keyshortcuts={onMac() ? "Meta+Enter" : "Control+Enter"}
 						>{needsReview
 							? "Review and Save…"
 							: "Save and Mark Resolved"}</Button
@@ -1518,12 +1529,15 @@ registerUpdateBlocker(
 		<footer
 			class="h-bar bg-surface border-t border-border flex items-center gap-4 px-2 shrink-0 text-small text-text-muted"
 		>
+			{#if hasConflicts}
+				<span class="flex items-center gap-1"
+					><Keycap>[</Keycap><Keycap>]</Keycap
+					><span>previous / next conflict</span></span
+				>
+			{/if}
 			<span class="flex items-center gap-1"
-				><Keycap>[</Keycap><Keycap>]</Keycap
-				><span>previous / next conflict</span></span
-			>
-			<span class="flex items-center gap-1"
-				><Keycap>⌘↵</Keycap><span>save and mark resolved</span></span
+				><Keycap>{onMac() ? "⌘" : "Ctrl"}</Keycap><Keycap>↵</Keycap
+				><span>save and mark resolved</span></span
 			>
 		</footer>
 	{/if}

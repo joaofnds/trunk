@@ -1,11 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { assert, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import MergeOutput from "./MergeOutput.svelte";
+import MergeOutput, { chooserOffset } from "./MergeOutput.svelte";
 import MergeText from "./MergeText.svelte";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -301,27 +301,100 @@ it("keeps the visible syntax and whitespace in an ordinary multiline output", as
 	expect(mirror.textContent).toBe(`${text}\u200b`);
 });
 
-it("draws a seam before the line where a conflict with nothing taken sits", async () => {
-	vi.mocked(invoke).mockResolvedValue(null);
-	const view = render(MergeOutput, {
-		filePath: "notes.txt",
-		text: "a\nb",
-		readonly: false,
-		lineHeight: 18,
-		sources: [null, null],
-		seams: [
-			{ region: 1, line: 1 },
-			{ region: 3, line: 2 },
-		],
-		oninput: vi.fn(),
-		onscroll: vi.fn(),
-	});
-	await tick();
+describe("marking where the output came from", () => {
+	function renderMarked(props: {
+		text: string;
+		sources?: ("ours" | "theirs" | null)[];
+		seams?: { region: number; line: number }[];
+	}) {
+		vi.mocked(invoke).mockResolvedValue(null);
+		return render(MergeOutput, {
+			filePath: "notes.txt",
+			readonly: false,
+			lineHeight: 18,
+			oninput: vi.fn(),
+			onscroll: vi.fn(),
+			...props,
+		});
+	}
 
-	const decor = view.container.querySelector(".output-decor");
-	const rows = Array.from(
-		decor?.querySelectorAll("[data-seam], .output-line") ?? [],
-		(el) => el.getAttribute("data-seam") ?? el.textContent,
-	);
-	expect(rows).toEqual(["1", "1", "2", "3"]);
+	function seamTops(container: Element) {
+		return Array.from(
+			container.querySelectorAll<HTMLElement>("[data-seam]"),
+			(seam) => [Number(seam.dataset.seam), seam.style.top],
+		);
+	}
+
+	it("paints each line in the color of the side it was taken from", async () => {
+		const view = renderMarked({
+			text: "a\nb\nc",
+			sources: [null, "ours", "theirs"],
+		});
+		await tick();
+
+		const rows = Array.from(view.container.querySelectorAll(".output-line"));
+		expect(rows.map((row) => row.className.match(/from-\w+/)?.[0])).toEqual([
+			undefined,
+			"from-current",
+			"from-incoming",
+		]);
+	});
+
+	it("draws a seam at the top of the line where a conflict with nothing taken sits", async () => {
+		const view = renderMarked({
+			text: "a\nb",
+			sources: [null, null],
+			seams: [
+				{ region: 10, line: 1 },
+				{ region: 30, line: 2 },
+			],
+		});
+		await tick();
+
+		expect(seamTops(view.container)).toEqual([
+			[10, "18px"],
+			[30, "36px"],
+		]);
+	});
+
+	it("follows the lines a lone carriage return breaks off", async () => {
+		const view = renderMarked({
+			text: "a\rb\nc",
+			sources: [null, "ours"],
+			seams: [{ region: 10, line: 1 }],
+		});
+		await tick();
+
+		const rows = Array.from(view.container.querySelectorAll(".output-line"));
+		expect(rows.map((row) => row.getAttribute("data-source"))).toEqual([
+			null,
+			null,
+			"ours",
+		]);
+		expect(seamTops(view.container)).toEqual([[10, "36px"]]);
+	});
+
+	it("keeps the seams of an output too large to mark line by line", async () => {
+		const view = renderMarked({
+			text: "line\n".repeat(1000),
+			seams: [{ region: 10, line: 3 }],
+		});
+		await tick();
+
+		expect(view.container.querySelector(".output-line")).toBeNull();
+		expect(seamTops(view.container)).toEqual([[10, "54px"]]);
+	});
+});
+
+describe("chooserOffset", () => {
+	const pane = { inset: 4, height: 30, paneHeight: 200 };
+
+	it("centers the choices on their seam", () => {
+		expect(chooserOffset({ ...pane, seamTop: 100, scrollTop: 20 })).toBe(69);
+	});
+
+	it("keeps the choices inside the output when their seam scrolls out of it", () => {
+		expect(chooserOffset({ ...pane, seamTop: 0, scrollTop: 40 })).toBe(0);
+		expect(chooserOffset({ ...pane, seamTop: 900, scrollTop: 0 })).toBe(170);
+	});
 });

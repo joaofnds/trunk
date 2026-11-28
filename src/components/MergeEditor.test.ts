@@ -414,6 +414,41 @@ describe("MergeEditor", () => {
 		);
 	});
 
+	it("leaves Command-Return to the merge base reader", async () => {
+		const sides = { ...MERGE_SIDES, base_oid: "base-blob" };
+		mockInvoke.mockImplementation(async (cmd) =>
+			cmd === "get_merge_sides" ? sides : { scope: "file", text: "old line" },
+		);
+		render(MergeEditor, {
+			props: {
+				repoPath: "/repo",
+				filePath: "src/f",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+		await fireEvent.click(
+			await screen.findByRole("button", {
+				name: "Take Current for conflict 1",
+			}),
+		);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show merge base for conflict 1" }),
+		);
+		const reader = await screen.findByRole("dialog", {
+			name: "Merge base · full file",
+		});
+
+		await fireEvent.keyDown(within(reader).getByRole("textbox"), {
+			key: "Enter",
+			metaKey: true,
+		});
+
+		expect(mockInvoke.mock.calls.map(([command]) => command)).not.toContain(
+			"save_merge_result",
+		);
+	});
+
 	it("reads the selected base on request and keeps the draft when the reader closes", async () => {
 		const sides = { ...MERGE_SIDES, base_oid: "base-blob" };
 		mockInvoke.mockImplementation(async (cmd) =>
@@ -709,7 +744,7 @@ describe("MergeEditor", () => {
 		).not.toHaveClass("bg-success-bg");
 	});
 
-	it("names each side's revision in a chip of the side's color", async () => {
+	it("names each side's revision in a lane chip", async () => {
 		mockInvoke.mockImplementation((cmd: string) =>
 			Promise.resolve(
 				cmd === "get_merge_sides"
@@ -1322,7 +1357,23 @@ describe("MergeEditor", () => {
 			).toBeVisible();
 		});
 
-		it("offers the rest of a side once some of it is taken, and its removal once all is", async () => {
+		it("takes the rest of a side once some of it is taken", async () => {
+			render(MergeEditor, { props });
+			const result = await output();
+			await fireEvent.click(line("ours two"));
+
+			await fireEvent.click(
+				screen.getByRole("button", {
+					name: "Take Rest of Current for conflict 1",
+				}),
+			);
+
+			expect(result.value).toBe(
+				"first\nours one\nours two\nours three\nlast\n",
+			);
+		});
+
+		it("removes a side once all of it is taken", async () => {
 			render(MergeEditor, { props });
 			const result = await output();
 			await fireEvent.click(
@@ -1331,17 +1382,29 @@ describe("MergeEditor", () => {
 			await fireEvent.click(line("ours two"));
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Take Rest for conflict 1" }),
-			);
-			await fireEvent.click(
 				screen.getByRole("button", {
 					name: "Remove Incoming from conflict 1",
 				}),
 			);
 
-			expect(result.value).toBe(
-				"first\nours one\nours two\nours three\nlast\n",
-			);
+			expect(result.value).toBe("first\nours two\nlast\n");
+		});
+
+		it("names the side whose rest each Take Rest takes", async () => {
+			render(MergeEditor, { props });
+			await output();
+
+			await fireEvent.click(line("ours two"));
+			await fireEvent.click(line("theirs two"));
+
+			expect(
+				screen
+					.getAllByRole("button", { name: /^Take Rest of/ })
+					.map((button) => button.getAttribute("aria-label")),
+			).toEqual([
+				"Take Rest of Current for conflict 1",
+				"Take Rest of Incoming for conflict 1",
+			]);
 		});
 
 		it("draws a conflict line at full strength only once it is taken", async () => {
@@ -1397,6 +1460,103 @@ describe("MergeEditor", () => {
 				"save_merge_result",
 				expect.anything(),
 			);
+		});
+
+		it("saves with Command-Return typed in the Output", async () => {
+			render(MergeEditor, { props });
+			const result = await output();
+			await fireEvent.click(header("Incoming (Theirs)"));
+
+			await fireEvent.keyDown(result, { key: "Enter", metaKey: true });
+
+			expect(mockInvoke).toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.anything(),
+			);
+		});
+
+		it("saves with Control-Return off macOS", async () => {
+			const platform = vi
+				.spyOn(navigator, "platform", "get")
+				.mockReturnValue("Linux x86_64");
+			onTestFinished(() => {
+				platform.mockRestore();
+			});
+			render(MergeEditor, { props });
+			await output();
+			await fireEvent.click(header("Incoming (Theirs)"));
+
+			await fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+
+			expect(mockInvoke).toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.anything(),
+			);
+		});
+
+		it("leaves Command-Return to a field outside the editor", async () => {
+			render(MergeEditor, { props });
+			await output();
+			await fireEvent.click(header("Incoming (Theirs)"));
+			const field = document.createElement("input");
+			document.body.append(field);
+			onTestFinished(() => field.remove());
+			field.focus();
+
+			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
+
+			expect(mockInvoke).not.toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.anything(),
+			);
+		});
+
+		it("saves once for a held Command-Return", async () => {
+			render(MergeEditor, { props });
+			await output();
+			await fireEvent.click(header("Incoming (Theirs)"));
+
+			await fireEvent.keyDown(window, {
+				key: "Enter",
+				metaKey: true,
+				repeat: true,
+			});
+
+			expect(mockInvoke).not.toHaveBeenCalledWith(
+				"save_merge_result",
+				expect.anything(),
+			);
+		});
+
+		it.each([
+			["Take Current", "first\nours one\nours two\nours three\nlast\n"],
+			["Take Incoming", "first\ntheirs one\ntheirs two\ntheirs three\nlast\n"],
+		])(
+			"resolves the conflict with %s from the choices in Output",
+			async (choice, expected) => {
+				render(MergeEditor, { props });
+				const result = await output();
+				const choices = screen.getByRole("group", {
+					name: "Resolve conflict 1",
+				});
+
+				await fireEvent.click(
+					within(choices).getByRole("button", { name: choice }),
+				);
+
+				expect(result.value).toBe(expected);
+			},
+		);
+
+		it("offers no choices in Output once it is typed", async () => {
+			render(MergeEditor, { props });
+			const result = await output();
+
+			await fireEvent.input(result, { target: { value: "typed" } });
+
+			expect(
+				screen.queryByRole("group", { name: /^Resolve conflict/ }),
+			).toBeNull();
 		});
 
 		it("takes both sides, the current first, from the choices in Output", async () => {
@@ -1657,6 +1817,24 @@ describe("MergeEditor", () => {
 				restored.selectionEnd,
 				restored.selectionDirection,
 			]).toEqual([3, 8, "backward"]);
+		});
+
+		it("offers the choices for the conflict in view", async () => {
+			render(MergeEditor, {
+				props: {
+					repoPath: "/repo",
+					filePath: "a.ts",
+					onclose: vi.fn(),
+					onresolved: vi.fn(),
+				},
+			});
+			const next = await screen.findByRole("button", { name: "Next conflict" });
+
+			await fireEvent.click(next);
+
+			expect(
+				screen.getByRole("group", { name: "Resolve conflict 2" }),
+			).toBeVisible();
 		});
 
 		it("counts the conflict the user scrolled back to", async () => {

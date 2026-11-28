@@ -304,7 +304,7 @@ export interface OutputSeam {
  */
 export function outputLayout(
 	regions: readonly MergeRegion[],
-	takenLines: Set<string>,
+	takenLines: ReadonlySet<string>,
 ): { sources: OutputSource[]; seams: OutputSeam[] } {
 	const sources: OutputSource[] = [];
 	const seams: OutputSeam[] = [];
@@ -321,6 +321,25 @@ export function outputLayout(
 		}
 	});
 	return { sources, seams };
+}
+
+/**
+ * Where each of the text's newline-separated lines starts among the lines a
+ * textarea shows, which also breaks a line at a carriage return that no
+ * newline follows; one more entry gives the count. Null when every line
+ * starts where the text says, which a carriage return closing it leaves true.
+ */
+export function outputLineStarts(text: string): number[] | null {
+	if (!/\r(?!\n|$)/.test(text)) return null;
+
+	const rows = text.split("\n");
+	const starts = [0];
+	rows.forEach((row, i) => {
+		const last = i === rows.length - 1;
+		const body = !last && row.endsWith("\r") ? row.slice(0, -1) : row;
+		starts.push(starts[i] + body.split("\r").length);
+	});
+	return starts;
 }
 
 /**

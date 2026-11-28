@@ -1,3 +1,19 @@
+<script module lang="ts">
+/** Where the choices for a seam sit from the top of the output: centered on
+ *  the seam, and held inside the output when the seam scrolls out of it.
+ *  `inset` is the space above the text's first line. */
+export function chooserOffset(pane: {
+	seamTop: number;
+	scrollTop: number;
+	inset: number;
+	height: number;
+	paneHeight: number;
+}): number {
+	const centered = pane.seamTop + pane.inset - pane.scrollTop - pane.height / 2;
+	return Math.max(0, Math.min(centered, pane.paneHeight - pane.height));
+}
+</script>
+
 <script lang="ts">
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -5,7 +21,11 @@ import { onDestroy, type Snippet, untrack } from "svelte";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
 import { trailingWhitespaceStart } from "../lib/diff-utils.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { OutputSeam, OutputSource } from "../lib/merge-parser.js";
+import {
+	type OutputSeam,
+	type OutputSource,
+	outputLineStarts,
+} from "../lib/merge-parser.js";
 import { mergeLineHeight } from "../lib/merge-side-rows.js";
 import { availableCharsFor, measureRowMetrics } from "../lib/row-metrics.js";
 import { getScheduler } from "../lib/scheduler.js";
@@ -24,13 +44,14 @@ interface Props {
 	showInvisibles?: boolean;
 	wrapColumns?: number;
 	element?: HTMLElement;
-	/** The side each line was taken from, or null for text git merged. Unset,
-	 *  as while the output is typed, no line is marked. */
+	/** The side each newline-separated line of the text was taken from, or
+	 *  null for text git merged. Unset, as while the output is typed, no line
+	 *  is marked. */
 	sources?: readonly OutputSource[] | null;
-	/** Where each conflict nothing is taken from sits between the lines. */
+	/** Where each conflict nothing is taken from sits, by the same lines. */
 	seams?: readonly OutputSeam[];
 	/** The choices drawn at one seam, over the output's trailing edge. */
-	chooser?: { region: number; content: Snippet } | null;
+	chooser?: { region: number; content: Snippet<[number]> } | null;
 	oninput: (event: Event, previousStart?: number) => void;
 	onscroll: () => void;
 }
@@ -79,25 +100,53 @@ let useMirror = $derived(!large || markers);
 // A buffer short enough to paint gets a gutter of line numbers, drawn in a
 // layer under the text that scrolls with it vertically and never sideways.
 let gutter = $derived(!large);
-let marked = $derived(sources?.length === lines.length ? sources : null);
+// A carriage return no newline follows breaks the textarea's line too, so the
+// lines the props count can each be several of the lines drawn.
+let starts = $derived(outputLineStarts(text));
+let shown = (line: number) => starts?.[line] ?? line;
+let marked = $derived.by(() => {
+	if (!gutter || !sources || sources.length !== text.split("\n").length)
+		return null;
+	if (!starts) return sources;
+	const drawn = Array<OutputSource>(lines.length).fill(null);
+	sources.forEach((source, line) => {
+		drawn.fill(source, starts[line], starts[line + 1]);
+	});
+	return drawn;
+});
 let scrollTop = $state(0);
 let heights = $derived(
 	gutter ? lines.map((line) => mergeLineHeight(line, wrapColumns)) : [],
 );
 let seamTops = $derived.by(() => {
 	const tops = new Map<number, number>();
-	if (!gutter) return tops;
+	if (!seams.length) return tops;
+	const rows = gutter ? lines : textareaText.split("\n");
+	const height = (row: number) =>
+		gutter ? heights[row] : mergeLineHeight(rows[row], wrapColumns);
 	let top = 0;
 	let next = 0;
 	for (const seam of seams) {
-		while (next < seam.line && next < heights.length) top += heights[next++];
+		const line = shown(seam.line);
+		while (next < line && next < rows.length) top += height(next++);
 		tops.set(seam.region, top);
 	}
 	return tops;
 });
-let chooserTop = $derived(
-	chooser ? (seamTops.get(chooser.region) ?? null) : null,
-);
+let inset = $state(0);
+let paneHeight = $state(0);
+let chooserHeight = $state(0);
+let chooserTop = $derived.by(() => {
+	const seamTop = chooser && seamTops.get(chooser.region);
+	if (seamTop === undefined || seamTop === null) return null;
+	return chooserOffset({
+		seamTop,
+		scrollTop,
+		inset,
+		height: chooserHeight,
+		paneHeight,
+	});
+});
 const refresh = createCoalescedTask(getScheduler(), async () => {
 	const path = filePath;
 	const value = displayText;
@@ -169,6 +218,10 @@ function syncMirror() {
 $effect(syncMirror);
 
 $effect(() => {
+	if (element) inset = parseFloat(getComputedStyle(element).paddingTop) || 0;
+});
+
+$effect(() => {
 	const editor = element;
 	const container = editor?.parentElement;
 	if (!wordWrap || !editor || !container) {
@@ -235,18 +288,16 @@ $effect(() => {
 	style:line-height="{lineHeight}px"
 	class:wrapped={wordWrap}
 	class:with-gutter={gutter}
+	bind:clientHeight={paneHeight}
 >
-	{#if gutter}
+	{#if gutter || seams.length}
 		<div
 			aria-hidden="true"
 			class="output-decor pointer-events-none select-none"
 		>
-			<div style:transform="translateY({-scrollTop}px)">
-				{#each lines as _, i}
+			<div class="output-rows" style:transform="translateY({-scrollTop}px)">
+				{#each gutter ? lines : [] as _, i}
 					{@const source = marked?.[i] ?? null}
-					{#each seams.filter((seam) => seam.line === i) as seam (seam.region)}
-						<div class="output-seam" data-seam={seam.region}></div>
-					{/each}
 					<div
 						class="output-line"
 						class:from-current={source === "ours"}
@@ -266,10 +317,12 @@ $effect(() => {
 						>
 					</div>
 				{/each}
-				{#each seams.filter(
-					(seam) => seam.line >= lines.length,
-				) as seam (seam.region)}
-					<div class="output-seam" data-seam={seam.region}></div>
+				{#each seams as seam (seam.region)}
+					<div
+						class="output-seam"
+						data-seam={seam.region}
+						style:top="{seamTops.get(seam.region)}px"
+					></div>
 				{/each}
 			</div>
 		</div>
@@ -304,10 +357,11 @@ $effect(() => {
 	></textarea>
 	{#if chooser && chooserTop !== null}
 		<div
-			class="output-chooser font-sans"
-			style:top="{chooserTop - scrollTop}px"
+			class="output-chooser"
+			style:top="{chooserTop}px"
+			bind:offsetHeight={chooserHeight}
 		>
-			{@render chooser.content()}
+			{@render chooser.content(chooser.region)}
 		</div>
 	{/if}
 </div>
@@ -318,8 +372,14 @@ $effect(() => {
 	position: relative;
 	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
+/* The gutter keeps a column of its own, so text scrolled sideways never
+   slides under the line numbers. */
+.merge-output.with-gutter {
+	grid-template-columns: var(--output-gutter) minmax(0, 1fr);
+}
 .merge-output > * {
-	grid-area: 1 / 1;
+	grid-row: 1;
+	grid-column: 1 / -1;
 	font: inherit;
 	tab-size: inherit;
 	white-space: pre;
@@ -330,7 +390,7 @@ $effect(() => {
 }
 .merge-output.with-gutter > pre,
 .merge-output.with-gutter > textarea {
-	padding-inline-start: calc(var(--output-gutter) + var(--space-2));
+	grid-column: 2;
 }
 /* The layer under the text: each line's tint and gutter, at the text's own
    padding from the top, moved by the text's vertical scroll. */
@@ -340,6 +400,9 @@ $effect(() => {
 	/* The text's preserved whitespace would give the markup between rows a
 	   line box of its own and push every row down. */
 	white-space: normal;
+}
+.output-rows {
+	position: relative;
 }
 .output-line {
 	display: flex;
@@ -376,22 +439,19 @@ $effect(() => {
 }
 /* Where a conflict with nothing taken sits, between two lines. */
 .output-seam {
-	position: relative;
-	height: 0;
-}
-.output-seam::after {
-	content: "";
 	position: absolute;
-	left: var(--output-gutter);
+	left: 0;
 	right: 0;
-	top: 0;
 	border-top: 1px solid var(--color-warning);
+}
+.with-gutter .output-seam {
+	left: var(--output-gutter);
 }
 .output-chooser {
 	position: absolute;
 	right: var(--space-2);
-	translate: 0 calc(var(--space-1) - 50%);
 	z-index: 1;
+	font-family: var(--font-sans);
 	white-space: normal;
 }
 @media (forced-colors: none) {

@@ -11,6 +11,7 @@ import {
 	getConflictIndices,
 	lineEndingOf,
 	outputLayout,
+	outputLineStarts,
 	outputRegions,
 	sideProgress,
 	takeAllCurrent,
@@ -121,6 +122,18 @@ describe("takeBoth", () => {
 
 		expect(computeOutput(regions, taken)).toBe("A\nX1\nX2\nY1\nC");
 	});
+
+	it("keeps what is taken from the other conflicts", () => {
+		const regions = [
+			conflict(["X"], ["Y"]),
+			merged("A"),
+			conflict(["Z"], ["W"]),
+		];
+
+		const taken = takeBoth(2, regions, new Set(["theirs-0-0"]));
+
+		expect(computeOutput(regions, taken)).toBe("Y\nA\nZ\nW");
+	});
 });
 
 describe("sideProgress", () => {
@@ -170,6 +183,16 @@ describe("outputLayout", () => {
 		const layout = outputLayout(regions, new Set(["ours-1-none"]));
 
 		expect(layout).toEqual({ sources: [null, null], seams: [] });
+	});
+});
+
+describe("outputLineStarts", () => {
+	it("is absent while every line break is a newline", () => {
+		expect(outputLineStarts("a\r\nb\nc\r")).toBeNull();
+	});
+
+	it("counts the lines a lone carriage return breaks off as the text shows them", () => {
+		expect(outputLineStarts("a\rb\r\nc\nd\r")).toEqual([0, 2, 3, 5]);
 	});
 });
 
