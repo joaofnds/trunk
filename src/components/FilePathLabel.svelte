@@ -53,6 +53,34 @@ let directoryPositions = $derived(
 	>
 {/snippet}
 
+{#snippet piece(text: string, positions?: readonly number[], offset = 0)}
+	{#if positions?.length}
+		<PathMatchText {text} {positions} {offset} />
+	{:else}
+		{text}
+	{/if}
+{/snippet}
+
+<!-- A full path reads as one isolated run: the folders muted, the name set
+     apart in bold, as the name-first style sets it. -->
+{#snippet fullPathLabel(
+	text: string,
+	positions?: readonly number[],
+	offset = 0,
+)}
+	{@const parts = splitFilePath(text)}
+	{@const folders = parts.directory ? `${parts.directory}/` : ""}
+	<bdi
+		>{#if folders}
+			<span class="text-text-muted"
+				>{@render piece(folders, positions, offset)}</span
+			>
+		{/if}<span class:font-semibold={!match}
+			>{@render piece(parts.name, positions, offset + folders.length)}</span
+		></bdi
+	>
+{/snippet}
+
 {#snippet directory(value: string, positions?: readonly number[])}
 	<span class="directory">
 		{#if value}
@@ -72,9 +100,15 @@ let directoryPositions = $derived(
 			>
 			<span class="arrow">→</span>
 		{/if}
-		<span class="leaf" class:font-semibold={!fullPath && !match}
-			>{@render label(to, namePositions, toOffset)}</span
-		>
+		{#if fullPath}
+			<span class="leaf"
+				>{@render fullPathLabel(to, namePositions, toOffset)}</span
+			>
+		{:else}
+			<span class="leaf" class:font-semibold={!match}
+				>{@render label(to, namePositions, toOffset)}</span
+			>
+		{/if}
 	</span>
 	{#if previous && moved}
 		<span class="context">

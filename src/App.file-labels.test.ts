@@ -9,6 +9,10 @@ const tabs = [
 	{ id: "two", repoPath: "/two", repoName: "two" },
 ];
 
+// A full path is one isolated run, its folders and name in separate spans.
+const fullPath = (_: string, el: Element | null) =>
+	el?.tagName === "BDI" && el.textContent === file.path;
+
 let app: StartupHarness;
 afterEach(() => app.teardown());
 
@@ -26,16 +30,16 @@ describe("App file labels", () => {
 		setup();
 		app.host.preferences.set("file_label_style", "full-path");
 		app.start();
-		await screen.findByText(file.path);
+		await screen.findByText(fullPath);
 		await app.activate("two");
-		await waitFor(() => expect(screen.getAllByText(file.path)).toHaveLength(2));
+		await waitFor(() => expect(screen.getAllByText(fullPath)).toHaveLength(2));
 
 		await app.host.emit("file-label-style-changed", "filename-first");
 
 		await waitFor(() =>
 			expect(screen.getAllByText("index.ts")).toHaveLength(2),
 		);
-		expect(screen.queryByText(file.path)).toBeNull();
+		expect(screen.queryByText(fullPath)).toBeNull();
 	});
 
 	it("keeps a newer menu choice when an older stored value arrives", async () => {
@@ -51,6 +55,6 @@ describe("App file labels", () => {
 		}
 		await app.settle();
 		expect(screen.getByText("index.ts")).toBeVisible();
-		expect(screen.queryByText(file.path)).toBeNull();
+		expect(screen.queryByText(fullPath)).toBeNull();
 	});
 });
