@@ -99,8 +99,10 @@ registerUpdateBlocker(() =>
 	{@const isActive = review.id === activeReviewId}
 	{@const isShown = review.id === shownReviewId}
 	<li
-		class="review-item hover:bg-hover"
-		class:review-item-shown={isShown}
+		class={[
+			"review-item mx-2 rounded transition-colors motion-reduce:transition-none",
+			isShown ? "bg-selected-row" : "hover:bg-hover",
+		]}
 		class:review-item-renaming={renamingId === review.id}
 	>
 		<span class="review-item-radio">
@@ -134,6 +136,7 @@ registerUpdateBlocker(() =>
 			<Row
 				variant="entry"
 				reveal="fade"
+				hover={false}
 				onclick={() => reviewComments.select(review.id)}
 				ondblclick={() => openRename(review)}
 				onkeydown={(e) => {
@@ -243,7 +246,7 @@ registerUpdateBlocker(() =>
 		</Button>
 	</div>
 	<ul
-		class="flex flex-col flex-1 min-h-0 overflow-auto list-none m-0 py-1 px-0"
+		class="flex flex-col gap-px flex-1 min-h-0 overflow-auto list-none m-0 py-1 px-0"
 	>
 		{#each reviews as review (review.id)}
 			{@render reviewItem(review)}
@@ -286,7 +289,10 @@ registerUpdateBlocker(() =>
 
 <style>
 /* A review in the list: the radio that makes it active, beside the row that
-   shows it, and under both the delete confirmation when it is asked for. */
+   shows it, and under both the delete confirmation when it is asked for. The
+   item paints the hover and the shown color across all three, and the row
+   paints none, since a second shade behind the row alone would ring the radio's
+   column in the first. */
 .review-item {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -294,7 +300,7 @@ registerUpdateBlocker(() =>
 }
 .review-item-radio {
 	display: flex;
-	padding: var(--space-2) 0 0 var(--space-3);
+	padding: var(--space-2) 0 0 var(--space-2);
 }
 /* The radio sits on the title's first line, and on the title field's middle
    while the field replaces it. */
@@ -304,12 +310,9 @@ registerUpdateBlocker(() =>
 .review-item-renaming .review-item-radio {
 	padding-top: 0;
 }
-.review-item-shown {
-	background: var(--color-selected-row);
-}
 .review-confirm {
 	grid-column: 1 / -1;
-	margin: 0 var(--space-2) var(--space-2) var(--space-3);
+	margin: 0 var(--space-2) var(--space-2);
 	background: var(--color-danger-bg);
 	border: 1px solid var(--color-danger-border);
 }

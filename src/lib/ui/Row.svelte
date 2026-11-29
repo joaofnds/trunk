@@ -59,6 +59,10 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
 	 *  pointer alone, for a row that keeps the focus after a click; `always`
 	 *  keeps them. */
 	reveal?: RowReveal;
+	/** `false` leaves the hover color to the element around the row, for a row
+	 *  that shares one surface with a control beside it, so the two do not
+	 *  paint it twice. */
+	hover?: boolean;
 }
 
 let {
@@ -71,6 +75,7 @@ let {
 	wrapActions = false,
 	detail,
 	reveal = "hover",
+	hover = true,
 	type = "button",
 	tabindex = 0,
 	children,
@@ -234,7 +239,7 @@ const REVEALS: Record<RowReveal, string> = {
 		SHAPES[variant],
 		TONES[tone],
 		tone !== "current" && WEIGHTS[variant],
-		tone !== "current" && !selected && HOVERS[variant],
+		hover && tone !== "current" && !selected && HOVERS[variant],
 		selected && SELECTED,
 	]}
 >

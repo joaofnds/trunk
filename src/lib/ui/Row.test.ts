@@ -279,6 +279,19 @@ describe("Row", () => {
 			);
 		});
 
+		it("leaves the hover color to the element around it when told to", () => {
+			const { container } = render(Row, {
+				props: {
+					variant: "entry",
+					hover: false,
+					"aria-label": "trunk",
+					children: name,
+				},
+			});
+
+			expect(container.firstElementChild).not.toHaveClass("hover:bg-hover");
+		});
+
 		it("fades its actions in under the pointer or focus and keeps their width", () => {
 			const { container } = render(Row, {
 				props: {

@@ -206,6 +206,30 @@ describe("ReviewList", () => {
 		expect(item).toHaveClass("hover:bg-hover");
 	});
 
+	it("paints a row's state once, on the item, so no second shade rings its radio", async () => {
+		twoReviews();
+		await renderList();
+
+		for (const id of [ACTIVE_REVIEW, OPEN.id]) {
+			const row = screen.getByRole("button", {
+				name: `Show review ${id}`,
+			}).parentElement;
+			expect(row).not.toHaveClass("hover:bg-hover");
+		}
+	});
+
+	it("keeps the shown review in the selected color under the pointer", async () => {
+		twoReviews();
+		await renderList();
+
+		const item = screen
+			.getByRole("button", { name: `Show review ${ACTIVE_REVIEW}` })
+			.closest("li");
+
+		expect(item).toHaveClass("bg-selected-row");
+		expect(item).not.toHaveClass("hover:bg-hover");
+	});
+
 	it("pressing a row shows that review without making it active", async () => {
 		twoReviews();
 		await renderList();
