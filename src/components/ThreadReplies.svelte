@@ -4,6 +4,10 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import { type Snippet, tick } from "svelte";
 import { externalLinks } from "../lib/external-links.js";
 import {
+	linkCommitReferences,
+	reviewCommitLinks,
+} from "../lib/review-commit-links.svelte.js";
+import {
 	createThreadEditorSession,
 	type ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
@@ -53,6 +57,7 @@ let {
 }: Props = $props();
 
 const fallbackEditorSession = createThreadEditorSession();
+const commitLinks = reviewCommitLinks();
 const editor = $derived(editorSession ?? fallbackEditorSession);
 const replyEditDraft = $derived(editor.replyEdit);
 const editingReplyId = $derived(editor.editingReplyId);
@@ -297,6 +302,7 @@ async function saveReplyEdit() {
 								class="thread-reply-text markdown-body select-text"
 								data-thread-reply-body
 								use:externalLinks
+								{@attach linkCommitReferences(commitLinks, reply.text_html)}
 								>{@html reply.text_html}</div
 							>
 						{/if}

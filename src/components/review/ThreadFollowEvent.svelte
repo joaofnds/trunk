@@ -7,7 +7,7 @@ import GitCommitVertical from "@lucide/svelte/icons/git-commit-vertical";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
 import type { ThreadFollow } from "../../lib/types.js";
-import Badge from "../../lib/ui/Badge.svelte";
+import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 
 interface Props {
 	follow: ThreadFollow;
@@ -23,9 +23,9 @@ let { follow }: Props = $props();
 		<GitCommitVertical size={12} aria-hidden="true" />
 	</span>
 	<span>Followed its commit from</span>
-	<Badge variant="label" title={follow.from}>{follow.from.slice(0, 7)}</Badge>
+	<ReviewCommitBadge hash={follow.from} />
 	<span>to</span>
-	<Badge variant="label" title={follow.to}>{follow.to.slice(0, 7)}</Badge>
+	<ReviewCommitBadge hash={follow.to} />
 	<time
 		class="shrink-0 font-mono text-caption text-text-subtle"
 		title={exactLabel(follow.created_at)}

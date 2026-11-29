@@ -64,6 +64,12 @@ record(`worst of ${SYN.length} hues x ${Object.keys(LINE_TINTS).length} tints: $
 
 section("Text selection retains readable syntax on diff and merge lines");
 const appCss = readFileSync(new URL("../../src/app.css", import.meta.url), "utf8");
+const markdownLinkInk = appCss.match(
+	/^(?:\.markdown-body a,\s*a\.review-commit-link|a\.review-commit-link,\s*\.markdown-body a)\s*\{[^}]*?--syntax-ink:\s*([^;]+);/m,
+)?.[1];
+if (!markdownLinkInk) {
+	throw new Error("Missing the shared Markdown link ink.");
+}
 const selectionValue = (name) => {
 	const value = appCss.match(new RegExp(`--selection-${name}:\\s*([^;]+);`))?.[1];
 	if (!value) throw new Error(`Missing selection ${name} in app.css.`);
@@ -76,9 +82,9 @@ if (!selectionInk || paintedFill !== "var(--selection-fill)" || !selectionRule.i
 	throw new Error("Native selection and the range painter must share the selection palette.");
 }
 const syntaxBlend = selectionValue("ink");
-const selectedSyntax = (hue) =>
+const selectedSyntax = (ink) =>
 	syntaxBlend
-		.replace(/var\(--syntax-ink,\s*var\(--color-text-strong\)\)/, `var(--color-syn-${hue})`)
+		.replace(/var\(--syntax-ink,\s*var\(--color-text-strong\)\)/, ink)
 		.replace("var(--selection-syntax-share)", TOKENS["--selection-syntax-share"]);
 for (const state of ["active", "inactive"]) {
 	const selectionColor = (name) => selectionValue(name)
@@ -99,8 +105,8 @@ for (const state of ["active", "inactive"]) {
 	]) {
 		const layers = [...tints, fill];
 		for (const hue of SYN) {
-			const ink = state === "active" ? selectedSyntax(hue) : `var(--color-syn-${hue})`;
-			check(`${state} ${line} selection on ${hue}`, ink, base, { layers, target: 4.5 });
+			const ink = `var(--color-syn-${hue})`;
+			check(`${state} ${line} selection on ${hue}`, state === "active" ? selectedSyntax(ink) : ink, base, { layers, target: 4.5 });
 		}
 		check(`${state} ${line} selection on plain text`, selectionInk, base, { layers, target: 4.5 });
 		if (state === "active") checkSurfaces(`active selection against ${line}`, base, tints, layers, 3);
@@ -111,6 +117,12 @@ for (const state of ["active", "inactive"]) {
 		if (state === "active") checkSurfaces(`active selection against ${base}`, base, [], [fill], 3);
 		else check(`inactive selection on muted prose in ${base}`, "var(--color-text-subtle)", base, { layers: [fill], target: 4.5 });
 	}
+	const selectedLinkInk = state === "active" ? selectedSyntax(markdownLinkInk) : markdownLinkInk;
+	const card = "var(--color-comment-card-bg)";
+	const agentReply = t("var(--color-accent-alt)", 6);
+	check(`${state} selection on commit reference in prose`, selectedLinkInk, card, { layers: [agentReply, fill], target: 4.5 });
+	check(`${state} selection on commit reference in inline code`, selectedLinkInk, card, { layers: [agentReply, fill, "var(--color-surface-chip)", overlap], target: 4.5 });
+	check(`${state} selection on commit reference in fenced code`, selectedLinkInk, card, { layers: [agentReply, "var(--color-muted-bg)", fill], target: 4.5 });
 	if (state === "inactive") {
 		for (const origin of ["add", "del"]) {
 			check(`inactive selection on stale ${origin} excerpt`, "var(--color-text-subtle)", PAGE, { layers: [...LINE_TINTS[origin], fill], target: 4.5 });
@@ -255,6 +267,23 @@ for (const [state, color] of THREAD_TONES) {
 	check(`${state} comment count on a resting row`, color, "var(--color-surface)");
 	check(`${state} comment count on a hovered row`, color, "var(--color-hover)");
 	check(`${state} comment count on a selected row`, color, "var(--color-selected-row)");
+}
+
+section("Review commit references");
+const commitReferenceFocus = appCss.match(
+	/^a\.review-commit-link:focus-visible\s*\{[^}]*?\boutline:\s*[1-9]\d*px\s+solid\s+([^;]+);/m,
+)?.[1];
+if (!commitReferenceFocus) {
+	throw new Error("Missing the review commit reference focus outline.");
+}
+for (const [label, base, layers] of [
+	["hash chip", "var(--color-surface-chip)", []],
+	["comment card", "var(--color-comment-card-bg)", []],
+	["agent reply", "var(--color-comment-card-bg)", [t("var(--color-accent-alt)", 6)]],
+	["fenced code in an agent reply", "var(--color-comment-card-bg)", [t("var(--color-accent-alt)", 6), "var(--color-muted-bg)"]],
+]) {
+	check(`commit reference on ${label}`, markdownLinkInk, base, { layers });
+	check(`commit reference focus ring on ${label}`, commitReferenceFocus, base, { layers, target: 3 });
 }
 
 section("Unread marker and count (TRUNK-156)");

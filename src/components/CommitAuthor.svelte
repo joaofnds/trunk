@@ -1,9 +1,8 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
-import { copySha } from "../lib/clipboard.js";
+import { showCopyShaMenu } from "../lib/clipboard.js";
 import { exactDate } from "../lib/exact-date.js";
-import { nativeMenu } from "../lib/native-menu.js";
 import { dateTimeLabel } from "../lib/relative-time.js";
 import Chip from "../lib/ui/Chip.svelte";
 import Avatar from "./Avatar.svelte";
@@ -29,22 +28,6 @@ let {
 }: Props = $props();
 
 let authorDate = $derived(dateTimeLabel(authorTimestamp));
-
-async function showShaContextMenu(e: MouseEvent, oid: string) {
-	e.preventDefault();
-	const { Menu, MenuItem } = await nativeMenu();
-	const menu = await Menu.new({
-		items: [
-			await MenuItem.new({
-				text: "Copy SHA",
-				action: () => {
-					void copySha(oid);
-				},
-			}),
-		],
-	});
-	await menu.popup();
-}
 </script>
 
 <div class="commit-author">
@@ -70,7 +53,7 @@ async function showShaContextMenu(e: MouseEvent, oid: string) {
 								7,
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(childOid)}
-							oncontextmenu={(e) => showShaContextMenu(e, childOid)}
+							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
 							><ArrowUp size={11} />{childOid.slice(0, 7)}</Chip
 						>
 					{/each}
@@ -89,7 +72,7 @@ async function showShaContextMenu(e: MouseEvent, oid: string) {
 								7,
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(parentOid)}
-							oncontextmenu={(e) => showShaContextMenu(e, parentOid)}
+							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}
 							><ArrowDown size={11} />{parentOid.slice(0, 7)}</Chip
 						>
 					{/each}

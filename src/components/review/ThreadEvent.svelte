@@ -6,7 +6,7 @@ import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/thread-timeline.js";
 import type { StateChange } from "../../lib/types.js";
-import Badge from "../../lib/ui/Badge.svelte";
+import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 import StateGlyph from "./StateGlyph.svelte";
 
 interface Props {
@@ -30,9 +30,7 @@ let { change }: Props = $props();
 	<span>{CHANGE_TEXT[change.state]}</span>
 	{#if change.commit}
 		<span>in</span>
-		<Badge variant="label" title={change.commit}
-			>{change.commit.slice(0, 7)}</Badge
-		>
+		<ReviewCommitBadge hash={change.commit} />
 	{/if}
 	<time
 		class="shrink-0 font-mono text-caption text-text-subtle"

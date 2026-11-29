@@ -57,6 +57,10 @@ import {
 import { getDraft } from "../lib/review-comment-actions.js";
 import { createReviewComments } from "../lib/review-comments.svelte.js";
 import {
+	batchCommitHashLookups,
+	provideReviewCommitLinks,
+} from "../lib/review-commit-links.svelte.js";
+import {
 	createReviewEditorStore,
 	type ReviewComposerTarget,
 	type ReviewEditorHost,
@@ -415,6 +419,27 @@ let sidebarRefreshSignal = $state(0);
 let refreshImmediately = $state(false);
 let cachedGraphRevision = $state<number | undefined>();
 let pendingRefsRevision = $state<number | undefined>();
+const resolveReviewHashes = $derived.by(() => {
+	// A fetch or history change can make a previously missing hash available.
+	void refreshSignal;
+	void cachedGraphRevision;
+	const path = repoPath;
+	return batchCommitHashLookups((hashes) =>
+		safeInvoke<Record<string, string>>("resolve_commit_hashes", {
+			path,
+			hashes,
+		}),
+	);
+});
+provideReviewCommitLinks({
+	resolve: (hashes) => resolveReviewHashes(hashes),
+	navigate(oid) {
+		if (!tabActive) return;
+		if (showRebaseEditor) void handleRebaseFocusChange(oid);
+		else if (reviewMode) void handleReviewJumpToCommit(oid);
+		else void navigateToCommit(oid);
+	},
+});
 let dirtyCounts = $state<DirtyCounts>({
 	staged: 0,
 	unstaged: 0,

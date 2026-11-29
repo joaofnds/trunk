@@ -18,4 +18,16 @@ export class AgentDriver {
 			this.repoPath,
 		]);
 	}
+
+	async address(thread: string, commit: string): Promise<void> {
+		await this.host.cli([
+			"review",
+			"address",
+			thread,
+			"--commit",
+			commit,
+			"--repo",
+			this.repoPath,
+		]);
+	}
 }

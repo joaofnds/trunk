@@ -322,14 +322,33 @@ textarea::placeholder {
 .markdown-body p {
 	margin: 0.6em 0;
 }
-.markdown-body a {
+.markdown-body a,
+a.review-commit-link {
 	--syntax-ink: var(--color-accent);
-	color: var(--color-accent);
+	color: var(--syntax-ink);
 	text-decoration: none;
 }
 .markdown-body a:hover,
 .markdown-body a:focus-visible {
 	text-decoration: underline;
+}
+a.review-commit-link {
+	font-family: var(--font-mono);
+	font-weight: var(--weight-medium);
+	cursor: pointer;
+}
+a.review-commit-link:is(:hover, :focus-visible) {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+a.review-commit-link:focus-visible {
+	outline: 1px solid var(--color-text-muted);
+	outline-offset: calc(var(--u) / 4);
+}
+@media (forced-colors: active) {
+	a.review-commit-link {
+		text-decoration: underline;
+	}
 }
 .markdown-body ul,
 .markdown-body ol {

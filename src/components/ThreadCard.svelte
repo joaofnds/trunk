@@ -21,6 +21,10 @@ import {
 	setThreadState,
 } from "../lib/review-comment-actions.js";
 import {
+	linkCommitReferences,
+	reviewCommitLinks,
+} from "../lib/review-commit-links.svelte.js";
+import {
 	createThreadEditorSession,
 	type ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
@@ -107,6 +111,7 @@ let {
 // Only the panel shows a thread's replies to the user, so only its cards are
 // watched. A folded card draws no replies, so it counts as out of view.
 const panelVisibility = reviewVisibility();
+const commitLinks = reviewCommitLinks();
 const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
 
 const fallbackEditorSession = createThreadEditorSession();
@@ -638,16 +643,20 @@ async function requestDeleteReply(replyId: string) {
 					class="comment-card-text markdown-body select-text"
 					data-thread-root-body
 					use:externalLinks
+					{@attach linkCommitReferences(commitLinks, thread.text_html)}
 					>{@html thread.text_html}</div
 				>
 			{:else}
-				<span
-					class="comment-card-text select-text"
-					data-thread-root-body
-					data-prose-selection
-					data-prose-block
-					>{thread.text}</span
-				>
+				{#key thread.text}
+					<span
+						class="comment-card-text select-text"
+						data-thread-root-body
+						data-prose-selection
+						data-prose-block
+						{@attach linkCommitReferences(commitLinks, thread.text)}
+						>{thread.text}</span
+					>
+				{/key}
 			{/if}
 		</ThreadMessage>
 

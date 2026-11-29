@@ -3,12 +3,14 @@ import {
 	THREAD_PRESETS,
 	type ThreadPreset,
 } from "../../../src/lib/review-filter.js";
+import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import {
 	type CommentBadge,
 	commentBadgeIn,
 	enabledButton,
 	firstMatching,
+	openContextMenu,
 } from "./dom.js";
 
 const PRESETS =
@@ -308,6 +310,29 @@ export class ReviewDriver {
 		return [
 			...(cards()[0]?.querySelectorAll<HTMLElement>(REPLY_BODY) ?? []),
 		].map(collapse);
+	}
+
+	commentLinks(): string[] {
+		return [...(cards()[0]?.querySelectorAll("a") ?? [])].map(collapse);
+	}
+
+	async openCommitLink(hash: string): Promise<void> {
+		const link = await this.commitLink(hash);
+		link.click();
+	}
+
+	async commitLinkMenu(hash: string, menu: FakeMenu): Promise<void> {
+		await openContextMenu(await this.commitLink(hash), menu, hash);
+	}
+
+	private async commitLink(hash: string): Promise<HTMLAnchorElement> {
+		return waitFor(
+			`a link on commit hash ${hash}`,
+			() =>
+				[...(cards()[0]?.querySelectorAll("a") ?? [])].find(
+					(link) => collapse(link) === hash,
+				) ?? null,
+		);
 	}
 
 	async startRootEdit(): Promise<void> {
