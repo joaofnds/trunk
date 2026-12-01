@@ -1,6 +1,7 @@
 import { waitFor } from "../harness/wait.js";
 
 const SHOW_RENDERED = 'button[title="Show rendered markdown"]';
+const SHOW_SOURCE = 'button[title="Show source"]';
 const SHOW_FULL_FILE = 'button[title="Show full file"]';
 const SHOW_HUNKS = 'button[title="Show hunks"]';
 const SHOW_SIDE_BY_SIDE = 'button[title="Side-by-side view"]';
@@ -89,6 +90,14 @@ export class DiffPaneDriver {
 	async showRendered(): Promise<void> {
 		const button = await waitFor("the rendered-markdown toggle", () =>
 			document.querySelector<HTMLButtonElement>(SHOW_RENDERED),
+		);
+
+		button.click();
+	}
+
+	async showSource(): Promise<void> {
+		const button = await waitFor("the Markdown source toggle", () =>
+			document.querySelector<HTMLButtonElement>(SHOW_SOURCE),
 		);
 
 		button.click();

@@ -356,7 +356,7 @@ export function clearSelection() {
 			<div class="comment-row pan-pinned">{@render threadCard(c)}</div>
 		{/each}
 	{:else if item.kind === "composer" && composer}
-		<div class="composer-row pan-pinned">{@render composer.card()}</div>
+		<div class="composer-row pan-pinned">{@render composer.card("row")}</div>
 	{:else if item.kind === "binary"}
 		<div class="binary-row">{item.text}</div>
 	{/if}

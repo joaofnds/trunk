@@ -7,7 +7,10 @@ import {
 } from "../../__tests__/helpers/layout-stub.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
+import {
+	type ComposerPlacement,
+	FIXED_ROW_HEIGHTS,
+} from "../../lib/diff-rows.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { CommitDetail, FileDiff } from "../../lib/types.js";
 import DiffViewer from "./DiffViewer.svelte";
@@ -35,6 +38,35 @@ const selectedReadme: FileDiff = {
 	old_id: null,
 	new_id: null,
 	hunks: [],
+};
+
+const modifiedReadme: FileDiff = {
+	path: "README.md",
+	old_path: null,
+	status: "Modified",
+	is_binary: false,
+	old_size: null,
+	new_size: null,
+	old_id: null,
+	new_id: null,
+	hunks: [
+		{
+			header: "@@ -1,0 +1,1 @@",
+			old_start: 1,
+			old_lines: 0,
+			new_start: 1,
+			new_lines: 1,
+			lines: [
+				{
+					origin: "Add",
+					content: "STABLE CONTENT",
+					old_lineno: null,
+					new_lineno: 1,
+					spans: [],
+				},
+			],
+		},
+	],
 };
 
 const pureRename: FileDiff = {
@@ -179,8 +211,12 @@ describe("DiffViewer's wrapper", () => {
 	});
 
 	it("is clipped around the source view too", () => {
-		const { container } = render(DiffViewer, { props: baseProps });
-		expect(container.firstElementChild).toHaveClass("overflow-clip");
+		const { container } = render(DiffViewer, {
+			props: { ...baseProps, fileDiffs: [modifiedReadme] },
+		});
+
+		const source = container.querySelector(".hunk-view");
+		expect(source?.parentElement).toHaveClass("overflow-clip");
 	});
 });
 
@@ -188,35 +224,6 @@ describe("DiffViewer's wrapper", () => {
 // branch used to sit ahead of the content branches, so the valid diff it was
 // refreshing left the DOM for the length of the fetch (TRUNK-232).
 describe("DiffViewer while a diff is loading", () => {
-	const modifiedReadme: FileDiff = {
-		path: "README.md",
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [
-			{
-				header: "@@ -1,0 +1,1 @@",
-				old_start: 1,
-				old_lines: 0,
-				new_start: 1,
-				new_lines: 1,
-				lines: [
-					{
-						origin: "Add",
-						content: "STABLE CONTENT",
-						old_lineno: null,
-						new_lineno: 1,
-						spans: [],
-					},
-				],
-			},
-		],
-	};
-
 	// The hunk view virtualizes its rows off the viewport's measured height,
 	// which jsdom reports as zero, so the content needs a box to render into.
 	beforeEach(() => stubLayout({ width: 900, height: 600 }));
@@ -619,8 +626,8 @@ describe("DiffViewer's comment composer", () => {
 	beforeEach(() => stubLayout({ width: 900, height: 400 }));
 	afterEach(restoreLayout);
 
-	const card = createRawSnippet(() => ({
-		render: () => "<p>the composer card</p>",
+	const card = createRawSnippet<[ComposerPlacement]>((placement) => ({
+		render: () => `<p>the composer card in the ${placement()}</p>`,
 	}));
 	const mainTs: FileDiff = {
 		path: "src/main.ts",
@@ -660,21 +667,30 @@ describe("DiffViewer's comment composer", () => {
 		},
 	});
 
-	it("draws it once, inside the diff, under the line it comments on", () => {
-		const { container } = render(DiffViewer, { props: onLine(1) });
+	it.each([
+		{ layoutMode: "inline", contentMode: "hunk", view: ".hunk-view" },
+		{ layoutMode: "inline", contentMode: "full", view: ".full-file" },
+		{ layoutMode: "split", contentMode: "hunk", view: ".split-view" },
+	] as const)(
+		"draws the row composer inside $view",
+		({ layoutMode, contentMode, view }) => {
+			const { container } = render(DiffViewer, {
+				props: { ...onLine(1), layoutMode, contentMode },
+			});
 
-		expect(screen.getAllByText("the composer card")).toHaveLength(1);
-		expect(container.querySelector(".hunk-view")).toContainElement(
-			screen.getByText("the composer card"),
-		);
-	});
+			expect(screen.getAllByText(/^the composer card/)).toHaveLength(1);
+			expect(container.querySelector(view)).toContainElement(
+				screen.getByText("the composer card in the row"),
+			);
+		},
+	);
 
 	it("draws it below the diff when no line in view holds it", () => {
 		const { container } = render(DiffViewer, { props: onLine(40) });
 
-		expect(screen.getAllByText("the composer card")).toHaveLength(1);
+		expect(screen.getAllByText(/^the composer card/)).toHaveLength(1);
 		expect(container.querySelector(".hunk-view")).not.toContainElement(
-			screen.getByText("the composer card"),
+			screen.getByText("the composer card in the footer"),
 		);
 	});
 });

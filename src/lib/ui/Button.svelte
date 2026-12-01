@@ -26,6 +26,8 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	/** Inside a ButtonGroup, which draws the one frame around all of its
 	 *  buttons and sets their height; the button keeps only its end corners. */
 	joined?: boolean;
+	/** Lets a standalone text label wrap and the button grow with it. */
+	wrap?: boolean;
 	/** The visual tooltip from `$lib/tooltip`, under the trigger after its delay. */
 	tooltip?: string;
 };
@@ -35,6 +37,7 @@ let {
 	size = "md",
 	icon = false,
 	joined = false,
+	wrap = false,
 	tooltip,
 	type = "button",
 	children,
@@ -42,7 +45,7 @@ let {
 }: Props = $props();
 
 const BASE =
-	"relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap cursor-pointer " +
+	"relative inline-flex shrink-0 select-none items-center justify-center cursor-pointer " +
 	"transition-colors motion-reduce:transition-none " +
 	"disabled:pointer-events-none disabled:opacity-50 " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
@@ -68,12 +71,12 @@ const VARIANTS: Record<ButtonVariant, string> = {
 		"border-merge-incoming-border bg-merge-incoming-bg text-merge-incoming",
 };
 
-const HEIGHTS: Record<ButtonSize, string> = {
-	xs: "h-control-xs",
-	sm: "h-control-sm",
-	base: "h-control-base",
-	md: "h-control",
-	lg: "h-control-lg",
+const HEIGHTS: Record<ButtonSize, { fixed: string; wrapping: string }> = {
+	xs: { fixed: "h-control-xs", wrapping: "min-h-control-xs" },
+	sm: { fixed: "h-control-sm", wrapping: "min-h-control-sm" },
+	base: { fixed: "h-control-base", wrapping: "min-h-control-base" },
+	md: { fixed: "h-control", wrapping: "min-h-control" },
+	lg: { fixed: "h-control-lg", wrapping: "min-h-control-lg" },
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -92,6 +95,8 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 	lg: "w-control-lg",
 };
 
+const wrapsText = $derived(wrap && !icon && !joined);
+
 function optionalTooltip(node: HTMLElement, text: string | undefined) {
 	if (text === undefined) return;
 	return attachTooltip(node, text);
@@ -104,7 +109,10 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 		BASE,
 		joined ? FRAMES.joined : FRAMES.standalone,
 		VARIANTS[variant],
-		joined ? null : HEIGHTS[size],
+		joined ? null : HEIGHTS[size][wrapsText ? "wrapping" : "fixed"],
+		wrapsText
+			? "max-w-full whitespace-normal wrap-anywhere"
+			: "whitespace-nowrap",
 		icon ? ICON_WIDTHS[size] : SIZES[size],
 	]}
 	use:optionalTooltip={tooltip}

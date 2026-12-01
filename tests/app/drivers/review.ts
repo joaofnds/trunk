@@ -253,6 +253,22 @@ export class ReviewDriver {
 			: null;
 	}
 
+	showsRangeExtensionHint(): boolean {
+		return (
+			document
+				.querySelector(".comment-composer .comment-editor-hint")
+				?.textContent?.includes("click a line number to extend") ?? false
+		);
+	}
+
+	composerInSourceRow(): boolean {
+		return (
+			document.querySelector(
+				".inline-composer-row .comment-composer, .composer-row .comment-composer, .split-composer-row .comment-composer",
+			) !== null
+		);
+	}
+
 	/** Where the visible composer says its comment will land. */
 	composerLanding(): string | null {
 		const composer = visibleElement<HTMLElement>(".comment-composer");

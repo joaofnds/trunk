@@ -13,6 +13,7 @@ import { inject, type TestContext } from "vitest";
 import type { Thread } from "../../src/lib/types.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
+import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
 
@@ -260,6 +261,17 @@ export class VisualHarness {
 	): Promise<void> {
 		return this.onPage(test, async (page) =>
 			read(await page.openInlineReview(repo, file, replies, test.signal)),
+		);
+	}
+
+	readMarkdownDiff<T>(
+		repo: RepoSpec,
+		file: string,
+		test: CaptureTest,
+		read: (diff: MarkdownCommentDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openMarkdownDiff(repo, file, test.signal)),
 		);
 	}
 
@@ -742,6 +754,25 @@ class AppPage {
 			},
 			undefined,
 			options,
+		);
+	}
+
+	async openMarkdownDiff(
+		repo: RepoSpec,
+		file: string,
+		abandoned: AbortSignal,
+	): Promise<MarkdownCommentDriver> {
+		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
+		const path = await this.openRepository(repo, {}, abandoned);
+		await this.page
+			.getByTestId("staging-unstaged-section")
+			.getByTitle(file, { exact: true })
+			.click({ signal: abandoned });
+
+		return new MarkdownCommentDriver(
+			this.page,
+			() => this.currentHost().invoke<Thread[]>("list_threads", { path }),
+			abandoned,
 		);
 	}
 

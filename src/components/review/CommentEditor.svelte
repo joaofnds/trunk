@@ -35,8 +35,9 @@ interface Props {
 	/** What Escape does in the text; without it Escape lets go of the focus. */
 	onescape?: () => void;
 	/** `framed` draws its own box, `flush` lies inside a card that frames it,
-	 *  and `fill` lies inside one of fixed height, the text taking the slack. */
-	variant?: "framed" | "flush" | "fill";
+	 *  `fill` takes the slack in a fixed-height card and `footer` bounds its
+	 *  own writing area. */
+	variant?: "framed" | "flush" | "fill" | "footer";
 	/** Rest on one line with no actions until it is clicked or holds text, as a
 	 *  thread's reply does, rather than opening focused. */
 	collapsible?: boolean;
@@ -66,8 +67,11 @@ let {
 }: Props = $props();
 
 let field = $state<HTMLTextAreaElement | null>(null);
+let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
 let preview = $state.raw<{ text: string; html: string | null } | null>(null);
+const inFooter = $derived(variant === "footer");
+const footerTabIndex = $derived(inFooter ? 0 : undefined);
 const open = $derived(
 	!collapsible || focused || text !== "" || preview !== null,
 );
@@ -75,6 +79,10 @@ const open = $derived(
 $effect(() => {
 	// Submitting or cancelling a reply clears the draft while leaving this editor mounted.
 	if (preview && preview.text !== text) preview = null;
+});
+
+$effect(() => {
+	if (inFooter) previewPane?.focus();
 });
 
 export function focus() {
@@ -238,8 +246,11 @@ function onpaste(event: ClipboardEvent) {
 	{onfocusout}
 >
 	{#if preview}
-		<div
+		<section
+			bind:this={previewPane}
 			class="comment-editor-preview markdown-body select-text"
+			aria-label="Comment preview"
+			tabindex="-1"
 			use:externalLinks
 		>
 			{#if text.trim() === ""}
@@ -249,7 +260,7 @@ function onpaste(event: ClipboardEvent) {
 				     (comrak unsafe-off + ammonia); see commands/markdown.rs -->
 				{@html preview.html}
 			{/if}
-		</div>
+		</section>
 	{/if}
 	<div class="comment-editor-grow" data-value={text} hidden={preview !== null}>
 		<textarea
@@ -273,21 +284,39 @@ function onpaste(event: ClipboardEvent) {
 				{/if}<Keycap>⌘</Keycap><Keycap>↵</Keycap>
 				to {submitLabel.toLowerCase()}</span
 			>
-			<span class="ml-auto flex items-center gap-2">
-				<Button size="sm" variant="ghost" onclick={() => void togglePreview()}
+			<span class="comment-editor-buttons ml-auto flex items-center gap-2">
+				<Button
+					size="sm"
+					variant="ghost"
+					wrap={inFooter}
+					tabindex={footerTabIndex}
+					onclick={() => void togglePreview()}
 					>{preview ? "Write" : "Preview"}</Button
 				>
-				<Button size="sm" variant="ghost" disabled={busy} onclick={cancel}
+				<Button
+					size="sm"
+					variant="ghost"
+					wrap={inFooter}
+					tabindex={footerTabIndex}
+					disabled={busy}
+					onclick={cancel}
 					>Cancel</Button
 				>
 				{#if onhold}
-					<Button size="sm" disabled={submitDisabled} onclick={onhold}
+					<Button
+						size="sm"
+						wrap={inFooter}
+						tabindex={footerTabIndex}
+						disabled={submitDisabled}
+						onclick={onhold}
 						>Start a batch</Button
 					>
 				{/if}
 				<Button
 					size="sm"
 					variant="primary"
+					wrap={inFooter}
+					tabindex={footerTabIndex}
 					data-testid="comment-submit"
 					disabled={submitDisabled}
 					onclick={onsubmit}
@@ -315,6 +344,10 @@ function onpaste(event: ClipboardEvent) {
 .comment-editor-fill {
 	flex: 1 1 0;
 	min-height: 0;
+}
+
+.comment-editor-footer {
+	container-type: inline-size;
 }
 
 /* The field grows with its text: a hidden copy of the text shares the field's
@@ -388,7 +421,8 @@ function onpaste(event: ClipboardEvent) {
 	min-height: 0;
 }
 
-.comment-editor-fill .comment-editor-grow::after {
+.comment-editor-fill .comment-editor-grow::after,
+.comment-editor-footer .comment-editor-grow::after {
 	display: none;
 }
 
@@ -396,6 +430,24 @@ function onpaste(event: ClipboardEvent) {
 	height: 100%;
 	min-height: 0;
 	max-height: none;
+}
+
+.comment-editor-footer .comment-editor-preview,
+.comment-editor-footer .comment-editor-grow > textarea {
+	height: calc(16 * var(--u));
+	min-height: 0;
+}
+
+.comment-editor-footer .comment-editor-buttons {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	min-width: 0;
+}
+
+@container (max-width: 16rem) {
+	.comment-editor-footer .comment-editor-hint {
+		display: none;
+	}
 }
 
 .comment-editor-actions {

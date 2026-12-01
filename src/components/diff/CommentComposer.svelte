@@ -3,6 +3,7 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
 import { buildDiffAnchor } from "../../lib/diff-anchor.js";
+import type { ComposerPlacement } from "../../lib/diff-rows.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import { createOwnedTimer } from "../../lib/owned-timer.js";
@@ -45,6 +46,7 @@ interface Props {
 	onclose: () => void;
 	/** Whether the host stretches the range on a shift-click on a line number. */
 	extendable?: boolean;
+	placement?: ComposerPlacement;
 	/** Whether the view behind the editor takes comments. A retained draft stays mounted where it does not, but cannot be submitted. */
 	canSubmit?: boolean;
 	/** The review active when this composer was opened. */
@@ -74,6 +76,7 @@ let {
 	composerSession,
 	activeReview = null,
 	extendable = false,
+	placement = "row",
 }: Props = $props();
 
 const localSession = createReviewComposerSession();
@@ -300,8 +303,8 @@ registerUpdateBlocker(() =>
 	oncopyreviewid={copyText}
 	placeholder="Leave a comment… Markdown supported"
 	newReviewName="a new review"
-	fill
-	extendHint={extendable}
+	editorVariant={placement === "row" ? "fill" : "footer"}
+	extendHint={placement === "row" && extendable}
 	bind:text={composerDraft.text}
 	busy={submitting}
 	submitLabel={batchHeld ? "Add to batch" : "Add comment"}

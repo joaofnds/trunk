@@ -1,0 +1,233 @@
+import type { Page } from "playwright";
+import type { Thread } from "../../src/lib/types.js";
+
+const MARKDOWN = ".rendered-diff";
+const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
+const COMMENT_PREVIEW = ".comment-editor-preview";
+const COMPOSER_FOOTER = ".composer-footer";
+
+export class MarkdownCommentDriver {
+	constructor(
+		private readonly page: Page,
+		readonly threads: () => Promise<Thread[]>,
+		private readonly signal: AbortSignal,
+	) {}
+
+	private get editor() {
+		return this.page.getByRole("textbox", { name: "Comment", exact: true });
+	}
+
+	private get markdown() {
+		return this.page.locator(MARKDOWN);
+	}
+
+	private button(name: string) {
+		return this.page.getByRole("button", { name, exact: true });
+	}
+
+	async showSplit(): Promise<void> {
+		await this.page
+			.getByTitle("Side-by-side view")
+			.click({ signal: this.signal });
+	}
+
+	async resize(width: number, height: number): Promise<void> {
+		await this.page.setViewportSize({ width, height });
+		await this.page.evaluate(
+			() =>
+				new Promise<void>((painted) => {
+					requestAnimationFrame(() => requestAnimationFrame(() => painted()));
+				}),
+		);
+	}
+
+	async showRendered(lastParagraph: string): Promise<void> {
+		await this.page
+			.getByTitle("Show rendered markdown", { exact: true })
+			.click({
+				signal: this.signal,
+			});
+		await this.markdown.getByText(lastParagraph, { exact: true }).waitFor({
+			state: "attached",
+			signal: this.signal,
+		});
+	}
+
+	async showsSplit(): Promise<boolean> {
+		return (
+			(await this.markdown
+				.getByText("Not present at this revision")
+				.count()) === 1
+		);
+	}
+
+	async commentOnFile(): Promise<void> {
+		await this.button("Comment File").click({ signal: this.signal });
+		await this.editor.waitFor({ state: "attached", signal: this.signal });
+	}
+
+	async write(text: string): Promise<void> {
+		await this.editor.fill(text, { signal: this.signal });
+	}
+
+	draft() {
+		return this.editor.inputValue({ signal: this.signal });
+	}
+
+	writerLines() {
+		return this.editor.evaluate((field) => {
+			const style = getComputedStyle(field);
+			const padding =
+				parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+			return (field.clientHeight - padding) / parseFloat(style.lineHeight);
+		});
+	}
+
+	readMarkdownToEnd() {
+		return this.scrollToEnd(MARKDOWN);
+	}
+
+	cardTop() {
+		return this.editor.evaluate(
+			(field) => field.closest("fieldset")?.getBoundingClientRect().top,
+		);
+	}
+
+	headingAndActionsFit() {
+		return this.editor.evaluate((field) => {
+			const card = field.closest("fieldset");
+			const heading = card?.querySelector("header");
+			const footer = card?.parentElement;
+			if (!card || !heading || !footer) return false;
+
+			const bounds = card.getBoundingClientRect();
+			const scrollport = footer.getBoundingClientRect();
+			if (
+				bounds.top < Math.max(0, scrollport.top) ||
+				bounds.bottom > Math.min(innerHeight, scrollport.bottom) ||
+				bounds.left < scrollport.left ||
+				bounds.right > scrollport.right
+			)
+				return false;
+
+			return [heading, ...card.querySelectorAll("footer button")].every(
+				(control) => {
+					const { left, right, top, bottom } = control.getBoundingClientRect();
+					const contained =
+						left >= bounds.left &&
+						right <= bounds.right &&
+						top >= bounds.top &&
+						bottom <= bounds.bottom;
+					if (control.matches(":disabled")) return contained;
+
+					return (
+						contained &&
+						control.contains(
+							document.elementFromPoint((left + right) / 2, (top + bottom) / 2),
+						)
+					);
+				},
+			);
+		});
+	}
+
+	readDraftToEnd() {
+		return this.scrollToEnd(EDITOR);
+	}
+
+	reachFooterActions() {
+		return this.scrollToEnd(COMPOSER_FOOTER);
+	}
+
+	async previewDraftToEnd(lastParagraph: string) {
+		await this.button("Preview").click({ signal: this.signal });
+		const preview = this.page.locator(COMMENT_PREVIEW);
+		await preview.getByText(lastParagraph, { exact: true }).waitFor({
+			state: "attached",
+			signal: this.signal,
+		});
+
+		await this.page.keyboard.press("End");
+		return this.waitForScrollEnd(COMMENT_PREVIEW);
+	}
+
+	wrapsActionsWithoutClipping() {
+		return this.editor.evaluate((field) => {
+			const buttons = [
+				...(field.closest("fieldset")?.querySelectorAll("footer button") ?? []),
+			];
+			const fits = buttons.every(
+				(button) =>
+					button.scrollHeight <= button.clientHeight &&
+					button.scrollWidth <= button.clientWidth,
+			);
+			const wraps = buttons.some((button) => {
+				const label = document.createRange();
+				label.selectNodeContents(button);
+				return (
+					new Set([...label.getClientRects()].map((rect) => rect.top)).size > 1
+				);
+			});
+			return fits && wraps;
+		});
+	}
+
+	async returnToWriting(): Promise<void> {
+		await this.page.keyboard.press("Tab");
+		await this.page.keyboard.press("Enter");
+		await this.editor.waitFor({ signal: this.signal });
+	}
+
+	async submit(): Promise<void> {
+		await this.closeWith("Add comment");
+	}
+
+	async cancel(): Promise<void> {
+		await this.closeWith("Cancel");
+	}
+
+	private async scrollToEnd(selector: string): Promise<number> {
+		const surface = this.page.locator(selector);
+		await surface.evaluate((viewport) => {
+			viewport.scrollTop = 0;
+		});
+		await surface.hover({
+			signal: this.signal,
+			position: selector === COMPOSER_FOOTER ? { x: 2, y: 2 } : undefined,
+		});
+		await this.page.mouse.wheel(0, 4_000);
+
+		return this.waitForScrollEnd(selector);
+	}
+
+	private async waitForScrollEnd(selector: string): Promise<number> {
+		// Wheel delivery is asynchronous. Wait for the real scroller to reach
+		// its end, which a clipped or zero-height surface cannot do.
+		const result = await this.page.waitForFunction(
+			(selector) => {
+				const viewport = document.querySelector(selector);
+				if (!viewport?.clientHeight || viewport.scrollTop <= 0) return false;
+
+				return viewport.scrollHeight -
+					viewport.clientHeight -
+					viewport.scrollTop <=
+					1
+					? viewport.scrollTop
+					: false;
+			},
+			selector,
+			{ signal: this.signal },
+		);
+		try {
+			return Number(await result.jsonValue());
+		} finally {
+			await result.dispose();
+		}
+	}
+
+	private async closeWith(action: string): Promise<void> {
+		await this.button(action).click({ signal: this.signal });
+		await this.editor.waitFor({ state: "detached", signal: this.signal });
+		await this.markdown.waitFor({ signal: this.signal });
+	}
+}

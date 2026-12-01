@@ -27,9 +27,7 @@ interface Props {
 	oninput?: () => void;
 	/** What Escape does in the text; nothing when absent. */
 	onescape?: () => void;
-	/** Fill a box of fixed height, as a diff row is, with the text taking the
-	 *  slack; the text cannot be dragged taller than the box. */
-	fill?: boolean;
+	editorVariant?: "flush" | "fill" | "footer";
 	/** Whether a shift-click on a line number stretches the range, which the
 	 *  hint then says. */
 	extendHint?: boolean;
@@ -51,7 +49,7 @@ let {
 	oncancel,
 	oninput,
 	onescape,
-	fill = false,
+	editorVariant = "flush",
 	extendHint = false,
 }: Props = $props();
 
@@ -63,7 +61,11 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	A comment being written: what it is on, the review it lands in, the text, and
 	the way to submit or abandon it. The host owns what submitting writes.
 -->
-<fieldset class="comment-composer" aria-labelledby={headingId}>
+<fieldset
+	class="comment-composer"
+	class:footer-composer={editorVariant === "footer"}
+	aria-labelledby={headingId}
+>
 	<header class="composer-header">
 		<span class="composer-preview" id={headingId}>{@render heading()}</span>
 		<p class="composer-landing">
@@ -99,7 +101,7 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 		{oncancel}
 		{oninput}
 		{onescape}
-		variant={fill ? "fill" : "flush"}
+		variant={editorVariant}
 	>
 		{#snippet hint()}
 			{#if extendHint}
@@ -149,6 +151,12 @@ const landingReviewId = $derived(activeReview?.id ?? activeReviewId);
 	font-size: var(--text-callout);
 	font-weight: var(--weight-medium);
 	white-space: nowrap;
+}
+
+.footer-composer .composer-preview {
+	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .composer-landing {

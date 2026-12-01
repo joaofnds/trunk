@@ -1,0 +1,103 @@
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import type { RepoSpec } from "../app/harness/host-client.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
+
+const FILE = "README.md";
+const PARAGRAPHS = Array.from(
+	{ length: 64 },
+	(_, index) => `Paragraph ${index + 1}.`,
+);
+const LONG_DRAFT = Array.from(
+	{ length: 60 },
+	(_, index) => `Draft ${index + 1}.`,
+).join("\n\n");
+const REPO: RepoSpec = {
+	steps: [
+		{ step: "file", path: "initial.txt", content: "base\n" },
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: `# A heading\n\n${PARAGRAPHS.join("\n\n")}\n`,
+		},
+	],
+};
+
+describe("comments on rendered Markdown", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+
+	afterAll(() => suite.teardown());
+
+	test("opens a multiline composer beside independently scrollable Markdown", async (context) => {
+		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+			await diff.showRendered("Paragraph 64.");
+
+			await diff.commentOnFile();
+
+			expect(await diff.writerLines()).toBeGreaterThanOrEqual(2);
+			expect(await diff.headingAndActionsFit()).toBe(true);
+			const cardTop = await diff.cardTop();
+			expect(await diff.readMarkdownToEnd()).toBeGreaterThan(0);
+			expect(await diff.cardTop()).toBe(cardTop);
+		});
+	});
+
+	test("keeps a long draft and its actions reachable in a short split preview", async (context) => {
+		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+			await diff.showSplit();
+			await diff.showRendered("Paragraph 64.");
+			expect(await diff.showsSplit()).toBe(true);
+
+			await diff.resize(480, 320);
+			await diff.commentOnFile();
+			await diff.write(LONG_DRAFT);
+
+			expect(await diff.writerLines()).toBeGreaterThanOrEqual(2);
+			expect(await diff.headingAndActionsFit()).toBe(true);
+
+			await diff.resize(360, 240);
+			const cardTop = await diff.cardTop();
+			expect(await diff.readMarkdownToEnd()).toBeGreaterThan(0);
+			expect(await diff.cardTop()).toBe(cardTop);
+			expect(await diff.readDraftToEnd()).toBeGreaterThan(0);
+			expect(await diff.reachFooterActions()).toBeGreaterThan(0);
+			expect(await diff.wrapsActionsWithoutClipping()).toBe(true);
+			expect(await diff.previewDraftToEnd("Draft 60.")).toBeGreaterThan(0);
+			await diff.returnToWriting();
+			expect(await diff.draft()).toBe(LONG_DRAFT);
+
+			await diff.submit();
+
+			expect(await diff.threads()).toEqual([
+				expect.objectContaining({
+					text: LONG_DRAFT,
+					whole_file: true,
+					anchor: expect.objectContaining({
+						file_path: FILE,
+						side: "New",
+						source: "FullFile",
+						start_line: 1,
+						end_line: 129,
+					}),
+				}),
+			]);
+		});
+	});
+
+	test("cancels a typed draft without closing the rendered file or storing a comment", async (context) => {
+		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {
+			await diff.showRendered("Paragraph 64.");
+
+			await diff.commentOnFile();
+			await diff.write("Discard this draft.");
+			await diff.cancel();
+
+			expect(await diff.threads()).toEqual([]);
+		});
+	});
+});

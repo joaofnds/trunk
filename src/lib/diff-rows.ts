@@ -86,10 +86,12 @@ export interface ComposerPlace {
 	wholeFile?: boolean;
 }
 
-/** The open composer a view draws in its row: where it goes and the card. */
+export type ComposerPlacement = "row" | "footer";
+
+/** The open composer a view draws in a Source row or the diff footer. */
 export interface DiffComposer {
 	place: ComposerPlace;
-	card: Snippet;
+	card: Snippet<[ComposerPlacement]>;
 }
 
 /** One hunk's place in the rendered document. The sequence is an ordinal one,

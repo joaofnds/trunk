@@ -430,7 +430,9 @@ function originClass(origin: string): string {
 			{/each}
 		</div>
 	{:else if item.kind === "composer" && composer}
-		<div class="split-composer-row pan-pinned">{@render composer.card()}</div>
+		<div class="split-composer-row pan-pinned"
+			>{@render composer.card("row")}</div
+		>
 	{:else if item.kind === "file-header"}
 		<div class="pan-pinned">
 			<DiffFileHeader {item} ontoggle={onfilecollapsetoggle} />

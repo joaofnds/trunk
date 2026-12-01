@@ -19,7 +19,7 @@ import {
 } from "../lib/diff-anchor.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
-import type { DiffComposer } from "../lib/diff-rows.js";
+import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
 import { splitSide, takesNewComment } from "../lib/diff-utils.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
@@ -1301,11 +1301,12 @@ function extendDrag(e: MouseEvent) {
 }
 </script>
 
-{#snippet composerCard()}
+{#snippet composerCard(placement: ComposerPlacement)}
 	{#if composerOpen && diffCaptured}
 		<CommentComposer
 			bind:this={composer}
 			captured={diffCaptured}
+			{placement}
 			composerSession={activeComposerSession}
 			extendable={composerFollowsSelection}
 			{commitOid}
@@ -1321,6 +1322,7 @@ function extendDrag(e: MouseEvent) {
 		<CommentComposer
 			bind:this={composer}
 			captured={fullFileCaptured}
+			{placement}
 			composerSession={activeComposerSession}
 			extendable={!fullFileCaptured.wholeFile}
 			currentFile={currentFileTarget}

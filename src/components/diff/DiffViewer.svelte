@@ -309,208 +309,222 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 	>
 {/snippet}
 
-<!-- Every view mounted here owns its own scroller, so this wrapper must never be
-     one: two scrollers on the same axis give the wheel two places to go, and a
-     reader who reaches the end of the inner one drags it up out of the window.
-     `clip`, not `hidden`: a hidden overflow is still a scroll container that
-     scrollIntoView and scroll chaining can move, and WebKit hands it a phantom
-     scroll range the size of the rendered pane's content (TRUNK-127). -->
-<div class="flex-1 overflow-clip min-h-0 relative @container overscroll-x-none">
-	{@render children?.()}
-	{#if pane === "placeholder"}
-		<div
-			class="flex-1 flex items-center justify-center text-text-muted text-body"
-		>
-			Select a file or commit to view its diff
-		</div>
-	{:else if pane === "empty-commit"}
-		<div
-			class="flex-1 flex items-center justify-center text-text-muted text-body"
-		>
-			Empty commit — no changes
-		</div>
-	{:else if pane === "rendered" && selectedPath && selectedFileDiff}
-		<RenderedDiff
-			bind:this={renderedView}
-			{layoutMode}
-			{selectedPath}
-			oldPath={selectedFileDiff.old_path}
-			{diffKind}
-			{commitOid}
-			{repoPath}
-			{commitDetail}
-			{compareBaseOid}
-			{contentMode}
-			{contextLines}
-			{ignoreWhitespace}
-			{wordWrap}
-			{refreshToken}
-		/>
-	{:else if pane === "image" && selectedFileDiff}
-		<ImageDiff
-			{repoPath}
-			file={selectedFileDiff}
-			before={imageBefore}
-			after={afterRev(diffKind, commitOid)}
-			version={refreshToken}
-		/>
-	{:else if pane === "error"}
-		<div
-			class="h-full flex flex-col items-center justify-center gap-2 text-text-muted text-body"
-		>
-			<span>Could not load diff</span>
-			<span>{loadError}</span>
-			{#if onretry}
-				<Button data-testid="diff-retry" onclick={onretry}>Retry</Button>
-			{/if}
-		</div>
-	{:else if pane === "loading"}
-		<div
-			class="h-full flex items-center justify-center text-text-muted text-body"
-		>
-			Loading diff…
-		</div>
-	{:else if pane === "no-changes"}
-		<div
-			class="h-full grid content-center-safe overflow-y-auto"
-			data-thread-scroll
-		>
-			<!-- Without this, a rename with nothing in its content to show reads as a
-			     diff that failed to load. A path has no spaces to wrap at, so the line
-			     may break anywhere rather than run out of the box. -->
-			{#if selectedFileDiff?.status === "Renamed" && selectedFileDiff.old_path}
-				<ReviewEmpty
-					title="Renamed without changes"
-					actions={ignoreWhitespace ? showWhitespace : undefined}
-				>
-					<p class="wrap-anywhere">
-						This file's content matches
-						{selectedFileDiff.old_path}{ignoreWhitespace
-							? " once whitespace is ignored"
-							: ""}.
-					</p>
-				</ReviewEmpty>
-			{:else if selectedFileDiff && ignoreWhitespace}
-				<ReviewEmpty title="No changes to show" actions={showWhitespace}>
-					<p>Nothing is left to show with whitespace ignored.</p>
-				</ReviewEmpty>
-			{:else}
-				<ReviewEmpty title="No changes to show">
-					<p>This file has no diff here.</p>
-				</ReviewEmpty>
-			{/if}
-			{#if threadsWithoutDiff.length > 0}
-				<div class="flex flex-col gap-2 p-2">
-					{#each threadsWithoutDiff as thread (thread.id)}
-						<InlineThread
-							{thread}
-							{repoPath}
-							{folds}
-							{editorSessionForThread}
-						/>
-					{/each}
-				</div>
-			{/if}
-		</div>
-	{:else if pane === "hunk"}
-		<HunkView
-			{activeMatch}
-			{folds}
-			bind:this={diffNav}
-			{startAt}
-			{fileDiffs}
-			{selectedPath}
-			{diffKind}
-			{hunkOperationInFlight}
-			{showInvisibles}
-			{wordWrap}
-			{selectedHunkKey}
-			{selectedLineIndices}
-			{selectedCount}
-			{selectedChangeCount}
-			{isMerge}
-			{collapsedFiles}
-			{onfilecollapsetoggle}
-			{onlineclick}
-			{onlinemousedown}
-			{onstagehunk}
-			{onunstagehunk}
-			{ondiscardhunk}
-			{onstagelines}
-			{onunstagelines}
-			{ondiscardlines}
-			{oncommentlines}
-			{oncommenthunk}
-			{selectionComment}
-			{oncommentselection}
-			{repoPath}
-			{takesComments}
-			{reviewFilter}
-			{viewComments}
-			{editorSessionForThread}
-			composer={inlineComposer}
-		/>
-	{:else if pane === "full"}
-		<FullFileView
-			{activeMatch}
-			{folds}
-			bind:this={fullFileView}
-			{keysActive}
-			{startAt}
-			{fileDiffs}
-			{showInvisibles}
-			{wordWrap}
-			{repoPath}
-			{diffKind}
-			{oncommentfullfile}
-			{onextendcomment}
-			{takesComments}
-			{reviewFilter}
-			{viewComments}
-			{editorSessionForThread}
-			composer={inlineComposer}
-		/>
-	{:else}
-		<SplitView
-			{activeMatch}
-			{folds}
-			bind:this={diffNav}
-			{startAt}
-			{contentMode}
-			{fileDiffs}
-			{selectedPath}
-			{diffKind}
-			{hunkOperationInFlight}
-			{showInvisibles}
-			{wordWrap}
-			{selectedHunkKey}
-			{selectedLineIndices}
-			{selectedCount}
-			{selectedChangeCount}
-			{isMerge}
-			{collapsedFiles}
-			{onfilecollapsetoggle}
-			{onlineclick}
-			{onlinemousedown}
-			{onstagehunk}
-			{onunstagehunk}
-			{ondiscardhunk}
-			{onstagelines}
-			{onunstagelines}
-			{ondiscardlines}
-			{oncommentlines}
-			{oncommenthunk}
-			{selectionComment}
-			{oncommentselection}
-			{repoPath}
-			{takesComments}
-			{reviewFilter}
-			{viewComments}
-			{editorSessionForThread}
-			composer={inlineComposer}
-		/>
+<div class="flex min-h-0 flex-1 flex-col">
+	<!-- Every view mounted here owns its own scroller, so this wrapper must never be
+	     one: two scrollers on the same axis give the wheel two places to go, and a
+	     reader who reaches the end of the inner one drags it up out of the window.
+	     `clip`, not `hidden`: a hidden overflow is still a scroll container that
+	     scrollIntoView and scroll chaining can move, and WebKit hands it a phantom
+	     scroll range the size of the rendered pane's content (TRUNK-127). -->
+	<div
+		class="flex-1 overflow-clip min-h-0 relative @container overscroll-x-none"
+	>
+		{@render children?.()}
+		{#if pane === "placeholder"}
+			<div
+				class="flex-1 flex items-center justify-center text-text-muted text-body"
+			>
+				Select a file or commit to view its diff
+			</div>
+		{:else if pane === "empty-commit"}
+			<div
+				class="flex-1 flex items-center justify-center text-text-muted text-body"
+			>
+				Empty commit — no changes
+			</div>
+		{:else if pane === "rendered" && selectedPath && selectedFileDiff}
+			<RenderedDiff
+				bind:this={renderedView}
+				{layoutMode}
+				{selectedPath}
+				oldPath={selectedFileDiff.old_path}
+				{diffKind}
+				{commitOid}
+				{repoPath}
+				{commitDetail}
+				{compareBaseOid}
+				{contentMode}
+				{contextLines}
+				{ignoreWhitespace}
+				{wordWrap}
+				{refreshToken}
+			/>
+		{:else if pane === "image" && selectedFileDiff}
+			<ImageDiff
+				{repoPath}
+				file={selectedFileDiff}
+				before={imageBefore}
+				after={afterRev(diffKind, commitOid)}
+				version={refreshToken}
+			/>
+		{:else if pane === "error"}
+			<div
+				class="h-full flex flex-col items-center justify-center gap-2 text-text-muted text-body"
+			>
+				<span>Could not load diff</span>
+				<span>{loadError}</span>
+				{#if onretry}
+					<Button data-testid="diff-retry" onclick={onretry}>Retry</Button>
+				{/if}
+			</div>
+		{:else if pane === "loading"}
+			<div
+				class="h-full flex items-center justify-center text-text-muted text-body"
+			>
+				Loading diff…
+			</div>
+		{:else if pane === "no-changes"}
+			<div
+				class="h-full grid content-center-safe overflow-y-auto"
+				data-thread-scroll
+			>
+				<!-- Without this, a rename with nothing in its content to show reads as a
+				     diff that failed to load. A path has no spaces to wrap at, so the line
+				     may break anywhere rather than run out of the box. -->
+				{#if selectedFileDiff?.status === "Renamed" &&
+					selectedFileDiff.old_path}
+					<ReviewEmpty
+						title="Renamed without changes"
+						actions={ignoreWhitespace ? showWhitespace : undefined}
+					>
+						<p class="wrap-anywhere">
+							This file's content matches
+							{selectedFileDiff.old_path}{ignoreWhitespace
+								? " once whitespace is ignored"
+								: ""}.
+						</p>
+					</ReviewEmpty>
+				{:else if selectedFileDiff && ignoreWhitespace}
+					<ReviewEmpty title="No changes to show" actions={showWhitespace}>
+						<p>Nothing is left to show with whitespace ignored.</p>
+					</ReviewEmpty>
+				{:else}
+					<ReviewEmpty title="No changes to show">
+						<p>This file has no diff here.</p>
+					</ReviewEmpty>
+				{/if}
+				{#if threadsWithoutDiff.length > 0}
+					<div class="flex flex-col gap-2 p-2">
+						{#each threadsWithoutDiff as thread (thread.id)}
+							<InlineThread
+								{thread}
+								{repoPath}
+								{folds}
+								{editorSessionForThread}
+							/>
+						{/each}
+					</div>
+				{/if}
+			</div>
+		{:else if pane === "hunk"}
+			<HunkView
+				{activeMatch}
+				{folds}
+				bind:this={diffNav}
+				{startAt}
+				{fileDiffs}
+				{selectedPath}
+				{diffKind}
+				{hunkOperationInFlight}
+				{showInvisibles}
+				{wordWrap}
+				{selectedHunkKey}
+				{selectedLineIndices}
+				{selectedCount}
+				{selectedChangeCount}
+				{isMerge}
+				{collapsedFiles}
+				{onfilecollapsetoggle}
+				{onlineclick}
+				{onlinemousedown}
+				{onstagehunk}
+				{onunstagehunk}
+				{ondiscardhunk}
+				{onstagelines}
+				{onunstagelines}
+				{ondiscardlines}
+				{oncommentlines}
+				{oncommenthunk}
+				{selectionComment}
+				{oncommentselection}
+				{repoPath}
+				{takesComments}
+				{reviewFilter}
+				{viewComments}
+				{editorSessionForThread}
+				composer={inlineComposer}
+			/>
+		{:else if pane === "full"}
+			<FullFileView
+				{activeMatch}
+				{folds}
+				bind:this={fullFileView}
+				{keysActive}
+				{startAt}
+				{fileDiffs}
+				{showInvisibles}
+				{wordWrap}
+				{repoPath}
+				{diffKind}
+				{oncommentfullfile}
+				{onextendcomment}
+				{takesComments}
+				{reviewFilter}
+				{viewComments}
+				{editorSessionForThread}
+				composer={inlineComposer}
+			/>
+		{:else}
+			<SplitView
+				{activeMatch}
+				{folds}
+				bind:this={diffNav}
+				{startAt}
+				{contentMode}
+				{fileDiffs}
+				{selectedPath}
+				{diffKind}
+				{hunkOperationInFlight}
+				{showInvisibles}
+				{wordWrap}
+				{selectedHunkKey}
+				{selectedLineIndices}
+				{selectedCount}
+				{selectedChangeCount}
+				{isMerge}
+				{collapsedFiles}
+				{onfilecollapsetoggle}
+				{onlineclick}
+				{onlinemousedown}
+				{onstagehunk}
+				{onunstagehunk}
+				{ondiscardhunk}
+				{onstagelines}
+				{onunstagelines}
+				{ondiscardlines}
+				{oncommentlines}
+				{oncommenthunk}
+				{selectionComment}
+				{oncommentselection}
+				{repoPath}
+				{takesComments}
+				{reviewFilter}
+				{viewComments}
+				{editorSessionForThread}
+				composer={inlineComposer}
+			/>
+		{/if}
+	</div>
+	{#if composer && !inlineComposer}
+		<div class="composer-footer">{@render composer.card("footer")}</div>
 	{/if}
 </div>
-{#if composer && !inlineComposer}
-	<div class="flex">{@render composer.card()}</div>
-{/if}
+
+<style>
+.composer-footer {
+	flex: none;
+	max-height: calc(100% - 10 * var(--u));
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+</style>
