@@ -42,6 +42,7 @@ export type DiffRow =
 			kind: "changed";
 			beforeHtml: string;
 			afterHtml: string;
+			beforeSpan?: readonly [start: number, end: number];
 			// The suggestion-mode fragment: ONE copy carrying del/ins marks and
 			// red/green leaves together; absent when no merged copy could be
 			// built and the merged view falls back to the before/after pair.
@@ -71,9 +72,12 @@ export type DiffRow =
 			afterEnd: number;
 	  };
 
-// Mirrors the Rust `MarkdownDiff` struct: the aligned rows plus whether the line
-// diff found only changes the rendered view cannot represent (whitespace between
-// blocks) — every row unchanged yet the sources differ.
+export type SourceLineRewrite =
+	| { kind: "frontMatter"; sourceLines: number; renderedLines: number }
+	| { kind: "unsupported" };
+
+// Mirrors the Rust MarkdownDiff struct. whitespaceOnly marks source edits
+// between blocks that have no visible change in Rendered.
 export type MarkdownDiff = {
 	rows: DiffRow[];
 	whitespaceOnly: boolean;
@@ -81,6 +85,8 @@ export type MarkdownDiff = {
 	// sorted. The hunk-mode row fold measures context distance to these lines
 	// directly, rather than to a changed row's whole span.
 	changedLines: number[];
+	beforeLineRewrite?: SourceLineRewrite;
+	afterLineRewrite?: SourceLineRewrite;
 };
 
 // The file a rendered diff is of: its current path and, for a rename, the old

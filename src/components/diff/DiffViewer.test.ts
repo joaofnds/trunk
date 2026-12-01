@@ -145,7 +145,10 @@ describe("DiffViewer's wrapper", () => {
 		});
 		const pane = container.querySelector(".rendered-diff");
 		expect(pane).not.toBeNull();
-		expect(pane?.parentElement).toHaveClass("overflow-clip");
+		expect(pane?.parentElement?.parentElement).toHaveClass("overflow-clip");
+		expect(pane?.parentElement?.className).not.toMatch(
+			/\boverflow-(?:auto|hidden|scroll)\b/,
+		);
 	});
 
 	it("hands the selected file's old path to the rendered view", () => {
@@ -662,7 +665,12 @@ describe("DiffViewer's comment composer", () => {
 		fileDiffs: [mainTs],
 		selectedPath: "src/main.ts",
 		composer: {
-			place: { path: "src/main.ts", side: "New" as const, endLine },
+			place: {
+				path: "src/main.ts",
+				side: "New" as const,
+				startLine: endLine,
+				endLine,
+			},
 			card,
 		},
 	});
@@ -690,6 +698,35 @@ describe("DiffViewer's comment composer", () => {
 
 		expect(screen.getAllByText(/^the composer card/)).toHaveLength(1);
 		expect(container.querySelector(".hunk-view")).not.toContainElement(
+			screen.getByText("the composer card in the footer"),
+		);
+	});
+
+	it("keeps the original card in the footer for an unmapped rendered range", async () => {
+		safeInvoke.mockResolvedValue({
+			rows: [
+				{ kind: "added", html: "<p>New block</p>", afterStart: 1, afterEnd: 1 },
+			],
+			whitespaceOnly: false,
+			changedLines: [1],
+		});
+		const props = onLine(40);
+		const { container } = render(DiffViewer, {
+			props: {
+				...props,
+				fileDiffs: [selectedReadme],
+				selectedPath: selectedReadme.path,
+				renderMode: "rendered",
+				composer: {
+					...props.composer,
+					place: { ...props.composer.place, path: selectedReadme.path },
+				},
+			},
+		});
+
+		await screen.findByText("New block");
+
+		expect(container.querySelector(".composer-footer")).toContainElement(
 			screen.getByText("the composer card in the footer"),
 		);
 	});

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
-import { flushSync, mount, tick, unmount } from "svelte";
+import { createRawSnippet, flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
@@ -7,6 +7,7 @@ import {
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
+import type { DiffComposer } from "../../lib/diff-rows.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/markdown.js";
 import { reactiveProps } from "../../lib/reactive-props.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
@@ -62,6 +63,142 @@ const baseProps = {
 // Isolate call counts + implementations between tests so a per-test mock can't
 // leak into the next (the re-layout test asserts an exact fetch count).
 afterEach(() => safeInvoke.mockReset());
+
+describe("an open comment in RenderedDiff", () => {
+	const card = createRawSnippet<Parameters<DiffComposer["card"]>>(
+		(placement) => ({
+			render: () => `<div>Draft in ${placement()}</div>`,
+		}),
+	);
+	const composerFooter = createRawSnippet<[DiffComposer["card"]]>(() => ({
+		render: () => "<div>Draft in footer</div>",
+	}));
+	const removed = {
+		kind: "removed",
+		html: "<p>First removed block</p>",
+		beforeStart: 2,
+		beforeEnd: 3,
+		afterAnchor: 0,
+	} satisfies DiffRow;
+
+	it.each([
+		{ side: "Old", placement: "block" },
+		{ side: "New", placement: "footer" },
+	] as const)(
+		"uses $placement for a $side range over a removed block",
+		async ({ side, placement }) => {
+			safeInvoke.mockResolvedValue({
+				rows: [
+					removed,
+					{
+						...removed,
+						html: "<p>Next removed block</p>",
+						beforeStart: 5,
+						beforeEnd: 5,
+					},
+				],
+				whitespaceOnly: false,
+				changedLines: [],
+			} satisfies MarkdownDiff);
+			render(RenderedDiff, {
+				props: {
+					...baseProps,
+					layoutMode: "split",
+					composer: {
+						place: { path: "README.md", side, startLine: 2, endLine: 4 },
+						card,
+						footer: composerFooter,
+					},
+				},
+			});
+			await screen.findByText("Next removed block");
+			const draft = screen.getByText(`Draft in ${placement}`);
+			expect(screen.getAllByText(/^Draft in /)).toEqual([draft]);
+			expect(screen.getAllByText("Not present at this revision")).toHaveLength(
+				1,
+			);
+			expect(Boolean(draft.closest(".rendered-diff"))).toBe(
+				placement === "block",
+			);
+			expect(
+				screen.getByText("First removed block").compareDocumentPosition(draft) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(
+				Boolean(
+					draft.compareDocumentPosition(
+						screen.getByText("Next removed block"),
+					) & Node.DOCUMENT_POSITION_FOLLOWING,
+				),
+			).toBe(placement === "block");
+		},
+	);
+
+	it("keeps the draft in the footer when its block is hidden in hunk mode", async () => {
+		safeInvoke.mockResolvedValue({
+			rows: [
+				{ kind: "added", html: "<p>New block</p>", afterStart: 1, afterEnd: 1 },
+				{
+					kind: "unchanged",
+					blockKind: "paragraph",
+					html: "<p>Hidden block</p>",
+					afterStart: 9,
+					afterEnd: 9,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [1],
+		} satisfies MarkdownDiff);
+		render(RenderedDiff, {
+			props: {
+				...baseProps,
+				contentMode: "hunk",
+				composer: {
+					place: { path: "README.md", side: "New", startLine: 9, endLine: 9 },
+					card,
+					footer: composerFooter,
+				},
+			},
+		});
+		await screen.findByText("New block");
+		expect(screen.queryByText("Hidden block")).not.toBeInTheDocument();
+		expect(screen.getByText("Draft in footer")).toBeInTheDocument();
+	});
+
+	it("uses the before span for a deletion inside a surviving block", async () => {
+		safeInvoke.mockResolvedValue({
+			rows: [
+				{
+					kind: "changed",
+					beforeHtml: "<ul><li>kept</li><li>deleted</li></ul>",
+					afterHtml: "<ul><li>kept</li></ul>",
+					beforeSpan: [1, 2],
+					afterStart: 1,
+					afterEnd: 1,
+				},
+			],
+			whitespaceOnly: false,
+			changedLines: [],
+		} satisfies MarkdownDiff);
+		render(RenderedDiff, {
+			props: {
+				...baseProps,
+				composer: {
+					place: { path: "README.md", side: "Old", startLine: 2, endLine: 2 },
+					card,
+					footer: composerFooter,
+				},
+			},
+		});
+
+		const draft = await screen.findByText("Draft in block");
+
+		expect(
+			screen.getByText("deleted").compareDocumentPosition(draft) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+	});
+});
 
 describe("RenderedDiff", () => {
 	it("renders a word-merged changed block as ONE block with inline del/ins (inline)", async () => {

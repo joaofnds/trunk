@@ -86,11 +86,11 @@ export interface ComposerPlace {
 	wholeFile?: boolean;
 }
 
-export type ComposerPlacement = "row" | "footer";
+export type ComposerPlacement = "row" | "block" | "footer";
 
-/** The open composer a view draws in a Source row or the diff footer. */
+/** An open draft and the source range it follows through the diff views. */
 export interface DiffComposer {
-	place: ComposerPlace;
+	place: ComposerPlace & { startLine: number };
 	card: Snippet<[ComposerPlacement]>;
 }
 

@@ -149,34 +149,47 @@ const submitDisabled = $derived(
 );
 
 function scheduleDraftSave() {
-	draftSave.arm(() => void persistDraft(), DRAFT_DEBOUNCE_MS);
+	const session = activeSession;
+	session.markAutosavePending();
+	armDraftSave(session);
 }
 
-// The autosave is an IPC call with no cancel, so anything that writes the draft
-// row after it waits for it to land, or a save arriving last brings the draft back.
-let saveInFlight: Promise<void> = Promise.resolve();
+// Rendered Markdown can move the editor once its rows arrive. The session
+// carries the pending edit, and its next visible editor resumes the debounce.
+$effect(() => {
+	const session = activeSession;
+	if (session.restoreSettled && session.autosavePending) armDraftSave(session);
+});
 
-async function persistDraft() {
+function armDraftSave(session: ReviewComposerSession) {
+	draftSave.arm(() => {
+		if (session === activeSession) void persistDraft(session);
+	}, DRAFT_DEBOUNCE_MS);
+}
+
+function persistDraft(session: ReviewComposerSession) {
 	// Never write before the restore has landed: an empty autosave racing the
 	// read would erase the draft it is about to restore.
-	if (!activeSession.restoreSettled) return;
+	if (!session.restoreSettled) return;
 
-	saveInFlight = saveDraft(
-		repoPath,
-		composerDraft.text,
-		capturedResult.anchor,
-		wholeFile,
-	).catch((e) => reportErrorToast(e, "Save draft failed"));
-	await saveInFlight;
+	const path = repoPath;
+	const text = session.draft.text;
+	const { anchor } = capturedResult;
+	const aboutWholeFile = wholeFile;
+	return session.writeAutosave(() =>
+		saveDraft(path, text, anchor, aboutWholeFile).catch((e) =>
+			reportErrorToast(e, "Save draft failed"),
+		),
+	);
 }
 
-async function settleDraftSave() {
+function settleDraftSave(session: ReviewComposerSession) {
 	draftSave.cancel();
-	await saveInFlight;
+	return session.settleAutosave();
 }
 
-async function discardDraft(path: string) {
-	await settleDraftSave();
+async function discardDraft(session: ReviewComposerSession, path: string) {
+	await settleDraftSave(session);
 	try {
 		await deleteDraft(path);
 	} catch (e) {
@@ -199,7 +212,7 @@ async function handleSubmit(delivery: Delivery) {
 	if (submitDisabled) return;
 
 	submittedComposerSession.setSubmitting(true);
-	await settleDraftSave();
+	await settleDraftSave(submittedComposerSession);
 	try {
 		if (submittedReviewId !== activeReviewId) return;
 		// Resolve the anchor's commit_oid now (deferred from open): for the working
@@ -255,7 +268,7 @@ async function handleCancel() {
 	const path = repoPath;
 	session.setSubmitting(true);
 	try {
-		await discardDraft(path);
+		await discardDraft(session, path);
 		if (draft.revision !== revision) return;
 		draft.close();
 		close();
@@ -287,7 +300,7 @@ export async function confirmDiscardIfDirty(): Promise<boolean> {
 		session.draft.revision !== revision
 	)
 		return false;
-	await discardDraft(path);
+	await discardDraft(session, path);
 	return session === activeSession && session.draft.revision === revision;
 }
 registerUpdateBlocker(() =>

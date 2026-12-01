@@ -90,6 +90,7 @@ export interface ReviewComposerSession {
 	readonly draft: Draft;
 	readonly submitting: boolean;
 	readonly restoreSettled: boolean;
+	readonly autosavePending: boolean;
 	readonly mode: ReviewComposerMode | null;
 	readonly filePath: string | null;
 	readonly captured: ReviewComposerCapture | null;
@@ -97,6 +98,9 @@ export interface ReviewComposerSession {
 	readonly target: ReviewComposerTarget | null;
 	/** Seeds an untouched draft once per session, sharing pending reads across mounts. */
 	restoreDraft(read: () => Promise<string | null>): Promise<void>;
+	markAutosavePending(): void;
+	writeAutosave(write: () => Promise<void>): Promise<void>;
+	settleAutosave(): Promise<void>;
 	openDiff(
 		captured: ReviewComposerCapture,
 		reviewId: string | null,
@@ -247,6 +251,8 @@ export function createReviewComposerSession(): ReviewComposerSession {
 	});
 	const draft = createDraft();
 	let restoration: Promise<void> | null = null;
+	let autosavePending = false;
+	let autosaveInFlight = Promise.resolve();
 
 	function open(
 		mode: ReviewComposerMode,
@@ -282,6 +288,9 @@ export function createReviewComposerSession(): ReviewComposerSession {
 
 	return {
 		draft,
+		get autosavePending() {
+			return autosavePending;
+		},
 		get restoreSettled() {
 			return state.restoreSettled;
 		},
@@ -322,6 +331,20 @@ export function createReviewComposerSession(): ReviewComposerSession {
 			})();
 			return restoration;
 		},
+		markAutosavePending() {
+			autosavePending = true;
+		},
+		writeAutosave(write) {
+			if (autosavePending) {
+				autosavePending = false;
+				autosaveInFlight = autosaveInFlight.then(write);
+			}
+			return autosaveInFlight;
+		},
+		settleAutosave() {
+			autosavePending = false;
+			return autosaveInFlight;
+		},
 		openDiff(captured, reviewId, target) {
 			return open("diff", null, captured, reviewId, target);
 		},
@@ -332,6 +355,7 @@ export function createReviewComposerSession(): ReviewComposerSession {
 			state.submitting = submitting;
 		},
 		close() {
+			autosavePending = false;
 			draft.close();
 			state.mode = null;
 			state.filePath = null;

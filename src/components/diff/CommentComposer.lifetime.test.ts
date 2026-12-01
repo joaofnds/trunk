@@ -164,6 +164,53 @@ describe("composer operation lifetime", () => {
 		expect(screen.getByRole("textbox")).toHaveValue("");
 	});
 
+	it("saves the pending edit when the rendered composer moves from footer to block", async () => {
+		const p = props();
+		const footer = { ...p, placement: "footer" as const };
+		const block = { ...p, placement: "block" as const };
+		const view = mount(footer);
+		await flushTransport();
+		await fireEvent.input(screen.getByRole("textbox"), {
+			target: { value: "typed while Markdown loads" },
+		});
+		view.unmount();
+		mount(block);
+
+		scheduler.flush();
+		await flushTransport();
+
+		expect(host.draft).toEqual({
+			text: "typed while Markdown loads",
+			anchor,
+			whole_file: false,
+		});
+	});
+
+	it("waits for the footer's save before the block composer cancels the draft", async () => {
+		const p = props();
+		const footer = { ...p, placement: "footer" as const };
+		const block = { ...p, placement: "block" as const };
+		const view = mount(footer);
+		await flushTransport();
+		const release = host.hold("save_draft");
+		await fireEvent.input(screen.getByRole("textbox"), {
+			target: { value: "typed while Markdown loads" },
+		});
+		scheduler.flush();
+		await waitFor(() => expect(host.entered.has("save_draft")).toBe(true));
+		view.unmount();
+		mount(block);
+
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		try {
+			expect(host.entered.has("delete_draft")).toBe(false);
+		} finally {
+			release();
+		}
+		await waitFor(() => expect(host.entered.has("delete_draft")).toBe(true));
+		expect(host.draft).toBeNull();
+	});
+
 	it("keeps the new editor autosaving after an older restore finishes", async () => {
 		const release = host.hold("get_draft");
 		const view = mount();

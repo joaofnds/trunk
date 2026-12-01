@@ -121,6 +121,7 @@ pub enum DiffRow {
     Changed {
         before_html: String,
         after_html: String,
+        before_span: [u32; 2],
         /// The suggestion-mode fragment: ONE copy of the block carrying del
         /// and ins marks (and red/green leaves for whole-item changes)
         /// together. `None` when no merged copy can be built — code blocks,
@@ -181,6 +182,25 @@ pub struct MarkdownDiff {
     /// frontend's row-level hunk fold measures context distance to these
     /// lines directly, rather than to a changed row's whole span.
     pub changed_lines: Vec<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    before_line_rewrite: Option<SourceLineRewrite>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    after_line_rewrite: Option<SourceLineRewrite>,
+}
+
+/// How rendered source positions differ from Git's line numbers on one side.
+#[derive(Debug, Clone, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum SourceLineRewrite {
+    FrontMatter {
+        source_lines: usize,
+        rendered_lines: usize,
+    },
+    Unsupported,
 }
 
 /// A top-level block reduced to what the diff needs: its node kind (the pairing
@@ -256,14 +276,8 @@ pub fn diff_markdown_blocks(
     context_lines: u32,
 ) -> MarkdownDiff {
     let differs = before_md != after_md;
-    // comrak counts a lone \r as a line ending (CommonMark); str::lines() and
-    // similar::from_lines split on \n only. Normalizing BEFORE the line diff and
-    // extraction is what keeps all three in one line coordinate system — without
-    // it a CR-only file panics the source slice in extract_blocks.
-    let before_md = normalize_line_endings(before_md);
-    let after_md = normalize_line_endings(after_md);
-    let before_text = front_matter_as_table(&before_md);
-    let after_text = front_matter_as_table(&after_md);
+    let (before_text, before_line_rewrite) = prepare_diff_source(before_md);
+    let (after_text, after_line_rewrite) = prepare_diff_source(after_md);
     let before_path = old_path.unwrap_or(file_path);
     let before = extract_blocks(&before_text, repo_path, before_path, before_rev);
     let after = extract_blocks(&after_text, repo_path, file_path, after_rev);
@@ -308,6 +322,8 @@ pub fn diff_markdown_blocks(
         rows,
         whitespace_only,
         changed_lines,
+        before_line_rewrite,
+        after_line_rewrite,
     }
 }
 
@@ -617,6 +633,7 @@ fn flush_runs(
             rows.push(DiffRow::Changed {
                 before_html: cf.before_html,
                 after_html: cf.after_html,
+                before_span: [b.start_line, b.end_line],
                 merged_html: cf.merged_html,
                 hunk_merged_html: cf.hunk_merged_html,
                 hunk_before_html: cf.hunk_before_html,
@@ -2515,17 +2532,27 @@ fn split_front_matter(md: &str) -> Option<(&str, &str)> {
     None
 }
 
-/// Rewrite a document's leading YAML front matter into a markdown key/value table
-/// so front-matter edits participate in the block diff (a changed field tints only
-/// its row). Invalid YAML or a non-mapping root leaves `md` unchanged — comrak then
-/// suppresses the front matter as before (`extract_blocks` still filters it out).
-fn front_matter_as_table(md: &str) -> Cow<'_, str> {
-    let Some((yaml, rest)) = split_front_matter(md) else {
-        return Cow::Borrowed(md);
+fn prepare_diff_source(md: &str) -> (String, Option<SourceLineRewrite>) {
+    // comrak counts lone \r line endings. Normalize before both the line diff
+    // and extraction so they agree, and flag files whose Git numbering differs.
+    let normalized = normalize_line_endings(md);
+    let line_endings_shifted = md.lines().count() != normalized.lines().count();
+    let unsupported = line_endings_shifted.then_some(SourceLineRewrite::Unsupported);
+    let Some((yaml, rest)) = split_front_matter(&normalized) else {
+        return (normalized, unsupported);
     };
-    front_matter_table_markdown(yaml).map_or(Cow::Borrowed(md), |table| {
-        Cow::Owned(format!("{table}\n{rest}"))
-    })
+    // A valid YAML mapping participates in the block diff as a key/value table.
+    // For other YAML, comrak suppresses the front matter without moving the body.
+    let Some(table) = front_matter_table_markdown(yaml) else {
+        return (normalized, unsupported);
+    };
+    let rewrite = unsupported.or_else(|| {
+        Some(SourceLineRewrite::FrontMatter {
+            source_lines: normalized[..normalized.len() - rest.len()].lines().count(),
+            rendered_lines: table.lines().count() + 1,
+        })
+    });
+    (format!("{table}\n{rest}"), rewrite)
 }
 
 /// Build a `| Field | Value |` markdown table from a front-matter YAML mapping,
@@ -3949,6 +3976,7 @@ mod tests {
     #[test]
     fn illegible_rows_reports_a_changed_row_the_reader_cannot_see() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<p>one two three</p>".into(),
             after_html: "<p>one two three</p>".into(),
             merged_html: Some("<p>one two three</p>".into()),
@@ -3972,6 +4000,7 @@ mod tests {
     fn illegible_rows_accepts_every_legible_shape() {
         let base = |merged: Option<&str>, before: &str, after: &str, tints: bool, ident: bool| {
             vec![DiffRow::Changed {
+                before_span: [1, 1],
                 before_html: before.into(),
                 after_html: after.into(),
                 merged_html: merged.map(str::to_string),
@@ -4051,6 +4080,7 @@ mod tests {
     #[test]
     fn illegible_rows_rejects_a_before_after_pair_whose_sides_read_the_same() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<ul><li><strong>x</strong> item</li></ul>".into(),
             after_html: "<ul><li>x item</li></ul>".into(),
             merged_html: None,
@@ -4139,6 +4169,7 @@ mod tests {
         // A blank side is the content missing, not a difference to read. The
         // text comparison alone called this "the sides visibly differ".
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<blockquote><ul><li>one</li></ul></blockquote>".into(),
             after_html: String::new(),
             merged_html: None,
@@ -4160,6 +4191,7 @@ mod tests {
     #[test]
     fn illegible_rows_reports_a_marked_merge_whose_columns_are_plain() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<p>one a</p>".into(),
             after_html: "<p>one b</p>".into(),
             merged_html: Some(
@@ -4187,6 +4219,7 @@ mod tests {
         // the reader the unfixed defect while the unfolded copy looks correct.
         // The emptiness check does not catch it: the fold still has content.
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<ul><li>b</li></ul>".into(),
             after_html: "<ul><li class=\"md-added\">a</li><li>b</li></ul>".into(),
             merged_html: Some("<ul><li class=\"md-added\">a</li><li>b</li></ul>".into()),
@@ -4207,6 +4240,7 @@ mod tests {
     #[test]
     fn illegible_rows_reports_a_fold_that_emptied_its_block() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<ol><li>a</li></ol>".into(),
             after_html: "<ol><li>a</li></ol>".into(),
             merged_html: Some("<ol><li>a</li><li>b</li></ol>".into()),
@@ -4230,6 +4264,7 @@ mod tests {
     #[test]
     fn illegible_rows_reports_a_fold_that_emptied_its_block_leaving_only_a_note() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<ol><li>a</li></ol>".into(),
             after_html: "<ol><li>a</li></ol>".into(),
             merged_html: Some("<ol><li>a</li><li>b</li></ol>".into()),
@@ -5257,9 +5292,16 @@ mod tests {
         let before = "- keep one\n- doomed item\n- keep two";
         let after = "- keep one\n- keep two";
         let rows = diff_rows(before, after);
-        let DiffRow::Changed { merged_html, .. } = &rows[0] else {
+        let DiffRow::Changed {
+            merged_html,
+            before_span,
+            ..
+        } = &rows[0]
+        else {
             panic!("an item deletion is a Changed row: {rows:?}");
         };
+
+        assert_eq!(*before_span, [1, 3]);
 
         let merged = merged_html.as_deref().expect("an item deletion merges");
         assert!(
@@ -5873,6 +5915,7 @@ mod tests {
         // pass an unmarked row. Detection keys on the emitted opening tag, which
         // sanitization strips from author input and a code span escapes.
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "<p>the md-word-delete class marks removals, see a.png</p>".into(),
             after_html: "<p>the md-word-delete class marks removals, see b.png</p>".into(),
             merged_html: Some("<p>the md-word-delete class marks removals, see b.png</p>".into()),
@@ -6242,6 +6285,7 @@ mod tests {
     #[test]
     fn illegible_rows_rejects_an_identical_render_claim_with_no_visible_text() {
         let rows = vec![DiffRow::Changed {
+            before_span: [1, 1],
             before_html: "\n".to_string(),
             after_html: "\n".to_string(),
             merged_html: None,

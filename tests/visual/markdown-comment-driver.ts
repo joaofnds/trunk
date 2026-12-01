@@ -47,10 +47,13 @@ export class MarkdownCommentDriver {
 			.click({
 				signal: this.signal,
 			});
-		await this.markdown.getByText(lastParagraph, { exact: true }).waitFor({
-			state: "attached",
-			signal: this.signal,
-		});
+		await this.markdown
+			.getByText(lastParagraph, { exact: true })
+			.first()
+			.waitFor({
+				state: "attached",
+				signal: this.signal,
+			});
 	}
 
 	async showsSplit(): Promise<boolean> {
@@ -61,9 +64,56 @@ export class MarkdownCommentDriver {
 		);
 	}
 
+	renderedLayout(): Promise<"inline" | "split"> {
+		return this.markdown.evaluate((viewport) =>
+			viewport.querySelector(".split-columns") ? "split" : "inline",
+		);
+	}
+
 	async commentOnFile(): Promise<void> {
 		await this.button("Comment File").click({ signal: this.signal });
 		await this.editor.waitFor({ state: "attached", signal: this.signal });
+	}
+
+	async commentOnHunk(): Promise<string> {
+		await this.button("Comment").click({ signal: this.signal });
+		return this.rangeLabel();
+	}
+
+	rangeLabel() {
+		return this.editor.evaluate(
+			(field) =>
+				field
+					.closest("fieldset")
+					?.querySelector("header")
+					?.textContent?.trim() ?? "",
+		);
+	}
+
+	composerBetween(afterText: string, beforeText: string) {
+		return this.editor.evaluate(
+			(field, { afterText, beforeText }) => {
+				const viewport = field.closest(".rendered-diff");
+				const card = field.closest("fieldset")?.getBoundingClientRect();
+				const blocks = [
+					...(viewport?.querySelectorAll(".rendered-block") ?? []),
+				];
+				const after = blocks.find((block) =>
+					block.textContent?.includes(afterText),
+				);
+				const before = blocks.find(
+					(block) => block.textContent?.trim() === beforeText,
+				);
+				return Boolean(
+					card &&
+						after &&
+						before &&
+						after.getBoundingClientRect().bottom <= card.top &&
+						card.bottom <= before.getBoundingClientRect().top,
+				);
+			},
+			{ afterText, beforeText },
+		);
 	}
 
 	async write(text: string): Promise<void> {

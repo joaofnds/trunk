@@ -745,7 +745,12 @@ describe("SplitView composer", () => {
 		await view.rerender({
 			...props,
 			composer: {
-				place: { path: "src/long.ts", side: "New", endLine: 2500 },
+				place: {
+					path: "src/long.ts",
+					side: "New",
+					startLine: 2500,
+					endLine: 2500,
+				},
 				card,
 			},
 		});

@@ -355,6 +355,7 @@ const diffComposer = $derived<DiffComposer | null>(
 				place: {
 					path: openCaptured.anchor.file_path,
 					side: openCaptured.anchor.side,
+					startLine: openCaptured.anchor.start_line,
 					endLine: openCaptured.anchor.end_line,
 					wholeFile: "wholeFile" in openCaptured && openCaptured.wholeFile,
 				},
@@ -406,30 +407,26 @@ async function confirmComposerReplacement(): Promise<boolean> {
 	if (session.submitting) return false;
 	if (session.mode === null) return true;
 
-	// The card is not mounted while its row is scrolled away or the threads are
-	// hidden, so the panel asks itself; there is no autosave left to settle.
+	// The panel handles discard when the card's row is outside the viewport.
 	if (!composer) {
 		if (!session.draft.valid) {
 			session.close();
 			return true;
 		}
 		const revision = session.draft.revision;
-		if (!(await askToDiscardComment())) return false;
-		if (
-			session !== activeComposerSession ||
-			session.draft.revision !== revision ||
-			!reviewComposerTargetsEqual(target, activeComposerTarget) ||
-			reviewId !== activeReviewId
-		)
-			return false;
-		await deleteDraft(repoPath).catch((error) =>
+		const path = repoPath;
+		const stillCurrent = () =>
+			session === activeComposerSession &&
+			session.draft.revision === revision &&
+			reviewComposerTargetsEqual(target, activeComposerTarget) &&
+			reviewId === activeReviewId;
+		if (!(await askToDiscardComment()) || !stillCurrent()) return false;
+		await session.settleAutosave();
+		if (!stillCurrent()) return false;
+		await deleteDraft(path).catch((error) =>
 			reportErrorToast(error, "Discard draft failed"),
 		);
-		if (
-			session !== activeComposerSession ||
-			session.draft.revision !== revision
-		)
-			return false;
+		if (!stillCurrent()) return false;
 		session.close();
 		return true;
 	}

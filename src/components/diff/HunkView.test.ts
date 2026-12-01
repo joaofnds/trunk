@@ -428,7 +428,12 @@ describe("HunkView composer", () => {
 		render(HunkView, {
 			props: defaultProps({
 				composer: {
-					place: { path: "src/main.ts", side: "New", endLine: 10 },
+					place: {
+						path: "src/main.ts",
+						side: "New",
+						startLine: 10,
+						endLine: 10,
+					},
 					card,
 				},
 			}),
@@ -445,7 +450,12 @@ describe("HunkView composer", () => {
 		render(HunkView, {
 			props: defaultProps({
 				composer: {
-					place: { path: "src/main.ts", side: "New", endLine: 10 },
+					place: {
+						path: "src/main.ts",
+						side: "New",
+						startLine: 10,
+						endLine: 10,
+					},
 					card,
 				},
 			}),
@@ -478,7 +488,12 @@ describe("HunkView composer", () => {
 		await view.rerender({
 			...props,
 			composer: {
-				place: { path: "src/long.ts", side: "New", endLine: 2500 },
+				place: {
+					path: "src/long.ts",
+					side: "New",
+					startLine: 2500,
+					endLine: 2500,
+				},
 				card,
 			},
 		});
@@ -494,6 +509,7 @@ describe("HunkView composer", () => {
 		const place = {
 			path: "src/long.ts",
 			side: "New" as const,
+			startLine: 2500,
 			endLine: 2500,
 		};
 		const view = render(HunkView, { props });

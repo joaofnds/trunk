@@ -1012,7 +1012,12 @@ describe("FullFileView selection comment", () => {
 		render(FullFileView, {
 			props: defaultProps({
 				composer: {
-					place: { path: "src/main.ts", side: "New", endLine: 11 },
+					place: {
+						path: "src/main.ts",
+						side: "New",
+						startLine: 11,
+						endLine: 11,
+					},
 					card,
 				},
 			}),
@@ -1053,7 +1058,12 @@ describe("FullFileView composer", () => {
 		render(FullFileView, {
 			props: defaultProps({
 				composer: {
-					place: { path: "src/main.ts", side: "New", endLine: 10 },
+					place: {
+						path: "src/main.ts",
+						side: "New",
+						startLine: 10,
+						endLine: 10,
+					},
 					card,
 				},
 			}),
@@ -1071,7 +1081,12 @@ describe("FullFileView composer", () => {
 		await view.rerender({
 			...props,
 			composer: {
-				place: { path: "src/long.ts", side: "New", endLine: 2500 },
+				place: {
+					path: "src/long.ts",
+					side: "New",
+					startLine: 2500,
+					endLine: 2500,
+				},
 				card,
 			},
 		});

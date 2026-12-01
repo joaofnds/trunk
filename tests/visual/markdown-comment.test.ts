@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
+import type { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 
 const FILE = "README.md";
 const PARAGRAPHS = Array.from(
@@ -23,6 +24,39 @@ const REPO: RepoSpec = {
 	],
 };
 
+const DEPLOYMENT = "Verify the published artifacts.";
+const HUNK_DRAFT = "Can we link to the release workflow?";
+const guide = (first: string, second: string) =>
+	`# Guide\n\n## Deployment\n\n${first}\n\n${second}\n\n## Resources\n\nSee the runbook.\n`;
+const EDITED_GUIDE: RepoSpec = {
+	steps: [
+		{
+			step: "file",
+			path: FILE,
+			content: guide("Old paragraph one.", "Old paragraph two."),
+		},
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: guide("Deploy with the release workflow.", DEPLOYMENT).replace(
+				"## Resources\n\n",
+				"## Resources\n\n\n",
+			),
+		},
+	],
+};
+
+const frontMatterGuide = (paragraph: string) =>
+	`---\ntitle: Guide\n---\n## Deployment\n${paragraph}\n\n## Resources\n\nSee the runbook.\n`;
+const EDITED_FRONT_MATTER_GUIDE: RepoSpec = {
+	steps: [
+		{ step: "file", path: FILE, content: frontMatterGuide("Old paragraph.") },
+		{ step: "commit", message: "base" },
+		{ step: "file", path: FILE, content: frontMatterGuide(DEPLOYMENT) },
+	],
+};
+
 describe("comments on rendered Markdown", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
@@ -32,6 +66,52 @@ describe("comments on rendered Markdown", () => {
 	});
 
 	afterAll(() => suite.teardown());
+
+	test.for([
+		{ layout: "inline", setLayout: () => {} },
+		{
+			layout: "split",
+			setLayout: (diff: MarkdownCommentDriver) => diff.showSplit(),
+		},
+	])(
+		"keeps a hunk draft by its change in $layout Rendered",
+		async ({ layout, setLayout }, context) => {
+			await harness.readMarkdownDiff(
+				EDITED_GUIDE,
+				FILE,
+				context,
+				async (diff) => {
+					await setLayout(diff);
+					const range = await diff.commentOnHunk();
+					expect(range).toContain("Comments on lines");
+					await diff.write(HUNK_DRAFT);
+
+					await diff.showRendered("Resources");
+
+					expect(await diff.renderedLayout()).toBe(layout);
+					expect(await diff.composerBetween(DEPLOYMENT, "Resources")).toBe(
+						true,
+					);
+					expect(await diff.rangeLabel()).toBe(range);
+					expect(await diff.draft()).toBe(HUNK_DRAFT);
+				},
+			);
+		},
+	);
+
+	test("places the hunk draft below its change after YAML front matter", async (context) => {
+		await harness.readMarkdownDiff(
+			EDITED_FRONT_MATTER_GUIDE,
+			FILE,
+			context,
+			async (diff) => {
+				await diff.commentOnHunk();
+				await diff.showRendered("Resources");
+
+				expect(await diff.composerBetween(DEPLOYMENT, "Resources")).toBe(true);
+			},
+		);
+	});
 
 	test("opens a multiline composer beside independently scrollable Markdown", async (context) => {
 		await harness.readMarkdownDiff(REPO, FILE, context, async (diff) => {

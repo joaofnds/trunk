@@ -284,9 +284,8 @@ const threadsWithoutDiff = $derived(
 		: [],
 );
 
-// The composer sits under its line when a line view shows that line. Anywhere
-// else (the rendered Markdown, a load error, a line a refetch took away) it
-// sits below the diff, so a draft in progress never leaves the screen.
+// Source puts the composer below the last line of its range. Rendered Markdown
+// places it from its own block projection. Both can fall back to the footer.
 const inlineComposer = $derived(
 	composer !== null &&
 		(pane === "hunk" || pane === "full" || pane === "split") &&
@@ -307,6 +306,10 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 	<Button size="base" onclick={() => onignorewhitespacechange(false)}
 		>Show whitespace changes</Button
 	>
+{/snippet}
+
+{#snippet composerFooter(card: DiffComposer["card"])}
+	<div class="composer-footer">{@render card("footer")}</div>
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
@@ -348,6 +351,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{ignoreWhitespace}
 				{wordWrap}
 				{refreshToken}
+				composer={composer ? { ...composer, footer: composerFooter } : null}
 			/>
 		{:else if pane === "image" && selectedFileDiff}
 			<ImageDiff
@@ -515,8 +519,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			/>
 		{/if}
 	</div>
-	{#if composer && !inlineComposer}
-		<div class="composer-footer">{@render composer.card("footer")}</div>
+	{#if composer && !inlineComposer && pane !== "rendered"}
+		{@render composerFooter(composer.card)}
 	{/if}
 </div>
 

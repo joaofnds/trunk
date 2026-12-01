@@ -1,12 +1,18 @@
 <script lang="ts">
-import { onDestroy, untrack } from "svelte";
+import { onDestroy, type Snippet, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { createCoalescedTask } from "../../lib/coalesced-task.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import { adjacentStop, type StopJump } from "../../lib/diff-nav.js";
+import type { DiffComposer } from "../../lib/diff-rows.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { isTrunkError } from "../../lib/invoke.js";
-import { type DiffRow, renderMarkdownDiff } from "../../lib/markdown.js";
+import {
+	type DiffRow,
+	type MarkdownDiff,
+	renderMarkdownDiff,
+	type SourceLineRewrite,
+} from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import { FLASH_DURATION, RowFlash } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
@@ -49,6 +55,9 @@ interface Props {
 	// repo-changed handler) so a stale preview refetches. Optional: the rebase-
 	// mode DiffPanel doesn't thread it (rebase-preview staleness is out of scope).
 	refreshToken?: number;
+	composer?:
+		| (DiffComposer & { footer: Snippet<[DiffComposer["card"]]> })
+		| null;
 }
 
 let {
@@ -65,6 +74,7 @@ let {
 	ignoreWhitespace,
 	wordWrap,
 	refreshToken = 0,
+	composer = null,
 }: Props = $props();
 const scheduler = getScheduler();
 
@@ -131,9 +141,7 @@ type LoadState =
 	| {
 			kind: "rows";
 			request: string;
-			rows: DiffRow[];
-			whitespaceOnly: boolean;
-			changedLines: number[];
+			diff: MarkdownDiff;
 	  }
 	| { kind: "error"; request: string; message: string };
 
@@ -161,13 +169,7 @@ async function readRenderedDiff(load: PendingLoad) {
 		const diff = await renderMarkdownDiff(...load.args);
 		if (!isCurrent()) return;
 
-		settled = {
-			kind: "rows",
-			request: load.request,
-			rows: diff.rows,
-			whitespaceOnly: diff.whitespaceOnly,
-			changedLines: diff.changedLines,
-		};
+		settled = { kind: "rows", request: load.request, diff };
 	} catch (error) {
 		if (!isCurrent()) return;
 
@@ -228,10 +230,9 @@ $effect(() => {
 	renderedRefresh.request();
 });
 
-const rows = $derived(visibleState.kind === "rows" ? visibleState.rows : []);
-const changedLines = $derived(
-	visibleState.kind === "rows" ? visibleState.changedLines : [],
-);
+const diff = $derived(visibleState.kind === "rows" ? visibleState.diff : null);
+const rows = $derived(diff?.rows ?? []);
+const changedLines = $derived(diff?.changedLines ?? []);
 const hasChanges = $derived(rows.some((r) => r.kind !== "unchanged"));
 
 // Hunk mode over an unchanged document renders the full doc (projected keeps all
@@ -242,7 +243,7 @@ const showNoChange = $derived(
 	contentMode === "hunk" && rows.length > 0 && !hasChanges,
 );
 const noChangeLabel = $derived(
-	visibleState.kind === "rows" && visibleState.whitespaceOnly
+	diff?.whitespaceOnly
 		? "Whitespace-only changes — not visible in rendered view"
 		: "No changes",
 );
@@ -257,14 +258,6 @@ const absentSide = $derived.by((): "before" | "after" | null => {
 	if (rows.every((r) => r.kind === "removed")) return "after";
 	return null;
 });
-
-// The present column's block fragments when one side is absent. `added`/`removed`
-// both carry `html`; the kind check narrows the union so no cast is needed.
-const presentHtmls = $derived(
-	rows.flatMap((r) =>
-		r.kind === "added" || r.kind === "removed" ? [r.html] : [],
-	),
-);
 
 type Tint = "unchanged" | "added" | "removed";
 
@@ -394,6 +387,65 @@ const projected = $derived.by((): ProjectedRow[] => {
 	);
 });
 
+function renderedSpan(
+	start: number,
+	end: number,
+	rewrite?: SourceLineRewrite,
+): Span | null {
+	if (!rewrite) return { start, end };
+	if (rewrite.kind === "unsupported") return null;
+	const { sourceLines, renderedLines } = rewrite;
+	return {
+		start: start <= sourceLines ? 1 : start - sourceLines + renderedLines,
+		end: end <= sourceLines ? renderedLines : end - sourceLines + renderedLines,
+	};
+}
+
+const composerAfter = $derived.by(() => {
+	const place = composer?.place;
+	if (!place || place.wholeFile || place.path !== selectedPath) return -1;
+	const { side, startLine, endLine } = place;
+	const span = renderedSpan(
+		startLine,
+		endLine,
+		side === "Old" ? diff?.beforeLineRewrite : diff?.afterLineRewrite,
+	);
+	if (span === null) return -1;
+	const { start, end } = span;
+	const changed = rows.findLast((row) => {
+		// A removed row's afterAnchor only positions context around the gap.
+		if (side === "Old") {
+			if (row.kind === "removed") {
+				return row.beforeStart <= end && start <= row.beforeEnd;
+			}
+			return (
+				row.kind === "changed" &&
+				row.beforeSpan !== undefined &&
+				row.beforeSpan[0] <= end &&
+				start <= row.beforeSpan[1]
+			);
+		}
+		return (
+			(row.kind === "added" || row.kind === "changed") &&
+			row.afterStart <= end &&
+			start <= row.afterEnd
+		);
+	});
+	// Unchanged context can sit between the last visible change and
+	// a changed blank line. Use context only when the range ends in that block.
+	const match =
+		changed ??
+		(side === "New"
+			? rows.findLast(
+					(row) =>
+						row.kind === "unchanged" &&
+						row.afterStart <= end &&
+						end <= row.afterEnd,
+				)
+			: undefined);
+	return projected.findIndex((p) => p.type === "row" && p.row === match);
+});
+
 $effect.pre(() => {
 	void projected;
 	void layoutMode;
@@ -437,8 +489,8 @@ function mergedCopy(r: DiffRow & { kind: "changed" }): string | undefined {
 	return r.mergedHtml;
 }
 
-const inlineItems = $derived.by((): InlineItem[] =>
-	projected.flatMap((p): InlineItem[] => {
+const inlineItems = $derived.by(() =>
+	projected.map((p): InlineItem[] => {
 		if (p.type === "sep") return [p];
 		const r = p.row;
 		const changeIndex = p.changeIndex;
@@ -529,7 +581,8 @@ type SplitRow = {
 };
 type SplitSegment =
 	| { type: "run"; rows: SplitRow[] }
-	| { type: "sep"; count: number };
+	| { type: "sep"; count: number }
+	| { type: "composer" };
 
 function toSplitRow(r: DiffRow, changeIndex: number | null): SplitRow {
 	if (r.kind === "unchanged")
@@ -585,7 +638,7 @@ function cellChangeIndex(row: SplitRow, side: "left" | "right"): number | null {
 const splitSegments = $derived.by((): SplitSegment[] => {
 	const segments: SplitSegment[] = [];
 	let run: SplitRow[] = [];
-	for (const p of projected) {
+	for (const [index, p] of projected.entries()) {
 		if (p.type === "sep") {
 			if (run.length > 0) segments.push({ type: "run", rows: run });
 			run = [];
@@ -593,6 +646,10 @@ const splitSegments = $derived.by((): SplitSegment[] => {
 			continue;
 		}
 		run.push(toSplitRow(p.row, p.changeIndex));
+		if (index === composerAfter) {
+			segments.push({ type: "run", rows: run }, { type: "composer" });
+			run = [];
+		}
 	}
 	if (run.length > 0) segments.push({ type: "run", rows: run });
 	return segments;
@@ -603,7 +660,7 @@ const splitSegments = $derived.by((): SplitSegment[] => {
 // natural content (the inner .markdown-body — NOT the flex-stretched block, so
 // setting the cell height can never re-trigger the observer) and sets both
 // cells of a pair to the taller side.
-function rowHeights(node: HTMLElement, _rows: readonly SplitRow[]) {
+function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 	let observer: ResizeObserver | null = null;
 
 	function cellsOf(side: "left" | "right"): HTMLElement[] {
@@ -635,8 +692,17 @@ function rowHeights(node: HTMLElement, _rows: readonly SplitRow[]) {
 		}
 	}
 
-	function observe() {
+	function observe(rows: readonly SplitRow[] | null) {
 		observer?.disconnect();
+		if (rows === null) {
+			if (observer) {
+				for (const cell of node.querySelectorAll<HTMLElement>(".split-cell")) {
+					cell.style.height = "";
+				}
+			}
+			observer = null;
+			return;
+		}
 		observer = new ResizeObserver(equalize);
 		for (const content of node.querySelectorAll(".split-cell .markdown-body")) {
 			observer.observe(content);
@@ -644,10 +710,10 @@ function rowHeights(node: HTMLElement, _rows: readonly SplitRow[]) {
 		equalize();
 	}
 
-	observe();
+	observe(rows);
 	return {
-		update(_rows: readonly SplitRow[]) {
-			observe();
+		update(next: readonly SplitRow[] | null) {
+			observe(next);
 		},
 		destroy() {
 			observer?.disconnect();
@@ -724,101 +790,111 @@ function rowHeights(node: HTMLElement, _rows: readonly SplitRow[]) {
 	</div>
 {/snippet}
 
-<div
-	class="rendered-diff"
-	class:wrap={wordWrap}
-	style:--diff-flash-duration={FLASH_DURATION}
-	bind:this={viewport}
-	{onscroll}
->
-	<!-- ONE shared content wrapper sized by the wrap toggle (Source's HunkView
-       pattern): at max-content every inline block, tint, and separator spans the
-       same scrolled width. In split the outer wrapper never widens — panning
-       lives inside the per-row columns. -->
-	<div
-		class="rendered-content min-w-full"
-		data-prose-selection={layoutMode === "inline" ? "" : undefined}
-		class:split={layoutMode === "split"}
-		class:w-full={wordWrap || layoutMode === "split"}
-		class:w-max={!wordWrap && layoutMode !== "split"}
-	>
-		{#if showNoChange}
-			<div class="rendered-nochange">{noChangeLabel}</div>
-		{/if}
-		{#if visibleState.kind === "error"}
-			<div class="rendered-note rendered-error">{visibleState.message}</div>
-		{:else if visibleState.kind === "loading"}
-			<div class="rendered-block"></div>
-		{:else if layoutMode === "split" && absentSide === "before"}
-			<div class="split-columns">
-				<div class="split-column rendered-note"
-					>Not present at this revision</div
-				>
-				<div class="split-column" use:colSync>
-					<div
-						class="split-col-content min-w-full"
-						data-prose-selection
-						class:w-full={wordWrap}
-						class:w-max={!wordWrap}
-					>
-						{#each presentHtmls as markup, changeIndex}
-							{@render block("added", markup, changeIndex)}
-						{/each}
-					</div>
-				</div>
-			</div>
-		{:else if layoutMode === "split" && absentSide === "after"}
-			<div class="split-columns">
-				<div class="split-column" use:colSync>
-					<div
-						class="split-col-content min-w-full"
-						data-prose-selection
-						class:w-full={wordWrap}
-						class:w-max={!wordWrap}
-					>
-						{#each presentHtmls as markup, changeIndex}
-							{@render block("removed", markup, changeIndex)}
-						{/each}
-					</div>
-				</div>
-				<div class="split-column rendered-note"
-					>Not present at this revision</div
-				>
-			</div>
-		{:else if layoutMode === "split"}
-			{#each splitSegments as segment}
-				{#if segment.type === "sep"}
-					{@render separator(segment.count)}
-				{:else}
-					<div class="split-columns" use:rowHeights={segment.rows}>
-						{@render columnStack(segment.rows, "left")}
-						{@render columnStack(segment.rows, "right")}
-					</div>
-				{/if}
-			{/each}
-		{:else}
-			{#each inlineItems as item}
-				{#if item.type === "sep"}
-					{@render separator(item.count)}
-				{:else}
-					{@render block(item.tint, item.html, item.changeIndex, item.wash)}
-					{#if item.note}
-						<div class="rendered-fold">{item.note}</div>
-					{/if}
-				{/if}
-			{/each}
+{#snippet blockComposer()}
+	{#if composer}
+		<div class="rendered-composer">{@render composer.card("block")}</div>
+	{/if}
+{/snippet}
+
+{#snippet missingColumn(label: boolean)}
+	<div class="split-column" class:rendered-note={label}>
+		{#if label}
+			Not present at this revision
 		{/if}
 	</div>
+{/snippet}
+
+<div class="flex h-full flex-col">
+	<div
+		class="rendered-diff"
+		class:wrap={wordWrap}
+		style:--diff-flash-duration={FLASH_DURATION}
+		bind:this={viewport}
+		{onscroll}
+	>
+		<!-- ONE shared content wrapper sized by the wrap toggle (Source's HunkView
+	       pattern): at max-content every inline block, tint, and separator spans the
+	       same scrolled width. In split the outer wrapper never widens — panning
+	       lives inside the per-row columns. -->
+		<div
+			class="rendered-content min-w-full"
+			data-prose-selection={layoutMode === "inline" ? "" : undefined}
+			class:split={layoutMode === "split"}
+			class:w-full={wordWrap || layoutMode === "split"}
+			class:w-max={!wordWrap && layoutMode !== "split"}
+		>
+			{#if showNoChange}
+				<div class="rendered-nochange">{noChangeLabel}</div>
+			{/if}
+			{#if visibleState.kind === "error"}
+				<div class="rendered-note rendered-error">{visibleState.message}</div>
+			{:else if visibleState.kind === "loading"}
+				<div class="rendered-block"></div>
+			{:else if layoutMode === "split"}
+				{#each splitSegments as segment, index}
+					{#if segment.type === "sep"}
+						{@render separator(segment.count)}
+					{:else if segment.type === "composer"}
+						{@render blockComposer()}
+					{:else}
+						<div
+							class="split-columns"
+							use:rowHeights={absentSide ? null : segment.rows}
+						>
+							{#if absentSide === "before"}
+								{@render missingColumn(index === 0)}
+							{:else}
+								{@render columnStack(segment.rows, "left")}
+							{/if}
+							{#if absentSide === "after"}
+								{@render missingColumn(index === 0)}
+							{:else}
+								{@render columnStack(segment.rows, "right")}
+							{/if}
+						</div>
+					{/if}
+				{/each}
+			{:else}
+				{#each inlineItems as items, index}
+					{#each items as item}
+						{#if item.type === "sep"}
+							{@render separator(item.count)}
+						{:else}
+							{@render block(item.tint, item.html, item.changeIndex, item.wash)}
+							{#if item.note}
+								<div class="rendered-fold">{item.note}</div>
+							{/if}
+						{/if}
+					{/each}
+					{#if index === composerAfter}
+						{@render blockComposer()}
+					{/if}
+				{/each}
+			{/if}
+		</div>
+	</div>
+	{#if composer && composerAfter === -1}
+		{@render composer.footer(composer.card)}
+	{/if}
 </div>
 
 <style>
 /* Single outer scroller: vertical scroll needs no JS sync, and in split the
      grid rows align both columns structurally. */
 .rendered-diff {
-	height: 100%;
+	flex: 1;
+	min-height: 0;
+	container-type: inline-size;
 	overflow: auto;
 	box-sizing: border-box;
 	background: var(--color-bg);
+}
+.rendered-composer {
+	position: sticky;
+	left: 0;
+	width: 100cqi;
+	padding: var(--space-2) var(--space-4);
+	white-space: normal;
 }
 /* One flex pair per DiffRow (Source's .split-columns): the row's height is
      max(left, right) via flex stretch, so variable-height blocks stay row-aligned
