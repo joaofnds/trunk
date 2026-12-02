@@ -271,6 +271,13 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     worker: background_fetch::BackgroundFetch,
     releases: updates::ReleaseSource,
 ) -> tauri::Builder<R> {
+    backend(shell(builder), watcher, traffic_lights, worker, releases)
+        .invoke_handler(commands::registry::handle)
+}
+
+/// What the application is to the person at its window: the plugins, the asset
+/// protocol, the window-event hook and the setup that builds the menu.
+fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
     let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -280,7 +287,7 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     // window in front of the user's, and parallel instances would share one file.
     #[cfg(not(feature = "drive"))]
     let builder = builder.plugin(tauri_plugin_window_state::Builder::new().build());
-    let builder = builder
+    builder
         .register_asynchronous_uri_scheme_protocol("trunk-asset", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             let uri = request.uri().to_string();
@@ -300,14 +307,7 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
             }
             reposition_traffic_lights_on(window, event);
         })
-        .setup(setup_app);
-
-    let builder = register_state(builder, watcher, traffic_lights)
-        .manage(activity::ActivityState::default())
-        .manage(updates::UpdateState::default())
-        .manage(releases)
-        .manage(worker);
-    builder.invoke_handler(commands::registry::handle)
+        .setup(setup_app)
 }
 
 /// Serve a `trunk-asset://` request from the repository the URL names. The
@@ -338,10 +338,9 @@ fn serve_trunk_asset<R: tauri::Runtime>(
     }
 }
 
-/// Start the PATH lookup, build the app menu, start the review-store poll, and
+/// Read the update record, build the app menu, start the repository's services, and
 /// place the traffic lights.
 fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn std::error::Error>> {
-    shell_env::resolve_in_background();
     updates::initialize(app.handle());
     app.set_menu(build_menu(app)?)?;
 
@@ -360,8 +359,7 @@ fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn s
         }
     });
 
-    start_review_poll(app);
-    commands::review::follow_on_publication(app.handle());
+    start_repository_services(app);
 
     // Re-inset on every live resize (flicker-free), and position once before
     // the first paint. The frontend reports the restored zoom on mount via
@@ -377,6 +375,15 @@ fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn s
     }
 
     Ok(())
+}
+
+/// Start what a repository needs beside its commands: the PATH lookup its git runs
+/// under, the review-store poll, and the move of review threads when commits are
+/// rewritten.
+fn start_repository_services<R: tauri::Runtime>(app: &tauri::App<R>) {
+    shell_env::resolve_in_background();
+    start_review_poll(app);
+    commands::review::follow_on_publication(app.handle());
 }
 
 /// The application, edit, view and window menus.
@@ -454,11 +461,15 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
     }
 }
 
-/// Register every piece of state a command can be injected with.
-fn register_state<R: tauri::Runtime>(
+/// Every piece of state a command can be injected with. One function registers it for
+/// every application built here, so a command's state cannot be present in one and
+/// missing in another.
+fn backend<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
     watcher: WatcherState,
     traffic_lights: TrafficLights,
+    worker: background_fetch::BackgroundFetch,
+    releases: updates::ReleaseSource,
 ) -> tauri::Builder<R> {
     builder
         .manage(RepoState(Mutex::default()))
@@ -475,4 +486,8 @@ fn register_state<R: tauri::Runtime>(
         .manage(file_labels::FileLabels::default())
         .manage(commands::markdown::MarkdownDiffCache(Mutex::default()))
         .manage(commands::diff::CurrentSourceCache::default())
+        .manage(activity::ActivityState::default())
+        .manage(updates::UpdateState::default())
+        .manage(releases)
+        .manage(worker)
 }
