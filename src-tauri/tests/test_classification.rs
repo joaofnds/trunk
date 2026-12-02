@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
 use tauri::ipc::InvokeBody;
+use trunk_lib::activity::ActivityState;
 use trunk_lib::commands::registry;
 use trunk_lib::events;
 use trunk_lib::headless::{self, Answer, Headless};
@@ -62,8 +63,9 @@ struct Declared {
     is_async: bool,
 }
 
-/// Every `#[tauri::command]` in a source. One the scan cannot read as a function
-/// carries what follows the attribute, as written.
+/// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
+/// wrong with it: the attribute is not on a function, or it renames the command, and a
+/// set names a command by its function.
 fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
     let mut found = Vec::new();
     collect_commands(tokens_of(source), &mut found);
@@ -92,12 +94,19 @@ fn collect_commands(stream: TokenStream, found: &mut Vec<Result<Declared, String
             .take_while(|token| !matches!(token, TokenTree::Group(_)))
             .map(|token| token.to_string())
             .collect();
+        let renamed = mentions(group.stream(), "rename") > 0;
         let after = &tokens[index + 1..];
         match (path.as_str(), function_after(after)) {
+            ("tauri::command" | "command", Some(declared)) if renamed => {
+                found.push(Err(format!(
+                    "answers `{}` under another name",
+                    declared.name
+                )));
+            }
             ("tauri::command" | "command", Some(declared)) => found.push(Ok(declared)),
             ("tauri::command", None) => {
                 let written: Vec<String> = after.iter().take(6).map(ToString::to_string).collect();
-                found.push(Err(written.join(" ")));
+                found.push(Err(format!("is on `{}`", written.join(" "))));
             }
             // clap's `#[command(..)]` sits on a type or a field, never on a function.
             _ => {}
@@ -146,6 +155,60 @@ fn command_sites() -> Vec<CommandSite> {
         .collect()
 }
 
+/// Every function in a source that takes the whole `Invoke`, which is how a command
+/// is written without `#[tauri::command]`.
+fn functions_given_the_invoke(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    collect_given_the_invoke(tokens_of(source), &mut found);
+    found
+}
+
+fn collect_given_the_invoke(stream: TokenStream, found: &mut Vec<String>) {
+    let tokens: Vec<TokenTree> = stream.into_iter().collect();
+    for (index, token) in tokens.iter().enumerate() {
+        if let TokenTree::Group(group) = token {
+            collect_given_the_invoke(group.stream(), found);
+        }
+
+        let (true, Some(TokenTree::Ident(name))) =
+            (token.to_string() == "fn", tokens.get(index + 1))
+        else {
+            continue;
+        };
+        let parameters = tokens[index + 2..].iter().find_map(|token| match token {
+            TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
+                Some(group.stream())
+            }
+            _ => None,
+        });
+        let takes_the_invoke = parameters.is_some_and(|parameters| {
+            parameters
+                .into_iter()
+                .any(|token| matches!(token, TokenTree::Ident(named) if named == "Invoke"))
+        });
+        if takes_the_invoke {
+            found.push(name.to_string());
+        }
+    }
+}
+
+/// The registry's own dispatchers take the `Invoke` to hand it to a command.
+const DISPATCHER: (&str, &str) = ("commands/registry.rs", "handle");
+
+/// Each function outside the registry's dispatchers that takes the whole `Invoke`, with
+/// the file that declares it.
+fn commands_dispatched_by_hand() -> Vec<(String, String)> {
+    sources()
+        .into_iter()
+        .flat_map(|(file, source)| {
+            functions_given_the_invoke(&source)
+                .into_iter()
+                .map(move |name| (file.clone(), name))
+        })
+        .filter(|(file, name)| (file.as_str(), name.as_str()) != DISPATCHER)
+        .collect()
+}
+
 /// Where each method of Tauri's `Emitter` takes the event name, and how many arguments
 /// the method takes. A method of the same name with another count is not the emitter's.
 const EMITTERS: [(&str, usize, usize); 6] = [
@@ -180,13 +243,7 @@ fn collect_emits(stream: TokenStream, found: &mut Vec<Emitted>) {
         };
         collect_emits(group.stream(), found);
 
-        let called = index
-            .checked_sub(1)
-            .and_then(|before| match &tokens[before] {
-                TokenTree::Ident(name) => Some((before, name.to_string())),
-                _ => None,
-            });
-        let Some((name_index, name)) = called else {
+        let Some((name_index, name)) = called_before(&tokens, index) else {
             continue;
         };
         let emitter = EMITTERS.iter().find(|(method, ..)| *method == name);
@@ -216,6 +273,48 @@ fn collect_emits(stream: TokenStream, found: &mut Vec<Emitted>) {
             found.push(stated_name(name).unwrap_or(Emitted::Computed(written)));
         }
     }
+}
+
+/// The name written before the argument list at `arguments`, past a turbofish, with
+/// where it is.
+fn called_before(tokens: &[TokenTree], arguments: usize) -> Option<(usize, String)> {
+    let before = arguments.checked_sub(1)?;
+    let name = if is_punctuation(&tokens[before], '>') {
+        before_turbofish(tokens, before)?
+    } else {
+        before
+    };
+
+    match &tokens[name] {
+        TokenTree::Ident(called) => Some((name, called.to_string())),
+        _ => None,
+    }
+}
+
+/// Where the name is that the turbofish closing at `close` follows.
+fn before_turbofish(tokens: &[TokenTree], close: usize) -> Option<usize> {
+    let mut unclosed = 0_usize;
+    let mut open = None;
+    for index in (0..=close).rev() {
+        if is_punctuation(&tokens[index], '>') {
+            unclosed += 1;
+        } else if is_punctuation(&tokens[index], '<') {
+            unclosed -= 1;
+        }
+        if unclosed == 0 {
+            open = Some(index);
+            break;
+        }
+    }
+
+    let name = open?.checked_sub(3)?;
+    let is_turbofish =
+        is_punctuation(&tokens[name + 1], ':') && is_punctuation(&tokens[name + 2], ':');
+    is_turbofish.then_some(name)
+}
+
+fn is_punctuation(token: &TokenTree, mark: char) -> bool {
+    matches!(token, TokenTree::Punct(punctuation) if punctuation.as_char() == mark)
 }
 
 fn stated_name(expression: &syn::Expr) -> Option<Emitted> {
@@ -308,19 +407,20 @@ fn collect_given(function: &str, stream: TokenStream, found: &mut Vec<String>) {
 }
 
 /// The handlers `commands/registry.rs` offers, as a call inside the crate writes them.
-const REGISTRY_HANDLERS: [&str; 3] = [
+const REGISTRY_HANDLERS: [&str; 2] = [
     "commands::registry::handle",
     "commands::registry::repository::handle",
-    "commands::registry::app::handle",
 ];
 
 /// The answer an application built from the repository set alone gives `command`.
-fn repository_application_answer(command: &str) -> Answer {
-    let builder = headless::builder().invoke_handler(registry::repository::handle);
+fn repository_application_answer(command: &str, arguments: Value) -> Answer {
+    let builder = headless::builder()
+        .manage(ActivityState::default())
+        .invoke_handler(registry::repository::handle);
     let host = Headless::boot(builder).expect("boot the application on the mock runtime");
     let (answered, answers) = std::sync::mpsc::sync_channel(1);
 
-    host.invoke(command, InvokeBody::Json(json!({})), move |answer| {
+    host.invoke(command, InvokeBody::Json(arguments), move |answer| {
         answered
             .send(answer)
             .expect("the test waits for the answer");
@@ -374,8 +474,8 @@ fn every_command_is_in_exactly_one_set() {
     let misplaced: Vec<String> = command_sites()
         .iter()
         .filter_map(|site| match &site.declared {
-            Err(unreadable) => Some(format!(
-                "{} puts #[tauri::command] on `{unreadable}`",
+            Err(unnameable) => Some(format!(
+                "{} has a #[tauri::command] that {unnameable}",
                 site.file
             )),
             Ok(command) => match sets_naming(&command.name, &COMMAND_SETS).as_slice() {
@@ -391,6 +491,51 @@ fn every_command_is_in_exactly_one_set() {
     assert!(
         misplaced.is_empty(),
         "each command must be named in exactly one of registry::repository and registry::app: {misplaced:#?}"
+    );
+}
+
+#[test]
+fn every_command_dispatched_by_hand_is_in_exactly_one_set() {
+    let misplaced: Vec<String> = commands_dispatched_by_hand()
+        .iter()
+        .filter_map(
+            |(file, name)| match sets_naming(name, &COMMAND_SETS).as_slice() {
+                [_] => None,
+                sets => Some(format!("{file} declares {name}, which is in {sets:?}")),
+            },
+        )
+        .collect();
+
+    assert!(
+        misplaced.is_empty(),
+        "each function that takes the whole Invoke must be named in exactly one of registry::repository and registry::app: {misplaced:#?}"
+    );
+}
+
+#[test]
+fn no_two_commands_share_a_name() {
+    let mut names: Vec<String> = command_sites()
+        .into_iter()
+        .filter_map(|site| site.declared.ok())
+        .map(|command| command.name)
+        .chain(
+            commands_dispatched_by_hand()
+                .into_iter()
+                .map(|(_, name)| name),
+        )
+        .collect();
+    names.sort();
+
+    let shared: Vec<&String> = names
+        .windows(2)
+        .filter(|pair| pair[0] == pair[1])
+        .map(|pair| &pair[0])
+        .collect();
+
+    assert_eq!(
+        shared,
+        Vec::<&String>::new(),
+        "a set names a command by the last segment of its path, so one name must be one command"
     );
 }
 
@@ -457,10 +602,22 @@ fn an_application_built_from_the_repository_set_refuses_every_app_command() {
     let answered: Vec<&str> = registry::app::NAMES
         .iter()
         .copied()
-        .filter(|name| repository_application_answer(name).err() != Some(not_found(name)))
+        .filter(|name| {
+            repository_application_answer(name, json!({})).err() != Some(not_found(name))
+        })
         .collect();
 
     assert_eq!(answered, Vec::<&str>::new());
+}
+
+#[test]
+fn an_application_built_from_the_repository_set_answers_a_repository_command() {
+    let folder = tempfile::tempdir().unwrap();
+
+    let answer =
+        repository_application_answer("enclosing_repository", json!({ "path": folder.path() }));
+
+    assert_eq!(answer.err(), None);
 }
 
 #[test]
@@ -506,6 +663,29 @@ fn the_command_scan_reports_a_command_attribute_it_cannot_read() {
     let found = declared_commands(source);
 
     assert!(matches!(found.as_slice(), [Err(_)]), "{found:?}");
+}
+
+#[test]
+fn the_command_scan_reports_a_command_answered_under_another_name() {
+    let source = r#"#[tauri::command(rename = "another_name")] async fn renamed() {}"#;
+
+    let found = declared_commands(source);
+
+    assert!(matches!(found.as_slice(), [Err(_)]), "{found:?}");
+}
+
+#[test]
+fn the_by_hand_scan_reads_each_function_that_takes_the_whole_invoke() {
+    let source = r"
+        pub(crate) fn by_hand<R: Runtime>(invoke: Invoke<R>) -> bool { true }
+        fn takes_the_body(body: InvokeBody) {}
+        fn holds_a_handler(handler: fn(Invoke<Wry>) -> bool) {}
+        mod inner { fn nested(invoke: tauri::ipc::Invoke<Wry>) -> bool { true } }
+    ";
+
+    let found = functions_given_the_invoke(source);
+
+    assert_eq!(found, ["by_hand", "nested"]);
 }
 
 #[test]
@@ -587,6 +767,26 @@ fn the_event_scan_reads_names_from_method_calls_function_calls_and_macro_bodies(
             Emitted::Constant("NAMED".into()),
             Emitted::Literal("function".into()),
             Emitted::Literal("in-a-macro".into()),
+        ]
+    );
+}
+
+#[test]
+fn the_event_scan_reads_a_name_past_a_turbofish() {
+    let source = r#"
+        fn production(app: &tauri::AppHandle) {
+            let _ = app.emit::<()>("method", ());
+            let _ = tauri::Emitter::emit::<Vec<u8>>(app, "function", Vec::new());
+        }
+    "#;
+
+    let found = emitted_events(source);
+
+    assert_eq!(
+        found,
+        [
+            Emitted::Literal("method".into()),
+            Emitted::Literal("function".into()),
         ]
     );
 }
