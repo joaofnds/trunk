@@ -275,11 +275,27 @@ impl Server {
     pub fn left_a_process_running(&self) -> bool {
         signal_group(self.pid, 0)
     }
+
+    fn exits_when_told_to_terminate(&self) -> bool {
+        self.terminate();
+        self.exits.recv_timeout(DEADLINE).is_ok()
+    }
 }
 
 impl Drop for Server {
+    /// A server killed while it is exiting leaves its coverage profile cut short,
+    /// and one such profile fails the whole coverage run. So a server still running
+    /// is told to terminate and left to exit before what it started is killed.
     fn drop(&mut self) {
+        let hung = self.exited.is_none()
+            && !std::thread::panicking()
+            && !self.exits_when_told_to_terminate();
         signal_group(self.pid, libc::SIGKILL);
+
+        assert!(
+            !hung,
+            "the server was told to terminate as its test ended and did not exit"
+        );
     }
 }
 
