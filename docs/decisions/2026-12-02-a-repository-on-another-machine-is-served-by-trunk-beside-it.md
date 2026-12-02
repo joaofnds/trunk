@@ -82,7 +82,11 @@ installed `trunk` is not found even on a machine that has it (checked with a str
 environment on a Mac with the Homebrew cask, whose `trunk` is a link to that path).
 
 The agent on that machine answers review threads with that same installed binary, so
-the server and `trunk review` always agree about the review store. Uploading the
+the server and `trunk review` always agree about the review store. Run against the
+built binary (`src-tauri/tests/test_serve.rs`): a comment written through the server
+is listed by `trunk review threads`, a reply made with `trunk review reply` is pushed
+to the viewer as `reviews-changed`, and each of two servers on one repository and one
+store hears and lists a comment written through the other. Uploading the
 viewing machine's own binary was the first design and was dropped for this reason:
 the store migrates on open and an older binary refuses a newer store
 (`docs/review-cli.md`), so a newer uploaded server would have upgraded the store and
@@ -101,10 +105,13 @@ version and data directory are not the installed app's.
 
 ## The server runs the existing commands on Tauri's mock runtime
 
-`trunk serve` builds the same command set the desktop app builds (`configure` in
-`src-tauri/src/lib.rs`, which is generic over the runtime) on
-`tauri::test::MockRuntime`, and never opens a window. The release build therefore
-enables Tauri's `test` feature.
+`trunk serve` builds the repository commands the desktop app builds, and none of the
+app commands, on `tauri::test::MockRuntime`, and never opens a window. The two sets
+are named once, in `src-tauri/src/commands/registry.rs`, and the state behind them
+comes from the same function for both applications (`backend` in
+`src-tauri/src/lib.rs`, which is generic over the runtime). The release build
+therefore enables Tauri's `test` feature. The messages the two ends exchange are in
+`docs/architecture/serve-wire.md`.
 
 What was measured, at tauri 2.12.5:
 
@@ -226,8 +233,12 @@ machine's commands.
   and the hold on a running fetch, pull or push, so the new server can neither show
   nor cancel one the old server started.
 - A git operation the server started keeps running when the connection drops, because
-  Trunk starts git in its own process group. The server lets it finish before it
-  exits, so the repository is not left mid-write by a closed laptop lid.
+  the server waits for it. However the stream ends (its input closes, a signal
+  arrives, it hears nothing for its silence limit, or a write fails), the server takes
+  no more requests and lets each command it has taken finish before it exits, so the
+  repository is not left mid-write by a closed laptop lid. A process group does not
+  give this: only the remote operations and the merge editor's save start git in a
+  group of their own, and a commit, merge or rebase runs in the server's.
 
 ## What a round trip costs the window
 
@@ -281,14 +292,13 @@ Three rules follow:
 
 - Anything across a real link between two machines: jitter, loss, relayed paths, real
   bandwidth.
-- A review comment reaching `trunk review` under the server. The spike started
-  neither the review-store poll nor the publication follower.
 - An SSH login to a Mac. A process started by `sshd` is outside the GUI login session,
   so the login keychain, the agent socket and a graphical passphrase prompt may not be
   there. Push, pull and signed commits from a tab on another machine may then fail
   where the same command works in that machine's terminal.
-- A second Trunk on the repository's machine, the desktop app or another server, open
-  on the same repository and store.
+- The desktop app open on the repository's machine, on the same repository and store
+  as a server: whether a server session raises it, and whether its preferences and
+  window state are left alone.
 - A release build of the backend, and a server answering calls concurrently.
 - The watcher's delay, and whether staging in the shipped app triggers the full
   572 KB refresh through the watcher.
