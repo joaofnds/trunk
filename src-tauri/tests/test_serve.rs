@@ -7,7 +7,7 @@
 mod common;
 
 use common::context::TestContext;
-use common::hooks::PausedHook;
+use common::hooks::{PausedHook, RecordingMergeDriver};
 use common::serve::{Answer, HungLoginShell, ServeHarness, Server, Viewer};
 use serde_json::{Value, json};
 use trunk_lib::commands::registry;
@@ -330,6 +330,58 @@ fn leaves_no_login_shell_behind_when_it_ends_while_one_is_still_starting() {
 
     shell.wait_until_gone();
     assert_eq!(status.code(), Some(0));
+}
+
+/// A repository whose pull has to merge `a.txt`, which it merges through the
+/// `recorded` merge driver.
+fn diverged_from_origin() -> TestContext {
+    TestContext::builder()
+        .with_file(".gitattributes", "a.txt merge=recorded\n")
+        .with_file("a.txt", "one\ntwo\nthree\n")
+        .with_commit("base")
+        .with_remote("origin")
+        .with_pushed("origin", "main")
+        .with_tracking("origin", "main")
+        .with_remote_commit(
+            "origin",
+            "main",
+            "a.txt",
+            "zero\none\ntwo\nthree\n",
+            "upstream adds zero",
+        )
+        .with_file("a.txt", "one\ntwo\nthree\nfour\n")
+        .with_commit("local adds four")
+        .build()
+}
+
+fn ids_answered_ok(messages: &[Value]) -> Vec<u64> {
+    let answered = messages.iter().filter(|m| m.get("ok").is_some());
+    let mut ids: Vec<u64> = answered.filter_map(|m| m["id"].as_u64()).collect();
+    ids.sort_unstable();
+    ids
+}
+
+#[test]
+fn gives_a_merge_driver_a_pull_starts_nothing_to_read_and_answers_every_request_sent_meanwhile() {
+    let repository = diverged_from_origin();
+    let driver = RecordingMergeDriver::install(&repository, "recorded");
+    let (_server, mut viewer) = harness().serve();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+
+    let pull = viewer.send("git_pull", json!({ "path": repository.path() }));
+    driver.wait_until_started();
+    let mut asked = vec![pull];
+    for _request in 0..8 {
+        asked.push(viewer.send("get_user_name", json!({ "path": repository.path() })));
+    }
+    viewer.close();
+    let to_the_end_of_output = viewer.rest();
+
+    assert_eq!(
+        driver.record(),
+        "standard input is /dev/null and one read returned []"
+    );
+    assert_eq!(ids_answered_ok(&to_the_end_of_output), asked);
 }
 
 fn head(repository: &TestContext) -> String {

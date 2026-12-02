@@ -1,6 +1,7 @@
 use std::os::unix::fs::PermissionsExt;
 
 use super::context::TestContext;
+use super::serve::before_the_deadline;
 
 /// A process a hook started in the background, holding git's output open for as
 /// long as the directory it watches exists, which [`LeftRunning::release`] or the
@@ -63,6 +64,62 @@ impl PausedHook {
     pub fn let_go_if_still_running(&self) {
         let go = self.fifo("go");
         std::thread::spawn(move || std::fs::write(go, "go\n"));
+    }
+}
+
+/// A merge driver that says it has started, records what its standard input is and
+/// what one read from it returns, and leaves the file as the checked-out side has it.
+pub struct RecordingMergeDriver {
+    files: tempfile::TempDir,
+}
+
+impl RecordingMergeDriver {
+    /// Have git merge every path whose `merge` attribute is `name` through the driver.
+    pub fn install(ctx: &TestContext, name: &str) -> Self {
+        let files = tempfile::tempdir().unwrap();
+        let made = std::process::Command::new("mkfifo")
+            .arg(files.path().join("started"))
+            .status()
+            .unwrap();
+        assert!(made.success(), "mkfifo failed");
+        let driver = Self { files };
+        let script = format!(
+            "#!/bin/sh\necho started > '{}'\nif [ /dev/stdin -ef /dev/null ]; then input=/dev/null; else input='something else'; fi\nIFS= read -r line\nprintf 'standard input is %s and one read returned [%s]' \"$input\" \"$line\" > '{}'\n",
+            driver.file("started").display(),
+            driver.file("record").display()
+        );
+        std::fs::write(driver.file("driver"), script).unwrap();
+        std::fs::set_permissions(
+            driver.file("driver"),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+        let mut config = ctx.repo().config().unwrap();
+        config
+            .set_str(
+                &format!("merge.{name}.driver"),
+                &driver.file("driver").display().to_string(),
+            )
+            .unwrap();
+
+        driver
+    }
+
+    fn file(&self, name: &str) -> std::path::PathBuf {
+        self.files.path().join(name)
+    }
+
+    pub fn wait_until_started(&self) {
+        let started = self.file("started");
+        before_the_deadline("the merge driver starts", move || {
+            std::fs::read_to_string(started)
+        })
+        .unwrap();
+    }
+
+    /// What the driver wrote down. Read it once the merge has finished.
+    pub fn record(&self) -> String {
+        std::fs::read_to_string(self.file("record")).unwrap()
     }
 }
 
