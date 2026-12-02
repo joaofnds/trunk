@@ -21,8 +21,8 @@ const MARKER: &str = "__TRUNK_SERVE__";
 /// `trunk` processes that run under them.
 pub struct ServeHarness {
     trunk: PathBuf,
-    home: tempfile::TempDir,
-    data_dir: Option<tempfile::TempDir>,
+    home: Arc<tempfile::TempDir>,
+    data_dir: Option<Arc<tempfile::TempDir>>,
     login_shell: PathBuf,
 }
 
@@ -32,8 +32,8 @@ impl ServeHarness {
     pub fn setup(trunk: &str) -> Self {
         Self {
             trunk: PathBuf::from(trunk),
-            home: tempfile::tempdir().unwrap(),
-            data_dir: Some(tempfile::tempdir().unwrap()),
+            home: Arc::new(tempfile::tempdir().unwrap()),
+            data_dir: Some(Arc::new(tempfile::tempdir().unwrap())),
             login_shell: PathBuf::from("/bin/sh"),
         }
     }
@@ -56,7 +56,7 @@ impl ServeHarness {
 
     /// Start a server and read its first message.
     pub fn serve(&self) -> (Server, Viewer) {
-        connect(self.trunk_command().arg("serve"))
+        self.connect(self.trunk_command().arg("serve"))
     }
 
     /// Start a server behind a shell that writes `noise` first, as a login shell's
@@ -67,7 +67,7 @@ impl ServeHarness {
             .args(["-c", r#"printf '%s' "$1"; exec "$0" serve"#])
             .arg(&self.trunk)
             .arg(noise);
-        connect(self.on_this_machine(&mut shell))
+        self.connect(self.on_this_machine(&mut shell))
     }
 
     /// Run `trunk` with `arguments` to its end.
@@ -85,6 +85,23 @@ impl ServeHarness {
                 .arg("review")
                 .args(arguments),
         )
+    }
+
+    /// Start the server `command` runs and read its first message.
+    fn connect(&self, command: &mut Command) -> (Server, Viewer) {
+        let mut child = command
+            .process_group(0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .expect("start trunk serve");
+        let input = child.stdin.take().expect("the server's input is piped");
+        let output = child.stdout.take().expect("the server's output is piped");
+        let server = Server::watch(child, (self.home.clone(), self.data_dir.clone()));
+        let viewer = Viewer::connect(input, output);
+
+        (server, viewer)
     }
 
     fn trunk_command(&self) -> Command {
@@ -137,23 +154,6 @@ fn run_to_its_end(command: &mut Command) -> Output {
         },
         |output| output.expect("collect trunk's output"),
     )
-}
-
-/// Start the server `command` runs and read its first message.
-fn connect(command: &mut Command) -> (Server, Viewer) {
-    let mut child = command
-        .process_group(0)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()
-        .expect("start trunk serve");
-    let input = child.stdin.take().expect("the server's input is piped");
-    let output = child.stdout.take().expect("the server's output is piped");
-    let server = Server::watch(child);
-    let viewer = Viewer::connect(input, output);
-
-    (server, viewer)
 }
 
 /// A login shell that says it has started and then never answers, as one does whose
@@ -241,10 +241,15 @@ pub struct Server {
     pid: u32,
     exits: Receiver<ExitStatus>,
     exited: Option<ExitStatus>,
+    /// Its home and its store, which a server still running would create again
+    /// were they removed under it.
+    _directories: Directories,
 }
 
+type Directories = (Arc<tempfile::TempDir>, Option<Arc<tempfile::TempDir>>);
+
 impl Server {
-    fn watch(mut child: Child) -> Self {
+    fn watch(mut child: Child, directories: Directories) -> Self {
         let pid = child.id();
         let (exited, exits) = channel();
         std::thread::spawn(move || exited.send(child.wait().expect("wait for the server")));
@@ -253,6 +258,7 @@ impl Server {
             pid,
             exits,
             exited: None,
+            _directories: directories,
         }
     }
 
