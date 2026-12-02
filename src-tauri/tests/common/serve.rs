@@ -2,6 +2,7 @@
 //! machine of its own, and the viewer's end of the wire.
 
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, channel, sync_channel};
@@ -126,6 +127,7 @@ impl ServeHarness {
 /// Start the server `command` runs and read its first message.
 fn connect(command: &mut Command) -> (Server, Viewer) {
     let mut child = command
+        .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -139,12 +141,87 @@ fn connect(command: &mut Command) -> (Server, Viewer) {
     (server, viewer)
 }
 
+/// A login shell that says it has started and then never answers, as one does whose
+/// startup files hang.
+pub struct HungLoginShell {
+    files: tempfile::TempDir,
+    started: std::cell::Cell<Option<u32>>,
+    /// The reading end of a pipe the shell holds open for as long as it runs.
+    held_open: std::cell::RefCell<Option<std::fs::File>>,
+}
+
+impl HungLoginShell {
+    pub fn install() -> Self {
+        let files = tempfile::tempdir().unwrap();
+        for fifo in ["started", "held-open", "never"] {
+            let made = Command::new("mkfifo")
+                .arg(files.path().join(fifo))
+                .status()
+                .unwrap();
+            assert!(made.success(), "mkfifo failed");
+        }
+        let shell = Self {
+            files,
+            started: std::cell::Cell::new(None),
+            held_open: std::cell::RefCell::new(None),
+        };
+        let script = format!(
+            "#!/bin/sh\necho $$ > '{}'\nexec 3> '{}'\nread line < '{}'\n",
+            shell.file("started").display(),
+            shell.file("held-open").display(),
+            shell.file("never").display()
+        );
+        std::fs::write(shell.path(), script).unwrap();
+        std::fs::set_permissions(
+            shell.path(),
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+
+        shell
+    }
+
+    pub fn path(&self) -> PathBuf {
+        self.file("shell")
+    }
+
+    fn file(&self, name: &str) -> PathBuf {
+        self.files.path().join(name)
+    }
+
+    pub fn wait_until_started(&self) {
+        let pid = std::fs::read_to_string(self.file("started")).unwrap();
+        self.started.set(Some(pid.trim().parse().unwrap()));
+        let held_open = std::fs::File::open(self.file("held-open")).unwrap();
+        self.held_open.replace(Some(held_open));
+    }
+
+    /// Wait until the shell that started has ended, which closes its end of the pipe.
+    pub fn wait_until_gone(&self) {
+        let mut held_open = self.held_open.take().expect("the shell has started");
+        before_the_deadline("the login shell ends", move || {
+            held_open.read_to_end(&mut Vec::new())
+        })
+        .unwrap();
+    }
+}
+
+impl Drop for HungLoginShell {
+    fn drop(&mut self) {
+        if let Some(pid) = self.started.get() {
+            signal_group(pid, libc::SIGKILL);
+            end(pid, libc::SIGKILL);
+        }
+    }
+}
+
 fn end(pid: u32, signal: libc::c_int) {
     let pid = libc::pid_t::try_from(pid).expect("a process id fits pid_t");
     unsafe { libc::kill(pid, signal) };
 }
 
-/// A running `trunk serve` process.
+/// A running `trunk serve` process, in a process group of its own, so that what it
+/// started can be told from everything else on the machine.
 pub struct Server {
     pid: u32,
     exits: Receiver<ExitStatus>,
@@ -177,14 +254,25 @@ impl Server {
         self.exited = Some(status);
         status
     }
+
+    /// Whether a process the server started is still running. Ask once the server
+    /// has exited.
+    pub fn left_a_process_running(&self) -> bool {
+        signal_group(self.pid, 0)
+    }
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
-        if self.exited.is_none() && self.exits.try_recv().is_err() {
-            end(self.pid, libc::SIGKILL);
-        }
+        signal_group(self.pid, libc::SIGKILL);
     }
+}
+
+/// Send `signal` to every process in the group `leader` leads, and say whether there
+/// was one to send it to. Signal 0 only asks.
+fn signal_group(leader: u32, signal: libc::c_int) -> bool {
+    let group = libc::pid_t::try_from(leader).expect("a process id fits pid_t");
+    unsafe { libc::kill(-group, signal) == 0 }
 }
 
 /// What the server answered one request with.
@@ -308,6 +396,20 @@ impl Viewer {
             Answer::Ok(value) => value,
             other => panic!("{command} answered {other:?}"),
         }
+    }
+
+    /// Send `command` until the server refuses it with `code`, which is how a viewer
+    /// sees that the server has taken up something it was told from outside the
+    /// stream, such as a signal.
+    pub fn send_until_refused(&mut self, code: &str, command: &str, arguments: &Value) {
+        let refused = Answer::Refused { code: code.into() };
+        for _try in 0..10_000 {
+            let id = self.send(command, arguments.clone());
+            if self.answer(id) == refused {
+                return;
+            }
+        }
+        panic!("{command} was never refused as {code}");
     }
 
     /// The next refusal that names no request.

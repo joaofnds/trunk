@@ -7,6 +7,8 @@
 mod gate;
 mod lines;
 mod output;
+#[cfg(unix)]
+mod signals;
 mod wire;
 
 use std::cell::LazyCell;
@@ -175,6 +177,11 @@ impl Session {
             .spawn(move || reader.serve(application.boot))?;
 
         Ok(Self { gate, failed })
+    }
+
+    /// Take no more requests. The session ends once each one it took is answered.
+    pub fn end(&self) {
+        self.gate.close();
     }
 
     /// Wait until the session has ended, and return the process exit code.
@@ -387,31 +394,57 @@ impl Drop for Pending {
     }
 }
 
-/// Serve until the stream ends, and return the process exit code.
+/// Serve standard input and output until the session ends, and return the process
+/// exit code.
+#[cfg(unix)]
 #[must_use]
 pub fn run(arguments: &[String]) -> i32 {
     if !arguments.is_empty() {
         eprintln!("usage: trunk serve");
         return 2;
     }
+    let context = crate::context::<tauri::test::MockRuntime>();
+    if let Err(refusal) = crate::app_identity::refuse_unknown(&context.config().identifier) {
+        eprintln!("{refusal}");
+        return 1;
+    }
     let Ok(home) = std::env::var("HOME") else {
         eprintln!("trunk serve: HOME is not set to a path a message can carry");
         return 1;
     };
 
-    let session = Session::start(
-        std::io::stdin(),
-        std::io::stdout(),
-        &home,
-        &Limits::SHIPPED,
-        Pace::every(Limits::SHIPPED.beat),
-        Application::repository(),
-    );
-    match session {
-        Ok(session) => session.wait(),
+    match serve_standard_streams(&home) {
+        Ok(code) => code,
         Err(error) => {
             eprintln!("trunk serve: {error}");
             1
         }
     }
+}
+
+#[cfg(unix)]
+fn serve_standard_streams(home: &str) -> std::io::Result<i32> {
+    let signals = signals::Signals::listen()?;
+    let session = Arc::new(Session::start(
+        std::io::stdin(),
+        std::io::stdout(),
+        home,
+        &Limits::SHIPPED,
+        Pace::every(Limits::SHIPPED.beat),
+        Application::repository(),
+    )?);
+    signals.end(Arc::clone(&session));
+    let code = session.wait();
+    crate::shell_env::wait_for_background();
+
+    Ok(code)
+}
+
+/// The server ends on a signal and is started over `ssh`, and neither is built for
+/// this platform.
+#[cfg(not(unix))]
+#[must_use]
+pub fn run(_arguments: &[String]) -> i32 {
+    eprintln!("trunk serve is not supported on this platform yet");
+    1
 }

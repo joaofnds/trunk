@@ -73,7 +73,7 @@ ammonia = "4"
 # diffable key/value table. Pinned to the version syntect resolves so nothing new
 # is pulled in.
 yaml-rust = "0.4"
-tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "net"] }
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "net", "signal"] }
 libc = { workspace = true }
 similar = { version = "3.1", features = ["unicode", "inline"] }
 syntect = { version = "5", default-features = false, features = ["default-onig"] }

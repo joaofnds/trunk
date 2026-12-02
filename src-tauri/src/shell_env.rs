@@ -1,10 +1,13 @@
 use std::io::Read;
 use std::process::{Child, Command, Stdio};
-use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 static SHELL_PATH: OnceLock<String> = OnceLock::new();
+
+static RESOLVING: Mutex<Option<JoinHandle<&'static str>>> = Mutex::new(None);
 
 const PATH_BEGIN: &str = "__TRUNK_PATH_BEGIN__";
 const PATH_END: &str = "__TRUNK_PATH_END__";
@@ -47,7 +50,23 @@ pub fn resolve_in_background() {
         .name("shell-path".into())
         .spawn(system_path);
     // Without the thread the first git action resolves the PATH itself.
-    drop(resolving);
+    *resolving_in_background() = resolving.ok();
+}
+
+/// Wait for the lookup [`resolve_in_background`] started, when it is still running.
+/// A process that exits during the lookup leaves the login shell running, with
+/// nothing left to stop it at its deadline.
+pub fn wait_for_background() {
+    let resolving = resolving_in_background().take();
+    if let Some(resolving) = resolving {
+        drop(resolving.join());
+    }
+}
+
+fn resolving_in_background() -> MutexGuard<'static, Option<JoinHandle<&'static str>>> {
+    RESOLVING
+        .lock()
+        .expect("no thread panics while it holds the lookup")
 }
 
 /// [`system_path`], when it has already been resolved.

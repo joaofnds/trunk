@@ -7,7 +7,8 @@
 mod common;
 
 use common::context::TestContext;
-use common::serve::{Answer, ServeHarness};
+use common::hooks::PausedHook;
+use common::serve::{Answer, HungLoginShell, ServeHarness, Server, Viewer};
 use serde_json::{Value, json};
 use trunk_lib::commands::registry;
 
@@ -179,4 +180,154 @@ fn answers_an_asset_request_with_the_files_bytes_and_its_type() {
         }
     );
     assert!(matches!(viewer.answer(next), Answer::Ok(_)));
+}
+
+#[test]
+fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
+    let repository = repository();
+    let (_server, mut viewer) = harness().serve();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    let watching = viewer.event("repo-changed");
+
+    std::fs::write(repository.repo_path().join("written.txt"), "new").unwrap();
+    let written = viewer.event("repo-changed");
+
+    assert_eq!(
+        [watching, written],
+        [
+            json!({ "repo": repository.path(), "paths": [] }),
+            json!({ "repo": repository.path(), "paths": ["written.txt"] })
+        ]
+    );
+}
+
+/// A server that was asked for a commit a `pre-commit` hook is now holding.
+struct HeldCommit {
+    hook: PausedHook,
+    server: Server,
+    viewer: Viewer,
+    commit: u64,
+}
+
+fn hold_a_commit(repository: &TestContext) -> HeldCommit {
+    let hook = PausedHook::install(repository, "pre-commit");
+    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
+    let (server, mut viewer) = harness().serve();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    viewer.call(
+        "stage_file",
+        json!({ "path": repository.path(), "filePath": "staged.txt" }),
+    );
+
+    let commit = viewer.send(
+        "create_commit",
+        json!({ "path": repository.path(), "subject": "held by a hook" }),
+    );
+    hook.wait_until_started();
+
+    HeldCommit {
+        hook,
+        server,
+        viewer,
+        commit,
+    }
+}
+
+fn only_events(messages: &[Value]) -> Vec<Value> {
+    let events = messages.iter().filter(|m| m.get("event").is_some());
+    events.cloned().collect()
+}
+
+fn head_summary(repository: &TestContext) -> String {
+    let repo = repository.repo();
+    let head = repo.head().unwrap().peel_to_commit().unwrap();
+    head.summary().unwrap().unwrap().to_owned()
+}
+
+#[test]
+fn answers_a_later_request_while_a_hook_holds_an_earlier_one() {
+    let repository = repository();
+    let mut held = hold_a_commit(&repository);
+
+    let later = held
+        .viewer
+        .call("get_user_name", json!({ "path": repository.path() }));
+    held.hook.let_go();
+    let committed = held.viewer.answer(held.commit);
+
+    assert_eq!(later, json!("Test User"));
+    assert_eq!(committed, Answer::Ok(Value::Null));
+}
+
+#[test]
+fn finishes_a_commit_a_hook_holds_when_its_input_closes_then_ends() {
+    let repository = repository();
+    let mut held = hold_a_commit(&repository);
+
+    held.viewer.close();
+    held.hook.let_go();
+    let committed = held.viewer.answer(held.commit);
+    let to_the_end_of_output = held.viewer.rest();
+    let status = held.server.exit();
+
+    assert_eq!(committed, Answer::Ok(Value::Null));
+    assert_eq!(only_events(&to_the_end_of_output), to_the_end_of_output);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(head_summary(&repository), "held by a hook");
+    assert!(!held.server.left_a_process_running());
+}
+
+fn told_to_terminate(repository: &TestContext) -> HeldCommit {
+    let mut held = hold_a_commit(repository);
+    held.server.terminate();
+    held.viewer.send_until_refused(
+        "ending",
+        "get_user_name",
+        &json!({ "path": repository.path() }),
+    );
+    held
+}
+
+#[test]
+fn finishes_a_commit_a_hook_holds_when_it_is_told_to_terminate_then_ends() {
+    let repository = repository();
+    let mut held = told_to_terminate(&repository);
+
+    held.hook.let_go();
+    let committed = held.viewer.answer(held.commit);
+    let to_the_end_of_output = held.viewer.rest();
+    let status = held.server.exit();
+
+    assert_eq!(committed, Answer::Ok(Value::Null));
+    assert_eq!(only_events(&to_the_end_of_output), to_the_end_of_output);
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(head_summary(&repository), "held by a hook");
+    assert!(!held.server.left_a_process_running());
+}
+
+#[test]
+fn exits_at_once_when_it_is_told_to_terminate_a_second_time() {
+    let repository = repository();
+    let mut held = told_to_terminate(&repository);
+
+    held.server.terminate();
+    let status = held.server.exit();
+
+    held.hook.let_go_if_still_running();
+    assert_eq!(status.code(), Some(1));
+}
+
+#[test]
+fn leaves_no_login_shell_behind_when_it_ends_while_one_is_still_starting() {
+    let repository = repository();
+    let shell = HungLoginShell::install();
+    let (mut server, mut viewer) = harness().with_login_shell(&shell.path()).serve();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    shell.wait_until_started();
+
+    viewer.close();
+    let status = server.exit();
+
+    shell.wait_until_gone();
+    assert_eq!(status.code(), Some(0));
 }
