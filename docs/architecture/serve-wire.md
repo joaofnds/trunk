@@ -69,6 +69,9 @@ distinct. A line with any other field, or a field missing, is refused as `malfor
 | `{"event":"repo-changed","payload":…}` | An event the backend emitted, with no request behind it. |
 | `{"beat":1}` | A beat. |
 
+A request for an asset that cannot be read answers `err` in the shape a command's
+failure has: a string that holds the JSON of its `code` and `message`.
+
 Every request gets exactly one reply while the stream is open: `ok`, `err`, raw bytes,
 or a refusal. Replies arrive in the order the commands finish, not the order they were
 sent. The server answers a request while an earlier one is still running, for instance

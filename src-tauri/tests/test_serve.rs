@@ -182,6 +182,27 @@ fn answers_an_asset_request_with_the_files_bytes_and_its_type() {
     assert!(matches!(viewer.answer(next), Answer::Ok(_)));
 }
 
+/// The code of a failure, which a command rejects with as a string holding JSON.
+fn failure_code(answer: Answer) -> String {
+    let Answer::Err(Value::String(failure)) = answer else {
+        panic!("not a failure as a command rejects with one: {answer:?}");
+    };
+    let failure: Value = serde_json::from_str(&failure).unwrap();
+    failure["code"].as_str().unwrap().to_owned()
+}
+
+#[test]
+fn answers_an_asset_request_that_fails_as_a_command_that_fails_the_same_way() {
+    let never_opened = repository();
+    let (_server, mut viewer) = harness().serve();
+
+    let asset = viewer.send_asset(&asset_url(&never_opened, "logo.png"));
+    let command = viewer.send("get_status", json!({ "path": never_opened.path() }));
+    let failures = [viewer.answer(asset), viewer.answer(command)];
+
+    assert_eq!(failures.map(failure_code), ["not_open", "not_open"]);
+}
+
 #[test]
 fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
     let repository = repository();

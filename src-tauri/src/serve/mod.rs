@@ -391,7 +391,7 @@ impl Pending {
     fn asset(mut self, read: Result<(Vec<u8>, &'static str), TrunkError>) {
         match read {
             Ok((bytes, mime)) => self.settle(wire::raw(self.id, bytes.len(), mime), bytes),
-            Err(error) => self.settle(wire::err(self.id, &json!(error)), Vec::new()),
+            Err(error) => self.settle(wire::err(self.id, &json!(error.to_json())), Vec::new()),
         }
     }
 
