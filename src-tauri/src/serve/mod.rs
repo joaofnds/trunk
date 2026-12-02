@@ -300,6 +300,7 @@ impl<R: Read> Reader<R> {
             Ok(headless) => headless,
             Err(error) => {
                 eprintln!("trunk serve: the application could not be built: {error}");
+                pending.refuse(&Refusal::Unavailable);
                 self.failed.store(true, Ordering::SeqCst);
                 return ControlFlow::Break(());
             }
@@ -370,6 +371,10 @@ impl Pending {
             Ok((bytes, mime)) => self.settle(wire::raw(self.id, bytes.len(), mime), bytes),
             Err(error) => self.settle(wire::err(self.id, &json!(error)), Vec::new()),
         }
+    }
+
+    fn refuse(mut self, refusal: &Refusal) {
+        self.settle(wire::refused(Some(self.id), refusal), Vec::new());
     }
 
     /// Hand over the request's one reply.

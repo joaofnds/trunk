@@ -110,6 +110,7 @@ pub enum Refusal<'a> {
     Malformed(String),
     Oversized { limit: usize },
     Panicked,
+    Unavailable,
 }
 
 impl Refusal<'_> {
@@ -121,6 +122,7 @@ impl Refusal<'_> {
             Self::Malformed(_) => "malformed",
             Self::Oversized { .. } => "oversized",
             Self::Panicked => "panicked",
+            Self::Unavailable => "unavailable",
         }
     }
 
@@ -132,6 +134,7 @@ impl Refusal<'_> {
             Self::Malformed(reason) => reason.clone(),
             Self::Oversized { limit } => format!("a request is at most {limit} bytes"),
             Self::Panicked => "the command panicked and answered nothing".into(),
+            Self::Unavailable => "the server could not build what answers requests".into(),
         }
     }
 }

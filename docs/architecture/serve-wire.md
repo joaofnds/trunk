@@ -88,6 +88,7 @@ A refusal is not a command error, and a viewer must not show it as one:
 | `oversized` | The line is longer than `maxRequestBytes`. The server discards it as it arrives and never holds it. It carries no `id`. |
 | `panicked` | The command panicked. The server keeps serving. |
 | `ending` | The server was told to end and takes no more requests. |
+| `unavailable` | The server could not build the application that answers requests. It reads nothing more and exits 1, with the reason on standard error. |
 
 ## Which commands and events
 

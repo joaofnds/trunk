@@ -72,23 +72,27 @@ struct Driven {
     held: Sender<()>,
 }
 
+/// The application the tests ask, whose `held` commands wait on `release`.
+fn four_commands(release: Receiver<()>) -> tauri::Result<Headless> {
+    Headless::boot(
+        headless::builder()
+            .manage(Hold(Mutex::new(release)))
+            .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
+    )
+}
+
 impl Driven {
     fn start(
         input: PipeReader,
         output: impl std::io::Write + Send + 'static,
         limits: &Limits,
+        build: impl FnOnce(Receiver<()>) -> tauri::Result<Headless> + Send + 'static,
     ) -> Self {
         let (beats, due) = channel();
         let (asking, asked) = channel();
         let (let_go, release) = channel();
         let started = Instant::now();
-        let application = Application::new(COMMANDS, move || {
-            Headless::boot(
-                headless::builder()
-                    .manage(Hold(Mutex::new(release)))
-                    .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
-            )
-        });
+        let application = Application::new(COMMANDS, move || build(release));
         let pace = Pace {
             started,
             beats: Box::new(Beats { due, asked: asking }),
@@ -143,10 +147,17 @@ struct Served {
 }
 
 fn serve(limits: &Limits) -> Served {
+    serve_what(four_commands, limits)
+}
+
+fn serve_what(
+    build: impl FnOnce(Receiver<()>) -> tauri::Result<Headless> + Send + 'static,
+    limits: &Limits,
+) -> Served {
     let (to_server, input) = pipe();
     let (output, from_server) = pipe_holding(1024);
     let (output, link): (Carried<PipeWriter>, Link) = Link::onto(output);
-    let driven = Driven::start(input, output, limits);
+    let driven = Driven::start(input, output, limits, build);
 
     Served {
         driven,
@@ -173,7 +184,7 @@ fn serve_unread() -> Unread {
         }
         output
     });
-    let driven = Driven::start(input, output, &Limits::SHIPPED);
+    let driven = Driven::start(input, output, &Limits::SHIPPED, four_commands);
 
     Unread {
         driven,
@@ -211,6 +222,18 @@ fn refuses_a_command_that_panicked_and_answers_the_next_request() {
     assert_eq!(served.viewer.answer(panicked), refused("panicked"));
     assert_eq!(served.viewer.answer(next), Answer::Ok(json!("still here")));
     assert_eq!(served.driven.session.wait(), 0);
+}
+
+#[test]
+fn refuses_a_request_and_fails_when_its_application_cannot_be_built() {
+    let nothing_to_build = |_held| Err(std::io::Error::other("nothing to build").into());
+    let mut served = serve_what(nothing_to_build, &Limits::SHIPPED);
+
+    let asked = served.viewer.send("echoes", json!({ "text": "hello" }));
+    let answered = served.viewer.answer(asked);
+
+    assert_eq!(answered, refused("unavailable"));
+    assert_eq!(served.driven.exit_code(), 1);
 }
 
 #[test]
