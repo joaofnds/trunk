@@ -397,6 +397,14 @@ audit:
 mutants *args:
     cargo mutants --manifest-path {{manifest}} -p trunk -p trunk-git -p trunk-review {{args}}
 
+# ── Serving a repository to another machine (not part of `check`) ──
+
+# Start `trunk serve` through ssh to a scratch sshd on 127.0.0.1 and print what a viewer sees: the graph, a pushed change, a review round trip with `trunk review`, the end of the stream and the silence limit (needs: /usr/sbin/sshd; docs/architecture/serve-wire.md)
+serve-ssh: target-sweep
+    cargo build --manifest-path {{manifest}} --bin trunk
+    [ -d repos/kitchen-sink/.git ] || cargo run --quiet --manifest-path {{manifest}} -p trunk-fixtures -- build kitchen-sink
+    python3 scripts/serve_ssh.py "{{target}}/debug/trunk" repos/kitchen-sink
+
 # ── Commit graph goldens ─────────────────────────────
 
 # Accept a changed commit-graph layout, recording why (refuses without a reason)
