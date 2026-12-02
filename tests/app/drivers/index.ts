@@ -250,16 +250,16 @@ export class AppDriver {
 	}
 
 	/** Whether the application has acted on the answer to every command it
-	 *  sent. The host's own count misses a command still on its way to the host,
-	 *  and one the application is about to send in answer to another. */
+	 *  sent, one the test still holds back included. */
 	get answeredEverything(): boolean {
 		return this.internals.pendingInvokes === 0;
 	}
 
-	/** Nothing armed and nothing in flight, as of this instant. */
+	/** Nothing armed and nothing that can still move, as of this instant. */
 	private quiet(): boolean {
 		return (
-			this.scheduler.pendingForeground === 0 && this.host.pendingInvokes === 0
+			this.scheduler.pendingForeground === 0 &&
+			this.internals.runningInvokes === 0
 		);
 	}
 }

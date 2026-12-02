@@ -102,6 +102,53 @@ describe("TauriInternals", () => {
 		).resolves.toBe(true);
 	});
 
+	it("does not count a command the test holds back as running", () => {
+		const host = new FakeHostChannel();
+		internals = new TauriInternals(host);
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		internals.holdCommand("get_status");
+
+		void invoke("get_status", { path: "/repo" });
+
+		expect(internals.runningInvokes).toBe(0);
+	});
+
+	it("counts a held command as running from the moment it is released", () => {
+		const host = new FakeHostChannel();
+		internals = new TauriInternals(host);
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		const release = internals.holdCommand("get_status");
+		void invoke("get_status", { path: "/repo" });
+
+		release();
+
+		expect(internals.runningInvokes).toBe(1);
+	});
+
+	it("counts a command as running in the turn its answer is read", async () => {
+		const host = new FakeHostChannel();
+		internals = new TauriInternals(host);
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		const status = invoke("get_status", { path: "/repo" });
+
+		host.reply(null);
+		await status;
+
+		expect(internals.runningInvokes).toBe(1);
+	});
+
 	it("keeps only the latest hundred entries of its trail", () => {
 		const host = new FakeHostChannel();
 		internals = new TauriInternals(host);

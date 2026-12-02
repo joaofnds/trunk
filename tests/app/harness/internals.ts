@@ -87,6 +87,7 @@ export class TauriInternals {
 	private readonly heldCommands: Array<() => void> = [];
 	private heldReply?: HeldCommandReply;
 	private inFlight = 0;
+	private held = 0;
 	private readonly trail: string[] = [];
 
 	constructor(private readonly host: HostChannel) {}
@@ -162,6 +163,15 @@ export class TauriInternals {
 	}
 
 	/**
+	 * The pending commands that can still move. One the test holds back from the
+	 * host stays where it is until the test releases it, so a wait for the
+	 * application to come to rest leaves it out.
+	 */
+	get runningInvokes(): number {
+		return this.inFlight - this.held;
+	}
+
+	/**
 	 * The latest commands sent, their answers and the events read, one a line in
 	 * the order they happened. An assertion that fails on a stale screen says
 	 * only what the screen showed. This says which read the application made
@@ -216,9 +226,7 @@ export class TauriInternals {
 		const record = { cmd, args };
 		this.records.push(record);
 		if (this.holdsCommand?.(record)) {
-			await new Promise<void>((release) => {
-				this.heldCommands.push(release);
-			});
+			await this.heldBack((release) => this.heldCommands.push(release));
 		}
 
 		if (cmd === LISTEN) return await this.listen(args);
@@ -230,9 +238,9 @@ export class TauriInternals {
 			return await this.host.invoke(cmd, args);
 		if (!cmd.startsWith("plugin:")) {
 			if (cmd === "prefs_get" && args.key === this.heldPrefsKey) {
-				await new Promise<void>((release) => {
-					this.heldReads.push({ key: args.key as string, release });
-				});
+				await this.heldBack((release) =>
+					this.heldReads.push({ key: args.key as string, release }),
+				);
 			}
 			const reply =
 				this.heldReply?.command === cmd ? this.heldReply : undefined;
@@ -246,6 +254,22 @@ export class TauriInternals {
 		}
 
 		return this.fake(cmd).answer(commandOf(cmd), args);
+	}
+
+	/**
+	 * Keeps a command from the host until the release handed to `park` runs.
+	 * The count falls inside the release, not after the wait resumes, because a
+	 * released command read as still held for a microtask is read as at rest.
+	 */
+	private heldBack(park: (release: () => void) => void): Promise<void> {
+		this.held += 1;
+
+		return new Promise<void>((resume) => {
+			park(() => {
+				this.held -= 1;
+				resume();
+			});
+		});
 	}
 
 	/**

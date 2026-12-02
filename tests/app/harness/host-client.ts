@@ -92,7 +92,6 @@ export class HostClient {
 	private readonly handlers: EventHandler[] = [];
 	private readonly cliRuns = new AbortController();
 	private nextId = 1;
-	private inFlight = 0;
 	private stderr = "";
 	private exited: string | null = null;
 	private closing = false;
@@ -122,11 +121,6 @@ export class HostClient {
 
 		await client.listen();
 		return client;
-	}
-
-	/** Every command the client has forwarded and not yet heard back about. */
-	get pendingInvokes(): number {
-		return this.inFlight;
 	}
 
 	/**
@@ -174,7 +168,6 @@ export class HostClient {
 		args: unknown = {},
 		onReply?: (value: T) => void,
 	): Promise<T> {
-		this.inFlight += 1;
 		// Recorded before the stall, so a command the knob is deliberately
 		// starving reads as outstanding rather than as one the host answered.
 		const entry = { cmd, startedAt: Date.now() };
@@ -187,7 +180,6 @@ export class HostClient {
 			)) as T;
 		} finally {
 			this.entered.delete(entry);
-			this.inFlight -= 1;
 		}
 	}
 
