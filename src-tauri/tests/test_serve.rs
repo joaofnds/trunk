@@ -254,9 +254,11 @@ fn hold_a_commit(repository: &TestContext) -> HeldCommit {
     }
 }
 
-fn only_events(messages: &[Value]) -> Vec<Value> {
-    let events = messages.iter().filter(|m| m.get("event").is_some());
-    events.cloned().collect()
+fn neither_events_nor_beats(messages: &[Value]) -> Vec<Value> {
+    let said_to_a_request = messages
+        .iter()
+        .filter(|m| m.get("event").is_none() && m.get("beat").is_none());
+    said_to_a_request.cloned().collect()
 }
 
 fn head_summary(repository: &TestContext) -> String {
@@ -292,7 +294,10 @@ fn finishes_a_commit_a_hook_holds_when_its_input_closes_then_ends() {
     let status = held.server.exit();
 
     assert_eq!(committed, Answer::Ok(Value::Null));
-    assert_eq!(only_events(&to_the_end_of_output), to_the_end_of_output);
+    assert_eq!(
+        neither_events_nor_beats(&to_the_end_of_output),
+        Vec::<Value>::new()
+    );
     assert_eq!(status.code(), Some(0));
     assert_eq!(head_summary(&repository), "held by a hook");
     assert!(!held.server.left_a_process_running());
@@ -320,7 +325,10 @@ fn finishes_a_commit_a_hook_holds_when_it_is_told_to_terminate_then_ends() {
     let status = held.server.exit();
 
     assert_eq!(committed, Answer::Ok(Value::Null));
-    assert_eq!(only_events(&to_the_end_of_output), to_the_end_of_output);
+    assert_eq!(
+        neither_events_nor_beats(&to_the_end_of_output),
+        Vec::<Value>::new()
+    );
     assert_eq!(status.code(), Some(0));
     assert_eq!(head_summary(&repository), "held by a hook");
     assert!(!held.server.left_a_process_running());
