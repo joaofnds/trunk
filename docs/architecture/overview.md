@@ -32,7 +32,7 @@
 ┌───────────────────────────────▼──────────────────────────────────────┐
 │                          Rust Backend (Tauri 2)                       │
 │                                                                      │
-│  src-tauri/src/lib.rs — app setup, plugin registration, invoke table │
+│  src-tauri/src/lib.rs — app setup, plugin registration, state, menu  │
 │  src-tauri/src/commands/ — one file per domain (12 command modules)  │
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
@@ -376,7 +376,7 @@ store revision.
 
 **Rust binary:**
 - Location: `src-tauri/src/main.rs` (4 lines) — delegates to `trunk_lib::run()`
-- Actual startup: `src-tauri/src/lib.rs:69` — `run()` hands `tauri::Builder::default()` plus `tauri_plugin_single_instance` to `configure<R>` (`lib.rs:88`), which adds every other plugin, the managed state and the `invoke_handler` table of all 115 commands, then calls `.run(generate_context!())`. `configure` is generic over the runtime so a test host can build the same application on `tauri::test::MockRuntime`
+- Actual startup: `run()` in `src-tauri/src/lib.rs` hands `tauri::Builder::default()` plus `tauri_plugin_single_instance` to `configure<R>`, which adds every other plugin, the managed state and the command handler from `src-tauri/src/commands/registry.rs`, then calls `.run(generate_context!())`. `configure` is generic over the runtime so a test host can build the same application on `tauri::test::MockRuntime`
 
 **Frontend HTML:**
 - Location: `index.html` — loads `src/main.ts`
@@ -387,7 +387,7 @@ store revision.
 **Frontend root component:**
 - Location: `src/App.svelte` — tab manager, layout, global listeners
 
-**Tauri command surface (registered in `lib.rs`):**
+**Tauri command surface (registered in `src-tauri/src/commands/registry.rs`, each command in the repository set or the app set):**
 - `repo`: `open_repo`, `close_repo`, `force_close_repo`
 - `history`: `get_commit_graph`, `refresh_commit_graph`, `search_commits`
 - `branches`: `list_refs`, `resolve_ref`, `checkout_branch`, `fast_forward_to`, `create_branch`, `checkout_remote_branch`, `branch_hold`, `commits_only_on_branch`, `delete_branch`, `restore_branch`, `redo_branch_delete`, `rename_branch`
