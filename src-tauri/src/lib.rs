@@ -13,7 +13,6 @@ pub mod events;
 pub mod fetch_worker;
 mod file_labels;
 pub mod headless;
-#[cfg(any(feature = "drive", test))]
 mod idle;
 pub mod launch;
 #[cfg(target_os = "macos")]
@@ -22,6 +21,7 @@ mod macos_traffic_lights;
 mod macos_webview;
 pub use trunk_git::ref_state;
 pub mod remote_ops;
+pub mod serve;
 pub mod shell_env;
 pub mod state;
 mod storage;
@@ -113,7 +113,7 @@ pub fn context<R: tauri::Runtime>() -> tauri::Context<R> {
     tauri::generate_context!()
 }
 
-/// Run an isolated fetch worker, the `trunk` CLI, or the desktop application.
+/// Run an isolated fetch worker, the `trunk` CLI, the server, or the desktop application.
 ///
 /// # Panics
 ///
@@ -130,6 +130,7 @@ pub fn run() {
 
     match launch::Launch::of(&args) {
         launch::Launch::Cli(cli_args) => std::process::exit(cli::run(cli_args)),
+        launch::Launch::Serve(arguments) => std::process::exit(serve::run(arguments)),
         launch::Launch::Gui => run_gui(),
     }
 }
