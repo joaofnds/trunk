@@ -12,6 +12,7 @@ mod drive_socket;
 pub mod events;
 pub mod fetch_worker;
 mod file_labels;
+pub mod headless;
 #[cfg(any(feature = "drive", test))]
 mod idle;
 pub mod launch;

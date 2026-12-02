@@ -15,11 +15,10 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
-use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponseBody};
-use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder};
-use tauri::webview::InvokeRequest;
+use tauri::ipc::InvokeBody;
 use trunk_lib::commands::registry;
 use trunk_lib::events;
+use trunk_lib::headless::{self, Answer, Headless};
 
 const COMMAND_SETS: [(&str, &[&str]); 2] = [
     ("repository", registry::repository::NAMES),
@@ -315,32 +314,19 @@ const REGISTRY_HANDLERS: [&str; 3] = [
     "commands::registry::app::handle",
 ];
 
-/// Invariant 2 of `tests/test_integ_host.rs`: the real capability set refuses any
-/// other origin.
-const WEBVIEW_URL: &str = "tauri://localhost";
-
 /// The answer an application built from the repository set alone gives `command`.
-fn repository_application_answer(command: &str) -> Result<InvokeResponseBody, Value> {
-    let app = mock_builder()
-        .invoke_handler(registry::repository::handle)
-        .build(trunk_lib::context())
-        .expect("build the application on the mock runtime");
-    let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
-        .build()
-        .expect("create the main webview");
+fn repository_application_answer(command: &str) -> Answer {
+    let builder = headless::builder().invoke_handler(registry::repository::handle);
+    let host = Headless::boot(builder).expect("boot the application on the mock runtime");
+    let (answered, answers) = std::sync::mpsc::sync_channel(1);
 
-    get_ipc_response(
-        &webview,
-        InvokeRequest {
-            cmd: command.into(),
-            callback: CallbackFn(0),
-            error: CallbackFn(1),
-            url: WEBVIEW_URL.parse().unwrap(),
-            body: InvokeBody::Json(json!({})),
-            headers: tauri::http::HeaderMap::default(),
-            invoke_key: INVOKE_KEY.to_string(),
-        },
-    )
+    host.invoke(command, InvokeBody::Json(json!({})), move |answer| {
+        answered
+            .send(answer)
+            .expect("the test waits for the answer");
+    });
+
+    answers.recv().expect("the application answers the command")
 }
 
 fn not_found(command: &str) -> Value {

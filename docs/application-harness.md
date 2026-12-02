@@ -36,7 +36,8 @@ process and removes its tempdir.
 
 **The host** (`src-tauri/examples/app_host.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
-`trunk_lib::context()`. It answers five verbs on stdin: `seedRepo`, `invoke`, `emit`,
+`trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
+the delivery of a command to it. It answers five verbs on stdin: `seedRepo`, `invoke`, `emit`,
 `watcherCount` and `shutdown`. One host process is one application is one test, and each gets
 a fresh tempdir `HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step — and writing to the installed app's data directory is structurally impossible.

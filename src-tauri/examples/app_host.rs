@@ -20,16 +20,11 @@ use std::collections::HashSet;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::ipc::{CallbackFn, InvokeBody};
-use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
-use tauri::webview::InvokeRequest;
-use tauri::{App, Emitter, Listener, Manager, WebviewWindow};
+use tauri::ipc::InvokeBody;
+use tauri::{Emitter, Listener, Manager};
+use trunk_lib::headless::{self, Headless};
 use trunk_lib::state::TrafficLights;
 use trunk_lib::watcher::{RepoChanged, WatcherState, publish_worktree_change};
-
-/// Invariant 2: `http://tauri.localhost` is refused by the real capability set,
-/// and the refusal reads like a missing plugin.
-const WEBVIEW_URL: &str = "tauri://localhost";
 
 const LISTEN_COMMAND: &str = "plugin:event|listen";
 
@@ -169,7 +164,7 @@ fn main() {
         return;
     }
     let output = Output::new();
-    let (app, webview) = boot();
+    let host = boot();
     let mut repos: Vec<TestContext> = Vec::new();
     let mut forwarded_events: HashSet<String> = HashSet::new();
 
@@ -188,14 +183,7 @@ fn main() {
 
         let id = request.id();
         let stop = matches!(request, Request::Shutdown { .. });
-        let reply = serve(
-            request,
-            &app,
-            &webview,
-            &output,
-            &mut repos,
-            &mut forwarded_events,
-        );
+        let reply = serve(request, &host, &output, &mut repos, &mut forwarded_events);
 
         output.send(&reply_line(id, reply));
         if stop {
@@ -206,22 +194,17 @@ fn main() {
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
 /// unchanged while no filesystem watch is created (D2).
-fn boot() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    let app = trunk_lib::configure(
-        mock_builder(),
+fn boot() -> Headless {
+    let builder = trunk_lib::configure(
+        headless::builder(),
         WatcherState::disabled(),
         TrafficLights::disabled(),
         trunk_lib::ReleaseSource::new(|| async {
             Ok(br#"{"tag_name":"v0.0.0","draft":false,"prerelease":false,"body":null}"#.to_vec())
         }),
-    )
-    .build(trunk_lib::context())
-    .expect("build the app on MockRuntime");
-    let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
-        .build()
-        .expect("create the main webview");
+    );
 
-    (app, webview)
+    Headless::boot(builder).expect("boot the application on the mock runtime")
 }
 
 /// `Ok` carries the verb's answer, `Err` a command's rejection forwarded
@@ -230,8 +213,7 @@ type Reply = Result<Result<Value, Value>, String>;
 
 fn serve(
     request: Request,
-    app: &App<MockRuntime>,
-    webview: &WebviewWindow<MockRuntime>,
+    host: &Headless,
     output: &Output,
     repos: &mut Vec<TestContext>,
     forwarded_events: &mut HashSet<String>,
@@ -246,13 +228,14 @@ fn serve(
 
         Request::Invoke { cmd, args, .. } => {
             if cmd == LISTEN_COMMAND {
-                forward_event(app, output, forwarded_events, &args)?;
+                forward_event(host, output, forwarded_events, &args)?;
             }
-            Ok(invoke(webview, &cmd, args))
+            Ok(invoke(host, &cmd, args))
         }
 
         Request::Emit { event, payload, .. } => {
-            app.emit(&event, payload)
+            host.app()
+                .emit(&event, payload)
                 .map_err(|e| format!("emit {event}: {e}"))?;
             Ok(Ok(Value::Null))
         }
@@ -261,7 +244,7 @@ fn serve(
             let root = PathBuf::from(&repo);
             let changed: Vec<PathBuf> = paths.iter().map(|path| root.join(path)).collect();
             publish_worktree_change(
-                app.handle(),
+                host.app().handle(),
                 RepoChanged::scoped_to(&root, std::slice::from_ref(&root), &changed),
             )
             .map_err(|e| format!("emit repo-changed: {e}"))?;
@@ -269,7 +252,8 @@ fn serve(
         }
 
         Request::WatcherCount { .. } => {
-            let count = app
+            let count = host
+                .app()
                 .state::<WatcherState>()
                 .watches
                 .lock()
@@ -355,21 +339,22 @@ fn seed(spec: RepoSpec) -> TestContext {
     ctx
 }
 
-fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
-    let request = InvokeRequest {
-        cmd: cmd.into(),
-        callback: CallbackFn(0),
-        error: CallbackFn(1),
-        url: WEBVIEW_URL.parse().expect("a valid webview URL"),
-        body: InvokeBody::Json(args),
-        headers: tauri::http::HeaderMap::default(),
-        invoke_key: INVOKE_KEY.to_string(),
-    };
+fn invoke(host: &Headless, cmd: &str, args: Value) -> Result<Value, Value> {
+    let (answered, answers) = std::sync::mpsc::sync_channel(1);
 
-    get_ipc_response(webview, request).map(|body| {
-        body.deserialize::<Value>()
-            .expect("deserialize the response")
-    })
+    host.invoke(cmd, InvokeBody::Json(args), move |answer| {
+        answered
+            .send(answer)
+            .expect("the host waits for the answer");
+    });
+
+    answers
+        .recv()
+        .expect("the application answers the command")
+        .map(|body| {
+            body.deserialize::<Value>()
+                .expect("deserialize the response")
+        })
 }
 
 /// Tauri delivers an event to a webview by evaluating a script the harness
@@ -377,7 +362,7 @@ fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Resul
 /// harness dispatches from its own id map (D5). The registration itself stays
 /// real: `plugin:event|listen` still reaches the command.
 fn forward_event(
-    app: &App<MockRuntime>,
+    host: &Headless,
     output: &Output,
     forwarded_events: &mut HashSet<String>,
     args: &Value,
@@ -393,7 +378,7 @@ fn forward_event(
 
     let output = output.clone();
     let pushed = event.clone();
-    app.listen_any(event, move |received| {
+    host.app().listen_any(event, move |received| {
         output.send(&json!({
             "push": "event",
             "event": pushed,
