@@ -464,9 +464,10 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
     }
 }
 
-/// Every piece of state a command can be injected with. One function registers it for
-/// every application built here, so a command's state cannot be present in one and
-/// missing in another.
+/// The state a command can be injected with, apart from the review poll, which
+/// `start_repository_services` adds once the data directory is known. One function
+/// registers it for every application `configure` builds, so a command's state cannot
+/// be present in one and missing in another.
 fn backend<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
     watcher: WatcherState,

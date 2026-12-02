@@ -2,8 +2,9 @@
 //! commands delivered the way a real webview delivers them.
 //!
 //! Tauri's `test` module, which holds that runtime, is unstable across 2.x releases.
-//! A host that runs the application without a window goes through this file, so one
-//! file names that module for all of them.
+//! A host that runs the whole application without a window goes through this file, so
+//! a change to that module is met here once for every host. A test that builds part of
+//! the application names the module itself.
 
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeError, InvokeResponse, InvokeResponseBody};
@@ -55,8 +56,9 @@ impl Headless {
         &self.app
     }
 
-    /// Deliver `command` as the webview would. `answer` is called once, on the thread
-    /// that finishes the command.
+    /// Deliver `command` as the webview would. `answer` is given what the command
+    /// answered, on the thread that finishes it, and is never called for a command
+    /// that never answers.
     pub fn invoke(
         &self,
         command: &str,

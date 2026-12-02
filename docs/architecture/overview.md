@@ -32,7 +32,7 @@
 ┌───────────────────────────────▼──────────────────────────────────────┐
 │                          Rust Backend (Tauri 2)                       │
 │                                                                      │
-│  src-tauri/src/lib.rs — app setup, plugin registration, state, menu  │
+│  src-tauri/src/lib.rs: app setup, plugin registration, state, menu   │
 │  src-tauri/src/commands/ — one file per domain (12 command modules)  │
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
@@ -387,19 +387,8 @@ store revision.
 **Frontend root component:**
 - Location: `src/App.svelte` — tab manager, layout, global listeners
 
-**Tauri command surface (registered in `src-tauri/src/commands/registry.rs`, each command in the repository set or the app set):**
-- `repo`: `open_repo`, `close_repo`, `force_close_repo`
-- `history`: `get_commit_graph`, `refresh_commit_graph`, `search_commits`
-- `branches`: `list_refs`, `resolve_ref`, `checkout_branch`, `fast_forward_to`, `create_branch`, `checkout_remote_branch`, `branch_hold`, `commits_only_on_branch`, `delete_branch`, `restore_branch`, `redo_branch_delete`, `rename_branch`
-- `staging`: `get_dirty_counts`, `get_status`, `stage_file`, `unstage_file`, `stage_files`, `unstage_files`, `stage_all`, `unstage_all`, `discard_file`, `discard_files`, `discard_all`, `stage_hunk`, `unstage_hunk`, `discard_hunk`, `stage_lines`, `unstage_lines`, `discard_lines`
-- `commit`: `create_commit`, `amend_commit`, `get_head_commit_message`
-- `diff`: `diff_unstaged`, `diff_staged`, `diff_commit`, `list_commit_files`, `diff_commit_file`, `list_compare_files`, `diff_compare_file`, `compare_stat`, `get_commit_detail`
-- `stash`: `list_stashes`, `stash_save`, `stash_pop`, `stash_apply`, `stash_drop`
-- `commit_actions`: `checkout_commit`, `create_tag`, `delete_tag`, `cherry_pick`, `revert_commit`, `reset_to_commit`, `undo_commit`, `redo_commit`, `check_undo_available`
-- `remote`: `git_fetch`, `git_fetch_background`, `git_pull`, `git_push`, `git_push_force`, `git_push_publish`, `get_push_target`, `push_branch`, `delete_remote_branch`, `list_remotes`, `push_tag`, `delete_remote_tag`, `cancel_remote_op`
-- `operation_state`: `get_operation_state`, `merge_continue`, `merge_abort`, `rebase_continue`, `rebase_skip`, `rebase_abort`, `merge_branch`, `rebase_branch`
-- `merge_editor`: `get_merge_sides`, `save_merge_result`
-- `interactive_rebase`: `get_rebase_todo`, `get_fork_point`, `start_interactive_rebase`
+**Tauri command surface:** `src-tauri/src/commands/registry.rs` lists every command Trunk
+answers, each in the repository set or the app set.
 
 ## Architectural Constraints
 

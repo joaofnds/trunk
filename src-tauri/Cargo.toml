@@ -22,7 +22,7 @@ bench = false
 [features]
 test-util = []
 # The drive route an agent's commands reach the running app through
-# (src/drive/, and src/drive_socket.rs for its socket file). Only `just drive-build` turns it on, on macOS; it never ships.
+# (src/drive/, src/drive_socket.rs for its socket file, and src/idle.rs for when it quits). Only `just drive-build` turns it on, on macOS; it never ships.
 drive = [
   "objc2-web-kit/block2",
   "objc2-web-kit/objc2-app-kit",
@@ -191,7 +191,9 @@ comparison_chain = "allow"
 # an enum changes the JSON both sides agree on, for no gain to either.
 struct_excessive_bools = "allow"
 
-# One site is argued for here: TRUNK-157 split the other eight this lint found.
+# One site is argued for here. TRUNK-157 split the other eight this lint found, and
+# with the lint off for the whole workspace, other functions have grown past the
+# limit since. None of those is argued for.
 #
 # `assign_lanes` in `git/src/placement.rs` is 231 lines, and 30 of the commit-graph
 # mutation ledger's 65 anchors are exact source lines inside it, each carrying a
@@ -199,7 +201,7 @@ struct_excessive_bools = "allow"
 # and the evidence behind them. Splitting it is its own task, with the re-anchor
 # and re-measure the graph rules require; it is not a lint fix.
 #
-# A second site means splitting it, not adding it here.
+# A function over the limit is split, not added here.
 too_many_lines = "allow"
 
 # On macOS rustc keeps a debug build's object files for their debug info, under new names at

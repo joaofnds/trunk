@@ -1,4 +1,5 @@
-//! Every command the frontend can call, by which machine it acts on.
+//! Trunk's own commands, by which machine each acts on. A plugin registers its own, and
+//! those are in neither set.
 //!
 //! A command reaches a handler only by being written into one of the two sets below, so
 //! registering a command is classifying it. A Trunk that serves a repository to a window
