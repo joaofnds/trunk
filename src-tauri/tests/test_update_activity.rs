@@ -1,3 +1,7 @@
+#[path = "common/sources.rs"]
+mod sources;
+
+use sources::rust_sources;
 use syn::visit::{self, Visit};
 use trunk_lib::activity::ActivityState;
 
@@ -9,19 +13,6 @@ fn active_work_defers_preparation() {
     assert_eq!(state.begin_prepare().unwrap_err().code, "update_busy");
     drop(work);
     assert!(state.begin_prepare().is_ok());
-}
-
-fn rust_sources(directory: &std::path::Path) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    for entry in std::fs::read_dir(directory).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            files.extend(rust_sources(&path));
-        } else if path.extension().is_some_and(|extension| extension == "rs") {
-            files.push(path);
-        }
-    }
-    files
 }
 
 #[test]

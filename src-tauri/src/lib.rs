@@ -9,6 +9,7 @@ mod drive;
 compile_error!("the drive route reaches into AppKit and builds on macOS only");
 #[cfg(any(feature = "drive", all(test, unix)))]
 mod drive_socket;
+pub mod events;
 pub mod fetch_worker;
 mod file_labels;
 pub mod launch;
