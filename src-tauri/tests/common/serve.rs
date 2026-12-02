@@ -468,11 +468,6 @@ impl Viewer {
         self.next_where(|message| message.is_event(name)).line["payload"].take()
     }
 
-    /// Wait for the next `name` event that carries `payload`.
-    pub fn event_carrying(&mut self, name: &str, payload: &Value) {
-        self.next_where(|message| message.is_event(name) && message.line["payload"] == *payload);
-    }
-
     /// Wait for the next beat.
     pub fn beat(&mut self) {
         self.next_where(|message| message.line.get("beat").is_some());

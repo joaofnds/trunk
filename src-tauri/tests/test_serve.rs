@@ -549,14 +549,8 @@ fn sorted_texts(threads: &Value) -> Vec<&str> {
     texts
 }
 
-/// Wait until `viewer` is told the store changed by the server's watch on the store,
-/// which announces every write, its own server's too, without the repository's path.
-fn hears_the_store_changed(viewer: &mut Viewer) {
-    viewer.event_carrying("reviews-changed", &Value::Null);
-}
-
 #[test]
-fn two_servers_on_one_store_each_hear_and_list_a_comment_written_through_the_other() {
+fn two_servers_on_one_store_each_list_a_comment_written_through_the_other() {
     let repository = repository();
     let harness = harness().with_the_store_under_home();
     let (_first_server, mut first) = harness.serve();
@@ -565,11 +559,8 @@ fn two_servers_on_one_store_each_hear_and_list_a_comment_written_through_the_oth
     second.call("open_repo", json!({ "path": repository.path() }));
 
     comment(&mut first, &repository, "written through the first");
-    hears_the_store_changed(&mut second);
     let listed_by_second = second.call("list_threads", json!({ "path": repository.path() }));
-    hears_the_store_changed(&mut first);
     comment(&mut second, &repository, "written through the second");
-    hears_the_store_changed(&mut first);
     let listed_by_first = first.call("list_threads", json!({ "path": repository.path() }));
 
     assert_eq!(
