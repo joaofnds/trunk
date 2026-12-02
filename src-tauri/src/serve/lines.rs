@@ -76,7 +76,10 @@ impl<R: Read> Lines<R> {
                     return true;
                 }
                 Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                Err(_) => return false,
+                Err(error) => {
+                    eprintln!("trunk serve: the input could not be read: {error}");
+                    return false;
+                }
             }
         }
     }

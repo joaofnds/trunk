@@ -245,15 +245,18 @@ fn spawn_with(
 ) -> PollHandle {
     let db_path = data_dir.join(DB_FILE);
     let opened = std::fs::create_dir_all(data_dir)
-        .ok()
-        .and_then(|()| Connection::open(&db_path).ok());
-    let Some(conn) = opened else {
-        eprintln!("review poll: cannot open {}", db_path.display());
-        return PollHandle {
-            stop,
-            thread: None,
-            joins_on_stop,
-        };
+        .map_err(|error| error.to_string())
+        .and_then(|()| Connection::open(&db_path).map_err(|error| error.to_string()));
+    let conn = match opened {
+        Ok(conn) => conn,
+        Err(error) => {
+            eprintln!("review poll: cannot open {}: {error}", db_path.display());
+            return PollHandle {
+                stop,
+                thread: None,
+                joins_on_stop,
+            };
+        }
     };
     // Must stay in the same statement/block as `Baseline::read`: moving the
     // read without this call (or vice versa) would let a test pass even with
