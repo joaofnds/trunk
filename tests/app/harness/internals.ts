@@ -149,8 +149,14 @@ export class TauriInternals {
 		return this.records;
 	}
 
-	/** Commands the application has sent and not yet had its answer back for,
-	 *  wherever they wait: held here, at the host, or at a Fake. */
+	/**
+	 * Commands the application has sent and not yet acted on the answer to,
+	 * wherever they wait: held here, at the host, or at a Fake. A command stays
+	 * counted until the turn its answer was read in has ended, because the
+	 * application acts on an answer some microtasks after it is read, and a zero
+	 * read in between says the application is idle while it is about to send
+	 * its next command (TRUNK-549).
+	 */
 	get pendingInvokes(): number {
 		return this.inFlight;
 	}
@@ -298,8 +304,10 @@ export class TauriInternals {
 		const detail = Object.keys(named).length ? ` ${JSON.stringify(named)}` : "";
 		this.record(`sent ${cmd}${detail}`);
 		const answered = (value?: unknown) => {
-			this.inFlight -= 1;
 			this.record(`answered ${cmd}${graphContent(value)}`);
+			setTimeout(() => {
+				this.inFlight -= 1;
+			});
 		};
 		answer.then(answered, () => answered());
 		return answer;

@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { afterEach, describe, expect, it } from "vitest";
 import { FakeHostChannel } from "./fakes/host-channel.js";
 import { TauriInternals } from "./harness/internals.js";
+import { waitFor } from "./harness/wait.js";
 
 describe("TauriInternals", () => {
 	let internals: TauriInternals | undefined;
@@ -62,6 +63,43 @@ describe("TauriInternals", () => {
 				"answered get_commit_graph",
 			].join("\n"),
 		);
+	});
+
+	it("counts a command as pending in the turn its answer is read", async () => {
+		const host = new FakeHostChannel();
+		internals = new TauriInternals(host);
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		const status = invoke("get_status", { path: "/repo" });
+
+		host.reply(null);
+		await status;
+
+		expect(internals.pendingInvokes).toBe(1);
+	});
+
+	it("counts no command as pending once the turn its answer was read in has ended", async () => {
+		const host = new FakeHostChannel();
+		const counted = new TauriInternals(host);
+		internals = counted;
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		const status = invoke("get_status", { path: "/repo" });
+
+		host.reply(null);
+		await status;
+
+		await expect(
+			waitFor("the count to fall", () =>
+				counted.pendingInvokes === 0 ? true : null,
+			),
+		).resolves.toBe(true);
 	});
 
 	it("keeps only the latest hundred entries of its trail", () => {

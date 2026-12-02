@@ -85,10 +85,8 @@ describe("repository changes during a sustained event stream", () => {
 		const before = app.refreshes();
 		const sentBefore = app.invokes().length;
 		driveWaitsWith(null);
-		// This catch-up has timed out on CI and under full checks with nothing
-		// outstanding, and never alone (TRUNK-440). The clock, the timers and the
-		// commands sent are what tell a refresh that finished late from one whose
-		// rerun was never asked for.
+		// The clock, the timers and the commands sent are what tell a refresh
+		// that finished late from one whose rerun was never asked for.
 		const timeline = (label: string) =>
 			`${label} at ${app.scheduler.time}ms, timers due at [${app.scheduler.foregroundDeadlines.join(", ")}], sent [${app
 				.invokes()

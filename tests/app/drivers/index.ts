@@ -249,8 +249,9 @@ export class AppDriver {
 		}
 	}
 
-	/** Whether the application has its answer back for every command it sent.
-	 *  The host's own count misses a command still on its way to the host. */
+	/** Whether the application has acted on the answer to every command it
+	 *  sent. The host's own count misses a command still on its way to the host,
+	 *  and one the application is about to send in answer to another. */
 	get answeredEverything(): boolean {
 		return this.internals.pendingInvokes === 0;
 	}
