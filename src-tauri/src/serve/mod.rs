@@ -237,16 +237,17 @@ impl<R: Read> Reader<R> {
             push_repository_events(&headless, &output);
             Ok(headless)
         }));
+        let _ends_the_session_before_the_application_goes = Ending {
+            gate: Arc::clone(&self.gate),
+            output: Arc::clone(&self.output),
+            failed: Arc::clone(&self.failed),
+        };
 
         while let Some(line) = self.lines.next() {
             if self.take(line, &application).is_break() {
                 break;
             }
         }
-
-        self.gate.close();
-        self.gate.wait_until_ended();
-        self.output.close();
     }
 
     /// Answer one line, or break when the server cannot go on.
@@ -332,6 +333,27 @@ impl<R: Read> Reader<R> {
 
     fn refuse(&self, id: Option<u64>, refusal: &Refusal) {
         self.output.refusal(wire::refused(id, refusal));
+    }
+}
+
+/// What the reading thread does as it ends, whatever ended it: take no more requests,
+/// wait for each one taken to be answered, and close the output. A reading thread that
+/// panicked fails the session.
+struct Ending {
+    gate: Arc<Gate>,
+    output: Arc<Output>,
+    failed: Arc<AtomicBool>,
+}
+
+impl Drop for Ending {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.failed.store(true, Ordering::SeqCst);
+        }
+
+        self.gate.close();
+        self.gate.wait_until_ended();
+        self.output.close();
     }
 }
 

@@ -237,6 +237,20 @@ fn refuses_a_request_and_fails_when_its_application_cannot_be_built() {
 }
 
 #[test]
+fn ends_its_output_and_fails_when_the_thread_that_reads_its_input_panics() {
+    let panics = |_held| panic!("an application that panics while it is built");
+    let mut served = serve_what(panics, &Limits::SHIPPED);
+
+    let asked = served.viewer.send("echoes", json!({ "text": "hello" }));
+    let answered = served.viewer.answer(asked);
+    let to_the_end_of_output = served.viewer.rest();
+
+    assert_eq!(answered, refused("panicked"));
+    assert_eq!(to_the_end_of_output, Vec::<Value>::new());
+    assert_eq!(served.driven.exit_code(), 1);
+}
+
+#[test]
 fn refuses_a_request_over_the_bound_it_stated_and_answers_the_next_once_one_is_answered() {
     let limits = Limits {
         max_in_flight: 2,
