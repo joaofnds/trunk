@@ -5,7 +5,8 @@ use std::path::Path;
 use std::process::{Command, ExitStatus, Output, Stdio};
 use trunk_git::error::TrunkError;
 
-/// The git the user's terminal runs.
+/// The git the user's terminal runs, with no input unless [`UserGit::stdin`] gives it
+/// one, so nothing git starts reads what this process was given to read.
 ///
 /// [`UserGit::output`] returns when git exits. [`Command::output`] reads git's
 /// output to its end instead, and a process a hook leaves running in the
@@ -17,7 +18,8 @@ impl UserGit {
     pub fn in_dir(dir: impl AsRef<Path>) -> Self {
         let mut git = Command::new("git");
         git.current_dir(dir)
-            .env("PATH", crate::shell_env::system_path());
+            .env("PATH", crate::shell_env::system_path())
+            .stdin(Stdio::null());
 
         Self(git)
     }
