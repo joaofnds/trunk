@@ -1,77 +1,266 @@
-//! The one writer of the server's output.
+//! The server's output. One thread writes it, and every other thread hands that
+//! thread what to write, so none of them waits on a viewer that reads slowly.
 
+use std::collections::VecDeque;
 use std::io::Write;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use super::gate::{Gate, Place};
+use super::gate::{Gate, Owed, Place};
+use super::wire;
 
-/// Every message goes through here, so two threads never interleave their bytes.
 pub struct Output {
-    sink: Mutex<Box<dyn Write + Send>>,
-    open: AtomicBool,
+    queue: Mutex<Queue>,
+    changed: Condvar,
     gate: Arc<Gate>,
+    /// How many events may wait to be written, and how many refusals.
+    bound: usize,
+}
+
+struct Queue {
+    waiting: VecDeque<Message>,
+    events: usize,
+    refusals: usize,
+    beat_due: bool,
+    open: bool,
+}
+
+struct Message {
+    line: String,
+    bytes: Vec<u8>,
+    kind: Kind,
+}
+
+enum Kind {
+    Opening(Owed),
+    Reply { place: Place, owed: Owed },
+    Refusal(Owed),
+    Event,
+    Beat,
+}
+
+impl Message {
+    fn write(self, sink: &mut impl Write) -> std::io::Result<()> {
+        let _owed_until_flushed = match self.kind {
+            Kind::Reply { place, owed } => {
+                drop(place);
+                Some(owed)
+            }
+            Kind::Opening(owed) | Kind::Refusal(owed) => Some(owed),
+            Kind::Event | Kind::Beat => None,
+        };
+
+        sink.write_all(self.line.as_bytes())?;
+        sink.write_all(b"\n")?;
+        sink.write_all(&self.bytes)?;
+        sink.flush()
+    }
 }
 
 impl Output {
-    pub fn new(sink: impl Write + Send + 'static, gate: Arc<Gate>) -> Self {
-        Self {
-            sink: Mutex::new(Box::new(sink)),
-            open: AtomicBool::new(true),
+    /// Start the thread that writes `sink`. `bound` events may wait to be written,
+    /// and as many refusals.
+    ///
+    /// # Errors
+    ///
+    /// Returns the system's error when the thread cannot be started.
+    pub fn start(
+        sink: impl Write + Send + 'static,
+        gate: Arc<Gate>,
+        bound: usize,
+    ) -> std::io::Result<Arc<Self>> {
+        let output = Arc::new(Self {
+            queue: Mutex::new(Queue {
+                waiting: VecDeque::new(),
+                events: 0,
+                refusals: 0,
+                beat_due: false,
+                open: true,
+            }),
+            changed: Condvar::new(),
             gate,
+            bound,
+        });
+        let written = Arc::clone(&output);
+        std::thread::Builder::new()
+            .name("serve-writer".into())
+            .spawn(move || written.write_until_closed(sink))?;
+
+        Ok(output)
+    }
+
+    /// Hand over a line of the opening, which is owed like a reply.
+    pub fn opening(&self, line: String) {
+        let owed = self.gate.owe();
+        let mut queue = self.queue();
+        if queue.open {
+            queue.waiting.push_back(Message {
+                line,
+                bytes: Vec::new(),
+                kind: Kind::Opening(owed),
+            });
         }
+        drop(queue);
+
+        self.changed.notify_all();
     }
 
-    pub fn message(&self, line: &str) {
-        self.write(line, &[], ());
+    /// Hand over the reply to the request that holds `place`: `line`, then the raw
+    /// bytes it names. It never waits, since the bound on requests in flight is
+    /// also the bound on replies that wait here.
+    pub fn reply(&self, mut place: Place, line: String, bytes: Vec<u8>) {
+        let owed = self.gate.owe();
+        place.finished();
+        let mut queue = self.queue();
+        if queue.open {
+            queue.waiting.push_back(Message {
+                line,
+                bytes,
+                kind: Kind::Reply { place, owed },
+            });
+        }
+        drop(queue);
+
+        self.changed.notify_all();
     }
 
-    /// Write the reply to the request that holds `place`: `line`, then the raw bytes
-    /// it names. The place is given up when the reply's turn to be written comes, so
-    /// a viewer that has read a reply can send its next request at once.
-    pub fn reply(&self, place: Place, line: &str, bytes: &[u8]) {
-        self.write(line, bytes, place);
-    }
-
-    /// A write that fails closes the output.
-    fn write<T>(&self, line: &str, bytes: &[u8], given_up_at_its_turn: T) {
-        if !self.is_open() {
+    /// Hand over a refusal without waiting, so the thread that reads the viewer
+    /// goes on reading. A viewer that has left as many refusals unread as the bound
+    /// allows is not reading, and one more closes the output.
+    pub fn refusal(&self, line: String) {
+        let owed = self.gate.owe();
+        let mut queue = self.queue();
+        if !queue.open {
             return;
         }
 
-        let mut sink = self.sink.lock().expect("no thread panics while it writes");
-        drop(given_up_at_its_turn);
-        let written = if self.is_open() {
-            sink.write_all(line.as_bytes())
-                .and_then(|()| sink.write_all(b"\n"))
-                .and_then(|()| sink.write_all(bytes))
-                .and_then(|()| sink.flush())
-        } else {
-            Ok(())
-        };
-        drop(sink);
-
-        if written.is_err() || !self.is_open() {
+        if queue.refusals == self.bound {
+            drop(queue);
+            eprintln!(
+                "trunk serve: {} refusals wait for a viewer that reads none of them",
+                self.bound
+            );
             self.close();
+            return;
         }
+
+        queue.refusals += 1;
+        queue.waiting.push_back(Message {
+            line,
+            bytes: Vec::new(),
+            kind: Kind::Refusal(owed),
+        });
+        drop(queue);
+
+        self.changed.notify_all();
     }
 
-    /// Drop every later message, end the server once no command is running, and let
-    /// go of the sink so that whoever reads it sees the end. It waits for no lock, so
-    /// it returns while another thread is stuck in a write, and that thread lets go
-    /// of the sink when its write returns.
+    /// Hand over an event, waiting while as many events as the bound allows are
+    /// unwritten. Closing the output ends the wait.
+    pub fn event(&self, line: String) {
+        let mut queue = self
+            .changed
+            .wait_while(self.queue(), |queue| {
+                queue.open && queue.events == self.bound
+            })
+            .expect("no thread panics while it holds the queue");
+        if !queue.open {
+            return;
+        }
+
+        queue.events += 1;
+        queue.waiting.push_back(Message {
+            line,
+            bytes: Vec::new(),
+            kind: Kind::Event,
+        });
+        drop(queue);
+
+        self.changed.notify_all();
+    }
+
+    /// Have a beat written next. Beats that fall due before one is written are
+    /// written as that one.
+    pub fn beat(&self) {
+        self.queue().beat_due = true;
+        self.changed.notify_all();
+    }
+
+    /// Drop what waits to be written and every later message, let go of each
+    /// thread waiting to hand one over, and end the server once no command is
+    /// running. It returns while the writer is stuck in a write, and the writer
+    /// lets go of the sink when that write returns.
     pub fn close(&self) {
-        if self.open.swap(false, Ordering::SeqCst) {
-            self.gate.abandon_replies();
-            self.gate.close();
-        }
+        let unwritten = {
+            let mut queue = self.queue();
+            queue.open = false;
+            std::mem::take(&mut queue.waiting)
+        };
+        self.gate.abandon();
+        self.gate.close();
+        drop(unwritten);
 
-        if let Ok(mut sink) = self.sink.try_lock() {
-            *sink = Box::new(std::io::sink());
+        self.changed.notify_all();
+    }
+
+    fn write_until_closed(&self, mut sink: impl Write) {
+        while let Some(message) = self.next() {
+            if let Err(error) = message.write(&mut sink) {
+                eprintln!("trunk serve: the output could not be written: {error}");
+                self.close();
+            }
         }
     }
 
-    fn is_open(&self) -> bool {
-        self.open.load(Ordering::SeqCst)
+    /// The next message to write, once there is one, or `None` once the output is
+    /// closed.
+    fn next(&self) -> Option<Message> {
+        let mut queue = self
+            .changed
+            .wait_while(self.queue(), |queue| {
+                queue.open && !queue.beat_due && queue.waiting.is_empty()
+            })
+            .expect("no thread panics while it holds the queue");
+        if !queue.open {
+            return None;
+        }
+
+        let next = queue.take_next();
+        drop(queue);
+        self.changed.notify_all();
+
+        Some(next)
+    }
+
+    fn queue(&self) -> MutexGuard<'_, Queue> {
+        self.queue
+            .lock()
+            .expect("no thread panics while it holds the queue")
+    }
+}
+
+impl Queue {
+    /// A beat that is due goes first, so a long queue does not delay the sign that
+    /// the link is alive.
+    fn take_next(&mut self) -> Message {
+        if self.beat_due {
+            self.beat_due = false;
+            return Message {
+                line: wire::BEAT.into(),
+                bytes: Vec::new(),
+                kind: Kind::Beat,
+            };
+        }
+
+        let next = self
+            .waiting
+            .pop_front()
+            .expect("the writer was woken for a message");
+        match next.kind {
+            Kind::Event => self.events -= 1,
+            Kind::Refusal(_) => self.refusals -= 1,
+            Kind::Opening(_) | Kind::Reply { .. } | Kind::Beat => {}
+        }
+
+        next
     }
 }

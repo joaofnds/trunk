@@ -16,7 +16,6 @@ use std::io::{Read, Write};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -28,19 +27,23 @@ use crate::commands::registry;
 use crate::events;
 use crate::headless::{self, Answer, Headless};
 use crate::idle::Idle;
-use gate::{Closed, Gate, Place};
+use gate::{Gate, NotAdmitted, Place};
 use lines::{Line, Lines};
 use output::Output;
 use trunk_git::error::TrunkError;
 use wire::{Refusal, Request};
 
-/// What a viewer has to stay inside, stated in the first message.
+/// The bounds a session keeps. The first message states the ones a viewer has to
+/// stay inside.
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
     /// Requests admitted and not yet answered. One more is refused as `busy`.
     pub max_in_flight: usize,
     /// The longest request line, without its newline.
     pub max_request_bytes: usize,
+    /// Events that may wait to be written, and as many refusals. A viewer that reads
+    /// what the server writes never meets it, so the first message leaves it out.
+    pub max_unwritten: usize,
     /// How often the server writes a beat.
     pub beat: Duration,
     /// How long the server hears nothing before it ends.
@@ -51,6 +54,7 @@ impl Limits {
     pub const SHIPPED: Self = Self {
         max_in_flight: 64,
         max_request_bytes: 32 * 1024 * 1024,
+        max_unwritten: 256,
         beat: Duration::from_secs(5),
         silence: Duration::from_secs(15),
     };
@@ -140,30 +144,21 @@ impl Session {
         application: Application,
     ) -> std::io::Result<Self> {
         let gate = Gate::new(limits.max_in_flight);
-        let output = Arc::new(Output::new(output, Arc::clone(&gate)));
+        let output = Output::start(output, Arc::clone(&gate), limits.max_unwritten)?;
         let failed = Arc::new(AtomicBool::new(false));
-        output.message(wire::MARKER);
-        output.message(&wire::hello(home, limits));
-
         let heard = Arc::new(AtomicBool::new(false));
-        let (beat_due, to_write) = sync_channel(1);
+        output.opening(wire::MARKER.into());
+        output.opening(wire::hello(home, limits));
+
         let heartbeat = Heartbeat {
             output: Arc::clone(&output),
-            beat_due,
             heard: Arc::clone(&heard),
             idle: Idle::new(limits.silence, pace.started),
         };
         std::thread::Builder::new()
             .name("serve-heartbeat".into())
             .spawn(move || heartbeat.run(pace.beats))?;
-        let written = Arc::clone(&output);
-        std::thread::Builder::new()
-            .name("serve-beats".into())
-            .spawn(move || {
-                for () in to_write {
-                    written.message(wire::BEAT);
-                }
-            })?;
+
         let reader = Reader {
             lines: Lines::new(input, limits.max_request_bytes, heard),
             max_request_bytes: limits.max_request_bytes,
@@ -193,11 +188,9 @@ impl Session {
 }
 
 /// The thread that tells the viewer the link is alive, and ends the session when the
-/// viewer has gone silent. It hands each beat to another thread to write, so an
-/// output nobody reads cannot keep it from counting the silence.
+/// viewer has gone silent.
 struct Heartbeat {
     output: Arc<Output>,
-    beat_due: SyncSender<()>,
     /// Set by the reader whenever a byte arrives.
     heard: Arc<AtomicBool>,
     idle: Idle,
@@ -216,13 +209,14 @@ impl Heartbeat {
                 return;
             }
 
-            let _already_waiting_to_be_written = self.beat_due.try_send(());
+            self.output.beat();
         }
     }
 }
 
 /// The thread that reads the viewer's lines. It hands each command to the
-/// application and goes back to reading, so it never waits for one.
+/// application and each answer of its own to the output, and goes back to reading,
+/// so it waits for neither a command nor a viewer that reads slowly.
 struct Reader<R> {
     lines: Lines<R>,
     max_request_bytes: usize,
@@ -264,7 +258,7 @@ impl<R: Read> Reader<R> {
         };
 
         match Request::parse(&line) {
-            Ok(Request::Beat) => self.output.message(wire::BEAT),
+            Ok(Request::Beat) => self.output.beat(),
             Ok(Request::Command { id, name, .. }) if !self.commands.contains(&name.as_str()) => {
                 self.refuse(Some(id), &Refusal::UnknownCommand(&name));
             }
@@ -323,12 +317,12 @@ impl<R: Read> Reader<R> {
                 place: Some(place),
                 output: Arc::clone(&self.output),
             }),
-            Err(Closed::Busy) => {
+            Err(NotAdmitted::Full) => {
                 let bound = self.gate.bound();
                 self.refuse(Some(id), &Refusal::Busy { bound });
                 None
             }
-            Err(Closed::Ending) => {
+            Err(NotAdmitted::Closed) => {
                 self.refuse(Some(id), &Refusal::Ending);
                 None
             }
@@ -336,7 +330,7 @@ impl<R: Read> Reader<R> {
     }
 
     fn refuse(&self, id: Option<u64>, refusal: &Refusal) {
-        self.output.message(&wire::refused(id, refusal));
+        self.output.refusal(wire::refused(id, refusal));
     }
 }
 
@@ -346,7 +340,7 @@ fn push_repository_events(headless: &Headless, output: &Arc<Output>) {
     for name in events::REPOSITORY {
         let output = Arc::clone(output);
         headless.app().listen_any(*name, move |event| {
-            output.message(&wire::event(name, event.payload()));
+            output.event(wire::event(name, event.payload()));
         });
     }
 }
@@ -362,27 +356,25 @@ struct Pending {
 impl Pending {
     fn answer(mut self, answer: Answer) {
         match answer {
-            Ok(InvokeResponseBody::Json(json)) => self.settle(&wire::ok(self.id, &json), &[]),
+            Ok(InvokeResponseBody::Json(json)) => self.settle(wire::ok(self.id, &json), Vec::new()),
             Ok(InvokeResponseBody::Raw(bytes)) => self.settle(
-                &wire::raw(self.id, bytes.len(), "application/octet-stream"),
-                &bytes,
+                wire::raw(self.id, bytes.len(), "application/octet-stream"),
+                bytes,
             ),
-            Err(error) => self.settle(&wire::err(self.id, &error), &[]),
+            Err(error) => self.settle(wire::err(self.id, &error), Vec::new()),
         }
     }
 
     fn asset(mut self, read: Result<(Vec<u8>, &'static str), TrunkError>) {
         match read {
-            Ok((bytes, mime)) => self.settle(&wire::raw(self.id, bytes.len(), mime), &bytes),
-            Err(error) => self.settle(&wire::err(self.id, &json!(error)), &[]),
+            Ok((bytes, mime)) => self.settle(wire::raw(self.id, bytes.len(), mime), bytes),
+            Err(error) => self.settle(wire::err(self.id, &json!(error)), Vec::new()),
         }
     }
 
-    /// Write the request's one reply. The request leaves the running count first, so
-    /// a reply nobody reads cannot keep the server from ending.
-    fn settle(&mut self, line: &str, bytes: &[u8]) {
-        if let Some(mut place) = self.place.take() {
-            place.finished();
+    /// Hand over the request's one reply.
+    fn settle(&mut self, line: String, bytes: Vec<u8>) {
+        if let Some(place) = self.place.take() {
             self.output.reply(place, line, bytes);
         }
     }
@@ -390,7 +382,9 @@ impl Pending {
 
 impl Drop for Pending {
     fn drop(&mut self) {
-        self.settle(&wire::refused(Some(self.id), &Refusal::Panicked), &[]);
+        if self.place.is_some() {
+            self.settle(wire::refused(Some(self.id), &Refusal::Panicked), Vec::new());
+        }
     }
 }
 

@@ -7,11 +7,12 @@ mod common;
 
 use std::io::{BufRead, BufReader};
 use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
 use common::serve::{
-    Answer, PipeReader, PipeWriter, Viewer, before_the_deadline, pipe, pipe_holding,
+    Answer, Carried, DEADLINE, Link, PipeReader, PipeWriter, Viewer, before_the_deadline, pipe,
+    pipe_holding,
 };
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Runtime, State};
@@ -46,17 +47,39 @@ async fn announces<R: Runtime>(app: AppHandle<R>) {
     }
 }
 
+/// The moments a beat falls due, handed to the session when the test says. The session
+/// asks for the next one only after it has acted on the one before.
+struct Beats {
+    due: Receiver<Instant>,
+    asked: Sender<()>,
+}
+
+impl Iterator for Beats {
+    type Item = Instant;
+
+    fn next(&mut self) -> Option<Instant> {
+        self.asked.send(()).ok()?;
+        self.due.recv().ok()
+    }
+}
+
 /// The test's hold on a session's clock and on its `held` commands.
 struct Driven {
     session: Session,
     started: Instant,
     beats: Sender<Instant>,
+    asked: Receiver<()>,
     held: Sender<()>,
 }
 
 impl Driven {
-    fn start(input: PipeReader, output: PipeWriter, limits: &Limits) -> Self {
+    fn start(
+        input: PipeReader,
+        output: impl std::io::Write + Send + 'static,
+        limits: &Limits,
+    ) -> Self {
         let (beats, due) = channel();
+        let (asking, asked) = channel();
         let (let_go, release) = channel();
         let started = Instant::now();
         let application = Application::new(COMMANDS, move || {
@@ -68,23 +91,37 @@ impl Driven {
         });
         let pace = Pace {
             started,
-            beats: Box::new(due.into_iter()),
+            beats: Box::new(Beats { due, asked: asking }),
         };
 
         let session = Session::start(input, output, "/home/ada", limits, pace, application)
             .expect("start the session");
-
-        Self {
+        let driven = Self {
             session,
             started,
             beats,
+            asked,
             held: let_go,
-        }
+        };
+        driven.until_the_session_has_acted("on its start");
+
+        driven
     }
 
-    /// Let a beat fall due `after` the session began.
+    /// Let a beat fall due `after` the session began, and return once the session
+    /// has acted on it: written a beat, or ended for the silence.
     fn beat_due(&self, after: Duration) {
         self.beats.send(self.started + after).unwrap();
+        self.until_the_session_has_acted("on a beat that fell due");
+    }
+
+    /// The session asks for the next beat once it has acted on the last, and never
+    /// asks again once it has ended for the silence.
+    fn until_the_session_has_acted(&self, on: &str) {
+        match self.asked.recv_timeout(DEADLINE) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => {}
+            Err(RecvTimeoutError::Timeout) => panic!("the session did not act {on}"),
+        }
     }
 
     /// Let one `held` command go.
@@ -98,20 +135,23 @@ impl Driven {
     }
 }
 
-/// A session with a viewer that reads everything it writes.
+/// A session with a viewer that reads everything the link carries to it.
 struct Served {
     driven: Driven,
     viewer: Viewer,
+    link: Link,
 }
 
 fn serve(limits: &Limits) -> Served {
     let (to_server, input) = pipe();
     let (output, from_server) = pipe_holding(1024);
+    let (output, link): (Carried<PipeWriter>, Link) = Link::onto(output);
     let driven = Driven::start(input, output, limits);
 
     Served {
         driven,
         viewer: Viewer::connect(to_server, from_server),
+        link,
     }
 }
 
@@ -263,7 +303,6 @@ fn answers_a_beat_from_the_viewer_when_none_of_its_own_is_due() {
     let mut served = serve(&Limits::SHIPPED);
 
     served.viewer.write_line(r#"{"beat":1}"#);
-    served.viewer.close();
     let answered = served.viewer.next();
 
     assert_eq!(answered, Some(beat()));
@@ -322,4 +361,85 @@ fn ends_once_a_write_fails_because_nobody_can_read_it() {
     unread.driven.beat_due(BEAT);
 
     assert_eq!(unread.driven.exit_code(), 0);
+}
+
+const A_BEAT: &str = r#"{"beat":1}"#;
+
+#[test]
+fn hears_a_viewer_that_beats_while_a_reply_waits_on_a_link_that_carries_nothing() {
+    let mut served = serve(&Limits::SHIPPED);
+    served.link.stops_carrying();
+    let waiting = served.viewer.send("echoes", json!({ "text": "waiting" }));
+
+    for due in [BEAT, BEAT * 2, SILENCE, SILENCE + BEAT] {
+        served.viewer.write_line(A_BEAT);
+        served.viewer.write_line(A_BEAT);
+        served.driven.beat_due(due);
+    }
+    served.link.carries_again();
+    let answered = served.viewer.answer(waiting);
+    let after_it = served.viewer.next();
+
+    assert_eq!(answered, Answer::Ok(json!("waiting")));
+    assert_eq!(after_it, Some(beat()));
+}
+
+#[test]
+fn ends_at_the_limit_while_a_command_waits_to_push_an_event_onto_a_link_that_carries_nothing() {
+    let limits = Limits {
+        max_unwritten: 1,
+        ..Limits::SHIPPED
+    };
+    let mut served = serve(&limits);
+    served.link.stops_carrying();
+
+    served.viewer.send("announces", json!({}));
+    served.link.until_a_write_waits();
+    for due in [BEAT, BEAT * 2, SILENCE, BEAT + SILENCE] {
+        served.driven.beat_due(due);
+    }
+
+    assert_eq!(served.driven.exit_code(), 0);
+}
+
+#[test]
+fn writes_a_reply_that_was_waiting_when_its_input_closed() {
+    let mut served = serve(&Limits::SHIPPED);
+    served.link.stops_carrying();
+    let waiting = served.viewer.send("echoes", json!({ "text": "waiting" }));
+    let behind_it = served.viewer.send("echoes", json!({ "text": "behind it" }));
+
+    served.viewer.close();
+    served.driven.beat_due(BEAT);
+    served.link.carries_again();
+    let answered = [
+        served.viewer.answer(waiting),
+        served.viewer.answer(behind_it),
+    ];
+
+    assert_eq!(
+        answered,
+        [Answer::Ok(json!("waiting")), Answer::Ok(json!("behind it"))]
+    );
+    assert_eq!(served.driven.exit_code(), 0);
+}
+
+#[test]
+fn ends_when_a_viewer_leaves_more_refusals_unread_than_it_holds() {
+    let limits = Limits {
+        max_unwritten: 1,
+        ..Limits::SHIPPED
+    };
+    let mut served = serve(&limits);
+    served.link.stops_carrying();
+
+    served
+        .viewer
+        .write_line("no request, taken up by the writer");
+    served.viewer.write_line("no request, held");
+    served
+        .viewer
+        .write_line("no request, one more than it holds");
+
+    assert_eq!(served.driven.exit_code(), 0);
 }

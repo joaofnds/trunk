@@ -52,7 +52,7 @@ bytes, described below.
 |------|---------|
 | `{"id":7,"cmd":"get_status","args":{"path":"/repo"}}` | Run a command. `args` is what the window passes to `invoke`. |
 | `{"id":8,"asset":"trunk-asset://asset/?repo=…&rev=…&path=…"}` | Read the bytes behind an asset URL. |
-| `{"beat":1}` | A beat. The server answers it with a beat at once. |
+| `{"beat":1}` | A beat. The server answers it with a beat. |
 
 `id` is an unsigned integer the viewer chooses. The server does not check that ids are
 distinct. A line with any other field, or a field missing, is refused as `malformed`.
@@ -74,12 +74,16 @@ or a refusal. Replies arrive in the order the commands finish, not the order the
 sent. The server answers a request while an earlier one is still running, for instance
 one a git hook is holding.
 
+One thread writes the output, and every message waits its turn behind the one being
+written. The server goes on reading while a large reply is in transit, so a beat or a
+request sent meanwhile is heard, and its answer follows that reply.
+
 A refusal is not a command error, and a viewer must not show it as one:
 
 | Code | When |
 |------|------|
 | `unknown_command` | The name is not a repository command. Every app command is refused this way. |
-| `busy` | `maxInFlight` requests are already waiting. The next request is answered once one of them is. |
+| `busy` | `maxInFlight` requests are already waiting. A request stops counting when its reply's turn to be written comes, so a reply that waits behind a slow one still counts. |
 | `malformed` | The line is not JSON, or is not one of the three shapes above. It carries the `id` when the line had one. |
 | `oversized` | The line is longer than `maxRequestBytes`. The server discards it as it arrives and never holds it. It carries no `id`. |
 | `panicked` | The command panicked. The server keeps serving. |
@@ -103,16 +107,33 @@ The application behind the commands is built when the first command or asset req
 arrives, so the marker and the first message are written before anything that can be
 slow.
 
+## What waits to be written
+
+A viewer that reads what the server writes never meets these bounds, so the first
+message leaves them out:
+
+- Replies wait without a bound of their own, since `maxInFlight` already bounds them.
+- At most 256 events wait. The thread that emits the next one waits for room, which
+  holds back the command or the watch it belongs to and nothing else.
+- At most 256 refusals wait. The server never stops reading to wait for room, so one
+  refusal more ends the session as a failed write does. Only a viewer that sends lines
+  to refuse while it reads nothing gets there.
+- Beats do not queue. A beat that falls due while another waits is written as that
+  one, ahead of whatever else waits.
+
 ## The heartbeat
 
 The server writes a beat every `beatMs`. A viewer that hears nothing for longer than
-it is willing to wait treats the link as down.
+it is willing to wait treats the link as down. A beat cannot arrive in the middle of
+another message, so a viewer counts the bytes of a large reply as hearing the server.
 
 The server ends once it has heard nothing for `silenceMs`. Heard means bytes read,
 whether or not they end a line, so a viewer that is part way through sending one large
-request is not silent. A viewer with nothing to send writes a beat. Because the server
-answers each beat it reads at once, a viewer can also tell a live link from a dead one
-by writing a beat and waiting for the answer, without waiting out the limit.
+request is not silent. The server reads at all times, also while a reply waits on a
+viewer that reads slowly, so a viewer that keeps writing beats is never counted silent.
+A viewer with nothing to send writes a beat. Because the server answers a beat it reads
+as soon as its output is free, a viewer on an idle link can also tell a live link from
+a dead one by writing a beat and waiting for the answer, without waiting out the limit.
 
 The server counts silence at each of its own beats, so it ends between `silenceMs` and
 `silenceMs + beatMs` after the last byte it read.
@@ -126,10 +147,17 @@ The server ends in the same way whatever the cause:
 - it hears nothing for `silenceMs`,
 - a write to its output fails.
 
-It takes no more requests, lets each command it has already taken finish, and then
-exits 0. A commit, merge or rebase that was running is therefore never cut off half
-way. While the stream is still healthy the replies to those commands are written
-before the output ends. A request that arrives after a signal is refused as `ending`.
+It takes no more requests, lets each command it has already taken finish, writes
+every reply and refusal it owes to the last byte, and then exits 0. A commit, merge or
+rebase that was running is therefore never cut off half way, and a reply is never cut
+off part way through. A request that arrives after a signal is refused as `ending`.
+
+What the server owes is abandoned in two cases, since nobody can read it: a write to
+the output failed, or the silence limit passed. A viewer that has closed its end and is
+still reading the last reply is silent, so it has `silenceMs` to finish. The server
+then exits as soon as no command is running, even with a write stuck on a dead link.
+An event is not owed, and one that is being written when the server exits may be cut
+short.
 
 A second signal exits at once with status 1, for the command that will never finish.
 Nothing else bounds the wait: a hook that hangs keeps the server alive.

@@ -1,9 +1,9 @@
 //! How many requests the server has admitted, how many of those are still running,
-//! and whether it has ended.
+//! what it still owes its viewer, and whether it has ended.
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-/// The server ends once the gate is closed, no command is running, and no reply is
+/// The server ends once the gate is closed, no command is running, and nothing is
 /// still owed to a viewer that could read it.
 pub struct Gate {
     bound: usize,
@@ -14,17 +14,19 @@ pub struct Gate {
 struct Counts {
     admitted: usize,
     running: usize,
+    owed: usize,
     open: bool,
-    replies_awaited: bool,
+    abandoned: bool,
 }
 
 impl Counts {
-    const fn admit(&mut self, bound: usize) -> Result<(), Closed> {
+    const fn admit(&mut self, bound: usize) -> Result<(), NotAdmitted> {
         if !self.open {
-            return Err(Closed::Ending);
+            return Err(NotAdmitted::Closed);
         }
+
         if self.admitted == bound {
-            return Err(Closed::Busy);
+            return Err(NotAdmitted::Full);
         }
 
         self.admitted += 1;
@@ -33,18 +35,16 @@ impl Counts {
     }
 
     const fn ended(&self) -> bool {
-        let replies_owed = self.replies_awaited && self.admitted > 0;
-        !self.open && self.running == 0 && !replies_owed
+        let owes_a_viewer = self.owed > 0 && !self.abandoned;
+        !self.open && self.running == 0 && !owes_a_viewer
     }
 }
 
-/// Why a request was not admitted.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Closed {
-    /// As many requests as the bound allows are already admitted.
-    Busy,
-    /// The gate was closed.
-    Ending,
+pub enum NotAdmitted {
+    /// As many requests as the bound allows hold a place.
+    Full,
+    Closed,
 }
 
 impl Gate {
@@ -54,8 +54,9 @@ impl Gate {
             counts: Mutex::new(Counts {
                 admitted: 0,
                 running: 0,
+                owed: 0,
                 open: true,
-                replies_awaited: true,
+                abandoned: false,
             }),
             changed: Condvar::new(),
         })
@@ -65,8 +66,7 @@ impl Gate {
         self.bound
     }
 
-    /// Take a place for a request that is about to run.
-    pub fn admit(self: &Arc<Self>) -> Result<Place, Closed> {
+    pub fn admit(self: &Arc<Self>) -> Result<Place, NotAdmitted> {
         self.counts().admit(self.bound)?;
 
         Ok(Place {
@@ -75,14 +75,24 @@ impl Gate {
         })
     }
 
+    /// Count a message the viewer is owed. The server does not end while the
+    /// returned token lives, unless what is owed was abandoned.
+    pub fn owe(self: &Arc<Self>) -> Owed {
+        self.change(|counts| counts.owed += 1);
+
+        Owed {
+            gate: Arc::clone(self),
+        }
+    }
+
     /// Admit nothing more. The server ends once what was admitted has finished.
     pub fn close(&self) {
         self.change(|counts| counts.open = false);
     }
 
-    /// Stop waiting for replies to be written, because no viewer can read them.
-    pub fn abandon_replies(&self) {
-        self.change(|counts| counts.replies_awaited = false);
+    /// Stop waiting for what is owed to be written, because no viewer can read it.
+    pub fn abandon(&self) {
+        self.change(|counts| counts.abandoned = true);
     }
 
     pub fn wait_until_ended(&self) {
@@ -104,16 +114,20 @@ impl Gate {
     }
 }
 
-/// One admitted request's place, held until its reply is written.
+/// One admitted request's place among those the bound allows. It is given up when
+/// the request's reply comes to its turn to be written, so the bound counts replies
+/// that wait behind a slow one, and a viewer that reads a reply may send its next
+/// request at once.
 pub struct Place {
     gate: Arc<Gate>,
     running: bool,
 }
 
 impl Place {
-    /// The command has answered. Its reply is not written yet.
+    /// The command has answered.
     pub fn finished(&mut self) {
-        if std::mem::take(&mut self.running) {
+        if self.running {
+            self.running = false;
             self.gate.change(|counts| counts.running -= 1);
         }
     }
@@ -126,13 +140,25 @@ impl Drop for Place {
     }
 }
 
+/// One message the viewer is owed, from the moment it is handed over to be written
+/// until its last byte is flushed.
+pub struct Owed {
+    gate: Arc<Gate>,
+}
+
+impl Drop for Owed {
+    fn drop(&mut self) {
+        self.gate.change(|counts| counts.owed -= 1);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn admitted(gate: &Arc<Gate>) -> Place {
         gate.admit()
-            .unwrap_or_else(|closed| panic!("the gate is {closed:?}"))
+            .unwrap_or_else(|refused| panic!("the gate is {refused:?}"))
     }
 
     fn ended(gate: &Gate) -> bool {
@@ -147,21 +173,21 @@ mod tests {
 
         let third = gate.admit();
 
-        assert_eq!(third.err(), Some(Closed::Busy));
+        assert_eq!(third.err(), Some(NotAdmitted::Full));
     }
 
     #[test]
-    fn a_request_keeps_its_place_until_its_reply_is_written() {
+    fn a_request_keeps_its_place_after_its_command_has_answered() {
         let gate = Gate::new(1);
         let mut place = admitted(&gate);
 
         place.finished();
 
-        assert_eq!(gate.admit().err(), Some(Closed::Busy));
+        assert_eq!(gate.admit().err(), Some(NotAdmitted::Full));
     }
 
     #[test]
-    fn a_written_reply_frees_its_place() {
+    fn a_place_given_up_is_free_for_the_next_request() {
         let gate = Gate::new(1);
         let place = admitted(&gate);
 
@@ -176,7 +202,7 @@ mod tests {
 
         gate.close();
 
-        assert_eq!(gate.admit().err(), Some(Closed::Ending));
+        assert_eq!(gate.admit().err(), Some(NotAdmitted::Closed));
     }
 
     #[test]
@@ -206,10 +232,11 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_gate_has_not_ended_while_a_reply_is_unwritten() {
+    fn a_closed_gate_has_not_ended_while_a_reply_is_owed_after_its_place_was_given_up() {
         let gate = Gate::new(1);
-        let mut place = admitted(&gate);
-        place.finished();
+        let place = admitted(&gate);
+        let _owed = gate.owe();
+        drop(place);
 
         gate.close();
 
@@ -217,26 +244,27 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_gate_ends_when_the_last_reply_is_written() {
+    fn a_closed_gate_has_ended_once_nothing_is_owed() {
         let gate = Gate::new(1);
         let place = admitted(&gate);
+        let owed = gate.owe();
+        drop(place);
         gate.close();
 
-        drop(place);
+        drop(owed);
 
-        gate.wait_until_ended();
+        assert!(ended(&gate));
     }
 
     #[test]
-    fn an_unwritten_reply_nobody_can_read_does_not_keep_the_gate_from_ending() {
+    fn what_is_owed_to_nobody_who_can_read_it_does_not_keep_the_gate_from_ending() {
         let gate = Gate::new(1);
-        let mut place = admitted(&gate);
-        place.finished();
+        let _owed = gate.owe();
         gate.close();
 
-        gate.abandon_replies();
+        gate.abandon();
 
-        gate.wait_until_ended();
+        assert!(ended(&gate));
     }
 
     #[test]
@@ -245,8 +273,21 @@ mod tests {
         let _place = admitted(&gate);
         gate.close();
 
-        gate.abandon_replies();
+        gate.abandon();
 
         assert!(!ended(&gate));
+    }
+
+    #[test]
+    fn a_waiter_is_let_go_when_the_gate_ends() {
+        let gate = Gate::new(1);
+        let owed = gate.owe();
+        gate.close();
+        let waiting = Arc::clone(&gate);
+        let waiter = std::thread::spawn(move || waiting.wait_until_ended());
+
+        drop(owed);
+
+        waiter.join().unwrap();
     }
 }

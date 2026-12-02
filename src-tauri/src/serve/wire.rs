@@ -203,6 +203,7 @@ mod tests {
         let limits = Limits {
             max_in_flight: 2,
             max_request_bytes: 1024,
+            max_unwritten: 8,
             beat: Duration::from_secs(5),
             silence: Duration::from_secs(15),
         };
