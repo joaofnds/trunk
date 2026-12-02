@@ -244,7 +244,10 @@ fn spawn_with(
     #[cfg(feature = "test-util")] on_baseline_read: impl Fn(std::thread::ThreadId) + Send + 'static,
 ) -> PollHandle {
     let db_path = data_dir.join(DB_FILE);
-    let Ok(conn) = Connection::open(&db_path) else {
+    let opened = std::fs::create_dir_all(data_dir)
+        .ok()
+        .and_then(|()| Connection::open(&db_path).ok());
+    let Some(conn) = opened else {
         eprintln!("review poll: cannot open {}", db_path.display());
         return PollHandle {
             stop,

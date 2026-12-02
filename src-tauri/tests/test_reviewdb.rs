@@ -1762,6 +1762,35 @@ fn poll_announces_a_foreign_commit_on_the_next_cycle() {
         .expect("a foreign revision-bumping commit must be announced");
 }
 
+#[test]
+fn poll_started_before_the_stores_directory_exists_announces_the_first_commit() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "one")
+        .with_commit("c1")
+        .build();
+    let canonical = ctx.repo_path().canonicalize().unwrap();
+    let never_opened = ctx.data_dir().join("on-a-machine-trunk-never-ran-on");
+    let (emitted, changes) = std::sync::mpsc::channel();
+    let (ticker, driver) = reviewdb::poll::ManualTicker::new();
+    let _poll = reviewdb::poll::spawn_ticked(&never_opened, ticker, move || {
+        let _ = emitted.send(());
+    });
+
+    let foreign = reviewdb::open(&never_opened).unwrap();
+    submit_thread_inner(
+        &foreign,
+        &canonical,
+        submission("the first comment on this machine"),
+        1_000,
+    )
+    .unwrap();
+
+    assert!(driver.run_cycle(), "the poll must keep running");
+    changes
+        .try_recv()
+        .expect("the first commit to a store must be announced");
+}
+
 /// Pins the defect c625d134 fixed: the baseline must be read on the calling
 /// thread, not the spawned one, or a foreign write landing before the spawned
 /// thread is first scheduled is silently never announced. Asserts thread
