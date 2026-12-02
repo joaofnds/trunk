@@ -82,12 +82,14 @@ impl Pace {
 }
 
 type Boot = Box<dyn FnOnce() -> tauri::Result<Headless> + Send>;
+type Start = Box<dyn FnOnce(&Headless) + Send>;
 
 /// The commands a session answers, and the application that runs them, which is
 /// built when the first request arrives.
 pub struct Application {
     commands: &'static [&'static str],
     boot: Boot,
+    start: Start,
 }
 
 impl Application {
@@ -98,7 +100,16 @@ impl Application {
         Self {
             commands,
             boot: Box::new(boot),
+            start: Box::new(|_| {}),
         }
+    }
+
+    /// Run `start` on the built application once the session listens for its events,
+    /// so the session pushes whatever it emits from its first moment on.
+    #[must_use]
+    pub fn starting(mut self, start: impl FnOnce(&Headless) + Send + 'static) -> Self {
+        self.start = Box::new(start);
+        self
     }
 
     /// Trunk's repository commands, with the services a repository needs beside them.
@@ -112,13 +123,10 @@ impl Application {
                 crate::background_fetch::BackgroundFetch::default(),
                 crate::updates::ReleaseSource::default(),
             );
-            let headless = Headless::boot(
-                backend.invoke_handler(crate::commands::registry::repository::handle),
-            )?;
-            crate::start_repository_services(headless.app());
 
-            Ok(headless)
+            Headless::boot(backend.invoke_handler(crate::commands::registry::repository::handle))
         })
+        .starting(|headless| crate::start_repository_services(headless.app()))
     }
 }
 
@@ -169,7 +177,7 @@ impl Session {
         };
         std::thread::Builder::new()
             .name("serve-reader".into())
-            .spawn(move || reader.serve(application.boot))?;
+            .spawn(move || reader.serve(application.boot, application.start))?;
 
         Ok(Self { gate, failed })
     }
@@ -230,11 +238,12 @@ type Built = LazyCell<tauri::Result<Headless>, Boot>;
 
 impl<R: Read> Reader<R> {
     /// The application lives on this thread, which outlives every command it started.
-    fn serve(mut self, boot: Boot) {
+    fn serve(mut self, boot: Boot, start: Start) {
         let output = Arc::clone(&self.output);
         let application: Built = LazyCell::new(Box::new(move || {
             let headless = boot()?;
             push_repository_events(&headless, &output);
+            start(&headless);
             Ok(headless)
         }));
         let _ends_the_session_before_the_application_goes = Ending {

@@ -73,12 +73,14 @@ struct Driven {
 }
 
 /// The application the tests ask, whose `held` commands wait on `release`.
-fn four_commands(release: Receiver<()>) -> tauri::Result<Headless> {
-    Headless::boot(
-        headless::builder()
-            .manage(Hold(Mutex::new(release)))
-            .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
-    )
+fn four_commands(release: Receiver<()>) -> Application {
+    Application::new(COMMANDS, move || {
+        Headless::boot(
+            headless::builder()
+                .manage(Hold(Mutex::new(release)))
+                .invoke_handler(tauri::generate_handler![echoes, held, panics, announces]),
+        )
+    })
 }
 
 impl Driven {
@@ -86,13 +88,13 @@ impl Driven {
         input: PipeReader,
         output: impl std::io::Write + Send + 'static,
         limits: &Limits,
-        build: impl FnOnce(Receiver<()>) -> tauri::Result<Headless> + Send + 'static,
+        application: impl FnOnce(Receiver<()>) -> Application,
     ) -> Self {
         let (beats, due) = channel();
         let (asking, asked) = channel();
         let (let_go, release) = channel();
         let started = Instant::now();
-        let application = Application::new(COMMANDS, move || build(release));
+        let application = application(release);
         let pace = Pace {
             started,
             beats: Box::new(Beats { due, asked: asking }),
@@ -150,14 +152,11 @@ fn serve(limits: &Limits) -> Served {
     serve_what(four_commands, limits)
 }
 
-fn serve_what(
-    build: impl FnOnce(Receiver<()>) -> tauri::Result<Headless> + Send + 'static,
-    limits: &Limits,
-) -> Served {
+fn serve_what(application: impl FnOnce(Receiver<()>) -> Application, limits: &Limits) -> Served {
     let (to_server, input) = pipe();
     let (output, from_server) = pipe_holding(1024);
     let (output, link): (Carried<PipeWriter>, Link) = Link::onto(output);
-    let driven = Driven::start(input, output, limits, build);
+    let driven = Driven::start(input, output, limits, application);
 
     Served {
         driven,
@@ -226,7 +225,11 @@ fn refuses_a_command_that_panicked_and_answers_the_next_request() {
 
 #[test]
 fn refuses_a_request_and_fails_when_its_application_cannot_be_built() {
-    let nothing_to_build = |_held| Err(std::io::Error::other("nothing to build").into());
+    let nothing_to_build = |_held| {
+        Application::new(COMMANDS, || {
+            Err(std::io::Error::other("nothing to build").into())
+        })
+    };
     let mut served = serve_what(nothing_to_build, &Limits::SHIPPED);
 
     let asked = served.viewer.send("echoes", json!({ "text": "hello" }));
@@ -238,7 +241,11 @@ fn refuses_a_request_and_fails_when_its_application_cannot_be_built() {
 
 #[test]
 fn ends_its_output_and_fails_when_the_thread_that_reads_its_input_panics() {
-    let panics = |_held| panic!("an application that panics while it is built");
+    let panics = |_held| {
+        Application::new(COMMANDS, || {
+            panic!("an application that panics while it is built")
+        })
+    };
     let mut served = serve_what(panics, &Limits::SHIPPED);
 
     let asked = served.viewer.send("echoes", json!({ "text": "hello" }));
@@ -297,6 +304,25 @@ fn pushes_the_repository_events_and_no_other() {
             json!({ "event": "reviews-changed", "payload": "about reviews-changed" }),
             json!({ "event": "watch-unavailable", "payload": "about watch-unavailable" }),
         ]
+    );
+}
+
+#[test]
+fn pushes_an_event_its_application_emits_as_it_starts() {
+    let emits_as_it_starts = |release| {
+        four_commands(release).starting(|headless| {
+            headless.app().emit("repo-changed", "as it starts").unwrap();
+        })
+    };
+    let mut served = serve_what(emits_as_it_starts, &Limits::SHIPPED);
+
+    served.viewer.call("echoes", json!({ "text": "hello" }));
+    served.viewer.close();
+    let to_the_end_of_output = served.viewer.rest();
+
+    assert_eq!(
+        to_the_end_of_output,
+        [json!({ "event": "repo-changed", "payload": "as it starts" })]
     );
 }
 
