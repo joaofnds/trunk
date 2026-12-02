@@ -24,7 +24,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Runtime};
 
-use crate::drive_socket::{IDLE_LIMIT, Idle};
+use crate::idle::Idle;
 
 const READY_EVENT: &str = "trunk-drive:ready";
 const REPLY_EVENT: &str = "trunk-drive:reply";
@@ -33,6 +33,10 @@ const REPLY_EVENT: &str = "trunk-drive:reply";
 /// under the client's 60s (scripts/drive/drive.ts), so the page never runs an
 /// evaluation whose caller was already told it failed.
 const PAGE_DEADLINE: Duration = Duration::from_secs(25);
+/// How long an instance waits for its next request before it quits. A launcher
+/// that never sends `quit`, such as an agent session that ended, would otherwise
+/// leave the hidden app and its web processes running until the user finds them.
+const IDLE_LIMIT: Duration = Duration::from_mins(15);
 
 /// The main window's `WKWebView`, recorded once tauri creates it.
 static WEBVIEW: OnceLock<native::WebViewAddress> = OnceLock::new();
