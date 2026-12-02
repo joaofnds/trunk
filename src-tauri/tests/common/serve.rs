@@ -71,24 +71,18 @@ impl ServeHarness {
 
     /// Run `trunk` with `arguments` to its end.
     pub fn trunk(&self, arguments: &[&str]) -> Output {
-        let child = self
-            .trunk_command()
-            .args(arguments)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .expect("start trunk");
-        let pid = child.id();
-        let (done, collected) = channel();
-        std::thread::spawn(move || done.send(child.wait_with_output()));
+        run_to_its_end(self.trunk_command().args(arguments))
+    }
 
-        collected.recv_timeout(DEADLINE).map_or_else(
-            |_| {
-                end(pid, libc::SIGKILL);
-                panic!("trunk {arguments:?} did not exit");
-            },
-            |output| output.expect("collect trunk's output"),
+    /// Run `trunk review` with `arguments` to its end, from inside `repository`, as
+    /// an agent on the server's machine does.
+    pub fn trunk_review(&self, repository: &Path, arguments: &[&str]) -> Output {
+        let mut command = self.trunk_command();
+        run_to_its_end(
+            command
+                .current_dir(repository)
+                .arg("review")
+                .args(arguments),
         )
     }
 
@@ -122,6 +116,26 @@ impl ServeHarness {
             None => command.env_remove("TRUNK_DATA_DIR"),
         }
     }
+}
+
+fn run_to_its_end(command: &mut Command) -> Output {
+    let child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start trunk");
+    let pid = child.id();
+    let (done, collected) = channel();
+    std::thread::spawn(move || done.send(child.wait_with_output()));
+
+    collected.recv_timeout(DEADLINE).map_or_else(
+        |_| {
+            end(pid, libc::SIGKILL);
+            panic!("{command:?} did not exit");
+        },
+        |output| output.expect("collect trunk's output"),
+    )
 }
 
 /// Start the server `command` runs and read its first message.
@@ -423,6 +437,11 @@ impl Viewer {
     /// The payload of the next `name` event.
     pub fn event(&mut self, name: &str) -> Value {
         self.next_where(|message| message.is_event(name)).line["payload"].take()
+    }
+
+    /// Wait for the next `name` event that carries `payload`.
+    pub fn event_carrying(&mut self, name: &str, payload: &Value) {
+        self.next_where(|message| message.is_event(name) && message.line["payload"] == *payload);
     }
 
     /// Wait for the next beat.
