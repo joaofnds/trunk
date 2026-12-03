@@ -368,6 +368,19 @@ export class HostClient {
 		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
 	}
 
+	/** Has every link to another machine made now carry nothing for as long as
+	 *  a link may, which cuts it. Returns how many links that was. */
+	async linkSilenceRunsOut(): Promise<number> {
+		return (await this.request({ verb: "linkSilenceRunsOut" })) as number;
+	}
+
+	/** Has the link to `machine` stay open and carry nothing either way, and
+	 *  every connection to it from then on be taken and never answered, as when
+	 *  its lid is closed. */
+	quiet(machine: string): void {
+		this.requireTailnet().sign(machine, "quiet");
+	}
+
 	/** Has `machine` answer connections again. */
 	answerAgain(machine: string): void {
 		this.requireTailnet().answerAgain(machine);

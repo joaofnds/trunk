@@ -416,6 +416,11 @@ impl Delta {
         self.deadlines.grace_passes_for_the_first(1);
     }
 
+    /// Every link made so far has carried nothing for as long as a link may.
+    fn silence_passes(&self) {
+        self.deadlines.silence_passes();
+    }
+
     /// Every try at connecting made so far has had the time a try may take, which
     /// is longer than goes unsaid.
     fn time_for_a_try_passes(&self) {
@@ -929,6 +934,37 @@ fn a_connection_that_ends_while_its_machine_answers_is_made_again_with_no_reques
             "open_repo /repository"
         ]
     );
+}
+
+#[test]
+fn a_connection_that_carries_nothing_for_too_long_is_ended_and_made_again() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.silence_passes();
+
+    assert_eq!(delta.told_once(2), replaced("/repository"));
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "connected",
+            "open_repo /repository"
+        ]
+    );
+}
+
+#[test]
+fn a_machine_whose_connection_carries_nothing_for_too_long_and_that_does_not_answer_is_told_as_not_connected()
+ {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.stops_answering();
+
+    delta.silence_passes();
+
+    assert_eq!(delta.told_once(1), [not_connected(Some(NEVER_ANSWERED))]);
 }
 
 #[test]

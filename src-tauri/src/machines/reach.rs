@@ -13,6 +13,7 @@ use tokio_rustls::TlsConnector;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::{self, Message};
 
+use super::Cut;
 use crate::serve::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
 
@@ -85,11 +86,13 @@ impl StandIn {
 }
 
 /// One connection's stream: what the Trunk there writes, what is written to it, and
-/// what holds it open. Dropping `held` closes the connection.
+/// what holds it open. Dropping `held` closes the connection, and `cut` ends its
+/// output as a close does.
 pub struct Carrier {
     pub output: Box<dyn Read + Send>,
     pub input: Box<dyn Write + Send>,
     pub held: Box<dyn Send>,
+    pub cut: Cut,
 }
 
 impl Settings {
@@ -173,9 +176,11 @@ fn carried(dialed: impl Future<Output = io::Result<Socket>> + Send + 'static) ->
             }
         })
         .expect("a thread for a connection's writes starts");
+    let cutting = Arc::new(tokio::sync::Notify::new());
+    let cut = Arc::clone(&cutting);
     let carrying = tauri::async_runtime::spawn(async move {
         match dialed.await {
-            Ok(socket) => carry(socket, &arrived, sending).await,
+            Ok(socket) => carry(socket, &arrived, sending, &cutting).await,
             Err(failure) => {
                 let _ = arrived.send(Err(failure));
             }
@@ -189,20 +194,23 @@ fn carried(dialed: impl Future<Output = io::Result<Socket>> + Send + 'static) ->
         }),
         input: Box::new(Departing(written)),
         held: Box::new(Carrying(carrying)),
+        cut: Box::new(move || cut.notify_one()),
     }
 }
 
 /// Hand each message `socket` brings to `arrived` and send each message `sending`
-/// brings, until either side has ended.
+/// brings, until either side has ended or `cut` is told to end it.
 async fn carry(
     socket: Socket,
     arrived: &mpsc::Sender<io::Result<Vec<u8>>>,
     mut sending: tokio::sync::mpsc::Receiver<Vec<u8>>,
+    cut: &tokio::sync::Notify,
 ) {
     let (mut toward, mut from) = socket.split();
 
     loop {
         tokio::select! {
+            () = cut.notified() => return,
             message = from.next() => match message {
                 Some(Ok(Message::Binary(bytes))) => {
                     if arrived.send(Ok(bytes.into())).is_err() {
@@ -407,23 +415,44 @@ fn run(program: &std::path::Path, machine: &str) -> io::Result<Carrier> {
     #[cfg(target_os = "macos")]
     crate::child::inherit_only_stdio(&mut command);
     let mut child = command.spawn()?;
+    let running = Arc::new(std::sync::Mutex::new(Some(child.id())));
+    let cut = Arc::clone(&running);
 
     Ok(Carrier {
         output: Box::new(child.stdout.take().expect("the child's output is piped")),
         input: Box::new(child.stdin.take().expect("the child's input is piped")),
-        held: Box::new(Ended(child)),
+        held: Box::new(Ended { child, running }),
+        cut: Box::new(move || {
+            let running = cut.lock().unwrap();
+            if let Some(id) = *running {
+                // SAFETY: `kill` takes a process id and a signal number and touches
+                // no memory of ours. The id is here only until `Ended` waits for
+                // the program, which it takes the lock held here to do.
+                unsafe {
+                    libc::kill(id.cast_signed(), libc::SIGKILL);
+                }
+            }
+            drop(running);
+        }),
     })
 }
 
-/// A program that is ended and waited for when this is dropped.
+/// A program that is ended and waited for when this is dropped. `running` holds its
+/// id until then.
 #[cfg(feature = "test-util")]
-struct Ended(std::process::Child);
+struct Ended {
+    child: std::process::Child,
+    running: Arc<std::sync::Mutex<Option<u32>>>,
+}
 
 #[cfg(feature = "test-util")]
 impl Drop for Ended {
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        let mut running = self.running.lock().unwrap();
+        *running = None;
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        drop(running);
     }
 }
 

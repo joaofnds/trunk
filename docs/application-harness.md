@@ -269,6 +269,14 @@ answers its request: it counts the connection as never answered and reads it to 
 which comes when the host closes it or exits, so `teardown()` waits for those connections
 as it does for the sessions. `app.deltaAnswersAgain()` takes that sign away too.
 
+A link that goes quiet without closing, as one to a machine whose lid was closed does,
+is in `tests/app/remote-goes-quiet.test.ts`. `app.deltaGoesQuiet()` signs delta
+`quiet`: the stand-in for Serve stops carrying anything either way on each link it
+holds to delta and ends the session behind it, while the link stays open, and treats
+every new connection as it treats one to a `hanging` machine.
+`app.linkSilenceRunsOut()` cuts every link the host holds, as three beats with nothing
+arriving do by the clock, and fails when the host held none.
+
 What the application leaves running on another machine, one scenario to a file: after it
 quits with a repository open there, in `tests/app/remote-quit-connected.test.ts`, after it
 quits during a try at a machine that never connects, in

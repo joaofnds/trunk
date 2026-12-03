@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
 use super::reach::Carrier;
-use super::{Answer, Deadline, GiveUp, OutOfGrace, Settings, Timed};
+use super::{Answer, Deadline, GiveUp, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -138,6 +138,7 @@ impl Connection {
             output,
             input,
             held,
+            cut,
         } = settings.reach(machine)?;
 
         let reading = std::thread::Builder::new()
@@ -170,14 +171,24 @@ impl Connection {
             .name("machine-beats".into())
             .spawn(move || keep_alive(&beating, every(beat, closed)))?;
 
+        let heard = Heard::default();
+        let (listening, over) = mpsc::channel();
+        deadline.listens(Listened {
+            beat,
+            heard: heard.clone(),
+            cut,
+            over,
+        });
+
         let answering = Arc::clone(&connection.link);
         let unanswered = connection.ended.clone();
         std::thread::Builder::new()
             .name("machine-replies".into())
             .spawn(move || {
-                deliver(output, &answering, reported);
+                deliver(output, &answering, reported, &heard);
                 end(&answering, &unanswered);
                 drop(open);
+                drop(listening);
                 drop(held);
                 when_ended();
             })?;
@@ -330,8 +341,14 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
 /// a line. So does a raw reply that answers no waiting request, before its bytes are
 /// read: nothing asked for them, and where the next message starts is known only by
 /// reading them all.
-fn deliver(mut output: impl BufRead, link: &Mutex<Link>, reported: impl Fn(Reported)) {
+fn deliver(
+    mut output: impl BufRead,
+    link: &Mutex<Link>,
+    reported: impl Fn(Reported),
+    heard: &Heard,
+) {
     while let Ok(line) = next_message(&mut output) {
+        heard.something();
         match line {
             Line::Value { id, ok } => answer(link, id, Ok(ok)),
             Line::Failure { id, err } => answer(link, id, Err(err)),
@@ -653,7 +670,7 @@ mod tests {
         output.extend(b"\n\x89\n{\n");
         output.extend(b"{\"id\":2,\"ok\":7}\n");
 
-        deliver(output.as_slice(), &link, |_| {});
+        deliver(output.as_slice(), &link, |_| {}, &Heard::default());
 
         assert_eq!(bytes.recv().unwrap(), Ok(b"\x89\n{\n".to_vec()));
         assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
@@ -666,7 +683,7 @@ mod tests {
         output.extend(b"\nx{\"id\":2,\"ok\":7}\n");
         let mut unread = output.as_slice();
 
-        deliver(&mut unread, &link, |_| {});
+        deliver(&mut unread, &link, |_| {}, &Heard::default());
 
         assert_eq!(unread, b"x{\"id\":2,\"ok\":7}\n");
     }
@@ -676,7 +693,7 @@ mod tests {
         let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
         let mut unread = &b"{\"id\":1,\"bytes\":1,\"ok\":7}\nx{\"id\":2,\"ok\":7}\n"[..];
 
-        deliver(&mut unread, &link, |_| {});
+        deliver(&mut unread, &link, |_| {}, &Heard::default());
 
         assert_eq!(unread, b"x{\"id\":2,\"ok\":7}\n");
     }
@@ -687,7 +704,7 @@ mod tests {
         let mut output = wire::raw(1, usize::MAX, "image/png").into_bytes();
         output.extend(b"\n\x89P");
 
-        deliver(output.as_slice(), &link, |_| {});
+        deliver(output.as_slice(), &link, |_| {}, &Heard::default());
         end(&link, &json!("ended"));
 
         assert_eq!(bytes.recv().unwrap(), Err(json!("ended")));
@@ -697,7 +714,12 @@ mod tests {
     fn a_failure_to_read_an_asset_rejects_its_request() {
         let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
 
-        deliver(&b"{\"id\":1,\"err\":\"not_found\"}\n"[..], &link, |_| {});
+        deliver(
+            &b"{\"id\":1,\"err\":\"not_found\"}\n"[..],
+            &link,
+            |_| {},
+            &Heard::default(),
+        );
 
         assert_eq!(bytes.recv().unwrap(), Err(json!("not_found")));
     }
@@ -709,7 +731,7 @@ mod tests {
         output.extend(wire::raw(2, 1, "application/octet-stream").into_bytes());
         output.extend(b"\nx");
 
-        deliver(output.as_slice(), &link, |_| {});
+        deliver(output.as_slice(), &link, |_| {}, &Heard::default());
 
         assert_eq!(code_of(bytes.recv().unwrap()), "machine_misanswered");
         assert_eq!(code_of(answers.recv().unwrap()), "machine_misanswered");
@@ -719,7 +741,12 @@ mod tests {
     fn a_reply_answers_its_request_with_the_commands_value() {
         let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
 
-        deliver(&b"{\"id\":2,\"ok\":null}\n"[..], &link, |_| {});
+        deliver(
+            &b"{\"id\":2,\"ok\":null}\n"[..],
+            &link,
+            |_| {},
+            &Heard::default(),
+        );
 
         assert_eq!(answers.recv().unwrap(), Ok(Value::Null));
     }
@@ -728,7 +755,12 @@ mod tests {
     fn a_reply_rejects_its_request_with_the_commands_own_failure() {
         let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
 
-        deliver(&b"{\"id\":2,\"err\":\"not_open\"}\n"[..], &link, |_| {});
+        deliver(
+            &b"{\"id\":2,\"err\":\"not_open\"}\n"[..],
+            &link,
+            |_| {},
+            &Heard::default(),
+        );
 
         assert_eq!(answers.recv().unwrap(), Err(json!("not_open")));
     }
@@ -738,7 +770,12 @@ mod tests {
         let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
         let refusal = wire::refused(Some(2), &wire::Refusal::Busy { bound: 64 });
 
-        deliver(format!("{refusal}\n").as_bytes(), &link, |_| {});
+        deliver(
+            format!("{refusal}\n").as_bytes(),
+            &link,
+            |_| {},
+            &Heard::default(),
+        );
 
         assert_eq!(code_of(answers.recv().unwrap()), "machine_refused");
     }
@@ -757,12 +794,32 @@ mod tests {
         );
         let heard = Mutex::new(Vec::new());
 
-        deliver(output.as_bytes(), &link, |change| {
-            heard.lock().unwrap().push(change);
-        });
+        deliver(
+            output.as_bytes(),
+            &link,
+            |change| {
+                heard.lock().unwrap().push(change);
+            },
+            &Heard::default(),
+        );
 
         assert_eq!(heard.into_inner().unwrap(), []);
         assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
+    }
+
+    #[test]
+    fn a_beat_a_server_writes_is_heard_on_its_link() {
+        let link = Mutex::new(Link::over(Written::default()));
+        let heard = Heard::default();
+
+        deliver(
+            format!("{}\n", wire::BEAT).as_bytes(),
+            &link,
+            |_| {},
+            &heard,
+        );
+
+        assert!(heard.since_asked());
     }
 
     #[test]
@@ -776,9 +833,14 @@ mod tests {
         let link = Mutex::new(Link::over(Written::default()));
         let heard = Mutex::new(Vec::new());
 
-        deliver(output.as_bytes(), &link, |change| {
-            heard.lock().unwrap().push(change);
-        });
+        deliver(
+            output.as_bytes(),
+            &link,
+            |change| {
+                heard.lock().unwrap().push(change);
+            },
+            &Heard::default(),
+        );
 
         assert_eq!(heard.into_inner().unwrap(), [Reported::Change(reported)]);
     }

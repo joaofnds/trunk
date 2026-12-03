@@ -24,7 +24,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
-pub use deadline::{Deadline, GiveUp, OutOfGrace, Timed};
+pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
 use name::Name;
 pub use reach::Settings;
 

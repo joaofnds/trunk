@@ -14,7 +14,16 @@ export type ReachedAs = "the owner" | "another login" | "a tagged device";
 
 /** What a machine is made to do with the connections that reach it, from the sign
  *  it is given until it answers again. */
-export type Sign = "not-answering" | "hanging" | "connecting";
+export type Sign = "not-answering" | "hanging" | "connecting" | "quiet";
+
+/** A connection Serve forwarded to a machine's Trunk, and whether it was made to
+ *  carry nothing. */
+interface Link {
+	machine: string;
+	secured: tls.TLSSocket;
+	upstream: net.Socket;
+	quiet: boolean;
+}
 
 /** One connection that reached a machine and was never answered. */
 interface Unanswered {
@@ -68,6 +77,7 @@ export class Tailnet {
 	private readonly unanswered: Unanswered[] = [];
 	private readonly sockets = new Set<net.Socket>();
 	private readonly signs = new Map<string, Sign>();
+	private readonly links = new Set<Link>();
 	private said = "";
 
 	private constructor(
@@ -127,9 +137,21 @@ export class Tailnet {
 		);
 	}
 
-	/** Has `machine` treat every connection from now on as `sign` says. */
+	/** Has `machine` treat every connection from now on as `sign` says. A
+	 *  machine signed `quiet` also stops carrying anything on each link it has,
+	 *  and ends the session behind it, while the link stays open. */
 	sign(machine: string, sign: Sign): void {
 		this.signs.set(machine, sign);
+		if (sign !== "quiet") return;
+
+		for (const link of this.links) {
+			if (link.machine !== machine) continue;
+			link.quiet = true;
+			link.secured.unpipe(link.upstream);
+			link.upstream.unpipe(link.secured);
+			link.secured.pause();
+			link.upstream.destroy();
+		}
 	}
 
 	/** Has `machine` answer connections again. */
@@ -231,7 +253,8 @@ export class Tailnet {
 	/** Reads `secured` to the end of its request head and forwards the request to
 	 *  the Trunk on `machine`, with the login Serve says it comes from. */
 	private forward(machine: string, secured: tls.TLSSocket): void {
-		if (this.signs.get(machine) === "hanging") {
+		const sign = this.signs.get(machine);
+		if (sign === "hanging" || sign === "quiet") {
 			this.neverAnswers(machine, secured);
 			secured.resume();
 			return;
@@ -253,9 +276,17 @@ export class Tailnet {
 					secured.pipe(upstream);
 					upstream.pipe(secured);
 				});
-				upstream.on("error", () => secured.destroy());
-				upstream.on("close", () => secured.destroy());
-				secured.on("close", () => upstream.destroy());
+				const link: Link = { machine, secured, upstream, quiet: false };
+				this.links.add(link);
+				const ends = () => {
+					if (!link.quiet) secured.destroy();
+				};
+				upstream.on("error", ends);
+				upstream.on("close", ends);
+				secured.on("close", () => {
+					this.links.delete(link);
+					upstream.destroy();
+				});
 			});
 		};
 		secured.on("data", reading);

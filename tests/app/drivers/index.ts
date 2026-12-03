@@ -259,6 +259,21 @@ export class AppDriver {
 		return this.goesSilent("delta");
 	}
 
+	/** Takes delta off the network the way a closed lid does: the link to it
+	 *  stays open and carries nothing, and every connection to it from then on
+	 *  is taken and never answered. */
+	deltaGoesQuiet(): void {
+		this.host.quiet("delta");
+	}
+
+	/** Has the link to delta carry nothing for as long as a link may, which
+	 *  cuts it. The try at connecting again that follows is left to the test. */
+	async linkSilenceRunsOut(): Promise<void> {
+		const cut = await this.host.linkSilenceRunsOut();
+		if (cut === 0)
+			throw new Error("the silence of a link passed and no link was made");
+	}
+
 	/** Takes delta off the network the way that leaves each try waiting to
 	 *  connect: the link to it dies, and no connection to it is made from then
 	 *  on, so a try ends only when the application gives it up or quits. */

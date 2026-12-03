@@ -326,6 +326,14 @@ message names, whether or not it has a command to send, so a tab left alone keep
 server. A first message that names no `beatMs` above zero fails the command with
 `machine_unreachable`.
 
+It also listens for the server's beats. A link on which nothing arrives for three beats
+in a row, not a beat, a reply or an event, is cut as if its output had ended, which is
+what a link to a machine whose lid was closed or that left the network does, since
+nothing ever closes it. What follows is what follows any end: the tab says the machine
+is not connected, and the next try connects it again once it answers. The count is
+`SILENT_BEATS` in `src-tauri/src/machines/deadline.rs`, and the same file holds what
+cuts a link, which the tests replace with one they drive.
+
 When the server's output ends, every command still waiting for its reply is rejected
 with `connection_ended`, whose message names the machine. None of them is sent again,
 because the viewing side cannot tell whether the server ran one. A machine the window has
@@ -515,12 +523,11 @@ made. Otherwise a server that ends as soon as it starts would be started over an
 with nothing between two starts.
 
 The viewing side does not yet do the rest of this page. The ten seconds of a try end
-with the first message, so a server that writes it and then says nothing keeps the try
-waiting for the answers to the commands that open its repositories again, and a command
-sent on a connection waits for its answer without limit. It reads past the first message
-without comparing versions, drops the server's beats, so it learns that a link has gone
-quiet only when the output ends, counts nothing against the limits, and shows a refusal
-as a command error. It also bounds neither the length of a line it reads nor the number
+with the first message, so a server that writes it and then goes on beating without
+answering keeps the try waiting for the answers to the commands that open its
+repositories again, and a command sent on a connection that still beats waits for its
+answer without limit. It reads past the first message without comparing versions,
+counts nothing against the limits, and shows a refusal as a command error. It also bounds neither the length of a line it reads nor the number
 of bytes in a raw reply it was waiting for, which need one limit between them, as a file
 read on the viewing machine has none either.
 

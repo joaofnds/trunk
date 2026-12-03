@@ -80,6 +80,9 @@ enum Aside {
     /// had not. The command that waits for such a try is unanswered until this
     /// arrives, and requests are served one at a time.
     ConnectDeadlinePasses { id: u64 },
+    /// Every link to another machine made now has carried nothing for as long as
+    /// a link may, and is cut, which a link otherwise is by the clock.
+    LinkSilenceRunsOut { id: u64 },
 }
 
 impl Aside {
@@ -89,6 +92,7 @@ impl Aside {
         let (id, told) = match self {
             Self::ConnectGracePasses { id } => (*id, connecting.grace_passes()),
             Self::ConnectDeadlinePasses { id } => (*id, connecting.pass()),
+            Self::LinkSilenceRunsOut { id } => (*id, connecting.silence_passes()),
         };
 
         reply_line(id, Ok(Ok(json!(told))))
@@ -331,8 +335,8 @@ fn end_where_it_stands(why: &str) -> ! {
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
 /// unchanged while no filesystem watch is created (D2). A try at connecting to
-/// another machine is out of grace, and has had its time, when `connecting` says
-/// so, and never by the clock.
+/// another machine is out of grace, and has had its time, and a link to one is cut
+/// for its silence, when `connecting` says so, and never by the clock.
 fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
         headless::builder(),
