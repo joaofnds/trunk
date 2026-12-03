@@ -216,7 +216,10 @@ tab with no call to `app.events.externalChange`, and so does the report each ser
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
 What the tab changes in a repository on another machine, one scenario to a file: an Undo
-of its newest commit and the Redo that puts it back, in `tests/app/remote-undo.test.ts`.
+of its newest commit and the Redo that puts it back, in `tests/app/remote-undo.test.ts`,
+and a file staged and committed, in `tests/app/remote-commit.test.ts`. The commit scenario
+also reads the repository with `git` where the stand-in keeps it. The application has no
+repository open at that path, so a commit found there is one the server made.
 
 The images of a repository on another machine, one scenario to a file: an image changed
 since its commit, read on both sides of its diff, in `tests/app/remote-image-diff.test.ts`,
