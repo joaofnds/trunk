@@ -14,6 +14,7 @@ import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
 import { DiffPaneDriver } from "./diff-pane.js";
+import { pressButton } from "./dom.js";
 import { EventsDriver } from "./events.js";
 import { MergeEditorDriver } from "./merge-editor.js";
 import { MessageEditorDriver } from "./message-editor.js";
@@ -96,6 +97,15 @@ export class AppDriver {
 		this.webview = fakes.webview;
 		this.path = fakes.path;
 		this.scheduler = scheduler;
+	}
+
+	/** Opens the repository `name` names the way the user does, through the
+	 *  folder dialog. */
+	async openByName(name: string): Promise<void> {
+		await this.settled();
+		this.dialog.chooses(name);
+
+		await pressButton("Open Repository");
 	}
 
 	/**
