@@ -281,6 +281,7 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
     match response.status().as_u16() {
         403 => unreached("it lets in only devices signed in to Tailscale with its own login"),
         502 => unreached("Trunk is not serving there"),
+        503 => unreached("Tailscale there did not say who may come in, or Trunk there is stopping"),
         status => unreached(&format!("it answered {status} where Trunk was expected")),
     }
 }
@@ -412,6 +413,48 @@ mod tests {
 
         let lengths: Vec<usize> = sending.iter().map(|message| message.len()).collect();
         assert_eq!(lengths, [MESSAGE_BYTES, MESSAGE_BYTES, 1]);
+    }
+
+    fn answered(status: u16) -> String {
+        let response = tungstenite::http::Response::builder()
+            .status(status)
+            .body(None)
+            .unwrap();
+
+        refused(&tungstenite::Error::Http(Box::new(response))).to_string()
+    }
+
+    #[test]
+    fn a_machine_that_lets_only_its_owner_in_says_so() {
+        assert_eq!(
+            answered(403),
+            "it lets in only devices signed in to Tailscale with its own login"
+        );
+    }
+
+    #[test]
+    fn a_machine_whose_tailscale_cannot_say_who_may_come_in_says_so() {
+        assert_eq!(
+            answered(503),
+            "Tailscale there did not say who may come in, or Trunk there is stopping"
+        );
+    }
+
+    #[test]
+    fn a_machine_with_nothing_behind_its_serve_mapping_is_not_serving() {
+        assert_eq!(answered(502), "Trunk is not serving there");
+    }
+
+    #[test]
+    fn a_machine_that_answers_as_trunk_does_not_names_its_answer() {
+        assert_eq!(answered(404), "it answered 404 where Trunk was expected");
+    }
+
+    #[test]
+    fn a_machine_whose_connection_fails_before_it_answers_could_not_be_reached() {
+        let failure = refused(&tungstenite::Error::ConnectionClosed).to_string();
+
+        assert_eq!(failure, "it could not be reached");
     }
 
     #[test]

@@ -128,10 +128,18 @@ connection in only when all of these hold:
   upgrade a page makes, and Trunk's own viewer sends none, so an upgrade with an
   `Origin` is answered `403 Forbidden` and closed.
 
-The status is read afresh for each connection, from the Tailscale client,
-given five seconds. A connection that fails either check, or that arrives while the
-status cannot be read or says Tailscale is not connected, is answered
-`403 Forbidden` and closed. A refused connection starts nothing.
+The checks that need nothing but the request run first: an upgrade with no login or
+with an `Origin` is refused before anything else is asked. Then the status is read
+afresh, from the Tailscale client, given five seconds. A connection that fails the
+`Host` or login check is answered `403 Forbidden` and closed. One that arrives while
+the status cannot be read or says Tailscale is not connected, or once the listener is
+ending, is answered `503 Service Unavailable` and closed, since nobody can then be told
+to be its owner. A refused connection starts nothing.
+
+At most eight connections are read and checked at once. One more is closed at once and
+the listener says `turned away a connection, as 8 wait to be let in`, so a caller that
+opens connections faster than they are refused holds no more than eight, each with one
+Tailscale client asked.
 
 A web page cannot set `Host` or `Tailscale-User-Login` on a request to the loopback
 interface, and one that reaches the listener through Serve carries its origin. Any
@@ -155,8 +163,8 @@ when a connection drops finishes. Each session costs a process of its own, about
 with one repository open.
 
 The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
-tells each session to end, which it does once its commands have answered, and exits 0
-once none runs. A second signal exits at once with status 1.
+starts no more sessions, refusing one still being let in, tells each session to end,
+which it does once its commands have answered, and exits 0 once none runs. A second signal exits at once with status 1.
 
 ## Which commands and events
 
@@ -273,7 +281,9 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   that name;
 - `it answered with a certificate this machine does not trust`;
 - `it lets in only devices signed in to Tailscale with its own login`, for a `403`, which
-  is how the listener refuses another login, a tagged device or another name;
+  is how the listener refuses another login, a tagged device, another name or a web page;
+- `Tailscale there did not say who may come in, or Trunk there is stopping`, for a
+  `503`;
 - `Trunk is not serving there`, for a `502`, which is what Serve answers when nothing
   listens behind its mapping;
 - `it answered <status> where Trunk was expected`, for any other answer;

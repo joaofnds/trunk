@@ -25,6 +25,11 @@ pub enum Refused {
     /// upgrade a page makes with the page's origin, which Trunk's own viewer never
     /// sends.
     FromAWebPage,
+    /// Tailscale on this machine could not say how it stands, so nobody can be told
+    /// to be its owner.
+    NoStatus,
+    /// The listener is ending and starts no session.
+    Ending,
 }
 
 impl std::fmt::Display for Refused {
@@ -33,6 +38,8 @@ impl std::fmt::Display for Refused {
             Self::NotAnUpgrade => "it was no WebSocket upgrade",
             Self::NotTheOwner => "it came from no device signed in with this machine's login",
             Self::FromAWebPage => "a web page made it",
+            Self::NoStatus => "Tailscale on this machine could not say how it stands",
+            Self::Ending => "the listener is ending",
         })
     }
 }
@@ -48,7 +55,72 @@ impl Refused {
             Self::NotTheOwner | Self::FromAWebPage => {
                 "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
+            Self::NoStatus | Self::Ending => {
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            }
         }
+    }
+}
+
+/// A WebSocket upgrade from a device Serve names, read from its request head, not yet
+/// checked against this machine.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Upgrade {
+    key: String,
+    /// The machine the request names, less the port.
+    host: String,
+    /// The login Serve names, as Tailscale meant it.
+    login: String,
+}
+
+impl Upgrade {
+    /// The upgrade the head `head` asks for. What can be refused without knowing how
+    /// this machine stands is refused here, so that nothing else is asked.
+    ///
+    /// # Errors
+    ///
+    /// Returns the refusal.
+    pub fn read(head: &[u8]) -> Result<Self, Refused> {
+        let mut headers = [httparse::EMPTY_HEADER; 64];
+        let mut request = httparse::Request::new(&mut headers);
+        let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
+            return Err(Refused::NotAnUpgrade);
+        };
+        let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
+        if has(&request, "origin") {
+            return Err(Refused::FromAWebPage);
+        }
+        let host = header(&request, "host").ok_or(Refused::NotTheOwner)?;
+        let login = header(&request, LOGIN).ok_or(Refused::NotTheOwner)?;
+
+        Ok(Self {
+            key: key.to_owned(),
+            host: host
+                .rsplit_once(':')
+                .map_or(host, |(name, _port)| name)
+                .to_owned(),
+            login: decoded(login),
+        })
+    }
+
+    /// The response that lets the upgrade in when it names this machine, which stands
+    /// as `own` says, and comes from its owner. A machine with no login, a tagged one,
+    /// has no owner to let in.
+    ///
+    /// # Errors
+    ///
+    /// Returns the refusal.
+    pub fn answer(&self, own: &Status) -> Result<String, Refused> {
+        let is_from_the_owner = self.host.eq_ignore_ascii_case(&own.name)
+            && own.login.as_deref() == Some(self.login.as_str());
+        if !is_from_the_owner {
+            return Err(Refused::NotTheOwner);
+        }
+
+        Ok(format!(
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+            tokio_tungstenite::tungstenite::handshake::derive_accept_key(self.key.as_bytes())
+        ))
     }
 }
 
@@ -58,24 +130,9 @@ impl Refused {
 /// # Errors
 ///
 /// Returns the refusal.
-pub fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
-    let mut headers = [httparse::EMPTY_HEADER; 64];
-    let mut request = httparse::Request::new(&mut headers);
-    let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
-        return Err(Refused::NotAnUpgrade);
-    };
-    let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
-    if has(&request, "origin") {
-        return Err(Refused::FromAWebPage);
-    }
-    if !is_from_the_owner(&request, own) {
-        return Err(Refused::NotTheOwner);
-    }
-
-    Ok(format!(
-        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
-        tokio_tungstenite::tungstenite::handshake::derive_accept_key(key.as_bytes())
-    ))
+#[cfg(test)]
+fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
+    Upgrade::read(head)?.answer(own)
 }
 
 /// The key of a WebSocket upgrade, or `None` for any other request.
@@ -90,20 +147,6 @@ fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head s
         && header(request, "sec-websocket-version") == Some("13");
 
     header(request, "sec-websocket-key").filter(|_| is_upgrade)
-}
-
-/// Whether `request` names this machine and comes from a device signed in with its
-/// login. A machine with no login, a tagged one, has no owner to let in.
-fn is_from_the_owner(request: &httparse::Request<'_, '_>, own: &Status) -> bool {
-    let Some(login) = &own.login else {
-        return false;
-    };
-    let names_this_machine = header(request, "host")
-        .map(|host| host.rsplit_once(':').map_or(host, |(name, _port)| name))
-        .is_some_and(|name| name.eq_ignore_ascii_case(&own.name));
-    let came_from = header(request, LOGIN).map(decoded);
-
-    names_this_machine && came_from.as_deref() == Some(login.as_str())
 }
 
 /// Whether `request` carries the header `name` at all, once or more.

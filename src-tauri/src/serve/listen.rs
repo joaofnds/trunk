@@ -17,7 +17,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::Notify;
+use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore, watch};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::Role;
@@ -28,6 +28,11 @@ use crate::tailscale::Tailscale;
 
 /// How long a connection is given to send its request head.
 const TIME_FOR_A_HEAD: Duration = Duration::from_secs(10);
+
+/// How many connections are let in or refused at once. One more is closed at once,
+/// so a caller that opens connections faster than they are refused holds no more
+/// than these, each with one Tailscale client asked how the machine stands.
+const ADMITTED_AT_ONCE: usize = 8;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
 /// ends the listener, and return the exit status.
@@ -51,13 +56,17 @@ async fn listen(port: u16, tailscale: Tailscale) -> std::io::Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
     let sessions = Sessions::default();
+    let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
 
     loop {
         tokio::select! {
             accepted = listener.accept() => {
-                if let Ok((connection, _)) = accepted {
-                    tokio::spawn(admit(connection, tailscale.clone(), sessions.clone()));
-                }
+                let Ok((connection, _)) = accepted else { continue };
+                let Ok(admission) = Arc::clone(&admitting).try_acquire_owned() else {
+                    say(&format!("turned away a connection, as {ADMITTED_AT_ONCE} wait to be let in"));
+                    continue;
+                };
+                tokio::spawn(admit(connection, tailscale.clone(), sessions.clone(), admission));
             }
             _ = terminate.recv() => break,
             _ = interrupt.recv() => break,
@@ -76,20 +85,18 @@ async fn listen(port: u16, tailscale: Tailscale) -> std::io::Result<()> {
 }
 
 /// Read the request on `connection` and serve a session on it when the door lets it
-/// in. A request refused starts nothing.
-async fn admit(mut connection: TcpStream, tailscale: Tailscale, sessions: Sessions) {
+/// in. A request refused starts nothing. `admission` is held until then.
+async fn admit(
+    mut connection: TcpStream,
+    tailscale: Tailscale,
+    sessions: Sessions,
+    admission: OwnedSemaphorePermit,
+) {
     let Ok(Ok((head, rest))) = tokio::time::timeout(TIME_FOR_A_HEAD, head(&mut connection)).await
     else {
         return;
     };
-    let answered = match tailscale.status().await {
-        Ok(own) => door::answer(&head, &own),
-        Err(error) => {
-            eprintln!("trunk serve: refused a connection, as {error}");
-            Err(Refused::NotTheOwner)
-        }
-    };
-    let accepted = match answered {
+    let accepted = match answer(&head, &tailscale, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
@@ -100,6 +107,7 @@ async fn admit(mut connection: TcpStream, tailscale: Tailscale, sessions: Sessio
     if connection.write_all(accepted.as_bytes()).await.is_err() {
         return;
     }
+    drop(admission);
 
     let socket = WebSocketStream::from_partially_read(
         connection,
@@ -111,6 +119,27 @@ async fn admit(mut connection: TcpStream, tailscale: Tailscale, sessions: Sessio
     if let Err(error) = serve(socket, &sessions).await {
         eprintln!("trunk serve: a session could not be started: {error}");
     }
+}
+
+/// What the request head `head` is answered with: the response that lets it in, or
+/// the refusal. Tailscale is asked how this machine stands only for an upgrade that
+/// could be let in.
+async fn answer(
+    head: &[u8],
+    tailscale: &Tailscale,
+    sessions: &Sessions,
+) -> Result<String, Refused> {
+    let upgrade = door::Upgrade::read(head)?;
+    let own = tailscale.status().await.map_err(|error| {
+        eprintln!("trunk serve: {error}");
+        Refused::NoStatus
+    })?;
+    let accepted = upgrade.answer(&own)?;
+    if sessions.are_ending() {
+        return Err(Refused::Ending);
+    }
+
+    Ok(accepted)
 }
 
 /// The request head on `connection`, and the bytes read past it. An error when the
@@ -136,23 +165,39 @@ async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)>
 }
 
 /// Carry a session of a `trunk serve` started for `socket` alone, until either ends.
+/// Once the listener is ending, no session starts, and one running is told to end.
 async fn serve(socket: WebSocketStream<TcpStream>, sessions: &Sessions) -> std::io::Result<()> {
-    let mut session = tokio::process::Command::new(std::env::current_exe()?)
-        .arg("serve")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .spawn()?;
+    let Some((mut session, mut ending)) = sessions.start()? else {
+        return Ok(());
+    };
+    let id = session
+        .id()
+        .expect("a session not yet waited for has an id");
     let input = session.stdin.take().expect("the session's input is piped");
     let output = session
         .stdout
         .take()
         .expect("the session's output is piped");
-    let id = sessions.began(&session);
 
     let (sink, stream) = socket.split();
     let mut reading = tokio::spawn(into_session(stream, input));
-    from_session(output, sink).await;
+    let carrying = from_session(output, sink);
+    tokio::pin!(carrying);
+    let mut told_to_end = false;
+    loop {
+        tokio::select! {
+            () = &mut carrying => break,
+            _ = ending.wait_for(|ending| *ending), if !told_to_end => {
+                told_to_end = true;
+                // SAFETY: `kill` takes a process id and a signal number and touches
+                // no memory of ours. This task owns the session and has not waited
+                // for it, so the id is still the session's.
+                unsafe {
+                    libc::kill(id.cast_signed(), libc::SIGTERM);
+                }
+            }
+        }
+    }
     reading.abort();
     let _ = (&mut reading).await;
     let status = session.wait().await;
@@ -205,35 +250,73 @@ async fn from_session(
     let _ = sink.close().await;
 }
 
-/// Write `line` on standard output, which says what the listener does. Nobody reading
-/// it stops nothing.
+/// Write `line` on standard output, which says what the listener does. The listener
+/// goes on when nothing reads it.
 fn say(line: &str) {
     use std::io::Write;
 
     let _ = writeln!(std::io::stdout(), "{line}");
 }
 
-/// The sessions running, by process id.
-#[derive(Clone, Default)]
+/// The sessions running, by process id, and whether the listener is ending.
+#[derive(Clone)]
 struct Sessions {
-    running: Arc<Mutex<HashSet<u32>>>,
+    running: Arc<Mutex<Running>>,
     changed: Arc<Notify>,
+    ending: Arc<watch::Sender<bool>>,
+}
+
+#[derive(Default)]
+struct Running {
+    ids: HashSet<u32>,
+    ending: bool,
+}
+
+impl Default for Sessions {
+    fn default() -> Self {
+        Self {
+            running: Arc::default(),
+            changed: Arc::default(),
+            ending: Arc::new(watch::Sender::new(false)),
+        }
+    }
 }
 
 impl Sessions {
-    /// Note a session that began, and return its process id.
-    fn began(&self, session: &Child) -> u32 {
+    /// Start a session, and return it with what says when it is to end, or `None`
+    /// once the listener is ending.
+    fn start(&self) -> std::io::Result<Option<(Child, watch::Receiver<bool>)>> {
+        let mut running = self.running.lock().unwrap();
+        if running.ending {
+            return Ok(None);
+        }
+
+        let mut command = tokio::process::Command::new(std::env::current_exe()?);
+        command
+            .arg("serve")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit());
+        #[cfg(target_os = "macos")]
+        crate::child::inherit_only_stdio(command.as_std_mut());
+        let session = command.spawn()?;
         let id = session
             .id()
             .expect("a session not yet waited for has an id");
-        self.running.lock().unwrap().insert(id);
+        running.ids.insert(id);
+        drop(running);
         say(&format!("session {id} began"));
 
-        id
+        Ok(Some((session, self.ending.subscribe())))
+    }
+
+    /// Whether the listener is ending, so that a session would not start.
+    fn are_ending(&self) -> bool {
+        self.running.lock().unwrap().ending
     }
 
     fn ended(&self, id: u32, status: std::io::Result<std::process::ExitStatus>) {
-        self.running.lock().unwrap().remove(&id);
+        self.running.lock().unwrap().ids.remove(&id);
         match status {
             Ok(status) => say(&format!("session {id} ended, {status}")),
             Err(error) => say(&format!("session {id} ended, {error}")),
@@ -241,24 +324,18 @@ impl Sessions {
         self.changed.notify_waiters();
     }
 
-    /// Tell each session running to end, which it does once each command it took has
-    /// answered.
+    /// Start no more sessions, and tell each one running to end, which it does once
+    /// each command it took has answered.
     fn end_each(&self) {
-        for &id in self.running.lock().unwrap().iter() {
-            // SAFETY: `kill` takes a process id and a signal number and touches no
-            // memory of ours. The id is a child not yet waited for, so it is no other
-            // process's.
-            unsafe {
-                libc::kill(id.cast_signed(), libc::SIGTERM);
-            }
-        }
+        self.running.lock().unwrap().ending = true;
+        self.ending.send_replace(true);
     }
 
     /// Returns once no session runs.
     async fn all_ended(&self) {
         loop {
             let changed = self.changed.notified();
-            if self.running.lock().unwrap().is_empty() {
+            if self.running.lock().unwrap().ids.is_empty() {
                 return;
             }
             changed.await;

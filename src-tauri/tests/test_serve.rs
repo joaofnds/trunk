@@ -10,6 +10,7 @@ use common::context::TestContext;
 use common::hooks::{PausedHook, RecordingMergeDriver};
 use common::serve::{Answer, HungLoginShell, Login, ServeHarness, Server, Viewer};
 use serde_json::{Value, json};
+use std::io::Read;
 use trunk_lib::commands::registry;
 
 fn harness() -> ServeHarness {
@@ -650,6 +651,78 @@ fn a_listener_refuses_a_plain_request_and_a_preflight_from_its_own_login() {
 
     assert_eq!((plain, preflight), (400, 400));
     assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_whose_tailscale_fails_refuses_an_upgrade_as_unable_to_say_who_may_come_in() {
+    let mut listening = harness().listen();
+    listening.tailscale.fail();
+
+    let refused = listening.upgrade(OWNER);
+
+    assert_eq!(refused.err(), Some(503));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_refuses_an_upgrade_with_no_login_before_it_asks_tailscale() {
+    let listening = harness().listen();
+
+    let refused = listening.upgrade(None);
+
+    assert_eq!(refused.err(), Some(403));
+    assert_eq!(listening.tailscale.times_asked(), 0);
+}
+
+#[test]
+fn a_listener_turns_away_a_connection_while_as_many_as_it_admits_at_once_wait() {
+    let mut listening = harness().listen();
+    let _waiting: Vec<_> = (0..8).map(|_| listening.connect_saying_nothing()).collect();
+
+    let mut turned_away = listening.connect_saying_nothing();
+    listening.says("turned away a connection");
+
+    assert_eq!(turned_away.read(&mut [0; 1]).unwrap(), 0);
+}
+
+#[test]
+fn a_listener_told_to_terminate_while_it_admits_a_connection_starts_no_session_for_it() {
+    let repository = repository();
+    let hook = PausedHook::install(&repository, "pre-commit");
+    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
+    let mut listening = harness().listen();
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    viewer.call(
+        "stage_file",
+        json!({ "path": repository.path(), "filePath": "staged.txt" }),
+    );
+    let commit = viewer.send(
+        "create_commit",
+        json!({ "path": repository.path(), "subject": "held by a hook" }),
+    );
+    hook.wait_until_started();
+    listening.tailscale.hold();
+    let admitting = listening.upgrade_waiting(OWNER);
+    listening.tailscale.wait_until_asked();
+
+    listening.server.terminate();
+    viewer.send_until_refused(
+        "ending",
+        "get_user_name",
+        &json!({ "path": repository.path() }),
+    );
+    listening.tailscale.let_go();
+    let latecomer = admitting.answered();
+    hook.let_go();
+    let committed = viewer.answer(commit);
+    let status = listening.server.exit();
+
+    assert_eq!(latecomer.err(), Some(503));
+    assert_eq!(committed, Answer::Ok(Value::Null));
+    assert!(status.success());
+    assert_eq!(listening.sessions(1).len(), 1);
+    assert!(!listening.server.left_a_process_running());
 }
 
 #[test]

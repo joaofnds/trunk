@@ -714,14 +714,8 @@ impl ServeHarness {
     /// Start `trunk serve --port 0` with a Tailscale client that says `DELTA_STATUS`,
     /// and read where it listens.
     pub fn listen(&self) -> Listening {
-        let status = self.home.path().join("tailscale-status.json");
-        std::fs::write(&status, DELTA_STATUS).unwrap();
-        let tailscale = self.home.path().join("tailscale");
-        std::fs::write(
-            &tailscale,
-            format!("#!/bin/sh\ncat '{}'\n", status.display()),
-        )
-        .unwrap();
+        let client = TailscaleStandIn::install(self.home.path());
+        let tailscale = client.program();
         std::fs::set_permissions(
             &tailscale,
             std::os::unix::fs::PermissionsExt::from_mode(0o755),
@@ -758,6 +752,7 @@ impl ServeHarness {
 
         Listening {
             server: Server::watch(child, (self.home.clone(), self.data_dir.clone())),
+            tailscale: client,
             address,
             lines,
             said: Vec::new(),
@@ -765,9 +760,92 @@ impl ServeHarness {
     }
 }
 
+/// The Tailscale client a listener asks how its machine stands, which says
+/// `DELTA_STATUS`, counts each time it is asked, and fails or waits when told to.
+pub struct TailscaleStandIn {
+    files: PathBuf,
+}
+
+impl TailscaleStandIn {
+    fn install(under: &Path) -> Self {
+        let files = under.join("tailscale-stand-in");
+        std::fs::create_dir_all(&files).unwrap();
+        let stand_in = Self { files };
+        std::fs::write(stand_in.file("status.json"), DELTA_STATUS).unwrap();
+        for fifo in ["asked", "let-go"] {
+            let made = Command::new("mkfifo")
+                .arg(stand_in.file(fifo))
+                .status()
+                .unwrap();
+            assert!(made.success(), "mkfifo failed");
+        }
+        let script = format!(
+            "#!/bin/sh\necho >> '{count}'\n[ -e '{fails}' ] && exit 1\nif [ -e '{held}' ]; then echo > '{asked}'; read line < '{let_go}'; fi\ncat '{status}'\n",
+            count = stand_in.file("count").display(),
+            fails = stand_in.file("fails").display(),
+            held = stand_in.file("held").display(),
+            asked = stand_in.file("asked").display(),
+            let_go = stand_in.file("let-go").display(),
+            status = stand_in.file("status.json").display(),
+        );
+        std::fs::write(stand_in.program(), script).unwrap();
+        std::fs::set_permissions(
+            stand_in.program(),
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+
+        stand_in
+    }
+
+    fn program(&self) -> PathBuf {
+        self.file("tailscale")
+    }
+
+    fn file(&self, name: &str) -> PathBuf {
+        self.files.join(name)
+    }
+
+    /// Have every status asked for from now on fail.
+    pub fn fail(&self) {
+        std::fs::write(self.file("fails"), "").unwrap();
+    }
+
+    /// Have the next status asked for wait until `let_go`.
+    pub fn hold(&self) {
+        std::fs::write(self.file("held"), "").unwrap();
+    }
+
+    /// Returns once a status held has been asked for.
+    pub fn wait_until_asked(&self) {
+        let asked = self.file("asked");
+        before_the_deadline(
+            "the listener asks Tailscale how its machine stands",
+            move || std::fs::read(asked),
+        )
+        .unwrap();
+    }
+
+    /// Let the status held answer, and answer at once from then on.
+    pub fn let_go(&self) {
+        std::fs::remove_file(self.file("held")).unwrap();
+        let let_go = self.file("let-go");
+        before_the_deadline("the held status takes its answer", move || {
+            std::fs::write(let_go, "\n")
+        })
+        .unwrap();
+    }
+
+    /// How many times the listener has asked how its machine stands.
+    pub fn times_asked(&self) -> usize {
+        std::fs::read_to_string(self.file("count")).map_or(0, |count| count.lines().count())
+    }
+}
+
 /// A running `trunk serve --port`, reached as Tailscale Serve reaches it.
 pub struct Listening {
     pub server: Server,
+    pub tailscale: TailscaleStandIn,
     address: String,
     lines: Receiver<String>,
     said: Vec<String>,
@@ -794,7 +872,16 @@ impl Listening {
         self.upgrade_with(login, &format!("Origin: {origin}\r\n"))
     }
 
+    /// Start opening a WebSocket as `upgrade` does, and return what finishes it.
+    pub fn upgrade_waiting(&self, login: Login) -> Upgrading {
+        self.send_upgrade(login, "")
+    }
+
     fn upgrade_with(&self, login: Login, extra: &str) -> Result<Viewer, u16> {
+        self.send_upgrade(login, extra).answered()
+    }
+
+    fn send_upgrade(&self, login: Login, extra: &str) -> Upgrading {
         let login = login.map_or_else(String::new, |login| {
             format!("Tailscale-User-Login: {login}\r\n")
         });
@@ -814,12 +901,27 @@ impl Listening {
                 .block_on(carry(address, request, answered, from_viewer, written));
         });
 
-        let status = answer.recv_timeout(DEADLINE).expect("the listener answers");
-        if status != 101 {
-            return Err(status);
+        Upgrading {
+            answer,
+            sending: Sending(to_server),
+            from_server,
         }
+    }
 
-        Ok(Viewer::connect(Sending(to_server), from_server))
+    /// Open a connection that sends nothing, as one stuck before its request does.
+    pub fn connect_saying_nothing(&self) -> std::net::TcpStream {
+        std::net::TcpStream::connect(&self.address).unwrap()
+    }
+
+    /// Returns once the listener has said a line that starts with `start`.
+    pub fn says(&mut self, start: &str) {
+        while !self.said.iter().any(|line| line.starts_with(start)) {
+            let line = self
+                .lines
+                .recv_timeout(DEADLINE)
+                .expect("the listener says more");
+            self.said.push(line);
+        }
     }
 
     /// Send `request` as it is, and return the response's status.
@@ -868,6 +970,32 @@ impl Listening {
     pub fn said(&mut self) -> &[String] {
         self.said.extend(self.lines.try_iter());
         &self.said
+    }
+}
+
+/// An upgrade sent to the listener and not yet answered.
+pub struct Upgrading {
+    answer: Receiver<u16>,
+    sending: Sending,
+    from_server: PipeReader,
+}
+
+impl Upgrading {
+    /// The viewer, once the listener has let the upgrade in.
+    ///
+    /// # Errors
+    ///
+    /// The status the listener refused the upgrade with.
+    pub fn answered(self) -> Result<Viewer, u16> {
+        let status = self
+            .answer
+            .recv_timeout(DEADLINE)
+            .expect("the listener answers");
+        if status != 101 {
+            return Err(status);
+        }
+
+        Ok(Viewer::connect(self.sending, self.from_server))
     }
 }
 
