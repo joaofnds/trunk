@@ -692,8 +692,8 @@ fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
 /// blocking pool, so the thread that delivered the command never waits for `ssh`.
 ///
-/// What the machines tell the window is emitted as this Trunk's own `repo-changed`
-/// and `reviews-changed`, so the tab hears a change there as it hears one here.
+/// What the machines tell the window on the way is emitted as this Trunk's own
+/// events, so the tab hears a change there as it hears one here.
 pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: InvokeResolver<R>) {
     tauri::async_runtime::spawn_blocking(move || {
         app.state::<Machines>()

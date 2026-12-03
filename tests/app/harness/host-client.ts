@@ -311,8 +311,9 @@ export class HostClient {
 	}
 
 	/** Ends each of those servers still running, the way a crash does, and
-	 *  returns once they have gone. The host may have started another by then:
-	 *  a tab that is still asking for something reconnects at its next command. */
+	 *  returns once they have gone. The host may have started another by then,
+	 *  since it connects again as soon as a connection ends with a repository
+	 *  open. */
 	async endServers(): Promise<void> {
 		const running = this.servers().filter(isRunning);
 		for (const server of running) process.kill(server, "SIGKILL");
