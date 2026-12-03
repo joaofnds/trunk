@@ -58,6 +58,14 @@ export function clearErrorToasts(): void {
 	_toasts = _toasts.filter((t) => t.kind !== "error");
 }
 
+/** Clears the errors that give `reason`, once it no longer holds, since it
+ *  would read as current. */
+export function clearErrorsSaying(reason: string): void {
+	_toasts = _toasts.filter(
+		(t) => t.kind !== "error" || !t.message.includes(reason),
+	);
+}
+
 function showError(message: string): void {
 	if (_toasts.some((t) => t.kind === "error" && t.message === message)) return;
 

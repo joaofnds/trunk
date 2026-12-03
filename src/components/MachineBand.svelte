@@ -1,5 +1,8 @@
 <script lang="ts">
-import { machineConnections } from "../lib/machine-connections.svelte.js";
+import {
+	machineConnections,
+	notConnectedTo,
+} from "../lib/machine-connections.svelte.js";
 import { machineOf } from "../lib/path.js";
 import Button from "../lib/ui/Button.svelte";
 
@@ -31,7 +34,7 @@ const lost = $derived(
 		aria-label="Connection to {machine}"
 	>
 		<div role="status" class="flex-1 min-w-0 flex flex-col text-callout">
-			<p class="m-0 text-text">Not connected to {machine}. Reconnecting…</p>
+			<p class="m-0 text-text">{notConnectedTo(machine)} Reconnecting…</p>
 			{#if lost.sshWrote !== null}
 				<p class="m-0 font-mono text-text-muted wrap-anywhere">
 					{lost.sshWrote}

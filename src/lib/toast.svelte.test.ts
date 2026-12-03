@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	_resetToasts,
+	clearErrorsSaying,
 	clearErrorToasts,
 	showToast,
 	toasts,
@@ -107,6 +108,31 @@ describe("toast store", () => {
 		clearErrorToasts();
 
 		expect(toasts.items.map((t) => t.message)).toEqual(["Stash created"]);
+	});
+
+	it("clears the errors that give a reason that no longer holds, and keeps the others", () => {
+		showToast("Not connected to delta.", "error");
+		showToast(
+			"Failed to load review comments: Not connected to delta.",
+			"error",
+		);
+		showToast("Commit failed: hook refused", "error");
+
+		clearErrorsSaying("Not connected to delta.");
+
+		expect(toasts.items.map((t) => t.message)).toEqual([
+			"Commit failed: hook refused",
+		]);
+	});
+
+	it("keeps a success that says what a cleared error said", () => {
+		showToast("Copied: Not connected to delta.", "success");
+
+		clearErrorsSaying("Not connected to delta.");
+
+		expect(toasts.items.map((t) => t.message)).toEqual([
+			"Copied: Not connected to delta.",
+		]);
 	});
 
 	it("drops the oldest error when a fourth arrives", () => {

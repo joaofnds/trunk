@@ -3,6 +3,7 @@ import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { safeInvoke } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
+import { clearErrorsSaying } from "./toast.svelte.js";
 
 /** What the app says of a machine in `machine-connection-changed`. */
 export interface MachineLink {
@@ -17,6 +18,12 @@ export interface MachineLink {
 /** A machine the window has repositories open on and cannot reach. */
 export interface NotConnected {
 	readonly sshWrote: string | null;
+}
+
+/** What the tab of a repository on `machine` says while it cannot be reached,
+ *  which is also what the app answers a command for a repository there. */
+export function notConnectedTo(machine: string): string {
+	return `Not connected to ${machine}.`;
 }
 
 const FIRST_WAIT_MS = 1000;
@@ -138,6 +145,7 @@ export function provideMachineConnections(): void {
 	let unlisten: (() => void) | undefined;
 	listen<MachineLink>("machine-connection-changed", ({ payload }) => {
 		connections.heard(payload);
+		if (payload.connected) clearErrorsSaying(notConnectedTo(payload.machine));
 	}).then((stop) => {
 		if (disposed) stop();
 		else unlisten = stop;
