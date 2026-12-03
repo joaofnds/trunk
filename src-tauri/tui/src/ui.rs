@@ -98,14 +98,14 @@ fn draw_tabs(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let left = Line::from(vec![
         Span::styled(" ● ", tab.fg(theme::ACCENT)),
         Span::styled(
-            format!("{} ", app.repo_name),
+            format!("{} ", app.repo_name()),
             tab.fg(theme::TEXT_STRONG).add_modifier(Modifier::BOLD),
         ),
     ]);
     let right = Line::from(vec![
         Span::styled("on ", Style::new().fg(theme::TEXT_SUBTLE)),
         Span::styled(
-            format!(" {} ", app.head),
+            format!(" {} ", app.head()),
             Style::new()
                 .fg(theme::ACCENT)
                 .bg(theme::lane_tint(0))
@@ -143,12 +143,12 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         spans.push(Span::styled(keys, key));
         spans.push(Span::styled(format!(" {meaning}   "), words));
     }
-    let noun = if app.commits.len() == 1 {
+    let noun = if app.commit_count() == 1 {
         "commit"
     } else {
         "commits"
     };
-    let count = Line::styled(format!("{} {noun} ", app.commits.len()), words).right_aligned();
+    let count = Line::styled(format!("{} {noun} ", app.commit_count()), words).right_aligned();
 
     let bar = Style::new().bg(theme::RAISED);
     frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
@@ -161,7 +161,7 @@ fn draw_sidebar(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
     let width = usize::from(area.width);
 
     let lines: Vec<Line<'_>> = app
-        .sidebar
+        .sidebar()
         .iter()
         .enumerate()
         .skip(app.sidebar_offset)
@@ -280,7 +280,7 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minut
     let height = usize::from(rows.height);
     app.graph_offset = scrolled(app.graph_offset, app.graph_row, height);
 
-    let rails_width = app.rails.first().map_or(0, Vec::len).max("GRAPH".len());
+    let rails_width = app.rails_width().max("GRAPH".len());
     let columns = Columns::sized(usize::from(area.width), rails_width);
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
@@ -288,7 +288,7 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minut
     let lines: Vec<Line<'_>> = (app.graph_offset..app.row_count())
         .take(height)
         .map(|index| {
-            let line = graph_line(app.row(index), &app.rails[index], &columns, now_minute);
+            let line = graph_line(app.row(index), app.rails(index), &columns, now_minute);
             if index == app.graph_row {
                 line.style(Style::new().bg(selection(app.focus, Focus::Graph)))
             } else {
@@ -659,7 +659,7 @@ mod tests {
             .collect()
     }
 
-    fn app() -> App {
+    fn commit() -> GraphCommit {
         let main = RefLabel {
             name: "refs/heads/main".to_owned(),
             short_name: "main".to_owned(),
@@ -667,7 +667,7 @@ mod tests {
             is_head: true,
             color_index: 0,
         };
-        let commit = GraphCommit {
+        GraphCommit {
             oid: "c".to_owned(),
             short_oid: "c".to_owned(),
             summary: "feat: add search".to_owned(),
@@ -686,7 +686,14 @@ mod tests {
             is_stash: false,
             in_head_chain: true,
             lane_ref: None,
-        };
+        }
+    }
+
+    fn app() -> App {
+        app_of(commit())
+    }
+
+    fn app_of(commit: GraphCommit) -> App {
         let refs = Refs {
             head: Head::Branch("main".to_owned()),
             local: vec![Branch {
@@ -745,7 +752,7 @@ mod tests {
 
     #[test]
     fn a_stash_row_carries_no_ref_pill() {
-        let mut app = app();
+        let mut commit = commit();
         let stash_label = RefLabel {
             name: "refs/stash".to_owned(),
             short_name: "stash".to_owned(),
@@ -753,9 +760,10 @@ mod tests {
             is_head: false,
             color_index: 1,
         };
-        app.commits[0].is_stash = true;
-        app.commits[0].refs = vec![stash_label];
-        app.commits[0].summary = "On main: experiment".to_owned();
+        commit.is_stash = true;
+        commit.refs = vec![stash_label];
+        commit.summary = "On main: experiment".to_owned();
+        let mut app = app_of(commit);
 
         let screen = screen(&mut app, 120, 10);
 
@@ -818,8 +826,9 @@ mod tests {
 
     #[test]
     fn a_ref_name_of_emoji_presentation_sequences_is_cut_to_its_column() {
-        let mut app = app();
-        app.commits[0].refs[0].short_name = "\u{2764}\u{fe0f}".repeat(20);
+        let mut commit = commit();
+        commit.refs[0].short_name = "\u{2764}\u{fe0f}".repeat(20);
+        let mut app = app_of(commit);
 
         let screen = screen(&mut app, 120, 10);
 
@@ -828,8 +837,9 @@ mod tests {
 
     /// The cell the date starts in on the row whose message is `summary`.
     fn date_cell(summary: &str, width: u16) -> Option<usize> {
-        let mut app = app();
-        app.commits[0].summary = summary.to_owned();
+        let mut commit = commit();
+        commit.summary = summary.to_owned();
+        let mut app = app_of(commit);
 
         let rows = cells(&mut app, width, 10);
 

@@ -76,13 +76,15 @@ pub enum Row<'a> {
     Commit(&'a GraphCommit),
 }
 
+/// The repository as read, which never changes after [`App::new`], and the view of it.
 pub struct App {
-    pub repo_name: String,
-    pub head: String,
-    pub sidebar: Vec<Entry>,
-    pub commits: Vec<GraphCommit>,
-    pub worktree_dirty: bool,
-    pub rails: Vec<Vec<Cell>>,
+    repo_name: String,
+    head: String,
+    sidebar: Vec<Entry>,
+    commits: Vec<GraphCommit>,
+    worktree_dirty: bool,
+    /// Drawn from `commits` once, so it holds only while they are never changed.
+    rails: Vec<Vec<Cell>>,
     pub focus: Focus,
     pub graph_row: usize,
     pub sidebar_row: usize,
@@ -123,6 +125,39 @@ impl App {
             sidebar_offset: 0,
             quit: false,
         }
+    }
+
+    #[must_use]
+    pub fn repo_name(&self) -> &str {
+        &self.repo_name
+    }
+
+    /// The checked-out branch's name, or "detached HEAD".
+    #[must_use]
+    pub fn head(&self) -> &str {
+        &self.head
+    }
+
+    #[must_use]
+    pub fn sidebar(&self) -> &[Entry] {
+        &self.sidebar
+    }
+
+    #[must_use]
+    pub const fn commit_count(&self) -> usize {
+        self.commits.len()
+    }
+
+    /// The cells the rails take across every row.
+    #[must_use]
+    pub fn rails_width(&self) -> usize {
+        self.rails.first().map_or(0, Vec::len)
+    }
+
+    /// The rail cells of row `index`.
+    #[must_use]
+    pub fn rails(&self, index: usize) -> &[Cell] {
+        &self.rails[index]
     }
 
     #[must_use]
