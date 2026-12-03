@@ -328,13 +328,21 @@ While a machine is being tried:
   was not made makes a try of its own, so several commands made together for a machine
   that never answers are rejected ten seconds apart.
 - A command for it is rejected with `machine_not_connected` at once when the machine was
-  already not connected, which is the case for every try `reconnect_machine` makes.
+  already not connected, which is the case for every try `reconnect_machine` makes,
+  until the try reads a server's first message. From that message on the machine is
+  no longer not connected, although the window has not been told so yet, and a command
+  waits for the try like any other. So the command a tab makes when it hears
+  `server_replaced` for its repository is sent on the new connection, while the other
+  repositories open on the machine are still being opened there.
 - A second `reconnect_machine` for it answers at once and makes no second try.
 - The thread that read its last connection waits for the try, and then finds nothing
   left to do.
 - A command that closes a repository on it, the machine being not connected, is
   answered at once. When that was the last repository open there, the machine is
-  forgotten once the try is over, if the try made no connection.
+  forgotten once the try is over, if the try made no connection. The repositories a
+  new connection opens are the ones open when the first message is read, so one closed
+  before that is not opened, and a close made after it waits for the try and is sent
+  to the new server.
 
 Only the app command `reconnect_machine` tries again. It takes the machine's name, makes
 one try and answers when the try is over, which is ten seconds later at most for a

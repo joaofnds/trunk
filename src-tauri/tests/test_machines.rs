@@ -81,6 +81,12 @@ struct Signs {
     /// Every script waiting to write is ended when the last reading end is let go,
     /// where of two scripts waiting to read one may never see the writing end go.
     held: PathBuf,
+    /// While this file names a repository, a script keeps back its answer to the
+    /// command that opens it.
+    kept_back: PathBuf,
+    /// A pipe a script writes more to than it takes before it answers an opening it
+    /// keeps back, so it answers once a test has read it all.
+    keeping: PathBuf,
 }
 
 /// What the window was told, and what wakes a test that waits to be told more.
@@ -120,6 +126,8 @@ impl Delta {
             brief: directory.path().join("brief"),
             silent: directory.path().join("silent"),
             held: pipe_at(directory.path().join("held")),
+            kept_back: directory.path().join("kept-back"),
+            keeping: pipe_at(directory.path().join("keeping")),
         };
         let pipe = pipe_at(directory.path().join("running"));
         let running = File::options()
@@ -296,16 +304,29 @@ impl Delta {
     }
 
     /// Returns once a silent script writes to the pipe that holds it, which it
-    /// does when it has nothing more to say. Opening the pipe to read waits for
-    /// that.
+    /// does when it has nothing more to say.
     fn wait_for_its_ssh_to_be_silent(&self) {
-        let held = self.signs.held.clone();
-        let (opened, open) = mpsc::channel();
-        std::thread::spawn(move || opened.send(File::open(held)));
+        let reading = read_once_written_to(&self.signs.held);
 
-        let reading = open.recv_timeout(DEADLINE).expect("an ssh is silent");
+        self.silenced.lock().unwrap().push(reading);
+    }
 
-        self.silenced.lock().unwrap().push(reading.unwrap());
+    /// A script keeps back its answer to the opening of the repository at `path`
+    /// from now on.
+    fn keeps_back_the_opening_of(&self, path: &str) {
+        std::fs::write(&self.signs.kept_back, path).unwrap();
+    }
+
+    /// The window asks for one more try at connecting to the machine, whose script
+    /// keeps back the answer to an opening. Returns once the script was asked for
+    /// that opening, with what the kept answer is let go through.
+    fn reconnects_up_to_the_opening_kept_back(&self) -> KeptBack {
+        let connecting = one_connection_at_a_time();
+        let _over = self.tried_again();
+        let kept = KeptBack(read_once_written_to(&self.signs.keeping));
+        drop(connecting);
+
+        kept
     }
 
     /// Every try at connecting made so far has had the time a try may take.
@@ -361,6 +382,28 @@ impl Delta {
                 serde_json::from_str::<Value>(line).map_or_else(|_| line.into(), |sent| said(&sent))
             })
             .collect()
+    }
+}
+
+/// The reading end of the pipe at `path`, once a script writes to it. Opening a
+/// pipe to read waits for that.
+fn read_once_written_to(pipe: &Path) -> File {
+    let pipe = pipe.to_owned();
+    let (opened, open) = mpsc::channel();
+    std::thread::spawn(move || opened.send(File::open(pipe)));
+
+    open.recv_timeout(DEADLINE)
+        .expect("a script writes to the pipe")
+        .unwrap()
+}
+
+/// The answer to an opening that a script keeps back, for as long as this is held.
+struct KeptBack(File);
+
+impl KeptBack {
+    /// The script answers the opening, having written all it had to write here.
+    fn let_go(mut self) {
+        self.0.read_to_end(&mut Vec::new()).unwrap();
     }
 }
 
@@ -423,6 +466,11 @@ while read -r line; do
 	case "$line" in
 	*'"{HANGS_UP}"'*) exit 0 ;;
 	esac
+	if [ -s '{kept_back}' ]; then
+		case "$line" in
+		*"\"path\":\"$(cat '{kept_back}')\""*'"open_repo"'*) printf '%70000s' ' ' >'{keeping}' ;;
+		esac
+	fi
 	id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
 	case "$line" in
 	*'"asset"'*) printf '{{"id":%s,"bytes":3,"mime":"text/html"}}\nPNG' "$id" ;;
@@ -436,6 +484,8 @@ done
         brief = signs.brief.display(),
         silent = signs.silent.display(),
         held = signs.held.display(),
+        kept_back = signs.kept_back.display(),
+        keeping = signs.keeping.display(),
         running = running.display()
     )
 }
@@ -1032,4 +1082,49 @@ fn a_machine_left_with_nothing_open_while_it_is_tried_is_forgotten_when_the_try_
     over.recv_timeout(DEADLINE).unwrap();
 
     assert_eq!(delta.told().split_off(1), [connected()]);
+}
+
+/// A machine that was not connected with `/a` and `/b` open on it, in the middle
+/// of the try that connects it again: its new server opened `/a` and keeps back
+/// its answer to the opening of `/b`.
+fn connected_again_up_to_its_second_repository() -> (Delta, KeptBack) {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/a").unwrap();
+    delta.answer("open_repo", "/b").unwrap();
+    delta.stops_answering();
+    delta.answer(HANGS_UP, "/a").unwrap_err();
+    delta.told_once(1);
+    delta.answers_again();
+    delta.keeps_back_the_opening_of("/b");
+    let kept = delta.reconnects_up_to_the_opening_kept_back();
+
+    (delta, kept)
+}
+
+#[test]
+fn a_command_made_while_a_new_connection_opens_the_repositories_is_answered_on_it() {
+    let (delta, opening) = connected_again_up_to_its_second_repository();
+
+    let answer = delta.sent("get_status", json!({ "path": "ssh://delta/a" }));
+    opening.let_go();
+
+    assert_eq!(answer.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
+    assert_eq!(
+        delta.heard().split_off(5),
+        ["connected", "open_repo /a", "open_repo /b", "get_status /a"]
+    );
+}
+
+#[test]
+fn a_repository_closed_while_a_new_connection_opens_the_repositories_is_closed_on_it() {
+    let (delta, opening) = connected_again_up_to_its_second_repository();
+
+    let closed = delta.sent("close_repo", json!({ "path": "ssh://delta/b" }));
+    opening.let_go();
+
+    assert_eq!(closed.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
+    assert_eq!(
+        delta.heard().split_off(5),
+        ["connected", "open_repo /a", "open_repo /b", "close_repo /b"]
+    );
 }

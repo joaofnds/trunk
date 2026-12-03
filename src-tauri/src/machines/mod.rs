@@ -252,7 +252,9 @@ struct Reached {
     open: Open,
     /// The connection ended with repositories open and none could be made in its
     /// place. A request is rejected where it is made from then on, and only
-    /// `Shared::reconnect` tries again.
+    /// `Shared::reconnect` tries again. It holds until a server there sends its
+    /// first message, which is before that server has opened the repositories and
+    /// before the window is told the machine is connected.
     lost: bool,
     /// The connection was made with no request waiting for it, and the window has
     /// sent none on it since. When such a connection ends it is not made again at
@@ -264,8 +266,9 @@ struct Reached {
     /// not answer holds up nothing for another, and this says meanwhile that the
     /// machine has no connection to hand out and that no second try is to be made.
     /// A request for a machine that is not connected is answered at once all the
-    /// same. Any other request for the machine waits for the try to be over, and so
-    /// does the thread that read the machine's last connection.
+    /// same, until the try has heard from a server there. Any other request for the
+    /// machine waits for the try to be over, and so does the thread that read the
+    /// machine's last connection.
     being_tried: bool,
 }
 
@@ -395,8 +398,8 @@ enum Route {
 
 impl Reached {
     /// Whether a request for the machine waits before it is answered: a try at
-    /// connecting is under way, and the window was not told the machine is not
-    /// connected, so the try may yet hand the request a connection.
+    /// connecting is under way that may yet hand the request a connection, since
+    /// the machine was connected until now or its server has answered the try.
     const fn keeps_a_request(&self) -> bool {
         self.being_tried && !self.lost
     }
@@ -429,8 +432,11 @@ impl Shared {
     /// while its machine is not connected is closed here whichever of the two came
     /// first.
     fn route(self: &Arc<Self>, request: &Request, tell: &Tell) -> Result<Route, Value> {
-        let (mut reached, connection) =
-            self.connected(self.reached.lock().unwrap(), &request.machine, tell);
+        let (mut reached, connection) = self.connected(
+            self.once_no_try_keeps_a_request(&request.machine),
+            &request.machine,
+            tell,
+        );
         let route = match connection {
             Ok(connection) => {
                 let known = reached
@@ -453,14 +459,16 @@ impl Shared {
     }
 
     /// The connection `asset` is asked for on, or `not_open` when the window has not
-    /// the repository it reads from open on its machine, which is looked up before
-    /// any connection is waited for or made.
+    /// the repository it reads from open on its machine. A try at the machine is
+    /// waited for first, and whether the repository is open is looked up and the
+    /// connection made under the one hold of the lock that follows, so no close in
+    /// between has a connection made for a repository that is open no longer.
     fn connection_to_the_open_repository_of(
         self: &Arc<Self>,
         asset: &AssetRequest,
         tell: &Tell,
     ) -> Result<Arc<Connection>, Value> {
-        let mut reached = self.reached.lock().unwrap();
+        let mut reached = self.once_no_try_keeps_a_request(&asset.machine);
         let is_open = reached
             .get(&asset.machine)
             .is_some_and(|known| known.open.lock().unwrap().contains_key(&asset.repo));
@@ -484,11 +492,20 @@ impl Shared {
         Ok(connection)
     }
 
+    /// The lock on the machines, taken once no try at `machine` is under way that a
+    /// request for it waits for.
+    fn once_no_try_keeps_a_request(&self, machine: &str) -> Known<'_> {
+        self.tried
+            .wait_while(self.reached.lock().unwrap(), |reached| {
+                reached.get(machine).is_some_and(Reached::keeps_a_request)
+            })
+            .unwrap()
+    }
+
     /// The connection of `machine`, made first when it has none or its last one
     /// ended, and the lock on the machines as it is held once that is known. The
-    /// caller holds it until it has kept what it needs, so no other request finds
-    /// the connection before that. A try another caller is making for the machine
-    /// is waited for, unless the machine is not connected, which is said at once.
+    /// caller took it with `once_no_try_keeps_a_request` and holds it until it has
+    /// kept what it needs, so no other request finds the connection before that.
     fn connected<'a>(
         self: &'a Arc<Self>,
         mut reached: Known<'a>,
@@ -502,12 +519,6 @@ impl Shared {
             );
             return (reached, Err(unavailable));
         };
-        reached = self
-            .tried
-            .wait_while(reached, |reached| {
-                reached.get(machine).is_some_and(Reached::keeps_a_request)
-            })
-            .unwrap();
         let known = reached.entry(machine.to_owned()).or_default();
         if known.lost {
             return (reached, Err(not_connected(machine)));
@@ -602,10 +613,7 @@ impl Shared {
             .get_mut(machine)
             .expect("a machine stays known while it is tried");
         let unreachable = match made {
-            Ok(connection) => {
-                known.lost = false;
-                return (reached, Some(connection));
-            }
+            Ok(connection) => return (reached, Some(connection)),
             Err(unreachable) => unreachable,
         };
 
@@ -653,10 +661,11 @@ impl Shared {
         (reached, made)
     }
 
-    /// A new connection to `machine` that has opened each repository in `open` and
-    /// told `tell` its server was replaced. When it ends it is made again, by its
-    /// own thread, so a tab hears of a machine it can no longer reach with no
-    /// request. The try is given up when the deadline says it has had its time.
+    /// A new connection to `machine` that has opened each repository the window has
+    /// open there and told `tell` its server was replaced. When it ends it is made
+    /// again, by its own thread, so a tab hears of a machine it can no longer reach
+    /// with no request. The try is given up when the deadline says it has had its
+    /// time. `open` is where the repositories open on the machine are kept.
     fn connect(
         self: &Arc<Self>,
         settings: &Settings,
@@ -679,7 +688,7 @@ impl Shared {
         let ended = move || shared.replace(&lost, &told);
 
         let connection = Connection::start(settings, machine, &self.deadline, reported, ended)?;
-        let opened = open.lock().unwrap().clone();
+        let opened = self.open_where_a_server_answered(machine);
         let replaces_a_server = !opened.is_empty();
         for (path, hidden) in opened {
             reopen(&connection, &path, hidden);
@@ -690,6 +699,25 @@ impl Shared {
         }
 
         Ok(connection)
+    }
+
+    /// The repositories the window has open on `machine`, whose new server has just
+    /// sent its first message. From this hold of the lock on, the machine is no
+    /// longer one that is not connected, so a request for it waits for the try to be
+    /// over and is sent on the new connection: a command the window makes when it
+    /// hears a server was replaced is not rejected, and a repository closed after
+    /// this, which the new server is asked to open, is closed there. One closed
+    /// before this is not among those returned.
+    fn open_where_a_server_answered(&self, machine: &str) -> BTreeMap<String, Hidden> {
+        let mut reached = self.reached.lock().unwrap();
+        let known = reached
+            .get_mut(machine)
+            .expect("a machine stays known while it is tried");
+        known.lost = false;
+        let open = known.open.lock().unwrap().clone();
+        drop(reached);
+
+        open
     }
 }
 
