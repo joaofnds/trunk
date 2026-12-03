@@ -12,7 +12,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -35,6 +35,13 @@ const A_MESSAGE_NAMING_AN_ASSET: &str =
 /// Far longer than any answer takes, so that a command nothing answers fails its test
 /// in place of hanging it.
 const DEADLINE: Duration = Duration::from_mins(1);
+
+/// Held while a connection may be made, so that the tests of this file start one
+/// script at a time. A script started while another test's thread is making the
+/// pipes of its own was seen to inherit them, on macOS, and it then holds that
+/// test's output open after the script that wrote to it has ended, so the
+/// connection never ends.
+static ONE_CONNECTION_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 /// A machine named `delta` whose every connection is the script, and what the
 /// script was sent.
@@ -113,6 +120,7 @@ impl Delta {
         let (answered, answers) = mpsc::channel();
 
         let told = Arc::clone(&self.told);
+        let connecting = one_connection_at_a_time();
         self.machines.send(
             request,
             move |notice| {
@@ -121,6 +129,7 @@ impl Delta {
             },
             move |answer| answered.send(answer).unwrap(),
         );
+        drop(connecting);
 
         answers
             .recv_timeout(DEADLINE)
@@ -135,6 +144,7 @@ impl Delta {
         ))
         .unwrap();
 
+        let _connecting = one_connection_at_a_time();
         self.machines.asset(&asset, |_| {})
     }
 
@@ -170,6 +180,12 @@ impl Delta {
             })
             .collect()
     }
+}
+
+fn one_connection_at_a_time() -> MutexGuard<'static, ()> {
+    ONE_CONNECTION_AT_A_TIME
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
 }
 
 /// A request as these tests name it. A command is what it is, the repository it acts
