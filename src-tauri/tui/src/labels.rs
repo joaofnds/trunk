@@ -49,28 +49,26 @@ pub fn initials(name: &str) -> String {
 /// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
 #[must_use]
 pub fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
-    let (header, rest) = summary.split_once(':')?;
-    let kind_end = header
-        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .unwrap_or(header.len());
-    let kind = &header[..kind_end];
-    let after_kind = &header[kind_end..];
-    let after_scope = match after_kind.strip_prefix('(') {
-        Some(scope) => {
-            let (inside, after) = scope.split_once(')')?;
-            if inside.is_empty() {
-                return None;
-            }
-            after
-        }
-        None => after_kind,
-    };
-
-    if kind.is_empty() || !(after_scope.is_empty() || after_scope == "!") {
+    let kind_end = summary
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .unwrap_or(summary.len());
+    if kind_end == 0 {
         return None;
     }
 
-    Some((kind, header, rest.trim_start()))
+    let mut after = &summary[kind_end..];
+    if let Some(scope) = after.strip_prefix('(') {
+        let close = scope.find(')')?;
+        if close == 0 {
+            return None;
+        }
+        after = &scope[close + 1..];
+    }
+    after = after.strip_prefix('!').unwrap_or(after);
+    let rest = after.strip_prefix(':')?;
+    let header = &summary[..summary.len() - after.len()];
+
+    Some((&summary[..kind_end], header, rest.trim_start()))
 }
 
 #[cfg(test)]
@@ -131,5 +129,7 @@ mod tests {
         a_summary_without_a_colon_is_not_conventional: "Merge branch 'x' into main" => None,
         words_before_the_colon_are_not_a_type: "On main: WIP" => None,
         an_empty_scope_is_not_a_scope: "feat(): nothing" => None,
+        a_colon_inside_the_scope_stays_in_the_header: "feat(a:b): x" => Some(("feat", "feat(a:b)", "x")),
+        a_type_is_ascii_word_characters_only: "ação: x" => None,
     }
 }
