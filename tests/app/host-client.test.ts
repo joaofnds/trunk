@@ -113,6 +113,33 @@ describe("host client", () => {
 		expect(isRunning(host.pid)).toBe(false);
 	});
 
+	it("leaves a command still waiting when the application quits unanswered, as a closed window leaves it", async () => {
+		host = await HostClient.spawn({ otherMachines: true });
+		await host.hang("delta");
+		const opening = host.invoke("open_repo", {
+			path: "tailnet://delta/repository",
+		});
+		const settled = settles(opening);
+		await waitFor("a connection that never answers", () =>
+			host?.stillWaiting().length ? true : null,
+		);
+
+		await host.quit();
+		await turnOfTheEventLoop();
+
+		expect(settled()).toBe(false);
+	});
+
+	it("leaves a command sent after the application quit unanswered", async () => {
+		host = await HostClient.spawn();
+		await host.quit();
+
+		const settled = settles(host.invoke("list_refs", { path: "/nowhere" }));
+		await turnOfTheEventLoop();
+
+		expect(settled()).toBe(false);
+	});
+
 	it("ends by itself when its input ends with a request to shut down waiting behind that command", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.hang("delta");
@@ -169,4 +196,24 @@ function filesUnder(root: string): string[] {
 	return readdirSync(root, { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => entry.name);
+}
+
+/** Whether `promise` has been answered or refused, read at the moment of asking. */
+function settles(promise: Promise<unknown>): () => boolean {
+	let settled = false;
+	promise.then(
+		() => {
+			settled = true;
+		},
+		() => {
+			settled = true;
+		},
+	);
+	return () => settled;
+}
+
+/** Returns once every reaction already queued has run, so a promise answered by
+ *  then has been seen to settle. */
+function turnOfTheEventLoop(): Promise<void> {
+	return new Promise((resolve) => setImmediate(resolve));
 }

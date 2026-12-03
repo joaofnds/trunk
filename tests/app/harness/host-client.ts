@@ -463,14 +463,15 @@ export class HostClient {
 	/**
 	 * Unmounting the application destroys effects, and their `plugin:event|unlisten`
 	 * calls land in microtasks after `teardown` has moved on. A closing client has
-	 * nothing left to unregister, so those resolve quietly rather than writing down
-	 * a pipe nobody is reading.
+	 * nothing left to unregister, so those are never answered rather than written
+	 * down a pipe nobody is reading: a window that has closed answers nothing, and
+	 * an answer of `null` would reach code that reads it as the command's result.
 	 */
 	private request(
 		body: Record<string, unknown>,
 		onReply?: (value: unknown) => void,
 	): Promise<unknown> {
-		if (this.closing || this.exited) return Promise.resolve(null);
+		if (this.closing || this.exited) return new Promise(() => {});
 
 		const id = this.nextId++;
 		const label = String(body.cmd ?? body.verb);
@@ -550,8 +551,7 @@ export class HostClient {
 				const failure = new Error(this.exited);
 				for (const [, waiter] of this.pending) {
 					clearTimeout(waiter.stallTimer);
-					if (this.closing) waiter.resolve(null);
-					else waiter.reject(failure);
+					if (!this.closing) waiter.reject(failure);
 				}
 				this.pending.clear();
 				reject(failure);
