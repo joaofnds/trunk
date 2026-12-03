@@ -667,7 +667,7 @@ mod tests {
     use ratatui::style::Style;
 
     use super::{draw, page};
-    use crate::app::{App, Focus};
+    use crate::app::{Action, App, Focus};
     use crate::sidebar::{Branch, Head, Refs};
     use crate::theme;
 
@@ -784,6 +784,25 @@ mod tests {
             "{:?}",
             screen[9]
         );
+    }
+
+    #[test]
+    fn the_graph_scrolls_to_keep_the_selection_on_screen() {
+        let commits = (0..20)
+            .map(|n| GraphCommit {
+                oid: format!("c{n}"),
+                summary: format!("commit number {n}"),
+                refs: Vec::new(),
+                ..commit()
+            })
+            .collect();
+        let mut app = App::new("trunk".to_owned(), &Refs::default(), commits, false);
+        app.apply(Action::Bottom, 7);
+
+        let screen = screen(&mut app, 120, 10).join("\n");
+
+        assert!(screen.contains("commit number 19"), "{screen}");
+        assert!(!screen.contains("commit number 0 "), "{screen}");
     }
 
     #[test]

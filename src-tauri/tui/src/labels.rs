@@ -96,6 +96,10 @@ mod tests {
         under_a_year_counts_months: 60 * 24 * 30 * 3 => "3mo ago",
         a_year_or_more_counts_years: 525_600 * 2 => "2y ago",
         a_future_timestamp_is_just_now: -5 => "just now",
+        an_hour_is_an_hour: 60 => "1h ago",
+        a_day_is_a_day: 1_440 => "1d ago",
+        thirty_days_are_a_month: 43_200 => "1mo ago",
+        three_hundred_sixty_five_days_are_a_year: 525_600 => "1y ago",
     }
 
     #[test]

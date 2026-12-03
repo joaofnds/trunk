@@ -352,8 +352,8 @@ fn first_ref(entries: &[Entry]) -> usize {
 mod tests {
     use trunk_git::types::GraphCommit;
 
-    use super::{Action, App, Entry, Focus};
-    use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Tag};
+    use super::{Action, App, Entry, Focus, Section};
+    use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -501,6 +501,108 @@ mod tests {
         app.apply(Action::PageDown, 1);
 
         assert_eq!(selected(&app), "t1");
+    }
+
+    #[test]
+    fn moving_up_stops_at_the_first_row_and_top_returns_to_it() {
+        let mut app = app();
+        app.apply(Action::Up, 10);
+        let after_up = app.graph_row;
+        app.apply(Action::Bottom, 10);
+
+        app.apply(Action::Top, 10);
+
+        assert_eq!((after_up, app.graph_row), (0, 0));
+    }
+
+    #[test]
+    fn a_page_down_moves_by_a_page_and_stops_at_the_bottom() {
+        let mut app = app();
+
+        app.apply(Action::PageDown, 1);
+        let one_page_down = app.graph_row;
+        app.apply(Action::PageDown, 10);
+
+        assert_eq!((one_page_down, app.graph_row), (1, 2));
+    }
+
+    #[test]
+    fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
+        let refs = Refs {
+            tags: vec![Tag {
+                name: "v1".to_owned(),
+                tip: Some("a".to_owned()),
+            }],
+            ..Refs::default()
+        };
+        let commits = vec![commit("b", &["a"]), commit("a", &[])];
+        let mut app = App::new("repo".to_owned(), &refs, commits, true);
+        app.apply(Action::SwitchFocus, 10);
+
+        app.apply(Action::Open, 10);
+
+        assert_eq!(app.graph_row, 2);
+    }
+
+    #[test]
+    fn a_detached_head_is_named_as_such() {
+        let app = App::new("repo".to_owned(), &Refs::default(), Vec::new(), false);
+
+        assert_eq!(app.head(), "detached HEAD");
+    }
+
+    #[test]
+    fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() {
+        let refs = Refs {
+            local: vec![Branch {
+                name: "main".to_owned(),
+                is_head: false,
+                tip: None,
+                ahead: 0,
+                behind: 0,
+            }],
+            remote: vec![RemoteBranch {
+                remote: "origin".to_owned(),
+                name: "main".to_owned(),
+                tip: None,
+            }],
+            tags: vec![Tag {
+                name: "v1".to_owned(),
+                tip: None,
+            }],
+            stashes: vec![Stash {
+                index: 0,
+                message: "On main: wip".to_owned(),
+                tip: "s".to_owned(),
+            }],
+            ..Refs::default()
+        };
+
+        let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+
+        let shown: Vec<String> = app
+            .sidebar()
+            .iter()
+            .filter_map(|entry| match entry {
+                Entry::Heading { section, .. } => Some(format!("{section:?}")),
+                Entry::Ref {
+                    section: Section::Stashes,
+                    label,
+                    ..
+                } => Some(label.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                "Local",
+                "Remote",
+                "Tags",
+                "Stashes",
+                "stash@{0} On main: wip"
+            ]
+        );
     }
 
     #[test]

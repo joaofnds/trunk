@@ -180,6 +180,15 @@ mod tests {
     }
 
     #[test]
+    fn a_parent_outside_the_loaded_history_gets_no_link() {
+        let commits = [commit("b", 0, 0, &["a", "gone"]), commit("a", 0, 0, &[])];
+
+        let nodes = nodes(&commits, false);
+
+        assert_eq!(nodes[0].links, [link(1, 0)]);
+    }
+
+    #[test]
     fn a_stash_is_marked_and_its_link_dashed() {
         let stash = GraphCommit {
             is_stash: true,
