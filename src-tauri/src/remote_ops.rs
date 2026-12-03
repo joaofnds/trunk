@@ -38,7 +38,7 @@ impl RemoteProcess {
         if let Ok(pid) = i32::try_from(self.pid)
             && pid > 0
         {
-            // SAFETY: this group was created by our child with process_group(0).
+            // SAFETY: this group is the session our child leads, so it holds only what the child started.
             unsafe {
                 libc::kill(
                     -pid,

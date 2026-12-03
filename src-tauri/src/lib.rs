@@ -2,6 +2,8 @@ pub mod activity;
 mod app_identity;
 mod asset;
 pub mod background_fetch;
+#[cfg(unix)]
+mod child;
 pub mod cli;
 pub mod commands;
 #[cfg(feature = "drive")]

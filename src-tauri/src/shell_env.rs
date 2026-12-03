@@ -127,8 +127,11 @@ fn ask_login_shell(
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     #[cfg(unix)]
-    if matches!(stopper, Stopper::Deadline) {
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    {
+        if matches!(stopper, Stopper::Deadline) {
+            crate::child::lead_own_session(&mut command);
+        }
+        crate::child::inherit_only_stdio(&mut command);
     }
     let mut child = command.spawn().ok()?;
 

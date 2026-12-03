@@ -340,7 +340,10 @@ impl BackgroundFetch {
             command.env(crate::fetch_worker::RESOLVED_PATH_VARIABLE, path);
         }
         #[cfg(unix)]
-        command.process_group(0);
+        {
+            crate::child::lead_own_session(command.as_std_mut());
+            crate::child::inherit_only_stdio(command.as_std_mut());
+        }
         let mut child = command
             .spawn()
             .map_err(|_| TrunkError::new("worker_unavailable", "Fetch worker could not start"))?;

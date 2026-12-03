@@ -148,9 +148,7 @@ struct Running {
 
 impl Started {
     /// Start `ssh`, unless this Trunk is quitting. It is started under the lock
-    /// that `end_all` takes, so none is started while the ones running are ended,
-    /// and no two are started at the same moment: on macOS a child started while
-    /// another thread makes the pipes of its own is born holding them.
+    /// that `end_all` takes, so none is started while the ones running are ended.
     fn start(self: &Arc<Self>, ssh: &mut Command) -> std::io::Result<Ssh> {
         let mut running = self.0.lock().unwrap();
         if running.quitting {
@@ -158,7 +156,10 @@ impl Started {
         }
 
         #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(ssh, 0);
+        {
+            crate::child::lead_own_session(ssh);
+            crate::child::inherit_only_stdio(ssh);
+        }
         let child = ssh.spawn()?;
         running.groups.insert(child.id());
         drop(running);
