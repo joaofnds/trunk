@@ -138,7 +138,9 @@ A connection let in is answered `101 Switching Protocols` and carries one sessio
 listener starts `trunk serve` with no argument for it alone, sends what that session
 writes in binary messages and writes the bytes of each message the viewer sends to its
 input. A message boundary means nothing: the messages together are the stream above,
-split wherever they fall. A session ends as How it ends says, its input ending when the
+split wherever they fall. Each side writes messages of at most 64 KiB and reads none
+longer, ending the connection on one, so a line of any length the limits allow crosses
+in as many messages as it needs and is refused only as `oversized`. A session ends as How it ends says, its input ending when the
 viewer closes the connection or the connection fails, and the listener then closes the
 connection. So what a connection opened is closed with its session, a repository two
 connections have open is open in each session until that one closes it, nothing one
@@ -247,7 +249,8 @@ send on as the window wrote it. The first such command for a machine dials
 where the suffix is the `MagicDNSSuffix` in `tailscale status --json`, read from the
 client `TRUNK_TAILSCALE` names, and trusts the certificate Serve answers with as the
 system trusts it, which holds the one Tailscale issues for the machine's name. The
-WebSocket carries the stream above in binary messages, split wherever they fall, and
+WebSocket carries the stream above in binary messages of at most 64 KiB, split
+wherever they fall, and
 lasts until the viewing Trunk exits or the server's output ends. Closing it ends the
 session on the other machine, as Listening says, and the kernel closes it for a Trunk
 that is killed or crashes, so a viewing Trunk leaves nothing running on either machine

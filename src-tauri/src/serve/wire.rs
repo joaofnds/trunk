@@ -6,6 +6,20 @@ use serde_json::{Map, Value, json};
 
 use super::Limits;
 
+/// The most bytes of the stream one WebSocket message carries, each way. A writer
+/// splits what it writes into messages no longer, and a reader takes none longer, so
+/// a line of any length the limits allow crosses as many messages as it needs.
+pub const MESSAGE_BYTES: usize = 64 * 1024;
+
+/// The bounds of a WebSocket that carries the stream, which turn away a message
+/// longer than `MESSAGE_BYTES`.
+#[must_use]
+pub fn carrying() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
+    tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default()
+        .max_message_size(Some(MESSAGE_BYTES))
+        .max_frame_size(Some(MESSAGE_BYTES))
+}
+
 pub const BEAT: &str = r#"{"beat":1}"#;
 
 #[derive(Serialize)]

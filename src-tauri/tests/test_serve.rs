@@ -671,6 +671,20 @@ fn a_listener_outlives_a_connection_and_ends_only_that_ones_session() {
 }
 
 #[test]
+fn a_listener_refuses_a_line_over_the_size_it_stated_and_answers_the_next_request() {
+    let repository = repository();
+    let listening = harness().listen();
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    let limit = usize::try_from(viewer.hello()["maxRequestBytes"].as_u64().unwrap()).unwrap();
+
+    viewer.write_line(&"x".repeat(limit + 1));
+    let next = viewer.send("open_repo", json!({ "path": repository.path() }));
+
+    assert_eq!(viewer.refusal_without_id(), refused("oversized"));
+    assert_eq!(viewer.answer(next), Answer::Ok(Value::Null));
+}
+
+#[test]
 fn refs_one_connection_hides_stay_in_the_graph_of_another() {
     let repository = a_repository_with_a_branch();
     let listening = harness().listen();

@@ -23,13 +23,11 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::Role;
 
 use super::door::{self, Refused};
+use super::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
 
 /// How long a connection is given to send its request head.
 const TIME_FOR_A_HEAD: Duration = Duration::from_secs(10);
-
-/// How many bytes of a session's output go in one message at most.
-const MESSAGE_BYTES: usize = 64 * 1024;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
 /// ends the listener, and return the exit status.
@@ -103,7 +101,13 @@ async fn admit(mut connection: TcpStream, tailscale: Tailscale, sessions: Sessio
         return;
     }
 
-    let socket = WebSocketStream::from_partially_read(connection, rest, Role::Server, None).await;
+    let socket = WebSocketStream::from_partially_read(
+        connection,
+        rest,
+        Role::Server,
+        Some(wire::carrying()),
+    )
+    .await;
     if let Err(error) = serve(socket, &sessions).await {
         eprintln!("trunk serve: a session could not be started: {error}");
     }

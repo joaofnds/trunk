@@ -9,12 +9,16 @@ use futures_util::{SinkExt, StreamExt};
 use rustls::ClientConfig;
 use rustls::pki_types::{CertificateDer, ServerName};
 use tokio::net::TcpStream;
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio_rustls::TlsConnector;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::{self, Message};
 
+use crate::serve::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
+
+/// How many messages wait to be sent before a write waits for the link, as a write
+/// to a pipe waits once the pipe is full.
+const WAITING_TO_BE_SENT: usize = 16;
 
 /// The port of Trunk's Serve mapping, the same on every machine.
 pub const SERVE_PORT: u16 = 47801;
@@ -144,7 +148,18 @@ type Socket = WebSocketStream<tokio_rustls::client::TlsStream<TcpStream>>;
 /// either end closes it or the stream is let go of.
 fn carried(dialed: impl Future<Output = io::Result<Socket>> + Send + 'static) -> Carrier {
     let (arrived, arriving) = mpsc::channel();
-    let (sent, sending) = unbounded_channel();
+    let (written, to_send) = mpsc::sync_channel(WAITING_TO_BE_SENT);
+    let (sent, sending) = tokio::sync::mpsc::channel(WAITING_TO_BE_SENT);
+    std::thread::Builder::new()
+        .name("machine-writes".into())
+        .spawn(move || {
+            for message in to_send {
+                if sent.blocking_send(message).is_err() {
+                    return;
+                }
+            }
+        })
+        .expect("a thread for a connection's writes starts");
     let carrying = tauri::async_runtime::spawn(async move {
         match dialed.await {
             Ok(socket) => carry(socket, &arrived, sending).await,
@@ -159,17 +174,17 @@ fn carried(dialed: impl Future<Output = io::Result<Socket>> + Send + 'static) ->
             arriving,
             unread: Cursor::default(),
         }),
-        input: Box::new(Departing(sent)),
+        input: Box::new(Departing(written)),
         held: Box::new(Carrying(carrying)),
     }
 }
 
-/// Hand each message `socket` brings to `arrived` and send each write `sending`
+/// Hand each message `socket` brings to `arrived` and send each message `sending`
 /// brings, until either side has ended.
 async fn carry(
     socket: Socket,
     arrived: &mpsc::Sender<io::Result<Vec<u8>>>,
-    mut sending: UnboundedReceiver<Vec<u8>>,
+    mut sending: tokio::sync::mpsc::Receiver<Vec<u8>>,
 ) {
     let (mut toward, mut from) = socket.split();
 
@@ -228,9 +243,13 @@ async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Resul
             }
         })?;
 
-    let (socket, _) = tokio_tungstenite::client_async(format!("wss://{name}:{SERVE_PORT}/"), tls)
-        .await
-        .map_err(|failure| refused(&failure))?;
+    let (socket, _) = tokio_tungstenite::client_async_with_config(
+        format!("wss://{name}:{SERVE_PORT}/"),
+        tls,
+        Some(wire::carrying()),
+    )
+    .await
+    .map_err(|failure| refused(&failure))?;
 
     Ok(socket)
 }
@@ -292,16 +311,18 @@ impl Read for Arriving {
     }
 }
 
-/// What is written to the Trunk there, a message for each write.
-struct Departing(UnboundedSender<Vec<u8>>);
+/// What is written to the Trunk there, in messages no longer than one carries. A
+/// write waits while the link is behind, as a write to a full pipe does.
+struct Departing(mpsc::SyncSender<Vec<u8>>);
 
 impl Write for Departing {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let message = &bytes[..bytes.len().min(MESSAGE_BYTES)];
         self.0
-            .send(bytes.to_vec())
+            .send(message.to_vec())
             .map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe))?;
 
-        Ok(bytes.len())
+        Ok(message.len())
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -374,6 +395,20 @@ mod tests {
         stream.read_to_string(&mut read).unwrap();
 
         assert_eq!(read, "abc\n");
+    }
+
+    #[test]
+    fn a_write_longer_than_a_message_carries_goes_in_messages_no_longer() {
+        let (sent, sending) = mpsc::sync_channel(8);
+        let mut departing = Departing(sent);
+
+        departing
+            .write_all(&vec![b'x'; 2 * MESSAGE_BYTES + 1])
+            .unwrap();
+        drop(departing);
+
+        let lengths: Vec<usize> = sending.iter().map(|message| message.len()).collect();
+        assert_eq!(lengths, [MESSAGE_BYTES, MESSAGE_BYTES, 1]);
     }
 
     #[test]

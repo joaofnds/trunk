@@ -879,14 +879,16 @@ fn status_of(status_line: &str) -> u16 {
         .unwrap_or_else(|| panic!("no status in {status_line:?}"))
 }
 
-/// The viewer's writes, each one message on the WebSocket.
+/// The viewer's writes, in messages no longer than the 64 KiB one carries, as the
+/// viewing side writes them.
 struct Sending(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
 
 impl Write for Sending {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let message = &bytes[..bytes.len().min(64 * 1024)];
         self.0
-            .send(bytes.to_vec())
-            .map(|()| bytes.len())
+            .send(message.to_vec())
+            .map(|()| message.len())
             .map_err(|_| std::io::ErrorKind::BrokenPipe.into())
     }
 
