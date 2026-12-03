@@ -174,6 +174,12 @@ toolchain-parity:
             exit 1
         fi
     done
+    noded=$(sed -n 's/^node *= *"\(.*\)"/\1/p' mise.toml)
+    running=$(node --version)
+    if [ -z "$noded" ] || [ "$running" != "v$noded" ]; then
+        echo "::error::mise.toml pins node '$noded' and this run's node is '$running'. The vitest forks run on whatever node is first on PATH, so an unpinned or shadowed node runs the suite on a different V8 here and in CI. Pin it in mise.toml and run the recipe through mise."
+        exit 1
+    fi
     bundled=$(sed -n 's/^ *"minimumSystemVersion": *"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json)
     exported=$(sed -n 's/^MACOSX_DEPLOYMENT_TARGET *= *"\(.*\)"/\1/p' .cargo/config.toml 2>/dev/null || true)
     if [ -z "$bundled" ] || [ "$exported" != "$bundled" ]; then

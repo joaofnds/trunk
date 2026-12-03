@@ -18,6 +18,11 @@ pins it, `mise.toml` feeds CI through `mise-action`, and `release.yml` passes it
 to `dtolnay/rust-toolchain`. `just toolchain-parity` fails the gate when they
 drift, so bump the version by editing all three in one commit.
 
+`mise.toml` also pins node, which runs every vitest fork. Without the pin a fork
+ran on mise's newest node here and on the runner's Homebrew node in CI, two
+different V8s. `just toolchain-parity` fails when the node first on PATH is not
+the pinned one, which is what happens when a recipe runs outside `mise exec`.
+
 The pin is a rustup *directory override*: inside this repo it beats a toolchain
 installed by name. Two consequences, both of which have bitten:
 
