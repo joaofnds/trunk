@@ -16,7 +16,7 @@ const ONE_EDIT: RepoSpec = {
 /** The application with that repository on delta open on its working tree. */
 async function showingItsWorkingTreeOnDelta(): Promise<AppDriver> {
 	const app = await setup({ repo: ONE_EDIT, otherMachines: true });
-	await app.openByName(`ssh://delta${app.repo.path}`);
+	await app.openOnDelta("First");
 	await app.staging.open();
 	await app.elapseUntil("the edit on delta", () =>
 		app.staging.unstagedFiles().length > 0 ? true : null,

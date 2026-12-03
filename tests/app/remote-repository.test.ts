@@ -30,8 +30,7 @@ describe("a repository on another machine", () => {
 
 	it("answers again once its server has gone", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
-		await app.openByName(`ssh://delta${app.repo.path}`);
-		await showsItsCommits(app);
+		await app.openOnDelta("First");
 		await app.settled();
 		await app.endServersOnOtherMachines();
 
@@ -55,8 +54,7 @@ describe("a repository on another machine", () => {
 
 	it("is served by one process, which ends when the application goes", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
-		await app.openByName(`ssh://delta${app.repo.path}`);
-		await showsItsCommits(app);
+		await app.openOnDelta("First");
 		const servers = app.serversOnOtherMachines();
 
 		await teardown();

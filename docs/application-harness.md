@@ -197,7 +197,9 @@ A repository on another machine, in `tests/app/remote-repository.test.ts`,
 `tests/app/remote-server-replaced.test.ts`:
 `app.openByName("ssh://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
-`trunk serve` the application started. `setup({ otherMachines: true })` gives the host
+`trunk serve` the application started. `app.openOnDelta(subject)` opens the seeded
+repository that way and returns once the tab lists the commit with that subject, which is
+how a scenario that is about something else gets there. `setup({ otherMachines: true })` gives the host
 `tests/support/ssh-stand-in` as its `ssh`. The stand-in runs the command it is given on this
 machine, under a home of its own inside the host's tempdir, so the server it starts is the
 built `trunk` and its review store is never the user's. It records each server's process in
@@ -213,9 +215,10 @@ so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta r
 tab with no call to `app.events.externalChange`, and so does the report each server makes of
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
-The images of a repository on another machine, in `tests/app/remote-images.test.ts`: an
-image changed since its commit, read on both sides of its diff, and the images a Markdown
-file refers to, read from the rendered view, one of them a file its commit does not hold.
+The images of a repository on another machine, one scenario to a file: an image changed
+since its commit, read on both sides of its diff, in `tests/app/remote-image-diff.test.ts`,
+and the images a Markdown file refers to, read from the rendered view, one of them a file
+its commit does not hold, in `tests/app/remote-markdown-images.test.ts`.
 jsdom loads no image, so an `<img>` in the page says only which address it names.
 `app.imageAtRaw(src)` asks the host for that address through the `asset` verb, which calls
 the function the `trunk-asset://` protocol answers the webview with, and returns the status,

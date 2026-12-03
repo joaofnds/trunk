@@ -31,10 +31,7 @@ async function showingItOnDelta(): Promise<AppDriver> {
 		repo: EDITED_SINCE_ITS_COMMIT,
 		otherMachines: true,
 	});
-	await app.openByName(`ssh://delta${app.repo.path}`);
-	await app.elapseUntil("the commits of the repository on delta", () =>
-		app.repo.commitRows().includes("First") ? true : null,
-	);
+	await app.openOnDelta("First");
 
 	return app;
 }

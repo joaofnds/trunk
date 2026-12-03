@@ -16,7 +16,7 @@ describe("undo in a repository on another machine", () => {
 
 	it("puts back with Redo the commit Undo took away", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
-		await app.openByName(`ssh://delta${app.repo.path}`);
+		await app.openOnDelta("Second");
 		await app.toolbar.undo();
 		await app.elapseUntil("the undone commit to leave the graph", () =>
 			app.repo.commitRows().includes("Second") ? null : true,

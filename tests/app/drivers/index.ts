@@ -109,6 +109,18 @@ export class AppDriver {
 	}
 
 	/**
+	 * Opens the seeded repository as the one on delta, by its name there, and
+	 * returns once its tab lists the commit `subject`, which the server on delta
+	 * has then answered with.
+	 */
+	async openOnDelta(subject: string): Promise<void> {
+		await this.openByName(`ssh://delta${this.repo.path}`);
+		await this.elapseUntil("the commits of the repository on delta", () =>
+			this.repo.commitRows().includes(subject) ? true : null,
+		);
+	}
+
+	/**
 	 * Reaches a tracked file no pending change touches the way a reviewer does:
 	 * the finder, narrowed to one row, that row opened, and the centre pane left
 	 * showing the file's content.

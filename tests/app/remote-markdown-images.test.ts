@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { AppDriver } from "./drivers/index.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -16,8 +15,8 @@ const WRITTEN_SINCE = [
 
 /** A commit that adds an image and a Markdown file showing it beside one the
  *  repository does not hold, then other bytes written over the image that no
- *  commit holds. The bytes tell which of the two a view read. */
-const AN_IMAGE_REPLACED_SINCE_ITS_COMMIT: RepoSpec = {
+ *  commit holds. The bytes tell whether the view read the commit's. */
+const A_PAGE_WHOSE_IMAGE_WAS_REPLACED_SINCE: RepoSpec = {
 	steps: [
 		{ step: "binaryFile", path: "logo.png", bytes: AS_COMMITTED },
 		{
@@ -30,43 +29,18 @@ const AN_IMAGE_REPLACED_SINCE_ITS_COMMIT: RepoSpec = {
 	],
 };
 
-/** The application with that repository on delta open in its tab. No tab has
- *  it open as a repository on this machine, where the stand-in keeps it too. */
-async function showingItOnDelta(): Promise<AppDriver> {
-	const app = await setup({
-		repo: AN_IMAGE_REPLACED_SINCE_ITS_COMMIT,
-		otherMachines: true,
-	});
-	await app.openByName(`ssh://delta${app.repo.path}`);
-	await app.elapseUntil("the commits of the repository on delta", () =>
-		app.repo.commitRows().includes("First") ? true : null,
-	);
-
-	return app;
-}
-
-describe("the images of a repository on another machine", () => {
+describe("the images of a Markdown file in a repository on another machine", () => {
 	afterEach(teardown);
 
-	it("shows an image changed since its commit, before and after", async () => {
-		const app = await showingItOnDelta();
-		await app.staging.open();
-		await app.staging.openFile("logo.png");
-		const sides = await waitFor("both sides of the image", () => {
-			const shown = app.diffPane.imageSides();
-			return shown.length === 2 ? shown : null;
+	// No tab has the repository open as one on this machine, where the stand-in
+	// keeps it too: an address this Trunk could read for itself would pass
+	// without the server.
+	it("answers each image the file refers to from its commit, and one the commit does not hold as not found", async () => {
+		const app = await setup({
+			repo: A_PAGE_WHOSE_IMAGE_WAS_REPLACED_SINCE,
+			otherMachines: true,
 		});
-
-		const shown = await Promise.all(sides.map(({ src }) => app.imageAt(src)));
-
-		expect(shown).toEqual([
-			{ mime: "image/png", bytes: AS_COMMITTED },
-			{ mime: "image/png", bytes: WRITTEN_SINCE },
-		]);
-	});
-
-	it("answers each image a Markdown file refers to from its commit, and one the commit does not hold as not found", async () => {
-		const app = await showingItOnDelta();
+		await app.openOnDelta("First");
 		await app.repo.selectCommit("First");
 		await app.repo.openCommitFile("doc.md");
 		await app.diffPane.showRendered();

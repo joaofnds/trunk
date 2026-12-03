@@ -58,10 +58,7 @@ const TIMES_HIDDEN_AND_SHOWN = [1, 2, 3, 4];
  *  for a while. */
 async function shownForAWhileOnDelta(): Promise<AppDriver> {
 	const app = await setup({ repo: DIVERGED, otherMachines: true });
-	await app.openByName(`ssh://delta${app.repo.path}`);
-	await app.elapseUntil("the commits of the repository on delta", () =>
-		showsTopic(app) ? true : null,
-	);
+	await app.openOnDelta("Topic one");
 	for (const _ of TIMES_HIDDEN_AND_SHOWN) {
 		await hideTopic(app);
 		await showTopic(app);
