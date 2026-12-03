@@ -1,12 +1,13 @@
 //! Draws the app: tab bar, sidebar, graph pane and key hints.
 
 use ratatui::Frame;
+use ratatui::buffer::CellWidth;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
 use crate::rails::Cell;
@@ -163,7 +164,7 @@ fn sidebar_line(entry: &Entry, width: usize) -> Line<'static> {
                 Section::Stashes => "≡",
             };
             let badge = if *is_head { " HEAD " } else { "" };
-            let name_width = width.saturating_sub(5 + badge.width() + 1);
+            let name_width = width.saturating_sub(5 + cells(badge) + 1);
             let (icon_style, name_style) = if *is_head {
                 (
                     Style::new().fg(theme::ACCENT),
@@ -368,12 +369,12 @@ fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static
     } else {
         String::new()
     };
-    let pill_width = REF_WIDTH.saturating_sub(2 + more.width() + 2);
+    let pill_width = REF_WIDTH.saturating_sub(2 + cells(&more) + 2);
     let pill = format!(
         " {} ",
         fit_to(&format!("{icon}{}", label.short_name), pill_width)
     );
-    let rule_width = REF_WIDTH + GAP.len() - 1 - pill.width() - more.width();
+    let rule_width = (REF_WIDTH + GAP.len() - 1).saturating_sub(cells(&pill) + cells(&more));
 
     let lane = theme::lane(label.color_index);
     let mut pill_style = Style::new()
@@ -427,21 +428,32 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
         return vec![Span::styled(fit(&commit.summary, width), text)];
     };
 
-    let header_width = header.width() + 1;
+    let shown = fit_to(header, width);
+    let (colon, rest) = if shown == header {
+        let colon = fit_to(":", width.saturating_sub(cells(&shown)));
+        let rest = fit(
+            &format!(" {rest}"),
+            width.saturating_sub(cells(&shown) + cells(&colon)),
+        );
+        (colon, rest)
+    } else {
+        (
+            String::new(),
+            " ".repeat(width.saturating_sub(cells(&shown))),
+        )
+    };
+
     vec![
-        Span::styled(fit_to(header, width), Style::new().fg(theme::prefix(kind))),
-        Span::styled(fit_to(":", width.saturating_sub(header.width())), text),
-        Span::styled(
-            fit(&format!(" {rest}"), width.saturating_sub(header_width)),
-            text,
-        ),
+        Span::styled(shown, Style::new().fg(theme::prefix(kind))),
+        Span::styled(colon, text),
+        Span::styled(rest, text),
     ]
 }
 
 /// The author's initials badge, then as much of the name as `width` leaves room for.
 fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     let badge = format!(" {:<2} ", labels::initials(name));
-    let name_width = width.saturating_sub(badge.width());
+    let name_width = width.saturating_sub(cells(&badge));
 
     let mut spans = vec![Span::styled(
         badge,
@@ -485,19 +497,18 @@ const fn scrolled(offset: usize, selected: usize, height: usize) -> usize {
 
 /// `text` cut to `width` display cells, ending in `…` when cut.
 fn fit_to(text: &str, width: usize) -> String {
-    if text.width() <= width {
+    if cells(text) <= width {
         return text.to_owned();
     }
 
     let mut cut = String::new();
     let mut used = 0;
-    for c in text.chars() {
-        let char_width = c.width().unwrap_or(0);
-        if used + char_width + 1 > width {
+    for (grapheme, grapheme_width) in graphemes(text) {
+        if used + grapheme_width + 1 > width {
             break;
         }
-        cut.push(c);
-        used += char_width;
+        cut.push_str(grapheme);
+        used += grapheme_width;
     }
     if width > 0 {
         cut.push('…');
@@ -509,9 +520,23 @@ fn fit_to(text: &str, width: usize) -> String {
 /// `text` cut or padded to exactly `width` display cells.
 fn fit(text: &str, width: usize) -> String {
     let cut = fit_to(text, width);
-    let padding = width.saturating_sub(cut.width());
+    let padding = width.saturating_sub(cells(&cut));
 
     format!("{cut}{}", " ".repeat(padding))
+}
+
+/// The graphemes ratatui draws from `text`, each with the cells it takes. Ratatui drops a
+/// grapheme holding a control character and places the rest whole, so measuring by
+/// `char` would disagree with it wherever a cluster's width is not its chars' sum.
+fn graphemes(text: &str) -> impl Iterator<Item = (&str, usize)> {
+    text.graphemes(true)
+        .filter(|grapheme| !grapheme.contains(char::is_control))
+        .map(|grapheme| (grapheme, usize::from(grapheme.cell_width())))
+}
+
+/// The cells `text` takes once ratatui draws it.
+fn cells(text: &str) -> usize {
+    graphemes(text).map(|(_, width)| width).sum()
 }
 
 #[cfg(test)]
@@ -526,13 +551,25 @@ mod tests {
 
     const NOW_MINUTE: i64 = 30_000_000;
 
-    fn screen(app: &mut App, width: u16, height: u16) -> Vec<String> {
+    /// Each screen row as the symbols of its cells, left to right.
+    fn cells(app: &mut App, width: u16, height: u16) -> Vec<Vec<String>> {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
 
         let buffer = terminal.backend().buffer();
         (0..height)
-            .map(|y| (0..width).map(|x| buffer[(x, y)].symbol()).collect())
+            .map(|y| {
+                (0..width)
+                    .map(|x| buffer[(x, y)].symbol().to_owned())
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn screen(app: &mut App, width: u16, height: u16) -> Vec<String> {
+        cells(app, width, height)
+            .into_iter()
+            .map(|row| row.concat())
             .collect()
     }
 
@@ -639,6 +676,47 @@ mod tests {
         for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
             assert!(row.contains(part), "{part:?} missing from {row:?}");
         }
+    }
+
+    #[test]
+    fn a_ref_name_of_emoji_presentation_sequences_is_cut_to_its_column() {
+        let mut app = app();
+        app.commits[0].refs[0].short_name = "\u{2764}\u{fe0f}".repeat(20);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(line_with(&screen, "feat: add search").contains('…'));
+    }
+
+    /// The cell the date starts in on the row whose message is `summary`.
+    fn date_cell(summary: &str, width: u16) -> Option<usize> {
+        let mut app = app();
+        app.commits[0].summary = summary.to_owned();
+
+        let rows = cells(&mut app, width, 10);
+
+        let row = rows.iter().find(|row| row.concat().contains("3mo ago"));
+        row.and_then(|row| row.iter().position(|symbol| symbol == "3"))
+    }
+
+    macro_rules! alignment_cases {
+        ($($name:ident: $summary:expr, $width:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let plain = date_cell("fix: plain words", $width);
+
+                assert!(plain.is_some(), "no date on the plain row");
+                assert_eq!(date_cell($summary, $width), plain);
+            }
+        )*};
+    }
+
+    alignment_cases! {
+        a_character_that_joins_the_next_into_one_cluster_keeps_the_row_aligned:
+            "fix: \u{600}<b> \u{600}&x", 120,
+        a_control_character_in_a_message_keeps_the_row_aligned: "fix: a\tthing", 120,
+        a_cut_header_ending_before_a_wide_character_keeps_the_row_aligned:
+            &format!("feat({}): x", "\u{65e5}".repeat(16)), 100,
     }
 
     #[test]

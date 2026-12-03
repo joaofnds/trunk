@@ -101,12 +101,11 @@ fn html(buffer: &Buffer) -> String {
             if cell.modifier.contains(Modifier::ITALIC) {
                 style.push_str(";font-style:italic");
             }
-            let symbol = match cell.symbol() {
-                "<" => "&lt;",
-                ">" => "&gt;",
-                "&" => "&amp;",
-                other => other,
-            };
+            let symbol = cell
+                .symbol()
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
             let _ = write!(out, "<span style=\"{style}\">{symbol}</span>");
         }
         out.push('\n');

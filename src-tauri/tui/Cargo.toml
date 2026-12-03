@@ -9,7 +9,7 @@ publish = false
 trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "259699f5651aef09adc3285a8af70eaca8348540" }
 git2 = { version = "0.21", features = ["vendored-libgit2", "vendored-openssl", "https", "ssh"] }
 ratatui = "0.30"
-unicode-width = "0.2"
+unicode-segmentation = "1.13"
 
 [dev-dependencies]
 tempfile = "3"

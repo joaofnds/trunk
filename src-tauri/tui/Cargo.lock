@@ -1909,7 +1909,7 @@ dependencies = [
  "ratatui",
  "tempfile",
  "trunk-git",
- "unicode-width",
+ "unicode-segmentation",
 ]
 
 [[package]]
