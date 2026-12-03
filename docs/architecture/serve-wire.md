@@ -220,8 +220,18 @@ the viewing Trunk's own `repo-changed`, with `repo` written as the `ssh://` name
 is the name the tab opened it by and filters its events on. One for any other repository
 is dropped, and so is every other event, a `watch-unavailable` and a `reviews-changed`
 among them. The repositories opened again on a new connection are watched by the new
-server, so a change after it still reaches the tab. A change made while no connection
-exists reaches nobody, and the tab makes the next connection only with its next command.
+server, so a change after it still reaches the tab.
+
+A change made while no connection exists reaches nobody, and the tab makes the next
+connection only with its next command. So for each repository a new connection opened
+again, the viewing side emits one more `repo-changed` once that repository is open and
+its refs hidden, before it sends the command that needed the connection. It names the
+repository as the tab does, has no `paths`, which is how a change to the whole repository
+is written, and carries `server_replaced: true`. No server can say that of itself: the
+field is not in the payload a server's event is read into. A tab that hears it forgets
+the graph revision it held, since the new server's lower numbers would otherwise lose to
+it and the graph would stay as the old server last drew it, and reads again what it
+shows, keeping its selection.
 
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone

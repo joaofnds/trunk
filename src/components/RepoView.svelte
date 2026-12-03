@@ -789,6 +789,7 @@ let commitGraphRef = $state<{
 	scrollToOid: (oid: string, isStillRequested?: () => boolean) => Promise<void>;
 	showGraph: (graph: GraphResponse) => void;
 	loadedRows: () => number;
+	forgetRevision: () => void;
 } | null>(null);
 
 // Gates CommitGraph's first page load on BranchSidebar's stored-visibility read, so
@@ -2542,6 +2543,11 @@ $effect(() => {
 			const changed = event.paths;
 			refreshImmediately = event.command_completed ?? false;
 			const notify = (task: CoalescedTask) => requestRepoChange(task, event);
+			if (event.server_replaced) {
+				cachedGraphRevision = undefined;
+				pendingRefsRevision = undefined;
+				commitGraphRef?.forgetRevision();
+			}
 			if (event.refs_only && event.graph_revision !== undefined) {
 				pendingRefsRevision = newestGraphRevision(
 					pendingRefsRevision,

@@ -9,6 +9,10 @@ export interface RepoChanged {
 	refs_only?: boolean;
 	graph_revision?: number;
 	command_completed?: boolean;
+	/** The server that answered for a repository on another machine ended and
+	 *  another took its place (`src-tauri/src/machines/mod.rs`). It numbers its
+	 *  graphs from its own start, so a revision held from before orders nothing. */
+	server_replaced?: boolean;
 }
 
 export interface RepoChangeSubscriber {

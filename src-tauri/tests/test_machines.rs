@@ -6,7 +6,7 @@
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::sync::mpsc;
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -27,6 +27,7 @@ const DEADLINE: Duration = Duration::from_mins(1);
 struct Delta {
     machines: Machines,
     heard: PathBuf,
+    told: Arc<Mutex<Vec<Value>>>,
     _directory: TempDir,
 }
 
@@ -54,6 +55,7 @@ impl Delta {
         Self {
             machines: Machines::new(settings),
             heard,
+            told: Arc::default(),
             _directory: directory,
         }
     }
@@ -78,15 +80,24 @@ impl Delta {
         let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
         let (answered, answers) = mpsc::channel();
 
+        let told = Arc::clone(&self.told);
         self.machines.send(
             request,
-            |_| {},
+            move |notice| {
+                let notice = serde_json::to_value(notice).unwrap();
+                told.lock().unwrap().push(notice);
+            },
             move |answer| answered.send(answer).unwrap(),
         );
 
         answers
             .recv_timeout(DEADLINE)
             .expect("the command is answered")
+    }
+
+    /// What the window was told about the machine's repositories, as it reads it.
+    fn told(&self) -> Vec<Value> {
+        self.told.lock().unwrap().clone()
     }
 
     /// Each connection made and each command sent, oldest first.
@@ -203,6 +214,20 @@ fn a_new_connection_opens_the_repository_the_window_has_open_before_it_answers()
             "open_repo /repository",
             "get_status /repository"
         ]
+    );
+}
+
+#[test]
+fn a_new_connection_tells_the_window_the_server_of_each_repository_it_opened_was_replaced() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(
+        delta.told(),
+        [json!({ "repo": "ssh://delta/repository", "paths": [], "server_replaced": true })]
     );
 }
 

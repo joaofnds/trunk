@@ -11,6 +11,7 @@ mod name;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, mpsc};
 
+use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -37,6 +38,38 @@ const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
 
 /// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;
+
+/// What the window is told about a repository on another machine, as its own
+/// `repo-changed`.
+#[derive(Debug, Clone, Serialize)]
+pub struct Notice {
+    #[serde(flatten)]
+    change: RepoChanged,
+    /// The server that answered for the repository ended and this one took its place.
+    /// A server numbers its graphs from its own start, so the window forgets the
+    /// number of the graph it shows and reads again what it shows.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    server_replaced: bool,
+}
+
+impl Notice {
+    /// A change the repository's server reported.
+    const fn of(change: RepoChanged) -> Self {
+        Self {
+            change,
+            server_replaced: false,
+        }
+    }
+
+    /// The server of the repository at `path` on `machine` was replaced. Anything
+    /// in it may have changed while it had none.
+    fn server_replaced(machine: &str, path: &str) -> Self {
+        Self {
+            change: RepoChanged::whole_repo(Name { machine, path }.to_string()),
+            server_replaced: true,
+        }
+    }
+}
 
 /// A repository command for another machine, with its path as that machine knows it.
 #[derive(Debug, PartialEq, Eq)]
@@ -134,9 +167,10 @@ impl Machines {
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
     /// request for a machine waits for `ssh` to connect to it, and so does the first
-    /// after its connection ended. A connection this makes hands `changed` each
-    /// change its server reports in a repository the window has open there, named
-    /// as the window names it.
+    /// after its connection ended. A connection this makes hands `tell` each change
+    /// its server reports in a repository the window has open there, named as the
+    /// window names it. One that replaces a connection that ended hands it first a
+    /// notice for each repository it opened again.
     ///
     /// # Panics
     ///
@@ -144,10 +178,10 @@ impl Machines {
     pub fn send(
         &self,
         request: Request,
-        changed: impl Fn(RepoChanged) + Send + 'static,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        match self.connection(&request, changed) {
+        match self.connection(&request, tell) {
             Ok(connection) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
@@ -158,7 +192,7 @@ impl Machines {
     fn connection(
         &self,
         request: &Request,
-        changed: impl Fn(RepoChanged) + Send + 'static,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<Arc<Connection>, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
@@ -178,9 +212,11 @@ impl Machines {
                 .unwrap_or_default();
             let named = machine.clone();
             let watched = Arc::clone(&open);
+            let tell = Arc::new(tell);
+            let relay = Arc::clone(&tell);
             let connection = Connection::start(settings, machine, move |change| {
                 if let Some(change) = as_the_window_names_it(&named, &watched, change) {
-                    changed(change);
+                    relay(Notice::of(change));
                 }
             })
             .map_err(|error| {
@@ -192,6 +228,7 @@ impl Machines {
             let opened = open.lock().unwrap().clone();
             for (path, hidden) in opened {
                 reopen(&connection, &path, hidden);
+                tell(Notice::server_replaced(machine, &path));
             }
             reached.insert(
                 machine.clone(),
@@ -280,7 +317,7 @@ fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
 /// blocking pool, so the thread that delivered the command never waits for `ssh`.
 ///
-/// A change the machine reports in a repository the window has open there is emitted
+/// What the machines tell the window about a repository it has open there is emitted
 /// as this Trunk's own `repo-changed`, so the tab hears it as it hears a change here.
 pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: InvokeResolver<R>) {
     tauri::async_runtime::spawn_blocking(move || {
@@ -288,8 +325,8 @@ pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: Invoke
 
         app.state::<Machines>().send(
             request,
-            move |change| {
-                let _ = window.emit("repo-changed", change);
+            move |notice| {
+                let _ = window.emit("repo-changed", notice);
             },
             move |answer| match answer {
                 Ok(value) => resolver.resolve(value),
@@ -385,6 +422,18 @@ mod tests {
         let reported = RepoChanged::whole_repo("/Users/ada/other");
 
         assert_eq!(as_the_window_names_it("delta", &open, reported), None);
+    }
+
+    #[test]
+    fn a_change_a_server_reported_reaches_the_window_as_the_watcher_writes_it() {
+        let reported = RepoChanged {
+            paths: vec!["a.txt".into()],
+            ..RepoChanged::whole_repo("ssh://delta/Users/ada/trunk")
+        };
+
+        let told = serde_json::to_value(Notice::of(reported.clone())).unwrap();
+
+        assert_eq!(told, serde_json::to_value(reported).unwrap());
     }
 
     #[test]

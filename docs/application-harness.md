@@ -193,7 +193,8 @@ new status read owed after a mutation rather than accepting the older in-flight 
 completion.
 
 A repository on another machine, in `tests/app/remote-repository.test.ts`,
-`tests/app/remote-diffs.test.ts` and `tests/app/remote-changes.test.ts`:
+`tests/app/remote-diffs.test.ts`, `tests/app/remote-changes.test.ts` and
+`tests/app/remote-server-replaced.test.ts`:
 `app.openByName("ssh://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
 `trunk serve` the application started. `setup({ otherMachines: true })` gives the host

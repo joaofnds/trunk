@@ -1980,6 +1980,13 @@ export function loadedRows(): number {
 	return offset;
 }
 
+/** Forgets the revision of the graph shown, so the next one read is adopted
+ *  whatever its number: the server that replaced the one that answered numbers
+ *  its graphs from its own start. Called from RepoView via bind:this. */
+export function forgetRevision(): void {
+	graphRevision = 0;
+}
+
 /** Adopts the prefix returned by a visibility change. */
 export function showGraph(response: GraphResponse): void {
 	void applyGraph(response);
