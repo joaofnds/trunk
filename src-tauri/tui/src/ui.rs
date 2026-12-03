@@ -103,7 +103,12 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         spans.push(Span::styled(keys, key));
         spans.push(Span::styled(format!(" {meaning}   "), words));
     }
-    let count = Line::styled(format!("{} commits ", app.commits.len()), words).right_aligned();
+    let noun = if app.commits.len() == 1 {
+        "commit"
+    } else {
+        "commits"
+    };
+    let count = Line::styled(format!("{} {noun} ", app.commits.len()), words).right_aligned();
 
     let bar = Style::new().bg(theme::RAISED);
     frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
@@ -671,6 +676,19 @@ mod tests {
         assert!(line_with(&screen, "LOCAL (1)").contains('▾'));
         assert!(line_with(&screen, "• main").contains("HEAD"));
         assert!(screen[0].contains("main"), "{:?}", screen[0]);
+    }
+
+    #[test]
+    fn a_single_commit_is_counted_in_the_singular() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(
+            screen[9].trim_end().ends_with(" 1 commit"),
+            "{:?}",
+            screen[9]
+        );
     }
 
     #[test]
