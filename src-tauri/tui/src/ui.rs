@@ -12,10 +12,14 @@ use crate::app::{App, Entry, Focus, Row, Section};
 use crate::rails::Cell;
 use crate::{labels, theme};
 
-const SIDEBAR_WIDTH: u16 = 32;
+const WIDE_TERMINAL: u16 = 120;
+const WIDE_SIDEBAR: u16 = 32;
+const NARROW_SIDEBAR: u16 = 24;
 const REF_WIDTH: usize = 18;
 const AUTHOR_WIDTH: usize = 22;
+const BADGE_WIDTH: usize = 4;
 const DATE_WIDTH: usize = 9;
+const MESSAGE_FLOOR: usize = 24;
 const GAP: &str = "  ";
 
 /// Draws `app`, dating commits relative to `now_minute` (minutes since the epoch).
@@ -29,8 +33,13 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
         Constraint::Length(1),
     ])
     .areas(area);
+    let sidebar_width = if area.width >= WIDE_TERMINAL {
+        WIDE_SIDEBAR
+    } else {
+        NARROW_SIDEBAR
+    };
     let [sidebar, divider, graph] = Layout::horizontal([
-        Constraint::Length(SIDEBAR_WIDTH),
+        Constraint::Length(sidebar_width),
         Constraint::Length(1),
         Constraint::Min(0),
     ])
@@ -187,11 +196,7 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, area: Rect, now_minute: i64)
     app.graph_offset = scrolled(app.graph_offset, app.graph_row, height);
 
     let rails_width = app.rails.first().map_or(0, Vec::len).max("GRAPH".len());
-    let columns = Columns {
-        rails: rails_width,
-        message: usize::from(area.width)
-            .saturating_sub(REF_WIDTH + rails_width + AUTHOR_WIDTH + DATE_WIDTH + 4 * GAP.len()),
-    };
+    let columns = Columns::sized(usize::from(area.width), rails_width);
 
     frame.render_widget(Paragraph::new(header_line(&columns)), header);
 
@@ -210,20 +215,71 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, area: Rect, now_minute: i64)
     frame.render_widget(Paragraph::new(lines), rows);
 }
 
+/// The graph pane's column widths. A `date` of zero hides the date column.
 struct Columns {
     rails: usize,
     message: usize,
+    author: usize,
+    date: usize,
+}
+
+impl Columns {
+    /// Widths for a pane `pane` cells wide whose rails take `rails` cells. The message
+    /// takes what the other columns leave. When that is under `MESSAGE_FLOOR`, the author
+    /// is cut to its initials, and then the date is dropped, before the message shrinks.
+    fn sized(pane: usize, rails: usize) -> Self {
+        let message = |author: usize, date: usize| {
+            let gaps = if date == 0 { 3 } else { 4 };
+            pane.saturating_sub(REF_WIDTH + rails + author + date + gaps * GAP.len())
+        };
+        let candidates = [
+            (AUTHOR_WIDTH, DATE_WIDTH),
+            (BADGE_WIDTH, DATE_WIDTH),
+            (BADGE_WIDTH, 0),
+        ];
+        let (author, date) = candidates
+            .into_iter()
+            .find(|&(author, date)| message(author, date) >= MESSAGE_FLOOR)
+            .unwrap_or((BADGE_WIDTH, 0));
+
+        Self {
+            rails,
+            message: message(author, date),
+            author,
+            date,
+        }
+    }
+
+    /// The cells right of the message: the author and the date, with their gaps.
+    const fn trailing(&self) -> usize {
+        let date = if self.date == 0 {
+            0
+        } else {
+            GAP.len() + self.date
+        };
+
+        GAP.len() + self.author + date
+    }
 }
 
 fn header_line(columns: &Columns) -> Line<'static> {
-    let text = [
+    let mut titles = vec![
         fit(" BRANCH/TAG", REF_WIDTH),
         fit("GRAPH", columns.rails),
         fit("MESSAGE", columns.message),
-        fit("AUTHOR", AUTHOR_WIDTH),
-        fit("DATE", DATE_WIDTH),
-    ]
-    .join(GAP);
+        fit(
+            if columns.author < "AUTHOR".len() {
+                "BY"
+            } else {
+                "AUTHOR"
+            },
+            columns.author,
+        ),
+    ];
+    if columns.date > 0 {
+        titles.push(fit("DATE", columns.date));
+    }
+    let text = titles.join(GAP);
 
     Line::styled(
         text,
@@ -247,9 +303,7 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
                     .fg(theme::TEXT_MUTED)
                     .add_modifier(Modifier::ITALIC),
             ));
-            spans.push(Span::raw(
-                " ".repeat(AUTHOR_WIDTH + DATE_WIDTH + 2 * GAP.len()),
-            ));
+            spans.push(Span::raw(" ".repeat(columns.trailing())));
         }
         Row::Commit(commit) => {
             let label = shown_ref(commit);
@@ -262,15 +316,18 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
             spans.push(Span::raw(GAP));
             spans.extend(message_spans(commit, columns.message));
             spans.push(Span::raw(GAP));
-            spans.extend(author_spans(&commit.author_name));
-            spans.push(Span::raw(GAP));
-            spans.push(Span::styled(
-                format!(
-                    "{:>DATE_WIDTH$}",
-                    labels::relative(commit.author_timestamp, now_minute)
-                ),
-                Style::new().fg(theme::TEXT_SUBTLE),
-            ));
+            spans.extend(author_spans(&commit.author_name, columns.author));
+            if columns.date > 0 {
+                spans.push(Span::raw(GAP));
+                spans.push(Span::styled(
+                    format!(
+                        "{:>width$}",
+                        labels::relative(commit.author_timestamp, now_minute),
+                        width = columns.date
+                    ),
+                    Style::new().fg(theme::TEXT_SUBTLE),
+                ));
+            }
         }
     }
 
@@ -381,25 +438,26 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
     ]
 }
 
-fn author_spans(name: &str) -> Vec<Span<'static>> {
+/// The author's initials badge, then as much of the name as `width` leaves room for.
+fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     let badge = format!(" {:<2} ", labels::initials(name));
+    let name_width = width.saturating_sub(badge.width());
 
-    vec![
-        Span::styled(
-            badge.clone(),
-            Style::new()
-                .fg(theme::TEXT_MUTED)
-                .bg(theme::CHIP)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(
-            fit(
-                &format!(" {name}"),
-                AUTHOR_WIDTH.saturating_sub(badge.width()),
-            ),
+    let mut spans = vec![Span::styled(
+        badge,
+        Style::new()
+            .fg(theme::TEXT_MUTED)
+            .bg(theme::CHIP)
+            .add_modifier(Modifier::BOLD),
+    )];
+    if name_width > 0 {
+        spans.push(Span::styled(
+            fit(&format!(" {name}"), name_width),
             Style::new().fg(theme::TEXT),
-        ),
-    ]
+        ));
+    }
+
+    spans
 }
 
 const fn selection(focus: Focus, pane: Focus) -> Color {
@@ -581,5 +639,26 @@ mod tests {
         for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
             assert!(row.contains(part), "{part:?} missing from {row:?}");
         }
+    }
+
+    #[test]
+    fn a_narrow_terminal_keeps_the_message_by_cutting_the_author_to_initials() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 100, 10);
+
+        let row = line_with(&screen, "feat: add search");
+        assert!(row.contains("AL") && row.contains("3mo ago"), "{row:?}");
+        assert!(!row.contains("Ada"), "{row:?}");
+    }
+
+    #[test]
+    fn a_narrower_terminal_drops_the_date_before_the_message() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 80, 10);
+
+        let row = line_with(&screen, "feat: add search");
+        assert!(row.contains("AL") && !row.contains("ago"), "{row:?}");
     }
 }
