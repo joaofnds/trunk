@@ -273,19 +273,14 @@ export class HostClient {
 		return readFileSync(started, "utf8").trim().split("\n").map(Number);
 	}
 
-	/** Ends each of those servers the way a crash does, and returns once all
-	 *  have gone. */
+	/** Ends each of those servers still running, the way a crash does, and
+	 *  returns once they have gone. The host may have started another by then:
+	 *  a tab that is still asking for something reconnects at its next command. */
 	async endServers(): Promise<void> {
-		for (const server of this.servers().filter(isRunning))
-			process.kill(server, "SIGKILL");
+		const running = this.servers().filter(isRunning);
+		for (const server of running) process.kill(server, "SIGKILL");
 
-		await this.serversEnded();
-	}
-
-	private async serversEnded(): Promise<void> {
-		await waitFor("the servers on other machines to end", () =>
-			this.servers().some(isRunning) ? null : true,
-		);
+		await haveEnded(() => running);
 	}
 
 	/**
@@ -311,7 +306,7 @@ export class HostClient {
 		}
 		process.off("exit", this.reap);
 		try {
-			await this.serversEnded();
+			await haveEnded(() => this.servers());
 		} finally {
 			rmSync(this.home, { recursive: true, force: true });
 		}
@@ -515,6 +510,14 @@ function otherMachines(home: string): NodeJS.ProcessEnv {
 
 function otherMachineHome(home: string): string {
 	return join(home, "other-machine");
+}
+
+/** Returns once none of `servers` is running. It asks for them on every look,
+ *  since a host still going may record another. */
+async function haveEnded(servers: () => readonly number[]): Promise<void> {
+	await waitFor("the servers on other machines to end", () =>
+		servers().some(isRunning) ? null : true,
+	);
 }
 
 function requireStream<T>(stream: T | null): T {
