@@ -21,9 +21,25 @@ impl<'a> Name<'a> {
     }
 }
 
+impl std::fmt::Display for Name<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{SCHEME}{}{}", self.machine, self.path)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_is_written_the_way_it_is_read() {
+        let name = Name {
+            machine: "delta",
+            path: "/Users/ada/code/trunk",
+        };
+
+        assert_eq!(name.to_string(), "ssh://delta/Users/ada/code/trunk");
+    }
 
     #[test]
     fn a_name_holds_the_machine_and_the_path_on_it() {

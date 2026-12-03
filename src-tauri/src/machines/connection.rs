@@ -14,6 +14,7 @@ use trunk_git::error::TrunkError;
 
 use super::{Answer, Settings};
 use crate::serve::wire;
+use crate::watcher::RepoChanged;
 
 /// What a request's answer is handed to.
 pub type Answered = Box<dyn FnOnce(Answer) + Send>;
@@ -46,14 +47,19 @@ impl Link {
 
 impl Connection {
     /// Run `ssh` to `machine` with the server as its command, read past the server's
-    /// first message, and from then on write a beat as often as that message says.
+    /// first message, and from then on write a beat as often as that message says and
+    /// hand `changed` each change the server reports in a repository.
     ///
     /// # Errors
     ///
     /// Returns the system's error when `ssh` cannot be started, `UnexpectedEof`
     /// when its output ends before the server's first message, and `InvalidData`
     /// when that message does not say how often a beat is due.
-    pub fn start(settings: &Settings, machine: &str) -> std::io::Result<Self> {
+    pub fn start(
+        settings: &Settings,
+        machine: &str,
+        changed: impl Fn(RepoChanged) + Send + 'static,
+    ) -> std::io::Result<Self> {
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
             .stdin(Stdio::piped())
@@ -87,7 +93,7 @@ impl Connection {
         std::thread::Builder::new()
             .name("machine-replies".into())
             .spawn(move || {
-                deliver(output, &answering);
+                deliver(output, &answering, changed);
                 end(&answering, &unanswered);
                 let _ = child.wait();
             })?;
@@ -203,16 +209,17 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
     }
 }
 
-/// Hand each reply to the request it answers, until the output ends.
-fn deliver(mut output: impl BufRead, link: &Mutex<Link>) {
+/// Hand each reply to the request it answers and each change in a repository to
+/// `changed`, until the output ends.
+fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoChanged)) {
     while let Ok(line) = next_line(&mut output) {
-        let Some((id, answer)) = reply(&line) else {
-            continue;
-        };
-
-        let answered = link.lock().unwrap().unanswered.remove(&id);
-        if let Some(answered) = answered {
-            answered(answer);
+        if let Some((id, answer)) = reply(&line) {
+            let answered = link.lock().unwrap().unanswered.remove(&id);
+            if let Some(answered) = answered {
+                answered(answer);
+            }
+        } else if let Some(change) = change(&line) {
+            changed(change);
         }
     }
 }
@@ -247,6 +254,23 @@ fn reply(line: &[u8]) -> Option<(u64, Answer)> {
     };
 
     Some((id, answer))
+}
+
+/// The change in a repository a line reports. `None` for any other line, so no other
+/// event a server pushes is acted on.
+fn change(line: &[u8]) -> Option<RepoChanged> {
+    let Pushed::RepoChanged(change) = serde_json::from_slice(line).ok()?;
+
+    Some(change)
+}
+
+/// The events a server pushes that this side reads, each into the payload this
+/// Trunk's own backend emits it with.
+#[derive(Deserialize)]
+#[serde(tag = "event", content = "payload")]
+enum Pushed {
+    #[serde(rename = "repo-changed")]
+    RepoChanged(RepoChanged),
 }
 
 /// A failure of this Trunk's own, in the shape a command rejects with.
@@ -354,5 +378,46 @@ mod tests {
             reply(br#"{"event":"repo-changed","payload":{"path":"/r"}}"#),
             None
         );
+    }
+
+    /// The line a server pushes for an event named `name` that carries `payload`.
+    fn pushed(name: &str, payload: &RepoChanged) -> String {
+        wire::event(name, &serde_json::to_string(payload).unwrap())
+    }
+
+    #[test]
+    fn a_change_in_a_repository_is_read_as_the_watcher_reports_it() {
+        let reported = RepoChanged {
+            graph_revision: Some(4),
+            ..RepoChanged::whole_repo("/Users/ada/trunk")
+        };
+        let line = pushed("repo-changed", &reported);
+
+        assert_eq!(change(line.as_bytes()), Some(reported));
+    }
+
+    #[test]
+    fn any_other_event_reports_no_change_whatever_it_carries() {
+        let line = pushed(
+            "watch-unavailable",
+            &RepoChanged::whole_repo("/Users/ada/trunk"),
+        );
+
+        assert_eq!(change(line.as_bytes()), None);
+    }
+
+    #[test]
+    fn each_change_a_server_reports_is_handed_on_between_its_replies() {
+        let reported = RepoChanged::whole_repo("/Users/ada/trunk");
+        let event = pushed("repo-changed", &reported);
+        let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"beat\":1}}\n");
+        let link = Mutex::new(Link::over(Written::default()));
+        let heard = Mutex::new(Vec::new());
+
+        deliver(output.as_bytes(), &link, |change| {
+            heard.lock().unwrap().push(change);
+        });
+
+        assert_eq!(heard.into_inner().unwrap(), [reported]);
     }
 }

@@ -192,8 +192,9 @@ proving each owner admits one active read and one catch-up. The staging case als
 new status read owed after a mutation rather than accepting the older in-flight read as its
 completion.
 
-A repository on another machine, in `tests/app/remote-repository.test.ts` and
-`tests/app/remote-diffs.test.ts`: `app.openByName("ssh://delta<path>")` answers the folder
+A repository on another machine, in `tests/app/remote-repository.test.ts`,
+`tests/app/remote-diffs.test.ts` and `tests/app/remote-changes.test.ts`:
+`app.openByName("ssh://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
 `trunk serve` the application started. `setup({ otherMachines: true })` gives the host
 `tests/support/ssh-stand-in` as its `ssh`. The stand-in runs the command it is given on this
@@ -206,7 +207,10 @@ way a crash does, and returns once those have gone. What the tab asks for next i
 server the application has to start, and a tab still asking when its server ends may have
 that server before the call returns. The machine named `unreachable`
 is the one the stand-in refuses to connect to. Without the option the host is given no `ssh`
-program and reaches no machine.
+program and reaches no machine. The host watches no repository, but a server it starts does,
+so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta reaches the
+tab with no call to `app.events.externalChange`, and so does the report each server makes of
+the whole repository once its watch has begun. A test there waits for what the tab shows.
 
 The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
 advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled

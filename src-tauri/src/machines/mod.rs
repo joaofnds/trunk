@@ -13,8 +13,9 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::watcher::RepoChanged;
 use connection::{Connection, rejection};
 use name::Name;
 
@@ -105,8 +106,13 @@ pub struct Machines {
 /// that replaces one that ended opens them again.
 struct Reached {
     connection: Arc<Connection>,
-    open: BTreeSet<String>,
+    open: Open,
 }
+
+/// The repositories the window has open on one machine, as paths there. The thread
+/// that reads a connection looks one up for each change its server reports, so it
+/// has a lock of its own, which nothing holds while it waits for a server.
+type Open = Arc<Mutex<BTreeSet<String>>>;
 
 impl Machines {
     #[must_use]
@@ -119,13 +125,20 @@ impl Machines {
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
     /// request for a machine waits for `ssh` to connect to it, and so does the first
-    /// after its connection ended.
+    /// after its connection ended. A connection this makes hands `changed` each
+    /// change its server reports in a repository the window has open there, named
+    /// as the window names it.
     ///
     /// # Panics
     ///
     /// Panics when a lock on the connections is poisoned.
-    pub fn send(&self, request: Request, answered: impl FnOnce(Answer) + Send + 'static) {
-        match self.connection(&request) {
+    pub fn send(
+        &self,
+        request: Request,
+        changed: impl Fn(RepoChanged) + Send + 'static,
+        answered: impl FnOnce(Answer) + Send + 'static,
+    ) {
+        match self.connection(&request, changed) {
             Ok(connection) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
@@ -133,7 +146,11 @@ impl Machines {
         }
     }
 
-    fn connection(&self, request: &Request) -> Result<Arc<Connection>, Value> {
+    fn connection(
+        &self,
+        request: &Request,
+        changed: impl Fn(RepoChanged) + Send + 'static,
+    ) -> Result<Arc<Connection>, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
                 "machines_unavailable",
@@ -146,17 +163,25 @@ impl Machines {
             .get(machine)
             .is_none_or(|known| known.connection.has_ended())
         {
-            let connection = Connection::start(settings, machine).map_err(|error| {
+            let open = reached
+                .get(machine)
+                .map(|known| Arc::clone(&known.open))
+                .unwrap_or_default();
+            let named = machine.clone();
+            let watched = Arc::clone(&open);
+            let connection = Connection::start(settings, machine, move |change| {
+                if let Some(change) = as_the_window_names_it(&named, &watched, change) {
+                    changed(change);
+                }
+            })
+            .map_err(|error| {
                 rejection(
                     "machine_unreachable",
                     &format!("Could not connect to {machine}: {error}"),
                 )
             })?;
-            let open = reached
-                .remove(machine)
-                .map(|known| known.open)
-                .unwrap_or_default();
-            for path in &open {
+            let opened = open.lock().unwrap().clone();
+            for path in &opened {
                 reopen(&connection, path);
             }
             reached.insert(
@@ -168,18 +193,34 @@ impl Machines {
             );
         }
 
-        let known = reached.get_mut(machine).expect("the machine was reached");
+        let known = &reached[machine];
         if request.command == OPENS {
-            known.open.insert(request.path().into());
+            known.open.lock().unwrap().insert(request.path().into());
         }
         if CLOSES.contains(&request.command.as_str()) {
-            known.open.remove(request.path());
+            known.open.lock().unwrap().remove(request.path());
         }
         let connection = Arc::clone(&known.connection);
         drop(reached);
 
         Ok(connection)
     }
+}
+
+/// `change` with its repository named the way the window names it on `machine`.
+/// `None` for a change in a repository the window has not open there, which no tab
+/// is waiting to hear.
+fn as_the_window_names_it(machine: &str, open: &Open, change: RepoChanged) -> Option<RepoChanged> {
+    if !open.lock().unwrap().contains(&change.repo) {
+        return None;
+    }
+
+    let repo = Name {
+        machine,
+        path: &change.repo,
+    }
+    .to_string();
+    Some(RepoChanged { repo, ..change })
 }
 
 /// Open the repository at `path` on a new connection, and wait for the answer: a
@@ -203,13 +244,23 @@ fn reopen(connection: &Connection, path: &str) {
 
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
 /// blocking pool, so the thread that delivered the command never waits for `ssh`.
+///
+/// A change the machine reports in a repository the window has open there is emitted
+/// as this Trunk's own `repo-changed`, so the tab hears it as it hears a change here.
 pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: InvokeResolver<R>) {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<Machines>()
-            .send(request, move |answer| match answer {
+        let window = app.clone();
+
+        app.state::<Machines>().send(
+            request,
+            move |change| {
+                let _ = window.emit("repo-changed", change);
+            },
+            move |answer| match answer {
                 Ok(value) => resolver.resolve(value),
                 Err(error) => resolver.reject(error),
-            });
+            },
+        );
     });
 }
 
@@ -265,6 +316,39 @@ mod tests {
         );
     }
 
+    fn open(paths: &[&str]) -> Open {
+        let paths = paths.iter().map(|path| (*path).to_owned()).collect();
+
+        Arc::new(Mutex::new(paths))
+    }
+
+    #[test]
+    fn a_change_in_an_open_repository_names_it_as_the_window_does() {
+        let open = open(&["/Users/ada/trunk"]);
+        let reported = RepoChanged {
+            paths: vec!["a.txt".into()],
+            ..RepoChanged::whole_repo("/Users/ada/trunk")
+        };
+
+        let relayed = as_the_window_names_it("delta", &open, reported.clone());
+
+        assert_eq!(
+            relayed,
+            Some(RepoChanged {
+                repo: "ssh://delta/Users/ada/trunk".into(),
+                ..reported
+            })
+        );
+    }
+
+    #[test]
+    fn a_change_in_a_repository_the_window_has_not_open_there_is_dropped() {
+        let open = open(&["/Users/ada/trunk"]);
+        let reported = RepoChanged::whole_repo("/Users/ada/other");
+
+        assert_eq!(as_the_window_names_it("delta", &open, reported), None);
+    }
+
     #[test]
     fn a_command_for_a_path_on_this_machine_is_no_request() {
         assert_eq!(request(json!({ "path": "/Users/ada/trunk" })), None);
@@ -278,6 +362,7 @@ mod tests {
 
         machines.send(
             request(json!({ "path": "ssh://delta/Users/ada/trunk" })).unwrap(),
+            |_| {},
             move |answer| answered.send(answer).unwrap(),
         );
 

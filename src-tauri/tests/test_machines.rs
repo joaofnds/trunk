@@ -64,8 +64,11 @@ impl Delta {
         let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
         let (answered, answers) = mpsc::channel();
 
-        self.machines
-            .send(request, move |answer| answered.send(answer).unwrap());
+        self.machines.send(
+            request,
+            |_| {},
+            move |answer| answered.send(answer).unwrap(),
+        );
 
         answers
             .recv_timeout(DEADLINE)

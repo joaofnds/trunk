@@ -210,10 +210,19 @@ to open it, so the viewing side remembers each `open_repo` it sent a machine unt
 connection, and waits for their replies before it sends the command that needed the
 connection. Nothing else the window told the old server is sent again.
 
+A `repo-changed` the server pushes for a repository the window has open on that machine
+is read into the payload `src-tauri/src/watcher.rs` defines and emitted to the window as
+the viewing Trunk's own `repo-changed`, with `repo` written as the `ssh://` name, which
+is the name the tab opened it by and filters its events on. One for any other repository
+is dropped, and so is every other event, a `watch-unavailable` and a `reviews-changed`
+among them. The repositories opened again on a new connection are watched by the new
+server, so a change after it still reaches the tab. A change made while no connection
+exists reaches nobody, and the tab makes the next connection only with its next command.
+
 The viewing side does not yet do the rest of this page. It reads past the first message
-without comparing versions, drops events and the server's beats, so it learns that a
-link has gone quiet only when the output ends, counts nothing against the limits, and
-shows a refusal as a command error.
+without comparing versions, drops the server's beats, so it learns that a link has gone
+quiet only when the output ends, counts nothing against the limits, and shows a refusal
+as a command error.
 
 ## Trying it
 
