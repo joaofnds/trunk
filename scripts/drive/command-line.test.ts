@@ -1,5 +1,11 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { hookArguments, parse, UsageError } from "./command-line.js";
+import {
+	hookArguments,
+	parse,
+	repository,
+	UsageError,
+} from "./command-line.js";
 
 describe("parse", () => {
 	it("reads the landmark a scoped verb is told to look within", () => {
@@ -65,5 +71,17 @@ describe("hookArguments", () => {
 				"click takes 2 arguments and got 3; quote a name or text that holds spaces",
 			),
 		);
+	});
+});
+
+describe("repository", () => {
+	it("makes a path on this machine absolute", () => {
+		expect(repository("repos/kitchen-sink")).toBe(
+			resolve("repos/kitchen-sink"),
+		);
+	});
+
+	it("leaves the name of a repository on another machine as it was typed", () => {
+		expect(repository("ssh://delta/tmp/x")).toBe("ssh://delta/tmp/x");
 	});
 });

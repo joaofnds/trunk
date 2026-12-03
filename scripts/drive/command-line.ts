@@ -4,6 +4,8 @@
  * trailing `--in <landmark role>`.
  */
 
+import { resolve } from "node:path";
+
 /** A command line the verbs cannot read, reported apart from a failure inside
  *  the instance. */
 export class UsageError extends Error {}
@@ -46,4 +48,16 @@ export function hookArguments(line: CommandLine, count: number): string[] {
 	}
 
 	return line.within === null ? [...line.words] : [...line.words, line.within];
+}
+
+/** What the name of a repository on another machine starts with. */
+const ON_ANOTHER_MACHINE = "ssh://";
+
+/**
+ * The repository a word of the command line names, as the window is given it: a
+ * path on this machine made absolute, and the name of one on another machine as
+ * it was typed.
+ */
+export function repository(word: string): string {
+	return word.startsWith(ON_ANOTHER_MACHINE) ? word : resolve(word);
 }

@@ -11,7 +11,7 @@
  * `choose "Reset..." Soft` or `menu-bar Edit Find`.
  *
  * Usage:
- *   bun scripts/drive/drive.ts launch <binary> <repository>
+ *   bun scripts/drive/drive.ts launch <binary> <repository path, or ssh://<machine><absolute path>>
  *   bun scripts/drive/drive.ts ping | rows | alert | drawing | quit
  *   bun scripts/drive/drive.ts eval <expression>
  *   bun scripts/drive/drive.ts until <expression>
@@ -28,7 +28,7 @@
  *   bun scripts/drive/drive.ts choose <label> [<label of the item in its submenu>...]
  *   bun scripts/drive/drive.ts menu-bar <menu title> <item title> [...]
  *   bun scripts/drive/drive.ts picker | dismiss-picker
- *   bun scripts/drive/drive.ts pick <path>
+ *   bun scripts/drive/drive.ts pick <path, or ssh://<machine><absolute path>>
  */
 
 import { existsSync } from "node:fs";
@@ -47,6 +47,7 @@ import {
 	type CommandLine,
 	hookArguments,
 	parse,
+	repository,
 	UsageError,
 } from "./command-line.js";
 
@@ -86,7 +87,7 @@ async function run(): Promise<unknown> {
 			const [binary, repo] = rest;
 			const launched = await launch(
 				resolve(binary),
-				resolve(repo),
+				repository(repo),
 				DEADLINE_MS,
 			);
 			return launched.dir;
@@ -150,7 +151,7 @@ async function run(): Promise<unknown> {
 				throw new UsageError("pick takes 1 argument, the path to answer with");
 			}
 
-			return callHook(instance(), "pick", [resolve(rest[0])], DEADLINE_MS);
+			return callHook(instance(), "pick", [repository(rest[0])], DEADLINE_MS);
 		}
 		case "dismiss-picker":
 			return hook("dismissPicker", 0);

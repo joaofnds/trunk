@@ -294,9 +294,13 @@ makes later.
 repository and prints its directory, and every other verb reads that directory
 from `TRUNK_DRIVE_DIR`. The usage block at the top of `drive.ts` lists every
 verb. A control is named by its role and the name a user reads on it, and a name
-the page shows twice is told apart by its landmark with `--in`. Run from the
-repository root. A shell variable does not outlive an agent's tool call, so
-either run a block like the one below as one script or pass
+the page shows twice is told apart by its landmark with `--in`. The repository
+`launch` opens and the path `pick` answers with are made absolute, except the
+name of a repository on another machine, `ssh://<machine><absolute path>`, which
+reaches the window as typed. An instance opens such a name only when it was
+started with the two variables `docs/architecture/serve-wire.md` names under The
+viewing side. Run from the repository root. A shell variable does not outlive an
+agent's tool call, so either run a block like the one below as one script or pass
 `TRUNK_DRIVE_DIR=<dir>` on every call, and always end with `quit`, since the
 instance is detached and outlives the shell that launched it. `quit` also
 removes the instance's directory once the app has saved its last preference. An
