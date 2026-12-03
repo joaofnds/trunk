@@ -540,7 +540,9 @@ impl Shared {
     /// The connection of `machine`, made first when it has none or its last one
     /// ended, and the lock on the machines as it is held once that is known. The
     /// caller took it with `once_no_try_keeps_a_request` and holds it until it has
-    /// kept what it needs, so no other request finds the connection before that.
+    /// kept what it needs, so no other request finds the connection before that. A
+    /// machine with nothing open that no connection is made to is forgotten, since
+    /// nothing is known of it that the next request needs.
     fn connected<'a>(
         self: &'a Arc<Self>,
         mut reached: Known<'a>,
@@ -575,6 +577,9 @@ impl Shared {
                 &format!("Could not connect to {machine}: {unreachable}"),
             )
         });
+        if made.is_err() {
+            reached.remove(machine);
+        }
 
         (reached, made)
     }
@@ -1012,18 +1017,33 @@ mod tests {
     /// What `ssh` writes when the machine it was asked for does not answer.
     const SSH_GAVE_UP: &str = "ssh: connect to host delta port 22: Operation timed out";
 
-    /// `delta` with `/repository` open on it, between the end of its connection and
-    /// what is done about that, while it does not answer. Its `ssh` is a script that
-    /// adds a line to `tries` each time it is run.
-    struct DeltaJustEnded {
+    /// `delta` while it does not answer. Its `ssh` is a script that adds a line to
+    /// `tries` each time it is run.
+    struct DeltaNotAnswering {
         machines: Machines,
         tries: std::path::PathBuf,
         told: Arc<Mutex<Vec<Value>>>,
         _directory: tempfile::TempDir,
     }
 
-    impl DeltaJustEnded {
-        fn not_answering() -> Self {
+    impl DeltaNotAnswering {
+        /// With `/repository` open on it, between the end of its connection and
+        /// what is done about that.
+        fn just_ended() -> Self {
+            let delta = Self::never_reached();
+            delta.machines.shared.reached.lock().unwrap().insert(
+                "delta".into(),
+                Reached {
+                    connection: Some(Arc::new(Connection::ended())),
+                    open: open(&["/repository"]),
+                    ..Reached::default()
+                },
+            );
+
+            delta
+        }
+
+        fn never_reached() -> Self {
             use std::os::unix::fs::PermissionsExt;
 
             let directory = tempfile::TempDir::new().unwrap();
@@ -1039,18 +1059,9 @@ mod tests {
                 ssh: ssh.to_str().unwrap().into(),
                 server: "trunk".into(),
             };
-            let machines = Machines::new(Some(settings), Deadline::by_the_clock());
-            machines.shared.reached.lock().unwrap().insert(
-                "delta".into(),
-                Reached {
-                    connection: Some(Arc::new(Connection::ended())),
-                    open: open(&["/repository"]),
-                    ..Reached::default()
-                },
-            );
 
             Self {
-                machines,
+                machines: Machines::new(Some(settings), Deadline::by_the_clock()),
                 tries,
                 told: Arc::default(),
                 _directory: directory,
@@ -1105,7 +1116,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn a_command_made_before_its_ended_connection_is_acted_on_is_rejected_as_not_connected() {
-        let delta = DeltaJustEnded::not_answering();
+        let delta = DeltaNotAnswering::just_ended();
 
         let answer = delta.answer("get_status");
 
@@ -1116,7 +1127,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn a_connection_a_command_found_ended_is_tried_once_for_both() {
-        let delta = DeltaJustEnded::not_answering();
+        let delta = DeltaNotAnswering::just_ended();
         delta.answer("get_status").unwrap_err();
 
         delta.its_end_is_acted_on();
@@ -1128,7 +1139,7 @@ mod tests {
     #[test]
     #[cfg(unix)]
     fn a_repository_closed_before_its_ended_connection_is_acted_on_is_closed() {
-        let delta = DeltaJustEnded::not_answering();
+        let delta = DeltaNotAnswering::just_ended();
 
         let answer = delta.answer("close_repo");
 
@@ -1140,6 +1151,16 @@ mod tests {
                 json!({ "machine": "delta", "connected": true, "detail": null })
             ]
         );
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_machine_whose_first_try_fails_is_not_kept() {
+        let delta = DeltaNotAnswering::never_reached();
+
+        delta.answer("get_status").unwrap_err();
+
+        assert!(delta.machines.shared.reached.lock().unwrap().is_empty());
     }
 
     fn open(paths: &[&str]) -> Open {
