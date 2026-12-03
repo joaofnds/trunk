@@ -9,7 +9,7 @@ mod lines;
 mod output;
 #[cfg(unix)]
 mod signals;
-mod wire;
+pub(crate) mod wire;
 
 use std::cell::LazyCell;
 use std::io::{Read, Write};

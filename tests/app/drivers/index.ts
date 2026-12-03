@@ -26,6 +26,7 @@ import { StagingDriver } from "./staging.js";
 import { ToolbarDriver } from "./toolbar.js";
 
 const TOAST = '[role="status"]';
+const FAILED_OPEN = ".error-banner";
 
 export interface Fakes {
 	window: FakeWindow;
@@ -122,9 +123,23 @@ export class AppDriver {
 		return [...showing].map((toast) => toast.textContent?.trim() ?? "");
 	}
 
+	/** What the welcome screen says about an open that failed, or null when it
+	 *  says nothing. */
+	failedOpen(): string | null {
+		const banner = document.querySelector<HTMLElement>(FAILED_OPEN);
+
+		return banner?.textContent?.trim() ?? null;
+	}
+
 	/** Every command the harness routed, in the order it saw them. */
 	invokes(): readonly InvokeRecord[] {
 		return this.internals.invokes;
+	}
+
+	/** The process of each server the application started on another machine,
+	 *  running or ended. */
+	serversOnOtherMachines(): number[] {
+		return this.host.servers();
 	}
 
 	updateStatus(): Promise<UpdateStatus> {

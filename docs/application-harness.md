@@ -190,6 +190,17 @@ proving each owner admits one active read and one catch-up. The staging case als
 new status read owed after a mutation rather than accepting the older in-flight read as its
 completion.
 
+A repository on another machine, in `tests/app/remote-repository.test.ts`: the folder dialog
+answers `ssh://delta<path>`, and the tab shows that repository's commits, read by a
+`trunk serve` the application started. `setup({ otherMachines: true })` gives the host
+`tests/support/ssh-stand-in` as its `ssh`. The stand-in runs the command it is given on this
+machine, under a home of its own inside the host's tempdir, so the server it starts is the
+built `trunk` and its review store is never the user's. It records each server's process in
+that home, and `teardown()` waits for every one of them to end before it removes the tempdir,
+so a test that leaves a server running fails in its teardown. The machine named `unreachable`
+is the one the stand-in refuses to connect to. Without the option the host is given no `ssh`
+program and reaches no machine.
+
 The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
 advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled
 application work while longer interaction timers keep their ordering. Use `app.advanceBy(ms)`

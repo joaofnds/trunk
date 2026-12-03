@@ -21,3 +21,13 @@ export function descendantsOf(table: string, root: number): string[] {
 	}
 	return found;
 }
+
+/** Whether a process with this id exists, asked with the signal that only asks. */
+export function isRunning(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch {
+		return false;
+	}
+}

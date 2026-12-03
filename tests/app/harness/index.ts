@@ -28,6 +28,8 @@ export interface SetupOptions {
 	 *  its own content so it scrolls and culls. Defaults to a viewport tall
 	 *  enough that nothing does. */
 	viewportHeight?: number;
+	/** Whether the application reaches other machines, as `HostOptions` says. */
+	otherMachines?: boolean;
 }
 
 interface Running {
@@ -53,7 +55,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	if (running)
 		throw new Error("an application is already running; teardown first");
 
-	const host = await HostClient.spawn();
+	const host = await HostClient.spawn({ otherMachines: options.otherMachines });
 	const internals = new TauriInternals(host);
 	const root = document.createElement("div");
 	let domInstalled = false;

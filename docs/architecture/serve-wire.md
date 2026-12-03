@@ -172,6 +172,30 @@ Before it exits the server waits for the login shell it asked for the terminal's
 Exit status 1 otherwise means the server could not start or could not build its
 application, with the reason on standard error.
 
+## The viewing side
+
+The viewing side is `src-tauri/src/machines/`. The window names a repository on another
+machine `ssh://<machine><absolute path>`. A repository command whose `path` is such a
+name is not run on the viewing machine: the command registry hands it to the connection
+for that machine, with `path` replaced by the path on that machine, and the reply's `ok`
+or `err` answers the window's call. The first such command for a machine runs
+
+    <ssh> -T -- <machine> '<server>' serve
+
+and the connection lasts until the viewing Trunk exits, which closes the server's input.
+
+`<ssh>` is what `TRUNK_SSH` names and `<server>` is what `TRUNK_SERVER_BINARY` names, the
+path of the Trunk on the other machine. A Trunk started without both runs nothing and
+fails the command with `machines_unavailable`, which is how a released build behaves. A
+connection that ends before the first message fails the command with
+`machine_unreachable`.
+
+The viewing side does not yet do the rest of this page. It reads past the first message
+without comparing versions, drops events and beats, writes no beat of its own, so the
+server ends it at the silence limit, counts nothing against the limits, shows a refusal
+as a command error, and leaves a command unanswered when its connection ends first.
+Only the `path` argument is read as a name.
+
 ## Trying it
 
 `just serve-ssh` starts a scratch `sshd` on `127.0.0.1` with its own keys and

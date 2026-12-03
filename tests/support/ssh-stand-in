@@ -1,0 +1,23 @@
+#!/bin/sh
+# Stands in for `ssh` in a test, where the other machine is this one. The command
+# runs here under the home SSH_STAND_IN_HOME names, with a review store inside it,
+# and its process id is added to the file `servers` in that home. The machine named
+# `unreachable` is the one no connection reaches.
+set -eu
+
+while [ "$1" != "--" ]; do
+	shift
+done
+machine=$2
+shift 2
+
+if [ "$machine" = unreachable ]; then
+	echo "ssh: connect to host unreachable port 22: Operation timed out" >&2
+	exit 255
+fi
+
+HOME=${SSH_STAND_IN_HOME:?names the home of the other machine}
+mkdir -p "$HOME"
+echo "$$" >>"$HOME/servers"
+export HOME TRUNK_DATA_DIR="$HOME/review-store"
+exec /bin/sh -c "$*"

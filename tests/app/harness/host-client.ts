@@ -1,9 +1,16 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import {
+	appendFileSync,
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { descendantsOf } from "./processes.js";
+import { descendantsOf, isRunning } from "./processes.js";
+import { waitFor } from "./wait.js";
 
 /** One `TestContextBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
@@ -34,6 +41,13 @@ export interface RepoSpec {
 
 export type EventHandler = (event: string, payload: unknown) => void;
 
+export interface HostOptions {
+	/** Reach other machines through the stand-in for `ssh`, which runs the built
+	 *  `trunk serve` on this machine under a home of its own. Without it the host
+	 *  is given no `ssh` program to run. */
+	otherMachines?: boolean;
+}
+
 interface Pending {
 	resolve: (value: unknown) => void;
 	reject: (reason: unknown) => void;
@@ -48,6 +62,7 @@ interface Pending {
 
 const DEFAULT_HOST = "src-tauri/target/debug/examples/app_host";
 const DEFAULT_CLI = "src-tauri/target/debug/trunk";
+const SSH_STAND_IN = "tests/support/ssh-stand-in";
 
 /**
  * A healthy round trip takes milliseconds and a default wait expires at 5 s, so
@@ -111,10 +126,12 @@ export class HostClient {
 		this.child = child;
 	}
 
-	static async spawn(): Promise<HostClient> {
+	static async spawn(options: HostOptions = {}): Promise<HostClient> {
 		const home = mkdtempSync(join(tmpdir(), "trunk-app-host-"));
 		const child = spawn(hostBinary(), [], {
-			env: hostEnvironment(home),
+			env: options.otherMachines
+				? { ...hostEnvironment(home), ...otherMachines(home) }
+				: hostEnvironment(home),
 			stdio: ["pipe", "pipe", "pipe"],
 		});
 		const client = new HostClient(child, home);
@@ -234,11 +251,23 @@ export class HostClient {
 		return (await this.request({ verb: "watcherCount" })) as number;
 	}
 
+	/** The process of each server the host started on another machine, running
+	 *  or ended. */
+	servers(): number[] {
+		const started = join(otherMachineHome(this.home), "servers");
+		if (!existsSync(started)) return [];
+
+		return readFileSync(started, "utf8").trim().split("\n").map(Number);
+	}
+
 	/**
-	 * Ends every CLI run still going, reaps the process and removes the tempdir
-	 * `HOME`. A leaked host holds a tempdir open, so this runs even when the
-	 * process is already gone. A test that times out never sees its CLI exit,
-	 * and nothing else would end a `trunk review watch` or a hung run.
+	 * Ends every CLI run still going, reaps the process, waits for the servers
+	 * it started on other machines to end, and removes the tempdir `HOME`. A
+	 * leaked host holds a tempdir open, so this runs even when the process is
+	 * already gone. A test that times out never sees its CLI exit, and nothing
+	 * else would end a `trunk review watch` or a hung run. A server ends on its
+	 * own once the host has gone, and one still running would write its store
+	 * back into a home removed under it.
 	 */
 	async shutdown(): Promise<void> {
 		if (this.closing) return;
@@ -251,7 +280,13 @@ export class HostClient {
 		}
 		this.child.kill("SIGKILL");
 		process.off("exit", this.reap);
-		rmSync(this.home, { recursive: true, force: true });
+		try {
+			await waitFor("the servers on other machines to end", () =>
+				this.servers().some(isRunning) ? null : true,
+			);
+		} finally {
+			rmSync(this.home, { recursive: true, force: true });
+		}
 	}
 
 	/**
@@ -430,6 +465,19 @@ function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	delete env.EDITOR;
 	delete env.VISUAL;
 	return env;
+}
+
+/** What makes the host reach other machines through the stand-in for `ssh`. */
+function otherMachines(home: string): NodeJS.ProcessEnv {
+	return {
+		TRUNK_SSH: join(process.cwd(), SSH_STAND_IN),
+		TRUNK_SERVER_BINARY: cliBinary(),
+		SSH_STAND_IN_HOME: otherMachineHome(home),
+	};
+}
+
+function otherMachineHome(home: string): string {
+	return join(home, "other-machine");
 }
 
 function requireStream<T>(stream: T | null): T {

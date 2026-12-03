@@ -10,8 +10,10 @@
 //! every repository command to `async fn`, and every `invoke_handler` to a handler from
 //! this module.
 
-use tauri::Runtime;
 use tauri::ipc::Invoke;
+use tauri::{Manager, Runtime};
+
+use crate::machines::{self, Request};
 
 /// The name the frontend calls a command by: the last segment of its path.
 macro_rules! command_name {
@@ -233,12 +235,20 @@ command_set! {
     commands::prefs::prefs_set_tabs,
 }
 
-/// Answer a command from the set that names it. A name in neither set is rejected as
-/// not found.
+/// Answer a command from the set that names it. A repository command whose path names
+/// a repository on another machine is answered by that machine. A name in neither set
+/// is rejected as not found.
 pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
-    if repository::NAMES.contains(&invoke.message.command()) {
-        repository::handle(invoke)
-    } else {
-        app::handle(invoke)
+    if !repository::NAMES.contains(&invoke.message.command()) {
+        return app::handle(invoke);
     }
+    let Some(request) = Request::of(invoke.message.command(), invoke.message.payload()) else {
+        return repository::handle(invoke);
+    };
+
+    let Invoke {
+        message, resolver, ..
+    } = invoke;
+    machines::forward(message.webview().app_handle().clone(), request, resolver);
+    true
 }

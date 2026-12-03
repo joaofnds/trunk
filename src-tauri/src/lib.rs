@@ -15,6 +15,7 @@ mod file_labels;
 pub mod headless;
 mod idle;
 pub mod launch;
+pub mod machines;
 #[cfg(target_os = "macos")]
 mod macos_traffic_lights;
 #[cfg(target_os = "macos")]
@@ -275,7 +276,10 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     worker: background_fetch::BackgroundFetch,
     releases: updates::ReleaseSource,
 ) -> tauri::Builder<R> {
+    let other_machines = machines::Settings::from_environment(|name| std::env::var(name).ok());
+
     backend(shell(builder), watcher, traffic_lights, worker, releases)
+        .manage(machines::Machines::new(other_machines))
         .invoke_handler(commands::registry::handle)
 }
 

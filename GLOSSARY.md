@@ -511,6 +511,17 @@ delete it, switch to it, or by default fetch into it. That holds while the workt
 directory is missing, as when it sits on an unmounted drive, until `git worktree prune`
 (which `git gc` runs) drops an unlocked worktree's entry. A locked one is never pruned.
 
+## Repositories on other machines
+
+**Repository on another machine**: a repository Trunk shows from a machine other than the
+one its window runs on. The window names it `ssh://<machine><absolute path>`, where the
+machine is whatever the user's `ssh` accepts as a host. Its commands run on that machine,
+in the Trunk installed there. Not a Git remote, which is another repository this one
+fetches from and pushes to.
+
+**Viewing machine**: the machine the Trunk window runs on, as opposed to the machine a
+repository lives on.
+
 ## Remote operations
 
 **Push recovery prompt** — the persistent in-app surface Trunk shows when a push fails

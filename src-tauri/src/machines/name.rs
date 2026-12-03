@@ -1,0 +1,53 @@
+//! The name the window gives a repository on another machine.
+
+const SCHEME: &str = "ssh://";
+
+/// A repository on another machine: `ssh://<machine><absolute path>`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Name<'a> {
+    pub machine: &'a str,
+    /// The repository's path on that machine.
+    pub path: &'a str,
+}
+
+impl<'a> Name<'a> {
+    /// The name `text` is. `None` for anything else, which is a path on this machine.
+    pub fn parse(text: &'a str) -> Option<Self> {
+        let rest = text.strip_prefix(SCHEME)?;
+        let path_starts = rest.find('/').filter(|at| *at > 0)?;
+        let (machine, path) = rest.split_at(path_starts);
+
+        Some(Self { machine, path })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_holds_the_machine_and_the_path_on_it() {
+        assert_eq!(
+            Name::parse("ssh://delta/Users/ada/code/trunk"),
+            Some(Name {
+                machine: "delta",
+                path: "/Users/ada/code/trunk",
+            })
+        );
+    }
+
+    #[test]
+    fn a_path_on_this_machine_is_no_name() {
+        assert_eq!(Name::parse("/Users/ada/code/trunk"), None);
+    }
+
+    #[test]
+    fn a_name_without_a_machine_is_no_name() {
+        assert_eq!(Name::parse("ssh:///Users/ada/code/trunk"), None);
+    }
+
+    #[test]
+    fn a_name_without_a_path_is_no_name() {
+        assert_eq!(Name::parse("ssh://delta"), None);
+    }
+}
