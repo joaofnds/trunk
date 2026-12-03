@@ -27,7 +27,7 @@ export function notConnectedTo(machine: string): string {
 }
 
 const FIRST_WAIT_MS = 1000;
-const LONGEST_WAIT_MS = 30_000;
+export const LONGEST_WAIT_MS = 30_000;
 
 /** The tries at reaching one machine again. */
 interface Tries {
@@ -35,6 +35,8 @@ interface Tries {
 	waitMs: number;
 	/** The try being waited for, when one is. */
 	timer: number | null;
+	/** When the machine was last heard to be connected, while it still is. */
+	connectedAtMs: number | null;
 }
 
 /**
@@ -42,11 +44,14 @@ interface Tries {
  * A try is made a second after the machine is lost, and after each try that
  * leaves it lost the wait doubles, up to thirty seconds. They go on until the
  * app says the machine is connected, which it also says once the window has
- * nothing open there.
+ * nothing open there. The wait starts at a second again only once a machine
+ * has stayed connected for thirty seconds, so one whose server ends as soon as
+ * it is reached is not tried every second for as long as the window is open.
  */
 export class MachineConnections {
 	readonly #lost = new SvelteMap<string, NotConnected>();
 	readonly #tries = new Map<string, Tries>();
+	readonly #beingTried = new Set<string>();
 	readonly #scheduler: Scheduler;
 	readonly #reconnect: (machine: string) => Promise<void>;
 
@@ -66,7 +71,7 @@ export class MachineConnections {
 
 	heard(link: MachineLink): void {
 		if (link.connected) {
-			this.#forget(link.machine);
+			this.#connected(link.machine);
 			return;
 		}
 
@@ -74,25 +79,31 @@ export class MachineConnections {
 		this.#tryLater(link.machine);
 	}
 
-	/** Try `machine` now, in place of the try being waited for. */
+	/** Try `machine` now, in place of the try being waited for. A try already
+	 *  being made is the one this asks for. */
 	retry(machine: string): void {
 		const tries = this.#tries.get(machine);
-		if (!tries) return;
+		if (!tries || !this.#lost.has(machine)) return;
+		if (this.#beingTried.has(machine)) return;
 
 		this.#cancel(tries);
 		this.#try(machine);
 	}
 
 	dispose(): void {
-		for (const machine of [...this.#tries.keys()]) this.#forget(machine);
+		for (const tries of this.#tries.values()) this.#cancel(tries);
+
+		this.#tries.clear();
+		this.#lost.clear();
 	}
 
-	#forget(machine: string): void {
-		const tries = this.#tries.get(machine);
-		if (tries) this.#cancel(tries);
-
-		this.#tries.delete(machine);
+	#connected(machine: string): void {
 		this.#lost.delete(machine);
+		const tries = this.#tries.get(machine);
+		if (!tries) return;
+
+		this.#cancel(tries);
+		tries.connectedAtMs = this.#scheduler.currentTimeMs();
 	}
 
 	#cancel(tries: Tries): void {
@@ -103,11 +114,7 @@ export class MachineConnections {
 	}
 
 	#tryLater(machine: string): void {
-		const tries = this.#tries.get(machine) ?? {
-			waitMs: FIRST_WAIT_MS,
-			timer: null,
-		};
-		this.#tries.set(machine, tries);
+		const tries = this.#triesSinceItLastStayedConnected(machine);
 		if (tries.timer !== null) return;
 
 		tries.timer = this.#scheduler.setTimeout(
@@ -121,10 +128,35 @@ export class MachineConnections {
 		tries.waitMs = Math.min(tries.waitMs * 2, LONGEST_WAIT_MS);
 	}
 
+	#triesSinceItLastStayedConnected(machine: string): Tries {
+		const known = this.#tries.get(machine);
+		if (known && !this.#stayedConnected(known)) {
+			known.connectedAtMs = null;
+			return known;
+		}
+
+		const tries = { waitMs: FIRST_WAIT_MS, timer: null, connectedAtMs: null };
+		this.#tries.set(machine, tries);
+
+		return tries;
+	}
+
+	#stayedConnected(tries: Tries): boolean {
+		if (tries.connectedAtMs === null) return false;
+
+		const connectedForMs =
+			this.#scheduler.currentTimeMs() - tries.connectedAtMs;
+
+		return connectedForMs >= LONGEST_WAIT_MS;
+	}
+
 	#try(machine: string): void {
-		this.#reconnect(machine).catch(() => {
-			if (this.#lost.has(machine)) this.#tryLater(machine);
-		});
+		this.#beingTried.add(machine);
+		this.#reconnect(machine)
+			.catch(() => {
+				if (this.#lost.has(machine)) this.#tryLater(machine);
+			})
+			.finally(() => this.#beingTried.delete(machine));
 	}
 }
 

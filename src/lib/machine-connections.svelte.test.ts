@@ -4,14 +4,16 @@ import { MachineConnections } from "./machine-connections.svelte.js";
 
 const SSH_GAVE_UP = "ssh: connect to host delta port 22: Operation timed out";
 
-/** The connections of a window whose every try at `delta` ends as `tries` says:
- *  it still does not answer, or the try could not be made at all. */
-function fixture(tries: "fail" | "cannot be made" = "fail") {
+/** The connections of a window whose every try at `delta` goes as `tries`
+ *  says: it still does not answer, the try could not be made at all, or the try
+ *  is still being made. */
+function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 	const clock = new FakeScheduler();
 	const triedAt: number[] = [];
 	const connections = new MachineConnections(clock, async (machine) => {
 		triedAt.push(clock.time);
 		if (tries === "cannot be made") throw new Error("preparing an update");
+		if (tries === "never end") await new Promise(() => {});
 		connections.heard({ machine, connected: false, detail: SSH_GAVE_UP });
 	});
 	async function advance(ms: number) {
@@ -76,6 +78,27 @@ describe("MachineConnections", () => {
 		expect(triedAt).toEqual([400]);
 	});
 
+	it("tries when asked to again once the try it asked for has ended", async () => {
+		const { connections, triedAt, advance, loseDelta } = fixture();
+		loseDelta();
+		connections.retry("delta");
+		await advance(0);
+
+		connections.retry("delta");
+
+		expect(triedAt).toEqual([0, 0]);
+	});
+
+	it("makes one try however often it is asked to while that try is being made", () => {
+		const { connections, triedAt, loseDelta } = fixture("never end");
+		loseDelta();
+
+		connections.retry("delta");
+		connections.retry("delta");
+
+		expect(triedAt).toEqual([0]);
+	});
+
 	it("tries again after a try that could not be made", async () => {
 		const { triedAt, advance, loseDelta } = fixture("cannot be made");
 		loseDelta();
@@ -98,12 +121,53 @@ describe("MachineConnections", () => {
 			expect(triedAt).toEqual([]);
 		});
 
-		it("waits a second again the next time it is lost", async () => {
+		it("makes no try when asked to", () => {
+			const { connections, triedAt, loseDelta } = fixture();
+			loseDelta();
+			connections.heard({ machine: "delta", connected: true, detail: null });
+
+			connections.retry("delta");
+
+			expect(triedAt).toEqual([]);
+		});
+
+		it("keeps waiting longer when it is lost again before thirty seconds", async () => {
 			const { connections, clock, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
 			connections.heard({ machine: "delta", connected: true, detail: null });
+			await advance(29_999);
+			const lostAgainAt = clock.time;
+
+			loseDelta();
+			await advance(8000);
+
+			expect(triedAt.at(-1)).toBe(lostAgainAt + 8000);
+		});
+
+		it("keeps waiting longer for as long as it then stays lost", async () => {
+			const { connections, clock, triedAt, advance, loseDelta } = fixture();
+			loseDelta();
+			await advance(1000);
+			connections.heard({ machine: "delta", connected: true, detail: null });
+			const lostAgainAt = clock.time;
+			loseDelta();
+
+			for (const wait of [4, 8, 16, 30, 30]) await advance(wait * 1000);
+
+			expect(triedAt.slice(1)).toEqual(
+				[4, 12, 28, 58, 88].map((s) => lostAgainAt + s * 1000),
+			);
+		});
+
+		it("waits a second again when it is lost after staying connected thirty seconds", async () => {
+			const { connections, clock, triedAt, advance, loseDelta } = fixture();
+			loseDelta();
+			await advance(1000);
+			await advance(2000);
+			connections.heard({ machine: "delta", connected: true, detail: null });
+			await advance(30_000);
 			const lostAgainAt = clock.time;
 
 			loseDelta();

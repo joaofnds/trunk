@@ -311,10 +311,13 @@ one try and answers when the try is over. The window hears how it went by the sa
 event: `connected: true` after the notices of the new connection, or `connected: false`
 with what `ssh` wrote this time. The window calls it a second after it hears the machine
 is not connected, then after each try that fails waits twice as long, up to thirty
-seconds, and at once when the user presses Retry in the band the tab shows
+seconds, and at once when the user presses Retry in the band the tab shows, unless a
+try is already being made
 (`src/lib/machine-connections.svelte.ts`, `src/components/MachineBand.svelte`). The
-schedule is in the window because its timers are the ones the application harness
-drives.
+wait starts at a second again only after the machine has stayed connected for thirty
+seconds, so a server that ends as soon as it is reached is tried every thirty seconds at
+most. The schedule is in the window because its timers are the ones the application
+harness drives.
 
 When the window closes its last repository on a machine that is not connected, the
 viewing side forgets the machine and emits `connected: true`, which here says that
