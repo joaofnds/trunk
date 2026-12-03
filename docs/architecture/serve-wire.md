@@ -178,7 +178,12 @@ The viewing side is `src-tauri/src/machines/`. The window names a repository on 
 machine `ssh://<machine><absolute path>`. A repository command whose `path` is such a
 name is not run on the viewing machine: the command registry hands it to the connection
 for that machine, with `path` replaced by the path on that machine, and the reply's `ok`
-or `err` answers the window's call. The first such command for a machine runs
+or `err` answers the window's call. Every repository command names its repository in
+`path`. `redo_commit` names the repository its undo ran in a second time, in
+`expectedRepoPath`, and that argument is replaced the same way when it carries the same
+name as `path`. `tests/test_classification.rs` fails a repository command that takes no
+`path`, or that takes another parameter naming a place which the viewing side would
+send on as the window wrote it. The first such command for a machine runs
 
     <ssh> -T -- <machine> '<server>' serve
 
@@ -208,7 +213,7 @@ connection. Nothing else the window told the old server is sent again.
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops events and the server's beats, so it learns that a
 link has gone quiet only when the output ends, counts nothing against the limits, and
-shows a refusal as a command error. Only the `path` argument is read as a name.
+shows a refusal as a command error.
 
 ## Trying it
 

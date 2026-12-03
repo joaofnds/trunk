@@ -20,6 +20,7 @@ use trunk_lib::activity::ActivityState;
 use trunk_lib::commands::registry;
 use trunk_lib::events;
 use trunk_lib::headless::{self, Answer, Headless};
+use trunk_lib::machines;
 
 const COMMAND_SETS: [(&str, &[&str]); 2] = [
     ("repository", registry::repository::NAMES),
@@ -61,6 +62,8 @@ fn tokens_of(source: &str) -> TokenStream {
 struct Declared {
     name: String,
     is_async: bool,
+    /// What it names each parameter, the ones Tauri fills in included.
+    parameters: Vec<String>,
 }
 
 /// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
@@ -118,21 +121,53 @@ fn collect_commands(stream: TokenStream, found: &mut Vec<Result<Declared, String
 fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
     let mut words = tokens
         .iter()
-        .filter_map(|token| match token {
-            TokenTree::Ident(word) => Some(word.to_string()),
+        .enumerate()
+        .filter_map(|(index, token)| match token {
+            TokenTree::Ident(word) => Some((index, word.to_string())),
             _ => None,
         })
-        .skip_while(|word| word == "pub")
+        .skip_while(|(_, word)| word == "pub")
         .peekable();
-    let is_async = words.next_if(|word| word == "async").is_some();
-    if words.next()? != "fn" {
+    let is_async = words.next_if(|(_, word)| word == "async").is_some();
+    if words.next()?.1 != "fn" {
         return None;
     }
+    let (at, name) = words.next()?;
 
     Some(Declared {
-        name: words.next()?,
+        name,
         is_async,
+        parameters: parameters_after(&tokens[at..]),
     })
+}
+
+/// What the first parameter list in `tokens` names each parameter.
+fn parameters_after(tokens: &[TokenTree]) -> Vec<String> {
+    let listed = tokens.iter().find_map(|token| match token {
+        TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
+            Some(group.stream())
+        }
+        _ => None,
+    });
+    let parsed = listed.and_then(|listed| {
+        syn::parse::Parser::parse2(
+            Punctuated::<syn::FnArg, syn::Token![,]>::parse_terminated,
+            listed,
+        )
+        .ok()
+    });
+
+    parsed
+        .iter()
+        .flatten()
+        .filter_map(|parameter| match parameter {
+            syn::FnArg::Typed(typed) => match typed.pat.as_ref() {
+                syn::Pat::Ident(named) => Some(named.ident.to_string()),
+                _ => None,
+            },
+            syn::FnArg::Receiver(_) => None,
+        })
+        .collect()
 }
 
 /// One `#[tauri::command]` in the application's sources.
@@ -152,6 +187,49 @@ fn command_sites() -> Vec<CommandSite> {
                     declared,
                 })
         })
+        .collect()
+}
+
+/// The parameter a repository command is sent to another machine by.
+const ROUTED_BY: &str = "path";
+
+/// Parameters that name a file inside the repository a command acts on.
+const INSIDE_THE_REPOSITORY: [&str; 3] = ["file_path", "file_paths", "old_path"];
+
+/// The words a parameter that names a place on a machine is written with.
+const PLACE_WORDS: [&str; 2] = ["path", "repo"];
+
+/// The name the window gives the argument a command declares as `parameter`.
+fn as_the_window_writes(parameter: &str) -> String {
+    let mut words = parameter.split('_');
+    let first = words.next().unwrap_or_default().to_string();
+
+    words.fold(first, |written, word| {
+        let (initial, rest) = word.split_at(word.len().min(1));
+        written + &initial.to_uppercase() + rest
+    })
+}
+
+/// What keeps the routing from sending `command` to another machine whole: no
+/// parameter it is routed by, or a parameter that names a place the routing would
+/// leave as the window wrote it.
+fn left_unrouted(command: &Declared) -> Vec<String> {
+    let routed = command
+        .parameters
+        .iter()
+        .any(|parameter| parameter == ROUTED_BY);
+    let unread = command.parameters.iter().filter(|parameter| {
+        let names_a_place = PLACE_WORDS.iter().any(|word| parameter.contains(word));
+        let read = machines::REPOSITORY_ARGUMENTS
+            .contains(&as_the_window_writes(parameter).as_str())
+            || INSIDE_THE_REPOSITORY.contains(&parameter.as_str());
+        names_a_place && !read
+    });
+
+    (!routed)
+        .then(|| format!("{} takes no `{ROUTED_BY}`", command.name))
+        .into_iter()
+        .chain(unread.map(|parameter| format!("{} takes `{parameter}`", command.name)))
         .collect()
 }
 
@@ -564,6 +642,48 @@ fn every_repository_command_is_async() {
 }
 
 #[test]
+fn every_repository_command_names_its_repository_where_the_routing_reads_it() {
+    let unrouted: Vec<String> = command_sites()
+        .into_iter()
+        .filter_map(|site| site.declared.ok())
+        .filter(|command| registry::repository::NAMES.contains(&command.name.as_str()))
+        .flat_map(|command| left_unrouted(&command))
+        .collect();
+
+    assert!(
+        unrouted.is_empty(),
+        "a repository command is sent to another machine by its `path`. Any other parameter that names a repository belongs in machines::REPOSITORY_ARGUMENTS, and one that names a file inside the repository in INSIDE_THE_REPOSITORY: {unrouted:#?}"
+    );
+}
+
+#[test]
+fn a_repository_command_without_a_path_is_left_unrouted() {
+    let command = Declared {
+        name: "render".into(),
+        is_async: true,
+        parameters: vec!["file_path".into(), "state".into()],
+    };
+
+    assert_eq!(left_unrouted(&command), ["render takes no `path`"]);
+}
+
+#[test]
+fn a_repository_command_that_names_a_place_the_routing_does_not_read_is_left_unrouted() {
+    let command = Declared {
+        name: "render".into(),
+        is_async: true,
+        parameters: vec![
+            "path".into(),
+            "expected_repo_path".into(),
+            "old_path".into(),
+            "other_repo".into(),
+        ],
+    };
+
+    assert_eq!(left_unrouted(&command), ["render takes `other_repo`"]);
+}
+
+#[test]
 fn only_the_registry_expands_generate_handler() {
     let expansions: Vec<(String, usize)> = sources()
         .into_iter()
@@ -640,19 +760,44 @@ fn the_command_scan_reads_a_command_past_its_other_attributes_and_its_visibility
 
     let found = declared_commands(source);
 
-    let declared = |name: &str, is_async| {
+    let declared = |name: &str, is_async, parameters: &[&str]| {
         Ok(Declared {
             name: name.into(),
             is_async,
+            parameters: parameters.iter().map(ToString::to_string).collect(),
         })
     };
     assert_eq!(
         found,
         [
-            declared("in_the_open", true),
-            declared("behind_an_attribute", false),
-            declared("in_a_macro", true),
+            declared("in_the_open", true, &["path"]),
+            declared("behind_an_attribute", false, &[]),
+            declared("in_a_macro", true, &[]),
         ]
+    );
+}
+
+#[test]
+fn the_command_scan_reads_what_a_command_names_its_parameters() {
+    let source = r"
+        #[tauri::command]
+        pub async fn generic<R: Runtime>(
+            activity: crate::activity::Activity,
+            path: String,
+            file_paths: Vec<String>,
+            state: State<'_, RepoState>,
+            app: AppHandle<R>,
+        ) -> Result<(), String> {}
+    ";
+
+    let found = declared_commands(source);
+
+    let [Ok(command)] = found.as_slice() else {
+        panic!("{found:?}");
+    };
+    assert_eq!(
+        command.parameters,
+        ["activity", "path", "file_paths", "state", "app"]
     );
 }
 
