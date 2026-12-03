@@ -3270,45 +3270,46 @@ async function handleRebaseStart(
 							/>
 						{/snippet}
 					</LazyView>
-				{:else if loadingCommitOid}
-					<CommitDetailLoading
-						oid={loadingCommitOid}
-						onclose={clearCommit}
-						nav={requestedCommitNav}
-						onnavigate={navigateToCommit}
-						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-					/>
-				{:else if selectedCommitOid && commitDetail}
-					{@const selectedDetail = commitDetail}
+				{:else if loadingCommitOid || (selectedCommitOid && commitDetail)}
 					<LazyView
 						load={() => import("./CommitDetail.svelte")}
 						label="commit details"
 						oncancel={clearCommit}
 					>
 						{#snippet children(CommitDetail)}
-							<CommitDetail
-								commitDetail={selectedDetail}
-								onhistory={openPathHistory}
-								stat={commitDetailStat}
-								fileDiffs={commitFileDiffs}
-								selectedFile={selectedCommitFile}
-								onfileselect={handleCommitFileSelect}
-								onclose={clearCommit}
-								{repoPath}
-								{reviewComments}
-								{reviewFilter}
-								commentCounts={presentation.byFile}
-								commentTallies={presentation.tallyByFile}
-								activeReviewId={reviewComments.activeReviewId}
-								editorSessionForThread={editorSessionForCommitNoteThread}
-								{editorDraftFor}
-								{treeViewEnabled}
-								ontreeviewtoggle={handleTreeViewToggle}
-								nav={commitNav}
-								navigationNav={requestedCommitNav}
-								pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-								onnavigate={navigateToCommit}
-							/>
+							{#if loadingCommitOid}
+								<CommitDetailLoading
+									oid={loadingCommitOid}
+									onclose={clearCommit}
+									nav={requestedCommitNav}
+									onnavigate={navigateToCommit}
+									pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+								/>
+							{:else if commitDetail}
+								<CommitDetail
+									{commitDetail}
+									onhistory={openPathHistory}
+									stat={commitDetailStat}
+									fileDiffs={commitFileDiffs}
+									selectedFile={selectedCommitFile}
+									onfileselect={handleCommitFileSelect}
+									onclose={clearCommit}
+									{repoPath}
+									{reviewComments}
+									{reviewFilter}
+									commentCounts={presentation.byFile}
+									commentTallies={presentation.tallyByFile}
+									activeReviewId={reviewComments.activeReviewId}
+									editorSessionForThread={editorSessionForCommitNoteThread}
+									{editorDraftFor}
+									{treeViewEnabled}
+									ontreeviewtoggle={handleTreeViewToggle}
+									nav={commitNav}
+									navigationNav={requestedCommitNav}
+									pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+									onnavigate={navigateToCommit}
+								/>
+							{/if}
 						{/snippet}
 					</LazyView>
 				{:else if draftLoaded}

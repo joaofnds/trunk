@@ -8,7 +8,15 @@ import {
 	within,
 } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
 	installDomPolyfills,
@@ -1216,10 +1224,9 @@ describe("RepoView commit selection", () => {
 			await detail.entered;
 
 			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
-			await tick();
 
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"Loading commit second…",
+			expect(await screen.findByText("Loading commit second…")).toHaveRole(
+				"status",
 			);
 		});
 
@@ -1239,6 +1246,23 @@ describe("RepoView commit selection", () => {
 			expect(screen.queryByRole("status")).toBeNull();
 		});
 
+		it("goes from the sign to the details with nothing else said between", async () => {
+			const { scheduler } = await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+			const said = recordStatuses();
+
+			detail.release(detailFor("second"));
+			await screen.findByText("second.txt");
+
+			expect(said).toEqual([]);
+		});
+
 		it("names the commit pressed last", async () => {
 			const { scheduler } = await openRepository();
 			const earlier = host.holdNextReply("get_commit_detail");
@@ -1251,8 +1275,8 @@ describe("RepoView commit selection", () => {
 			await selectCommit("third");
 			await later.entered;
 
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"Loading commit third…",
+			expect(await screen.findByText("Loading commit third…")).toHaveRole(
+				"status",
 			);
 		});
 
@@ -1262,7 +1286,7 @@ describe("RepoView commit selection", () => {
 			await selectCommit("second");
 			await pressed.entered;
 			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
-			await tick();
+			await screen.findByText("Loading commit second…");
 			const stepped = host.holdNextReply("get_commit_detail");
 			seedCommit("third");
 
@@ -2291,6 +2315,21 @@ function commitRow(oid: string): HTMLElement {
 	if (!row) throw new Error(`commit row ${oid} is not shown`);
 
 	return row;
+}
+
+/** Every status the page comes to show from here on, in the order shown. */
+function recordStatuses(): string[] {
+	const said: string[] = [];
+	const observer = new MutationObserver(() => {
+		for (const status of screen.queryAllByRole("status")) {
+			const text = status.textContent?.trim() ?? "";
+			if (said.at(-1) !== text) said.push(text);
+		}
+	});
+	observer.observe(document.body, { subtree: true, childList: true });
+	onTestFinished(() => observer.disconnect());
+
+	return said;
 }
 
 async function pressNavigationKey(key: string): Promise<void> {
