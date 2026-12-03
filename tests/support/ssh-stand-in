@@ -1,8 +1,11 @@
 #!/bin/sh
 # Stands in for `ssh` in a test, where the other machine is this one. The command
 # runs here under the home SSH_STAND_IN_HOME names, with a review store inside it,
-# and its process id is added to the file `servers` in that home. The machine named
-# `unreachable` is the one no connection reaches.
+# and its process id is added to the file `servers` in that home. This shell reads
+# the command as a remote shell would and becomes it, so the id recorded is the
+# server's own under every sh. Handed to a second `sh -c`, the command stays a
+# child of that shell under dash, and ending the recorded process leaves the server
+# running. The machine named `unreachable` is the one no connection reaches.
 set -eu
 
 while [ "$1" != "--" ]; do
@@ -20,4 +23,4 @@ HOME=${SSH_STAND_IN_HOME:?names the home of the other machine}
 mkdir -p "$HOME"
 echo "$$" >>"$HOME/servers"
 export HOME TRUNK_DATA_DIR="$HOME/review-store"
-exec /bin/sh -c "$*"
+eval "exec $*"
