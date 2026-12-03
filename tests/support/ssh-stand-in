@@ -16,8 +16,11 @@
 # reads none of its input, so this shell adds its process id to `hung` and waits
 # whatever becomes of its input, by writing to the pipe `held` in that home until
 # the pipe is full. It ends when it is ended, or when whatever holds the reading end
-# of that pipe lets go of it, which a test does for as long as it runs. Without the
-# pipe it does not wait at all.
+# of that pipe lets go of it, which a test does for as long as it runs, and it ends as
+# an `ssh` that could not connect does. Opening the pipe only to write would wait for
+# a reader for ever when the test has let go already, so this shell opens it to read
+# as well for the moment of opening, and with no reader left its first write fails.
+# Without the pipe it does not wait at all.
 set -eu
 
 while [ "$1" != "--" ]; do
@@ -36,7 +39,9 @@ fi
 if [ -e "$HOME/connecting/$machine" ]; then
 	echo "$$" >>"$HOME/hung"
 	[ -p "$HOME/held" ] || exit 255
-	while printf '%1024s' ' '; do :; done 2>/dev/null >"$HOME/held"
+	trap '' PIPE
+	exec 3<>"$HOME/held" 4>"$HOME/held" 3<&-
+	while printf '%1024s' ' ' >&4; do :; done 2>/dev/null
 	exit 255
 fi
 

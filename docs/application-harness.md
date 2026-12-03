@@ -273,7 +273,9 @@ stand-in then adds its process to `hung` and waits whatever becomes of its input
 `ssh` that still waits to connect does, by writing to the pipe `held` in that home until
 the pipe is full. The harness makes that pipe and holds its reading end until `teardown()`
 removes the home, so such a process ends then, or when the runner dies, if the application
-left it. `setup({ otherMachines: true, sshIsWrapped: true })` gives the host
+left it. One that starts after the reading end has gone ends at once, where opening the pipe
+only to write would wait for a reader for ever, and `tests/app/ssh-stand-in-never-connecting.test.ts`
+holds the stand-in to both. `setup({ otherMachines: true, sshIsWrapped: true })` gives the host
 `tests/support/ssh-wrapper` as its `ssh`, which starts the stand-in as a child of its own
 and waits for it, as a wrapper script that does not end in `exec` does.
 
