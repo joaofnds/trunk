@@ -352,7 +352,8 @@ export class HostClient {
 	}
 
 	/** Has the time a try at connecting may take run out for every try the host
-	 *  is making now. Returns how many that was. */
+	 *  is making now. Returns how many tries began since this was last asked,
+	 *  the ones over by now included, so none means no try was being made. */
 	async connectDeadlinePasses(): Promise<number> {
 		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
 	}

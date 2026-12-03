@@ -1,4 +1,4 @@
-import { afterEach, describe, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 
@@ -18,12 +18,16 @@ describe("Retry after a try the machine never answered", () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 		await app.loseDeltaToSilence();
+		const triesBeforeTheFirst = app.triesAtReconnecting();
 		await app.retryConnection();
+		expect(app.triesAtReconnecting()).toBe(triesBeforeTheFirst + 1);
 		await app.connectingTakesTooLong();
 		app.deltaAnswersAgain();
+		const triesBefore = app.triesAtReconnecting();
 
 		await app.retryConnection();
 
+		expect(app.triesAtReconnecting()).toBe(triesBefore + 1);
 		await app.elapseUntil("the tab to say nothing of delta", () =>
 			app.notConnected() === null ? true : null,
 		);

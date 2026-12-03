@@ -256,8 +256,12 @@ reads its input to the end, which comes when the host lets go of it or exits, so
 The host gives the application a time for a try that no clock moves
 (`src-tauri/tests/common/deadlines.rs`). `app.connectingTakesTooLong()` waits for a
 connection the stand-in left unanswered, sends the host `connectDeadlinePasses`, which
-gives up every try being made, and returns once the window is settled, so it has heard
-how each went. The host serves one request at a time and the command that waits for a
+gives up every try being made, and returns once the window is settled. The window has
+then heard how a try it asked for went. A try the app made by itself when a connection
+ended is told to the window later, so a scenario waits for what the tab says of it, as
+`app.loseDeltaToSilence()` does. The verb answers with how many tries began since it was
+last sent, and the driver fails when that is none, which says the time ran out with no
+try to give up. The host serves one request at a time and the command that waits for a
 try is unanswered until the time passes, so the thread that reads the host's input
 answers this one verb itself. For the same reason a scenario cannot send a command for
 a machine while a try at it waits: what such a command sees is tested in

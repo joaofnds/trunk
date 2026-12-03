@@ -139,14 +139,9 @@ export class AppDriver {
 	 * returns once its tab lists the commit `subject`, which the server on delta
 	 * has then answered with.
 	 */
-	openOnDelta(subject: string): Promise<void> {
-		return this.openOn("delta", subject);
-	}
-
-	/** The same on the machine named `machine`. */
-	async openOn(machine: string, subject: string): Promise<void> {
-		await this.openByName(`ssh://${machine}${this.repo.path}`);
-		await this.elapseUntil(`the commits of the repository on ${machine}`, () =>
+	async openOnDelta(subject: string): Promise<void> {
+		await this.openByName(`ssh://delta${this.repo.path}`);
+		await this.elapseUntil("the commits of the repository on delta", () =>
 			this.repo.commitRows().includes(subject) ? true : null,
 		);
 	}
@@ -284,13 +279,19 @@ export class AppDriver {
 		);
 	}
 
-	/** Waits for a try at connecting that no machine answers, has it run out of
-	 *  the time a try may take, with every other try waiting then, and returns
-	 *  once the window has heard how each went. */
+	/** Waits for a try at connecting that no machine answers and has it run out
+	 *  of the time a try may take, with every other try waiting then. Returns
+	 *  once the window is settled. It has then heard how a try it asked for
+	 *  went. A try the app made by itself when a connection ended is told to the
+	 *  window later, so wait for what the tab says of it. */
 	async connectingTakesTooLong(): Promise<void> {
 		await this.connectionWaits();
 
-		await this.host.connectDeadlinePasses();
+		const begun = await this.host.connectDeadlinePasses();
+		if (begun === 0)
+			throw new Error(
+				"the time for a try at connecting ran out and no try had begun",
+			);
 		await this.settled();
 	}
 
