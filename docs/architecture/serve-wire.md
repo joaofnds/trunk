@@ -116,14 +116,20 @@ connection in only when all of these hold:
   forwards and replaces a copy the device sent, so a device signed in with another login
   or a tagged device, which gets none, is refused. A tagged machine has no login and lets
   nobody in.
+- It carries no `Origin`. Serve names the login of the device a request came from,
+  so an upgrade a web page makes in a browser on the owner's device would pass the two
+  checks above and act as the owner. Every browser sends the page's origin on the
+  upgrade a page makes, and Trunk's own viewer sends none, so an upgrade with an
+  `Origin` is answered `403 Forbidden` and closed.
 
 The status is read afresh for each connection, from the client `TRUNK_TAILSCALE` names,
 given five seconds. A connection that fails either check, or that arrives while the
 status cannot be read or says Tailscale is not connected, is answered
 `403 Forbidden` and closed. A refused connection starts nothing.
 
-A browser cannot set `Tailscale-User-Login` on a WebSocket, so no web page has a request
-it can forge here. Any process on the machine can, since the listener is on the loopback
+A web page cannot set `Host` or `Tailscale-User-Login` on a request to the loopback
+interface, and one that reaches the listener through Serve carries its origin. Any
+process on the machine can write all three, since the listener is on the loopback
 interface, which is why sharing is offered only on a Mac with one account
 ([the decision record](../decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md),
 under Trust).

@@ -628,6 +628,16 @@ fn a_listener_refuses_an_upgrade_with_no_login_as_from_a_tagged_device() {
 }
 
 #[test]
+fn a_listener_refuses_an_upgrade_a_web_page_made_from_its_own_logins_device_and_starts_nothing() {
+    let mut listening = harness().listen();
+
+    let refused = listening.upgrade_from_a_web_page(OWNER, "https://evil.example");
+
+    assert_eq!(refused.err(), Some(403));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
 fn a_listener_refuses_a_plain_request_and_a_preflight_from_its_own_login() {
     let mut listening = harness().listen();
     let from_the_owner =

@@ -20,6 +20,11 @@ pub enum Refused {
     /// The request names another machine, or comes from a device not signed in with
     /// this machine's login, a tagged device among them.
     NotTheOwner,
+    /// A web page made the request. Serve names the login of the device the page is
+    /// open on, so the page would act as the owner, and every browser marks the
+    /// upgrade a page makes with the page's origin, which Trunk's own viewer never
+    /// sends.
+    FromAWebPage,
 }
 
 impl std::fmt::Display for Refused {
@@ -27,6 +32,7 @@ impl std::fmt::Display for Refused {
         formatter.write_str(match self {
             Self::NotAnUpgrade => "it was no WebSocket upgrade",
             Self::NotTheOwner => "it came from no device signed in with this machine's login",
+            Self::FromAWebPage => "a web page made it",
         })
     }
 }
@@ -39,7 +45,7 @@ impl Refused {
             Self::NotAnUpgrade => {
                 "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
-            Self::NotTheOwner => {
+            Self::NotTheOwner | Self::FromAWebPage => {
                 "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
         }
@@ -59,6 +65,9 @@ pub fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
         return Err(Refused::NotAnUpgrade);
     };
     let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
+    if has(&request, "origin") {
+        return Err(Refused::FromAWebPage);
+    }
     if !is_from_the_owner(&request, own) {
         return Err(Refused::NotTheOwner);
     }
@@ -95,6 +104,14 @@ fn is_from_the_owner(request: &httparse::Request<'_, '_>, own: &Status) -> bool 
     let came_from = header(request, LOGIN).map(decoded);
 
     names_this_machine && came_from.as_deref() == Some(login.as_str())
+}
+
+/// Whether `request` carries the header `name` at all, once or more.
+fn has(request: &httparse::Request<'_, '_>, name: &str) -> bool {
+    request
+        .headers
+        .iter()
+        .any(|header| header.name.eq_ignore_ascii_case(name))
 }
 
 /// The value of the one header `name` names, or `None` when there is none or more
@@ -220,6 +237,14 @@ mod tests {
         let head = upgrade("Tailscale-User-Login: ada@example.com\r\n");
 
         assert_eq!(answer(&head, &tagged), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn an_upgrade_a_web_page_opened_from_the_owners_device_is_refused() {
+        let head =
+            upgrade("Tailscale-User-Login: ada@example.com\r\nOrigin: https://evil.example\r\n");
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromAWebPage));
     }
 
     #[test]

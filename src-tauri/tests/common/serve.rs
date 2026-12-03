@@ -781,11 +781,25 @@ impl Listening {
     ///
     /// The status the listener refused the upgrade with.
     pub fn upgrade(&self, login: Login) -> Result<Viewer, u16> {
+        self.upgrade_with(login, "")
+    }
+
+    /// Open a WebSocket as a web page at `origin` does from a device signed in as
+    /// `login`, which its browser sends with the page's origin.
+    ///
+    /// # Errors
+    ///
+    /// The status the listener refused the upgrade with.
+    pub fn upgrade_from_a_web_page(&self, login: Login, origin: &str) -> Result<Viewer, u16> {
+        self.upgrade_with(login, &format!("Origin: {origin}\r\n"))
+    }
+
+    fn upgrade_with(&self, login: Login, extra: &str) -> Result<Viewer, u16> {
         let login = login.map_or_else(String::new, |login| {
             format!("Tailscale-User-Login: {login}\r\n")
         });
         let request = format!(
-            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}\r\n"
+            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}{extra}\r\n"
         );
 
         let (to_server, from_viewer) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
