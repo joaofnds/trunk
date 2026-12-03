@@ -116,7 +116,7 @@ impl Request {
 /// A file the window asks for through the asset protocol, in a repository on
 /// another machine.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Fetch {
+pub struct AssetRequest {
     machine: String,
     /// The repository the file is in, as a path on that machine.
     repo: String,
@@ -127,8 +127,8 @@ pub struct Fetch {
     mime: &'static str,
 }
 
-impl Fetch {
-    /// The fetch the asset URL `url` asks for when it names a repository on another
+impl AssetRequest {
+    /// What the asset URL `url` asks for when it names a repository on another
     /// machine. `None` when it names one on this machine, or is no asset URL.
     #[must_use]
     pub fn of(url: &str) -> Option<Self> {
@@ -226,7 +226,7 @@ impl Machines {
         }
     }
 
-    /// The bytes `fetch` asks its machine for, once they have all arrived, with the
+    /// The bytes `asset` asks its machine for, once they have all arrived, with the
     /// type to serve them as. It asks only for a file in a repository the window has
     /// open there, as a file here is read only from an open repository: an image a
     /// Markdown file names is an address its author chose, and no such address may
@@ -242,13 +242,13 @@ impl Machines {
     /// # Panics
     ///
     /// Panics when a lock on the connections is poisoned.
-    pub fn fetch(
+    pub fn asset(
         &self,
-        fetch: &Fetch,
+        asset: &AssetRequest,
         tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<(Vec<u8>, &'static str), Value> {
-        if !self.has_open(fetch) {
-            let (machine, path) = (&fetch.machine, &fetch.repo);
+        if !self.has_open(asset) {
+            let (machine, path) = (&asset.machine, &asset.repo);
             let name = Name { machine, path };
             return Err(rejection(
                 "not_open",
@@ -256,28 +256,28 @@ impl Machines {
             ));
         }
 
-        let connection = self.connection(&fetch.machine, tell, |_| {})?;
-        let (fetched, arrived) = mpsc::channel();
-        connection.read(
-            &fetch.url,
+        let connection = self.connection(&asset.machine, tell, |_| {})?;
+        let (answered, arrived) = mpsc::channel();
+        connection.request_asset(
+            &asset.url,
             Box::new(move |bytes| {
-                let _ = fetched.send(bytes);
+                let _ = answered.send(bytes);
             }),
         );
         let bytes = arrived
             .recv()
             .expect("a connection answers or rejects every request")?;
 
-        Ok((bytes, fetch.mime))
+        Ok((bytes, asset.mime))
     }
 
-    /// Whether the window has the repository `fetch` reads from open on its machine.
-    fn has_open(&self, fetch: &Fetch) -> bool {
+    /// Whether the window has the repository `asset` reads from open on its machine.
+    fn has_open(&self, asset: &AssetRequest) -> bool {
         self.reached
             .lock()
             .unwrap()
-            .get(&fetch.machine)
-            .is_some_and(|known| known.open.lock().unwrap().contains_key(&fetch.repo))
+            .get(&asset.machine)
+            .is_some_and(|known| known.open.lock().unwrap().contains_key(&asset.repo))
     }
 
     /// The connection to `machine`, made first when it has none or its last one
@@ -431,14 +431,14 @@ pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: Invoke
 ///
 /// # Errors
 ///
-/// Returns what `Machines::fetch` does.
-pub fn fetch<R: Runtime>(
+/// Returns what `Machines::asset` does.
+pub fn asset<R: Runtime>(
     app: &AppHandle<R>,
     url: &str,
 ) -> Option<Result<(Vec<u8>, &'static str), Value>> {
-    let fetch = Fetch::of(url)?;
+    let asset = AssetRequest::of(url)?;
 
-    Some(app.state::<Machines>().fetch(&fetch, telling(app)))
+    Some(app.state::<Machines>().asset(&asset, telling(app)))
 }
 
 /// What tells the window of `app` each thing the machines have to say about a
@@ -462,13 +462,13 @@ mod tests {
 
     #[test]
     fn an_asset_on_another_machine_is_asked_for_by_its_path_on_that_machine() {
-        let fetch = Fetch::of(
+        let asset = AssetRequest::of(
             "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png&v=7",
         );
 
         assert_eq!(
-            fetch,
-            Some(Fetch {
+            asset,
+            Some(AssetRequest {
                 machine: "delta".into(),
                 repo: "/Users/ada/my repo".into(),
                 url: "trunk-asset://asset/?repo=%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png"
@@ -480,19 +480,20 @@ mod tests {
 
     #[test]
     fn an_asset_is_served_as_its_name_says_whatever_it_is() {
-        let fetch =
-            Fetch::of("trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&rev=head&path=page.html");
+        let asset = AssetRequest::of(
+            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&rev=head&path=page.html",
+        );
 
         assert_eq!(
-            fetch.map(|fetch| fetch.mime),
+            asset.map(|asset| asset.mime),
             Some("application/octet-stream")
         );
     }
 
     #[test]
-    fn an_asset_on_this_machine_is_no_fetch() {
+    fn an_asset_on_this_machine_is_asked_of_no_machine() {
         assert_eq!(
-            Fetch::of("trunk-asset://asset/?repo=%2Fr&rev=head&path=a.png"),
+            AssetRequest::of("trunk-asset://asset/?repo=%2Fr&rev=head&path=a.png"),
             None
         );
     }

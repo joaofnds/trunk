@@ -333,7 +333,7 @@ pub fn serve_trunk_asset<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     uri: &str,
 ) -> tauri::http::Response<std::borrow::Cow<'static, [u8]>> {
-    let read = machines::fetch(app, uri).map_or_else(
+    let read = machines::asset(app, uri).map_or_else(
         || commands::markdown::resolve_trunk_asset(app, uri).ok(),
         Result::ok,
     );

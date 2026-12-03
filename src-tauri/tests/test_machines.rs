@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
 use trunk_git::error::TrunkError;
-use trunk_lib::machines::{Answer, Fetch, Machines, Request, Settings};
+use trunk_lib::machines::{Answer, AssetRequest, Machines, Request, Settings};
 
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
@@ -129,13 +129,13 @@ impl Delta {
 
     /// What the window is served when it asks for `file` at HEAD in the repository at
     /// `path` on the machine: the bytes and their type.
-    fn fetch(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
-        let fetch = Fetch::of(&format!(
+    fn asset(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
+        let asset = AssetRequest::of(&format!(
             "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta{path}&rev=head&path={file}"
         ))
         .unwrap();
 
-        self.machines.fetch(&fetch, |_| {})
+        self.machines.asset(&asset, |_| {})
     }
 
     /// Returns once the script that held the pipe open has ended, which is when
@@ -269,7 +269,7 @@ fn an_asset_of_a_repository_open_on_a_machine_is_read_there_and_typed_here() {
     let delta = Delta::reachable();
     delta.answer("open_repo", "/repository").unwrap();
 
-    let served = delta.fetch("/repository", "logo.png");
+    let served = delta.asset("/repository", "logo.png");
 
     assert_eq!(served, Ok((b"PNG".to_vec(), "image/png")));
     assert_eq!(
@@ -286,7 +286,7 @@ fn an_asset_of_a_repository_open_on_a_machine_is_read_there_and_typed_here() {
 fn an_asset_of_a_repository_the_window_has_not_opened_reaches_no_machine() {
     let delta = Delta::reachable();
 
-    let served = delta.fetch("/repository", "logo.png");
+    let served = delta.asset("/repository", "logo.png");
 
     assert_eq!(served, Err(not_open("ssh://delta/repository")));
     assert_eq!(delta.heard(), [] as [&str; 0]);
@@ -298,7 +298,7 @@ fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
     delta.answer("open_repo", "/repository").unwrap();
     delta.answer("close_repo", "/repository").unwrap();
 
-    let served = delta.fetch("/repository", "logo.png");
+    let served = delta.asset("/repository", "logo.png");
 
     assert_eq!(served, Err(not_open("ssh://delta/repository")));
     assert_eq!(

@@ -20,12 +20,12 @@ use crate::watcher::RepoChanged;
 pub type Answered = Box<dyn FnOnce(Answer) + Send>;
 
 /// What an asset's bytes are handed to, or what its request was rejected with.
-pub type Fetched = Box<dyn FnOnce(Result<Vec<u8>, Value>) + Send>;
+pub type AssetAnswered = Box<dyn FnOnce(Result<Vec<u8>, Value>) + Send>;
 
 /// A request written and not yet answered, with what its answer is handed to.
 enum Waiting {
     Command(Answered),
-    Asset(Fetched),
+    Asset(AssetAnswered),
 }
 
 impl Waiting {
@@ -34,7 +34,7 @@ impl Waiting {
     fn answer(self, answer: Answer) {
         match self {
             Self::Command(answered) => answered(answer),
-            Self::Asset(fetched) => fetched(answer.and_then(|_| Err(mismatch()))),
+            Self::Asset(answered) => answered(answer.and_then(|_| Err(mismatch()))),
         }
     }
 
@@ -42,7 +42,7 @@ impl Waiting {
     fn bytes(self, bytes: Vec<u8>) {
         match self {
             Self::Command(answered) => answered(Err(mismatch())),
-            Self::Asset(fetched) => fetched(Ok(bytes)),
+            Self::Asset(answered) => answered(Ok(bytes)),
         }
     }
 }
@@ -163,16 +163,16 @@ impl Connection {
     }
 
     /// Ask for the bytes behind the asset URL `url`, which names its repository by
-    /// the path on this connection's machine, and hand them to `fetched` when they
+    /// the path on this connection's machine, and hand them to `answered` when they
     /// arrive.
     ///
     /// # Panics
     ///
     /// Panics when the connection's lock is poisoned.
-    pub fn read(&self, url: &str, fetched: Fetched) {
+    pub fn request_asset(&self, url: &str, answered: AssetAnswered) {
         self.write(
             |id| json!({ "id": id, "asset": url }),
-            Waiting::Asset(fetched),
+            Waiting::Asset(answered),
         );
     }
 
@@ -494,11 +494,11 @@ mod tests {
             link: Arc::new(Mutex::new(Link::over(Written::default()))),
             ended: Value::Null,
         };
-        let (read, bytes) = std::sync::mpsc::channel();
+        let (served, bytes) = std::sync::mpsc::channel();
         let (answered, answers) = std::sync::mpsc::channel();
-        connection.read(
+        connection.request_asset(
             "trunk-asset://a.png",
-            Box::new(move |answer| read.send(answer).unwrap()),
+            Box::new(move |answer| served.send(answer).unwrap()),
         );
         connection.send(
             "get_status",
@@ -520,7 +520,7 @@ mod tests {
             ended: Value::Null,
         };
 
-        connection.read("trunk-asset://a.png", Box::new(|_| {}));
+        connection.request_asset("trunk-asset://a.png", Box::new(|_| {}));
 
         assert_eq!(
             written.text(),
