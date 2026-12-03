@@ -6120,7 +6120,7 @@ describe("RepoView", () => {
 			const rows = await screen.findAllByTestId("commit-row");
 			await flush();
 			await fireEvent.click(rows[2]); // oid-1 — its commit-level note counts
-			await flush();
+			await screen.findByTestId("commit-detail");
 			expect(counts.mock.calls.at(-1)?.[0].view).toBe(1);
 
 			await fireEvent.click(rows[0], { metaKey: true });
