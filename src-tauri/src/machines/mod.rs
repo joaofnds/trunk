@@ -473,7 +473,7 @@ impl Shared {
                     .map_err(|unreachable| {
                         rejection(
                             "machine_unreachable",
-                            &format!("Could not connect to {machine}: {}", unreachable.reason),
+                            &format!("Could not connect to {machine}: {unreachable}"),
                         )
                     })?;
             reached.insert(

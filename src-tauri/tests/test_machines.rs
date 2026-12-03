@@ -369,6 +369,16 @@ fn machine_not_connected() -> Answer {
     ))
 }
 
+fn machine_unreachable(why: &str) -> Answer {
+    Err(Value::String(
+        TrunkError::new(
+            "machine_unreachable",
+            format!("Could not connect to delta: {why}"),
+        )
+        .to_json(),
+    ))
+}
+
 fn not_open(name: &str) -> Value {
     Value::String(TrunkError::new("not_open", format!("Repository not open: {name}")).to_json())
 }
@@ -685,6 +695,16 @@ fn a_command_for_a_machine_that_is_not_connected_is_rejected_where_it_is_made() 
     assert_eq!(answer, machine_not_connected());
     assert_eq!(delta.told_once(1), [not_connected(Some(SSH_GAVE_UP))]);
     assert_eq!(delta.heard().split_off(3), ["refused"]);
+}
+
+#[test]
+fn a_first_command_for_a_machine_that_does_not_answer_is_rejected_with_what_ssh_wrote() {
+    let delta = Delta::reachable();
+    delta.stops_answering();
+
+    let answer = delta.answer("open_repo", "/repository");
+
+    assert_eq!(answer, machine_unreachable(SSH_GAVE_UP));
 }
 
 /// A machine whose connection ended while it was not answering, with `/repository`

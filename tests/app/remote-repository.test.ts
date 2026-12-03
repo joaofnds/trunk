@@ -40,7 +40,7 @@ describe("a repository on another machine", () => {
 		expect(app.serversOnOtherMachines()).toHaveLength(2);
 	});
 
-	it("fails the open with the reason when the machine cannot be reached", async () => {
+	it("fails the open with what ssh wrote when the machine cannot be reached", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 
 		await app.openByName(`ssh://unreachable${app.repo.path}`);
@@ -48,7 +48,7 @@ describe("a repository on another machine", () => {
 		await expect(
 			app.elapseUntil("the open to fail", () => app.failedOpen()),
 		).resolves.toBe(
-			"Could not connect to unreachable: the connection ended before its server answered",
+			"Could not connect to unreachable: ssh: connect to host unreachable port 22: Operation timed out",
 		);
 	});
 

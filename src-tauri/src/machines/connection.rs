@@ -2,8 +2,7 @@
 //! ones `docs/architecture/serve-wire.md` describes.
 
 use std::collections::HashMap;
-use std::fs::File;
-use std::io::{BufRead, BufReader, Read, Seek, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroU64;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -92,6 +91,21 @@ pub struct Unreachable {
     pub reason: std::io::Error,
     /// The last line `ssh` wrote for the user before it gave up, when it wrote any.
     pub said: Option<String>,
+}
+
+/// Why, in the words a user is shown: what `ssh` wrote when its output ended before
+/// the server's first message, since only `ssh` knows why it gave up, and the reason
+/// otherwise, since what `ssh` wrote on the way to a server that answered is no
+/// reason.
+impl std::fmt::Display for Unreachable {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.said {
+            Some(said) if self.reason.kind() == std::io::ErrorKind::UnexpectedEof => {
+                formatter.write_str(said)
+            }
+            _ => self.reason.fmt(formatter),
+        }
+    }
 }
 
 impl From<std::io::Error> for Unreachable {
@@ -241,13 +255,20 @@ impl Connection {
     }
 }
 
-/// The last line of `said` that says anything, read from its start.
-fn last_line(said: &mut File) -> Option<String> {
-    let mut written = Vec::new();
-    said.rewind().ok()?;
-    said.read_to_end(&mut written).ok()?;
+/// How much of the end of what `ssh` wrote is read for its last line, which is
+/// shown to the user and so is no longer than this.
+const LAST_LINE_BYTES: u64 = 512;
 
-    String::from_utf8_lossy(&written)
+/// The last line of `said` that says anything, or the end of that line when it is
+/// longer than is read.
+fn last_line(said: &mut (impl Read + Seek)) -> Option<String> {
+    let mut end = Vec::new();
+    said.seek(SeekFrom::End(0))
+        .and_then(|length| said.seek(SeekFrom::Start(length.saturating_sub(LAST_LINE_BYTES))))
+        .ok()?;
+    said.take(LAST_LINE_BYTES).read_to_end(&mut end).ok()?;
+
+    String::from_utf8_lossy(&end)
         .lines()
         .map(str::trim)
         .rfind(|line| !line.is_empty())
@@ -495,6 +516,59 @@ pub fn rejection(code: &str, message: &str) -> Value {
 mod tests {
     use super::*;
     use crate::serve::Limits;
+
+    fn unreachable(kind: std::io::ErrorKind, said: Option<&str>) -> Unreachable {
+        Unreachable {
+            reason: std::io::Error::new(kind, "the reason"),
+            said: said.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn a_machine_whose_ssh_ended_first_is_unreachable_for_what_ssh_wrote() {
+        let unreachable = unreachable(std::io::ErrorKind::UnexpectedEof, Some("ssh: gave up"));
+
+        assert_eq!(unreachable.to_string(), "ssh: gave up");
+    }
+
+    #[test]
+    fn a_machine_whose_ssh_ended_first_and_wrote_nothing_is_unreachable_for_the_reason() {
+        let unreachable = unreachable(std::io::ErrorKind::UnexpectedEof, None);
+
+        assert_eq!(unreachable.to_string(), "the reason");
+    }
+
+    #[test]
+    fn a_machine_whose_server_was_not_understood_is_unreachable_for_the_reason() {
+        let unreachable = unreachable(std::io::ErrorKind::InvalidData, Some("Warning: added"));
+
+        assert_eq!(unreachable.to_string(), "the reason");
+    }
+
+    #[test]
+    fn the_last_line_ssh_wrote_is_read_whole_after_much_else() {
+        let noise = "debug1: one more line of noise\n".repeat(1000);
+        let mut said = std::io::Cursor::new(format!("{noise}ssh: gave up\n\n"));
+
+        assert_eq!(last_line(&mut said).as_deref(), Some("ssh: gave up"));
+    }
+
+    #[test]
+    fn a_last_line_longer_than_is_read_keeps_its_end() {
+        let mut said = std::io::Cursor::new(format!("{}the end", "x".repeat(5000)));
+
+        let line = last_line(&mut said).unwrap();
+
+        assert_eq!(line.len() as u64, LAST_LINE_BYTES);
+        assert!(line.ends_with("xthe end"));
+    }
+
+    #[test]
+    fn ssh_that_wrote_nothing_has_no_last_line() {
+        let mut said = std::io::Cursor::new(String::new());
+
+        assert_eq!(last_line(&mut said), None);
+    }
 
     #[test]
     fn ssh_is_given_the_machine_as_one_argument_after_the_options_end() {

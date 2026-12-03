@@ -194,7 +194,8 @@ or until the server's output ends.
 path of the Trunk on the other machine. A Trunk started without both runs nothing and
 fails the command with `machines_unavailable`, which is how a released build behaves. A
 connection that ends before the first message fails the command with
-`machine_unreachable`.
+`machine_unreachable`, whose message gives the last line `ssh` wrote when it wrote one,
+since only `ssh` knows why it gave up.
 
 Once it has read the first message, the viewing side writes a beat every `beatMs` that
 message names, whether or not it has a command to send, so a tab left alone keeps its
@@ -297,7 +298,8 @@ and a tab shows what changed meanwhile with no word about the connection.
 
 When it does not, the machine is not connected. The viewing side emits
 `machine-connection-changed` to the window with `{ machine, connected: false, detail }`,
-where `detail` is the last line `ssh` wrote that says anything, or null. `ssh`'s error
+where `detail` is the last line `ssh` wrote that says anything, or null. It is read from
+the last 512 bytes `ssh` wrote, so a longer line arrives as its end. `ssh`'s error
 output goes to a file with no name for this, opened for each connection, and not to a
 pipe: whatever `ssh` leaves running holds a pipe open, and reading one to its end could
 wait for ever. From then on a repository command for that machine is rejected with
