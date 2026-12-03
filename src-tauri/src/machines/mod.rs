@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use crate::commands::markdown::Asset;
+use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, rejection};
 use name::Name;
@@ -134,12 +134,17 @@ impl Fetch {
     pub fn of(url: &str) -> Option<Self> {
         let asset = Asset::parse(url).ok()?;
         let name = Name::parse(&asset.repo)?;
+        let (machine, repo) = (name.machine.to_owned(), name.path.to_owned());
+        let there = Asset {
+            repo: repo.clone(),
+            ..asset
+        };
 
         Some(Self {
-            machine: name.machine.into(),
-            repo: name.path.into(),
-            url: asset.url_in(name.path),
-            mime: asset.mime(),
+            machine,
+            repo,
+            url: there.url(),
+            mime: there.mime(),
         })
     }
 }

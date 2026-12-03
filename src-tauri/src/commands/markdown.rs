@@ -2,10 +2,11 @@
 // The sandboxed resolver itself — `RevSpec` and the working-tree path-escape
 // guard — is `trunk_git::blob_reader`, so the security boundary can be read on its own.
 // What stays here needs the adapter layer: `read_file_at_from_state` resolves an
-// open repo out of `RepoState`, and `Asset::parse` / `resolve_trunk_asset`
-// decode the `trunk-asset://` URLs the protocol handler (wired in lib.rs) serves
-// for local images.
+// open repo out of `RepoState`, and `resolve_trunk_asset` reads the file a
+// `trunk-asset://` URL names for the protocol handler (wired in lib.rs) and for
+// `trunk serve`. The URL itself is `crate::asset`.
 
+use crate::asset::{self, Asset};
 use crate::state::{OpenRepos, RepoState};
 use crate::syntax;
 use comrak::adapters::SyntaxHighlighterAdapter;
@@ -861,7 +862,6 @@ impl Ord for Unit {
 /// edit compare equal and put an unmarked row on screen — the defect class the
 /// asset rewrite itself was working around.
 fn strip_asset_rev(text: &str) -> String {
-    const SCHEME: &str = "trunk-asset://asset/?repo=";
     /// Where a URL stops: the attribute quote, the tag end, or whitespace. A
     /// query param separator does not end the URL, only the value before it.
     fn url_end(s: &str) -> usize {
@@ -892,7 +892,7 @@ fn strip_asset_rev(text: &str) -> String {
 
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
-    while let Some(at) = rest.find(SCHEME) {
+    while let Some(at) = rest.find(asset::URL_START) {
         out.push_str(&rest[..at]);
         let url = &rest[at..at + url_end(&rest[at..])];
         rest = &rest[at + url.len()..];
@@ -2756,23 +2756,21 @@ fn build_image_rewrite(
         .parent()
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .unwrap_or_default();
-    let asset_in = asset_prefix(asset_repo);
-    let rev_q = pct_encode(&rev.to_url_token());
+    let repo = asset_repo.to_owned();
+    let rev = rev.clone();
     move |url: &str| {
         if url.is_empty() || url.starts_with('#') || has_url_scheme(url) {
             None
         } else {
-            let path_q = pct_encode(&resolve_relative(&base_dir, url));
-            Some(format!("{asset_in}rev={rev_q}&path={path_q}"))
+            let asset = Asset {
+                repo: repo.clone(),
+                rev: rev.clone(),
+                path: resolve_relative(&base_dir, url),
+            };
+
+            Some(asset.url())
         }
     }
-}
-
-/// How the URL of every asset in the repository `repo` names begins, up to and
-/// including the separator that ends the repository's name.
-#[must_use]
-pub fn asset_prefix(repo: &str) -> String {
-    format!("trunk-asset://asset/?repo={}&", pct_encode(repo))
 }
 
 /// Cache key for a block diff — `Some` only when both revs are immutable commits,
@@ -3043,95 +3041,6 @@ fn resolve_relative(base_dir: &str, url: &str) -> String {
         }
     }
     parts.join("/")
-}
-
-/// Percent-encode a string for use as a URL query value (RFC 3986 unreserved
-/// set preserved, everything else `%XX`). Space becomes `%20`, never `+`, so
-/// `Url::query_pairs` decodes it back exactly.
-fn pct_encode(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                out.push(b as char);
-            }
-            _ => write!(out, "%{b:02X}").expect("writing to a String cannot fail"),
-        }
-    }
-    out
-}
-
-/// The extensions the webview draws as images, shared with the frontend, which
-/// offers an image view only for these.
-static IMAGE_TYPES: std::sync::LazyLock<HashMap<String, String>> = std::sync::LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../src/lib/image-types.json"))
-        .expect("the image type table is a JSON object of strings")
-});
-
-fn mime_for_ext(path: &str) -> &'static str {
-    Path::new(path)
-        .extension()
-        .and_then(|e| e.to_str())
-        .and_then(|ext| IMAGE_TYPES.get(&ext.to_ascii_lowercase()))
-        .map_or("application/octet-stream", String::as_str)
-}
-
-/// What a `trunk-asset://asset/?repo=&rev=&path=` URL names: a file of a
-/// repository at a revision.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Asset {
-    /// The repository, as whoever wrote the URL names it.
-    pub repo: String,
-    pub rev: RevSpec,
-    pub path: String,
-}
-
-impl Asset {
-    /// Decode the URL into what it names. `Url::query_pairs` percent-decodes
-    /// automatically.
-    ///
-    /// # Errors
-    ///
-    /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
-    /// `invalid_rev` when its `rev` is not a revision token.
-    pub fn parse(uri: &str) -> Result<Self, TrunkError> {
-        let url = tauri::Url::parse(uri).map_err(|e| TrunkError::new("bad_uri", e.to_string()))?;
-        let (mut repo, mut rev_tok, mut path) = (None, None, None);
-        for (k, v) in url.query_pairs() {
-            match k.as_ref() {
-                "repo" => repo = Some(v.into_owned()),
-                "rev" => rev_tok = Some(v.into_owned()),
-                "path" => path = Some(v.into_owned()),
-                _ => {}
-            }
-        }
-        let repo = repo.ok_or_else(|| TrunkError::new("bad_uri", "missing repo"))?;
-        let rev = RevSpec::from_url_token(
-            &rev_tok.ok_or_else(|| TrunkError::new("bad_uri", "missing rev"))?,
-        )?;
-        let path = path.ok_or_else(|| TrunkError::new("bad_uri", "missing path"))?;
-
-        Ok(Self { repo, rev, path })
-    }
-
-    /// The URL of the same file at the same revision in the repository `repo`
-    /// names.
-    #[must_use]
-    pub fn url_in(&self, repo: &str) -> String {
-        format!(
-            "{}rev={}&path={}",
-            asset_prefix(repo),
-            pct_encode(&self.rev.to_url_token()),
-            pct_encode(&self.path)
-        )
-    }
-
-    /// The type the file is served as: the image type its extension names, and
-    /// for any other extension bytes the webview draws as nothing.
-    #[must_use]
-    pub fn mime(&self) -> &'static str {
-        mime_for_ext(&self.path)
-    }
 }
 
 /// Serve a `trunk-asset://` URL as bytes plus a MIME type.
@@ -7287,62 +7196,6 @@ mod tests {
     }
 
     #[test]
-    fn an_asset_url_round_trips_spaces_and_slashes() {
-        let uri = format!(
-            "trunk-asset://asset/?repo={}&rev={}&path={}",
-            pct_encode("/Users/me/my repo"),
-            pct_encode("head"),
-            pct_encode("docs/a b/c.png")
-        );
-        let Asset { repo, rev, path } = Asset::parse(&uri).unwrap();
-        assert_eq!(repo, "/Users/me/my repo");
-        assert_eq!(rev, RevSpec::Head);
-        assert_eq!(path, "docs/a b/c.png");
-    }
-
-    #[test]
-    fn an_asset_in_another_repository_is_the_same_file_at_the_same_revision() {
-        let asset = Asset {
-            repo: "ssh://delta/Users/me/my repo".into(),
-            rev: RevSpec::Commit {
-                oid: "abc123".into(),
-            },
-            path: "docs/a b/c.png".into(),
-        };
-
-        let there = Asset::parse(&asset.url_in("/Users/me/my repo")).unwrap();
-
-        assert_eq!(
-            there,
-            Asset {
-                repo: "/Users/me/my repo".into(),
-                ..asset
-            }
-        );
-    }
-
-    #[test]
-    fn an_asset_is_read_from_every_url_the_frontend_writes() {
-        let cases: Vec<serde_json::Value> =
-            serde_json::from_str(include_str!("../../../src/lib/asset-url-cases.json")).unwrap();
-
-        for case in cases {
-            let expected: RevSpec = serde_json::from_value(case["rev"].clone()).unwrap();
-
-            let Asset { repo, rev, path } = Asset::parse(case["url"].as_str().unwrap()).unwrap();
-
-            assert_eq!(
-                (repo.as_str(), rev, path.as_str()),
-                (
-                    case["repo"].as_str().unwrap(),
-                    expected,
-                    case["path"].as_str().unwrap()
-                ),
-            );
-        }
-    }
-
-    #[test]
     fn cache_put_bounds_the_map() {
         let mut map = HashMap::new();
         for i in 0..MARKDOWN_CACHE_CAP {
@@ -7353,16 +7206,6 @@ mod tests {
         cache_put(&mut map, "overflow".to_string(), "html".to_string());
         assert_eq!(map.len(), 1);
         assert!(map.contains_key("overflow"));
-    }
-
-    #[test]
-    fn mime_for_ext_maps_common_images() {
-        assert_eq!(mime_for_ext("a/b.png"), "image/png");
-        assert_eq!(mime_for_ext("x.JPG"), "image/jpeg");
-        assert_eq!(mime_for_ext("s.svg"), "image/svg+xml");
-        assert_eq!(mime_for_ext("scan.TIFF"), "image/tiff");
-        assert_eq!(mime_for_ext("photo.heic"), "image/heic");
-        assert_eq!(mime_for_ext("weird.xyz"), "application/octet-stream");
     }
 
     #[test]

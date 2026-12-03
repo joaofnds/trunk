@@ -1,5 +1,6 @@
 pub mod activity;
 mod app_identity;
+mod asset;
 pub mod background_fetch;
 pub mod cli;
 pub mod commands;
