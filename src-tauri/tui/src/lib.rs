@@ -1,2 +1,3 @@
 pub mod rails;
 pub mod rows;
+pub mod sidebar;
