@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::ipc::InvokeBody;
 use tauri::{Emitter, Listener, Manager};
@@ -213,14 +214,19 @@ fn main() {
     let mut repos: Vec<TestContext> = Vec::new();
     let mut forwarded_events: HashSet<String> = HashSet::new();
 
+    let unanswered = Unanswered::default();
+    let answer = |id: u64, reply: Reply| {
+        unanswered.one_fewer();
+        output.send(&reply_line(id, reply));
+    };
+
     output.send(&json!({ "ready": true }));
 
-    for line in requests(&output, &connecting) {
+    for line in requests(&output, &connecting, &unanswered) {
         let request: Request = match serde_json::from_str(&line) {
             Ok(request) => request,
             Err(e) => {
-                let failure = Err(format!("unreadable request: {e}"));
-                output.send(&reply_line(request_id(&line), failure));
+                answer(request_id(&line), Err(format!("unreadable request: {e}")));
                 continue;
             }
         };
@@ -229,23 +235,51 @@ fn main() {
         let stop = matches!(request, Request::Shutdown { .. });
         let reply = serve(request, &host, &output, &mut repos, &mut forwarded_events);
 
-        output.send(&reply_line(id, reply));
+        answer(id, reply);
         if stop {
             return;
         }
     }
 }
 
+/// How many of the requests handed to the application it has not answered yet. One
+/// counts as answered from just before its answer is written, so whoever has read
+/// every answer finds none here.
+#[derive(Clone, Default)]
+struct Unanswered(Arc<AtomicUsize>);
+
+impl Unanswered {
+    fn one_more(&self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn one_fewer(&self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    fn more_than_one(&self) -> bool {
+        self.0.load(Ordering::SeqCst) > 1
+    }
+}
+
 /// Each line read from standard input that asks something of the application, in
 /// the order read. A line that is an `Aside` is answered by the thread that reads
-/// them and never handed on. Nothing is read past a request to shut down. Input
-/// that ends before one ends the host where it stands, since the application may
-/// be at a request it never answers, and whatever read the answers has gone.
-fn requests(output: &Output, connecting: &Deadlines) -> std::sync::mpsc::Receiver<String> {
+/// them and never handed on. Input that ends before a request to shut down ends
+/// the host where it stands, since the application may be at a request it never
+/// answers, and whatever read the answers has gone. So does input that ends after
+/// one while another request is `unanswered`. With that request alone unanswered,
+/// the application shuts down in order.
+fn requests(
+    output: &Output,
+    connecting: &Deadlines,
+    unanswered: &Unanswered,
+) -> std::sync::mpsc::Receiver<String> {
     let (read, lines) = std::sync::mpsc::channel();
-    let (output, connecting) = (output.clone(), connecting.clone());
+    let (output, connecting, unanswered) = (output.clone(), connecting.clone(), unanswered.clone());
 
     std::thread::spawn(move || {
+        let mut asked_to_shut_down = false;
+
         for line in std::io::stdin().lock().lines() {
             let line =
                 line.unwrap_or_else(|e| end_where_it_stands(&format!("read its input: {e}")));
@@ -254,13 +288,23 @@ fn requests(output: &Output, connecting: &Deadlines) -> std::sync::mpsc::Receive
                 continue;
             }
 
-            let last = asks_to_shut_down(&line);
-            if read.send(line).is_err() || last {
+            if asks_to_shut_down(&line) {
+                asked_to_shut_down = true;
+            }
+            unanswered.one_more();
+            if read.send(line).is_err() {
                 return;
             }
         }
 
-        end_where_it_stands("its input ended before it was asked to shut down");
+        if !asked_to_shut_down {
+            end_where_it_stands("its input ended before it was asked to shut down");
+        }
+        if unanswered.more_than_one() {
+            end_where_it_stands(
+                "its input ended with a request before the one to shut down unanswered",
+            );
+        }
     });
 
     lines

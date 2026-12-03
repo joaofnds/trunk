@@ -113,6 +113,32 @@ describe("host client", () => {
 		expect(isRunning(host.pid)).toBe(false);
 	});
 
+	it("ends by itself when its input ends with a request to shut down waiting behind that command", async () => {
+		host = await HostClient.spawn({ otherMachines: true });
+		await host.hang("delta");
+		const opening = host.invoke("open_repo", {
+			path: "ssh://delta/repository",
+		});
+		const ended = expect(opening).rejects.toThrow("exited with code 1");
+		await waitFor("a connection that never answers", () =>
+			host?.hung().some(isRunning) ? true : null,
+		);
+
+		await host.inputEndsBehindARequestToShutDown();
+
+		await ended;
+		expect(isRunning(host.pid)).toBe(false);
+	});
+
+	it("shuts down in order when its input ends with nothing but that request unanswered", async () => {
+		host = await HostClient.spawn();
+		const repository = await host.seedRepo(oneCommit);
+
+		await host.inputEndsBehindARequestToShutDown();
+
+		expect(existsSync(repository)).toBe(false);
+	});
+
 	it("ends a CLI run that has not exited on shutdown", async () => {
 		host = await HostClient.spawn();
 		const repo = await host.seedRepo(oneCommit);

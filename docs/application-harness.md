@@ -33,10 +33,11 @@ tests/app/*.test.ts          the tests
 and mounts the same root `src/main.ts` mounts with the same two side effects. `teardown()`
 unmounts, ends any `trunk` run `HostClient.cli` started that has not exited, reaps the
 process and removes its tempdir. The host exits by itself when asked, in milliseconds. One
-that has not exited after 5 s is killed, because a host stuck in a command never reads the
+that has not exited after 5 s is killed, because a host stuck in a command never reaches the
 request to shut down and would otherwise outlive the run. A host whose input ends before
-it is asked to shut down ends at once with status 1, so one stuck in a command does not
-outlive a runner that died.
+it is asked to shut down, or with another request still unanswered when it has been, ends
+at once with status 1, so one stuck in a command does not outlive a runner that died. With
+the request to shut down alone unanswered it shuts down in order all the same.
 
 **The host** (`src-tauri/examples/app_host.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from

@@ -409,6 +409,14 @@ export class HostClient {
 		await this.reaped();
 	}
 
+	/** Asks the host to shut down and closes its input at once, as a runner does
+	 *  that dies while it waits for the host to quit, and returns once the host
+	 *  has ended. */
+	async inputEndsBehindARequestToShutDown(): Promise<void> {
+		this.send({ id: this.nextId++, verb: "shutdown" });
+		await this.inputEnds();
+	}
+
 	/** Ends the host with `signal`, as the terminal that started it or the system
 	 *  does when it tells a process to end, and returns once the host has ended. */
 	async endedBy(signal: NodeJS.Signals): Promise<void> {
