@@ -15,7 +15,8 @@ import {
 } from "node:fs";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
+import { repositoryName } from "../../src/lib/path.js";
 
 const SOCKET = "drive.sock";
 /** The instance renames this into place once its socket accepts connections. */
@@ -34,6 +35,14 @@ export function instanceAt(dir: string): Instance {
 	return { dir };
 }
 
+/** The stored preferences of an app that had one tab, open on `repo`. */
+export function preferencesOpening(repo: string) {
+	return {
+		open_tabs: [{ id: TAB_ID, repoPath: repo, repoName: repositoryName(repo) }],
+		active_tab_id: TAB_ID,
+	};
+}
+
 /**
  * Starts the drive binary on `repo` in its own directory, created 0700 by
  * mkdtemp, and resolves once its socket accepts connections. The instance's prefs and
@@ -50,10 +59,7 @@ export async function launch(
 	mkdirSync(data);
 	writeFileSync(
 		join(data, "trunk-prefs.json"),
-		JSON.stringify({
-			open_tabs: [{ id: TAB_ID, repoPath: repo, repoName: basename(repo) }],
-			active_tab_id: TAB_ID,
-		}),
+		JSON.stringify(preferencesOpening(repo)),
 	);
 
 	const log = openSync(join(dir, "app.log"), "a");
