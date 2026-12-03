@@ -189,13 +189,13 @@ impl Delta {
 
     /// What `command` answers for the repository at `path` on the machine.
     fn answer(&self, command: &str, path: &str) -> Answer {
-        self.answer_to(command, json!({ "path": format!("ssh://delta{path}") }))
+        self.answer_to(command, json!({ "path": format!("tailnet://delta{path}") }))
     }
 
     /// What hiding the ref `hidden` answers for the repository at `path` there.
     fn hide(&self, path: &str, hidden: &str) -> Answer {
         let arguments = json!({
-            "path": format!("ssh://delta{path}"),
+            "path": format!("tailnet://delta{path}"),
             "visibility": { "hiddenRefs": [hidden], "hiddenStashes": [] },
             "loaded": 200,
         });
@@ -236,7 +236,7 @@ impl Delta {
     /// anything, with where the answer arrives.
     fn asks_and_is_left_waiting(&self, command: &str, path: &str) -> mpsc::Receiver<Answer> {
         let connecting = one_connection_at_a_time();
-        let answers = self.sent(command, json!({ "path": format!("ssh://delta{path}") }));
+        let answers = self.sent(command, json!({ "path": format!("tailnet://delta{path}") }));
         self.wait_for_its_server_to_be_silent();
         drop(connecting);
 
@@ -247,7 +247,7 @@ impl Delta {
     /// `path` on the machine: the bytes and their type.
     fn asset(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
         let asset = AssetRequest::of(&format!(
-            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta{path}&rev=head&path={file}"
+            "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta{path}&rev=head&path={file}"
         ))
         .unwrap();
 
@@ -386,7 +386,7 @@ impl Delta {
         self.keeps_back_its_first_message();
 
         let connecting = one_connection_at_a_time();
-        let answers = self.sent(command, json!({ "path": format!("ssh://delta{path}") }));
+        let answers = self.sent(command, json!({ "path": format!("tailnet://delta{path}") }));
         let kept = KeptBack(self.signs.keeping.read_once_a_script_writes());
         drop(connecting);
 
@@ -664,7 +664,7 @@ fn an_asset_of_a_repository_the_window_has_not_opened_reaches_no_machine() {
 
     let served = delta.asset("/repository", "logo.png");
 
-    assert_eq!(served, Err(not_open("ssh://delta/repository")));
+    assert_eq!(served, Err(not_open("tailnet://delta/repository")));
     assert_eq!(delta.heard(), [] as [&str; 0]);
 }
 
@@ -676,7 +676,7 @@ fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
 
     let served = delta.asset("/repository", "logo.png");
 
-    assert_eq!(served, Err(not_open("ssh://delta/repository")));
+    assert_eq!(served, Err(not_open("tailnet://delta/repository")));
     assert_eq!(
         delta.heard(),
         [
@@ -906,7 +906,7 @@ fn not_connected(why: Option<&str>) -> Value {
 /// server was replaced, and that the review store there may have been written.
 fn replaced(path: &str) -> [Value; 2] {
     [
-        json!({ "repo": format!("ssh://delta{path}"), "paths": [], "server_replaced": true }),
+        json!({ "repo": format!("tailnet://delta{path}"), "paths": [], "server_replaced": true }),
         Value::Null,
     ]
 }
@@ -1122,7 +1122,10 @@ fn a_try_that_waits_holds_up_no_command_for_another_machine() {
     delta.goes_silent();
     let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
 
-    let answer = delta.answer_to("get_status", json!({ "path": "ssh://gamma/repository" }));
+    let answer = delta.answer_to(
+        "get_status",
+        json!({ "path": "tailnet://gamma/repository" }),
+    );
 
     assert_eq!(answer, Ok(Value::Null));
 }
@@ -1198,7 +1201,7 @@ fn a_second_command_for_a_machine_at_its_first_try_is_sent_on_the_same_connectio
     let delta = Delta::reachable();
     let (first, message) = delta.asks_and_the_first_message_is_kept_back("open_repo", "/a");
 
-    let second = delta.sent("get_status", json!({ "path": "ssh://delta/b" }));
+    let second = delta.sent("get_status", json!({ "path": "tailnet://delta/b" }));
     message.let_go();
 
     assert_eq!(first.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
@@ -1229,7 +1232,7 @@ fn connected_again_up_to_its_second_repository() -> (Delta, KeptBack) {
 fn a_command_made_while_a_new_connection_opens_the_repositories_is_answered_on_it() {
     let (delta, opening) = connected_again_up_to_its_second_repository();
 
-    let answer = delta.sent("get_status", json!({ "path": "ssh://delta/a" }));
+    let answer = delta.sent("get_status", json!({ "path": "tailnet://delta/a" }));
     opening.let_go();
 
     assert_eq!(answer.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
@@ -1243,7 +1246,7 @@ fn a_command_made_while_a_new_connection_opens_the_repositories_is_answered_on_i
 fn a_repository_closed_while_a_new_connection_opens_the_repositories_is_closed_on_it() {
     let (delta, opening) = connected_again_up_to_its_second_repository();
 
-    let closed = delta.sent("close_repo", json!({ "path": "ssh://delta/b" }));
+    let closed = delta.sent("close_repo", json!({ "path": "tailnet://delta/b" }));
     opening.let_go();
 
     assert_eq!(closed.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
@@ -1376,7 +1379,7 @@ fn a_try_whose_server_answered_is_not_told_as_not_connected_when_its_grace_runs_
     let (delta, opening) = connected_again_up_to_its_second_repository();
 
     delta.grace_for_a_try_passes();
-    let answer = delta.sent("get_status", json!({ "path": "ssh://delta/a" }));
+    let answer = delta.sent("get_status", json!({ "path": "tailnet://delta/a" }));
     opening.let_go();
 
     assert_eq!(answer.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));

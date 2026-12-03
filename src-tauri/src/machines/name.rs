@@ -1,8 +1,8 @@
 //! The name the window gives a repository on another machine.
 
-const SCHEME: &str = "ssh://";
+const SCHEME: &str = "tailnet://";
 
-/// A repository on another machine: `ssh://<machine><absolute path>`.
+/// A repository on another machine: `tailnet://<machine><absolute path>`.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Name<'a> {
     pub machine: &'a str,
@@ -38,13 +38,13 @@ mod tests {
             path: "/Users/ada/code/trunk",
         };
 
-        assert_eq!(name.to_string(), "ssh://delta/Users/ada/code/trunk");
+        assert_eq!(name.to_string(), "tailnet://delta/Users/ada/code/trunk");
     }
 
     #[test]
     fn a_name_holds_the_machine_and_the_path_on_it() {
         assert_eq!(
-            Name::parse("ssh://delta/Users/ada/code/trunk"),
+            Name::parse("tailnet://delta/Users/ada/code/trunk"),
             Some(Name {
                 machine: "delta",
                 path: "/Users/ada/code/trunk",
@@ -59,11 +59,11 @@ mod tests {
 
     #[test]
     fn a_name_without_a_machine_is_no_name() {
-        assert_eq!(Name::parse("ssh:///Users/ada/code/trunk"), None);
+        assert_eq!(Name::parse("tailnet:///Users/ada/code/trunk"), None);
     }
 
     #[test]
     fn a_name_without_a_path_is_no_name() {
-        assert_eq!(Name::parse("ssh://delta"), None);
+        assert_eq!(Name::parse("tailnet://delta"), None);
     }
 }

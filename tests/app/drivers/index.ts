@@ -140,7 +140,7 @@ export class AppDriver {
 	 * has then answered with.
 	 */
 	async openOnDelta(subject: string): Promise<void> {
-		await this.openByName(`ssh://delta${this.repo.path}`);
+		await this.openByName(`tailnet://delta${this.repo.path}`);
 		await this.elapseUntil("the commits of the repository on delta", () =>
 			this.repo.commitRows().includes(subject) ? true : null,
 		);

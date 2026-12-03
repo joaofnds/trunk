@@ -16,7 +16,7 @@ describe("a host ended by a signal during a try at a machine that never connects
 			host = await HostClient.spawn({ otherMachines: true });
 			await host.neverConnect("delta");
 			const opening = host.invoke("open_repo", {
-				path: "ssh://delta/repository",
+				path: "tailnet://delta/repository",
 			});
 			const ended = expect(opening).rejects.toThrow(`signal ${signal}`);
 			await waitFor("a connection that waits to be made", () =>

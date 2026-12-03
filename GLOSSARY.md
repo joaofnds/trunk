@@ -519,7 +519,7 @@ the first label of its Tailscale name, as in the tab "atlas on delta" (João, 20
 service that keeps repositories and takes pushes.
 
 **Repository on another machine**: a repository Trunk shows from a machine other than the
-one its window runs on. The window names it `ssh://<machine><absolute path>`, where
+one its window runs on. The window names it `tailnet://<machine><absolute path>`, where
 `<machine>` is that machine's name on the user's tailnet. Its commands run on
 that machine, in the Trunk installed there. Not a Git remote, which is another repository
 this one fetches from and pushes to.

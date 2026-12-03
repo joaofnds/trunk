@@ -296,7 +296,7 @@ from `TRUNK_DRIVE_DIR`. The usage block at the top of `drive.ts` lists every
 verb. A control is named by its role and the name a user reads on it, and a name
 the page shows twice is told apart by its landmark with `--in`. The repository
 `launch` opens and the path `pick` answers with are made absolute, except the
-name of a repository on another machine, `ssh://<machine><absolute path>`, which
+name of a repository on another machine, `tailnet://<machine><absolute path>`, which
 reaches the window as typed. An instance opens such a name only when it was
 started with the two variables `docs/architecture/serve-wire.md` names under The
 viewing side. Run from the repository root. A shell variable does not outlive an

@@ -19,8 +19,8 @@ function forwardSlashes(path: string, separator: string): string {
 	return separator === "\\" ? path.replaceAll("\\", "/") : path;
 }
 
-/** A repository on another machine: `ssh://<machine><absolute path>`. */
-const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
+/** A repository on another machine: `tailnet://<machine><absolute path>`. */
+const ON_ANOTHER_MACHINE = /^tailnet:\/\/([^/]+)(\/.*)$/;
 
 /** The machine a repository is on when that is not the one the window runs on. */
 export function machineOf(path: string): string | null {

@@ -51,7 +51,7 @@ export function hookArguments(line: CommandLine, count: number): string[] {
 }
 
 /** What the name of a repository on another machine starts with. */
-const ON_ANOTHER_MACHINE = "ssh://";
+const ON_ANOTHER_MACHINE = "tailnet://";
 
 /**
  * The repository a word of the command line names, as the window is given it: a

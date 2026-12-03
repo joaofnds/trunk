@@ -198,7 +198,7 @@ completion.
 A repository on another machine, in `tests/app/remote-repository.test.ts`,
 `tests/app/remote-diffs.test.ts`, `tests/app/remote-changes.test.ts` and
 `tests/app/remote-server-replaced.test.ts`:
-`app.openByName("ssh://delta<path>")` answers the folder
+`app.openByName("tailnet://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
 `trunk serve` the application started. `app.openOnDelta(subject)` opens the seeded
 repository that way and returns once the tab lists the commit with that subject, which is

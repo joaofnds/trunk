@@ -100,7 +100,7 @@ describe("host client", () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.hang("delta");
 		const opening = host.invoke("open_repo", {
-			path: "ssh://delta/repository",
+			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>
@@ -117,7 +117,7 @@ describe("host client", () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.hang("delta");
 		const opening = host.invoke("open_repo", {
-			path: "ssh://delta/repository",
+			path: "tailnet://delta/repository",
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>

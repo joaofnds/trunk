@@ -272,7 +272,7 @@ describe("createReviewComments — refresh", () => {
 		async (rejection) => {
 			failing("list_threads", rejection);
 
-			const manager = createReviewComments("ssh://delta/repo", scheduler);
+			const manager = createReviewComments("tailnet://delta/repo", scheduler);
 			await flush();
 
 			expect(manager.lastError).toBeNull();

@@ -1104,7 +1104,7 @@ mod tests {
     #[test]
     fn an_asset_on_another_machine_is_asked_for_by_its_path_on_that_machine() {
         let asset = AssetRequest::of(
-            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png&v=7",
+            "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png&v=7",
         );
 
         assert_eq!(
@@ -1122,7 +1122,7 @@ mod tests {
     #[test]
     fn an_asset_is_served_as_its_name_says_whatever_it_is() {
         let asset = AssetRequest::of(
-            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&rev=head&path=page.html",
+            "trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2Fr&rev=head&path=page.html",
         );
 
         assert_eq!(
@@ -1141,7 +1141,7 @@ mod tests {
 
     #[test]
     fn a_command_for_another_machine_carries_the_path_on_that_machine() {
-        let request = request(json!({ "path": "ssh://delta/Users/ada/trunk", "limit": 5 }));
+        let request = request(json!({ "path": "tailnet://delta/Users/ada/trunk", "limit": 5 }));
 
         assert_eq!(
             request,
@@ -1158,7 +1158,7 @@ mod tests {
 
     fn redo(expected: &str) -> Request {
         let arguments = json!({
-            "path": "ssh://delta/Users/ada/trunk",
+            "path": "tailnet://delta/Users/ada/trunk",
             "expectedRepoPath": expected,
         });
 
@@ -1167,18 +1167,18 @@ mod tests {
 
     #[test]
     fn a_redo_for_the_repository_its_undo_ran_in_expects_the_path_on_that_machine() {
-        let request = redo("ssh://delta/Users/ada/trunk");
+        let request = redo("tailnet://delta/Users/ada/trunk");
 
         assert_eq!(request.arguments["expectedRepoPath"], "/Users/ada/trunk");
     }
 
     #[test]
     fn a_redo_whose_undo_ran_on_a_third_machine_still_expects_that_one() {
-        let request = redo("ssh://gamma/Users/ada/trunk");
+        let request = redo("tailnet://gamma/Users/ada/trunk");
 
         assert_eq!(
             request.arguments["expectedRepoPath"],
-            "ssh://gamma/Users/ada/trunk"
+            "tailnet://gamma/Users/ada/trunk"
         );
     }
 
@@ -1245,7 +1245,7 @@ mod tests {
 
         /// What `command` answers for `/repository`.
         fn answer(&self, command: &str) -> Answer {
-            let arguments = json!({ "path": "ssh://delta/repository" });
+            let arguments = json!({ "path": "tailnet://delta/repository" });
             let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
             let (answered, answers) = mpsc::channel();
 
@@ -1350,7 +1350,7 @@ mod tests {
         assert_eq!(
             relayed,
             Some(RepoChanged {
-                repo: "ssh://delta/Users/ada/trunk".into(),
+                repo: "tailnet://delta/Users/ada/trunk".into(),
                 ..reported
             })
         );
@@ -1368,7 +1368,7 @@ mod tests {
     fn a_change_a_server_reported_reaches_the_window_as_the_watcher_writes_it() {
         let reported = RepoChanged {
             paths: vec!["a.txt".into()],
-            ..RepoChanged::whole_repo("ssh://delta/Users/ada/trunk")
+            ..RepoChanged::whole_repo("tailnet://delta/Users/ada/trunk")
         };
 
         let told = serde_json::to_value(Notice::of(reported.clone())).unwrap();
@@ -1390,7 +1390,7 @@ mod tests {
         let (answered, answers) = std::sync::mpsc::channel();
 
         machines.send(
-            request(json!({ "path": "ssh://delta/Users/ada/trunk" })).unwrap(),
+            request(json!({ "path": "tailnet://delta/Users/ada/trunk" })).unwrap(),
             |_| {},
             move |answer| answered.send(answer).unwrap(),
         );

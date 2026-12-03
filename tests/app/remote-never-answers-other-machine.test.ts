@@ -23,7 +23,7 @@ describe("a try at a machine that never answers", () => {
 		app.repo.writeWorkingTreeFile("meanwhile.txt", "written meanwhile\n");
 		await app.newTab();
 
-		await app.openByName(`ssh://gamma${app.repo.path}`);
+		await app.openByName(`tailnet://gamma${app.repo.path}`);
 
 		await app.elapseUntil("the change the repository on gamma has", () =>
 			app.repo.showsWorkingTreeRow() ? true : null,

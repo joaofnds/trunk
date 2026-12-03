@@ -226,7 +226,7 @@ application, with the reason on standard error.
 ## The viewing side
 
 The viewing side is `src-tauri/src/machines/`. The window names a repository on another
-machine `ssh://<machine><absolute path>`. A repository command whose `path` is such a
+machine `tailnet://<machine><absolute path>`. A repository command whose `path` is such a
 name is not run on the viewing machine: the command registry hands it to the connection
 for that machine, with `path` replaced by the path on that machine, and the reply's `ok`
 or `err` answers the window's call. Every repository command names its repository in
@@ -305,7 +305,7 @@ graph revisions from the start again.
 
 A `repo-changed` the server pushes for a repository the window has open on that machine
 is read into the payload `src-tauri/src/watcher.rs` defines and emitted to the window as
-the viewing Trunk's own `repo-changed`, with `repo` written as the `ssh://` name, which
+the viewing Trunk's own `repo-changed`, with `repo` written as the `tailnet://` name, which
 is the name the tab opened it by and filters its events on. One for any other repository
 is dropped. The repositories opened again on a new connection are watched by the new
 server, so a change after it still reaches the tab.
@@ -331,7 +331,7 @@ it and the graph would stay as the old server last drew it, and reads again what
 shows, keeping its selection.
 
 The window loads an image through the `trunk-asset://` protocol, outside the commands. A
-URL whose `repo` is an `ssh://` name is not read on the viewing machine. The viewing side
+URL whose `repo` is an `tailnet://` name is not read on the viewing machine. The viewing side
 sends the asset request on that machine's connection, with `repo` replaced by the path
 there and only `rev` and `path` beside it, and answers the window with the bytes of the raw
 reply. It does so only for a repository the window has open on that machine, and answers

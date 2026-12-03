@@ -11,7 +11,7 @@
  * `choose "Reset..." Soft` or `menu-bar Edit Find`.
  *
  * Usage:
- *   bun scripts/drive/drive.ts launch <binary> <repository path, or ssh://<machine><absolute path>>
+ *   bun scripts/drive/drive.ts launch <binary> <repository path, or tailnet://<machine><absolute path>>
  *   bun scripts/drive/drive.ts ping | rows | alert | drawing | quit
  *   bun scripts/drive/drive.ts eval <expression>
  *   bun scripts/drive/drive.ts until <expression>
@@ -28,7 +28,7 @@
  *   bun scripts/drive/drive.ts choose <label> [<label of the item in its submenu>...]
  *   bun scripts/drive/drive.ts menu-bar <menu title> <item title> [...]
  *   bun scripts/drive/drive.ts picker | dismiss-picker
- *   bun scripts/drive/drive.ts pick <path, or ssh://<machine><absolute path>>
+ *   bun scripts/drive/drive.ts pick <path, or tailnet://<machine><absolute path>>
  */
 
 import { existsSync } from "node:fs";

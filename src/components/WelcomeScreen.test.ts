@@ -91,7 +91,7 @@ describe("WelcomeScreen", () => {
 	});
 
 	it("shows the folder a recent repository on another machine sits in there", async () => {
-		const path = "ssh://delta/Users/ada/code/atlas";
+		const path = "tailnet://delta/Users/ada/code/atlas";
 		vi.mocked(getRecentRepos).mockResolvedValue([{ name: "atlas", path }]);
 		render(WelcomeScreen, { props: { onopen: vi.fn() } });
 

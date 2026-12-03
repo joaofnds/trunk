@@ -82,6 +82,6 @@ describe("repository", () => {
 	});
 
 	it("leaves the name of a repository on another machine as it was typed", () => {
-		expect(repository("ssh://delta/tmp/x")).toBe("ssh://delta/tmp/x");
+		expect(repository("tailnet://delta/tmp/x")).toBe("tailnet://delta/tmp/x");
 	});
 });

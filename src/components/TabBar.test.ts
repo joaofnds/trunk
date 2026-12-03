@@ -163,7 +163,7 @@ describe("TabBar", () => {
 	});
 
 	it("distinguishes checkouts on one machine by their folders there", () => {
-		const repos = ["ssh://delta/atlas", "ssh://delta/charts/atlas"].map(
+		const repos = ["tailnet://delta/atlas", "tailnet://delta/charts/atlas"].map(
 			(repoPath) => ({
 				...tabs[0],
 				id: repoPath,

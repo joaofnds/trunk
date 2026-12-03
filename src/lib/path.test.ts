@@ -5,9 +5,9 @@ import { displayPath, machineOf, repositoryName } from "./path.js";
 
 describe("machineOf", () => {
 	it.each([
-		["ssh://delta/Users/ada/code/atlas", "delta"],
+		["tailnet://delta/Users/ada/code/atlas", "delta"],
 		["/Users/ada/code/atlas", null],
-		["ssh:///Users/ada/code/atlas", null],
+		["tailnet:///Users/ada/code/atlas", null],
 	])("reads the machine of %s as %s", (path, machine) => {
 		expect(machineOf(path)).toBe(machine);
 	});
@@ -21,8 +21,8 @@ describe("repositoryName", () => {
 		["\\\\server\\team\\trunk", "trunk"],
 		["/projects/back\\slash", "back\\slash"],
 		["/", "/"],
-		["ssh://delta/Users/ada/code/atlas", "atlas on delta"],
-		["ssh:///Users/ada/code/atlas", "atlas"],
+		["tailnet://delta/Users/ada/code/atlas", "atlas on delta"],
+		["tailnet:///Users/ada/code/atlas", "atlas"],
 	])("names %s as %s", (path, name) => {
 		expect(repositoryName(path)).toBe(name);
 	});

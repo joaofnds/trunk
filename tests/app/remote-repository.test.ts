@@ -23,7 +23,7 @@ describe("a repository on another machine", () => {
 	it("shows its commits when the user opens it by name", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 
-		await app.openByName(`ssh://delta${app.repo.path}`);
+		await app.openByName(`tailnet://delta${app.repo.path}`);
 
 		await expect(showsItsCommits(app)).resolves.toBe(true);
 	});
@@ -43,7 +43,7 @@ describe("a repository on another machine", () => {
 	it("fails the open saying so when the machine cannot be reached", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 
-		await app.openByName(`ssh://unreachable${app.repo.path}`);
+		await app.openByName(`tailnet://unreachable${app.repo.path}`);
 
 		await expect(
 			app.elapseUntil("the open to fail", () => app.failedOpen()),

@@ -5110,7 +5110,7 @@ mod tests {
             )
         };
 
-        assert_ne!(keyed("/r"), keyed("ssh://delta/r"));
+        assert_ne!(keyed("/r"), keyed("tailnet://delta/r"));
     }
 
     #[test]
@@ -7137,7 +7137,7 @@ mod tests {
 
         let rows = render_markdown_diff_from_state(
             &here,
-            "ssh://delta/r",
+            "tailnet://delta/r",
             "doc.md",
             None,
             &RevSpec::Index,
@@ -7154,7 +7154,7 @@ mod tests {
         };
         assert!(
             html.contains(
-                r#"src="trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&amp;rev=working-tree&amp;path=logo.png""#
+                r#"src="trunk-asset://asset/?repo=tailnet%3A%2F%2Fdelta%2Fr&amp;rev=working-tree&amp;path=logo.png""#
             ),
             "{html}"
         );
