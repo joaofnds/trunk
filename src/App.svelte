@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { onDestroy, onMount, tick, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
+import MachineStatus from "./components/MachineStatus.svelte";
 import RecentReposPicker from "./components/RecentReposPicker.svelte";
 import RepoView from "./components/RepoView.svelte";
 import TabBar from "./components/TabBar.svelte";
@@ -1479,7 +1480,14 @@ $effect(() => {
 			onauxclose={(id) => closeTab(id)}
 			onreorder={reorderTabs}
 		/>
-		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
+		<div
+			data-tauri-drag-region
+			class="flex-1 min-w-6 h-full px-3 flex items-center justify-center"
+		>
+			{#if activeTab?.repoPath}
+				<MachineStatus repoPath={activeTab.repoPath} />
+			{/if}
+		</div>
 		{#if activeTab?.repoPath && repositories.isReady(activeTab)}
 			{@const activeState = getTabState(activeTabId)}
 			<Toolbar

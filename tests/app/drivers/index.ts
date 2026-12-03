@@ -29,9 +29,10 @@ import { ToolbarDriver } from "./toolbar.js";
 
 const TOAST = '.toast-stack [role="status"]';
 const FAILED_OPEN = '[role="alert"]';
-const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
+const NOT_CONNECTED = 'header section[aria-label^="Connection to "]';
 
-/** The band over a repository whose machine cannot be reached. */
+/** What the window's top bar says of the machine the shown repository is on,
+ *  while that machine cannot be reached. */
 export interface NotConnected {
 	says: string;
 	/** Why the last try at connecting failed, when one was made. */
