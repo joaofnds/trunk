@@ -4,7 +4,9 @@ use trunk_git::types::GraphCommit;
 
 use crate::rails::{self, Cell};
 use crate::rows;
-use crate::sidebar::Refs;
+use std::collections::BTreeMap;
+
+use crate::sidebar::{Head, Refs, RemoteBranch};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -33,7 +35,8 @@ pub enum Section {
     Stashes,
 }
 
-/// One line of the sidebar: the gap before a section, its heading, or a ref under it.
+/// One line of the sidebar: the gap before a section, its heading, the remote a group
+/// of remote branches tracks, or a ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
     Gap,
@@ -41,12 +44,29 @@ pub enum Entry {
         section: Section,
         count: usize,
     },
+    Remote(String),
     Ref {
         section: Section,
         label: String,
         is_head: bool,
-        tip: String,
+        /// The commit the ref opens, when it leads to one.
+        tip: Option<String>,
+        ahead: usize,
+        behind: usize,
     },
+}
+
+impl Entry {
+    const fn plain(section: Section, label: String, tip: Option<String>) -> Self {
+        Self::Ref {
+            section,
+            label,
+            is_head: false,
+            tip,
+            ahead: 0,
+            behind: 0,
+        }
+    }
 }
 
 /// One line of the graph: the WIP row, or a commit.
@@ -82,11 +102,10 @@ impl App {
         worktree_dirty: bool,
     ) -> Self {
         let rails = rails::rasterize(&rows::nodes(&commits, worktree_dirty));
-        let head = refs
-            .local
-            .iter()
-            .find(|branch| branch.is_head)
-            .map_or_else(|| "detached HEAD".to_owned(), |branch| branch.name.clone());
+        let head = match &refs.head {
+            Head::Branch(name) => name.clone(),
+            Head::Detached => "detached HEAD".to_owned(),
+        };
         let sidebar = entries(refs);
         let sidebar_row = first_ref(&sidebar);
 
@@ -153,7 +172,7 @@ impl App {
 
     /// Selects the sidebar entry's commit in the graph, when the graph holds it.
     fn open_sidebar_entry(&mut self) {
-        let Some(Entry::Ref { tip, .. }) = self.sidebar.get(self.sidebar_row) else {
+        let Some(Entry::Ref { tip: Some(tip), .. }) = self.sidebar.get(self.sidebar_row) else {
             return;
         };
         let Some(commit) = self.commits.iter().position(|commit| &commit.oid == tip) else {
@@ -200,49 +219,72 @@ fn entries(refs: &Refs) -> Vec<Entry> {
     let local = refs
         .local
         .iter()
-        .map(|branch| (branch.name.clone(), branch.is_head, branch.tip.clone()));
-    let remote = refs
-        .remote
-        .iter()
-        .map(|branch| (branch.name.clone(), false, branch.tip.clone()));
+        .map(|branch| Entry::Ref {
+            section: Section::Local,
+            label: branch.name.clone(),
+            is_head: branch.is_head,
+            tip: branch.tip.clone(),
+            ahead: branch.ahead,
+            behind: branch.behind,
+        })
+        .collect();
     let tags = refs
         .tags
         .iter()
-        .map(|tag| (tag.name.clone(), false, tag.tip.clone()));
-    let stashes = refs.stashes.iter().map(|stash| {
-        let label = format!("stash@{{{}}} {}", stash.index, stash.message);
-        (label, false, stash.tip.clone())
-    });
+        .map(|tag| Entry::plain(Section::Tags, tag.name.clone(), tag.tip.clone()))
+        .collect();
+    let stashes = refs
+        .stashes
+        .iter()
+        .map(|stash| {
+            let label = format!("stash@{{{}}} {}", stash.index, stash.message);
+            Entry::plain(Section::Stashes, label, Some(stash.tip.clone()))
+        })
+        .collect();
 
+    let sections: [(Section, usize, Vec<Entry>); 4] = [
+        (Section::Local, refs.local.len(), local),
+        (
+            Section::Remote,
+            refs.remote.len(),
+            remote_entries(&refs.remote),
+        ),
+        (Section::Tags, refs.tags.len(), tags),
+        (Section::Stashes, refs.stashes.len(), stashes),
+    ];
     let mut entries = Vec::new();
-    section(&mut entries, Section::Local, local);
-    section(&mut entries, Section::Remote, remote);
-    section(&mut entries, Section::Tags, tags);
-    section(&mut entries, Section::Stashes, stashes);
+    for (section, count, lines) in sections {
+        if count == 0 {
+            continue;
+        }
+        if !entries.is_empty() {
+            entries.push(Entry::Gap);
+        }
+        entries.push(Entry::Heading { section, count });
+        entries.extend(lines);
+    }
 
     entries
 }
 
-fn section(
-    entries: &mut Vec<Entry>,
-    section: Section,
-    refs: impl ExactSizeIterator<Item = (String, bool, String)>,
-) {
-    let count = refs.len();
-    if count == 0 {
-        return;
+/// Remote branches under the remote each tracks, the remotes in name order.
+fn remote_entries(branches: &[RemoteBranch]) -> Vec<Entry> {
+    let mut by_remote: BTreeMap<&str, Vec<&RemoteBranch>> = BTreeMap::new();
+    for branch in branches {
+        by_remote.entry(&branch.remote).or_default().push(branch);
     }
 
-    if !entries.is_empty() {
-        entries.push(Entry::Gap);
+    let mut lines = Vec::new();
+    for (remote, branches) in by_remote {
+        lines.push(Entry::Remote(remote.to_owned()));
+        lines.extend(
+            branches.into_iter().map(|branch| {
+                Entry::plain(Section::Remote, branch.name.clone(), branch.tip.clone())
+            }),
+        );
     }
-    entries.push(Entry::Heading { section, count });
-    entries.extend(refs.map(|(label, is_head, tip)| Entry::Ref {
-        section,
-        label,
-        is_head,
-        tip,
-    }));
+
+    lines
 }
 
 fn first_ref(entries: &[Entry]) -> usize {
@@ -256,8 +298,8 @@ fn first_ref(entries: &[Entry]) -> usize {
 mod tests {
     use trunk_git::types::GraphCommit;
 
-    use super::{Action, App, Focus};
-    use crate::sidebar::{Branch, Refs, Tag};
+    use super::{Action, App, Entry, Focus};
+    use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -284,14 +326,17 @@ mod tests {
 
     fn app() -> App {
         let refs = Refs {
+            head: Head::Branch("main".to_owned()),
             local: vec![Branch {
                 name: "main".to_owned(),
                 is_head: true,
-                tip: "c".to_owned(),
+                tip: Some("c".to_owned()),
+                ahead: 0,
+                behind: 0,
             }],
             tags: vec![Tag {
                 name: "v1".to_owned(),
-                tip: "a".to_owned(),
+                tip: Some("a".to_owned()),
             }],
             ..Refs::default()
         };
@@ -341,6 +386,62 @@ mod tests {
 
         app.apply(Action::Down, 10);
 
-        assert_eq!(app.sidebar_row, 4);
+        assert!(
+            matches!(&app.sidebar[app.sidebar_row], Entry::Ref { label, .. } if label == "v1"),
+            "{:?}",
+            app.sidebar[app.sidebar_row]
+        );
+    }
+
+    #[test]
+    fn a_branch_with_no_commit_yet_is_still_the_one_checked_out() {
+        let refs = Refs {
+            head: Head::Branch("main".to_owned()),
+            ..Refs::default()
+        };
+
+        let app = App::new("repo".to_owned(), &refs, Vec::new(), true);
+
+        assert_eq!(app.head, "main");
+    }
+
+    #[test]
+    fn remote_branches_are_listed_under_the_remote_they_track() {
+        let branch = |remote: &str, name: &str| RemoteBranch {
+            remote: remote.to_owned(),
+            name: name.to_owned(),
+            tip: None,
+        };
+        let refs = Refs {
+            remote: vec![
+                branch("upstream", "main"),
+                branch("origin", "main"),
+                branch("origin", "dev"),
+            ],
+            ..Refs::default()
+        };
+
+        let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+
+        let lines: Vec<String> = app
+            .sidebar
+            .iter()
+            .map(|entry| match entry {
+                Entry::Remote(remote) => format!("{remote}:"),
+                Entry::Ref { label, .. } => label.clone(),
+                other => format!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "Heading { section: Remote, count: 3 }",
+                "origin:",
+                "main",
+                "dev",
+                "upstream:",
+                "main"
+            ]
+        );
     }
 }

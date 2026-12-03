@@ -151,44 +151,83 @@ fn sidebar_line(entry: &Entry, width: usize) -> Line<'static> {
                     .add_modifier(Modifier::BOLD),
             )
         }
+        Entry::Remote(remote) => Line::styled(
+            fit(&format!("   ◦ {remote}"), width),
+            Style::new().fg(theme::TEXT_MUTED),
+        ),
         Entry::Ref {
             section,
             label,
             is_head,
+            ahead,
+            behind,
             ..
-        } => {
-            let icon = match section {
-                Section::Local => "•",
-                Section::Remote => "◦",
-                Section::Tags => "◇",
-                Section::Stashes => "≡",
-            };
-            let badge = if *is_head { " HEAD " } else { "" };
-            let name_width = width.saturating_sub(5 + cells(badge) + 1);
-            let (icon_style, name_style) = if *is_head {
-                (
-                    Style::new().fg(theme::ACCENT),
-                    Style::new()
-                        .fg(theme::TEXT_STRONG)
-                        .add_modifier(Modifier::BOLD),
-                )
-            } else {
-                (
-                    Style::new().fg(theme::TEXT_SUBTLE),
-                    Style::new().fg(theme::TEXT),
-                )
-            };
-
-            Line::from(vec![
-                Span::styled(format!("   {icon} "), icon_style),
-                Span::styled(fit(label, name_width), name_style),
-                Span::styled(
-                    badge,
-                    Style::new().fg(theme::ACCENT).add_modifier(Modifier::BOLD),
-                ),
-            ])
-        }
+        } => ref_line(*section, label, *is_head, (*ahead, *behind), width),
     }
+}
+
+/// A ref's sidebar line: its icon, its name cut to fit, how far it is ahead of and behind
+/// its upstream, and the HEAD badge on the checked-out branch. A remote branch sits one
+/// step in, under its remote.
+fn ref_line(
+    section: Section,
+    label: &str,
+    is_head: bool,
+    (ahead, behind): (usize, usize),
+    width: usize,
+) -> Line<'static> {
+    let (indent, icon) = match section {
+        Section::Local => ("   ", "•"),
+        Section::Remote => ("     ", "•"),
+        Section::Tags => ("   ", "◇"),
+        Section::Stashes => ("   ", "≡"),
+    };
+    let (icon_style, name_style) = if is_head {
+        (
+            Style::new().fg(theme::ACCENT),
+            Style::new()
+                .fg(theme::TEXT_STRONG)
+                .add_modifier(Modifier::BOLD),
+        )
+    } else {
+        (
+            Style::new().fg(theme::TEXT_SUBTLE),
+            Style::new().fg(theme::TEXT),
+        )
+    };
+
+    let mut suffix = Vec::new();
+    if ahead > 0 {
+        suffix.push(Span::styled(
+            format!(" ↑{ahead}"),
+            Style::new().fg(theme::SUCCESS),
+        ));
+    }
+    if behind > 0 {
+        suffix.push(Span::styled(
+            format!(" ↓{behind}"),
+            Style::new().fg(theme::WARNING),
+        ));
+    }
+    if is_head {
+        suffix.push(Span::styled(
+            " HEAD ",
+            Style::new().fg(theme::ACCENT).add_modifier(Modifier::BOLD),
+        ));
+    }
+
+    let prefix = format!("{indent}{icon} ");
+    let suffix_width: usize = suffix.iter().map(|span| cells(&span.content)).sum();
+    let margin = 1;
+    let name_width = width.saturating_sub(cells(&prefix) + suffix_width + margin);
+
+    let mut spans = vec![
+        Span::styled(prefix, icon_style),
+        Span::styled(fit(label, name_width), name_style),
+    ];
+    spans.extend(suffix);
+
+    Line::from(spans)
 }
 
 fn draw_graph(frame: &mut Frame<'_>, app: &mut App, area: Rect, now_minute: i64) {
@@ -547,7 +586,7 @@ mod tests {
 
     use super::draw;
     use crate::app::App;
-    use crate::sidebar::{Branch, Refs};
+    use crate::sidebar::{Branch, Head, Refs};
 
     const NOW_MINUTE: i64 = 30_000_000;
 
@@ -602,10 +641,13 @@ mod tests {
             lane_ref: None,
         };
         let refs = Refs {
+            head: Head::Branch("main".to_owned()),
             local: vec![Branch {
                 name: "main".to_owned(),
                 is_head: true,
-                tip: "c".to_owned(),
+                tip: Some("c".to_owned()),
+                ahead: 0,
+                behind: 0,
             }],
             ..Refs::default()
         };
@@ -627,7 +669,8 @@ mod tests {
         let screen = screen(&mut app, 120, 10);
 
         assert!(line_with(&screen, "LOCAL (1)").contains('▾'));
-        assert!(line_with(&screen, "HEAD").contains("main"));
+        assert!(line_with(&screen, "• main").contains("HEAD"));
+        assert!(screen[0].contains("main"), "{:?}", screen[0]);
     }
 
     #[test]
@@ -650,12 +693,37 @@ mod tests {
     }
 
     #[test]
+    fn a_branch_shows_how_far_it_is_ahead_of_and_behind_its_upstream() {
+        let refs = Refs {
+            local: vec![Branch {
+                name: "feature".to_owned(),
+                is_head: false,
+                tip: None,
+                ahead: 2,
+                behind: 1,
+            }],
+            ..Refs::default()
+        };
+        let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), false);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(
+            line_with(&screen, "feature")
+                .trim_end()
+                .ends_with("↑2 ↓1 │")
+        );
+    }
+
+    #[test]
     fn a_long_branch_name_stops_short_of_the_divider() {
         let refs = Refs {
             local: vec![Branch {
                 name: "feature/notifications-email-digest".to_owned(),
                 is_head: false,
-                tip: "c".to_owned(),
+                tip: Some("c".to_owned()),
+                ahead: 0,
+                behind: 0,
             }],
             ..Refs::default()
         };
