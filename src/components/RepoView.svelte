@@ -1799,7 +1799,7 @@ async function readCommit({
 			return;
 
 		reportErrorToast(error, "Could not load commit details");
-		clearCommit();
+		cancelPendingCommitSelection();
 	}
 }
 

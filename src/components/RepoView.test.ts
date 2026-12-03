@@ -3937,7 +3937,7 @@ describe("RepoView", () => {
 			expect(screen.getByText("C-CONTENT")).toBeTruthy();
 		});
 
-		it("ends the mode when the commit switch fails", async () => {
+		it("stays on the commit and the file it showed when the commit switch fails", async () => {
 			commits = [
 				makeCommit({ oid: "oid-3", summary: "third commit" }),
 				makeCommit({ oid: "oid-2", summary: "second commit (fails)" }),
@@ -3952,13 +3952,13 @@ describe("RepoView", () => {
 				"oid-2": makeDetail("oid-2", ["oid-1"]),
 				"oid-1": makeDetail("oid-1"),
 			};
+			diffFor = (path) => makeFileDiffWithContent(path, "OPEN DIFF");
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
 			await flush();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
-			expect(diffCommitFileCalls()).toHaveLength(1);
+			await screen.findByText("OPEN DIFF");
 
 			const base = mockInvoke.getMockImplementation();
 			if (!base) throw new Error("base invoke implementation missing");
@@ -3973,14 +3973,10 @@ describe("RepoView", () => {
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await flush();
 
-			// Mode ended: the center pane drops back to the graph.
-			const graphRows = await screen.findAllByTestId("commit-row");
-			expect(graphRows.length).toBeGreaterThan(0);
-
-			await fireEvent.click(graphRows[2]);
-			await flush();
-
-			expect(diffCommitFileCalls()).toHaveLength(1);
+			expect(screen.getByText("OPEN DIFF")).toBeVisible();
+			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
+				"commit oid-3",
+			);
 		});
 	});
 

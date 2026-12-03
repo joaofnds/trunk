@@ -794,7 +794,7 @@ describe("RepoView commit selection", () => {
 		).toBeVisible();
 	});
 
-	it("keeps the previous selection coherent until the next metadata arrives", async () => {
+	it("shows a pressed commit as selected before its metadata arrives, over the details it had", async () => {
 		await openRepository();
 		await selectCommit("first");
 		await within(await screen.findByTestId("commit-detail")).findByText("+17");
@@ -804,11 +804,111 @@ describe("RepoView commit selection", () => {
 		await files.entered;
 		await drainReplies();
 
+		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
+		expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
 		expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 			"first change",
 		);
-		expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
+	});
+
+	it("shows a pressed commit as selected before its metadata arrives, with none selected before", async () => {
+		await openRepository();
+		const detail = host.holdNextReply("get_commit_detail");
+
+		await selectCommit("second");
+		await detail.entered;
+
+		expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
+		expect(screen.queryByTestId("commit-detail")).toBeNull();
+	});
+
+	it("stops showing the uncommitted changes as selected once a commit is pressed", async () => {
+		host.seedResponse("get_dirty_counts", {
+			staged: 1,
+			unstaged: 0,
+			conflicted: 0,
+		});
+		await openRepository();
+		const uncommittedChanges = (await screen.findByText("// WIP")).closest(
+			'[data-testid="commit-row"]',
+		) as HTMLElement;
+		const detail = host.holdNextReply("get_commit_detail");
+
+		await selectCommit("second");
+		await detail.entered;
+
+		expect(uncommittedChanges).toHaveAttribute("aria-selected", "false");
+	});
+
+	it("selects the commit pressed last while an earlier press still loads", async () => {
+		await openRepository();
+		const earlier = host.holdNextReply("get_commit_detail");
+		await selectCommit("second");
+		await earlier.entered;
+
+		await selectCommit("third");
+		await screen.findByText("third.txt");
+		earlier.release(detailFor("second"));
+		await drainReplies();
+
+		expect(commitRow("third")).toHaveAttribute("aria-selected", "true");
 		expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
+	});
+
+	describe("when the pressed commit's metadata is refused", () => {
+		const refusal = {
+			code: "machine_not_connected",
+			message: "Not connected.",
+		};
+
+		it("returns the selection to the commit it was on and says why", async () => {
+			await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+
+			detail.reject(refusal);
+			await drainReplies();
+
+			expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
+			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
+			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
+				"first change",
+			);
+			expect(toasts.items.map(({ message }) => message)).toEqual([
+				"Not connected.",
+			]);
+		});
+
+		it("selects no commit when none was selected before", async () => {
+			await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+
+			detail.reject(refusal);
+			await drainReplies();
+
+			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
+			expect(screen.queryByTestId("commit-detail")).toBeNull();
+		});
+
+		it("reads the commit again when it is pressed again", async () => {
+			await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+			detail.reject(refusal);
+			await drainReplies();
+
+			await clickCommit("second");
+
+			expect(await screen.findByTestId("commit-detail")).toHaveTextContent(
+				"second change",
+			);
+		});
 	});
 
 	it("keeps a newer working-file selection when pending commit metadata arrives", async () => {

@@ -161,7 +161,10 @@ interface Props {
 	wipRefreshSignal?: number;
 	cachedGraphRevision?: number;
 	refreshImmediately?: boolean;
+	/** The commit whose details are shown. */
 	selectedCommitOid?: string | null;
+	/** The commit the user chose last, which is the one above unless its details
+	 *  are still being read. Its row reads as selected, and the keys move from it. */
 	navigationCommitOid?: string | null;
 	/** OIDs of the active compare's picked rows, highlighted like the selection. */
 	compareOids?: ReadonlySet<string>;
@@ -232,9 +235,10 @@ let {
 const pagesReadable = $derived(refVisibilityResolved && repoListenerSettled);
 const scheduler = getScheduler();
 // The staging panel shows the uncommitted changes while no commit is selected
-// and nothing is compared, and their row reads as selected then.
+// and nothing is compared, and their row reads as selected then, until a commit
+// is chosen.
 const uncommittedChangesShown = $derived(
-	!selectedCommitOid && compareOids.size === 0,
+	!navigationCommitOid && compareOids.size === 0,
 );
 
 /**
@@ -3196,7 +3200,7 @@ $effect(() => {
 							{columnVisibility}
 							selected={commit.oid === "__wip__"
 								? uncommittedChangesShown
-								: commit.oid === selectedCommitOid ||
+								: commit.oid === navigationCommitOid ||
 									compareOids.has(commit.oid)}
 							rowHeight={displaySettings.rowHeight}
 							isSearchMatch={searchMatchOids.has(commit.oid)}
