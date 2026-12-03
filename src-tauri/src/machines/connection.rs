@@ -6,6 +6,7 @@ use std::convert::Infallible;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroU64;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Duration;
 
@@ -60,6 +61,11 @@ fn mismatch() -> Value {
 
 pub struct Connection {
     link: Arc<Mutex<Link>>,
+    /// Whether the server's output has ended, as the link has it, read without
+    /// the lock on the link: a request being written holds that lock for as long
+    /// as `ssh` takes to read it, and whoever asks this holds the lock on every
+    /// machine.
+    over: Arc<AtomicBool>,
     /// What a request is rejected with when the connection ends before its answer.
     ended: Value,
 }
@@ -70,7 +76,7 @@ struct Link {
     next_id: u64,
     unanswered: HashMap<u64, Waiting>,
     /// Set once the server's output has ended, after which nothing is answered.
-    ended: bool,
+    ended: Arc<AtomicBool>,
 }
 
 impl Link {
@@ -79,7 +85,7 @@ impl Link {
             input: Box::new(input),
             next_id: 1,
             unanswered: HashMap::new(),
-            ended: false,
+            ended: Arc::default(),
         }
     }
 }
@@ -217,6 +223,16 @@ fn end_group(leader: u32) {
 }
 
 impl Connection {
+    /// The connection over `link`, whose requests are rejected with `ended` once
+    /// it has ended.
+    fn over(link: Link, ended: Value) -> Self {
+        Self {
+            over: Arc::clone(&link.ended),
+            link: Arc::new(Mutex::new(link)),
+            ended,
+        }
+    }
+
     /// Run `ssh` to `machine` with the server as its command, read past the server's
     /// first message, and from then on write a beat as often as that message says and
     /// hand `reported` each thing the server reports unasked. The `ssh` is
@@ -291,19 +307,19 @@ impl Connection {
             }
         };
 
-        let link = Arc::new(Mutex::new(Link::over(input)));
-        let (open, closed) = mpsc::channel();
-        let beating = Arc::clone(&link);
-        std::thread::Builder::new()
-            .name("machine-beats".into())
-            .spawn(move || keep_alive(&beating, every(beat, closed)))?;
-
         let ended = rejection(
             "connection_ended",
             &format!("The connection to {machine} ended before it answered."),
         );
-        let answering = Arc::clone(&link);
-        let unanswered = ended.clone();
+        let connection = Self::over(Link::over(input), ended);
+        let (open, closed) = mpsc::channel();
+        let beating = Arc::clone(&connection.link);
+        std::thread::Builder::new()
+            .name("machine-beats".into())
+            .spawn(move || keep_alive(&beating, every(beat, closed)))?;
+
+        let answering = Arc::clone(&connection.link);
+        let unanswered = connection.ended.clone();
         std::thread::Builder::new()
             .name("machine-replies".into())
             .spawn(move || {
@@ -314,16 +330,13 @@ impl Connection {
                 when_ended();
             })?;
 
-        Ok(Self { link, ended })
+        Ok(connection)
     }
 
     /// Whether the server's output has ended, so that a request needs a new connection.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the connection's lock is poisoned.
+    #[must_use]
     pub fn has_ended(&self) -> bool {
-        self.link.lock().unwrap().ended
+        self.over.load(Ordering::SeqCst)
     }
 
     /// Write the command, and hand `answered` its answer when it arrives.
@@ -359,7 +372,7 @@ impl Connection {
         link.next_id += 1;
         let request = request(id);
 
-        if link.ended
+        if link.ended.load(Ordering::SeqCst)
             || link
                 .input
                 .write_all(format!("{request}\n").as_bytes())
@@ -379,13 +392,10 @@ impl Connection {
     /// A connection whose server's output has ended, as one is between its end and
     /// what is done about it.
     pub(super) fn ended() -> Self {
-        let mut link = Link::over(std::io::sink());
-        link.ended = true;
+        let link = Link::over(std::io::sink());
+        link.ended.store(true, Ordering::SeqCst);
 
-        Self {
-            link: Arc::new(Mutex::new(link)),
-            ended: Value::Null,
-        }
+        Self::over(link, Value::Null)
     }
 }
 
@@ -620,7 +630,7 @@ fn following(output: &mut impl BufRead, length: u64) -> std::io::Result<Vec<u8>>
 fn end(link: &Mutex<Link>, rejection: &Value) {
     let unanswered = {
         let mut link = link.lock().unwrap();
-        link.ended = true;
+        link.ended.store(true, Ordering::SeqCst);
         std::mem::take(&mut link.unanswered)
     };
 
@@ -757,6 +767,62 @@ mod tests {
         }
     }
 
+    /// What takes nothing written to it until the test lets it, as the pipe to an
+    /// `ssh` that has stopped reading does once it is full, and says when a write
+    /// to it has begun.
+    struct TakesNothing {
+        begun: mpsc::Sender<()>,
+        until: mpsc::Receiver<()>,
+    }
+
+    impl Write for TakesNothing {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            let _ = self.begun.send(());
+            let _ = self.until.recv();
+
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn whether_a_connection_has_ended_is_known_while_a_request_is_being_written_on_it() {
+        let (begun, begins) = mpsc::channel();
+        let (lets_go, until) = mpsc::channel();
+        let taking_nothing = Link::over(TakesNothing { begun, until });
+        let connection = Arc::new(Connection::over(taking_nothing, Value::Null));
+        let written_on = Arc::clone(&connection);
+        let writing = std::thread::spawn(move || {
+            written_on.send("get_status", Map::new(), Box::new(|_| {}));
+        });
+        begins.recv().unwrap();
+
+        let ended = connection.has_ended();
+
+        assert!(!ended);
+        drop(lets_go);
+        writing.join().unwrap();
+    }
+
+    #[test]
+    fn a_request_sent_after_the_connection_ended_is_rejected_where_it_is_sent() {
+        let connection = Connection::over(Link::over(Written::default()), json!("ended"));
+        end(&connection.link, &json!("ended"));
+        let (answered, answers) = mpsc::channel();
+
+        connection.send(
+            "get_status",
+            Map::new(),
+            Box::new(move |answer| answered.send(answer).unwrap()),
+        );
+        drop(connection);
+
+        assert_eq!(answers.recv(), Ok(Err(json!("ended"))));
+    }
+
     #[test]
     fn the_servers_first_message_says_how_often_a_beat_is_due() {
         let hello = wire::hello("/Users/ada", &Limits::SHIPPED);
@@ -794,10 +860,7 @@ mod tests {
 
     /// A link with one request of each kind waiting, and what each is answered with.
     fn waiting_for_an_asset_then_a_command() -> (Mutex<Link>, Answers<Vec<u8>>, Answers<Value>) {
-        let connection = Connection {
-            link: Arc::new(Mutex::new(Link::over(Written::default()))),
-            ended: Value::Null,
-        };
+        let connection = Connection::over(Link::over(Written::default()), Value::Null);
         let (served, bytes) = std::sync::mpsc::channel();
         let (answered, answers) = std::sync::mpsc::channel();
         connection.request_asset(
@@ -827,10 +890,7 @@ mod tests {
     #[test]
     fn an_asset_is_asked_for_by_its_url() {
         let written = Written::default();
-        let connection = Connection {
-            link: Arc::new(Mutex::new(Link::over(written.clone()))),
-            ended: Value::Null,
-        };
+        let connection = Connection::over(Link::over(written.clone()), Value::Null);
 
         connection.request_asset("trunk-asset://a.png", Box::new(|_| {}));
 
