@@ -1,6 +1,6 @@
 //! Short labels the graph's columns show, read and worded as the GUI does
 //! (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/commit-prefix.ts` in
-//! the trunk repository).
+//! the trunk repository at 259699f).
 
 /// How long ago `timestamp` (seconds) was, as of `now_minute` (minutes since the epoch).
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.

@@ -1,4 +1,4 @@
-//! The GUI's dark palette (`src/tokens.css` in the trunk repository), converted from
+//! The GUI's dark palette (`src/tokens.css` in the trunk repository at 259699f), converted from
 //! OKLCH to sRGB.
 
 use ratatui::style::Color;
