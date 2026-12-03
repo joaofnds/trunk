@@ -33,8 +33,8 @@ use std::path::Path;
 
 /// Which version of a file to read.
 ///
-/// Shared by `read_file_at`, the block-diff renderer, and the `trunk-asset://` protocol
-/// handler so all agree on what "the file at this rev" means. The frontend derives it
+/// Shared by the block-diff renderer and the `trunk-asset://` protocol handler so
+/// both agree on what "the file at this rev" means. The frontend derives it
 /// from `diffKind` + side.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]

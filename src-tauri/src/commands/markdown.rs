@@ -2735,30 +2735,6 @@ pub fn read_file_at_from_state(
     read_file_at_inner(&repo, file_path, rev)
 }
 
-/// # Errors
-///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
-#[tauri::command]
-pub async fn read_file_at(
-    activity: crate::activity::Activity,
-    path: String,
-    file_path: String,
-    rev: RevSpec,
-    state: State<'_, RepoState>,
-) -> Result<Vec<u8>, String> {
-    let state_map = state.snapshot();
-    activity
-        .spawn_blocking(move || read_file_at_from_state(&path, &file_path, &rev, &state_map))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
-}
-
 /// Build the scheme-less-image → `trunk-asset://asset/?repo=&rev=&path=` rewrite
 /// for a file at a rev: repo + rev + path ride as percent-encoded query params so
 /// filesystem paths with spaces/slashes and the repo key survive intact. Shared by
@@ -3108,9 +3084,9 @@ fn parse_asset_uri(uri: &str) -> Result<(String, RevSpec, String), TrunkError> {
 
 /// Serve a `trunk-asset://` URL as bytes plus a MIME type.
 ///
-/// Backs the custom protocol handler wired in lib.rs, reusing the same
-/// `read_file_at` resolver, so the working-tree path-escape guard applies to
-/// images too.
+/// Backs the custom protocol handler wired in lib.rs, reading the file as the
+/// rendered diff does, so the working-tree path-escape guard applies to images
+/// too.
 ///
 /// # Errors
 ///
