@@ -29,10 +29,11 @@ pub struct Settings(Route);
 
 #[derive(Clone)]
 enum Route {
-    /// Through Tailscale, as the client `TRUNK_TAILSCALE` names says this machine
-    /// stands on its tailnet.
+    /// Through Tailscale, as the client on this machine says it stands on its
+    /// tailnet.
     Tailnet {
         tailscale: Tailscale,
+        #[cfg(feature = "test-util")]
         stand_in: StandIn,
     },
     /// Over the input and output of a program started for each connection, with the
@@ -42,15 +43,24 @@ enum Route {
 }
 
 /// What a test puts in the place of the tailnet: where every machine is reached, in
-/// place of its name there, and a root to trust beside the system's. A Trunk built
-/// for anything but a test has nothing in its place.
+/// place of its name there, and a root to trust beside the system's.
+#[cfg(feature = "test-util")]
 #[derive(Clone)]
 struct StandIn {
     at: Option<String>,
     root: Option<std::path::PathBuf>,
 }
 
+#[cfg(feature = "test-util")]
 impl StandIn {
+    /// What `TRUNK_TAILNET_AT` and `TRUNK_TAILNET_ROOT` name in `variable`.
+    fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+        Self {
+            at: variable("TRUNK_TAILNET_AT"),
+            root: variable("TRUNK_TAILNET_ROOT").map(Into::into),
+        }
+    }
+
     /// Where the machine whose name on the tailnet is `name` is reached.
     fn address(&self, name: &str) -> String {
         if let Some(at) = &self.at {
@@ -83,10 +93,11 @@ pub struct Carrier {
 }
 
 impl Settings {
-    /// What reaches another machine through the Tailscale client the variable
-    /// `TRUNK_TAILSCALE` names in `variable`. `None` when it names none, and a Trunk
-    /// without one reaches no machine. A Trunk built for a test reaches every machine
-    /// where `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
+    /// What reaches another machine through the Tailscale client on this machine,
+    /// found as `Tailscale::from_environment` finds it with `variable` and
+    /// `installed`. `None` when there is none, and a Trunk without one reaches no
+    /// machine. A Trunk built for a test reaches every machine where
+    /// `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
     /// `TRUNK_TAILNET_ROOT` names.
     pub fn from_environment(
         variable: impl Fn(&str) -> Option<String>,
@@ -96,18 +107,8 @@ impl Settings {
 
         Some(Self(Route::Tailnet {
             tailscale,
-            stand_in: StandIn {
-                at: if cfg!(feature = "test-util") {
-                    variable("TRUNK_TAILNET_AT")
-                } else {
-                    None
-                },
-                root: if cfg!(feature = "test-util") {
-                    variable("TRUNK_TAILNET_ROOT").map(Into::into)
-                } else {
-                    None
-                },
-            },
+            #[cfg(feature = "test-util")]
+            stand_in: StandIn::from_environment(variable),
         }))
     }
 
@@ -129,13 +130,22 @@ impl Settings {
         match &self.0 {
             Route::Tailnet {
                 tailscale,
+                #[cfg(feature = "test-util")]
                 stand_in,
             } => {
-                let (tailscale, stand_in) = (tailscale.clone(), stand_in.clone());
+                let tailscale = tailscale.clone();
+                #[cfg(feature = "test-util")]
+                let stand_in = stand_in.clone();
                 let machine = machine.to_owned();
 
                 Ok(carried(async move {
-                    dial(&tailscale, &stand_in, &machine).await
+                    dial(
+                        &tailscale,
+                        #[cfg(feature = "test-util")]
+                        &stand_in,
+                        &machine,
+                    )
+                    .await
                 }))
             }
             #[cfg(feature = "test-util")]
@@ -217,13 +227,40 @@ async fn carry(
 
 /// Open a WebSocket to the Trunk on `machine`, through Serve on its name on the
 /// tailnet, trusting the certificate Serve answers with as the system trusts it.
-async fn dial(tailscale: &Tailscale, stand_in: &StandIn, machine: &str) -> io::Result<Socket> {
-    let name = format!("{machine}.{}", tailscale.status().await?.suffix);
-    let tcp = TcpStream::connect(stand_in.address(&name))
+async fn dial(
+    tailscale: &Tailscale,
+    #[cfg(feature = "test-util")] stand_in: &StandIn,
+    machine: &str,
+) -> io::Result<Socket> {
+    if !is_a_machine_name(machine) {
+        return Err(unreached("it is no name a machine can have"));
+    }
+    let status = tailscale.status().await?;
+    match status.is_own(machine) {
+        Some(true) => {}
+        Some(false) if status.login.is_none() => {
+            return Err(unreached(
+                "this machine is tagged in Tailscale, so no machine is its own",
+            ));
+        }
+        Some(false) => {
+            return Err(unreached(
+                "it is not signed in to Tailscale with this machine's login",
+            ));
+        }
+        None => return Err(unreached("the tailnet has no machine by that name")),
+    }
+
+    let name = format!("{machine}.{}", status.suffix);
+    #[cfg(feature = "test-util")]
+    let (address, roots) = (stand_in.address(&name), stand_in.roots()?);
+    #[cfg(not(feature = "test-util"))]
+    let (address, roots) = (format!("{name}:{SERVE_PORT}"), Vec::new());
+    let tcp = TcpStream::connect(address)
         .await
         .map_err(|_| could_not_be_reached())?;
 
-    upgrade(tcp, &name, trusting(stand_in.roots()?)?).await
+    upgrade(tcp, &name, trusting(roots)?).await
 }
 
 /// The WebSocket to Trunk that Serve at `name` forwards, over `tcp`, once Serve's
@@ -255,6 +292,17 @@ async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Resul
     .map_err(|failure| refused(&failure))?;
 
     Ok(socket)
+}
+
+/// Whether `machine` can be a machine's short name on a tailnet: a DNS label of
+/// letters, digits and hyphens, neither starting nor ending with a hyphen.
+fn is_a_machine_name(machine: &str) -> bool {
+    (1..=63).contains(&machine.len())
+        && machine
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        && !machine.starts_with('-')
+        && !machine.ends_with('-')
 }
 
 /// What trusts a certificate the system trusts, or one of `roots` signed.
@@ -455,6 +503,76 @@ mod tests {
         let failure = refused(&tungstenite::Error::ConnectionClosed).to_string();
 
         assert_eq!(failure, "it could not be reached");
+    }
+
+    /// Why the stream to `machine` failed, through a Tailscale client that prints
+    /// `status`, when it fails before any connection is made.
+    fn reached_through(status: &serde_json::Value, machine: &str) -> String {
+        let client = tempfile::tempdir().unwrap();
+        let printed = client.path().join("status.json");
+        std::fs::write(&printed, status.to_string()).unwrap();
+        let program = client.path().join("tailscale");
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\ncat '{}'\n", printed.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+        let settings =
+            Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
+
+        let mut carrier = settings.reach(machine).unwrap();
+        let failure = carrier.output.read(&mut [0; 8]).unwrap_err();
+
+        failure.to_string()
+    }
+
+    fn signed_in(self_user: u64, self_tags: &[&str]) -> serde_json::Value {
+        serde_json::json!({
+            "BackendState": "Running",
+            "Self": { "UserID": self_user, "DNSName": "here.tail1234.ts.net.", "Tags": self_tags },
+            "User": { "7": { "LoginName": "ada@example.com" } },
+            "Peer": {
+                "nodekey:1": { "UserID": 7, "DNSName": "delta.tail1234.ts.net." },
+                "nodekey:2": { "UserID": 8, "DNSName": "eve-laptop.tail1234.ts.net." },
+            },
+            "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" },
+        })
+    }
+
+    #[test]
+    fn a_name_no_machine_can_have_is_refused_before_tailscale_is_asked() {
+        let failure = reached_through(&serde_json::json!("not a status"), "a b");
+
+        assert_eq!(failure, "it is no name a machine can have");
+    }
+
+    #[test]
+    fn a_machine_signed_in_with_another_login_is_not_dialed() {
+        assert_eq!(
+            reached_through(&signed_in(7, &[]), "eve-laptop"),
+            "it is not signed in to Tailscale with this machine's login"
+        );
+    }
+
+    #[test]
+    fn a_name_the_tailnet_has_no_machine_by_is_not_dialed() {
+        assert_eq!(
+            reached_through(&signed_in(7, &[]), "nowhere"),
+            "the tailnet has no machine by that name"
+        );
+    }
+
+    #[test]
+    fn a_tagged_machine_dials_no_machine() {
+        assert_eq!(
+            reached_through(&signed_in(9, &["tag:ci"]), "delta"),
+            "this machine is tagged in Tailscale, so no machine is its own"
+        );
     }
 
     #[test]

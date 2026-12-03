@@ -39,6 +39,19 @@ pub struct Status {
     /// What a machine's short name is followed by to make its name on the tailnet,
     /// `tail1234.ts.net`.
     pub suffix: String,
+    /// Each machine on the tailnet by its short name in lowercase, this one among
+    /// them, and whether it is signed in with this machine's login.
+    pub machines: HashMap<String, bool>,
+}
+
+impl Status {
+    /// Whether the machine with the short name `machine` is signed in with this
+    /// machine's login, or `None` when the tailnet has no machine by that name. No
+    /// machine is a tagged machine's own, since it has no login.
+    #[must_use]
+    pub fn is_own(&self, machine: &str) -> Option<bool> {
+        self.machines.get(&machine.to_ascii_lowercase()).copied()
+    }
 }
 
 impl Tailscale {
@@ -121,11 +134,21 @@ impl Status {
         } else {
             None
         };
+        let is_own = |machine: &Machine| {
+            login.is_some() && machine.tags.is_empty() && machine.user_id == own.user_id
+        };
+        let machines = printed
+            .peers
+            .values()
+            .chain([&own])
+            .map(|machine| (machine.short_name(), is_own(machine)))
+            .collect();
 
         Ok(Self {
-            login,
             name: own.dns_name.trim_end_matches('.').to_owned(),
             suffix: tailnet.magic_dns_suffix.trim_end_matches('.').to_owned(),
+            login,
+            machines,
         })
     }
 }
@@ -143,6 +166,9 @@ struct Printed {
     /// This machine, which a client signed out of the tailnet may leave out.
     #[serde(rename = "Self", default)]
     this_machine: Option<Machine>,
+    /// Every other machine on the tailnet, by its node key.
+    #[serde(rename = "Peer", default)]
+    peers: HashMap<String, Machine>,
     /// Each login on the tailnet, by its id written as text.
     #[serde(rename = "User", default)]
     users: HashMap<String, User>,
@@ -159,6 +185,17 @@ struct Machine {
     dns_name: String,
     #[serde(rename = "Tags", default)]
     tags: Vec<String>,
+}
+
+impl Machine {
+    /// The first label of the machine's name on the tailnet, in lowercase.
+    fn short_name(&self) -> String {
+        self.dns_name
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    }
 }
 
 #[derive(Deserialize)]
@@ -204,6 +241,7 @@ mod tests {
                 login: Some("ada@example.com".into()),
                 name: "delta.tail1234.ts.net".into(),
                 suffix: "tail1234.ts.net".into(),
+                machines: HashMap::from([("delta".to_owned(), true)]),
             }
         );
     }
@@ -217,6 +255,44 @@ mod tests {
         }));
 
         assert_eq!(read(&printed).unwrap().login, None);
+    }
+
+    fn tailnet(own: &serde_json::Value) -> Status {
+        let mut printed = status(own);
+        printed["User"]["8"] = json!({ "LoginName": "eve@example.com" });
+        printed["Peer"] = json!({
+            "nodekey:1": { "UserID": 7, "DNSName": "Gamma.tail1234.ts.net." },
+            "nodekey:2": { "UserID": 8, "DNSName": "eve-laptop.tail1234.ts.net." },
+            "nodekey:3": { "UserID": 9, "DNSName": "ci.tail1234.ts.net.", "Tags": ["tag:ci"] },
+        });
+
+        read(&printed).unwrap()
+    }
+
+    #[test]
+    fn the_machines_on_the_tailnet_are_known_by_whether_they_are_this_logins() {
+        let status = tailnet(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
+
+        let whose: Vec<Option<bool>> = ["gamma", "eve-laptop", "ci", "delta", "nowhere"]
+            .iter()
+            .map(|machine| status.is_own(machine))
+            .collect();
+
+        assert_eq!(
+            whose,
+            [Some(true), Some(false), Some(false), Some(true), None]
+        );
+    }
+
+    #[test]
+    fn no_machine_is_a_tagged_machines_own() {
+        let status = tailnet(&json!({
+            "UserID": 9,
+            "DNSName": "ci-runner.tail1234.ts.net.",
+            "Tags": ["tag:ci"],
+        }));
+
+        assert_eq!(status.is_own("gamma"), Some(false));
     }
 
     #[test]

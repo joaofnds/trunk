@@ -35,6 +35,14 @@ const LOGINS: Record<ReachedAs, string | null> = {
 	"another login": "eve@example.com",
 	"a tagged device": null,
 };
+/** The id Tailscale knows each login by, and the one every tagged device shares. */
+const USER_IDS: Record<ReachedAs, number> = {
+	"the owner": 7,
+	"another login": 8,
+	"a tagged device": 9,
+};
+/** The machines on the tailnet besides this one, each signed in as the owner. */
+const OTHER_MACHINES = ["delta", "gamma", "unreachable"];
 const TAILSCALE_STAND_IN = "tests/support/tailscale-stand-in";
 const LOGIN_HEADER = "tailscale-user-login";
 
@@ -92,7 +100,7 @@ export class Tailnet {
 
 	/** What makes the application reach the machines of this tailnet. */
 	viewerEnvironment(): NodeJS.ProcessEnv {
-		const own = this.status("here", LOGINS[this.reachedAs]);
+		const own = this.status("here", this.reachedAs);
 
 		return {
 			TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
@@ -289,7 +297,7 @@ export class Tailnet {
 			env: {
 				...this.otherMachine,
 				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
-				TAILSCALE_STAND_IN_STATUS: this.status(machine, OWNER),
+				TAILSCALE_STAND_IN_STATUS: this.status(machine, "the owner"),
 			},
 			stdio: ["ignore", "pipe", "pipe"],
 		});
@@ -317,18 +325,31 @@ export class Tailnet {
 		});
 	}
 
-	/** Writes how `machine` stands on the tailnet, signed in with `login`, and
-	 *  returns where. */
-	private status(machine: string, login: string | null): string {
+	/** Writes how `machine` stands on the tailnet, signed in as `signedIn` is, with
+	 *  every other machine signed in as the owner, and returns where. */
+	private status(machine: string, signedIn: ReachedAs): string {
 		const path = join(this.directory, `${machine}.json`);
-		const user = login === null ? {} : { "7": { LoginName: login } };
+		const login = LOGINS[signedIn];
+		const user =
+			login === null ? {} : { [USER_IDS[signedIn]]: { LoginName: login } };
 		const tags = login === null ? { Tags: ["tag:device"] } : {};
+		const peers = Object.fromEntries(
+			OTHER_MACHINES.filter((other) => other !== machine).map((other) => [
+				`nodekey:${other}`,
+				{ UserID: USER_IDS["the owner"], DNSName: `${other}.${SUFFIX}.` },
+			]),
+		);
 		writeFileSync(
 			path,
 			JSON.stringify({
 				BackendState: "Running",
-				Self: { UserID: 7, DNSName: `${machine}.${SUFFIX}.`, ...tags },
+				Self: {
+					UserID: USER_IDS[signedIn],
+					DNSName: `${machine}.${SUFFIX}.`,
+					...tags,
+				},
 				User: user,
+				Peer: peers,
 				CurrentTailnet: { MagicDNSSuffix: SUFFIX },
 			}),
 		);

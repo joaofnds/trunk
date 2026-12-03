@@ -261,11 +261,12 @@ send on as the window wrote it. The first such command for a machine dials
     wss://<machine>.<tailnet suffix>:47801/
 
 where the suffix is the `MagicDNSSuffix` in `tailscale status --json`, read from the
-Tailscale client, and trusts the certificate Serve answers with as the
-system trusts it, which holds the one Tailscale issues for the machine's name. The
-WebSocket carries the stream above in binary messages of at most 64 KiB, split
-wherever they fall, and
-lasts until the viewing Trunk exits or the server's output ends. Closing it ends the
+Tailscale client. It dials only a machine that status lists, as `Self` or among
+`Peer`, signed in with this machine's login: the same `UserID` and no tags. It trusts
+the certificate Serve answers with as the system trusts it, which holds the one
+Tailscale issues for the machine's name. The WebSocket carries the stream above in
+binary messages of at most 64 KiB, split wherever they fall, and lasts until the
+viewing Trunk exits or the server's output ends. Closing it ends the
 session on the other machine, as Listening says, and the kernel closes it for a Trunk
 that is killed or crashes, so a viewing Trunk leaves nothing running on either machine
 however it ends.
@@ -274,6 +275,12 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
 `machines_unavailable`. A try that makes no connection fails the command with
 `machine_unreachable`, whose message says why in words a user is shown:
 
+- `it is no name a machine can have`, for a machine that is no DNS label, before
+  anything is asked;
+- `the tailnet has no machine by that name`,
+  `it is not signed in to Tailscale with this machine's login`, or
+  `this machine is tagged in Tailscale, so no machine is its own`, before anything is
+  dialed;
 - what kept this machine's Tailscale client from saying where the tailnet is, such as
   `Tailscale is not connected on this machine` or
   `Tailscale on this machine failed: exit status: 1`;

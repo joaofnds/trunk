@@ -26,7 +26,7 @@ use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
 pub use deadline::{Deadline, GiveUp, OutOfGrace, Timed};
 use name::Name;
-pub use reach::{SERVE_PORT, Settings};
+pub use reach::Settings;
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";
@@ -255,9 +255,10 @@ struct Reached {
     /// with nothing between two starts.
     unused: bool,
     /// A try at connecting to the machine is under way. The lock on the machines
-    /// is let go for as long as a try waits for its connection, so that a machine that does
-    /// not answer holds up nothing for another, and this says meanwhile that the
-    /// machine has no connection to hand out and that no second try is to be made.
+    /// is let go for as long as a try waits for its connection, so that a machine
+    /// that does not answer holds up nothing for another, and this says meanwhile
+    /// that the machine has no connection to hand out and that no second try is to
+    /// be made.
     /// A request for a machine that is not connected is answered at once all the
     /// same, until the try has heard from a server there. Any other request for the
     /// machine waits for the try to be over, and so does the thread that read the
@@ -448,8 +449,8 @@ impl Machines {
     /// Try once more to connect to `machine`, which `tell` was told is not
     /// connected, and hand `tell` how that went: the notices of a new connection and
     /// that the machine is connected, or that it still is not, with why this try
-    /// failed. It waits for the connection, until the try is given up at the latest. When
-    /// a try at the machine is under way already, that one is the try asked for:
+    /// failed. It waits for the connection, until the try is given up at the latest.
+    /// When a try at the machine is under way already, that one is the try asked for:
     /// this returns at once, and how the try goes is told to whatever began it. Any
     /// other machine is left as it is.
     ///
@@ -746,9 +747,9 @@ impl Shared {
     }
 
     /// Try once to connect to `machine`, which is known, and keep the connection
-    /// when one is made. The lock on the machines is let go while the connection is waited
-    /// for and taken again before this returns, and the machine is being tried
-    /// between the two.
+    /// when one is made. The lock on the machines is let go while the connection is
+    /// waited for and taken again before this returns, and the machine is being
+    /// tried between the two.
     fn attempt<'a>(
         self: &'a Arc<Self>,
         mut reached: Locked<'a>,
@@ -785,9 +786,9 @@ impl Shared {
         }
     }
 
-    /// What `attempt` does once its try has begun: wait for the connection with the lock on
-    /// the machines let go, then keep the connection when one was made and end
-    /// the try under one hold of the lock, which is returned.
+    /// What `attempt` does once its try has begun: wait for the connection with the
+    /// lock on the machines let go, then keep the connection when one was made and
+    /// end the try under one hold of the lock, which is returned.
     fn makes<'a>(
         self: &'a Arc<Self>,
         trying: Try,

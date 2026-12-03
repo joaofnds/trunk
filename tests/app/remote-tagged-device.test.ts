@@ -12,7 +12,7 @@ const ONE_COMMIT: RepoSpec = {
 describe("a machine reached from a tagged device", () => {
 	afterEach(teardown);
 
-	it("opens nothing there, and the tab says whom it lets in", async () => {
+	it("opens nothing there, and the tab says the machine is not its own", async () => {
 		const app = await setup({
 			repo: ONE_COMMIT,
 			otherMachines: true,
@@ -24,7 +24,7 @@ describe("a machine reached from a tagged device", () => {
 		await expect(
 			app.elapseUntil("the open to fail", () => app.failedOpen()),
 		).resolves.toBe(
-			"Could not connect to delta: it lets in only devices signed in to Tailscale with its own login",
+			"Could not connect to delta: this machine is tagged in Tailscale, so no machine is its own",
 		);
 		expect(app.serversOnOtherMachines()).toEqual([]);
 	});

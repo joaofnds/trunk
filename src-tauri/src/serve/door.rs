@@ -220,6 +220,7 @@ mod tests {
             login: Some("ada@example.com".into()),
             name: "delta.tail1234.ts.net".into(),
             suffix: "tail1234.ts.net".into(),
+            machines: std::collections::HashMap::new(),
         }
     }
 
