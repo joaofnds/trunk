@@ -49,7 +49,7 @@ describe("renderMarkdownDiff", () => {
 			3,
 		);
 		expect(safeInvoke).toHaveBeenCalledWith("render_markdown_diff", {
-			repoPath: "/repo",
+			path: "/repo",
 			filePath: "README.md",
 			oldPath: null,
 			beforeRev: before,

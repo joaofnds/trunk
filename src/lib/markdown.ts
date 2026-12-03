@@ -109,7 +109,7 @@ export function renderMarkdownDiff(
 	contextLines: number,
 ): Promise<MarkdownDiff> {
 	return safeInvoke<MarkdownDiff>("render_markdown_diff", {
-		repoPath,
+		path: repoPath,
 		filePath: file.path,
 		oldPath: file.oldPath,
 		beforeRev,

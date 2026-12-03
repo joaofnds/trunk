@@ -2746,14 +2746,14 @@ pub fn read_file_at_from_state(
 #[tauri::command]
 pub async fn read_file_at(
     activity: crate::activity::Activity,
-    repo_path: String,
+    path: String,
     file_path: String,
     rev: RevSpec,
     state: State<'_, RepoState>,
 ) -> Result<Vec<u8>, String> {
     let state_map = state.snapshot();
     activity
-        .spawn_blocking(move || read_file_at_from_state(&repo_path, &file_path, &rev, &state_map))
+        .spawn_blocking(move || read_file_at_from_state(&path, &file_path, &rev, &state_map))
         .await
         .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
         .map_err(|e| e.to_json())
@@ -2822,7 +2822,7 @@ fn diff_cache_key(
 #[tauri::command]
 pub async fn render_markdown_diff(
     activity: crate::activity::Activity,
-    repo_path: String,
+    path: String,
     file_path: String,
     old_path: Option<String>,
     before_rev: RevSpec,
@@ -2833,7 +2833,7 @@ pub async fn render_markdown_diff(
     cache: State<'_, MarkdownDiffCache>,
 ) -> Result<MarkdownDiff, String> {
     let cache_key = diff_cache_key(
-        &repo_path,
+        &path,
         &file_path,
         old_path.as_deref(),
         &before_rev,
@@ -2851,7 +2851,7 @@ pub async fn render_markdown_diff(
     let diff = activity
         .spawn_blocking(move || {
             render_markdown_diff_from_state(
-                &repo_path,
+                &path,
                 &file_path,
                 old_path.as_deref(),
                 &before_rev,
