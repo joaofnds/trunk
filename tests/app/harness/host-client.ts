@@ -409,6 +409,13 @@ export class HostClient {
 		await this.reaped();
 	}
 
+	/** Ends the host with `signal`, as the terminal that started it or the system
+	 *  does when it tells a process to end, and returns once the host has ended. */
+	async endedBy(signal: NodeJS.Signals): Promise<void> {
+		this.child.kill(signal);
+		await this.reaped();
+	}
+
 	/**
 	 * Has the application quit, as it does when the user quits it: ends every
 	 * CLI run still going and reaps the process, killing one that has not exited

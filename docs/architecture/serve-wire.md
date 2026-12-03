@@ -199,8 +199,11 @@ terminal interrupts, and makes it a background job of that terminal, which a pas
 prompt there stops, as it does for the git Trunk runs for a fetch or a push. The viewing
 Trunk ends every such group as it exits and starts no `ssh` from then on, so a try at
 connecting made while it quits fails with `machine_unreachable` saying Trunk is quitting. A
-Trunk that is killed ends nothing: a server it reached ends when its input closes, and an
-`ssh` that still waited to connect goes on for as long as `ssh` itself waits.
+signal that tells Trunk to end, an interrupt from the terminal, a request to terminate or a
+hangup, ends every such group first and then ends Trunk as it would have without that. A
+Trunk that is killed outright or that crashes ends nothing: a server it reached ends when
+its input closes, and an `ssh` that still waited to connect goes on for as long as `ssh`
+itself waits.
 
 `<ssh>` is what `TRUNK_SSH` names and `<server>` is what `TRUNK_SERVER_BINARY` names, the
 path of the Trunk on the other machine. A Trunk started without both runs nothing and

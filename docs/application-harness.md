@@ -261,7 +261,9 @@ quits with a repository open there, in `tests/app/remote-quit-connected.test.ts`
 quits during a try at a machine that never connects, in
 `tests/app/remote-quit-connecting.test.ts`, after a try is given up whose `ssh` a wrapper
 started, in `tests/app/remote-wrapped-ssh-given-up.test.ts`, and after the link is cut, in
-`tests/app/remote-link-cut.test.ts`.
+`tests/app/remote-link-cut.test.ts`. What a host ended by a signal leaves is
+`tests/app/host-ended-by-signal.test.ts`, with no window: `host.endedBy(signal)` sends the
+host the signal and returns once its process has gone.
 `app.quit()` sends the host the `shutdown` verb, on which the application does what it does
 as it exits, and returns once the host's process has gone. `app.leftRunningOnOtherMachines()`
 gives each server and each unanswered connection the time of a wait to end and returns the

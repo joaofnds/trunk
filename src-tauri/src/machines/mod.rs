@@ -8,6 +8,8 @@
 mod connection;
 mod deadline;
 mod name;
+#[cfg(unix)]
+mod told_to_end;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -23,6 +25,8 @@ use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, Started, Unreachable, rejection};
 pub use deadline::{Deadline, GiveUp, OutOfGrace, Timed};
 use name::Name;
+#[cfg(unix)]
+pub use told_to_end::leave_when_told_to_end;
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";

@@ -208,6 +208,8 @@ fn main() {
     let output = Output::new();
     let connecting = Deadlines::default();
     let host = boot(&connecting);
+    #[cfg(unix)]
+    trunk_lib::machines::leave_when_told_to_end(host.app().handle());
     let mut repos: Vec<TestContext> = Vec::new();
     let mut forwarded_events: HashSet<String> = HashSet::new();
 
