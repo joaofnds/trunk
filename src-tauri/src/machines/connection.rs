@@ -272,28 +272,90 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
 }
 
 /// Hand each reply to the request it answers and each change in a repository to
-/// `changed`, until the output ends or can no longer be followed. A raw reply that
-/// answers no waiting request ends it before its bytes are read: nothing asked for
-/// them, and where the next message starts is known only by reading them all.
+/// `changed`, until the output ends or can no longer be followed. A line that is not
+/// one message of the wire ends it, since nothing says what follows such a line. So
+/// does a raw reply that answers no waiting request, before its bytes are read:
+/// nothing asked for them, and where the next message starts is known only by
+/// reading them all.
 fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoChanged)) {
-    while let Ok(line) = next_line(&mut output) {
-        if let Some(raw) = raw(&line) {
-            if !is_waited_for(link, raw.id) {
-                break;
+    while let Ok(line) = next_message(&mut output) {
+        match line {
+            Line::Value { id, ok } => answer(link, id, Ok(ok)),
+            Line::Failure { id, err } => answer(link, id, Err(err)),
+            Line::Refused { id: Some(id), .. } => answer(link, id, Err(refused())),
+            Line::Raw { id, bytes, .. } => {
+                if !is_waited_for(link, id) {
+                    break;
+                }
+                let Ok(bytes) = following(&mut output, bytes) else {
+                    break;
+                };
+                if let Some(waiting) = waiting_for(link, id) {
+                    waiting.bytes(bytes);
+                }
             }
-            let Ok(bytes) = following(&mut output, raw.bytes) else {
-                break;
-            };
-            if let Some(waiting) = waiting_for(link, raw.id) {
-                waiting.bytes(bytes);
+            Line::Event { event, payload } => {
+                if let Some(change) = change(&event, payload) {
+                    changed(change);
+                }
             }
-        } else if let Some((id, answer)) = reply(&line) {
-            if let Some(waiting) = waiting_for(link, id) {
-                waiting.answer(answer);
-            }
-        } else if let Some(change) = change(&line) {
-            changed(change);
+            Line::Refused { id: None, .. } | Line::Beat { .. } => {}
         }
+    }
+}
+
+/// One line a server writes after its first message. A line that holds the fields of
+/// more than one of these, or a field of none, is no line of the wire.
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Line {
+    Value {
+        id: u64,
+        ok: Value,
+    },
+    Failure {
+        id: u64,
+        err: Value,
+    },
+    /// `bytes` raw bytes follow the line.
+    Raw {
+        id: u64,
+        bytes: u64,
+        #[serde(rename = "mime")]
+        _mime: String,
+    },
+    /// The server turned a request away, or a line it could read no id from.
+    Refused {
+        id: Option<u64>,
+        #[serde(rename = "refused")]
+        _refused: Value,
+    },
+    Event {
+        event: String,
+        payload: Value,
+    },
+    Beat {
+        #[serde(rename = "beat")]
+        _beat: u64,
+    },
+}
+
+/// The next line as the message it is, or `InvalidData` for a line that is none.
+fn next_message(output: &mut impl BufRead) -> std::io::Result<Line> {
+    let line = next_line(output)?;
+
+    serde_json::from_slice(&line).map_err(|_| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "its server wrote a line that is no message",
+        )
+    })
+}
+
+/// Hand `answer` to the request `id` names, when one still waits.
+fn answer(link: &Mutex<Link>, id: u64, answer: Answer) {
+    if let Some(waiting) = waiting_for(link, id) {
+        waiting.answer(answer);
     }
 }
 
@@ -305,18 +367,6 @@ fn is_waited_for(link: &Mutex<Link>, id: u64) -> bool {
 /// The request `id` names, which no longer waits once this has returned it.
 fn waiting_for(link: &Mutex<Link>, id: u64) -> Option<Waiting> {
     link.lock().unwrap().unanswered.remove(&id)
-}
-
-/// The line that says raw bytes follow it: the request they answer and how many.
-#[derive(Deserialize)]
-struct Raw {
-    id: u64,
-    bytes: u64,
-}
-
-/// What a line says of the bytes that follow it. `None` for a line none follow.
-fn raw(line: &[u8]) -> Option<Raw> {
-    serde_json::from_slice(line).ok()
 }
 
 /// The `length` bytes that follow a raw reply's line, or `UnexpectedEof` when the
@@ -350,38 +400,22 @@ fn end(link: &Mutex<Link>, rejection: &Value) {
     }
 }
 
-/// The request a line answers and the answer it gives it. `None` for a line that
-/// answers no request: a beat, an event, or a refusal that names none.
-fn reply(line: &[u8]) -> Option<(u64, Answer)> {
-    let mut message: Map<String, Value> = serde_json::from_slice(line).ok()?;
-    let id = message.get("id")?.as_u64()?;
-    let answer = match (message.remove("ok"), message.remove("err")) {
-        (Some(value), _) => Ok(value),
-        (None, Some(error)) => Err(error),
-        (None, None) => Err(rejection(
-            "machine_refused",
-            "The other machine did not run the command.",
-        )),
-    };
-
-    Some((id, answer))
+/// What a request is rejected with when its server turned it away.
+fn refused() -> Value {
+    rejection(
+        "machine_refused",
+        "The other machine did not run the command.",
+    )
 }
 
-/// The change in a repository a line reports. `None` for any other line, so no other
-/// event a server pushes is acted on.
-fn change(line: &[u8]) -> Option<RepoChanged> {
-    let Pushed::RepoChanged(change) = serde_json::from_slice(line).ok()?;
+/// The change in a repository an event reports. `None` for any other event, so no
+/// other event a server pushes is acted on.
+fn change(event: &str, payload: Value) -> Option<RepoChanged> {
+    if event != "repo-changed" {
+        return None;
+    }
 
-    Some(change)
-}
-
-/// The events a server pushes that this side reads, each into the payload this
-/// Trunk's own backend emits it with.
-#[derive(Deserialize)]
-#[serde(tag = "event", content = "payload")]
-enum Pushed {
-    #[serde(rename = "repo-changed")]
-    RepoChanged(RepoChanged),
+    serde_json::from_value(payload).ok()
 }
 
 /// A failure of this Trunk's own, in the shape a command rejects with.
@@ -449,72 +483,9 @@ mod tests {
         assert_eq!(written.text(), "{\"beat\":1}\n{\"beat\":1}\n");
     }
 
-    #[test]
-    fn a_reply_answers_its_request_with_the_commands_value() {
-        assert_eq!(reply(br#"{"id":7,"ok":null}"#), Some((7, Ok(Value::Null))));
-    }
-
-    #[test]
-    fn a_reply_rejects_its_request_with_the_commands_own_failure() {
-        assert_eq!(
-            reply(br#"{"id":7,"err":"not_open"}"#),
-            Some((7, Err(json!("not_open"))))
-        );
-    }
-
-    #[test]
-    fn a_refusal_rejects_its_request() {
-        let refusal = br#"{"id":7,"refused":{"code":"busy","message":"64 requests"}}"#;
-
-        assert_eq!(
-            reply(refusal),
-            Some((
-                7,
-                Err(rejection(
-                    "machine_refused",
-                    "The other machine did not run the command."
-                ))
-            ))
-        );
-    }
-
-    #[test]
-    fn a_beat_answers_no_request() {
-        assert_eq!(reply(br#"{"beat":1}"#), None);
-    }
-
-    #[test]
-    fn an_event_answers_no_request() {
-        assert_eq!(
-            reply(br#"{"event":"repo-changed","payload":{"path":"/r"}}"#),
-            None
-        );
-    }
-
     /// The line a server pushes for an event named `name` that carries `payload`.
     fn pushed(name: &str, payload: &RepoChanged) -> String {
         wire::event(name, &serde_json::to_string(payload).unwrap())
-    }
-
-    #[test]
-    fn a_change_in_a_repository_is_read_as_the_watcher_reports_it() {
-        let reported = RepoChanged {
-            graph_revision: Some(4),
-            ..RepoChanged::whole_repo("/Users/ada/trunk")
-        };
-        let line = pushed("repo-changed", &reported);
-
-        assert_eq!(change(line.as_bytes()), Some(reported));
-    }
-
-    #[test]
-    fn any_other_event_reports_no_change_whatever_it_carries() {
-        let line = pushed(
-            "watch-unavailable",
-            &RepoChanged::whole_repo("/Users/ada/trunk"),
-        );
-
-        assert_eq!(change(line.as_bytes()), None);
     }
 
     /// A link with one request of each kind waiting, and what each is answered with.
@@ -583,6 +554,16 @@ mod tests {
     }
 
     #[test]
+    fn a_line_of_more_than_one_kind_ends_what_is_read() {
+        let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
+        let mut unread = &b"{\"id\":1,\"bytes\":1,\"ok\":7}\nx{\"id\":2,\"ok\":7}\n"[..];
+
+        deliver(&mut unread, &link, |_| {});
+
+        assert_eq!(unread, b"x{\"id\":2,\"ok\":7}\n");
+    }
+
+    #[test]
     fn a_raw_reply_cut_short_ends_what_is_read_and_answers_nothing() {
         let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
         let mut output = wire::raw(1, usize::MAX, "image/png").into_bytes();
@@ -616,10 +597,63 @@ mod tests {
     }
 
     #[test]
+    fn a_reply_answers_its_request_with_the_commands_value() {
+        let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
+
+        deliver(&b"{\"id\":2,\"ok\":null}\n"[..], &link, |_| {});
+
+        assert_eq!(answers.recv().unwrap(), Ok(Value::Null));
+    }
+
+    #[test]
+    fn a_reply_rejects_its_request_with_the_commands_own_failure() {
+        let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
+
+        deliver(&b"{\"id\":2,\"err\":\"not_open\"}\n"[..], &link, |_| {});
+
+        assert_eq!(answers.recv().unwrap(), Err(json!("not_open")));
+    }
+
+    #[test]
+    fn a_refusal_rejects_its_request() {
+        let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
+        let refusal = wire::refused(Some(2), &wire::Refusal::Busy { bound: 64 });
+
+        deliver(format!("{refusal}\n").as_bytes(), &link, |_| {});
+
+        assert_eq!(answers.recv().unwrap(), Err(refused()));
+    }
+
+    #[test]
+    fn a_line_that_answers_no_request_is_read_past() {
+        let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
+        let unavailable = pushed(
+            "watch-unavailable",
+            &RepoChanged::whole_repo("/Users/ada/trunk"),
+        );
+        let oversized = wire::refused(None, &wire::Refusal::Oversized { limit: 8 });
+        let output = format!(
+            "{}\n{unavailable}\n{oversized}\n{{\"id\":2,\"ok\":7}}\n",
+            wire::BEAT
+        );
+        let heard = Mutex::new(Vec::new());
+
+        deliver(output.as_bytes(), &link, |change| {
+            heard.lock().unwrap().push(change);
+        });
+
+        assert_eq!(heard.into_inner().unwrap(), []);
+        assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
+    }
+
+    #[test]
     fn each_change_a_server_reports_is_handed_on_between_its_replies() {
-        let reported = RepoChanged::whole_repo("/Users/ada/trunk");
+        let reported = RepoChanged {
+            graph_revision: Some(4),
+            ..RepoChanged::whole_repo("/Users/ada/trunk")
+        };
         let event = pushed("repo-changed", &reported);
-        let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"beat\":1}}\n");
+        let output = format!("{{\"id\":1,\"ok\":null}}\n{event}\n{{\"id\":2,\"ok\":null}}\n");
         let link = Mutex::new(Link::over(Written::default()));
         let heard = Mutex::new(Vec::new());
 

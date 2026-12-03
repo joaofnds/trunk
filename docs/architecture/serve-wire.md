@@ -204,7 +204,10 @@ server. A first message that names no `beatMs` above zero fails the command with
 When the server's output ends, every command still waiting for its reply is rejected
 with `connection_ended`, whose message names the machine. None of them is sent again,
 because the viewing side cannot tell whether the server ran one. The next command for
-that machine starts a new connection. A server holds a repository only once it was asked
+that machine starts a new connection. A line that is none of the lines under What the
+server writes ends the connection the same way, and its `ssh` with it. One that holds the
+fields of two of them, an `ok` beside `bytes` for instance, is none: nothing says whether
+bytes follow such a line. A server holds a repository only once it was asked
 to open it, and leaves out of its graph only the refs it was told to hide. So the viewing
 side remembers each `open_repo` it sent a machine until a `close_repo` or
 `force_close_repo` for the same path, and with it the last `set_ref_visibility` for that
