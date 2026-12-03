@@ -3,6 +3,7 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::layout::Rect;
 use trunk_tui::app::{Action, App};
 use trunk_tui::{loader, ui};
 
@@ -34,7 +35,8 @@ fn main() -> ExitCode {
 
 fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> std::io::Result<()> {
     while !app.quit {
-        let page = usize::from(terminal.size()?.height.saturating_sub(3));
+        let size = terminal.size()?;
+        let page = ui::page(Rect::new(0, 0, size.width, size.height), app.focus);
         terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;
 
         if let Event::Key(key) = event::read()?

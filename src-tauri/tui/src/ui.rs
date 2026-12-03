@@ -23,34 +23,74 @@ const DATE_WIDTH: usize = 9;
 const MESSAGE_FLOOR: usize = 24;
 const GAP: &str = "  ";
 
+/// Where each part of the screen goes in `area`.
+struct Regions {
+    tabs: Rect,
+    sidebar: Rect,
+    divider: Rect,
+    graph: Rect,
+    graph_header: Rect,
+    graph_rows: Rect,
+    hints: Rect,
+}
+
+impl Regions {
+    fn of(area: Rect) -> Self {
+        let [tabs, body, hints] = Layout::vertical([
+            Constraint::Length(1),
+            Constraint::Min(0),
+            Constraint::Length(1),
+        ])
+        .areas(area);
+        let sidebar_width = if area.width >= WIDE_TERMINAL {
+            WIDE_SIDEBAR
+        } else {
+            NARROW_SIDEBAR
+        };
+        let [sidebar, divider, graph] = Layout::horizontal([
+            Constraint::Length(sidebar_width),
+            Constraint::Length(1),
+            Constraint::Min(0),
+        ])
+        .areas(body);
+        let [graph_header, graph_rows] =
+            Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(graph);
+
+        Self {
+            tabs,
+            sidebar,
+            divider,
+            graph,
+            graph_header,
+            graph_rows,
+            hints,
+        }
+    }
+}
+
+/// How many rows a page is in the `focus` pane of a screen of `area`: the rows it shows.
+#[must_use]
+pub fn page(area: Rect, focus: Focus) -> usize {
+    let regions = Regions::of(area);
+    let pane = match focus {
+        Focus::Sidebar => regions.sidebar,
+        Focus::Graph => regions.graph_rows,
+    };
+
+    usize::from(pane.height)
+}
+
 /// Draws `app`, dating commits relative to `now_minute` (minutes since the epoch).
 pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
+    let regions = Regions::of(area);
 
-    let [tabs, body, hints] = Layout::vertical([
-        Constraint::Length(1),
-        Constraint::Min(0),
-        Constraint::Length(1),
-    ])
-    .areas(area);
-    let sidebar_width = if area.width >= WIDE_TERMINAL {
-        WIDE_SIDEBAR
-    } else {
-        NARROW_SIDEBAR
-    };
-    let [sidebar, divider, graph] = Layout::horizontal([
-        Constraint::Length(sidebar_width),
-        Constraint::Length(1),
-        Constraint::Min(0),
-    ])
-    .areas(body);
-
-    draw_tabs(frame, app, tabs);
-    draw_sidebar(frame, app, sidebar);
-    draw_divider(frame, divider);
-    draw_graph(frame, app, graph, now_minute);
-    draw_hints(frame, app, hints);
+    draw_tabs(frame, app, regions.tabs);
+    draw_sidebar(frame, app, regions.sidebar);
+    draw_divider(frame, regions.divider);
+    draw_graph(frame, app, &regions, now_minute);
+    draw_hints(frame, app, regions.hints);
 }
 
 fn draw_tabs(frame: &mut Frame<'_>, app: &App, area: Rect) {
@@ -235,8 +275,8 @@ fn ref_line(
     Line::from(spans)
 }
 
-fn draw_graph(frame: &mut Frame<'_>, app: &mut App, area: Rect, now_minute: i64) {
-    let [header, rows] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
+fn draw_graph(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minute: i64) {
+    let (area, header, rows) = (regions.graph, regions.graph_header, regions.graph_rows);
     let height = usize::from(rows.height);
     app.graph_offset = scrolled(app.graph_offset, app.graph_row, height);
 
@@ -589,8 +629,10 @@ mod tests {
     use ratatui::backend::TestBackend;
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
-    use super::draw;
-    use crate::app::App;
+    use ratatui::layout::Rect;
+
+    use super::{draw, page};
+    use crate::app::{App, Focus};
     use crate::sidebar::{Branch, Head, Refs};
 
     const NOW_MINUTE: i64 = 30_000_000;
@@ -676,6 +718,16 @@ mod tests {
         assert!(line_with(&screen, "LOCAL (1)").contains('▾'));
         assert!(line_with(&screen, "• main").contains("HEAD"));
         assert!(screen[0].contains("main"), "{:?}", screen[0]);
+    }
+
+    #[test]
+    fn a_page_is_the_rows_the_focused_pane_shows() {
+        let area = Rect::new(0, 0, 80, 10);
+
+        assert_eq!(
+            (page(area, Focus::Sidebar), page(area, Focus::Graph)),
+            (8, 7)
+        );
     }
 
     #[test]

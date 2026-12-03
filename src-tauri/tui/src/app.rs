@@ -183,7 +183,9 @@ impl App {
         self.focus = Focus::Graph;
     }
 
-    /// Moves among the refs only; a heading is never selected.
+    /// Moves among the refs only; a heading is never selected. A page is `page` lines,
+    /// so it lands on the farthest ref the page reaches, or the next one when it reaches
+    /// none.
     fn move_in_sidebar(&mut self, action: Action, page: usize) {
         let refs: Vec<usize> = self
             .sidebar
@@ -196,7 +198,24 @@ impl App {
             return;
         };
 
-        self.sidebar_row = refs[moved(current, action, refs.len(), page)];
+        let target = match action {
+            Action::PageDown => {
+                let line = self.sidebar_row + page;
+                refs.iter()
+                    .rposition(|&index| index <= line)
+                    .filter(|&reached| reached > current)
+                    .unwrap_or_else(|| moved(current, Action::Down, refs.len(), page))
+            }
+            Action::PageUp => {
+                let line = self.sidebar_row.saturating_sub(page);
+                refs.iter()
+                    .position(|&index| index >= line)
+                    .filter(|&reached| reached < current)
+                    .unwrap_or_else(|| moved(current, Action::Up, refs.len(), page))
+            }
+            _ => moved(current, action, refs.len(), page),
+        };
+        self.sidebar_row = refs[target];
     }
 }
 
@@ -391,6 +410,62 @@ mod tests {
             "{:?}",
             app.sidebar[app.sidebar_row]
         );
+    }
+
+    /// The sidebar `0 LOCAL, 1 a, 2 b, 3 gap, 4 TAGS, 5 t1 .. 9 t5`, focused on `a`.
+    fn sidebar_app() -> App {
+        let branch = |name: &str| Branch {
+            name: name.to_owned(),
+            is_head: false,
+            tip: None,
+            ahead: 0,
+            behind: 0,
+        };
+        let tag = |name: String| Tag { name, tip: None };
+        let refs = Refs {
+            local: vec![branch("a"), branch("b")],
+            tags: (1..=5).map(|n| tag(format!("t{n}"))).collect(),
+            ..Refs::default()
+        };
+        let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
+        app.apply(Action::SwitchFocus, 10);
+        app
+    }
+
+    fn selected(app: &App) -> &str {
+        match &app.sidebar[app.sidebar_row] {
+            Entry::Ref { label, .. } => label,
+            other => panic!("a non-ref is selected: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_sidebar_page_down_moves_a_screen_of_lines_not_of_refs() {
+        let mut app = sidebar_app();
+
+        app.apply(Action::PageDown, 4);
+
+        assert_eq!(selected(&app), "t1");
+    }
+
+    #[test]
+    fn a_sidebar_page_up_moves_a_screen_of_lines_not_of_refs() {
+        let mut app = sidebar_app();
+        app.apply(Action::Bottom, 10);
+
+        app.apply(Action::PageUp, 5);
+
+        assert_eq!(selected(&app), "t1");
+    }
+
+    #[test]
+    fn a_sidebar_page_that_lands_between_refs_still_moves() {
+        let mut app = sidebar_app();
+        app.apply(Action::Down, 10);
+
+        app.apply(Action::PageDown, 1);
+
+        assert_eq!(selected(&app), "t1");
     }
 
     #[test]
