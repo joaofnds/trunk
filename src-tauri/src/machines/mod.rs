@@ -21,6 +21,10 @@ use name::Name;
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";
 
+/// Every argument of a repository command that names a repository, as the window
+/// writes it. A redo names the one its undo ran in beside the one it acts on.
+pub const REPOSITORY_ARGUMENTS: [&str; 2] = [PATH, "expectedRepoPath"];
+
 /// The command that opens a repository on the machine that serves it.
 const OPENS: &str = "open_repo";
 
@@ -40,15 +44,21 @@ pub struct Request {
 
 impl Request {
     /// The request `command` makes when its path names a repository on another
-    /// machine. `None` when it names one on this machine.
+    /// machine, with each argument that names that repository carrying its path
+    /// there. `None` when the path names a repository on this machine.
     #[must_use]
     pub fn of(command: &str, payload: &InvokeBody) -> Option<Self> {
         let InvokeBody::Json(Value::Object(arguments)) = payload else {
             return None;
         };
-        let name = Name::parse(arguments.get(PATH)?.as_str()?)?;
+        let named = arguments.get(PATH)?.as_str()?;
+        let name = Name::parse(named)?;
         let mut arguments = arguments.clone();
-        arguments.insert(PATH.into(), name.path.into());
+        for argument in REPOSITORY_ARGUMENTS {
+            if arguments.get(argument).and_then(Value::as_str) == Some(named) {
+                arguments.insert(argument.into(), name.path.into());
+            }
+        }
 
         Some(Self {
             machine: name.machine.into(),
@@ -226,6 +236,32 @@ mod tests {
                     .unwrap()
                     .clone(),
             })
+        );
+    }
+
+    fn redo(expected: &str) -> Request {
+        let arguments = json!({
+            "path": "ssh://delta/Users/ada/trunk",
+            "expectedRepoPath": expected,
+        });
+
+        Request::of("redo_commit", &InvokeBody::Json(arguments)).unwrap()
+    }
+
+    #[test]
+    fn a_redo_for_the_repository_its_undo_ran_in_expects_the_path_on_that_machine() {
+        let request = redo("ssh://delta/Users/ada/trunk");
+
+        assert_eq!(request.arguments["expectedRepoPath"], "/Users/ada/trunk");
+    }
+
+    #[test]
+    fn a_redo_whose_undo_ran_on_a_third_machine_still_expects_that_one() {
+        let request = redo("ssh://gamma/Users/ada/trunk");
+
+        assert_eq!(
+            request.arguments["expectedRepoPath"],
+            "ssh://gamma/Users/ada/trunk"
         );
     }
 
