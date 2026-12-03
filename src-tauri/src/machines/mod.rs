@@ -10,7 +10,7 @@ mod deadline;
 mod name;
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, mpsc};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -270,6 +270,41 @@ struct Reached {
     /// machine waits for the try to be over, and so does the thread that read the
     /// machine's last connection.
     being_tried: bool,
+}
+
+/// A try at connecting to a machine, which is being tried until this is over. A
+/// try that stops in a panic is over too, so nothing waits for ever for it.
+struct Try<'a> {
+    shared: &'a Shared,
+    machine: &'a str,
+}
+
+impl Try<'_> {
+    /// The try is over, said under the hold of the lock in which its caller kept
+    /// what it made, so that nothing that waited for it finds the machine before
+    /// that.
+    fn ends_under(self, reached: &mut HashMap<String, Reached>) {
+        self.end(reached);
+        std::mem::forget(self);
+    }
+
+    fn end(&self, reached: &mut HashMap<String, Reached>) {
+        if let Some(known) = reached.get_mut(self.machine) {
+            known.being_tried = false;
+        }
+        self.shared.tried.notify_all();
+    }
+}
+
+impl Drop for Try<'_> {
+    fn drop(&mut self) {
+        let mut reached = self
+            .shared
+            .reached
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        self.end(&mut reached);
+    }
 }
 
 /// The repositories the window has open on one machine, as paths there, each with
@@ -645,18 +680,21 @@ impl Shared {
         known.being_tried = true;
         let open = Arc::clone(&known.open);
         drop(reached);
+        let trying = Try {
+            shared: self,
+            machine,
+        };
 
         let made = self.connect(settings, machine, &open, tell).map(Arc::new);
 
         let mut reached = self.reached.lock().unwrap();
-        let known = reached
-            .get_mut(machine)
-            .expect("a machine stays known while it is tried");
-        known.being_tried = false;
         if let Ok(connection) = &made {
-            known.connection = Some(Arc::clone(connection));
+            reached
+                .get_mut(machine)
+                .expect("a machine stays known while it is tried")
+                .connection = Some(Arc::clone(connection));
         }
-        self.tried.notify_all();
+        trying.ends_under(&mut reached);
 
         (reached, made)
     }

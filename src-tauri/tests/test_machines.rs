@@ -289,6 +289,23 @@ impl Delta {
         over
     }
 
+    /// The window asks for one more try at connecting to the machine, and the try
+    /// stops in a panic as soon as it has something to tell the window.
+    fn reconnect_stops_unexpectedly(&self) {
+        let machines = Arc::clone(&self.machines);
+        let (tried, over) = mpsc::channel();
+
+        let connecting = one_connection_at_a_time();
+        std::thread::spawn(move || {
+            machines.reconnect("delta", |_| panic!("the window cannot be told"));
+            let _ = tried.send(());
+        });
+        let stopped = over.recv_timeout(DEADLINE);
+        drop(connecting);
+
+        assert_eq!(stopped, Err(mpsc::RecvTimeoutError::Disconnected));
+    }
+
     /// What hears of one more try at connecting being over. The try is made on a
     /// thread of its own, since it waits for `ssh`.
     fn tried_again(&self) -> mpsc::Receiver<()> {
@@ -1127,4 +1144,15 @@ fn a_repository_closed_while_a_new_connection_opens_the_repositories_is_closed_o
         delta.heard().split_off(5),
         ["connected", "open_repo /a", "open_repo /b", "close_repo /b"]
     );
+}
+
+#[test]
+fn a_machine_whose_try_stopped_unexpectedly_is_connected_by_its_next_command() {
+    let delta = not_connected_with_a_repository_open();
+    delta.answers_again();
+    delta.reconnect_stops_unexpectedly();
+
+    let answer = delta.answer("get_status", "/repository");
+
+    assert_eq!(answer, Ok(Value::Null));
 }
