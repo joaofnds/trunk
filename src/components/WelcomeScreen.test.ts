@@ -90,6 +90,15 @@ describe("WelcomeScreen", () => {
 		).toHaveAttribute("title", path);
 	});
 
+	it("shows the folder a recent repository on another machine sits in there", async () => {
+		const path = "ssh://delta/Users/ada/code/atlas";
+		vi.mocked(getRecentRepos).mockResolvedValue([{ name: "atlas", path }]);
+		render(WelcomeScreen, { props: { onopen: vi.fn() } });
+
+		expect(await screen.findByText("atlas on delta")).toBeVisible();
+		expect(screen.getByText("/Users/ada/code")).toBeVisible();
+	});
+
 	it("opens the repo the operator clicked", async () => {
 		const { row, onopen } = await renderWithRecentRepo();
 

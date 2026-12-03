@@ -22,16 +22,27 @@ function forwardSlashes(path: string, separator: string): string {
 /** A repository on another machine: `ssh://<machine><absolute path>`. */
 const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
 
+/** The path a repository has on the machine it lives on. */
+function onItsMachine(path: string): string {
+	return ON_ANOTHER_MACHINE.exec(path)?.[2] ?? path;
+}
+
 /** The folders of a repository's path, on the machine it lives on. */
 export function repositoryParts(path: string): string[] {
-	const there = ON_ANOTHER_MACHINE.exec(path)?.[2] ?? path;
+	const there = onItsMachine(path);
 
 	return forwardSlashes(there, repositorySeparator(there))
 		.replace(/\/+$/, "")
 		.split("/");
 }
 
+/** The folder a repository sits in, on the machine it lives on, written as
+ *  `displayed` writes the repository's path. */
 export function repositoryParent(path: string, displayed: string): string {
+	return parentFolder(onItsMachine(path), onItsMachine(displayed));
+}
+
+function parentFolder(path: string, displayed: string): string {
 	const separator = repositorySeparator(path);
 	const normalized = forwardSlashes(displayed, separator).replace(/\/+$/, "");
 	const last = normalized.lastIndexOf("/");
