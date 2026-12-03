@@ -218,12 +218,28 @@ impl Machines {
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        match self.connection(&request.machine, tell, |open| keep(open, &request)) {
+        match self.connection_for(&request, tell) {
             Ok(connection) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
             Err(refusal) => answered(Err(refusal)),
         }
+    }
+
+    /// The connection `request` is sent on, having kept what the request tells its
+    /// server before any other request can find the connection.
+    fn connection_for(
+        &self,
+        request: &Request,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
+    ) -> Result<Arc<Connection>, Value> {
+        let mut reached = self.reached.lock().unwrap();
+        let known = self.connected(&mut reached, &request.machine, tell)?;
+        keep(&known.open, request);
+        let connection = Arc::clone(&known.connection);
+        drop(reached);
+
+        Ok(connection)
     }
 
     /// The bytes `asset` asks its machine for, once they have all arrived, with the
@@ -247,16 +263,7 @@ impl Machines {
         asset: &AssetRequest,
         tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<(Vec<u8>, &'static str), Value> {
-        if !self.has_open(asset) {
-            let (machine, path) = (&asset.machine, &asset.repo);
-            let name = Name { machine, path };
-            return Err(rejection(
-                "not_open",
-                &format!("Repository not open: {name}"),
-            ));
-        }
-
-        let connection = self.connection(&asset.machine, tell, |_| {})?;
+        let connection = self.connection_to_the_open_repository_of(asset, tell)?;
         let (answered, arrived) = mpsc::channel();
         connection.request_asset(
             &asset.url,
@@ -271,31 +278,51 @@ impl Machines {
         Ok((bytes, asset.mime))
     }
 
-    /// Whether the window has the repository `asset` reads from open on its machine.
-    fn has_open(&self, asset: &AssetRequest) -> bool {
-        self.reached
-            .lock()
-            .unwrap()
+    /// The connection `asset` is asked for on, or `not_open` when the window has not
+    /// the repository it reads from open on its machine. Whether it is open is
+    /// looked up and the connection made under one lock, so no close between the two
+    /// has a connection made for a repository that is open no longer.
+    fn connection_to_the_open_repository_of(
+        &self,
+        asset: &AssetRequest,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
+    ) -> Result<Arc<Connection>, Value> {
+        let mut reached = self.reached.lock().unwrap();
+        let is_open = reached
             .get(&asset.machine)
-            .is_some_and(|known| known.open.lock().unwrap().contains_key(&asset.repo))
+            .is_some_and(|known| known.open.lock().unwrap().contains_key(&asset.repo));
+        if !is_open {
+            let (machine, path) = (&asset.machine, &asset.repo);
+            let name = Name { machine, path };
+            return Err(rejection(
+                "not_open",
+                &format!("Repository not open: {name}"),
+            ));
+        }
+
+        let known = self.connected(&mut reached, &asset.machine, tell)?;
+        let connection = Arc::clone(&known.connection);
+        drop(reached);
+
+        Ok(connection)
     }
 
-    /// The connection to `machine`, made first when it has none or its last one
-    /// ended. `keep` is handed the repositories open there before any other request
-    /// can find the connection.
-    fn connection(
+    /// What is known of `machine` among `reached`, with its connection made first
+    /// when it has none or its last one ended. The caller holds the lock on
+    /// `reached` until it has what it needs of the connection, so no other request
+    /// finds the connection before that.
+    fn connected<'a>(
         &self,
+        reached: &'a mut HashMap<String, Reached>,
         machine: &str,
         tell: impl Fn(Notice) + Send + Sync + 'static,
-        keep: impl FnOnce(&Open),
-    ) -> Result<Arc<Connection>, Value> {
+    ) -> Result<&'a Reached, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
                 "machines_unavailable",
                 "This Trunk does not open repositories on other machines yet.",
             ));
         };
-        let mut reached = self.reached.lock().unwrap();
         if reached
             .get(machine)
             .is_none_or(|known| known.connection.has_ended())
@@ -333,12 +360,7 @@ impl Machines {
             );
         }
 
-        let known = &reached[machine];
-        keep(&known.open);
-        let connection = Arc::clone(&known.connection);
-        drop(reached);
-
-        Ok(connection)
+        Ok(&reached[machine])
     }
 }
 
