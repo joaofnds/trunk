@@ -79,10 +79,9 @@ impl App {
         repo_name: String,
         refs: &Refs,
         commits: Vec<GraphCommit>,
-        lanes: usize,
         worktree_dirty: bool,
     ) -> Self {
-        let rails = rails::rasterize(&rows::nodes(&commits, worktree_dirty), lanes);
+        let rails = rails::rasterize(&rows::nodes(&commits, worktree_dirty));
         let head = refs
             .local
             .iter()
@@ -298,7 +297,7 @@ mod tests {
         };
         let commits = vec![commit("c", &["b"]), commit("b", &["a"]), commit("a", &[])];
 
-        App::new("repo".to_owned(), &refs, commits, 1, false)
+        App::new("repo".to_owned(), &refs, commits, false)
     }
 
     #[test]

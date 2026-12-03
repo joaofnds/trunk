@@ -60,7 +60,29 @@ pub fn open(path: &Path) -> Result<App, OpenError> {
         name,
         &refs,
         layout.commits,
-        layout.max_columns,
         snapshot.worktree_dirty(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use git2::Repository;
+    use tempfile::TempDir;
+
+    use super::open;
+    use crate::app::Row;
+
+    #[test]
+    fn a_new_repository_with_an_uncommitted_file_opens_on_its_wip_row() {
+        let dir = TempDir::new().unwrap();
+        Repository::init(dir.path()).unwrap();
+        fs::write(dir.path().join("notes.txt"), "draft").unwrap();
+
+        let app = open(dir.path()).unwrap();
+
+        assert_eq!(app.row_count(), 1);
+        assert!(matches!(app.row(0), Row::Wip));
+    }
 }

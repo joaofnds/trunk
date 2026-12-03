@@ -66,6 +66,7 @@ impl Canvas {
     }
 
     fn vertical(&mut self, x: usize, top: usize, bottom: usize, link: &Link) {
+        debug_assert!(top <= bottom, "a parent's row is above its child's");
         for row in top..=bottom {
             let mut directions = 0;
             if row > top {
@@ -160,10 +161,12 @@ const fn lane_x(column: usize) -> usize {
     column * 2
 }
 
-/// Draws every node and every link to its parent, one row of cells per node.
+/// Draws every node and every link to its parent, one row of cells per node, as wide as
+/// the rightmost node's lane.
 #[must_use]
-pub fn rasterize(nodes: &[Node], lanes: usize) -> Vec<Vec<Cell>> {
-    let mut canvas = Canvas::new(nodes.len(), lanes * 2);
+pub fn rasterize(nodes: &[Node]) -> Vec<Vec<Cell>> {
+    let lanes = nodes.iter().map(|node| node.column + 1).max().unwrap_or(0);
+    let mut canvas = Canvas::new(nodes.len(), lane_x(lanes));
     for (row, node) in nodes.iter().enumerate() {
         for link in &node.links {
             let parent = &nodes[link.parent_row];
@@ -231,7 +234,7 @@ mod tests {
     fn a_parent_link_in_the_same_lane_fills_the_rows_between() {
         let nodes = [commit(0, &[2]), commit(1, &[]), commit(0, &[])];
 
-        let rows = rasterize(&nodes, 2);
+        let rows = rasterize(&nodes);
 
         assert_eq!(picture(&rows), ["●", "│ ●", "●"]);
     }
@@ -244,7 +247,7 @@ mod tests {
         };
         let nodes = [merge, commit(0, &[3]), commit(1, &[3]), commit(0, &[])];
 
-        let rows = rasterize(&nodes, 2);
+        let rows = rasterize(&nodes);
 
         assert_eq!(picture(&rows), ["○─╮", "● │", "│ ●", "●─╯"]);
     }
@@ -253,7 +256,7 @@ mod tests {
     fn a_fork_to_the_right_turns_the_other_way() {
         let nodes = [commit(0, &[2]), commit(0, &[]), commit(1, &[])];
 
-        let rows = rasterize(&nodes, 2);
+        let rows = rasterize(&nodes);
 
         assert_eq!(picture(&rows), ["●", "●", "╰─●"]);
     }
@@ -272,7 +275,7 @@ mod tests {
             commit(2, &[]),
         ];
 
-        let rows = rasterize(&nodes, 3);
+        let rows = rasterize(&nodes);
 
         assert_eq!(picture(&rows), ["  ●", "○─┼─╮", "● │ │", "  ● │", "    ●"]);
     }
@@ -290,7 +293,7 @@ mod tests {
         };
         let nodes = [stash, commit(0, &[2]), commit(0, &[])];
 
-        let rows = rasterize(&nodes, 2);
+        let rows = rasterize(&nodes);
 
         assert_eq!(picture(&rows), ["  ⬚", "● ┊", "●┄╯"]);
     }

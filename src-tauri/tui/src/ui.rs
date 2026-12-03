@@ -610,7 +610,7 @@ mod tests {
             ..Refs::default()
         };
 
-        App::new("trunk".to_owned(), &refs, vec![commit], 1, false)
+        App::new("trunk".to_owned(), &refs, vec![commit], false)
     }
 
     fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
@@ -659,7 +659,7 @@ mod tests {
             }],
             ..Refs::default()
         };
-        let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), 1, false);
+        let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), false);
 
         let screen = screen(&mut app, 120, 10);
 
