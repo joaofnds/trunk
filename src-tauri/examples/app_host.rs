@@ -282,14 +282,15 @@ fn serve(
 /// the function the asset protocol answers it with.
 fn asset(host: &Headless, url: &str) -> Value {
     let response = trunk_lib::serve_trunk_asset(host.app().handle(), url);
-    let mime = response
+    let headers: serde_json::Map<String, Value> = response
         .headers()
-        .get(tauri::http::header::CONTENT_TYPE)
-        .and_then(|mime| mime.to_str().ok());
+        .iter()
+        .map(|(name, value)| (name.to_string(), value.to_str().unwrap_or_default().into()))
+        .collect();
 
     json!({
         "status": response.status().as_u16(),
-        "mime": mime,
+        "headers": headers,
         "bytes": response.body().as_ref(),
     })
 }

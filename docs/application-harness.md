@@ -214,17 +214,20 @@ tab with no call to `app.events.externalChange`, and so does the report each ser
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
 The images of a repository on another machine, in `tests/app/remote-images.test.ts`: an
-image changed since its commit, read on both sides of its diff, and the image a Markdown
-file refers to, read from the rendered view. jsdom loads no image, so an `<img>` in the page
-says only which address it names. `app.imageAt(src)` asks the host for that address through
-the `asset` verb, which calls the function the `trunk-asset://` protocol answers the webview
-with, and decodes what comes back with `tests/app/harness/png.ts`. It throws when nothing is
-served there, and returns the type the answer declares with the size the pixels decode to.
-The decoder reads 8-bit greyscale PNGs and no other format. A `binaryFile` step writes such
-a file into the seeded repository from its bytes, since a `file` step writes text. The two
-images differ in size, so a view that read the wrong revision fails on the size. The
-stand-in keeps the repository on this machine, so the scenario never opens it by its local
-path: an address the viewing Trunk could read for itself would pass without the server.
+image changed since its commit, read on both sides of its diff, and the images a Markdown
+file refers to, read from the rendered view, one of them a file its commit does not hold.
+jsdom loads no image, so an `<img>` in the page says only which address it names.
+`app.imageAtRaw(src)` asks the host for that address through the `asset` verb, which calls
+the function the `trunk-asset://` protocol answers the webview with, and returns the status,
+every header and the bytes. `app.imageAt(src)` throws when nothing is served there, and
+returns the bytes with the type the answer declares. A scenario compares the bytes with the
+ones it seeded. A `binaryFile` step writes a file into the seeded repository from its bytes,
+since a `file` step writes text, and the image holds other bytes at each revision, so a view
+that read the wrong revision fails on them. The stand-in keeps the repository on this
+machine, so the scenario never opens it by its local path: an address the viewing Trunk
+could read for itself would pass without the server. The headers that keep a served file
+from running as a document are the same for every image, so one scenario asserts them, on
+an image of a repository on this machine in `tests/app/image-diff.test.ts`.
 
 The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
 advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled

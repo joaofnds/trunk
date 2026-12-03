@@ -4,29 +4,29 @@ import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
-function png(base64: string): number[] {
-	return [...Buffer.from(base64, "base64")];
-}
+/** Bytes that are no text and hold a newline, as a picture's do: the first
+ *  eight of every PNG, then a NUL, which is what makes git call a file binary. */
+const AS_COMMITTED = [
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+];
 
-/** A grey PNG two pixels wide and three high. */
-const TWO_BY_THREE = png(
-	"iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAAAAACcgYFdAAAADUlEQVR42mNoaGAAIwANiQMB6UHnOwAAAABJRU5ErkJggg==",
-);
+const WRITTEN_SINCE = [
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x02, 0xff,
+];
 
-/** A grey PNG four pixels wide and five high. */
-const FOUR_BY_FIVE = png(
-	"iVBORw0KGgoAAAANSUhEUgAAAAQAAAAFCAAAAABHxhIHAAAADklEQVR42mNoAAIGLAQAfRkKAQwlGyoAAAAASUVORK5CYII=",
-);
-
-/** A commit that adds an image and a Markdown file showing it, then a larger
- *  image written over it that no commit holds. The two sizes tell which of
- *  the two a view read. */
+/** A commit that adds an image and a Markdown file showing it beside one the
+ *  repository does not hold, then other bytes written over the image that no
+ *  commit holds. The bytes tell which of the two a view read. */
 const AN_IMAGE_REPLACED_SINCE_ITS_COMMIT: RepoSpec = {
 	steps: [
-		{ step: "binaryFile", path: "logo.png", bytes: TWO_BY_THREE },
-		{ step: "file", path: "doc.md", content: "# Title\n\n![logo](logo.png)\n" },
+		{ step: "binaryFile", path: "logo.png", bytes: AS_COMMITTED },
+		{
+			step: "file",
+			path: "doc.md",
+			content: "# Title\n\n![logo](logo.png)\n\n![gone](gone.png)\n",
+		},
 		{ step: "commit", message: "First" },
-		{ step: "binaryFile", path: "logo.png", bytes: FOUR_BY_FIVE },
+		{ step: "binaryFile", path: "logo.png", bytes: WRITTEN_SINCE },
 	],
 };
 
@@ -60,23 +60,26 @@ describe("the images of a repository on another machine", () => {
 		const shown = await Promise.all(sides.map(({ src }) => app.imageAt(src)));
 
 		expect(shown).toEqual([
-			{ mime: "image/png", width: 2, height: 3 },
-			{ mime: "image/png", width: 4, height: 5 },
+			{ mime: "image/png", bytes: AS_COMMITTED },
+			{ mime: "image/png", bytes: WRITTEN_SINCE },
 		]);
 	});
 
-	it("shows the image a Markdown file refers to, as its commit holds it", async () => {
+	it("answers each image a Markdown file refers to from its commit, and one the commit does not hold as not found", async () => {
 		const app = await showingItOnDelta();
 		await app.repo.selectCommit("First");
 		await app.repo.openCommitFile("doc.md");
 		await app.diffPane.showRendered();
-		const images = await waitFor("the image in the rendered file", () => {
+		const images = await waitFor("the images in the rendered file", () => {
 			const shown = app.diffPane.renderedImages();
-			return shown.length > 0 ? shown : null;
+			return shown.length === 2 ? shown : null;
 		});
 
-		const shown = await Promise.all(images.map((src) => app.imageAt(src)));
+		const served = await Promise.all(images.map((src) => app.imageAtRaw(src)));
 
-		expect(shown).toEqual([{ mime: "image/png", width: 2, height: 3 }]);
+		expect(served.map(({ status, bytes }) => ({ status, bytes }))).toEqual([
+			{ status: 200, bytes: AS_COMMITTED },
+			{ status: 404, bytes: [] },
+		]);
 	});
 });

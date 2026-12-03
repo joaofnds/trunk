@@ -48,6 +48,15 @@ describe("the diff of a binary file", () => {
 		]);
 		expect(sides[0]?.src).toMatch(/[?&]rev=index&path=logo\.png(&|$)/);
 		expect(sides[1]?.src).toMatch(/[?&]rev=working-tree&path=logo\.png(&|$)/);
+		await expect(app.imageAtRaw(sides[1]?.src ?? "")).resolves.toEqual({
+			status: 200,
+			headers: {
+				"content-type": "image/png",
+				"x-content-type-options": "nosniff",
+				"content-security-policy": "script-src 'none'; sandbox",
+			},
+			bytes: [...Buffer.from("PNG\u0000abcd")],
+		});
 	});
 
 	it("reads the image again after it changes on disk", async () => {

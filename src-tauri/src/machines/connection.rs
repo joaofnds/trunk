@@ -512,6 +512,14 @@ mod tests {
 
     type Answers<T> = std::sync::mpsc::Receiver<Result<T, Value>>;
 
+    /// The code of the failure a request was rejected with.
+    fn code_of<T: std::fmt::Debug>(answer: Result<T, Value>) -> String {
+        let rejection = answer.unwrap_err();
+        let failure: Value = serde_json::from_str(rejection.as_str().unwrap()).unwrap();
+
+        failure["code"].as_str().unwrap().to_owned()
+    }
+
     #[test]
     fn an_asset_is_asked_for_by_its_url() {
         let written = Written::default();
@@ -564,14 +572,15 @@ mod tests {
     }
 
     #[test]
-    fn a_raw_reply_cut_short_ends_what_is_read_and_answers_nothing() {
+    fn a_request_whose_raw_reply_is_cut_short_is_rejected_when_the_connection_ends() {
         let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
         let mut output = wire::raw(1, usize::MAX, "image/png").into_bytes();
         output.extend(b"\n\x89P");
 
         deliver(output.as_slice(), &link, |_| {});
+        end(&link, &json!("ended"));
 
-        assert!(bytes.try_recv().is_err());
+        assert_eq!(bytes.recv().unwrap(), Err(json!("ended")));
     }
 
     #[test]
@@ -592,8 +601,8 @@ mod tests {
 
         deliver(output.as_slice(), &link, |_| {});
 
-        assert_eq!(bytes.recv().unwrap(), Err(mismatch()));
-        assert_eq!(answers.recv().unwrap(), Err(mismatch()));
+        assert_eq!(code_of(bytes.recv().unwrap()), "machine_misanswered");
+        assert_eq!(code_of(answers.recv().unwrap()), "machine_misanswered");
     }
 
     #[test]
@@ -621,7 +630,7 @@ mod tests {
 
         deliver(format!("{refusal}\n").as_bytes(), &link, |_| {});
 
-        assert_eq!(answers.recv().unwrap(), Err(refused()));
+        assert_eq!(code_of(answers.recv().unwrap()), "machine_refused");
     }
 
     #[test]

@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
 use trunk_git::error::TrunkError;
-use trunk_lib::machines::{Answer, AssetRequest, Machines, Request, Settings};
+use trunk_lib::machines::{Answer, AssetRequest, Machines, Notice, Request, Settings};
 
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
@@ -46,7 +46,7 @@ static ONE_CONNECTION_AT_A_TIME: Mutex<()> = Mutex::new(());
 /// A machine named `delta` whose every connection is the script, and what the
 /// script was sent.
 struct Delta {
-    machines: Machines,
+    machines: Arc<Machines>,
     heard: PathBuf,
     /// The reading end of a pipe that a script which opens it holds for as long as
     /// it runs.
@@ -91,7 +91,7 @@ impl Delta {
         });
 
         Self {
-            machines: Machines::new(settings),
+            machines: Arc::new(Machines::new(settings)),
             heard,
             running,
             told: Arc::default(),
@@ -119,16 +119,10 @@ impl Delta {
         let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
         let (answered, answers) = mpsc::channel();
 
-        let told = Arc::clone(&self.told);
         let connecting = one_connection_at_a_time();
-        self.machines.send(
-            request,
-            move |notice| {
-                let notice = serde_json::to_value(notice).unwrap();
-                told.lock().unwrap().push(notice);
-            },
-            move |answer| answered.send(answer).unwrap(),
-        );
+        self.machines.send(request, self.telling(), move |answer| {
+            answered.send(answer).unwrap();
+        });
         drop(connecting);
 
         answers
@@ -144,8 +138,28 @@ impl Delta {
         ))
         .unwrap();
 
-        let _connecting = one_connection_at_a_time();
-        self.machines.asset(&asset, |_| {})
+        let machines = Arc::clone(&self.machines);
+        let tell = self.telling();
+        let (answered, answers) = mpsc::channel();
+
+        let connecting = one_connection_at_a_time();
+        std::thread::spawn(move || answered.send(machines.asset(&asset, tell)));
+        let served = answers
+            .recv_timeout(DEADLINE)
+            .expect("the asset is answered");
+        drop(connecting);
+
+        served
+    }
+
+    /// What keeps each thing the machines tell the window, for `told` to read.
+    fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
+        let told = Arc::clone(&self.told);
+
+        move |notice| {
+            let notice = serde_json::to_value(notice).unwrap();
+            told.lock().unwrap().push(notice);
+        }
     }
 
     /// Returns once the script that held the pipe open has ended, which is when
@@ -324,6 +338,32 @@ fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
             "open_repo /repository",
             "close_repo /repository"
         ]
+    );
+}
+
+#[test]
+fn an_asset_asked_for_after_its_connection_ended_is_read_on_a_new_one() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    let served = delta.asset("/repository", "logo.png");
+
+    assert_eq!(served, Ok((b"PNG".to_vec(), "image/png")));
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "hang_up /repository",
+            "connected",
+            "open_repo /repository",
+            "asset trunk-asset://asset/?repo=%2Frepository&rev=head&path=logo.png"
+        ]
+    );
+    assert_eq!(
+        delta.told(),
+        [json!({ "repo": "ssh://delta/repository", "paths": [], "server_replaced": true })]
     );
 }
 

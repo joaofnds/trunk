@@ -8,9 +8,8 @@ import type { FakePath } from "../fakes/path.js";
 import type { FakeScheduler } from "../fakes/scheduler.js";
 import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
-import type { HostClient } from "../harness/host-client.js";
+import type { AssetResponse, HostClient } from "../harness/host-client.js";
 import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
-import { decodedSize, type Size } from "../harness/png.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
@@ -128,17 +127,24 @@ export class AppDriver {
 	}
 
 	/**
-	 * The image an `<img>` naming `src` shows once it has loaded: the type it is
-	 * served as and the size it decodes to. jsdom loads no image, so this asks
-	 * the application for it the way the webview does. Throws when nothing is
-	 * served there, which the webview draws as a broken image.
+	 * What the webview is answered with when an `<img>` names `src`. jsdom loads
+	 * no image, so this asks the application for it the way the webview does.
 	 */
-	async imageAt(src: string): Promise<Size & { mime: string | null }> {
-		const served = await this.host.asset(src);
+	imageAtRaw(src: string): Promise<AssetResponse> {
+		return this.host.asset(src);
+	}
+
+	/**
+	 * The image an `<img>` naming `src` shows once it has loaded: its bytes and
+	 * the type they are served as. Throws when nothing is served there, which
+	 * the webview draws as a broken image.
+	 */
+	async imageAt(src: string): Promise<{ mime?: string; bytes: number[] }> {
+		const served = await this.imageAtRaw(src);
 		if (served.status !== 200)
 			throw new Error(`no image at ${src}: status ${served.status}`);
 
-		return { mime: served.mime, ...decodedSize(served.bytes) };
+		return { mime: served.headers["content-type"], bytes: served.bytes };
 	}
 
 	/** Everything the application is telling the user right now, oldest first. */

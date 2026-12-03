@@ -45,9 +45,9 @@ export type EventHandler = (event: string, payload: unknown) => void;
 /** What the webview is answered with when it asks for what an asset URL names. */
 export interface AssetResponse {
 	status: number;
-	/** The type the answer declares, which is the only one the webview draws it as. */
-	mime: string | null;
-	bytes: Uint8Array;
+	/** Every header of the answer, by its lowercase name. */
+	headers: Record<string, string>;
+	bytes: number[];
 }
 
 export interface HostOptions {
@@ -276,13 +276,7 @@ export class HostClient {
 	/** Asks for `url` as the webview does when an `<img>` names it, through the
 	 *  function the asset protocol answers with. */
 	async asset(url: string): Promise<AssetResponse> {
-		const answer = (await this.request({ verb: "asset", url })) as {
-			status: number;
-			mime: string | null;
-			bytes: number[];
-		};
-
-		return { ...answer, bytes: Uint8Array.from(answer.bytes) };
+		return (await this.request({ verb: "asset", url })) as AssetResponse;
 	}
 
 	/** The process of each server the host started on another machine, running
