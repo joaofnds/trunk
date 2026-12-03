@@ -1315,6 +1315,77 @@ describe("RepoView commit selection", () => {
 			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
 		});
 
+		describe("with a file of the commit it showed open", () => {
+			it("says the diff is loading in place of that file", async () => {
+				const { scheduler } = await openRepository();
+				await openFileOf("first");
+				const detail = host.holdNextReply("get_commit_detail");
+				seedCommit("second");
+				await fireEvent.keyDown(window, { key: "j" });
+				await detail.entered;
+
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+				await tick();
+
+				expect(screen.getByText("Loading diff…")).toBeVisible();
+				expect(screen.queryByText("first file content")).toBeNull();
+			});
+
+			it("says so in place of the sign of a commit that changes no file", async () => {
+				const { scheduler } = await openRepository();
+				await openFileOf("first");
+				seedCommit("second");
+				host.seedResponse("list_commit_files", []);
+				await fireEvent.keyDown(window, { key: "j" });
+				await screen.findByText("Empty commit — no changes");
+				const detail = host.holdNextReply("get_commit_detail");
+				seedCommit("third");
+				await fireEvent.keyDown(window, { key: "j" });
+				await detail.entered;
+
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+				await tick();
+
+				expect(screen.getByText("Loading diff…")).toBeVisible();
+			});
+
+			it("goes on showing the file of a comparison made since", async () => {
+				const { scheduler } = await openRepository();
+				await openFileOf("first");
+				const pressed = host.holdNextReply("get_commit_detail");
+				await selectCommit("third");
+				await pressed.entered;
+				await compareCommit("third", "fourth", [fileDiff("comparison")]);
+				await openComparisonFile("comparison", "compared content");
+
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+				await tick();
+
+				expect(screen.getByText("compared content")).toBeVisible();
+			});
+
+			describe("when the read is refused", () => {
+				it("shows that file again", async () => {
+					const { scheduler } = await openRepository();
+					await openFileOf("first");
+					const detail = host.holdNextReply("get_commit_detail");
+					seedCommit("second");
+					await fireEvent.keyDown(window, { key: "j" });
+					await detail.entered;
+					scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+					await tick();
+
+					detail.reject({
+						code: "machine_not_connected",
+						message: "Not connected.",
+					});
+
+					expect(await screen.findByText("first file content")).toBeVisible();
+					expect(screen.queryByText("Loading diff…")).toBeNull();
+				});
+			});
+		});
+
 		describe("when the read is refused", () => {
 			const refusal = {
 				code: "machine_not_connected",
@@ -1376,6 +1447,20 @@ describe("RepoView commit selection", () => {
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
 				"first change",
 			);
+		});
+
+		it("goes on showing the file it showed while the read is under way", async () => {
+			const { scheduler } = await openRepository();
+			await openFileOf("first");
+			const detail = host.holdNextReply("get_commit_detail");
+			seedCommit("second");
+			await fireEvent.keyDown(window, { key: "j" });
+			await detail.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS - 1);
+			await tick();
+
+			expect(screen.getByText("first file content")).toBeVisible();
 		});
 
 		it("gives the next press its own moment", async () => {
@@ -2197,6 +2282,13 @@ function detailFor(oid: string): CommitDetail {
 		committer_email: "test@example.invalid",
 		committer_timestamp: 0,
 	};
+}
+
+/** Selects the commit and opens the one file it changes in the diff pane. */
+async function openFileOf(oid: string): Promise<void> {
+	await selectCommit(oid);
+	await fireEvent.click(await screen.findByText(`${oid}.txt`));
+	await screen.findByText(`${oid} file content`);
 }
 
 async function selectCommit(oid: string): Promise<void> {

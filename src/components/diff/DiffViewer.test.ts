@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { createRawSnippet, tick } from "svelte";
+import { type ComponentProps, createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	restoreLayout,
@@ -308,6 +308,55 @@ describe("DiffViewer while a diff is loading", () => {
 		});
 
 		expect(queryByText("STABLE CONTENT")).toBeNull();
+		expect(queryByText("Loading diff…")).not.toBeNull();
+	});
+});
+
+// The window has come to speak of another commit than the one this pane shows.
+// Whatever the pane holds is then hidden, and not only a payload of the wrong
+// shape, which is all a stale payload hides.
+describe("DiffViewer once what it shows is superseded", () => {
+	beforeEach(() => stubLayout({ width: 900, height: 600 }));
+	afterEach(restoreLayout);
+
+	const emptyCommit: CommitDetail = {
+		oid: "6cca1d9",
+		short_oid: "6cca1d9",
+		summary: "change nothing",
+		body: null,
+		message: "change nothing",
+		author_name: "A",
+		author_email: "a@example.com",
+		author_timestamp: 0,
+		committer_name: "A",
+		committer_email: "a@example.com",
+		committer_timestamp: 0,
+		parent_oids: [],
+	};
+	const held: {
+		what: string;
+		props: Partial<ComponentProps<typeof DiffViewer>>;
+	}[] = [
+		{ what: "nothing", props: {} },
+		{ what: "a loaded diff", props: { fileDiffs: [modifiedReadme] } },
+		{
+			what: "the sign of an empty commit",
+			props: { emptyCommit: true, commitDetail: emptyCommit },
+		},
+		{
+			what: "a rendered Markdown file",
+			props: { renderMode: "rendered", fileDiffs: [selectedReadme] },
+		},
+		{ what: "a failure to load", props: { loadError: "the read failed" } },
+	];
+
+	it.each(held)("says it is loading in place of $what", ({ props }) => {
+		safeInvoke.mockResolvedValue({ rows: [], whitespaceOnly: false });
+
+		const { queryByText } = render(DiffViewer, {
+			props: { ...baseProps, ...props, superseded: true },
+		});
+
 		expect(queryByText("Loading diff…")).not.toBeNull();
 	});
 });

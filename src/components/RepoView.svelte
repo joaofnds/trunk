@@ -1121,6 +1121,17 @@ let currentSourcePayloadStale = $derived(
 		currentSourceMode !== contentMode,
 );
 
+// The pane shows the commit selected before a press whose read has gone on for
+// long enough that the details pane says it is loading the pressed commit. The
+// two panes then speak of one commit, so the diff says it is loading as well. A
+// comparison's file is not that commit's, and it supersedes one here as it does
+// in currentDiffFiles.
+let currentSourceSuperseded = $derived(
+	loadingCommitOid !== null &&
+		selectedCompareFile === null &&
+		(selectedCommitFile !== null || commitEmpty),
+);
+
 // ViewDescriptor for the current diff. resolveViewOid handles per-kind OID
 // selection (commit→commitOid, unstaged/staged→snapshots, conflicted→null), so
 // we only supply the commit oid + the session's current snapshot OIDs.
@@ -3161,6 +3172,7 @@ async function handleRebaseStart(
 									{oncontentmodechange}
 									loading={currentSourceLoading}
 									payloadStale={currentSourcePayloadStale}
+									superseded={currentSourceSuperseded}
 									loadError={currentSourceError}
 									onloadfullfile={loadFullFileForComment}
 									onretry={() => {

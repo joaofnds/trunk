@@ -93,6 +93,9 @@ interface Props {
 	/** The payload on screen answers a different content mode than the one asked
 	 *  for, so the viewer hides it rather than keeping it up through the fetch. */
 	payloadStale?: boolean;
+	/** The window has come to speak of another commit than the one this panel
+	 *  shows, so the viewer hides whatever it holds until that commit arrives. */
+	superseded?: boolean;
 	loadError?: string | null;
 	onretry?: () => void;
 	onloadfullfile?: (filePath: string) => Promise<FileDiff | null>;
@@ -129,6 +132,7 @@ let {
 	oncontentmodechange,
 	loading = false,
 	payloadStale = false,
+	superseded = false,
 	loadError = null,
 	onretry,
 	onloadfullfile,
@@ -1387,6 +1391,7 @@ function extendDrag(e: MouseEvent) {
 		{emptyCommit}
 		{loading}
 		{payloadStale}
+		{superseded}
 		{loadError}
 		{onretry}
 		{hunkOperationInFlight}

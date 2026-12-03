@@ -52,6 +52,11 @@ interface Props {
 	 *  for. Unlike `loading`, it means what is mounted is the wrong shape, so it
 	 *  comes down for the placeholder rather than staying up (TRUNK-232). */
 	payloadStale?: boolean;
+	/** The window has come to speak of another commit than the one this pane
+	 *  shows, so whatever is mounted comes down for the placeholder: a rendered
+	 *  file, the sign of an empty commit and a failure to load as well, none of
+	 *  which a stale payload hides. */
+	superseded?: boolean;
 	loadError?: string | null;
 	onretry?: () => void;
 	hunkOperationInFlight: boolean;
@@ -127,6 +132,7 @@ let {
 	emptyCommit = false,
 	loading,
 	payloadStale = false,
+	superseded = false,
 	loadError = null,
 	onretry,
 	hunkOperationInFlight,
@@ -195,6 +201,7 @@ const hasContent = $derived(
 
 // What the pane shows, in the order the cases take precedence.
 const pane = $derived.by(() => {
+	if (superseded) return "loading";
 	if (
 		fileDiffs.length === 0 &&
 		commitDetail === null &&
