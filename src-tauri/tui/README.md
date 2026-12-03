@@ -18,6 +18,7 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 | `g` `G`, Home End | Go to the first or last row |
 | PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
 | Tab | Switch between the sidebar and the graph |
+| `[` | Hide or show the sidebar |
 | Enter | In the sidebar, select the ref's commit in the graph |
 | `q`, Esc, Ctrl-c | Quit |
 

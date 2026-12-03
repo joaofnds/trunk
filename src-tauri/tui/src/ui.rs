@@ -40,21 +40,23 @@ struct Regions {
 }
 
 impl Regions {
-    fn of(area: Rect) -> Self {
+    fn of(area: Rect, sidebar_shown: bool) -> Self {
         let [tabs, body, hints] = Layout::vertical([
             Constraint::Length(1),
             Constraint::Min(0),
             Constraint::Length(1),
         ])
         .areas(area);
-        let sidebar_width = if area.width >= WIDE_TERMINAL {
+        let sidebar_width = if !sidebar_shown {
+            0
+        } else if area.width >= WIDE_TERMINAL {
             WIDE_SIDEBAR
         } else {
             NARROW_SIDEBAR
         };
         let [sidebar, divider, graph] = Layout::horizontal([
             Constraint::Length(sidebar_width),
-            Constraint::Length(1),
+            Constraint::Length(u16::from(sidebar_shown)),
             Constraint::Min(0),
         ])
         .areas(body);
@@ -73,11 +75,12 @@ impl Regions {
     }
 }
 
-/// How many rows a page is in the `focus` pane of a screen of `area`: the rows it shows.
+/// How many rows a page is in `app`'s focused pane on a screen of `area`: the rows it
+/// shows.
 #[must_use]
-pub fn page(area: Rect, focus: Focus) -> usize {
-    let regions = Regions::of(area);
-    let pane = match focus {
+pub fn page(area: Rect, app: &App) -> usize {
+    let regions = Regions::of(area, app.sidebar_shown());
+    let pane = match app.focus {
         Focus::Sidebar => regions.sidebar,
         Focus::Graph => regions.graph_rows,
     };
@@ -89,11 +92,13 @@ pub fn page(area: Rect, focus: Focus) -> usize {
 pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
-    let regions = Regions::of(area);
+    let regions = Regions::of(area, app.sidebar_shown());
 
     draw_tabs(frame, app, regions.tabs);
-    draw_sidebar(frame, app, regions.sidebar);
-    draw_divider(frame, regions.divider);
+    if app.sidebar_shown() {
+        draw_sidebar(frame, app, regions.sidebar);
+        draw_divider(frame, regions.divider);
+    }
     draw_graph(frame, app, &regions, now_minute);
     draw_hints(frame, app, regions.hints);
 }
@@ -141,6 +146,7 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     for (keys, meaning) in [
         ("j/k", "move"),
         ("tab", "pane"),
+        ("[", "sidebar"),
         ("enter", "open"),
         ("g/G", "top/bottom"),
         ("q", "quit"),
@@ -667,7 +673,7 @@ mod tests {
     use ratatui::style::Style;
 
     use super::{draw, page};
-    use crate::app::{Action, App, Focus};
+    use crate::app::{Action, App};
     use crate::sidebar::{Branch, Head, Refs};
     use crate::theme;
 
@@ -766,11 +772,22 @@ mod tests {
     #[test]
     fn a_page_is_the_rows_the_focused_pane_shows() {
         let area = Rect::new(0, 0, 80, 10);
+        let mut app = app();
+        let graph = page(area, &app);
+        app.apply(Action::SwitchFocus, 7);
 
-        assert_eq!(
-            (page(area, Focus::Sidebar), page(area, Focus::Graph)),
-            (8, 7)
-        );
+        assert_eq!((page(area, &app), graph), (8, 7));
+    }
+
+    #[test]
+    fn a_hidden_sidebar_gives_the_graph_the_whole_width() {
+        let mut app = app();
+        app.apply(Action::ToggleSidebar, 7);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(screen[1].starts_with(" BRANCH/TAG"), "{:?}", screen[1]);
+        assert!(!screen.iter().any(|line| line.contains("LOCAL")));
     }
 
     #[test]

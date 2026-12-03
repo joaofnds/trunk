@@ -23,6 +23,7 @@ pub enum Action {
     PageUp,
     PageDown,
     SwitchFocus,
+    ToggleSidebar,
     Open,
     Quit,
 }
@@ -86,6 +87,7 @@ pub struct App {
     /// Drawn from `commits` once, so it holds only while they are never changed.
     rails: Vec<Vec<Cell>>,
     pub focus: Focus,
+    sidebar_shown: bool,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
@@ -119,6 +121,7 @@ impl App {
             worktree_dirty,
             rails,
             focus: Focus::Graph,
+            sidebar_shown: true,
             graph_row: 0,
             sidebar_row,
             graph_offset: 0,
@@ -141,6 +144,11 @@ impl App {
     #[must_use]
     pub fn sidebar(&self) -> &[Entry] {
         &self.sidebar
+    }
+
+    #[must_use]
+    pub const fn sidebar_shown(&self) -> bool {
+        self.sidebar_shown
     }
 
     #[must_use]
@@ -182,9 +190,15 @@ impl App {
             Action::Quit => self.quit = true,
             Action::SwitchFocus => {
                 self.focus = match self.focus {
-                    Focus::Sidebar => Focus::Graph,
-                    Focus::Graph => Focus::Sidebar,
+                    Focus::Graph if self.sidebar_shown => Focus::Sidebar,
+                    Focus::Sidebar | Focus::Graph => Focus::Graph,
                 };
+            }
+            Action::ToggleSidebar => {
+                self.sidebar_shown = !self.sidebar_shown;
+                if !self.sidebar_shown {
+                    self.focus = Focus::Graph;
+                }
             }
             Action::Open => {
                 if self.focus == Focus::Sidebar {
@@ -264,7 +278,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         Action::Bottom => last,
         Action::PageUp => current.saturating_sub(page),
         Action::PageDown => (current + page).min(last),
-        Action::SwitchFocus | Action::Open | Action::Quit => current,
+        Action::SwitchFocus | Action::ToggleSidebar | Action::Open | Action::Quit => current,
     }
 }
 
@@ -603,6 +617,29 @@ mod tests {
                 "stash@{0} On main: wip"
             ]
         );
+    }
+
+    #[test]
+    fn hiding_the_sidebar_moves_the_focus_to_the_graph_and_keeps_it_there() {
+        let mut app = app();
+        app.apply(Action::SwitchFocus, 10);
+
+        app.apply(Action::ToggleSidebar, 10);
+        let after_hiding = app.focus;
+        app.apply(Action::SwitchFocus, 10);
+
+        assert!(!app.sidebar_shown());
+        assert_eq!((after_hiding, app.focus), (Focus::Graph, Focus::Graph));
+    }
+
+    #[test]
+    fn the_sidebar_shows_again_on_a_second_toggle() {
+        let mut app = app();
+
+        app.apply(Action::ToggleSidebar, 10);
+        app.apply(Action::ToggleSidebar, 10);
+
+        assert!(app.sidebar_shown());
     }
 
     #[test]

@@ -36,7 +36,7 @@ fn main() -> ExitCode {
 fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> std::io::Result<()> {
     while !app.quit {
         let size = terminal.size()?;
-        let page = ui::page(Rect::new(0, 0, size.width, size.height), app.focus);
+        let page = ui::page(Rect::new(0, 0, size.width, size.height), app);
         terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;
 
         if let Event::Key(key) = event::read()?
@@ -65,6 +65,7 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::PageUp => Some(Action::PageUp),
         KeyCode::Tab | KeyCode::BackTab => Some(Action::SwitchFocus),
         KeyCode::Enter => Some(Action::Open),
+        KeyCode::Char('[') => Some(Action::ToggleSidebar),
         _ => None,
     }
 }
