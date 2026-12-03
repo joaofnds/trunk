@@ -216,7 +216,9 @@ the server prints, and `teardown()` waits for every session to end and every con
 host made to close before it removes the tempdir, so a test that leaves either fails in its
 teardown. `setup({ otherMachines: true, reachedAs: "another login" })` has the stand-in say
 each request comes from a login other than the machine's own, and `reachedAs: "a tagged
-device"` has it say no login at all, as Serve does for a tagged device.
+device"` has it say no login at all, as Serve does for a tagged device. What the tab says
+when the machine refuses either is in `tests/app/remote-another-login.test.ts` and
+`tests/app/remote-tagged-device.test.ts`.
 `app.endServersOnOtherMachines()` ends each session running from outside the application, the
 way a crash does, and returns once those have gone. What the tab asks for next is served by a
 session the application has to begin, and a tab still asking when its session ends may have
