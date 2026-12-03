@@ -3,10 +3,11 @@
 Status: accepted 2026-12-03 (TRUNK-546), before any of it was built. João ruled four
 things: Tailscale Serve is the one route and ssh goes, sharing is a per-machine
 setting that answers with no window open, a machine lists the repositories its recent
-picker lists, and only the user's own tailnet login is served. The rest of this record
-was chosen without his direction and stays unsettled until he rules, named where it
-appears: the socket the server listens on, the WebSocket, discovery by probing, and
-what happens to the `ssh://` name.
+picker lists, and only the user's own tailnet login is served. He then ruled that a Mac
+with more than one account does not share, and that a machine's folders can be browsed
+for a repository its Trunk never opened. The rest of this record was chosen without his
+direction and stays unsettled until he rules, named where it appears: the WebSocket,
+discovery by probing, and what happens to the `ssh://` name.
 
 It replaces two parts of
 `2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`: the
@@ -60,15 +61,18 @@ sharing machine, and the callers are every device signed in with the user's tail
 login, a phone included.
 
 That bound holds only if nothing on the sharing machine can reach the server without
-passing through Serve. A server on the loopback interface does not hold it: any
-process on the machine, another macOS account's included, can connect and write the
-header itself, then commit, push and run the repository's hooks as the user. So the
-server listens on a Unix socket in a directory only the user can open, and Serve
-forwards to that socket. Tailscale's documentation says forwarding to a socket needs
-root, and gives the instruction only for Linux and the open source build; whether the
-Standalone and App Store apps can forward to a user's socket is the first thing the
-build must observe. Where a variant cannot, sharing is not offered on it, rather than
-falling back to loopback (unsettled: João has not ruled on a Mac with other accounts).
+passing through Serve, and the server listens on the loopback interface, where any
+process on the machine can connect and write the header itself. On a Mac with one
+account, those processes already run as the user, so they gain nothing. On a Mac with
+another account, a process of that account could commit, push and run the repository's
+hooks as the user, so Trunk does not offer sharing there (João, 2026-12-03).
+
+A Unix socket only the user can open would close this, and Serve accepts one as a
+target, but the Standalone app's tailscaled cannot reach it. Its network extension runs
+in the App Sandbox, which lets it open files only under `/Library/Tailscale/` and
+root's group containers, and connecting to a socket in a user's directory fails with
+"operation not permitted" whatever the socket's permissions (observed 2026-12-03,
+Tailscale 1.106.3).
 
 The listener answers only a WebSocket upgrade whose `Host` is the machine's own tailnet
 name, and nothing else: no plain HTTP route and no CORS preflight. A browser cannot set
@@ -77,7 +81,8 @@ forge.
 
 **Discovery is Tailscale's machine list** (unsettled). The viewing Trunk reads the
 tailnet's machines from the Tailscale client on its own machine, keeps the ones owned
-by its own login, and asks each online one on the Trunk port whether a Trunk answers.
+by its own login (the client's status lists each machine's owner), and asks each online
+one on the Trunk port whether a Trunk answers.
 A peer owned by anyone else is never asked. Each machine shows as offline, online and
 not sharing, or sharing, with its Trunk version. No registry: Tailscale already knows
 every machine, and whether Trunk answers is the one fact it lacks.
@@ -87,8 +92,9 @@ the repositories that machine's own Trunk lists when its recent picker opens (Cm
 a Mac) (João, 2026-12-03), less the ones it opened on another machine. Those are app
 preferences on that machine, which the server refuses today, so this is one new server
 request that reads them. It is the one exception to "app commands stay", and it reads
-and never writes. A repository an agent made on a machine where Trunk never opened it,
-a fresh worktree for one, is not on that list (unsettled: how the user reaches it).
+and never writes. A repository Trunk never opened on that machine, a worktree an agent
+made there for one, is reached by browsing that machine's folders, as the Open dialog
+browses this one's (João, 2026-12-03).
 
 **Tabs say which machine.** A tab's title names the machine, "atlas on delta".
 Grouping and colouring tabs by machine is TRUNK-552's to decide.
@@ -131,20 +137,31 @@ repository with a count of who uses it:
   viewers).
 - A login item and a Serve mapping persist on the machine until sharing is turned off.
 
+## Observed
+
+On one Mac running the Standalone app, Tailscale 1.106.3, with a request from that Mac
+to its own Serve name (2026-12-03):
+
+- Serve forwards a WebSocket upgrade to a loopback server and carries frames both
+  ways. The upgrade request carries `Tailscale-User-Login`, and a copy the caller sent
+  is replaced with the real login. `Tailscale-User-Name` arrives RFC 2047 encoded.
+- `Host` is the machine's tailnet name with the Serve port.
+- The CLI, run as the user with no root, adds a `--bg` mapping on its own HTTPS port
+  beside an existing one and removes only that port's mapping with `off`. The
+  Standalone app's CLI is `/Applications/Tailscale.app/Contents/MacOS/tailscale`, and
+  `/usr/local/bin/tailscale` is a shell script that runs it.
+- Opening the connection, the TLS handshake, the upgrade and one echoed frame took
+  22 ms. That is this machine to itself, not a link between two.
+
 ## Not yet observed
 
-Each of these is proven by the first build step that depends on it, with Tailscale
-running on two machines:
+Each of these is proven by the first build step that depends on it:
 
-- That Serve forwards a WebSocket, adds the login header to the upgrade request, and
-  can forward to a Unix socket from each Mac variant without root.
-- That an app can read the machine list and owners, and add and remove its mapping,
-  through the Tailscale CLI of the Standalone and App Store variants, and where that
-  CLI is on each.
+- All of the above from another machine, and what a round trip costs across a real
+  link. The figures in the 2026-12-02 record were measured through a local `sshd`.
+- The App Store variant: where its CLI is, and whether its sandbox allows the same.
 - How Trunk tells the user that HTTPS is off, given the CLI's own interactive prompt
   for it.
-- What a round trip costs through Serve. The figures in the 2026-12-02 record were
-  measured through a local `sshd`.
 
 ## What was ruled out
 
@@ -152,7 +169,7 @@ running on two machines:
 - **ssh beside Serve**, as a second route. Every connection behaviour would be built
   and tested twice. João chose one route (2026-12-03).
 - **Tailscale SSH.** Tailscale's Mac apps cannot be its server.
-- **A loopback listener**, for the local accounts under Trust.
+- **A Unix socket**, which the Standalone app's sandbox cannot reach (under Trust).
 - **A registry service**, for the reason under Discovery.
 - **Pairing with a one-time token**, as T3 Code does. It is the answer for another
   person's machine, which is out of scope, and the login check needs none.
