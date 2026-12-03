@@ -21,8 +21,14 @@ With no argument it serves one session on its standard input and output. With
 `--port` it listens on `127.0.0.1` at that port, any free one for 0, and serves a
 session on each connection it lets in, as Listening below says. Any other argument is a
 usage error, exit 2, with nothing on standard output. It refuses to start, exit 1, when
-`HOME` is not set, since the first message carries it, and with `--port` when
-`TRUNK_TAILSCALE` names no Tailscale client. It is built for unix only.
+`HOME` is not set, since the first message carries it, and with `--port` when it finds
+no Tailscale client. It is built for unix only.
+
+The Tailscale client, on either side, is the program `TRUNK_TAILSCALE` names, or else
+the first installed of `/Applications/Tailscale.app/Contents/MacOS/tailscale`, where
+Tailscale's Standalone and App Store apps keep it, `/usr/local/bin/tailscale` and
+`/opt/homebrew/bin/tailscale`. An app opened from the Finder gets no variable from a
+shell, so it finds the client in one of those places.
 
 The review store is the one `trunk review` on the same machine reads: under the home
 directory, at the place the installed app keeps it, unless `TRUNK_DATA_DIR` names
@@ -122,7 +128,7 @@ connection in only when all of these hold:
   upgrade a page makes, and Trunk's own viewer sends none, so an upgrade with an
   `Origin` is answered `403 Forbidden` and closed.
 
-The status is read afresh for each connection, from the client `TRUNK_TAILSCALE` names,
+The status is read afresh for each connection, from the Tailscale client,
 given five seconds. A connection that fails either check, or that arrives while the
 status cannot be read or says Tailscale is not connected, is answered
 `403 Forbidden` and closed. A refused connection starts nothing.
@@ -247,7 +253,7 @@ send on as the window wrote it. The first such command for a machine dials
     wss://<machine>.<tailnet suffix>:47801/
 
 where the suffix is the `MagicDNSSuffix` in `tailscale status --json`, read from the
-client `TRUNK_TAILSCALE` names, and trusts the certificate Serve answers with as the
+Tailscale client, and trusts the certificate Serve answers with as the
 system trusts it, which holds the one Tailscale issues for the machine's name. The
 WebSocket carries the stream above in binary messages of at most 64 KiB, split
 wherever they fall, and
@@ -256,12 +262,13 @@ session on the other machine, as Listening says, and the kernel closes it for a 
 that is killed or crashes, so a viewing Trunk leaves nothing running on either machine
 however it ends.
 
-A Trunk started without `TRUNK_TAILSCALE` reaches no machine and fails the command with
+A Trunk that finds no Tailscale client reaches no machine and fails the command with
 `machines_unavailable`. A try that makes no connection fails the command with
 `machine_unreachable`, whose message says why in words a user is shown:
 
 - what kept this machine's Tailscale client from saying where the tailnet is, such as
-  `Tailscale is not connected on this machine`;
+  `Tailscale is not connected on this machine` or
+  `Tailscale on this machine failed: exit status: 1`;
 - `it could not be reached`, when no connection or TLS handshake was made with Serve on
   that name;
 - `it answered with a certificate this machine does not trust`;

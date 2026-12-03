@@ -465,10 +465,13 @@ pub fn run(arguments: &[String]) -> i32 {
         return 1;
     };
     if let Mode::Listen(port) = mode {
-        let Some(tailscale) =
-            crate::tailscale::Tailscale::from_environment(|name| std::env::var(name).ok())
-        else {
-            eprintln!("trunk serve: TRUNK_TAILSCALE does not name the Tailscale client");
+        let Some(tailscale) = crate::tailscale::Tailscale::from_environment(
+            |name| std::env::var(name).ok(),
+            std::path::Path::is_file,
+        ) else {
+            eprintln!(
+                "trunk serve: Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client"
+            );
             return 1;
         };
         return listen::run(port, tailscale);

@@ -597,7 +597,7 @@ impl Shared {
         let Some(settings) = &self.settings else {
             let unavailable = rejection(
                 "machines_unavailable",
-                "This Trunk does not open repositories on other machines yet.",
+                "Tailscale is not installed on this machine, so Trunk reaches no other machine.",
             );
             return (reached, Err(unavailable));
         };
@@ -1382,9 +1382,9 @@ mod tests {
     }
 
     #[test]
-    fn a_trunk_given_no_tailscale_client_reaches_no_machine() {
+    fn a_trunk_on_a_machine_without_tailscale_reaches_no_machine() {
         let machines = Machines::new(
-            Settings::from_environment(|_| None),
+            Settings::from_environment(|_| None, |_| false),
             Deadline::told_by(drop),
         );
         let (answered, answers) = std::sync::mpsc::channel();
@@ -1399,7 +1399,7 @@ mod tests {
             answers.recv().unwrap(),
             Err(rejection(
                 "machines_unavailable",
-                "This Trunk does not open repositories on other machines yet."
+                "Tailscale is not installed on this machine, so Trunk reaches no other machine."
             ))
         );
     }

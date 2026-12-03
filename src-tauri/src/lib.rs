@@ -285,7 +285,10 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     releases: updates::ReleaseSource,
     connecting: machines::Deadline,
 ) -> tauri::Builder<R> {
-    let other_machines = machines::Settings::from_environment(|name| std::env::var(name).ok());
+    let other_machines = machines::Settings::from_environment(
+        |name| std::env::var(name).ok(),
+        std::path::Path::is_file,
+    );
 
     backend(shell(builder), watcher, traffic_lights, worker, releases)
         .manage(machines::Machines::new(other_machines, connecting))

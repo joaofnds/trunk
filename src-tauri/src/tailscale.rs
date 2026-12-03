@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -13,7 +13,16 @@ use serde::Deserialize;
 /// daemon beside it, so one that takes longer is stuck.
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 
-/// The Tailscale client, as the program `TRUNK_TAILSCALE` names.
+/// Where the Tailscale client is installed, in the order it is looked for: inside
+/// the app Tailscale's Standalone and App Store builds install, then where its
+/// command line is linked on the path.
+const INSTALLED_AT: [&str; 3] = [
+    "/Applications/Tailscale.app/Contents/MacOS/tailscale",
+    "/usr/local/bin/tailscale",
+    "/opt/homebrew/bin/tailscale",
+];
+
+/// The Tailscale client on this machine.
 #[derive(Debug, Clone)]
 pub struct Tailscale {
     program: PathBuf,
@@ -33,14 +42,24 @@ pub struct Status {
 }
 
 impl Tailscale {
-    /// The client the variable `TRUNK_TAILSCALE` names in `variable`, or `None` when
-    /// it names none.
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<Self> {
-        let program = variable("TRUNK_TAILSCALE").filter(|program| !program.is_empty())?;
+    /// The client the variable `TRUNK_TAILSCALE` names in `variable`, or else the
+    /// first place it is installed at that `installed` says holds it. `None` when
+    /// neither finds one.
+    pub fn from_environment(
+        variable: impl Fn(&str) -> Option<String>,
+        installed: impl Fn(&Path) -> bool,
+    ) -> Option<Self> {
+        let named = variable("TRUNK_TAILSCALE")
+            .filter(|program| !program.is_empty())
+            .map(PathBuf::from);
+        let program = named.or_else(|| {
+            INSTALLED_AT
+                .iter()
+                .map(PathBuf::from)
+                .find(|place| installed(place))
+        })?;
 
-        Some(Self {
-            program: program.into(),
-        })
+        Some(Self { program })
     }
 
     /// How this machine stands on its tailnet, read from `tailscale status --json`.
@@ -64,6 +83,12 @@ impl Tailscale {
                     "Tailscale could not be run on this machine: {error}"
                 ))
             })?;
+        if !output.status.success() {
+            return Err(unasked(&format!(
+                "Tailscale on this machine failed: {}",
+                output.status
+            )));
+        }
 
         Status::read(&output.stdout)
     }
@@ -80,26 +105,27 @@ impl Status {
         let printed: Printed = serde_json::from_slice(json).map_err(|_| {
             unasked("Tailscale on this machine said something Trunk does not understand")
         })?;
-        if printed.backend_state != "Running" {
+        let ("Running", Some(own), Some(tailnet)) = (
+            printed.backend_state.as_str(),
+            printed.this_machine,
+            printed.tailnet,
+        ) else {
             return Err(unasked("Tailscale is not connected on this machine"));
-        }
+        };
 
-        let own = &printed.this_machine;
-        let login = own
-            .tags
-            .is_empty()
-            .then(|| printed.users.get(&own.user_id.to_string()))
-            .flatten()
-            .map(|user| user.login_name.clone());
+        let login = if own.tags.is_empty() {
+            printed
+                .users
+                .get(&own.user_id.to_string())
+                .map(|user| user.login_name.clone())
+        } else {
+            None
+        };
 
         Ok(Self {
             login,
             name: own.dns_name.trim_end_matches('.').to_owned(),
-            suffix: printed
-                .tailnet
-                .magic_dns_suffix
-                .trim_end_matches('.')
-                .to_owned(),
+            suffix: tailnet.magic_dns_suffix.trim_end_matches('.').to_owned(),
         })
     }
 }
@@ -114,13 +140,15 @@ fn unasked(why: &str) -> io::Error {
 struct Printed {
     #[serde(rename = "BackendState")]
     backend_state: String,
-    #[serde(rename = "Self")]
-    this_machine: Machine,
+    /// This machine, which a client signed out of the tailnet may leave out.
+    #[serde(rename = "Self", default)]
+    this_machine: Option<Machine>,
     /// Each login on the tailnet, by its id written as text.
     #[serde(rename = "User", default)]
     users: HashMap<String, User>,
-    #[serde(rename = "CurrentTailnet")]
-    tailnet: Tailnet,
+    /// The tailnet, `null` while the client is signed out.
+    #[serde(rename = "CurrentTailnet", default)]
+    tailnet: Option<Tailnet>,
 }
 
 #[derive(Deserialize)]
@@ -205,9 +233,74 @@ mod tests {
     }
 
     #[test]
-    fn a_client_named_by_nothing_is_no_client() {
-        let empty = Tailscale::from_environment(|_| Some(String::new()));
+    fn a_machine_signed_out_of_tailscale_is_not_connected() {
+        let printed = json!({
+            "BackendState": "NeedsLogin",
+            "Self": { "UserID": 0, "DNSName": "" },
+            "CurrentTailnet": null,
+        });
 
-        assert!(empty.is_none());
+        let failure = read(&printed).unwrap_err();
+
+        assert_eq!(
+            failure.to_string(),
+            "Tailscale is not connected on this machine"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_client_that_fails_says_so() {
+        let failing = Tailscale {
+            program: "/usr/bin/false".into(),
+        };
+
+        let failure = failing.status().await.unwrap_err();
+
+        assert_eq!(
+            failure.to_string(),
+            "Tailscale on this machine failed: exit status: 1"
+        );
+    }
+
+    const STANDALONE: &str = "/Applications/Tailscale.app/Contents/MacOS/tailscale";
+
+    fn located(named: Option<&str>, installed: &[&str]) -> Option<PathBuf> {
+        Tailscale::from_environment(
+            |variable| {
+                assert_eq!(variable, "TRUNK_TAILSCALE");
+                named.map(str::to_owned)
+            },
+            |path| installed.iter().any(|at| std::path::Path::new(at) == path),
+        )
+        .map(|tailscale| tailscale.program)
+    }
+
+    #[test]
+    fn the_client_the_variable_names_is_the_one_asked() {
+        assert_eq!(
+            located(Some("/opt/tailscale"), &[STANDALONE]),
+            Some("/opt/tailscale".into())
+        );
+    }
+
+    #[test]
+    fn the_client_the_tailscale_app_holds_is_found_first() {
+        assert_eq!(
+            located(None, &["/usr/local/bin/tailscale", STANDALONE]),
+            Some(STANDALONE.into())
+        );
+    }
+
+    #[test]
+    fn a_client_installed_on_the_path_is_found_where_the_app_holds_none() {
+        assert_eq!(
+            located(None, &["/opt/homebrew/bin/tailscale"]),
+            Some("/opt/homebrew/bin/tailscale".into())
+        );
+    }
+
+    #[test]
+    fn a_machine_with_no_client_installed_has_none() {
+        assert_eq!(located(Some(""), &[]), None);
     }
 }

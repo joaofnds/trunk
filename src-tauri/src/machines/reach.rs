@@ -88,8 +88,11 @@ impl Settings {
     /// without one reaches no machine. A Trunk built for a test reaches every machine
     /// where `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
     /// `TRUNK_TAILNET_ROOT` names.
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<Self> {
-        let tailscale = Tailscale::from_environment(&variable)?;
+    pub fn from_environment(
+        variable: impl Fn(&str) -> Option<String>,
+        installed: impl Fn(&std::path::Path) -> bool,
+    ) -> Option<Self> {
+        let tailscale = Tailscale::from_environment(&variable, installed)?;
 
         Some(Self(Route::Tailnet {
             tailscale,
