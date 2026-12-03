@@ -19,7 +19,12 @@ const NARROW_SIDEBAR: u16 = 24;
 const REF_WIDTH: usize = 18;
 const AUTHOR_WIDTH: usize = 22;
 const BADGE_WIDTH: usize = 4;
+/// The least of a name worth showing beside the initials: " Abc…", the room the GUI's
+/// `authorShowsName` asks for.
+const NAME_FLOOR: usize = 5;
 const DATE_WIDTH: usize = 9;
+/// A short hash, as the GUI sizes its SHA column to `0000000`.
+const SHA_WIDTH: usize = 7;
 const MESSAGE_FLOOR: usize = 24;
 const GAP: &str = "  ";
 
@@ -300,50 +305,61 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minut
     frame.render_widget(Paragraph::new(lines), rows);
 }
 
-/// The graph pane's column widths. A `date` of zero hides the date column.
+/// The graph pane's column widths. A `None` date or SHA is a hidden column.
+#[derive(Clone, Copy)]
 struct Columns {
     rails: usize,
     message: usize,
     author: usize,
-    date: usize,
+    date: Option<usize>,
+    sha: Option<usize>,
 }
 
 impl Columns {
     /// Widths for a pane `pane` cells wide whose rails take `rails` cells. The message
-    /// takes what the other columns leave. When that is under `MESSAGE_FLOOR`, the author
-    /// is cut to its initials, and then the date is dropped, before the message shrinks.
+    /// keeps `MESSAGE_FLOOR` while the author narrows toward its initials, as the GUI's
+    /// `shareBudget` narrows Author to leave Message its fit, and shows no name when only
+    /// a sliver of one would fit. When even the initials leave the message too little,
+    /// the SHA and then the date are dropped, before the message shrinks.
     fn sized(pane: usize, rails: usize) -> Self {
-        let message = |author: usize, date: usize| {
-            let gaps = if date == 0 { 3 } else { 4 };
-            pane.saturating_sub(REF_WIDTH + rails + author + date + gaps * GAP.len())
-        };
         let candidates = [
-            (AUTHOR_WIDTH, DATE_WIDTH),
-            (BADGE_WIDTH, DATE_WIDTH),
-            (BADGE_WIDTH, 0),
+            (Some(DATE_WIDTH), Some(SHA_WIDTH)),
+            (Some(DATE_WIDTH), None),
+            (None, None),
         ];
-        let (author, date) = candidates
-            .into_iter()
-            .find(|&(author, date)| message(author, date) >= MESSAGE_FLOOR)
-            .unwrap_or((BADGE_WIDTH, 0));
+        let sized = candidates.map(|(date, sha)| {
+            let mut columns = Self {
+                rails,
+                message: 0,
+                author: 0,
+                date,
+                sha,
+            };
+            let others = REF_WIDTH + 2 * GAP.len() + rails + columns.trailing();
+            let room = pane.saturating_sub(others + MESSAGE_FLOOR);
+            columns.author = if room >= BADGE_WIDTH + NAME_FLOOR {
+                room.min(AUTHOR_WIDTH)
+            } else {
+                BADGE_WIDTH
+            };
+            columns.message = pane.saturating_sub(others + columns.author);
+            columns
+        });
+        let [.., narrowest] = sized;
 
-        Self {
-            rails,
-            message: message(author, date),
-            author,
-            date,
-        }
+        sized
+            .into_iter()
+            .find(|columns| columns.message >= MESSAGE_FLOOR)
+            .unwrap_or(narrowest)
     }
 
-    /// The cells right of the message: the author and the date, with their gaps.
-    const fn trailing(&self) -> usize {
-        let date = if self.date == 0 {
-            0
-        } else {
-            GAP.len() + self.date
-        };
-
-        GAP.len() + self.author + date
+    /// The cells right of the message: the author, the date and the SHA, with their gaps.
+    fn trailing(&self) -> usize {
+        [Some(self.author), self.date, self.sha]
+            .into_iter()
+            .flatten()
+            .map(|width| GAP.len() + width)
+            .sum()
     }
 }
 
@@ -361,8 +377,11 @@ fn header_line(columns: &Columns) -> Line<'static> {
             columns.author,
         ),
     ];
-    if columns.date > 0 {
-        titles.push(fit("DATE", columns.date));
+    if let Some(width) = columns.date {
+        titles.push(fit("DATE", width));
+    }
+    if let Some(width) = columns.sha {
+        titles.push(fit("SHA", width));
     }
     let text = titles.join(GAP);
 
@@ -406,16 +425,20 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
             } else {
                 spans.push(Span::raw(GAP));
                 spans.extend(author_spans(&commit.author_name, columns.author));
-                if columns.date > 0 {
+                let muted = Style::new().fg(theme::TEXT_MUTED);
+                if let Some(width) = columns.date {
                     spans.push(Span::raw(GAP));
                     spans.push(Span::styled(
                         format!(
                             "{:>width$}",
-                            labels::relative(commit.author_timestamp, now_minute),
-                            width = columns.date
+                            labels::relative(commit.author_timestamp, now_minute)
                         ),
-                        Style::new().fg(theme::TEXT_MUTED),
+                        muted,
                     ));
+                }
+                if let Some(width) = columns.sha {
+                    spans.push(Span::raw(GAP));
+                    spans.push(Span::styled(fit(&commit.short_oid, width), muted));
                 }
             }
         }
@@ -682,7 +705,7 @@ mod tests {
         };
         GraphCommit {
             oid: "c".to_owned(),
-            short_oid: "c".to_owned(),
+            short_oid: "abc1234".to_owned(),
             summary: "feat: add search".to_owned(),
             body: None,
             author_name: "Ada Lovelace".to_owned(),
@@ -845,7 +868,7 @@ mod tests {
     fn a_commit_row_shows_its_ref_node_message_author_and_age() {
         let mut app = app();
 
-        let screen = screen(&mut app, 120, 10);
+        let screen = screen(&mut app, 132, 10);
 
         let row = line_with(&screen, "feat: add search");
         for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
@@ -892,7 +915,7 @@ mod tests {
 
     /// The style of the cell where `text` starts on the screen.
     fn style_of(app: &mut App, text: &str) -> Style {
-        let mut terminal = Terminal::new(TestBackend::new(120, 10)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(132, 10)).unwrap();
         terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
         let buffer = terminal.backend().buffer();
 
@@ -941,6 +964,17 @@ mod tests {
     }
 
     #[test]
+    fn a_commit_row_ends_with_its_short_sha_as_in_the_gui() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(screen[1].contains("SHA"), "{:?}", screen[1]);
+        let row = line_with(&screen, "feat: add search").trim_end();
+        assert!(row.ends_with("3mo ago  abc1234"), "{row:?}");
+    }
+
+    #[test]
     fn a_ref_name_of_emoji_presentation_sequences_is_cut_to_its_column() {
         let mut commit = commit();
         commit.refs[0].short_name = "\u{2764}\u{fe0f}".repeat(20);
@@ -984,23 +1018,34 @@ mod tests {
     }
 
     #[test]
-    fn a_narrow_terminal_keeps_the_message_by_cutting_the_author_to_initials() {
+    fn the_author_name_takes_the_room_the_message_leaves() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 120, 10);
+
+        let row = line_with(&screen, "feat: add search");
+        assert!(row.contains(" AL  Ada Love… "), "{row:?}");
+    }
+
+    #[test]
+    fn a_narrow_terminal_drops_the_sha_before_the_author_name() {
         let mut app = app();
 
         let screen = screen(&mut app, 100, 10);
 
         let row = line_with(&screen, "feat: add search");
-        assert!(row.contains("AL") && row.contains("3mo ago"), "{row:?}");
-        assert!(!row.contains("Ada"), "{row:?}");
+        assert!(row.contains("Ada L…") && row.contains("3mo ago"), "{row:?}");
+        assert!(!row.contains("abc1234"), "{row:?}");
     }
 
     #[test]
-    fn a_narrower_terminal_drops_the_date_before_the_message() {
+    fn a_narrower_terminal_drops_the_date_and_the_name_before_the_message() {
         let mut app = app();
 
         let screen = screen(&mut app, 80, 10);
 
         let row = line_with(&screen, "feat: add search");
-        assert!(row.contains("AL") && !row.contains("ago"), "{row:?}");
+        assert!(row.contains("AL") && !row.contains("Ada"), "{row:?}");
+        assert!(!row.contains("ago"), "{row:?}");
     }
 }
