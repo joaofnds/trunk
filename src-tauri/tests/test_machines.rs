@@ -736,6 +736,17 @@ fn a_machine_that_answers_again_is_connected_by_the_next_try() {
 }
 
 #[test]
+fn a_try_at_a_machine_that_is_connected_makes_no_connection() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.reconnect();
+
+    assert_eq!(delta.heard(), ["connected", "open_repo /repository"]);
+    assert_eq!(delta.told(), [] as [Value; 0]);
+}
+
+#[test]
 fn a_machine_that_still_does_not_answer_is_told_as_not_connected_after_each_try() {
     let delta = not_connected_with_a_repository_open();
 
