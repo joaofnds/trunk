@@ -1,0 +1,21 @@
+[package]
+name = "trunk-tui"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "259699f5651aef09adc3285a8af70eaca8348540" }
+git2 = { version = "0.21", features = ["vendored-libgit2", "vendored-openssl", "https", "ssh"] }
+ratatui = "0.30"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
