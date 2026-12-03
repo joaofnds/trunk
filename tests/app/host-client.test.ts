@@ -113,6 +113,18 @@ describe("host client", () => {
 		expect(isRunning(host.pid)).toBe(false);
 	});
 
+	it("never reaches this machine's own Tailscale", async () => {
+		host = await HostClient.spawn();
+
+		const opening = host.invoke("open_repo", {
+			path: "tailnet://delta/repository",
+		});
+
+		await expect(opening).rejects.toThrow(
+			"Tailscale could not be run on this machine",
+		);
+	});
+
 	it("leaves a command still waiting when the application quits unanswered, as a closed window leaves it", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.hang("delta");

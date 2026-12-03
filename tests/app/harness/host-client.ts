@@ -633,6 +633,9 @@ function cliBinary(): string {
  * variables and the global git config are scrubbed exactly as `justfile:8` does
  * for the Rust suite, or the rebase editor-pin guards pass with the production
  * fix reverted; and `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
+ * `TRUNK_TAILSCALE` names a client that is not there, so a host finds this
+ * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
+ * says otherwise.
  */
 function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
@@ -641,6 +644,7 @@ function hostEnvironment(home: string): NodeJS.ProcessEnv {
 		TRUNK_DATA_DIR: join(home, "review-store"),
 		SHELL: "",
 		GIT_CONFIG_GLOBAL: "/dev/null",
+		TRUNK_TAILSCALE: join(home, "no-tailscale"),
 	};
 	delete env.XDG_DATA_HOME;
 	delete env.GIT_EDITOR;
