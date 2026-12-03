@@ -458,9 +458,7 @@ async function refreshRefs() {
 			onrefschange?.(result);
 		}
 	} catch {
-		if (sidebarActive && seq === loadSeq && path === refsPath) {
-			refs = null;
-		}
+		// The refs read last stay: a read that fails says nothing about them.
 	} finally {
 		if (sidebarActive && seq === loadSeq && path === refsPath) {
 			loading = false;

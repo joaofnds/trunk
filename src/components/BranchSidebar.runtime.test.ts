@@ -562,6 +562,29 @@ describe("BranchSidebar ref visibility", () => {
 	);
 });
 
+describe("BranchSidebar when its refs cannot be read", () => {
+	it("keeps the refs it read last", async () => {
+		host.seedResponse("list_refs", refs("main"));
+		render(SidebarRefreshHarness, {
+			context: new Map([[SCHEDULER, clock]]),
+		});
+		await screen.findByText("main");
+		const failing = host.holdNextReply("list_refs");
+		const next = host.holdNextReply("list_refs");
+		await fireEvent.click(screen.getByText("Complete command"));
+		await failing.entered;
+		await fireEvent.click(screen.getByText("Complete command"));
+
+		failing.reject({
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		});
+		await next.entered;
+
+		expect(screen.getByText("main")).toBeInTheDocument();
+	});
+});
+
 describe("BranchSidebar completed commands", () => {
 	it("updates refs after a busy read without advancing the refresh timer", async () => {
 		host.seedResponse("list_refs", refs("initial"));
