@@ -1,11 +1,13 @@
 //! What the viewing side sends a machine across the life and death of its connections.
-//! The `ssh` here is a script that plays a server: it writes down each line it reads
-//! and answers every command with nothing, except the one that makes it hang up.
+//! The `ssh` here is a script that plays a server. One writes down each line it reads
+//! and answers every command with nothing, except the one that makes it hang up. The
+//! other keeps its answer until it has heard a beat.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::mpsc;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
@@ -15,6 +17,10 @@ use trunk_lib::machines::{Answer, Machines, Request, Settings};
 
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
+
+/// Far longer than any answer takes, so that a command nothing answers fails its test
+/// in place of hanging it.
+const DEADLINE: Duration = Duration::from_mins(1);
 
 /// A machine named `delta` whose every connection is the script, and what the
 /// script was sent.
@@ -26,10 +32,18 @@ struct Delta {
 
 impl Delta {
     fn reachable() -> Self {
+        Self::served_by(server_script)
+    }
+
+    fn answering_only_after_a_beat() -> Self {
+        Self::served_by(|_| BEAT_FIRST_SCRIPT.into())
+    }
+
+    fn served_by(script: impl Fn(&std::path::Path) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
         let ssh = directory.path().join("ssh");
-        std::fs::write(&ssh, server_script(&heard)).unwrap();
+        std::fs::write(&ssh, script(&heard)).unwrap();
         std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
         let settings = Settings::from_environment(|variable| match variable {
             "TRUNK_SSH" => Some(ssh.to_str().unwrap().into()),
@@ -53,7 +67,9 @@ impl Delta {
         self.machines
             .send(request, move |answer| answered.send(answer).unwrap());
 
-        answers.recv().unwrap()
+        answers
+            .recv_timeout(DEADLINE)
+            .expect("the command is answered")
     }
 
     /// Each connection made and each command sent, oldest first.
@@ -96,6 +112,24 @@ done
         heard = heard.display()
     )
 }
+
+/// A server that keeps the answer to a command until it has heard a beat. Its first
+/// message names a beat every millisecond.
+const BEAT_FIRST_SCRIPT: &str = r#"#!/bin/sh
+printf '\n__TRUNK_SERVE__\n{"beatMs":1}\n'
+owed=
+while read -r line; do
+	case "$line" in
+	*'"beat"'*)
+		if [ -n "$owed" ]; then
+			printf '{"id":%s,"ok":null}\n' "$owed"
+			owed=
+		fi
+		;;
+	*) owed=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p') ;;
+	esac
+done
+"#;
 
 fn connection_ended() -> Answer {
     Err(Value::String(
@@ -175,4 +209,13 @@ fn a_new_connection_leaves_a_repository_the_window_force_closed_unopened() {
         heard_after_closing_with("force_close_repo"),
         ["get_status /other"]
     );
+}
+
+#[test]
+fn a_connection_is_sent_beats_at_the_pace_its_servers_first_message_names() {
+    let delta = Delta::answering_only_after_a_beat();
+
+    let answer = delta.answer("get_status", "/repository");
+
+    assert_eq!(answer, Ok(Value::Null));
 }
