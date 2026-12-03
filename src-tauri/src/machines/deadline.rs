@@ -223,8 +223,9 @@ mod tests {
 
     /// A link listened to by the clock whose beat is a millisecond, and what hears
     /// of it being cut. `over` keeps it going while it is held.
-    fn listened_by_the_clock() -> (mpsc::Sender<Infallible>, mpsc::Receiver<()>) {
-        let (open, over) = mpsc::channel();
+    /// Listens by the clock to a link whose end is `over`, and returns what says
+    /// the link was cut.
+    fn listened_by_the_clock(over: mpsc::Receiver<Infallible>) -> mpsc::Receiver<()> {
         let (was_cut, cut) = mpsc::channel();
 
         listen_by_the_clock(Listened {
@@ -234,21 +235,24 @@ mod tests {
             over,
         });
 
-        (open, cut)
+        cut
     }
 
     #[test]
     fn a_link_that_the_clock_finds_carrying_nothing_is_cut() {
-        let (_open, cut) = listened_by_the_clock();
+        let (_open, over) = mpsc::channel();
+
+        let cut = listened_by_the_clock(over);
 
         assert_eq!(cut.recv(), Ok(()));
     }
 
     #[test]
     fn a_link_that_is_over_is_no_longer_listened_to() {
-        let (open, cut) = listened_by_the_clock();
-
+        let (open, over) = mpsc::channel();
         drop(open);
+
+        let cut = listened_by_the_clock(over);
 
         assert_eq!(cut.recv(), Err(mpsc::RecvError));
     }
