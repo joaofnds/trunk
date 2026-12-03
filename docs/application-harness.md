@@ -215,6 +215,9 @@ so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta r
 tab with no call to `app.events.externalChange`, and so does the report each server makes of
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
+What the tab changes in a repository on another machine, one scenario to a file: an Undo
+of its newest commit and the Redo that puts it back, in `tests/app/remote-undo.test.ts`.
+
 The images of a repository on another machine, one scenario to a file: an image changed
 since its commit, read on both sides of its diff, in `tests/app/remote-image-diff.test.ts`,
 and the images a Markdown file refers to, read from the rendered view, one of them a file
