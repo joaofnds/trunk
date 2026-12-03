@@ -419,13 +419,19 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
     Line::from(spans)
 }
 
-/// The checked-out branch when the row carries it, otherwise the row's first ref. A
-/// stash's own ref is not shown: its row already reads as a stash.
+/// The ref the GUI's `sortRefs` puts first (`src/lib/ref-pill-data.ts` at 259699f): the
+/// checked-out branch, then a local branch, a tag, a remote branch, keeping the row's
+/// order among equals. A stash's own ref is not shown: its row already reads as a stash.
 fn shown_ref(commit: &GraphCommit) -> Option<&RefLabel> {
-    let mut named = pill_refs(commit);
-    let first = named.clone().next();
-
-    named.find(|label| label.is_head).or(first)
+    pill_refs(commit).min_by_key(|label| {
+        let kind = match label.ref_type {
+            RefType::LocalBranch => 0,
+            RefType::Tag => 1,
+            RefType::Stash => 2,
+            RefType::RemoteBranch => 3,
+        };
+        (!label.is_head, kind)
+    })
 }
 
 fn pill_refs(commit: &GraphCommit) -> impl Iterator<Item = &RefLabel> + Clone {
@@ -822,6 +828,43 @@ mod tests {
         for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
             assert!(row.contains(part), "{part:?} missing from {row:?}");
         }
+    }
+
+    fn label(short_name: &str, ref_type: RefType) -> RefLabel {
+        RefLabel {
+            name: String::new(),
+            short_name: short_name.to_owned(),
+            ref_type,
+            is_head: false,
+            color_index: 0,
+        }
+    }
+
+    #[test]
+    fn a_row_names_the_checked_out_branch_before_another_branch() {
+        let mut commit = commit();
+        let mut main = label("main", RefType::LocalBranch);
+        main.is_head = true;
+        commit.refs = vec![label("feature", RefType::LocalBranch), main];
+        let mut app = app_of(commit);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(!line_with(&screen, "feat: add search").contains("feature"));
+    }
+
+    #[test]
+    fn a_row_names_a_tag_before_a_remote_branch_as_the_gui_does() {
+        let mut commit = commit();
+        commit.refs = vec![
+            label("origin/main", RefType::RemoteBranch),
+            label("v1", RefType::Tag),
+        ];
+        let mut app = app_of(commit);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(line_with(&screen, "feat: add search").contains("◇ v1"));
     }
 
     #[test]
