@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
-use super::{Answer, Deadline, GiveUp, Settings};
+use super::{Answer, Deadline, GiveUp, OutOfGrace, Settings, Timed};
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -129,7 +129,8 @@ impl Connection {
     /// `ssh` is then ended and waited for, like one whose output ended first, so a
     /// machine that never answers leaves no process behind. The try begins for
     /// `deadline` before `ssh` is started, so whatever sees that `ssh` running can
-    /// have the try given up.
+    /// have the try given up. `out_of_grace` is what `deadline` calls before that,
+    /// once the try has gone on for longer than goes unsaid.
     ///
     /// What `ssh` writes for the user goes to a file with no name, since a pipe is
     /// held open by whatever `ssh` leaves running and reading one to its end could
@@ -142,11 +143,15 @@ impl Connection {
         settings: &Settings,
         machine: &str,
         deadline: &Deadline,
+        out_of_grace: OutOfGrace,
         reported: impl Fn(Reported) + Send + 'static,
         when_ended: impl FnOnce() + Send + 'static,
     ) -> Result<Self, Unreachable> {
         let (opened, opening_read) = mpsc::channel();
-        deadline.begins(gives_up(opened.clone()));
+        deadline.begins(Timed {
+            out_of_grace,
+            give_up: gives_up(opened.clone()),
+        });
 
         let mut said = tempfile::tempfile()?;
         let mut child = Command::new(&settings.ssh)

@@ -68,10 +68,29 @@ enum Request {
 #[derive(Deserialize)]
 #[serde(tag = "verb", rename_all = "camelCase")]
 enum Aside {
+    /// Every try at connecting to another machine being made now has gone on for
+    /// longer than goes unsaid. A command that waits for such a try is unanswered
+    /// until this arrives or the try is over, and requests are served one at a
+    /// time.
+    ConnectGracePasses { id: u64 },
     /// The time a try at connecting to another machine may take runs out, for
-    /// every try being made now. The command that waits for such a try is
-    /// unanswered until this arrives, and requests are served one at a time.
+    /// every try being made now, each of which runs out of grace first when it
+    /// had not. The command that waits for such a try is unanswered until this
+    /// arrives, and requests are served one at a time.
     ConnectDeadlinePasses { id: u64 },
+}
+
+impl Aside {
+    /// What the thread that reads the request answers it with: how many tries
+    /// `connecting` told.
+    fn answered(&self, connecting: &Deadlines) -> Value {
+        let (id, told) = match self {
+            Self::ConnectGracePasses { id } => (*id, connecting.grace_passes()),
+            Self::ConnectDeadlinePasses { id } => (*id, connecting.pass()),
+        };
+
+        reply_line(id, Ok(Ok(json!(told))))
+    }
 }
 
 impl Request {
@@ -227,8 +246,8 @@ fn requests(output: &Output, connecting: &Deadlines) -> std::sync::mpsc::Receive
         for line in std::io::stdin().lock().lines() {
             let line =
                 line.unwrap_or_else(|e| end_where_it_stands(&format!("read its input: {e}")));
-            if let Ok(Aside::ConnectDeadlinePasses { id }) = serde_json::from_str(&line) {
-                output.send(&reply_line(id, Ok(Ok(json!(connecting.pass())))));
+            if let Ok(aside) = serde_json::from_str::<Aside>(&line) {
+                output.send(&aside.answered(&connecting));
                 continue;
             }
 
@@ -255,8 +274,8 @@ fn end_where_it_stands(why: &str) -> ! {
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
 /// unchanged while no filesystem watch is created (D2). A try at connecting to
-/// another machine has had its time when `connecting` says so, and never by the
-/// clock.
+/// another machine is out of grace, and has had its time, when `connecting` says
+/// so, and never by the clock.
 fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
         headless::builder(),

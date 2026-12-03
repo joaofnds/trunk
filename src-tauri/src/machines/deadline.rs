@@ -8,42 +8,68 @@ use std::time::Duration;
 /// for as long as its `ssh` goes on waiting.
 const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
 
+/// How long a try at connecting again, after a connection ended, goes on before
+/// the window is told the machine is not connected.
+///
+/// A try that is over sooner is one the user never hears of. One that is not
+/// leaves every command for the machine waiting with nothing on screen to say why.
+const GRACE_FOR_A_TRY: Duration = Duration::from_secs(2);
+
+/// What a try at connecting is told through that its grace has run out.
+pub type OutOfGrace = Box<dyn FnOnce() + Send>;
+
 /// What a try at connecting is given up through.
 pub type GiveUp = Box<dyn FnOnce() + Send>;
 
-/// What gives up each try at connecting that has had its time.
-pub struct Deadline(Box<dyn Fn(GiveUp) + Send + Sync>);
+/// What a try at connecting is told as its time passes. A try that is over
+/// ignores both.
+pub struct Timed {
+    /// Called once the try has gone on for longer than goes unsaid.
+    pub out_of_grace: OutOfGrace,
+    /// Called once the try has had its time, which is after its grace ran out.
+    pub give_up: GiveUp,
+}
+
+/// What tells each try at connecting that its grace has run out, and gives it up
+/// once it has had its time.
+pub struct Deadline(Box<dyn Fn(Timed) + Send + Sync>);
 
 impl Deadline {
-    /// Each try is given up `TIME_FOR_A_TRY` of the machine's clock after it began.
+    /// Each try is out of grace `GRACE_FOR_A_TRY` of the machine's clock after it
+    /// began, and is given up `TIME_FOR_A_TRY` after it began.
     #[must_use]
     pub fn by_the_clock() -> Self {
-        Self::after(TIME_FOR_A_TRY)
+        Self::after(GRACE_FOR_A_TRY, TIME_FOR_A_TRY)
     }
 
-    /// Each try is given up `time` of the machine's clock after it began.
-    fn after(time: Duration) -> Self {
-        Self::told_by(move |give_up| {
+    /// Each try is out of grace `grace` of the machine's clock after it began, and
+    /// is given up `time` after it began.
+    fn after(grace: Duration, time: Duration) -> Self {
+        Self::told_by(move |timed| {
             std::thread::Builder::new()
                 .name("machine-deadline".into())
                 .spawn(move || {
-                    std::thread::sleep(time);
-                    give_up();
+                    std::thread::sleep(grace);
+                    (timed.out_of_grace)();
+
+                    std::thread::sleep(time.saturating_sub(grace));
+                    (timed.give_up)();
                 })
-                .expect("start the thread that gives a try up");
+                .expect("start the thread that times a try");
         })
     }
 
-    /// `began` is handed what gives up each try as the try begins, and calls it
-    /// when the try has had its time.
-    pub fn told_by(began: impl Fn(GiveUp) + Send + Sync + 'static) -> Self {
+    /// `began` is handed what each try is told through as the try begins. It calls
+    /// the one when the try's grace has run out, and the other when the try has
+    /// had its time.
+    pub fn told_by(began: impl Fn(Timed) + Send + Sync + 'static) -> Self {
         Self(Box::new(began))
     }
 
-    /// A try began, and `give_up` is called once it has had its time. A try that
-    /// is over by then ignores the call.
-    pub(super) fn begins(&self, give_up: GiveUp) {
-        (self.0)(give_up);
+    /// A try began. `timed` is called as its time passes, and a try that is over
+    /// by then ignores the call.
+    pub(super) fn begins(&self, timed: Timed) {
+        (self.0)(timed);
     }
 }
 
@@ -52,12 +78,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_try_is_given_up_once_the_clock_says_it_has_had_its_time() {
-        let deadline = Deadline::after(Duration::from_millis(1));
-        let (given_up, gave_up) = std::sync::mpsc::channel();
+    fn a_try_is_told_its_grace_ran_out_and_then_given_up_as_the_clock_says() {
+        let deadline = Deadline::after(Duration::from_millis(1), Duration::from_millis(2));
+        let (told, passed) = std::sync::mpsc::channel();
+        let given_up = told.clone();
 
-        deadline.begins(Box::new(move || given_up.send(()).unwrap()));
+        deadline.begins(Timed {
+            out_of_grace: Box::new(move || told.send("out of grace").unwrap()),
+            give_up: Box::new(move || given_up.send("given up").unwrap()),
+        });
 
-        gave_up.recv().unwrap();
+        assert_eq!(passed.recv().unwrap(), "out of grace");
+        assert_eq!(passed.recv().unwrap(), "given up");
     }
 }

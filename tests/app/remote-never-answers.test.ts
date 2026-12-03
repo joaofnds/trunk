@@ -21,9 +21,7 @@ describe("a repository on a machine that goes silent", () => {
 
 		await app.connectingTakesTooLong();
 
-		await expect(
-			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
-		).resolves.toEqual({
+		await expect(app.saysWhyNotConnected()).resolves.toEqual({
 			says: "Not connected to delta. Reconnecting…",
 			reason: "it did not answer in time",
 			offers: ["Retry"],

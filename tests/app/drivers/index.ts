@@ -262,14 +262,23 @@ export class AppDriver {
 	}
 
 	/** Takes delta off the network the way that says nothing, and returns what
-	 *  the tab says once the try at connecting again has had its time. */
+	 *  the tab says once the try at connecting again has had its time, which is
+	 *  when it says why. */
 	async loseDeltaToSilence(): Promise<NotConnected> {
 		await this.deltaGoesSilent();
 		await this.connectingTakesTooLong();
 
-		return this.elapseUntil("what the tab says of delta", () =>
-			this.notConnected(),
-		);
+		return this.saysWhyNotConnected();
+	}
+
+	/** What the tab says about a machine it is not connected to, once it says
+	 *  why, which is when a try at connecting has failed. */
+	saysWhyNotConnected(): Promise<NotConnected> {
+		return this.elapseUntil("why the tab says it is not connected", () => {
+			const said = this.notConnected();
+
+			return said?.reason ? said : null;
+		});
 	}
 
 	/** Waits for a try at connecting that no machine answers. */
@@ -277,6 +286,22 @@ export class AppDriver {
 		await waitFor("a connection that never answers", () =>
 			this.connectionsLeftWaiting().length > 0 ? true : null,
 		);
+	}
+
+	/** Waits for a try at connecting that no machine answers and has it go on
+	 *  for longer than goes unsaid, with every other try waiting then. Returns
+	 *  once the window is settled. A try the app made by itself when a
+	 *  connection ended is told to the window later, so wait for what the tab
+	 *  says of it. */
+	async connectingOutlastsItsGrace(): Promise<void> {
+		await this.connectionWaits();
+
+		const told = await this.host.connectGracePasses();
+		if (told === 0)
+			throw new Error(
+				"the grace of a try at connecting ran out and no try had begun",
+			);
+		await this.settled();
 	}
 
 	/** Waits for a try at connecting that no machine answers and has it run out

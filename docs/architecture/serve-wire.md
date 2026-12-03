@@ -300,12 +300,32 @@ A tab left alone sends nothing, so a connection made only by a command would lea
 showing a repository it can no longer reach, with nothing said. The thread that read the
 connection therefore makes the next one itself, as soon as the `ssh` behind the old one
 has been ended, whenever the window has a repository open on that machine. A command
-that finds the connection ended before that thread got there makes the next one in its
-place, the same way and to the same end, and the thread then finds nothing left to do.
-When that works the window hears only the `repo-changed` and `reviews-changed` above,
-and a tab shows what changed meanwhile with no word about the connection.
+that finds the connection ended before that thread got there has the next one made in
+its place, the same way and to the same end, and the thread then finds nothing left to
+do. That try runs on a thread of its own, and the command waits for it as every command
+for the machine does. When the try is over within two seconds and made a connection, the
+window hears only the `repo-changed` and `reviews-changed` above, and a tab shows what
+changed meanwhile with no word about the connection.
 
-When it does not, the machine is not connected. The viewing side emits
+A try that has read no first message two seconds after it began has outlasted its
+grace, and the machine is not connected from that moment, as after a try that failed.
+The viewing side emits `machine-connection-changed` with
+`{ machine, connected: false, reason: null }`, since the try may yet be answered, and
+rejects every command for the machine with `machine_not_connected`, the ones that
+waited for the try included. The try goes on. When a server answers it, the window
+hears the `repo-changed` and `reviews-changed` of the new connection and then
+`connected: true`. When it fails, the window hears `connected: false` again, with the
+reason. So while a tab says nothing of its machine, a command for it waits for a first
+message for two seconds at most, and once the tab says the machine is not connected a
+command is refused at once. Without the grace a machine that goes silent kept every
+command waiting, with nothing on screen, for the ten seconds of the try. Two seconds is
+a choice made while this was built, to be set against a real `ssh`. It is
+`GRACE_FOR_A_TRY` beside `TIME_FOR_A_TRY`, and what tells a try its time is up tells it
+this too. The first try at a machine has no grace, since the window has nothing open
+there until it is over and the tab that waits for it says it is loading. A try
+`reconnect_machine` makes has none either, since the window was told already.
+
+When the try makes no connection, the machine is not connected. The viewing side emits
 `machine-connection-changed` to the window with `{ machine, connected: false, reason }`,
 where `reason` says why the try failed, in the words `machine_unreachable` gives a first
 command: the last line `ssh` wrote that says anything when the connection ended before
@@ -332,17 +352,20 @@ does not answer delays no command for another machine and none for the viewing m
 While a machine is being tried:
 
 - A command for it waits for the try, and is then sent on the connection the try made
-  or rejected as the try left the machine. One that waited for a first connection that
+  or rejected as the try left the machine, or rejected when the try outlasts its grace.
+  One that waited for a first connection that
   was not made makes a try of its own, so several commands made together for a machine
   that never answers are rejected ten seconds apart.
 - A command for it is rejected with `machine_not_connected` at once when the machine was
-  already not connected, which is the case for every try `reconnect_machine` makes,
-  until the try reads a server's first message. From that message on the machine is
+  already not connected, which is the case for every try `reconnect_machine` makes and
+  for a try that outlasted its grace, until the try reads a server's first message. From that message on the machine is
   no longer not connected, although the window has not been told so yet, and a command
   waits for the try like any other. So the command a tab makes when it hears
   `server_replaced` for its repository is sent on the new connection, while the other
   repositories open on the machine are still being opened there.
-- A second `reconnect_machine` for it answers at once and makes no second try.
+- A `reconnect_machine` for it answers at once and makes no second try. The window
+  sends one a second after it hears a try outlasted its grace, and hears how that try
+  went by the event.
 - The thread that read its last connection waits for the try, and then finds nothing
   left to do.
 - A command that closes a repository on it, the machine being not connected, is
@@ -352,19 +375,18 @@ While a machine is being tried:
   before that is not opened, and a close made after it waits for the try and is sent
   to the new server.
 
-Only the app command `reconnect_machine` tries again. It takes the machine's name, makes
-one try and answers when the try is over, which is ten seconds later at most for a
-machine that never answers. The window hears how it went by the same
+Once a try has failed, only the app command `reconnect_machine` tries again. It takes
+the machine's name, makes one try and answers when the try is over, which is ten seconds
+later at most for a machine that never answers. The window hears how it went by the same
 event: `connected: true` after the notices of the new connection, or `connected: false`
-with why this try failed. The window calls it a second after it hears the machine
-is not connected, then after each try that fails waits twice as long, up to thirty
-seconds, and at once when the user presses Retry in the band the tab shows, unless a
-try is already being made
-(`src/lib/machine-connections.svelte.ts`, `src/components/MachineBand.svelte`). The
-wait starts at a second again only after the machine has stayed connected for thirty
-seconds, so a server that ends as soon as it is reached is tried every thirty seconds at
-most. The schedule is in the window because its timers are the ones the application
-harness drives.
+with why this try failed. The window calls it a second after it hears the machine is not
+connected, then after each try that fails waits twice as long, up to thirty seconds, and
+at once when the user presses Retry in the band the tab shows, unless a try is already
+being made (`src/lib/machine-connections.svelte.ts`,
+`src/components/MachineBand.svelte`). The wait starts at a second again only after the
+machine has stayed connected for thirty seconds, so a server that ends as soon as it is
+reached is tried every thirty seconds at most. The schedule is in the window because its
+timers are the ones the application harness drives.
 
 When the window closes its last repository on a machine that is not connected, the
 viewing side forgets the machine and emits `connected: true`, which here says that

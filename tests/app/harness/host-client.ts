@@ -351,9 +351,17 @@ export class HostClient {
 		return readFileSync(hung, "utf8").trim().split("\n").map(Number);
 	}
 
+	/** Has every try at connecting the host is making now go on for longer than
+	 *  goes unsaid. Returns how many tries were told so, the ones over by now
+	 *  included, so none means no try was being made. */
+	async connectGracePasses(): Promise<number> {
+		return (await this.request({ verb: "connectGracePasses" })) as number;
+	}
+
 	/** Has the time a try at connecting may take run out for every try the host
-	 *  is making now. Returns how many tries began since this was last asked,
-	 *  the ones over by now included, so none means no try was being made. */
+	 *  is making now, each of which goes on for longer than goes unsaid first.
+	 *  Returns how many tries began since this was last asked, the ones over by
+	 *  now included, so none means no try was being made. */
 	async connectDeadlinePasses(): Promise<number> {
 		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
 	}

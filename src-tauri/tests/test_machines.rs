@@ -3,8 +3,8 @@
 //! and answers every command with nothing, except the one that makes it hang up and
 //! the one for a commit message, and every request for an asset with three bytes. The
 //! other keeps its answer until it has heard a beat, and a third answers with bytes
-//! nothing asked for. The time a try at connecting may take passes when a test says
-//! so, and never by the clock.
+//! nothing asked for. The grace of a try at connecting runs out, and the time it
+//! may take passes, when a test says so, and never by the clock.
 #![cfg(unix)]
 
 #[path = "common/deadlines.rs"]
@@ -370,6 +370,17 @@ impl Delta {
         std::fs::write(&self.signs.kept_back, path).unwrap();
     }
 
+    /// A script keeps back its first message from now on.
+    fn keeps_back_its_first_message(&self) {
+        std::fs::write(&self.signs.late, "").unwrap();
+    }
+
+    /// Returns once a script keeps back its first message, with what the kept
+    /// message is let go through.
+    fn wait_for_its_first_message_to_be_kept_back(&self) -> KeptBack {
+        KeptBack(self.signs.keeping.read_once_a_script_writes())
+    }
+
     /// Sends `command` for the repository at `path` on the machine, whose script
     /// keeps back its first message. Returns once the script has run that far, with
     /// where the answer arrives and what the kept message is let go through.
@@ -378,7 +389,7 @@ impl Delta {
         command: &str,
         path: &str,
     ) -> (mpsc::Receiver<Answer>, KeptBack) {
-        std::fs::write(&self.signs.late, "").unwrap();
+        self.keeps_back_its_first_message();
 
         let connecting = one_connection_at_a_time();
         let answers = self.sent(command, json!({ "path": format!("ssh://delta{path}") }));
@@ -400,7 +411,19 @@ impl Delta {
         kept
     }
 
-    /// Every try at connecting made so far has had the time a try may take.
+    /// Every try at connecting made so far has gone on for longer than goes unsaid.
+    fn grace_for_a_try_passes(&self) {
+        self.deadlines.grace_passes();
+    }
+
+    /// The first try at connecting made has gone on for longer than goes unsaid,
+    /// and no try made after it has.
+    fn grace_for_its_first_try_passes(&self) {
+        self.deadlines.grace_passes_for_the_first(1);
+    }
+
+    /// Every try at connecting made so far has had the time a try may take, which
+    /// is longer than goes unsaid.
     fn time_for_a_try_passes(&self) {
         self.deadlines.pass();
     }
@@ -1084,8 +1107,11 @@ fn a_machine_that_goes_silent_is_told_as_not_connected_once_the_try_has_had_its_
     delta.time_for_a_try_passes();
 
     assert_eq!(
-        delta.told_once(1),
-        [not_connected(Some(&did_not_answer_in_time()))]
+        delta.told_once(2),
+        [
+            not_connected(None),
+            not_connected(Some(&did_not_answer_in_time()))
+        ]
     );
 }
 
@@ -1256,4 +1282,135 @@ fn a_repository_closed_where_the_window_has_another_open_is_not_sent_to_the_mach
 
     assert_eq!(answer, Ok(Value::Null));
     assert_eq!(delta.heard(), ["connected", "open_repo /a"]);
+}
+
+/// A machine with `/repository` open on it that went silent, in the middle of the
+/// try at connecting again that its connection ending began.
+fn silent_while_connected_again() -> Delta {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.goes_silent();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+    delta.wait_for_its_ssh_to_be_silent();
+
+    delta
+}
+
+#[test]
+fn a_try_at_connecting_again_that_outlasts_its_grace_is_told_as_not_connected_with_no_reason() {
+    let delta = silent_while_connected_again();
+
+    delta.grace_for_a_try_passes();
+
+    assert_eq!(delta.told(), [not_connected(None)]);
+}
+
+#[test]
+fn a_command_is_rejected_where_it_is_made_once_a_try_at_connecting_again_outlasted_its_grace() {
+    let delta = silent_while_connected_again();
+    delta.grace_for_a_try_passes();
+
+    let answer = delta.answer("get_status", "/repository");
+
+    assert_eq!(answer, machine_not_connected());
+}
+
+#[test]
+fn a_command_that_waits_for_a_try_at_connecting_again_is_rejected_when_its_grace_runs_out() {
+    let delta = not_connected_with_a_repository_open();
+    delta.answers_again();
+    delta.reconnect_stops_unexpectedly();
+    delta.goes_silent();
+    let answer = delta.asks_and_is_left_waiting("get_status", "/repository");
+
+    delta.grace_for_a_try_passes();
+
+    assert_eq!(
+        answer.recv_timeout(DEADLINE).unwrap(),
+        machine_not_connected()
+    );
+}
+
+/// A machine with `/repository` open on it, in the middle of the try at connecting
+/// again that its connection ending began: its new server keeps back its first
+/// message.
+fn connected_again_up_to_its_first_message() -> (Delta, KeptBack) {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.keeps_back_its_first_message();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+    let kept = delta.wait_for_its_first_message_to_be_kept_back();
+
+    (delta, kept)
+}
+
+#[test]
+fn a_machine_told_as_not_connected_at_the_grace_is_told_as_connected_once_its_server_answers() {
+    let (delta, message) = connected_again_up_to_its_first_message();
+    delta.grace_for_a_try_passes();
+
+    message.let_go();
+
+    let [replaced, reviews] = replaced("/repository");
+    assert_eq!(
+        delta.told_once(4),
+        [not_connected(None), replaced, reviews, connected()]
+    );
+    assert_eq!(delta.answer("get_status", "/repository"), Ok(Value::Null));
+}
+
+#[test]
+fn a_connection_made_again_within_its_grace_tells_the_window_nothing_of_the_machine() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(delta.told(), replaced("/repository"));
+}
+
+#[test]
+fn a_try_whose_server_answered_is_not_told_as_not_connected_when_its_grace_runs_out() {
+    let (delta, opening) = connected_again_up_to_its_second_repository();
+
+    delta.grace_for_a_try_passes();
+    let answer = delta.sent("get_status", json!({ "path": "ssh://delta/a" }));
+    opening.let_go();
+
+    assert_eq!(answer.recv_timeout(DEADLINE).unwrap(), Ok(Value::Null));
+    let ([replaced_a, _], [replaced_b, reviews]) = (replaced("/a"), replaced("/b"));
+    assert_eq!(
+        delta.told().split_off(1),
+        [replaced_a, replaced_b, reviews, connected()]
+    );
+}
+
+#[test]
+fn a_first_try_at_a_machine_that_outlasts_its_grace_tells_the_window_nothing() {
+    let delta = Delta::reachable();
+    delta.goes_silent();
+    let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
+
+    delta.grace_for_a_try_passes();
+
+    assert_eq!(delta.told(), [] as [Value; 0]);
+}
+
+#[test]
+fn a_try_the_window_asked_for_that_outlasts_its_grace_tells_the_window_nothing_more() {
+    let (delta, _over) = tried_while_silent();
+
+    delta.grace_for_a_try_passes();
+
+    assert_eq!(delta.told().split_off(1), [] as [Value; 0]);
+}
+
+#[test]
+fn the_grace_of_a_try_that_is_over_tells_the_window_nothing_of_the_try_made_after_it() {
+    let delta = silent_while_connected_again();
+
+    delta.grace_for_its_first_try_passes();
+
+    assert_eq!(delta.told(), [] as [Value; 0]);
 }

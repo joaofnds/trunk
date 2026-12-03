@@ -3,26 +3,73 @@
 
 use std::sync::{Arc, Mutex};
 
-use trunk_lib::machines::{Deadline, GiveUp};
+use trunk_lib::machines::{Deadline, GiveUp, OutOfGrace};
 
-/// The tries at connecting that began and were not yet given up.
+/// A try at connecting that began and was not yet given up.
+struct Begun {
+    /// What the try is told through that its grace ran out, until it was told.
+    out_of_grace: Option<OutOfGrace>,
+    give_up: GiveUp,
+}
+
+/// The tries at connecting that began and were not yet given up, oldest first.
 #[derive(Clone, Default)]
-pub struct Deadlines(Arc<Mutex<Vec<GiveUp>>>);
+pub struct Deadlines(Arc<Mutex<Vec<Begun>>>);
 
 impl Deadlines {
-    /// What the machines are given, so that no try is given up by the clock.
+    /// What the machines are given, so that no try is timed by the clock.
     pub fn deadline(&self) -> Deadline {
         let begun = Arc::clone(&self.0);
 
-        Deadline::told_by(move |give_up| begun.lock().unwrap().push(give_up))
+        Deadline::told_by(move |timed| {
+            begun.lock().unwrap().push(Begun {
+                out_of_grace: Some(timed.out_of_grace),
+                give_up: timed.give_up,
+            });
+        })
     }
 
-    /// Give up every try that began before now, as its time running out does.
-    /// Returns how many that was. A try that was over already ignores it.
+    /// Every try that began before now runs out of grace, as it does once it has
+    /// gone on for longer than goes unsaid. Returns how many were told so. A try
+    /// that was over already ignores it.
+    pub fn grace_passes(&self) -> usize {
+        self.grace_passes_for_the_first(usize::MAX)
+    }
+
+    /// The oldest `count` of the tries not yet given up run out of grace, and
+    /// none that began after them. Returns how many were told so, which leaves
+    /// out each that was told before.
+    pub fn grace_passes_for_the_first(&self, count: usize) -> usize {
+        let told: Vec<OutOfGrace> = self
+            .0
+            .lock()
+            .unwrap()
+            .iter_mut()
+            .take(count)
+            .filter_map(|begun| begun.out_of_grace.take())
+            .collect();
+        let passed = told.len();
+        for out_of_grace in told {
+            out_of_grace();
+        }
+
+        passed
+    }
+
+    /// Give up every try that began before now, as its time running out does,
+    /// which is after its grace ran out. Returns how many that was. A try that
+    /// was over already ignores it.
     pub fn pass(&self) -> usize {
         let begun = std::mem::take(&mut *self.0.lock().unwrap());
         let passed = begun.len();
-        for give_up in begun {
+        for Begun {
+            out_of_grace,
+            give_up,
+        } in begun
+        {
+            if let Some(out_of_grace) = out_of_grace {
+                out_of_grace();
+            }
             give_up();
         }
 
