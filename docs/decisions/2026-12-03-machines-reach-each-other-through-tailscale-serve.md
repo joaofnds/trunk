@@ -150,15 +150,23 @@ to its own Serve name (2026-12-03):
   beside an existing one and removes only that port's mapping with `off`. The
   Standalone app's CLI is `/Applications/Tailscale.app/Contents/MacOS/tailscale`, and
   `/usr/local/bin/tailscale` is a shell script that runs it.
-- Opening the connection, the TLS handshake, the upgrade and one echoed frame took
-  22 ms. That is this machine to itself, not a link between two.
+
+From a second Mac on the same home network, both on the Standalone app 1.106.3, with
+`tailscale ping` reporting a direct path at 6 to 17 ms:
+
+- The plain request and the upgrade arrived with the real login, a forged copy
+  replaced, and the second Mac's tailnet address in `X-Forwarded-For`.
+- Opening the WebSocket took 45 to 119 ms. On an open connection, a 100-byte message
+  and its echo took 9.2 to 9.4 ms at the median of each of three runs of 50, and
+  11.6 ms at worst.
+  A 1 MiB message and its echo took 68 to 160 ms. The scripts were Python with no
+  tuning, so these bound the transport from above.
 
 ## Not yet observed
 
 Each of these is proven by the first build step that depends on it:
 
-- All of the above from another machine, and what a round trip costs across a real
-  link. The figures in the 2026-12-02 record were measured through a local `sshd`.
+- A link between two networks, where Tailscale may relay.
 - The App Store variant: where its CLI is, and whether its sandbox allows the same.
 - How Trunk tells the user that HTTPS is off, given the CLI's own interactive prompt
   for it.
