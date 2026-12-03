@@ -14,7 +14,7 @@ const TWO_COMMITS: RepoSpec = {
 describe("a repository on a machine that stops answering", () => {
 	afterEach(teardown);
 
-	it("says it is not connected, with what ssh wrote, over the commits it had", async () => {
+	it("says it is not connected, with why, over the commits it had", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 
@@ -24,7 +24,7 @@ describe("a repository on a machine that stops answering", () => {
 			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
 		).resolves.toEqual({
 			says: "Not connected to delta. Reconnecting…",
-			sshWrote: "ssh: connect to host delta port 22: Operation timed out",
+			reason: "ssh: connect to host delta port 22: Operation timed out",
 			offers: ["Retry"],
 		});
 		expect(app.repo.commitRows()).toEqual(["Second", "First"]);

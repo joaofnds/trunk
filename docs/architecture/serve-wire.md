@@ -306,12 +306,16 @@ When that works the window hears only the `repo-changed` and `reviews-changed` a
 and a tab shows what changed meanwhile with no word about the connection.
 
 When it does not, the machine is not connected. The viewing side emits
-`machine-connection-changed` to the window with `{ machine, connected: false, detail }`,
-where `detail` is the last line `ssh` wrote that says anything, or null. It is read from
-the last 512 bytes `ssh` wrote, so a longer line arrives as its end. `ssh`'s error
-output goes to a file with no name for this, opened for each connection, and not to a
-pipe: whatever `ssh` leaves running holds a pipe open, and reading one to its end could
-wait for ever. A try given up after ten seconds is told the same way. From then on a
+`machine-connection-changed` to the window with `{ machine, connected: false, reason }`,
+where `reason` says why the try failed, in the words `machine_unreachable` gives a first
+command: the last line `ssh` wrote that says anything when the connection ended before
+the first message, and otherwise what went wrong, which for a try given up after ten
+seconds is that the machine did not answer in time and then that last line, when `ssh`
+wrote one. So a line `ssh` wrote on the way to a machine that then went silent is not
+shown as the cause. The line is read from the last 512 bytes `ssh` wrote, so a longer
+one arrives as its end. `ssh`'s error output goes to a file with no name for this,
+opened for each connection, and not to a pipe: whatever `ssh` leaves running holds a
+pipe open, and reading one to its end could wait for ever. From then on a
 repository command for that machine is rejected with
 `machine_not_connected` where it is made, so it waits for no `ssh`, and so is the
 command whose own try found the machine not connected. The two commands that close a
@@ -348,7 +352,7 @@ Only the app command `reconnect_machine` tries again. It takes the machine's nam
 one try and answers when the try is over, which is ten seconds later at most for a
 machine that never answers. The window hears how it went by the same
 event: `connected: true` after the notices of the new connection, or `connected: false`
-with what `ssh` wrote this time. The window calls it a second after it hears the machine
+with why this try failed. The window calls it a second after it hears the machine
 is not connected, then after each try that fails waits twice as long, up to thirty
 seconds, and at once when the user presses Retry in the band the tab shows, unless a
 try is already being made
@@ -365,9 +369,9 @@ command for that machine connects as a first one does.
 
 A connection made with no command waiting, by the reading thread or by
 `reconnect_machine`, is not replaced at once if it ends before the window has sent a
-command on it: the machine is not connected, with no `detail`. Otherwise a server that
-ends as soon as it starts would be started over and over with nothing between two
-starts.
+command on it: the machine is not connected, with a null `reason`, since no try was
+made. Otherwise a server that ends as soon as it starts would be started over and over
+with nothing between two starts.
 
 The viewing side does not yet do the rest of this page. The ten seconds of a try end
 with the first message, so a server that writes it and then says nothing keeps the try

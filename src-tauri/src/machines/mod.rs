@@ -63,8 +63,9 @@ pub struct Link {
     machine: String,
     /// False while the window has repositories open there that no connection reaches.
     connected: bool,
-    /// The last line `ssh` wrote when it could not connect.
-    detail: Option<String>,
+    /// Why the last try at connecting failed, in the words the user is shown.
+    /// `None` when the machine is not connected with no try made.
+    reason: Option<String>,
 }
 
 /// A change in a repository on another machine, in the shape of the window's own
@@ -99,12 +100,12 @@ impl Notice {
     }
 
     /// The window has repositories open on `machine` and no connection to them,
-    /// with what `ssh` said last when one was tried.
-    fn not_connected(machine: &str, said: Option<String>) -> Self {
+    /// with `why` the try at making one failed, when one was made.
+    fn not_connected(machine: &str, why: Option<String>) -> Self {
         Self::Machine(Link {
             machine: machine.into(),
             connected: false,
-            detail: said,
+            reason: why,
         })
     }
 
@@ -114,7 +115,7 @@ impl Notice {
         Self::Machine(Link {
             machine: machine.into(),
             connected: true,
-            detail: None,
+            reason: None,
         })
     }
 }
@@ -417,8 +418,8 @@ impl Machines {
 
     /// Try once more to connect to `machine`, which `tell` was told is not
     /// connected, and hand `tell` how that went: the notices of a new connection and
-    /// that the machine is connected, or that it still is not, with what `ssh` wrote
-    /// this time. It waits for `ssh`, until the try is given up at the latest. When
+    /// that the machine is connected, or that it still is not, with why this try
+    /// failed. It waits for `ssh`, until the try is given up at the latest. When
     /// a try at the machine is under way already, that one is the try asked for:
     /// this returns at once, and how the try goes is told to whatever began it. Any
     /// other machine is left as it is.
@@ -646,8 +647,8 @@ impl Shared {
 
     /// Make a connection to `machine` in place of the one that ended, for the
     /// repositories open there, and return it when one was made. When none was the
-    /// machine is not connected from then on, and `tell` is told so with what `ssh`
-    /// wrote. A machine the window closed its last repository on while it was
+    /// machine is not connected from then on, and `tell` is told so with why the
+    /// try failed. A machine the window closed its last repository on while it was
     /// tried is forgotten instead, as the close would have forgotten it.
     fn remake<'a>(
         self: &'a Arc<Self>,
@@ -670,7 +671,10 @@ impl Shared {
             tell(Notice::connected(machine));
         } else {
             known.lost = true;
-            tell(Notice::not_connected(machine, unreachable.said));
+            tell(Notice::not_connected(
+                machine,
+                Some(unreachable.to_string()),
+            ));
         }
 
         (reached, None)
@@ -1129,7 +1133,7 @@ mod tests {
     }
 
     fn told_not_connected() -> Value {
-        json!({ "machine": "delta", "connected": false, "detail": SSH_GAVE_UP })
+        json!({ "machine": "delta", "connected": false, "reason": SSH_GAVE_UP })
     }
 
     #[test]
@@ -1167,7 +1171,7 @@ mod tests {
             delta.told(),
             [
                 told_not_connected(),
-                json!({ "machine": "delta", "connected": true, "detail": null })
+                json!({ "machine": "delta", "connected": true, "reason": null })
             ]
         );
     }

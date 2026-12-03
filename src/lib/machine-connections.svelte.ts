@@ -11,13 +11,14 @@ export interface MachineLink {
 	/** False while the window has repositories open there that no connection
 	 *  reaches. */
 	readonly connected: boolean;
-	/** The last line `ssh` wrote when it could not connect. */
-	readonly detail: string | null;
+	/** Why the last try at connecting failed. Null when none was made. */
+	readonly reason: string | null;
 }
 
 /** A machine the window has repositories open on and cannot reach. */
 export interface NotConnected {
-	readonly sshWrote: string | null;
+	/** Why the last try at connecting failed. Null when none was made. */
+	readonly reason: string | null;
 }
 
 /** What the tab of a repository on `machine` says while it cannot be reached,
@@ -75,7 +76,7 @@ export class MachineConnections {
 			return;
 		}
 
-		this.#lost.set(link.machine, { sshWrote: link.detail });
+		this.#lost.set(link.machine, { reason: link.reason });
 		this.#tryLater(link.machine);
 	}
 

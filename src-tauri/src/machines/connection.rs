@@ -89,9 +89,9 @@ pub struct Unreachable {
     /// output ends before the server's first message, `TimedOut` when the try was
     /// given up before that message, and `InvalidData` when that message does not
     /// say how often a beat is due.
-    pub reason: std::io::Error,
+    reason: std::io::Error,
     /// The last line `ssh` wrote for the user before it gave up, when it wrote any.
-    pub said: Option<String>,
+    said: Option<String>,
 }
 
 /// Why, in the words a user is shown: what `ssh` wrote when its output ended before

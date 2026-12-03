@@ -25,7 +25,7 @@ describe("a repository on a machine that goes silent", () => {
 			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
 		).resolves.toEqual({
 			says: "Not connected to delta. Reconnecting…",
-			sshWrote: null,
+			reason: "it did not answer in time",
 			offers: ["Retry"],
 		});
 		expect(app.repo.commitRows()).toEqual(["Second", "First"]);

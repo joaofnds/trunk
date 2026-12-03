@@ -35,9 +35,9 @@ const lost = $derived(
 	>
 		<div role="status" class="flex-1 min-w-0 flex flex-col text-callout">
 			<p class="m-0 text-text">{notConnectedTo(machine)} Reconnecting…</p>
-			{#if lost.sshWrote !== null}
+			{#if lost.reason !== null}
 				<p class="m-0 font-mono text-text-muted wrap-anywhere">
-					{lost.sshWrote}
+					{lost.reason}
 				</p>
 			{/if}
 		</div>

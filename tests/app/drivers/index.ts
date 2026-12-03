@@ -34,8 +34,8 @@ const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
 /** The band over a repository whose machine cannot be reached. */
 export interface NotConnected {
 	says: string;
-	/** The last line `ssh` wrote, when it wrote any. */
-	sshWrote: string | null;
+	/** Why the last try at connecting failed, when one was made. */
+	reason: string | null;
 	offers: string[];
 }
 
@@ -225,14 +225,14 @@ export class AppDriver {
 		const band = document.querySelector<HTMLElement>(NOT_CONNECTED);
 		if (!band) return null;
 
-		const [says, sshWrote] = [
-			...band.querySelectorAll('[role="status"] p'),
-		].map((line) => line.textContent?.trim() ?? "");
+		const [says, reason] = [...band.querySelectorAll('[role="status"] p')].map(
+			(line) => line.textContent?.trim() ?? "",
+		);
 		const offers = [...band.querySelectorAll("button")].map(
 			(button) => button.textContent?.trim() ?? "",
 		);
 
-		return { says, sshWrote: sshWrote ?? null, offers };
+		return { says, reason: reason ?? null, offers };
 	}
 
 	/** Takes delta off the network: the link to it dies and it refuses every

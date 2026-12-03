@@ -869,11 +869,13 @@ fn a_connection_is_sent_beats_at_the_pace_its_servers_first_message_names() {
 }
 
 fn connected() -> Value {
-    json!({ "machine": "delta", "connected": true, "detail": null })
+    json!({ "machine": "delta", "connected": true, "reason": null })
 }
 
-fn not_connected(said: Option<&str>) -> Value {
-    json!({ "machine": "delta", "connected": false, "detail": said })
+/// What the window is told while delta is not connected, with `why` the last try at
+/// it failed, when one was made.
+fn not_connected(why: Option<&str>) -> Value {
+    json!({ "machine": "delta", "connected": false, "reason": why })
 }
 
 /// What the window is told when the repository at `path` has a new server: that its
@@ -1041,11 +1043,9 @@ fn a_connection_made_with_no_request_that_ends_before_one_is_not_made_again_at_o
     );
 }
 
-/// What a command is rejected with when the try at connecting for it was given up.
-fn did_not_answer_in_time() -> Answer {
-    machine_unreachable(&format!(
-        "it did not answer in time, after ssh wrote: {SSH_WROTE_LAST}"
-    ))
+/// Why a try at connecting that was given up failed, as the user is told it.
+fn did_not_answer_in_time() -> String {
+    format!("it did not answer in time, after ssh wrote: {SSH_WROTE_LAST}")
 }
 
 #[test]
@@ -1058,7 +1058,7 @@ fn a_first_command_for_a_machine_that_never_answers_is_rejected_once_its_try_has
 
     assert_eq!(
         answer.recv_timeout(DEADLINE).unwrap(),
-        did_not_answer_in_time()
+        machine_unreachable(&did_not_answer_in_time())
     );
 }
 
@@ -1083,7 +1083,10 @@ fn a_machine_that_goes_silent_is_told_as_not_connected_once_the_try_has_had_its_
 
     delta.time_for_a_try_passes();
 
-    assert_eq!(delta.told_once(1), [not_connected(Some(SSH_WROTE_LAST))]);
+    assert_eq!(
+        delta.told_once(1),
+        [not_connected(Some(&did_not_answer_in_time()))]
+    );
 }
 
 #[test]

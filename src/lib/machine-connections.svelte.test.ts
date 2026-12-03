@@ -14,7 +14,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 		triedAt.push(clock.time);
 		if (tries === "cannot be made") throw new Error("preparing an update");
 		if (tries === "never end") await new Promise(() => {});
-		connections.heard({ machine, connected: false, detail: SSH_GAVE_UP });
+		connections.heard({ machine, connected: false, reason: SSH_GAVE_UP });
 	});
 	async function advance(ms: number) {
 		clock.advanceBy(ms);
@@ -25,7 +25,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 		connections.heard({
 			machine: "delta",
 			connected: false,
-			detail: SSH_GAVE_UP,
+			reason: SSH_GAVE_UP,
 		});
 	}
 
@@ -39,13 +39,13 @@ describe("MachineConnections", () => {
 		expect(connections.notConnected("delta")).toBeNull();
 	});
 
-	it("says a machine is not connected, with what ssh wrote", () => {
+	it("says a machine is not connected, with why the try failed", () => {
 		const { connections, loseDelta } = fixture();
 
 		loseDelta();
 
 		expect(connections.notConnected("delta")).toEqual({
-			sshWrote: SSH_GAVE_UP,
+			reason: SSH_GAVE_UP,
 		});
 	});
 
@@ -114,7 +114,7 @@ describe("MachineConnections", () => {
 			const { connections, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 
-			connections.heard({ machine: "delta", connected: true, detail: null });
+			connections.heard({ machine: "delta", connected: true, reason: null });
 			await advance(60_000);
 
 			expect(connections.notConnected("delta")).toBeNull();
@@ -124,7 +124,7 @@ describe("MachineConnections", () => {
 		it("makes no try when asked to", () => {
 			const { connections, triedAt, loseDelta } = fixture();
 			loseDelta();
-			connections.heard({ machine: "delta", connected: true, detail: null });
+			connections.heard({ machine: "delta", connected: true, reason: null });
 
 			connections.retry("delta");
 
@@ -136,7 +136,7 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, detail: null });
+			connections.heard({ machine: "delta", connected: true, reason: null });
 			await advance(29_999);
 			const lostAgainAt = clock.time;
 
@@ -150,7 +150,7 @@ describe("MachineConnections", () => {
 			const { connections, clock, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 			await advance(1000);
-			connections.heard({ machine: "delta", connected: true, detail: null });
+			connections.heard({ machine: "delta", connected: true, reason: null });
 			const lostAgainAt = clock.time;
 			loseDelta();
 
@@ -166,7 +166,7 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, detail: null });
+			connections.heard({ machine: "delta", connected: true, reason: null });
 			await advance(30_000);
 			const lostAgainAt = clock.time;
 
