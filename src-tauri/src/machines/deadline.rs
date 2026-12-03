@@ -18,9 +18,14 @@ impl Deadline {
     /// Each try is given up `TIME_FOR_A_TRY` of the machine's clock after it began.
     #[must_use]
     pub fn by_the_clock() -> Self {
-        Self::told_by(|give_up| {
+        Self::after(TIME_FOR_A_TRY)
+    }
+
+    /// Each try is given up `time` of the machine's clock after it began.
+    fn after(time: Duration) -> Self {
+        Self::told_by(move |give_up| {
             std::thread::spawn(move || {
-                std::thread::sleep(TIME_FOR_A_TRY);
+                std::thread::sleep(time);
                 give_up();
             });
         })
@@ -36,5 +41,20 @@ impl Deadline {
     /// is over by then ignores the call.
     pub(super) fn begins(&self, give_up: GiveUp) {
         (self.0)(give_up);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_try_is_given_up_once_the_clock_says_it_has_had_its_time() {
+        let deadline = Deadline::after(Duration::from_millis(1));
+        let (given_up, gave_up) = std::sync::mpsc::channel();
+
+        deadline.begins(Box::new(move || given_up.send(()).unwrap()));
+
+        gave_up.recv().unwrap();
     }
 }

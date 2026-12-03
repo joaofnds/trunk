@@ -1061,7 +1061,7 @@ mod tests {
             };
 
             Self {
-                machines: Machines::new(Some(settings), Deadline::by_the_clock()),
+                machines: Machines::new(Some(settings), Deadline::told_by(drop)),
                 tries,
                 told: Arc::default(),
                 _directory: directory,
@@ -1221,7 +1221,7 @@ mod tests {
         let only_the_server = |variable: &str| (variable != "TRUNK_SSH").then(|| "trunk".into());
         let machines = Machines::new(
             Settings::from_environment(only_the_server),
-            Deadline::by_the_clock(),
+            Deadline::told_by(drop),
         );
         let (answered, answers) = std::sync::mpsc::channel();
 
