@@ -466,12 +466,14 @@ export class HostClient {
 	 * nothing left to unregister, so those are never answered rather than written
 	 * down a pipe nobody is reading: a window that has closed answers nothing, and
 	 * an answer of `null` would reach code that reads it as the command's result.
+	 * A host that ended when nobody asked refuses each call with how it ended.
 	 */
 	private request(
 		body: Record<string, unknown>,
 		onReply?: (value: unknown) => void,
 	): Promise<unknown> {
-		if (this.closing || this.exited) return new Promise(() => {});
+		if (this.closing) return new Promise(() => {});
+		if (this.exited) return Promise.reject(new Error(this.exited));
 
 		const id = this.nextId++;
 		const label = String(body.cmd ?? body.verb);

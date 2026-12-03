@@ -19,6 +19,7 @@ describe("a try at connecting that has had its time", () => {
 		await app.openOnDelta("Second");
 
 		await app.loseDeltaToSilence();
+		await app.connectionsStopWaiting();
 
 		expect(app.connectionsNeverAnswered()).toHaveLength(1);
 		expect(app.connectionsLeftWaiting()).toEqual([]);

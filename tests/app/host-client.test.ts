@@ -140,6 +140,15 @@ describe("host client", () => {
 		expect(settled()).toBe(false);
 	});
 
+	it("refuses a command sent after the application ended by itself, saying how it ended", async () => {
+		host = await HostClient.spawn();
+		await host.inputEnds();
+
+		const sent = host.invoke("list_refs", { path: "/nowhere" });
+
+		await expect(sent).rejects.toThrow("the host exited with code");
+	});
+
 	it("ends by itself when its input ends with a request to shut down waiting behind that command", async () => {
 		host = await HostClient.spawn({ otherMachines: true });
 		await host.hang("delta");

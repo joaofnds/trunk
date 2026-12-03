@@ -337,6 +337,15 @@ export class AppDriver {
 		await this.settled();
 	}
 
+	/** Waits until no connection that never answered is still open. The app
+	 *  closes one it gave up on a moment after it says why, since the task that
+	 *  holds it ends on its own turn. */
+	async connectionsStopWaiting(): Promise<void> {
+		await waitFor("the connections that never answered to close", () =>
+			this.connectionsLeftWaiting().length > 0 ? null : true,
+		);
+	}
+
 	/** The connections that never answered and are still waiting. */
 	connectionsLeftWaiting(): number[] {
 		return this.host.stillWaiting();

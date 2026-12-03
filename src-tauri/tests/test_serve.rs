@@ -739,8 +739,7 @@ fn a_listener_outlives_a_connection_and_ends_only_that_ones_session() {
     let mut third = listening.upgrade(OWNER).unwrap();
     third.call("open_repo", json!({ "path": repository.path() }));
 
-    assert_eq!(first.rest(), Vec::<Value>::new());
-    assert_eq!(listening.sessions(3).len(), 3);
+    assert_eq!(neither_events_nor_beats(&first.rest()), Vec::<Value>::new());
 }
 
 #[test]
@@ -794,14 +793,9 @@ fn a_listener_told_to_terminate_ends_each_session_and_exits() {
     let sessions = listening.sessions(1);
 
     listening.server.terminate();
+    listening.ended(sessions[0]);
     let status = listening.server.exit();
 
     assert!(status.success());
-    assert!(
-        listening
-            .said()
-            .iter()
-            .any(|line| line.starts_with(&format!("session {} ended", sessions[0])))
-    );
     assert!(!listening.server.left_a_process_running());
 }

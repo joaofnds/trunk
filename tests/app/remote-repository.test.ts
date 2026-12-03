@@ -52,7 +52,7 @@ describe("a repository on another machine", () => {
 		);
 	});
 
-	it("is served by one process, which ends when the application goes", async () => {
+	it("is served by one session on delta, which ends when the application goes", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		await app.openOnDelta("First");
 		const servers = app.serversOnOtherMachines();
