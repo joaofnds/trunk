@@ -1200,6 +1200,9 @@ describe("RepoView", () => {
 				await screen.findByRole("button", { name: "Line 1" }),
 			);
 			await flush();
+			// A browser takes focus off the hidden panel by the next frame, long
+			// before anyone can press Close. jsdom does it on a timer of its own.
+			await waitFor(() => expect(document.body).toHaveFocus());
 
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Close diff" }),
