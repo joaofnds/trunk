@@ -198,7 +198,10 @@ that nothing is left to talk to. A group of its own takes the `ssh` out of the g
 terminal interrupts, and makes it a background job of that terminal, which a passphrase
 prompt there stops, as it does for the git Trunk runs for a fetch or a push. The viewing
 Trunk ends every such group as it exits and starts no `ssh` from then on, so a try at
-connecting made while it quits fails with `machine_unreachable` saying Trunk is quitting. A
+connecting made while it quits fails with `machine_unreachable` saying Trunk is quitting.
+From then on it also tells the window nothing: a connection that ends was ended by Trunk,
+which says nothing about its machine, and no try at reaching the machine will follow, so
+a tab that said it was reconnecting would say what is not so. A
 signal that tells Trunk to end, an interrupt from the terminal, a request to terminate or a
 hangup, ends every such group first and then ends Trunk as it would have without that. A
 Trunk that is killed outright or that crashes ends nothing: a server it reached ends when

@@ -12,6 +12,7 @@ mod name;
 mod told_to_end;
 
 use std::collections::{BTreeMap, HashMap};
+use std::ops::Deref;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 
@@ -347,8 +348,33 @@ type Open = Arc<Mutex<BTreeMap<String, Hidden>>>;
 /// window has sent none since it opened it.
 type Hidden = Option<Map<String, Value>>;
 
-/// What the window is told through.
-type Tell = Arc<dyn Fn(Notice) + Send + Sync>;
+/// What the window is told through, for as long as the machines have not ended.
+/// A connection that ends after that was ended by this Trunk, which says nothing of
+/// its machine, and nothing tries to reach the machine again, so the window is told
+/// nothing from then on.
+#[derive(Clone)]
+struct Tell(Arc<dyn Fn(Notice) + Send + Sync>);
+
+impl Tell {
+    /// Tells `tell` each notice until `started` has ended every `ssh`.
+    fn until_ended(started: &Arc<Started>, tell: impl Fn(Notice) + Send + Sync + 'static) -> Self {
+        let started = Arc::clone(started);
+
+        Self(Arc::new(move |notice| {
+            if !started.has_ended_all() {
+                tell(notice);
+            }
+        }))
+    }
+}
+
+impl Deref for Tell {
+    type Target = dyn Fn(Notice) + Send + Sync;
+
+    fn deref(&self) -> &Self::Target {
+        &*self.0
+    }
+}
 
 impl Machines {
     /// The machines `settings` reaches, with each try at connecting to one given
@@ -400,7 +426,7 @@ impl Machines {
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        let tell: Tell = Arc::new(tell);
+        let tell = self.until_ended(tell);
 
         match self.shared.route(&request, &tell) {
             Ok(Route::There(connection)) => {
@@ -434,7 +460,7 @@ impl Machines {
         asset: &AssetRequest,
         tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<(Vec<u8>, &'static str), Value> {
-        let tell: Tell = Arc::new(tell);
+        let tell = self.until_ended(tell);
         let connection = self
             .shared
             .connection_to_the_open_repository_of(asset, &tell)?;
@@ -464,19 +490,25 @@ impl Machines {
     ///
     /// Panics when a lock on the connections is poisoned.
     pub fn reconnect(&self, machine: &str, tell: impl Fn(Notice) + Send + Sync + 'static) {
-        self.shared.reconnect(machine, &(Arc::new(tell) as Tell));
+        self.shared.reconnect(machine, &self.until_ended(tell));
     }
 
     /// End every `ssh` this Trunk started, with whatever each started, and start
     /// none from now on. A try at connecting made after this fails saying Trunk
-    /// is quitting. For when the app quits: an `ssh` that still waits to connect
-    /// reads no input, so it does not notice that this Trunk has gone.
+    /// is quitting, and nothing is told from then on. For when the app quits: an
+    /// `ssh` that still waits to connect reads no input, so it does not notice that
+    /// this Trunk has gone.
     ///
     /// # Panics
     ///
     /// Panics when the lock on what was started is poisoned.
     pub fn end(&self) {
         self.shared.started.end_all();
+    }
+
+    /// What `tell` is told through.
+    fn until_ended(&self, tell: impl Fn(Notice) + Send + Sync + 'static) -> Tell {
+        Tell::until_ended(&self.shared.started, tell)
     }
 }
 
@@ -664,7 +696,7 @@ impl Shared {
     ) -> (Locked<'a>, Result<Arc<Connection>, Value>) {
         let trying = self.begins_a_try(&mut reached, machine);
         drop(reached);
-        let (shared, settings, told) = (Arc::clone(self), settings.clone(), Arc::clone(tell));
+        let (shared, settings, told) = (Arc::clone(self), settings.clone(), tell.clone());
         std::thread::Builder::new()
             .name("machine-remake".into())
             .spawn(move || shared.remakes(trying, &settings, &told))
@@ -864,7 +896,7 @@ impl Shared {
         let machine = trying.machine.as_str();
         let named = machine.to_owned();
         let watched = Arc::clone(&trying.open);
-        let relay = Arc::clone(tell);
+        let relay = tell.clone();
         let reported = move |reported| match reported {
             Reported::Change(change) => {
                 if let Some(change) = as_the_window_names_it(&named, &watched, change) {
@@ -873,9 +905,9 @@ impl Shared {
             }
             Reported::ReviewsWritten => relay(Notice::Reviews),
         };
-        let (shared, lost, told) = (Arc::clone(self), machine.to_owned(), Arc::clone(tell));
+        let (shared, lost, told) = (Arc::clone(self), machine.to_owned(), tell.clone());
         let ended = move || shared.replace(&lost, &told);
-        let (shared, waited_for, told) = (Arc::clone(self), machine.to_owned(), Arc::clone(tell));
+        let (shared, waited_for, told) = (Arc::clone(self), machine.to_owned(), tell.clone());
         let number = trying.number;
         let out_of_grace = move || shared.out_of_grace(&waited_for, number, &told);
 
@@ -1286,7 +1318,7 @@ mod tests {
 
         /// The thread that read the connection gets to what it does at its end.
         fn its_end_is_acted_on(&self) {
-            let tell: Tell = Arc::new(self.telling());
+            let tell = self.machines.until_ended(self.telling());
             self.machines.shared.replace("delta", &tell);
         }
 

@@ -17,7 +17,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
@@ -460,6 +460,19 @@ impl Delta {
         let read = end.recv_timeout(DEADLINE).expect("the server is ended");
 
         assert_eq!(read.unwrap(), 0);
+    }
+
+    /// Returns once a command for the machine is rejected as one for a machine that
+    /// is not connected, which it is from when the end of its connection was seen to.
+    fn wait_until_it_is_not_connected(&self) {
+        let began = Instant::now();
+
+        while self.answer("get_status", "/repository") != machine_not_connected() {
+            assert!(
+                began.elapsed() < DEADLINE,
+                "the machine never came to be not connected"
+            );
+        }
     }
 
     /// What the window was told about the machine's repositories, as it reads it.
@@ -1510,8 +1523,32 @@ fn a_connection_that_ends_with_the_machines_is_not_made_again() {
 
     delta.machines.end();
 
-    assert_eq!(delta.told_once(1), [not_connected(Some(QUITTING))]);
+    delta.wait_until_it_is_not_connected();
     assert_eq!(delta.heard(), ["connected", "open_repo /repository"]);
+}
+
+#[test]
+fn a_connection_that_ends_with_the_machines_tells_the_window_nothing() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.machines.end();
+
+    delta.wait_until_it_is_not_connected();
+    assert_eq!(delta.told(), [] as [Value; 0]);
+}
+
+#[test]
+fn a_try_that_ends_with_the_machines_tells_the_window_nothing() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.goes_silent();
+    let _answer = delta.asks_and_is_left_waiting(HANGS_UP, "/repository");
+
+    delta.machines.end();
+
+    delta.wait_until_it_is_not_connected();
+    assert_eq!(delta.told(), [] as [Value; 0]);
 }
 
 #[test]

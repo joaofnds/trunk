@@ -176,6 +176,16 @@ impl Started {
             end_group(group);
         }
     }
+
+    /// Whether `end_all` has ended them, so that an `ssh` which ends from now on
+    /// may have been ended by this Trunk.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the lock on them is poisoned.
+    pub fn has_ended_all(&self) -> bool {
+        self.0.lock().unwrap().quitting
+    }
 }
 
 /// An `ssh` that runs, and is ended with what it started when this is dropped,
