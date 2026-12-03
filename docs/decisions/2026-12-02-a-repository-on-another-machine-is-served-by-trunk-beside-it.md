@@ -6,6 +6,11 @@ and stay unsettled until he rules: serving writes as well as reads, requiring th
 Trunk version on both machines, and using the Trunk installed on the other machine as
 the server.
 
+`2026-12-03-machines-reach-each-other-through-tailscale-serve.md` replaces its section
+"The transport is the user's own ssh" and its bound on what the server gives a caller,
+and amends its section "When the connection ends" for a server that outlives a
+connection.
+
 Agents write code in repositories on several of the user's machines, reached over
 their tailnet. The user sits at one machine and wants Trunk there to show, live, a
 repository on another: its graph, its uncommitted changes, its diffs, and the review
