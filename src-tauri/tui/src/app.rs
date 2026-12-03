@@ -33,9 +33,10 @@ pub enum Section {
     Stashes,
 }
 
-/// One line of the sidebar: a section heading, or a ref under it.
+/// One line of the sidebar: the gap before a section, its heading, or a ref under it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
+    Gap,
     Heading {
         section: Section,
         count: usize,
@@ -65,6 +66,10 @@ pub struct App {
     pub focus: Focus,
     pub graph_row: usize,
     pub sidebar_row: usize,
+    /// The first row each pane shows, kept between frames so the view scrolls only as
+    /// far as the selection needs.
+    pub graph_offset: usize,
+    pub sidebar_offset: usize,
     pub quit: bool,
 }
 
@@ -96,6 +101,8 @@ impl App {
             focus: Focus::Graph,
             graph_row: 0,
             sidebar_row,
+            graph_offset: 0,
+            sidebar_offset: 0,
             quit: false,
         }
     }
@@ -227,6 +234,9 @@ fn section(
         return;
     }
 
+    if !entries.is_empty() {
+        entries.push(Entry::Gap);
+    }
     entries.push(Entry::Heading { section, count });
     entries.extend(refs.map(|(label, is_head, tip)| Entry::Ref {
         section,
@@ -326,12 +336,12 @@ mod tests {
     }
 
     #[test]
-    fn moving_in_the_sidebar_skips_section_headings() {
+    fn moving_in_the_sidebar_skips_the_gap_and_heading_between_sections() {
         let mut app = app();
         app.apply(Action::SwitchFocus, 10);
 
         app.apply(Action::Down, 10);
 
-        assert_eq!(app.sidebar_row, 3);
+        assert_eq!(app.sidebar_row, 4);
     }
 }

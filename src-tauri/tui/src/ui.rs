@@ -1,0 +1,612 @@
+//! Draws the app: tab bar, sidebar, graph pane and key hints.
+
+use ratatui::Frame;
+use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{Block, Paragraph};
+use trunk_git::types::{GraphCommit, RefLabel, RefType};
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+
+use crate::app::{App, Entry, Focus, Row, Section};
+use crate::rails::Cell;
+use crate::{labels, theme};
+
+const SIDEBAR_WIDTH: u16 = 32;
+const REF_WIDTH: usize = 18;
+const AUTHOR_WIDTH: usize = 22;
+const DATE_WIDTH: usize = 9;
+const GAP: &str = "  ";
+
+/// Draws `app`, dating commits relative to `now_minute` (minutes since the epoch).
+pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
+    let area = frame.area();
+    frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
+
+    let [tabs, body, hints] = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Min(0),
+        Constraint::Length(1),
+    ])
+    .areas(area);
+    let [sidebar, divider, graph] = Layout::horizontal([
+        Constraint::Length(SIDEBAR_WIDTH),
+        Constraint::Length(1),
+        Constraint::Min(0),
+    ])
+    .areas(body);
+
+    draw_tabs(frame, app, tabs);
+    draw_sidebar(frame, app, sidebar);
+    draw_divider(frame, divider);
+    draw_graph(frame, app, graph, now_minute);
+    draw_hints(frame, app, hints);
+}
+
+fn draw_tabs(frame: &mut Frame<'_>, app: &App, area: Rect) {
+    let tab = Style::new().bg(theme::RAISED);
+    let left = Line::from(vec![
+        Span::styled(" ● ", tab.fg(theme::ACCENT)),
+        Span::styled(
+            format!("{} ", app.repo_name),
+            tab.fg(theme::TEXT_STRONG).add_modifier(Modifier::BOLD),
+        ),
+    ]);
+    let right = Line::from(vec![
+        Span::styled("on ", Style::new().fg(theme::TEXT_SUBTLE)),
+        Span::styled(
+            format!(" {} ", app.head),
+            Style::new()
+                .fg(theme::ACCENT)
+                .bg(theme::lane_tint(0))
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::raw(" "),
+    ])
+    .right_aligned();
+
+    frame.render_widget(Paragraph::new(left), area);
+    frame.render_widget(Paragraph::new(right), area);
+}
+
+fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
+    let lines: Vec<Line<'_>> = (0..area.height)
+        .map(|_| Line::styled("│", Style::new().fg(theme::LINE)))
+        .collect();
+
+    frame.render_widget(Paragraph::new(lines), area);
+}
+
+fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
+    let key = Style::new()
+        .fg(theme::TEXT_MUTED)
+        .add_modifier(Modifier::BOLD);
+    let words = Style::new().fg(theme::TEXT_SUBTLE);
+    let mut spans = vec![Span::raw(" ")];
+    for (keys, meaning) in [
+        ("j/k", "move"),
+        ("tab", "pane"),
+        ("enter", "open"),
+        ("g/G", "top/bottom"),
+        ("q", "quit"),
+    ] {
+        spans.push(Span::styled(keys, key));
+        spans.push(Span::styled(format!(" {meaning}   "), words));
+    }
+    let count = Line::styled(format!("{} commits ", app.commits.len()), words).right_aligned();
+
+    let bar = Style::new().bg(theme::RAISED);
+    frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
+    frame.render_widget(Paragraph::new(count), area);
+}
+
+fn draw_sidebar(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
+    let height = usize::from(area.height);
+    app.sidebar_offset = scrolled(app.sidebar_offset, app.sidebar_row, height);
+    let width = usize::from(area.width);
+
+    let lines: Vec<Line<'_>> = app
+        .sidebar
+        .iter()
+        .enumerate()
+        .skip(app.sidebar_offset)
+        .take(height)
+        .map(|(index, entry)| {
+            let line = sidebar_line(entry, width);
+            if index == app.sidebar_row {
+                line.style(Style::new().bg(selection(app.focus, Focus::Sidebar)))
+            } else {
+                line
+            }
+        })
+        .collect();
+
+    frame.render_widget(Paragraph::new(lines), area);
+}
+
+fn sidebar_line(entry: &Entry, width: usize) -> Line<'static> {
+    match entry {
+        Entry::Gap => Line::raw(""),
+        Entry::Heading { section, count } => {
+            let title = match section {
+                Section::Local => "LOCAL",
+                Section::Remote => "REMOTE",
+                Section::Tags => "TAGS",
+                Section::Stashes => "STASHES",
+            };
+            Line::styled(
+                fit(&format!(" ▾ {title} ({count})"), width),
+                Style::new()
+                    .fg(theme::TEXT_SUBTLE)
+                    .add_modifier(Modifier::BOLD),
+            )
+        }
+        Entry::Ref {
+            section,
+            label,
+            is_head,
+            ..
+        } => {
+            let icon = match section {
+                Section::Local => "•",
+                Section::Remote => "◦",
+                Section::Tags => "◇",
+                Section::Stashes => "≡",
+            };
+            let badge = if *is_head { " HEAD " } else { "" };
+            let name_width = width.saturating_sub(5 + badge.width() + 1);
+            let (icon_style, name_style) = if *is_head {
+                (
+                    Style::new().fg(theme::ACCENT),
+                    Style::new()
+                        .fg(theme::TEXT_STRONG)
+                        .add_modifier(Modifier::BOLD),
+                )
+            } else {
+                (
+                    Style::new().fg(theme::TEXT_SUBTLE),
+                    Style::new().fg(theme::TEXT),
+                )
+            };
+
+            Line::from(vec![
+                Span::styled(format!("   {icon} "), icon_style),
+                Span::styled(fit(label, name_width), name_style),
+                Span::styled(
+                    badge,
+                    Style::new().fg(theme::ACCENT).add_modifier(Modifier::BOLD),
+                ),
+            ])
+        }
+    }
+}
+
+fn draw_graph(frame: &mut Frame<'_>, app: &mut App, area: Rect, now_minute: i64) {
+    let [header, rows] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
+    let height = usize::from(rows.height);
+    app.graph_offset = scrolled(app.graph_offset, app.graph_row, height);
+
+    let rails_width = app.rails.first().map_or(0, Vec::len).max("GRAPH".len());
+    let columns = Columns {
+        rails: rails_width,
+        message: usize::from(area.width)
+            .saturating_sub(REF_WIDTH + rails_width + AUTHOR_WIDTH + DATE_WIDTH + 4 * GAP.len()),
+    };
+
+    frame.render_widget(Paragraph::new(header_line(&columns)), header);
+
+    let lines: Vec<Line<'_>> = (app.graph_offset..app.row_count())
+        .take(height)
+        .map(|index| {
+            let line = graph_line(app.row(index), &app.rails[index], &columns, now_minute);
+            if index == app.graph_row {
+                line.style(Style::new().bg(selection(app.focus, Focus::Graph)))
+            } else {
+                line
+            }
+        })
+        .collect();
+
+    frame.render_widget(Paragraph::new(lines), rows);
+}
+
+struct Columns {
+    rails: usize,
+    message: usize,
+}
+
+fn header_line(columns: &Columns) -> Line<'static> {
+    let text = [
+        fit(" BRANCH/TAG", REF_WIDTH),
+        fit("GRAPH", columns.rails),
+        fit("MESSAGE", columns.message),
+        fit("AUTHOR", AUTHOR_WIDTH),
+        fit("DATE", DATE_WIDTH),
+    ]
+    .join(GAP);
+
+    Line::styled(
+        text,
+        Style::new()
+            .fg(theme::TEXT_SUBTLE)
+            .add_modifier(Modifier::BOLD),
+    )
+}
+
+fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) -> Line<'static> {
+    let mut spans = Vec::new();
+    match row {
+        Row::Wip => {
+            spans.push(Span::raw(" ".repeat(REF_WIDTH)));
+            spans.push(Span::raw(GAP));
+            spans.extend(rail_spans(rails, columns.rails, None));
+            spans.push(Span::raw(GAP));
+            spans.push(Span::styled(
+                fit("WIP", columns.message),
+                Style::new()
+                    .fg(theme::TEXT_MUTED)
+                    .add_modifier(Modifier::ITALIC),
+            ));
+            spans.push(Span::raw(
+                " ".repeat(AUTHOR_WIDTH + DATE_WIDTH + 2 * GAP.len()),
+            ));
+        }
+        Row::Commit(commit) => {
+            let label = shown_ref(commit);
+            spans.extend(ref_spans(commit, label));
+            spans.extend(rail_spans(
+                rails,
+                columns.rails,
+                label.map(|label| (commit.column, label.color_index)),
+            ));
+            spans.push(Span::raw(GAP));
+            spans.extend(message_spans(commit, columns.message));
+            spans.push(Span::raw(GAP));
+            spans.extend(author_spans(&commit.author_name));
+            spans.push(Span::raw(GAP));
+            spans.push(Span::styled(
+                format!(
+                    "{:>DATE_WIDTH$}",
+                    labels::relative(commit.author_timestamp, now_minute)
+                ),
+                Style::new().fg(theme::TEXT_SUBTLE),
+            ));
+        }
+    }
+
+    Line::from(spans)
+}
+
+/// The checked-out branch when the row carries it, otherwise the row's first ref. A
+/// stash's own ref is not shown: its row already reads as a stash.
+fn shown_ref(commit: &GraphCommit) -> Option<&RefLabel> {
+    let mut named = pill_refs(commit);
+    let first = named.clone().next();
+
+    named.find(|label| label.is_head).or(first)
+}
+
+fn pill_refs(commit: &GraphCommit) -> impl Iterator<Item = &RefLabel> + Clone {
+    commit
+        .refs
+        .iter()
+        .filter(|label| !matches!(label.ref_type, RefType::Stash))
+}
+
+/// A pill naming the ref, then a rule in its colour running to the graph column, which
+/// `rail_spans` carries on to the node, as the GUI joins a pill to its commit.
+fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static>> {
+    let Some(label) = label else {
+        return vec![Span::raw(" ".repeat(REF_WIDTH + GAP.len()))];
+    };
+
+    let icon = match label.ref_type {
+        RefType::Tag => "◇ ",
+        RefType::RemoteBranch => "◦ ",
+        RefType::LocalBranch | RefType::Stash => "",
+    };
+    let more = pill_refs(commit).count() - 1;
+    let more = if more > 0 {
+        format!("+{more}")
+    } else {
+        String::new()
+    };
+    let pill_width = REF_WIDTH.saturating_sub(2 + more.width() + 2);
+    let pill = format!(
+        " {} ",
+        fit_to(&format!("{icon}{}", label.short_name), pill_width)
+    );
+    let rule_width = REF_WIDTH + GAP.len() - 1 - pill.width() - more.width();
+
+    let lane = theme::lane(label.color_index);
+    let mut pill_style = Style::new()
+        .fg(lane)
+        .bg(theme::lane_tint(label.color_index));
+    if label.is_head {
+        pill_style = pill_style.add_modifier(Modifier::BOLD);
+    }
+
+    vec![
+        Span::raw(" "),
+        Span::styled(pill, pill_style),
+        Span::styled(more, Style::new().fg(theme::TEXT_SUBTLE)),
+        Span::styled("─".repeat(rule_width), Style::new().fg(lane)),
+    ]
+}
+
+/// The row's rail cells, padded to `width`. On a row with a ref, the empty cells left of
+/// the node carry the ref's rule through to it.
+fn rail_spans(rails: &[Cell], width: usize, rule: Option<(usize, usize)>) -> Vec<Span<'static>> {
+    let mut spans: Vec<Span<'static>> = rails
+        .iter()
+        .enumerate()
+        .map(|(x, cell)| match rule {
+            Some((column, color)) if x < column * 2 && cell.glyph == ' ' => {
+                Span::styled("─", Style::new().fg(theme::lane(color)))
+            }
+            _ => Span::styled(
+                cell.glyph.to_string(),
+                Style::new().fg(theme::lane(cell.color)),
+            ),
+        })
+        .collect();
+    spans.push(Span::raw(" ".repeat(width.saturating_sub(rails.len()))));
+
+    spans
+}
+
+fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
+    if commit.is_stash {
+        return vec![Span::styled(
+            fit(&commit.summary, width),
+            Style::new()
+                .fg(theme::TEXT_MUTED)
+                .add_modifier(Modifier::ITALIC),
+        )];
+    }
+
+    let text = Style::new().fg(theme::TEXT);
+    let Some((kind, header, rest)) = conventional(&commit.summary) else {
+        return vec![Span::styled(fit(&commit.summary, width), text)];
+    };
+
+    let header_width = header.width() + 1;
+    vec![
+        Span::styled(fit_to(header, width), Style::new().fg(theme::prefix(kind))),
+        Span::styled(fit_to(":", width.saturating_sub(header.width())), text),
+        Span::styled(
+            fit(&format!(" {rest}"), width.saturating_sub(header_width)),
+            text,
+        ),
+    ]
+}
+
+/// A conventional-commit summary split into its type, its whole header before the colon
+/// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
+fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
+    let (header, rest) = summary.split_once(':')?;
+    let kind_end = header
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(header.len());
+    let kind = &header[..kind_end];
+    let after_kind = &header[kind_end..];
+    let after_scope = match after_kind.strip_prefix('(') {
+        Some(scope) => {
+            let (inside, after) = scope.split_once(')')?;
+            if inside.is_empty() {
+                return None;
+            }
+            after
+        }
+        None => after_kind,
+    };
+
+    if kind.is_empty() || !(after_scope.is_empty() || after_scope == "!") {
+        return None;
+    }
+
+    Some((kind, header, rest.trim_start()))
+}
+
+fn author_spans(name: &str) -> Vec<Span<'static>> {
+    let badge = format!(" {:<2} ", labels::initials(name));
+
+    vec![
+        Span::styled(
+            badge.clone(),
+            Style::new()
+                .fg(theme::TEXT_MUTED)
+                .bg(theme::CHIP)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            fit(
+                &format!(" {name}"),
+                AUTHOR_WIDTH.saturating_sub(badge.width()),
+            ),
+            Style::new().fg(theme::TEXT),
+        ),
+    ]
+}
+
+const fn selection(focus: Focus, pane: Focus) -> Color {
+    if matches!(
+        (focus, pane),
+        (Focus::Graph, Focus::Graph) | (Focus::Sidebar, Focus::Sidebar)
+    ) {
+        theme::SELECTED
+    } else {
+        theme::RAISED
+    }
+}
+
+/// The first row to show so that `selected` is in view, moving `offset` no further than
+/// that needs.
+const fn scrolled(offset: usize, selected: usize, height: usize) -> usize {
+    if selected < offset {
+        selected
+    } else if height > 0 && selected >= offset + height {
+        selected + 1 - height
+    } else {
+        offset
+    }
+}
+
+/// `text` cut to `width` display cells, ending in `…` when cut.
+fn fit_to(text: &str, width: usize) -> String {
+    if text.width() <= width {
+        return text.to_owned();
+    }
+
+    let mut cut = String::new();
+    let mut used = 0;
+    for c in text.chars() {
+        let char_width = c.width().unwrap_or(0);
+        if used + char_width + 1 > width {
+            break;
+        }
+        cut.push(c);
+        used += char_width;
+    }
+    if width > 0 {
+        cut.push('…');
+    }
+
+    cut
+}
+
+/// `text` cut or padded to exactly `width` display cells.
+fn fit(text: &str, width: usize) -> String {
+    let cut = fit_to(text, width);
+    let padding = width.saturating_sub(cut.width());
+
+    format!("{cut}{}", " ".repeat(padding))
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+    use trunk_git::types::{GraphCommit, RefLabel, RefType};
+
+    use super::draw;
+    use crate::app::App;
+    use crate::sidebar::{Branch, Refs};
+
+    const NOW_MINUTE: i64 = 30_000_000;
+
+    fn screen(app: &mut App, width: u16, height: u16) -> Vec<String> {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+
+        let buffer = terminal.backend().buffer();
+        (0..height)
+            .map(|y| (0..width).map(|x| buffer[(x, y)].symbol()).collect())
+            .collect()
+    }
+
+    fn app() -> App {
+        let main = RefLabel {
+            name: "refs/heads/main".to_owned(),
+            short_name: "main".to_owned(),
+            ref_type: RefType::LocalBranch,
+            is_head: true,
+            color_index: 0,
+        };
+        let commit = GraphCommit {
+            oid: "c".to_owned(),
+            short_oid: "c".to_owned(),
+            summary: "feat: add search".to_owned(),
+            body: None,
+            author_name: "Ada Lovelace".to_owned(),
+            author_email: String::new(),
+            author_timestamp: (NOW_MINUTE - 60 * 24 * 95) * 60,
+            parent_oids: Vec::new(),
+            column: 0,
+            color_index: 0,
+            edges: Vec::new(),
+            refs: vec![main],
+            is_head: true,
+            is_merge: false,
+            is_branch_tip: true,
+            is_stash: false,
+            in_head_chain: true,
+            lane_ref: None,
+        };
+        let refs = Refs {
+            local: vec![Branch {
+                name: "main".to_owned(),
+                is_head: true,
+                tip: "c".to_owned(),
+            }],
+            ..Refs::default()
+        };
+
+        App::new("trunk".to_owned(), &refs, vec![commit], 1, false)
+    }
+
+    fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
+        screen
+            .iter()
+            .find(|line| line.contains(text))
+            .unwrap_or_else(|| panic!("no line holds {text:?} in\n{}", screen.join("\n")))
+    }
+
+    #[test]
+    fn the_sidebar_lists_branches_under_a_counted_heading_with_head_marked() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(line_with(&screen, "LOCAL (1)").contains('▾'));
+        assert!(line_with(&screen, "HEAD").contains("main"));
+    }
+
+    #[test]
+    fn a_stash_row_carries_no_ref_pill() {
+        let mut app = app();
+        let stash_label = RefLabel {
+            name: "refs/stash".to_owned(),
+            short_name: "stash".to_owned(),
+            ref_type: RefType::Stash,
+            is_head: false,
+            color_index: 1,
+        };
+        app.commits[0].is_stash = true;
+        app.commits[0].refs = vec![stash_label];
+        app.commits[0].summary = "On main: experiment".to_owned();
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(!line_with(&screen, "On main: experiment").contains("stash"));
+    }
+
+    #[test]
+    fn a_long_branch_name_stops_short_of_the_divider() {
+        let refs = Refs {
+            local: vec![Branch {
+                name: "feature/notifications-email-digest".to_owned(),
+                is_head: false,
+                tip: "c".to_owned(),
+            }],
+            ..Refs::default()
+        };
+        let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), 1, false);
+
+        let screen = screen(&mut app, 120, 10);
+
+        assert!(line_with(&screen, "feature/").contains("… │"));
+    }
+
+    #[test]
+    fn a_commit_row_shows_its_ref_node_message_author_and_age() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 120, 10);
+
+        let row = line_with(&screen, "feat: add search");
+        for part in ["main", "●", "AL", "Ada Lovelace", "3mo ago"] {
+            assert!(row.contains(part), "{part:?} missing from {row:?}");
+        }
+    }
+}
