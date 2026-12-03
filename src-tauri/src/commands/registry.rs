@@ -209,7 +209,8 @@ command_set! {
 
 command_set! {
     /// Commands that act on the application and its window: updates, preferences, the
-    /// performance log, and rendering that reads no repository.
+    /// performance log, rendering that reads no repository, and its connections to
+    /// other machines.
     app:
     commands::updates::updates_status,
     commands::updates::updates_enable,
@@ -231,6 +232,7 @@ command_set! {
     commands::prefs::prefs_open_tabs,
     commands::markdown::render_comment_preview,
     commands::merge_editor::highlight_merge_output,
+    machines::reconnect_machine,
     ; dispatched by hand:
     commands::prefs::prefs_set_tabs,
 }

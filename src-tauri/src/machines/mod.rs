@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
-use connection::{Connection, Reported, rejection};
+use connection::{Connection, Reported, Unreachable, rejection};
 use name::Name;
 
 /// The argument that names the repository a command acts on.
@@ -50,6 +50,19 @@ pub enum Notice {
     /// The review store there was written, told as the `reviews-changed` that
     /// carries no repository, which every tab reads its reviews again for.
     Reviews,
+    /// Whether the repositories the window has open on a machine can be reached,
+    /// told as `machine-connection-changed`.
+    Machine(Link),
+}
+
+/// Whether the repositories the window has open on a machine can be reached.
+#[derive(Debug, Clone, Serialize)]
+pub struct Link {
+    machine: String,
+    /// False while the window has repositories open there that no connection reaches.
+    connected: bool,
+    /// The last line `ssh` wrote when it could not connect.
+    detail: Option<String>,
 }
 
 /// A change in a repository on another machine, in the shape of the window's own
@@ -82,6 +95,35 @@ impl Notice {
             server_replaced: true,
         })
     }
+
+    /// The window has repositories open on `machine` and no connection to them,
+    /// with what `ssh` said last when one was tried.
+    fn not_connected(machine: &str, said: Option<String>) -> Self {
+        Self::Machine(Link {
+            machine: machine.into(),
+            connected: false,
+            detail: said,
+        })
+    }
+
+    /// `machine` is connected again, or the window closed the last repository it
+    /// could not reach there.
+    fn connected(machine: &str) -> Self {
+        Self::Machine(Link {
+            machine: machine.into(),
+            connected: true,
+            detail: None,
+        })
+    }
+}
+
+/// What a command for `machine` is rejected with while it is not connected. It is
+/// rejected where it is made, so it waits for no `ssh`.
+fn not_connected(machine: &str) -> Value {
+    rejection(
+        "machine_not_connected",
+        &format!("Not connected to {machine}."),
+    )
 }
 
 /// A repository command for another machine, with its path as that machine knows it.
@@ -182,6 +224,11 @@ impl Settings {
 
 /// The machines this Trunk has reached, each with one connection.
 pub struct Machines {
+    shared: Arc<Shared>,
+}
+
+/// What the threads that read the connections share with the commands.
+struct Shared {
     settings: Option<Settings>,
     reached: Mutex<HashMap<String, Reached>>,
 }
@@ -193,6 +240,15 @@ pub struct Machines {
 struct Reached {
     connection: Arc<Connection>,
     open: Open,
+    /// The connection ended with repositories open and none could be made in its
+    /// place. A request is rejected where it is made from then on, and only
+    /// `Shared::reconnect` tries again.
+    lost: bool,
+    /// The connection was made with no request waiting for it, and the window has
+    /// sent none on it since. When such a connection ends it is not made again at
+    /// once, so a server that ends as soon as it starts is not started over and over
+    /// with nothing between two starts.
+    unused: bool,
 }
 
 /// The repositories the window has open on one machine, as paths there, each with
@@ -205,22 +261,33 @@ type Open = Arc<Mutex<BTreeMap<String, Hidden>>>;
 /// window has sent none since it opened it.
 type Hidden = Option<Map<String, Value>>;
 
+/// What the window is told through.
+type Tell = Arc<dyn Fn(Notice) + Send + Sync>;
+
 impl Machines {
     #[must_use]
     pub fn new(settings: Option<Settings>) -> Self {
         Self {
-            settings,
-            reached: Mutex::default(),
+            shared: Arc::new(Shared {
+                settings,
+                reached: Mutex::default(),
+            }),
         }
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
-    /// request for a machine waits for `ssh` to connect to it, and so does the first
-    /// after its connection ended. A connection this makes hands `tell` each change
-    /// its server reports in a repository the window has open there, named as the
-    /// window names it, and each write of the review store its server reports. One
-    /// that replaces a connection that ended hands it first a notice for each
-    /// repository it opened again.
+    /// request for a machine waits for `ssh` to connect to it. A connection this
+    /// makes hands `tell` each change its server reports in a repository the window
+    /// has open there, named as the window names it, and each write of the review
+    /// store its server reports.
+    ///
+    /// A connection that ends with repositories open is made again at once, with no
+    /// request. The one that replaces it hands `tell` a notice for each repository it
+    /// opened again. When none can be made `tell` is told the machine is not
+    /// connected, and from then on a request for it is rejected where it is made,
+    /// until `reconnect` makes one. A request that closes a repository there is
+    /// answered where it is made instead, and once the window has none open there
+    /// `tell` is told so and the next request connects as a first one does.
     ///
     /// # Panics
     ///
@@ -231,28 +298,17 @@ impl Machines {
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        match self.connection_for(&request, tell) {
+        let tell: Tell = Arc::new(tell);
+        if self.shared.closes_what_cannot_be_reached(&request, &tell) {
+            return answered(Ok(Value::Null));
+        }
+
+        match self.shared.connection_for(&request, &tell) {
             Ok(connection) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
             Err(refusal) => answered(Err(refusal)),
         }
-    }
-
-    /// The connection `request` is sent on, having kept what the request tells its
-    /// server before any other request can find the connection.
-    fn connection_for(
-        &self,
-        request: &Request,
-        tell: impl Fn(Notice) + Send + Sync + 'static,
-    ) -> Result<Arc<Connection>, Value> {
-        let mut reached = self.reached.lock().unwrap();
-        let known = self.connected(&mut reached, &request.machine, tell)?;
-        keep(&known.open, request);
-        let connection = Arc::clone(&known.connection);
-        drop(reached);
-
-        Ok(connection)
     }
 
     /// The bytes `asset` asks its machine for, once they have all arrived, with the
@@ -276,7 +332,10 @@ impl Machines {
         asset: &AssetRequest,
         tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<(Vec<u8>, &'static str), Value> {
-        let connection = self.connection_to_the_open_repository_of(asset, tell)?;
+        let tell: Tell = Arc::new(tell);
+        let connection = self
+            .shared
+            .connection_to_the_open_repository_of(asset, &tell)?;
         let (answered, arrived) = mpsc::channel();
         connection.request_asset(
             &asset.url,
@@ -291,14 +350,68 @@ impl Machines {
         Ok((bytes, asset.mime))
     }
 
+    /// Try once more to connect to `machine`, which `tell` was told is not
+    /// connected, and hand `tell` how that went: the notices of a new connection and
+    /// that the machine is connected, or that it still is not, with what `ssh` wrote
+    /// this time. It waits for `ssh`. Any other machine is left as it is.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a lock on the connections is poisoned.
+    pub fn reconnect(&self, machine: &str, tell: impl Fn(Notice) + Send + Sync + 'static) {
+        self.shared.reconnect(machine, &(Arc::new(tell) as Tell));
+    }
+}
+
+impl Shared {
+    /// Whether `request` closes a repository on a machine that is not connected,
+    /// which closes it here: no server holds it, and the connection made next must
+    /// not open it again. The machine is forgotten with its last repository, since
+    /// nothing then waits for it.
+    fn closes_what_cannot_be_reached(&self, request: &Request, tell: &Tell) -> bool {
+        let mut reached = self.reached.lock().unwrap();
+        let Some(known) = reached.get(&request.machine) else {
+            return false;
+        };
+        if !known.lost || !CLOSES.contains(&request.command.as_str()) {
+            return false;
+        }
+
+        keep(&known.open, request);
+        if known.open.lock().unwrap().is_empty() {
+            reached.remove(&request.machine);
+            tell(Notice::connected(&request.machine));
+        }
+        drop(reached);
+
+        true
+    }
+
+    /// The connection `request` is sent on, having kept what the request tells its
+    /// server before any other request can find the connection.
+    fn connection_for(
+        self: &Arc<Self>,
+        request: &Request,
+        tell: &Tell,
+    ) -> Result<Arc<Connection>, Value> {
+        let mut reached = self.reached.lock().unwrap();
+        let known = self.connected(&mut reached, &request.machine, tell)?;
+        known.unused = false;
+        keep(&known.open, request);
+        let connection = Arc::clone(&known.connection);
+        drop(reached);
+
+        Ok(connection)
+    }
+
     /// The connection `asset` is asked for on, or `not_open` when the window has not
     /// the repository it reads from open on its machine. Whether it is open is
     /// looked up and the connection made under one lock, so no close between the two
     /// has a connection made for a repository that is open no longer.
     fn connection_to_the_open_repository_of(
-        &self,
+        self: &Arc<Self>,
         asset: &AssetRequest,
-        tell: impl Fn(Notice) + Send + Sync + 'static,
+        tell: &Tell,
     ) -> Result<Arc<Connection>, Value> {
         let mut reached = self.reached.lock().unwrap();
         let is_open = reached
@@ -314,6 +427,7 @@ impl Machines {
         }
 
         let known = self.connected(&mut reached, &asset.machine, tell)?;
+        known.unused = false;
         let connection = Arc::clone(&known.connection);
         drop(reached);
 
@@ -325,17 +439,20 @@ impl Machines {
     /// `reached` until it has what it needs of the connection, so no other request
     /// finds the connection before that.
     fn connected<'a>(
-        &self,
+        self: &Arc<Self>,
         reached: &'a mut HashMap<String, Reached>,
         machine: &str,
-        tell: impl Fn(Notice) + Send + Sync + 'static,
-    ) -> Result<&'a Reached, Value> {
+        tell: &Tell,
+    ) -> Result<&'a mut Reached, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
                 "machines_unavailable",
                 "This Trunk does not open repositories on other machines yet.",
             ));
         };
+        if reached.get(machine).is_some_and(|known| known.lost) {
+            return Err(not_connected(machine));
+        }
         if reached
             .get(machine)
             .is_none_or(|known| known.connection.has_ended())
@@ -344,39 +461,119 @@ impl Machines {
                 .get(machine)
                 .map(|known| Arc::clone(&known.open))
                 .unwrap_or_default();
-            let named = machine.to_owned();
-            let watched = Arc::clone(&open);
-            let tell = Arc::new(tell);
-            let relay = Arc::clone(&tell);
-            let connection = Connection::start(settings, machine, move |reported| match reported {
-                Reported::Change(change) => {
-                    if let Some(change) = as_the_window_names_it(&named, &watched, change) {
-                        relay(Notice::of(change));
-                    }
-                }
-                Reported::ReviewsWritten => relay(Notice::Reviews),
-            })
-            .map_err(|error| {
-                rejection(
-                    "machine_unreachable",
-                    &format!("Could not connect to {machine}: {error}"),
-                )
-            })?;
-            let opened = open.lock().unwrap().clone();
-            for (path, hidden) in opened {
-                reopen(&connection, &path, hidden);
-                tell(Notice::server_replaced(machine, &path));
-            }
+            let connection =
+                self.connect(settings, machine, &open, tell)
+                    .map_err(|unreachable| {
+                        rejection(
+                            "machine_unreachable",
+                            &format!("Could not connect to {machine}: {}", unreachable.reason),
+                        )
+                    })?;
             reached.insert(
                 machine.to_owned(),
                 Reached {
                     connection: Arc::new(connection),
                     open,
+                    lost: false,
+                    unused: false,
                 },
             );
         }
 
-        Ok(&reached[machine])
+        Ok(reached
+            .get_mut(machine)
+            .expect("the machine was reached above"))
+    }
+
+    /// Make the connection of `machine` again at once after it ended, for the
+    /// repositories the window has open there. A machine that has none open waits
+    /// for its next request, and one whose connection ended unused is not connected.
+    fn replace(self: &Arc<Self>, machine: &str, tell: &Tell) {
+        let mut reached = self.reached.lock().unwrap();
+        let (Some(settings), Some(known)) = (&self.settings, reached.get_mut(machine)) else {
+            return;
+        };
+        if !known.connection.has_ended() || known.open.lock().unwrap().is_empty() {
+            return;
+        }
+        if known.unused {
+            known.lost = true;
+            tell(Notice::not_connected(machine, None));
+            return;
+        }
+
+        match self.connect(settings, machine, &known.open, tell) {
+            Ok(connection) => {
+                known.connection = Arc::new(connection);
+                known.unused = true;
+            }
+            Err(unreachable) => {
+                known.lost = true;
+                tell(Notice::not_connected(machine, unreachable.said));
+            }
+        }
+        drop(reached);
+    }
+
+    /// Try once more to connect to `machine`, which is not connected.
+    fn reconnect(self: &Arc<Self>, machine: &str, tell: &Tell) {
+        let mut reached = self.reached.lock().unwrap();
+        let (Some(settings), Some(known)) = (&self.settings, reached.get_mut(machine)) else {
+            return;
+        };
+        if !known.lost {
+            return;
+        }
+
+        match self.connect(settings, machine, &known.open, tell) {
+            Ok(connection) => {
+                known.connection = Arc::new(connection);
+                known.lost = false;
+                known.unused = true;
+                tell(Notice::connected(machine));
+            }
+            Err(unreachable) => tell(Notice::not_connected(machine, unreachable.said)),
+        }
+        drop(reached);
+    }
+
+    /// A new connection to `machine` that has opened each repository in `open` and
+    /// told `tell` its server was replaced. When it ends it is made again, by its
+    /// own thread, so a tab hears of a machine it can no longer reach with no
+    /// request.
+    fn connect(
+        self: &Arc<Self>,
+        settings: &Settings,
+        machine: &str,
+        open: &Open,
+        tell: &Tell,
+    ) -> Result<Connection, Unreachable> {
+        let named = machine.to_owned();
+        let watched = Arc::clone(open);
+        let relay = Arc::clone(tell);
+        let reported = move |reported| match reported {
+            Reported::Change(change) => {
+                if let Some(change) = as_the_window_names_it(&named, &watched, change) {
+                    relay(Notice::of(change));
+                }
+            }
+            Reported::ReviewsWritten => relay(Notice::Reviews),
+        };
+        let (shared, lost, told) = (Arc::clone(self), machine.to_owned(), Arc::clone(tell));
+        let ended = move || shared.replace(&lost, &told);
+
+        let connection = Connection::start(settings, machine, reported, ended)?;
+        let opened = open.lock().unwrap().clone();
+        let replaces_a_server = !opened.is_empty();
+        for (path, hidden) in opened {
+            reopen(&connection, &path, hidden);
+            tell(Notice::server_replaced(machine, &path));
+        }
+        if replaces_a_server {
+            tell(Notice::Reviews);
+        }
+
+        Ok(connection)
     }
 }
 
@@ -461,6 +658,27 @@ pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: Invoke
     });
 }
 
+/// Try once more to connect to `machine`, which the window was told is not connected.
+/// The window hears how that went as `machine-connection-changed`. It runs on the
+/// blocking pool, since it waits for `ssh`.
+///
+/// # Errors
+///
+/// Returns why when the try could not be run to its end.
+#[tauri::command]
+pub async fn reconnect_machine<R: Runtime>(
+    activity: crate::activity::Activity,
+    app: AppHandle<R>,
+    machine: String,
+) -> Result<(), String> {
+    activity
+        .spawn_blocking(move || {
+            app.state::<Machines>().reconnect(&machine, telling(&app));
+        })
+        .await
+        .map_err(|_| "Connecting to the machine stopped unexpectedly".into())
+}
+
 /// The bytes the asset URL `url` names on another machine, and their type.
 ///
 /// The server there reads them. `None` when the URL names a repository on this
@@ -488,6 +706,7 @@ fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 's
         let _ = match notice {
             Notice::Repository(_) => window.emit("repo-changed", notice),
             Notice::Reviews => window.emit("reviews-changed", notice),
+            Notice::Machine(_) => window.emit("machine-connection-changed", notice),
         };
     }
 }

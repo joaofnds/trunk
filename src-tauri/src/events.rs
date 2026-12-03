@@ -10,8 +10,8 @@
 /// Events about a repository: its history, its working tree and its reviews.
 pub const REPOSITORY: &[&str] = &["repo-changed", "reviews-changed", "watch-unavailable"];
 
-/// Events about the application and its window: updates, the menu and the file-label
-/// style.
+/// Events about the application and its window: updates, the menu, the file-label
+/// style and its connections to other machines.
 pub const APP: &[&str] = &[
     "updates-changed",
     "updates-open",
@@ -19,4 +19,5 @@ pub const APP: &[&str] = &[
     "review-toggle",
     "file-label-style-changed",
     "file-label-style-save-failed",
+    "machine-connection-changed",
 ];

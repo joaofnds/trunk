@@ -2,9 +2,11 @@ import { type ChildProcess, execFile, spawn } from "node:child_process";
 import {
 	appendFileSync,
 	existsSync,
+	mkdirSync,
 	mkdtempSync,
 	readFileSync,
 	rmSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -316,6 +318,21 @@ export class HostClient {
 		for (const server of running) process.kill(server, "SIGKILL");
 
 		await haveEnded(() => running);
+	}
+
+	/** Has `machine` refuse every connection from now on and ends the servers
+	 *  running, as a machine that drops off the network does. */
+	async stopAnswering(machine: string): Promise<void> {
+		const refused = join(otherMachineHome(this.home), "not-answering");
+		mkdirSync(refused, { recursive: true });
+		writeFileSync(join(refused, machine), "");
+
+		await this.endServers();
+	}
+
+	/** Has `machine` accept connections again. */
+	answerAgain(machine: string): void {
+		rmSync(join(otherMachineHome(this.home), "not-answering", machine));
 	}
 
 	/**

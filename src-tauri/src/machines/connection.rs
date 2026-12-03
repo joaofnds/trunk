@@ -2,7 +2,8 @@
 //! ones `docs/architecture/serve-wire.md` describes.
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::fs::File;
+use std::io::{BufRead, BufReader, Read, Seek, Write};
 use std::num::NonZeroU64;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -82,27 +83,50 @@ impl Link {
     }
 }
 
+/// Why no connection was made.
+#[derive(Debug)]
+pub struct Unreachable {
+    /// The system's error when `ssh` cannot be started, `UnexpectedEof` when its
+    /// output ends before the server's first message, and `InvalidData` when that
+    /// message does not say how often a beat is due.
+    pub reason: std::io::Error,
+    /// The last line `ssh` wrote for the user before it gave up, when it wrote any.
+    pub said: Option<String>,
+}
+
+impl From<std::io::Error> for Unreachable {
+    fn from(reason: std::io::Error) -> Self {
+        Self { reason, said: None }
+    }
+}
+
 impl Connection {
     /// Run `ssh` to `machine` with the server as its command, read past the server's
     /// first message, and from then on write a beat as often as that message says and
     /// hand `reported` each thing the server reports unasked. The `ssh` is
     /// ended once its output is no longer read, whether it ended or said what cannot
     /// be followed, so no server is left running behind a connection nothing uses.
+    /// `when_ended` is called after that, once.
+    ///
+    /// What `ssh` writes for the user goes to a file with no name, since a pipe is
+    /// held open by whatever `ssh` leaves running and reading one to its end could
+    /// then wait for ever.
     ///
     /// # Errors
     ///
-    /// Returns the system's error when `ssh` cannot be started, `UnexpectedEof`
-    /// when its output ends before the server's first message, and `InvalidData`
-    /// when that message does not say how often a beat is due.
+    /// Returns why when no connection was made.
     pub fn start(
         settings: &Settings,
         machine: &str,
         reported: impl Fn(Reported) + Send + 'static,
-    ) -> std::io::Result<Self> {
+        when_ended: impl FnOnce() + Send + 'static,
+    ) -> Result<Self, Unreachable> {
+        let mut said = tempfile::tempfile()?;
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .stderr(Stdio::from(said.try_clone()?))
             .spawn()?;
         let input = child.stdin.take().expect("the child's input is piped");
         let output = child.stdout.take().expect("the child's output is piped");
@@ -110,10 +134,13 @@ impl Connection {
 
         let beat = match opening(&mut output) {
             Ok(beat) => beat,
-            Err(error) => {
+            Err(reason) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(error);
+                return Err(Unreachable {
+                    reason,
+                    said: last_line(&mut said),
+                });
             }
         };
 
@@ -136,6 +163,7 @@ impl Connection {
                 end(&answering, &unanswered);
                 let _ = child.kill();
                 let _ = child.wait();
+                when_ended();
             })?;
 
         Ok(Self { link, ended })
@@ -196,6 +224,19 @@ impl Connection {
 
         link.unanswered.insert(id, waiting);
     }
+}
+
+/// The last line of `said` that says anything, read from its start.
+fn last_line(said: &mut File) -> Option<String> {
+    let mut written = Vec::new();
+    said.rewind().ok()?;
+    said.read_to_end(&mut written).ok()?;
+
+    String::from_utf8_lossy(&written)
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty())
+        .map(str::to_owned)
 }
 
 /// What `ssh` is run with: no terminal, then `machine` after `--` so that no name is

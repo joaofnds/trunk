@@ -215,6 +215,27 @@ so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta r
 tab with no call to `app.events.externalChange`, and so does the report each server makes of
 the whole repository once its watch has begun. A test there waits for what the tab shows.
 
+A machine that stops answering, one scenario to a file: what the tab says of it, in
+`tests/app/remote-not-connected.test.ts`, a commit selected meanwhile, in
+`tests/app/remote-not-connected-call.test.ts`, the machine answering again, in
+`tests/app/remote-reconnect.test.ts`, Retry, in `tests/app/remote-retry.test.ts`, and a
+server that ends while its machine still answers, which the tab says nothing of, in
+`tests/app/remote-server-replaced-quietly.test.ts`.
+`app.deltaStopsAnswering()` takes delta off the network: it writes a file named for the
+machine under `not-answering` in the stand-in's home, which makes the stand-in refuse
+that machine in the words `ssh` uses for one that timed out, and then ends its servers.
+`app.deltaAnswersAgain()` removes the file. `app.loseDelta()` does the first and returns
+what the tab then says, which `app.notConnected()` reads: the sentence, the line `ssh`
+wrote and the buttons offered, or null while the tab says nothing of the machine.
+`app.toasts()` leaves that band out. The window's tries at reconnecting are timers of
+the injected scheduler, armed as background timers, so `app.settled()` does not wait for
+one and a scenario makes one fall due with `app.advanceBy`. Thirty seconds, the longest
+wait between two tries, is enough for one whatever the schedule has reached, since the
+waits in `waitFor` also move that clock. `app.retryConnection()` presses Retry, and
+`app.triesAtReconnecting()` counts the tries the window asked for, which is how a
+scenario tells a try the press made from one a timer made, and how the last scenario
+knows the tab never heard of a lost connection.
+
 What the tab changes in a repository on another machine, one scenario to a file: an Undo
 of its newest commit and the Redo that puts it back, in `tests/app/remote-undo.test.ts`,
 and a file staged and committed, in `tests/app/remote-commit.test.ts`. The commit scenario

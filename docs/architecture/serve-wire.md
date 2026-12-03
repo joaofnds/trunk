@@ -203,8 +203,10 @@ server. A first message that names no `beatMs` above zero fails the command with
 
 When the server's output ends, every command still waiting for its reply is rejected
 with `connection_ended`, whose message names the machine. None of them is sent again,
-because the viewing side cannot tell whether the server ran one. The next command for
-that machine starts a new connection. A line that is none of the lines under What the
+because the viewing side cannot tell whether the server ran one. A machine the window has
+no repository open on gets a new connection with the next command for it. One it has
+repositories open on gets one at once, as When a connection ends says below. A line that
+is none of the lines under What the
 server writes ends the connection the same way, and its `ssh` with it. One that holds the
 fields of two of them, an `ok` beside `bytes` for instance, is none: nothing says whether
 bytes follow such a line. A server holds a repository only once it was asked
@@ -232,10 +234,11 @@ other machine shows in the tab with nothing reopened. Nothing the server wrote i
 event reaches the window. Every other event a server pushes is dropped, a
 `watch-unavailable` among them.
 
-A change made while no connection exists reaches nobody, and the tab makes the next
-connection only with its next command. So for each repository a new connection opened
-again, the viewing side emits one more `repo-changed` once that repository is open and
-its refs hidden, before it sends the command that needed the connection. It names the
+A change made while no connection exists reaches nobody. So for each repository a new
+connection opened again, the viewing side emits one more `repo-changed` once that
+repository is open and its refs hidden, before it sends any command that waited for the
+connection, and after them one `reviews-changed`, since the review store there may have
+been written too. It names the
 repository as the tab does, has no `paths`, which is how a change to the whole repository
 is written, and carries `server_replaced: true`. No server can say that of itself: the
 field is not in the payload a server's event is read into. A tab that hears it forgets
@@ -281,7 +284,49 @@ it, where it replaces `path` with the path on the machine. It changes nothing in
 server answers: an answer can hold any text of the repository, a commit message or a
 file among it, and the window writes some of that back.
 
-The viewing side does not yet do the rest of this page. It reads past the first message
+### When a connection ends
+
+A tab left alone sends nothing, so a connection made only by a command would leave it
+showing a repository it can no longer reach, with nothing said. The thread that read the
+connection therefore makes the next one itself, as soon as the `ssh` behind the old one
+has been ended, whenever the window has a repository open on that machine. When that
+works the window hears only the `repo-changed` and `reviews-changed` above, and a tab
+shows what changed meanwhile with no word about the connection.
+
+When it does not, the machine is not connected. The viewing side emits
+`machine-connection-changed` to the window with `{ machine, connected: false, detail }`,
+where `detail` is the last line `ssh` wrote that says anything, or null. `ssh`'s error
+output goes to a file with no name for this, opened for each connection, and not to a
+pipe: whatever `ssh` leaves running holds a pipe open, and reading one to its end could
+wait for ever. From then on a repository command for that machine is rejected with
+`machine_not_connected` where it is made, so it waits for no `ssh`. The two commands
+that close a repository are answered where they are made instead, and the repository
+leaves the set a new connection opens.
+
+Only the app command `reconnect_machine` tries again. It takes the machine's name, makes
+one try and answers when the try is over. The window hears how it went by the same
+event: `connected: true` after the notices of the new connection, or `connected: false`
+with what `ssh` wrote this time. The window calls it a second after it hears the machine
+is not connected, then after each try that fails waits twice as long, up to thirty
+seconds, and at once when the user presses Retry in the band the tab shows
+(`src/lib/machine-connections.svelte.ts`, `src/components/MachineBand.svelte`). The
+schedule is in the window because its timers are the ones the application harness
+drives.
+
+When the window closes its last repository on a machine that is not connected, the
+viewing side forgets the machine and emits `connected: true`, which here says that
+nothing the window has open is out of reach. The window stops trying, and the next
+command for that machine connects as a first one does.
+
+A connection made with no command waiting, by the reading thread or by
+`reconnect_machine`, is not replaced at once if it ends before the window has sent a
+command on it: the machine is not connected, with no `detail`. Otherwise a server that
+ends as soon as it starts would be started over and over with nothing between two
+starts.
+
+The viewing side does not yet do the rest of this page. A try at connecting has no
+deadline of its own and holds the lock on the connections while it waits for `ssh`, so
+a command made during a try waits for that try to end. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone
 quiet only when the output ends, counts nothing against the limits, and shows a refusal
 as a command error. It also bounds neither the length of a line it reads nor the number

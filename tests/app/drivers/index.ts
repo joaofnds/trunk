@@ -28,6 +28,15 @@ import { ToolbarDriver } from "./toolbar.js";
 
 const TOAST = '[role="status"]';
 const FAILED_OPEN = '[role="alert"]';
+const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
+
+/** The band over a repository whose machine cannot be reached. */
+export interface NotConnected {
+	says: string;
+	/** The last line `ssh` wrote, when it wrote any. */
+	sshWrote: string | null;
+	offers: string[];
+}
 
 export interface Fakes {
 	window: FakeWindow;
@@ -168,9 +177,11 @@ export class AppDriver {
 
 	/** Everything the application is telling the user right now, oldest first. */
 	toasts(): string[] {
-		const showing = document.querySelectorAll<HTMLElement>(TOAST);
+		const showing = [...document.querySelectorAll<HTMLElement>(TOAST)].filter(
+			(status) => !status.closest(NOT_CONNECTED),
+		);
 
-		return [...showing].map((toast) => toast.textContent?.trim() ?? "");
+		return showing.map((toast) => toast.textContent?.trim() ?? "");
 	}
 
 	/** What the welcome screen says about an open that failed, or null when it
@@ -196,6 +207,63 @@ export class AppDriver {
 	 *  way a crash or a dropped link does. */
 	endServersOnOtherMachines(): Promise<void> {
 		return this.host.endServers();
+	}
+
+	/** What the tab says about a machine it is not connected to, or null while
+	 *  it says nothing. */
+	notConnected(): NotConnected | null {
+		const band = document.querySelector<HTMLElement>(NOT_CONNECTED);
+		if (!band) return null;
+
+		const [says, sshWrote] = [
+			...band.querySelectorAll('[role="status"] p'),
+		].map((line) => line.textContent?.trim() ?? "");
+		const offers = [...band.querySelectorAll("button")].map(
+			(button) => button.textContent?.trim() ?? "",
+		);
+
+		return { says, sshWrote: sshWrote ?? null, offers };
+	}
+
+	/** Takes delta off the network: the link to it dies and it refuses every
+	 *  connection until it answers again. */
+	deltaStopsAnswering(): Promise<void> {
+		return this.host.stopAnswering("delta");
+	}
+
+	/** Takes delta off the network and returns once the tab says so. */
+	async loseDelta(): Promise<NotConnected> {
+		await this.deltaStopsAnswering();
+
+		return this.elapseUntil("what the tab says of delta", () =>
+			this.notConnected(),
+		);
+	}
+
+	deltaAnswersAgain(): void {
+		this.host.answerAgain("delta");
+	}
+
+	/** Presses Retry on what the tab says of the machine it is not connected to. */
+	async retryConnection(): Promise<void> {
+		const retry = await waitFor(
+			"the Retry button",
+			() =>
+				[
+					...document.querySelectorAll<HTMLButtonElement>(
+						`${NOT_CONNECTED} button`,
+					),
+				].find((button) => button.textContent?.trim() === "Retry") ?? null,
+		);
+
+		retry.click();
+	}
+
+	/** How many times the window has asked for one more try at a machine it is
+	 *  not connected to. */
+	triesAtReconnecting(): number {
+		return this.invokes().filter(({ cmd }) => cmd === "reconnect_machine")
+			.length;
 	}
 
 	updateStatus(): Promise<UpdateStatus> {

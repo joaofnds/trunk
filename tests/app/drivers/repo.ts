@@ -72,6 +72,14 @@ export class RepoDriver {
 		);
 	}
 
+	/** Presses a commit's row and waits for nothing, for a press the test reads
+	 *  the answer to elsewhere. */
+	async pressCommit(summary: string): Promise<void> {
+		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
+
+		row.click();
+	}
+
 	/** Selects a commit, returning once the detail pane is listing its files. */
 	async selectCommit(summary: string): Promise<void> {
 		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));

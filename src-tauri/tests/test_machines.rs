@@ -12,7 +12,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -51,28 +51,52 @@ struct Delta {
     /// The reading end of a pipe that a script which opens it holds for as long as
     /// it runs.
     running: File,
-    told: Arc<Mutex<Vec<Value>>>,
+    told: Arc<Told>,
+    signs: Signs,
     _directory: TempDir,
 }
 
+/// Files a test makes to change what the script does from then on.
+struct Signs {
+    /// While this file is there the script refuses every connection, as `ssh` does
+    /// for a machine that does not answer.
+    away: PathBuf,
+    /// While this file is there a connection ends as soon as it is made.
+    brief: PathBuf,
+}
+
+/// What the window was told, and what wakes a test that waits to be told more.
+#[derive(Default)]
+struct Told {
+    notices: Mutex<Vec<Value>>,
+    more: Condvar,
+}
+
+/// What `ssh` writes when the machine it was asked for does not answer.
+const SSH_GAVE_UP: &str = "ssh: connect to host delta port 22: Operation timed out";
+
 impl Delta {
     fn reachable() -> Self {
-        Self::served_by(|heard, _| server_script(heard))
+        Self::served_by(|heard, _, signs| server_script(heard, signs))
     }
 
     fn answering_only_after_a_beat() -> Self {
-        Self::served_by(|_, _| BEAT_FIRST_SCRIPT.into())
+        Self::served_by(|_, _, _| BEAT_FIRST_SCRIPT.into())
     }
 
     fn answering_what_nothing_asked() -> Self {
-        Self::served_by(|_, running| unasked_script(running))
+        Self::served_by(|_, running, _| unasked_script(running))
     }
 
-    /// `script` is given the file it writes what it hears to, and the pipe it may
-    /// hold open while it runs.
-    fn served_by(script: impl Fn(&Path, &Path) -> String) -> Self {
+    /// `script` is given the file it writes what it hears to, the pipe it may hold
+    /// open while it runs, and the signs it looks for.
+    fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
+        let signs = Signs {
+            away: directory.path().join("away"),
+            brief: directory.path().join("brief"),
+        };
         let pipe = directory.path().join("running");
         let named = std::ffi::CString::new(pipe.as_os_str().as_bytes()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(named.as_ptr(), 0o600) }, 0);
@@ -82,7 +106,7 @@ impl Delta {
             .open(&pipe)
             .unwrap();
         let ssh = directory.path().join("ssh");
-        std::fs::write(&ssh, script(&heard, &pipe)).unwrap();
+        std::fs::write(&ssh, script(&heard, &pipe, &signs)).unwrap();
         std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
         let settings = Settings::from_environment(|variable| match variable {
             "TRUNK_SSH" => Some(ssh.to_str().unwrap().into()),
@@ -95,6 +119,7 @@ impl Delta {
             heard,
             running,
             told: Arc::default(),
+            signs,
             _directory: directory,
         }
     }
@@ -158,8 +183,31 @@ impl Delta {
 
         move |notice| {
             let notice = serde_json::to_value(notice).unwrap();
-            told.lock().unwrap().push(notice);
+            told.notices.lock().unwrap().push(notice);
+            told.more.notify_all();
         }
+    }
+
+    /// The machine refuses every connection from now on.
+    fn stops_answering(&self) {
+        std::fs::write(&self.signs.away, "").unwrap();
+    }
+
+    /// Each connection made from now on ends as soon as it is made.
+    fn ends_each_connection_once_made(&self) {
+        std::fs::write(&self.signs.brief, "").unwrap();
+    }
+
+    /// The machine accepts connections again.
+    fn answers_again(&self) {
+        std::fs::remove_file(&self.signs.away).unwrap();
+    }
+
+    /// The window asks for one more try at connecting to the machine.
+    fn reconnect(&self) {
+        let connecting = one_connection_at_a_time();
+        self.machines.reconnect("delta", self.telling());
+        drop(connecting);
     }
 
     /// Returns once the script that held the pipe open has ended, which is when
@@ -180,7 +228,24 @@ impl Delta {
 
     /// What the window was told about the machine's repositories, as it reads it.
     fn told(&self) -> Vec<Value> {
-        self.told.lock().unwrap().clone()
+        self.told.notices.lock().unwrap().clone()
+    }
+
+    /// What the window was told once it has been told `count` things, which the
+    /// machines tell it from threads of their own.
+    fn told_once(&self, count: usize) -> Vec<Value> {
+        let (notices, waited) = self
+            .told
+            .more
+            .wait_timeout_while(self.told.notices.lock().unwrap(), DEADLINE, |told| {
+                told.len() < count
+            })
+            .unwrap();
+        let told = notices.clone();
+        drop(notices);
+        assert!(!waited.timed_out(), "the window was told only {told:?}");
+
+        told
     }
 
     /// Each connection made and each request sent, oldest first. None when the
@@ -223,12 +288,18 @@ fn said(sent: &Value) -> String {
 }
 
 /// The first message names a beat so rare that none falls due inside a test.
-fn server_script(heard: &Path) -> String {
+fn server_script(heard: &Path, signs: &Signs) -> String {
     format!(
         r#"#!/bin/sh
 heard='{heard}'
+if [ -e '{away}' ]; then
+	echo refused >>"$heard"
+	echo '{SSH_GAVE_UP}' >&2
+	exit 255
+fi
 echo connected >>"$heard"
 printf '\n__TRUNK_SERVE__\n{{"beatMs":3600000}}\n'
+[ -e '{brief}' ] && exit 0
 while read -r line; do
 	printf '%s\n' "$line" >>"$heard"
 	case "$line" in
@@ -242,7 +313,9 @@ while read -r line; do
 	esac
 done
 "#,
-        heard = heard.display()
+        heard = heard.display(),
+        away = signs.away.display(),
+        brief = signs.brief.display()
     )
 }
 
@@ -287,6 +360,12 @@ fn connection_ended() -> Answer {
             "The connection to delta ended before it answered.",
         )
         .to_json(),
+    ))
+}
+
+fn machine_not_connected() -> Answer {
+    Err(Value::String(
+        TrunkError::new("machine_not_connected", "Not connected to delta.").to_json(),
     ))
 }
 
@@ -361,10 +440,7 @@ fn an_asset_asked_for_after_its_connection_ended_is_read_on_a_new_one() {
             "asset trunk-asset://asset/?repo=%2Frepository&rev=head&path=logo.png"
         ]
     );
-    assert_eq!(
-        delta.told(),
-        [json!({ "repo": "ssh://delta/repository", "paths": [], "server_replaced": true })]
-    );
+    assert_eq!(delta.told(), replaced("/repository"));
 }
 
 #[test]
@@ -435,10 +511,7 @@ fn a_new_connection_tells_the_window_the_server_of_each_repository_it_opened_was
 
     delta.answer("get_status", "/repository").unwrap();
 
-    assert_eq!(
-        delta.told(),
-        [json!({ "repo": "ssh://delta/repository", "paths": [], "server_replaced": true })]
-    );
+    assert_eq!(delta.told(), replaced("/repository"));
 }
 
 #[test]
@@ -550,4 +623,156 @@ fn a_connection_is_sent_beats_at_the_pace_its_servers_first_message_names() {
     let answer = delta.answer("get_status", "/repository");
 
     assert_eq!(answer, Ok(Value::Null));
+}
+
+fn connected() -> Value {
+    json!({ "machine": "delta", "connected": true, "detail": null })
+}
+
+fn not_connected(said: Option<&str>) -> Value {
+    json!({ "machine": "delta", "connected": false, "detail": said })
+}
+
+/// What the window is told when the repository at `path` has a new server: that its
+/// server was replaced, and that the review store there may have been written.
+fn replaced(path: &str) -> [Value; 2] {
+    [
+        json!({ "repo": format!("ssh://delta{path}"), "paths": [], "server_replaced": true }),
+        Value::Null,
+    ]
+}
+
+#[test]
+fn a_connection_that_ends_while_its_machine_answers_is_made_again_with_no_request() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    assert_eq!(delta.told_once(2), replaced("/repository"));
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "hang_up /repository",
+            "connected",
+            "open_repo /repository"
+        ]
+    );
+}
+
+#[test]
+fn a_machine_that_stops_answering_is_told_as_not_connected_with_what_ssh_wrote() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.stops_answering();
+
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    assert_eq!(delta.told_once(1), [not_connected(Some(SSH_GAVE_UP))]);
+}
+
+#[test]
+fn a_command_for_a_machine_that_is_not_connected_is_rejected_where_it_is_made() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.stops_answering();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    let answer = delta.answer("get_status", "/repository");
+
+    assert_eq!(answer, machine_not_connected());
+    assert_eq!(delta.told_once(1), [not_connected(Some(SSH_GAVE_UP))]);
+    assert_eq!(delta.heard().split_off(3), ["refused"]);
+}
+
+/// A machine whose connection ended while it was not answering, with `/repository`
+/// open on it.
+fn not_connected_with_a_repository_open() -> Delta {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.stops_answering();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+    delta.told_once(1);
+
+    delta
+}
+
+#[test]
+fn a_machine_that_answers_again_is_connected_by_the_next_try() {
+    let delta = not_connected_with_a_repository_open();
+    delta.answers_again();
+
+    delta.reconnect();
+
+    let [replaced, reviews] = replaced("/repository");
+    assert_eq!(delta.told().split_off(1), [replaced, reviews, connected()]);
+    assert_eq!(
+        delta.heard().split_off(3),
+        ["refused", "connected", "open_repo /repository"]
+    );
+    assert_eq!(delta.answer("get_status", "/repository"), Ok(Value::Null));
+}
+
+#[test]
+fn a_machine_that_still_does_not_answer_is_told_as_not_connected_after_each_try() {
+    let delta = not_connected_with_a_repository_open();
+
+    delta.reconnect();
+
+    assert_eq!(
+        delta.told(),
+        [
+            not_connected(Some(SSH_GAVE_UP)),
+            not_connected(Some(SSH_GAVE_UP))
+        ]
+    );
+}
+
+#[test]
+fn a_repository_closed_while_its_machine_is_not_connected_is_closed_at_once() {
+    let delta = not_connected_with_a_repository_open();
+    delta.answer("open_repo", "/other").unwrap_err();
+
+    let closed = delta.answer("close_repo", "/repository");
+
+    assert_eq!(closed, Ok(Value::Null));
+    assert_eq!(delta.told().split_off(1), [connected()]);
+    assert_eq!(delta.heard().split_off(3), ["refused"]);
+}
+
+#[test]
+fn a_machine_left_with_nothing_open_while_not_connected_is_connected_by_its_next_request() {
+    let delta = not_connected_with_a_repository_open();
+    delta.answer("close_repo", "/repository").unwrap();
+    delta.answers_again();
+
+    let answer = delta.answer("get_status", "/other");
+
+    assert_eq!(answer, Ok(Value::Null));
+    assert_eq!(
+        delta.heard().split_off(3),
+        ["refused", "connected", "get_status /other"]
+    );
+}
+
+#[test]
+fn a_connection_made_with_no_request_that_ends_before_one_is_not_made_again_at_once() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.ends_each_connection_once_made();
+
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    assert_eq!(delta.told_once(3).split_off(2), [not_connected(None)]);
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "hang_up /repository",
+            "connected"
+        ]
+    );
 }
