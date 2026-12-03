@@ -6,12 +6,12 @@ use std::time::Duration;
 ///
 /// A machine that drops what it is sent says nothing, so without this a try lasts
 /// for as long as its `ssh` goes on waiting.
-pub const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
+const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
 
 /// What a try at connecting is given up through.
 pub type GiveUp = Box<dyn FnOnce() + Send>;
 
-/// What gives up each try at connecting that has had `TIME_FOR_A_TRY`.
+/// What gives up each try at connecting that has had its time.
 pub struct Deadline(Box<dyn Fn(GiveUp) + Send + Sync>);
 
 impl Deadline {
@@ -24,10 +24,13 @@ impl Deadline {
     /// Each try is given up `time` of the machine's clock after it began.
     fn after(time: Duration) -> Self {
         Self::told_by(move |give_up| {
-            std::thread::spawn(move || {
-                std::thread::sleep(time);
-                give_up();
-            });
+            std::thread::Builder::new()
+                .name("machine-deadline".into())
+                .spawn(move || {
+                    std::thread::sleep(time);
+                    give_up();
+                })
+                .expect("start the thread that gives a try up");
         })
     }
 

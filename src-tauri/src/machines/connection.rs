@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
-use super::{Answer, Deadline, Settings};
+use super::{Answer, Deadline, GiveUp, Settings};
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -127,7 +127,9 @@ impl Connection {
     ///
     /// The first message is waited for only until `deadline` gives the try up. The
     /// `ssh` is then ended and waited for, like one whose output ended first, so a
-    /// machine that never answers leaves no process behind.
+    /// machine that never answers leaves no process behind. The try begins for
+    /// `deadline` before `ssh` is started, so whatever sees that `ssh` running can
+    /// have the try given up.
     ///
     /// What `ssh` writes for the user goes to a file with no name, since a pipe is
     /// held open by whatever `ssh` leaves running and reading one to its end could
@@ -144,13 +146,8 @@ impl Connection {
         when_ended: impl FnOnce() + Send + 'static,
     ) -> Result<Self, Unreachable> {
         let (opened, opening_read) = mpsc::channel();
-        let given_up = opened.clone();
-        deadline.begins(Box::new(move || {
-            let _ = given_up.send(Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "it did not answer in time",
-            )));
-        }));
+        deadline.begins(gives_up(opened.clone()));
+
         let mut said = tempfile::tempfile()?;
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
@@ -160,13 +157,13 @@ impl Connection {
             .spawn()?;
         let input = child.stdin.take().expect("the child's input is piped");
         let output = child.stdout.take().expect("the child's output is piped");
+
         let reading = std::thread::Builder::new()
             .name("machine-opening".into())
             .spawn(move || {
                 let mut output = BufReader::new(output);
                 let _ = opened.send(opening(&mut output).map(|beat| (beat, output)));
             });
-
         let read = reading.and_then(|_| {
             opening_read
                 .recv()
@@ -279,6 +276,17 @@ impl Connection {
             ended: Value::Null,
         }
     }
+}
+
+/// What gives up a try whose opening `opened` hands on: the try is handed that it
+/// took too long, in place of the opening. A try that is over ignores it.
+fn gives_up<Opening: Send + 'static>(opened: mpsc::Sender<std::io::Result<Opening>>) -> GiveUp {
+    Box::new(move || {
+        let _ = opened.send(Err(std::io::Error::new(
+            std::io::ErrorKind::TimedOut,
+            "it did not answer in time",
+        )));
+    })
 }
 
 /// How much of the end of what `ssh` wrote is read for its last line, which is

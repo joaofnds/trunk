@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, Unreachable, rejection};
-pub use deadline::{Deadline, GiveUp, TIME_FOR_A_TRY};
+pub use deadline::{Deadline, GiveUp};
 use name::Name;
 
 /// The argument that names the repository a command acts on.
@@ -238,8 +238,8 @@ struct Shared {
     tried: Condvar,
 }
 
-/// What is known of each machine, for as long as the lock on it is held.
-type Known<'a> = MutexGuard<'a, HashMap<String, Reached>>;
+/// The machines reached, for as long as the lock on them is held.
+type Locked<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 
 /// A machine's connection, and the repositories the window has opened there. A
 /// server holds a repository only once it was asked to open it, and leaves out of
@@ -247,8 +247,9 @@ type Known<'a> = MutexGuard<'a, HashMap<String, Reached>>;
 /// that ended opens them again and hides in each what the window hid.
 #[derive(Default)]
 struct Reached {
-    /// `None` until a first connection to the machine was made.
-    connection: Option<Arc<Connection>>,
+    /// The connection made last, which may have ended. `None` until a first one
+    /// was made.
+    last_connection: Option<Arc<Connection>>,
     open: Open,
     /// The connection ended with repositories open and none could be made in its
     /// place. A request is rejected where it is made from then on, and only
@@ -336,19 +337,22 @@ impl Machines {
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
-    /// request for a machine waits for `ssh` to connect to it. A connection this
-    /// makes hands `tell` each change its server reports in a repository the window
-    /// has open there, named as the window names it, and each write of the review
-    /// store its server reports.
+    /// request for a machine waits for `ssh` to connect to it, and a request made
+    /// while another tries to connect to its machine waits for that try and is sent
+    /// on the connection it makes. No request waits for a try at another machine.
+    /// A connection this makes hands `tell` each change its server reports in a
+    /// repository the window has open there, named as the window names it, and each
+    /// write of the review store its server reports.
     ///
     /// A connection that ends with repositories open is made again at once, with no
     /// request, or by the request that finds it ended first. The one that replaces
     /// it hands `tell` a notice for each repository it opened again. When none can
     /// be made `tell` is told the machine is not connected, and from then on a
-    /// request for it is rejected where it is made, until `reconnect` makes one. A
-    /// request that closes a repository there is answered where it is made instead,
-    /// and once the window has none open there `tell` is told so and the next
-    /// request connects as a first one does.
+    /// request for it is rejected where it is made, a try under way or not, until a
+    /// server there answers a try `reconnect` makes. A request that closes a
+    /// repository there is answered where it is made instead, and once the window
+    /// has none open there `tell` is told so and the next request connects as a
+    /// first one does.
     ///
     /// # Panics
     ///
@@ -374,8 +378,10 @@ impl Machines {
     /// type to serve them as. It asks only for a file in a repository the window has
     /// open there, as a file here is read only from an open repository: an image a
     /// Markdown file names is an address its author chose, and no such address may
-    /// start a connection to a machine the user never opened. For that repository
-    /// it makes a connection as `send` does, and tells `tell` the same.
+    /// start a connection to a machine the user never opened. Whether the
+    /// repository is open is looked up once no try at the machine is under way that
+    /// a request waits for. For that repository it then makes a connection as
+    /// `send` does, and tells `tell` the same.
     ///
     /// # Errors
     ///
@@ -412,7 +418,10 @@ impl Machines {
     /// Try once more to connect to `machine`, which `tell` was told is not
     /// connected, and hand `tell` how that went: the notices of a new connection and
     /// that the machine is connected, or that it still is not, with what `ssh` wrote
-    /// this time. It waits for `ssh`. Any other machine is left as it is.
+    /// this time. It waits for `ssh`, until the try is given up at the latest. When
+    /// a try at the machine is under way already, that one is the try asked for:
+    /// this returns at once, and how the try goes is told to whatever began it. Any
+    /// other machine is left as it is.
     ///
     /// # Panics
     ///
@@ -454,7 +463,7 @@ impl Reached {
     /// The connection a request is sent on. `None` when none was made yet and when
     /// the last one has ended.
     fn connection(&self) -> Option<Arc<Connection>> {
-        self.connection
+        self.last_connection
             .clone()
             .filter(|connection| !connection.has_ended())
     }
@@ -474,9 +483,7 @@ impl Shared {
         );
         let route = match connection {
             Ok(connection) => {
-                let known = reached
-                    .get_mut(&request.machine)
-                    .expect("a machine with a connection is known");
+                let known = with_a_connection(&mut reached, &request.machine);
                 known.unused = false;
                 keep(&known.open, request);
                 Route::There(connection)
@@ -519,9 +526,7 @@ impl Shared {
         let connection;
         (reached, connection) = self.connected(reached, &asset.machine, tell);
         let connection = connection?;
-        if let Some(known) = reached.get_mut(&asset.machine) {
-            known.unused = false;
-        }
+        with_a_connection(&mut reached, &asset.machine).unused = false;
         drop(reached);
 
         Ok(connection)
@@ -529,7 +534,7 @@ impl Shared {
 
     /// The lock on the machines, taken once no try at `machine` is under way that a
     /// request for it waits for.
-    fn once_no_try_keeps_a_request(&self, machine: &str) -> Known<'_> {
+    fn once_no_try_keeps_a_request(&self, machine: &str) -> Locked<'_> {
         self.tried
             .wait_while(self.reached.lock().unwrap(), |reached| {
                 reached.get(machine).is_some_and(Reached::keeps_a_request)
@@ -545,10 +550,10 @@ impl Shared {
     /// nothing is known of it that the next request needs.
     fn connected<'a>(
         self: &'a Arc<Self>,
-        mut reached: Known<'a>,
+        mut reached: Locked<'a>,
         machine: &str,
         tell: &Tell,
-    ) -> (Known<'a>, Result<Arc<Connection>, Value>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, Value>) {
         let Some(settings) = &self.settings else {
             let unavailable = rejection(
                 "machines_unavailable",
@@ -556,13 +561,16 @@ impl Shared {
             );
             return (reached, Err(unavailable));
         };
+
         let known = reached.entry(machine.to_owned()).or_default();
         if known.lost {
             return (reached, Err(not_connected(machine)));
         }
+
         if let Some(connection) = known.connection() {
             return (reached, Ok(connection));
         }
+
         if known.ended_with_repositories_open() {
             let made;
             (reached, made) = self.remake(reached, settings, machine, tell);
@@ -610,8 +618,8 @@ impl Shared {
 
         let made;
         (reached, made) = self.remake(reached, settings, machine, tell);
-        if let (Some(_), Some(known)) = (made, reached.get_mut(machine)) {
-            known.unused = true;
+        if made.is_some() {
+            with_a_connection(&mut reached, machine).unused = true;
         }
         drop(reached);
     }
@@ -629,8 +637,8 @@ impl Shared {
 
         let made;
         (reached, made) = self.remake(reached, settings, machine, tell);
-        if let (Some(_), Some(known)) = (made, reached.get_mut(machine)) {
-            known.unused = true;
+        if made.is_some() {
+            with_a_connection(&mut reached, machine).unused = true;
             tell(Notice::connected(machine));
         }
         drop(reached);
@@ -643,11 +651,11 @@ impl Shared {
     /// tried is forgotten instead, as the close would have forgotten it.
     fn remake<'a>(
         self: &'a Arc<Self>,
-        reached: Known<'a>,
+        reached: Locked<'a>,
         settings: &Settings,
         machine: &str,
         tell: &Tell,
-    ) -> (Known<'a>, Option<Arc<Connection>>) {
+    ) -> (Locked<'a>, Option<Arc<Connection>>) {
         let (mut reached, made) = self.attempt(reached, settings, machine, tell);
         let known = reached
             .get_mut(machine)
@@ -674,11 +682,11 @@ impl Shared {
     /// between the two.
     fn attempt<'a>(
         self: &'a Arc<Self>,
-        mut reached: Known<'a>,
+        mut reached: Locked<'a>,
         settings: &Settings,
         machine: &str,
         tell: &Tell,
-    ) -> (Known<'a>, Result<Arc<Connection>, Unreachable>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, Unreachable>) {
         let known = reached
             .get_mut(machine)
             .expect("a machine is known before it is tried");
@@ -697,7 +705,7 @@ impl Shared {
             reached
                 .get_mut(machine)
                 .expect("a machine stays known while it is tried")
-                .connection = Some(Arc::clone(connection));
+                .last_connection = Some(Arc::clone(connection));
         }
         trying.ends_under(&mut reached);
 
@@ -762,6 +770,17 @@ impl Shared {
 
         open
     }
+}
+
+/// What is known of `machine`, which a connection was just made to or found for
+/// under the hold of the lock that `reached` is.
+fn with_a_connection<'a>(
+    reached: &'a mut HashMap<String, Reached>,
+    machine: &str,
+) -> &'a mut Reached {
+    reached
+        .get_mut(machine)
+        .expect("a machine with a connection is known")
 }
 
 /// Whether `request` closes a repository on a machine among `reached` that is not
@@ -1034,7 +1053,7 @@ mod tests {
             delta.machines.shared.reached.lock().unwrap().insert(
                 "delta".into(),
                 Reached {
-                    connection: Some(Arc::new(Connection::ended())),
+                    last_connection: Some(Arc::new(Connection::ended())),
                     open: open(&["/repository"]),
                     ..Reached::default()
                 },
