@@ -200,6 +200,14 @@ impl Output {
         writeln!(out, "{line}").expect("write a protocol line");
         out.flush().expect("flush a protocol line");
     }
+
+    /// Ends the host once no line is half written: a thread writing one finishes it
+    /// first and none starts another. Returning from `main` ends those threads
+    /// wherever they are, which leaves the reader part of a line.
+    fn end(&self) -> ! {
+        let _whole_lines = self.0.lock().expect("the stdout lock");
+        std::process::exit(0)
+    }
 }
 
 fn main() {
@@ -235,9 +243,13 @@ fn main() {
 
         answer(id, reply);
         if stop {
-            return;
+            break;
         }
     }
+
+    drop(repos);
+    drop(host);
+    output.end();
 }
 
 /// How many of the requests handed to the application it has not answered yet. One
