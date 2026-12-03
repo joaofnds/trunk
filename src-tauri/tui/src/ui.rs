@@ -400,18 +400,23 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
             ));
             spans.push(Span::raw(GAP));
             spans.extend(message_spans(commit, columns.message));
-            spans.push(Span::raw(GAP));
-            spans.extend(author_spans(&commit.author_name, columns.author));
-            if columns.date > 0 {
+            if commit.is_stash {
+                // The GUI leaves a stash's author and date blank (`CommitRow.svelte`).
+                spans.push(Span::raw(" ".repeat(columns.trailing())));
+            } else {
                 spans.push(Span::raw(GAP));
-                spans.push(Span::styled(
-                    format!(
-                        "{:>width$}",
-                        labels::relative(commit.author_timestamp, now_minute),
-                        width = columns.date
-                    ),
-                    Style::new().fg(theme::TEXT_SUBTLE),
-                ));
+                spans.extend(author_spans(&commit.author_name, columns.author));
+                if columns.date > 0 {
+                    spans.push(Span::raw(GAP));
+                    spans.push(Span::styled(
+                        format!(
+                            "{:>width$}",
+                            labels::relative(commit.author_timestamp, now_minute),
+                            width = columns.date
+                        ),
+                        Style::new().fg(theme::TEXT_SUBTLE),
+                    ));
+                }
             }
         }
     }
@@ -774,6 +779,22 @@ mod tests {
         let screen = screen(&mut app, 120, 10);
 
         assert!(!line_with(&screen, "On main: experiment").contains("stash"));
+    }
+
+    #[test]
+    fn a_stash_row_shows_neither_author_nor_date() {
+        let mut commit = commit();
+        commit.is_stash = true;
+        commit.refs = Vec::new();
+        commit.summary = "On main: experiment".to_owned();
+        let mut app = app_of(commit);
+
+        let screen = screen(&mut app, 120, 10);
+
+        let row = line_with(&screen, "On main: experiment");
+        for part in ["Ada", "AL", "ago"] {
+            assert!(!row.contains(part), "{part:?} shown in {row:?}");
+        }
     }
 
     #[test]
