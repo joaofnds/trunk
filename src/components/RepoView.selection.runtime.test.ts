@@ -293,6 +293,177 @@ describe("RepoView staging selection", () => {
 			expect(screen.getByRole("button", { name: action })).toBeVisible();
 		},
 	);
+
+	it("reports a diff the user opened that is rejected for want of a connection", async () => {
+		const file = loadedFile("one", "first file content");
+		host.seedResponse("get_status", {
+			unstaged: [file],
+			staged: [],
+			conflicted: [],
+		});
+		await openRepository();
+		const opened = host.holdNextReply("diff_unstaged");
+
+		await fireEvent.click(await screen.findByText(file.path));
+		await opened.entered;
+		opened.reject({
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		});
+
+		expect(await screen.findByText("Not connected to delta.")).toBeVisible();
+		expect(toasts.items.map((toast) => toast.message)).toEqual([
+			"Not connected to delta.",
+		]);
+	});
+
+	it("drops the failure it shows while a retry of the diff is under way", async () => {
+		const file = loadedFile("one", "first file content");
+		host.seedResponse("get_status", {
+			unstaged: [file],
+			staged: [],
+			conflicted: [],
+		});
+		await openRepository();
+		const opened = host.holdNextReply("diff_unstaged");
+		await fireEvent.click(await screen.findByText(file.path));
+		await opened.entered;
+		opened.reject({ code: "git_error", message: "index is locked" });
+		await screen.findByText("index is locked");
+		const retried = host.holdNextReply("diff_unstaged");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		await retried.entered;
+
+		expect(screen.queryByText("index is locked")).toBeNull();
+	});
+
+	describe("when a change of the repository reloads the open diff", () => {
+		it("shows why a reload that was rejected failed", async () => {
+			await openDiffThenReloadItRejectedAs({
+				code: "git_error",
+				message: "index is locked",
+			});
+
+			expect(screen.getByText("index is locked")).toBeVisible();
+			expect(screen.queryByText("first file content")).toBeNull();
+		});
+
+		it.each(["machine_not_connected", "connection_ended"])(
+			"keeps the diff it shows when the reload is rejected as %s",
+			async (code) => {
+				await openDiffThenReloadItRejectedAs({
+					code,
+					message: "Not connected to delta.",
+				});
+
+				expect(screen.getByText("first file content")).toBeVisible();
+				expect(screen.queryByText("Not connected to delta.")).toBeNull();
+			},
+		);
+
+		it("keeps the failure it shows when the reload is rejected for want of a connection", async () => {
+			const file = loadedFile("one", "first file content");
+			host.seedResponse("get_status", {
+				unstaged: [file],
+				staged: [],
+				conflicted: [],
+			});
+			await openRepository();
+			const opened = host.holdNextReply("diff_unstaged");
+			await fireEvent.click(await screen.findByText(file.path));
+			await opened.entered;
+			opened.reject({ code: "git_error", message: "index is locked" });
+			await screen.findByText("index is locked");
+			const reload = host.holdNextReply("diff_unstaged");
+
+			await host.emitRepoChanged({
+				repo: "/repo",
+				paths: [file.path],
+				command_completed: true,
+			});
+			await reload.entered;
+			reload.reject({
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			});
+			await drainReplies();
+
+			expect(screen.getByText("index is locked")).toBeVisible();
+		});
+
+		async function openDiffThenReloadItRejectedAs(rejection: {
+			code: string;
+			message: string;
+		}) {
+			const file = loadedFile("one", "first file content");
+			host.seedResponse("get_status", {
+				unstaged: [file],
+				staged: [],
+				conflicted: [],
+			});
+			host.seedResponse("diff_unstaged", [file]);
+			await openRepository();
+			await fireEvent.click(await screen.findByText(file.path));
+			await screen.findByText("first file content");
+			const reload = host.holdNextReply("diff_unstaged");
+
+			await host.emitRepoChanged({
+				repo: "/repo",
+				paths: [file.path],
+				command_completed: true,
+			});
+			await reload.entered;
+			reload.reject(rejection);
+			await drainReplies();
+		}
+	});
+
+	describe("when the status reload after a hunk action is rejected", () => {
+		it("reports the rejection", async () => {
+			await stageHunkWithStatusRejectedAs({
+				code: "git_error",
+				message: "index is locked",
+			});
+
+			expect(toasts.items.map((toast) => toast.message)).toEqual([
+				"index is locked",
+			]);
+		});
+
+		it.each(["machine_not_connected", "connection_ended"])(
+			"says nothing of one rejected as %s",
+			async (code) => {
+				await stageHunkWithStatusRejectedAs({
+					code,
+					message: "Not connected to delta.",
+				});
+
+				expect(toasts.items.map((toast) => toast.message)).toEqual([]);
+			},
+		);
+
+		async function stageHunkWithStatusRejectedAs(rejection: {
+			code: string;
+			message: string;
+		}) {
+			const file = loadedFile("one", "first file content");
+			host.seedResponse("get_status", {
+				unstaged: [file],
+				staged: [],
+				conflicted: [],
+			});
+			host.seedResponse("diff_unstaged", [file]);
+			await openRepository();
+			await fireEvent.click(await screen.findByText(file.path));
+			const status = host.holdNextReply("get_status");
+
+			await clickStageHunk();
+			await status.entered;
+			status.reject(rejection);
+			await drainReplies();
+		}
+	});
 });
 
 describe("review file finder", () => {
@@ -399,6 +570,115 @@ describe("review file finder", () => {
 		expect(screen.getByRole("option", { name: "current.txt" })).toBeVisible();
 		expect(input).toHaveFocus();
 	});
+});
+
+describe("RepoView current file", () => {
+	it("reports a file the user opened that is rejected for want of a connection", async () => {
+		const opened = host.holdNextReply("open_current_file");
+
+		await pickCurrentFile();
+		await opened.entered;
+		opened.reject({
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		});
+
+		expect(await screen.findByText("Not connected to delta.")).toBeVisible();
+		expect(toasts.items.map((toast) => toast.message)).toEqual([
+			"Not connected to delta.",
+		]);
+	});
+
+	it("drops the failure it shows while a retry of the file is under way", async () => {
+		const opened = host.holdNextReply("open_current_file");
+		await pickCurrentFile();
+		await opened.entered;
+		opened.reject({ code: "git_error", message: "index is locked" });
+		await screen.findByText("index is locked");
+		const retried = host.holdNextReply("open_current_file");
+
+		await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		await retried.entered;
+
+		expect(screen.queryByText("index is locked")).toBeNull();
+	});
+
+	describe("when a change of the repository reloads the open file", () => {
+		it("shows why a reload that was rejected failed", async () => {
+			await openCurrentFile();
+
+			await reloadCurrentFileRejectedAs({
+				code: "git_error",
+				message: "index is locked",
+			});
+
+			expect(screen.getByText("index is locked")).toBeVisible();
+			expect(screen.queryByText("current file content")).toBeNull();
+		});
+
+		it.each(["machine_not_connected", "connection_ended"])(
+			"keeps the file it shows when the reload is rejected as %s",
+			async (code) => {
+				await openCurrentFile();
+
+				await reloadCurrentFileRejectedAs({
+					code,
+					message: "Not connected to delta.",
+				});
+
+				expect(screen.getByText("current file content")).toBeVisible();
+				expect(screen.queryByText("Not connected to delta.")).toBeNull();
+			},
+		);
+
+		it("keeps the failure it shows when the reload is rejected for want of a connection", async () => {
+			const opened = host.holdNextReply("open_current_file");
+			await pickCurrentFile();
+			await opened.entered;
+			opened.reject({ code: "git_error", message: "index is locked" });
+			await screen.findByText("index is locked");
+
+			await reloadCurrentFileRejectedAs({
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			});
+
+			expect(screen.getByText("index is locked")).toBeVisible();
+		});
+
+		async function openCurrentFile() {
+			host.seedResponse("open_current_file", [fileDiff("current")]);
+			await pickCurrentFile();
+			await screen.findByText("current file content");
+		}
+
+		async function reloadCurrentFileRejectedAs(rejection: {
+			code: string;
+			message: string;
+		}) {
+			const reload = host.holdNextReply("open_current_file");
+			await host.emitRepoChanged({
+				repo: "/repo",
+				paths: ["current.txt"],
+				command_completed: true,
+			});
+			await reload.entered;
+			reload.reject(rejection);
+			await drainReplies();
+		}
+	});
+
+	async function pickCurrentFile() {
+		host.seedResponse("list_tracked_files", [
+			{ path: "current.txt", changed: false },
+		]);
+		const view = await openRepository();
+		await view.rerender({ reviewActive: true });
+		await fireEvent.click(await screen.findByText(/Comment on a file/));
+		await fireEvent.click(
+			await screen.findByRole("option", { name: "current.txt" }),
+		);
+	}
 });
 
 describe("RepoView commit selection", () => {

@@ -25,6 +25,7 @@ import { filterShortcut } from "../lib/filter-shortcut.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import { laneColor } from "../lib/lanes.js";
+import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
 import {
@@ -704,6 +705,8 @@ function threadKeys(event: KeyboardEvent) {
 }
 
 function reportReadFailure(reason: unknown) {
+	if (failedForNoConnection(reason)) return;
+
 	const detail = errorMessage(reason, "unknown error");
 	showToast(`Failed to load review comments: ${detail}.`, "error");
 }

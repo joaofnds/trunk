@@ -17,6 +17,7 @@ import {
 	type ReviewCommentsManager,
 } from "../lib/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../lib/scheduler.js";
+import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { CommentResolution, Review } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
@@ -86,6 +87,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	_resetToasts();
 	manager.destroy();
 	host.dispose();
 	restoreDomPolyfills();
@@ -265,5 +267,50 @@ describe("refs-only review refresh", () => {
 		await waitFor(() => expect(host.count("resolve_thread_refs")).toBe(1));
 		await waitFor(() => expect(screen.queryByText("Code gone")).toBeNull());
 		await waitFor(() => expect(screen.queryByText("Commit gone")).toBeNull());
+	});
+});
+
+describe("an anchor lookup the review panel makes by itself", () => {
+	const CONNECTION_ENDED = {
+		code: "connection_ended",
+		message: "The connection to delta ended before it answered.",
+	};
+
+	it("is reported when it fails", async () => {
+		await mountPanel();
+		const failed = host.holdNextReply("resolve_threads");
+		await manager.refresh();
+		await failed.entered;
+
+		failed.reject({ code: "store", message: "anchor lookup failed" });
+		await invokesSettled(realScheduler);
+
+		expect(toasts.items.map((toast) => toast.message)).toEqual([
+			"Failed to load review comments: anchor lookup failed.",
+		]);
+	});
+
+	it("says nothing when it is rejected for want of a connection", async () => {
+		await mountPanel();
+		const failed = host.holdNextReply("resolve_threads");
+		await manager.refresh();
+		await failed.entered;
+
+		failed.reject(CONNECTION_ENDED);
+		await invokesSettled(realScheduler);
+
+		expect(toasts.items.map((toast) => toast.message)).toEqual([]);
+	});
+
+	it("says nothing when the lookup after a change of refs is rejected for want of a connection", async () => {
+		await mountPanel();
+		const failed = host.holdNextReply("resolve_thread_refs");
+		await deliverRefs();
+		await failed.entered;
+
+		failed.reject(CONNECTION_ENDED);
+		await invokesSettled(realScheduler);
+
+		expect(toasts.items.map((toast) => toast.message)).toEqual([]);
 	});
 });

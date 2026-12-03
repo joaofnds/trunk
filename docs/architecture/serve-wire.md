@@ -388,6 +388,13 @@ machine has stayed connected for thirty seconds, so a server that ends as soon a
 reached is tried every thirty seconds at most. The schedule is in the window because its
 timers are the ones the application harness drives.
 
+A command rejected with `machine_not_connected` or `connection_ended` is reported to the
+user only when the user asked for it. A load a tab makes by itself, when the repository
+or its reviews changed or as the tab opens, says nothing of such a rejection and leaves
+on screen what it showed, since the band says the machine is not connected and the
+`repo-changed` and `reviews-changed` of the next connection load it again
+(`failedForNoConnection` in `src/lib/machine-connections.svelte.ts`).
+
 When the window closes its last repository on a machine that is not connected, the
 viewing side forgets the machine and emits `connected: true`, which here says that
 nothing the window has open is out of reach. The window stops trying, and the next

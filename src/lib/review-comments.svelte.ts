@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { createCoalescedTask } from "./coalesced-task.js";
 import { errorMessage } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
+import { failedForNoConnection } from "./machine-connections.svelte.js";
 import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 import { realScheduler, type Scheduler } from "./scheduler.js";
 import type { Review, ReviewSnapshots, SessionCommit, Thread } from "./types";
@@ -87,12 +88,23 @@ export interface ReviewCommentsManager {
 	destroy(): void;
 }
 
+/** A read of the review store that failed. */
+interface ReadFailure {
+	readonly message: string;
+	/** False when no connection reached the repository's machine, which its tab
+	 *  says by itself. */
+	readonly worthShowing: boolean;
+}
+
 function firstRealFailure(
 	results: PromiseSettledResult<unknown>[],
-): string | null {
+): ReadFailure | null {
 	for (const result of results) {
 		if (result.status !== "rejected") continue;
-		return errorMessage(result.reason, "Failed to read the review store");
+		return {
+			message: errorMessage(result.reason, "Failed to read the review store"),
+			worthShowing: !failedForNoConnection(result.reason),
+		};
 	}
 
 	return null;
@@ -113,12 +125,12 @@ export function createReviewComments(
 		commits: [] as SessionCommit[],
 		selectedReviewId: null as string | null,
 		selected: null as SelectedRead | null,
-		selectedError: null as string | null,
+		selectedError: null as ReadFailure | null,
 		activeReadState: "pending" as ReviewReadState,
 		revision: 0,
 		revisionScope: "full" as "full" | "refs",
 		threadsAuthoritative: false,
-		refreshError: null as string | null,
+		refreshError: null as ReadFailure | null,
 	});
 
 	const hasThreads = $derived(state.threads.length > 0);
@@ -577,7 +589,9 @@ export function createReviewComments(
 			return state.threadsAuthoritative;
 		},
 		get lastError() {
-			return state.refreshError ?? state.selectedError;
+			const failure = state.refreshError ?? state.selectedError;
+
+			return failure?.worthShowing ? failure.message : null;
 		},
 		get totalCount() {
 			return totalCount;

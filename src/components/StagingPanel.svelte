@@ -344,11 +344,11 @@ onDestroy(() => {
 	statusRefresh.dispose();
 });
 
-export async function loadStatus() {
+async function loadStatus() {
 	await statusRefresh.run();
 }
 
-async function refreshStatusOrReport() {
+export async function refreshStatusOrReport() {
 	await loadStatus().catch((error) => {
 		if (failedForNoConnection(error)) return;
 

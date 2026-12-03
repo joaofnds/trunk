@@ -46,6 +46,7 @@ import {
 	shownDiff,
 	withLoadedDiff,
 } from "../lib/loaded-diffs.js";
+import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
 import { span } from "../lib/perf.js";
@@ -482,6 +483,8 @@ interface SelectedDiffLoad {
 	options: DiffRequestOptions;
 	generation: number;
 	reportError: boolean;
+	/** True of a reload the user did not ask for. */
+	unasked: boolean;
 	mode: ContentMode;
 }
 
@@ -530,6 +533,8 @@ interface CurrentFileLoad {
 	path: string;
 	generation: number;
 	reportError: boolean;
+	/** True of a reload the user did not ask for. */
+	unasked: boolean;
 }
 
 let currentFileGeneration = 0;
@@ -613,6 +618,8 @@ async function readCurrentFile(): Promise<void> {
 		currentFileError = null;
 	} catch (error) {
 		if (!loadIsCurrent()) return;
+		if (load.unasked && failedForNoConnection(error)) return;
+
 		if (load.reportError)
 			reportErrorToast(error, `Could not open ${load.path}`);
 		// A file that has gone, or has stopped being readable, keeps its selected
@@ -625,14 +632,19 @@ async function readCurrentFile(): Promise<void> {
 	}
 }
 
-function prepareCurrentFileRead(path: string, reportError: boolean): void {
+function prepareCurrentFileRead(
+	path: string,
+	reportError: boolean,
+	unasked = false,
+): void {
 	pendingCurrentFile = {
 		path,
 		generation: currentFileGeneration,
 		reportError,
+		unasked,
 	};
 	currentFileLoading = true;
-	currentFileError = null;
+	if (!unasked) currentFileError = null;
 }
 
 async function openCurrentFile(filePath: string) {
@@ -1625,11 +1637,7 @@ function beginStagingAction(filePath: string, side: StagingSide) {
 				diff = refetchFileDiff(open.path, open.kind);
 			}
 			const status = panel
-				? panel
-						.loadStatus()
-						.catch((error) =>
-							reportErrorToast(error, "Failed to refresh status"),
-						)
+				? panel.refreshStatusOrReport()
 				: dirtyCountsRefresh.run();
 
 			await Promise.all([diff, status]);
@@ -2303,6 +2311,8 @@ async function readSelectedFileDiff(): Promise<void> {
 			selectedFile.kind !== load.kind
 		)
 			return;
+		if (load.unasked && failedForNoConnection(error)) return;
+
 		if (load.reportError) reportErrorToast(error, "Failed to load diff");
 		stagingDiffError = loadErrorMessage(error);
 	} finally {
@@ -2317,9 +2327,9 @@ function prepareSelectedFileDiff(
 	kind: "unstaged" | "staged",
 	options: DiffRequestOptions | undefined,
 	reportError: boolean,
-	advanceGeneration = true,
+	unasked = false,
 ): void {
-	if (advanceGeneration) selectGeneration += 1;
+	if (!unasked) selectGeneration += 1;
 	const requestOptions = options ?? buildDiffOptions();
 	pendingSelectedDiff = {
 		path,
@@ -2327,10 +2337,11 @@ function prepareSelectedFileDiff(
 		options: requestOptions,
 		generation: selectGeneration,
 		reportError,
+		unasked,
 		mode: modeFor(requestOptions),
 	};
 	stagingDiffLoading = true;
-	stagingDiffError = null;
+	if (!unasked) stagingDiffError = null;
 }
 
 async function loadSelectedFileDiff(
@@ -2577,13 +2588,13 @@ $effect(() => {
 					selected.kind,
 					undefined,
 					false,
-					false,
+					true,
 				);
 				notify(selectedDiffRefresh);
 			}
 			const currentFile = selectedCurrentFile;
 			if (currentFile !== null) {
-				prepareCurrentFileRead(currentFile, false);
+				prepareCurrentFileRead(currentFile, false, true);
 				notify(currentFileRefresh);
 			}
 		},

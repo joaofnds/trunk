@@ -237,12 +237,13 @@ describe("createReviewComments — refresh", () => {
 	// Scoped by command, never with a bare mockImplementationOnce: the rune also
 	// reads canonical_repo_path, which would consume a one-shot override before
 	// any refresh read saw it.
-	function failing(cmd: string) {
+	function failing(
+		cmd: string,
+		rejection = { code: "store", message: "database is locked" },
+	) {
 		aPopulatedStore();
 		overrideReads((c) =>
-			c === cmd
-				? Promise.reject('{"code":"store","message":"database is locked"}')
-				: undefined,
+			c === cmd ? Promise.reject(JSON.stringify(rejection)) : undefined,
 		);
 	}
 
@@ -256,6 +257,29 @@ describe("createReviewComments — refresh", () => {
 		expect(manager.threadsAuthoritative).toBe(false);
 		manager.destroy();
 	});
+
+	it.each([
+		{
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		},
+		{
+			code: "connection_ended",
+			message: "The connection to delta ended before it answered.",
+		},
+	])(
+		"keeps no failure to show of a read rejected as $code",
+		async (rejection) => {
+			failing("list_threads", rejection);
+
+			const manager = createReviewComments("ssh://delta/repo", scheduler);
+			await flush();
+
+			expect(manager.lastError).toBeNull();
+			expect(manager.threadsAuthoritative).toBe(false);
+			manager.destroy();
+		},
+	);
 
 	describe("shownReadState of the active review", () => {
 		/** Holds every later read of the active review's threads. */

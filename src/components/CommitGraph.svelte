@@ -69,6 +69,7 @@ import { centredRowTop, openingScrollTop } from "../lib/graph-scroll.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import { laneRefForRow } from "../lib/lane-ref.js";
+import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import {
 	buildOverlayPaths,
@@ -2112,8 +2113,10 @@ async function readCachedGraph() {
 		const response = await readCachedPrefix(depth);
 		await applyGraph(response, depth, seq);
 	} catch (e) {
-		if (graphActive && seq === refreshSeq)
-			error = errorMessage(e, "Failed to load commits");
+		if (!graphActive || seq !== refreshSeq) return;
+		if (failedForNoConnection(e)) return;
+
+		error = errorMessage(e, "Failed to load commits");
 	}
 }
 
@@ -2167,6 +2170,8 @@ async function refreshGraph() {
 		await applyGraph(response, depth, seq);
 	} catch (e) {
 		if (!graphActive || seq !== refreshSeq) return;
+		if (failedForNoConnection(e)) return;
+
 		error = errorMessage(e, "Failed to load commits");
 		// Keep old commits visible on error -- do NOT clear
 	} finally {

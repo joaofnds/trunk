@@ -1846,6 +1846,70 @@ describe("CommitGraph", () => {
 			expect(host.count("refresh_commit_graph")).toBe(1);
 		});
 	});
+
+	describe("when a read of the graph that nobody asked for is rejected", () => {
+		it("shows why a catch-up with the cached graph failed", async () => {
+			await catchUpRejectedAs({
+				code: "git_error",
+				message: "index is locked",
+			});
+
+			expect(screen.getByText("index is locked")).toBeVisible();
+		});
+
+		it.each(["machine_not_connected", "connection_ended"])(
+			"says nothing of a catch-up with the cached graph rejected as %s",
+			async (code) => {
+				await catchUpRejectedAs({ code, message: "Not connected to delta." });
+
+				expect(screen.queryByText("Not connected to delta.")).toBeNull();
+				expect(screen.getByText("revision 1")).toBeVisible();
+			},
+		);
+
+		it.each(["machine_not_connected", "connection_ended"])(
+			"says nothing of a refresh rejected as %s",
+			async (code) => {
+				host.seedGraph(graph(1));
+				const refresh = host.holdNextReply("refresh_commit_graph");
+				const view = mountRefresh();
+				await screen.findByText("revision 1");
+				await view.rerender({ refreshSignal: 1 });
+				await refresh.entered;
+
+				refresh.reject({ code, message: "Not connected to delta." });
+				await setImmediate();
+				await tick();
+
+				expect(screen.queryByText("Not connected to delta.")).toBeNull();
+				expect(screen.getByText("revision 1")).toBeVisible();
+			},
+		);
+
+		async function catchUpRejectedAs(rejection: {
+			code: string;
+			message: string;
+		}) {
+			host.seedGraph(graph(1));
+			const view = render(CommitGraph, {
+				props: {
+					...noReviewCounts(),
+					repoPath: "/repo",
+					remoteState: createRemoteState(),
+					tabActive: true,
+				},
+				context: new Map([[SCHEDULER, clock]]),
+			});
+			await screen.findByText("revision 1");
+			const cached = host.holdNextReply("get_commit_graph");
+			await view.rerender({ cachedGraphRevision: 2 });
+			await cached.entered;
+
+			cached.reject(rejection);
+			await setImmediate();
+			await tick();
+		}
+	});
 });
 
 describe("RepoView", () => {
