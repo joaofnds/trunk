@@ -99,7 +99,8 @@ export interface MarkdownDiffFile {
 
 // Diff a markdown file between two revs. The frontend projects every layout
 // (inline/split × full/hunk) from the returned diff's rows without re-invoking
-// Rust.
+// Rust. `assetRepo` is the repository as this window names it: each image in
+// the rows carries it, because the window asks for the image by that name.
 export function renderMarkdownDiff(
 	repoPath: string,
 	file: MarkdownDiffFile,
@@ -110,6 +111,7 @@ export function renderMarkdownDiff(
 ): Promise<MarkdownDiff> {
 	return safeInvoke<MarkdownDiff>("render_markdown_diff", {
 		path: repoPath,
+		assetRepo: repoPath,
 		filePath: file.path,
 		oldPath: file.oldPath,
 		beforeRev,

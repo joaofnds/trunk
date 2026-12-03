@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
-use crate::commands::markdown::{Asset, asset_prefix};
+use crate::commands::markdown::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, rejection};
 use name::Name;
@@ -111,50 +111,6 @@ impl Request {
             .as_str()
             .expect("a request is made with its path")
     }
-
-    /// How an asset URL names the repository it acts on.
-    fn asset_names(&self) -> AssetNames {
-        let path = self.path();
-        let machine = &self.machine;
-
-        AssetNames {
-            there: asset_prefix(path),
-            here: asset_prefix(&Name { machine, path }.to_string()),
-        }
-    }
-}
-
-/// How the URL of an asset in one repository begins. A server that renders a
-/// Markdown file writes each image the file refers to as an asset URL, and names
-/// the repository by its path there. The window asks this Trunk for each, and this
-/// Trunk has to read the machine out of it.
-struct AssetNames {
-    /// As the repository's server writes it.
-    there: String,
-    /// As the window writes it.
-    here: String,
-}
-
-impl AssetNames {
-    /// `answer` with each asset URL its server wrote for the repository naming it
-    /// as the window does. A URL is matched from its start to the end of the
-    /// repository's name, so no other mention of the path changes.
-    fn in_the_windows_words(&self, answer: Value) -> Value {
-        match answer {
-            Value::String(text) if text.contains(&self.there) => {
-                Value::String(text.replace(&self.there, &self.here))
-            }
-            Value::Array(items) => items
-                .into_iter()
-                .map(|item| self.in_the_windows_words(item))
-                .collect(),
-            Value::Object(fields) => fields
-                .into_iter()
-                .map(|(field, value)| (field, self.in_the_windows_words(value)))
-                .collect(),
-            other => other,
-        }
-    }
 }
 
 /// A file the window asks for through the asset protocol, in a repository on
@@ -241,8 +197,7 @@ impl Machines {
         }
     }
 
-    /// Send `request` to its machine and hand `answered` what comes back, with each
-    /// asset in it naming the repository as the window does. The first
+    /// Send `request` to its machine and hand `answered` what comes back. The first
     /// request for a machine waits for `ssh` to connect to it, and so does the first
     /// after its connection ended. A connection this makes hands `tell` each change
     /// its server reports in a repository the window has open there, named as the
@@ -260,14 +215,7 @@ impl Machines {
     ) {
         match self.connection(&request.machine, tell, |open| keep(open, &request)) {
             Ok(connection) => {
-                let names = request.asset_names();
-                connection.send(
-                    &request.command,
-                    request.arguments,
-                    Box::new(move |answer| {
-                        answered(answer.map(|value| names.in_the_windows_words(value)));
-                    }),
-                );
+                connection.send(&request.command, request.arguments, Box::new(answered));
             }
             Err(refusal) => answered(Err(refusal)),
         }
@@ -542,38 +490,6 @@ mod tests {
             Fetch::of("trunk-asset://asset/?repo=%2Fr&rev=head&path=a.png"),
             None
         );
-    }
-
-    #[test]
-    fn an_answer_names_each_asset_of_its_repository_as_the_window_names_it() {
-        let request = request(json!({ "path": "ssh://delta/Users/ada/my repo" })).unwrap();
-        let answer = json!({ "rows": [{
-            "html": "<img src=\"trunk-asset://asset/?repo=%2FUsers%2Fada%2Fmy%20repo&amp;rev=head&amp;path=a.png\">",
-            "lines": 3,
-        }] });
-
-        let read = request.asset_names().in_the_windows_words(answer);
-
-        assert_eq!(
-            read,
-            json!({ "rows": [{
-                "html": "<img src=\"trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&amp;rev=head&amp;path=a.png\">",
-                "lines": 3,
-            }] })
-        );
-    }
-
-    #[test]
-    fn an_answer_keeps_every_other_mention_of_its_repository() {
-        let request = request(json!({ "path": "ssh://delta/r" })).unwrap();
-        let answer = json!([
-            "trunk-asset://asset/?repo=%2Frepo&rev=head&path=a.png",
-            "the repository at /r, or %2Fr&",
-        ]);
-
-        let read = request.asset_names().in_the_windows_words(answer.clone());
-
-        assert_eq!(read, answer);
     }
 
     #[test]

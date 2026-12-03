@@ -196,6 +196,12 @@ const ROUTED_BY: &str = "path";
 /// Parameters that name a file inside the repository a command acts on.
 const INSIDE_THE_REPOSITORY: [&str; 3] = ["file_path", "file_paths", "old_path"];
 
+/// Parameters that name the repository a command acts on as the window names it. The
+/// routing leaves each as the window wrote it, on purpose: the command writes the name
+/// into what it answers, and the window says it back to its own Trunk, which reads the
+/// machine out of it.
+const AS_THE_WINDOW_NAMES_IT: [&str; 1] = ["asset_repo"];
+
 /// The words a parameter that names a place on a machine is written with.
 const PLACE_WORDS: [&str; 2] = ["path", "repo"];
 
@@ -222,7 +228,8 @@ fn left_unrouted(command: &Declared) -> Vec<String> {
         let names_a_place = PLACE_WORDS.iter().any(|word| parameter.contains(word));
         let read = machines::REPOSITORY_ARGUMENTS
             .contains(&as_the_window_writes(parameter).as_str())
-            || INSIDE_THE_REPOSITORY.contains(&parameter.as_str());
+            || INSIDE_THE_REPOSITORY.contains(&parameter.as_str())
+            || AS_THE_WINDOW_NAMES_IT.contains(&parameter.as_str());
         names_a_place && !read
     });
 
@@ -652,7 +659,7 @@ fn every_repository_command_names_its_repository_where_the_routing_reads_it() {
 
     assert!(
         unrouted.is_empty(),
-        "a repository command is sent to another machine by its `path`. Any other parameter that names a repository belongs in machines::REPOSITORY_ARGUMENTS, and one that names a file inside the repository in INSIDE_THE_REPOSITORY: {unrouted:#?}"
+        "a repository command is sent to another machine by its `path`. Any other parameter that names a repository belongs in machines::REPOSITORY_ARGUMENTS, one that names a file inside the repository in INSIDE_THE_REPOSITORY, and one the command writes back for the window in AS_THE_WINDOW_NAMES_IT: {unrouted:#?}"
     );
 }
 
@@ -676,6 +683,7 @@ fn a_repository_command_that_names_a_place_the_routing_does_not_read_is_left_unr
             "path".into(),
             "expected_repo_path".into(),
             "old_path".into(),
+            "asset_repo".into(),
             "other_repo".into(),
         ],
     };

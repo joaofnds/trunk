@@ -248,13 +248,15 @@ line states. Nothing bounds how many it accepts, as nothing bounds a file it rea
 viewing machine. A request the server cannot answer, and one whose connection ends first,
 is answered to the window as not found.
 
-A server that renders a Markdown file writes each image the file refers to as an asset
-URL, and names the repository by its path there, which is the only name it knows. The
-window would ask the viewing Trunk for that URL, which could not tell the machine from it,
-and would serve its own file if the same path were open in a local tab. So in the `ok` of
-every command, an asset URL that names the command's repository by its path there is
-rewritten to name it by the `ssh://` name. The match runs from the start of the URL to the
-end of the repository's name, so no other mention of the path changes.
+A command that renders a Markdown file writes each image the file refers to as an asset
+URL, and the window asks the viewing Trunk for the image by that URL. A server knows the
+repository only by its path there, and a URL naming that path would be read on the viewing
+machine, which either has no such repository open or has a different one. So the window
+says how it names the repository in the command's `assetRepo` argument, and the server
+writes that name into each URL. The viewing side leaves `assetRepo` as the window wrote
+it, where it replaces `path` with the path on the machine. It changes nothing in what a
+server answers: an answer can hold any text of the repository, a commit message or a
+file among it, and the window writes some of that back.
 
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone

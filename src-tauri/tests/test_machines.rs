@@ -1,8 +1,8 @@
 //! What the viewing side sends a machine across the life and death of its connections.
 //! The `ssh` here is a script that plays a server. One writes down each line it reads
-//! and answers every command with nothing, except the one that makes it hang up, and
-//! every request for an asset with three bytes. The other keeps its answer until it has
-//! heard a beat.
+//! and answers every command with nothing, except the one that makes it hang up and
+//! the one for a commit message, and every request for an asset with three bytes. The
+//! other keeps its answer until it has heard a beat.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
@@ -18,6 +18,14 @@ use trunk_lib::machines::{Answer, Fetch, Machines, Request, Settings};
 
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
+
+/// The command the script answers with `A_MESSAGE_NAMING_AN_ASSET`.
+const READS_A_MESSAGE: &str = "get_head_commit_message";
+
+/// A commit message that holds the URL of an asset in `/repository`, written as that
+/// repository's server writes one.
+const A_MESSAGE_NAMING_AN_ASSET: &str =
+    "see trunk-asset://asset/?repo=%2Frepository&rev=head&path=logo.png";
 
 /// Far longer than any answer takes, so that a command nothing answers fails its test
 /// in place of hanging it.
@@ -160,6 +168,7 @@ while read -r line; do
 	id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
 	case "$line" in
 	*'"asset"'*) printf '{{"id":%s,"bytes":3,"mime":"text/html"}}\nPNG' "$id" ;;
+	*'"{READS_A_MESSAGE}"'*) printf '{{"id":%s,"ok":"%s"}}\n' "$id" '{A_MESSAGE_NAMING_AN_ASSET}' ;;
 	*) printf '{{"id":%s,"ok":null}}\n' "$id" ;;
 	esac
 done
@@ -245,6 +254,15 @@ fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
             "close_repo /repository"
         ]
     );
+}
+
+#[test]
+fn an_answer_reaches_the_window_as_the_server_wrote_it() {
+    let delta = Delta::reachable();
+
+    let message = delta.answer(READS_A_MESSAGE, "/repository");
+
+    assert_eq!(message, Ok(json!(A_MESSAGE_NAMING_AN_ASSET)));
 }
 
 #[test]

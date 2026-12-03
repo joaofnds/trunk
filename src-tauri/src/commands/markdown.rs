@@ -267,7 +267,7 @@ struct Leaf {
 pub fn diff_markdown_blocks(
     before_md: &str,
     after_md: &str,
-    repo_path: &str,
+    asset_repo: &str,
     file_path: &str,
     old_path: Option<&str>,
     before_rev: &RevSpec,
@@ -279,8 +279,8 @@ pub fn diff_markdown_blocks(
     let (before_text, before_line_rewrite) = prepare_diff_source(before_md);
     let (after_text, after_line_rewrite) = prepare_diff_source(after_md);
     let before_path = old_path.unwrap_or(file_path);
-    let before = extract_blocks(&before_text, repo_path, before_path, before_rev);
-    let after = extract_blocks(&after_text, repo_path, file_path, after_rev);
+    let before = extract_blocks(&before_text, asset_repo, before_path, before_rev);
+    let after = extract_blocks(&after_text, asset_repo, file_path, after_rev);
 
     let ops = if ignore_whitespace {
         line_diff_ops(
@@ -2483,12 +2483,19 @@ fn read_side(
 /// lived at that rev. A `not_found` on one side (added/deleted file) is handled
 /// by the caller so the present side still renders.
 ///
+/// Each image the file refers to is written as an asset URL that names the
+/// repository `asset_repo`, which is how the window that shows the rows names
+/// it. That is `repo_path` for a window on this machine. A window on another
+/// machine names the repository with the machine in front, and asks its own
+/// Trunk for the image by that name.
+///
 /// # Errors
 ///
 /// Returns `not_open` when `repo_path` names no open repository, and whatever
 /// reading either side at its revision returns.
 pub fn render_markdown_diff_from_state(
     repo_path: &str,
+    asset_repo: &str,
     file_path: &str,
     old_path: Option<&str>,
     before_rev: &RevSpec,
@@ -2503,7 +2510,7 @@ pub fn render_markdown_diff_from_state(
     Ok(diff_markdown_blocks(
         before.as_deref().unwrap_or(""),
         after.as_deref().unwrap_or(""),
-        repo_path,
+        asset_repo,
         file_path,
         old_path,
         before_rev,
@@ -2652,13 +2659,13 @@ fn leaf_parent<'a>(node: &'a comrak::nodes::AstNode<'a>) -> Option<&'a comrak::n
 /// leaves raw front matter, which comrak parses and this filter suppresses.
 /// Images are rewritten once over the whole tree first, so each fragment
 /// resolves them like the whole-doc render would.
-fn extract_blocks(markdown: &str, repo_path: &str, file_path: &str, rev: &RevSpec) -> Vec<Block> {
+fn extract_blocks(markdown: &str, asset_repo: &str, file_path: &str, rev: &RevSpec) -> Vec<Block> {
     let arena = comrak::Arena::new();
     let options = build_options();
     let mut options_sp = build_options();
     options_sp.render.sourcepos = true;
     let root = comrak::parse_document(&arena, markdown, &options);
-    apply_image_rewrite(root, &build_image_rewrite(repo_path, file_path, rev));
+    apply_image_rewrite(root, &build_image_rewrite(asset_repo, file_path, rev));
     let lines: Vec<&str> = markdown.lines().collect();
     root.children()
         .filter(|n| !matches!(n.data.borrow().value, NodeValue::FrontMatter(_)))
@@ -2741,7 +2748,7 @@ pub fn read_file_at_from_state(
 /// the whole-doc renderer and the per-block diff path so per-block images resolve
 /// identically. Remote (`http(s)`) and anchor URLs are left untouched.
 fn build_image_rewrite(
-    repo_path: &str,
+    asset_repo: &str,
     file_path: &str,
     rev: &RevSpec,
 ) -> impl Fn(&str) -> Option<String> {
@@ -2749,7 +2756,7 @@ fn build_image_rewrite(
         .parent()
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .unwrap_or_default();
-    let asset_in = asset_prefix(repo_path);
+    let asset_in = asset_prefix(asset_repo);
     let rev_q = pct_encode(&rev.to_url_token());
     move |url: &str| {
         if url.is_empty() || url.starts_with('#') || has_url_scheme(url) {
@@ -2773,9 +2780,11 @@ pub fn asset_prefix(repo: &str) -> String {
 /// The old path is part of the key: one new path diffed from two different old
 /// paths is two different diffs. `context_lines` is part of it too: it changes
 /// which leaves the hunk-mode fold keeps, so a changed setting must miss the
-/// cache rather than serve a fold computed under the old value.
+/// cache rather than serve a fold computed under the old value. `asset_repo` is
+/// part of it because every image URL in the rows carries it.
 fn diff_cache_key(
     repo_path: &str,
+    asset_repo: &str,
     file_path: &str,
     old_path: Option<&str>,
     before_rev: &RevSpec,
@@ -2786,7 +2795,7 @@ fn diff_cache_key(
     let old_path = old_path.unwrap_or_default();
     match (before_rev, after_rev) {
         (RevSpec::Commit { oid: before }, RevSpec::Commit { oid: after }) => Some(format!(
-            "{repo_path}\u{1f}{file_path}\u{1f}{old_path}\u{1f}{before}\u{1f}{after}\u{1f}{ignore_whitespace}\u{1f}{context_lines}"
+            "{repo_path}\u{1f}{asset_repo}\u{1f}{file_path}\u{1f}{old_path}\u{1f}{before}\u{1f}{after}\u{1f}{ignore_whitespace}\u{1f}{context_lines}"
         )),
         _ => None,
     }
@@ -2804,6 +2813,7 @@ fn diff_cache_key(
 pub async fn render_markdown_diff(
     activity: crate::activity::Activity,
     path: String,
+    asset_repo: String,
     file_path: String,
     old_path: Option<String>,
     before_rev: RevSpec,
@@ -2815,6 +2825,7 @@ pub async fn render_markdown_diff(
 ) -> Result<MarkdownDiff, String> {
     let cache_key = diff_cache_key(
         &path,
+        &asset_repo,
         &file_path,
         old_path.as_deref(),
         &before_rev,
@@ -2833,6 +2844,7 @@ pub async fn render_markdown_diff(
         .spawn_blocking(move || {
             render_markdown_diff_from_state(
                 &path,
+                &asset_repo,
                 &file_path,
                 old_path.as_deref(),
                 &before_rev,
@@ -4591,15 +4603,36 @@ mod tests {
             oid: oid.to_string(),
         };
         assert!(
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), false, 3).is_some(),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                3
+            )
+            .is_some(),
             "commit-vs-commit is cacheable"
         );
         assert!(
-            diff_cache_key("/r", "d.md", None, &RevSpec::Head, &commit("bbb"), false, 3).is_none(),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &RevSpec::Head,
+                &commit("bbb"),
+                false,
+                3
+            )
+            .is_none(),
             "a HEAD side is not cacheable"
         );
         assert!(
             diff_cache_key(
+                "/r",
                 "/r",
                 "d.md",
                 None,
@@ -4621,8 +4654,26 @@ mod tests {
             oid: oid.to_string(),
         };
         assert_ne!(
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), false, 3),
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), true, 3),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                3
+            ),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                true,
+                3
+            ),
         );
     }
 
@@ -4634,8 +4685,26 @@ mod tests {
             oid: oid.to_string(),
         };
         assert_ne!(
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), false, 1),
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), false, 3),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                1
+            ),
+            diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                3
+            ),
         );
     }
 
@@ -4664,6 +4733,7 @@ mod tests {
 
         let added = render_markdown_diff_from_state(
             &repo_str,
+            &repo_str,
             "new.md",
             None,
             &RevSpec::Head,
@@ -4680,6 +4750,7 @@ mod tests {
         );
 
         let removed = render_markdown_diff_from_state(
+            &repo_str,
             &repo_str,
             "new.md",
             None,
@@ -4713,6 +4784,7 @@ mod tests {
         )]);
 
         let rows = render_markdown_diff_from_state(
+            &dir.path().to_string_lossy(),
             &dir.path().to_string_lossy(),
             "new.md",
             None,
@@ -4759,6 +4831,7 @@ mod tests {
         let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
         let rows = render_markdown_diff_from_state(
+            &repo_str,
             &repo_str,
             "page.md",
             None,
@@ -4810,6 +4883,7 @@ mod tests {
 
         let rows = render_markdown_diff_from_state(
             &repo_str,
+            &repo_str,
             "doc.md",
             None,
             &RevSpec::Index,
@@ -4848,6 +4922,7 @@ mod tests {
         let repo_str = dir.path().to_string_lossy().to_string();
 
         let rows = render_markdown_diff_from_state(
+            &repo_str,
             &repo_str,
             "doc.md",
             None,
@@ -4912,6 +4987,7 @@ mod tests {
 
         let rows = render_markdown_diff_from_state(
             &repo_str,
+            &repo_str,
             "new.md",
             Some("old.md"),
             &RevSpec::Commit {
@@ -4937,6 +5013,7 @@ mod tests {
         let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
         let rows = render_markdown_diff_from_state(
+            &repo_str,
             &repo_str,
             "new.md",
             Some("old.md"),
@@ -4986,6 +5063,7 @@ mod tests {
         let state_map = OpenRepos::from_iter([(repo_str.clone(), dir.path().to_path_buf())]);
 
         let rows = render_markdown_diff_from_state(
+            &repo_str,
             &repo_str,
             "new.md",
             Some("old.md"),
@@ -5106,12 +5184,34 @@ mod tests {
     }
 
     #[test]
+    fn diff_cache_key_separates_asset_repos() {
+        let commit = |oid: &str| RevSpec::Commit {
+            oid: oid.to_string(),
+        };
+        let keyed = |asset_repo| {
+            diff_cache_key(
+                "/r",
+                asset_repo,
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                3,
+            )
+        };
+
+        assert_ne!(keyed("/r"), keyed("ssh://delta/r"));
+    }
+
+    #[test]
     fn diff_cache_key_separates_old_paths() {
         let commit = |oid: &str| RevSpec::Commit {
             oid: oid.to_string(),
         };
         assert_ne!(
             diff_cache_key(
+                "/r",
                 "/r",
                 "d.md",
                 Some("a.md"),
@@ -5122,6 +5222,7 @@ mod tests {
             ),
             diff_cache_key(
                 "/r",
+                "/r",
                 "d.md",
                 Some("b.md"),
                 &commit("aaa"),
@@ -5131,8 +5232,18 @@ mod tests {
             ),
         );
         assert_ne!(
-            diff_cache_key("/r", "d.md", None, &commit("aaa"), &commit("bbb"), false, 3),
             diff_cache_key(
+                "/r",
+                "/r",
+                "d.md",
+                None,
+                &commit("aaa"),
+                &commit("bbb"),
+                false,
+                3
+            ),
+            diff_cache_key(
+                "/r",
                 "/r",
                 "d.md",
                 Some("d.md"),
@@ -7104,6 +7215,39 @@ mod tests {
         assert!(
             html.contains("trunk-asset://head/img/logo.png"),
             "local image URL rewritten: {html}"
+        );
+    }
+
+    #[test]
+    fn a_rendered_image_names_its_repository_as_the_window_does() {
+        let dir = tempfile::tempdir().unwrap();
+        git2::Repository::init(dir.path()).unwrap();
+        fs::write(dir.path().join("doc.md"), b"![logo](logo.png)\n").unwrap();
+        let here = dir.path().to_string_lossy().to_string();
+        let open = OpenRepos::from_iter([(here.clone(), dir.path().to_path_buf())]);
+
+        let rows = render_markdown_diff_from_state(
+            &here,
+            "ssh://delta/r",
+            "doc.md",
+            None,
+            &RevSpec::Index,
+            &RevSpec::WorkingTree,
+            false,
+            3,
+            &open,
+        )
+        .unwrap()
+        .rows;
+
+        let [DiffRow::Added { html, .. }] = rows.as_slice() else {
+            panic!("one added row: {rows:?}");
+        };
+        assert!(
+            html.contains(
+                r#"src="trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&amp;rev=working-tree&amp;path=logo.png""#
+            ),
+            "{html}"
         );
     }
 
