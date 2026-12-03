@@ -2,6 +2,7 @@
 //! ones `docs/architecture/serve-wire.md` describes.
 
 use std::collections::{HashMap, HashSet};
+use std::convert::Infallible;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroU64;
 use std::process::{Child, Command, Stdio};
@@ -291,10 +292,11 @@ impl Connection {
         };
 
         let link = Arc::new(Mutex::new(Link::over(input)));
+        let (open, closed) = mpsc::channel();
         let beating = Arc::clone(&link);
         std::thread::Builder::new()
             .name("machine-beats".into())
-            .spawn(move || keep_alive(&beating, every(beat)))?;
+            .spawn(move || keep_alive(&beating, every(beat, closed)))?;
 
         let ended = rejection(
             "connection_ended",
@@ -307,6 +309,7 @@ impl Connection {
             .spawn(move || {
                 deliver(output, &answering, reported);
                 end(&answering, &unanswered);
+                drop(open);
                 drop(ssh);
                 when_ended();
             })?;
@@ -454,9 +457,16 @@ struct Hello {
     beat_ms: NonZeroU64,
 }
 
-/// An item each time `interval` of the machine's clock has passed.
-fn every(interval: Duration) -> impl Iterator<Item = ()> {
-    std::iter::repeat_with(move || std::thread::sleep(interval))
+/// An item each time `interval` of the machine's clock has passed, and none once
+/// the other end of `closed` has gone, however far off the next one was. A beat is
+/// as rare as a server says, so a thread that slept until the next would outlive
+/// its connection by that long, and keep what requests are written to open.
+fn every(interval: Duration, closed: mpsc::Receiver<Infallible>) -> impl Iterator<Item = ()> {
+    std::iter::from_fn(move || match closed.recv_timeout(interval) {
+        Err(mpsc::RecvTimeoutError::Timeout) => Some(()),
+        Err(mpsc::RecvTimeoutError::Disconnected) => None,
+        Ok(never) => match never {},
+    })
 }
 
 /// The next line without its newline, or `UnexpectedEof` once the output has ended.
@@ -765,6 +775,16 @@ mod tests {
         keep_alive(&link, std::iter::repeat_n((), 2));
 
         assert_eq!(written.text(), "{\"beat\":1}\n{\"beat\":1}\n");
+    }
+
+    #[test]
+    fn no_beat_falls_due_once_the_connection_has_ended_however_far_off_the_next_was() {
+        let (open, closed) = mpsc::channel();
+        let mut due = every(Duration::MAX, closed);
+
+        drop(open);
+
+        assert_eq!(due.next(), None);
     }
 
     /// The line a server pushes for an event named `name` that carries `payload`.
