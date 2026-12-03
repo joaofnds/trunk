@@ -13,8 +13,8 @@ It replaces two parts of
 `2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`: the
 section "The transport is the user's own ssh", and the bound "The server gives a
 caller nothing an SSH login as that user did not already give", whose new bound is
-under Trust below. Its section "When the connection ends" is amended under One server,
-many viewers. The rest of that record stands, its three unsettled choices included:
+under Trust below. Its section "When the connection ends" is amended under One
+listener, a session per connection. The rest of that record stands, its three unsettled choices included:
 the server is the Trunk installed on the repository's machine, both ends run the same
 version, repository commands go to the server and app commands stay, what a server
 sends is not trusted with the window, and the wire carries the messages in
@@ -39,7 +39,7 @@ of error.
 
 **Sharing is a setting on each machine.** Turned on, it installs a login item that
 runs `trunk serve` with no window, and adds one `tailscale serve --bg` mapping that
-forwards a Trunk-only HTTPS port to that server. Turned off, it removes the mapping
+forwards a Trunk-only HTTPS port, 47801, to that server. Turned off, it removes the mapping
 and the login item and stops the server. Trunk touches only its own mapping and never
 runs `tailscale serve reset`, which clears the user's other mappings. A machine that
 agents work on rarely has a Trunk window open, so the server cannot depend on one
@@ -75,9 +75,12 @@ root's group containers, and connecting to a socket in a user's directory fails 
 Tailscale 1.106.3).
 
 The listener answers only a WebSocket upgrade whose `Host` is the machine's own tailnet
-name, and nothing else: no plain HTTP route and no CORS preflight. A browser cannot set
-the login header on a WebSocket, so a web page on either machine has no request it can
-forge.
+name, and nothing else: no plain HTTP route, no CORS preflight, and no upgrade that
+carries an `Origin`. A page open in a browser on any of the user's devices can open a
+WebSocket to the machine's Serve name, and Serve adds the user's login to it, because
+the request does come from the user's device. A browser sends `Origin` on every
+WebSocket it opens (RFC 6455, section 4.1) and Trunk's own viewer sends none, so the
+listener refuses any upgrade that carries one.
 
 **Discovery is Tailscale's machine list** (unsettled). The viewing Trunk reads the
 tailnet's machines from the Tailscale client on its own machine, keeps the ones owned
@@ -103,25 +106,31 @@ Grouping and colouring tabs by machine is TRUNK-552's to decide.
 carrying the messages the stdio stream carries. The marker line that skipped a login
 shell's output has nothing to skip and goes. The heartbeat stays, so a dead link is
 noticed without waiting for the next click. The `ssh://` name, `TRUNK_SSH`, the
-process-group handling of the ssh child and `just serve-ssh` go with ssh. What names a
-repository on another machine instead is decided in the first build step, and the
-glossary entry for a machine changes with it.
+process-group handling of the ssh child and `just serve-ssh` go with ssh. A repository
+on another machine is named `tailnet://<machine><path>` (unsettled). Trunk runs the first
+Tailscale client it finds of `/Applications/Tailscale.app/Contents/MacOS/tailscale`,
+`/usr/local/bin/tailscale` and `/opt/homebrew/bin/tailscale`, and `TRUNK_TAILSCALE`
+names another.
 
-## One server, many viewers
+## One listener, a session per connection
 
-An ssh-started server lived and died with one connection. This one serves every
-viewer, so state the server keeps per process today becomes per connection or per
-repository with a count of who uses it:
+An ssh-started server lived and died with one connection. The listener outlives every
+connection, and for each one it lets in it starts a `trunk serve` session of its own,
+which ends when that connection does. So what a session keeps stays per connection, as
+it did over ssh:
 
-- What a connection opened is closed when it ends, and a repository two viewers have
-  open stays open until both close it.
+- What a connection opened is closed when it ends.
 - What one viewer chooses for its own view, a hidden branch for one, stays with that
-  viewer. Today the server keeps one hidden set per repository path.
-- After a reconnect the window still opens the repository again and re-reads
-  everything, but the server it reaches may be the same one. A fetch it started
-  before the drop is still running, and is shown and cancellable from the new
-  connection.
-- A stuck connection must not hold the server or another viewer.
+  viewer.
+- A stuck connection holds no other viewer, and the listener ends every session when
+  it is told to stop.
+- Two viewers of one repository are two processes, each with its own watcher.
+- After a reconnect the window opens the repository again in a new session. A fetch
+  the old session started is not shown in the new one.
+
+One server holding every viewer's state was ruled out. Each command would have to
+know which connection sent it and each repository count who has it open, to gain only
+the fetch shown across a reconnect.
 
 ## What it costs
 
@@ -133,8 +142,8 @@ repository with a count of who uses it:
   Trunk says this before it turns sharing on, and says what is missing when sharing
   cannot start. `tailscale serve --http` serves without a certificate; whether it still
   sends the login header has not been observed.
-- The server outlives every connection, and its state has to follow (One server, many
-  viewers).
+- The listener outlives every connection, and a session per connection costs a
+  process for each viewer (One listener, a session per connection).
 - A login item and a Serve mapping persist on the machine until sharing is turned off.
 
 ## Observed
