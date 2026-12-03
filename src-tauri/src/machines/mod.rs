@@ -353,7 +353,9 @@ impl Machines {
     /// server there answers a try `reconnect` makes. A request that closes a
     /// repository there is answered where it is made instead, and once the window
     /// has none open there `tell` is told so and the next request connects as a
-    /// first one does.
+    /// first one does. A request that closes a repository the window has not open
+    /// on its machine is answered where it is made too, connected or not, and
+    /// makes no connection.
     ///
     /// # Panics
     ///
@@ -436,8 +438,8 @@ impl Machines {
 enum Route {
     /// On its machine, over this connection.
     There(Arc<Connection>),
-    /// Where it is made, with nothing: it closes a repository on a machine that is
-    /// not connected.
+    /// Where it is made, with nothing: it closes a repository no server holds, on a
+    /// machine that is not connected or where the window has it not open.
     Here,
 }
 
@@ -475,13 +477,15 @@ impl Shared {
     /// other request can find the connection. Whether its machine can be reached is
     /// found and the request kept under one hold of the lock, so a repository closed
     /// while its machine is not connected is closed here whichever of the two came
-    /// first.
+    /// first. No connection is made to close a repository the window has not open.
     fn route(self: &Arc<Self>, request: &Request, tell: &Tell) -> Result<Route, Value> {
-        let (mut reached, connection) = self.connected(
-            self.once_no_try_keeps_a_request(&request.machine),
-            &request.machine,
-            tell,
-        );
+        let mut reached = self.once_no_try_keeps_a_request(&request.machine);
+        if closes_what_is_not_open(&reached, request) {
+            return Ok(Route::Here);
+        }
+
+        let connection;
+        (reached, connection) = self.connected(reached, &request.machine, tell);
         let route = match connection {
             Ok(connection) => {
                 let known = with_a_connection(&mut reached, &request.machine);
@@ -785,6 +789,19 @@ fn with_a_connection<'a>(
     reached
         .get_mut(machine)
         .expect("a machine with a connection is known")
+}
+
+/// Whether `request` closes a repository the window has not open on its machine
+/// among `reached`. No server was asked to open it, or the one that was has been
+/// asked to close it, so it is answered here: a connection made for it would only
+/// be told to close what it does not hold, and a machine that never answers would
+/// keep the window waiting for that.
+fn closes_what_is_not_open(reached: &HashMap<String, Reached>, request: &Request) -> bool {
+    let is_open = reached
+        .get(&request.machine)
+        .is_some_and(|known| known.open.lock().unwrap().contains_key(request.path()));
+
+    CLOSES.contains(&request.command.as_str()) && !is_open
 }
 
 /// Whether `request` closes a repository on a machine among `reached` that is not

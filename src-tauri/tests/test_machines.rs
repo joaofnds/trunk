@@ -1236,3 +1236,24 @@ fn a_machine_whose_try_stopped_unexpectedly_is_connected_by_its_next_command() {
 
     assert_eq!(answer, Ok(Value::Null));
 }
+
+#[test]
+fn a_repository_closed_on_a_machine_the_window_has_nothing_open_on_makes_no_connection() {
+    let delta = Delta::reachable();
+
+    let answer = delta.answer("force_close_repo", "/repository");
+
+    assert_eq!(answer, Ok(Value::Null));
+    assert_eq!(delta.heard(), Vec::<String>::new());
+}
+
+#[test]
+fn a_repository_closed_where_the_window_has_another_open_is_not_sent_to_the_machine() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/a").unwrap();
+
+    let answer = delta.answer("close_repo", "/b");
+
+    assert_eq!(answer, Ok(Value::Null));
+    assert_eq!(delta.heard(), ["connected", "open_repo /a"]);
+}

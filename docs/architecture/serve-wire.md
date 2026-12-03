@@ -320,7 +320,11 @@ repository command for that machine is rejected with
 `machine_not_connected` where it is made, so it waits for no `ssh`, and so is the
 command whose own try found the machine not connected. The two commands that close a
 repository are answered where they are made instead, and the repository leaves the set
-a new connection opens.
+a new connection opens. A command that closes a repository the window has not open on
+its machine is answered where it is made as well, whatever the machine's connection,
+and makes none: the tab of a repository that could not be opened sends one when it
+closes, and a try for it at a machine that never answers would hold the next open of
+that repository for ten seconds.
 
 A machine is being tried from the start of a try at connecting to it until that try is
 over, and the lock on the connections is not held meanwhile, so a try at a machine that
