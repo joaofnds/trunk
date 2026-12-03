@@ -216,23 +216,41 @@ fn main() {
 
 /// Each line read from standard input that asks something of the application, in
 /// the order read. A line that is an `Aside` is answered by the thread that reads
-/// them and never handed on.
+/// them and never handed on. Nothing is read past a request to shut down. Input
+/// that ends before one ends the host where it stands, since the application may
+/// be at a request it never answers, and whatever read the answers has gone.
 fn requests(output: &Output, connecting: &Deadlines) -> std::sync::mpsc::Receiver<String> {
     let (read, lines) = std::sync::mpsc::channel();
     let (output, connecting) = (output.clone(), connecting.clone());
 
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines() {
-            let line = line.expect("read a protocol line");
+            let line =
+                line.unwrap_or_else(|e| end_where_it_stands(&format!("read its input: {e}")));
             if let Ok(Aside::ConnectDeadlinePasses { id }) = serde_json::from_str(&line) {
                 output.send(&reply_line(id, Ok(Ok(json!(connecting.pass())))));
-            } else if read.send(line).is_err() {
+                continue;
+            }
+
+            let last = asks_to_shut_down(&line);
+            if read.send(line).is_err() || last {
                 return;
             }
         }
+
+        end_where_it_stands("its input ended before it was asked to shut down");
     });
 
     lines
+}
+
+fn asks_to_shut_down(line: &str) -> bool {
+    matches!(serde_json::from_str(line), Ok(Request::Shutdown { .. }))
+}
+
+fn end_where_it_stands(why: &str) -> ! {
+    eprintln!("app_host: {why}");
+    std::process::exit(1)
 }
 
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
