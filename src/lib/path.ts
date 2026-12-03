@@ -52,7 +52,19 @@ export async function displayPath(path: string): Promise<string> {
 		: path;
 }
 
-/** The name a repository goes by in a tab, a list or a message: its folder's name. */
+/** A repository on another machine: `ssh://<machine><absolute path>`. */
+const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
+
+/** The name a repository goes by in a tab, a list or a message: its folder's
+ *  name, followed by its machine's when that is not the one the window runs on. */
 export function repositoryName(path: string): string {
+	const elsewhere = ON_ANOTHER_MACHINE.exec(path);
+	if (!elsewhere) return folderName(path);
+
+	const [, machine, pathThere] = elsewhere;
+	return `${folderName(pathThere)} on ${machine}`;
+}
+
+function folderName(path: string): string {
 	return repositoryParts(path).at(-1) || path;
 }

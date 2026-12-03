@@ -11,6 +11,8 @@ describe("repositoryName", () => {
 		["\\\\server\\team\\trunk", "trunk"],
 		["/projects/back\\slash", "back\\slash"],
 		["/", "/"],
+		["ssh://delta/Users/ada/code/atlas", "atlas on delta"],
+		["ssh:///Users/ada/code/atlas", "atlas"],
 	])("names %s as %s", (path, name) => {
 		expect(repositoryName(path)).toBe(name);
 	});

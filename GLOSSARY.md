@@ -513,11 +513,16 @@ directory is missing, as when it sits on an unmounted drive, until `git worktree
 
 ## Repositories on other machines
 
+**Machine**: the computer a repository lives on when it is not the one the window runs
+on. It is the word the UI uses for it, and it goes by the name the user's `ssh` reaches
+it by, as in the tab "atlas on delta" (João, 2026-12-03). Not a host, which here is a
+service that keeps repositories and takes pushes.
+
 **Repository on another machine**: a repository Trunk shows from a machine other than the
-one its window runs on. The window names it `ssh://<machine><absolute path>`, where the
-machine is whatever the user's `ssh` accepts as a host. Its commands run on that machine,
-in the Trunk installed there. Not a Git remote, which is another repository this one
-fetches from and pushes to.
+one its window runs on. The window names it `ssh://<machine><absolute path>`, where
+`<machine>` is the name the user's `ssh` reaches that machine by. Its commands run on
+that machine, in the Trunk installed there. Not a Git remote, which is another repository
+this one fetches from and pushes to.
 
 **Viewing machine**: the machine the Trunk window runs on, as opposed to the machine a
 repository lives on.
