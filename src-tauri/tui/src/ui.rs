@@ -10,7 +10,7 @@ use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
-use crate::rails::Cell;
+use crate::rails::{self, Cell};
 use crate::{labels, theme};
 
 const WIDE_TERMINAL: u16 = 120;
@@ -490,7 +490,7 @@ fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static
     let pill_width = REF_WIDTH.saturating_sub(2 + cells(&more) + 2);
     let pill = format!(
         " {} ",
-        fit_to(&format!("{icon}{}", label.short_name), pill_width)
+        truncate(&format!("{icon}{}", label.short_name), pill_width)
     );
     let rule_width = (REF_WIDTH + GAP.len() - 1).saturating_sub(cells(&pill) + cells(&more));
 
@@ -517,7 +517,7 @@ fn rail_spans(rails: &[Cell], width: usize, rule: Option<(usize, usize)>) -> Vec
         .iter()
         .enumerate()
         .map(|(x, cell)| match rule {
-            Some((column, color)) if x < column * 2 && cell.glyph == ' ' => {
+            Some((column, color)) if x < rails::lane_x(column) && cell.glyph == ' ' => {
                 Span::styled("─", Style::new().fg(theme::lane(color)))
             }
             _ => Span::styled(
@@ -546,9 +546,9 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
         return vec![Span::styled(fit(&commit.summary, width), text)];
     };
 
-    let shown = fit_to(header, width);
+    let shown = truncate(header, width);
     let (colon, rest) = if shown == header {
-        let colon = fit_to(":", width.saturating_sub(cells(&shown)));
+        let colon = truncate(":", width.saturating_sub(cells(&shown)));
         let rest = fit(
             &format!(" {rest}"),
             width.saturating_sub(cells(&shown) + cells(&colon)),
@@ -614,7 +614,7 @@ const fn scrolled(offset: usize, selected: usize, height: usize) -> usize {
 }
 
 /// `text` cut to `width` display cells, ending in `…` when cut.
-fn fit_to(text: &str, width: usize) -> String {
+fn truncate(text: &str, width: usize) -> String {
     if cells(text) <= width {
         return text.to_owned();
     }
@@ -637,7 +637,7 @@ fn fit_to(text: &str, width: usize) -> String {
 
 /// `text` cut or padded to exactly `width` display cells.
 fn fit(text: &str, width: usize) -> String {
-    let cut = fit_to(text, width);
+    let cut = truncate(text, width);
     let padding = width.saturating_sub(cells(&cut));
 
     format!("{cut}{}", " ".repeat(padding))

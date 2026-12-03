@@ -157,7 +157,9 @@ const fn marker_glyph(marker: Marker) -> char {
     }
 }
 
-const fn lane_x(column: usize) -> usize {
+/// The cell a lane's rail runs down: a lane is two cells wide.
+#[must_use]
+pub const fn lane_x(column: usize) -> usize {
     column * 2
 }
 
