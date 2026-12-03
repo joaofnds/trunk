@@ -414,7 +414,7 @@ fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) 
                             labels::relative(commit.author_timestamp, now_minute),
                             width = columns.date
                         ),
-                        Style::new().fg(theme::TEXT_SUBTLE),
+                        Style::new().fg(theme::TEXT_MUTED),
                     ));
                 }
             }
@@ -540,7 +540,7 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
 
     vec![
         Span::styled(shown, Style::new().fg(theme::prefix(kind))),
-        Span::styled(colon, text),
+        Span::styled(colon, Style::new().fg(theme::TEXT_MUTED)),
         Span::styled(rest, text),
     ]
 }
@@ -553,14 +553,14 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     let mut spans = vec![Span::styled(
         badge,
         Style::new()
-            .fg(theme::TEXT_MUTED)
+            .fg(theme::TEXT_STRONG)
             .bg(theme::CHIP)
             .add_modifier(Modifier::BOLD),
     )];
     if name_width > 0 {
         spans.push(Span::styled(
             fit(&format!(" {name}"), name_width),
-            Style::new().fg(theme::TEXT),
+            Style::new().fg(theme::TEXT_MUTED),
         ));
     }
 
@@ -641,10 +641,12 @@ mod tests {
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
     use ratatui::layout::Rect;
+    use ratatui::style::Style;
 
     use super::{draw, page};
     use crate::app::{App, Focus};
     use crate::sidebar::{Branch, Head, Refs};
+    use crate::theme;
 
     const NOW_MINUTE: i64 = 30_000_000;
 
@@ -886,6 +888,56 @@ mod tests {
         let screen = screen(&mut app, 120, 10);
 
         assert!(line_with(&screen, "feat: add search").contains("◇ v1"));
+    }
+
+    /// The style of the cell where `text` starts on the screen.
+    fn style_of(app: &mut App, text: &str) -> Style {
+        let mut terminal = Terminal::new(TestBackend::new(120, 10)).unwrap();
+        terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+        let buffer = terminal.backend().buffer();
+
+        let cells = buffer.content();
+        let width = usize::from(buffer.area.width);
+        let wanted: Vec<String> = text.chars().map(String::from).collect();
+        let start = (0..cells.len())
+            .find(|&at| {
+                at % width + wanted.len() <= width
+                    && (wanted.iter().enumerate()).all(|(i, c)| cells[at + i].symbol() == c)
+            })
+            .unwrap_or_else(|| panic!("{text:?} is not on the screen"));
+
+        cells[start].style()
+    }
+
+    #[test]
+    fn the_colon_after_a_conventional_type_is_muted_as_in_the_gui() {
+        let mut app = app();
+
+        assert_eq!(style_of(&mut app, ": add").fg, Some(theme::TEXT_MUTED));
+    }
+
+    #[test]
+    fn the_author_and_date_are_muted_as_in_the_gui() {
+        let mut app = app();
+
+        let colours = (
+            style_of(&mut app, "Ada Lovelace").fg,
+            style_of(&mut app, "3mo ago").fg,
+        );
+
+        assert_eq!(colours, (Some(theme::TEXT_MUTED), Some(theme::TEXT_MUTED)));
+    }
+
+    #[test]
+    fn the_initials_badge_is_strong_text_on_a_chip_as_the_gui_avatar_is() {
+        let mut app = app();
+
+        let style = style_of(&mut app, " AL ");
+
+        assert_eq!(
+            (style.fg, style.bg),
+            (Some(theme::TEXT_STRONG), Some(theme::CHIP))
+        );
     }
 
     #[test]

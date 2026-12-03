@@ -3,9 +3,12 @@
 
 use ratatui::style::Color;
 
-pub const PANEL: Color = Color::Rgb(0x03, 0x03, 0x04);
-pub const RAISED: Color = Color::Rgb(0x0c, 0x0d, 0x0f);
-pub const CHIP: Color = Color::Rgb(0x13, 0x14, 0x17);
+/// `--color-surface`, `--bg-1`.
+pub const PANEL: Color = Color::Rgb(PANEL_RGB.0, PANEL_RGB.1, PANEL_RGB.2);
+/// `--color-surface-raised`, `--bg-2`.
+pub const RAISED: Color = Color::Rgb(0x07, 0x07, 0x09);
+/// `--color-surface-chip`, `--bg-3`.
+pub const CHIP: Color = Color::Rgb(0x0c, 0x0d, 0x0f);
 pub const SELECTED: Color = Color::Rgb(0x18, 0x1b, 0x1f);
 pub const LINE: Color = Color::Rgb(0x19, 0x1b, 0x1c);
 
@@ -19,6 +22,8 @@ pub const SUCCESS: Color = Color::Rgb(0x6f, 0xc0, 0x82);
 pub const WARNING: Color = Color::Rgb(0xe7, 0xbf, 0x4a);
 pub const DANGER: Color = Color::Rgb(0xff, 0x84, 0x7c);
 pub const INFO: Color = Color::Rgb(0x61, 0xaf, 0xda);
+
+const PANEL_RGB: (u8, u8, u8) = (0x03, 0x03, 0x04);
 
 const LANES: [(u8, u8, u8); 8] = [
     (0x49, 0xc1, 0xea),
@@ -38,11 +43,22 @@ pub const fn lane(index: usize) -> Color {
     Color::Rgb(r, g, b)
 }
 
-/// The lane's colour washed over the panel, for the inside of a ref pill.
+/// The lane's colour at the GUI pill's `fill-opacity` of 0.14 over the panel, for the
+/// inside of a ref pill.
 #[must_use]
 pub const fn lane_tint(index: usize) -> Color {
+    /// Out of 100, so the blend stays in integers and the function stays `const`.
+    const OPACITY: u16 = 14;
+    const fn over_panel(lane: u8, panel: u8) -> u8 {
+        let blended = (OPACITY * lane as u16 + (100 - OPACITY) * panel as u16 + 50) / 100;
+        #[expect(clippy::cast_possible_truncation, reason = "a blend of two u8 values")]
+        let blended = blended as u8;
+        blended
+    }
+
     let (r, g, b) = LANES[index % LANES.len()];
-    Color::Rgb(r / 5, g / 5, b / 5)
+    let (pr, pg, pb) = PANEL_RGB;
+    Color::Rgb(over_panel(r, pr), over_panel(g, pg), over_panel(b, pb))
 }
 
 /// The colour the GUI gives a conventional-commit type (`src/lib/commit-prefix.ts`).
@@ -65,5 +81,18 @@ pub fn prefix(kind: &str) -> Color {
             });
             lane(NEUTRAL_LANES[hash.unsigned_abs() as usize % NEUTRAL_LANES.len()])
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::style::Color;
+
+    use super::lane_tint;
+
+    #[test]
+    fn a_pill_is_its_lane_at_fourteen_percent_over_the_panel_as_in_the_gui() {
+        // 0.14 * (0x49, 0xc1, 0xea) + 0.86 * (0x03, 0x03, 0x04), rounded.
+        assert_eq!(lane_tint(0), Color::Rgb(0x0d, 0x1e, 0x24));
     }
 }
