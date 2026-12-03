@@ -366,7 +366,7 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
     }
 
     let text = Style::new().fg(theme::TEXT);
-    let Some((kind, header, rest)) = conventional(&commit.summary) else {
+    let Some((kind, header, rest)) = labels::conventional(&commit.summary) else {
         return vec![Span::styled(fit(&commit.summary, width), text)];
     };
 
@@ -379,33 +379,6 @@ fn message_spans(commit: &GraphCommit, width: usize) -> Vec<Span<'static>> {
             text,
         ),
     ]
-}
-
-/// A conventional-commit summary split into its type, its whole header before the colon
-/// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
-fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
-    let (header, rest) = summary.split_once(':')?;
-    let kind_end = header
-        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
-        .unwrap_or(header.len());
-    let kind = &header[..kind_end];
-    let after_kind = &header[kind_end..];
-    let after_scope = match after_kind.strip_prefix('(') {
-        Some(scope) => {
-            let (inside, after) = scope.split_once(')')?;
-            if inside.is_empty() {
-                return None;
-            }
-            after
-        }
-        None => after_kind,
-    };
-
-    if kind.is_empty() || !(after_scope.is_empty() || after_scope == "!") {
-        return None;
-    }
-
-    Some((kind, header, rest.trim_start()))
 }
 
 fn author_spans(name: &str) -> Vec<Span<'static>> {

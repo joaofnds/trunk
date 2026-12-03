@@ -1,5 +1,6 @@
-//! Short labels the graph's columns show, worded as the GUI words them
-//! (`src/lib/relative-time.ts` and `src/lib/initials.ts` in the trunk repository).
+//! Short labels the graph's columns show, read and worded as the GUI does
+//! (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/commit-prefix.ts` in
+//! the trunk repository).
 
 /// How long ago `timestamp` (seconds) was, as of `now_minute` (minutes since the epoch).
 /// A zero timestamp is a row with no date, such as the WIP row, and has no label.
@@ -44,9 +45,37 @@ pub fn initials(name: &str) -> String {
         .collect()
 }
 
+/// A conventional-commit summary split into its type, its whole header before the colon
+/// (type, scope and `!`), and the text after it, as the GUI's `parseSummary` reads it.
+#[must_use]
+pub fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
+    let (header, rest) = summary.split_once(':')?;
+    let kind_end = header
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(header.len());
+    let kind = &header[..kind_end];
+    let after_kind = &header[kind_end..];
+    let after_scope = match after_kind.strip_prefix('(') {
+        Some(scope) => {
+            let (inside, after) = scope.split_once(')')?;
+            if inside.is_empty() {
+                return None;
+            }
+            after
+        }
+        None => after_kind,
+    };
+
+    if kind.is_empty() || !(after_scope.is_empty() || after_scope == "!") {
+        return None;
+    }
+
+    Some((kind, header, rest.trim_start()))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{initials, relative};
+    use super::{conventional, initials, relative};
 
     const NOW_MINUTE: i64 = 1_000_000;
 
@@ -84,5 +113,23 @@ mod tests {
     #[test]
     fn a_single_word_gives_one_initial() {
         assert_eq!(initials("ada"), "A");
+    }
+
+    macro_rules! conventional_cases {
+        ($($name:ident: $summary:expr => $parsed:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                assert_eq!(conventional($summary), $parsed);
+            }
+        )*};
+    }
+
+    conventional_cases! {
+        a_bare_type_splits_off_its_text: "feat: add search" => Some(("feat", "feat", "add search")),
+        a_scope_stays_in_the_header: "fix(ui): grab the thumb" => Some(("fix", "fix(ui)", "grab the thumb")),
+        a_breaking_mark_stays_in_the_header: "feat(api)!: drop v1" => Some(("feat", "feat(api)!", "drop v1")),
+        a_summary_without_a_colon_is_not_conventional: "Merge branch 'x' into main" => None,
+        words_before_the_colon_are_not_a_type: "On main: WIP" => None,
+        an_empty_scope_is_not_a_scope: "feat(): nothing" => None,
     }
 }
