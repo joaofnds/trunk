@@ -33,10 +33,15 @@ const lost = $derived(
 		class="machine-band shrink-0 min-h-banded-lg py-1 px-3 flex items-center gap-2"
 		aria-label="Connection to {machine}"
 	>
-		<div role="status" class="flex-1 min-w-0 flex flex-col text-callout">
-			<p class="m-0 text-text">{notConnectedTo(machine)} Reconnecting…</p>
+		<div
+			role="status"
+			class="flex-1 min-w-0 flex items-baseline gap-2 text-callout"
+		>
+			<p class="m-0 shrink-0 text-text"
+				>{notConnectedTo(machine)} Reconnecting…</p
+			>
 			{#if lost.reason !== null}
-				<p class="m-0 font-mono text-text-muted wrap-anywhere">
+				<p class="m-0 min-w-0 truncate text-text-muted" title={lost.reason}>
 					{lost.reason}
 				</p>
 			{/if}
