@@ -200,7 +200,8 @@ A repository on another machine, in `tests/app/remote-repository.test.ts`,
 `tests/app/remote-server-replaced.test.ts`:
 `app.openByName("tailnet://delta<path>")` answers the folder
 dialog with that name, and the tab shows that repository's commits, read by a
-`trunk serve` the application started. `app.openOnDelta(subject)` opens the seeded
+session of the `trunk serve --port 0` listening for that machine, which the harness
+started. `app.openOnDelta(subject)` opens the seeded
 repository that way and returns once the tab lists the commit with that subject, which is
 how a scenario that is about something else gets there. `setup({ otherMachines: true })` puts
 the host on a tailnet of stand-ins, in `tests/app/harness/tailnet.ts`. The host is given

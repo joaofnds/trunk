@@ -162,6 +162,14 @@ viewer chooses, the refs it hides among them, reaches another, and a command run
 when a connection drops finishes. Each session costs a process of its own, about 26 MB
 with one repository open.
 
+Until a setting starts it, a machine shares by hand. On the machine to share, run
+`trunk serve --port N` for a free port `N`, and map Trunk's Serve port to it with
+`tailscale serve --bg --https=47801 http://127.0.0.1:N`. The target is written as
+`127.0.0.1`, since the listener is not on `::1`, where `localhost` may resolve. To stop
+sharing, end the listener and remove only that mapping with
+`tailscale serve --https=47801 off`. Never run `tailscale serve reset`, which removes
+the user's other mappings too.
+
 The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
 starts no more sessions, refusing one still being let in, tells each session to end,
 which it does once its commands have answered, and exits 0 once none runs. A second signal exits at once with status 1.

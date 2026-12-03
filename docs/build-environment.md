@@ -297,9 +297,9 @@ verb. A control is named by its role and the name a user reads on it, and a name
 the page shows twice is told apart by its landmark with `--in`. The repository
 `launch` opens and the path `pick` answers with are made absolute, except the
 name of a repository on another machine, `tailnet://<machine><absolute path>`, which
-reaches the window as typed. An instance opens such a name only when it was
-started with the two variables `docs/architecture/serve-wire.md` names under The
-viewing side. Run from the repository root. A shell variable does not outlive an
+reaches the window as typed. An instance opens such a name through the Tailscale
+client it finds, as `docs/architecture/serve-wire.md` says under Starting it, and only
+a machine signed in with this machine's login, as it says under The viewing side. Run from the repository root. A shell variable does not outlive an
 agent's tool call, so either run a block like the one below as one script or pass
 `TRUNK_DRIVE_DIR=<dir>` on every call, and always end with `quit`, since the
 instance is detached and outlives the shell that launched it. `quit` also
