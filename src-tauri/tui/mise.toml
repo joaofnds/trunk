@@ -1,2 +1,10 @@
 [tools]
 rust = "1.99.1"
+
+[tasks.check]
+description = "Formatting, lints and tests, everything a commit needs to pass"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets",
+  "cargo test",
+]

@@ -33,6 +33,5 @@ mise exec -- cargo run --example frame -- /path/to/repo 132 44 text
 commit, so this builds only on a machine with that clone at the path in `Cargo.toml`.
 
 ```bash
-mise exec -- cargo test
-mise exec -- cargo clippy --all-targets
+mise run check   # cargo fmt --check, clippy, and the tests
 ```
