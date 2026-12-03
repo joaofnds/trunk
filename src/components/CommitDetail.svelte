@@ -1,9 +1,5 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import Search from "@lucide/svelte/icons/search";
-import X from "@lucide/svelte/icons/x";
-import { copySha } from "../lib/clipboard.js";
 import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
 import {
 	type MessageMatch,
@@ -11,12 +7,7 @@ import {
 } from "../lib/commit-message-find.js";
 import type { Draft } from "../lib/draft.svelte.js";
 import { findScope } from "../lib/find-scope.js";
-import {
-	focusInEditable,
-	keyChord,
-	keyInDialog,
-	onMac,
-} from "../lib/keyboard.js";
+import { onMac } from "../lib/keyboard.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import type {
@@ -28,10 +19,10 @@ import type {
 	ReviewTally,
 	Thread,
 } from "../lib/types.js";
-import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import ChangedFileList from "./ChangedFileList.svelte";
 import CommitAuthor from "./CommitAuthor.svelte";
+import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 import CommitMessage from "./CommitMessage.svelte";
 import CommitNotes from "./CommitNotes.svelte";
 import PaneFind from "./PaneFind.svelte";
@@ -110,28 +101,6 @@ let fileCommentTallies = $derived(
 	fileTalliesForOid(commentTallies, commitDetail.oid),
 );
 
-// j/k step older/newer through the same navigate path as the pager, so review
-// flows without focusing the graph. Vim-style: j = down = older, k = up = newer.
-// Arrow keys are left to CommitGraph's own (container-scoped) handler.
-function handlePaneKeydown(e: KeyboardEvent) {
-	if (!navigationNav || !pagerKeys) return;
-	const chord = keyChord(e);
-	if (chord !== "j" && chord !== "k") return;
-	if (
-		e.defaultPrevented ||
-		keyInDialog(e) ||
-		focusInEditable(document.activeElement)
-	)
-		return;
-
-	const target =
-		chord === "j" ? navigationNav.olderOid : navigationNav.newerOid;
-	if (target === null) return;
-
-	e.preventDefault();
-	onnavigate?.(target);
-}
-
 // Commit-level notes (anchor === null) for THIS commit, read from the shared
 // rune. Whole-commit notes carry no anchor; they belong to the commit by
 // commit_oid (plan §2).
@@ -142,21 +111,19 @@ let commitNotes = $derived(
 );
 </script>
 
-<svelte:window onkeydown={handlePaneKeydown} />
-
 <div
 	data-testid="commit-detail"
 	class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface"
 >
-	<!-- Toolbar -->
-	<div
-		class="min-h-bar shadow-hairline py-1 px-1 flex flex-wrap items-center gap-1 shrink-0"
+	<CommitDetailToolbar
+		oid={commitDetail.oid}
+		shortOid={commitDetail.short_oid}
+		{onclose}
+		{nav}
+		{navigationNav}
+		{onnavigate}
+		{pagerKeys}
 	>
-		<span class="flex-1 flex items-center">
-			<Badge title="Copy SHA" onclick={() => copySha(commitDetail.oid)}
-				>{commitDetail.short_oid}</Badge
-			>
-		</span>
 		<Button
 			icon
 			size="sm"
@@ -167,45 +134,7 @@ let commitNotes = $derived(
 			onclick={openMessageFind}
 			><Search size={14} /></Button
 		>
-
-		{#if nav}
-			<span class="pager">
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Go to newer commit"
-					title="Newer commit"
-					disabled={!navigationNav?.newerOid}
-					onclick={() =>
-						navigationNav?.newerOid && onnavigate?.(navigationNav.newerOid)}
-					><ChevronUp size={13} /></Button
-				>
-				<span class="pager-pos"
-					>{`${nav.index} / ${nav.total}${nav.hasMore ? "+" : ""}`}</span
-				>
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Go to older commit"
-					title="Older commit"
-					disabled={!navigationNav?.olderOid}
-					onclick={() =>
-						navigationNav?.olderOid && onnavigate?.(navigationNav.olderOid)}
-					><ChevronDown size={13} /></Button
-				>
-			</span>
-		{/if}
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Close commit detail"
-			onclick={onclose}
-			><X size={14} /></Button
-		>
-	</div>
+	</CommitDetailToolbar>
 
 	{#key commitDetail.oid}
 		<PaneFind
@@ -268,17 +197,3 @@ let commitNotes = $derived(
 		{/key}
 	</div>
 </div>
-
-<style>
-/* Toolbar pager — step to the newer/older adjacent commit in graph order. */
-.pager {
-	display: inline-flex;
-	align-items: center;
-	flex-shrink: 0;
-}
-.pager-pos {
-	font-size: var(--text-caption);
-	color: var(--color-text-subtle);
-	font-variant-numeric: tabular-nums;
-}
-</style>
