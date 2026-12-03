@@ -22,6 +22,11 @@ function forwardSlashes(path: string, separator: string): string {
 /** A repository on another machine: `ssh://<machine><absolute path>`. */
 const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
 
+/** The machine a repository is on when that is not the one the window runs on. */
+export function machineOf(path: string): string | null {
+	return ON_ANOTHER_MACHINE.exec(path)?.[1] ?? null;
+}
+
 /** The path a repository has on the machine it lives on. */
 function onItsMachine(path: string): string {
 	return ON_ANOTHER_MACHINE.exec(path)?.[2] ?? path;

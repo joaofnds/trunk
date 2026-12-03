@@ -1,0 +1,156 @@
+import { listen } from "@tauri-apps/api/event";
+import { getContext, onDestroy, setContext } from "svelte";
+import { SvelteMap } from "svelte/reactivity";
+import { safeInvoke } from "./invoke.js";
+import { getScheduler, type Scheduler } from "./scheduler.js";
+
+/** What the app says of a machine in `machine-connection-changed`. */
+export interface MachineLink {
+	readonly machine: string;
+	/** False while the window has repositories open there that no connection
+	 *  reaches. */
+	readonly connected: boolean;
+	/** The last line `ssh` wrote when it could not connect. */
+	readonly detail: string | null;
+}
+
+/** A machine the window has repositories open on and cannot reach. */
+export interface NotConnected {
+	readonly sshWrote: string | null;
+}
+
+const FIRST_WAIT_MS = 1000;
+const LONGEST_WAIT_MS = 30_000;
+
+/** The tries at reaching one machine again. */
+interface Tries {
+	/** How long the next wait is. */
+	waitMs: number;
+	/** The try being waited for, when one is. */
+	timer: number | null;
+}
+
+/**
+ * The machines the window cannot reach, and the tries at reaching each again.
+ * A try is made a second after the machine is lost, and after each try that
+ * leaves it lost the wait doubles, up to thirty seconds. They go on until the
+ * app says the machine is connected, which it also says once the window has
+ * nothing open there.
+ */
+export class MachineConnections {
+	readonly #lost = new SvelteMap<string, NotConnected>();
+	readonly #tries = new Map<string, Tries>();
+	readonly #scheduler: Scheduler;
+	readonly #reconnect: (machine: string) => Promise<void>;
+
+	/** `reconnect` asks the app for one try at `machine`. How the try went is
+	 *  heard through `heard`, and it rejects only when no try could be made. */
+	constructor(
+		scheduler: Scheduler,
+		reconnect: (machine: string) => Promise<void>,
+	) {
+		this.#scheduler = scheduler;
+		this.#reconnect = reconnect;
+	}
+
+	notConnected(machine: string): NotConnected | null {
+		return this.#lost.get(machine) ?? null;
+	}
+
+	heard(link: MachineLink): void {
+		if (link.connected) {
+			this.#forget(link.machine);
+			return;
+		}
+
+		this.#lost.set(link.machine, { sshWrote: link.detail });
+		this.#tryLater(link.machine);
+	}
+
+	/** Try `machine` now, in place of the try being waited for. */
+	retry(machine: string): void {
+		const tries = this.#tries.get(machine);
+		if (!tries) return;
+
+		this.#cancel(tries);
+		this.#try(machine);
+	}
+
+	dispose(): void {
+		for (const machine of [...this.#tries.keys()]) this.#forget(machine);
+	}
+
+	#forget(machine: string): void {
+		const tries = this.#tries.get(machine);
+		if (tries) this.#cancel(tries);
+
+		this.#tries.delete(machine);
+		this.#lost.delete(machine);
+	}
+
+	#cancel(tries: Tries): void {
+		if (tries.timer === null) return;
+
+		this.#scheduler.clearTimeout(tries.timer);
+		tries.timer = null;
+	}
+
+	#tryLater(machine: string): void {
+		const tries = this.#tries.get(machine) ?? {
+			waitMs: FIRST_WAIT_MS,
+			timer: null,
+		};
+		this.#tries.set(machine, tries);
+		if (tries.timer !== null) return;
+
+		tries.timer = this.#scheduler.setTimeout(
+			() => {
+				tries.timer = null;
+				this.#try(machine);
+			},
+			tries.waitMs,
+			{ background: true },
+		);
+		tries.waitMs = Math.min(tries.waitMs * 2, LONGEST_WAIT_MS);
+	}
+
+	#try(machine: string): void {
+		this.#reconnect(machine).catch(() => {
+			if (this.#lost.has(machine)) this.#tryLater(machine);
+		});
+	}
+}
+
+const MACHINE_CONNECTIONS = Symbol("machine-connections");
+
+/**
+ * Gives the components under the one that calls this the window's connections
+ * to other machines, kept to what the app says of them for as long as that
+ * component lives.
+ */
+export function provideMachineConnections(): void {
+	const connections = new MachineConnections(getScheduler(), (machine) =>
+		safeInvoke<void>("reconnect_machine", { machine }),
+	);
+	setContext(MACHINE_CONNECTIONS, connections);
+
+	let disposed = false;
+	let unlisten: (() => void) | undefined;
+	listen<MachineLink>("machine-connection-changed", ({ payload }) => {
+		connections.heard(payload);
+	}).then((stop) => {
+		if (disposed) stop();
+		else unlisten = stop;
+	});
+	onDestroy(() => {
+		disposed = true;
+		unlisten?.();
+		connections.dispose();
+	});
+}
+
+/** The window's connections to other machines, where a component above
+ *  provides them. */
+export function machineConnections(): MachineConnections | undefined {
+	return getContext<MachineConnections | undefined>(MACHINE_CONNECTIONS);
+}

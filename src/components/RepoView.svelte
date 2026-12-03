@@ -123,6 +123,7 @@ import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
 import LazyView from "./LazyView.svelte";
+import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
 import PathHistory from "./PathHistory.svelte";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
@@ -2934,6 +2935,7 @@ async function handleRebaseStart(
 			/>
 		{/key}
 	{/if}
+	<MachineBand {repoPath} />
 	<PushRecoveryPrompt {repoPath} {remoteState} {refreshSignal} />
 	<main
 		class="flex-1 overflow-hidden flex relative"

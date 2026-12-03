@@ -301,6 +301,10 @@ for (const surface of ["bg", "surface", "surface-raised", "hover", "selected-row
 	checkSurfaces(`matched space on ${surface}`, `var(--color-${surface})`, [], [t("var(--color-accent-strong)", 45)], 3);
 }
 
+section("MachineBand (a machine that is not connected, the warning banner tint over --color-bg)");
+check("the sentence", "var(--color-text)", "var(--color-bg)", { layers: ["var(--color-banner-warning-bg)"] });
+check("the line ssh wrote", "var(--color-text-muted)", "var(--color-bg)", { layers: ["var(--color-banner-warning-bg)"] });
+
 section("Chip (lineage pills and branch chips, on --color-surface, the merge banner and the staging header)");
 check("accent chip label", "var(--color-accent-strong)", "var(--color-surface)", { layers: ["var(--color-chip-accent-bg)"] });
 check("accent chip label under the pointer", "var(--color-accent-strong)", "var(--color-surface)", { layers: ["var(--color-chip-accent-bg-hover)"] });

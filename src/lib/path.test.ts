@@ -1,7 +1,17 @@
 import "../__tests__/helpers/tauri-mock";
 import { homeDir } from "@tauri-apps/api/path";
 import { describe, expect, it, vi } from "vitest";
-import { displayPath, repositoryName } from "./path.js";
+import { displayPath, machineOf, repositoryName } from "./path.js";
+
+describe("machineOf", () => {
+	it.each([
+		["ssh://delta/Users/ada/code/atlas", "delta"],
+		["/Users/ada/code/atlas", null],
+		["ssh:///Users/ada/code/atlas", null],
+	])("reads the machine of %s as %s", (path, machine) => {
+		expect(machineOf(path)).toBe(machine);
+	});
+});
 
 describe("repositoryName", () => {
 	it.each([
