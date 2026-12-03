@@ -158,6 +158,7 @@ impl Started {
         #[cfg(unix)]
         {
             crate::child::lead_own_session(ssh);
+            #[cfg(target_os = "macos")]
             crate::child::inherit_only_stdio(ssh);
         }
         let child = ssh.spawn()?;

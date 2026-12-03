@@ -33,21 +33,17 @@ pub fn lead_own_session(command: &mut Command) {
 /// started by another thread between the two is born holding it. A child that
 /// outlives what the pipe served, such as what a commit hook leaves running,
 /// then keeps its reader from ever seeing its end.
+#[cfg(target_os = "macos")]
 pub fn inherit_only_stdio(command: &mut Command) {
-    #[cfg(target_os = "macos")]
-    {
-        let table = unsafe { libc::getdtablesize() };
-        // SAFETY: the closure makes only system calls that are async-signal-safe,
-        // and its one buffer is on its own stack.
-        unsafe {
-            command.pre_exec(move || {
-                close_on_exec_beyond_stdio(table);
-                Ok(())
-            });
-        }
+    let table = unsafe { libc::getdtablesize() };
+    // SAFETY: the closure makes only system calls that are async-signal-safe,
+    // and its one buffer is on its own stack.
+    unsafe {
+        command.pre_exec(move || {
+            close_on_exec_beyond_stdio(table);
+            Ok(())
+        });
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = command;
 }
 
 /// Mark close-on-exec every descriptor this process holds beyond the standard
@@ -94,10 +90,39 @@ fn close_on_exec(fd: libc::c_int) {
 #[cfg(test)]
 mod tests {
     use std::io::Read;
-    use std::os::fd::{AsRawFd, OwnedFd};
     use std::process::{Command, Stdio};
 
-    use super::{inherit_only_stdio, lead_own_session};
+    use super::lead_own_session;
+
+    #[test]
+    fn a_child_leads_a_session_of_its_own() {
+        let mut child = Command::new("/bin/cat");
+        child.stdin(Stdio::piped()).stdout(Stdio::piped());
+
+        lead_own_session(&mut child);
+        let mut running = child.spawn().expect("cat starts");
+        let pid = i32::try_from(running.id()).expect("a pid fits an i32");
+        let session = unsafe { libc::getsid(pid) };
+        drop(running.stdin.take());
+        let mut rest = String::new();
+        running
+            .stdout
+            .take()
+            .expect("cat's output is piped")
+            .read_to_string(&mut rest)
+            .expect("cat's output is read to its end");
+        running.wait().expect("cat ends");
+
+        assert_eq!(session, pid);
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod descriptor_tests {
+    use std::os::fd::{AsRawFd, OwnedFd};
+    use std::process::Command;
+
+    use super::inherit_only_stdio;
 
     fn pipe_without_close_on_exec() -> (OwnedFd, OwnedFd) {
         let mut ends = [0; 2];
@@ -110,7 +135,6 @@ mod tests {
         }
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn a_child_holds_no_descriptor_trunk_left_open_across_exec() {
         let (_read, write) = pipe_without_close_on_exec();
@@ -129,7 +153,6 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&said.stdout), "free\n");
     }
 
-    #[cfg(target_os = "macos")]
     #[test]
     fn a_child_holds_no_descriptor_trunk_left_open_when_trunk_holds_more_than_it_lists_at_once() {
         let mut limit = libc::rlimit {
@@ -157,27 +180,5 @@ mod tests {
         let said = child.output().expect("the shell runs");
 
         assert_eq!(String::from_utf8_lossy(&said.stdout), "free\n");
-    }
-
-    #[test]
-    fn a_child_leads_a_session_of_its_own() {
-        let mut child = Command::new("/bin/cat");
-        child.stdin(Stdio::piped()).stdout(Stdio::piped());
-
-        lead_own_session(&mut child);
-        let mut running = child.spawn().expect("cat starts");
-        let pid = i32::try_from(running.id()).expect("a pid fits an i32");
-        let session = unsafe { libc::getsid(pid) };
-        drop(running.stdin.take());
-        let mut rest = String::new();
-        running
-            .stdout
-            .take()
-            .expect("cat's output is piped")
-            .read_to_string(&mut rest)
-            .expect("cat's output is read to its end");
-        running.wait().expect("cat ends");
-
-        assert_eq!(session, pid);
     }
 }

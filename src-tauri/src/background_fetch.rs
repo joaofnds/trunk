@@ -342,6 +342,7 @@ impl BackgroundFetch {
         #[cfg(unix)]
         {
             crate::child::lead_own_session(command.as_std_mut());
+            #[cfg(target_os = "macos")]
             crate::child::inherit_only_stdio(command.as_std_mut());
         }
         let mut child = command

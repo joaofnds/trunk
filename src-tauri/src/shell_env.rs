@@ -131,6 +131,7 @@ fn ask_login_shell(
         if matches!(stopper, Stopper::Deadline) {
             crate::child::lead_own_session(&mut command);
         }
+        #[cfg(target_os = "macos")]
         crate::child::inherit_only_stdio(&mut command);
     }
     let mut child = command.spawn().ok()?;

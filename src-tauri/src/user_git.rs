@@ -18,7 +18,7 @@ impl UserGit {
         let mut git = Command::new("git");
         git.current_dir(dir)
             .env("PATH", crate::shell_env::system_path());
-        #[cfg(unix)]
+        #[cfg(target_os = "macos")]
         crate::child::inherit_only_stdio(&mut git);
 
         Self(git)
