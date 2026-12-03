@@ -129,7 +129,7 @@ describe("the application", () => {
 		await expect(
 			app.elapseUntil("the new commit", () => {
 				const rows = app.repo.commitRows();
-				return rows.includes("Add b") ? rows : null;
+				return rows[0] === "Add b" ? rows : null;
 			}),
 		).resolves.toEqual(["Add b", "First"]);
 	});

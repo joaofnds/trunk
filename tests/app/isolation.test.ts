@@ -46,7 +46,7 @@ describe("each test", () => {
 		await expect(
 			app.elapseUntil("the new commit", () => {
 				const rows = app.repo.commitRows();
-				return rows.includes("From the first test") ? rows : null;
+				return rows[0] === "From the first test" ? rows : null;
 			}),
 		).resolves.toEqual(["From the first test", "First"]);
 	});

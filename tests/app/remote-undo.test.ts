@@ -27,7 +27,7 @@ describe("undo in a repository on another machine", () => {
 		await expect(
 			app.elapseUntil("the redone commit", () => {
 				const rows = app.repo.commitRows();
-				return rows.includes("Second") ? rows : null;
+				return rows[0] === "Second" ? rows : null;
 			}),
 		).resolves.toEqual(["Second", "First"]);
 		expect(app.toasts()).toEqual([]);

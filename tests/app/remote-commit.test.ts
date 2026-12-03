@@ -31,7 +31,7 @@ describe("a commit in a repository on another machine", () => {
 		await expect(
 			app.elapseUntil("the commit made on delta", () => {
 				const rows = app.repo.commitRows();
-				return rows.includes("Second") ? rows : null;
+				return rows[0] === "Second" ? rows : null;
 			}),
 		).resolves.toEqual(["Second", "First"]);
 		await expect(
