@@ -37,6 +37,18 @@ describe("a repository on another machine", () => {
 		await expect(showsItsCommits(app)).resolves.toBe(true);
 	});
 
+	it("answers again once its server has gone", async () => {
+		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
+		await choose(app, `ssh://delta${app.repo.path}`);
+		await showsItsCommits(app);
+		await app.endServersOnOtherMachines();
+
+		await app.repo.selectCommit("First");
+
+		expect(app.repo.commitFiles()).toEqual(["A a.txt"]);
+		expect(app.serversOnOtherMachines()).toHaveLength(2);
+	});
+
 	it("fails the open with the reason when the machine cannot be reached", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 

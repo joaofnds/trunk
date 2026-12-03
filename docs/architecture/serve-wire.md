@@ -182,7 +182,8 @@ or `err` answers the window's call. The first such command for a machine runs
 
     <ssh> -T -- <machine> '<server>' serve
 
-and the connection lasts until the viewing Trunk exits, which closes the server's input.
+and the connection lasts until the viewing Trunk exits, which closes the server's input,
+or until the server's output ends.
 
 `<ssh>` is what `TRUNK_SSH` names and `<server>` is what `TRUNK_SERVER_BINARY` names, the
 path of the Trunk on the other machine. A Trunk started without both runs nothing and
@@ -190,11 +191,19 @@ fails the command with `machines_unavailable`, which is how a released build beh
 connection that ends before the first message fails the command with
 `machine_unreachable`.
 
+When the server's output ends, every command still waiting for its reply is rejected
+with `connection_ended`, whose message names the machine. None of them is sent again,
+because the viewing side cannot tell whether the server ran one. The next command for
+that machine starts a new connection. A server holds a repository only once it was asked
+to open it, so the viewing side remembers each `open_repo` it sent a machine until a
+`close_repo` or `force_close_repo` for the same path, sends those again on the new
+connection, and waits for their replies before it sends the command that needed the
+connection. Nothing else the window told the old server is sent again.
+
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops events and beats, writes no beat of its own, so the
-server ends it at the silence limit, counts nothing against the limits, shows a refusal
-as a command error, and leaves a command unanswered when its connection ends first.
-Only the `path` argument is read as a name.
+server ends it at the silence limit, counts nothing against the limits, and shows a
+refusal as a command error. Only the `path` argument is read as a name.
 
 ## Trying it
 

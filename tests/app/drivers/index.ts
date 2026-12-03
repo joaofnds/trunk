@@ -142,6 +142,12 @@ export class AppDriver {
 		return this.host.servers();
 	}
 
+	/** Ends every server on another machine from outside the application, the
+	 *  way a crash or a dropped link does. */
+	endServersOnOtherMachines(): Promise<void> {
+		return this.host.endServers();
+	}
+
 	updateStatus(): Promise<UpdateStatus> {
 		return this.host.invoke("updates_status");
 	}

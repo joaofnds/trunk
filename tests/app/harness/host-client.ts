@@ -273,6 +273,21 @@ export class HostClient {
 		return readFileSync(started, "utf8").trim().split("\n").map(Number);
 	}
 
+	/** Ends each of those servers the way a crash does, and returns once all
+	 *  have gone. */
+	async endServers(): Promise<void> {
+		for (const server of this.servers().filter(isRunning))
+			process.kill(server, "SIGKILL");
+
+		await this.serversEnded();
+	}
+
+	private async serversEnded(): Promise<void> {
+		await waitFor("the servers on other machines to end", () =>
+			this.servers().some(isRunning) ? null : true,
+		);
+	}
+
 	/**
 	 * Ends every CLI run still going, reaps the process, killing one that has
 	 * not exited within the grace, waits for the servers it started on other
@@ -296,9 +311,7 @@ export class HostClient {
 		}
 		process.off("exit", this.reap);
 		try {
-			await waitFor("the servers on other machines to end", () =>
-				this.servers().some(isRunning) ? null : true,
-			);
+			await this.serversEnded();
 		} finally {
 			rmSync(this.home, { recursive: true, force: true });
 		}

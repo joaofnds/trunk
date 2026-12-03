@@ -8,8 +8,8 @@
 mod connection;
 mod name;
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, mpsc};
 
 use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
@@ -20,6 +20,12 @@ use name::Name;
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";
+
+/// The command that opens a repository on the machine that serves it.
+const OPENS: &str = "open_repo";
+
+/// The commands that close one there.
+const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
 
 /// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;
@@ -50,6 +56,13 @@ impl Request {
             arguments,
         })
     }
+
+    /// The repository it acts on, as a path on its machine.
+    fn path(&self) -> &str {
+        self.arguments[PATH]
+            .as_str()
+            .expect("a request is made with its path")
+    }
 }
 
 /// The two programs that reach another machine.
@@ -71,10 +84,18 @@ impl Settings {
     }
 }
 
-/// The connections this Trunk holds, one for each machine it has reached.
+/// The machines this Trunk has reached, each with one connection.
 pub struct Machines {
     settings: Option<Settings>,
-    connections: Mutex<HashMap<String, Arc<Connection>>>,
+    reached: Mutex<HashMap<String, Reached>>,
+}
+
+/// A machine's connection, and the repositories the window has opened there. A
+/// server holds a repository only once it was asked to open it, so the connection
+/// that replaces one that ended opens them again.
+struct Reached {
+    connection: Arc<Connection>,
+    open: BTreeSet<String>,
 }
 
 impl Machines {
@@ -82,18 +103,19 @@ impl Machines {
     pub fn new(settings: Option<Settings>) -> Self {
         Self {
             settings,
-            connections: Mutex::default(),
+            reached: Mutex::default(),
         }
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
-    /// request for a machine waits for `ssh` to connect to it.
+    /// request for a machine waits for `ssh` to connect to it, and so does the first
+    /// after its connection ended.
     ///
     /// # Panics
     ///
     /// Panics when a lock on the connections is poisoned.
     pub fn send(&self, request: Request, answered: impl FnOnce(Answer) + Send + 'static) {
-        match self.connection(&request.machine) {
+        match self.connection(&request) {
             Ok(connection) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
@@ -101,30 +123,72 @@ impl Machines {
         }
     }
 
-    fn connection(&self, machine: &str) -> Result<Arc<Connection>, Value> {
+    fn connection(&self, request: &Request) -> Result<Arc<Connection>, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
                 "machines_unavailable",
                 "This Trunk does not open repositories on other machines yet.",
             ));
         };
-        let mut connections = self.connections.lock().unwrap();
-        if let Some(connection) = connections.get(machine) {
-            return Ok(Arc::clone(connection));
+        let machine = &request.machine;
+        let mut reached = self.reached.lock().unwrap();
+        if reached
+            .get(machine)
+            .is_none_or(|known| known.connection.has_ended())
+        {
+            let connection = Connection::start(settings, machine).map_err(|error| {
+                rejection(
+                    "machine_unreachable",
+                    &format!("Could not connect to {machine}: {error}"),
+                )
+            })?;
+            let open = reached
+                .remove(machine)
+                .map(|known| known.open)
+                .unwrap_or_default();
+            for path in &open {
+                reopen(&connection, path);
+            }
+            reached.insert(
+                machine.clone(),
+                Reached {
+                    connection: Arc::new(connection),
+                    open,
+                },
+            );
         }
 
-        let connection = Connection::start(settings, machine).map_err(|error| {
-            rejection(
-                "machine_unreachable",
-                &format!("Could not connect to {machine}: {error}"),
-            )
-        })?;
-        let connection = Arc::new(connection);
-        connections.insert(machine.into(), Arc::clone(&connection));
-        drop(connections);
+        let known = reached.get_mut(machine).expect("the machine was reached");
+        if request.command == OPENS {
+            known.open.insert(request.path().into());
+        }
+        if CLOSES.contains(&request.command.as_str()) {
+            known.open.remove(request.path());
+        }
+        let connection = Arc::clone(&known.connection);
+        drop(reached);
 
         Ok(connection)
     }
+}
+
+/// Open the repository at `path` on a new connection, and wait for the answer: a
+/// server runs its commands at once, so one sent before the answer could find the
+/// repository not yet open. A repository that no longer opens is left to the command
+/// that needed it, which fails saying so.
+fn reopen(connection: &Connection, path: &str) {
+    let arguments = Map::from_iter([(PATH.into(), path.into())]);
+    let (answered, answers) = mpsc::channel();
+
+    connection.send(
+        OPENS,
+        arguments,
+        Box::new(move |answer| {
+            let _ = answered.send(answer);
+        }),
+    );
+
+    let _ = answers.recv();
 }
 
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
