@@ -26,7 +26,7 @@ import { StagingDriver } from "./staging.js";
 import { ToolbarDriver } from "./toolbar.js";
 
 const TOAST = '[role="status"]';
-const FAILED_OPEN = ".error-banner";
+const FAILED_OPEN = '[role="alert"]';
 
 export interface Fakes {
 	window: FakeWindow;

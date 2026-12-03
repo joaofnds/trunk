@@ -61,7 +61,10 @@ async function handleRemoveRecent(path: string) {
 			>
 
 			{#if error}
-				<div class="error-banner w-full rounded px-4 py-2 text-body">
+				<div
+					role="alert"
+					class="error-banner w-full rounded px-4 py-2 text-body"
+				>
 					{error}
 				</div>
 			{/if}
