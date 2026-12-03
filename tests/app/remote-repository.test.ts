@@ -41,6 +41,7 @@ describe("a repository on another machine", () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		await choose(app, `ssh://delta${app.repo.path}`);
 		await showsItsCommits(app);
+		await app.settled();
 		await app.endServersOnOtherMachines();
 
 		await app.repo.selectCommit("First");
