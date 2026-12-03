@@ -19,6 +19,20 @@ const STAND_IN = "tests/support/ssh-stand-in";
 /** What `ssh` ends with when it could not connect. */
 const COULD_NOT_CONNECT = 255;
 
+/**
+ * Reads what is in a pipe opened without blocking, counting a pipe whose writer
+ * has opened it and not yet written as holding nothing, since that read fails
+ * with EAGAIN rather than returning nothing.
+ */
+function readWithoutWaiting(pipe: number, into: Buffer): number {
+	try {
+		return readSync(pipe, into);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "EAGAIN") return 0;
+		throw error;
+	}
+}
+
 /** The home of a machine the stand-in never connects to, with the pipe a
  *  connection to it waits at. */
 class NeverConnecting {
@@ -68,7 +82,7 @@ class NeverConnecting {
 		const written = Buffer.alloc(1);
 
 		await waitFor("a connection to write to the pipe it waits at", () =>
-			readSync(held, written) > 0 ? true : null,
+			readWithoutWaiting(held, written) > 0 ? true : null,
 		);
 	}
 
