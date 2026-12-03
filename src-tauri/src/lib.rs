@@ -318,15 +318,27 @@ fn shell<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         .setup(setup_app)
 }
 
-/// Serve a `trunk-asset://` request from the repository the URL names. The
-/// webview asks for each one on the main thread, so the read runs on the
-/// blocking pool and a large image never holds up the interface.
-fn serve_trunk_asset<R: tauri::Runtime>(
+/// Serve a `trunk-asset://` request from the repository the URL names.
+///
+/// The repository is on this machine or another. The webview asks for each one on
+/// the main thread, so the read runs on the blocking pool and a large image never
+/// holds up the interface.
+///
+/// # Panics
+///
+/// Panics when a lock on the open repositories or on the machines is poisoned.
+#[must_use]
+pub fn serve_trunk_asset<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     uri: &str,
 ) -> tauri::http::Response<std::borrow::Cow<'static, [u8]>> {
-    match commands::markdown::resolve_trunk_asset(app, uri) {
-        Ok((bytes, mime)) => tauri::http::Response::builder()
+    let read = machines::fetch(app, uri).map_or_else(
+        || commands::markdown::resolve_trunk_asset(app, uri).ok(),
+        Result::ok,
+    );
+
+    match read {
+        Some((bytes, mime)) => tauri::http::Response::builder()
             .status(tauri::http::StatusCode::OK)
             .header(tauri::http::header::CONTENT_TYPE, mime)
             // Custom-protocol responses don't inherit the app CSP: pin the
@@ -339,7 +351,7 @@ fn serve_trunk_asset<R: tauri::Runtime>(
             )
             .body(std::borrow::Cow::Owned(bytes))
             .expect("building a byte-body response cannot fail"),
-        Err(_) => tauri::http::Response::builder()
+        None => tauri::http::Response::builder()
             .status(tauri::http::StatusCode::NOT_FOUND)
             .body(std::borrow::Cow::Borrowed(&b""[..]))
             .expect("building an empty response cannot fail"),

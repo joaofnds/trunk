@@ -15,6 +15,7 @@ import { waitFor } from "./wait.js";
 /** One `TestContextBuilder` verb, as the host protocol carries it. */
 export type SpecStep =
 	| { step: "file"; path: string; content: string }
+	| { step: "binaryFile"; path: string; bytes: number[] }
 	| { step: "removeFile"; path: string }
 	| { step: "commit"; message: string; at?: number }
 	| { step: "branch"; name: string }
@@ -40,6 +41,14 @@ export interface RepoSpec {
 }
 
 export type EventHandler = (event: string, payload: unknown) => void;
+
+/** What the webview is answered with when it asks for what an asset URL names. */
+export interface AssetResponse {
+	status: number;
+	/** The type the answer declares, which is the only one the webview draws it as. */
+	mime: string | null;
+	bytes: Uint8Array;
+}
 
 export interface HostOptions {
 	/** Reach other machines through the stand-in for `ssh`, which runs the built
@@ -262,6 +271,18 @@ export class HostClient {
 	/** How many filesystem watches the application holds. Off means zero. */
 	async watcherCount(): Promise<number> {
 		return (await this.request({ verb: "watcherCount" })) as number;
+	}
+
+	/** Asks for `url` as the webview does when an `<img>` names it, through the
+	 *  function the asset protocol answers with. */
+	async asset(url: string): Promise<AssetResponse> {
+		const answer = (await this.request({ verb: "asset", url })) as {
+			status: number;
+			mime: string | null;
+			bytes: number[];
+		};
+
+		return { ...answer, bytes: Uint8Array.from(answer.bytes) };
 	}
 
 	/** The process of each server the host started on another machine, running

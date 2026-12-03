@@ -39,8 +39,8 @@ request to shut down and would otherwise outlive the run.
 **The host** (`src-tauri/examples/app_host.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
 `trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
-the delivery of a command to it. The host answers six verbs on stdin: `seedRepo`, `invoke`,
-`emit`, `worktreeChange`, `watcherCount` and `shutdown`. One host process is one application is one test, and each gets
+the delivery of a command to it. The host answers seven verbs on stdin: `seedRepo`, `invoke`,
+`emit`, `worktreeChange`, `watcherCount`, `asset` and `shutdown`. One host process is one application is one test, and each gets
 a fresh tempdir `HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step — and writing to the installed app's data directory is structurally impossible.
 
@@ -212,6 +212,19 @@ program and reaches no machine. The host watches no repository, but a server it 
 so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta reaches the
 tab with no call to `app.events.externalChange`, and so does the report each server makes of
 the whole repository once its watch has begun. A test there waits for what the tab shows.
+
+The images of a repository on another machine, in `tests/app/remote-images.test.ts`: an
+image changed since its commit, read on both sides of its diff, and the image a Markdown
+file refers to, read from the rendered view. jsdom loads no image, so an `<img>` in the page
+says only which address it names. `app.imageAt(src)` asks the host for that address through
+the `asset` verb, which calls the function the `trunk-asset://` protocol answers the webview
+with, and decodes what comes back with `tests/app/harness/png.ts`. It throws when nothing is
+served there, and returns the type the answer declares with the size the pixels decode to.
+The decoder reads 8-bit greyscale PNGs and no other format. A `binaryFile` step writes such
+a file into the seeded repository from its bytes, since a `file` step writes text. The two
+images differ in size, so a view that read the wrong revision fails on the size. The
+stand-in keeps the repository on this machine, so the scenario never opens it by its local
+path: an address the viewing Trunk could read for itself would pass without the server.
 
 The injected scheduler stays frozen for exact deadline assertions. An eventual-state `waitFor`
 advances virtual time by its 5 ms polling interval, so ordinary gestures can observe scheduled

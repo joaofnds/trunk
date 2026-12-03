@@ -2,7 +2,7 @@
 //! ones `docs/architecture/serve-wire.md` describes.
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::num::NonZeroU64;
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -16,8 +16,45 @@ use super::{Answer, Settings};
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
-/// What a request's answer is handed to.
+/// What a command's answer is handed to.
 pub type Answered = Box<dyn FnOnce(Answer) + Send>;
+
+/// What an asset's bytes are handed to, or what its request was rejected with.
+pub type Fetched = Box<dyn FnOnce(Result<Vec<u8>, Value>) + Send>;
+
+/// A request written and not yet answered, with what its answer is handed to.
+enum Waiting {
+    Command(Answered),
+    Asset(Fetched),
+}
+
+impl Waiting {
+    /// Hand over the value or the failure a server answered with. A value is no
+    /// answer to a request for an asset.
+    fn answer(self, answer: Answer) {
+        match self {
+            Self::Command(answered) => answered(answer),
+            Self::Asset(fetched) => fetched(answer.and_then(|_| Err(mismatch()))),
+        }
+    }
+
+    /// Hand over the bytes a server answered with, which answer no command.
+    fn bytes(self, bytes: Vec<u8>) {
+        match self {
+            Self::Command(answered) => answered(Err(mismatch())),
+            Self::Asset(fetched) => fetched(Ok(bytes)),
+        }
+    }
+}
+
+/// What a request is rejected with when its server answers a command with bytes or
+/// an asset with a value.
+fn mismatch() -> Value {
+    rejection(
+        "machine_misanswered",
+        "The other machine answered something else than it was asked.",
+    )
+}
 
 pub struct Connection {
     link: Arc<Mutex<Link>>,
@@ -29,7 +66,7 @@ pub struct Connection {
 struct Link {
     input: Box<dyn Write + Send>,
     next_id: u64,
-    unanswered: HashMap<u64, Answered>,
+    unanswered: HashMap<u64, Waiting>,
     /// Set once the server's output has ended, after which nothing is answered.
     ended: bool,
 }
@@ -110,16 +147,38 @@ impl Connection {
         self.link.lock().unwrap().ended
     }
 
-    /// Write the request, and hand `answered` its answer when it arrives.
+    /// Write the command, and hand `answered` its answer when it arrives.
     ///
     /// # Panics
     ///
     /// Panics when the connection's lock is poisoned.
     pub fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
+        self.write(
+            |id| json!({ "id": id, "cmd": command, "args": arguments }),
+            Waiting::Command(answered),
+        );
+    }
+
+    /// Ask for the bytes behind the asset URL `url`, which names its repository by
+    /// the path on this connection's machine, and hand them to `fetched` when they
+    /// arrive.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the connection's lock is poisoned.
+    pub fn read(&self, url: &str, fetched: Fetched) {
+        self.write(
+            |id| json!({ "id": id, "asset": url }),
+            Waiting::Asset(fetched),
+        );
+    }
+
+    /// Write the request `request` makes of its id, and keep `waiting` for the answer.
+    fn write(&self, request: impl FnOnce(u64) -> Value, waiting: Waiting) {
         let mut link = self.link.lock().unwrap();
         let id = link.next_id;
         link.next_id += 1;
-        let request = json!({ "id": id, "cmd": command, "args": arguments });
+        let request = request(id);
 
         if link.ended
             || link
@@ -128,11 +187,11 @@ impl Connection {
                 .is_err()
         {
             drop(link);
-            answered(Err(self.ended.clone()));
+            waiting.answer(Err(self.ended.clone()));
             return;
         }
 
-        link.unanswered.insert(id, answered);
+        link.unanswered.insert(id, waiting);
     }
 }
 
@@ -213,15 +272,54 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
 /// `changed`, until the output ends.
 fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoChanged)) {
     while let Ok(line) = next_line(&mut output) {
-        if let Some((id, answer)) = reply(&line) {
-            let answered = link.lock().unwrap().unanswered.remove(&id);
-            if let Some(answered) = answered {
-                answered(answer);
+        if let Some(raw) = raw(&line) {
+            let Ok(bytes) = following(&mut output, raw.bytes) else {
+                break;
+            };
+            if let Some(waiting) = waiting_for(link, raw.id) {
+                waiting.bytes(bytes);
+            }
+        } else if let Some((id, answer)) = reply(&line) {
+            if let Some(waiting) = waiting_for(link, id) {
+                waiting.answer(answer);
             }
         } else if let Some(change) = change(&line) {
             changed(change);
         }
     }
+}
+
+/// The request `id` names, which no longer waits once this has returned it.
+fn waiting_for(link: &Mutex<Link>, id: u64) -> Option<Waiting> {
+    link.lock().unwrap().unanswered.remove(&id)
+}
+
+/// The line that says raw bytes follow it: the request they answer and how many.
+#[derive(Deserialize)]
+struct Raw {
+    id: u64,
+    bytes: u64,
+}
+
+/// What a line says of the bytes that follow it. `None` for a line none follow.
+fn raw(line: &[u8]) -> Option<Raw> {
+    serde_json::from_slice(line).ok()
+}
+
+/// The `length` bytes that follow a raw reply's line, or `UnexpectedEof` when the
+/// output ends before them. They are kept as they arrive, so what a server says of
+/// their number reserves no memory.
+fn following(output: &mut impl BufRead, length: u64) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let read = output.take(length).read_to_end(&mut bytes)?;
+    if (read as u64) < length {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "the connection ended in the middle of a reply",
+        ));
+    }
+
+    Ok(bytes)
 }
 
 /// Mark the connection ended and reject every request still waiting on it. A request
@@ -234,8 +332,8 @@ fn end(link: &Mutex<Link>, rejection: &Value) {
         std::mem::take(&mut link.unanswered)
     };
 
-    for answered in unanswered.into_values() {
-        answered(Err(rejection.clone()));
+    for waiting in unanswered.into_values() {
+        waiting.answer(Err(rejection.clone()));
     }
 }
 
@@ -404,6 +502,92 @@ mod tests {
         );
 
         assert_eq!(change(line.as_bytes()), None);
+    }
+
+    /// A link with one request of each kind waiting, and what each is answered with.
+    fn waiting_for_an_asset_then_a_command() -> (Mutex<Link>, Answers<Vec<u8>>, Answers<Value>) {
+        let connection = Connection {
+            link: Arc::new(Mutex::new(Link::over(Written::default()))),
+            ended: Value::Null,
+        };
+        let (read, bytes) = std::sync::mpsc::channel();
+        let (answered, answers) = std::sync::mpsc::channel();
+        connection.read(
+            "trunk-asset://a.png",
+            Box::new(move |answer| read.send(answer).unwrap()),
+        );
+        connection.send(
+            "get_status",
+            Map::new(),
+            Box::new(move |answer| answered.send(answer).unwrap()),
+        );
+        let link = Arc::into_inner(connection.link).unwrap();
+
+        (link, bytes, answers)
+    }
+
+    type Answers<T> = std::sync::mpsc::Receiver<Result<T, Value>>;
+
+    #[test]
+    fn an_asset_is_asked_for_by_its_url() {
+        let written = Written::default();
+        let connection = Connection {
+            link: Arc::new(Mutex::new(Link::over(written.clone()))),
+            ended: Value::Null,
+        };
+
+        connection.read("trunk-asset://a.png", Box::new(|_| {}));
+
+        assert_eq!(
+            written.text(),
+            "{\"asset\":\"trunk-asset://a.png\",\"id\":1}\n"
+        );
+    }
+
+    #[test]
+    fn the_bytes_after_a_raw_reply_answer_its_request_whatever_they_hold() {
+        let (link, bytes, answers) = waiting_for_an_asset_then_a_command();
+        let mut output = wire::raw(1, 4, "image/png").into_bytes();
+        output.extend(b"\n\x89\n{\n");
+        output.extend(b"{\"id\":2,\"ok\":7}\n");
+
+        deliver(output.as_slice(), &link, |_| {});
+
+        assert_eq!(bytes.recv().unwrap(), Ok(b"\x89\n{\n".to_vec()));
+        assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
+    }
+
+    #[test]
+    fn a_raw_reply_cut_short_ends_what_is_read_and_answers_nothing() {
+        let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
+        let mut output = wire::raw(1, 4, "image/png").into_bytes();
+        output.extend(b"\n\x89P");
+
+        deliver(output.as_slice(), &link, |_| {});
+
+        assert!(bytes.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_failure_to_read_an_asset_rejects_its_request() {
+        let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
+
+        deliver(&b"{\"id\":1,\"err\":\"not_found\"}\n"[..], &link, |_| {});
+
+        assert_eq!(bytes.recv().unwrap(), Err(json!("not_found")));
+    }
+
+    #[test]
+    fn a_reply_of_the_other_kind_rejects_its_request() {
+        let (link, bytes, answers) = waiting_for_an_asset_then_a_command();
+        let mut output = b"{\"id\":1,\"ok\":7}\n".to_vec();
+        output.extend(wire::raw(2, 1, "application/octet-stream").into_bytes());
+        output.extend(b"\nx");
+
+        deliver(output.as_slice(), &link, |_| {});
+
+        assert_eq!(bytes.recv().unwrap(), Err(mismatch()));
+        assert_eq!(answers.recv().unwrap(), Err(mismatch()));
     }
 
     #[test]

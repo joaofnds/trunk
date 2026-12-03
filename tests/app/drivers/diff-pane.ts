@@ -352,6 +352,13 @@ export class DiffPaneDriver {
 		);
 	}
 
+	/** The address of each image the rendered view shows, topmost first. */
+	renderedImages(): string[] {
+		const images = document.querySelectorAll(`${RENDERED_VIEW} img`);
+
+		return [...images].map((image) => image.getAttribute("src") ?? "");
+	}
+
 	/** What the pane says in place of a binary file's lines. */
 	binaryNotices(): string[] {
 		return textsOf(BINARY_ROW);

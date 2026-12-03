@@ -10,6 +10,7 @@ import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
 import type { HostClient } from "../harness/host-client.js";
 import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
+import { decodedSize, type Size } from "../harness/png.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
@@ -124,6 +125,20 @@ export class AppDriver {
 		await waitFor("the file's content in the pane", () =>
 			this.diffPane.contextLines().length > 0 ? true : null,
 		);
+	}
+
+	/**
+	 * The image an `<img>` naming `src` shows once it has loaded: the type it is
+	 * served as and the size it decodes to. jsdom loads no image, so this asks
+	 * the application for it the way the webview does. Throws when nothing is
+	 * served there, which the webview draws as a broken image.
+	 */
+	async imageAt(src: string): Promise<Size & { mime: string | null }> {
+		const served = await this.host.asset(src);
+		if (served.status !== 200)
+			throw new Error(`no image at ${src}: status ${served.status}`);
+
+		return { mime: served.mime, ...decodedSize(served.bytes) };
 	}
 
 	/** Everything the application is telling the user right now, oldest first. */

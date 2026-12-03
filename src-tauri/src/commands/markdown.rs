@@ -2,7 +2,7 @@
 // The sandboxed resolver itself — `RevSpec` and the working-tree path-escape
 // guard — is `trunk_git::blob_reader`, so the security boundary can be read on its own.
 // What stays here needs the adapter layer: `read_file_at_from_state` resolves an
-// open repo out of `RepoState`, and `parse_asset_uri` / `resolve_trunk_asset`
+// open repo out of `RepoState`, and `Asset::parse` / `resolve_trunk_asset`
 // decode the `trunk-asset://` URLs the protocol handler (wired in lib.rs) serves
 // for local images.
 
@@ -2749,18 +2749,23 @@ fn build_image_rewrite(
         .parent()
         .map(|p| p.to_string_lossy().replace('\\', "/"))
         .unwrap_or_default();
-    let repo_q = pct_encode(repo_path);
+    let asset_in = asset_prefix(repo_path);
     let rev_q = pct_encode(&rev.to_url_token());
     move |url: &str| {
         if url.is_empty() || url.starts_with('#') || has_url_scheme(url) {
             None
         } else {
             let path_q = pct_encode(&resolve_relative(&base_dir, url));
-            Some(format!(
-                "trunk-asset://asset/?repo={repo_q}&rev={rev_q}&path={path_q}"
-            ))
+            Some(format!("{asset_in}rev={rev_q}&path={path_q}"))
         }
     }
+}
+
+/// How the URL of every asset in the repository `repo` names begins, up to and
+/// including the separator that ends the repository's name.
+#[must_use]
+pub fn asset_prefix(repo: &str) -> String {
+    format!("trunk-asset://asset/?repo={}&", pct_encode(repo))
 }
 
 /// Cache key for a block diff — `Some` only when both revs are immutable commits,
@@ -3059,27 +3064,62 @@ fn mime_for_ext(path: &str) -> &'static str {
         .map_or("application/octet-stream", String::as_str)
 }
 
-/// Decode a `trunk-asset://asset/?repo=&rev=&path=` URL into its parts.
-///
-/// `Url::query_pairs` percent-decodes automatically.
-// TODO: give this a named return struct if a second caller appears.
-fn parse_asset_uri(uri: &str) -> Result<(String, RevSpec, String), TrunkError> {
-    let url = tauri::Url::parse(uri).map_err(|e| TrunkError::new("bad_uri", e.to_string()))?;
-    let (mut repo, mut rev_tok, mut path) = (None, None, None);
-    for (k, v) in url.query_pairs() {
-        match k.as_ref() {
-            "repo" => repo = Some(v.into_owned()),
-            "rev" => rev_tok = Some(v.into_owned()),
-            "path" => path = Some(v.into_owned()),
-            _ => {}
+/// What a `trunk-asset://asset/?repo=&rev=&path=` URL names: a file of a
+/// repository at a revision.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Asset {
+    /// The repository, as whoever wrote the URL names it.
+    pub repo: String,
+    pub rev: RevSpec,
+    pub path: String,
+}
+
+impl Asset {
+    /// Decode the URL into what it names. `Url::query_pairs` percent-decodes
+    /// automatically.
+    ///
+    /// # Errors
+    ///
+    /// Returns `bad_uri` when the URL does not parse or omits a parameter, and
+    /// `invalid_rev` when its `rev` is not a revision token.
+    pub fn parse(uri: &str) -> Result<Self, TrunkError> {
+        let url = tauri::Url::parse(uri).map_err(|e| TrunkError::new("bad_uri", e.to_string()))?;
+        let (mut repo, mut rev_tok, mut path) = (None, None, None);
+        for (k, v) in url.query_pairs() {
+            match k.as_ref() {
+                "repo" => repo = Some(v.into_owned()),
+                "rev" => rev_tok = Some(v.into_owned()),
+                "path" => path = Some(v.into_owned()),
+                _ => {}
+            }
         }
+        let repo = repo.ok_or_else(|| TrunkError::new("bad_uri", "missing repo"))?;
+        let rev = RevSpec::from_url_token(
+            &rev_tok.ok_or_else(|| TrunkError::new("bad_uri", "missing rev"))?,
+        )?;
+        let path = path.ok_or_else(|| TrunkError::new("bad_uri", "missing path"))?;
+
+        Ok(Self { repo, rev, path })
     }
-    let repo = repo.ok_or_else(|| TrunkError::new("bad_uri", "missing repo"))?;
-    let rev = RevSpec::from_url_token(
-        &rev_tok.ok_or_else(|| TrunkError::new("bad_uri", "missing rev"))?,
-    )?;
-    let path = path.ok_or_else(|| TrunkError::new("bad_uri", "missing path"))?;
-    Ok((repo, rev, path))
+
+    /// The URL of the same file at the same revision in the repository `repo`
+    /// names.
+    #[must_use]
+    pub fn url_in(&self, repo: &str) -> String {
+        format!(
+            "{}rev={}&path={}",
+            asset_prefix(repo),
+            pct_encode(&self.rev.to_url_token()),
+            pct_encode(&self.path)
+        )
+    }
+
+    /// The type the file is served as: the image type its extension names, and
+    /// for any other extension bytes the webview draws as nothing.
+    #[must_use]
+    pub fn mime(&self) -> &'static str {
+        mime_for_ext(&self.path)
+    }
 }
 
 /// Serve a `trunk-asset://` URL as bytes plus a MIME type.
@@ -3103,11 +3143,11 @@ pub fn resolve_trunk_asset<R: tauri::Runtime>(
     uri: &str,
 ) -> Result<(Vec<u8>, &'static str), TrunkError> {
     use tauri::Manager;
-    let (repo, rev, path) = parse_asset_uri(uri)?;
+    let asset = Asset::parse(uri)?;
     let state = app.state::<RepoState>();
     let state_map = state.snapshot();
-    let bytes = read_file_at_from_state(&repo, &path, &rev, &state_map)?;
-    Ok((bytes, mime_for_ext(&path)))
+    let bytes = read_file_at_from_state(&asset.repo, &asset.path, &asset.rev, &state_map)?;
+    Ok((bytes, asset.mime()))
 }
 
 /// Render a review comment's markdown body to sanitized HTML.
@@ -7103,28 +7143,49 @@ mod tests {
     }
 
     #[test]
-    fn parse_asset_uri_round_trips_spaces_and_slashes() {
+    fn an_asset_url_round_trips_spaces_and_slashes() {
         let uri = format!(
             "trunk-asset://asset/?repo={}&rev={}&path={}",
             pct_encode("/Users/me/my repo"),
             pct_encode("head"),
             pct_encode("docs/a b/c.png")
         );
-        let (repo, rev, path) = parse_asset_uri(&uri).unwrap();
+        let Asset { repo, rev, path } = Asset::parse(&uri).unwrap();
         assert_eq!(repo, "/Users/me/my repo");
         assert_eq!(rev, RevSpec::Head);
         assert_eq!(path, "docs/a b/c.png");
     }
 
     #[test]
-    fn parse_asset_uri_reads_every_url_the_frontend_writes() {
+    fn an_asset_in_another_repository_is_the_same_file_at_the_same_revision() {
+        let asset = Asset {
+            repo: "ssh://delta/Users/me/my repo".into(),
+            rev: RevSpec::Commit {
+                oid: "abc123".into(),
+            },
+            path: "docs/a b/c.png".into(),
+        };
+
+        let there = Asset::parse(&asset.url_in("/Users/me/my repo")).unwrap();
+
+        assert_eq!(
+            there,
+            Asset {
+                repo: "/Users/me/my repo".into(),
+                ..asset
+            }
+        );
+    }
+
+    #[test]
+    fn an_asset_is_read_from_every_url_the_frontend_writes() {
         let cases: Vec<serde_json::Value> =
             serde_json::from_str(include_str!("../../../src/lib/asset-url-cases.json")).unwrap();
 
         for case in cases {
             let expected: RevSpec = serde_json::from_value(case["rev"].clone()).unwrap();
 
-            let (repo, rev, path) = parse_asset_uri(case["url"].as_str().unwrap()).unwrap();
+            let Asset { repo, rev, path } = Asset::parse(case["url"].as_str().unwrap()).unwrap();
 
             assert_eq!(
                 (repo.as_str(), rev, path.as_str()),

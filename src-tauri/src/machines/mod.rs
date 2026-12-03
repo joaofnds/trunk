@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 use tauri::ipc::{InvokeBody, InvokeResolver};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::commands::markdown::{Asset, asset_prefix};
 use crate::watcher::RepoChanged;
 use connection::{Connection, rejection};
 use name::Name;
@@ -110,6 +111,81 @@ impl Request {
             .as_str()
             .expect("a request is made with its path")
     }
+
+    /// How an asset URL names the repository it acts on.
+    fn asset_names(&self) -> AssetNames {
+        let path = self.path();
+        let machine = &self.machine;
+
+        AssetNames {
+            there: asset_prefix(path),
+            here: asset_prefix(&Name { machine, path }.to_string()),
+        }
+    }
+}
+
+/// How the URL of an asset in one repository begins. A server that renders a
+/// Markdown file writes each image the file refers to as an asset URL, and names
+/// the repository by its path there. The window asks this Trunk for each, and this
+/// Trunk has to read the machine out of it.
+struct AssetNames {
+    /// As the repository's server writes it.
+    there: String,
+    /// As the window writes it.
+    here: String,
+}
+
+impl AssetNames {
+    /// `answer` with each asset URL its server wrote for the repository naming it
+    /// as the window does. A URL is matched from its start to the end of the
+    /// repository's name, so no other mention of the path changes.
+    fn in_the_windows_words(&self, answer: Value) -> Value {
+        match answer {
+            Value::String(text) if text.contains(&self.there) => {
+                Value::String(text.replace(&self.there, &self.here))
+            }
+            Value::Array(items) => items
+                .into_iter()
+                .map(|item| self.in_the_windows_words(item))
+                .collect(),
+            Value::Object(fields) => fields
+                .into_iter()
+                .map(|(field, value)| (field, self.in_the_windows_words(value)))
+                .collect(),
+            other => other,
+        }
+    }
+}
+
+/// A file the window asks for through the asset protocol, in a repository on
+/// another machine.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Fetch {
+    machine: String,
+    /// The repository the file is in, as a path on that machine.
+    repo: String,
+    /// The asset's URL with its repository named by its path on that machine.
+    url: String,
+    /// The type the bytes are served as. This Trunk decides it from the file's name
+    /// as it does for a file here, and what the server calls them is not read.
+    mime: &'static str,
+}
+
+impl Fetch {
+    /// The fetch the asset URL `url` asks for when it names a repository on another
+    /// machine. `None` when it names one on this machine, or is no asset URL.
+    #[must_use]
+    pub fn of(url: &str) -> Option<Self> {
+        let asset = Asset::parse(url).ok()?;
+        let name = Name::parse(&asset.repo)?;
+
+        Some(Self {
+            machine: name.machine.into(),
+            repo: name.path.into(),
+            url: asset.url_in(name.path),
+            mime: asset.mime(),
+        })
+    }
 }
 
 /// The two programs that reach another machine.
@@ -165,7 +241,8 @@ impl Machines {
         }
     }
 
-    /// Send `request` to its machine and hand `answered` what comes back. The first
+    /// Send `request` to its machine and hand `answered` what comes back, with each
+    /// asset in it naming the repository as the window does. The first
     /// request for a machine waits for `ssh` to connect to it, and so does the first
     /// after its connection ended. A connection this makes hands `tell` each change
     /// its server reports in a repository the window has open there, named as the
@@ -181,18 +258,83 @@ impl Machines {
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        match self.connection(&request, tell) {
+        match self.connection(&request.machine, tell, |open| keep(open, &request)) {
             Ok(connection) => {
-                connection.send(&request.command, request.arguments, Box::new(answered));
+                let names = request.asset_names();
+                connection.send(
+                    &request.command,
+                    request.arguments,
+                    Box::new(move |answer| {
+                        answered(answer.map(|value| names.in_the_windows_words(value)));
+                    }),
+                );
             }
             Err(refusal) => answered(Err(refusal)),
         }
     }
 
+    /// The bytes `fetch` asks its machine for, once they have all arrived, with the
+    /// type to serve them as. It asks only for a file in a repository the window has
+    /// open there, as a file here is read only from an open repository: an image a
+    /// Markdown file names is an address its author chose, and no such address may
+    /// start a connection to a machine the user never opened. For that repository
+    /// it makes a connection as `send` does, and tells `tell` the same.
+    ///
+    /// # Errors
+    ///
+    /// Returns `not_open` when the window has no such repository open, and what a
+    /// command is rejected with when the machine cannot be reached, when its server
+    /// cannot read the file, and when the connection ends first.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a lock on the connections is poisoned.
+    pub fn fetch(
+        &self,
+        fetch: &Fetch,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
+    ) -> Result<(Vec<u8>, &'static str), Value> {
+        if !self.has_open(fetch) {
+            let (machine, path) = (&fetch.machine, &fetch.repo);
+            let name = Name { machine, path };
+            return Err(rejection(
+                "not_open",
+                &format!("Repository not open: {name}"),
+            ));
+        }
+
+        let connection = self.connection(&fetch.machine, tell, |_| {})?;
+        let (fetched, arrived) = mpsc::channel();
+        connection.read(
+            &fetch.url,
+            Box::new(move |bytes| {
+                let _ = fetched.send(bytes);
+            }),
+        );
+        let bytes = arrived
+            .recv()
+            .expect("a connection answers or rejects every request")?;
+
+        Ok((bytes, fetch.mime))
+    }
+
+    /// Whether the window has the repository `fetch` reads from open on its machine.
+    fn has_open(&self, fetch: &Fetch) -> bool {
+        self.reached
+            .lock()
+            .unwrap()
+            .get(&fetch.machine)
+            .is_some_and(|known| known.open.lock().unwrap().contains_key(&fetch.repo))
+    }
+
+    /// The connection to `machine`, made first when it has none or its last one
+    /// ended. `keep` is handed the repositories open there before any other request
+    /// can find the connection.
     fn connection(
         &self,
-        request: &Request,
+        machine: &str,
         tell: impl Fn(Notice) + Send + Sync + 'static,
+        keep: impl FnOnce(&Open),
     ) -> Result<Arc<Connection>, Value> {
         let Some(settings) = &self.settings else {
             return Err(rejection(
@@ -200,7 +342,6 @@ impl Machines {
                 "This Trunk does not open repositories on other machines yet.",
             ));
         };
-        let machine = &request.machine;
         let mut reached = self.reached.lock().unwrap();
         if reached
             .get(machine)
@@ -210,7 +351,7 @@ impl Machines {
                 .get(machine)
                 .map(|known| Arc::clone(&known.open))
                 .unwrap_or_default();
-            let named = machine.clone();
+            let named = machine.to_owned();
             let watched = Arc::clone(&open);
             let tell = Arc::new(tell);
             let relay = Arc::clone(&tell);
@@ -231,7 +372,7 @@ impl Machines {
                 tell(Notice::server_replaced(machine, &path));
             }
             reached.insert(
-                machine.clone(),
+                machine.to_owned(),
                 Reached {
                     connection: Arc::new(connection),
                     open,
@@ -240,7 +381,7 @@ impl Machines {
         }
 
         let known = &reached[machine];
-        keep(&known.open, request);
+        keep(&known.open);
         let connection = Arc::clone(&known.connection);
         drop(reached);
 
@@ -321,19 +462,40 @@ fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
 /// as this Trunk's own `repo-changed`, so the tab hears it as it hears a change here.
 pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: InvokeResolver<R>) {
     tauri::async_runtime::spawn_blocking(move || {
-        let window = app.clone();
-
-        app.state::<Machines>().send(
-            request,
-            move |notice| {
-                let _ = window.emit("repo-changed", notice);
-            },
-            move |answer| match answer {
+        app.state::<Machines>()
+            .send(request, telling(&app), move |answer| match answer {
                 Ok(value) => resolver.resolve(value),
                 Err(error) => resolver.reject(error),
-            },
-        );
+            });
     });
+}
+
+/// The bytes the asset URL `url` names on another machine, and their type.
+///
+/// The server there reads them. `None` when the URL names a repository on this
+/// machine. It waits for the bytes, so it is called off the thread that delivered
+/// the request.
+///
+/// # Errors
+///
+/// Returns what `Machines::fetch` does.
+pub fn fetch<R: Runtime>(
+    app: &AppHandle<R>,
+    url: &str,
+) -> Option<Result<(Vec<u8>, &'static str), Value>> {
+    let fetch = Fetch::of(url)?;
+
+    Some(app.state::<Machines>().fetch(&fetch, telling(app)))
+}
+
+/// What tells the window of `app` each thing the machines have to say about a
+/// repository it has open there.
+fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 'static {
+    let window = app.clone();
+
+    move |notice| {
+        let _ = window.emit("repo-changed", notice);
+    }
 }
 
 #[cfg(test)]
@@ -343,6 +505,75 @@ mod tests {
 
     fn request(arguments: Value) -> Option<Request> {
         Request::of("get_status", &InvokeBody::Json(arguments))
+    }
+
+    #[test]
+    fn an_asset_on_another_machine_is_asked_for_by_its_path_on_that_machine() {
+        let fetch = Fetch::of(
+            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png&v=7",
+        );
+
+        assert_eq!(
+            fetch,
+            Some(Fetch {
+                machine: "delta".into(),
+                repo: "/Users/ada/my repo".into(),
+                url: "trunk-asset://asset/?repo=%2FUsers%2Fada%2Fmy%20repo&rev=index&path=img%2Fa%20b.png"
+                    .into(),
+                mime: "image/png",
+            })
+        );
+    }
+
+    #[test]
+    fn an_asset_is_served_as_its_name_says_whatever_it_is() {
+        let fetch =
+            Fetch::of("trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2Fr&rev=head&path=page.html");
+
+        assert_eq!(
+            fetch.map(|fetch| fetch.mime),
+            Some("application/octet-stream")
+        );
+    }
+
+    #[test]
+    fn an_asset_on_this_machine_is_no_fetch() {
+        assert_eq!(
+            Fetch::of("trunk-asset://asset/?repo=%2Fr&rev=head&path=a.png"),
+            None
+        );
+    }
+
+    #[test]
+    fn an_answer_names_each_asset_of_its_repository_as_the_window_names_it() {
+        let request = request(json!({ "path": "ssh://delta/Users/ada/my repo" })).unwrap();
+        let answer = json!({ "rows": [{
+            "html": "<img src=\"trunk-asset://asset/?repo=%2FUsers%2Fada%2Fmy%20repo&amp;rev=head&amp;path=a.png\">",
+            "lines": 3,
+        }] });
+
+        let read = request.asset_names().in_the_windows_words(answer);
+
+        assert_eq!(
+            read,
+            json!({ "rows": [{
+                "html": "<img src=\"trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta%2FUsers%2Fada%2Fmy%20repo&amp;rev=head&amp;path=a.png\">",
+                "lines": 3,
+            }] })
+        );
+    }
+
+    #[test]
+    fn an_answer_keeps_every_other_mention_of_its_repository() {
+        let request = request(json!({ "path": "ssh://delta/r" })).unwrap();
+        let answer = json!([
+            "trunk-asset://asset/?repo=%2Frepo&rev=head&path=a.png",
+            "the repository at /r, or %2Fr&",
+        ]);
+
+        let read = request.asset_names().in_the_windows_words(answer.clone());
+
+        assert_eq!(read, answer);
     }
 
     #[test]

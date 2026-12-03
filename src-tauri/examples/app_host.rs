@@ -53,6 +53,10 @@ enum Request {
     WatcherCount {
         id: u64,
     },
+    Asset {
+        id: u64,
+        url: String,
+    },
     Shutdown {
         id: u64,
     },
@@ -66,6 +70,7 @@ impl Request {
             | Self::Emit { id, .. }
             | Self::WorktreeChange { id, .. }
             | Self::WatcherCount { id }
+            | Self::Asset { id, .. }
             | Self::Shutdown { id } => *id,
         }
     }
@@ -84,6 +89,11 @@ enum SpecStep {
     File {
         path: String,
         content: String,
+    },
+    /// A file whose bytes are no text, such as a picture.
+    BinaryFile {
+        path: String,
+        bytes: Vec<u8>,
     },
     /// Delete a tracked file. Paired with a `File` step under a new name, this
     /// is how a spec states a rename for git to detect by content similarity.
@@ -262,8 +272,26 @@ fn serve(
             Ok(Ok(json!(count)))
         }
 
+        Request::Asset { url, .. } => Ok(Ok(asset(host, &url))),
+
         Request::Shutdown { .. } => Ok(Ok(Value::Null)),
     }
+}
+
+/// What the webview is answered with when it asks for the picture at `url`, from
+/// the function the asset protocol answers it with.
+fn asset(host: &Headless, url: &str) -> Value {
+    let response = trunk_lib::serve_trunk_asset(host.app().handle(), url);
+    let mime = response
+        .headers()
+        .get(tauri::http::header::CONTENT_TYPE)
+        .and_then(|mime| mime.to_str().ok());
+
+    json!({
+        "status": response.status().as_u16(),
+        "mime": mime,
+        "bytes": response.body().as_ref(),
+    })
 }
 
 /// The `id` of a line the typed parse rejected, read back off the raw JSON. The client
@@ -296,6 +324,7 @@ fn seed(spec: RepoSpec) -> TestContext {
                 continue;
             }
             SpecStep::File { path, content } => builder.with_file(&path, &content),
+            SpecStep::BinaryFile { path, bytes } => builder.with_binary_file(&path, &bytes),
             SpecStep::RemoveFile { path } => builder.with_removed_file(&path),
             SpecStep::Commit {
                 message,

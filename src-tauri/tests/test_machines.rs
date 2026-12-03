@@ -1,7 +1,8 @@
 //! What the viewing side sends a machine across the life and death of its connections.
 //! The `ssh` here is a script that plays a server. One writes down each line it reads
-//! and answers every command with nothing, except the one that makes it hang up. The
-//! other keeps its answer until it has heard a beat.
+//! and answers every command with nothing, except the one that makes it hang up, and
+//! every request for an asset with three bytes. The other keeps its answer until it has
+//! heard a beat.
 #![cfg(unix)]
 
 use std::os::unix::fs::PermissionsExt;
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
 use trunk_git::error::TrunkError;
-use trunk_lib::machines::{Answer, Machines, Request, Settings};
+use trunk_lib::machines::{Answer, Fetch, Machines, Request, Settings};
 
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
@@ -95,15 +96,27 @@ impl Delta {
             .expect("the command is answered")
     }
 
+    /// What the window is served when it asks for `file` at HEAD in the repository at
+    /// `path` on the machine: the bytes and their type.
+    fn fetch(&self, path: &str, file: &str) -> Result<(Vec<u8>, &'static str), Value> {
+        let fetch = Fetch::of(&format!(
+            "trunk-asset://asset/?repo=ssh%3A%2F%2Fdelta{path}&rev=head&path={file}"
+        ))
+        .unwrap();
+
+        self.machines.fetch(&fetch, |_| {})
+    }
+
     /// What the window was told about the machine's repositories, as it reads it.
     fn told(&self) -> Vec<Value> {
         self.told.lock().unwrap().clone()
     }
 
-    /// Each connection made and each command sent, oldest first.
+    /// Each connection made and each request sent, oldest first. None when the
+    /// script never ran.
     fn heard(&self) -> Vec<String> {
         std::fs::read_to_string(&self.heard)
-            .unwrap()
+            .unwrap_or_default()
             .lines()
             .map(|line| {
                 serde_json::from_str::<Value>(line).map_or_else(|_| line.into(), |sent| said(&sent))
@@ -112,9 +125,13 @@ impl Delta {
     }
 }
 
-/// A command as these tests name it: what it is, the repository it acts on, and the
-/// refs it hides when it hides any.
+/// A request as these tests name it. A command is what it is, the repository it acts
+/// on, and the refs it hides when it hides any. A request for an asset is its URL.
 fn said(sent: &Value) -> String {
+    if let Some(url) = sent["asset"].as_str() {
+        return format!("asset {url}");
+    }
+
     let command = format!(
         "{} {}",
         sent["cmd"].as_str().unwrap(),
@@ -141,7 +158,10 @@ while read -r line; do
 	*'"{HANGS_UP}"'*) exit 0 ;;
 	esac
 	id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
-	printf '{{"id":%s,"ok":null}}\n' "$id"
+	case "$line" in
+	*'"asset"'*) printf '{{"id":%s,"bytes":3,"mime":"text/html"}}\nPNG' "$id" ;;
+	*) printf '{{"id":%s,"ok":null}}\n' "$id" ;;
+	esac
 done
 "#,
         heard = heard.display()
@@ -174,6 +194,57 @@ fn connection_ended() -> Answer {
         )
         .to_json(),
     ))
+}
+
+fn not_open(name: &str) -> Value {
+    Value::String(TrunkError::new("not_open", format!("Repository not open: {name}")).to_json())
+}
+
+#[test]
+fn an_asset_of_a_repository_open_on_a_machine_is_read_there_and_typed_here() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    let served = delta.fetch("/repository", "logo.png");
+
+    assert_eq!(served, Ok((b"PNG".to_vec(), "image/png")));
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "asset trunk-asset://asset/?repo=%2Frepository&rev=head&path=logo.png"
+        ]
+    );
+}
+
+#[test]
+fn an_asset_of_a_repository_the_window_has_not_opened_reaches_no_machine() {
+    let delta = Delta::reachable();
+
+    let served = delta.fetch("/repository", "logo.png");
+
+    assert_eq!(served, Err(not_open("ssh://delta/repository")));
+    assert_eq!(delta.heard(), [] as [&str; 0]);
+}
+
+#[test]
+fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer("close_repo", "/repository").unwrap();
+
+    let served = delta.fetch("/repository", "logo.png");
+
+    assert_eq!(served, Err(not_open("ssh://delta/repository")));
+    assert_eq!(
+        delta.heard(),
+        [
+            "connected",
+            "open_repo /repository",
+            "close_repo /repository"
+        ]
+    );
 }
 
 #[test]

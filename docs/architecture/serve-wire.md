@@ -233,6 +233,29 @@ the graph revision it held, since the new server's lower numbers would otherwise
 it and the graph would stay as the old server last drew it, and reads again what it
 shows, keeping its selection.
 
+The window loads an image through the `trunk-asset://` protocol, outside the commands. A
+URL whose `repo` is an `ssh://` name is not read on the viewing machine. The viewing side
+sends the asset request on that machine's connection, with `repo` replaced by the path
+there and only `rev` and `path` beside it, and answers the window with the bytes of the raw
+reply. It does so only for a repository the window has open on that machine, and answers
+any other as not found without connecting anywhere: a Markdown file can name any address
+as an image, and such an address must not make Trunk reach a machine the user never
+opened. It serves them as the type the file's extension names in
+`src/lib/image-types.json`, which is how it serves a file of its own, and does not read the
+reply's `mime`, so a server cannot have the webview draw bytes as a type their name does
+not say. It keeps the bytes as they arrive and reserves nothing for the count the reply's
+line states. Nothing bounds how many it accepts, as nothing bounds a file it reads on the
+viewing machine. A request the server cannot answer, and one whose connection ends first,
+is answered to the window as not found.
+
+A server that renders a Markdown file writes each image the file refers to as an asset
+URL, and names the repository by its path there, which is the only name it knows. The
+window would ask the viewing Trunk for that URL, which could not tell the machine from it,
+and would serve its own file if the same path were open in a local tab. So in the `ok` of
+every command, an asset URL that names the command's repository by its path there is
+rewritten to name it by the `ssh://` name. The match runs from the start of the URL to the
+end of the repository's name, so no other mention of the path changes.
+
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone
 quiet only when the output ends, counts nothing against the limits, and shows a refusal
