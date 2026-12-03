@@ -24,7 +24,7 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import { getCommitDraft } from "../lib/store.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { CommitDetail, FileDiff } from "../lib/types.js";
-import RepoView from "./RepoView.svelte";
+import RepoView, { COMMIT_READ_MOMENT_MS } from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
 
@@ -1191,6 +1191,188 @@ describe("RepoView commit selection", () => {
 		});
 	});
 
+	describe("when the pressed commit's read outlasts a moment", () => {
+		it("says it is loading that commit in place of the details it showed", async () => {
+			const { scheduler } = await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Loading commit second…",
+			);
+			expect(screen.queryByTestId("commit-detail")).toBeNull();
+		});
+
+		it("says so with no commit selected before", async () => {
+			const { scheduler } = await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Loading commit second…",
+			);
+		});
+
+		it("shows the details once they arrive", async () => {
+			const { scheduler } = await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+
+			detail.release(detailFor("second"));
+
+			expect(await screen.findByTestId("commit-detail")).toHaveTextContent(
+				"second change",
+			);
+			expect(screen.queryByRole("status")).toBeNull();
+		});
+
+		it("names the commit pressed last", async () => {
+			const { scheduler } = await openRepository();
+			const earlier = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await earlier.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+			const later = host.holdNextReply("get_commit_detail");
+
+			await selectCommit("third");
+			await later.entered;
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Loading commit third…",
+			);
+		});
+
+		it("steps to the commit under the loading one on J", async () => {
+			const { scheduler } = await openRepository();
+			const pressed = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await pressed.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+			const stepped = host.holdNextReply("get_commit_detail");
+			seedCommit("third");
+
+			await fireEvent.keyDown(window, { key: "j" });
+			await stepped.entered;
+
+			expect(commitRow("third")).toHaveAttribute("aria-selected", "true");
+		});
+
+		it("selects no commit once closed", async () => {
+			const { scheduler } = await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await tick();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close commit detail" }),
+			);
+
+			expect(screen.queryByRole("status")).toBeNull();
+			expect(commitRow("first")).toHaveAttribute("aria-selected", "false");
+			expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
+		});
+
+		describe("when the read is refused", () => {
+			const refusal = {
+				code: "machine_not_connected",
+				message: "Not connected.",
+			};
+
+			it("shows the details of the commit the selection returns to", async () => {
+				const { scheduler } = await openRepository();
+				await selectCommit("first");
+				await screen.findByText("first.txt");
+				const detail = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await detail.entered;
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+				await tick();
+
+				detail.reject(refusal);
+
+				expect(await screen.findByTestId("commit-detail")).toHaveTextContent(
+					"first change",
+				);
+				expect(screen.queryByRole("status")).toBeNull();
+			});
+
+			it("gives the next press its own moment", async () => {
+				const { scheduler } = await openRepository();
+				const refused = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await refused.entered;
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+				await tick();
+				refused.reject(refusal);
+				await drainReplies();
+				const again = host.holdNextReply("get_commit_detail");
+
+				await clickCommit("second");
+				await again.entered;
+				scheduler.advanceBy(COMMIT_READ_MOMENT_MS - 1);
+				await tick();
+
+				expect(screen.queryByRole("status")).toBeNull();
+			});
+		});
+	});
+
+	describe("when the pressed commit's read is over within a moment", () => {
+		it("goes on showing the details it showed while the read is under way", async () => {
+			const { scheduler } = await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS - 1);
+			await tick();
+
+			expect(screen.queryByRole("status")).toBeNull();
+			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
+				"first change",
+			);
+		});
+
+		it("gives the next press its own moment", async () => {
+			const { scheduler } = await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			await selectCommit("second");
+			await detail.entered;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS / 2);
+			detail.release(detailFor("second"));
+			await screen.findByText("second.txt");
+			const later = host.holdNextReply("get_commit_detail");
+			await selectCommit("third");
+			await later.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS - 1);
+			await tick();
+
+			expect(screen.queryByRole("status")).toBeNull();
+		});
+	});
+
 	it("keeps a newer working-file selection when pending commit metadata arrives", async () => {
 		host.seedResponse("get_status", {
 			unstaged: [{ path: "working.txt", status: "Modified", is_binary: false }],
@@ -1897,6 +2079,7 @@ describe("RepoView commit selection", () => {
 
 async function openRepository(panes: { rightPaneCollapsed?: boolean } = {}) {
 	const rightPaneChanges: boolean[] = [];
+	const scheduler = new FakeScheduler();
 	host.seedGraph({
 		commits: [
 			makeCommit({ oid: "first", summary: "first change" }),
@@ -1932,11 +2115,11 @@ async function openRepository(panes: { rightPaneCollapsed?: boolean } = {}) {
 			onrightpanewidthchange: () => {},
 			onleavereview: () => {},
 		},
-		context: new Map([[SCHEDULER, new FakeScheduler()]]),
+		context: new Map([[SCHEDULER, scheduler]]),
 	});
 
 	await screen.findAllByTestId("commit-row");
-	return { ...view, rightPaneChanges };
+	return { ...view, rightPaneChanges, scheduler };
 }
 
 function seedBranch(): void {

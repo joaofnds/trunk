@@ -1,3 +1,10 @@
+<script module lang="ts">
+/** How long the read of a pressed commit may go on before the details pane
+ *  says it is loading that commit. A read that is over sooner shows no sign,
+ *  so a repository on this machine does not flash one at every press. */
+export const COMMIT_READ_MOMENT_MS = 300;
+</script>
+
 <script lang="ts">
 import { listen } from "@tauri-apps/api/event";
 import { onDestroy, onMount, tick, untrack } from "svelte";
@@ -120,6 +127,7 @@ import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
 import BranchSidebar from "./BranchSidebar.svelte";
+import CommitDetailLoading from "./CommitDetailLoading.svelte";
 import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
@@ -782,6 +790,23 @@ let requestedCommitNav = $derived(
 	requestedCommitOid === selectedCommitOid
 		? commitNav
 		: computeCommitNav(graphDisplayItems, requestedCommitOid, graphHasMore),
+);
+
+let commitReadPending = $derived(requestedCommitOid !== selectedCommitOid);
+let commitReadOverdue = $state(false);
+$effect(() => {
+	if (!commitReadPending) return;
+
+	const moment = scheduler.setTimeout(() => {
+		commitReadOverdue = true;
+	}, COMMIT_READ_MOMENT_MS);
+	return () => {
+		scheduler.clearTimeout(moment);
+		commitReadOverdue = false;
+	};
+});
+let loadingCommitOid = $derived(
+	commitReadPending && commitReadOverdue ? requestedCommitOid : null,
 );
 
 // Diff-in-view navigation (spec 2026-08-18): non-null = mode active. Remembers
@@ -3245,6 +3270,14 @@ async function handleRebaseStart(
 							/>
 						{/snippet}
 					</LazyView>
+				{:else if loadingCommitOid}
+					<CommitDetailLoading
+						oid={loadingCommitOid}
+						onclose={clearCommit}
+						nav={requestedCommitNav}
+						onnavigate={navigateToCommit}
+						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+					/>
 				{:else if selectedCommitOid && commitDetail}
 					{@const selectedDetail = commitDetail}
 					<LazyView
