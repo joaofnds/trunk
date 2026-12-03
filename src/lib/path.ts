@@ -19,8 +19,14 @@ function forwardSlashes(path: string, separator: string): string {
 	return separator === "\\" ? path.replaceAll("\\", "/") : path;
 }
 
+/** A repository on another machine: `ssh://<machine><absolute path>`. */
+const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
+
+/** The folders of a repository's path, on the machine it lives on. */
 export function repositoryParts(path: string): string[] {
-	return forwardSlashes(path, repositorySeparator(path))
+	const there = ON_ANOTHER_MACHINE.exec(path)?.[2] ?? path;
+
+	return forwardSlashes(there, repositorySeparator(there))
 		.replace(/\/+$/, "")
 		.split("/");
 }
@@ -51,9 +57,6 @@ export async function displayPath(path: string): Promise<string> {
 		? `~${separator}${path.slice(prefix.length)}`
 		: path;
 }
-
-/** A repository on another machine: `ssh://<machine><absolute path>`. */
-const ON_ANOTHER_MACHINE = /^ssh:\/\/([^/]+)(\/.*)$/;
 
 /** The name a repository goes by in a tab, a list or a message: its folder's
  *  name, followed by its machine's when that is not the one the window runs on. */

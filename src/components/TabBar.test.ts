@@ -162,6 +162,23 @@ describe("TabBar", () => {
 		expect(labels).toEqual(["api C:\\src", "api D:\\src", "api team"]);
 	});
 
+	it("distinguishes checkouts on one machine by their folders there", () => {
+		const repos = ["ssh://delta/atlas", "ssh://delta/charts/atlas"].map(
+			(repoPath) => ({
+				...tabs[0],
+				id: repoPath,
+				repoPath,
+				repoName: "atlas on delta",
+			}),
+		);
+		render(TabBar, { props: { ...defaultProps, tabs: repos } });
+
+		const labels = screen
+			.getAllByRole("tab")
+			.map((tab) => tab.textContent?.trim().replace(/\s+/g, " "));
+		expect(labels).toEqual(["atlas on delta /", "atlas on delta charts"]);
+	});
+
 	it("keeps an uninterrupted checkout ancestor compact with its distinguishing letter visible", () => {
 		const repos = ["X", "Y"].map((letter) => {
 			const repoPath = `/${"a".repeat(160)}${letter}${"z".repeat(30)}/api`;
