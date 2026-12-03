@@ -15,8 +15,6 @@ use serde_json::{Value, json};
 /// and short of the runner's own limit, so a hang is reported with what was awaited.
 pub const DEADLINE: Duration = Duration::from_mins(1);
 
-const MARKER: &str = "__TRUNK_SERVE__";
-
 /// A home directory and a review store no other test or program shares, and the
 /// `trunk` processes that run under them.
 pub struct ServeHarness {
@@ -57,17 +55,6 @@ impl ServeHarness {
     /// Start a server and read its first message.
     pub fn serve(&self) -> (Server, Viewer) {
         self.connect(self.trunk_command().arg("serve"))
-    }
-
-    /// Start a server behind a shell that writes `noise` first, as a login shell's
-    /// startup file would.
-    pub fn serve_after(&self, noise: &str) -> (Server, Viewer) {
-        let mut shell = Command::new("/bin/sh");
-        shell
-            .args(["-c", r#"printf '%s' "$1"; exec "$0" serve"#])
-            .arg(&self.trunk)
-            .arg(noise);
-        self.connect(self.on_this_machine(&mut shell))
     }
 
     /// Run `trunk` with `arguments` to its end.
@@ -360,8 +347,8 @@ impl Message {
     }
 }
 
-/// The viewer's end of the wire: it writes requests, and reads everything after the
-/// marker as messages.
+/// The viewer's end of the wire: it writes requests, and reads everything the server
+/// writes as messages.
 pub struct Viewer {
     input: Option<Box<dyn Write + Send>>,
     messages: Receiver<Message>,
@@ -371,7 +358,7 @@ pub struct Viewer {
 }
 
 impl Viewer {
-    /// Read up to the marker and the first message after it.
+    /// Read the first message.
     pub fn connect(input: impl Write + Send + 'static, output: impl Read + Send + 'static) -> Self {
         let (read, messages) = channel();
         std::thread::spawn(move || read_messages(BufReader::new(output), &read));
@@ -531,20 +518,9 @@ impl Viewer {
     }
 }
 
-/// Discard everything up to the marker line, then pass on each message until the
-/// output ends.
+/// Pass on each message until the output ends.
 fn read_messages(mut output: impl BufRead, read: &Sender<Message>) {
     let mut line = String::new();
-    loop {
-        line.clear();
-        if output.read_line(&mut line).unwrap_or(0) == 0 {
-            return;
-        }
-        if line.trim_end_matches('\n') == MARKER {
-            break;
-        }
-    }
-
     loop {
         line.clear();
         if output.read_line(&mut line).unwrap_or(0) == 0 {
@@ -718,5 +694,252 @@ impl<W: Write> Write for Carried<W> {
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.onto.flush()
+    }
+}
+
+/// What the Tailscale client on the server's machine says: delta, signed in as
+/// `ada@example.com`.
+pub const DELTA_STATUS: &str = r#"{
+  "BackendState": "Running",
+  "Self": { "UserID": 7, "DNSName": "delta.tail1234.ts.net." },
+  "User": { "7": { "LoginName": "ada@example.com" } },
+  "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" }
+}"#;
+
+/// The login Tailscale Serve names on a request it forwards, or none, as for a
+/// tagged device.
+pub type Login<'a> = Option<&'a str>;
+
+impl ServeHarness {
+    /// Start `trunk serve --port 0` with a Tailscale client that says `DELTA_STATUS`,
+    /// and read where it listens.
+    pub fn listen(&self) -> Listening {
+        let status = self.home.path().join("tailscale-status.json");
+        std::fs::write(&status, DELTA_STATUS).unwrap();
+        let tailscale = self.home.path().join("tailscale");
+        std::fs::write(
+            &tailscale,
+            format!("#!/bin/sh\ncat '{}'\n", status.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(
+            &tailscale,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+
+        let mut child = self
+            .trunk_command()
+            .args(["serve", "--port", "0"])
+            .env("TRUNK_TAILSCALE", &tailscale)
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .expect("start trunk serve --port 0");
+        let output = child.stdout.take().expect("the listener's output is piped");
+        let (said, lines) = channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(output).lines() {
+                let Ok(line) = line else { return };
+                if said.send(line).is_err() {
+                    return;
+                }
+            }
+        });
+        let first = lines
+            .recv_timeout(DEADLINE)
+            .expect("the listener says where it listens");
+        let address = first
+            .strip_prefix("listening on ")
+            .unwrap_or_else(|| panic!("the listener said {first:?}"))
+            .to_owned();
+
+        Listening {
+            server: Server::watch(child, (self.home.clone(), self.data_dir.clone())),
+            address,
+            lines,
+            said: Vec::new(),
+        }
+    }
+}
+
+/// A running `trunk serve --port`, reached as Tailscale Serve reaches it.
+pub struct Listening {
+    pub server: Server,
+    address: String,
+    lines: Receiver<String>,
+    said: Vec<String>,
+}
+
+impl Listening {
+    /// Open a WebSocket to the listener as Tailscale Serve forwards one from a device
+    /// signed in as `login`, and read the session's first message.
+    ///
+    /// # Errors
+    ///
+    /// The status the listener refused the upgrade with.
+    pub fn upgrade(&self, login: Login) -> Result<Viewer, u16> {
+        let login = login.map_or_else(String::new, |login| {
+            format!("Tailscale-User-Login: {login}\r\n")
+        });
+        let request = format!(
+            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}\r\n"
+        );
+
+        let (to_server, from_viewer) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+        let (written, from_server) = pipe_holding(1024);
+        let (answered, answer) = channel();
+        let address = self.address.clone();
+        std::thread::spawn(move || {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(carry(address, request, answered, from_viewer, written));
+        });
+
+        let status = answer.recv_timeout(DEADLINE).expect("the listener answers");
+        if status != 101 {
+            return Err(status);
+        }
+
+        Ok(Viewer::connect(Sending(to_server), from_server))
+    }
+
+    /// Send `request` as it is, and return the response's status.
+    pub fn request(&self, request: &str) -> u16 {
+        let mut connection = std::net::TcpStream::connect(&self.address).unwrap();
+        connection.write_all(request.as_bytes()).unwrap();
+        let mut response = String::new();
+        BufReader::new(connection).read_line(&mut response).unwrap();
+
+        status_of(&response)
+    }
+
+    /// The process of each session that began, running or ended, in the order they
+    /// began, once the listener has said so of `count`.
+    pub fn sessions(&mut self, count: usize) -> Vec<u32> {
+        let began = |said: &[String]| -> Vec<u32> {
+            said.iter()
+                .filter_map(|line| line.strip_prefix("session ")?.strip_suffix(" began"))
+                .map(|pid| pid.parse().unwrap())
+                .collect()
+        };
+        while began(&self.said).len() < count {
+            let line = self
+                .lines
+                .recv_timeout(DEADLINE)
+                .expect("the listener says more");
+            self.said.push(line);
+        }
+
+        began(&self.said)
+    }
+
+    /// Returns once the listener has said the session `pid` ended.
+    pub fn ended(&mut self, pid: u32) {
+        let ended = format!("session {pid} ended");
+        while !self.said.iter().any(|line| line.starts_with(&ended)) {
+            let line = self
+                .lines
+                .recv_timeout(DEADLINE)
+                .expect("the listener says more");
+            self.said.push(line);
+        }
+    }
+
+    /// Everything the listener said up to now, waiting for nothing.
+    pub fn said(&mut self) -> &[String] {
+        self.said.extend(self.lines.try_iter());
+        &self.said
+    }
+}
+
+fn status_of(status_line: &str) -> u16 {
+    status_line
+        .split_whitespace()
+        .nth(1)
+        .and_then(|status| status.parse().ok())
+        .unwrap_or_else(|| panic!("no status in {status_line:?}"))
+}
+
+/// The viewer's writes, each one message on the WebSocket.
+struct Sending(tokio::sync::mpsc::UnboundedSender<Vec<u8>>);
+
+impl Write for Sending {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0
+            .send(bytes.to_vec())
+            .map(|()| bytes.len())
+            .map_err(|_| std::io::ErrorKind::BrokenPipe.into())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Send `request` to the listener at `address`, hand `answered` the status it was
+/// answered with, and once it is a WebSocket carry the viewer's messages to it and
+/// its messages to `written`, until either side ends. The viewer's end closes the
+/// WebSocket as a viewer does when it lets go.
+async fn carry(
+    address: String,
+    request: String,
+    answered: Sender<u16>,
+    mut from_viewer: tokio::sync::mpsc::UnboundedReceiver<Vec<u8>>,
+    mut written: PipeWriter,
+) {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+    use tokio_tungstenite::tungstenite::Message as Frame;
+    use tokio_tungstenite::tungstenite::protocol::Role;
+
+    let mut connection = tokio::net::TcpStream::connect(address).await.unwrap();
+    connection.write_all(request.as_bytes()).await.unwrap();
+    let mut response = tokio::io::BufReader::new(connection);
+    let mut status_line = String::new();
+    response.read_line(&mut status_line).await.unwrap();
+    let status = status_of(&status_line);
+    let _ = answered.send(status);
+    if status != 101 {
+        return;
+    }
+    let mut header = String::new();
+    while header != "\r\n" {
+        header.clear();
+        response.read_line(&mut header).await.unwrap();
+    }
+
+    let socket = tokio_tungstenite::WebSocketStream::from_raw_socket(
+        response.into_inner(),
+        Role::Client,
+        None,
+    )
+    .await;
+    let (mut sink, mut stream) = socket.split();
+    loop {
+        tokio::select! {
+            message = stream.next() => match message {
+                Some(Ok(Frame::Binary(bytes))) => {
+                    if written.write_all(&bytes).is_err() {
+                        return;
+                    }
+                }
+                Some(Ok(Frame::Close(_)) | Err(_)) | None => return,
+                Some(Ok(_)) => {}
+            },
+            sent = from_viewer.recv() => {
+                let Some(bytes) = sent else {
+                    let _ = sink.close().await;
+                    return;
+                };
+                if sink.send(Frame::Binary(bytes.into())).await.is_err() {
+                    return;
+                }
+            }
+        }
     }
 }

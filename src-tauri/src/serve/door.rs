@@ -1,0 +1,254 @@
+//! Which requests the listener lets in: a WebSocket upgrade that Tailscale Serve
+//! forwarded from a device signed in with this machine's own login, and nothing else
+//! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
+//! under Trust).
+
+use crate::tailscale::Status;
+
+/// The header Tailscale Serve sets to the login of the device a request came from,
+/// replacing any copy the device sent. A tagged device gets none.
+const LOGIN: &str = "tailscale-user-login";
+
+/// The longest request head the listener reads before it refuses it.
+pub const LONGEST_HEAD: usize = 16 * 1024;
+
+/// What the listener answers a request it does not let in with.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// The request is no WebSocket upgrade, a plain request or a preflight among them.
+    NotAnUpgrade,
+    /// The request names another machine, or comes from a device not signed in with
+    /// this machine's login, a tagged device among them.
+    NotTheOwner,
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Self::NotAnUpgrade => "it was no WebSocket upgrade",
+            Self::NotTheOwner => "it came from no device signed in with this machine's login",
+        })
+    }
+}
+
+impl Refused {
+    /// The whole response, which closes the connection.
+    #[must_use]
+    pub const fn response(&self) -> &'static str {
+        match self {
+            Self::NotAnUpgrade => {
+                "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            }
+            Self::NotTheOwner => {
+                "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            }
+        }
+    }
+}
+
+/// What the listener answers the head `head` with when this machine stands as `own`
+/// says: the response that accepts the upgrade, or the refusal.
+///
+/// # Errors
+///
+/// Returns the refusal.
+pub fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
+    let mut headers = [httparse::EMPTY_HEADER; 64];
+    let mut request = httparse::Request::new(&mut headers);
+    let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
+        return Err(Refused::NotAnUpgrade);
+    };
+    let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
+    if !is_from_the_owner(&request, own) {
+        return Err(Refused::NotTheOwner);
+    }
+
+    Ok(format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n",
+        tokio_tungstenite::tungstenite::handshake::derive_accept_key(key.as_bytes())
+    ))
+}
+
+/// The key of a WebSocket upgrade, or `None` for any other request.
+fn upgrade_key<'head>(request: &httparse::Request<'_, 'head>) -> Option<&'head str> {
+    let is_upgrade = request.method == Some("GET")
+        && header(request, "upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket"))
+        && header(request, "connection").is_some_and(|value| {
+            value
+                .split(',')
+                .any(|token| token.trim().eq_ignore_ascii_case("upgrade"))
+        })
+        && header(request, "sec-websocket-version") == Some("13");
+
+    header(request, "sec-websocket-key").filter(|_| is_upgrade)
+}
+
+/// Whether `request` names this machine and comes from a device signed in with its
+/// login. A machine with no login, a tagged one, has no owner to let in.
+fn is_from_the_owner(request: &httparse::Request<'_, '_>, own: &Status) -> bool {
+    let Some(login) = &own.login else {
+        return false;
+    };
+    let names_this_machine = header(request, "host")
+        .map(|host| host.rsplit_once(':').map_or(host, |(name, _port)| name))
+        .is_some_and(|name| name.eq_ignore_ascii_case(&own.name));
+    let came_from = header(request, LOGIN).map(decoded);
+
+    names_this_machine && came_from.as_deref() == Some(login.as_str())
+}
+
+/// The value of the one header `name` names, or `None` when there is none or more
+/// than one, since two copies of a header that decides admission say nothing.
+fn header<'head>(request: &httparse::Request<'_, 'head>, name: &str) -> Option<&'head str> {
+    let mut named = request
+        .headers
+        .iter()
+        .filter(|header| header.name.eq_ignore_ascii_case(name));
+    let first = named.next()?;
+    if named.next().is_some() {
+        return None;
+    }
+
+    std::str::from_utf8(first.value).ok().map(str::trim)
+}
+
+/// `value` as Tailscale meant it. Tailscale writes a value that is not plain ASCII as
+/// an RFC 2047 encoded word in UTF-8 with the Q encoding, and every other value as it
+/// is.
+fn decoded(value: &str) -> String {
+    let encoded = value
+        .strip_prefix("=?")
+        .and_then(|rest| rest.strip_suffix("?="))
+        .and_then(|rest| {
+            let (charset, rest) = rest.split_once('?')?;
+            let (encoding, text) = rest.split_once('?')?;
+            (charset.eq_ignore_ascii_case("utf-8") && encoding.eq_ignore_ascii_case("q"))
+                .then_some(text)
+        });
+    let Some(text) = encoded else {
+        return value.to_owned();
+    };
+
+    q_decoded(text).unwrap_or_else(|| value.to_owned())
+}
+
+/// The text of a Q-encoded word, or `None` when it is not one.
+fn q_decoded(text: &str) -> Option<String> {
+    let mut bytes = Vec::with_capacity(text.len());
+    let mut rest = text.bytes();
+    while let Some(byte) = rest.next() {
+        match byte {
+            b'_' => bytes.push(b' '),
+            b'=' => {
+                let pair = [rest.next()?, rest.next()?];
+                let hex = std::str::from_utf8(&pair).ok()?;
+                bytes.push(u8::from_str_radix(hex, 16).ok()?);
+            }
+            byte => bytes.push(byte),
+        }
+    }
+
+    String::from_utf8(bytes).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn delta() -> Status {
+        Status {
+            login: Some("ada@example.com".into()),
+            name: "delta.tail1234.ts.net".into(),
+            suffix: "tail1234.ts.net".into(),
+        }
+    }
+
+    /// An upgrade to delta's Trunk with `extra` headers beside the upgrade's own.
+    fn upgrade(extra: &str) -> Vec<u8> {
+        format!(
+            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{extra}\r\n"
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn an_upgrade_from_the_owners_login_is_let_in() {
+        let head = upgrade("Tailscale-User-Login: ada@example.com\r\n");
+
+        let answered = answer(&head, &delta()).unwrap();
+
+        assert!(answered.starts_with("HTTP/1.1 101 Switching Protocols\r\n"));
+        assert!(answered.contains("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"));
+    }
+
+    #[test]
+    fn an_upgrade_from_another_login_is_refused() {
+        let head = upgrade("Tailscale-User-Login: eve@example.com\r\n");
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn an_upgrade_with_no_login_as_from_a_tagged_device_is_refused() {
+        assert_eq!(answer(&upgrade(""), &delta()), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn an_upgrade_with_two_logins_is_refused() {
+        let head = upgrade(
+            "Tailscale-User-Login: eve@example.com\r\nTailscale-User-Login: ada@example.com\r\n",
+        );
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn an_upgrade_naming_another_machine_is_refused() {
+        let head = String::from_utf8(upgrade("Tailscale-User-Login: ada@example.com\r\n"))
+            .unwrap()
+            .replace("delta.tail1234.ts.net", "evil.example");
+
+        assert_eq!(answer(head.as_bytes(), &delta()), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn a_tagged_machine_lets_nobody_in() {
+        let tagged = Status {
+            login: None,
+            ..delta()
+        };
+        let head = upgrade("Tailscale-User-Login: ada@example.com\r\n");
+
+        assert_eq!(answer(&head, &tagged), Err(Refused::NotTheOwner));
+    }
+
+    #[test]
+    fn a_plain_request_from_the_owner_is_no_upgrade() {
+        let head = b"GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net\r\nTailscale-User-Login: ada@example.com\r\n\r\n";
+
+        assert_eq!(answer(head, &delta()), Err(Refused::NotAnUpgrade));
+    }
+
+    #[test]
+    fn a_preflight_is_no_upgrade() {
+        let head = String::from_utf8(upgrade("Tailscale-User-Login: ada@example.com\r\n"))
+            .unwrap()
+            .replace("GET", "OPTIONS");
+
+        assert_eq!(
+            answer(head.as_bytes(), &delta()),
+            Err(Refused::NotAnUpgrade)
+        );
+    }
+
+    #[test]
+    fn a_login_tailscale_encoded_is_read_as_it_was_meant() {
+        let owner = Status {
+            login: Some("zoë@example.com".into()),
+            ..delta()
+        };
+        let head = upgrade("Tailscale-User-Login: =?utf-8?q?zo=C3=AB@example.com?=\r\n");
+
+        assert!(answer(&head, &owner).is_ok());
+    }
+}

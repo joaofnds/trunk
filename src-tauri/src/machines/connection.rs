@@ -448,10 +448,8 @@ fn quoted(word: &str) -> String {
     format!("'{}'", word.replace('\'', r"'\''"))
 }
 
-/// Read past whatever a shell wrote before the marker, the marker, and the server's
-/// first message. Returns how often that message says a beat is due.
+/// Read the server's first message. Returns how often it says a beat is due.
 fn opening(output: &mut impl BufRead) -> std::io::Result<Duration> {
-    while next_line(output)? != wire::MARKER.trim_start().as_bytes() {}
     let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| {
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -828,7 +826,7 @@ mod tests {
     #[test]
     fn the_servers_first_message_says_how_often_a_beat_is_due() {
         let hello = wire::hello("/Users/ada", &Limits::SHIPPED);
-        let output = format!("Last login: today{}\n{hello}\n", wire::MARKER).into_bytes();
+        let output = format!("{hello}\n").into_bytes();
 
         let beat = opening(&mut output.as_slice()).unwrap();
 

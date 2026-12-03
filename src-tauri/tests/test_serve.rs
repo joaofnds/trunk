@@ -8,7 +8,7 @@ mod common;
 
 use common::context::TestContext;
 use common::hooks::{PausedHook, RecordingMergeDriver};
-use common::serve::{Answer, HungLoginShell, ServeHarness, Server, Viewer};
+use common::serve::{Answer, HungLoginShell, Login, ServeHarness, Server, Viewer};
 use serde_json::{Value, json};
 use trunk_lib::commands::registry;
 
@@ -45,15 +45,15 @@ fn refuses_an_argument_after_serve_as_a_usage_error() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
-        "usage: trunk serve\n"
+        "usage: trunk serve [--port <port>]\n"
     );
 }
 
 #[test]
-fn writes_the_marker_then_its_first_message_after_whatever_was_written_before() {
+fn writes_its_first_message_before_anything_else() {
     let harness = harness();
 
-    let (_server, viewer) = harness.serve_after("Last login: Wed Dec  2\nno newline after this");
+    let (_server, viewer) = harness.serve();
 
     assert_eq!(
         viewer.hello(),
@@ -571,4 +571,140 @@ fn two_servers_on_one_store_each_list_a_comment_written_through_the_other() {
         sorted_texts(&listed_by_first),
         ["written through the first", "written through the second"]
     );
+}
+
+/// The login delta is signed in to Tailscale with, which `DELTA_STATUS` names.
+const OWNER: Login = Some("ada@example.com");
+
+fn a_repository_with_a_branch() -> TestContext {
+    TestContext::builder()
+        .with_file("a.txt", "a")
+        .with_commit("on main")
+        .with_branch("topic")
+        .checkout("topic")
+        .with_file("b.txt", "b")
+        .with_commit("on topic")
+        .checkout("main")
+        .build()
+}
+
+#[test]
+fn a_listener_serves_a_session_to_an_upgrade_from_its_own_login() {
+    let repository = repository();
+    let listening = harness().listen();
+
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    let graph = viewer.call(
+        "get_commit_graph",
+        json!({ "path": repository.path(), "offset": 0 }),
+    );
+
+    assert_eq!(viewer.hello()["trunk"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        strings(&graph["commits"], "summary"),
+        ["second commit", "first commit"]
+    );
+}
+
+#[test]
+fn a_listener_refuses_an_upgrade_from_another_login_and_starts_nothing() {
+    let mut listening = harness().listen();
+
+    let refused = listening.upgrade(Some("eve@example.com"));
+
+    assert_eq!(refused.err(), Some(403));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_refuses_an_upgrade_with_no_login_as_from_a_tagged_device() {
+    let mut listening = harness().listen();
+
+    let refused = listening.upgrade(None);
+
+    assert_eq!(refused.err(), Some(403));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_refuses_a_plain_request_and_a_preflight_from_its_own_login() {
+    let mut listening = harness().listen();
+    let from_the_owner =
+        "Host: delta.tail1234.ts.net:47801\r\nTailscale-User-Login: ada@example.com\r\n";
+
+    let plain = listening.request(&format!("GET / HTTP/1.1\r\n{from_the_owner}\r\n"));
+    let preflight = listening.request(&format!(
+        "OPTIONS / HTTP/1.1\r\n{from_the_owner}Origin: https://example.com\r\nAccess-Control-Request-Method: GET\r\n\r\n"
+    ));
+
+    assert_eq!((plain, preflight), (400, 400));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_outlives_a_connection_and_ends_only_that_ones_session() {
+    let repository = repository();
+    let mut listening = harness().listen();
+    let mut first = listening.upgrade(OWNER).unwrap();
+    let mut second = listening.upgrade(OWNER).unwrap();
+    let sessions = listening.sessions(2);
+
+    first.close();
+    listening.ended(sessions[0]);
+    second.call("open_repo", json!({ "path": repository.path() }));
+    let mut third = listening.upgrade(OWNER).unwrap();
+    third.call("open_repo", json!({ "path": repository.path() }));
+
+    assert_eq!(first.rest(), Vec::<Value>::new());
+    assert_eq!(listening.sessions(3).len(), 3);
+}
+
+#[test]
+fn refs_one_connection_hides_stay_in_the_graph_of_another() {
+    let repository = a_repository_with_a_branch();
+    let listening = harness().listen();
+    let mut hiding = listening.upgrade(OWNER).unwrap();
+    let mut showing = listening.upgrade(OWNER).unwrap();
+    let opened = json!({ "path": repository.path() });
+    hiding.call("open_repo", opened.clone());
+    showing.call("open_repo", opened);
+
+    let hidden = hiding.call(
+        "set_ref_visibility",
+        json!({
+            "path": repository.path(),
+            "visibility": { "hiddenRefs": ["refs/heads/topic"] },
+            "loaded": 0,
+        }),
+    );
+    let graph = showing.call(
+        "get_commit_graph",
+        json!({ "path": repository.path(), "offset": 0 }),
+    );
+
+    assert_eq!(strings(&hidden["commits"], "summary"), ["on main"]);
+    assert_eq!(
+        strings(&graph["commits"], "summary"),
+        ["on topic", "on main"]
+    );
+}
+
+#[test]
+fn a_listener_told_to_terminate_ends_each_session_and_exits() {
+    let mut listening = harness().listen();
+    let _viewer = listening.upgrade(OWNER).unwrap();
+    let sessions = listening.sessions(1);
+
+    listening.server.terminate();
+    let status = listening.server.exit();
+
+    assert!(status.success());
+    assert!(
+        listening
+            .said()
+            .iter()
+            .any(|line| line.starts_with(&format!("session {} ended", sessions[0])))
+    );
+    assert!(!listening.server.left_a_process_running());
 }

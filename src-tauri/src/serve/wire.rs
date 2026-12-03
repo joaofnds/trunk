@@ -6,11 +6,6 @@ use serde_json::{Map, Value, json};
 
 use super::Limits;
 
-/// The line written once, before anything else. Its leading newline ends whatever a
-/// shell startup file left on the line, and a viewer discards everything up to and
-/// including it.
-pub const MARKER: &str = "\n__TRUNK_SERVE__";
-
 pub const BEAT: &str = r#"{"beat":1}"#;
 
 #[derive(Serialize)]

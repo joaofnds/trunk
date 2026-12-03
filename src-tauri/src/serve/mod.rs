@@ -1,11 +1,15 @@
 //! `trunk serve`: a repository's commands and events on standard input and output.
 //!
-//! A window on another machine starts it over `ssh` and speaks the messages in
-//! `wire`
-//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
+//! `trunk serve --port <port>` carries such a session for each connection a window on
+//! another machine makes through Tailscale Serve. Both speak the messages in `wire`
+//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`,
+//! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
+mod door;
 mod gate;
 mod lines;
+#[cfg(unix)]
+mod listen;
 mod output;
 #[cfg(unix)]
 mod signals;
@@ -137,8 +141,7 @@ pub struct Session {
 }
 
 impl Session {
-    /// Write the marker and the first message, then serve `input` on threads of the
-    /// session's own.
+    /// Write the first message, then serve `input` on threads of the session's own.
     ///
     /// # Errors
     ///
@@ -155,7 +158,6 @@ impl Session {
         let output = Output::start(output, Arc::clone(&gate), limits.max_unwritten)?;
         let failed = Arc::new(AtomicBool::new(false));
         let heard = Arc::new(AtomicBool::new(false));
-        output.opening(wire::MARKER.into());
         output.opening(wire::hello(home, limits));
 
         let heartbeat = Heartbeat {
@@ -424,15 +426,35 @@ impl Drop for Pending {
     }
 }
 
-/// Serve standard input and output until the session ends, and return the process
-/// exit code.
+/// What `trunk serve` was asked to do.
+#[derive(Debug, PartialEq, Eq)]
+enum Mode {
+    /// Serve one session on standard input and output.
+    Standard,
+    /// Listen on the loopback interface at this port.
+    Listen(u16),
+}
+
+impl Mode {
+    /// The mode the words after `serve` ask for, or `None` for words that ask for none.
+    fn of(arguments: &[String]) -> Option<Self> {
+        match arguments {
+            [] => Some(Self::Standard),
+            [flag, port] if flag == "--port" => port.parse().ok().map(Self::Listen),
+            _ => None,
+        }
+    }
+}
+
+/// Serve standard input and output until the session ends, or listen until told to
+/// end, and return the process exit code.
 #[cfg(unix)]
 #[must_use]
 pub fn run(arguments: &[String]) -> i32 {
-    if !arguments.is_empty() {
-        eprintln!("usage: trunk serve");
+    let Some(mode) = Mode::of(arguments) else {
+        eprintln!("usage: trunk serve [--port <port>]");
         return 2;
-    }
+    };
     let context = crate::context::<tauri::test::MockRuntime>();
     if let Err(refusal) = crate::app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");
@@ -442,6 +464,15 @@ pub fn run(arguments: &[String]) -> i32 {
         eprintln!("trunk serve: HOME is not set to a path a message can carry");
         return 1;
     };
+    if let Mode::Listen(port) = mode {
+        let Some(tailscale) =
+            crate::tailscale::Tailscale::from_environment(|name| std::env::var(name).ok())
+        else {
+            eprintln!("trunk serve: TRUNK_TAILSCALE does not name the Tailscale client");
+            return 1;
+        };
+        return listen::run(port, tailscale);
+    }
 
     match serve_standard_streams(&home) {
         Ok(code) => code,
@@ -499,8 +530,7 @@ fn replace_descriptor(replaced: libc::c_int, with: libc::c_int) -> std::io::Resu
     Ok(())
 }
 
-/// The server ends on a signal and is started over `ssh`, and neither is built for
-/// this platform.
+/// The server ends on a signal, and that is not built for this platform.
 #[cfg(not(unix))]
 #[must_use]
 pub fn run(_arguments: &[String]) -> i32 {

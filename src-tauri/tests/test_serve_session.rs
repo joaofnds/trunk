@@ -165,7 +165,7 @@ fn serve_what(application: impl FnOnce(Receiver<()>) -> Application, limits: &Li
     }
 }
 
-/// A session whose marker and first message were read and nothing after them, with
+/// A session whose first message was read and nothing after it, with
 /// the reader's end still open, as a link that has stopped carrying bytes leaves it.
 struct Unread {
     driven: Driven,
@@ -178,9 +178,7 @@ fn serve_unread() -> Unread {
     let (output, from_server) = pipe();
     let reading = std::thread::spawn(move || {
         let mut output = BufReader::new(from_server);
-        for _line in ["", "the marker", "the first message"] {
-            output.read_line(&mut String::new()).unwrap();
-        }
+        output.read_line(&mut String::new()).unwrap();
         output
     });
     let driven = Driven::start(input, output, &Limits::SHIPPED, four_commands);

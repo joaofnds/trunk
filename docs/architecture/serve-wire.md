@@ -1,10 +1,11 @@
 # The `trunk serve` wire
 
 `trunk serve` runs a repository's commands with no window and talks on its standard
-input and output, so the Trunk on another machine can start it over `ssh` and show a
-repository that lives beside it. Why the backend runs there, and what stays on the
-viewing machine, is in
-[the decision record](../decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md).
+input and output, so the Trunk on another machine can show a repository that lives
+beside it. Why the backend runs there, and what stays on the viewing machine, is in
+[the decision record](../decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md),
+and how the two machines reach each other is in
+[the record that replaced its transport](../decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md).
 This page is the contract between the two ends. The code is `src-tauri/src/serve/`,
 and `wire.rs` there holds every message as text.
 
@@ -14,10 +15,14 @@ promise. It changes with the code, and this page changes in the same commit.
 ## Starting it
 
     trunk serve
+    trunk serve --port <port>
 
-It takes no argument: any argument is a usage error, exit 2, with nothing on standard
-output. It refuses to start, exit 1, when `HOME` is not set, since the first message
-carries it. It is built for unix only.
+With no argument it serves one session on its standard input and output. With
+`--port` it listens on `127.0.0.1` at that port, any free one for 0, and serves a
+session on each connection it lets in, as Listening below says. Any other argument is a
+usage error, exit 2, with nothing on standard output. It refuses to start, exit 1, when
+`HOME` is not set, since the first message carries it, and with `--port` when
+`TRUNK_TAILSCALE` names no Tailscale client. It is built for unix only.
 
 The review store is the one `trunk review` on the same machine reads: under the home
 directory, at the place the installed app keeps it, unless `TRUNK_DATA_DIR` names
@@ -25,17 +30,12 @@ another.
 
 ## The stream
 
-Everything the server writes before the marker belongs to something else, usually a
-shell startup file that prints on a non-interactive login. The server writes a newline,
-then the marker line, then its first message:
+The server's first message is the first line it writes:
 
-    <whatever was written before>
-    __TRUNK_SERVE__
     {"trunk":"0.73.2","home":"/Users/ada","maxInFlight":64,"maxRequestBytes":33554432,"beatMs":5000,"silenceMs":15000}
 
-A viewer discards everything up to and including the marker line. After it, each
-message is one line of JSON ending in a newline. One kind of reply is followed by raw
-bytes, described below.
+After it, each message is one line of JSON ending in a newline. One kind of reply is
+followed by raw bytes, described below.
 
 | Field | Meaning |
 |-------|---------|
@@ -93,6 +93,57 @@ A refusal is not a command error, and a viewer must not show it as one:
 | `ending` | The server was told to end and takes no more requests. |
 | `unavailable` | The server could not build the application that answers requests. It reads nothing more and exits 1, with the reason on standard error. |
 
+## Listening
+
+`trunk serve --port <port>` is what Tailscale Serve forwards to. Trunk's Serve mapping
+is HTTPS on port 47801 of the machine's tailnet name, so a viewer dials
+`wss://<machine>.<tailnet suffix>:47801/`. Port 443 is left to the user's own mappings.
+The listener writes `listening on 127.0.0.1:<port>` on its standard output once it
+listens, `session <pid> began` when it starts a session and `session <pid> ended, <how>`
+when one ends.
+
+It reads a connection's request head, at most 16 KiB within ten seconds, and lets the
+connection in only when all of these hold:
+
+- It is a WebSocket upgrade: `GET`, `Upgrade: websocket`, `Connection: Upgrade`,
+  `Sec-WebSocket-Version: 13` and a key. Anything else, a plain request or a CORS
+  preflight among them, is answered `400 Bad Request` and closed.
+- `Host`, less its port, is this machine's name on the tailnet, the `DNSName` of `Self`
+  in `tailscale status --json` without its final dot.
+- `Tailscale-User-Login` appears once and is the login this machine is signed in with:
+  the `LoginName` of the `User` whose id is `Self.UserID`. A value Tailscale wrote as an
+  RFC 2047 encoded word is decoded first. Serve sets this header on every request it
+  forwards and replaces a copy the device sent, so a device signed in with another login
+  or a tagged device, which gets none, is refused. A tagged machine has no login and lets
+  nobody in.
+
+The status is read afresh for each connection, from the client `TRUNK_TAILSCALE` names,
+given five seconds. A connection that fails either check, or that arrives while the
+status cannot be read or says Tailscale is not connected, is answered
+`403 Forbidden` and closed. A refused connection starts nothing.
+
+A browser cannot set `Tailscale-User-Login` on a WebSocket, so no web page has a request
+it can forge here. Any process on the machine can, since the listener is on the loopback
+interface, which is why sharing is offered only on a Mac with one account
+([the decision record](../decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md),
+under Trust).
+
+A connection let in is answered `101 Switching Protocols` and carries one session: the
+listener starts `trunk serve` with no argument for it alone, sends what that session
+writes in binary messages and writes the bytes of each message the viewer sends to its
+input. A message boundary means nothing: the messages together are the stream above,
+split wherever they fall. A session ends as How it ends says, its input ending when the
+viewer closes the connection or the connection fails, and the listener then closes the
+connection. So what a connection opened is closed with its session, a repository two
+connections have open is open in each session until that one closes it, nothing one
+viewer chooses, the refs it hides among them, reaches another, and a command running
+when a connection drops finishes. Each session costs a process of its own, about 26 MB
+with one repository open.
+
+The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
+tells each session to end, which it does once its commands have answered, and exits 0
+once none runs. A second signal exits at once with status 1.
+
 ## Which commands and events
 
 The server answers the repository commands and no other. The two sets are named in
@@ -108,7 +159,7 @@ same store, reaches the viewer. The watch also sees this server's own writes, so
 server's own comment is announced both ways.
 
 The application behind the commands is built when the first command or asset request
-arrives, so the marker and the first message are written before anything that can be
+arrives, so the first message is written before anything that can be
 slow.
 
 ## What waits to be written
@@ -436,14 +487,6 @@ read on the viewing machine has none either.
 
 ## Trying it
 
-`just serve-ssh` starts a scratch `sshd` on `127.0.0.1` with its own keys and
-configuration in a temporary directory, runs `trunk serve` through `ssh` on a copy of
-the `kitchen-sink` fixture, and prints what a viewer sees at each step: the text before
-the marker, the first message, the graph, a pushed `repo-changed`, a review comment
-read by `trunk review threads` and answered by `trunk review reply`, the end of the
-stream, and a second session that stays silent until the server ends it. It needs
-`/usr/sbin/sshd`, changes no system setting, and removes everything it made.
-
-The tests are `src-tauri/tests/test_serve.rs`, which drives the built binary, and
-`src-tauri/tests/test_serve_session.rs`, which runs one session inside the test with a
-clock the test drives.
+The tests are `src-tauri/tests/test_serve.rs`, which drives the built binary on its
+standard streams and through `--port`, and `src-tauri/tests/test_serve_session.rs`, which
+runs one session inside the test with a clock the test drives.

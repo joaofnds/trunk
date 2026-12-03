@@ -598,7 +598,7 @@ if [ -e '{away}' ]; then
 fi
 echo connected >>"$heard"
 [ -e '{late}' ] && printf '%70000s' ' ' >'{keeping}'
-printf '\n__TRUNK_SERVE__\n{{"beatMs":3600000}}\n'
+printf '{{"beatMs":3600000}}\n'
 [ -e '{brief}' ] && exit 0
 while read -r line; do
 	printf '%s\n' "$line" >>"$heard"
@@ -633,7 +633,7 @@ done
 /// A server that keeps the answer to a command until it has heard a beat. Its first
 /// message names a beat every millisecond.
 const BEAT_FIRST_SCRIPT: &str = r#"#!/bin/sh
-printf '\n__TRUNK_SERVE__\n{"beatMs":1}\n'
+printf '{"beatMs":1}\n'
 owed=
 while read -r line; do
 	case "$line" in
@@ -655,7 +655,7 @@ fn unasked_script(running: &Path) -> String {
     format!(
         r#"#!/bin/sh
 exec 3<>'{running}'
-printf '\n__TRUNK_SERVE__\n{{"beatMs":3600000}}\n'
+printf '{{"beatMs":3600000}}\n'
 read -r line
 printf '{{"id":999,"bytes":18446744073709551615,"mime":"image/png"}}\n'
 while read -r line; do :; done
