@@ -8,7 +8,7 @@
 mod connection;
 mod name;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, mpsc};
 
 use serde_json::{Map, Value};
@@ -28,6 +28,9 @@ pub const REPOSITORY_ARGUMENTS: [&str; 2] = [PATH, "expectedRepoPath"];
 
 /// The command that opens a repository on the machine that serves it.
 const OPENS: &str = "open_repo";
+
+/// The command that says which refs a repository's graph leaves out.
+const HIDES: &str = "set_ref_visibility";
 
 /// The commands that close one there.
 const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
@@ -102,17 +105,23 @@ pub struct Machines {
 }
 
 /// A machine's connection, and the repositories the window has opened there. A
-/// server holds a repository only once it was asked to open it, so the connection
-/// that replaces one that ended opens them again.
+/// server holds a repository only once it was asked to open it, and leaves out of
+/// its graph only the refs it was told to hide, so the connection that replaces one
+/// that ended opens them again and hides in each what the window hid.
 struct Reached {
     connection: Arc<Connection>,
     open: Open,
 }
 
-/// The repositories the window has open on one machine, as paths there. The thread
-/// that reads a connection looks one up for each change its server reports, so it
-/// has a lock of its own, which nothing holds while it waits for a server.
-type Open = Arc<Mutex<BTreeSet<String>>>;
+/// The repositories the window has open on one machine, as paths there, each with
+/// what the window hid in it. The thread that reads a connection looks one up for
+/// each change its server reports, so it has a lock of its own, which nothing holds
+/// while it waits for a server.
+type Open = Arc<Mutex<BTreeMap<String, Hidden>>>;
+
+/// The arguments of the last command that hid refs in a repository. `None` while the
+/// window has sent none since it opened it.
+type Hidden = Option<Map<String, Value>>;
 
 impl Machines {
     #[must_use]
@@ -181,8 +190,8 @@ impl Machines {
                 )
             })?;
             let opened = open.lock().unwrap().clone();
-            for path in &opened {
-                reopen(&connection, path);
+            for (path, hidden) in opened {
+                reopen(&connection, &path, hidden);
             }
             reached.insert(
                 machine.clone(),
@@ -194,12 +203,7 @@ impl Machines {
         }
 
         let known = &reached[machine];
-        if request.command == OPENS {
-            known.open.lock().unwrap().insert(request.path().into());
-        }
-        if CLOSES.contains(&request.command.as_str()) {
-            known.open.lock().unwrap().remove(request.path());
-        }
+        keep(&known.open, request);
         let connection = Arc::clone(&known.connection);
         drop(reached);
 
@@ -207,11 +211,31 @@ impl Machines {
     }
 }
 
+/// Keep what `request` tells its server that the server replacing it has to be told
+/// again. A server keeps the refs hidden in a repository it is asked to open twice,
+/// and forgets them when it closes it.
+fn keep(open: &Open, request: &Request) {
+    let mut open = open.lock().unwrap();
+    let path = request.path();
+
+    if request.command == OPENS {
+        open.entry(path.into()).or_default();
+    }
+    if request.command == HIDES
+        && let Some(hidden) = open.get_mut(path)
+    {
+        *hidden = Some(request.arguments.clone());
+    }
+    if CLOSES.contains(&request.command.as_str()) {
+        open.remove(path);
+    }
+}
+
 /// `change` with its repository named the way the window names it on `machine`.
 /// `None` for a change in a repository the window has not open there, which no tab
 /// is waiting to hear.
 fn as_the_window_names_it(machine: &str, open: &Open, change: RepoChanged) -> Option<RepoChanged> {
-    if !open.lock().unwrap().contains(&change.repo) {
+    if !open.lock().unwrap().contains_key(&change.repo) {
         return None;
     }
 
@@ -223,16 +247,27 @@ fn as_the_window_names_it(machine: &str, open: &Open, change: RepoChanged) -> Op
     Some(RepoChanged { repo, ..change })
 }
 
-/// Open the repository at `path` on a new connection, and wait for the answer: a
-/// server runs its commands at once, so one sent before the answer could find the
-/// repository not yet open. A repository that no longer opens is left to the command
-/// that needed it, which fails saying so.
-fn reopen(connection: &Connection, path: &str) {
-    let arguments = Map::from_iter([(PATH.into(), path.into())]);
+/// Open the repository at `path` on a new connection, then hide in it the refs
+/// `hidden` names. A repository that no longer opens is left to the command that
+/// needed it, which fails saying so.
+fn reopen(connection: &Connection, path: &str, hidden: Hidden) {
+    ask(
+        connection,
+        OPENS,
+        Map::from_iter([(PATH.into(), path.into())]),
+    );
+    if let Some(arguments) = hidden {
+        ask(connection, HIDES, arguments);
+    }
+}
+
+/// Send `command` and wait for its answer, whatever it is: a server runs its commands
+/// at once, so one sent before the answer could find this one not yet done.
+fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
     let (answered, answers) = mpsc::channel();
 
     connection.send(
-        OPENS,
+        command,
         arguments,
         Box::new(move |answer| {
             let _ = answered.send(answer);
@@ -317,7 +352,10 @@ mod tests {
     }
 
     fn open(paths: &[&str]) -> Open {
-        let paths = paths.iter().map(|path| (*path).to_owned()).collect();
+        let paths = paths
+            .iter()
+            .map(|path| ((*path).to_owned(), None))
+            .collect();
 
         Arc::new(Mutex::new(paths))
     }

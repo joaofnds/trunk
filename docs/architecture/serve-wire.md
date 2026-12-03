@@ -205,10 +205,14 @@ When the server's output ends, every command still waiting for its reply is reje
 with `connection_ended`, whose message names the machine. None of them is sent again,
 because the viewing side cannot tell whether the server ran one. The next command for
 that machine starts a new connection. A server holds a repository only once it was asked
-to open it, so the viewing side remembers each `open_repo` it sent a machine until a
-`close_repo` or `force_close_repo` for the same path, sends those again on the new
-connection, and waits for their replies before it sends the command that needed the
-connection. Nothing else the window told the old server is sent again.
+to open it, and leaves out of its graph only the refs it was told to hide. So the viewing
+side remembers each `open_repo` it sent a machine until a `close_repo` or
+`force_close_repo` for the same path, and with it the last `set_ref_visibility` for that
+path. On the new connection it sends each `open_repo` again, then that
+`set_ref_visibility`, and waits for each reply before it sends the command that needed
+the connection. Nothing else the old server held is rebuilt. What it kept to undo a
+branch deletion and an operation it was running are gone with it, and it numbers its
+graph revisions from the start again.
 
 A `repo-changed` the server pushes for a repository the window has open on that machine
 is read into the payload `src-tauri/src/watcher.rs` defines and emitted to the window as

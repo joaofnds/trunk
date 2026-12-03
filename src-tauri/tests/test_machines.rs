@@ -60,7 +60,21 @@ impl Delta {
 
     /// What `command` answers for the repository at `path` on the machine.
     fn answer(&self, command: &str, path: &str) -> Answer {
-        let arguments = json!({ "path": format!("ssh://delta{path}") });
+        self.answer_to(command, json!({ "path": format!("ssh://delta{path}") }))
+    }
+
+    /// What hiding the ref `hidden` answers for the repository at `path` there.
+    fn hide(&self, path: &str, hidden: &str) -> Answer {
+        let arguments = json!({
+            "path": format!("ssh://delta{path}"),
+            "visibility": { "hiddenRefs": [hidden], "hiddenStashes": [] },
+            "loaded": 200,
+        });
+
+        self.answer_to("set_ref_visibility", arguments)
+    }
+
+    fn answer_to(&self, command: &str, arguments: Value) -> Answer {
         let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
         let (answered, answers) = mpsc::channel();
 
@@ -81,19 +95,26 @@ impl Delta {
             .unwrap()
             .lines()
             .map(|line| {
-                serde_json::from_str::<Value>(line).map_or_else(
-                    |_| line.into(),
-                    |sent| {
-                        format!(
-                            "{} {}",
-                            sent["cmd"].as_str().unwrap(),
-                            sent["args"]["path"].as_str().unwrap()
-                        )
-                    },
-                )
+                serde_json::from_str::<Value>(line).map_or_else(|_| line.into(), |sent| said(&sent))
             })
             .collect()
     }
+}
+
+/// A command as these tests name it: what it is, the repository it acts on, and the
+/// refs it hides when it hides any.
+fn said(sent: &Value) -> String {
+    let command = format!(
+        "{} {}",
+        sent["cmd"].as_str().unwrap(),
+        sent["args"]["path"].as_str().unwrap()
+    );
+    let Some(hidden) = sent["args"]["visibility"]["hiddenRefs"].as_array() else {
+        return command;
+    };
+
+    let hidden: Vec<&str> = hidden.iter().filter_map(Value::as_str).collect();
+    format!("{command} hiding {}", hidden.join(" "))
 }
 
 /// The first message names a beat so rare that none falls due inside a test.
@@ -185,6 +206,66 @@ fn a_new_connection_opens_the_repository_the_window_has_open_before_it_answers()
     );
 }
 
+#[test]
+fn a_new_connection_hides_the_refs_the_window_hid_before_it_answers() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.hide("/repository", "refs/heads/topic").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(
+        delta.heard().split_off(4),
+        [
+            "connected",
+            "open_repo /repository",
+            "set_ref_visibility /repository hiding refs/heads/topic",
+            "get_status /repository"
+        ]
+    );
+}
+
+#[test]
+fn a_new_connection_hides_only_what_the_window_hid_last() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.hide("/repository", "refs/heads/topic").unwrap();
+    delta.hide("/repository", "refs/heads/other").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(
+        delta.heard().split_off(6),
+        [
+            "open_repo /repository",
+            "set_ref_visibility /repository hiding refs/heads/other",
+            "get_status /repository"
+        ]
+    );
+}
+
+#[test]
+fn a_repository_the_window_opens_again_keeps_the_refs_it_hid() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.hide("/repository", "refs/heads/topic").unwrap();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(
+        delta.heard().split_off(6),
+        [
+            "open_repo /repository",
+            "set_ref_visibility /repository hiding refs/heads/topic",
+            "get_status /repository"
+        ]
+    );
+}
+
 /// What a second connection is sent after the window opened a repository and closed
 /// it with `closes` on the first.
 fn heard_after_closing_with(closes: &str) -> Vec<String> {
@@ -212,6 +293,19 @@ fn a_new_connection_leaves_a_repository_the_window_force_closed_unopened() {
         heard_after_closing_with("force_close_repo"),
         ["get_status /other"]
     );
+}
+
+#[test]
+fn a_new_connection_leaves_a_repository_closed_before_its_refs_were_hidden_unopened() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.answer("close_repo", "/repository").unwrap();
+    delta.hide("/repository", "refs/heads/topic").unwrap();
+    delta.answer(HANGS_UP, "/other").unwrap_err();
+
+    delta.answer("get_status", "/other").unwrap();
+
+    assert_eq!(delta.heard().split_off(6), ["get_status /other"]);
 }
 
 #[test]
