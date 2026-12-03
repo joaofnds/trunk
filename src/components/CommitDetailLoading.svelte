@@ -8,6 +8,8 @@ interface Props {
 	nav?: CommitNav | null;
 	onnavigate?: (oid: string) => void;
 	pagerKeys?: boolean;
+	/** The machine the commit's read waits for, while it cannot be reached. */
+	awaiting?: string | null;
 }
 
 let {
@@ -16,12 +18,16 @@ let {
 	nav = null,
 	onnavigate,
 	pagerKeys = true,
+	awaiting = null,
 }: Props = $props();
 
 const shortOid = $derived(oid.slice(0, 7));
 </script>
 
-<div class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface">
+<div
+	class="w-full min-w-0 flex flex-col h-full overflow-hidden bg-surface"
+	data-testid="commit-detail-pending"
+>
 	<CommitDetailToolbar
 		{oid}
 		{shortOid}
@@ -34,6 +40,10 @@ const shortOid = $derived(oid.slice(0, 7));
 		role="status"
 		class="flex-1 min-h-0 flex items-center justify-center text-text-subtle text-body"
 	>
-		Loading commit {shortOid}…
+		{#if awaiting === null}
+			Loading commit {shortOid}…
+		{:else}
+			Commit {shortOid} opens once {awaiting} answers.
+		{/if}
 	</div>
 </div>

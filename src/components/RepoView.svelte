@@ -55,10 +55,12 @@ import {
 } from "../lib/loaded-diffs.js";
 import {
 	failedForNoConnection,
+	machineConnections,
 	rejectedAsNotConnected,
 } from "../lib/machine-connections.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
+import { machineOf } from "../lib/path.js";
 import { span } from "../lib/perf.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import {
@@ -744,6 +746,11 @@ let commitRead: {
 	generation: number;
 	landed: Promise<void>;
 } | null = null;
+// The machine the pressed commit's read waits for, once that read was refused
+// because the machine could not be reached. The press stands, and the read is
+// made again as soon as the machine is connected.
+let commitReadAwaits = $state<string | null>(null);
+const connections = machineConnections();
 let navigationIntent = 0;
 const mergePicks = createMergePicks();
 const unlistedDrafts = $derived.by(() => {
@@ -813,8 +820,16 @@ $effect(() => {
 	};
 });
 let loadingCommitOid = $derived(
-	commitReadPending && commitReadOverdue ? requestedCommitOid : null,
+	commitReadPending && (commitReadOverdue || commitReadAwaits !== null)
+		? requestedCommitOid
+		: null,
 );
+$effect(() => {
+	const machine = commitReadAwaits;
+	if (machine === null || connections?.notConnected(machine) !== null) return;
+
+	untrack(readPressedCommitAgain);
+});
 
 // Diff-in-view navigation (spec 2026-08-18): non-null = mode active. Remembers
 // the path last opened (click or auto-open) so a commit switch can reopen it.
@@ -1408,12 +1423,14 @@ function snapshotNavigationIntent(): () => boolean {
 }
 
 function cancelPendingCommitSelection() {
+	commitReadAwaits = null;
 	navigationIntent += 1;
 	commitSelectGeneration += 1;
 	requestedCommitOid = selectedCommitOid;
 }
 
 function clearCommit() {
+	commitReadAwaits = null;
 	navigationIntent += 1;
 	commitSelectGeneration += 1;
 	commitDiffLoadSeq += 1;
@@ -1776,6 +1793,7 @@ async function readCommit({
 	oid: string;
 	gen: number;
 }) {
+	commitReadAwaits = null;
 	// Statistics supplement usable details and files; failure only omits totals.
 	const statistics = safeInvoke<DiffStat>("commit_stat", {
 		path,
@@ -1853,10 +1871,24 @@ async function readCommit({
 		if (!repoViewActive || path !== repoPath || gen !== commitSelectGeneration)
 			return;
 
-		if (!rejectedAsNotConnected(error))
-			reportErrorToast(error, "Could not load commit details");
+		if (rejectedAsNotConnected(error)) {
+			commitReadAwaits = machineOf(path);
+			return;
+		}
+
+		reportErrorToast(error, "Could not load commit details");
 		cancelPendingCommitSelection();
 	}
+}
+
+function readPressedCommitAgain() {
+	commitReadAwaits = null;
+	const oid = requestedCommitOid;
+	if (oid === null || !repoPath) return;
+
+	const gen = ++commitSelectGeneration;
+	const landed = readCommit({ path: repoPath, oid, gen });
+	commitRead = { oid, generation: gen, landed };
 }
 
 /** Reads the diff a pager step will open before the step publishes the new
@@ -3301,6 +3333,7 @@ async function handleRebaseStart(
 				{:else if loadingCommitOid}
 					<CommitDetailLoading
 						oid={loadingCommitOid}
+						awaiting={commitReadAwaits}
 						onclose={clearCommit}
 						nav={requestedCommitNav}
 						onnavigate={navigateToCommit}

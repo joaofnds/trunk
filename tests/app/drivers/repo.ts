@@ -129,6 +129,15 @@ export class RepoDriver {
 		);
 	}
 
+	/** What the details pane says of a pressed commit it does not show yet. */
+	pendingCommitSays(): string | null {
+		return (
+			document
+				.querySelector('[data-testid="commit-detail-pending"] [role="status"]')
+				?.textContent?.trim() ?? null
+		);
+	}
+
 	/** Whether the graph shows a commit's row as the selected one. */
 	showsAsSelected(summary: string): boolean {
 		return commitRow(summary)?.getAttribute("aria-selected") === "true";

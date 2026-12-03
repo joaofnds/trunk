@@ -1208,27 +1208,6 @@ describe("RepoView commit selection", () => {
 			);
 		});
 
-		describe("because its machine is not connected", () => {
-			it("returns the selection to the commit it was on and leaves why to the tab", async () => {
-				await openRepository();
-				await selectCommit("first");
-				await screen.findByText("first.txt");
-				const detail = host.holdNextReply("get_commit_detail");
-				await selectCommit("second");
-				await detail.entered;
-
-				detail.reject({
-					code: "machine_not_connected",
-					message: "Not connected to delta.",
-				});
-				await drainReplies();
-
-				expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
-				expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
-				expect(toasts.items).toEqual([]);
-			});
-		});
-
 		describe("because the connection to its machine ended before it answered", () => {
 			it("says so", async () => {
 				await openRepository();
@@ -1439,8 +1418,8 @@ describe("RepoView commit selection", () => {
 					await tick();
 
 					detail.reject({
-						code: "machine_not_connected",
-						message: "Not connected.",
+						code: "git_error",
+						message: "The object could not be read.",
 					});
 
 					expect(await screen.findByText("first file content")).toBeVisible();
@@ -1451,8 +1430,8 @@ describe("RepoView commit selection", () => {
 
 		describe("when the read is refused", () => {
 			const refusal = {
-				code: "machine_not_connected",
-				message: "Not connected.",
+				code: "git_error",
+				message: "The object could not be read.",
 			};
 
 			it("shows the details of the commit the selection returns to", async () => {
