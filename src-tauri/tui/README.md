@@ -1,0 +1,38 @@
+# trunk-tui
+
+Trunk's branch sidebar and commit graph, drawn in a terminal. It reads a repository and
+changes nothing in it. The graph layout comes from Trunk's own `trunk-git` crate, so the
+lanes, colours and rails match the desktop app's.
+
+## Run it
+
+```bash
+mise exec -- cargo run -- /path/to/repo   # defaults to the current directory
+```
+
+The terminal needs truecolor (24-bit) support and a font with the box-drawing characters.
+
+| Keys | Does |
+|------|------|
+| `j` `k`, arrows | Move the selection |
+| `g` `G`, Home End | Go to the first or last row |
+| PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
+| Tab | Switch between the sidebar and the graph |
+| Enter | In the sidebar, select the ref's commit in the graph |
+| `q`, Esc, Ctrl-c | Quit |
+
+To see one frame without a terminal, as text or as HTML:
+
+```bash
+mise exec -- cargo run --example frame -- /path/to/repo 132 44 text
+```
+
+## Build
+
+`trunk-git` is a git dependency on a local clone of the trunk repository, pinned to one
+commit, so this builds only on a machine with that clone at the path in `Cargo.toml`.
+
+```bash
+mise exec -- cargo test
+mise exec -- cargo clippy --all-targets
+```
