@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stands in for the Tailscale client in a test. `status --json` prints the status in
+# the file TAILSCALE_STAND_IN_STATUS names, which is how the machine it runs on
+# stands on its tailnet. It is asked nothing else.
+set -eu
+
+[ "$*" = "status --json" ] || exit 2
+exec cat "${TAILSCALE_STAND_IN_STATUS:?names the status to print}"

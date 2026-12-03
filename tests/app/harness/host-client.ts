@@ -1,25 +1,10 @@
-import {
-	type ChildProcess,
-	execFile,
-	execFileSync,
-	spawn,
-} from "node:child_process";
-import {
-	appendFileSync,
-	closeSync,
-	constants,
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	openSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { descendantsOf, isRunning } from "./processes.js";
+import { descendantsOf } from "./processes.js";
+import { type ReachedAs, Tailnet } from "./tailnet.js";
 import { waitFor } from "./wait.js";
 
 /** One `TestContextBuilder` verb, as the host protocol carries it. */
@@ -61,13 +46,12 @@ export interface AssetResponse {
 }
 
 export interface HostOptions {
-	/** Reach other machines through the stand-in for `ssh`, which runs the built
-	 *  `trunk serve` on this machine under a home of its own. Without it the host
-	 *  is given no `ssh` program to run. */
+	/** Reach other machines on a tailnet whose every machine is this one, as
+	 *  `Tailnet` says. Without it the host is given no Tailscale client to run. */
 	otherMachines?: boolean;
-	/** What is run as `ssh` is a wrapper that starts the stand-in as a child of
-	 *  its own and waits for it, where the stand-in itself is run otherwise. */
-	sshIsWrapped?: boolean;
+	/** Who Serve on those machines says a connection comes from. The machines'
+	 *  owner unless a test says otherwise. */
+	reachedAs?: ReachedAs;
 }
 
 interface Pending {
@@ -84,8 +68,6 @@ interface Pending {
 
 const DEFAULT_HOST = "src-tauri/target/debug/examples/app_host";
 const DEFAULT_CLI = "src-tauri/target/debug/trunk";
-const SSH_STAND_IN = "tests/support/ssh-stand-in";
-const SSH_WRAPPER = "tests/support/ssh-wrapper";
 
 /**
  * How long `shutdown` gives the host to exit by itself, which it does in
@@ -142,20 +124,19 @@ export class HostClient {
 	private closing = false;
 	private removed = false;
 	private sampled = false;
-	/** The reading end of the pipe a connection that is never made waits at,
-	 *  held until the host's home is removed. */
-	private held: number | null = null;
 
 	/** Invariant 7: a crashed test that skips `teardown` must not leave a host
 	 *  process holding a tempdir. */
 	private readonly reap = () => {
 		this.child.kill("SIGKILL");
+		this.tailnet?.kill();
 		rmSync(this.home, { recursive: true, force: true });
 	};
 
 	private constructor(
 		child: ChildProcess,
 		readonly home: string,
+		private readonly tailnet: Tailnet | null,
 	) {
 		this.child = child;
 	}
@@ -168,15 +149,18 @@ export class HostClient {
 
 	static async spawn(options: HostOptions = {}): Promise<HostClient> {
 		const home = mkdtempSync(join(tmpdir(), "trunk-app-host-"));
-		const held = options.otherMachines ? pipeHeldIn(home) : null;
+		const tailnet = options.otherMachines
+			? await Tailnet.start(
+					join(home, "tailnet"),
+					otherMachineEnvironment(home),
+					options.reachedAs ?? "the owner",
+				)
+			: null;
 		const child = spawn(hostBinary(), [], {
-			env: options.otherMachines
-				? { ...hostEnvironment(home), ...otherMachines(home, options) }
-				: hostEnvironment(home),
+			env: { ...hostEnvironment(home), ...tailnet?.viewerEnvironment() },
 			stdio: ["pipe", "pipe", "pipe"],
 		});
-		const client = new HostClient(child, home);
-		client.held = held;
+		const client = new HostClient(child, home, tailnet);
 
 		await client.listen();
 		return client;
@@ -319,66 +303,54 @@ export class HostClient {
 		return (await this.request({ verb: "asset", url })) as AssetResponse;
 	}
 
-	/** The process of each server the host started on another machine, running
-	 *  or ended. */
+	/** The process of each session a server on another machine began for the
+	 *  host, running or ended. */
 	servers(): number[] {
-		const started = join(otherMachineHome(this.home), "servers");
-		if (!existsSync(started)) return [];
-
-		return readFileSync(started, "utf8").trim().split("\n").map(Number);
+		return this.tailnet?.servers() ?? [];
 	}
 
-	/** Ends each of those servers still running, the way a crash does, and
+	/** Ends each of those sessions still running, the way a crash does, and
 	 *  returns once they have gone. The host may have started another by then,
 	 *  since it connects again as soon as a connection ends with a repository
 	 *  open. */
 	async endServers(): Promise<void> {
-		const running = this.servers().filter(isRunning);
-		for (const server of running) process.kill(server, "SIGKILL");
-
-		await haveEnded(() => running);
+		await this.tailnet?.endServers();
 	}
 
-	/** Has `machine` refuse every connection from now on and ends the servers
+	/** Has `machine` refuse every connection from now on and ends the sessions
 	 *  running, as a machine that drops off the network does. */
 	async stopAnswering(machine: string): Promise<void> {
-		this.sign("not-answering", machine);
+		this.requireTailnet().sign(machine, "not-answering");
 
 		await this.endServers();
 	}
 
 	/** Has `machine` take every connection from now on and never answer on it,
-	 *  and ends the servers running, as a machine does whose packets are dropped
-	 *  on the way. */
+	 *  and ends the sessions running, as a machine does whose packets are
+	 *  dropped on the way. */
 	async hang(machine: string): Promise<void> {
-		this.sign("hanging", machine);
+		this.requireTailnet().sign(machine, "hanging");
 
 		await this.endServers();
 	}
 
-	/** Has no connection to `machine` be made from now on, and ends the servers
-	 *  running. The `ssh` of each try still waits to connect, reads none of its
-	 *  input, and so does not end when the host lets go of it or ends. */
+	/** Has no connection to `machine` be made from now on, and ends the sessions
+	 *  running. Each try still waits, until the host closes its connection. */
 	async neverConnect(machine: string): Promise<void> {
-		this.sign("connecting", machine);
+		this.requireTailnet().sign(machine, "connecting");
 
 		await this.endServers();
 	}
 
-	/** Leaves the stand-in for `ssh` the sign `kind` for `machine`. */
-	private sign(kind: string, machine: string): void {
-		const signs = join(otherMachineHome(this.home), kind);
-		mkdirSync(signs, { recursive: true });
-		writeFileSync(join(signs, machine), "");
+	/** The number of each connection the host made that was never answered or
+	 *  never made, whether the host still holds it open or not. */
+	neverAnswered(): number[] {
+		return this.tailnet?.neverAnswered() ?? [];
 	}
 
-	/** The process of each connection the host made that never answered or was
-	 *  never made, still waiting or ended. */
-	hung(): number[] {
-		const hung = join(otherMachineHome(this.home), "hung");
-		if (!existsSync(hung)) return [];
-
-		return readFileSync(hung, "utf8").trim().split("\n").map(Number);
+	/** The number of each of those connections the host still holds open. */
+	stillWaiting(): number[] {
+		return this.tailnet?.stillWaiting() ?? [];
 	}
 
 	/** Has every try at connecting the host is making now go on for longer than
@@ -398,8 +370,7 @@ export class HostClient {
 
 	/** Has `machine` answer connections again. */
 	answerAgain(machine: string): void {
-		for (const sign of ["not-answering", "hanging", "connecting"])
-			rmSync(join(otherMachineHome(this.home), sign, machine), { force: true });
+		this.requireTailnet().answerAgain(machine);
 	}
 
 	/** Closes the host's input, as a runner that died does, and returns once the
@@ -443,24 +414,21 @@ export class HostClient {
 		await this.reaped();
 	}
 
-	/** The servers and the connections on other machines that still run once
-	 *  each has had the time a wait gives it to end. None when the application
-	 *  left nothing of its own running there. */
-	async leftRunning(): Promise<number[]> {
-		const started = () => [...this.servers(), ...this.hung()];
-		await haveEnded(started).catch(() => {});
+	/** The sessions on other machines that still run, and the connections the
+	 *  host made that are still open, once each has had the time a wait gives it
+	 *  to end. None when the application left nothing of its own running there. */
+	async leftRunning(): Promise<string[]> {
+		await this.haveLeftNothing().catch(() => {});
 
-		return started().filter(isRunning);
+		return this.tailnet?.leftRunning() ?? [];
 	}
 
 	/**
-	 * Has the application quit, waits for the servers it started on other
-	 * machines and the connections that never answered to end, and removes the
-	 * tempdir `HOME`. A leaked host holds a tempdir open, so this runs even when
-	 * the process is already gone. A server still running would write its store
-	 * back into a home removed under it. A connection that was never made and
-	 * still waits ends when the pipe it waits at is let go of here, so a failed
-	 * test leaves none.
+	 * Has the application quit, waits for the sessions it began on other
+	 * machines to end and the connections it made to close, ends the servers on
+	 * those machines, and removes the tempdir `HOME`. A leaked host holds a
+	 * tempdir open, so this runs even when the process is already gone. A session
+	 * still running would write its store back into a home removed under it.
 	 */
 	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.removed) return;
@@ -469,11 +437,27 @@ export class HostClient {
 		await this.quit({ graceMs });
 		process.off("exit", this.reap);
 		try {
-			await haveEnded(() => [...this.servers(), ...this.hung()]);
+			await this.haveLeftNothing();
 		} finally {
-			if (this.held !== null) closeSync(this.held);
+			await this.tailnet?.close();
 			rmSync(this.home, { recursive: true, force: true });
 		}
+	}
+
+	/** Returns once nothing the host began on other machines runs and no
+	 *  connection it made is open. It asks on every look, since a host still going
+	 *  may begin more. */
+	private async haveLeftNothing(): Promise<void> {
+		await waitFor(
+			"the sessions and connections on other machines to end",
+			() => (this.tailnet?.leftRunning().length ? null : true),
+		);
+	}
+
+	private requireTailnet(): Tailnet {
+		if (!this.tailnet) throw new Error("the host reaches no other machine");
+
+		return this.tailnet;
 	}
 
 	/**
@@ -663,55 +647,16 @@ function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	return env;
 }
 
-/** What makes the host reach other machines through the stand-in for `ssh`, or
- *  through the wrapper that starts it. */
-function otherMachines(home: string, options: HostOptions): NodeJS.ProcessEnv {
-	const ssh = options.sshIsWrapped ? SSH_WRAPPER : SSH_STAND_IN;
-
-	return {
-		TRUNK_SSH: join(process.cwd(), ssh),
-		TRUNK_SERVER_BINARY: cliBinary(),
-		SSH_STAND_IN_HOME: otherMachineHome(home),
-	};
-}
-
-function otherMachineHome(home: string): string {
-	return join(home, "other-machine");
-}
-
-/**
- * Makes the pipe `held` in the other machine's home and returns its reading
- * end. A connection that is never made waits by writing more to that pipe than
- * it takes, so it ends when this end is closed, the runner's death included,
- * and not when the host lets go of it.
- */
-function pipeHeldIn(home: string): number {
-	const there = otherMachineHome(home);
-	mkdirSync(there, { recursive: true });
-	const pipe = join(there, "held");
-	execFileSync("mkfifo", [pipe]);
-
-	return openSync(pipe, constants.O_RDONLY | constants.O_NONBLOCK);
-}
-
-/** What `tests/support/ssh-stand-in` gives a command it runs on the other
- *  machine: the host's environment with that machine's home and review store. */
+/** The environment a Trunk runs in on another machine: the host's, with that
+ *  machine's home and review store. */
 function otherMachineEnvironment(home: string): NodeJS.ProcessEnv {
-	const there = otherMachineHome(home);
+	const there = join(home, "other-machine");
 
 	return {
 		...hostEnvironment(home),
 		HOME: there,
 		TRUNK_DATA_DIR: join(there, "review-store"),
 	};
-}
-
-/** Returns once none of `servers` is running. It asks for them on every look,
- *  since a host still going may record another. */
-async function haveEnded(servers: () => readonly number[]): Promise<void> {
-	await waitFor("the servers on other machines to end", () =>
-		servers().some(isRunning) ? null : true,
-	);
 }
 
 function requireStream<T>(stream: T | null): T {

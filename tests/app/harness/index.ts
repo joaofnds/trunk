@@ -16,6 +16,7 @@ import { FakeWindow } from "../fakes/window.js";
 import { installDomPolyfills, restoreDomPolyfills } from "./dom.js";
 import { HostClient, type RepoSpec } from "./host-client.js";
 import { TauriInternals } from "./internals.js";
+import type { ReachedAs } from "./tailnet.js";
 import { describeTimeout, driveWaitsWith } from "./wait.js";
 
 export type { RepoSpec, SpecStep } from "./host-client.js";
@@ -30,8 +31,9 @@ export interface SetupOptions {
 	viewportHeight?: number;
 	/** Whether the application reaches other machines, as `HostOptions` says. */
 	otherMachines?: boolean;
-	/** Whether what is run as `ssh` is a wrapper, as `HostOptions` says. */
-	sshIsWrapped?: boolean;
+	/** Who the other machines say a connection comes from, as `HostOptions`
+	 *  says. */
+	reachedAs?: ReachedAs;
 }
 
 interface Running {
@@ -59,7 +61,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 
 	const host = await HostClient.spawn({
 		otherMachines: options.otherMachines,
-		sshIsWrapped: options.sshIsWrapped,
+		reachedAs: options.reachedAs,
 	});
 	const internals = new TauriInternals(host);
 	const root = document.createElement("div");

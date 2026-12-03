@@ -202,18 +202,27 @@ A repository on another machine, in `tests/app/remote-repository.test.ts`,
 dialog with that name, and the tab shows that repository's commits, read by a
 `trunk serve` the application started. `app.openOnDelta(subject)` opens the seeded
 repository that way and returns once the tab lists the commit with that subject, which is
-how a scenario that is about something else gets there. `setup({ otherMachines: true })` gives the host
-`tests/support/ssh-stand-in` as its `ssh`. The stand-in runs the command it is given on this
-machine, under a home of its own inside the host's tempdir, so the server it starts is the
-built `trunk` and its review store is never the user's. It records each server's process in
-that home, and `teardown()` waits for every one of them to end before it removes the tempdir,
-so a test that leaves a server running fails in its teardown.
-`app.endServersOnOtherMachines()` ends each one running from outside the application, the
+how a scenario that is about something else gets there. `setup({ otherMachines: true })` puts
+the host on a tailnet of stand-ins, in `tests/app/harness/tailnet.ts`. The host is given
+`tests/support/tailscale-stand-in` as its Tailscale client, which prints a status the harness
+writes, and every machine it dials reaches one stand-in for Tailscale Serve on a loopback port,
+through `TRUNK_TAILNET_AT`. That stand-in holds a certificate for every name on the tailnet,
+signed by a root the harness makes for the run and the host trusts through
+`TRUNK_TAILNET_ROOT`, and forwards each request with the login header Serve sets to a
+`trunk serve --port 0` it starts for that machine on its first connection. Each of those runs
+on this machine, under a home of its own inside the host's tempdir, so it is the built `trunk`
+and its review store is never the user's. The harness records each session's process from what
+the server prints, and `teardown()` waits for every session to end and every connection the
+host made to close before it removes the tempdir, so a test that leaves either fails in its
+teardown. `setup({ otherMachines: true, reachedAs: "another login" })` has the stand-in say
+each request comes from a login other than the machine's own, and `reachedAs: "a tagged
+device"` has it say no login at all, as Serve does for a tagged device.
+`app.endServersOnOtherMachines()` ends each session running from outside the application, the
 way a crash does, and returns once those have gone. What the tab asks for next is served by a
-server the application has to start, and a tab still asking when its server ends may have
-that server before the call returns. The machine named `unreachable`
-is the one the stand-in refuses to connect to. Without the option the host is given no `ssh`
-program and reaches no machine. The host watches no repository, but a server it starts does,
+session the application has to begin, and a tab still asking when its session ends may have
+that session before the call returns. The machine named `unreachable` is the one the stand-in
+drops every connection to during its TLS handshake. Without the option the host is given no
+Tailscale client and reaches no machine. The host watches no repository, but a server it starts does,
 so a file `app.repo.writeWorkingTreeFile` writes in a repository open on delta reaches the
 tab with no call to `app.events.externalChange`, and so does the report each server makes of
 the whole repository once its watch has begun. A test there waits for what the tab shows.
@@ -224,12 +233,12 @@ A machine that stops answering, one scenario to a file: what the tab says of it,
 `tests/app/remote-reconnect.test.ts`, Retry, in `tests/app/remote-retry.test.ts`, and a
 server that ends while its machine still answers, which the tab says nothing of, in
 `tests/app/remote-server-replaced-quietly.test.ts`.
-`app.deltaStopsAnswering()` takes delta off the network: it writes a file named for the
-machine under `not-answering` in the stand-in's home, which makes the stand-in refuse
-that machine in the words `ssh` uses for one that timed out, and then ends its servers.
-`app.deltaAnswersAgain()` removes the file. `app.loseDelta()` does the first and returns
-what the tab then says, which `app.notConnected()` reads: the sentence, the line `ssh`
-wrote and the buttons offered, or null while the tab says nothing of the machine.
+`app.deltaStopsAnswering()` takes delta off the network: it signs the machine
+`not-answering`, which makes the stand-in for Serve drop each connection to it during the
+TLS handshake, as for `unreachable`, and then ends its sessions. `app.deltaAnswersAgain()`
+takes the sign away. `app.loseDelta()` does the first and returns what the tab then says,
+which `app.notConnected()` reads: the sentence, the reason and the buttons offered, or null
+while the tab says nothing of the machine.
 `app.toasts()` leaves that band out. The window's tries at reconnecting are timers of
 the injected scheduler, armed as background timers, so `app.settled()` does not wait for
 one and a scenario makes one fall due with `app.advanceBy`. Thirty seconds, the longest
@@ -246,39 +255,31 @@ answering again after tries it never answered, in
 `tests/app/remote-never-answers-comes-back.test.ts`, Retry, in
 `tests/app/remote-never-answers-retry.test.ts`, a repository opened on another machine
 while the try waits, in `tests/app/remote-never-answers-other-machine.test.ts`, and the
-`ssh` of a try that was given up, in `tests/app/remote-never-answers-ends-ssh.test.ts`.
+connection of a try that was given up, in
+`tests/app/remote-never-answers-closes-connection.test.ts`.
 What the tab says, and answers a pressed commit with, once a try at connecting again
 has gone on for longer than goes unsaid and is still under way is in
 `tests/app/remote-outlasts-grace.test.ts`.
-`app.goesSilent(machine)` writes a file named for the machine under `hanging` in the
-stand-in's home and ends its servers. The stand-in then takes each connection to that
-machine and writes nothing: it adds its process to the file `hung` in that home and
-reads its input to the end, which comes when the host lets go of it or exits, so
-`teardown()` waits for those processes as it does for the servers.
-`app.deltaAnswersAgain()` removes that file too.
+`app.goesSilent(machine)` signs the machine `hanging` and ends its sessions. The stand-in
+for Serve then finishes the TLS handshake of each connection to that machine and never
+answers its request: it counts the connection as never answered and reads it to the end,
+which comes when the host closes it or exits, so `teardown()` waits for those connections
+as it does for the sessions. `app.deltaAnswersAgain()` takes that sign away too.
 
 What the application leaves running on another machine, one scenario to a file: after it
 quits with a repository open there, in `tests/app/remote-quit-connected.test.ts`, after it
 quits during a try at a machine that never connects, in
-`tests/app/remote-quit-connecting.test.ts`, after a try is given up whose `ssh` a wrapper
-started, in `tests/app/remote-wrapped-ssh-given-up.test.ts`, and after the link is cut, in
+`tests/app/remote-quit-connecting.test.ts`, and after the link is cut, in
 `tests/app/remote-link-cut.test.ts`. What a host ended by a signal leaves is
 `tests/app/host-ended-by-signal.test.ts`, with no window: `host.endedBy(signal)` sends the
 host the signal and returns once its process has gone.
 `app.quit()` sends the host the `shutdown` verb, on which the application does what it does
 as it exits, and returns once the host's process has gone. `app.leftRunningOnOtherMachines()`
-gives each server and each unanswered connection the time of a wait to end and returns the
-ones still running, so a scenario expects none. `app.deltaNeverConnects()` writes a file
-named for the machine under `connecting` in the stand-in's home and ends its servers. The
-stand-in then adds its process to `hung` and waits whatever becomes of its input, as an
-`ssh` that still waits to connect does, by writing to the pipe `held` in that home until
-the pipe is full. The harness makes that pipe and holds its reading end until `teardown()`
-removes the home, so such a process ends then, or when the runner dies, if the application
-left it. One that starts after the reading end has gone ends at once, where opening the pipe
-only to write would wait for a reader for ever, and `tests/app/ssh-stand-in-never-connecting.test.ts`
-holds the stand-in to both. `setup({ otherMachines: true, sshIsWrapped: true })` gives the host
-`tests/support/ssh-wrapper` as its `ssh`, which starts the stand-in as a child of its own
-and waits for it, as a wrapper script that does not end in `exec` does.
+gives each session and each unanswered connection the time of a wait to end and returns the
+ones still running, so a scenario expects none. `app.deltaNeverConnects()` signs the machine
+`connecting` and ends its sessions. The stand-in for Serve then never finishes the TLS
+handshake of a connection to that machine, as when what it is sent is dropped on the way,
+and holds it open until the host closes it, or `teardown()` closes the stand-in.
 
 The host gives the application a grace and a time for a try that no clock moves
 (`src-tauri/tests/common/deadlines.rs`). `app.connectingTakesTooLong()` waits for a

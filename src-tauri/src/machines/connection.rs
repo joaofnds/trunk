@@ -1,21 +1,20 @@
-//! One machine's `trunk serve`, behind the `ssh` that started it. The messages are the
-//! ones `docs/architecture/serve-wire.md` describes.
+//! One session of the Trunk on another machine, over the stream that reaches it. The
+//! messages are the ones `docs/architecture/serve-wire.md` describes.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::convert::Infallible;
-use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::num::NonZeroU64;
-use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
+use super::reach::Carrier;
 use super::{Answer, Deadline, GiveUp, OutOfGrace, Settings, Timed};
-use crate::remote_ops::RemoteProcess;
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -63,7 +62,7 @@ pub struct Connection {
     link: Arc<Mutex<Link>>,
     /// Whether the server's output has ended, as the link has it, read without
     /// the lock on the link: a request being written holds that lock for as long
-    /// as `ssh` takes to read it, and whoever asks this holds the lock on every
+    /// as the stream takes it, and whoever asks this holds the lock on every
     /// machine.
     over: Arc<AtomicBool>,
     /// What a request is rejected with when the connection ends before its answer.
@@ -90,140 +89,6 @@ impl Link {
     }
 }
 
-/// Why no connection was made.
-#[derive(Debug)]
-pub struct Unreachable {
-    /// The system's error when `ssh` cannot be started, `UnexpectedEof` when its
-    /// output ends before the server's first message, `TimedOut` when the try was
-    /// given up before that message, and `InvalidData` when that message does not
-    /// say how often a beat is due.
-    reason: std::io::Error,
-    /// The last line `ssh` wrote for the user before it gave up, when it wrote any.
-    said: Option<String>,
-}
-
-/// Why, in the words a user is shown: what `ssh` wrote when its output ended before
-/// the server's first message, since only `ssh` knows why it gave up, and the reason
-/// otherwise, since what `ssh` wrote on the way to a server that answered is no
-/// reason. A try given up for the time it took says so, and then what `ssh` wrote
-/// last, which is as far as it got.
-impl std::fmt::Display for Unreachable {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match (&self.said, self.reason.kind()) {
-            (Some(said), std::io::ErrorKind::UnexpectedEof) => formatter.write_str(said),
-            (Some(said), std::io::ErrorKind::TimedOut) => {
-                write!(formatter, "{}, after ssh wrote: {said}", self.reason)
-            }
-            _ => self.reason.fmt(formatter),
-        }
-    }
-}
-
-impl From<std::io::Error> for Unreachable {
-    fn from(reason: std::io::Error) -> Self {
-        Self { reason, said: None }
-    }
-}
-
-/// Every `ssh` this Trunk started and has not seen end.
-///
-/// Each leads a process group of its own, and is ended by ending that group, so
-/// what an `ssh` started goes with it: the `ssh` a wrapper script runs, and the
-/// one that reaches a machine it jumps through. Ending the `ssh` alone leaves
-/// those running, and one of them that still waits to connect reads no input, so
-/// it would not notice that nothing is left to talk to. A group of its own takes
-/// the `ssh` out of the group a terminal interrupts, as it does the git this Trunk
-/// runs for a fetch or a push.
-#[derive(Default)]
-pub struct Started(Mutex<Running>);
-
-#[derive(Default)]
-struct Running {
-    /// The process of each `ssh`, which is also the id of its group. One is here
-    /// until just before it is waited for, so none names a process of anything else.
-    groups: HashSet<u32>,
-    /// Set once this Trunk is quitting, after which no `ssh` is started.
-    quitting: bool,
-}
-
-impl Started {
-    /// Start `ssh`, unless this Trunk is quitting. It is started under the lock
-    /// that `end_all` takes, so none is started while the ones running are ended.
-    fn start(self: &Arc<Self>, ssh: &mut Command) -> std::io::Result<Ssh> {
-        let mut running = self.0.lock().unwrap();
-        if running.quitting {
-            return Err(std::io::Error::other("Trunk is quitting"));
-        }
-
-        #[cfg(unix)]
-        {
-            crate::child::lead_own_session(ssh);
-            #[cfg(target_os = "macos")]
-            crate::child::inherit_only_stdio(ssh);
-        }
-        let child = ssh.spawn()?;
-        running.groups.insert(child.id());
-        drop(running);
-
-        Ok(Ssh {
-            child,
-            started: Arc::clone(self),
-        })
-    }
-
-    /// End every `ssh` still running, with what each started, and start none from
-    /// now on.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock on them is poisoned.
-    pub fn end_all(&self) {
-        let mut running = self.0.lock().unwrap();
-        running.quitting = true;
-
-        for &group in &running.groups {
-            end_group(group);
-        }
-    }
-
-    /// Whether `end_all` has ended them, so that an `ssh` which ends from now on
-    /// may have been ended by this Trunk.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock on them is poisoned.
-    pub fn has_ended_all(&self) -> bool {
-        self.0.lock().unwrap().quitting
-    }
-}
-
-/// An `ssh` that runs, and is ended with what it started when this is dropped,
-/// whichever way that comes about.
-struct Ssh {
-    child: Child,
-    started: Arc<Started>,
-}
-
-impl Drop for Ssh {
-    fn drop(&mut self) {
-        let mut running = self
-            .started
-            .0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        running.groups.remove(&self.child.id());
-        end_group(self.child.id());
-        drop(running);
-
-        let _ = self.child.wait();
-    }
-}
-
-/// End every process of the group that the `ssh` with the process id `leader` leads.
-fn end_group(leader: u32) {
-    RemoteProcess::background(leader).stop();
-}
-
 impl Connection {
     /// The connection over `link`, whose requests are rejected with `ended` once
     /// it has ended.
@@ -235,57 +100,45 @@ impl Connection {
         }
     }
 
-    /// Run `ssh` to `machine` with the server as its command, read past the server's
-    /// first message, and from then on write a beat as often as that message says and
-    /// hand `reported` each thing the server reports unasked. The `ssh` is
-    /// ended once its output is no longer read, whether it ended or said what cannot
-    /// be followed, so no server is left running behind a connection nothing uses.
-    /// `when_ended` is called after that, once. The `ssh` is one of `started` for as
-    /// long as it runs, and none is run once `started` has ended them all.
+    /// Reach the Trunk on `machine` as `settings` says, read past the server's first
+    /// message, and from then on write a beat as often as that message says and hand
+    /// `reported` each thing the server reports unasked. The stream is let go of once
+    /// its output is no longer read, whether it ended or said what cannot be
+    /// followed, which closes the connection and so ends the session there.
+    /// `when_ended` is called after that, once.
     ///
     /// The first message is waited for only until `deadline` gives the try up. The
-    /// `ssh` is then ended and waited for, like one whose output ended first, so a
-    /// machine that never answers leaves no process behind. The try begins for
-    /// `deadline` before `ssh` is started, so whatever sees that `ssh` running can
-    /// have the try given up. `out_of_grace` is what `deadline` calls before that,
-    /// once the try has gone on for longer than goes unsaid.
-    ///
-    /// What `ssh` writes for the user goes to a file with no name, since a pipe is
-    /// held open by whatever `ssh` leaves running and reading one to its end could
-    /// then wait for ever.
+    /// stream is then let go of like one whose output ended first, so a machine that
+    /// never answers is left holding no connection. The try begins for `deadline`
+    /// before the stream is reached for, so whatever sees the try under way can have
+    /// it given up. `out_of_grace` is what `deadline` calls before that, once the try
+    /// has gone on for longer than goes unsaid.
     ///
     /// # Errors
     ///
-    /// Returns why when no connection was made.
+    /// Returns why, in words a user is shown, when no connection was made: the
+    /// failure to reach the machine, `TimedOut` when the try was given up before the
+    /// server's first message, `UnexpectedEof` when the stream ended before it, and
+    /// `InvalidData` when that message does not say how often a beat is due.
     pub fn start(
         settings: &Settings,
         machine: &str,
-        started: &Arc<Started>,
         deadline: &Deadline,
         out_of_grace: OutOfGrace,
         reported: impl Fn(Reported) + Send + 'static,
         when_ended: impl FnOnce() + Send + 'static,
-    ) -> Result<Self, Unreachable> {
+    ) -> std::io::Result<Self> {
         let (opened, opening_read) = mpsc::channel();
         deadline.begins(Timed {
             out_of_grace,
             give_up: gives_up(opened.clone()),
         });
 
-        let mut said = tempfile::tempfile()?;
-        let mut ssh = started.start(
-            Command::new(&settings.ssh)
-                .args(arguments(machine, &settings.server))
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::from(said.try_clone()?)),
-        )?;
-        let input = ssh.child.stdin.take().expect("the child's input is piped");
-        let output = ssh
-            .child
-            .stdout
-            .take()
-            .expect("the child's output is piped");
+        let Carrier {
+            output,
+            input,
+            held,
+        } = settings.reach(machine)?;
 
         let reading = std::thread::Builder::new()
             .name("machine-opening".into())
@@ -301,11 +154,8 @@ impl Connection {
         let (beat, output) = match read {
             Ok(read) => read,
             Err(reason) => {
-                drop(ssh);
-                return Err(Unreachable {
-                    reason,
-                    said: last_line(&mut said),
-                });
+                drop(held);
+                return Err(reason);
             }
         };
 
@@ -328,7 +178,7 @@ impl Connection {
                 deliver(output, &answering, reported);
                 end(&answering, &unanswered);
                 drop(open);
-                drop(ssh);
+                drop(held);
                 when_ended();
             })?;
 
@@ -410,42 +260,6 @@ fn gives_up<Opening: Send + 'static>(opened: mpsc::Sender<std::io::Result<Openin
             "it did not answer in time",
         )));
     })
-}
-
-/// How much of the end of what `ssh` wrote is read for its last line, which is
-/// shown to the user and so is no longer than this.
-const LAST_LINE_BYTES: u64 = 512;
-
-/// The last line of `said` that says anything, or the end of that line when it is
-/// longer than is read.
-fn last_line(said: &mut (impl Read + Seek)) -> Option<String> {
-    let mut end = Vec::new();
-    said.seek(SeekFrom::End(0))
-        .and_then(|length| said.seek(SeekFrom::Start(length.saturating_sub(LAST_LINE_BYTES))))
-        .ok()?;
-    said.take(LAST_LINE_BYTES).read_to_end(&mut end).ok()?;
-
-    String::from_utf8_lossy(&end)
-        .lines()
-        .map(str::trim)
-        .rfind(|line| !line.is_empty())
-        .map(str::to_owned)
-}
-
-/// What `ssh` is run with: no terminal, then `machine` after `--` so that no name is
-/// read as an option, then the command the other machine's shell runs.
-fn arguments(machine: &str, server: &str) -> [String; 4] {
-    [
-        "-T".into(),
-        "--".into(),
-        machine.into(),
-        format!("{} serve", quoted(server)),
-    ]
-}
-
-/// `word` as one word of a shell command, whatever characters it holds.
-fn quoted(word: &str) -> String {
-    format!("'{}'", word.replace('\'', r"'\''"))
 }
 
 /// Read the server's first message. Returns how often it says a beat is due.
@@ -679,74 +493,6 @@ mod tests {
     use super::*;
     use crate::serve::Limits;
 
-    fn unreachable(kind: std::io::ErrorKind, said: Option<&str>) -> Unreachable {
-        Unreachable {
-            reason: std::io::Error::new(kind, "the reason"),
-            said: said.map(str::to_owned),
-        }
-    }
-
-    #[test]
-    fn a_machine_whose_ssh_ended_first_is_unreachable_for_what_ssh_wrote() {
-        let unreachable = unreachable(std::io::ErrorKind::UnexpectedEof, Some("ssh: gave up"));
-
-        assert_eq!(unreachable.to_string(), "ssh: gave up");
-    }
-
-    #[test]
-    fn a_machine_whose_ssh_ended_first_and_wrote_nothing_is_unreachable_for_the_reason() {
-        let unreachable = unreachable(std::io::ErrorKind::UnexpectedEof, None);
-
-        assert_eq!(unreachable.to_string(), "the reason");
-    }
-
-    #[test]
-    fn a_machine_whose_server_was_not_understood_is_unreachable_for_the_reason() {
-        let unreachable = unreachable(std::io::ErrorKind::InvalidData, Some("Warning: added"));
-
-        assert_eq!(unreachable.to_string(), "the reason");
-    }
-
-    #[test]
-    fn the_last_line_ssh_wrote_is_read_whole_after_much_else() {
-        let noise = "debug1: one more line of noise\n".repeat(1000);
-        let mut said = std::io::Cursor::new(format!("{noise}ssh: gave up\n\n"));
-
-        assert_eq!(last_line(&mut said).as_deref(), Some("ssh: gave up"));
-    }
-
-    #[test]
-    fn a_last_line_longer_than_is_read_keeps_its_end() {
-        let mut said = std::io::Cursor::new(format!("{}the end", "x".repeat(5000)));
-
-        let line = last_line(&mut said).unwrap();
-
-        assert_eq!(line.len() as u64, LAST_LINE_BYTES);
-        assert!(line.ends_with("xthe end"));
-    }
-
-    #[test]
-    fn ssh_that_wrote_nothing_has_no_last_line() {
-        let mut said = std::io::Cursor::new(String::new());
-
-        assert_eq!(last_line(&mut said), None);
-    }
-
-    #[test]
-    fn ssh_is_given_the_machine_as_one_argument_after_the_options_end() {
-        assert_eq!(
-            arguments("-oProxyCommand=evil", "/opt/trunk"),
-            ["-T", "--", "-oProxyCommand=evil", "'/opt/trunk' serve"]
-        );
-    }
-
-    #[test]
-    fn the_server_is_one_word_of_the_command_whatever_its_path_holds() {
-        let [.., command] = arguments("delta", "/Users/ada/It's here/trunk");
-
-        assert_eq!(command, r"'/Users/ada/It'\''s here/trunk' serve");
-    }
-
     /// What was written to a server, readable after the link took its writing end.
     #[derive(Clone, Default)]
     struct Written(Arc<Mutex<Vec<u8>>>);
@@ -767,8 +513,8 @@ mod tests {
         }
     }
 
-    /// What takes nothing written to it until the test lets it, as the pipe to an
-    /// `ssh` that has stopped reading does once it is full, and says when a write
+    /// What takes nothing written to it until the test lets it, as a stream to a
+    /// machine that has stopped reading does once it is full, and says when a write
     /// to it has begun.
     struct TakesNothing {
         begun: mpsc::Sender<()>,

@@ -6,7 +6,7 @@ import {
 	rejectedAsNotConnected,
 } from "./machine-connections.svelte.js";
 
-const SSH_GAVE_UP = "ssh: connect to host delta port 22: Operation timed out";
+const COULD_NOT_BE_REACHED = "it could not be reached";
 
 /** The connections of a window whose every try at `delta` goes as `tries`
  *  says: it still does not answer, the try could not be made at all, or the try
@@ -18,7 +18,11 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 		triedAt.push(clock.time);
 		if (tries === "cannot be made") throw new Error("preparing an update");
 		if (tries === "never end") await new Promise(() => {});
-		connections.heard({ machine, connected: false, reason: SSH_GAVE_UP });
+		connections.heard({
+			machine,
+			connected: false,
+			reason: COULD_NOT_BE_REACHED,
+		});
 	});
 	async function advance(ms: number) {
 		clock.advanceBy(ms);
@@ -29,7 +33,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 		connections.heard({
 			machine: "delta",
 			connected: false,
-			reason: SSH_GAVE_UP,
+			reason: COULD_NOT_BE_REACHED,
 		});
 	}
 
@@ -49,7 +53,7 @@ describe("MachineConnections", () => {
 		loseDelta();
 
 		expect(connections.notConnected("delta")).toEqual({
-			reason: SSH_GAVE_UP,
+			reason: COULD_NOT_BE_REACHED,
 		});
 	});
 

@@ -1,15 +1,15 @@
 //! Repositories on other machines.
 //!
-//! A repository command whose path names one is answered by the `trunk serve` on
-//! that machine, which this Trunk starts over the user's `ssh` on the first such
-//! command and keeps for the ones that follow
-//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
+//! A repository command whose path names one is answered by the Trunk on that
+//! machine, in a session this Trunk opens through Tailscale Serve there on the first
+//! such command and keeps for the ones that follow
+//! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`,
+//! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
 mod connection;
 mod deadline;
 mod name;
-#[cfg(unix)]
-mod told_to_end;
+mod reach;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Deref;
@@ -23,11 +23,10 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
-use connection::{Connection, Reported, Started, Unreachable, rejection};
+use connection::{Connection, Reported, rejection};
 pub use deadline::{Deadline, GiveUp, OutOfGrace, Timed};
 use name::Name;
-#[cfg(unix)]
-pub use told_to_end::leave_when_told_to_end;
+pub use reach::{SERVE_PORT, Settings};
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";
@@ -127,7 +126,7 @@ impl Notice {
 }
 
 /// What a command for `machine` is rejected with while it is not connected. It is
-/// rejected where it is made, so it waits for no `ssh`.
+/// rejected where it is made, so it waits for no connection.
 fn not_connected(machine: &str) -> Value {
     rejection(
         "machine_not_connected",
@@ -212,26 +211,6 @@ impl AssetRequest {
     }
 }
 
-/// The two programs that reach another machine.
-#[derive(Clone)]
-pub struct Settings {
-    /// What is run as `ssh`.
-    ssh: String,
-    /// The Trunk on the other machine, as a path there.
-    server: String,
-}
-
-impl Settings {
-    /// The programs `variable` names, `TRUNK_SSH` and `TRUNK_SERVER_BINARY`. `None`
-    /// unless it names both, and a Trunk without them reaches no machine.
-    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<Self> {
-        Some(Self {
-            ssh: variable("TRUNK_SSH")?,
-            server: variable("TRUNK_SERVER_BINARY")?,
-        })
-    }
-}
-
 /// The machines this Trunk has reached, each with one connection.
 pub struct Machines {
     shared: Arc<Shared>,
@@ -241,8 +220,6 @@ pub struct Machines {
 struct Shared {
     settings: Option<Settings>,
     deadline: Deadline,
-    /// Each `ssh` a try at connecting started, until it has ended.
-    started: Arc<Started>,
     reached: Mutex<HashMap<String, Reached>>,
     /// Notified each time a try at connecting is over or has run out of grace,
     /// for whatever waited for it.
@@ -278,7 +255,7 @@ struct Reached {
     /// with nothing between two starts.
     unused: bool,
     /// A try at connecting to the machine is under way. The lock on the machines
-    /// is let go for as long as a try waits for `ssh`, so that a machine that does
+    /// is let go for as long as a try waits for its connection, so that a machine that does
     /// not answer holds up nothing for another, and this says meanwhile that the
     /// machine has no connection to hand out and that no second try is to be made.
     /// A request for a machine that is not connected is answered at once all the
@@ -348,23 +325,14 @@ type Open = Arc<Mutex<BTreeMap<String, Hidden>>>;
 /// window has sent none since it opened it.
 type Hidden = Option<Map<String, Value>>;
 
-/// What the window is told through, for as long as the machines have not ended.
-/// A connection that ends after that was ended by this Trunk, which says nothing of
-/// its machine, and nothing tries to reach the machine again, so the window is told
-/// nothing from then on.
+/// What the window is told through, shared by every thread that has something to
+/// tell it of a machine.
 #[derive(Clone)]
 struct Tell(Arc<dyn Fn(Notice) + Send + Sync>);
 
 impl Tell {
-    /// Tells `tell` each notice until `started` has ended every `ssh`.
-    fn until_ended(started: &Arc<Started>, tell: impl Fn(Notice) + Send + Sync + 'static) -> Self {
-        let started = Arc::clone(started);
-
-        Self(Arc::new(move |notice| {
-            if !started.has_ended_all() {
-                tell(notice);
-            }
-        }))
+    fn new(tell: impl Fn(Notice) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(tell))
     }
 }
 
@@ -385,7 +353,6 @@ impl Machines {
             shared: Arc::new(Shared {
                 settings,
                 deadline,
-                started: Arc::default(),
                 reached: Mutex::default(),
                 tried: Condvar::new(),
                 tries: AtomicU64::new(0),
@@ -394,7 +361,7 @@ impl Machines {
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
-    /// request for a machine waits for `ssh` to connect to it, and a request made
+    /// request for a machine waits for a connection to it, and a request made
     /// while another tries to connect to its machine waits for that try and is sent
     /// on the connection it makes. No request waits for a try at another machine.
     /// A connection this makes hands `tell` each change its server reports in a
@@ -426,7 +393,7 @@ impl Machines {
         tell: impl Fn(Notice) + Send + Sync + 'static,
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
-        let tell = self.until_ended(tell);
+        let tell = Tell::new(tell);
 
         match self.shared.route(&request, &tell) {
             Ok(Route::There(connection)) => {
@@ -460,7 +427,7 @@ impl Machines {
         asset: &AssetRequest,
         tell: impl Fn(Notice) + Send + Sync + 'static,
     ) -> Result<(Vec<u8>, &'static str), Value> {
-        let tell = self.until_ended(tell);
+        let tell = Tell::new(tell);
         let connection = self
             .shared
             .connection_to_the_open_repository_of(asset, &tell)?;
@@ -481,7 +448,7 @@ impl Machines {
     /// Try once more to connect to `machine`, which `tell` was told is not
     /// connected, and hand `tell` how that went: the notices of a new connection and
     /// that the machine is connected, or that it still is not, with why this try
-    /// failed. It waits for `ssh`, until the try is given up at the latest. When
+    /// failed. It waits for the connection, until the try is given up at the latest. When
     /// a try at the machine is under way already, that one is the try asked for:
     /// this returns at once, and how the try goes is told to whatever began it. Any
     /// other machine is left as it is.
@@ -490,25 +457,7 @@ impl Machines {
     ///
     /// Panics when a lock on the connections is poisoned.
     pub fn reconnect(&self, machine: &str, tell: impl Fn(Notice) + Send + Sync + 'static) {
-        self.shared.reconnect(machine, &self.until_ended(tell));
-    }
-
-    /// End every `ssh` this Trunk started, with whatever each started, and start
-    /// none from now on. A try at connecting made after this fails saying Trunk
-    /// is quitting, and nothing is told from then on. For when the app quits: an
-    /// `ssh` that still waits to connect reads no input, so it does not notice that
-    /// this Trunk has gone.
-    ///
-    /// # Panics
-    ///
-    /// Panics when the lock on what was started is poisoned.
-    pub fn end(&self) {
-        self.shared.started.end_all();
-    }
-
-    /// What `tell` is told through.
-    fn until_ended(&self, tell: impl Fn(Notice) + Send + Sync + 'static) -> Tell {
-        Tell::until_ended(&self.shared.started, tell)
+        self.shared.reconnect(machine, &Tell::new(tell));
     }
 }
 
@@ -772,7 +721,7 @@ impl Shared {
     }
 
     /// What `remake` does once its try has begun, which is all of it that waits
-    /// for `ssh`.
+    /// for the connection.
     fn remakes(self: &Arc<Self>, trying: Try, settings: &Settings, tell: &Tell) {
         let machine = trying.machine.clone();
         let (mut reached, made) = self.makes(trying, settings, tell);
@@ -797,7 +746,7 @@ impl Shared {
     }
 
     /// Try once to connect to `machine`, which is known, and keep the connection
-    /// when one is made. The lock on the machines is let go while `ssh` is waited
+    /// when one is made. The lock on the machines is let go while the connection is waited
     /// for and taken again before this returns, and the machine is being tried
     /// between the two.
     fn attempt<'a>(
@@ -806,7 +755,7 @@ impl Shared {
         settings: &Settings,
         machine: &str,
         tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, Unreachable>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, std::io::Error>) {
         let trying = self.begins_a_try(&mut reached, machine);
         drop(reached);
 
@@ -836,7 +785,7 @@ impl Shared {
         }
     }
 
-    /// What `attempt` does once its try has begun: wait for `ssh` with the lock on
+    /// What `attempt` does once its try has begun: wait for the connection with the lock on
     /// the machines let go, then keep the connection when one was made and end
     /// the try under one hold of the lock, which is returned.
     fn makes<'a>(
@@ -844,7 +793,7 @@ impl Shared {
         trying: Try,
         settings: &Settings,
         tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, Unreachable>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, std::io::Error>) {
         let made = self.connect(settings, &trying, tell).map(Arc::new);
 
         let mut reached = self.reached.lock().unwrap();
@@ -892,7 +841,7 @@ impl Shared {
         settings: &Settings,
         trying: &Try,
         tell: &Tell,
-    ) -> Result<Connection, Unreachable> {
+    ) -> Result<Connection, std::io::Error> {
         let machine = trying.machine.as_str();
         let named = machine.to_owned();
         let watched = Arc::clone(&trying.open);
@@ -914,7 +863,6 @@ impl Shared {
         let connection = Connection::start(
             settings,
             machine,
-            &self.started,
             &self.deadline,
             Box::new(out_of_grace),
             reported,
@@ -1076,7 +1024,7 @@ fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
 }
 
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
-/// blocking pool, so the thread that delivered the command never waits for `ssh`.
+/// blocking pool, so the thread that delivered the command never waits for a connection.
 ///
 /// What the machines tell the window on the way is emitted as this Trunk's own
 /// events, so the tab hears a change there as it hears one here.
@@ -1091,8 +1039,9 @@ pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: Invoke
 }
 
 /// Try once more to connect to `machine`, which the window was told is not connected.
+///
 /// The window hears how that went as `machine-connection-changed`. It runs on the
-/// blocking pool, since it waits for `ssh`.
+/// blocking pool, since it waits for the connection.
 ///
 /// # Errors
 ///
@@ -1109,12 +1058,6 @@ pub async fn reconnect_machine<R: Runtime>(
         })
         .await
         .map_err(|_| "Connecting to the machine stopped unexpectedly".into())
-}
-
-/// End every `ssh` the app started to reach another machine, as `Machines::end`
-/// does. The app calls it as it exits.
-pub fn leave<R: Runtime>(app: &AppHandle<R>) {
-    app.state::<Machines>().end();
 }
 
 /// The bytes the asset URL `url` names on another machine, and their type.
@@ -1239,11 +1182,11 @@ mod tests {
         );
     }
 
-    /// What `ssh` writes when the machine it was asked for does not answer.
-    const SSH_GAVE_UP: &str = "ssh: connect to host delta port 22: Operation timed out";
+    /// Why a connection to a machine that does not answer was not made.
+    const NEVER_ANSWERED: &str = "the connection ended before its server answered";
 
-    /// `delta` while it does not answer. Its `ssh` is a script that adds a line to
-    /// `tries` each time it is run.
+    /// `delta` while it does not answer. Each connection to it is a script that adds
+    /// a line to `tries` and ends.
     struct DeltaNotAnswering {
         machines: Machines,
         tries: std::path::PathBuf,
@@ -1273,17 +1216,14 @@ mod tests {
 
             let directory = tempfile::TempDir::new().unwrap();
             let tries = directory.path().join("tries");
-            let ssh = directory.path().join("ssh");
-            let script = format!(
-                "#!/bin/sh\necho tried >>'{}'\necho '{SSH_GAVE_UP}' >&2\nexit 255\n",
-                tries.display()
-            );
-            std::fs::write(&ssh, script).unwrap();
-            std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
-            let settings = Settings {
-                ssh: ssh.to_str().unwrap().into(),
-                server: "trunk".into(),
-            };
+            let script = directory.path().join("delta");
+            std::fs::write(
+                &script,
+                format!("#!/bin/sh\necho tried >>'{}'\nexit 1\n", tries.display()),
+            )
+            .unwrap();
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let settings = Settings::program(script);
 
             Self {
                 machines: Machines::new(Some(settings), Deadline::told_by(drop)),
@@ -1318,7 +1258,7 @@ mod tests {
 
         /// The thread that read the connection gets to what it does at its end.
         fn its_end_is_acted_on(&self) {
-            let tell = self.machines.until_ended(self.telling());
+            let tell = Tell::new(self.telling());
             self.machines.shared.replace("delta", &tell);
         }
 
@@ -1335,7 +1275,7 @@ mod tests {
     }
 
     fn told_not_connected() -> Value {
-        json!({ "machine": "delta", "connected": false, "reason": SSH_GAVE_UP })
+        json!({ "machine": "delta", "connected": false, "reason": NEVER_ANSWERED })
     }
 
     #[test]
@@ -1442,10 +1382,9 @@ mod tests {
     }
 
     #[test]
-    fn a_trunk_given_no_ssh_program_reaches_no_machine() {
-        let only_the_server = |variable: &str| (variable != "TRUNK_SSH").then(|| "trunk".into());
+    fn a_trunk_given_no_tailscale_client_reaches_no_machine() {
         let machines = Machines::new(
-            Settings::from_environment(only_the_server),
+            Settings::from_environment(|_| None),
             Deadline::told_by(drop),
         );
         let (answered, answers) = std::sync::mpsc::channel();

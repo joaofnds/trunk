@@ -234,44 +234,49 @@ or `err` answers the window's call. Every repository command names its repositor
 `expectedRepoPath`, and that argument is replaced the same way when it carries the same
 name as `path`. `tests/test_classification.rs` fails a repository command that takes no
 `path`, or that takes another parameter naming a place which the viewing side would
-send on as the window wrote it. The first such command for a machine runs
+send on as the window wrote it. The first such command for a machine dials
 
-    <ssh> -T -- <machine> '<server>' serve
+    wss://<machine>.<tailnet suffix>:47801/
 
-and the connection lasts until the viewing Trunk exits, which closes the server's input,
-or until the server's output ends.
+where the suffix is the `MagicDNSSuffix` in `tailscale status --json`, read from the
+client `TRUNK_TAILSCALE` names, and trusts the certificate Serve answers with as the
+system trusts it, which holds the one Tailscale issues for the machine's name. The
+WebSocket carries the stream above in binary messages, split wherever they fall, and
+lasts until the viewing Trunk exits or the server's output ends. Closing it ends the
+session on the other machine, as Listening says, and the kernel closes it for a Trunk
+that is killed or crashes, so a viewing Trunk leaves nothing running on either machine
+however it ends.
 
-Each `ssh` is started as the leader of a process group of its own and is ended by ending
-that group, so whatever it started goes with it: the `ssh` a wrapper script runs as its
-child, and the one that reaches a machine it jumps through. Ending the `ssh` alone leaves
-those running, and one that still waits to connect reads no input, so it does not notice
-that nothing is left to talk to. A group of its own takes the `ssh` out of the group a
-terminal interrupts, and makes it a background job of that terminal, which a passphrase
-prompt there stops, as it does for the git Trunk runs for a fetch or a push. The viewing
-Trunk ends every such group as it exits and starts no `ssh` from then on, so a try at
-connecting made while it quits fails with `machine_unreachable` saying Trunk is quitting.
-From then on it also tells the window nothing: a connection that ends was ended by Trunk,
-which says nothing about its machine, and no try at reaching the machine will follow, so
-a tab that said it was reconnecting would say what is not so. A
-signal that tells Trunk to end, an interrupt from the terminal, a request to terminate or a
-hangup, ends every such group first and then ends Trunk as it would have without that. A
-Trunk that is killed outright or that crashes ends nothing: a server it reached ends when
-its input closes, and an `ssh` that still waited to connect goes on for as long as `ssh`
-itself waits.
+A Trunk started without `TRUNK_TAILSCALE` reaches no machine and fails the command with
+`machines_unavailable`. A try that makes no connection fails the command with
+`machine_unreachable`, whose message says why in words a user is shown:
 
-`<ssh>` is what `TRUNK_SSH` names and `<server>` is what `TRUNK_SERVER_BINARY` names, the
-path of the Trunk on the other machine. A Trunk started without both runs nothing and
-fails the command with `machines_unavailable`, which is how a released build behaves. A
-connection that ends before the first message fails the command with
-`machine_unreachable`, whose message gives the last line `ssh` wrote when it wrote one,
-since only `ssh` knows why it gave up.
+- what kept this machine's Tailscale client from saying where the tailnet is, such as
+  `Tailscale is not connected on this machine`;
+- `it could not be reached`, when no connection or TLS handshake was made with Serve on
+  that name;
+- `it answered with a certificate this machine does not trust`;
+- `it lets in only devices signed in to Tailscale with its own login`, for a `403`, which
+  is how the listener refuses another login, a tagged device or another name;
+- `Trunk is not serving there`, for a `502`, which is what Serve answers when nothing
+  listens behind its mapping;
+- `it answered <status> where Trunk was expected`, for any other answer;
+- `the connection ended before its server answered`, when the WebSocket closed before
+  the first message.
+
+Two variables of the `test-util` feature move the dial for the tests:
+`TRUNK_TAILNET_AT` names the address every machine is dialed at in place of its own name
+and port, and `TRUNK_TAILNET_ROOT` names a PEM root trusted beside the system's. The app
+tests reach a stand-in for Serve that way. `Settings::program` under the same feature runs
+a program with the machine's name in place of dialing, its standard streams carrying the
+stream, which is how `tests/test_machines.rs` plays a server with a script. A release
+build has neither ([the gate](../decisions/2026-08-31-test-only-api-on-production-types.md)).
 
 A try at connecting is given ten seconds to read the first message. One that has not
-read it by then is given up: its `ssh` is ended and waited for, so a machine that never
-answers leaves no process behind, and the command fails with `machine_unreachable`,
-whose message says the machine did not answer in time and then the last line `ssh`
-wrote, when it wrote one. Ten seconds is a choice made while this was built, not a
-measurement, and it stands until someone rules on it. It is `TIME_FOR_A_TRY` in
+read it by then is given up: its connection is closed, and the command fails with
+`machine_unreachable`, whose message says the machine did not answer in time. Ten
+seconds is a choice made while this was built, not a measurement, and it stands until
+someone rules on it. It is `TIME_FOR_A_TRY` in
 `src-tauri/src/machines/deadline.rs`, and the same file holds what tells a try its time
 is up, which the tests replace with one they drive.
 
@@ -286,7 +291,7 @@ because the viewing side cannot tell whether the server ran one. A machine the w
 no repository open on gets a new connection with the next command for it. One it has
 repositories open on gets one at once, as When a connection ends says below. A line that
 is none of the lines under What the
-server writes ends the connection the same way, and its `ssh` with it. One that holds the
+server writes ends the connection the same way. One that holds the
 fields of two of them, an `ok` beside `bytes` for instance, is none: nothing says whether
 bytes follow such a line. A server holds a repository only once it was asked
 to open it, and leaves out of its graph only the refs it was told to hide. So the viewing
@@ -345,7 +350,7 @@ hold a server to the format the name says.
 
 It keeps the bytes as they arrive and reserves nothing for the count the reply's line
 states. A raw reply that answers no request still waiting ends the connection before any
-of its bytes are read, and the `ssh` behind it is ended with it: nothing asked for them,
+of its bytes are read: nothing asked for them,
 and the next message could only be found by reading them all. A request answered with the
 other kind of reply, a command with a raw reply or an asset with `ok`, is rejected with
 `machine_misanswered`. The connection goes on, since the bytes of such a raw reply were
@@ -367,8 +372,8 @@ file among it, and the window writes some of that back.
 
 A tab left alone sends nothing, so a connection made only by a command would leave it
 showing a repository it can no longer reach, with nothing said. The thread that read the
-connection therefore makes the next one itself, as soon as the `ssh` behind the old one
-has been ended, whenever the window has a repository open on that machine. A command
+connection therefore makes the next one itself, as soon as the old one has been closed,
+whenever the window has a repository open on that machine. A command
 that finds the connection ended before that thread got there has the next one made in
 its place, the same way and to the same end, and the thread then finds nothing left to
 do. That try runs on a thread of its own, and the command waits for it as every command
@@ -388,7 +393,7 @@ reason. So while a tab says nothing of its machine, a command for it waits for a
 message for two seconds at most, and once the tab says the machine is not connected a
 command is refused at once. Without the grace a machine that goes silent kept every
 command waiting, with nothing on screen, for the ten seconds of the try. Two seconds is
-a choice made while this was built, to be set against a real `ssh`. It is
+a choice made while this was built, to be set against a real tailnet. It is
 `GRACE_FOR_A_TRY` beside `TIME_FOR_A_TRY`, and what tells a try its time is up tells it
 this too. The first try at a machine has no grace, since the window has nothing open
 there until it is over and the tab that waits for it says it is loading. A try
@@ -397,16 +402,9 @@ there until it is over and the tab that waits for it says it is loading. A try
 When the try makes no connection, the machine is not connected. The viewing side emits
 `machine-connection-changed` to the window with `{ machine, connected: false, reason }`,
 where `reason` says why the try failed, in the words `machine_unreachable` gives a first
-command: the last line `ssh` wrote that says anything when the connection ended before
-the first message, and otherwise what went wrong, which for a try given up after ten
-seconds is that the machine did not answer in time and then that last line, when `ssh`
-wrote one. So a line `ssh` wrote on the way to a machine that then went silent is not
-shown as the cause. The line is read from the last 512 bytes `ssh` wrote, so a longer
-one arrives as its end. `ssh`'s error output goes to a file with no name for this,
-opened for each connection, and not to a pipe: whatever `ssh` leaves running holds a
-pipe open, and reading one to its end could wait for ever. From then on a
+command, listed above. From then on a
 repository command for that machine is rejected with
-`machine_not_connected` where it is made, so it waits for no `ssh`, and so is the
+`machine_not_connected` where it is made, so it waits for no connection, and so is the
 command whose own try found the machine not connected. The two commands that close a
 repository are answered where they are made instead, and the repository leaves the set
 a new connection opens. A command that closes a repository the window has not open on

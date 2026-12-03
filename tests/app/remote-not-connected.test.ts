@@ -24,7 +24,7 @@ describe("a repository on a machine that stops answering", () => {
 			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
 		).resolves.toEqual({
 			says: "Not connected to delta. Reconnecting…",
-			reason: "ssh: connect to host delta port 22: Operation timed out",
+			reason: "it could not be reached",
 			offers: ["Retry"],
 		});
 		expect(app.repo.commitRows()).toEqual(["Second", "First"]);

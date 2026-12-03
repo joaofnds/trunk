@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { HostClient } from "./harness/host-client.js";
-import { isRunning } from "./harness/processes.js";
 import { waitFor } from "./harness/wait.js";
 
 describe("a host ended by a signal during a try at a machine that never connects", () => {
@@ -21,7 +20,7 @@ describe("a host ended by a signal during a try at a machine that never connects
 			});
 			const ended = expect(opening).rejects.toThrow(`signal ${signal}`);
 			await waitFor("a connection that waits to be made", () =>
-				host?.hung().some(isRunning) ? true : null,
+				host?.stillWaiting().length ? true : null,
 			);
 
 			await host.endedBy(signal);

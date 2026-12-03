@@ -209,8 +209,6 @@ fn main() {
     let output = Output::new();
     let connecting = Deadlines::default();
     let host = boot(&connecting);
-    #[cfg(unix)]
-    trunk_lib::machines::leave_when_told_to_end(host.app().handle());
     let mut repos: Vec<TestContext> = Vec::new();
     let mut forwarded_events: HashSet<String> = HashSet::new();
 
@@ -394,10 +392,7 @@ fn serve(
 
         Request::Asset { url, .. } => Ok(Ok(asset(host, &url))),
 
-        Request::Shutdown { .. } => {
-            trunk_lib::machines::leave(host.app().handle());
-            Ok(Ok(Value::Null))
-        }
+        Request::Shutdown { .. } => Ok(Ok(Value::Null)),
     }
 }
 

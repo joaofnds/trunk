@@ -10,7 +10,6 @@ import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
 import type { AssetResponse, HostClient } from "../harness/host-client.js";
 import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
-import { isRunning } from "../harness/processes.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
@@ -206,8 +205,8 @@ export class AppDriver {
 		return this.internals.invokes;
 	}
 
-	/** The process of each server the application started on another machine,
-	 *  running or ended. */
+	/** The process of each session a server on another machine began for the
+	 *  application, running or ended. */
 	serversOnOtherMachines(): number[] {
 		return this.host.servers();
 	}
@@ -260,10 +259,9 @@ export class AppDriver {
 		return this.goesSilent("delta");
 	}
 
-	/** Takes delta off the network the way that leaves each `ssh` waiting to
+	/** Takes delta off the network the way that leaves each try waiting to
 	 *  connect: the link to it dies, and no connection to it is made from then
-	 *  on. Such an `ssh` reads none of its input, so it does not end by itself
-	 *  when the application lets go of it or quits. */
+	 *  on, so a try ends only when the application gives it up or quits. */
 	deltaNeverConnects(): Promise<void> {
 		return this.host.neverConnect("delta");
 	}
@@ -273,9 +271,10 @@ export class AppDriver {
 		return this.host.quit();
 	}
 
-	/** The servers and the connections on other machines that the application
-	 *  started and that still run, once each has had the time to end. */
-	leftRunningOnOtherMachines(): Promise<number[]> {
+	/** The sessions on other machines that the application began and that still
+	 *  run, and the connections it made that are still open, once each has had
+	 *  the time to end. */
+	leftRunningOnOtherMachines(): Promise<string[]> {
 		return this.host.leftRunning();
 	}
 
@@ -340,12 +339,12 @@ export class AppDriver {
 
 	/** The connections that never answered and are still waiting. */
 	connectionsLeftWaiting(): number[] {
-		return this.host.hung().filter(isRunning);
+		return this.host.stillWaiting();
 	}
 
-	/** Every connection that never answered, waiting or ended. */
+	/** Every connection that never answered, waiting or closed. */
 	connectionsNeverAnswered(): number[] {
-		return this.host.hung();
+		return this.host.neverAnswered();
 	}
 
 	deltaAnswersAgain(): void {

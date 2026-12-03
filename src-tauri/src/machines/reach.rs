@@ -1,0 +1,392 @@
+//! How this Trunk reaches the Trunk on another machine: a WebSocket to Tailscale Serve
+//! there, which forwards it to `trunk serve --port` (`docs/architecture/serve-wire.md`,
+//! under Listening and The viewing side).
+
+use std::io::{self, Cursor, Read, Write};
+use std::sync::{Arc, mpsc};
+
+use futures_util::{SinkExt, StreamExt};
+use rustls::ClientConfig;
+use rustls::pki_types::{CertificateDer, ServerName};
+use tokio::net::TcpStream;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio_rustls::TlsConnector;
+use tokio_tungstenite::WebSocketStream;
+use tokio_tungstenite::tungstenite::{self, Message};
+
+use crate::tailscale::Tailscale;
+
+/// The port of Trunk's Serve mapping, the same on every machine.
+pub const SERVE_PORT: u16 = 47801;
+
+/// What reaches another machine.
+#[derive(Clone)]
+pub struct Settings(Route);
+
+#[derive(Clone)]
+enum Route {
+    /// Through Tailscale, as the client `TRUNK_TAILSCALE` names says this machine
+    /// stands on its tailnet.
+    Tailnet {
+        tailscale: Tailscale,
+        stand_in: StandIn,
+    },
+    /// Over the input and output of a program started for each connection, with the
+    /// machine's name as its argument.
+    #[cfg(feature = "test-util")]
+    Program(std::path::PathBuf),
+}
+
+/// What a test puts in the place of the tailnet: where every machine is reached, in
+/// place of its name there, and a root to trust beside the system's. A Trunk built
+/// for anything but a test has nothing in its place.
+#[derive(Clone)]
+struct StandIn {
+    at: Option<String>,
+    root: Option<std::path::PathBuf>,
+}
+
+impl StandIn {
+    /// Where the machine whose name on the tailnet is `name` is reached.
+    fn address(&self, name: &str) -> String {
+        if let Some(at) = &self.at {
+            return at.clone();
+        }
+
+        format!("{name}:{SERVE_PORT}")
+    }
+
+    /// The roots trusted beside the system's.
+    fn roots(&self) -> io::Result<Vec<CertificateDer<'static>>> {
+        if let Some(root) = &self.root {
+            use rustls::pki_types::pem::PemObject;
+
+            return CertificateDer::pem_file_iter(root)
+                .and_then(Iterator::collect)
+                .map_err(io::Error::other);
+        }
+
+        Ok(Vec::new())
+    }
+}
+
+/// One connection's stream: what the Trunk there writes, what is written to it, and
+/// what holds it open. Dropping `held` closes the connection.
+pub struct Carrier {
+    pub output: Box<dyn Read + Send>,
+    pub input: Box<dyn Write + Send>,
+    pub held: Box<dyn Send>,
+}
+
+impl Settings {
+    /// What reaches another machine through the Tailscale client the variable
+    /// `TRUNK_TAILSCALE` names in `variable`. `None` when it names none, and a Trunk
+    /// without one reaches no machine. A Trunk built for a test reaches every machine
+    /// where `TRUNK_TAILNET_AT` says, when it says, and trusts the root in the file
+    /// `TRUNK_TAILNET_ROOT` names.
+    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Option<Self> {
+        let tailscale = Tailscale::from_environment(&variable)?;
+
+        Some(Self(Route::Tailnet {
+            tailscale,
+            stand_in: StandIn {
+                at: if cfg!(feature = "test-util") {
+                    variable("TRUNK_TAILNET_AT")
+                } else {
+                    None
+                },
+                root: if cfg!(feature = "test-util") {
+                    variable("TRUNK_TAILNET_ROOT").map(Into::into)
+                } else {
+                    None
+                },
+            },
+        }))
+    }
+
+    /// What reaches every machine by starting `program` with the machine's name, and
+    /// reading and writing the stream over its output and input.
+    #[cfg(feature = "test-util")]
+    #[must_use]
+    pub fn program(program: impl Into<std::path::PathBuf>) -> Self {
+        Self(Route::Program(program.into()))
+    }
+
+    /// The stream to the Trunk on `machine`. A failure to reach it arrives as the
+    /// error its output is read with, before any byte.
+    ///
+    /// # Errors
+    ///
+    /// Returns why when nothing could be started to reach it.
+    pub fn reach(&self, machine: &str) -> io::Result<Carrier> {
+        match &self.0 {
+            Route::Tailnet {
+                tailscale,
+                stand_in,
+            } => {
+                let (tailscale, stand_in) = (tailscale.clone(), stand_in.clone());
+                let machine = machine.to_owned();
+
+                Ok(carried(async move {
+                    dial(&tailscale, &stand_in, &machine).await
+                }))
+            }
+            #[cfg(feature = "test-util")]
+            Route::Program(program) => run(program, machine),
+        }
+    }
+}
+
+/// A WebSocket to the Trunk on `machine`, as Serve there forwards it.
+type Socket = WebSocketStream<tokio_rustls::client::TlsStream<TcpStream>>;
+
+/// The stream over the socket `dialed` opens, carried by a task of its own until
+/// either end closes it or the stream is let go of.
+fn carried(dialed: impl Future<Output = io::Result<Socket>> + Send + 'static) -> Carrier {
+    let (arrived, arriving) = mpsc::channel();
+    let (sent, sending) = unbounded_channel();
+    let carrying = tauri::async_runtime::spawn(async move {
+        match dialed.await {
+            Ok(socket) => carry(socket, &arrived, sending).await,
+            Err(failure) => {
+                let _ = arrived.send(Err(failure));
+            }
+        }
+    });
+
+    Carrier {
+        output: Box::new(Arriving {
+            arriving,
+            unread: Cursor::default(),
+        }),
+        input: Box::new(Departing(sent)),
+        held: Box::new(Carrying(carrying)),
+    }
+}
+
+/// Hand each message `socket` brings to `arrived` and send each write `sending`
+/// brings, until either side has ended.
+async fn carry(
+    socket: Socket,
+    arrived: &mpsc::Sender<io::Result<Vec<u8>>>,
+    mut sending: UnboundedReceiver<Vec<u8>>,
+) {
+    let (mut toward, mut from) = socket.split();
+
+    loop {
+        tokio::select! {
+            message = from.next() => match message {
+                Some(Ok(Message::Binary(bytes))) => {
+                    if arrived.send(Ok(bytes.into())).is_err() {
+                        return;
+                    }
+                }
+                Some(Ok(Message::Close(_)) | Err(_)) | None => return,
+                Some(Ok(_)) => {}
+            },
+            bytes = sending.recv() => {
+                let Some(bytes) = bytes else {
+                    let _ = toward.close().await;
+                    return;
+                };
+                if toward.send(Message::Binary(bytes.into())).await.is_err() {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// Open a WebSocket to the Trunk on `machine`, through Serve on its name on the
+/// tailnet, trusting the certificate Serve answers with as the system trusts it.
+async fn dial(tailscale: &Tailscale, stand_in: &StandIn, machine: &str) -> io::Result<Socket> {
+    let name = format!("{machine}.{}", tailscale.status().await?.suffix);
+    let tcp = TcpStream::connect(stand_in.address(&name))
+        .await
+        .map_err(|_| could_not_be_reached())?;
+
+    upgrade(tcp, &name, trusting(stand_in.roots()?)?).await
+}
+
+/// The WebSocket to Trunk that Serve at `name` forwards, over `tcp`, once Serve's
+/// certificate is one `trusted` trusts.
+async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Result<Socket> {
+    let server = ServerName::try_from(name.to_owned())
+        .map_err(|_| unreached(&format!("{name} is no name a machine can have")))?;
+    let tls = TlsConnector::from(Arc::new(trusted))
+        .connect(server, tcp)
+        .await
+        .map_err(|failure| {
+            let untrusted = failure
+                .get_ref()
+                .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+                .is_some_and(|tls| matches!(tls, rustls::Error::InvalidCertificate(_)));
+            if untrusted {
+                unreached("it answered with a certificate this machine does not trust")
+            } else {
+                could_not_be_reached()
+            }
+        })?;
+
+    let (socket, _) = tokio_tungstenite::client_async(format!("wss://{name}:{SERVE_PORT}/"), tls)
+        .await
+        .map_err(|failure| refused(&failure))?;
+
+    Ok(socket)
+}
+
+/// What trusts a certificate the system trusts, or one of `roots` signed.
+fn trusting(roots: Vec<CertificateDer<'static>>) -> io::Result<ClientConfig> {
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let verifier =
+        rustls_platform_verifier::Verifier::new_with_extra_roots(roots, Arc::clone(&provider))
+            .map_err(io::Error::other)?;
+
+    Ok(ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(io::Error::other)?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(verifier))
+        .with_no_client_auth())
+}
+
+/// Why the upgrade `failure` ended, in words a user is shown.
+fn refused(failure: &tungstenite::Error) -> io::Error {
+    let tungstenite::Error::Http(response) = failure else {
+        return could_not_be_reached();
+    };
+
+    match response.status().as_u16() {
+        403 => unreached("it lets in only devices signed in to Tailscale with its own login"),
+        502 => unreached("Trunk is not serving there"),
+        status => unreached(&format!("it answered {status} where Trunk was expected")),
+    }
+}
+
+fn could_not_be_reached() -> io::Error {
+    unreached("it could not be reached")
+}
+
+/// A failure to reach a machine, in words a user is shown.
+fn unreached(why: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, why)
+}
+
+/// What the Trunk there wrote, as a stream: the bytes of each message in turn, then
+/// the failure to reach it or the end.
+struct Arriving {
+    arriving: mpsc::Receiver<io::Result<Vec<u8>>>,
+    unread: Cursor<Vec<u8>>,
+}
+
+impl Read for Arriving {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        while self.unread.position() == self.unread.get_ref().len() as u64 {
+            let Ok(bytes) = self.arriving.recv() else {
+                return Ok(0);
+            };
+            self.unread = Cursor::new(bytes?);
+        }
+
+        self.unread.read(buffer)
+    }
+}
+
+/// What is written to the Trunk there, a message for each write.
+struct Departing(UnboundedSender<Vec<u8>>);
+
+impl Write for Departing {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0
+            .send(bytes.to_vec())
+            .map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe))?;
+
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The task that carries a connection, stopped when this is dropped, which closes
+/// the socket.
+struct Carrying(tauri::async_runtime::JoinHandle<()>);
+
+impl Drop for Carrying {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// The stream over `program`'s output and input, started with `machine` as its
+/// argument and ended when the stream is let go of.
+#[cfg(feature = "test-util")]
+fn run(program: &std::path::Path, machine: &str) -> io::Result<Carrier> {
+    use std::process::{Command, Stdio};
+
+    let mut command = Command::new(program);
+    command
+        .arg(machine)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(target_os = "macos")]
+    crate::child::inherit_only_stdio(&mut command);
+    let mut child = command.spawn()?;
+
+    Ok(Carrier {
+        output: Box::new(child.stdout.take().expect("the child's output is piped")),
+        input: Box::new(child.stdin.take().expect("the child's input is piped")),
+        held: Box::new(Ended(child)),
+    })
+}
+
+/// A program that is ended and waited for when this is dropped.
+#[cfg(feature = "test-util")]
+struct Ended(std::process::Child);
+
+#[cfg(feature = "test-util")]
+impl Drop for Ended {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stream_reads_each_message_in_turn_and_ends_when_they_do() {
+        let (arrived, arriving) = mpsc::channel();
+        arrived.send(Ok(b"ab".to_vec())).unwrap();
+        arrived.send(Ok(Vec::new())).unwrap();
+        arrived.send(Ok(b"c\n".to_vec())).unwrap();
+        drop(arrived);
+        let mut stream = Arriving {
+            arriving,
+            unread: Cursor::default(),
+        };
+
+        let mut read = String::new();
+        stream.read_to_string(&mut read).unwrap();
+
+        assert_eq!(read, "abc\n");
+    }
+
+    #[test]
+    fn a_stream_whose_machine_could_not_be_reached_reads_why() {
+        let (arrived, arriving) = mpsc::channel();
+        arrived.send(Err(could_not_be_reached())).unwrap();
+        let mut stream = Arriving {
+            arriving,
+            unread: Cursor::default(),
+        };
+
+        let failure = stream.read(&mut [0; 8]).unwrap_err();
+
+        assert_eq!(failure.to_string(), "it could not be reached");
+    }
+}

@@ -1,5 +1,6 @@
 //! What the viewing side sends a machine across the life and death of its connections.
-//! The `ssh` here is a script that plays a server. One writes down each line it reads
+//! Each connection here is a script that plays a server, run in place of reaching the
+//! machine. One writes down each line it reads
 //! and answers every command with nothing, except the one that makes it hang up and
 //! the one for a commit message, and every request for an asset with three bytes. The
 //! other keeps its answer until it has heard a beat, and a third answers with bytes
@@ -17,7 +18,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
@@ -65,8 +66,8 @@ struct Delta {
 
 /// Files a test makes to change what the script does from then on.
 struct Signs {
-    /// While this file is there the script refuses every connection, as `ssh` does
-    /// for a machine that does not answer.
+    /// While this file is there the script ends every connection before it says
+    /// anything, as one to a machine that does not answer ends.
     away: PathBuf,
     /// While this file is there a connection ends as soon as it is made.
     brief: PathBuf,
@@ -131,23 +132,13 @@ struct Told {
     more: Condvar,
 }
 
-/// What `ssh` writes when the machine it was asked for does not answer.
-const SSH_GAVE_UP: &str = "ssh: connect to host delta port 22: Operation timed out";
-
-/// What a silent script writes for the user before it says nothing more.
-const SSH_WROTE_LAST: &str =
-    "Warning: Permanently added 'delta' (ED25519) to the list of known hosts.";
+/// Why a connection that ended before its server said anything failed, as the user
+/// is told it.
+const NEVER_ANSWERED: &str = "the connection ended before its server answered";
 
 impl Delta {
     fn reachable() -> Self {
         Self::served_by(server_script)
-    }
-
-    /// The machine as it is reached when what is run as `ssh` starts the script as
-    /// a child of its own and waits for it, where the script itself is run
-    /// otherwise.
-    fn reachable_through_a_wrapper() -> Self {
-        Self::run_as(Ssh::StartedByAWrapper, server_script)
     }
 
     fn answering_only_after_a_beat() -> Self {
@@ -158,13 +149,9 @@ impl Delta {
         Self::served_by(|_, running, _| unasked_script(running))
     }
 
-    fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
-        Self::run_as(Ssh::Itself, script)
-    }
-
     /// `script` is given the file it writes what it hears to, the pipe it may hold
     /// open while it runs, and the signs it looks for.
-    fn run_as(ssh: Ssh, script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
+    fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
         let signs = Signs {
@@ -182,21 +169,10 @@ impl Delta {
             .custom_flags(libc::O_NONBLOCK)
             .open(&pipe)
             .unwrap();
-        let itself = program_at(
-            directory.path().join("ssh-itself"),
+        let settings = Some(Settings::program(program_at(
+            directory.path().join("server"),
             &script(&heard, &pipe, &signs),
-        );
-        let ssh = match ssh {
-            Ssh::Itself => itself,
-            Ssh::StartedByAWrapper => {
-                program_at(directory.path().join("ssh"), &wrapper_script(&itself))
-            }
-        };
-        let settings = Settings::from_environment(|variable| match variable {
-            "TRUNK_SSH" => Some(ssh.to_str().unwrap().into()),
-            "TRUNK_SERVER_BINARY" => Some("trunk".into()),
-            _ => None,
-        });
+        )));
 
         let deadlines = Deadlines::default();
 
@@ -256,12 +232,12 @@ impl Delta {
     }
 
     /// Sends `command` for the repository at `path` on the machine, which is silent,
-    /// and returns once the `ssh` that makes its connection has stopped saying
+    /// and returns once the script that serves its connection has stopped saying
     /// anything, with where the answer arrives.
     fn asks_and_is_left_waiting(&self, command: &str, path: &str) -> mpsc::Receiver<Answer> {
         let connecting = one_connection_at_a_time();
         let answers = self.sent(command, json!({ "path": format!("ssh://delta{path}") }));
-        self.wait_for_its_ssh_to_be_silent();
+        self.wait_for_its_server_to_be_silent();
         drop(connecting);
 
         answers
@@ -334,12 +310,12 @@ impl Delta {
     }
 
     /// The window asks for one more try at connecting to the machine, which is
-    /// silent. Returns once the `ssh` of that try has stopped saying anything, with
+    /// silent. Returns once the script of that try has stopped saying anything, with
     /// what hears of the try being over.
     fn reconnects_and_is_left_waiting(&self) -> mpsc::Receiver<()> {
         let connecting = one_connection_at_a_time();
         let over = self.tried_again();
-        self.wait_for_its_ssh_to_be_silent();
+        self.wait_for_its_server_to_be_silent();
         drop(connecting);
 
         over
@@ -363,7 +339,7 @@ impl Delta {
     }
 
     /// What hears of one more try at connecting being over. The try is made on a
-    /// thread of its own, since it waits for `ssh`.
+    /// thread of its own, since it waits for the connection.
     fn tried_again(&self) -> mpsc::Receiver<()> {
         let (machines, tell) = (Arc::clone(&self.machines), self.telling());
         let (tried, over) = mpsc::channel();
@@ -378,7 +354,7 @@ impl Delta {
 
     /// Returns once a silent script writes to the pipe that holds it, which it
     /// does when it has nothing more to say.
-    fn wait_for_its_ssh_to_be_silent(&self) {
+    fn wait_for_its_server_to_be_silent(&self) {
         self.signs.held.read_once_a_script_writes();
     }
 
@@ -462,19 +438,6 @@ impl Delta {
         assert_eq!(read.unwrap(), 0);
     }
 
-    /// Returns once a command for the machine is rejected as one for a machine that
-    /// is not connected, which it is from when the end of its connection was seen to.
-    fn wait_until_it_is_not_connected(&self) {
-        let began = Instant::now();
-
-        while self.answer("get_status", "/repository") != machine_not_connected() {
-            assert!(
-                began.elapsed() < DEADLINE,
-                "the machine never came to be not connected"
-            );
-        }
-    }
-
     /// What the window was told about the machine's repositories, as it reads it.
     fn told(&self) -> Vec<Value> {
         self.told.notices.lock().unwrap().clone()
@@ -521,27 +484,12 @@ impl KeptBack {
     }
 }
 
-/// What is run as `ssh`.
-enum Ssh {
-    /// The script that plays the server.
-    Itself,
-    /// A script that starts that one as its child and waits for it.
-    StartedByAWrapper,
-}
-
 /// A new program at `path` that runs `script`.
 fn program_at(path: PathBuf, script: &str) -> PathBuf {
     std::fs::write(&path, script).unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     path
-}
-
-/// What a wrapper around `ssh` does: it starts `ssh` as its child and waits for it,
-/// where one that ended in `exec` would become it. It goes on to a line of its own
-/// after the child, so no shell runs the child in its place.
-fn wrapper_script(ssh: &Path) -> String {
-    format!("#!/bin/sh\n'{}' \"$@\"\nexit $?\n", ssh.display())
 }
 
 /// A new pipe at `path`.
@@ -585,15 +533,13 @@ fn server_script(heard: &Path, running: &Path, signs: &Signs) -> String {
         r#"#!/bin/sh
 heard='{heard}'
 exec 3<>'{running}'
-if [ "$(cat '{silent}' 2>/dev/null)" = "$3" ]; then
+if [ "$(cat '{silent}' 2>/dev/null)" = "$1" ]; then
 	echo silent >>"$heard"
-	echo "{SSH_WROTE_LAST}" >&2
 	while printf '%1024s' ' '; do :; done 2>/dev/null >'{held}'
 	exit 255
 fi
 if [ -e '{away}' ]; then
 	echo refused >>"$heard"
-	echo '{SSH_GAVE_UP}' >&2
 	exit 255
 fi
 echo connected >>"$heard"
@@ -986,14 +932,14 @@ fn a_connection_that_ends_while_its_machine_answers_is_made_again_with_no_reques
 }
 
 #[test]
-fn a_machine_that_stops_answering_is_told_as_not_connected_with_what_ssh_wrote() {
+fn a_machine_that_stops_answering_is_told_as_not_connected_with_why() {
     let delta = Delta::reachable();
     delta.answer("open_repo", "/repository").unwrap();
     delta.stops_answering();
 
     delta.answer(HANGS_UP, "/repository").unwrap_err();
 
-    assert_eq!(delta.told_once(1), [not_connected(Some(SSH_GAVE_UP))]);
+    assert_eq!(delta.told_once(1), [not_connected(Some(NEVER_ANSWERED))]);
 }
 
 #[test]
@@ -1006,18 +952,18 @@ fn a_command_for_a_machine_that_is_not_connected_is_rejected_where_it_is_made() 
     let answer = delta.answer("get_status", "/repository");
 
     assert_eq!(answer, machine_not_connected());
-    assert_eq!(delta.told_once(1), [not_connected(Some(SSH_GAVE_UP))]);
+    assert_eq!(delta.told_once(1), [not_connected(Some(NEVER_ANSWERED))]);
     assert_eq!(delta.heard().split_off(3), ["refused"]);
 }
 
 #[test]
-fn a_first_command_for_a_machine_that_does_not_answer_is_rejected_with_what_ssh_wrote() {
+fn a_first_command_for_a_machine_that_does_not_answer_is_rejected_with_why() {
     let delta = Delta::reachable();
     delta.stops_answering();
 
     let answer = delta.answer("open_repo", "/repository");
 
-    assert_eq!(answer, machine_unreachable(SSH_GAVE_UP));
+    assert_eq!(answer, machine_unreachable(NEVER_ANSWERED));
 }
 
 /// A machine whose connection ended while it was not answering, with `/repository`
@@ -1068,8 +1014,8 @@ fn a_machine_that_still_does_not_answer_is_told_as_not_connected_after_each_try(
     assert_eq!(
         delta.told(),
         [
-            not_connected(Some(SSH_GAVE_UP)),
-            not_connected(Some(SSH_GAVE_UP))
+            not_connected(Some(NEVER_ANSWERED)),
+            not_connected(Some(NEVER_ANSWERED))
         ]
     );
 }
@@ -1123,7 +1069,7 @@ fn a_connection_made_with_no_request_that_ends_before_one_is_not_made_again_at_o
 
 /// Why a try at connecting that was given up failed, as the user is told it.
 fn did_not_answer_in_time() -> String {
-    format!("it did not answer in time, after ssh wrote: {SSH_WROTE_LAST}")
+    "it did not answer in time".into()
 }
 
 #[test]
@@ -1141,7 +1087,7 @@ fn a_first_command_for_a_machine_that_never_answers_is_rejected_once_its_try_has
 }
 
 #[test]
-fn a_try_that_has_had_its_time_ends_its_ssh() {
+fn a_try_that_has_had_its_time_ends_its_server() {
     let delta = Delta::reachable();
     delta.goes_silent();
     let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
@@ -1157,7 +1103,7 @@ fn a_machine_that_goes_silent_is_told_as_not_connected_once_the_try_has_had_its_
     delta.answer("open_repo", "/repository").unwrap();
     delta.goes_silent();
     delta.answer(HANGS_UP, "/repository").unwrap_err();
-    delta.wait_for_its_ssh_to_be_silent();
+    delta.wait_for_its_server_to_be_silent();
 
     delta.time_for_a_try_passes();
 
@@ -1346,7 +1292,7 @@ fn silent_while_connected_again() -> Delta {
     delta.answer("open_repo", "/repository").unwrap();
     delta.goes_silent();
     delta.answer(HANGS_UP, "/repository").unwrap_err();
-    delta.wait_for_its_ssh_to_be_silent();
+    delta.wait_for_its_server_to_be_silent();
 
     delta
 }
@@ -1468,96 +1414,4 @@ fn the_grace_of_a_try_that_is_over_tells_the_window_nothing_of_the_try_made_afte
     delta.grace_for_its_first_try_passes();
 
     assert_eq!(delta.told(), [] as [Value; 0]);
-}
-
-/// Why a try at connecting made once the machines have ended failed, as the user
-/// is told it.
-const QUITTING: &str = "Trunk is quitting";
-
-#[test]
-fn machines_that_end_end_the_ssh_of_a_connection() {
-    let delta = Delta::reachable();
-    delta.answer("open_repo", "/repository").unwrap();
-
-    delta.machines.end();
-
-    delta.wait_for_its_server_to_end();
-}
-
-#[test]
-fn machines_that_end_end_an_ssh_that_waits_to_connect() {
-    let delta = Delta::reachable();
-    delta.goes_silent();
-    let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
-
-    delta.machines.end();
-
-    delta.wait_for_its_server_to_end();
-}
-
-#[test]
-fn machines_that_end_end_what_the_ssh_of_a_connection_started() {
-    let delta = Delta::reachable_through_a_wrapper();
-    delta.answer("open_repo", "/repository").unwrap();
-
-    delta.machines.end();
-
-    delta.wait_for_its_server_to_end();
-}
-
-#[test]
-fn a_try_that_has_had_its_time_ends_what_its_ssh_started() {
-    let delta = Delta::reachable_through_a_wrapper();
-    delta.goes_silent();
-    let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
-
-    delta.time_for_a_try_passes();
-
-    delta.wait_for_its_server_to_end();
-}
-
-#[test]
-fn a_connection_that_ends_with_the_machines_is_not_made_again() {
-    let delta = Delta::reachable();
-    delta.answer("open_repo", "/repository").unwrap();
-
-    delta.machines.end();
-
-    delta.wait_until_it_is_not_connected();
-    assert_eq!(delta.heard(), ["connected", "open_repo /repository"]);
-}
-
-#[test]
-fn a_connection_that_ends_with_the_machines_tells_the_window_nothing() {
-    let delta = Delta::reachable();
-    delta.answer("open_repo", "/repository").unwrap();
-
-    delta.machines.end();
-
-    delta.wait_until_it_is_not_connected();
-    assert_eq!(delta.told(), [] as [Value; 0]);
-}
-
-#[test]
-fn a_try_that_ends_with_the_machines_tells_the_window_nothing() {
-    let delta = Delta::reachable();
-    delta.answer("open_repo", "/repository").unwrap();
-    delta.goes_silent();
-    let _answer = delta.asks_and_is_left_waiting(HANGS_UP, "/repository");
-
-    delta.machines.end();
-
-    delta.wait_until_it_is_not_connected();
-    assert_eq!(delta.told(), [] as [Value; 0]);
-}
-
-#[test]
-fn a_command_made_once_the_machines_have_ended_starts_no_ssh() {
-    let delta = Delta::reachable();
-    delta.machines.end();
-
-    let answer = delta.answer("open_repo", "/repository");
-
-    assert_eq!(answer, machine_unreachable(QUITTING));
-    assert_eq!(delta.heard(), Vec::<String>::new());
 }

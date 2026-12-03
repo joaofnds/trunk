@@ -104,7 +104,7 @@ describe("host client", () => {
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>
-			host?.hung().some(isRunning) ? true : null,
+			host?.stillWaiting().length ? true : null,
 		);
 
 		await host.inputEnds();
@@ -121,7 +121,7 @@ describe("host client", () => {
 		});
 		const ended = expect(opening).rejects.toThrow("exited with code 1");
 		await waitFor("a connection that never answers", () =>
-			host?.hung().some(isRunning) ? true : null,
+			host?.stillWaiting().length ? true : null,
 		);
 
 		await host.inputEndsBehindARequestToShutDown();

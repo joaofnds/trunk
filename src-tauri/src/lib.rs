@@ -167,8 +167,6 @@ fn run_gui() {
     let mut app = builder
         .build(context)
         .expect("error while building tauri application");
-    #[cfg(unix)]
-    machines::leave_when_told_to_end(app.handle());
 
     // tao asks to activate the app once it has launched, and macOS grants that
     // whenever the process that started the drive instance is frontmost. A policy
@@ -185,7 +183,6 @@ fn run_gui() {
         tauri::RunEvent::Exit => {
             app.state::<activity::ActivityState>()
                 .finish_preference_saves_at_exit();
-            machines::leave(app);
             #[cfg(feature = "drive")]
             drive::discard_at_exit();
         }

@@ -5,7 +5,7 @@ use std::time::Duration;
 /// How long a try at connecting waits for the server's first message.
 ///
 /// A machine that drops what it is sent says nothing, so without this a try lasts
-/// for as long as its `ssh` goes on waiting.
+/// for as long as its connection goes on waiting.
 const TIME_FOR_A_TRY: Duration = Duration::from_secs(10);
 
 /// How long a try at connecting again, after a connection ended, goes on before

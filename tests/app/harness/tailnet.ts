@@ -1,0 +1,439 @@
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import tls from "node:tls";
+import { isRunning } from "./processes.js";
+import { waitFor } from "./wait.js";
+
+/** Who Tailscale Serve on another machine says a connection from this one comes
+ *  from: the login that machine is signed in with, another login, or no login at
+ *  all, as for a tagged device. */
+export type ReachedAs = "the owner" | "another login" | "a tagged device";
+
+/** What a machine is made to do with the connections that reach it, from the sign
+ *  it is given until it answers again. */
+export type Sign = "not-answering" | "hanging" | "connecting";
+
+/** One connection that reached a machine and was never answered. */
+interface Unanswered {
+	machine: string;
+	open: boolean;
+}
+
+/** A Trunk listening on another machine, behind that machine's Serve. */
+interface Listener {
+	process: ChildProcess;
+	port: number;
+}
+
+const SUFFIX = "tail1234.ts.net";
+const OWNER = "ada@example.com";
+const LOGINS: Record<ReachedAs, string | null> = {
+	"the owner": OWNER,
+	"another login": "eve@example.com",
+	"a tagged device": null,
+};
+const TAILSCALE_STAND_IN = "tests/support/tailscale-stand-in";
+const LOGIN_HEADER = "tailscale-user-login";
+
+/**
+ * The other machines on this machine's tailnet, every one of them this machine
+ * too. A connection to a machine reaches a stand-in for its Tailscale Serve, which
+ * holds a certificate for its name and forwards the request, with the login header
+ * Serve sets, to the `trunk serve --port 0` started for that machine on its first
+ * connection, under the other machine's home. The application finds all of them
+ * through `TRUNK_TAILNET_AT` and trusts the certificate through `TRUNK_TAILNET_ROOT`.
+ *
+ * The machine named `unreachable` drops every connection during its TLS handshake,
+ * as one does that is not on the tailnet, and so does any machine signed
+ * `not-answering`. One signed `connecting` never finishes the handshake, as when
+ * what it is sent is dropped on the way, and one signed `hanging` finishes it and
+ * never answers the request. A connection either of those two takes is left open
+ * until the application closes it.
+ */
+export class Tailnet {
+	private readonly listeners = new Map<string, Promise<Listener>>();
+	private readonly started: ChildProcess[] = [];
+	private readonly sessions: number[] = [];
+	private readonly unanswered: Unanswered[] = [];
+	private readonly sockets = new Set<net.Socket>();
+	private readonly signs = new Map<string, Sign>();
+	private said = "";
+
+	private constructor(
+		private readonly directory: string,
+		private readonly otherMachine: NodeJS.ProcessEnv,
+		private readonly reachedAs: ReachedAs,
+		private readonly certificate: tls.SecureContext,
+		private readonly serve: net.Server,
+	) {
+		serve.on("connection", (socket) => this.take(socket));
+	}
+
+	/**
+	 * Makes the tailnet's files in `directory` and starts the stand-in for Serve.
+	 * `otherMachine` is the environment a Trunk on another machine runs in.
+	 */
+	static async start(
+		directory: string,
+		otherMachine: NodeJS.ProcessEnv,
+		reachedAs: ReachedAs,
+	): Promise<Tailnet> {
+		mkdirSync(directory, { recursive: true });
+		mkdirSync(String(otherMachine.HOME), { recursive: true });
+		const certificate = certified(directory);
+		const serve = net.createServer();
+		await new Promise<void>((resolve) => serve.listen(0, "127.0.0.1", resolve));
+
+		return new Tailnet(directory, otherMachine, reachedAs, certificate, serve);
+	}
+
+	/** What makes the application reach the machines of this tailnet. */
+	viewerEnvironment(): NodeJS.ProcessEnv {
+		const own = this.status("here", LOGINS[this.reachedAs]);
+
+		return {
+			TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
+			TAILSCALE_STAND_IN_STATUS: own,
+			TRUNK_TAILNET_AT: `127.0.0.1:${this.port()}`,
+			TRUNK_TAILNET_ROOT: join(this.directory, "root.pem"),
+		};
+	}
+
+	/** The process of each session a Trunk on another machine began, running or
+	 *  ended. */
+	servers(): number[] {
+		return [...this.sessions];
+	}
+
+	/** Ends each of those sessions still running, the way a crash does, and
+	 *  returns once they have gone. */
+	async endServers(): Promise<void> {
+		const running = this.servers().filter(isRunning);
+		for (const session of running) process.kill(session, "SIGKILL");
+
+		await waitFor("the sessions on other machines to end", () =>
+			running.some(isRunning) ? null : true,
+		);
+	}
+
+	/** Has `machine` treat every connection from now on as `sign` says. */
+	sign(machine: string, sign: Sign): void {
+		this.signs.set(machine, sign);
+	}
+
+	/** Has `machine` answer connections again. */
+	answerAgain(machine: string): void {
+		this.signs.delete(machine);
+	}
+
+	/** The number of each connection never answered, still open or closed,
+	 *  counting from one. */
+	neverAnswered(): number[] {
+		return this.unanswered.map((_, index) => index + 1);
+	}
+
+	/** The number of each connection never answered that the application still
+	 *  holds open, counting from one. */
+	stillWaiting(): number[] {
+		return this.unanswered.flatMap((connection, index) =>
+			connection.open ? [index + 1] : [],
+		);
+	}
+
+	/** The sessions still running and the connections never answered still open. */
+	leftRunning(): string[] {
+		return [
+			...this.servers()
+				.filter(isRunning)
+				.map((session) => `session ${session}`),
+			...this.stillWaiting().map((number) => `connection ${number}`),
+		];
+	}
+
+	/** What the Trunks on other machines wrote to their error output. */
+	stderr(): string {
+		return this.said;
+	}
+
+	/**
+	 * Ends each Trunk on another machine, which ends its sessions first, closes the
+	 * stand-in for Serve and every connection it took, and returns once all are
+	 * gone.
+	 */
+	async close(): Promise<void> {
+		for (const socket of this.sockets) socket.destroy();
+		this.serve.close();
+		const exited = this.started.map(
+			(listener) =>
+				new Promise<void>((resolve) => {
+					if (listener.exitCode !== null || listener.signalCode !== null)
+						resolve();
+					else listener.once("exit", () => resolve());
+				}),
+		);
+		for (const listener of this.started) listener.kill("SIGTERM");
+
+		await Promise.all(exited);
+	}
+
+	/** Ends each Trunk on another machine at once, for a runner that is exiting. */
+	kill(): void {
+		for (const listener of this.started) listener.kill("SIGKILL");
+	}
+
+	private port(): number {
+		const address = this.serve.address();
+		if (address === null || typeof address === "string")
+			throw new Error("the stand-in for Serve does not listen");
+
+		return address.port;
+	}
+
+	/** Takes a connection, as Serve does, and greets it with the certificate of the
+	 *  machine it names, unless that machine is not to be reached. */
+	private take(socket: net.Socket): void {
+		this.sockets.add(socket);
+		socket.on("close", () => this.sockets.delete(socket));
+		socket.on("error", () => {});
+
+		const secured = new tls.TLSSocket(socket, {
+			isServer: true,
+			SNICallback: (name, greet) => {
+				const machine = name.split(".")[0];
+				const sign = this.signs.get(machine);
+				if (machine === "unreachable" || sign === "not-answering") {
+					greet(new Error(`${machine} is not answering`));
+				} else if (sign === "connecting") {
+					this.neverAnswers(machine, socket);
+				} else {
+					greet(null, this.certificate);
+				}
+			},
+		});
+		secured.on("error", () => {});
+		secured.once("secure", () => {
+			const machine = secured.servername || "";
+			this.forward(machine.split(".")[0], secured);
+		});
+	}
+
+	/** Reads `secured` to the end of its request head and forwards the request to
+	 *  the Trunk on `machine`, with the login Serve says it comes from. */
+	private forward(machine: string, secured: tls.TLSSocket): void {
+		if (this.signs.get(machine) === "hanging") {
+			this.neverAnswers(machine, secured);
+			secured.resume();
+			return;
+		}
+
+		let head = Buffer.alloc(0);
+		const reading = (chunk: Buffer) => {
+			head = Buffer.concat([head, chunk]);
+			const end = head.indexOf("\r\n\r\n");
+			if (end < 0) return;
+
+			secured.off("data", reading);
+			secured.pause();
+			const request = this.asServeForwards(head.subarray(0, end).toString());
+			void this.listener(machine).then(({ port }) => {
+				const upstream = net.connect(port, "127.0.0.1", () => {
+					upstream.write(`${request}\r\n\r\n`);
+					upstream.write(head.subarray(end + 4));
+					secured.pipe(upstream);
+					upstream.pipe(secured);
+				});
+				upstream.on("error", () => secured.destroy());
+				upstream.on("close", () => secured.destroy());
+				secured.on("close", () => upstream.destroy());
+			});
+		};
+		secured.on("data", reading);
+	}
+
+	/** `head` with every login a device wrote on it taken off, and the login of
+	 *  the device this machine is put back, as Serve does. A tagged device gets
+	 *  none. */
+	private asServeForwards(head: string): string {
+		const lines = head
+			.split("\r\n")
+			.filter((line) => !line.toLowerCase().startsWith(`${LOGIN_HEADER}:`));
+		const login = LOGINS[this.reachedAs];
+		if (login !== null) lines.push(`Tailscale-User-Login: ${login}`);
+
+		return lines.join("\r\n");
+	}
+
+	private neverAnswers(machine: string, socket: net.Socket): void {
+		const connection = { machine, open: true };
+		this.unanswered.push(connection);
+		socket.once("close", () => {
+			connection.open = false;
+		});
+	}
+
+	/** The Trunk listening on `machine`, started on the first connection to it. */
+	private listener(machine: string): Promise<Listener> {
+		const known = this.listeners.get(machine);
+		if (known) return known;
+
+		const started = this.listen(machine);
+		this.listeners.set(machine, started);
+		return started;
+	}
+
+	private listen(machine: string): Promise<Listener> {
+		const listener = spawn(cliBinary(), ["serve", "--port", "0"], {
+			env: {
+				...this.otherMachine,
+				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
+				TAILSCALE_STAND_IN_STATUS: this.status(machine, OWNER),
+			},
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		this.started.push(listener);
+		listener.stderr?.on("data", (chunk: Buffer) => {
+			this.said += chunk.toString();
+		});
+
+		return new Promise((resolve, reject) => {
+			const lines = createInterface({ input: requireStream(listener.stdout) });
+			lines.on("line", (line) => {
+				const listening = /^listening on 127\.0\.0\.1:(\d+)$/.exec(line);
+				const began = /^session (\d+) began$/.exec(line);
+				if (listening)
+					resolve({ process: listener, port: Number(listening[1]) });
+				if (began) this.sessions.push(Number(began[1]));
+			});
+			listener.once("exit", (code, signal) =>
+				reject(
+					new Error(
+						`the Trunk on ${machine} exited with code ${code}, signal ${signal}\n${this.said}`,
+					),
+				),
+			);
+		});
+	}
+
+	/** Writes how `machine` stands on the tailnet, signed in with `login`, and
+	 *  returns where. */
+	private status(machine: string, login: string | null): string {
+		const path = join(this.directory, `${machine}.json`);
+		const user = login === null ? {} : { "7": { LoginName: login } };
+		const tags = login === null ? { Tags: ["tag:device"] } : {};
+		writeFileSync(
+			path,
+			JSON.stringify({
+				BackendState: "Running",
+				Self: { UserID: 7, DNSName: `${machine}.${SUFFIX}.`, ...tags },
+				User: user,
+				CurrentTailnet: { MagicDNSSuffix: SUFFIX },
+			}),
+		);
+
+		return path;
+	}
+}
+
+function cliBinary(): string {
+	return (
+		process.env.TRUNK_CLI ?? join(process.cwd(), "src-tauri/target/debug/trunk")
+	);
+}
+
+/**
+ * A root made for this tailnet alone, written to `root.pem` in `directory`, and
+ * the certificate it signs for every machine name on the tailnet, as Serve holds
+ * one for its own. Both last a day, well inside the longest a Mac trusts.
+ */
+function certified(directory: string): tls.SecureContext {
+	const at = (name: string) => join(directory, name);
+	const openssl = (args: string[]) =>
+		execFileSync("openssl", args, { stdio: ["ignore", "ignore", "pipe"] });
+	writeFileSync(
+		at("root.ext"),
+		"basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n",
+	);
+	writeFileSync(
+		at("leaf.ext"),
+		`subjectAltName=DNS:*.${SUFFIX}\nextendedKeyUsage=serverAuth\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n`,
+	);
+
+	const key = (name: string) =>
+		openssl([
+			"ecparam",
+			"-name",
+			"prime256v1",
+			"-genkey",
+			"-noout",
+			"-out",
+			at(name),
+		]);
+
+	key("root.key");
+	openssl([
+		"req",
+		"-new",
+		"-key",
+		at("root.key"),
+		"-subj",
+		"/CN=Tailnet stand-in root",
+		"-out",
+		at("root.csr"),
+	]);
+	openssl([
+		"x509",
+		"-req",
+		"-in",
+		at("root.csr"),
+		"-signkey",
+		at("root.key"),
+		"-days",
+		"1",
+		"-extfile",
+		at("root.ext"),
+		"-out",
+		at("root.pem"),
+	]);
+	key("leaf.key");
+	openssl([
+		"req",
+		"-new",
+		"-key",
+		at("leaf.key"),
+		"-subj",
+		`/CN=*.${SUFFIX}`,
+		"-out",
+		at("leaf.csr"),
+	]);
+	openssl([
+		"x509",
+		"-req",
+		"-in",
+		at("leaf.csr"),
+		"-CA",
+		at("root.pem"),
+		"-CAkey",
+		at("root.key"),
+		"-set_serial",
+		"2",
+		"-days",
+		"1",
+		"-extfile",
+		at("leaf.ext"),
+		"-out",
+		at("leaf.pem"),
+	]);
+
+	return tls.createSecureContext({
+		key: readFileSync(at("leaf.key")),
+		cert: readFileSync(at("leaf.pem")),
+	});
+}
+
+function requireStream<T>(stream: T | null): T {
+	if (!stream) throw new Error("the Trunk was spawned without piped output");
+	return stream;
+}
