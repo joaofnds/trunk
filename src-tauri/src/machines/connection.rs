@@ -85,7 +85,7 @@ impl Link {
 impl Connection {
     /// Run `ssh` to `machine` with the server as its command, read past the server's
     /// first message, and from then on write a beat as often as that message says and
-    /// hand `changed` each change the server reports in a repository. The `ssh` is
+    /// hand `reported` each thing the server reports unasked. The `ssh` is
     /// ended once its output is no longer read, whether it ended or said what cannot
     /// be followed, so no server is left running behind a connection nothing uses.
     ///
@@ -97,7 +97,7 @@ impl Connection {
     pub fn start(
         settings: &Settings,
         machine: &str,
-        changed: impl Fn(RepoChanged) + Send + 'static,
+        reported: impl Fn(Reported) + Send + 'static,
     ) -> std::io::Result<Self> {
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
@@ -132,7 +132,7 @@ impl Connection {
         std::thread::Builder::new()
             .name("machine-replies".into())
             .spawn(move || {
-                deliver(output, &answering, changed);
+                deliver(output, &answering, reported);
                 end(&answering, &unanswered);
                 let _ = child.kill();
                 let _ = child.wait();
@@ -271,13 +271,13 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
     }
 }
 
-/// Hand each reply to the request it answers and each change in a repository to
-/// `changed`, until the output ends or can no longer be followed. A line that is not
-/// one message of the wire ends it, since nothing says what follows such a line. So
-/// does a raw reply that answers no waiting request, before its bytes are read:
-/// nothing asked for them, and where the next message starts is known only by
+/// Hand each reply to the request it answers and each thing the server reports
+/// unasked to `reported`, until the output ends or can no longer be followed. A line
+/// that is not one message of the wire ends it, since nothing says what follows such
+/// a line. So does a raw reply that answers no waiting request, before its bytes are
+/// read: nothing asked for them, and where the next message starts is known only by
 /// reading them all.
-fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoChanged)) {
+fn deliver(mut output: impl BufRead, link: &Mutex<Link>, reported: impl Fn(Reported)) {
     while let Ok(line) = next_message(&mut output) {
         match line {
             Line::Value { id, ok } => answer(link, id, Ok(ok)),
@@ -295,8 +295,8 @@ fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoCh
                 }
             }
             Line::Event { event, payload } => {
-                if let Some(change) = change(&event, payload) {
-                    changed(change);
+                if let Some(report) = report(&event, payload) {
+                    reported(report);
                 }
             }
             Line::Refused { id: None, .. } | Line::Beat { .. } => {}
@@ -408,14 +408,26 @@ fn refused() -> Value {
     )
 }
 
-/// The change in a repository an event reports. `None` for any other event, so no
-/// other event a server pushes is acted on.
-fn change(event: &str, payload: Value) -> Option<RepoChanged> {
-    if event != "repo-changed" {
-        return None;
-    }
+/// What a server reports unasked.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Reported {
+    /// A repository it serves changed.
+    Change(RepoChanged),
+    /// Its machine's review store was written, by a command it ran or by anything
+    /// else there, a `trunk review reply` among them.
+    ReviewsWritten,
+}
 
-    serde_json::from_value(payload).ok()
+/// What an event a server pushed reports. `None` for any other event, so no other
+/// event a server pushes is acted on. The payload of its `reviews-changed` is not
+/// read: a server names a repository in some and none in others, and each says its
+/// store was written.
+fn report(event: &str, payload: Value) -> Option<Reported> {
+    match event {
+        "repo-changed" => serde_json::from_value(payload).ok().map(Reported::Change),
+        "reviews-changed" => Some(Reported::ReviewsWritten),
+        _ => None,
+    }
 }
 
 /// A failure of this Trunk's own, in the shape a command rejects with.
@@ -670,6 +682,6 @@ mod tests {
             heard.lock().unwrap().push(change);
         });
 
-        assert_eq!(heard.into_inner().unwrap(), [reported]);
+        assert_eq!(heard.into_inner().unwrap(), [Reported::Change(reported)]);
     }
 }

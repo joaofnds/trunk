@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
-use connection::{Connection, rejection};
+use connection::{Connection, Reported, rejection};
 use name::Name;
 
 /// The argument that names the repository a command acts on.
@@ -40,10 +40,22 @@ const CLOSES: [&str; 2] = ["close_repo", "force_close_repo"];
 /// What a command answered on another machine: its value, or what it rejected with.
 pub type Answer = Result<Value, Value>;
 
-/// What the window is told about a repository on another machine, as its own
+/// What the window is told about another machine, as an event of its own that
+/// carries this.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum Notice {
+    /// A repository there changed, told as `repo-changed`.
+    Repository(Change),
+    /// The review store there was written, told as the `reviews-changed` that
+    /// carries no repository, which every tab reads its reviews again for.
+    Reviews,
+}
+
+/// A change in a repository on another machine, in the shape of the window's own
 /// `repo-changed`.
 #[derive(Debug, Clone, Serialize)]
-pub struct Notice {
+pub struct Change {
     #[serde(flatten)]
     change: RepoChanged,
     /// The server that answered for the repository ended and this one took its place.
@@ -56,19 +68,19 @@ pub struct Notice {
 impl Notice {
     /// A change the repository's server reported.
     const fn of(change: RepoChanged) -> Self {
-        Self {
+        Self::Repository(Change {
             change,
             server_replaced: false,
-        }
+        })
     }
 
     /// The server of the repository at `path` on `machine` was replaced. Anything
     /// in it may have changed while it had none.
     fn server_replaced(machine: &str, path: &str) -> Self {
-        Self {
+        Self::Repository(Change {
             change: RepoChanged::whole_repo(Name { machine, path }.to_string()),
             server_replaced: true,
-        }
+        })
     }
 }
 
@@ -206,8 +218,9 @@ impl Machines {
     /// request for a machine waits for `ssh` to connect to it, and so does the first
     /// after its connection ended. A connection this makes hands `tell` each change
     /// its server reports in a repository the window has open there, named as the
-    /// window names it. One that replaces a connection that ended hands it first a
-    /// notice for each repository it opened again.
+    /// window names it, and each write of the review store its server reports. One
+    /// that replaces a connection that ended hands it first a notice for each
+    /// repository it opened again.
     ///
     /// # Panics
     ///
@@ -335,10 +348,13 @@ impl Machines {
             let watched = Arc::clone(&open);
             let tell = Arc::new(tell);
             let relay = Arc::clone(&tell);
-            let connection = Connection::start(settings, machine, move |change| {
-                if let Some(change) = as_the_window_names_it(&named, &watched, change) {
-                    relay(Notice::of(change));
+            let connection = Connection::start(settings, machine, move |reported| match reported {
+                Reported::Change(change) => {
+                    if let Some(change) = as_the_window_names_it(&named, &watched, change) {
+                        relay(Notice::of(change));
+                    }
                 }
+                Reported::ReviewsWritten => relay(Notice::Reviews),
             })
             .map_err(|error| {
                 rejection(
@@ -433,8 +449,8 @@ fn ask(connection: &Connection, command: &str, arguments: Map<String, Value>) {
 /// Answer `resolver` with what `request` answers on its machine. It runs on the
 /// blocking pool, so the thread that delivered the command never waits for `ssh`.
 ///
-/// What the machines tell the window about a repository it has open there is emitted
-/// as this Trunk's own `repo-changed`, so the tab hears it as it hears a change here.
+/// What the machines tell the window is emitted as this Trunk's own `repo-changed`
+/// and `reviews-changed`, so the tab hears a change there as it hears one here.
 pub fn forward<R: Runtime>(app: AppHandle<R>, request: Request, resolver: InvokeResolver<R>) {
     tauri::async_runtime::spawn_blocking(move || {
         app.state::<Machines>()
@@ -469,7 +485,10 @@ fn telling<R: Runtime>(app: &AppHandle<R>) -> impl Fn(Notice) + Send + Sync + 's
     let window = app.clone();
 
     move |notice| {
-        let _ = window.emit("repo-changed", notice);
+        let _ = match notice {
+            Notice::Repository(_) => window.emit("repo-changed", notice),
+            Notice::Reviews => window.emit("reviews-changed", notice),
+        };
     }
 }
 

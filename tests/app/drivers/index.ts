@@ -57,6 +57,8 @@ export class AppDriver {
 	readonly search: SearchDriver;
 	readonly events: EventsDriver;
 	readonly agent: AgentDriver;
+	/** An agent on delta, in the seeded repository's directory there. */
+	readonly agentOnDelta: AgentDriver;
 	readonly contextMenu: FakeMenu;
 	readonly dialog: FakeDialog;
 	readonly clipboard: FakeClipboard;
@@ -88,7 +90,12 @@ export class AppDriver {
 		this.mergeEditor = new MergeEditorDriver(fakes.menu);
 		this.search = new SearchDriver();
 		this.events = new EventsDriver(host, internals);
-		this.agent = new AgentDriver(host, repoPath);
+		this.agent = new AgentDriver((args) =>
+			host.cli([...args, "--repo", repoPath]),
+		);
+		this.agentOnDelta = new AgentDriver((args) =>
+			host.cliOnOtherMachine(args, repoPath),
+		);
 		this.contextMenu = fakes.menu;
 		this.dialog = fakes.dialog;
 		this.clipboard = fakes.clipboard;

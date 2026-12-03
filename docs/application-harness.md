@@ -221,6 +221,16 @@ and a file staged and committed, in `tests/app/remote-commit.test.ts`. The commi
 also reads the repository with `git` where the stand-in keeps it. The application has no
 repository open at that path, so a commit found there is one the server made.
 
+A comment the agent on that machine reads and answers, in `tests/app/remote-review.test.ts`.
+`app.agentOnDelta` is that agent. It runs `trunk review` in the repository's directory
+under the home the stand-in gives a server, so it reads and writes the review store that
+server uses, with the verbs the agent's guide names: `list`, `threads --json` and `reply`.
+`app.agent` reads the host's own store, which the scenario finds empty. A server runs the
+review store poll the host leaves off, so the reply reaches the tab the way it does in the
+app, and the scenario waits for what the tab shows. It never calls
+`app.events.reviewStoreChanged()`: that emit is the host's own, and the tab reads its
+reviews again for it whether or not anything the server pushed reached the window.
+
 The images of a repository on another machine, one scenario to a file: an image changed
 since its commit, read on both sides of its diff, in `tests/app/remote-image-diff.test.ts`,
 and the images a Markdown file refers to, read from the rendered view, one of them a file

@@ -233,6 +233,26 @@ export class HostClient {
 	 * `onOutput` sees what it prints as it prints it, for a verb that never exits.
 	 */
 	cli(args: string[], onOutput?: (chunk: string) => void): Promise<string> {
+		return this.trunk(args, { env: hostEnvironment(this.home) }, onOutput);
+	}
+
+	/**
+	 * Runs the `trunk` CLI the way an agent on the other machine does: in
+	 * `directory` there, under that machine's home, so it reads and writes the
+	 * review store a server the host starts there uses.
+	 */
+	cliOnOtherMachine(args: string[], directory: string): Promise<string> {
+		return this.trunk(args, {
+			env: otherMachineEnvironment(this.home),
+			cwd: directory,
+		});
+	}
+
+	private trunk(
+		args: string[],
+		where: { env: NodeJS.ProcessEnv; cwd?: string },
+		onOutput?: (chunk: string) => void,
+	): Promise<string> {
 		if (this.closing)
 			return Promise.reject(
 				new Error(`trunk ${args.join(" ")}: host shut down`),
@@ -243,7 +263,7 @@ export class HostClient {
 				cliBinary(),
 				args,
 				{
-					env: hostEnvironment(this.home),
+					...where,
 					signal: this.cliRuns.signal,
 					killSignal: "SIGKILL",
 				},
@@ -525,6 +545,18 @@ function otherMachines(home: string): NodeJS.ProcessEnv {
 
 function otherMachineHome(home: string): string {
 	return join(home, "other-machine");
+}
+
+/** What `tests/support/ssh-stand-in` gives a command it runs on the other
+ *  machine: the host's environment with that machine's home and review store. */
+function otherMachineEnvironment(home: string): NodeJS.ProcessEnv {
+	const there = otherMachineHome(home);
+
+	return {
+		...hostEnvironment(home),
+		HOME: there,
+		TRUNK_DATA_DIR: join(there, "review-store"),
+	};
 }
 
 /** Returns once none of `servers` is running. It asks for them on every look,

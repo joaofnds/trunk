@@ -221,9 +221,16 @@ A `repo-changed` the server pushes for a repository the window has open on that 
 is read into the payload `src-tauri/src/watcher.rs` defines and emitted to the window as
 the viewing Trunk's own `repo-changed`, with `repo` written as the `ssh://` name, which
 is the name the tab opened it by and filters its events on. One for any other repository
-is dropped, and so is every other event, a `watch-unavailable` and a `reviews-changed`
-among them. The repositories opened again on a new connection are watched by the new
+is dropped. The repositories opened again on a new connection are watched by the new
 server, so a change after it still reaches the tab.
+
+A `reviews-changed` the server pushes is emitted to the window as the viewing Trunk's own
+`reviews-changed` with no payload, whatever payload the server gave it. That is the form
+the window already hears when its own machine's store is written from outside, and every
+tab reads its reviews again for it, so a reply written with `trunk review reply` on the
+other machine shows in the tab with nothing reopened. Nothing the server wrote in the
+event reaches the window. Every other event a server pushes is dropped, a
+`watch-unavailable` among them.
 
 A change made while no connection exists reaches nobody, and the tab makes the next
 connection only with its next command. So for each repository a new connection opened
