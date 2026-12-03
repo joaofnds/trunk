@@ -243,15 +243,26 @@ there and only `rev` and `path` beside it, and answers the window with the bytes
 reply. It does so only for a repository the window has open on that machine, and answers
 any other as not found without connecting anywhere: a Markdown file can name any address
 as an image, and such an address must not make Trunk reach a machine the user never
-opened. It serves them as the type the file's extension names in
-`src/lib/image-types.json`, which is how it serves a file of its own, and does not read the
-reply's `mime`, so a server cannot have the webview draw bytes as a type their name does
-not say. It keeps the bytes as they arrive and reserves nothing for the count the reply's
-line states. A raw reply that answers no request still waiting ends the connection before
-any of its bytes are read, and the `ssh` behind it is ended with it: nothing asked for
-them, and the next message could only be found by reading them all. A request the server
-cannot answer, and one whose connection ends first, is answered to the window as not
-found.
+opened. The check is of the repository the address names, not of the tab that shows the
+image. So a server, or the author of a Markdown file, can still have a tab draw a file of
+another repository the window has open on the same machine, as an address naming any
+repository open on the viewing machine is read there.
+
+It labels the bytes with the type the file's extension names in
+`src/lib/image-types.json`, as it labels a file of its own, and does not read the reply's
+`mime`, so no server chooses the label. A label is all that is: an `<img>` decodes a raster
+format by the content of the bytes, whatever type they arrive under, so the label does not
+hold a server to the format the name says.
+
+It keeps the bytes as they arrive and reserves nothing for the count the reply's line
+states. A raw reply that answers no request still waiting ends the connection before any
+of its bytes are read, and the `ssh` behind it is ended with it: nothing asked for them,
+and the next message could only be found by reading them all. A request answered with the
+other kind of reply, a command with a raw reply or an asset with `ok`, is rejected with
+`machine_misanswered`. The connection goes on, since the bytes of such a raw reply were
+read and the next message starts after them. A request for an asset that is rejected,
+whether the server could not answer it, misanswered it, or the connection ended first, is
+answered to the window as not found.
 
 A command that renders a Markdown file writes each image the file refers to as an asset
 URL, and the window asks the viewing Trunk for the image by that URL. A server knows the
