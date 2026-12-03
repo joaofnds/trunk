@@ -3,9 +3,12 @@
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
-use std::process::{ChildStdin, Command, Stdio};
+use std::num::NonZeroU64;
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
@@ -23,21 +26,33 @@ pub struct Connection {
 
 /// The end requests are written to, and the requests written and not yet answered.
 struct Link {
-    input: ChildStdin,
+    input: Box<dyn Write + Send>,
     next_id: u64,
     unanswered: HashMap<u64, Answered>,
     /// Set once the server's output has ended, after which nothing is answered.
     ended: bool,
 }
 
+impl Link {
+    fn over(input: impl Write + Send + 'static) -> Self {
+        Self {
+            input: Box::new(input),
+            next_id: 1,
+            unanswered: HashMap::new(),
+            ended: false,
+        }
+    }
+}
+
 impl Connection {
-    /// Run `ssh` to `machine` with the server as its command, and read past the
-    /// server's first message.
+    /// Run `ssh` to `machine` with the server as its command, read past the server's
+    /// first message, and from then on write a beat as often as that message says.
     ///
     /// # Errors
     ///
-    /// Returns the system's error when `ssh` cannot be started, and
-    /// `UnexpectedEof` when its output ends before the server's first message.
+    /// Returns the system's error when `ssh` cannot be started, `UnexpectedEof`
+    /// when its output ends before the server's first message, and `InvalidData`
+    /// when that message does not say how often a beat is due.
     pub fn start(settings: &Settings, machine: &str) -> std::io::Result<Self> {
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
@@ -48,18 +63,21 @@ impl Connection {
         let output = child.stdout.take().expect("the child's output is piped");
         let mut output = BufReader::new(output);
 
-        if let Err(error) = pass_opening(&mut output) {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(error);
-        }
+        let beat = match opening(&mut output) {
+            Ok(beat) => beat,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        };
 
-        let link = Arc::new(Mutex::new(Link {
-            input,
-            next_id: 1,
-            unanswered: HashMap::new(),
-            ended: false,
-        }));
+        let link = Arc::new(Mutex::new(Link::over(input)));
+        let beating = Arc::clone(&link);
+        std::thread::Builder::new()
+            .name("machine-beats".into())
+            .spawn(move || keep_alive(&beating, every(beat)))?;
+
         let ended = rejection(
             "connection_ended",
             &format!("The connection to {machine} ended before it answered."),
@@ -129,12 +147,29 @@ fn quoted(word: &str) -> String {
 }
 
 /// Read past whatever a shell wrote before the marker, the marker, and the server's
-/// first message.
-fn pass_opening(output: &mut impl BufRead) -> std::io::Result<()> {
+/// first message. Returns how often that message says a beat is due.
+fn opening(output: &mut impl BufRead) -> std::io::Result<Duration> {
     while next_line(output)? != wire::MARKER.trim_start().as_bytes() {}
-    next_line(output)?;
+    let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "its server's first message was not understood",
+        )
+    })?;
 
-    Ok(())
+    Ok(Duration::from_millis(hello.beat_ms.get()))
+}
+
+/// What this side reads of the server's first message.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Hello {
+    beat_ms: NonZeroU64,
+}
+
+/// An item each time `interval` of the machine's clock has passed.
+fn every(interval: Duration) -> impl Iterator<Item = ()> {
+    std::iter::repeat_with(move || std::thread::sleep(interval))
 }
 
 /// The next line without its newline, or `UnexpectedEof` once the output has ended.
@@ -151,6 +186,21 @@ fn next_line(output: &mut impl BufRead) -> std::io::Result<Vec<u8>> {
     }
 
     Ok(line)
+}
+
+/// Write a beat each time one falls due, which is what keeps a server that hears
+/// nothing else from ending the connection at its silence limit.
+fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
+    for () in due {
+        let written = link
+            .lock()
+            .unwrap()
+            .input
+            .write_all(format!("{}\n", wire::BEAT).as_bytes());
+        if written.is_err() {
+            break;
+        }
+    }
 }
 
 /// Hand each reply to the request it answers, until the output ends.
@@ -207,6 +257,7 @@ pub fn rejection(code: &str, message: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::serve::Limits;
 
     #[test]
     fn ssh_is_given_the_machine_as_one_argument_after_the_options_end() {
@@ -221,6 +272,46 @@ mod tests {
         let [.., command] = arguments("delta", "/Users/ada/It's here/trunk");
 
         assert_eq!(command, r"'/Users/ada/It'\''s here/trunk' serve");
+    }
+
+    /// What was written to a server, readable after the link took its writing end.
+    #[derive(Clone, Default)]
+    struct Written(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Written {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().write(bytes)
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl Written {
+        fn text(&self) -> String {
+            String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+        }
+    }
+
+    #[test]
+    fn the_servers_first_message_says_how_often_a_beat_is_due() {
+        let hello = wire::hello("/Users/ada", &Limits::SHIPPED);
+        let output = format!("Last login: today{}\n{hello}\n", wire::MARKER).into_bytes();
+
+        let beat = opening(&mut output.as_slice()).unwrap();
+
+        assert_eq!(beat, Limits::SHIPPED.beat);
+    }
+
+    #[test]
+    fn a_beat_is_written_each_time_one_falls_due() {
+        let written = Written::default();
+        let link = Mutex::new(Link::over(written.clone()));
+
+        keep_alive(&link, std::iter::repeat_n((), 2));
+
+        assert_eq!(written.text(), "{\"beat\":1}\n{\"beat\":1}\n");
     }
 
     #[test]

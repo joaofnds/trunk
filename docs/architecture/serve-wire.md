@@ -191,6 +191,11 @@ fails the command with `machines_unavailable`, which is how a released build beh
 connection that ends before the first message fails the command with
 `machine_unreachable`.
 
+Once it has read the first message, the viewing side writes a beat every `beatMs` that
+message names, whether or not it has a command to send, so a tab left alone keeps its
+server. A first message that names no `beatMs` above zero fails the command with
+`machine_unreachable`.
+
 When the server's output ends, every command still waiting for its reply is rejected
 with `connection_ended`, whose message names the machine. None of them is sent again,
 because the viewing side cannot tell whether the server ran one. The next command for
@@ -201,9 +206,9 @@ connection, and waits for their replies before it sends the command that needed 
 connection. Nothing else the window told the old server is sent again.
 
 The viewing side does not yet do the rest of this page. It reads past the first message
-without comparing versions, drops events and beats, writes no beat of its own, so the
-server ends it at the silence limit, counts nothing against the limits, and shows a
-refusal as a command error. Only the `path` argument is read as a name.
+without comparing versions, drops events and the server's beats, so it learns that a
+link has gone quiet only when the output ends, counts nothing against the limits, and
+shows a refusal as a command error. Only the `path` argument is read as a name.
 
 ## Trying it
 

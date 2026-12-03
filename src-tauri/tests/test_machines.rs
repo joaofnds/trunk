@@ -77,12 +77,13 @@ impl Delta {
     }
 }
 
+/// The first message names a beat so rare that none falls due inside a test.
 fn server_script(heard: &std::path::Path) -> String {
     format!(
         r#"#!/bin/sh
 heard='{heard}'
 echo connected >>"$heard"
-printf '\n__TRUNK_SERVE__\n{{}}\n'
+printf '\n__TRUNK_SERVE__\n{{"beatMs":3600000}}\n'
 while read -r line; do
 	printf '%s\n' "$line" >>"$heard"
 	case "$line" in
