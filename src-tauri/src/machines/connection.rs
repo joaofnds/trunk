@@ -1,11 +1,11 @@
 //! One machine's `trunk serve`, behind the `ssh` that started it. The messages are the
 //! ones `docs/architecture/serve-wire.md` describes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroU64;
-use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex, mpsc};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
 use super::{Answer, Deadline, GiveUp, OutOfGrace, Settings, Timed};
+use crate::remote_ops::RemoteProcess;
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -117,13 +118,101 @@ impl From<std::io::Error> for Unreachable {
     }
 }
 
+/// Every `ssh` this Trunk started and has not seen end.
+///
+/// Each leads a process group of its own, and is ended by ending that group, so
+/// what an `ssh` started goes with it: the `ssh` a wrapper script runs, and the
+/// one that reaches a machine it jumps through. Ending the `ssh` alone leaves
+/// those running, and one of them that still waits to connect reads no input, so
+/// it would not notice that nothing is left to talk to. A group of its own takes
+/// the `ssh` out of the group a terminal interrupts, as it does the git this Trunk
+/// runs for a fetch or a push.
+#[derive(Default)]
+pub struct Started(Mutex<Running>);
+
+#[derive(Default)]
+struct Running {
+    /// The process of each `ssh`, which is also the id of its group. One is here
+    /// until just before it is waited for, so none names a process of anything else.
+    groups: HashSet<u32>,
+    /// Set once this Trunk is quitting, after which no `ssh` is started.
+    quitting: bool,
+}
+
+impl Started {
+    /// Start `ssh`, unless this Trunk is quitting. It is started under the lock
+    /// that `end_all` takes, so none is started while the ones running are ended,
+    /// and no two are started at the same moment: on macOS a child started while
+    /// another thread makes the pipes of its own is born holding them.
+    fn start(self: &Arc<Self>, ssh: &mut Command) -> std::io::Result<Ssh> {
+        let mut running = self.0.lock().unwrap();
+        if running.quitting {
+            return Err(std::io::Error::other("Trunk is quitting"));
+        }
+
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(ssh, 0);
+        let child = ssh.spawn()?;
+        running.groups.insert(child.id());
+        drop(running);
+
+        Ok(Ssh {
+            child,
+            started: Arc::clone(self),
+        })
+    }
+
+    /// End every `ssh` still running, with what each started, and start none from
+    /// now on.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the lock on them is poisoned.
+    pub fn end_all(&self) {
+        let mut running = self.0.lock().unwrap();
+        running.quitting = true;
+
+        for &group in &running.groups {
+            end_group(group);
+        }
+    }
+}
+
+/// An `ssh` that runs, and is ended with what it started when this is dropped,
+/// whichever way that comes about.
+struct Ssh {
+    child: Child,
+    started: Arc<Started>,
+}
+
+impl Drop for Ssh {
+    fn drop(&mut self) {
+        let mut running = self
+            .started
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        running.groups.remove(&self.child.id());
+        end_group(self.child.id());
+        drop(running);
+
+        let _ = self.child.wait();
+    }
+}
+
+/// End every process of the group that the `ssh` with the process id `leader` leads.
+fn end_group(leader: u32) {
+    RemoteProcess::background(leader).stop();
+}
+
 impl Connection {
     /// Run `ssh` to `machine` with the server as its command, read past the server's
     /// first message, and from then on write a beat as often as that message says and
     /// hand `reported` each thing the server reports unasked. The `ssh` is
     /// ended once its output is no longer read, whether it ended or said what cannot
     /// be followed, so no server is left running behind a connection nothing uses.
-    /// `when_ended` is called after that, once.
+    /// `when_ended` is called after that, once. The `ssh` is one of `started` for as
+    /// long as it runs, and none is run once `started` has ended them all.
     ///
     /// The first message is waited for only until `deadline` gives the try up. The
     /// `ssh` is then ended and waited for, like one whose output ended first, so a
@@ -142,6 +231,7 @@ impl Connection {
     pub fn start(
         settings: &Settings,
         machine: &str,
+        started: &Arc<Started>,
         deadline: &Deadline,
         out_of_grace: OutOfGrace,
         reported: impl Fn(Reported) + Send + 'static,
@@ -154,14 +244,19 @@ impl Connection {
         });
 
         let mut said = tempfile::tempfile()?;
-        let mut child = Command::new(&settings.ssh)
-            .args(arguments(machine, &settings.server))
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::from(said.try_clone()?))
-            .spawn()?;
-        let input = child.stdin.take().expect("the child's input is piped");
-        let output = child.stdout.take().expect("the child's output is piped");
+        let mut ssh = started.start(
+            Command::new(&settings.ssh)
+                .args(arguments(machine, &settings.server))
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::from(said.try_clone()?)),
+        )?;
+        let input = ssh.child.stdin.take().expect("the child's input is piped");
+        let output = ssh
+            .child
+            .stdout
+            .take()
+            .expect("the child's output is piped");
 
         let reading = std::thread::Builder::new()
             .name("machine-opening".into())
@@ -177,8 +272,7 @@ impl Connection {
         let (beat, output) = match read {
             Ok(read) => read,
             Err(reason) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                drop(ssh);
                 return Err(Unreachable {
                     reason,
                     said: last_line(&mut said),
@@ -203,8 +297,7 @@ impl Connection {
             .spawn(move || {
                 deliver(output, &answering, reported);
                 end(&answering, &unanswered);
-                let _ = child.kill();
-                let _ = child.wait();
+                drop(ssh);
                 when_ended();
             })?;
 

@@ -190,6 +190,18 @@ send on as the window wrote it. The first such command for a machine runs
 and the connection lasts until the viewing Trunk exits, which closes the server's input,
 or until the server's output ends.
 
+Each `ssh` is started as the leader of a process group of its own and is ended by ending
+that group, so whatever it started goes with it: the `ssh` a wrapper script runs as its
+child, and the one that reaches a machine it jumps through. Ending the `ssh` alone leaves
+those running, and one that still waits to connect reads no input, so it does not notice
+that nothing is left to talk to. A group of its own takes the `ssh` out of the group a
+terminal interrupts, and makes it a background job of that terminal, which a passphrase
+prompt there stops, as it does for the git Trunk runs for a fetch or a push. The viewing
+Trunk ends every such group as it exits and starts no `ssh` from then on, so a try at
+connecting made while it quits fails with `machine_unreachable` saying Trunk is quitting. A
+Trunk that is killed ends nothing: a server it reached ends when its input closes, and an
+`ssh` that still waited to connect goes on for as long as `ssh` itself waits.
+
 `<ssh>` is what `TRUNK_SSH` names and `<server>` is what `TRUNK_SERVER_BINARY` names, the
 path of the Trunk on the other machine. A Trunk started without both runs nothing and
 fails the command with `machines_unavailable`, which is how a released build behaves. A

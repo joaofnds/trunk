@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stands in for a wrapper around `ssh`, such as a script that adds options and then
+# runs it: it starts the stand-in beside it as a child of its own and waits for it,
+# where a wrapper that ended in `exec` would become it. The line after the child
+# keeps every sh from running the child in this shell's place.
+"$(dirname "$0")/ssh-stand-in" "$@"
+exit $?

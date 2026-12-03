@@ -20,7 +20,7 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::asset::Asset;
 use crate::watcher::RepoChanged;
-use connection::{Connection, Reported, Unreachable, rejection};
+use connection::{Connection, Reported, Started, Unreachable, rejection};
 pub use deadline::{Deadline, GiveUp, OutOfGrace, Timed};
 use name::Name;
 
@@ -236,6 +236,8 @@ pub struct Machines {
 struct Shared {
     settings: Option<Settings>,
     deadline: Deadline,
+    /// Each `ssh` a try at connecting started, until it has ended.
+    started: Arc<Started>,
     reached: Mutex<HashMap<String, Reached>>,
     /// Notified each time a try at connecting is over or has run out of grace,
     /// for whatever waited for it.
@@ -353,6 +355,7 @@ impl Machines {
             shared: Arc::new(Shared {
                 settings,
                 deadline,
+                started: Arc::default(),
                 reached: Mutex::default(),
                 tried: Condvar::new(),
                 tries: AtomicU64::new(0),
@@ -458,6 +461,18 @@ impl Machines {
     /// Panics when a lock on the connections is poisoned.
     pub fn reconnect(&self, machine: &str, tell: impl Fn(Notice) + Send + Sync + 'static) {
         self.shared.reconnect(machine, &(Arc::new(tell) as Tell));
+    }
+
+    /// End every `ssh` this Trunk started, with whatever each started, and start
+    /// none from now on. A try at connecting made after this fails saying Trunk
+    /// is quitting. For when the app quits: an `ssh` that still waits to connect
+    /// reads no input, so it does not notice that this Trunk has gone.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the lock on what was started is poisoned.
+    pub fn end(&self) {
+        self.shared.started.end_all();
     }
 }
 
@@ -863,6 +878,7 @@ impl Shared {
         let connection = Connection::start(
             settings,
             machine,
+            &self.started,
             &self.deadline,
             Box::new(out_of_grace),
             reported,
@@ -1057,6 +1073,12 @@ pub async fn reconnect_machine<R: Runtime>(
         })
         .await
         .map_err(|_| "Connecting to the machine stopped unexpectedly".into())
+}
+
+/// End every `ssh` the app started to reach another machine, as `Machines::end`
+/// does. The app calls it as it exits.
+pub fn leave<R: Runtime>(app: &AppHandle<R>) {
+    app.state::<Machines>().end();
 }
 
 /// The bytes the asset URL `url` names on another machine, and their type.

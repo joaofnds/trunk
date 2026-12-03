@@ -180,6 +180,7 @@ fn run_gui() {
         tauri::RunEvent::Exit => {
             app.state::<activity::ActivityState>()
                 .finish_preference_saves_at_exit();
+            machines::leave(app);
             #[cfg(feature = "drive")]
             drive::discard_at_exit();
         }

@@ -58,6 +58,7 @@ enum Request {
         id: u64,
         url: String,
     },
+    /// The application quits: it does what it does as it exits, and the host ends.
     Shutdown {
         id: u64,
     },
@@ -347,7 +348,10 @@ fn serve(
 
         Request::Asset { url, .. } => Ok(Ok(asset(host, &url))),
 
-        Request::Shutdown { .. } => Ok(Ok(Value::Null)),
+        Request::Shutdown { .. } => {
+            trunk_lib::machines::leave(host.app().handle());
+            Ok(Ok(Value::Null))
+        }
     }
 }
 

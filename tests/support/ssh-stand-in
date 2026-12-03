@@ -10,7 +10,14 @@
 # as the file is there. A machine with a file of its name in `hanging` there takes the
 # connection and never answers on it: this shell adds its process id to the file
 # `hung` in that home and reads its input to the end, which comes when whatever
-# started it lets go of it or ends, so no test leaves it running.
+# started it lets go of it or ends, so no test leaves it running. A machine with a
+# file of its name in `connecting` there is one the connection to is never made, as
+# when what it is sent is dropped on the way: an `ssh` that still waits to connect
+# reads none of its input, so this shell adds its process id to `hung` and waits
+# whatever becomes of its input, by writing to the pipe `held` in that home until
+# the pipe is full. It ends when it is ended, or when whatever holds the reading end
+# of that pipe lets go of it, which a test does for as long as it runs. Without the
+# pipe it does not wait at all.
 set -eu
 
 while [ "$1" != "--" ]; do
@@ -23,6 +30,13 @@ HOME=${SSH_STAND_IN_HOME:?names the home of the other machine}
 
 if [ "$machine" = unreachable ] || [ -e "$HOME/not-answering/$machine" ]; then
 	echo "ssh: connect to host $machine port 22: Operation timed out" >&2
+	exit 255
+fi
+
+if [ -e "$HOME/connecting/$machine" ]; then
+	echo "$$" >>"$HOME/hung"
+	[ -p "$HOME/held" ] || exit 255
+	while printf '%1024s' ' '; do :; done 2>/dev/null >"$HOME/held"
 	exit 255
 fi
 

@@ -256,6 +256,25 @@ reads its input to the end, which comes when the host lets go of it or exits, so
 `teardown()` waits for those processes as it does for the servers.
 `app.deltaAnswersAgain()` removes that file too.
 
+What the application leaves running on another machine, one scenario to a file: after it
+quits with a repository open there, in `tests/app/remote-quit-connected.test.ts`, after it
+quits during a try at a machine that never connects, in
+`tests/app/remote-quit-connecting.test.ts`, after a try is given up whose `ssh` a wrapper
+started, in `tests/app/remote-wrapped-ssh-given-up.test.ts`, and after the link is cut, in
+`tests/app/remote-link-cut.test.ts`.
+`app.quit()` sends the host the `shutdown` verb, on which the application does what it does
+as it exits, and returns once the host's process has gone. `app.leftRunningOnOtherMachines()`
+gives each server and each unanswered connection the time of a wait to end and returns the
+ones still running, so a scenario expects none. `app.deltaNeverConnects()` writes a file
+named for the machine under `connecting` in the stand-in's home and ends its servers. The
+stand-in then adds its process to `hung` and waits whatever becomes of its input, as an
+`ssh` that still waits to connect does, by writing to the pipe `held` in that home until
+the pipe is full. The harness makes that pipe and holds its reading end until `teardown()`
+removes the home, so such a process ends then, or when the runner dies, if the application
+left it. `setup({ otherMachines: true, sshIsWrapped: true })` gives the host
+`tests/support/ssh-wrapper` as its `ssh`, which starts the stand-in as a child of its own
+and waits for it, as a wrapper script that does not end in `exec` does.
+
 The host gives the application a grace and a time for a try that no clock moves
 (`src-tauri/tests/common/deadlines.rs`). `app.connectingTakesTooLong()` waits for a
 connection the stand-in left unanswered, sends the host `connectDeadlinePasses`, which

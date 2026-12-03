@@ -1,9 +1,17 @@
-import { type ChildProcess, execFile, spawn } from "node:child_process";
+import {
+	type ChildProcess,
+	execFile,
+	execFileSync,
+	spawn,
+} from "node:child_process";
 import {
 	appendFileSync,
+	closeSync,
+	constants,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	openSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -57,6 +65,9 @@ export interface HostOptions {
 	 *  `trunk serve` on this machine under a home of its own. Without it the host
 	 *  is given no `ssh` program to run. */
 	otherMachines?: boolean;
+	/** What is run as `ssh` is a wrapper that starts the stand-in as a child of
+	 *  its own and waits for it, where the stand-in itself is run otherwise. */
+	sshIsWrapped?: boolean;
 }
 
 interface Pending {
@@ -74,6 +85,7 @@ interface Pending {
 const DEFAULT_HOST = "src-tauri/target/debug/examples/app_host";
 const DEFAULT_CLI = "src-tauri/target/debug/trunk";
 const SSH_STAND_IN = "tests/support/ssh-stand-in";
+const SSH_WRAPPER = "tests/support/ssh-wrapper";
 
 /**
  * How long `shutdown` gives the host to exit by itself, which it does in
@@ -128,7 +140,11 @@ export class HostClient {
 	private stderr = "";
 	private exited: string | null = null;
 	private closing = false;
+	private removed = false;
 	private sampled = false;
+	/** The reading end of the pipe a connection that is never made waits at,
+	 *  held until the host's home is removed. */
+	private held: number | null = null;
 
 	/** Invariant 7: a crashed test that skips `teardown` must not leave a host
 	 *  process holding a tempdir. */
@@ -152,13 +168,15 @@ export class HostClient {
 
 	static async spawn(options: HostOptions = {}): Promise<HostClient> {
 		const home = mkdtempSync(join(tmpdir(), "trunk-app-host-"));
+		const held = options.otherMachines ? pipeHeldIn(home) : null;
 		const child = spawn(hostBinary(), [], {
 			env: options.otherMachines
-				? { ...hostEnvironment(home), ...otherMachines(home) }
+				? { ...hostEnvironment(home), ...otherMachines(home, options) }
 				: hostEnvironment(home),
 			stdio: ["pipe", "pipe", "pipe"],
 		});
 		const client = new HostClient(child, home);
+		client.held = held;
 
 		await client.listen();
 		return client;
@@ -324,9 +342,7 @@ export class HostClient {
 	/** Has `machine` refuse every connection from now on and ends the servers
 	 *  running, as a machine that drops off the network does. */
 	async stopAnswering(machine: string): Promise<void> {
-		const refused = join(otherMachineHome(this.home), "not-answering");
-		mkdirSync(refused, { recursive: true });
-		writeFileSync(join(refused, machine), "");
+		this.sign("not-answering", machine);
 
 		await this.endServers();
 	}
@@ -335,15 +351,29 @@ export class HostClient {
 	 *  and ends the servers running, as a machine does whose packets are dropped
 	 *  on the way. */
 	async hang(machine: string): Promise<void> {
-		const hanging = join(otherMachineHome(this.home), "hanging");
-		mkdirSync(hanging, { recursive: true });
-		writeFileSync(join(hanging, machine), "");
+		this.sign("hanging", machine);
 
 		await this.endServers();
 	}
 
-	/** The process of each connection the host made that never answered, still
-	 *  waiting or ended. */
+	/** Has no connection to `machine` be made from now on, and ends the servers
+	 *  running. The `ssh` of each try still waits to connect, reads none of its
+	 *  input, and so does not end when the host lets go of it or ends. */
+	async neverConnect(machine: string): Promise<void> {
+		this.sign("connecting", machine);
+
+		await this.endServers();
+	}
+
+	/** Leaves the stand-in for `ssh` the sign `kind` for `machine`. */
+	private sign(kind: string, machine: string): void {
+		const signs = join(otherMachineHome(this.home), kind);
+		mkdirSync(signs, { recursive: true });
+		writeFileSync(join(signs, machine), "");
+	}
+
+	/** The process of each connection the host made that never answered or was
+	 *  never made, still waiting or ended. */
 	hung(): number[] {
 		const hung = join(otherMachineHome(this.home), "hung");
 		if (!existsSync(hung)) return [];
@@ -368,7 +398,7 @@ export class HostClient {
 
 	/** Has `machine` answer connections again. */
 	answerAgain(machine: string): void {
-		for (const sign of ["not-answering", "hanging"])
+		for (const sign of ["not-answering", "hanging", "connecting"])
 			rmSync(join(otherMachineHome(this.home), sign, machine), { force: true });
 	}
 
@@ -380,32 +410,53 @@ export class HostClient {
 	}
 
 	/**
-	 * Ends every CLI run still going, reaps the process, killing one that has
-	 * not exited within the grace, waits for the servers it started on other
-	 * machines and the connections that never answered to end, and removes the
-	 * tempdir `HOME`. A
-	 * leaked host holds a tempdir open, so this runs even when the process is
-	 * already gone. A test that times out never sees its CLI exit, and nothing
-	 * else would end a `trunk review watch` or a hung run. A server ends on its
-	 * own once the host has gone, and so does a connection that never answered.
-	 * A server still running would write its store back into a home removed
-	 * under it.
+	 * Has the application quit, as it does when the user quits it: ends every
+	 * CLI run still going and reaps the process, killing one that has not exited
+	 * within the grace. A test that times out never sees its CLI exit, and
+	 * nothing else would end a `trunk review watch` or a hung run. What the
+	 * application left running on other machines is `leftRunning`.
 	 */
-	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
+	async quit({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.closing) return;
 		this.closing = true;
 		this.cliRuns.abort();
+		if (this.exited) return;
 
-		if (!this.exited) {
-			this.send({ id: this.nextId++, verb: "shutdown" });
-			await this.exitedWithin(graceMs);
-			this.child.kill("SIGKILL");
-			await this.reaped();
-		}
+		this.send({ id: this.nextId++, verb: "shutdown" });
+		await this.exitedWithin(graceMs);
+		this.child.kill("SIGKILL");
+		await this.reaped();
+	}
+
+	/** The servers and the connections on other machines that still run once
+	 *  each has had the time a wait gives it to end. None when the application
+	 *  left nothing of its own running there. */
+	async leftRunning(): Promise<number[]> {
+		const started = () => [...this.servers(), ...this.hung()];
+		await haveEnded(started).catch(() => {});
+
+		return started().filter(isRunning);
+	}
+
+	/**
+	 * Has the application quit, waits for the servers it started on other
+	 * machines and the connections that never answered to end, and removes the
+	 * tempdir `HOME`. A leaked host holds a tempdir open, so this runs even when
+	 * the process is already gone. A server still running would write its store
+	 * back into a home removed under it. A connection that was never made and
+	 * still waits ends when the pipe it waits at is let go of here, so a failed
+	 * test leaves none.
+	 */
+	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
+		if (this.removed) return;
+		this.removed = true;
+
+		await this.quit({ graceMs });
 		process.off("exit", this.reap);
 		try {
 			await haveEnded(() => [...this.servers(), ...this.hung()]);
 		} finally {
+			if (this.held !== null) closeSync(this.held);
 			rmSync(this.home, { recursive: true, force: true });
 		}
 	}
@@ -597,10 +648,13 @@ function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	return env;
 }
 
-/** What makes the host reach other machines through the stand-in for `ssh`. */
-function otherMachines(home: string): NodeJS.ProcessEnv {
+/** What makes the host reach other machines through the stand-in for `ssh`, or
+ *  through the wrapper that starts it. */
+function otherMachines(home: string, options: HostOptions): NodeJS.ProcessEnv {
+	const ssh = options.sshIsWrapped ? SSH_WRAPPER : SSH_STAND_IN;
+
 	return {
-		TRUNK_SSH: join(process.cwd(), SSH_STAND_IN),
+		TRUNK_SSH: join(process.cwd(), ssh),
 		TRUNK_SERVER_BINARY: cliBinary(),
 		SSH_STAND_IN_HOME: otherMachineHome(home),
 	};
@@ -608,6 +662,21 @@ function otherMachines(home: string): NodeJS.ProcessEnv {
 
 function otherMachineHome(home: string): string {
 	return join(home, "other-machine");
+}
+
+/**
+ * Makes the pipe `held` in the other machine's home and returns its reading
+ * end. A connection that is never made waits by writing more to that pipe than
+ * it takes, so it ends when this end is closed, the runner's death included,
+ * and not when the host lets go of it.
+ */
+function pipeHeldIn(home: string): number {
+	const there = otherMachineHome(home);
+	mkdirSync(there, { recursive: true });
+	const pipe = join(there, "held");
+	execFileSync("mkfifo", [pipe]);
+
+	return openSync(pipe, constants.O_RDONLY | constants.O_NONBLOCK);
 }
 
 /** What `tests/support/ssh-stand-in` gives a command it runs on the other

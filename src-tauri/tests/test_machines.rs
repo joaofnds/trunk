@@ -143,6 +143,13 @@ impl Delta {
         Self::served_by(server_script)
     }
 
+    /// The machine as it is reached when what is run as `ssh` starts the script as
+    /// a child of its own and waits for it, where the script itself is run
+    /// otherwise.
+    fn reachable_through_a_wrapper() -> Self {
+        Self::run_as(Ssh::StartedByAWrapper, server_script)
+    }
+
     fn answering_only_after_a_beat() -> Self {
         Self::served_by(|_, _, _| BEAT_FIRST_SCRIPT.into())
     }
@@ -151,9 +158,13 @@ impl Delta {
         Self::served_by(|_, running, _| unasked_script(running))
     }
 
+    fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
+        Self::run_as(Ssh::Itself, script)
+    }
+
     /// `script` is given the file it writes what it hears to, the pipe it may hold
     /// open while it runs, and the signs it looks for.
-    fn served_by(script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
+    fn run_as(ssh: Ssh, script: impl Fn(&Path, &Path, &Signs) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
         let signs = Signs {
@@ -171,9 +182,16 @@ impl Delta {
             .custom_flags(libc::O_NONBLOCK)
             .open(&pipe)
             .unwrap();
-        let ssh = directory.path().join("ssh");
-        std::fs::write(&ssh, script(&heard, &pipe, &signs)).unwrap();
-        std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let itself = program_at(
+            directory.path().join("ssh-itself"),
+            &script(&heard, &pipe, &signs),
+        );
+        let ssh = match ssh {
+            Ssh::Itself => itself,
+            Ssh::StartedByAWrapper => {
+                program_at(directory.path().join("ssh"), &wrapper_script(&itself))
+            }
+        };
         let settings = Settings::from_environment(|variable| match variable {
             "TRUNK_SSH" => Some(ssh.to_str().unwrap().into()),
             "TRUNK_SERVER_BINARY" => Some("trunk".into()),
@@ -428,7 +446,7 @@ impl Delta {
         self.deadlines.pass();
     }
 
-    /// Returns once the script that held the pipe open has ended, which is when
+    /// Returns once every script that held the pipe open has ended, which is when
     /// reading the pipe finds its end.
     fn wait_for_its_server_to_end(&self) {
         let mut running = self.running.try_clone().unwrap();
@@ -490,6 +508,29 @@ impl KeptBack {
     }
 }
 
+/// What is run as `ssh`.
+enum Ssh {
+    /// The script that plays the server.
+    Itself,
+    /// A script that starts that one as its child and waits for it.
+    StartedByAWrapper,
+}
+
+/// A new program at `path` that runs `script`.
+fn program_at(path: PathBuf, script: &str) -> PathBuf {
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    path
+}
+
+/// What a wrapper around `ssh` does: it starts `ssh` as its child and waits for it,
+/// where one that ended in `exec` would become it. It goes on to a line of its own
+/// after the child, so no shell runs the child in its place.
+fn wrapper_script(ssh: &Path) -> String {
+    format!("#!/bin/sh\n'{}' \"$@\"\nexit $?\n", ssh.display())
+}
+
 /// A new pipe at `path`.
 fn pipe_at(path: PathBuf) -> PathBuf {
     let named = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
@@ -524,15 +565,16 @@ fn said(sent: &Value) -> String {
     format!("{command} hiding {}", hidden.join(" "))
 }
 
-/// The first message names a beat so rare that none falls due inside a test.
+/// The first message names a beat so rare that none falls due inside a test. It
+/// holds the pipe at `running` open for as long as it runs.
 fn server_script(heard: &Path, running: &Path, signs: &Signs) -> String {
     format!(
         r#"#!/bin/sh
 heard='{heard}'
+exec 3<>'{running}'
 if [ "$(cat '{silent}' 2>/dev/null)" = "$3" ]; then
 	echo silent >>"$heard"
 	echo "{SSH_WROTE_LAST}" >&2
-	exec 3<>'{running}'
 	while printf '%1024s' ' '; do :; done 2>/dev/null >'{held}'
 	exit 255
 fi
@@ -1413,4 +1455,72 @@ fn the_grace_of_a_try_that_is_over_tells_the_window_nothing_of_the_try_made_afte
     delta.grace_for_its_first_try_passes();
 
     assert_eq!(delta.told(), [] as [Value; 0]);
+}
+
+/// Why a try at connecting made once the machines have ended failed, as the user
+/// is told it.
+const QUITTING: &str = "Trunk is quitting";
+
+#[test]
+fn machines_that_end_end_the_ssh_of_a_connection() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.machines.end();
+
+    delta.wait_for_its_server_to_end();
+}
+
+#[test]
+fn machines_that_end_end_an_ssh_that_waits_to_connect() {
+    let delta = Delta::reachable();
+    delta.goes_silent();
+    let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
+
+    delta.machines.end();
+
+    delta.wait_for_its_server_to_end();
+}
+
+#[test]
+fn machines_that_end_end_what_the_ssh_of_a_connection_started() {
+    let delta = Delta::reachable_through_a_wrapper();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.machines.end();
+
+    delta.wait_for_its_server_to_end();
+}
+
+#[test]
+fn a_try_that_has_had_its_time_ends_what_its_ssh_started() {
+    let delta = Delta::reachable_through_a_wrapper();
+    delta.goes_silent();
+    let _answer = delta.asks_and_is_left_waiting("open_repo", "/repository");
+
+    delta.time_for_a_try_passes();
+
+    delta.wait_for_its_server_to_end();
+}
+
+#[test]
+fn a_connection_that_ends_with_the_machines_is_not_made_again() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+
+    delta.machines.end();
+
+    assert_eq!(delta.told_once(1), [not_connected(Some(QUITTING))]);
+    assert_eq!(delta.heard(), ["connected", "open_repo /repository"]);
+}
+
+#[test]
+fn a_command_made_once_the_machines_have_ended_starts_no_ssh() {
+    let delta = Delta::reachable();
+    delta.machines.end();
+
+    let answer = delta.answer("open_repo", "/repository");
+
+    assert_eq!(answer, machine_unreachable(QUITTING));
+    assert_eq!(delta.heard(), Vec::<String>::new());
 }

@@ -261,6 +261,25 @@ export class AppDriver {
 		return this.goesSilent("delta");
 	}
 
+	/** Takes delta off the network the way that leaves each `ssh` waiting to
+	 *  connect: the link to it dies, and no connection to it is made from then
+	 *  on. Such an `ssh` reads none of its input, so it does not end by itself
+	 *  when the application lets go of it or quits. */
+	deltaNeverConnects(): Promise<void> {
+		return this.host.neverConnect("delta");
+	}
+
+	/** Has the application quit, and returns once its process has gone. */
+	quit(): Promise<void> {
+		return this.host.quit();
+	}
+
+	/** The servers and the connections on other machines that the application
+	 *  started and that still run, once each has had the time to end. */
+	leftRunningOnOtherMachines(): Promise<number[]> {
+		return this.host.leftRunning();
+	}
+
 	/** Takes delta off the network the way that says nothing, and returns what
 	 *  the tab says once the try at connecting again has had its time, which is
 	 *  when it says why. */

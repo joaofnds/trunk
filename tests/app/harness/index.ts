@@ -30,6 +30,8 @@ export interface SetupOptions {
 	viewportHeight?: number;
 	/** Whether the application reaches other machines, as `HostOptions` says. */
 	otherMachines?: boolean;
+	/** Whether what is run as `ssh` is a wrapper, as `HostOptions` says. */
+	sshIsWrapped?: boolean;
 }
 
 interface Running {
@@ -55,7 +57,10 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	if (running)
 		throw new Error("an application is already running; teardown first");
 
-	const host = await HostClient.spawn({ otherMachines: options.otherMachines });
+	const host = await HostClient.spawn({
+		otherMachines: options.otherMachines,
+		sshIsWrapped: options.sshIsWrapped,
+	});
 	const internals = new TauriInternals(host);
 	const root = document.createElement("div");
 	let domInstalled = false;
