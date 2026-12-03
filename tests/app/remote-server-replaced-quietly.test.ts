@@ -4,9 +4,9 @@ import { setup, teardown } from "./harness/index.js";
 
 const TWO_COMMITS: RepoSpec = {
 	steps: [
-		{ step: "file", path: "a.txt", content: "a\\n" },
+		{ step: "file", path: "a.txt", content: "a\n" },
 		{ step: "commit", message: "First" },
-		{ step: "file", path: "b.txt", content: "b\\n" },
+		{ step: "file", path: "b.txt", content: "b\n" },
 		{ step: "commit", message: "Second" },
 	],
 };
