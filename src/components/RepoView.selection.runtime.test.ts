@@ -1110,6 +1110,16 @@ describe("RepoView commit selection", () => {
 		expect(screen.queryByTestId("commit-detail")).toBeNull();
 	});
 
+	it("says nothing of its own before the details of the first commit pressed", async () => {
+		await openRepository();
+		const said = recordStatuses();
+
+		await selectCommit("second");
+		await screen.findByText("second.txt");
+
+		expect(said).toEqual([]);
+	});
+
 	it("stops showing the uncommitted changes as selected once a commit is pressed", async () => {
 		host.seedResponse("get_dirty_counts", {
 			staged: 1,
@@ -1228,6 +1238,19 @@ describe("RepoView commit selection", () => {
 			expect(await screen.findByText("Loading commit second…")).toHaveRole(
 				"status",
 			);
+		});
+
+		it("says nothing else on the way to it with no commit selected before", async () => {
+			const { scheduler } = await openRepository();
+			const detail = host.holdNextReply("get_commit_detail");
+			const said = recordStatuses();
+			await selectCommit("second");
+			await detail.entered;
+
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
+			await screen.findByText("Loading commit second…");
+
+			expect(said).toEqual(["Loading commit second…"]);
 		});
 
 		it("shows the details once they arrive", async () => {

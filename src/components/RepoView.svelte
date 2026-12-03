@@ -127,6 +127,7 @@ import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
 import BranchSidebar from "./BranchSidebar.svelte";
+import type CommitDetail from "./CommitDetail.svelte";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
 import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
@@ -707,6 +708,9 @@ async function openHistoryCommit(oid: string, path: string) {
 let selectedCommitOid = $state<string | null>(null);
 let requestedCommitOid = $state<string | null>(null);
 let commitDetail = $state<CommitDetailType | null>(null);
+// What draws those details. A press reads it along with them, so the pane has
+// one thing to wait for and one sign to wait behind.
+let CommitDetailView = $state.raw<typeof CommitDetail | null>(null);
 let commitDetailStat = $state<DiffStat | null>(null);
 // Replace this array wholesale: $state.raw ignores an in-place mutation, so a
 // push here updates nothing on screen.
@@ -1754,6 +1758,12 @@ async function selectCommitIdempotent(oid: string) {
 	await landed;
 }
 
+// Why the browser could not read the code is nothing a user can act on, so
+// the read fails with no reason of its own and says only that it failed.
+function commitDetailView() {
+	return import("./CommitDetail.svelte").catch(() => Promise.reject());
+}
+
 async function readCommit({
 	path,
 	oid,
@@ -1769,7 +1779,7 @@ async function readCommit({
 		oid,
 	}).catch(() => null);
 	try {
-		const [files, detail] = await Promise.all([
+		const [files, detail, view] = await Promise.all([
 			safeInvoke<FileDiff[]>("list_commit_files", {
 				path,
 				oid,
@@ -1778,6 +1788,7 @@ async function readCommit({
 				path,
 				oid,
 			}),
+			commitDetailView(),
 		]);
 		const isCurrent = () =>
 			repoViewActive && path === repoPath && gen === commitSelectGeneration;
@@ -1803,6 +1814,7 @@ async function readCommit({
 		selectedCommitOid = oid;
 		commitDetailStat = null;
 		commitFileDiffs = files;
+		CommitDetailView = view.default;
 		commitDetail = detail;
 		if (target?.kind === "file" && opened) {
 			commitLoadedDiffs = withLoadedDiff(
@@ -3282,48 +3294,38 @@ async function handleRebaseStart(
 							/>
 						{/snippet}
 					</LazyView>
-				{:else if loadingCommitOid || (selectedCommitOid && commitDetail)}
-					<LazyView
-						load={() => import("./CommitDetail.svelte")}
-						label="commit details"
-						oncancel={clearCommit}
-					>
-						{#snippet children(CommitDetail)}
-							{#if loadingCommitOid}
-								<CommitDetailLoading
-									oid={loadingCommitOid}
-									onclose={clearCommit}
-									nav={requestedCommitNav}
-									onnavigate={navigateToCommit}
-									pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-								/>
-							{:else if commitDetail}
-								<CommitDetail
-									{commitDetail}
-									onhistory={openPathHistory}
-									stat={commitDetailStat}
-									fileDiffs={commitFileDiffs}
-									selectedFile={selectedCommitFile}
-									onfileselect={handleCommitFileSelect}
-									onclose={clearCommit}
-									{repoPath}
-									{reviewComments}
-									{reviewFilter}
-									commentCounts={presentation.byFile}
-									commentTallies={presentation.tallyByFile}
-									activeReviewId={reviewComments.activeReviewId}
-									editorSessionForThread={editorSessionForCommitNoteThread}
-									{editorDraftFor}
-									{treeViewEnabled}
-									ontreeviewtoggle={handleTreeViewToggle}
-									nav={commitNav}
-									navigationNav={requestedCommitNav}
-									pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-									onnavigate={navigateToCommit}
-								/>
-							{/if}
-						{/snippet}
-					</LazyView>
+				{:else if loadingCommitOid}
+					<CommitDetailLoading
+						oid={loadingCommitOid}
+						onclose={clearCommit}
+						nav={requestedCommitNav}
+						onnavigate={navigateToCommit}
+						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+					/>
+				{:else if selectedCommitOid && commitDetail && CommitDetailView}
+					<CommitDetailView
+						{commitDetail}
+						onhistory={openPathHistory}
+						stat={commitDetailStat}
+						fileDiffs={commitFileDiffs}
+						selectedFile={selectedCommitFile}
+						onfileselect={handleCommitFileSelect}
+						onclose={clearCommit}
+						{repoPath}
+						{reviewComments}
+						{reviewFilter}
+						commentCounts={presentation.byFile}
+						commentTallies={presentation.tallyByFile}
+						activeReviewId={reviewComments.activeReviewId}
+						editorSessionForThread={editorSessionForCommitNoteThread}
+						{editorDraftFor}
+						{treeViewEnabled}
+						ontreeviewtoggle={handleTreeViewToggle}
+						nav={commitNav}
+						navigationNav={requestedCommitNav}
+						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
+						onnavigate={navigateToCommit}
+					/>
 				{:else if draftLoaded}
 					{#if unlistedDrafts.length}
 						<section

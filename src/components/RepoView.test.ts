@@ -47,6 +47,7 @@ import type {
 	ThreadState,
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
+import { COMMIT_READ_MOMENT_MS } from "./RepoView.svelte";
 
 // Stub OffscreenCanvas for jsdom — used by text-measure.ts (measureTextWidth) via CommitGraph
 if (typeof globalThis.OffscreenCanvas === "undefined") {
@@ -225,11 +226,14 @@ function holdLazyModule(path: string, label: string) {
 		await screen.findByText(`Opening ${label}…`);
 		await entered.promise;
 	};
+	const fails = () => request.reject(new Error(`${label} unavailable`));
 	return {
+		requested: entered.promise,
+		fails,
 		pending,
 		failed: async () => {
 			await pending();
-			request.reject(new Error(`${label} unavailable`));
+			fails();
 			await screen.findByText(`Could not load ${label}.`);
 		},
 		expectCancelled: () => {
@@ -5340,29 +5344,46 @@ describe("RepoView", () => {
 			return mockInvoke.mock.calls.filter((c) => c[0] === "list_compare_files");
 		}
 
-		it.each(["pending", "failed"] as const)(
-			"returns to staging when a %s commit detail module is cancelled",
-			async (state) => {
-				const loader = holdLazyModule(
-					"./CommitDetail.svelte",
-					"commit details",
-				);
-				render(RepoView, {
-					props: baseProps(createMockRemoteState()),
-				});
+		it("returns to staging when a commit is closed while what draws its details is still being read", async () => {
+			const view = holdLazyModule("./CommitDetail.svelte", "commit details");
+			const scheduler = new FakeScheduler();
+			render(RepoView, {
+				props: baseProps(createMockRemoteState()),
+				context: new Map([[SCHEDULER, scheduler]]),
+			});
+			const rows = await screen.findAllByTestId("commit-row");
+			await fireEvent.click(rows[0]);
+			await view.requested;
+			scheduler.advanceBy(COMMIT_READ_MOMENT_MS);
 
-				const rows = await screen.findAllByTestId("commit-row");
-				await fireEvent.click(rows[0]);
-				await loader[state]();
+			await fireEvent.click(
+				await screen.findByLabelText("Close commit detail"),
+			);
 
-				await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			expect(
+				await screen.findByRole("button", { name: "Commit" }),
+			).toBeInTheDocument();
+		});
 
-				expect(
-					await screen.findByRole("button", { name: "Commit" }),
-				).toBeInTheDocument();
-				loader.expectCancelled();
-			},
-		);
+		it("selects no commit and says its details could not be loaded when what draws them cannot be read", async () => {
+			_resetToasts();
+			const view = holdLazyModule("./CommitDetail.svelte", "commit details");
+			render(RepoView, {
+				props: baseProps(createMockRemoteState()),
+			});
+			const rows = await screen.findAllByTestId("commit-row");
+			await fireEvent.click(rows[0]);
+			await view.requested;
+
+			view.fails();
+
+			await vi.waitFor(() =>
+				expect(toasts.items.map(({ message }) => message)).toEqual([
+					"Could not load commit details",
+				]),
+			);
+			expect(rows[0]).toHaveAttribute("aria-selected", "false");
+		});
 
 		it.each(["pending", "failed"] as const)(
 			"returns to commit details when a %s comparison module is cancelled",
