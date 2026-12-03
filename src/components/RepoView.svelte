@@ -477,14 +477,16 @@ let stagingDiffError = $state<string | null>(null);
 let stagingDiffMode = $state<ContentMode | null>(null);
 let selectGeneration = 0;
 
+/** Why a pane is read: the user opened what it shows, something the user did
+ *  reads it again, or the repository changed under it, which nobody asked for. */
+type ReadCause = "opened" | "reloaded" | "repository changed";
+
 interface SelectedDiffLoad {
 	path: string;
 	kind: "unstaged" | "staged";
 	options: DiffRequestOptions;
 	generation: number;
-	reportError: boolean;
-	/** True of a reload the user did not ask for. */
-	unasked: boolean;
+	cause: ReadCause;
 	mode: ContentMode;
 }
 
@@ -532,9 +534,7 @@ let currentFileError = $state<string | null>(null);
 interface CurrentFileLoad {
 	path: string;
 	generation: number;
-	reportError: boolean;
-	/** True of a reload the user did not ask for. */
-	unasked: boolean;
+	cause: ReadCause;
 }
 
 let currentFileGeneration = 0;
@@ -618,9 +618,10 @@ async function readCurrentFile(): Promise<void> {
 		currentFileError = null;
 	} catch (error) {
 		if (!loadIsCurrent()) return;
-		if (load.unasked && failedForNoConnection(error)) return;
+		if (load.cause === "repository changed" && failedForNoConnection(error))
+			return;
 
-		if (load.reportError)
+		if (load.cause === "opened")
 			reportErrorToast(error, `Could not open ${load.path}`);
 		// A file that has gone, or has stopped being readable, keeps its selected
 		// path and shows the pane's error with a retry. Dropping the payload is
@@ -632,19 +633,14 @@ async function readCurrentFile(): Promise<void> {
 	}
 }
 
-function prepareCurrentFileRead(
-	path: string,
-	reportError: boolean,
-	unasked = false,
-): void {
+function prepareCurrentFileRead(path: string, cause: ReadCause): void {
 	pendingCurrentFile = {
 		path,
 		generation: currentFileGeneration,
-		reportError,
-		unasked,
+		cause,
 	};
 	currentFileLoading = true;
-	if (!unasked) currentFileError = null;
+	if (cause !== "repository changed") currentFileError = null;
 }
 
 async function openCurrentFile(filePath: string) {
@@ -652,7 +648,7 @@ async function openCurrentFile(filePath: string) {
 	closeFileFinder();
 	currentFileGeneration += 1;
 	currentFileDiffs = [];
-	prepareCurrentFileRead(filePath, true);
+	prepareCurrentFileRead(filePath, "opened");
 	selectedCurrentFile = filePath;
 	setStagingSelection(null);
 	selectedCommitFile = null;
@@ -1678,7 +1674,7 @@ async function handleFileSelect(
 	setStagingSelection({ path, kind });
 	if (!repoPath || kind === "conflicted") return;
 
-	await loadSelectedFileDiff(path, kind, undefined, true);
+	await loadSelectedFileDiff(path, kind, undefined, "opened");
 }
 
 // Idempotent selection — never clears, never toggles. Loads commit detail
@@ -2311,9 +2307,10 @@ async function readSelectedFileDiff(): Promise<void> {
 			selectedFile.kind !== load.kind
 		)
 			return;
-		if (load.unasked && failedForNoConnection(error)) return;
+		if (load.cause === "repository changed" && failedForNoConnection(error))
+			return;
 
-		if (load.reportError) reportErrorToast(error, "Failed to load diff");
+		if (load.cause === "opened") reportErrorToast(error, "Failed to load diff");
 		stagingDiffError = loadErrorMessage(error);
 	} finally {
 		if (repoViewActive && load.generation === selectGeneration) {
@@ -2326,31 +2323,29 @@ function prepareSelectedFileDiff(
 	path: string,
 	kind: "unstaged" | "staged",
 	options: DiffRequestOptions | undefined,
-	reportError: boolean,
-	unasked = false,
+	cause: ReadCause,
 ): void {
-	if (!unasked) selectGeneration += 1;
+	if (cause !== "repository changed") selectGeneration += 1;
 	const requestOptions = options ?? buildDiffOptions();
 	pendingSelectedDiff = {
 		path,
 		kind,
 		options: requestOptions,
 		generation: selectGeneration,
-		reportError,
-		unasked,
+		cause,
 		mode: modeFor(requestOptions),
 	};
 	stagingDiffLoading = true;
-	if (!unasked) stagingDiffError = null;
+	if (cause !== "repository changed") stagingDiffError = null;
 }
 
 async function loadSelectedFileDiff(
 	path: string,
 	kind: "unstaged" | "staged",
 	options: DiffRequestOptions | undefined,
-	reportError: boolean,
+	cause: ReadCause,
 ): Promise<void> {
-	prepareSelectedFileDiff(path, kind, options, reportError);
+	prepareSelectedFileDiff(path, kind, options, cause);
 	await selectedDiffRefresh.run();
 }
 
@@ -2360,7 +2355,7 @@ async function refetchFileDiff(
 	options?: DiffRequestOptions,
 ): Promise<void> {
 	if (!repoPath || kind === "conflicted") return;
-	await loadSelectedFileDiff(path, kind, options, false);
+	await loadSelectedFileDiff(path, kind, options, "reloaded");
 }
 
 function handleTreeViewToggle() {
@@ -2587,14 +2582,13 @@ $effect(() => {
 					selected.path,
 					selected.kind,
 					undefined,
-					false,
-					true,
+					"repository changed",
 				);
 				notify(selectedDiffRefresh);
 			}
 			const currentFile = selectedCurrentFile;
 			if (currentFile !== null) {
-				prepareCurrentFileRead(currentFile, false, true);
+				prepareCurrentFileRead(currentFile, "repository changed");
 				notify(currentFileRefresh);
 			}
 		},
@@ -2882,7 +2876,7 @@ $effect(() => {
 async function retryVisibleDiff(): Promise<void> {
 	const currentFile = shownCurrentFile;
 	if (currentFile !== null) {
-		prepareCurrentFileRead(currentFile, false);
+		prepareCurrentFileRead(currentFile, "reloaded");
 		await currentFileRefresh.run();
 		return;
 	}
