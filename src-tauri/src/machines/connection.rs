@@ -85,7 +85,9 @@ impl Link {
 impl Connection {
     /// Run `ssh` to `machine` with the server as its command, read past the server's
     /// first message, and from then on write a beat as often as that message says and
-    /// hand `changed` each change the server reports in a repository.
+    /// hand `changed` each change the server reports in a repository. The `ssh` is
+    /// ended once its output is no longer read, whether it ended or said what cannot
+    /// be followed, so no server is left running behind a connection nothing uses.
     ///
     /// # Errors
     ///
@@ -132,6 +134,7 @@ impl Connection {
             .spawn(move || {
                 deliver(output, &answering, changed);
                 end(&answering, &unanswered);
+                let _ = child.kill();
                 let _ = child.wait();
             })?;
 
@@ -269,10 +272,15 @@ fn keep_alive(link: &Mutex<Link>, due: impl Iterator<Item = ()>) {
 }
 
 /// Hand each reply to the request it answers and each change in a repository to
-/// `changed`, until the output ends.
+/// `changed`, until the output ends or can no longer be followed. A raw reply that
+/// answers no waiting request ends it before its bytes are read: nothing asked for
+/// them, and where the next message starts is known only by reading them all.
 fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoChanged)) {
     while let Ok(line) = next_line(&mut output) {
         if let Some(raw) = raw(&line) {
+            if !is_waited_for(link, raw.id) {
+                break;
+            }
             let Ok(bytes) = following(&mut output, raw.bytes) else {
                 break;
             };
@@ -287,6 +295,11 @@ fn deliver(mut output: impl BufRead, link: &Mutex<Link>, changed: impl Fn(RepoCh
             changed(change);
         }
     }
+}
+
+/// Whether a request `id` names waits for its answer.
+fn is_waited_for(link: &Mutex<Link>, id: u64) -> bool {
+    link.lock().unwrap().unanswered.contains_key(&id)
 }
 
 /// The request `id` names, which no longer waits once this has returned it.
@@ -558,9 +571,21 @@ mod tests {
     }
 
     #[test]
+    fn a_raw_reply_nothing_waits_for_ends_what_is_read_before_its_bytes() {
+        let (link, _bytes, _answers) = waiting_for_an_asset_then_a_command();
+        let mut output = wire::raw(9, 1, "image/png").into_bytes();
+        output.extend(b"\nx{\"id\":2,\"ok\":7}\n");
+        let mut unread = output.as_slice();
+
+        deliver(&mut unread, &link, |_| {});
+
+        assert_eq!(unread, b"x{\"id\":2,\"ok\":7}\n");
+    }
+
+    #[test]
     fn a_raw_reply_cut_short_ends_what_is_read_and_answers_nothing() {
         let (link, bytes, _answers) = waiting_for_an_asset_then_a_command();
-        let mut output = wire::raw(1, 4, "image/png").into_bytes();
+        let mut output = wire::raw(1, usize::MAX, "image/png").into_bytes();
         output.extend(b"\n\x89P");
 
         deliver(output.as_slice(), &link, |_| {});

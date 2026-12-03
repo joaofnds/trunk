@@ -2,11 +2,16 @@
 //! The `ssh` here is a script that plays a server. One writes down each line it reads
 //! and answers every command with nothing, except the one that makes it hang up and
 //! the one for a commit message, and every request for an asset with three bytes. The
-//! other keeps its answer until it has heard a beat.
+//! other keeps its answer until it has heard a beat, and a third answers with bytes
+//! nothing asked for.
 #![cfg(unix)]
 
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::fs::File;
+use std::io::Read;
+use std::os::fd::AsRawFd;
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -36,24 +41,41 @@ const DEADLINE: Duration = Duration::from_mins(1);
 struct Delta {
     machines: Machines,
     heard: PathBuf,
+    /// The reading end of a pipe that a script which opens it holds for as long as
+    /// it runs.
+    running: File,
     told: Arc<Mutex<Vec<Value>>>,
     _directory: TempDir,
 }
 
 impl Delta {
     fn reachable() -> Self {
-        Self::served_by(server_script)
+        Self::served_by(|heard, _| server_script(heard))
     }
 
     fn answering_only_after_a_beat() -> Self {
-        Self::served_by(|_| BEAT_FIRST_SCRIPT.into())
+        Self::served_by(|_, _| BEAT_FIRST_SCRIPT.into())
     }
 
-    fn served_by(script: impl Fn(&std::path::Path) -> String) -> Self {
+    fn answering_what_nothing_asked() -> Self {
+        Self::served_by(|_, running| unasked_script(running))
+    }
+
+    /// `script` is given the file it writes what it hears to, and the pipe it may
+    /// hold open while it runs.
+    fn served_by(script: impl Fn(&Path, &Path) -> String) -> Self {
         let directory = TempDir::new().unwrap();
         let heard = directory.path().join("heard");
+        let pipe = directory.path().join("running");
+        let named = std::ffi::CString::new(pipe.as_os_str().as_bytes()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(named.as_ptr(), 0o600) }, 0);
+        let running = File::options()
+            .read(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(&pipe)
+            .unwrap();
         let ssh = directory.path().join("ssh");
-        std::fs::write(&ssh, script(&heard)).unwrap();
+        std::fs::write(&ssh, script(&heard, &pipe)).unwrap();
         std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
         let settings = Settings::from_environment(|variable| match variable {
             "TRUNK_SSH" => Some(ssh.to_str().unwrap().into()),
@@ -64,6 +86,7 @@ impl Delta {
         Self {
             machines: Machines::new(settings),
             heard,
+            running,
             told: Arc::default(),
             _directory: directory,
         }
@@ -115,6 +138,22 @@ impl Delta {
         self.machines.fetch(&fetch, |_| {})
     }
 
+    /// Returns once the script that held the pipe open has ended, which is when
+    /// reading the pipe finds its end.
+    fn wait_for_its_server_to_end(&self) {
+        let mut running = self.running.try_clone().unwrap();
+        assert_eq!(
+            unsafe { libc::fcntl(running.as_raw_fd(), libc::F_SETFL, 0) },
+            0
+        );
+        let (ended, end) = mpsc::channel();
+        std::thread::spawn(move || ended.send(running.read(&mut [0])));
+
+        let read = end.recv_timeout(DEADLINE).expect("the server is ended");
+
+        assert_eq!(read.unwrap(), 0);
+    }
+
     /// What the window was told about the machine's repositories, as it reads it.
     fn told(&self) -> Vec<Value> {
         self.told.lock().unwrap().clone()
@@ -154,7 +193,7 @@ fn said(sent: &Value) -> String {
 }
 
 /// The first message names a beat so rare that none falls due inside a test.
-fn server_script(heard: &std::path::Path) -> String {
+fn server_script(heard: &Path) -> String {
     format!(
         r#"#!/bin/sh
 heard='{heard}'
@@ -194,6 +233,22 @@ while read -r line; do
 	esac
 done
 "#;
+
+/// A server that answers its first request with a raw reply to a request nothing
+/// made, stating more bytes than any machine holds, and then goes on reading. It
+/// holds the pipe at `running` open for as long as it runs.
+fn unasked_script(running: &Path) -> String {
+    format!(
+        r#"#!/bin/sh
+exec 3<>'{running}'
+printf '\n__TRUNK_SERVE__\n{{"beatMs":3600000}}\n'
+read -r line
+printf '{{"id":999,"bytes":18446744073709551615,"mime":"image/png"}}\n'
+while read -r line; do :; done
+"#,
+        running = running.display()
+    )
+}
 
 fn connection_ended() -> Answer {
     Err(Value::String(
@@ -263,6 +318,16 @@ fn an_answer_reaches_the_window_as_the_server_wrote_it() {
     let message = delta.answer(READS_A_MESSAGE, "/repository");
 
     assert_eq!(message, Ok(json!(A_MESSAGE_NAMING_AN_ASSET)));
+}
+
+#[test]
+fn a_server_that_answers_what_nothing_asked_is_ended() {
+    let delta = Delta::answering_what_nothing_asked();
+
+    let waiting = delta.answer("get_status", "/repository");
+
+    assert_eq!(waiting, connection_ended());
+    delta.wait_for_its_server_to_end();
 }
 
 #[test]

@@ -244,9 +244,11 @@ opened. It serves them as the type the file's extension names in
 `src/lib/image-types.json`, which is how it serves a file of its own, and does not read the
 reply's `mime`, so a server cannot have the webview draw bytes as a type their name does
 not say. It keeps the bytes as they arrive and reserves nothing for the count the reply's
-line states. Nothing bounds how many it accepts, as nothing bounds a file it reads on the
-viewing machine. A request the server cannot answer, and one whose connection ends first,
-is answered to the window as not found.
+line states. A raw reply that answers no request still waiting ends the connection before
+any of its bytes are read, and the `ssh` behind it is ended with it: nothing asked for
+them, and the next message could only be found by reading them all. A request the server
+cannot answer, and one whose connection ends first, is answered to the window as not
+found.
 
 A command that renders a Markdown file writes each image the file refers to as an asset
 URL, and the window asks the viewing Trunk for the image by that URL. A server knows the
@@ -261,7 +263,9 @@ file among it, and the window writes some of that back.
 The viewing side does not yet do the rest of this page. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone
 quiet only when the output ends, counts nothing against the limits, and shows a refusal
-as a command error.
+as a command error. It also bounds neither the length of a line it reads nor the number
+of bytes in a raw reply it was waiting for, which need one limit between them, as a file
+read on the viewing machine has none either.
 
 ## Trying it
 
