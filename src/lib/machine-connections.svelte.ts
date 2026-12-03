@@ -36,6 +36,16 @@ export function failedForNoConnection(rejection: unknown): boolean {
 	return isTrunkError(rejection) && NO_CONNECTION.has(rejection.code);
 }
 
+/** Whether a command was rejected because the app holds its machine to be not
+ *  connected. The app tells the window so before it rejects a command that
+ *  way, so the tab of the repository gives this reason already, and goes on
+ *  giving it for as long as it holds. One whose connection ended before it
+ *  answered is not this: the machine may be reached again at once, with
+ *  nothing on the tab to say what became of the command. */
+export function rejectedAsNotConnected(rejection: unknown): boolean {
+	return isTrunkError(rejection) && rejection.code === "machine_not_connected";
+}
+
 const FIRST_WAIT_MS = 1000;
 export const LONGEST_WAIT_MS = 30_000;
 

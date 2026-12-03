@@ -14,17 +14,16 @@ const TWO_COMMITS: RepoSpec = {
 describe("a commit selected while its machine is not connected", () => {
 	afterEach(teardown);
 
-	it("is refused in the words the tab says of the machine", async () => {
+	it("is taken back, with why left to what the tab says of the machine", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 		await app.loseDelta();
 
-		await app.repo.pressCommit("First");
+		await app.pressCommitUntilTakenBack("First");
 
-		await expect(
-			app.elapseUntil("what the press is answered with", () =>
-				app.toasts().length > 0 ? app.toasts() : null,
-			),
-		).resolves.toEqual(["Not connected to delta."]);
+		expect(app.toasts()).toEqual([]);
+		expect(app.notConnected()?.says).toBe(
+			"Not connected to delta. Reconnecting…",
+		);
 	});
 });

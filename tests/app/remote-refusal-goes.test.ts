@@ -17,9 +17,10 @@ describe("a refusal for a machine that was not connected", () => {
 	it("goes once the machine is connected again", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
+		await app.repo.selectCommit("Second");
 		await app.settled();
 		await app.loseDelta();
-		await app.repo.pressCommit("First");
+		await app.repo.pressToCompareWith("First");
 		await app.elapseUntil("the refusal", () =>
 			app.toasts().length > 0 ? true : null,
 		);

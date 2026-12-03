@@ -1155,8 +1155,8 @@ describe("RepoView commit selection", () => {
 
 	describe("when the pressed commit's metadata is refused", () => {
 		const refusal = {
-			code: "machine_not_connected",
-			message: "Not connected.",
+			code: "git_error",
+			message: "The object could not be read.",
 		};
 
 		it("returns the selection to the commit it was on and says why", async () => {
@@ -1176,7 +1176,7 @@ describe("RepoView commit selection", () => {
 				"first change",
 			);
 			expect(toasts.items.map(({ message }) => message)).toEqual([
-				"Not connected.",
+				"The object could not be read.",
 			]);
 		});
 
@@ -1206,6 +1206,46 @@ describe("RepoView commit selection", () => {
 			expect(await screen.findByTestId("commit-detail")).toHaveTextContent(
 				"second change",
 			);
+		});
+
+		describe("because its machine is not connected", () => {
+			it("returns the selection to the commit it was on and leaves why to the tab", async () => {
+				await openRepository();
+				await selectCommit("first");
+				await screen.findByText("first.txt");
+				const detail = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await detail.entered;
+
+				detail.reject({
+					code: "machine_not_connected",
+					message: "Not connected to delta.",
+				});
+				await drainReplies();
+
+				expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
+				expect(commitRow("second")).toHaveAttribute("aria-selected", "false");
+				expect(toasts.items).toEqual([]);
+			});
+		});
+
+		describe("because the connection to its machine ended before it answered", () => {
+			it("says so", async () => {
+				await openRepository();
+				const detail = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await detail.entered;
+
+				detail.reject({
+					code: "connection_ended",
+					message: "The connection to delta ended before it answered.",
+				});
+				await drainReplies();
+
+				expect(toasts.items.map(({ message }) => message)).toEqual([
+					"The connection to delta ended before it answered.",
+				]);
+			});
 		});
 	});
 

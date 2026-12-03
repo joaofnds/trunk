@@ -30,6 +30,7 @@ import { ToolbarDriver } from "./toolbar.js";
 const TOAST = '[role="status"]';
 const FAILED_OPEN = '[role="alert"]';
 const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
+const COMMIT_READS = ["list_commit_files", "get_commit_detail"];
 
 /** The band over a repository whose machine cannot be reached. */
 export interface NotConnected {
@@ -395,6 +396,24 @@ export class AppDriver {
 	 *  Returns the release. */
 	holdPrefsGet(key: string): () => void {
 		return this.internals.holdPrefsGet(key);
+	}
+
+	/** Presses a commit whose read will be refused, and returns once the graph
+	 *  has shown it as selected and then taken that back. The read is kept
+	 *  from the host until the row shows, since a refusal that came first
+	 *  would leave nothing to see taken back. */
+	async pressCommitUntilTakenBack(summary: string): Promise<void> {
+		const release = this.holdCommand(({ cmd }) => COMMIT_READS.includes(cmd));
+		await this.repo.pressCommit(summary);
+		await waitFor(`${summary} shown as selected`, () =>
+			this.repo.showsAsSelected(summary) ? true : null,
+		);
+
+		release();
+
+		await this.elapseUntil(`${summary} no longer shown as selected`, () =>
+			this.repo.showsAsSelected(summary) ? null : true,
+		);
 	}
 
 	/** Freezes a frontend command before it reaches the application host. */

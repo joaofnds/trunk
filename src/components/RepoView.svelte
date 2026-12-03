@@ -53,7 +53,10 @@ import {
 	shownDiff,
 	withLoadedDiff,
 } from "../lib/loaded-diffs.js";
-import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
+import {
+	failedForNoConnection,
+	rejectedAsNotConnected,
+} from "../lib/machine-connections.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
 import { span } from "../lib/perf.js";
@@ -1850,7 +1853,8 @@ async function readCommit({
 		if (!repoViewActive || path !== repoPath || gen !== commitSelectGeneration)
 			return;
 
-		reportErrorToast(error, "Could not load commit details");
+		if (!rejectedAsNotConnected(error))
+			reportErrorToast(error, "Could not load commit details");
 		cancelPendingCommitSelection();
 	}
 }

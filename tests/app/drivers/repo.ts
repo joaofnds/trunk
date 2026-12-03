@@ -110,18 +110,28 @@ export class RepoDriver {
 	): Promise<void> {
 		await this.selectCommit(baseSummary);
 
-		const target = await waitFor(`the ${targetSummary} row`, () =>
-			commitRow(targetSummary),
-		);
-		target.dispatchEvent(
-			new MouseEvent("click", { bubbles: true, ctrlKey: true }),
-		);
+		await this.pressToCompareWith(targetSummary);
 
 		await waitFor("the compare panel's files", () =>
 			document.querySelector<HTMLElement>('[data-testid="compare-header"]')
 				? true
 				: null,
 		);
+	}
+
+	/** Presses a commit the way that compares it with the one selected,
+	 *  without waiting for what the press leads to. */
+	async pressToCompareWith(summary: string): Promise<void> {
+		const row = await waitFor(`the ${summary} row`, () => commitRow(summary));
+
+		row.dispatchEvent(
+			new MouseEvent("click", { bubbles: true, ctrlKey: true }),
+		);
+	}
+
+	/** Whether the graph shows a commit's row as the selected one. */
+	showsAsSelected(summary: string): boolean {
+		return commitRow(summary)?.getAttribute("aria-selected") === "true";
 	}
 
 	async readCommitBody(): Promise<void> {

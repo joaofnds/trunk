@@ -14,7 +14,7 @@ const TWO_COMMITS: RepoSpec = {
 describe("a try at connecting again that goes on for longer than goes unsaid", () => {
 	afterEach(teardown);
 
-	it("has the tab say the machine is not connected, and a commit pressed then refused at once", async () => {
+	it("has the tab say the machine is not connected, and a commit pressed then taken back at once", async () => {
 		const app = await setup({ repo: TWO_COMMITS, otherMachines: true });
 		await app.openOnDelta("Second");
 		await app.deltaGoesSilent();
@@ -23,18 +23,14 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 		const said = await app.elapseUntil("what the tab says of delta", () =>
 			app.notConnected(),
 		);
-		await app.repo.pressCommit("First");
+		await app.pressCommitUntilTakenBack("First");
 
 		expect(said).toEqual({
 			says: "Not connected to delta. Reconnecting…",
 			reason: null,
 			offers: ["Retry"],
 		});
-		await expect(
-			app.elapseUntil("what the press is answered with", () =>
-				app.toasts().length > 0 ? app.toasts() : null,
-			),
-		).resolves.toEqual(["Not connected to delta."]);
+		expect(app.toasts()).toEqual([]);
 		expect(app.connectionsLeftWaiting()).toHaveLength(1);
 	});
 });
