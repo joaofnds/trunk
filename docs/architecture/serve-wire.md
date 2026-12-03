@@ -289,9 +289,11 @@ file among it, and the window writes some of that back.
 A tab left alone sends nothing, so a connection made only by a command would leave it
 showing a repository it can no longer reach, with nothing said. The thread that read the
 connection therefore makes the next one itself, as soon as the `ssh` behind the old one
-has been ended, whenever the window has a repository open on that machine. When that
-works the window hears only the `repo-changed` and `reviews-changed` above, and a tab
-shows what changed meanwhile with no word about the connection.
+has been ended, whenever the window has a repository open on that machine. A command
+that finds the connection ended before that thread got there makes the next one in its
+place, the same way and to the same end, and the thread then finds nothing left to do.
+When that works the window hears only the `repo-changed` and `reviews-changed` above,
+and a tab shows what changed meanwhile with no word about the connection.
 
 When it does not, the machine is not connected. The viewing side emits
 `machine-connection-changed` to the window with `{ machine, connected: false, detail }`,
@@ -299,9 +301,10 @@ where `detail` is the last line `ssh` wrote that says anything, or null. `ssh`'s
 output goes to a file with no name for this, opened for each connection, and not to a
 pipe: whatever `ssh` leaves running holds a pipe open, and reading one to its end could
 wait for ever. From then on a repository command for that machine is rejected with
-`machine_not_connected` where it is made, so it waits for no `ssh`. The two commands
-that close a repository are answered where they are made instead, and the repository
-leaves the set a new connection opens.
+`machine_not_connected` where it is made, so it waits for no `ssh`, and so is the
+command whose own try found the machine not connected. The two commands that close a
+repository are answered where they are made instead, and the repository leaves the set
+a new connection opens.
 
 Only the app command `reconnect_machine` tries again. It takes the machine's name, makes
 one try and answers when the try is over. The window hears how it went by the same

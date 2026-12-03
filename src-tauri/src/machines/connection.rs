@@ -226,6 +226,21 @@ impl Connection {
     }
 }
 
+#[cfg(test)]
+impl Connection {
+    /// A connection whose server's output has ended, as one is between its end and
+    /// what is done about it.
+    pub(super) fn ended() -> Self {
+        let mut link = Link::over(std::io::sink());
+        link.ended = true;
+
+        Self {
+            link: Arc::new(Mutex::new(link)),
+            ended: Value::Null,
+        }
+    }
+}
+
 /// The last line of `said` that says anything, read from its start.
 fn last_line(said: &mut File) -> Option<String> {
     let mut written = Vec::new();

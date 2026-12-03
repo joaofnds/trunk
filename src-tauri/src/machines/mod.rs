@@ -282,12 +282,13 @@ impl Machines {
     /// store its server reports.
     ///
     /// A connection that ends with repositories open is made again at once, with no
-    /// request. The one that replaces it hands `tell` a notice for each repository it
-    /// opened again. When none can be made `tell` is told the machine is not
-    /// connected, and from then on a request for it is rejected where it is made,
-    /// until `reconnect` makes one. A request that closes a repository there is
-    /// answered where it is made instead, and once the window has none open there
-    /// `tell` is told so and the next request connects as a first one does.
+    /// request, or by the request that finds it ended first. The one that replaces
+    /// it hands `tell` a notice for each repository it opened again. When none can
+    /// be made `tell` is told the machine is not connected, and from then on a
+    /// request for it is rejected where it is made, until `reconnect` makes one. A
+    /// request that closes a repository there is answered where it is made instead,
+    /// and once the window has none open there `tell` is told so and the next
+    /// request connects as a first one does.
     ///
     /// # Panics
     ///
@@ -299,14 +300,12 @@ impl Machines {
         answered: impl FnOnce(Answer) + Send + 'static,
     ) {
         let tell: Tell = Arc::new(tell);
-        if self.shared.closes_what_cannot_be_reached(&request, &tell) {
-            return answered(Ok(Value::Null));
-        }
 
-        match self.shared.connection_for(&request, &tell) {
-            Ok(connection) => {
+        match self.shared.route(&request, &tell) {
+            Ok(Route::There(connection)) => {
                 connection.send(&request.command, request.arguments, Box::new(answered));
             }
+            Ok(Route::Here) => answered(Ok(Value::Null)),
             Err(refusal) => answered(Err(refusal)),
         }
     }
@@ -363,45 +362,46 @@ impl Machines {
     }
 }
 
-impl Shared {
-    /// Whether `request` closes a repository on a machine that is not connected,
-    /// which closes it here: no server holds it, and the connection made next must
-    /// not open it again. The machine is forgotten with its last repository, since
-    /// nothing then waits for it.
-    fn closes_what_cannot_be_reached(&self, request: &Request, tell: &Tell) -> bool {
-        let mut reached = self.reached.lock().unwrap();
-        let Some(known) = reached.get(&request.machine) else {
-            return false;
-        };
-        if !known.lost || !CLOSES.contains(&request.command.as_str()) {
-            return false;
-        }
+/// Where a request is answered.
+enum Route {
+    /// On its machine, over this connection.
+    There(Arc<Connection>),
+    /// Where it is made, with nothing: it closes a repository on a machine that is
+    /// not connected.
+    Here,
+}
 
-        keep(&known.open, request);
-        if known.open.lock().unwrap().is_empty() {
-            reached.remove(&request.machine);
-            tell(Notice::connected(&request.machine));
-        }
-        drop(reached);
-
-        true
+impl Reached {
+    /// Whether its connection ended with repositories open, which is when one is
+    /// made in its place with no request.
+    fn ended_with_repositories_open(&self) -> bool {
+        self.connection.has_ended() && !self.open.lock().unwrap().is_empty()
     }
+}
 
-    /// The connection `request` is sent on, having kept what the request tells its
-    /// server before any other request can find the connection.
-    fn connection_for(
-        self: &Arc<Self>,
-        request: &Request,
-        tell: &Tell,
-    ) -> Result<Arc<Connection>, Value> {
+impl Shared {
+    /// Where `request` is answered, having kept what it tells its server before any
+    /// other request can find the connection. Whether its machine can be reached is
+    /// found and the request kept under one lock, so a repository closed while its
+    /// machine is not connected is closed here whichever of the two came first.
+    fn route(self: &Arc<Self>, request: &Request, tell: &Tell) -> Result<Route, Value> {
         let mut reached = self.reached.lock().unwrap();
-        let known = self.connected(&mut reached, &request.machine, tell)?;
-        known.unused = false;
-        keep(&known.open, request);
-        let connection = Arc::clone(&known.connection);
+        let route = match self.connected(&mut reached, &request.machine, tell) {
+            Ok(known) => {
+                known.unused = false;
+                keep(&known.open, request);
+                Route::There(Arc::clone(&known.connection))
+            }
+            Err(refusal) => {
+                if !closes_what_cannot_be_reached(&mut reached, request, tell) {
+                    return Err(refusal);
+                }
+                Route::Here
+            }
+        };
         drop(reached);
 
-        Ok(connection)
+        Ok(route)
     }
 
     /// The connection `asset` is asked for on, or `not_open` when the window has not
@@ -453,7 +453,14 @@ impl Shared {
         if reached.get(machine).is_some_and(|known| known.lost) {
             return Err(not_connected(machine));
         }
-        if reached
+        if let Some(known) = reached
+            .get_mut(machine)
+            .filter(|known| known.ended_with_repositories_open())
+        {
+            if !self.remake(settings, machine, known, tell) {
+                return Err(not_connected(machine));
+            }
+        } else if reached
             .get(machine)
             .is_none_or(|known| known.connection.has_ended())
         {
@@ -487,13 +494,14 @@ impl Shared {
 
     /// Make the connection of `machine` again at once after it ended, for the
     /// repositories the window has open there. A machine that has none open waits
-    /// for its next request, and one whose connection ended unused is not connected.
+    /// for its next request, one whose connection ended unused is not connected, and
+    /// one a request found ended first was already seen to by that request.
     fn replace(self: &Arc<Self>, machine: &str, tell: &Tell) {
         let mut reached = self.reached.lock().unwrap();
         let (Some(settings), Some(known)) = (&self.settings, reached.get_mut(machine)) else {
             return;
         };
-        if !known.connection.has_ended() || known.open.lock().unwrap().is_empty() {
+        if known.lost || !known.ended_with_repositories_open() {
             return;
         }
         if known.unused {
@@ -502,15 +510,8 @@ impl Shared {
             return;
         }
 
-        match self.connect(settings, machine, &known.open, tell) {
-            Ok(connection) => {
-                known.connection = Arc::new(connection);
-                known.unused = true;
-            }
-            Err(unreachable) => {
-                known.lost = true;
-                tell(Notice::not_connected(machine, unreachable.said));
-            }
+        if self.remake(settings, machine, known, tell) {
+            known.unused = true;
         }
         drop(reached);
     }
@@ -525,16 +526,36 @@ impl Shared {
             return;
         }
 
+        if self.remake(settings, machine, known, tell) {
+            known.unused = true;
+            tell(Notice::connected(machine));
+        }
+        drop(reached);
+    }
+
+    /// Make a connection to `machine` in place of the one `known` holds, for the
+    /// repositories open there. Returns whether one was made. When none was the
+    /// machine is not connected from then on, and `tell` is told so with what `ssh`
+    /// wrote.
+    fn remake(
+        self: &Arc<Self>,
+        settings: &Settings,
+        machine: &str,
+        known: &mut Reached,
+        tell: &Tell,
+    ) -> bool {
         match self.connect(settings, machine, &known.open, tell) {
             Ok(connection) => {
                 known.connection = Arc::new(connection);
                 known.lost = false;
-                known.unused = true;
-                tell(Notice::connected(machine));
+                true
             }
-            Err(unreachable) => tell(Notice::not_connected(machine, unreachable.said)),
+            Err(unreachable) => {
+                known.lost = true;
+                tell(Notice::not_connected(machine, unreachable.said));
+                false
+            }
         }
-        drop(reached);
     }
 
     /// A new connection to `machine` that has opened each repository in `open` and
@@ -575,6 +596,31 @@ impl Shared {
 
         Ok(connection)
     }
+}
+
+/// Whether `request` closes a repository on a machine among `reached` that is not
+/// connected, which closes it here: no server holds it, and the connection made next
+/// must not open it again. The machine is forgotten with its last repository, since
+/// nothing then waits for it.
+fn closes_what_cannot_be_reached(
+    reached: &mut HashMap<String, Reached>,
+    request: &Request,
+    tell: &Tell,
+) -> bool {
+    let Some(known) = reached.get(&request.machine) else {
+        return false;
+    };
+    if !known.lost || !CLOSES.contains(&request.command.as_str()) {
+        return false;
+    }
+
+    keep(&known.open, request);
+    if known.open.lock().unwrap().is_empty() {
+        reached.remove(&request.machine);
+        tell(Notice::connected(&request.machine));
+    }
+
+    true
 }
 
 /// Keep what `request` tells its server that the server replacing it has to be told
@@ -798,6 +844,139 @@ mod tests {
         assert_eq!(
             request.arguments["expectedRepoPath"],
             "ssh://gamma/Users/ada/trunk"
+        );
+    }
+
+    /// What `ssh` writes when the machine it was asked for does not answer.
+    const SSH_GAVE_UP: &str = "ssh: connect to host delta port 22: Operation timed out";
+
+    /// `delta` with `/repository` open on it, between the end of its connection and
+    /// what is done about that, while it does not answer. Its `ssh` is a script that
+    /// adds a line to `tries` each time it is run.
+    struct DeltaJustEnded {
+        machines: Machines,
+        tries: std::path::PathBuf,
+        told: Arc<Mutex<Vec<Value>>>,
+        _directory: tempfile::TempDir,
+    }
+
+    impl DeltaJustEnded {
+        fn not_answering() -> Self {
+            use std::os::unix::fs::PermissionsExt;
+
+            let directory = tempfile::TempDir::new().unwrap();
+            let tries = directory.path().join("tries");
+            let ssh = directory.path().join("ssh");
+            let script = format!(
+                "#!/bin/sh\necho tried >>'{}'\necho '{SSH_GAVE_UP}' >&2\nexit 255\n",
+                tries.display()
+            );
+            std::fs::write(&ssh, script).unwrap();
+            std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let machines = Machines::new(Some(Settings {
+                ssh: ssh.to_str().unwrap().into(),
+                server: "trunk".into(),
+            }));
+            machines.shared.reached.lock().unwrap().insert(
+                "delta".into(),
+                Reached {
+                    connection: Arc::new(Connection::ended()),
+                    open: open(&["/repository"]),
+                    lost: false,
+                    unused: false,
+                },
+            );
+
+            Self {
+                machines,
+                tries,
+                told: Arc::default(),
+                _directory: directory,
+            }
+        }
+
+        fn telling(&self) -> impl Fn(Notice) + Send + Sync + 'static {
+            let told = Arc::clone(&self.told);
+
+            move |notice| {
+                told.lock()
+                    .unwrap()
+                    .push(serde_json::to_value(notice).unwrap());
+            }
+        }
+
+        /// What `command` answers for `/repository`.
+        fn answer(&self, command: &str) -> Answer {
+            let arguments = json!({ "path": "ssh://delta/repository" });
+            let request = Request::of(command, &InvokeBody::Json(arguments)).unwrap();
+            let (answered, answers) = mpsc::channel();
+
+            self.machines.send(request, self.telling(), move |answer| {
+                answered.send(answer).unwrap();
+            });
+
+            answers.recv().unwrap()
+        }
+
+        /// The thread that read the connection gets to what it does at its end.
+        fn its_end_is_acted_on(&self) {
+            let tell: Tell = Arc::new(self.telling());
+            self.machines.shared.replace("delta", &tell);
+        }
+
+        fn told(&self) -> Vec<Value> {
+            self.told.lock().unwrap().clone()
+        }
+
+        fn tries(&self) -> usize {
+            std::fs::read_to_string(&self.tries)
+                .unwrap_or_default()
+                .lines()
+                .count()
+        }
+    }
+
+    fn told_not_connected() -> Value {
+        json!({ "machine": "delta", "connected": false, "detail": SSH_GAVE_UP })
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_command_made_before_its_ended_connection_is_acted_on_is_rejected_as_not_connected() {
+        let delta = DeltaJustEnded::not_answering();
+
+        let answer = delta.answer("get_status");
+
+        assert_eq!(answer, Err(not_connected("delta")));
+        assert_eq!(delta.told(), [told_not_connected()]);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_connection_a_command_found_ended_is_tried_once_for_both() {
+        let delta = DeltaJustEnded::not_answering();
+        delta.answer("get_status").unwrap_err();
+
+        delta.its_end_is_acted_on();
+
+        assert_eq!(delta.tries(), 1);
+        assert_eq!(delta.told(), [told_not_connected()]);
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_repository_closed_before_its_ended_connection_is_acted_on_is_closed() {
+        let delta = DeltaJustEnded::not_answering();
+
+        let answer = delta.answer("close_repo");
+
+        assert_eq!(answer, Ok(Value::Null));
+        assert_eq!(
+            delta.told(),
+            [
+                told_not_connected(),
+                json!({ "machine": "delta", "connected": true, "detail": null })
+            ]
         );
     }
 
