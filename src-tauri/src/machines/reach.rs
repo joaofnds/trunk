@@ -415,44 +415,37 @@ fn run(program: &std::path::Path, machine: &str) -> io::Result<Carrier> {
     #[cfg(target_os = "macos")]
     crate::child::inherit_only_stdio(&mut command);
     let mut child = command.spawn()?;
-    let running = Arc::new(std::sync::Mutex::new(Some(child.id())));
+    let output = child.stdout.take().expect("the child's output is piped");
+    let input = child.stdin.take().expect("the child's input is piped");
+    let running = Arc::new(std::sync::Mutex::new(Some(child)));
     let cut = Arc::clone(&running);
 
     Ok(Carrier {
-        output: Box::new(child.stdout.take().expect("the child's output is piped")),
-        input: Box::new(child.stdin.take().expect("the child's input is piped")),
-        held: Box::new(Ended { child, running }),
+        output: Box::new(output),
+        input: Box::new(input),
+        held: Box::new(Ended(running)),
         cut: Box::new(move || {
-            let running = cut.lock().unwrap();
-            if let Some(id) = *running {
-                // SAFETY: `kill` takes a process id and a signal number and touches
-                // no memory of ours. The id is here only until `Ended` waits for
-                // the program, which it takes the lock held here to do.
-                unsafe {
-                    libc::kill(id.cast_signed(), libc::SIGKILL);
-                }
+            if let Some(child) = cut.lock().unwrap().as_mut() {
+                let _ = child.kill();
             }
-            drop(running);
         }),
     })
 }
 
-/// A program that is ended and waited for when this is dropped. `running` holds its
-/// id until then.
+/// A program that is ended and waited for when this is dropped. It is held here
+/// until then, so cutting the link ends this program and never another that
+/// took its id.
 #[cfg(feature = "test-util")]
-struct Ended {
-    child: std::process::Child,
-    running: Arc<std::sync::Mutex<Option<u32>>>,
-}
+struct Ended(Arc<std::sync::Mutex<Option<std::process::Child>>>);
 
 #[cfg(feature = "test-util")]
 impl Drop for Ended {
     fn drop(&mut self) {
-        let mut running = self.running.lock().unwrap();
-        *running = None;
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        drop(running);
+        let taken = self.0.lock().unwrap().take();
+        if let Some(mut child) = taken {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 
