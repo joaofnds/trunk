@@ -22,6 +22,7 @@ import {
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { collectDirPaths } from "../lib/flatten-tree.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
+import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import {
 	computeOutput,
 	takeAllCurrent,
@@ -348,9 +349,11 @@ export async function loadStatus() {
 }
 
 async function refreshStatusOrReport() {
-	await loadStatus().catch((error) =>
-		reportErrorToast(error, "Failed to refresh status"),
-	);
+	await loadStatus().catch((error) => {
+		if (failedForNoConnection(error)) return;
+
+		reportErrorToast(error, "Failed to refresh status");
+	});
 }
 
 function filesUnder(

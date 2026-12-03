@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { MachineConnections } from "./machine-connections.svelte.js";
+import {
+	failedForNoConnection,
+	MachineConnections,
+} from "./machine-connections.svelte.js";
 
 const SSH_GAVE_UP = "ssh: connect to host delta port 22: Operation timed out";
 
@@ -185,5 +188,30 @@ describe("MachineConnections", () => {
 		await advance(60_000);
 
 		expect(triedAt).toEqual([]);
+	});
+});
+
+describe("failedForNoConnection", () => {
+	it.each([
+		{
+			code: "machine_not_connected",
+			message: "Not connected to delta.",
+		},
+		{
+			code: "connection_ended",
+			message: "The connection to delta ended before it answered.",
+		},
+	])("is true of a command rejected as $code", (rejection) => {
+		expect(failedForNoConnection(rejection)).toBe(true);
+	});
+
+	it("is false of a command its machine rejected", () => {
+		const rejection = { code: "git_bare_repo", message: "bare repository" };
+
+		expect(failedForNoConnection(rejection)).toBe(false);
+	});
+
+	it("is false of a rejection that carries no code", () => {
+		expect(failedForNoConnection("Not connected to delta.")).toBe(false);
 	});
 });

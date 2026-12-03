@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
-import { safeInvoke } from "./invoke.js";
+import { isTrunkError, safeInvoke } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
 import { clearErrorsSaying } from "./toast.svelte.js";
 
@@ -25,6 +25,15 @@ export interface NotConnected {
  *  which is also what the app answers a command for a repository there. */
 export function notConnectedTo(machine: string): string {
 	return `Not connected to ${machine}.`;
+}
+
+const NO_CONNECTION = new Set(["machine_not_connected", "connection_ended"]);
+
+/** Whether a command was rejected because no connection reaches its machine, or
+ *  the one it was sent on ended first. The tab of its repository says so by
+ *  itself, so a refresh no one asked for says nothing of such a rejection. */
+export function failedForNoConnection(rejection: unknown): boolean {
+	return isTrunkError(rejection) && NO_CONNECTION.has(rejection.code);
 }
 
 const FIRST_WAIT_MS = 1000;
