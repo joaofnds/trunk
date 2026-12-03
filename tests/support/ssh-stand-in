@@ -7,7 +7,10 @@
 # child of that shell under dash, and ending the recorded process leaves the server
 # running. The machine named `unreachable` is the one no connection reaches, and so
 # is any machine with a file of its name in `not-answering` in that home, for as long
-# as the file is there.
+# as the file is there. A machine with a file of its name in `hanging` there takes the
+# connection and never answers on it: this shell adds its process id to the file
+# `hung` in that home and reads its input to the end, which comes when whatever
+# started it lets go of it or ends, so no test leaves it running.
 set -eu
 
 while [ "$1" != "--" ]; do
@@ -20,6 +23,12 @@ HOME=${SSH_STAND_IN_HOME:?names the home of the other machine}
 
 if [ "$machine" = unreachable ] || [ -e "$HOME/not-answering/$machine" ]; then
 	echo "ssh: connect to host $machine port 22: Operation timed out" >&2
+	exit 255
+fi
+
+if [ -e "$HOME/hanging/$machine" ]; then
+	echo "$$" >>"$HOME/hung"
+	while read -r _; do :; done
 	exit 255
 fi
 

@@ -39,8 +39,8 @@ request to shut down and would otherwise outlive the run.
 **The host** (`src-tauri/examples/app_host.rs`) builds the real application on
 `tauri::test::MockRuntime` from `trunk_lib::configure`, with the real capability set from
 `trunk_lib::context()`. `src-tauri/src/headless.rs` owns that build, the one `main` webview and
-the delivery of a command to it. The host answers seven verbs on stdin: `seedRepo`, `invoke`,
-`emit`, `worktreeChange`, `watcherCount`, `asset` and `shutdown`. One host process is one application is one test, and each gets
+the delivery of a command to it. The host answers eight verbs on stdin: `seedRepo`, `invoke`,
+`emit`, `worktreeChange`, `watcherCount`, `asset`, `connectDeadlinePasses` and `shutdown`. One host process is one application is one test, and each gets
 a fresh tempdir `HOME`, so every managed state and the resolved `app_data_dir` isolate without
 a reset step — and writing to the installed app's data directory is structurally impossible.
 
@@ -235,6 +235,35 @@ waits in `waitFor` also move that clock. `app.retryConnection()` presses Retry, 
 `app.triesAtReconnecting()` counts the tries the window asked for, which is how a
 scenario tells a try the press made from one a timer made, and how the last scenario
 knows the tab never heard of a lost connection.
+
+A machine that never answers, one scenario to a file: what the tab says once the try at
+connecting again has had its time, in `tests/app/remote-never-answers.test.ts`, a first
+open of a repository there, in `tests/app/remote-never-answers-open.test.ts`, the machine
+answering again after tries it never answered, in
+`tests/app/remote-never-answers-comes-back.test.ts`, Retry, in
+`tests/app/remote-never-answers-retry.test.ts`, a repository opened on another machine
+while the try waits, in `tests/app/remote-never-answers-other-machine.test.ts`, and the
+`ssh` of a try that was given up, in `tests/app/remote-never-answers-ends-ssh.test.ts`.
+`app.goesSilent(machine)` writes a file named for the machine under `hanging` in the
+stand-in's home and ends its servers. The stand-in then takes each connection to that
+machine and writes nothing: it adds its process to the file `hung` in that home and
+reads its input to the end, which comes when the host lets go of it or exits, so
+`teardown()` waits for those processes as it does for the servers.
+`app.deltaAnswersAgain()` removes that file too.
+
+The host gives the application a time for a try that no clock moves
+(`src-tauri/tests/common/deadlines.rs`). `app.connectingTakesTooLong()` waits for a
+connection the stand-in left unanswered, sends the host `connectDeadlinePasses`, which
+gives up every try being made, and returns once the window is settled, so it has heard
+how each went. The host serves one request at a time and the command that waits for a
+try is unanswered until the time passes, so the thread that reads the host's input
+answers this one verb itself. For the same reason a scenario cannot send a command for
+a machine while a try at it waits: what such a command sees is tested in
+`src-tauri/tests/test_machines.rs`. `app.loseDeltaToSilence()` takes delta away this
+way and returns what the tab says, `app.connectionWaits()` returns once a try waits,
+`app.connectionsLeftWaiting()` lists the unanswered connections still running, and
+`app.connectionsNeverAnswered()` lists them all. `app.newTab()` adds an empty tab beside
+the ones open, which is where the scenario about another machine opens its repository.
 
 What the tab changes in a repository on another machine, one scenario to a file: an Undo
 of its newest commit and the Redo that puts it back, in `tests/app/remote-undo.test.ts`,

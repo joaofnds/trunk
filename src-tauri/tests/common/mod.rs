@@ -5,6 +5,7 @@
 pub mod assertions;
 pub mod builder;
 pub mod context;
+pub mod deadlines;
 pub mod drivers;
 pub mod exports;
 pub mod goldens;

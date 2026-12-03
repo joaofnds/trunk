@@ -10,6 +10,7 @@ import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
 import type { AssetResponse, HostClient } from "../harness/host-client.js";
 import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
+import { isRunning } from "../harness/processes.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
@@ -124,14 +125,28 @@ export class AppDriver {
 		await pressButton("Open Repository");
 	}
 
+	/** Adds a tab with no repository in it, beside the ones open, and shows it. */
+	async newTab(): Promise<void> {
+		const add = await waitFor("the New tab button", () =>
+			document.querySelector<HTMLButtonElement>('button[aria-label="New tab"]'),
+		);
+
+		add.click();
+	}
+
 	/**
 	 * Opens the seeded repository as the one on delta, by its name there, and
 	 * returns once its tab lists the commit `subject`, which the server on delta
 	 * has then answered with.
 	 */
-	async openOnDelta(subject: string): Promise<void> {
-		await this.openByName(`ssh://delta${this.repo.path}`);
-		await this.elapseUntil("the commits of the repository on delta", () =>
+	openOnDelta(subject: string): Promise<void> {
+		return this.openOn("delta", subject);
+	}
+
+	/** The same on the machine named `machine`. */
+	async openOn(machine: string, subject: string): Promise<void> {
+		await this.openByName(`ssh://${machine}${this.repo.path}`);
+		await this.elapseUntil(`the commits of the repository on ${machine}`, () =>
 			this.repo.commitRows().includes(subject) ? true : null,
 		);
 	}
@@ -238,6 +253,55 @@ export class AppDriver {
 		return this.elapseUntil("what the tab says of delta", () =>
 			this.notConnected(),
 		);
+	}
+
+	/** Takes `machine` off the network the way that says nothing: the link to
+	 *  it dies, and every connection to it from then on is taken and never
+	 *  answered. */
+	goesSilent(machine: string): Promise<void> {
+		return this.host.hang(machine);
+	}
+
+	deltaGoesSilent(): Promise<void> {
+		return this.goesSilent("delta");
+	}
+
+	/** Takes delta off the network the way that says nothing, and returns what
+	 *  the tab says once the try at connecting again has had its time. */
+	async loseDeltaToSilence(): Promise<NotConnected> {
+		await this.deltaGoesSilent();
+		await this.connectingTakesTooLong();
+
+		return this.elapseUntil("what the tab says of delta", () =>
+			this.notConnected(),
+		);
+	}
+
+	/** Waits for a try at connecting that no machine answers. */
+	async connectionWaits(): Promise<void> {
+		await waitFor("a connection that never answers", () =>
+			this.connectionsLeftWaiting().length > 0 ? true : null,
+		);
+	}
+
+	/** Waits for a try at connecting that no machine answers, has it run out of
+	 *  the time a try may take, with every other try waiting then, and returns
+	 *  once the window has heard how each went. */
+	async connectingTakesTooLong(): Promise<void> {
+		await this.connectionWaits();
+
+		await this.host.connectDeadlinePasses();
+		await this.settled();
+	}
+
+	/** The connections that never answered and are still waiting. */
+	connectionsLeftWaiting(): number[] {
+		return this.host.hung().filter(isRunning);
+	}
+
+	/** Every connection that never answered, waiting or ended. */
+	connectionsNeverAnswered(): number[] {
+		return this.host.hung();
 	}
 
 	deltaAnswersAgain(): void {

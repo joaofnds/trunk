@@ -65,6 +65,7 @@ fn boot_with_releases(
             "CARGO_BIN_EXE_trunk"
         ))),
         releases,
+        trunk_lib::machines::Deadline::by_the_clock(),
     )
     .build(trunk_lib::context())
     .expect("build the app on MockRuntime");

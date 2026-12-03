@@ -40,6 +40,7 @@ impl Harness {
             TrafficLights::disabled(),
             BackgroundFetch::new(worker),
             trunk_lib::ReleaseSource::default(),
+            trunk_lib::machines::Deadline::by_the_clock(),
         )
         .build(trunk_lib::context())
         .unwrap();

@@ -331,20 +331,49 @@ export class HostClient {
 		await this.endServers();
 	}
 
-	/** Has `machine` accept connections again. */
+	/** Has `machine` take every connection from now on and never answer on it,
+	 *  and ends the servers running, as a machine does whose packets are dropped
+	 *  on the way. */
+	async hang(machine: string): Promise<void> {
+		const hanging = join(otherMachineHome(this.home), "hanging");
+		mkdirSync(hanging, { recursive: true });
+		writeFileSync(join(hanging, machine), "");
+
+		await this.endServers();
+	}
+
+	/** The process of each connection the host made that never answered, still
+	 *  waiting or ended. */
+	hung(): number[] {
+		const hung = join(otherMachineHome(this.home), "hung");
+		if (!existsSync(hung)) return [];
+
+		return readFileSync(hung, "utf8").trim().split("\n").map(Number);
+	}
+
+	/** Has the time a try at connecting may take run out for every try the host
+	 *  is making now. Returns how many that was. */
+	async connectDeadlinePasses(): Promise<number> {
+		return (await this.request({ verb: "connectDeadlinePasses" })) as number;
+	}
+
+	/** Has `machine` answer connections again. */
 	answerAgain(machine: string): void {
-		rmSync(join(otherMachineHome(this.home), "not-answering", machine));
+		for (const sign of ["not-answering", "hanging"])
+			rmSync(join(otherMachineHome(this.home), sign, machine), { force: true });
 	}
 
 	/**
 	 * Ends every CLI run still going, reaps the process, killing one that has
 	 * not exited within the grace, waits for the servers it started on other
-	 * machines to end, and removes the tempdir `HOME`. A
+	 * machines and the connections that never answered to end, and removes the
+	 * tempdir `HOME`. A
 	 * leaked host holds a tempdir open, so this runs even when the process is
 	 * already gone. A test that times out never sees its CLI exit, and nothing
 	 * else would end a `trunk review watch` or a hung run. A server ends on its
-	 * own once the host has gone, and one still running would write its store
-	 * back into a home removed under it.
+	 * own once the host has gone, and so does a connection that never answered.
+	 * A server still running would write its store back into a home removed
+	 * under it.
 	 */
 	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.closing) return;
@@ -359,7 +388,7 @@ export class HostClient {
 		}
 		process.off("exit", this.reap);
 		try {
-			await haveEnded(() => this.servers());
+			await haveEnded(() => [...this.servers(), ...this.hung()]);
 		} finally {
 			rmSync(this.home, { recursive: true, force: true });
 		}

@@ -154,6 +154,7 @@ fn run_gui() {
         WatcherState::default(),
         TrafficLights::default(),
         updates::ReleaseSource::default(),
+        machines::Deadline::by_the_clock(),
     )
     .plugin(tauri_plugin_clipboard_manager::init());
     #[cfg(target_os = "macos")]
@@ -245,7 +246,8 @@ const fn reposition_traffic_lights_on<R: tauri::Runtime>(
 ///
 /// The managed states it takes as parameters are the ones a test host
 /// overrides. `Builder::manage` panics on a duplicate type, so they cannot be
-/// added afterwards.
+/// added afterwards. `connecting` is when a try at connecting to another machine
+/// has had its time, which a test host says itself.
 ///
 /// # Panics
 ///
@@ -256,6 +258,7 @@ pub fn configure<R: tauri::Runtime>(
     watcher: WatcherState,
     traffic_lights: TrafficLights,
     releases: updates::ReleaseSource,
+    connecting: machines::Deadline,
 ) -> tauri::Builder<R> {
     configure_with_fetch_worker(
         builder,
@@ -263,6 +266,7 @@ pub fn configure<R: tauri::Runtime>(
         traffic_lights,
         background_fetch::BackgroundFetch::default(),
         releases,
+        connecting,
     )
 }
 
@@ -276,11 +280,12 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     traffic_lights: TrafficLights,
     worker: background_fetch::BackgroundFetch,
     releases: updates::ReleaseSource,
+    connecting: machines::Deadline,
 ) -> tauri::Builder<R> {
     let other_machines = machines::Settings::from_environment(|name| std::env::var(name).ok());
 
     backend(shell(builder), watcher, traffic_lights, worker, releases)
-        .manage(machines::Machines::new(other_machines))
+        .manage(machines::Machines::new(other_machines, connecting))
         .invoke_handler(commands::registry::handle)
 }
 

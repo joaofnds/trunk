@@ -5,14 +5,14 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::num::NonZeroU64;
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
-use super::{Answer, Settings};
+use super::{Answer, Deadline, Settings};
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -86,8 +86,9 @@ impl Link {
 #[derive(Debug)]
 pub struct Unreachable {
     /// The system's error when `ssh` cannot be started, `UnexpectedEof` when its
-    /// output ends before the server's first message, and `InvalidData` when that
-    /// message does not say how often a beat is due.
+    /// output ends before the server's first message, `TimedOut` when the try was
+    /// given up before that message, and `InvalidData` when that message does not
+    /// say how often a beat is due.
     pub reason: std::io::Error,
     /// The last line `ssh` wrote for the user before it gave up, when it wrote any.
     pub said: Option<String>,
@@ -96,12 +97,14 @@ pub struct Unreachable {
 /// Why, in the words a user is shown: what `ssh` wrote when its output ended before
 /// the server's first message, since only `ssh` knows why it gave up, and the reason
 /// otherwise, since what `ssh` wrote on the way to a server that answered is no
-/// reason.
+/// reason. A try given up for the time it took says so, and then what `ssh` wrote
+/// last, which is as far as it got.
 impl std::fmt::Display for Unreachable {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match &self.said {
-            Some(said) if self.reason.kind() == std::io::ErrorKind::UnexpectedEof => {
-                formatter.write_str(said)
+        match (&self.said, self.reason.kind()) {
+            (Some(said), std::io::ErrorKind::UnexpectedEof) => formatter.write_str(said),
+            (Some(said), std::io::ErrorKind::TimedOut) => {
+                write!(formatter, "{}, after ssh wrote: {said}", self.reason)
             }
             _ => self.reason.fmt(formatter),
         }
@@ -122,6 +125,10 @@ impl Connection {
     /// be followed, so no server is left running behind a connection nothing uses.
     /// `when_ended` is called after that, once.
     ///
+    /// The first message is waited for only until `deadline` gives the try up. The
+    /// `ssh` is then ended and waited for, like one whose output ended first, so a
+    /// machine that never answers leaves no process behind.
+    ///
     /// What `ssh` writes for the user goes to a file with no name, since a pipe is
     /// held open by whatever `ssh` leaves running and reading one to its end could
     /// then wait for ever.
@@ -132,9 +139,18 @@ impl Connection {
     pub fn start(
         settings: &Settings,
         machine: &str,
+        deadline: &Deadline,
         reported: impl Fn(Reported) + Send + 'static,
         when_ended: impl FnOnce() + Send + 'static,
     ) -> Result<Self, Unreachable> {
+        let (opened, opening_read) = mpsc::channel();
+        let given_up = opened.clone();
+        deadline.begins(Box::new(move || {
+            let _ = given_up.send(Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "it did not answer in time",
+            )));
+        }));
         let mut said = tempfile::tempfile()?;
         let mut child = Command::new(&settings.ssh)
             .args(arguments(machine, &settings.server))
@@ -144,10 +160,20 @@ impl Connection {
             .spawn()?;
         let input = child.stdin.take().expect("the child's input is piped");
         let output = child.stdout.take().expect("the child's output is piped");
-        let mut output = BufReader::new(output);
+        let reading = std::thread::Builder::new()
+            .name("machine-opening".into())
+            .spawn(move || {
+                let mut output = BufReader::new(output);
+                let _ = opened.send(opening(&mut output).map(|beat| (beat, output)));
+            });
 
-        let beat = match opening(&mut output) {
-            Ok(beat) => beat,
+        let read = reading.and_then(|_| {
+            opening_read
+                .recv()
+                .expect("the opening is read or given up")
+        });
+        let (beat, output) = match read {
+            Ok(read) => read,
             Err(reason) => {
                 let _ = child.kill();
                 let _ = child.wait();

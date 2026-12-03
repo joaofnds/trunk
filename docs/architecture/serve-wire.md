@@ -197,6 +197,15 @@ connection that ends before the first message fails the command with
 `machine_unreachable`, whose message gives the last line `ssh` wrote when it wrote one,
 since only `ssh` knows why it gave up.
 
+A try at connecting is given ten seconds to read the first message. One that has not
+read it by then is given up: its `ssh` is ended and waited for, so a machine that never
+answers leaves no process behind, and the command fails with `machine_unreachable`,
+whose message says the machine did not answer in time and then the last line `ssh`
+wrote, when it wrote one. Ten seconds is a choice made while this was built, not a
+measurement, and it stands until someone rules on it. It is `TIME_FOR_A_TRY` in
+`src-tauri/src/machines/deadline.rs`, and the same file holds what tells a try its time
+is up, which the tests replace with one they drive.
+
 Once it has read the first message, the viewing side writes a beat every `beatMs` that
 message names, whether or not it has a command to send, so a tab left alone keeps its
 server. A first message that names no `beatMs` above zero fails the command with
@@ -302,14 +311,34 @@ where `detail` is the last line `ssh` wrote that says anything, or null. It is r
 the last 512 bytes `ssh` wrote, so a longer line arrives as its end. `ssh`'s error
 output goes to a file with no name for this, opened for each connection, and not to a
 pipe: whatever `ssh` leaves running holds a pipe open, and reading one to its end could
-wait for ever. From then on a repository command for that machine is rejected with
+wait for ever. A try given up after ten seconds is told the same way. From then on a
+repository command for that machine is rejected with
 `machine_not_connected` where it is made, so it waits for no `ssh`, and so is the
 command whose own try found the machine not connected. The two commands that close a
 repository are answered where they are made instead, and the repository leaves the set
 a new connection opens.
 
+A machine is being tried from the start of a try at connecting to it until that try is
+over, and the lock on the connections is not held meanwhile, so a try at a machine that
+does not answer delays no command for another machine and none for the viewing machine.
+While a machine is being tried:
+
+- A command for it waits for the try, and is then sent on the connection the try made
+  or rejected as the try left the machine. One that waited for a first connection that
+  was not made makes a try of its own, so several commands made together for a machine
+  that never answers are rejected ten seconds apart.
+- A command for it is rejected with `machine_not_connected` at once when the machine was
+  already not connected, which is the case for every try `reconnect_machine` makes.
+- A second `reconnect_machine` for it answers at once and makes no second try.
+- The thread that read its last connection waits for the try, and then finds nothing
+  left to do.
+- A command that closes a repository on it, the machine being not connected, is
+  answered at once. When that was the last repository open there, the machine is
+  forgotten once the try is over, if the try made no connection.
+
 Only the app command `reconnect_machine` tries again. It takes the machine's name, makes
-one try and answers when the try is over. The window hears how it went by the same
+one try and answers when the try is over, which is ten seconds later at most for a
+machine that never answers. The window hears how it went by the same
 event: `connected: true` after the notices of the new connection, or `connected: false`
 with what `ssh` wrote this time. The window calls it a second after it hears the machine
 is not connected, then after each try that fails waits twice as long, up to thirty
@@ -332,9 +361,10 @@ command on it: the machine is not connected, with no `detail`. Otherwise a serve
 ends as soon as it starts would be started over and over with nothing between two
 starts.
 
-The viewing side does not yet do the rest of this page. A try at connecting has no
-deadline of its own and holds the lock on the connections while it waits for `ssh`, so
-a command made during a try waits for that try to end. It reads past the first message
+The viewing side does not yet do the rest of this page. The ten seconds of a try end
+with the first message, so a server that writes it and then says nothing keeps the try
+waiting for the answers to the commands that open its repositories again, and a command
+sent on a connection waits for its answer without limit. It reads past the first message
 without comparing versions, drops the server's beats, so it learns that a link has gone
 quiet only when the output ends, counts nothing against the limits, and shows a refusal
 as a command error. It also bounds neither the length of a line it reads nor the number

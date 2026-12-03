@@ -14,6 +14,7 @@
 mod common;
 
 use common::context::TestContext;
+use common::deadlines::Deadlines;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashSet;
@@ -60,6 +61,17 @@ enum Request {
     Shutdown {
         id: u64,
     },
+}
+
+/// A request answered by the thread that reads it, while the application may
+/// still be at an earlier one.
+#[derive(Deserialize)]
+#[serde(tag = "verb", rename_all = "camelCase")]
+enum Aside {
+    /// The time a try at connecting to another machine may take runs out, for
+    /// every try being made now. The command that waits for such a try is
+    /// unanswered until this arrives, and requests are served one at a time.
+    ConnectDeadlinePasses { id: u64 },
 }
 
 impl Request {
@@ -174,14 +186,14 @@ fn main() {
         return;
     }
     let output = Output::new();
-    let host = boot();
+    let connecting = Deadlines::default();
+    let host = boot(&connecting);
     let mut repos: Vec<TestContext> = Vec::new();
     let mut forwarded_events: HashSet<String> = HashSet::new();
 
     output.send(&json!({ "ready": true }));
 
-    for line in std::io::stdin().lock().lines() {
-        let line = line.expect("read a protocol line");
+    for line in requests(&output, &connecting) {
         let request: Request = match serde_json::from_str(&line) {
             Ok(request) => request,
             Err(e) => {
@@ -202,9 +214,32 @@ fn main() {
     }
 }
 
+/// Each line read from standard input that asks something of the application, in
+/// the order read. A line that is an `Aside` is answered by the thread that reads
+/// them and never handed on.
+fn requests(output: &Output, connecting: &Deadlines) -> std::sync::mpsc::Receiver<String> {
+    let (read, lines) = std::sync::mpsc::channel();
+    let (output, connecting) = (output.clone(), connecting.clone());
+
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines() {
+            let line = line.expect("read a protocol line");
+            if let Ok(Aside::ConnectDeadlinePasses { id }) = serde_json::from_str(&line) {
+                output.send(&reply_line(id, Ok(Ok(json!(connecting.pass())))));
+            } else if read.send(line).is_err() {
+                return;
+            }
+        }
+    });
+
+    lines
+}
+
 /// The real application on `MockRuntime`, with the watcher off: `open_repo` runs
-/// unchanged while no filesystem watch is created (D2).
-fn boot() -> Headless {
+/// unchanged while no filesystem watch is created (D2). A try at connecting to
+/// another machine has had its time when `connecting` says so, and never by the
+/// clock.
+fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
         headless::builder(),
         WatcherState::disabled(),
@@ -212,6 +247,7 @@ fn boot() -> Headless {
         trunk_lib::ReleaseSource::new(|| async {
             Ok(br#"{"tag_name":"v0.0.0","draft":false,"prerelease":false,"body":null}"#.to_vec())
         }),
+        connecting.deadline(),
     );
 
     Headless::boot(builder).expect("boot the application on the mock runtime")
