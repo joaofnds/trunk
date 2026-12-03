@@ -364,6 +364,13 @@ export class HostClient {
 			rmSync(join(otherMachineHome(this.home), sign, machine), { force: true });
 	}
 
+	/** Closes the host's input, as a runner that died does, and returns once the
+	 *  host has ended. */
+	async inputEnds(): Promise<void> {
+		requireStream(this.child.stdin).end();
+		await this.reaped();
+	}
+
 	/**
 	 * Ends every CLI run still going, reaps the process, killing one that has
 	 * not exited within the grace, waits for the servers it started on other

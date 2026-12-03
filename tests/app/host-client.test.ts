@@ -8,6 +8,7 @@ import {
 	type SpecStep,
 } from "./harness/host-client.js";
 import { isRunning } from "./harness/processes.js";
+import { waitFor } from "./harness/wait.js";
 
 describe("host client", () => {
 	const oneCommit: RepoSpec = {
@@ -93,6 +94,23 @@ describe("host client", () => {
 		await stopped.shutdown({ graceMs: 0 });
 
 		expect(isRunning(stopped.pid)).toBe(false);
+	});
+
+	it("ends by itself when its input ends while a command waits for a machine", async () => {
+		host = await HostClient.spawn({ otherMachines: true });
+		await host.hang("delta");
+		const opening = host.invoke("open_repo", {
+			path: "ssh://delta/repository",
+		});
+		const ended = expect(opening).rejects.toThrow("exited with code 1");
+		await waitFor("a connection that never answers", () =>
+			host?.hung().some(isRunning) ? true : null,
+		);
+
+		await host.inputEnds();
+
+		await ended;
+		expect(isRunning(host.pid)).toBe(false);
 	});
 
 	it("ends a CLI run that has not exited on shutdown", async () => {
