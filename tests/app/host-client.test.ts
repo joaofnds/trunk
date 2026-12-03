@@ -7,6 +7,7 @@ import {
 	type RepoSpec,
 	type SpecStep,
 } from "./harness/host-client.js";
+import { isRunning } from "./harness/processes.js";
 
 describe("host client", () => {
 	const oneCommit: RepoSpec = {
@@ -83,6 +84,15 @@ describe("host client", () => {
 		await spawned.shutdown();
 
 		expect(existsSync(spawned.home)).toBe(false);
+	});
+
+	it("ends a host that has stopped answering on shutdown", async () => {
+		const stopped = await HostClient.spawn();
+		process.kill(stopped.pid, "SIGSTOP");
+
+		await stopped.shutdown({ graceMs: 0 });
+
+		expect(isRunning(stopped.pid)).toBe(false);
 	});
 
 	it("ends a CLI run that has not exited on shutdown", async () => {

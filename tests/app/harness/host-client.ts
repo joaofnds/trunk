@@ -65,6 +65,13 @@ const DEFAULT_CLI = "src-tauri/target/debug/trunk";
 const SSH_STAND_IN = "tests/support/ssh-stand-in";
 
 /**
+ * How long `shutdown` gives the host to exit by itself, which it does in
+ * milliseconds and which is what removes the repositories it seeded. A host
+ * that has stopped answering never reads the verb, so it is killed after this.
+ */
+const SHUTDOWN_GRACE_MS = 5_000;
+
+/**
  * A healthy round trip takes milliseconds and a default wait expires at 5 s, so
  * a host still silent at 4 s is sampled while it is stuck. A hook timeout never
  * reaches the wait's diagnostics, and this is the only record it leaves
@@ -124,6 +131,12 @@ export class HostClient {
 		readonly home: string,
 	) {
 		this.child = child;
+	}
+
+	get pid(): number {
+		if (this.child.pid === undefined) throw new Error("the host never started");
+
+		return this.child.pid;
 	}
 
 	static async spawn(options: HostOptions = {}): Promise<HostClient> {
@@ -261,24 +274,26 @@ export class HostClient {
 	}
 
 	/**
-	 * Ends every CLI run still going, reaps the process, waits for the servers
-	 * it started on other machines to end, and removes the tempdir `HOME`. A
+	 * Ends every CLI run still going, reaps the process, killing one that has
+	 * not exited within the grace, waits for the servers it started on other
+	 * machines to end, and removes the tempdir `HOME`. A
 	 * leaked host holds a tempdir open, so this runs even when the process is
 	 * already gone. A test that times out never sees its CLI exit, and nothing
 	 * else would end a `trunk review watch` or a hung run. A server ends on its
 	 * own once the host has gone, and one still running would write its store
 	 * back into a home removed under it.
 	 */
-	async shutdown(): Promise<void> {
+	async shutdown({ graceMs = SHUTDOWN_GRACE_MS } = {}): Promise<void> {
 		if (this.closing) return;
 		this.closing = true;
 		this.cliRuns.abort();
 
 		if (!this.exited) {
 			this.send({ id: this.nextId++, verb: "shutdown" });
+			await this.exitedWithin(graceMs);
+			this.child.kill("SIGKILL");
 			await this.reaped();
 		}
-		this.child.kill("SIGKILL");
 		process.off("exit", this.reap);
 		try {
 			await waitFor("the servers on other machines to end", () =>
@@ -424,6 +439,15 @@ export class HostClient {
 			waiter.resolve(message.ok);
 		}
 		return false;
+	}
+
+	/** Resolves when the host has exited, or after `ms` when it has not. */
+	private async exitedWithin(ms: number): Promise<void> {
+		const grace = Promise.withResolvers<void>();
+		const timer = setTimeout(grace.resolve, ms);
+
+		await Promise.race([this.reaped(), grace.promise]);
+		clearTimeout(timer);
 	}
 
 	private reaped(): Promise<void> {
