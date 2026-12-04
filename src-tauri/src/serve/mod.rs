@@ -474,7 +474,14 @@ pub fn run(arguments: &[String]) -> i32 {
             );
             return 1;
         };
-        return listen::run(port, tailscale);
+        let deadlines = listen::Deadlines::from_environment(|name| std::env::var(name).ok());
+        return listen::run(
+            port,
+            listen::Admission {
+                tailscale,
+                deadlines,
+            },
+        );
     }
 
     match serve_standard_streams(&home) {

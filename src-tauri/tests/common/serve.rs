@@ -701,7 +701,11 @@ impl<W: Write> Write for Carried<W> {
 /// `ada@example.com`.
 pub const DELTA_STATUS: &str = r#"{
   "BackendState": "Running",
-  "Self": { "UserID": 7, "DNSName": "delta.tail1234.ts.net." },
+  "Self": {
+    "UserID": 7,
+    "DNSName": "delta.tail1234.ts.net.",
+    "TailscaleIPs": ["100.111.161.6", "fd7a:115c:a1e0::f135:a107"]
+  },
   "User": { "7": { "LoginName": "ada@example.com" } },
   "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" }
 }"#;
@@ -710,10 +714,27 @@ pub const DELTA_STATUS: &str = r#"{
 /// tagged device.
 pub type Login<'a> = Option<&'a str>;
 
+/// The tailnet address of gamma, which Serve names as the source of a request it
+/// forwards from there.
+pub const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
+
+/// When a listener's deadlines pass.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Deadlines {
+    ByTheClock,
+    /// Only when the test says so, through `Listening::passes`.
+    Told,
+}
+
 impl ServeHarness {
     /// Start `trunk serve --port 0` with a Tailscale client that says `DELTA_STATUS`,
     /// and read where it listens.
     pub fn listen(&self) -> Listening {
+        self.listen_with(Deadlines::ByTheClock)
+    }
+
+    /// Start `trunk serve --port 0` as `listen` does, with `deadlines`.
+    pub fn listen_with(&self, deadlines: Deadlines) -> Listening {
         let client = TailscaleStandIn::install(self.home.path());
         let tailscale = client.program();
         std::fs::set_permissions(
@@ -722,17 +743,20 @@ impl ServeHarness {
         )
         .unwrap();
 
-        let mut child = self
-            .trunk_command()
+        let mut command = self.trunk_command();
+        command
             .args(["serve", "--port", "0"])
             .env("TRUNK_TAILSCALE", &tailscale)
             .process_group(0)
-            .stdin(Stdio::null())
+            .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .expect("start trunk serve --port 0");
+            .stderr(Stdio::inherit());
+        if deadlines == Deadlines::Told {
+            command.env("TRUNK_SERVE_DEADLINES", "input");
+        }
+        let mut child = command.spawn().expect("start trunk serve --port 0");
         let output = child.stdout.take().expect("the listener's output is piped");
+        let deadlines = child.stdin.take().expect("the listener's input is piped");
         let (said, lines) = channel();
         std::thread::spawn(move || {
             for line in BufReader::new(output).lines() {
@@ -756,6 +780,7 @@ impl ServeHarness {
             address,
             lines,
             said: Vec::new(),
+            deadlines,
         }
     }
 }
@@ -849,9 +874,26 @@ pub struct Listening {
     address: String,
     lines: Receiver<String>,
     said: Vec<String>,
+    deadlines: std::process::ChildStdin,
 }
 
 impl Listening {
+    /// Tell a listener whose deadlines are told that `deadline` has passed.
+    pub fn passes(&mut self, deadline: &str) {
+        writeln!(self.deadlines, "{deadline}").unwrap();
+    }
+
+    /// Open a WebSocket as Serve forwards one from this machine itself, whose own
+    /// address it names as the source.
+    ///
+    /// # Errors
+    ///
+    /// The status the listener refused the upgrade with.
+    pub fn upgrade_from_this_machine(&self, login: Login) -> Result<Viewer, u16> {
+        self.send_upgrade(login, "X-Forwarded-For: 100.111.161.6\r\n", "")
+            .answered()
+    }
+
     /// Open a WebSocket to the listener as Tailscale Serve forwards one from a device
     /// signed in as `login`, and read the session's first message.
     ///
@@ -874,19 +916,19 @@ impl Listening {
 
     /// Start opening a WebSocket as `upgrade` does, and return what finishes it.
     pub fn upgrade_waiting(&self, login: Login) -> Upgrading {
-        self.send_upgrade(login, "")
+        self.send_upgrade(login, FROM_GAMMA, "")
     }
 
     fn upgrade_with(&self, login: Login, extra: &str) -> Result<Viewer, u16> {
-        self.send_upgrade(login, extra).answered()
+        self.send_upgrade(login, FROM_GAMMA, extra).answered()
     }
 
-    fn send_upgrade(&self, login: Login, extra: &str) -> Upgrading {
+    fn send_upgrade(&self, login: Login, source: &str, extra: &str) -> Upgrading {
         let login = login.map_or_else(String::new, |login| {
             format!("Tailscale-User-Login: {login}\r\n")
         });
         let request = format!(
-            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}{extra}\r\n"
+            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}{source}{extra}\r\n"
         );
 
         let (to_server, from_viewer) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();

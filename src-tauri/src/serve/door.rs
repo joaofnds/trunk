@@ -9,6 +9,10 @@ use crate::tailscale::Status;
 /// replacing any copy the device sent. A tagged device gets none.
 const LOGIN: &str = "tailscale-user-login";
 
+/// The header Tailscale Serve sets to the tailnet address of the device a request came
+/// from, replacing any copy the device sent.
+const SOURCE: &str = "x-forwarded-for";
+
 /// The longest request head the listener reads before it refuses it.
 pub const LONGEST_HEAD: usize = 16 * 1024;
 
@@ -25,6 +29,9 @@ pub enum Refused {
     /// upgrade a page makes with the page's origin, which Trunk's own viewer never
     /// sends.
     FromAWebPage,
+    /// The request came from no other machine: from this one, through its own
+    /// Serve name, or with no single source address Serve wrote.
+    FromThisMachine,
     /// Tailscale on this machine could not say how it stands, so nobody can be told
     /// to be its owner.
     NoStatus,
@@ -38,6 +45,7 @@ impl std::fmt::Display for Refused {
             Self::NotAnUpgrade => "it was no WebSocket upgrade",
             Self::NotTheOwner => "it came from no device signed in with this machine's login",
             Self::FromAWebPage => "a web page made it",
+            Self::FromThisMachine => "it came from no other machine",
             Self::NoStatus => "Tailscale on this machine could not say how it stands",
             Self::Ending => "the listener is ending",
         })
@@ -52,7 +60,7 @@ impl Refused {
             Self::NotAnUpgrade => {
                 "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
-            Self::NotTheOwner | Self::FromAWebPage => {
+            Self::NotTheOwner | Self::FromAWebPage | Self::FromThisMachine => {
                 "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
             Self::NoStatus | Self::Ending => {
@@ -71,6 +79,8 @@ pub struct Upgrade {
     host: String,
     /// The login Serve names, as Tailscale meant it.
     login: String,
+    /// The tailnet address Serve names as the request's source.
+    source: std::net::IpAddr,
 }
 
 impl Upgrade {
@@ -92,6 +102,9 @@ impl Upgrade {
         }
         let host = header(&request, "host").ok_or(Refused::NotTheOwner)?;
         let login = header(&request, LOGIN).ok_or(Refused::NotTheOwner)?;
+        let source = header(&request, SOURCE)
+            .and_then(|source| source.parse().ok())
+            .ok_or(Refused::FromThisMachine)?;
 
         Ok(Self {
             key: key.to_owned(),
@@ -100,17 +113,27 @@ impl Upgrade {
                 .map_or(host, |(name, _port)| name)
                 .to_owned(),
             login: decoded(login),
+            source,
         })
     }
 
     /// The response that lets the upgrade in when it names this machine, which stands
-    /// as `own` says, and comes from its owner. A machine with no login, a tagged one,
-    /// has no owner to let in.
+    /// as `own` says, and comes from its owner on another machine. A machine with no
+    /// login, a tagged one, has no owner to let in, and one whose own addresses are
+    /// unknown cannot tell another machine from itself.
     ///
     /// # Errors
     ///
     /// Returns the refusal.
     pub fn answer(&self, own: &Status) -> Result<String, Refused> {
+        if own.addresses.is_empty() {
+            return Err(Refused::NoStatus);
+        }
+        let source = self.source.to_canonical();
+        if own.addresses.iter().any(|own| own.to_canonical() == source) {
+            return Err(Refused::FromThisMachine);
+        }
+
         let is_from_the_owner = self.host.eq_ignore_ascii_case(&own.name)
             && own.login.as_deref() == Some(self.login.as_str());
         if !is_from_the_owner {
@@ -221,15 +244,78 @@ mod tests {
             name: "delta.tail1234.ts.net".into(),
             suffix: "tail1234.ts.net".into(),
             machines: std::collections::HashMap::new(),
+            addresses: vec![
+                "100.111.161.6".parse().unwrap(),
+                "fd7a:115c:a1e0::f135:a107".parse().unwrap(),
+            ],
         }
     }
 
-    /// An upgrade to delta's Trunk with `extra` headers beside the upgrade's own.
+    /// An upgrade to delta's Trunk that Serve forwarded from gamma, with `extra`
+    /// headers beside the upgrade's own.
     fn upgrade(extra: &str) -> Vec<u8> {
+        upgrade_from("X-Forwarded-For: 100.101.102.103\r\n", extra)
+    }
+
+    fn upgrade_from(source: &str, extra: &str) -> Vec<u8> {
         format!(
-            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{extra}\r\n"
+            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{source}{extra}\r\n"
         )
         .into_bytes()
+    }
+
+    const OWNER: &str = "Tailscale-User-Login: ada@example.com\r\n";
+
+    #[test]
+    fn an_upgrade_from_this_machines_own_address_is_refused() {
+        let head = upgrade_from("X-Forwarded-For: 100.111.161.6\r\n", OWNER);
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    }
+
+    #[test]
+    fn an_upgrade_from_this_machines_own_ipv6_address_written_another_way_is_refused() {
+        let head = upgrade_from("X-Forwarded-For: fd7a:115c:a1e0:0::f135:a107\r\n", OWNER);
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    }
+
+    #[test]
+    fn an_upgrade_that_names_no_source_is_refused() {
+        assert_eq!(
+            answer(&upgrade_from("", OWNER), &delta()),
+            Err(Refused::FromThisMachine)
+        );
+    }
+
+    #[test]
+    fn an_upgrade_that_names_two_sources_is_refused() {
+        let head = upgrade_from(
+            "X-Forwarded-For: 100.101.102.103\r\nX-Forwarded-For: 100.101.102.104\r\n",
+            OWNER,
+        );
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    }
+
+    #[test]
+    fn an_upgrade_whose_source_is_no_address_is_refused() {
+        let head = upgrade_from("X-Forwarded-For: 100.101.102.103, 10.0.0.1\r\n", OWNER);
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    }
+
+    #[test]
+    fn a_machine_whose_tailscale_names_none_of_its_addresses_lets_nobody_in() {
+        let unaddressed = Status {
+            addresses: Vec::new(),
+            ..delta()
+        };
+
+        assert_eq!(
+            answer(&upgrade(OWNER), &unaddressed),
+            Err(Refused::NoStatus)
+        );
     }
 
     #[test]

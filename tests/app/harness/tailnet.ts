@@ -54,6 +54,10 @@ const USER_IDS: Record<ReachedAs, number> = {
 const OTHER_MACHINES = ["delta", "gamma", "unreachable"];
 const TAILSCALE_STAND_IN = "tests/support/tailscale-stand-in";
 const LOGIN_HEADER = "tailscale-user-login";
+const SOURCE_HEADER = "x-forwarded-for";
+/** The tailnet address of this machine, which Serve on another machine names as
+ *  where a connection from it comes from. */
+const THIS_MACHINES_ADDRESS = "100.64.0.1";
 
 /**
  * The other machines on this machine's tailnet, every one of them this machine
@@ -292,15 +296,20 @@ export class Tailnet {
 		secured.on("data", reading);
 	}
 
-	/** `head` with every login a device wrote on it taken off, and the login of
-	 *  the device this machine is put back, as Serve does. A tagged device gets
-	 *  none. */
+	/** `head` with every login and source a device wrote on it taken off, and the
+	 *  login of the device this machine is and this machine's address put back, as
+	 *  Serve does. A tagged device gets no login. */
 	private asServeForwards(head: string): string {
-		const lines = head
-			.split("\r\n")
-			.filter((line) => !line.toLowerCase().startsWith(`${LOGIN_HEADER}:`));
+		const lines = head.split("\r\n").filter((line) => {
+			const name = line.toLowerCase();
+			return (
+				!name.startsWith(`${LOGIN_HEADER}:`) &&
+				!name.startsWith(`${SOURCE_HEADER}:`)
+			);
+		});
 		const login = LOGINS[this.reachedAs];
 		if (login !== null) lines.push(`Tailscale-User-Login: ${login}`);
+		lines.push(`X-Forwarded-For: ${THIS_MACHINES_ADDRESS}`);
 
 		return lines.join("\r\n");
 	}
@@ -377,6 +386,7 @@ export class Tailnet {
 				Self: {
 					UserID: USER_IDS[signedIn],
 					DNSName: `${machine}.${SUFFIX}.`,
+					TailscaleIPs: [addressOf(machine)],
 					...tags,
 				},
 				User: user,
@@ -387,6 +397,11 @@ export class Tailnet {
 
 		return path;
 	}
+}
+
+/** The tailnet address of `machine`, one of the other machines. */
+function addressOf(machine: string): string {
+	return `100.64.0.${10 + OTHER_MACHINES.indexOf(machine)}`;
 }
 
 function cliBinary(): string {

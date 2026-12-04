@@ -8,7 +8,7 @@ mod common;
 
 use common::context::TestContext;
 use common::hooks::{PausedHook, RecordingMergeDriver};
-use common::serve::{Answer, HungLoginShell, Login, ServeHarness, Server, Viewer};
+use common::serve::{Answer, Deadlines, HungLoginShell, Login, ServeHarness, Server, Viewer};
 use serde_json::{Value, json};
 use std::io::Read;
 use trunk_lib::commands::registry;
@@ -672,6 +672,26 @@ fn a_listener_refuses_an_upgrade_with_no_login_before_it_asks_tailscale() {
 
     assert_eq!(refused.err(), Some(403));
     assert_eq!(listening.tailscale.times_asked(), 0);
+}
+
+#[test]
+fn a_listener_refuses_an_upgrade_serve_forwarded_from_its_own_machine() {
+    let mut listening = harness().listen();
+
+    let refused = listening.upgrade_from_this_machine(OWNER);
+
+    assert_eq!(refused.err(), Some(403));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_closes_a_connection_whose_request_has_not_arrived_when_its_deadline_passes() {
+    let mut listening = harness().listen_with(Deadlines::Told);
+    let mut silent = listening.connect_saying_nothing();
+
+    listening.passes("head");
+
+    assert_eq!(silent.read(&mut [0; 1]).unwrap(), 0);
 }
 
 #[test]

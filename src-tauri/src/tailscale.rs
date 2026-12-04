@@ -2,7 +2,9 @@
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::io;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -42,6 +44,8 @@ pub struct Status {
     /// Each machine on the tailnet by its short name in lowercase, this one among
     /// them, and whether it is signed in with this machine's login.
     pub machines: HashMap<String, bool>,
+    /// This machine's own addresses on the tailnet.
+    pub addresses: Vec<IpAddr>,
 }
 
 impl Status {
@@ -82,20 +86,31 @@ impl Tailscale {
     /// Returns why in words a user is shown: the client could not be run, did not
     /// answer in time or failed, or Tailscale is not connected on this machine.
     pub async fn status(&self) -> io::Result<Status> {
+        self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
+    }
+
+    /// How this machine stands on its tailnet, as `status` reads it, unless
+    /// `expired` completes first.
+    ///
+    /// # Errors
+    ///
+    /// As `status`.
+    pub async fn status_before(&self, expired: impl Future<Output = ()>) -> io::Result<Status> {
         let asked = tokio::process::Command::new(&self.program)
             .args(["status", "--json"])
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true)
             .output();
-        let output = tokio::time::timeout(TIME_TO_ANSWER, asked)
-            .await
-            .map_err(|_| unasked("Tailscale on this machine did not answer in time"))?
-            .map_err(|error| {
-                unasked(&format!(
-                    "Tailscale could not be run on this machine: {error}"
-                ))
-            })?;
+        let output = tokio::select! {
+            output = asked => output,
+            () = expired => return Err(unasked("Tailscale on this machine did not answer in time")),
+        }
+        .map_err(|error| {
+            unasked(&format!(
+                "Tailscale could not be run on this machine: {error}"
+            ))
+        })?;
         if !output.status.success() {
             return Err(unasked(&format!(
                 "Tailscale on this machine failed: {}",
@@ -149,6 +164,7 @@ impl Status {
             suffix: tailnet.magic_dns_suffix.trim_end_matches('.').to_owned(),
             login,
             machines,
+            addresses: own.addresses,
         })
     }
 }
@@ -185,6 +201,8 @@ struct Machine {
     dns_name: String,
     #[serde(rename = "Tags", default)]
     tags: Vec<String>,
+    #[serde(rename = "TailscaleIPs", default)]
+    addresses: Vec<IpAddr>,
 }
 
 impl Machine {
@@ -232,8 +250,12 @@ mod tests {
     }
 
     #[test]
-    fn a_machine_is_known_by_its_login_and_its_name_on_the_tailnet() {
-        let printed = status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
+    fn a_machine_is_known_by_its_login_its_name_and_its_addresses_on_the_tailnet() {
+        let printed = status(&json!({
+            "UserID": 7,
+            "DNSName": "delta.tail1234.ts.net.",
+            "TailscaleIPs": ["100.111.161.6", "fd7a:115c:a1e0::f135:a107"],
+        }));
 
         assert_eq!(
             read(&printed).unwrap(),
@@ -242,6 +264,10 @@ mod tests {
                 name: "delta.tail1234.ts.net".into(),
                 suffix: "tail1234.ts.net".into(),
                 machines: HashMap::from([("delta".to_owned(), true)]),
+                addresses: vec![
+                    "100.111.161.6".parse().unwrap(),
+                    "fd7a:115c:a1e0::f135:a107".parse().unwrap()
+                ],
             }
         );
     }

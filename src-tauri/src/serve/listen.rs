@@ -29,6 +29,139 @@ use crate::tailscale::Tailscale;
 /// How long a connection is given to send its request head.
 const TIME_FOR_A_HEAD: Duration = Duration::from_secs(10);
 
+/// How long the Tailscale client is given to say how this machine stands. It answers
+/// from the daemon beside it, so one that takes longer is stuck.
+const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
+
+/// What the listener waits on with a bound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deadline {
+    /// A connection's request head.
+    Head,
+    /// The Tailscale client's status.
+    Tailscale,
+}
+
+impl Deadline {
+    const fn duration(self) -> Duration {
+        match self {
+            Self::Head => TIME_FOR_A_HEAD,
+            Self::Tailscale => TIME_FOR_TAILSCALE,
+        }
+    }
+}
+
+/// What tells the listener that a wait it bounds has run out.
+#[derive(Clone)]
+pub struct Deadlines(Source);
+
+#[derive(Clone)]
+enum Source {
+    Clock,
+    #[cfg(feature = "test-util")]
+    Input(Arc<told::Told>),
+}
+
+impl Deadlines {
+    /// Each deadline passes once its time has gone by on the machine's clock.
+    #[must_use]
+    pub const fn by_the_clock() -> Self {
+        Self(Source::Clock)
+    }
+
+    /// The deadlines `TRUNK_SERVE_DEADLINES` in `variable` asks for: told by the
+    /// listener's input when it says `input`, and by the clock otherwise.
+    #[must_use]
+    pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+        #[cfg(feature = "test-util")]
+        if variable("TRUNK_SERVE_DEADLINES").as_deref() == Some("input") {
+            return Self::told_by_input();
+        }
+        #[cfg(not(feature = "test-util"))]
+        let _ = variable;
+
+        Self::by_the_clock()
+    }
+
+    /// Each deadline passes when a test writes its name, `head` or `tailscale`, as a
+    /// line to the listener's standard input. A name written while nothing waits on
+    /// that deadline passes the next wait on it.
+    #[cfg(feature = "test-util")]
+    #[must_use]
+    pub fn told_by_input() -> Self {
+        Self(Source::Input(told::Told::reading(std::io::stdin())))
+    }
+
+    /// Returns once `deadline` has passed.
+    pub async fn passed(&self, deadline: Deadline) {
+        match &self.0 {
+            Source::Clock => tokio::time::sleep(deadline.duration()).await,
+            #[cfg(feature = "test-util")]
+            Source::Input(told) => told.passed(deadline).await,
+        }
+    }
+}
+
+#[cfg(feature = "test-util")]
+mod told {
+    use std::io::BufRead;
+    use std::sync::Arc;
+
+    use tokio::sync::Semaphore;
+
+    use super::Deadline;
+
+    /// The deadlines a test has said passed and no wait has taken yet, by name.
+    pub struct Told {
+        head: Semaphore,
+        tailscale: Semaphore,
+    }
+
+    impl Told {
+        /// Read the names of passed deadlines from `input` on a thread of its own.
+        pub fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
+            let told = Arc::new(Self {
+                head: Semaphore::new(0),
+                tailscale: Semaphore::new(0),
+            });
+            let telling = Arc::clone(&told);
+            std::thread::spawn(move || {
+                for line in std::io::BufReader::new(input).lines() {
+                    let Ok(line) = line else { return };
+                    let deadline = match line.trim() {
+                        "head" => Deadline::Head,
+                        "tailscale" => Deadline::Tailscale,
+                        _ => continue,
+                    };
+                    telling.of(deadline).add_permits(1);
+                }
+            });
+
+            told
+        }
+
+        pub async fn passed(&self, deadline: Deadline) {
+            if let Ok(permit) = self.of(deadline).acquire().await {
+                permit.forget();
+            }
+        }
+
+        const fn of(&self, deadline: Deadline) -> &Semaphore {
+            match deadline {
+                Deadline::Head => &self.head,
+                Deadline::Tailscale => &self.tailscale,
+            }
+        }
+    }
+}
+
+/// What the listener lets a connection in by.
+#[derive(Clone)]
+pub struct Admission {
+    pub tailscale: Tailscale,
+    pub deadlines: Deadlines,
+}
+
 /// How many connections are let in or refused at once. One more is closed at once,
 /// so a caller that opens connections faster than they are refused holds no more
 /// than these, each with one Tailscale client asked how the machine stands.
@@ -37,9 +170,9 @@ const ADMITTED_AT_ONCE: usize = 8;
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
 /// ends the listener, and return the exit status.
 #[must_use]
-pub fn run(port: u16, tailscale: Tailscale) -> i32 {
+pub fn run(port: u16, admission: Admission) -> i32 {
     tauri::async_runtime::block_on(async move {
-        match listen(port, tailscale).await {
+        match listen(port, admission).await {
             Ok(()) => 0,
             Err(error) => {
                 eprintln!("trunk serve: {error}");
@@ -49,7 +182,7 @@ pub fn run(port: u16, tailscale: Tailscale) -> i32 {
     })
 }
 
-async fn listen(port: u16, tailscale: Tailscale) -> std::io::Result<()> {
+async fn listen(port: u16, admission: Admission) -> std::io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
@@ -62,11 +195,11 @@ async fn listen(port: u16, tailscale: Tailscale) -> std::io::Result<()> {
         tokio::select! {
             accepted = listener.accept() => {
                 let Ok((connection, _)) = accepted else { continue };
-                let Ok(admission) = Arc::clone(&admitting).try_acquire_owned() else {
+                let Ok(place) = Arc::clone(&admitting).try_acquire_owned() else {
                     say(&format!("turned away a connection, as {ADMITTED_AT_ONCE} wait to be let in"));
                     continue;
                 };
-                tokio::spawn(admit(connection, tailscale.clone(), sessions.clone(), admission));
+                tokio::spawn(admit(connection, admission.clone(), sessions.clone(), place));
             }
             _ = terminate.recv() => break,
             _ = interrupt.recv() => break,
@@ -85,18 +218,21 @@ async fn listen(port: u16, tailscale: Tailscale) -> std::io::Result<()> {
 }
 
 /// Read the request on `connection` and serve a session on it when the door lets it
-/// in. A request refused starts nothing. `admission` is held until then.
+/// in. A request refused starts nothing. `place` is held until then.
 async fn admit(
     mut connection: TcpStream,
-    tailscale: Tailscale,
+    admission: Admission,
     sessions: Sessions,
-    admission: OwnedSemaphorePermit,
+    place: OwnedSemaphorePermit,
 ) {
-    let Ok(Ok((head, rest))) = tokio::time::timeout(TIME_FOR_A_HEAD, head(&mut connection)).await
-    else {
+    let read = tokio::select! {
+        read = head(&mut connection) => read,
+        () = admission.deadlines.passed(Deadline::Head) => return,
+    };
+    let Ok((head, rest)) = read else {
         return;
     };
-    let accepted = match answer(&head, &tailscale, &sessions).await {
+    let accepted = match answer(&head, &admission, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
@@ -107,7 +243,7 @@ async fn admit(
     if connection.write_all(accepted.as_bytes()).await.is_err() {
         return;
     }
-    drop(admission);
+    drop(place);
 
     let socket = WebSocketStream::from_partially_read(
         connection,
@@ -126,11 +262,14 @@ async fn admit(
 /// could be let in.
 async fn answer(
     head: &[u8],
-    tailscale: &Tailscale,
+    admission: &Admission,
     sessions: &Sessions,
 ) -> Result<String, Refused> {
     let upgrade = door::Upgrade::read(head)?;
-    let own = tailscale.status().await.map_err(|error| {
+    let asked = admission
+        .tailscale
+        .status_before(admission.deadlines.passed(Deadline::Tailscale));
+    let own = asked.await.map_err(|error| {
         eprintln!("trunk serve: {error}");
         Refused::NoStatus
     })?;
