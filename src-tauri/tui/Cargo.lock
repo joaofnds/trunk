@@ -1836,7 +1836,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -1992,7 +1992,7 @@ dependencies = [
 [[package]]
 name = "trunk-git"
 version = "0.1.0"
-source = "git+file:///Users/joaofnds/code/trunk?rev=de13e9156cfa70ce1548b66f64dfcba7694e7b61#de13e9156cfa70ce1548b66f64dfcba7694e7b61"
+source = "git+file:///Users/joaofnds/code/trunk?rev=b3fd78fb903cc6c03e64715cc4c62133eb053db8#b3fd78fb903cc6c03e64715cc4c62133eb053db8"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
