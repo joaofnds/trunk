@@ -421,12 +421,11 @@ fn pace(
             Ok(Message::Stop) | Err(RecvTimeoutError::Disconnected) => return,
         }
 
-        if let Some(batch) = pacer.release(started.elapsed(), || {
-            writers.map_or(Writer::Nobody, Writers::current)
-        }) && deliver(into_paths(batch))
-        {
-            pacer.refreshed(started.elapsed());
-        }
+        pacer.release(
+            started.elapsed(),
+            || writers.map_or(Writer::Nobody, Writers::current),
+            |batch| deliver(into_paths(batch)),
+        );
     }
 }
 

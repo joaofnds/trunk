@@ -83,9 +83,25 @@ impl Pacer {
         })
     }
 
-    /// The held batch once it is due, unless the app is writing the repository,
-    /// or the index is locked and has not been for [`LOCK_PATIENCE`] yet.
-    pub fn release(&mut self, now: Duration, writer: impl FnOnce() -> Writer) -> Option<Changes> {
+    /// Hands the held batch to `deliver` once it is due, unless the app is writing
+    /// the repository, or the index is locked and has not been for [`LOCK_PATIENCE`]
+    /// yet. A batch `deliver` answers reached a view starts the pacing interval.
+    pub fn release(
+        &mut self,
+        now: Duration,
+        writer: impl FnOnce() -> Writer,
+        deliver: impl FnOnce(Changes) -> bool,
+    ) {
+        let Some(changes) = self.take_due(now, writer) else {
+            return;
+        };
+
+        if deliver(changes) {
+            self.delivered_at = Some(now);
+        }
+    }
+
+    fn take_due(&mut self, now: Duration, writer: impl FnOnce() -> Writer) -> Option<Changes> {
         let held = self.held.as_mut()?;
         if now < held.due {
             return None;
@@ -112,11 +128,6 @@ impl Pacer {
         }
 
         self.held.take().map(|held| held.changes)
-    }
-
-    /// Starts the pacing interval: a released batch reached a view at `at`.
-    pub const fn refreshed(&mut self, at: Duration) {
-        self.delivered_at = Some(at);
     }
 
     #[must_use]
@@ -161,13 +172,28 @@ mod tests {
         Writer::App
     }
 
+    /// What `pacer` releases at `now`, delivered to a view that refreshes with it.
+    fn released(
+        pacer: &mut Pacer,
+        now: Duration,
+        writer: impl FnOnce() -> Writer,
+    ) -> Option<Changes> {
+        let mut delivered = None;
+        pacer.release(now, writer, |changes| {
+            delivered = Some(changes);
+            true
+        });
+
+        delivered
+    }
+
     /// A pacer that released a batch at the returned time and refreshed a view with it.
     fn refreshed_once() -> (Pacer, Duration) {
         let delivered = START + GATHER_WINDOW;
         let mut pacer = Pacer::default();
         pacer.record(START, paths(&["a"]));
-        pacer.release(delivered, unlocked);
-        pacer.refreshed(delivered);
+        released(&mut pacer, delivered, unlocked);
+
         (pacer, delivered)
     }
 
@@ -183,7 +209,11 @@ mod tests {
         pacer.record(START, paths(&["a"]));
 
         assert_eq!(
-            pacer.release(START + GATHER_WINDOW.saturating_sub(ms(1)), unlocked),
+            released(
+                &mut pacer,
+                START + GATHER_WINDOW.saturating_sub(ms(1)),
+                unlocked
+            ),
             None
         );
     }
@@ -193,7 +223,7 @@ mod tests {
         let mut pacer = Pacer::default();
         pacer.record(START, paths(&["a"]));
 
-        let released = pacer.release(START + GATHER_WINDOW, unlocked);
+        let released = released(&mut pacer, START + GATHER_WINDOW, unlocked);
 
         assert_eq!(released, Some(paths(&["a"])));
     }
@@ -203,7 +233,7 @@ mod tests {
         let mut pacer = Pacer::default();
         pacer.record(START, paths(&["a"]));
 
-        pacer.release(START + GATHER_WINDOW, unlocked);
+        released(&mut pacer, START + GATHER_WINDOW, unlocked);
 
         assert_eq!(pacer.deadline(), None);
     }
@@ -214,7 +244,7 @@ mod tests {
         pacer.record(START, paths(&["b"]));
         pacer.record(START + ms(10), paths(&["a", "b"]));
 
-        let released = pacer.release(START + GATHER_WINDOW, unlocked);
+        let released = released(&mut pacer, START + GATHER_WINDOW, unlocked);
 
         assert_eq!(released, Some(paths(&["a", "b"])));
     }
@@ -245,7 +275,7 @@ mod tests {
         pacer.record(delivered + ms(100), paths(&["b"]));
         pacer.record(delivered + ms(200), paths(&["c"]));
 
-        let released = pacer.release(delivered + PACING_INTERVAL, unlocked);
+        let released = released(&mut pacer, delivered + PACING_INTERVAL, unlocked);
 
         assert_eq!(released, Some(paths(&["b", "c"])));
     }
@@ -265,7 +295,7 @@ mod tests {
         let released = START + GATHER_WINDOW;
         let mut pacer = Pacer::default();
         pacer.record(START, paths(&["target/out.o"]));
-        pacer.release(released, unlocked);
+        pacer.release(released, unlocked, |_| false);
 
         pacer.record(released + ms(1), paths(&["a"]));
 
@@ -279,7 +309,7 @@ mod tests {
         pacer.record(START, Changes::Unscoped);
         pacer.record(START, paths(&["b"]));
 
-        let released = pacer.release(START + GATHER_WINDOW, unlocked);
+        let released = released(&mut pacer, START + GATHER_WINDOW, unlocked);
 
         assert_eq!(released, Some(Changes::Unscoped));
     }
@@ -305,7 +335,7 @@ mod tests {
 
         pacer.discard();
 
-        assert_eq!(pacer.release(START + GATHER_WINDOW, unlocked), None);
+        assert_eq!(released(&mut pacer, START + GATHER_WINDOW, unlocked), None);
     }
 
     mod when_the_index_is_locked {
@@ -316,7 +346,7 @@ mod tests {
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
 
-            assert_eq!(pacer.release(START + GATHER_WINDOW, locked), None);
+            assert_eq!(released(&mut pacer, START + GATHER_WINDOW, locked), None);
         }
 
         #[test]
@@ -325,7 +355,7 @@ mod tests {
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
 
-            pacer.release(due, locked);
+            released(&mut pacer, due, locked);
 
             assert_eq!(pacer.deadline(), Some(due + LOCK_PATIENCE));
         }
@@ -335,9 +365,11 @@ mod tests {
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
 
-            let released = pacer.release(START + GATHER_WINDOW.saturating_sub(ms(1)), || {
-                panic!("looked for a writer before the batch was due")
-            });
+            let released = released(
+                &mut pacer,
+                START + GATHER_WINDOW.saturating_sub(ms(1)),
+                || panic!("looked for a writer before the batch was due"),
+            );
 
             assert_eq!(released, None);
         }
@@ -347,11 +379,15 @@ mod tests {
             let seen = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(seen, locked);
-            pacer.release(seen + ms(500), locked);
+            released(&mut pacer, seen, locked);
+            released(&mut pacer, seen + ms(500), locked);
 
-            let held = pacer.release(seen + LOCK_PATIENCE.saturating_sub(ms(1)), locked);
-            let released = pacer.release(seen + LOCK_PATIENCE, locked);
+            let held = released(
+                &mut pacer,
+                seen + LOCK_PATIENCE.saturating_sub(ms(1)),
+                locked,
+            );
+            let released = released(&mut pacer, seen + LOCK_PATIENCE, locked);
 
             assert_eq!((held, released), (None, Some(paths(&["a"]))));
         }
@@ -361,10 +397,10 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, locked);
+            released(&mut pacer, due, locked);
             pacer.record(due + ms(40), paths(&["index"]));
 
-            let released = pacer.release(due + ms(40), unlocked);
+            let released = released(&mut pacer, due + ms(40), unlocked);
 
             assert_eq!(released, Some(paths(&["a", "index"])));
         }
@@ -374,9 +410,9 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, locked);
+            released(&mut pacer, due, locked);
 
-            let released = pacer.release(due + LOCK_PATIENCE, locked);
+            let released = released(&mut pacer, due + LOCK_PATIENCE, locked);
 
             assert_eq!(released, Some(paths(&["a"])));
         }
@@ -392,9 +428,9 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, app_writing);
+            released(&mut pacer, due, app_writing);
 
-            assert_eq!(pacer.release(due + LOCK_PATIENCE, app_writing), None);
+            assert_eq!(released(&mut pacer, due + LOCK_PATIENCE, app_writing), None);
         }
 
         #[test]
@@ -402,10 +438,10 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, app_writing);
+            released(&mut pacer, due, app_writing);
             let looked = due + APP_WRITE_RECHECK + ms(3);
 
-            pacer.release(looked, app_writing);
+            released(&mut pacer, looked, app_writing);
 
             assert_eq!(pacer.deadline(), Some(looked + APP_WRITE_RECHECK));
         }
@@ -415,10 +451,10 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, app_writing);
+            released(&mut pacer, due, app_writing);
             let ended = due + APP_WRITE_RECHECK;
 
-            pacer.release(ended, locked);
+            released(&mut pacer, ended, locked);
 
             assert_eq!(pacer.deadline(), Some(ended + LOCK_PATIENCE));
         }
@@ -428,11 +464,11 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, locked);
-            pacer.release(due + LOCK_PATIENCE * 2, app_writing);
+            released(&mut pacer, due, locked);
+            released(&mut pacer, due + LOCK_PATIENCE * 2, app_writing);
             let ended = due + LOCK_PATIENCE * 2 + APP_WRITE_RECHECK;
 
-            let released = pacer.release(ended, locked);
+            let released = released(&mut pacer, ended, locked);
 
             assert_eq!(
                 (released, pacer.deadline()),
@@ -445,12 +481,12 @@ mod tests {
             let due = START + GATHER_WINDOW;
             let mut pacer = Pacer::default();
             pacer.record(START, paths(&["a"]));
-            pacer.release(due, app_writing);
+            released(&mut pacer, due, app_writing);
             let midway = due + ms(500);
             pacer.record(midway, paths(&["b"]));
-            pacer.release(midway, app_writing);
+            released(&mut pacer, midway, app_writing);
 
-            let released = pacer.release(midway + APP_WRITE_RECHECK, unlocked);
+            let released = released(&mut pacer, midway + APP_WRITE_RECHECK, unlocked);
 
             assert_eq!(released, Some(paths(&["a", "b"])));
         }
