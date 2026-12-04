@@ -1,4 +1,4 @@
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{RecommendedWatcher, Watcher};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -12,6 +12,7 @@ use trunk_watch::changes::Changes;
 use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::ignores::Ignores;
 use trunk_watch::pacer::Pacer;
+use trunk_watch::registration;
 use trunk_watch::roots::{root_forms, watched_paths};
 use trunk_watch::writers::{Writer, Writers};
 
@@ -365,7 +366,7 @@ impl RepoWatcher {
                     drop(forward.send(Message::Changes(changes)));
                 }
             },
-            notify::Config::default(),
+            registration::config(),
         )?;
 
         Ok(Self {
@@ -560,7 +561,7 @@ pub struct WatchUnavailable {
 ///
 /// Panics when the watcher lock is poisoned.
 pub fn watch_in_background<R: Runtime>(path: PathBuf, app: AppHandle<R>) -> std::io::Result<()> {
-    watch_in_background_with_registration(path, app, watch_all).map(drop)
+    watch_in_background_with_registration(path, app, registration::register).map(drop)
 }
 
 fn watch_in_background_with_registration<R, F>(
@@ -670,20 +671,6 @@ where
         )
     })?;
     Ok(repo_watcher)
-}
-
-/// Watch every one of `paths` with one start of the platform's watch.
-///
-/// Each separate registration of notify's macOS watcher stops and restarts its stream,
-/// and each of those waits on fseventsd.
-fn watch_all(watcher: &mut RecommendedWatcher, paths: &[PathBuf]) -> notify::Result<()> {
-    let mut batch = watcher.paths_mut();
-
-    for path in paths {
-        batch.add(path, RecursiveMode::Recursive)?;
-    }
-
-    batch.commit()
 }
 
 /// Stop watching `path`, or cancel its watch's start. A path with no watch is not an error.
