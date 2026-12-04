@@ -2,7 +2,10 @@
 //! and open diff, and moves the changes the reader stages or unstages.
 
 use std::fmt;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use git2::Repository;
 use trunk_git::error::TrunkError;
@@ -48,6 +51,8 @@ pub struct Repo {
     root: PathBuf,
     handle: Repository,
     memo: CommitMemo,
+    /// The index file the last read found, or `None` when it would not tell.
+    index_read: Option<IndexFile>,
 }
 
 /// The repository holding `path`, with its whole history laid out and every ref shown,
@@ -61,6 +66,7 @@ pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
     let mut handle = Repository::discover(path)?;
     let root = handle.workdir().unwrap_or_else(|| handle.path()).to_owned();
     let memo = CommitMemo::default();
+    let index_read = IndexFile::of(handle.path());
     let history = History::read(&mut handle, &memo)?;
 
     let name = root.file_name().map_or_else(
@@ -69,7 +75,15 @@ pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
     );
     let app = App::new(name, &history.refs, history.commits, history.worktree_dirty);
 
-    Ok((app, Repo { root, handle, memo }))
+    Ok((
+        app,
+        Repo {
+            root,
+            handle,
+            memo,
+            index_read,
+        },
+    ))
 }
 
 impl Repo {
@@ -93,6 +107,17 @@ impl Repo {
         }
     }
 
+    /// Whether the index file is another than the one the last read of the repository
+    /// found, or either would not tell, so that a report of the index changing that the
+    /// app's own write caused reads nothing again.
+    #[must_use]
+    pub fn index_moved(&self) -> bool {
+        match (&self.index_read, IndexFile::of(self.handle.path())) {
+            (Some(read), Some(now)) => *read != now,
+            _ => true,
+        }
+    }
+
     /// Moves the changes `staging` names, noting in `app` why they stayed if they did,
     /// then reads the repository again into `app`, so the reader's next key acts on the
     /// lists as the move left them.
@@ -107,12 +132,15 @@ impl Repo {
 
     /// Reads the refs and history again into `app`. The repository opens afresh, because
     /// libgit2 reads the graft files, `info/grafts` and `shallow`, only as a handle opens.
-    /// `app` is left as it was when this fails.
+    /// The index file is noted before the read, so a write landing during it leaves the
+    /// index looking moved. `app` is left as it was when this fails.
     fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
+        let index_read = IndexFile::of(self.handle.path());
         self.handle = Repository::open(&self.root)?;
         let history = History::read(&mut self.handle, &self.memo)?;
 
         app.reload(&history.refs, history.commits, history.worktree_dirty);
+        self.index_read = index_read;
 
         Ok(())
     }
@@ -130,6 +158,30 @@ impl Repo {
                 .map_err(|error| error.message().to_owned());
             app.show_diff(changeset, path, read);
         }
+    }
+}
+
+/// The index file of a git directory as the file system describes it. Git replaces the
+/// index whole on every write, renaming a new file over it, so a write leaves another
+/// file in its place.
+#[derive(Debug, PartialEq, Eq)]
+struct IndexFile {
+    inode: u64,
+    len: u64,
+    modified: SystemTime,
+}
+
+impl IndexFile {
+    /// The index file in `git_dir`, or `None` when it would not tell, as when there is
+    /// none.
+    fn of(git_dir: &Path) -> Option<Self> {
+        let metadata = fs::metadata(git_dir.join("index")).ok()?;
+
+        Some(Self {
+            inode: metadata.ino(),
+            len: metadata.len(),
+            modified: metadata.modified().ok()?,
+        })
     }
 }
 

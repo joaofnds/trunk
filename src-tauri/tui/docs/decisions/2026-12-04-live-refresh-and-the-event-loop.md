@@ -80,6 +80,13 @@ Taken from Trunk's watcher, with its reasons:
   something under it, or it lies inside a submodule. The index is kept across batches and
   re-read only when its file changed, because parsing it is what an answer costs.
 - A backend error or a rescan request means "something changed, unknown what".
+- A batch that changes the worktree's index and nothing else that counts is reported as
+  the index alone. The app stages by writing the index and reads it again itself, so the
+  loop reads on such a report only when the index file is not the one it last read, by
+  inode, length and modified time. Git replaces the index whole on every write, so
+  another git's write leaves another file in its place. Before this, every stage read
+  the repository twice, at about 67 ms a read on a 4,463-commit repository (release
+  build).
 - The first change after a quiet spell waits 25 ms for the writes that come with it, so an
   editor's write-and-rename is one refresh. A change after a refresh waits until 300 ms
   have passed since it, which bounds the refreshes a checkout or a build causes. A change
@@ -104,8 +111,11 @@ Taken from Trunk's watcher, with its reasons:
   quietly stopped following the repository. `R` reloads on demand, for that case and for
   a change the rules above drop that the reader wants to see.
 
-Left out, because they serve the GUI's own writes and its frontend: the write-gate wait,
-pull's pending-batch cover, and the frontend's coalescer.
+Left out, because they serve the GUI's own writes and its frontend: pull's pending-batch
+cover and the frontend's coalescer. Trunk's write gate, which holds the watch's reports
+while the GUI writes, is left out for the index comparison above: a gate holds back
+whatever another git writes during the app's write too, and the comparison tells the
+two apart by the file on disk.
 
 The batching is a state machine that takes the time as an argument, so its tests drive a
 clock rather than wait on one. A clippy `disallowed-methods` rule refuses the reads of the

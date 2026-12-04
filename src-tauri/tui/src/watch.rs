@@ -27,6 +27,8 @@ use crate::clock::Stopwatch;
 pub enum Report {
     /// The repository changed in a way the app shows.
     Changed,
+    /// The index changed, and nothing else the app shows, as when the app stages.
+    IndexChanged,
     /// The watch could not start, so no change will be reported.
     Unavailable(WatchError),
 }
@@ -117,7 +119,9 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
 
-        if follower.changed(clock.elapsed()) && tell(Report::Changed).is_break() {
+        if let Some(report) = follower.take_due(clock.elapsed()).report()
+            && tell(report).is_break()
+        {
             return Ok(());
         }
     }
@@ -160,19 +164,40 @@ impl Follower {
         self.pacer.deadline()
     }
 
-    /// Whether a batch fell due by `now` that changes what the app shows.
-    fn changed(&mut self, now: Duration) -> bool {
+    /// Takes the batch that fell due by `now`, and answers how far it reaches into what
+    /// the app shows. A batch reaching anything paces the next.
+    fn take_due(&mut self, now: Duration) -> Reach {
         let git = &self.git;
         let git_is_writing = || git.private().join("index.lock").exists();
         let Some(changes) = self.pacer.release(now, git_is_writing) else {
-            return false;
+            return Reach::Nothing;
         };
-        if !matters(&changes, &self.root, &self.roots, git, &mut self.ignores) {
-            return false;
-        }
+        let reach = reach(&changes, &self.root, &self.roots, git, &mut self.ignores);
 
-        self.pacer.refreshed(now);
-        true
+        if reach != Reach::Nothing {
+            self.pacer.refreshed(now);
+        }
+        reach
+    }
+}
+
+/// How far a batch of changes reaches into what the app shows, from least to most.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Reach {
+    Nothing,
+    /// The index alone, which the app may have just written itself.
+    Index,
+    Repository,
+}
+
+impl Reach {
+    /// What to tell the app of a batch with this reach.
+    const fn report(self) -> Option<Report> {
+        match self {
+            Self::Nothing => None,
+            Self::Index => Some(Report::IndexChanged),
+            Self::Repository => Some(Report::Changed),
+        }
     }
 }
 
@@ -194,26 +219,35 @@ fn changes_of(event: notify::Result<Event>) -> Option<Changes> {
     Some(Changes::Paths(event.paths.into_iter().collect()))
 }
 
-/// Whether `changes` alter what the app shows: anything outside git's bookkeeping and
-/// the paths git ignores.
-fn matters(
+/// How far `changes` reach into what the app shows: the widest reach of any path in
+/// them, where git's bookkeeping and the paths git ignores reach nothing.
+fn reach(
     changes: &Changes,
     root: &Path,
     roots: &[PathBuf],
     git: &GitDirs,
     ignores: &mut Ignores,
-) -> bool {
+) -> Reach {
     let Changes::Paths(paths) = changes else {
-        return true;
+        return Reach::Repository;
     };
     let ignores = ignores.view(root);
+    let is_ignored = |path: &Path| {
+        ignores
+            .as_ref()
+            .is_some_and(|ignores| ignores.ignores(path, roots))
+    };
 
-    paths.iter().any(|path| {
-        git.classify(path) == PathKind::Content
-            && !ignores
-                .as_ref()
-                .is_some_and(|ignores| ignores.ignores(path, roots))
-    })
+    paths
+        .iter()
+        .map(|path| match git.classify(path) {
+            PathKind::Bookkeeping => Reach::Nothing,
+            PathKind::Index => Reach::Index,
+            PathKind::Content if is_ignored(path) => Reach::Nothing,
+            PathKind::Content => Reach::Repository,
+        })
+        .max()
+        .unwrap_or(Reach::Nothing)
 }
 
 /// The paths to watch: the worktree's, and its git directories where they lie outside it.
@@ -258,7 +292,7 @@ mod tests {
     use super::git_dirs::GitDirs;
     use super::ignores::Ignores;
     use super::pacer::{Changes, GATHER_WINDOW, PACING_INTERVAL};
-    use super::{Follower, changes_of, matters, root_forms, watched_paths};
+    use super::{Follower, Reach, changes_of, reach, root_forms, watched_paths};
     use crate::fixture::{commit_files, fixture};
 
     /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
@@ -277,13 +311,13 @@ mod tests {
         (dir, repo, root)
     }
 
-    /// Whether a batch of `relative` paths, under the repository's canonical root,
-    /// alters what the app shows.
-    fn batch_matters(relative: &[&str]) -> bool {
+    /// How far a batch of `relative` paths, under the repository's canonical root,
+    /// reaches into what the app shows.
+    fn reach_of_batch(relative: &[&str]) -> Reach {
         let (_dir, repo, root) = ignoring_target();
         let paths = relative.iter().map(|path| root.join(path)).collect();
 
-        matters(
+        reach(
             &Changes::Paths(paths),
             &root,
             std::slice::from_ref(&root),
@@ -292,42 +326,39 @@ mod tests {
         )
     }
 
-    #[test]
-    fn an_edited_tracked_file_matters() {
-        assert!(batch_matters(&["src.rs"]));
+    macro_rules! reach_cases {
+        ($($name:ident: $relative:expr => $reach:ident,)*) => {$(
+            #[test]
+            fn $name() {
+                assert_eq!(reach_of_batch(&$relative), Reach::$reach);
+            }
+        )*};
+    }
+
+    reach_cases! {
+        an_edited_tracked_file_reaches_the_repository: ["src.rs"] => Repository,
+        a_moved_branch_reaches_the_repository: [".git/refs/heads/main"] => Repository,
+        one_path_reaching_the_repository_makes_the_batch_reach_it: ["target/app", "src.rs"] => Repository,
+        the_index_alone_reaches_the_index: [".git/index"] => Index,
+        the_index_with_an_edited_file_reaches_the_repository: [".git/index", "src.rs"] => Repository,
+        the_index_with_ignored_output_reaches_the_index: [".git/index", "target/app"] => Index,
+        gits_bookkeeping_alone_reaches_nothing: [".git/index.lock", ".git/objects/ab/cdef"] => Nothing,
+        build_output_git_ignores_reaches_nothing: ["target/debug/app"] => Nothing,
     }
 
     #[test]
-    fn a_moved_branch_matters() {
-        assert!(batch_matters(&[".git/refs/heads/main"]));
-    }
-
-    #[test]
-    fn a_batch_lost_track_of_matters() {
+    fn a_batch_lost_track_of_reaches_the_repository() {
         let (_dir, repo, root) = ignoring_target();
 
-        assert!(matters(
+        let reach = reach(
             &Changes::Unknown,
             &root,
             std::slice::from_ref(&root),
             &GitDirs::of(&repo).unwrap(),
             &mut Ignores::default(),
-        ));
-    }
+        );
 
-    #[test]
-    fn one_path_that_matters_makes_the_batch_matter() {
-        assert!(batch_matters(&["target/app", "src.rs"]));
-    }
-
-    #[test]
-    fn gits_bookkeeping_alone_does_not_matter() {
-        assert!(!batch_matters(&[".git/index.lock", ".git/objects/ab/cdef"]));
-    }
-
-    #[test]
-    fn build_output_git_ignores_does_not_matter() {
-        assert!(!batch_matters(&["target/debug/app"]));
+        assert_eq!(reach, Reach::Repository);
     }
 
     fn event(kind: EventKind, path: &str) -> Event {
@@ -505,6 +536,26 @@ mod tests {
         }
 
         #[test]
+        fn a_watch_reports_a_write_to_the_index_alone_as_the_index() {
+            let (_dir, repo, root) = ignoring_target();
+            let reports = reports_from(root, 2);
+
+            let catch_up = reports.recv().unwrap();
+            let mut index = repo.index().unwrap();
+            index.remove_path(std::path::Path::new("src.rs")).unwrap();
+            index.write().unwrap();
+            let unstaged = reports.recv().unwrap();
+
+            assert!(
+                matches!(
+                    (&catch_up, &unstaged),
+                    (Report::Changed, Report::IndexChanged)
+                ),
+                "{catch_up:?} {unstaged:?}"
+            );
+        }
+
+        #[test]
         fn a_watch_told_to_stop_ends_and_lets_its_listener_go() {
             let (_dir, _repo, root) = ignoring_target();
             let reports = reports_from(root, 1);
@@ -547,7 +598,7 @@ mod tests {
         use notify::{Event, EventKind};
         use tempfile::TempDir;
 
-        use super::{Follower, GATHER_WINDOW, GitDirs, PACING_INTERVAL, ignoring_target};
+        use super::{Follower, GATHER_WINDOW, GitDirs, PACING_INTERVAL, Reach, ignoring_target};
 
         const fn ms(millis: u64) -> Duration {
             Duration::from_millis(millis)
@@ -574,7 +625,29 @@ mod tests {
 
             follower.notice(ms(0), Ok(written(&root, "src.rs")));
 
-            assert!(follower.changed(GATHER_WINDOW));
+            assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Repository);
+        }
+
+        #[test]
+        fn a_write_to_the_index_alone_is_reported_as_the_index() {
+            let (_dir, mut follower, root) = follower();
+
+            follower.notice(ms(0), Ok(written(&root, ".git/index")));
+
+            assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Index);
+        }
+
+        #[test]
+        fn a_reported_write_to_the_index_paces_the_next_batch() {
+            let (_dir, mut follower, root) = follower();
+            follower.notice(ms(0), Ok(written(&root, ".git/index")));
+            follower.take_due(ms(100));
+            follower.notice(ms(110), Ok(written(&root, "src.rs")));
+
+            let paced = follower.take_due(ms(110) + GATHER_WINDOW);
+            let due = follower.take_due(ms(100) + PACING_INTERVAL);
+
+            assert_eq!((paced, due), (Reach::Nothing, Reach::Repository));
         }
 
         #[test]
@@ -583,31 +656,34 @@ mod tests {
 
             follower.notice(ms(0), Ok(written(&root, ".git/objects/ab/cdef")));
 
-            assert!(!follower.changed(ms(5_000)));
+            assert_eq!(follower.take_due(ms(5_000)), Reach::Nothing);
         }
 
         #[test]
         fn a_batch_that_was_not_reported_does_not_pace_the_next() {
             let (_dir, mut follower, root) = follower();
             follower.notice(ms(0), Ok(written(&root, ".git/objects/ab/cdef")));
-            follower.changed(ms(100));
+            follower.take_due(ms(100));
 
             follower.notice(ms(110), Ok(written(&root, "src.rs")));
 
-            assert!(follower.changed(ms(110) + GATHER_WINDOW));
+            assert_eq!(
+                follower.take_due(ms(110) + GATHER_WINDOW),
+                Reach::Repository
+            );
         }
 
         #[test]
         fn a_reported_batch_paces_the_next() {
             let (_dir, mut follower, root) = follower();
             follower.notice(ms(0), Ok(written(&root, "src.rs")));
-            follower.changed(ms(100));
+            follower.take_due(ms(100));
             follower.notice(ms(110), Ok(written(&root, "src.rs")));
 
-            let paced = follower.changed(ms(110) + GATHER_WINDOW);
-            let due = follower.changed(ms(100) + PACING_INTERVAL);
+            let paced = follower.take_due(ms(110) + GATHER_WINDOW);
+            let due = follower.take_due(ms(100) + PACING_INTERVAL);
 
-            assert_eq!((paced, due), (false, true));
+            assert_eq!((paced, due), (Reach::Nothing, Reach::Repository));
         }
 
         #[test]
@@ -623,7 +699,7 @@ mod tests {
 
             follower.catch_up(ms(0));
 
-            assert!(follower.changed(GATHER_WINDOW));
+            assert_eq!(follower.take_due(GATHER_WINDOW), Reach::Repository);
         }
 
         #[test]
@@ -633,11 +709,11 @@ mod tests {
             std::fs::write(&lock, "").unwrap();
             follower.notice(ms(0), Ok(written(&root, "src.rs")));
 
-            let locked = follower.changed(GATHER_WINDOW);
+            let locked = follower.take_due(GATHER_WINDOW);
             std::fs::remove_file(&lock).unwrap();
-            let released = follower.changed(GATHER_WINDOW + ms(5));
+            let released = follower.take_due(GATHER_WINDOW + ms(5));
 
-            assert_eq!((locked, released), (false, true));
+            assert_eq!((locked, released), (Reach::Nothing, Reach::Repository));
         }
     }
 }

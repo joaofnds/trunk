@@ -10,6 +10,8 @@ use git2::Repository;
 pub enum PathKind {
     /// Git's own record keeping, which changes nothing the app shows.
     Bookkeeping,
+    /// The worktree's index, which changes the staged and unstaged files alone.
+    Index,
     /// Anything that can change what the app shows.
     Content,
 }
@@ -62,6 +64,8 @@ impl GitDirs {
 
         if is_bookkeeping(relative) {
             PathKind::Bookkeeping
+        } else if relative == Path::new("index") {
+            PathKind::Index
         } else {
             PathKind::Content
         }
@@ -147,7 +151,7 @@ mod tests {
 
     in_the_git_dir! {
         head_is_content: "HEAD" is Content,
-        the_index_is_content: "index" is Content,
+        the_index_is_the_index: "index" is Index,
         a_branch_is_content: "refs/heads/main" is Content,
         a_remote_branch_is_content: "refs/remotes/origin/main" is Content,
         packed_refs_are_content: "packed-refs" is Content,
@@ -251,6 +255,16 @@ mod tests {
             let kind = dirs.classify(&linked.path().canonicalize().unwrap().join("HEAD"));
 
             assert_eq!(kind, PathKind::Content);
+        }
+
+        #[test]
+        fn its_own_index_is_the_index() {
+            let (_main, _beside, linked) = super::linked_worktree();
+            let dirs = super::GitDirs::of(&linked).unwrap();
+
+            let kind = dirs.classify(&linked.path().canonicalize().unwrap().join("index"));
+
+            assert_eq!(kind, PathKind::Index);
         }
     }
 }

@@ -116,10 +116,12 @@ where
         since_epoch: Duration,
     ) -> Result<Next, Fault<B::Error>> {
         let mut changed = false;
+        let mut index_changed = false;
         for cause in causes {
             match cause {
                 Cause::Input => {}
                 Cause::Watch(Report::Changed) => changed = true,
+                Cause::Watch(Report::IndexChanged) => index_changed = true,
                 Cause::Watch(Report::Unavailable(error)) => {
                     app.note(Notice::NotFollowing(error.to_string()));
                 }
@@ -136,7 +138,7 @@ where
             return Ok(Next::Quit);
         }
         let asked = app.take_refresh();
-        if changed || asked {
+        if changed || asked || (index_changed && repo.index_moved()) {
             repo.refresh(app);
         }
 

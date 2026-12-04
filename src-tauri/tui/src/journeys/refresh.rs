@@ -8,7 +8,7 @@ use git2::Repository;
 use super::{Session, two_files_changed};
 use crate::app::{Entry, Row};
 use crate::detail::{Detail, Status};
-use crate::fixture::fixture;
+use crate::fixture::{fixture, stage};
 
 #[test]
 fn a_wake_for_the_next_minute_does_not_read_the_repository_again() {
@@ -54,6 +54,18 @@ fn a_watch_that_could_not_start_says_so_in_the_footer() {
         "{}",
         session.dump()
     );
+}
+
+#[test]
+fn an_index_another_git_wrote_is_read_again_when_the_watch_tells_of_it() {
+    let dir = two_files_changed();
+    std::fs::write(dir.path().join("b.txt"), "edited\n").unwrap();
+    let mut session = Session::open(dir, 150, 30);
+    stage(&session.repo, &[("b.txt", "edited\n")]);
+
+    session.index_changes();
+
+    assert!(session.shows("Staged files  1"), "{}", session.dump());
 }
 
 #[test]

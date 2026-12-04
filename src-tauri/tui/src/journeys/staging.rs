@@ -113,6 +113,17 @@ fn s_typed_ahead_after_leaving_the_wip_row_stages_nothing() {
 }
 
 #[test]
+fn the_watch_telling_of_the_index_s_just_wrote_reads_nothing_again() {
+    let mut session = both_files_edited();
+    session.press("<enter>s");
+    session.write("unreported.txt", "written as the index was\n");
+
+    session.index_changes();
+
+    assert!(!session.shows("unreported.txt"), "{}", session.dump());
+}
+
+#[test]
 fn s_while_another_git_holds_the_index_says_why_nothing_moved() {
     let mut session = both_files_edited();
     session.press("<enter>");

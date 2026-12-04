@@ -171,6 +171,11 @@ impl Session {
         self.wake(vec![Cause::Watch(Report::Changed)]);
     }
 
+    /// Wakes the loop as the watch does when it sees the index change and nothing else.
+    fn index_changes(&mut self) {
+        self.wake(vec![Cause::Watch(Report::IndexChanged)]);
+    }
+
     /// Wakes the loop as the watch does when it could not start, for `reason`.
     fn watch_fails(&mut self, reason: &str) {
         let error = WatchError::Open(git2::Error::from_str(reason));
