@@ -4,6 +4,8 @@
 //! `staged_view_diff` in `src-tauri/src/commands/diff.rs`, in the trunk repository at
 //! 259699f.
 
+use std::borrow::Cow;
+
 use git2::{Diff, DiffOptions, Oid, Patch, Repository};
 
 use crate::detail::{self, Changeset, RepoPath};
@@ -47,16 +49,30 @@ impl FileDiff {
 pub struct Hunk {
     /// The `@@ -a,b +c,d @@` line, with the context git names after it.
     pub header: String,
+    /// The line of the old side the hunk starts on.
+    pub old_start: u32,
     pub lines: Vec<DiffLine>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiffLine {
     pub origin: Origin,
-    /// The line's text, without its newline.
-    pub content: String,
+    /// The line's bytes as git holds them, its newline included.
+    pub content: Vec<u8>,
     pub old_line: Option<u32>,
     pub new_line: Option<u32>,
+}
+
+impl DiffLine {
+    /// The line to read, without its newline, with each byte sequence that is not UTF-8
+    /// drawn as U+FFFD.
+    #[must_use]
+    pub fn text(&self) -> Cow<'_, str> {
+        match String::from_utf8_lossy(&self.content) {
+            Cow::Borrowed(text) => Cow::Borrowed(text.trim_matches(['\n', '\r'])),
+            Cow::Owned(text) => Cow::Owned(text.trim_matches(['\n', '\r']).to_owned()),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +96,16 @@ pub fn read(
     file_path: &RepoPath,
 ) -> Result<FileDiff, git2::Error> {
     let diff = diff_of(repo, changeset, file_path)?;
+
+    patch_of(&diff, file_path)?.map_or_else(|| Ok(FileDiff::default()), |patch| file_diff(&patch))
+}
+
+/// The patch of the file at `file_path` in `diff`, which names it on its new side or,
+/// failing that, on its old side; none when `diff` did not change it.
+pub(crate) fn patch_of<'r>(
+    diff: &Diff<'r>,
+    file_path: &RepoPath,
+) -> Result<Option<Patch<'r>>, git2::Error> {
     let wanted = Some(file_path.as_bytes());
     let index = diff
         .deltas()
@@ -88,13 +114,12 @@ pub fn read(
             diff.deltas()
                 .position(|delta| delta.old_file().path_bytes() == wanted)
         });
-    let Some(index) = index else {
-        return Ok(FileDiff::default());
-    };
-    let Some(patch) = Patch::from_diff(&diff, index)? else {
-        return Ok(FileDiff::default());
-    };
 
+    index.map_or(Ok(None), |index| Patch::from_diff(diff, index))
+}
+
+/// The hunks `patch` holds, or none for a binary file.
+pub(crate) fn file_diff(patch: &Patch<'_>) -> Result<FileDiff, git2::Error> {
     // The delta learns it is binary only once the patch has loaded its content.
     let delta = patch.delta();
     let binary = delta.old_file().is_binary() || delta.new_file().is_binary();
@@ -106,6 +131,7 @@ pub fn read(
             .collect::<Result<_, git2::Error>>()?;
         hunks.push(Hunk {
             header: String::from_utf8_lossy(hunk.header()).trim_end().to_owned(),
+            old_start: hunk.old_start(),
             lines,
         });
     }
@@ -115,7 +141,7 @@ pub fn read(
 
 /// The diff `changeset` shows the file at `file_path` in. The staged and commit diffs
 /// hold every file, as a pathspec would leave a rename's old side out before its pairing.
-fn diff_of<'r>(
+pub(crate) fn diff_of<'r>(
     repo: &'r Repository,
     changeset: &Changeset,
     file_path: &RepoPath,
@@ -162,7 +188,6 @@ fn line_of(line: &git2::DiffLine<'_>) -> DiffLine {
         '<' | '>' | '=' => Origin::NoNewline,
         _ => Origin::Context,
     };
-    let content = String::from_utf8_lossy(line.content());
     let (old_line, new_line) = if origin == Origin::NoNewline {
         (None, None)
     } else {
@@ -171,7 +196,7 @@ fn line_of(line: &git2::DiffLine<'_>) -> DiffLine {
 
     DiffLine {
         origin,
-        content: content.trim_matches(['\n', '\r']).to_owned(),
+        content: line.content().to_vec(),
         old_line,
         new_line,
     }
@@ -194,7 +219,7 @@ mod tests {
     ) -> DiffLine {
         DiffLine {
             origin,
-            content: content.to_owned(),
+            content: format!("{content}\n").into_bytes(),
             old_line,
             new_line,
         }
@@ -208,6 +233,7 @@ mod tests {
             hunks: vec![
                 Hunk {
                     header: "@@ -4,2 +4,2 @@".to_owned(),
+                    old_start: 4,
                     lines: vec![
                         line(Origin::Context, "four", Some(4), Some(4)),
                         line(Origin::Delete, "old", Some(5), None),
@@ -217,6 +243,7 @@ mod tests {
                 },
                 Hunk {
                     header: "@@ -20 +20 @@".to_owned(),
+                    old_start: 20,
                     lines: vec![line(Origin::Context, "twenty", Some(20), Some(20))],
                 },
             ],
@@ -255,6 +282,7 @@ mod tests {
                 binary: false,
                 hunks: vec![Hunk {
                     header: "@@ -1,3 +1,3 @@".to_owned(),
+                    old_start: 1,
                     lines: vec![
                         line(Origin::Context, "one", Some(1), Some(1)),
                         line(Origin::Delete, "two", Some(2), None),
@@ -429,7 +457,7 @@ mod tests {
             .iter()
             .find(|line| line.origin == Origin::Add);
         assert_eq!(
-            first_added.map(|line| line.content.as_str()),
+            first_added.map(DiffLine::text).as_deref(),
             Some("<<<<<<< HEAD")
         );
     }
@@ -460,12 +488,12 @@ mod tests {
 
         assert_eq!(
             diff.hunks[0].lines.last(),
-            Some(&line(
-                Origin::NoNewline,
-                "\\ No newline at end of file",
-                None,
-                None
-            ))
+            Some(&DiffLine {
+                origin: Origin::NoNewline,
+                content: b"\n\\ No newline at end of file\n".to_vec(),
+                old_line: None,
+                new_line: None,
+            })
         );
     }
 }

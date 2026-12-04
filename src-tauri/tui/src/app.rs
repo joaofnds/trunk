@@ -1962,10 +1962,11 @@ mod tests {
     fn two_hunks() -> FileDiff {
         let hunk = |header: &str, lines: std::ops::RangeInclusive<u32>| Hunk {
             header: header.to_owned(),
+            old_start: *lines.start(),
             lines: lines
                 .map(|line| DiffLine {
                     origin: Origin::Context,
-                    content: String::new(),
+                    content: b"\n".to_vec(),
                     old_line: Some(line),
                     new_line: Some(line),
                 })

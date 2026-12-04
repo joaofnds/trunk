@@ -203,7 +203,7 @@ mod tests {
         repo.show_wanted(&mut app);
 
         assert!(
-            matches!(app.diff(), Some(Ok(diff)) if diff.hunks[0].lines[0].content == "draft"),
+            matches!(app.diff(), Some(Ok(diff)) if diff.hunks[0].lines[0].text() == "draft"),
             "{:?}",
             app.diff()
         );

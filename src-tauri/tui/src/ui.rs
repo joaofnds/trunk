@@ -2140,7 +2140,7 @@ mod tests {
     ) -> DiffLine {
         DiffLine {
             origin,
-            content: content.to_owned(),
+            content: format!("{content}\n").into_bytes(),
             old_line,
             new_line,
         }
@@ -2151,6 +2151,7 @@ mod tests {
             binary: false,
             hunks: vec![Hunk {
                 header: "@@ -9,3 +9,3 @@ fn main()".to_owned(),
+                old_start: 9,
                 lines: vec![
                     diff_line(Origin::Context, "let a = 1;", Some(9), Some(9)),
                     diff_line(Origin::Delete, "let b = 2;", Some(10), None),
@@ -2269,6 +2270,7 @@ mod tests {
             binary: false,
             hunks: vec![Hunk {
                 header: "@@ -1 +1 @@".to_owned(),
+                old_start: 1,
                 lines: (1..)
                     .zip(lines)
                     .map(|(number, content)| {

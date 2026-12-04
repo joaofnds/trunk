@@ -147,7 +147,7 @@ fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
         Span::styled("▎", Style::new().fg(rail)),
         Span::styled(numbers, Style::new().fg(theme::TEXT_MUTED)),
         Span::styled(
-            fit(&expanded(&line.content), room),
+            fit(&expanded(&line.text()), room),
             Style::new().fg(text_colour),
         ),
     ];
