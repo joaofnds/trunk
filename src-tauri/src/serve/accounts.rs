@@ -1,11 +1,17 @@
-//! Which accounts on this Mac count against sharing it.
+//! Who can sign in to this Mac, which decides whether it may share.
 //!
 //! João ruled that a Mac with more than one account does not share
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
 //! under Trust). An account a person can sign in to counts, and the system's own and
-//! service accounts do not. The ruling left them out because the listener was to
-//! refuse every process they run, a check that did not survive being built (card
-//! TRUNK-546.6), so whether they count is open again.
+//! service accounts do not. A directory server's accounts cannot be counted, so a Mac
+//! that signs accounts in from one does not share either.
+//!
+//! Leaving service accounts out is an open question for João (card TRUNK-546.6). The
+//! ruling left them out because the listener was to refuse every process they run, a
+//! check that did not survive being built, and the secret does not keep them out in
+//! its place: a process of one that polls `ps` during Turn On reads it, and one can
+//! hold the listener's port while the listener is not on it, as the record's
+//! residuals say.
 
 use std::future::Future;
 use std::io;
