@@ -527,6 +527,15 @@ this one fetches from and pushes to.
 **Viewing machine**: the machine the Trunk window runs on, as opposed to the machine a
 repository lives on.
 
+**Sharing**: the per-machine setting that lets the user's other machines open this
+machine's repositories with no Trunk window open here. Turned on, a listener runs in the
+user's login session and Tailscale Serve forwards Trunk's port to it. Only a Mac with one
+account a person signs in to can share. Not Git's sharing of a repository with a remote,
+and not macOS's Sharing settings.
+
+**Sharing machine**: the machine whose repositories another machine's window shows,
+with sharing turned on; the other side of the viewing machine.
+
 ## Remote operations
 
 **Push recovery prompt** — the persistent in-app surface Trunk shows when a push fails

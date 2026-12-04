@@ -37,17 +37,22 @@ of error.
 
 ## The decision
 
-**Sharing is a setting on each machine.** Turned on, it installs a login item that
-runs `trunk serve` with no window, and adds one `tailscale serve --bg` mapping that
-forwards a Trunk-only HTTPS port, 47801, to that server. Turned off, it removes the mapping
-and the login item and stops the server. Trunk touches only its own mapping and never
+**Sharing is a setting on each machine.** Turned on, it installs a LaunchAgent in the
+user's login session that runs `trunk serve --port 47811` with no window, listening on
+`127.0.0.1:47811`, and adds one `tailscale serve --bg` mapping that forwards a
+Trunk-only HTTPS port, 47801, to that listener. The agent runs once at login and is not
+restarted when it exits, so a listener that fails stays down and writes why to a
+last-exit line the Settings dialog shows, rather than launchd starting it again in a
+loop. Turned off, it removes the mapping, stops the listener and removes the agent. Trunk touches only its own mapping and never
 runs `tailscale serve reset`, which clears the user's other mappings. A machine that
 agents work on rarely has a Trunk window open, so the server cannot depend on one
 (João, 2026-12-03). The server runs inside the user's login session, so the keychain
 and the agent socket a push or a signed commit needs are there, which an `sshd` login
-did not promise. When the installed Trunk changes version, the server exits and the
-login item starts the new one, so a viewer never meets a server older than the app
-installed beside it.
+did not promise. When the installed Trunk is replaced, the listener notices at the next
+connection, refuses it with `503`, ends its sessions and replaces its own process with
+the new binary, so a viewer never meets a server older than the app installed beside
+it. Only a Trunk installed in `/Applications` or `~/Applications` under the released
+identifier offers sharing, so a development build never writes the agent.
 
 **Trust is the tailnet login.** Tailscale Serve adds `Tailscale-User-Login` to every
 request it forwards from the tailnet and strips any copy the caller sent
@@ -60,12 +65,39 @@ share. Opening a repository on another person's machine is out of scope (João,
 sharing machine, and the callers are every device signed in with the user's tailnet
 login, a phone included.
 
-That bound holds only if nothing on the sharing machine can reach the server without
-passing through Serve, and the server listens on the loopback interface, where any
-process on the machine can connect and write the header itself. On a Mac with one
-account, those processes already run as the user, so they gain nothing. On a Mac with
-another account, a process of that account could commit, push and run the repository's
-hooks as the user, so Trunk does not offer sharing there (João, 2026-12-03).
+That bound holds only if nothing on the sharing machine can reach the server except
+as another machine through Serve. There are two other routes. Through Serve, a process
+on the sharing machine can dial the machine's own Serve name and arrive with the
+owner's login, so the listener lets a connection in only when `X-Forwarded-For`, which
+Serve replaces with the real source, carries exactly one address and that address is
+none of this machine's tailnet addresses. Directly, the listener is on the loopback
+interface, where any process on the machine can connect and write every header itself.
+On a Mac with one account, those processes already run as the user, so they gain
+nothing. On a Mac with another account a person signs in to, a process of that account
+could commit, push and run the repository's hooks as the user, so Trunk does not offer
+sharing there, and the listener refuses to start there (João, 2026-12-03).
+
+The account rule counts an account with a UID of 500 or more or with a password, and
+the Guest account when the login window offers it. It leaves out the system's service
+accounts, such as Nix's `_nixbld` builders, because the listener was to refuse every
+connection that Tailscale's network extension did not make. That check did not survive
+being built: a Trunk signed ad hoc, as releases are, that forks `netstat` or reads the
+`pcblist` sysctl sees no sockets at all, so it cannot name the process at the other end
+of a connection (observed 2026-12-04, macOS 27.2.1). A process of a service account can
+therefore reach the loopback listener today. Signing releases with a Developer ID,
+putting a secret in the Serve target's path, or counting service accounts would each
+close it, and the choice is open on TRUNK-546.6 (unsettled).
+
+Two routes stay open whatever the checks:
+
+- **A port squatter.** While Trunk's listener is not on 47811, after a crash or before
+  the user logs in, any local process can bind that port, and Serve then forwards
+  viewers' connections to it with the owner's login. The Settings dialog names the
+  program holding the port and does not turn sharing on. A viewer that authenticated
+  the server would close this, and none does.
+- **The same-user proof.** `/Library/Tailscale/sameuserproof-*` is readable by the admin
+  group, so an admin could use tailscaled's local API as the owner. An admin can
+  already `sudo`, and on a one-account Mac the admin is the owner.
 
 A Unix socket only the user can open would close this, and Serve accepts one as a
 target, but the Standalone app's tailscaled cannot reach it. Its network extension runs
@@ -144,7 +176,9 @@ the fetch shown across a reconnect.
   sends the login header has not been observed.
 - The listener outlives every connection, and a session per connection costs a
   process for each viewer (One listener, a session per connection).
-- A login item and a Serve mapping persist on the machine until sharing is turned off.
+- A LaunchAgent and a Serve mapping persist on the machine until sharing is turned off.
+- After a restart the machine answers nothing until the user logs in, since the agent
+  runs in the login session.
 
 ## Observed
 
@@ -175,7 +209,12 @@ From a second Mac on the same home network, both on the Standalone app 1.106.3, 
 
 Each of these is proven by the first build step that depends on it:
 
+- A Mac sharing with no Trunk window open, reached from another machine, and turned
+  off again.
 - A link between two networks, where Tailscale may relay.
+- What `X-Forwarded-For` carries for a request that reaches the machine over IPv6.
+- Whether a standard, non-admin account can run the Standalone app's CLI. Until then
+  the Settings dialog shows the CLI's refusal as a reason this Mac cannot share.
 - The App Store variant: where its CLI is, and whether its sandbox allows the same.
 - How Trunk tells the user that HTTPS is off, given the CLI's own interactive prompt
   for it.

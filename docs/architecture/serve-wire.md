@@ -22,7 +22,13 @@ With no argument it serves one session on its standard input and output. With
 session on each connection it lets in, as Listening below says. Any other argument is a
 usage error, exit 2, with nothing on standard output. It refuses to start, exit 1, when
 `HOME` is not set, since the first message carries it, and with `--port` when it finds
-no Tailscale client. It is built for unix only.
+no Tailscale client or when more than one account a person signs in to is on this Mac.
+It reads the accounts with `dscl`, given five seconds, so a listener starts only on
+macOS. It is built for unix only.
+
+A listener writes why it exited, after the Unix time, to `sharing-last-exit` in the
+directory the installed app keeps its data in: `ended when told to` after a signal, and
+otherwise what it also wrote on standard error.
 
 The Tailscale client, on either side, is the program `TRUNK_TAILSCALE` names, or else
 the first installed of `/Applications/Tailscale.app/Contents/MacOS/tailscale`, where
@@ -103,7 +109,9 @@ A refusal is not a command error, and a viewer must not show it as one:
 
 `trunk serve --port <port>` is what Tailscale Serve forwards to. Trunk's Serve mapping
 is HTTPS on port 47801 of the machine's tailnet name, so a viewer dials
-`wss://<machine>.<tailnet suffix>:47801/`. Port 443 is left to the user's own mappings.
+`wss://<machine>.<tailnet suffix>:47801/`, and the mapping's target is
+`http://127.0.0.1:47811`, where the Sharing setting's listener runs. Port 443 is left to
+the user's own mappings.
 The listener writes `listening on 127.0.0.1:<port>` on its standard output once it
 listens, `session <pid> began` when it starts a session and `session <pid> ended, <how>`
 when one ends.
@@ -122,6 +130,11 @@ connection in only when all of these hold:
   forwards and replaces a copy the device sent, so a device signed in with another login
   or a tagged device, which gets none, is refused. A tagged machine has no login and lets
   nobody in.
+- It came from another machine. `X-Forwarded-For` appears once, holds one address, and
+  that address is none of `Self.TailscaleIPs`. Serve replaces a copy the caller sent
+  with the address the request came from, so a process on this machine that dials the
+  machine's own Serve name, under any account, is refused, and so is a connection with
+  no such header, which Serve did not forward.
 - It carries no `Origin`. Serve names the login of the device a request came from,
   so an upgrade a web page makes in a browser on the owner's device would pass the two
   checks above and act as the owner. Every browser sends the page's origin on the
@@ -131,7 +144,7 @@ connection in only when all of these hold:
 The checks that need nothing but the request run first: an upgrade with no login or
 with an `Origin` is refused before anything else is asked. Then the status is read
 afresh, from the Tailscale client, given five seconds. A connection that fails the
-`Host` or login check is answered `403 Forbidden` and closed. One that arrives while
+`Host`, login or address check is answered `403 Forbidden` and closed. One that arrives while
 the status cannot be read or says Tailscale is not connected, or once the listener is
 ending, is answered `503 Service Unavailable` and closed, since nobody can then be told
 to be its owner. A refused connection starts nothing.
@@ -141,10 +154,16 @@ the listener says `turned away a connection, as 8 wait to be let in`, so a calle
 opens connections faster than they are refused holds no more than eight, each with one
 Tailscale client asked.
 
-A web page cannot set `Host` or `Tailscale-User-Login` on a request to the loopback
-interface, and one that reaches the listener through Serve carries its origin. Any
-process on the machine can write all three, since the listener is on the loopback
-interface, which is why sharing is offered only on a Mac with one account
+Before it lets a connection in, the listener checks that its own executable is the one
+it started from, by device, inode and modification time. Once an update has replaced
+it, the connection is answered `503 Service Unavailable`, the listener ends its
+sessions as on a signal, and then replaces its own process with the program at the same
+path and the same arguments, which listens again on the same port.
+
+A web page cannot set `Host`, `Tailscale-User-Login` or `X-Forwarded-For` on a request
+to the loopback interface, and one that reaches the listener through Serve carries its
+origin. Any process on the machine can write all of them, since the listener is on the
+loopback interface, which is why sharing is offered only on a Mac with one account
 ([the decision record](../decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md),
 under Trust).
 
@@ -162,9 +181,12 @@ viewer chooses, the refs it hides among them, reaches another, and a command run
 when a connection drops finishes. Each session costs a process of its own, about 26 MB
 with one repository open.
 
-Until a setting starts it, a machine shares by hand. On the machine to share, run
-`trunk serve --port N` for a free port `N`, and map Trunk's Serve port to it with
-`tailscale serve --bg --https=47801 http://127.0.0.1:N`. The target is written as
+The Sharing setting in Trunk's Settings dialog starts the listener and adds the
+mapping. To share by hand instead, run `trunk serve --port 47811` on the machine to
+share, and map Trunk's Serve port to it with
+`tailscale serve --bg --https=47801 http://127.0.0.1:47811`. Any free port works by
+hand, though the Settings dialog reports a mapping to another target as one Trunk did
+not add. The target is written as
 `127.0.0.1`, since the listener is not on `::1`, where `localhost` may resolve. To stop
 sharing, end the listener and remove only that mapping with
 `tailscale serve --https=47801 off`. Never run `tailscale serve reset`, which removes
