@@ -863,6 +863,34 @@ mod tests {
         assert_eq!(answers.recv().unwrap(), Ok(json!(7)));
     }
 
+    macro_rules! drops_the_app_event {
+        ($($name:ident => $event:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let link = Mutex::new(Link::over(Written::default()));
+                    let event = wire::event($event, "null");
+                    let heard = Mutex::new(Vec::new());
+
+                    deliver(
+                        format!("{event}\n").as_bytes(),
+                        &link,
+                        |reported| heard.lock().unwrap().push(reported),
+                        &Heard::default(),
+                    );
+
+                    assert_eq!(heard.into_inner().unwrap(), []);
+                }
+            )*
+        };
+    }
+
+    drops_the_app_event! {
+        an_update_notice_from_a_server_is_dropped => "updates-changed";
+        an_ask_to_open_updates_from_a_server_is_dropped => "updates-open";
+        an_ask_to_open_settings_from_a_server_is_dropped => "settings-open";
+    }
+
     #[test]
     fn a_beat_a_server_writes_is_heard_on_its_link() {
         let link = Mutex::new(Link::over(Written::default()));
