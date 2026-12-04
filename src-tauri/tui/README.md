@@ -17,7 +17,8 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 | `j` `k`, arrows | Move the selection, the detail pane's file cursor, or scroll the diff, in whichever pane has focus |
 | `g` `G`, Home End | Go to the first or last row |
 | PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
-| Tab, Shift-Tab | Focus the next pane to the right or the left |
+| `h` `l`, Left Right | Focus the pane to the left or the right |
+| Tab, Shift-Tab | Cycle the panes to the right or the left |
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
 | Enter | On a commit, go to its files. On a file, open its diff in the graph's place. In the sidebar, select the ref's commit in the graph |

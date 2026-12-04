@@ -32,6 +32,10 @@ pub enum Action {
     NextPane,
     /// Focuses the next shown pane to the left, wrapping round.
     PreviousPane,
+    /// Focuses the shown pane to the left, staying put at the leftmost.
+    FocusLeft,
+    /// Focuses the shown pane to the right, staying put at the rightmost.
+    FocusRight,
     ToggleSidebar,
     ToggleDetail,
     Open,
@@ -327,6 +331,8 @@ impl App {
             Action::Quit => self.quit = true,
             Action::NextPane => self.focus = self.next_pane(true),
             Action::PreviousPane => self.focus = self.next_pane(false),
+            Action::FocusLeft => self.focus = self.pane_beside(false),
+            Action::FocusRight => self.focus = self.pane_beside(true),
             Action::ToggleSidebar => {
                 self.shown.sidebar = !self.shown.sidebar;
                 if !self.shown.sidebar && self.focus == Focus::Sidebar {
@@ -386,24 +392,45 @@ impl App {
     /// The shown pane beside the focused one, to the right or else to the left, wrapping
     /// round.
     fn next_pane(&self, rightward: bool) -> Focus {
-        let shown = [
-            (Focus::Sidebar, self.shown.sidebar),
-            (self.centre(), true),
-            (Focus::Detail, self.shown.detail),
-        ];
-        let panes: Vec<Focus> = shown
-            .into_iter()
-            .filter(|&(_, is_shown)| is_shown)
-            .map(|(pane, _)| pane)
-            .collect();
-        let current = panes
-            .iter()
-            .position(|&pane| pane == self.focus)
-            .unwrap_or(0);
-
+        let panes = self.shown_panes();
+        let current = self.focused_index(&panes);
         let steps = if rightward { 1 } else { panes.len() - 1 };
 
         panes[(current + steps) % panes.len()]
+    }
+
+    /// The shown pane beside the focused one, to the right or else to the left, staying
+    /// put at either edge.
+    fn pane_beside(&self, rightward: bool) -> Focus {
+        let panes = self.shown_panes();
+        let current = self.focused_index(&panes);
+        let beside = if rightward {
+            (current + 1).min(panes.len() - 1)
+        } else {
+            current.saturating_sub(1)
+        };
+
+        panes[beside]
+    }
+
+    /// The panes on screen, left to right.
+    fn shown_panes(&self) -> Vec<Focus> {
+        [
+            (Focus::Sidebar, self.shown.sidebar),
+            (self.centre(), true),
+            (Focus::Detail, self.shown.detail),
+        ]
+        .into_iter()
+        .filter(|&(_, is_shown)| is_shown)
+        .map(|(pane, _)| pane)
+        .collect()
+    }
+
+    fn focused_index(&self, panes: &[Focus]) -> usize {
+        panes
+            .iter()
+            .position(|&pane| pane == self.focus)
+            .unwrap_or(0)
     }
 
     /// Backs out one level, and says whether there was one to back out of.
@@ -501,6 +528,8 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         Action::PageDown => (current + page).min(last),
         Action::NextPane
         | Action::PreviousPane
+        | Action::FocusLeft
+        | Action::FocusRight
         | Action::ToggleSidebar
         | Action::ToggleDetail
         | Action::Open
@@ -940,6 +969,26 @@ mod tests {
         let visited = focus_after(&mut app, Action::NextPane, 3);
 
         assert_eq!(visited, [Focus::Detail, Focus::Sidebar, Focus::Graph]);
+    }
+
+    #[test]
+    fn focusing_right_stops_at_the_rightmost_pane() {
+        let mut app = app();
+
+        assert_eq!(
+            focus_after(&mut app, Action::FocusRight, 2),
+            [Focus::Detail, Focus::Detail]
+        );
+    }
+
+    #[test]
+    fn focusing_left_stops_at_the_leftmost_pane() {
+        let mut app = app();
+
+        assert_eq!(
+            focus_after(&mut app, Action::FocusLeft, 2),
+            [Focus::Sidebar, Focus::Sidebar]
+        );
     }
 
     #[test]

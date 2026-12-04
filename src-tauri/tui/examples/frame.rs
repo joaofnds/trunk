@@ -1,9 +1,9 @@
 //! Renders one frame of a repository's screen without a terminal, for a reviewer to
 //! look at: `cargo run --example frame -- <repo> <width> <height> [html|text] [keys]`.
 //!
-//! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `t` and `T`
-//! switch pane right and left, `[` and `]` toggle the sidebar and the detail pane, `o`
-//! opens, `b` goes back and `q` closes.
+//! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `h` and `l`
+//! focus the pane beside, `t` and `T` cycle the panes right and left, `[` and `]`
+//! toggle the sidebar and the detail pane, `o` opens, `b` goes back and `q` closes.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -47,6 +47,8 @@ fn main() -> ExitCode {
             'g' => Action::Top,
             'G' => Action::Bottom,
             't' => Action::NextPane,
+            'h' => Action::FocusLeft,
+            'l' => Action::FocusRight,
             'T' => Action::PreviousPane,
             '[' => Action::ToggleSidebar,
             ']' => Action::ToggleDetail,

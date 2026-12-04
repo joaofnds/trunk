@@ -68,6 +68,8 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
+        KeyCode::Char('h') | KeyCode::Left => Some(Action::FocusLeft),
+        KeyCode::Char('l') | KeyCode::Right => Some(Action::FocusRight),
         KeyCode::Char('g') | KeyCode::Home => Some(Action::Top),
         KeyCode::Char('G') | KeyCode::End => Some(Action::Bottom),
         KeyCode::PageDown => Some(Action::PageDown),
@@ -138,6 +140,26 @@ mod tests {
         assert_eq!(
             actions,
             [Some(Action::PageDown), Some(Action::PageUp), None, None]
+        );
+    }
+
+    #[test]
+    fn h_and_l_or_the_side_arrows_focus_the_pane_beside() {
+        let actions = [
+            action(key(KeyCode::Char('h'))),
+            action(key(KeyCode::Left)),
+            action(key(KeyCode::Char('l'))),
+            action(key(KeyCode::Right)),
+        ];
+
+        assert_eq!(
+            actions,
+            [
+                Some(Action::FocusLeft),
+                Some(Action::FocusLeft),
+                Some(Action::FocusRight),
+                Some(Action::FocusRight)
+            ]
         );
     }
 }
