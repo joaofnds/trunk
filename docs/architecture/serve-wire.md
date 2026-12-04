@@ -496,12 +496,14 @@ the machine's name, makes one try and answers when the try is over, which is ten
 later at most for a machine that never answers. The window hears how it went by the same
 event: `connected: true` after the notices of the new connection, or `connected: false`
 with why this try failed. The window calls it a second after it hears the machine is not
-connected, then after each try that fails waits twice as long, up to thirty seconds, and
+connected, then after each try that fails waits twice as long, up to five seconds, and
 at once when the user presses Retry in the band the tab shows, unless a try is already
 being made (`src/lib/machine-connections.svelte.ts`,
 `src/components/MachineBand.svelte`). The wait starts at a second again only after the
 machine has stayed connected for thirty seconds, so a server that ends as soon as it is
-reached is tried every thirty seconds at most. The schedule is in the window because its
+reached is tried every five seconds at most. A try costs one read of the Tailscale
+client's status and one dial, which is cheap enough that a lost machine is tried again
+five seconds after its last try ended, at the latest. The schedule is in the window because its
 timers are the ones the application harness drives.
 
 A command rejected with `machine_not_connected` or `connection_ended` is reported to the

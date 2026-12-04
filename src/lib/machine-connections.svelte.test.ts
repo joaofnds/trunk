@@ -57,13 +57,13 @@ describe("MachineConnections", () => {
 		});
 	});
 
-	it("tries again after a second, then waits twice as long each time, up to thirty seconds", async () => {
+	it("tries again after a second, then waits twice as long each time, up to five seconds", async () => {
 		const { triedAt, advance, loseDelta } = fixture();
 		loseDelta();
 
-		for (const wait of [1, 2, 4, 8, 16, 30, 30]) await advance(wait * 1000);
+		for (const wait of [1, 2, 4, 5, 5]) await advance(wait * 1000);
 
-		expect(triedAt).toEqual([1, 3, 7, 15, 31, 61, 91].map((s) => s * 1000));
+		expect(triedAt).toEqual([1, 3, 7, 12, 17].map((s) => s * 1000));
 	});
 
 	it("makes no try before its wait is over", async () => {
@@ -149,9 +149,9 @@ describe("MachineConnections", () => {
 			const lostAgainAt = clock.time;
 
 			loseDelta();
-			await advance(8000);
+			await advance(5000);
 
-			expect(triedAt.at(-1)).toBe(lostAgainAt + 8000);
+			expect(triedAt.at(-1)).toBe(lostAgainAt + 5000);
 		});
 
 		it("keeps waiting longer for as long as it then stays lost", async () => {
@@ -162,10 +162,10 @@ describe("MachineConnections", () => {
 			const lostAgainAt = clock.time;
 			loseDelta();
 
-			for (const wait of [4, 8, 16, 30, 30]) await advance(wait * 1000);
+			for (const wait of [4, 5, 5]) await advance(wait * 1000);
 
 			expect(triedAt.slice(1)).toEqual(
-				[4, 12, 28, 58, 88].map((s) => lostAgainAt + s * 1000),
+				[4, 9, 14].map((s) => lostAgainAt + s * 1000),
 			);
 		});
 

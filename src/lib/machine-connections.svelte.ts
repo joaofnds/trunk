@@ -47,7 +47,8 @@ export function rejectedAsNotConnected(rejection: unknown): boolean {
 }
 
 const FIRST_WAIT_MS = 1000;
-export const LONGEST_WAIT_MS = 30_000;
+export const LONGEST_WAIT_MS = 5000;
+const STAYED_CONNECTED_MS = 30_000;
 
 /** The tries at reaching one machine again. */
 interface Tries {
@@ -167,7 +168,7 @@ export class MachineConnections {
 		const connectedForMs =
 			this.#scheduler.currentTimeMs() - tries.connectedAtMs;
 
-		return connectedForMs >= LONGEST_WAIT_MS;
+		return connectedForMs >= STAYED_CONNECTED_MS;
 	}
 
 	#try(machine: string): void {
