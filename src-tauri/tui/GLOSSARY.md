@@ -33,6 +33,14 @@ stands.
 file among them. A file changed again after it was staged has a staged change and an
 unstaged one.
 
+**Stage**: copy a file as the working tree holds it into the index, so its unstaged
+change becomes a staged one. Staging a file the working tree no longer has stages its
+deletion.
+
+**Unstage**: put a file's index entry back as HEAD holds it, so its staged change becomes
+an unstaged one again. A file HEAD does not have leaves the index and stays in the
+working tree, untracked.
+
 **Conflicted file**: a file a merge, rebase or cherry-pick could not combine. The index
 holds its versions apart until it is resolved, and the working tree holds it with
 **conflict markers** around each conflict, so it is neither staged nor unstaged.

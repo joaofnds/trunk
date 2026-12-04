@@ -35,6 +35,16 @@ pub fn stage(repo: &Repository, files: &[(&str, &str)]) {
     index.write().unwrap();
 }
 
+/// Moves the file `from` to `to` in the working tree and stages the move.
+pub fn stage_move(repo: &Repository, from: &str, to: &str) {
+    let workdir = repo.workdir().unwrap();
+    fs::rename(workdir.join(from), workdir.join(to)).unwrap();
+    let mut index = repo.index().unwrap();
+    index.remove_path(Path::new(from)).unwrap();
+    index.add_path(Path::new(to)).unwrap();
+    index.write().unwrap();
+}
+
 /// Stages `contents` under `name` without writing a file, so the name can be bytes no
 /// file system takes.
 pub fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {

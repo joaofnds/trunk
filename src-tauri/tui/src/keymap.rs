@@ -51,6 +51,8 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::BackTab => Some(Action::PreviousPane),
         KeyCode::Enter => Some(Action::Open),
         KeyCode::Char('e') => Some(Action::Edit),
+        KeyCode::Char('s') => Some(Action::Stage),
+        KeyCode::Char('u') => Some(Action::Unstage),
         KeyCode::Char('[') => Some(Action::ToggleSidebar),
         KeyCode::Char(']') => Some(Action::ToggleDetail),
         _ => None,
@@ -95,7 +97,7 @@ mod tests {
     }
 
     #[test]
-    fn ctrl_d_and_ctrl_u_move_half_a_page_and_a_plain_d_or_u_does_nothing() {
+    fn ctrl_d_and_ctrl_u_move_half_a_page_while_a_plain_d_does_nothing_and_a_plain_u_unstages() {
         let actions = [
             action(control('d')),
             action(control('u')),
@@ -109,7 +111,7 @@ mod tests {
                 Some(Action::HalfPageDown),
                 Some(Action::HalfPageUp),
                 None,
-                None
+                Some(Action::Unstage)
             ]
         );
     }

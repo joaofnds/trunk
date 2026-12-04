@@ -4,7 +4,7 @@
 //! `staged_view_diff` in `src-tauri/src/commands/diff.rs`, in the trunk repository at
 //! 259699f.
 
-use git2::{Diff, DiffOptions, Oid, Patch, Repository, Tree};
+use git2::{Diff, DiffOptions, Oid, Patch, Repository};
 
 use crate::detail::{self, Changeset, RepoPath};
 
@@ -125,14 +125,14 @@ fn diff_of<'r>(
             detail::commit_diff(repo, &repo.find_commit(Oid::from_str(oid)?)?)
         }
         Changeset::Conflicted => repo.diff_tree_to_workdir(
-            head_tree(repo)?.as_ref(),
+            detail::head_tree(repo)?.as_ref(),
             Some(&mut workdir_options(file_path)),
         ),
         Changeset::Unstaged => {
             repo.diff_index_to_workdir(None, Some(&mut workdir_options(file_path)))
         }
         Changeset::Staged => detail::paired(repo.diff_tree_to_index(
-            head_tree(repo)?.as_ref(),
+            detail::head_tree(repo)?.as_ref(),
             None,
             Some(&mut detail::options()),
         )?),
@@ -151,15 +151,6 @@ fn workdir_options(file_path: &RepoPath) -> DiffOptions {
         .show_untracked_content(true);
 
     options
-}
-
-/// HEAD's tree, or none on a branch with no commit yet.
-fn head_tree(repo: &Repository) -> Result<Option<Tree<'_>>, git2::Error> {
-    match repo.head() {
-        Ok(head) => head.peel_to_tree().map(Some),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
-        Err(error) => Err(error),
-    }
 }
 
 /// One line of a hunk. Git numbers its no-newline notes too, but they are no line of

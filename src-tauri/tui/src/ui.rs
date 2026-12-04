@@ -13,6 +13,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::app::{App, Entry, Focus, Row, Section};
 use crate::detail::{ChangedFile, Changes, Commit, Detail, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
+use crate::staging::Staging;
 use crate::{labels, theme};
 
 mod diff_pane;
@@ -200,7 +201,7 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
             truncate(&notice.to_string(), room.saturating_sub(1)),
             Style::new().fg(theme::WARNING),
         )),
-        None => spans.extend(hint_spans(app.focus, room, words)),
+        None => spans.extend(hint_spans(&hints(app), room, words)),
     }
     let count = Line::styled(count, words).right_aligned();
 
@@ -209,16 +210,16 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     frame.render_widget(Paragraph::new(count), area);
 }
 
-/// The focused pane's hints, each shown whole, as many as end within `room` cells of
-/// the footer's start.
-fn hint_spans(focus: Focus, room: usize, words: Style) -> Vec<Span<'static>> {
+/// The `hints`, each shown whole, as many as end within `room` cells of the footer's
+/// start.
+fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
     let key = Style::new()
         .fg(theme::TEXT_MUTED)
         .add_modifier(Modifier::BOLD);
 
     let mut spans = Vec::new();
     let mut used = 1;
-    for &(keys, meaning) in hints(focus) {
+    for &(keys, meaning) in hints {
         let end = used + keys.chars().count() + 1 + meaning.chars().count();
         if end > room {
             break;
@@ -231,11 +232,14 @@ fn hint_spans(focus: Focus, room: usize, words: Style) -> Vec<Span<'static>> {
     spans
 }
 
+/// A key and what it does.
+type Hint = (&'static str, &'static str);
+
 /// The keys worth knowing in the focused pane, most needed first, since a narrow footer
 /// keeps only the first. `?` lists them all.
-const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
-    match focus {
-        Focus::Graph => &[
+fn hints(app: &App) -> Vec<Hint> {
+    match app.focus {
+        Focus::Graph => vec![
             ("?", "keys"),
             ("j/k", "move"),
             ("enter", "files"),
@@ -243,22 +247,19 @@ const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
             ("[ ]", "hide"),
             ("q", "quit"),
         ],
-        Focus::Sidebar => &[
+        Focus::Sidebar => vec![
             ("?", "keys"),
             ("j/k", "move"),
             ("enter", "show"),
             ("esc", "back"),
             ("h/l", "pane"),
         ],
-        Focus::Detail => &[
-            ("?", "keys"),
-            ("j/k", "file"),
-            ("enter", "diff"),
-            ("e", "edit"),
-            ("esc", "back"),
-            ("h/l", "pane"),
-        ],
-        Focus::Diff => &[
+        Focus::Detail => [("?", "keys"), ("j/k", "file"), ("enter", "diff")]
+            .into_iter()
+            .chain(staging_hint(app.file_staging()))
+            .chain([("e", "edit"), ("esc", "back"), ("h/l", "pane")])
+            .collect(),
+        Focus::Diff => vec![
             ("?", "keys"),
             ("j/k", "scroll"),
             ("J/K", "file"),
@@ -266,6 +267,14 @@ const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
             ("e", "edit"),
             ("esc", "back"),
         ],
+    }
+}
+
+/// The key that does `staging`, when there is one to do.
+fn staging_hint(staging: Option<Staging>) -> Option<Hint> {
+    match staging? {
+        Staging::Stage(_) => Some(("s", "stage")),
+        Staging::Unstage(_) => Some(("u", "unstage")),
     }
 }
 
@@ -1376,6 +1385,33 @@ mod tests {
             hints.starts_with(" ? keys   j/k file   enter diff   e edit   esc back   h/l pane "),
             "{hints:?}"
         );
+    }
+
+    macro_rules! wip_files_footer_cases {
+        ($($name:ident: $conflicted:expr, [$($move:expr),*] => $expected:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let changes = uncommitted($conflicted);
+                let mut app = detail_app(Ok(Detail::Uncommitted(changes)));
+                app.apply(Action::FocusRight, 1);
+                $(app.apply($move, 1);)*
+
+                let hints = footer(&mut app);
+
+                assert!(hints.starts_with($expected), "{hints:?}");
+            }
+        )*};
+    }
+
+    wip_files_footer_cases! {
+        the_footer_on_an_unstaged_file_offers_to_stage_it: Vec::new(), []
+            => " ? keys   j/k file   enter diff   s stage   e edit   esc back   h/l pane ",
+        the_footer_on_a_staged_file_offers_to_unstage_it:
+            Vec::new(), [Action::Down, Action::Down]
+            => " ? keys   j/k file   enter diff   u unstage   e edit   esc back   h/l pane ",
+        the_footer_on_a_conflicted_file_offers_no_staging:
+            vec![changed("c.rs", None, Status::Conflicted)], []
+            => " ? keys   j/k file   enter diff   e edit   esc back   h/l pane ",
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::fmt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use git2::{Delta, Diff, DiffDelta, DiffFindOptions, DiffOptions, Oid, Repository};
+use git2::{Delta, Diff, DiffDelta, DiffFindOptions, DiffOptions, Oid, Repository, Tree};
 use trunk_git::status::dirty_status_options;
 
 /// The graph row the pane describes.
@@ -271,6 +271,15 @@ pub(crate) fn commit_diff<'r>(
     paired(diff)
 }
 
+/// HEAD's tree, or none on a branch with no commit yet.
+pub(crate) fn head_tree(repo: &Repository) -> Result<Option<Tree<'_>>, git2::Error> {
+    match repo.head() {
+        Ok(head) => head.peel_to_tree().map(Some),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 pub(crate) fn options() -> DiffOptions {
     let mut options = DiffOptions::new();
     options.indent_heuristic(true);
@@ -317,13 +326,12 @@ fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::Path;
 
     use super::{
         ChangedFile, Changes, Commit, Detail, RepoPath, Selection, Status, Uncommitted, commit,
         read, uncommitted,
     };
-    use crate::fixture::{commit_files, conflict, fixture, stage};
+    use crate::fixture::{commit_files, conflict, fixture, stage, stage_move};
 
     fn file(path: &str, status: Status) -> ChangedFile {
         ChangedFile {
@@ -488,14 +496,10 @@ mod tests {
 
     #[test]
     fn a_staged_rename_is_listed_once_among_the_staged_files_naming_both_paths() {
-        let (dir, repo) = fixture();
+        let (_dir, repo) = fixture();
         let contents = "the same lines\n".repeat(20);
         commit_files(&repo, &[("old", Some(&contents))], "first");
-        fs::remove_file(dir.path().join("old")).unwrap();
-        let mut index = repo.index().unwrap();
-        index.remove_path(Path::new("old")).unwrap();
-        index.write().unwrap();
-        stage(&repo, &[("new", &contents)]);
+        stage_move(&repo, "old", "new");
 
         let uncommitted = uncommitted(&repo).unwrap();
 

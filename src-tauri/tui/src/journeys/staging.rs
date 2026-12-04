@@ -51,3 +51,69 @@ fn a_file_below_the_unstaged_ones_opens_its_staged_diff() {
         session.dump()
     );
 }
+
+/// The app open on [`two_files_changed`] with both files changed again in the working
+/// tree, so its WIP row lists `a.txt` then `b.txt` as unstaged.
+fn both_files_edited() -> Session {
+    let dir = two_files_changed();
+    fs::write(dir.path().join("a.txt"), "edited\n").unwrap();
+    fs::write(dir.path().join("b.txt"), "edited\n").unwrap();
+
+    Session::open(dir, 150, 30)
+}
+
+#[test]
+fn s_on_an_unstaged_file_moves_it_to_the_staged_files() {
+    let mut session = both_files_edited();
+
+    session.press("<enter>s");
+
+    assert!(
+        session.shows("Unstaged files  1") && session.shows("Staged files  1"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn u_on_a_staged_file_moves_it_back_to_the_unstaged_files() {
+    let mut session = changed_on_both_sides();
+
+    session.press("<enter>ju");
+
+    assert!(
+        session.shows("Unstaged files  1") && session.shows("Staged files  0"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn a_second_s_typed_ahead_stages_the_file_that_moved_up_under_the_cursor() {
+    let mut session = both_files_edited();
+    session.press("<enter>");
+
+    session.type_ahead("ss");
+
+    assert!(
+        session.shows("Unstaged files  0") && session.shows("Staged files  2"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn s_while_another_git_holds_the_index_says_why_nothing_moved() {
+    let mut session = both_files_edited();
+    session.press("<enter>");
+    fs::write(session.repo.path().join("index.lock"), "").unwrap();
+
+    session.press("s");
+
+    assert!(
+        session.footer().starts_with(" could not stage a.txt: ")
+            && session.shows("Unstaged files  2"),
+        "{}",
+        session.dump()
+    );
+}

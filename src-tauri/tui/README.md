@@ -1,7 +1,7 @@
 # trunk-tui
 
 Trunk's branch sidebar, commit graph, commit detail and file diffs, drawn in a terminal. It reads a repository and
-changes nothing in it. The graph layout comes from Trunk's own `trunk-git` crate, so the
+changes only its index, when you stage or unstage a file. The graph layout comes from Trunk's own `trunk-git` crate, so the
 lanes, colours and rails match the desktop app's.
 
 ## Run it
@@ -27,6 +27,7 @@ A conflicted file's diff shows it against HEAD, conflict markers and all.
 | `J` `K` | Next or previous file, in the diff or the files |
 | `}` `{` | Next or previous hunk in the diff |
 | `e` | Open the file in your editor, the one git would open, at the diff's top line when the diff is open. The app takes the terminal back when the editor closes |
+| `s` `u` | In the files, stage the selected unstaged file or unstage the selected staged file. A conflicted file is left for git to resolve |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
 | `R` | Read the repository again, for a change the app did not see. It follows changes on its own, and the footer says when it cannot |

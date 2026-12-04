@@ -19,7 +19,7 @@ use ratatui::backend::Backend;
 use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
 
-use crate::app::{App, Edit, EditorFailure, Notice};
+use crate::app::{App, Edit, EditorFailure, Job, Notice};
 use crate::watch::Report;
 use crate::{clock, keymap, loader, ui};
 
@@ -126,8 +126,11 @@ where
             }
         }
 
-        while let Some(edit) = self.apply_input(app)? {
-            self.edit(app, repo.root(), edit)?;
+        while let Some(job) = self.apply_input(app)? {
+            match job {
+                Job::Edit(edit) => self.edit(app, repo.root(), edit)?,
+                Job::Staging(staging) => repo.stage(app, staging),
+            }
         }
         if app.quit {
             return Ok(Next::Quit);
@@ -146,10 +149,10 @@ where
     }
 
     /// Applies each event the input has ready, taking the next only once the last is
-    /// applied, until the reader quits or asks to edit a file, which it returns:
-    /// crossterm's stream starts reading the terminal when a take finds nothing ready,
-    /// and the editor needs no read pending.
-    fn apply_input(&mut self, app: &mut App) -> Result<Option<Edit>, Fault<B::Error>> {
+    /// applied, until the reader quits or asks for a job, which it returns, so the keys
+    /// after it act on what the job leaves: crossterm's stream starts reading the
+    /// terminal when a take finds nothing ready, and the editor needs no read pending.
+    fn apply_input(&mut self, app: &mut App) -> Result<Option<Job>, Fault<B::Error>> {
         let mut context = Context::from_waker(&self.waker);
 
         while !app.quit
@@ -158,8 +161,8 @@ where
             if let Event::Key(key) = event.map_err(Fault::Input)? {
                 let size = self.terminal.size().map_err(Fault::Screen)?;
                 keymap::press(app, key, Rect::new(0, 0, size.width, size.height));
-                if let Some(edit) = app.take_edit() {
-                    return Ok(Some(edit));
+                if let Some(job) = app.take_job() {
+                    return Ok(Some(job));
                 }
             }
         }

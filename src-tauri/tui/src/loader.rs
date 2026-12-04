@@ -11,6 +11,7 @@ use trunk_git::types::GraphCommit;
 
 use crate::app::{App, Notice};
 use crate::sidebar::Refs;
+use crate::staging::Staging;
 use crate::{detail, diff, sidebar};
 
 #[derive(Debug)]
@@ -83,6 +84,18 @@ impl Repo {
         if let Err(error) = self.reload(app) {
             app.note(Notice::ReadFailed(error.to_string()));
         }
+    }
+
+    /// Moves the changes `staging` names, noting in `app` why they stayed if they did,
+    /// then reads the repository again into `app`, so the reader's next key acts on the
+    /// lists as the move left them.
+    pub fn stage(&mut self, app: &mut App, staging: Staging) {
+        if let Err(refusal) = staging.run(&self.handle) {
+            app.note(Notice::NotStaged(staging, refusal));
+        }
+
+        self.refresh(app);
+        self.show_wanted(app);
     }
 
     /// Reads the refs and history again into `app`. The repository opens afresh, because

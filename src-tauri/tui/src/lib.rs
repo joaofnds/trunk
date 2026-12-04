@@ -18,6 +18,7 @@ pub mod loader;
 pub mod rails;
 pub mod rows;
 pub mod sidebar;
+pub mod staging;
 pub mod terminal;
 pub mod terminal_editor;
 pub mod theme;

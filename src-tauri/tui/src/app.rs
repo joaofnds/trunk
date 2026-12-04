@@ -10,6 +10,7 @@ use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection}
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
+use crate::staging::{Refusal, Staging};
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
 
@@ -24,6 +25,8 @@ pub enum Notice {
     /// not, so no editor opened.
     NotAFile(RepoPath),
     EditorFailed(EditorFailure),
+    /// The changes asked to move stayed where they were.
+    NotStaged(Staging, Refusal),
 }
 
 impl fmt::Display for Notice {
@@ -39,6 +42,9 @@ impl fmt::Display for Notice {
             }
             Self::EditorFailed(EditorFailure::Exit(status)) => {
                 write!(formatter, "the editor ended with {status}")
+            }
+            Self::NotStaged(staging, refusal) => {
+                write!(formatter, "could not {staging}: {refusal}")
             }
         }
     }
@@ -98,6 +104,10 @@ pub enum Action {
     Close,
     /// Asks to open the selected file in the editor.
     Edit,
+    /// Asks to stage the selected file, when it is listed among the unstaged files.
+    Stage,
+    /// Asks to unstage the selected file, when it is listed among the staged files.
+    Unstage,
     /// Asks to read the repository again.
     Refresh,
     /// Lists every key until the next key.
@@ -109,10 +119,18 @@ pub enum Action {
 /// loop takes it.
 #[derive(Debug, Default)]
 struct Asked {
-    /// The file to open in the editor.
-    edit: Option<Edit>,
+    /// The job to run before the next key.
+    job: Option<Job>,
     /// Whether to read the repository again.
     refresh: bool,
+}
+
+/// What the loop does for the reader before it takes their next key, as it needs the
+/// terminal or the repository and would change what the next key acts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Job {
+    Edit(Edit),
+    Staging(Staging),
 }
 
 /// A file of the working tree to open in the editor, by its path from the root, at a
@@ -298,9 +316,9 @@ impl App {
         self.notices.last()
     }
 
-    /// Takes the file asked to open in the editor, if one was.
-    pub const fn take_edit(&mut self) -> Option<Edit> {
-        self.asked.edit.take()
+    /// Takes the job the reader asked the loop for, if they asked for one.
+    pub const fn take_job(&mut self) -> Option<Job> {
+        self.asked.job.take()
     }
 
     /// Takes whether the reader asked to read the repository again.
@@ -509,6 +527,47 @@ impl App {
         self.diff.as_ref().map(|shown| &shown.read)
     }
 
+    /// The selected file to open in the editor, at the line on top of its diff when the
+    /// diff is open, while the files or the diff have the focus.
+    fn edit(&self) -> Option<Edit> {
+        match self.focus {
+            Focus::Detail | Focus::Diff => self.diff_file().map(|file| Edit {
+                path: file.path.clone(),
+                line: self.line_on_top(),
+            }),
+            Focus::Sidebar | Focus::Graph => None,
+        }
+    }
+
+    /// What staging offers the selected file while the files have the focus: staging it
+    /// when it is listed unstaged, unstaging it when it is listed staged.
+    #[must_use]
+    pub fn file_staging(&self) -> Option<Staging> {
+        if self.focus != Focus::Detail {
+            return None;
+        }
+        let listed = self.selected_file()?;
+        let path = listed.file.path.clone();
+
+        match listed.changeset {
+            Changeset::Unstaged => Some(Staging::Stage(path)),
+            Changeset::Staged => Some(Staging::Unstage(path)),
+            Changeset::Commit(_) | Changeset::Conflicted => None,
+        }
+    }
+
+    /// The staging `action` asks of the selected file, when it is the one the file is
+    /// offered.
+    fn staging_asked(&self, action: Action) -> Option<Job> {
+        let staging = self.file_staging()?;
+        let offered = match staging {
+            Staging::Stage(_) => Action::Stage,
+            Staging::Unstage(_) => Action::Unstage,
+        };
+
+        (offered == action).then_some(Job::Staging(staging))
+    }
+
     /// The changes and file path of the selected file's diff.
     fn selected_diff(&self) -> Option<(Changeset, RepoPath)> {
         let listed = self.selected_file()?;
@@ -563,8 +622,12 @@ impl App {
 
     /// Applies `action`, where a page is `page` rows of the focused pane.
     pub fn apply(&mut self, action: Action, page: usize) {
-        self.notices
-            .retain(|notice| !matches!(notice, Notice::NotAFile(_) | Notice::EditorFailed(_)));
+        self.notices.retain(|notice| {
+            !matches!(
+                notice,
+                Notice::NotAFile(_) | Notice::EditorFailed(_) | Notice::NotStaged(..)
+            )
+        });
 
         if self.help {
             self.help = false;
@@ -575,15 +638,8 @@ impl App {
             Action::Help => self.help = true,
             Action::Quit => self.quit = true,
             Action::Refresh => self.asked.refresh = true,
-            Action::Edit => match self.focus {
-                Focus::Detail | Focus::Diff => {
-                    self.asked.edit = self.diff_file().map(|file| Edit {
-                        path: file.path.clone(),
-                        line: self.line_on_top(),
-                    });
-                }
-                Focus::Sidebar | Focus::Graph => {}
-            },
+            Action::Edit => self.asked.job = self.edit().map(Job::Edit),
+            Action::Stage | Action::Unstage => self.asked.job = self.staging_asked(action),
             Action::NextPane => self.focus = self.next_pane(true),
             Action::PreviousPane => self.focus = self.next_pane(false),
             Action::FocusLeft => self.focus = self.pane_beside(false),
@@ -867,6 +923,8 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::Back
         | Action::Close
         | Action::Edit
+        | Action::Stage
+        | Action::Unstage
         | Action::Refresh
         | Action::Help
         | Action::Quit => current,
@@ -981,13 +1039,14 @@ fn first_ref(entries: &[Entry]) -> usize {
 mod tests {
     use trunk_git::types::GraphCommit;
 
-    use super::{Action, App, Edit, EditorFailure, Entry, Focus, Notice, Section};
+    use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Notice, Section};
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
+    use crate::staging::Staging;
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -1559,6 +1618,55 @@ mod tests {
         app
     }
 
+    /// The app on the WIP row's files, `a` unstaged above `b` staged, the cursor on `a`.
+    fn wip_files_app() -> App {
+        let mut app = app();
+        app.show_detail(Selection::Wip, Ok(wip(&["a"], &["b"])));
+        app.apply(Action::NextPane, 10);
+        app
+    }
+
+    /// The app on the WIP row's files, the one listed being `c`, which has a conflict.
+    fn conflicted_files_app() -> App {
+        let mut app = app();
+        let conflicted = Uncommitted {
+            conflicted: vec![file("c")],
+            ..Uncommitted::default()
+        };
+        app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(conflicted)));
+        app.apply(Action::NextPane, 10);
+        app
+    }
+
+    macro_rules! staging_cases {
+        ($($name:ident: $app:expr, [$($move:expr),*], $action:expr => $job:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let mut app = $app;
+                $(app.apply($move, 10);)*
+
+                app.apply($action, 10);
+
+                assert_eq!(app.take_job(), $job);
+            }
+        )*};
+    }
+
+    staging_cases! {
+        s_on_an_unstaged_file_asks_to_stage_it:
+            wip_files_app(), [], Action::Stage => Some(Job::Staging(Staging::Stage("a".into()))),
+        s_on_a_staged_file_asks_for_nothing: wip_files_app(), [Action::Down], Action::Stage => None,
+        u_on_a_staged_file_asks_to_unstage_it: wip_files_app(), [Action::Down], Action::Unstage
+            => Some(Job::Staging(Staging::Unstage("b".into()))),
+        u_on_an_unstaged_file_asks_for_nothing: wip_files_app(), [], Action::Unstage => None,
+        s_on_a_conflicted_file_asks_for_nothing: conflicted_files_app(), [], Action::Stage => None,
+        u_on_a_conflicted_file_asks_for_nothing:
+            conflicted_files_app(), [], Action::Unstage => None,
+        s_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Stage => None,
+        u_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Unstage => None,
+        s_on_the_graph_asks_for_nothing: wip_files_app(), [Action::Back], Action::Stage => None,
+    }
+
     fn wanted_diff(oid: &str, path: &str) -> (Changeset, RepoPath) {
         (Changeset::Commit(oid.to_owned()), path.into())
     }
@@ -1571,11 +1679,11 @@ mod tests {
         app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_edit(),
-            Some(Edit {
+            app.take_job(),
+            Some(Job::Edit(Edit {
                 path: "two".into(),
                 line: None
-            })
+            }))
         );
     }
 
@@ -1586,7 +1694,7 @@ mod tests {
 
         app.apply(Action::Edit, 10);
 
-        assert_eq!((app.focus, app.take_edit()), (Focus::Graph, None));
+        assert_eq!((app.focus, app.take_job()), (Focus::Graph, None));
     }
 
     macro_rules! edit_notice_cases {
@@ -1891,11 +1999,11 @@ mod tests {
         app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_edit(),
-            Some(Edit {
+            app.take_job(),
+            Some(Job::Edit(Edit {
                 path: "one".into(),
                 line: Some(9)
-            })
+            }))
         );
     }
 
@@ -1908,11 +2016,11 @@ mod tests {
         app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_edit(),
-            Some(Edit {
+            app.take_job(),
+            Some(Job::Edit(Edit {
                 path: "one".into(),
                 line: None
-            })
+            }))
         );
     }
 
@@ -1925,11 +2033,11 @@ mod tests {
         app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_edit(),
-            Some(Edit {
+            app.take_job(),
+            Some(Job::Edit(Edit {
                 path: "two".into(),
                 line: None
-            })
+            }))
         );
     }
 
