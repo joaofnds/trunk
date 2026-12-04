@@ -1,7 +1,7 @@
 [package]
 name = "trunk-watch"
 version = "0.1.0"
-description = "Trunk's repository watch: what a changed path is to a view of the repository, which worktree paths git ignores, and when a batch of changes goes out"
+description = "Trunk's repository watch: what a file system event changed, what a changed path is to a view of the repository, which worktree paths git ignores, which paths a watch registers, who is midway through writing the repository, and when a batch of changes goes out"
 edition = "2024"
 license = "Apache-2.0"
 publish = false

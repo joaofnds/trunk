@@ -1,0 +1,8 @@
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::Instant::elapsed", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::SystemTime::now", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::SystemTime::elapsed", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::sync::mpsc::Receiver::recv_timeout", reason = "a timed wait is a timer: leave the waiting to the caller, and take the time it woke at as an argument" },
+    { path = "std::thread::sleep", reason = "wait on something to observe: a channel, a barrier or a tick the test drives" },
+]
