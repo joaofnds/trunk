@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use trunk_git::blob_reader::WorkingTreeFile;
+use trunk_git::commit::summary;
 use trunk_git::error::TrunkError;
 use trunk_review::range::{compute_range_oids, review_commits, validate_range};
 use trunk_review::resolution::{CommentResolution, resolve_all};
@@ -1739,7 +1740,7 @@ fn commit_summary(repo: &git2::Repository, oid: &str) -> String {
     git2::Oid::from_str(oid)
         .ok()
         .and_then(|o| repo.find_commit(o).ok())
-        .and_then(|c| c.summary().ok().flatten().map(String::from))
+        .map(|commit| summary(&commit))
         .unwrap_or_default()
 }
 

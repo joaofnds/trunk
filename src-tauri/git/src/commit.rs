@@ -16,8 +16,8 @@ impl Signature {
     #[must_use]
     pub fn of(signature: &git2::Signature<'_>) -> Self {
         Self {
-            name: signature.name().unwrap_or("").to_owned(),
-            email: signature.email().unwrap_or("").to_owned(),
+            name: String::from_utf8_lossy(signature.name_bytes()).into_owned(),
+            email: String::from_utf8_lossy(signature.email_bytes()).into_owned(),
             time: signature.when().seconds(),
             offset_minutes: signature.when().offset_minutes(),
         }
@@ -54,13 +54,18 @@ impl Commit {
 /// The message's first paragraph, its lines joined, as git shows a commit in one line.
 #[must_use]
 pub fn summary(commit: &git2::Commit<'_>) -> String {
-    commit.summary().ok().flatten().unwrap_or("").to_owned()
+    commit
+        .summary_bytes()
+        .map(|summary| String::from_utf8_lossy(summary).into_owned())
+        .unwrap_or_default()
 }
 
 /// The message after its summary, or none when there is nothing after it.
 #[must_use]
 pub fn body(commit: &git2::Commit<'_>) -> Option<String> {
-    commit.body().ok().flatten().map(str::to_owned)
+    commit
+        .body_bytes()
+        .map(|body| String::from_utf8_lossy(body).into_owned())
 }
 
 #[cfg(test)]
@@ -148,5 +153,51 @@ mod tests {
         let read = read(&repo, oid);
 
         assert_eq!(read.body, None);
+    }
+
+    /// A commit written straight into the object store, so its signatures and message
+    /// can hold bytes that are not UTF-8.
+    fn raw_commit(repo: &Repository, author: &[u8], message: &[u8]) -> Oid {
+        let tree = repo.index().unwrap().write_tree().unwrap();
+        let mut raw = format!("tree {tree}\nauthor ").into_bytes();
+        raw.extend_from_slice(author);
+        raw.extend_from_slice(
+            b" 1700000000 +0100\ncommitter Grace <grace@example.invalid> 1700000600 -0500\n\n",
+        );
+        raw.extend_from_slice(message);
+
+        repo.odb()
+            .unwrap()
+            .write(git2::ObjectType::Commit, &raw)
+            .unwrap()
+    }
+
+    macro_rules! not_utf_8_cases {
+        ($($name:ident: $field:expr => $expected:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let (_dir, repo) = fixture();
+                let oid = raw_commit(
+                    &repo,
+                    b"Caf\xe9 <caf\xe9@example.invalid>",
+                    b"caf\xe9 subject\n\ncaf\xe9 body\n",
+                );
+
+                let read = read(&repo, oid);
+
+                assert_eq!($field(&read), $expected);
+            }
+        )*};
+    }
+
+    not_utf_8_cases! {
+        a_name_that_is_not_utf_8_reads_with_replacement_characters:
+            |read: &Commit| read.author.name.clone() => "Caf\u{FFFD}".to_owned(),
+        an_email_that_is_not_utf_8_reads_with_replacement_characters:
+            |read: &Commit| read.author.email.clone() => "caf\u{FFFD}@example.invalid".to_owned(),
+        a_summary_that_is_not_utf_8_reads_with_replacement_characters:
+            |read: &Commit| read.summary.clone() => "caf\u{FFFD} subject".to_owned(),
+        a_body_that_is_not_utf_8_reads_with_replacement_characters:
+            |read: &Commit| read.body.clone() => Some("caf\u{FFFD} body".to_owned()),
     }
 }

@@ -5,6 +5,7 @@ use crate::user_git::UserGit;
 use crate::watcher::RepoChanged;
 use std::path::Path;
 use tauri::{AppHandle, Emitter, Runtime, State};
+use trunk_git::commit::{body, summary};
 use trunk_git::error::TrunkError;
 
 fn refresh_commit_cache(
@@ -137,8 +138,8 @@ pub fn get_head_commit_message_inner(
     let commit = repo.head()?.peel_to_commit()?;
     Ok(HeadCommitMessage {
         oid: commit.id().to_string(),
-        subject: commit.summary().ok().flatten().unwrap_or("").to_owned(),
-        body: commit.body().ok().flatten().map(str::to_owned),
+        subject: summary(&commit),
+        body: body(&commit),
     })
 }
 

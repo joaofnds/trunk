@@ -6,6 +6,7 @@ use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::types::StashEntry;
 use crate::watcher::RepoChanged;
 use tauri::{AppHandle, Emitter, Runtime, State};
+use trunk_git::commit::summary;
 use trunk_git::error::TrunkError;
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
@@ -268,7 +269,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
     };
     let head_oid_str = head_commit.id().to_string();
     let abbrev = &head_oid_str[..7.min(head_oid_str.len())];
-    let subject = head_commit.summary().ok().flatten().unwrap_or("");
+    let subject = summary(&head_commit);
     let base = format!("{branch}: {abbrev} {subject}");
 
     let trimmed = message.trim();

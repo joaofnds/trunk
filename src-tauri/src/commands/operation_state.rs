@@ -4,6 +4,7 @@ use crate::types::{OperationCommit, OperationInfo, OperationType};
 use crate::user_git::{UserGit, refusal};
 use crate::watcher::RepoChanged;
 use tauri::{AppHandle, Emitter, Runtime, State};
+use trunk_git::commit::summary;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 
@@ -104,7 +105,7 @@ fn operation_commit(repo: &git2::Repository, head_file: &str) -> Option<Operatio
         .ok()?;
     Some(OperationCommit {
         oid: commit.id().to_string(),
-        summary: commit.summary().ok().flatten().unwrap_or("").to_owned(),
+        summary: summary(&commit),
     })
 }
 

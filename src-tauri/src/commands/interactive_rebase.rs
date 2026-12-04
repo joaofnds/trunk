@@ -208,7 +208,7 @@ fn replayable_range(
 
 fn merge_refusal(merge: &git2::Commit<'_>, others: usize) -> TrunkError {
     let oid = merge.id().to_string();
-    let summary = merge.summary().ok().flatten().unwrap_or("");
+    let summary = summary(merge);
     let more = if others > 0 {
         format!(", and {others} more")
     } else {
