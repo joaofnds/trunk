@@ -244,6 +244,12 @@ async fn dial(
         return Err(unreached("it is no name a machine can have"));
     }
     let status = tailscale.status().await?;
+    let name = format!("{machine}.{}", status.suffix);
+    if name.eq_ignore_ascii_case(&status.name) {
+        return Err(unreached(
+            "it is this machine, whose repositories open here without the tailnet",
+        ));
+    }
     match status.is_own(machine) {
         Some(true) => {}
         Some(false) if status.login.is_none() => {
@@ -259,7 +265,6 @@ async fn dial(
         None => return Err(unreached("the tailnet has no machine by that name")),
     }
 
-    let name = format!("{machine}.{}", status.suffix);
     #[cfg(feature = "test-util")]
     let (address, roots) = (stand_in.address(&name), stand_in.roots()?);
     #[cfg(not(feature = "test-util"))]
@@ -579,6 +584,16 @@ mod tests {
             reached_through(&signed_in(7, &[]), "eve-laptop"),
             "it is not signed in to Tailscale with this machine's login"
         );
+    }
+
+    #[test]
+    fn a_name_of_this_machine_is_not_dialed() {
+        for name in ["here", "Here"] {
+            assert_eq!(
+                reached_through(&signed_in(7, &[]), name),
+                "it is this machine, whose repositories open here without the tailnet"
+            );
+        }
     }
 
     #[test]
