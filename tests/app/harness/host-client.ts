@@ -643,6 +643,18 @@ function cliBinary(): string {
 	return process.env.TRUNK_CLI ?? join(process.cwd(), DEFAULT_CLI);
 }
 
+/** Points the host at `accounts`, written as dscl prints them under `home`. */
+function accountsEnvironment(
+	home: string,
+	accounts: readonly string[] | undefined,
+): NodeJS.ProcessEnv {
+	if (!accounts) return {};
+
+	const path = join(home, "accounts.plist");
+	writeAccounts(path, accounts);
+	return { TRUNK_ACCOUNTS: path };
+}
+
 /**
  * The host's environment is constructed, never inherited. `HOME` is a fresh
  * tempdir, and `XDG_DATA_HOME` is dropped so Linux resolves under it too, so
@@ -656,20 +668,10 @@ function cliBinary(): string {
  * fix reverted; and `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
  * `TRUNK_TAILSCALE` names a client that is not there, so a host finds this
  * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
- * says otherwise.
+ * says otherwise. `TRUNK_LAUNCHD` keeps the Sharing section's reads off this
+ * Mac's launchd, its socket table and the listener's port, so a host finds no
+ * listener there and starts none.
  */
-/** Points the host at `accounts`, written as dscl prints them under `home`. */
-function accountsEnvironment(
-	home: string,
-	accounts: readonly string[] | undefined,
-): NodeJS.ProcessEnv {
-	if (!accounts) return {};
-
-	const path = join(home, "accounts.plist");
-	writeAccounts(path, accounts);
-	return { TRUNK_ACCOUNTS: path };
-}
-
 function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
 		...process.env,
@@ -678,6 +680,7 @@ function hostEnvironment(home: string): NodeJS.ProcessEnv {
 		SHELL: "",
 		GIT_CONFIG_GLOBAL: "/dev/null",
 		TRUNK_TAILSCALE: join(home, "no-tailscale"),
+		TRUNK_LAUNCHD: "absent",
 	};
 	delete env.XDG_DATA_HOME;
 	delete env.GIT_EDITOR;

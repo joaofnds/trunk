@@ -5,7 +5,6 @@
 
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use serde::Serialize;
 
@@ -15,16 +14,13 @@ use crate::serve::last_exit;
 use crate::serve::secret::{self, Secret};
 use crate::tailscale::Status;
 
-/// How often a step that waits on the listener looks again.
-const LOOK_AGAIN: Duration = Duration::from_millis(100);
-
-/// Which process listens on the listener's port.
+/// Which process of this account listens on the listener's port.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Listener {
     Nobody,
-    /// A process of this account running the program at the path.
+    /// A process running the program at the path.
     Program(PathBuf),
-    /// Something this account cannot see, described as far as it can be.
+    /// A process whose program cannot be read, described as far as it can be.
     Unseen(String),
 }
 
@@ -40,7 +36,8 @@ pub(crate) trait System: Sync {
     fn map(&self, target: &str) -> impl Future<Output = Result<(), String>> + Send;
     /// Remove the sharing port's mapping, and no other.
     fn unmap(&self) -> impl Future<Output = Result<(), String>> + Send;
-    /// Whether launchd has the listener's job loaded.
+    /// Whether launchd has the listener's job loaded, which it has until the job's
+    /// process has ended.
     fn loaded(&self) -> impl Future<Output = Result<bool, String>> + Send;
     /// Whether the user turned the job off in Login Items.
     fn disabled(&self) -> impl Future<Output = Result<bool, String>> + Send;
@@ -48,8 +45,11 @@ pub(crate) trait System: Sync {
     fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), String>> + Send;
     /// Unload the job, which stops the listener.
     fn bootout(&self) -> impl Future<Output = Result<(), String>> + Send;
-    /// Which process listens on the listener's port.
-    fn listener(&self) -> impl Future<Output = Listener> + Send;
+    /// Which process of this account listens on the listener's port.
+    fn listener(&self) -> impl Future<Output = Result<Listener, String>> + Send;
+    /// Whether anything accepts a connection on the listener's port, which tells a
+    /// process of another account, which `listener` cannot see, from none.
+    fn port_answers(&self) -> impl Future<Output = bool> + Send;
 }
 
 /// Where sharing keeps its files, and the Trunk that would share.
@@ -61,9 +61,9 @@ pub struct Places {
     pub secret: PathBuf,
     /// This Trunk's program, which the plist names when it turns sharing on.
     pub program: PathBuf,
-    /// Why this Trunk may not share, from where it is installed and which build it
-    /// is, if it may not.
-    pub not_installed: Option<String>,
+    /// Why this Trunk cannot share, if it cannot: it is another build than the
+    /// released one, or it is not installed in Applications.
+    pub cannot_share: Option<String>,
     /// Whether this is macOS, the only system that shares.
     pub macos: bool,
 }
@@ -93,7 +93,7 @@ pub enum Kind {
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub kind: Kind,
-    /// Why this Mac cannot share, each one.
+    /// Why this Mac cannot share, one for each cause.
     pub reasons: Vec<String>,
     /// Every account that counts, when more than one does.
     pub accounts: Vec<String>,
@@ -109,13 +109,24 @@ pub struct State {
 
 /// Read how sharing stands on `system`, with its files at `places`.
 pub(crate) async fn read(system: &impl System, places: &Places) -> State {
+    if !places.macos {
+        return State {
+            kind: Kind::Unavailable,
+            reasons: vec!["Sharing is available on macOS".to_owned()],
+            accounts: Vec::new(),
+            mapping: None,
+            squatter: None,
+            stopped: None,
+            can_turn_on: false,
+            can_turn_off: false,
+        };
+    }
+
     let mut reasons = Vec::new();
     let mut accounts = Vec::new();
-    if !places.macos {
-        reasons.push("Sharing is available on macOS".to_owned());
-    }
-    match system.tailscale().await {
-        Err(why) => reasons.push(why),
+    let tailscale = system.tailscale().await;
+    match &tailscale {
+        Err(why) => reasons.push(why.clone()),
         Ok(status) => {
             if status.login.is_none() {
                 reasons
@@ -137,23 +148,38 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
         }
         Ok(_) => {}
     }
-    if let Some(why) = &places.not_installed {
+    if let Some(why) = &places.cannot_share {
         reasons.push(why.clone());
     }
 
     let plist = std::fs::read(&places.plist).ok();
     let named = plist.as_deref().and_then(agent::program_of);
-    let mapping = system.mapping().await.unwrap_or_else(|why| {
-        reasons.push(why);
-        None
-    });
-    let loaded = system.loaded().await.unwrap_or(false);
-    let disabled = system.disabled().await.unwrap_or(false);
-    let listener = system.listener().await;
-    let trunks_listener = match &listener {
-        Listener::Program(program) => program == &places.program || named.as_ref() == Some(program),
-        _ => false,
+    let mapping = match tailscale {
+        Ok(_) => system.mapping().await.unwrap_or_else(|why| {
+            reasons.push(why);
+            None
+        }),
+        Err(_) => None,
     };
+    let loaded = system.loaded().await.unwrap_or_else(|why| {
+        reasons.push(why);
+        false
+    });
+    let disabled = system.disabled().await.unwrap_or_else(|why| {
+        reasons.push(why);
+        false
+    });
+    let listener = match system.listener().await {
+        Ok(Listener::Nobody) if system.port_answers().await => {
+            Listener::Unseen("a process of another account".to_owned())
+        }
+        Ok(listener) => listener,
+        Err(why) => {
+            reasons.push(why);
+            Listener::Nobody
+        }
+    };
+    let trunks_listener = is_trunks(&listener, places, named.as_deref());
     let squatter = match &listener {
         Listener::Program(program) if !trunks_listener => Some(program.display().to_string()),
         Listener::Unseen(what) => Some(what.clone()),
@@ -196,21 +222,30 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
     }
 }
 
+/// Run `step`, a Turn On or a Turn Off, once no other step is running, so two
+/// steps never interleave, whichever windows asked for them.
+pub(crate) async fn one_at_a_time<T>(step: impl Future<Output = T>) -> T {
+    static STEPPING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _stepping = STEPPING.lock().await;
+
+    step.await
+}
+
 /// Turn sharing on: the listener first, so the mapping never points at nothing,
 /// admitting only requests whose path starts with `secret`, and then the mapping
-/// behind it. `listening_expired` bounds the wait for the listener to answer and
-/// `mapping_expired` the call that maps the port.
+/// behind it. `look_again` paces the looks at a listener starting and
+/// `listening_expired` bounds the wait for it to answer.
 ///
 /// # Errors
 ///
 /// Returns why in words a user is shown, with sharing left as far as it got, which
 /// Turn Off cleans up.
-pub(crate) async fn turn_on(
+pub(crate) async fn turn_on<Paused: Future<Output = ()> + Send>(
     system: &impl System,
     places: &Places,
     secret: &Secret,
+    look_again: impl Fn() -> Paused + Send + Sync,
     listening_expired: impl Future<Output = ()> + Send,
-    mapping_expired: impl Future<Output = ()> + Send,
 ) -> Result<State, String> {
     let before = read(system, places).await;
     if !before.can_turn_on {
@@ -225,6 +260,9 @@ pub(crate) async fn turn_on(
     }
     std::fs::write(&places.plist, agent::written(&places.program))
         .map_err(|error| format!("The launch agent could not be written: {error}"))?;
+    secret::remove(&places.last_exit).map_err(|error| {
+        format!("The listener's last exit, from an earlier run, could not be removed: {error}")
+    })?;
     if system
         .mapping()
         .await?
@@ -236,19 +274,21 @@ pub(crate) async fn turn_on(
         system.bootout().await?;
     }
     system.bootstrap(&places.plist).await?;
-    let listening = Listener::Program(places.program.clone());
-    if !until(system, |listener| *listener == listening, listening_expired).await {
+    let listening = &Listener::Program(places.program.clone());
+    let answering = move || async move {
+        system
+            .listener()
+            .await
+            .is_ok_and(|listener| listener == *listening)
+    };
+    if !until(answering, look_again, listening_expired).await {
         let why = last_exit::read(&places.last_exit)
             .map_or_else(|| "it did not start in time".to_owned(), |last| last.reason);
         return Err(format!("The listener is not answering: {why}"));
     }
 
     let target = secret.target(TARGET);
-    tokio::select! {
-        biased;
-        () = mapping_expired => return Err("Tailscale did not answer in time".to_owned()),
-        mapped = system.map(&target) => mapped?,
-    }
+    system.map(&target).await?;
     if system.mapping().await? != Some(target) {
         return Err(
             "Tailscale did not map the port, so check that HTTPS is on for this tailnet in its admin console"
@@ -268,11 +308,14 @@ pub struct TurnedOff {
 }
 
 /// Turn sharing off: the mapping first, so no viewer reaches a listener being
-/// stopped. Each piece is removed when it is there, whatever happened to the others.
-/// `stopping_expired` bounds the wait for the listener to stop.
-pub(crate) async fn turn_off(
+/// stopped, then the job, and the listener's files once its process has ended, so
+/// the last exit it writes as it ends is removed with them. Each piece is removed
+/// when it is there, whatever happened to the others. `look_again` paces the looks
+/// at the listener ending and `stopping_expired` bounds the wait for it.
+pub(crate) async fn turn_off<Paused: Future<Output = ()> + Send>(
     system: &impl System,
     places: &Places,
+    look_again: impl Fn() -> Paused + Send + Sync,
     stopping_expired: impl Future<Output = ()> + Send,
 ) -> TurnedOff {
     let mut left = Vec::new();
@@ -294,14 +337,17 @@ pub(crate) async fn turn_off(
         Ok(false) => {}
         Err(why) => left.push(format!("the listener's job: {why}")),
     }
-    let named = std::fs::read(&places.plist)
+    let named = &std::fs::read(&places.plist)
         .ok()
         .and_then(|plist| agent::program_of(&plist));
-    let is_trunks = |listener: &Listener| match listener {
-        Listener::Program(program) => program == &places.program || named.as_ref() == Some(program),
-        _ => false,
+    let ended = move || async move {
+        matches!(system.loaded().await, Ok(false))
+            && system
+                .listener()
+                .await
+                .is_ok_and(|listener| !is_trunks(&listener, places, named.as_deref()))
     };
-    if until(system, |listener| !is_trunks(listener), stopping_expired).await {
+    if until(ended, look_again, stopping_expired).await {
         for (piece, path) in [
             ("the launch agent", &places.plist),
             ("the listener's last exit", &places.last_exit),
@@ -321,22 +367,35 @@ pub(crate) async fn turn_off(
     }
 }
 
-/// Whether the listener `system` names comes to satisfy `wanted` before `expired`.
-async fn until(
-    system: &impl System,
-    wanted: impl Fn(&Listener) -> bool + Send + Sync,
+/// Whether `listener` runs this Trunk's program, or the program the plist names
+/// when it is `named`.
+fn is_trunks(listener: &Listener, places: &Places, named: Option<&Path>) -> bool {
+    match listener {
+        Listener::Program(program) => program == &places.program || named == Some(program),
+        _ => false,
+    }
+}
+
+/// Whether `looked` comes to say yes before `expired`, looking again each time
+/// `look_again` passes.
+async fn until<Looked, Paused>(
+    looked: impl Fn() -> Looked + Send,
+    look_again: impl Fn() -> Paused + Send,
     expired: impl Future<Output = ()> + Send,
-) -> bool {
+) -> bool
+where
+    Looked: Future<Output = bool> + Send,
+    Paused: Future<Output = ()> + Send,
+{
     tokio::pin!(expired);
     loop {
-        let listener = system.listener().await;
-        if wanted(&listener) {
+        if looked().await {
             return true;
         }
         tokio::select! {
             biased;
             () = &mut expired => return false,
-            () = tokio::time::sleep(LOOK_AGAIN) => {}
+            () = look_again() => {}
         }
     }
 }
@@ -356,7 +415,9 @@ fn refusal(state: &State) -> String {
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
+    use std::pin::Pin;
     use std::sync::Mutex;
+    use std::task::{Context, Poll, Waker};
 
     use super::*;
 
@@ -371,12 +432,25 @@ mod tests {
         loaded: bool,
         disabled: bool,
         listener: Listener,
+        /// Whether a process of another account, which no look at the listener
+        /// sees, accepts connections on its port.
+        another_account_listens: bool,
         /// Whether loading the job starts the listener.
         starts: bool,
         /// Whether unloading the job stops it.
         stops: bool,
         /// Whether `tailscale serve` maps the port when asked.
         maps: bool,
+        /// How many looks at the listener, once the job is loaded, find it not yet
+        /// answering.
+        looks_to_answer: usize,
+        /// How many looks at the job, once it is unloaded, find it still loaded
+        /// while its process ends its sessions.
+        looks_to_end: usize,
+        /// The last exit the listener writes as its process ends.
+        exits_with: Option<&'static str>,
+        /// The calls that fail.
+        failing: &'static [&'static str],
     }
 
     fn sharable() -> Mac {
@@ -395,35 +469,73 @@ mod tests {
             loaded: false,
             disabled: false,
             listener: Listener::Nobody,
+            another_account_listens: false,
             starts: true,
             stops: true,
             maps: true,
+            looks_to_answer: 0,
+            looks_to_end: 0,
+            exits_with: None,
+            failing: &[],
         }
+    }
+
+    /// A listener on its way up or down, and how many more looks it takes.
+    #[derive(Default)]
+    struct Underway {
+        answering: Option<(PathBuf, usize)>,
+        ending: Option<usize>,
     }
 
     struct Fake {
         mac: Mutex<Mac>,
+        underway: Mutex<Underway>,
         calls: Mutex<Vec<&'static str>>,
+        /// Where the listener writes its last exit.
+        last_exit: Option<PathBuf>,
     }
 
     impl Fake {
         fn of(mac: Mac) -> Self {
             Self {
                 mac: Mutex::new(mac),
+                underway: Mutex::new(Underway::default()),
                 calls: Mutex::new(Vec::new()),
+                last_exit: None,
             }
+        }
+
+        fn writing_its_last_exit_to(mut self, path: &Path) -> Self {
+            self.last_exit = Some(path.to_owned());
+            self
         }
 
         fn mac(&self) -> std::sync::MutexGuard<'_, Mac> {
             self.mac.lock().unwrap()
         }
 
-        fn called(&self, call: &'static str) {
+        fn called(&self, call: &'static str) -> Result<(), String> {
             self.calls.lock().unwrap().push(call);
+            self.answered(call)
+        }
+
+        fn answered(&self, call: &'static str) -> Result<(), String> {
+            if self.mac().failing.contains(&call) {
+                return Err(format!("{call} failed"));
+            }
+            Ok(())
         }
 
         fn calls(&self) -> Vec<&'static str> {
             self.calls.lock().unwrap().clone()
+        }
+
+        /// The listener's process ends, writing its last exit as the real one does.
+        fn ended(&self, mac: &mut Mac) {
+            mac.loaded = false;
+            if let (Some(path), Some(reason)) = (&self.last_exit, mac.exits_with) {
+                last_exit::write(path, reason).unwrap();
+            }
         }
     }
 
@@ -445,28 +557,49 @@ mod tests {
         }
 
         fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send {
-            std::future::ready(Ok(self.mac().mapping.clone()))
+            std::future::ready(
+                self.answered("mapping")
+                    .map(|()| self.mac().mapping.clone()),
+            )
         }
 
         fn map(&self, target: &str) -> impl Future<Output = Result<(), String>> + Send {
-            self.called("map");
-            {
+            let called = self.called("map");
+            if called.is_ok() {
                 let mut mac = self.mac();
                 if mac.maps {
                     mac.mapping = Some(target.to_owned());
                 }
             }
-            std::future::ready(Ok(()))
+            std::future::ready(called)
         }
 
         fn unmap(&self) -> impl Future<Output = Result<(), String>> + Send {
-            self.called("unmap");
-            self.mac().mapping = None;
-            std::future::ready(Ok(()))
+            let called = self.called("unmap");
+            if called.is_ok() {
+                self.mac().mapping = None;
+            }
+            std::future::ready(called)
         }
 
         fn loaded(&self) -> impl Future<Output = Result<bool, String>> + Send {
-            std::future::ready(Ok(self.mac().loaded))
+            if let Err(why) = self.answered("loaded") {
+                return std::future::ready(Err(why));
+            }
+            let mut underway = self.underway.lock().unwrap();
+            let mut mac = self.mac();
+            match underway.ending {
+                Some(0) => {
+                    underway.ending = None;
+                    self.ended(&mut mac);
+                }
+                Some(looks) => underway.ending = Some(looks - 1),
+                None => {}
+            }
+            drop(underway);
+            let loaded = mac.loaded;
+            drop(mac);
+            std::future::ready(Ok(loaded))
         }
 
         fn disabled(&self) -> impl Future<Output = Result<bool, String>> + Send {
@@ -474,32 +607,57 @@ mod tests {
         }
 
         fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), String>> + Send {
-            self.called("bootstrap");
-            let program = agent::program_of(&std::fs::read(plist).unwrap()).unwrap();
-            {
+            let called = self.called("bootstrap");
+            if called.is_ok() {
+                let program = agent::program_of(&std::fs::read(plist).unwrap()).unwrap();
                 let mut mac = self.mac();
                 mac.loaded = true;
-                if mac.starts {
+                if !mac.starts {
+                    self.ended(&mut mac);
+                } else if mac.looks_to_answer == 0 {
                     mac.listener = Listener::Program(program);
+                } else {
+                    self.underway.lock().unwrap().answering = Some((program, mac.looks_to_answer));
                 }
             }
-            std::future::ready(Ok(()))
+            std::future::ready(called)
         }
 
         fn bootout(&self) -> impl Future<Output = Result<(), String>> + Send {
-            self.called("bootout");
-            {
+            let called = self.called("bootout");
+            if called.is_ok() {
                 let mut mac = self.mac();
-                mac.loaded = false;
                 if mac.stops {
                     mac.listener = Listener::Nobody;
+                    if mac.looks_to_end == 0 {
+                        self.ended(&mut mac);
+                    } else {
+                        self.underway.lock().unwrap().ending = Some(mac.looks_to_end);
+                    }
                 }
             }
-            std::future::ready(Ok(()))
+            std::future::ready(called)
         }
 
-        fn listener(&self) -> impl Future<Output = Listener> + Send {
-            std::future::ready(self.mac().listener.clone())
+        fn listener(&self) -> impl Future<Output = Result<Listener, String>> + Send {
+            if let Err(why) = self.answered("listener") {
+                return std::future::ready(Err(why));
+            }
+            let mut underway = self.underway.lock().unwrap();
+            let mut mac = self.mac();
+            match underway.answering.take() {
+                Some((program, 0)) => mac.listener = Listener::Program(program),
+                Some((program, looks)) => underway.answering = Some((program, looks - 1)),
+                None => {}
+            }
+            drop(underway);
+            let listener = mac.listener.clone();
+            drop(mac);
+            std::future::ready(Ok(listener))
+        }
+
+        fn port_answers(&self) -> impl Future<Output = bool> + Send {
+            std::future::ready(self.mac().another_account_listens)
         }
     }
 
@@ -515,7 +673,7 @@ mod tests {
             last_exit: directory.path().join("data/sharing-last-exit"),
             secret: directory.path().join("data/sharing-secret"),
             program: PROGRAM.into(),
-            not_installed: None,
+            cannot_share: None,
             macos: true,
         };
         Home {
@@ -526,8 +684,12 @@ mod tests {
 
     impl Home {
         fn with_plist(self) -> Self {
+            self.with_plist_running(Path::new(PROGRAM))
+        }
+
+        fn with_plist_running(self, program: &Path) -> Self {
             std::fs::create_dir_all(self.places.plist.parent().unwrap()).unwrap();
-            std::fs::write(&self.places.plist, agent::written(Path::new(PROGRAM))).unwrap();
+            std::fs::write(&self.places.plist, agent::written(program)).unwrap();
             self
         }
     }
@@ -558,6 +720,16 @@ mod tests {
         std::future::ready(())
     }
 
+    /// The pause between two looks, which a test does not wait out.
+    fn at_once() -> std::future::Ready<()> {
+        std::future::ready(())
+    }
+
+    /// Poll `step` once, as a runtime would when it first runs it.
+    fn polled<T>(step: Pin<&mut impl Future<Output = T>>) -> Poll<T> {
+        step.poll(&mut Context::from_waker(Waker::noop()))
+    }
+
     #[tokio::test]
     async fn a_mac_with_none_of_sharing_is_off_and_offers_only_turn_on() {
         let home = home();
@@ -573,7 +745,7 @@ mod tests {
         let home = home();
         let fake = Fake::of(sharable());
 
-        let state = turn_on(&fake, &home.places, &secret(), never(), never())
+        let state = turn_on(&fake, &home.places, &secret(), at_once, never())
             .await
             .unwrap();
 
@@ -589,7 +761,7 @@ mod tests {
         let fake = Fake::of(sharable());
         let secret = secret();
 
-        turn_on(&fake, &home.places, &secret, never(), never())
+        turn_on(&fake, &home.places, &secret, at_once, never())
             .await
             .unwrap();
 
@@ -606,7 +778,7 @@ mod tests {
         });
         let secret = secret();
 
-        turn_on(&fake, &home.places, &secret, never(), never())
+        turn_on(&fake, &home.places, &secret, at_once, never())
             .await
             .unwrap();
 
@@ -638,17 +810,20 @@ mod tests {
 
     #[tokio::test]
     async fn turning_on_again_reloads_the_job_so_launchd_reads_the_new_plist() {
-        let home = home().with_plist();
+        let home = home().with_plist_running(Path::new(
+            "/Applications/Old Trunk.app/Contents/MacOS/trunk",
+        ));
         let fake = Fake::of(Mac {
             loaded: true,
             ..sharable()
         });
 
-        turn_on(&fake, &home.places, &secret(), never(), never())
+        turn_on(&fake, &home.places, &secret(), at_once, never())
             .await
             .unwrap();
 
         assert_eq!(fake.calls(), ["bootout", "bootstrap", "map"]);
+        assert_eq!(fake.mac().listener, Listener::Program(PROGRAM.into()));
     }
 
     #[tokio::test]
@@ -660,7 +835,7 @@ mod tests {
         });
 
         let state = read(&fake, &home.places).await;
-        let refused = turn_on(&fake, &home.places, &secret(), never(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), at_once, never()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.accounts, ["ada", "eve"]);
@@ -673,8 +848,7 @@ mod tests {
     #[tokio::test]
     async fn every_reason_a_mac_cannot_share_is_listed() {
         let mut home = home();
-        home.places.macos = false;
-        home.places.not_installed = Some("Trunk is not installed in Applications".into());
+        home.places.cannot_share = Some("Trunk is not installed in Applications".into());
         let mut mac = sharable();
         if let Ok(status) = &mut mac.tailscale {
             status.login = None;
@@ -687,7 +861,6 @@ mod tests {
         assert_eq!(
             state.reasons,
             [
-                "Sharing is available on macOS",
                 "this Mac is tagged in Tailscale, so it belongs to no login",
                 "MagicDNS is off for this tailnet",
                 "HTTPS certificates are off for this tailnet",
@@ -697,10 +870,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share() {
+    async fn a_mac_whose_tailscale_cannot_say_how_it_stands_cannot_share_for_that_one_reason() {
         let home = home();
         let fake = Fake::of(Mac {
             tailscale: Err("Tailscale is not connected on this machine".into()),
+            failing: &["mapping"],
             ..sharable()
         });
 
@@ -710,6 +884,66 @@ mod tests {
         assert_eq!(
             state.reasons,
             ["Tailscale is not connected on this machine"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_system_other_than_macos_cannot_share_for_that_reason_alone() {
+        let mut home = home();
+        home.places.macos = false;
+        home.places.cannot_share = Some("Trunk is not installed in Applications".into());
+
+        let state = read(&Fake::of(sharable()), &home.places).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["Sharing is available on macOS"]);
+        assert!(!state.can_turn_on && !state.can_turn_off);
+    }
+
+    #[tokio::test]
+    async fn a_mac_whose_launchd_cannot_say_whether_the_job_is_loaded_cannot_share_and_says_why() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            failing: &["loaded"],
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.places).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["loaded failed"]);
+    }
+
+    #[tokio::test]
+    async fn a_look_at_the_listeners_port_that_fails_is_a_reason_and_names_no_squatter() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            failing: &["listener"],
+            another_account_listens: true,
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.places).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["listener failed"]);
+        assert_eq!(state.squatter, None);
+    }
+
+    #[tokio::test]
+    async fn a_process_of_another_account_on_the_listeners_port_blocks_sharing() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            another_account_listens: true,
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.places).await;
+
+        assert_eq!(state.kind, Kind::BlockedBySquatter);
+        assert_eq!(
+            state.squatter.as_deref(),
+            Some("a process of another account")
         );
     }
 
@@ -737,7 +971,7 @@ mod tests {
         });
 
         let state = read(&fake, &home.places).await;
-        turn_off(&fake, &home.places, never()).await;
+        turn_off(&fake, &home.places, at_once, never()).await;
 
         assert_eq!(state.kind, Kind::BlockedByMapping);
         assert_eq!(state.mapping.as_deref(), Some(elsewhere));
@@ -826,7 +1060,7 @@ mod tests {
         secret().write(&home.places.secret).unwrap();
         let fake = Fake::of(on());
 
-        let turned = turn_off(&fake, &home.places, never()).await;
+        let turned = turn_off(&fake, &home.places, at_once, never()).await;
 
         assert_eq!(fake.calls(), ["unmap", "bootout"]);
         assert_eq!(turned.state.kind, Kind::Off);
@@ -844,7 +1078,7 @@ mod tests {
             ..on()
         });
 
-        let turned = turn_off(&fake, &home.places, already()).await;
+        let turned = turn_off(&fake, &home.places, at_once, already()).await;
 
         assert_eq!(turned.left, ["the listener, which did not stop in time"]);
         assert!(home.places.plist.exists());
@@ -854,13 +1088,14 @@ mod tests {
     #[tokio::test]
     async fn a_listener_that_does_not_start_in_time_is_reported_with_its_last_exit() {
         let home = home();
-        last_exit::write(&home.places.last_exit, "this Mac does not share").unwrap();
         let fake = Fake::of(Mac {
             starts: false,
+            exits_with: Some("this Mac does not share"),
             ..sharable()
-        });
+        })
+        .writing_its_last_exit_to(&home.places.last_exit);
 
-        let refused = turn_on(&fake, &home.places, &secret(), already(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), at_once, already()).await;
 
         assert_eq!(
             refused.unwrap_err(),
@@ -877,18 +1112,107 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, &secret(), never(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), at_once, never()).await;
 
         assert!(refused.unwrap_err().contains("HTTPS"));
     }
 
     #[tokio::test]
-    async fn a_tailscale_that_does_not_map_in_time_is_reported() {
+    async fn a_mapping_tailscale_refused_is_reported_with_what_it_said() {
         let home = home();
-        let fake = Fake::of(sharable());
+        let fake = Fake::of(Mac {
+            failing: &["map"],
+            ..sharable()
+        });
 
-        let refused = turn_on(&fake, &home.places, &secret(), never(), already()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), at_once, never()).await;
 
-        assert_eq!(refused.unwrap_err(), "Tailscale did not answer in time");
+        assert_eq!(refused.unwrap_err(), "map failed");
+    }
+
+    #[tokio::test]
+    async fn turning_on_does_not_report_a_last_exit_from_an_earlier_run() {
+        let home = home();
+        last_exit::write(&home.places.last_exit, "ended when told to").unwrap();
+        let fake = Fake::of(Mac {
+            starts: false,
+            ..sharable()
+        });
+
+        let refused = turn_on(&fake, &home.places, &secret(), at_once, already()).await;
+
+        assert_eq!(
+            refused.unwrap_err(),
+            "The listener is not answering: it did not start in time"
+        );
+    }
+
+    #[tokio::test]
+    async fn turning_on_waits_for_a_listener_slow_to_answer_before_mapping_the_port() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            looks_to_answer: 3,
+            ..sharable()
+        });
+
+        let state = turn_on(&fake, &home.places, &secret(), at_once, never())
+            .await
+            .unwrap();
+
+        assert_eq!(state.kind, Kind::On);
+        assert_eq!(fake.calls(), ["bootstrap", "map"]);
+    }
+
+    #[tokio::test]
+    async fn turning_off_removes_the_listeners_files_only_once_its_process_has_ended() {
+        let home = home().with_plist();
+        secret().write(&home.places.secret).unwrap();
+        let fake = Fake::of(Mac {
+            looks_to_end: 2,
+            exits_with: Some("ended when told to"),
+            ..on()
+        })
+        .writing_its_last_exit_to(&home.places.last_exit);
+
+        let turned = turn_off(&fake, &home.places, at_once, never()).await;
+
+        assert_eq!(turned.state.kind, Kind::Off);
+        assert!(turned.left.is_empty(), "{:?}", turned.left);
+        assert!(!home.places.last_exit.exists());
+        assert!(!home.places.secret.exists());
+    }
+
+    #[tokio::test]
+    async fn turning_off_goes_on_when_the_mapping_cannot_be_removed() {
+        let home = home().with_plist();
+        let fake = Fake::of(Mac {
+            failing: &["unmap"],
+            ..on()
+        });
+
+        let turned = turn_off(&fake, &home.places, at_once, never()).await;
+
+        assert_eq!(fake.calls(), ["unmap", "bootout"]);
+        assert_eq!(turned.left, ["the Serve mapping: unmap failed"]);
+        assert!(!home.places.plist.exists());
+        assert!(!home.places.secret.exists());
+    }
+
+    #[test]
+    fn a_step_asked_for_while_another_runs_starts_once_that_one_ends() {
+        let (end_first, first_ends) = tokio::sync::oneshot::channel::<()>();
+        let mut first = std::pin::pin!(one_at_a_time(async {
+            first_ends.await.unwrap();
+        }));
+        let mut second = std::pin::pin!(one_at_a_time(async {}));
+
+        let first_runs = polled(first.as_mut());
+        let second_waits = polled(second.as_mut());
+        end_first.send(()).unwrap();
+
+        assert!(first_runs.is_pending());
+        assert!(second_waits.is_pending());
+        assert!(polled(first.as_mut()).is_ready());
+        assert!(polled(second.as_mut()).is_ready());
     }
 }

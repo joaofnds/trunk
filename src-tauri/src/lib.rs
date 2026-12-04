@@ -371,27 +371,23 @@ pub fn serve_trunk_asset<R: tauri::Runtime>(
     }
 }
 
-/// Read the update record, build the app menu, start the repository's services, and
-/// place the traffic lights.
 /// Point sharing's launch agent at this Trunk when the one it names is gone, so a
 /// moved or renamed app shares again from the next login.
 fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;
     }
-    let (Ok(program), Some(home)) = (std::env::current_exe(), std::env::var_os("HOME")) else {
+    let (Ok(program), Some(home)) = (std::env::current_exe(), sharing::home()) else {
         return;
     };
-    let places = sharing::places(
-        &app.config().identifier,
-        program,
-        std::path::Path::new(&home),
-    );
+    let places = sharing::places(&app.config().identifier, program, &home);
     if let Err(error) = sharing::repair(&places) {
         eprintln!("sharing's launch agent could not be repaired: {error}");
     }
 }
 
+/// Read the update record, build the app menu, start the repository's services, and
+/// place the traffic lights.
 fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn std::error::Error>> {
     updates::initialize(app.handle());
     app.set_menu(build_menu(app)?)?;

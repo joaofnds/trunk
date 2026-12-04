@@ -2,11 +2,13 @@
 //! socket table. Each read here only reads; each change is one the Sharing section
 //! asked for.
 
+use std::future::Future;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::process::Stdio;
 use std::time::Duration;
 
-use super::agent::{LABEL, LISTENER_PORT};
+use super::agent::{LABEL, LISTENER_PORT, TIME_TO_STOP};
 use super::state::{Listener, System};
 use crate::serve::SERVE_PORT;
 use crate::serve::accounts::{Account, Directory};
@@ -16,8 +18,25 @@ use crate::tailscale::{Status, Tailscale};
 /// daemon beside it in well under a second, so one that takes longer is stuck.
 const TIME_TO_ANSWER: Duration = Duration::from_secs(5);
 
+const NOT_INSTALLED: &str = "Tailscale is not installed on this Mac";
+
 const LAUNCHCTL: &str = "/bin/launchctl";
 const LSOF: &str = "/usr/sbin/lsof";
+
+/// What `launchctl print` exits with for a job launchd does not have loaded
+/// (`docs/architecture/serve-wire.md`, under By hand).
+const NOT_LOADED: i32 = 113;
+
+/// A deadline for one call, made when the call starts.
+type Deadline = fn() -> Pin<Box<dyn Future<Output = ()> + Send>>;
+
+fn time_to_answer() -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    Box::pin(tokio::time::sleep(TIME_TO_ANSWER))
+}
+
+fn time_to_stop() -> Pin<Box<dyn Future<Output = ()> + Send>> {
+    Box::pin(tokio::time::sleep(TIME_TO_STOP))
+}
 
 /// This Mac, as the account running Trunk sees it.
 pub struct Mac {
@@ -25,11 +44,31 @@ pub struct Mac {
     directory: Directory,
     /// launchd's domain for this account's login session, `gui/<uid>`.
     domain: String,
+    lsof: PathBuf,
+    listener_port: u16,
+    /// The deadline of each call but the one that stops the listener.
+    answer_by: Deadline,
+    /// The deadline of the call that stops the listener, which launchd answers once
+    /// the listener has ended its sessions or been killed.
+    stop_by: Deadline,
+    launchd: Launchd,
+}
+
+/// Which launchd the Mac asks, which also decides whether it looks at the
+/// listener's port.
+enum Launchd {
+    /// This Mac's.
+    Real,
+    /// None, as on a test host, which leaves this Mac's launchd and the listener's
+    /// port alone: it has no job and starts none, and nothing listens on the port.
+    #[cfg(feature = "test-util")]
+    Absent,
 }
 
 impl Mac {
-    /// The Mac `variable` describes: its Tailscale client, and the accounts a test
-    /// names in place of dscl's.
+    /// The Mac `variable` describes: its Tailscale client, and in a build for tests
+    /// the accounts a test names in place of dscl's and, with `TRUNK_LAUNCHD` set to
+    /// `absent`, a launchd and a listener's port it leaves alone.
     #[must_use]
     pub fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
         // SAFETY: getuid takes nothing and cannot fail.
@@ -42,6 +81,11 @@ impl Mac {
             tailscale: Tailscale::from_environment(&variable, Path::is_file),
             directory: Directory::from_environment(&variable),
             domain: format!("gui/{uid}"),
+            lsof: LSOF.into(),
+            listener_port: LISTENER_PORT,
+            answer_by: time_to_answer,
+            stop_by: time_to_stop,
+            launchd: Launchd::from_environment(&variable),
         }
     }
 
@@ -49,31 +93,57 @@ impl Mac {
         format!("{}/{LABEL}", self.domain)
     }
 
+    const fn left_alone(&self) -> bool {
+        !matches!(self.launchd, Launchd::Real)
+    }
+
     fn tailscale_program(&self) -> Result<&Path, String> {
         self.tailscale
             .as_ref()
             .map(Tailscale::program)
-            .ok_or_else(|| "Tailscale is not installed on this Mac".to_owned())
+            .ok_or_else(|| NOT_INSTALLED.to_owned())
+    }
+
+    async fn tailscale_answered(&self, arguments: &[&str]) -> Result<std::process::Output, String> {
+        answered(self.tailscale_program()?, arguments, (self.answer_by)()).await
+    }
+}
+
+impl Launchd {
+    fn from_environment(variable: impl Fn(&str) -> Option<String>) -> Self {
+        #[cfg(feature = "test-util")]
+        if variable("TRUNK_LAUNCHD").as_deref() == Some("absent") {
+            return Self::Absent;
+        }
+        #[cfg(not(feature = "test-util"))]
+        let _ = variable;
+
+        Self::Real
     }
 }
 
 impl System for Mac {
     async fn tailscale(&self) -> Result<Status, String> {
         let Some(tailscale) = &self.tailscale else {
-            return Err("Tailscale is not installed on this Mac".to_owned());
+            return Err(NOT_INSTALLED.to_owned());
         };
-        tailscale.status().await.map_err(|error| error.to_string())
+        tailscale
+            .status_before((self.answer_by)())
+            .await
+            .map_err(|error| error.to_string())
     }
 
     async fn accounts(&self) -> Result<Vec<Account>, String> {
         self.directory
-            .counted(tokio::time::sleep(TIME_TO_ANSWER))
+            .counted((self.answer_by)())
             .await
             .map_err(|error| error.to_string())
     }
 
     async fn mapping(&self) -> Result<Option<String>, String> {
-        let printed = answered(self.tailscale_program()?, &["serve", "status", "--json"]).await?;
+        let printed = self
+            .tailscale_answered(&["serve", "status", "--json"])
+            .await?;
         if !printed.status.success() {
             return Err(format!(
                 "Tailscale could not say what Serve maps: {}",
@@ -87,77 +157,119 @@ impl System for Mac {
     async fn map(&self, target: &str) -> Result<(), String> {
         let https = format!("--https={SERVE_PORT}");
         // With HTTPS off for the tailnet the client prints where to turn it on and
-        // exits 0, so whether it mapped is read back by the caller, not from here.
-        let printed = answered(
-            self.tailscale_program()?,
-            &["serve", "--bg", &https, target],
-        )
-        .await;
-        printed.map(|_| ())
+        // exits 0, so whether it mapped is read back by the caller as well.
+        let printed = self
+            .tailscale_answered(&["serve", "--bg", &https, target])
+            .await?;
+        succeeded(&printed)
     }
 
     async fn unmap(&self) -> Result<(), String> {
         let https = format!("--https={SERVE_PORT}");
-        let printed = answered(self.tailscale_program()?, &["serve", &https, "off"]).await?;
+        let printed = self.tailscale_answered(&["serve", &https, "off"]).await?;
         succeeded(&printed)
     }
 
     async fn loaded(&self) -> Result<bool, String> {
+        if self.left_alone() {
+            return Ok(false);
+        }
         // Only the exit status is read, since `man launchctl` says the output of
         // print is not an interface.
-        let printed = answered(Path::new(LAUNCHCTL), &["print", &self.job()]).await?;
-        Ok(printed.status.success())
+        let printed = answered(
+            Path::new(LAUNCHCTL),
+            &["print", &self.job()],
+            (self.answer_by)(),
+        )
+        .await?;
+        loaded_from(printed.status.code(), || said(&printed))
     }
 
     async fn disabled(&self) -> Result<bool, String> {
-        let printed = answered(Path::new(LAUNCHCTL), &["print-disabled", &self.domain]).await?;
+        if self.left_alone() {
+            return Ok(false);
+        }
+        let printed = answered(
+            Path::new(LAUNCHCTL),
+            &["print-disabled", &self.domain],
+            (self.answer_by)(),
+        )
+        .await?;
         succeeded(&printed)?;
         Ok(is_disabled(&String::from_utf8_lossy(&printed.stdout)))
     }
 
     async fn bootstrap(&self, plist: &Path) -> Result<(), String> {
+        if self.left_alone() {
+            return Err("this test host's launchd starts no job".to_owned());
+        }
         let plist = plist.display().to_string();
-        let printed = answered(Path::new(LAUNCHCTL), &["bootstrap", &self.domain, &plist]).await?;
+        let printed = answered(
+            Path::new(LAUNCHCTL),
+            &["bootstrap", &self.domain, &plist],
+            (self.answer_by)(),
+        )
+        .await?;
         succeeded(&printed)
     }
 
     async fn bootout(&self) -> Result<(), String> {
-        let printed = answered(Path::new(LAUNCHCTL), &["bootout", &self.job()]).await?;
+        if self.left_alone() {
+            return Ok(());
+        }
+        let printed = answered(
+            Path::new(LAUNCHCTL),
+            &["bootout", &self.job()],
+            (self.stop_by)(),
+        )
+        .await?;
         succeeded(&printed)
     }
 
-    async fn listener(&self) -> Listener {
-        let address = format!("-iTCP@127.0.0.1:{LISTENER_PORT}");
+    async fn listener(&self) -> Result<Listener, String> {
+        if self.left_alone() {
+            return Ok(Listener::Nobody);
+        }
+        let address = format!("-iTCP@127.0.0.1:{}", self.listener_port);
         // lsof reads the socket table through the process's own table, which macOS
         // shows an app with no team identifier, where netstat lists no socket at all.
-        let held = answered(Path::new(LSOF), &["-nP", &address, "-sTCP:LISTEN", "-Fp"]).await;
-        let pid = held.ok().and_then(|printed| {
-            String::from_utf8_lossy(&printed.stdout)
-                .lines()
-                .find_map(|line| line.strip_prefix('p')?.parse::<u32>().ok())
-        });
-        if let Some(pid) = pid {
-            return executable(pid).map_or_else(
-                || Listener::Unseen(format!("process {pid}")),
-                Listener::Program,
-            );
-        }
-
-        let knocked = tokio::time::timeout(
-            TIME_TO_ANSWER,
-            tokio::net::TcpStream::connect(("127.0.0.1", LISTENER_PORT)),
+        let printed = answered(
+            &self.lsof,
+            &["-nP", &address, "-sTCP:LISTEN", "-Fp"],
+            (self.answer_by)(),
         )
-        .await;
-        match knocked {
-            Ok(Ok(_)) => Listener::Unseen("a process of another account".to_owned()),
-            _ => Listener::Nobody,
+        .await?;
+
+        let Some(pid) = listener_from(&printed)? else {
+            return Ok(Listener::Nobody);
+        };
+
+        Ok(executable(pid).map_or_else(
+            || Listener::Unseen(format!("process {pid}")),
+            Listener::Program,
+        ))
+    }
+
+    async fn port_answers(&self) -> bool {
+        if self.left_alone() {
+            return false;
+        }
+        tokio::select! {
+            biased;
+            () = (self.answer_by)() => false,
+            knocked = tokio::net::TcpStream::connect(("127.0.0.1", self.listener_port)) => knocked.is_ok(),
         }
     }
 }
 
 /// What `program` printed when run with `arguments`, its input closed, once it has
-/// exited, or why not.
-async fn answered(program: &Path, arguments: &[&str]) -> Result<std::process::Output, String> {
+/// exited, or why not. A program not done by `expired` is killed, and one asked
+/// after `expired` is never run.
+async fn answered(
+    program: &Path,
+    arguments: &[&str],
+    expired: impl Future<Output = ()>,
+) -> Result<std::process::Output, String> {
     let name = program
         .file_name()
         .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
@@ -166,10 +278,38 @@ async fn answered(program: &Path, arguments: &[&str]) -> Result<std::process::Ou
         .stdin(Stdio::null())
         .kill_on_drop(true)
         .output();
-    match tokio::time::timeout(TIME_TO_ANSWER, running).await {
-        Err(_) => Err(format!("{name} did not answer in time")),
-        Ok(Err(error)) => Err(format!("{name} could not be run: {error}")),
-        Ok(Ok(output)) => Ok(output),
+    tokio::select! {
+        biased;
+        () = expired => Err(format!("{name} did not answer in time")),
+        output = running => output.map_err(|error| format!("{name} could not be run: {error}")),
+    }
+}
+
+/// Whether the job `launchctl print` exited with `code` about is loaded, or why
+/// that cannot be told from it.
+fn loaded_from(code: Option<i32>, said: impl FnOnce() -> String) -> Result<bool, String> {
+    match code {
+        Some(0) => Ok(true),
+        Some(NOT_LOADED) => Ok(false),
+        _ => Err(format!(
+            "launchd could not say whether the listener's job is loaded: {}",
+            said()
+        )),
+    }
+}
+
+/// Who listens on a port, from what `lsof` exited with and printed about it, or why
+/// that cannot be told. lsof exits 1 and says nothing when nothing listens.
+fn listener_from(printed: &std::process::Output) -> Result<Option<u32>, String> {
+    match printed.status.code() {
+        Some(0) => Ok(String::from_utf8_lossy(&printed.stdout)
+            .lines()
+            .find_map(|line| line.strip_prefix('p')?.parse::<u32>().ok())),
+        Some(1) if printed.stderr.is_empty() => Ok(None),
+        _ => Err(format!(
+            "lsof could not list the listener's port: {}",
+            said(printed)
+        )),
     }
 }
 
@@ -262,6 +402,49 @@ mod tests {
     use super::*;
     use crate::sharing::agent::TARGET;
 
+    fn passed() -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        Box::pin(std::future::ready(()))
+    }
+
+    fn never() -> Pin<Box<dyn Future<Output = ()> + Send>> {
+        Box::pin(std::future::pending())
+    }
+
+    /// A Mac whose Tailscale client is the program at `tailscale`, with no deadline
+    /// that passes before a call is answered.
+    fn with_tailscale(tailscale: &Path) -> Mac {
+        let named = tailscale.display().to_string();
+        Mac {
+            answer_by: never,
+            stop_by: never,
+            ..Mac::from_environment(|name| (name == "TRUNK_TAILSCALE").then(|| named.clone()))
+        }
+    }
+
+    /// A Tailscale client that writes each call's arguments as a line to `called`
+    /// beside it, prints `said` on its error output, and exits with `status`.
+    fn stand_in(folder: &Path, said: &str, status: i32) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let program = folder.join("tailscale");
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\necho \"$*\" >> \"$(dirname \"$0\")/called\"\necho '{said}' >&2\nexit {status}\n"
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        program
+    }
+
+    fn called(folder: &Path) -> Vec<String> {
+        std::fs::read_to_string(folder.join("called"))
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect()
+    }
+
     #[test]
     fn a_port_serve_maps_to_trunks_listener_reads_as_its_target() {
         let printed = br#"{"TCP":{"443":{"HTTPS":true},"47801":{"HTTPS":true}},"Web":{"m5p.tail1234.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3773"}}},"m5p.tail1234.ts.net:47801":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:47811"}}}}}"#;
@@ -326,16 +509,155 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "macos")]
     #[tokio::test]
-    async fn launchctl_print_of_a_label_launchd_has_never_loaded_fails() {
-        let mac = Mac::from_environment(|_| None);
+    async fn mapping_asks_serve_for_the_sharing_port_alone_in_the_background() {
+        let folder = tempfile::tempdir().unwrap();
+        let mac = with_tailscale(&stand_in(folder.path(), "", 0));
 
-        let job = format!("{}/com.joaofnds.trunk.never-loaded", mac.domain);
-        let printed = answered(Path::new(LAUNCHCTL), &["print", &job])
+        mac.map(&format!("{TARGET}/0123456789abcdef0123456789abcdef"))
             .await
             .unwrap();
+        mac.unmap().await.unwrap();
 
-        assert!(!printed.status.success());
+        assert_eq!(
+            called(folder.path()),
+            [
+                "serve --bg --https=47801 http://127.0.0.1:47811/0123456789abcdef0123456789abcdef",
+                "serve --https=47801 off",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mapping_serve_refuses_fails_with_what_tailscale_said() {
+        let folder = tempfile::tempdir().unwrap();
+        let mac = with_tailscale(&stand_in(folder.path(), "serve config denied", 1));
+
+        let refused = mac.map(TARGET).await;
+
+        assert_eq!(refused, Err("serve config denied".to_owned()));
+    }
+
+    #[tokio::test]
+    async fn a_tailscale_past_its_deadline_did_not_answer_in_time_and_is_never_run() {
+        let folder = tempfile::tempdir().unwrap();
+        let mac = Mac {
+            answer_by: passed,
+            ..with_tailscale(&stand_in(folder.path(), "", 0))
+        };
+
+        let status = mac.tailscale().await;
+        let mapped = mac.map(TARGET).await;
+
+        assert_eq!(
+            status.unwrap_err(),
+            "Tailscale on this machine did not answer in time"
+        );
+        assert_eq!(mapped, Err("tailscale did not answer in time".to_owned()));
+        assert!(!folder.path().join("called").exists());
+    }
+
+    #[tokio::test]
+    async fn accounts_past_their_deadline_were_not_listed_in_time() {
+        let mac = Mac {
+            answer_by: passed,
+            ..Mac::from_environment(|_| None)
+        };
+
+        let accounts = mac.accounts().await;
+
+        assert_eq!(
+            accounts.unwrap_err(),
+            "macOS did not list its accounts in time"
+        );
+    }
+
+    #[test]
+    fn a_job_print_finds_is_loaded_and_one_it_cannot_find_is_not() {
+        assert_eq!(loaded_from(Some(0), String::new), Ok(true));
+        assert_eq!(loaded_from(Some(NOT_LOADED), String::new), Ok(false));
+    }
+
+    #[test]
+    fn a_job_print_fails_on_otherwise_is_not_read_as_unloaded() {
+        let failed = loaded_from(Some(5), || "Input/output error".to_owned());
+
+        assert_eq!(
+            failed,
+            Err(
+                "launchd could not say whether the listener's job is loaded: Input/output error"
+                    .to_owned()
+            )
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn the_listener_on_a_port_is_this_process_when_it_holds_the_port() {
+        let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mac = Mac {
+            listener_port: held.local_addr().unwrap().port(),
+            ..with_tailscale(Path::new("/nowhere"))
+        };
+
+        let listener = mac.listener().await.unwrap();
+
+        let Listener::Program(program) = listener else {
+            panic!("lsof named no program: {listener:?}");
+        };
+        assert_eq!(
+            program.canonicalize().unwrap(),
+            std::env::current_exe().unwrap().canonicalize().unwrap()
+        );
+        assert!(mac.port_answers().await);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_port_nothing_holds_has_no_listener_and_does_not_answer() {
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let mac = Mac {
+            listener_port: port,
+            ..with_tailscale(Path::new("/nowhere"))
+        };
+
+        assert_eq!(mac.listener().await, Ok(Listener::Nobody));
+        assert!(!mac.port_answers().await);
+    }
+
+    #[tokio::test]
+    async fn a_socket_table_that_cannot_be_read_is_no_listener_but_a_failure() {
+        let mac = Mac {
+            lsof: "/nowhere/lsof".into(),
+            ..with_tailscale(Path::new("/nowhere"))
+        };
+
+        let listener = mac.listener().await;
+
+        assert!(
+            listener
+                .as_ref()
+                .is_err_and(|why| why.starts_with("lsof could not be run")),
+            "{listener:?}"
+        );
+    }
+
+    #[cfg(feature = "test-util")]
+    #[tokio::test]
+    async fn a_mac_a_test_host_leaves_alone_sees_no_listener_on_a_held_port_and_starts_none() {
+        let held = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mac = Mac {
+            listener_port: held.local_addr().unwrap().port(),
+            ..Mac::from_environment(|name| (name == "TRUNK_LAUNCHD").then(|| "absent".to_owned()))
+        };
+
+        assert_eq!(mac.listener().await, Ok(Listener::Nobody));
+        assert!(!mac.port_answers().await);
+        assert_eq!(mac.loaded().await, Ok(false));
+        assert!(mac.bootstrap(Path::new("/nowhere.plist")).await.is_err());
     }
 }

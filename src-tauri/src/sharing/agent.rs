@@ -2,6 +2,7 @@
 //! and where a Trunk must be installed to share.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::app_identity::RELEASED;
 
@@ -32,8 +33,13 @@ pub fn is_the_listener(target: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-/// How long launchd gives the listener to end its sessions once told to stop.
-const SECONDS_TO_EXIT: i64 = 30;
+/// How long launchd gives the listener to end its sessions once told to stop, after
+/// which it kills it.
+pub const TIME_TO_EXIT: Duration = Duration::from_secs(30);
+
+/// How long a stop of the listener is waited on, a little longer than launchd
+/// waits before it kills it.
+pub const TIME_TO_STOP: Duration = TIME_TO_EXIT.saturating_add(Duration::from_secs(5));
 
 /// Where the launch agent's plist lives under `home`.
 #[must_use]
@@ -72,7 +78,7 @@ pub fn written(program: &Path) -> Vec<u8> {
     // With none, launchd throttles the job's CPU and I/O, and a viewer waits on
     // every command it runs.
     agent.insert("ProcessType".into(), "Interactive".into());
-    agent.insert("ExitTimeOut".into(), SECONDS_TO_EXIT.into());
+    agent.insert("ExitTimeOut".into(), TIME_TO_EXIT.as_secs().into());
     agent.insert(
         "AssociatedBundleIdentifiers".into(),
         plist::Value::Array(vec![RELEASED.into()]),

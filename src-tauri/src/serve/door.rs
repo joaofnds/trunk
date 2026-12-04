@@ -357,6 +357,13 @@ mod tests {
     }
 
     #[test]
+    fn an_upgrade_from_this_machines_own_ipv4_address_mapped_into_ipv6_is_refused() {
+        let head = upgrade_from("X-Forwarded-For: ::ffff:100.111.161.6\r\n", OWNER);
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::FromThisMachine));
+    }
+
+    #[test]
     fn an_upgrade_that_names_no_source_is_refused() {
         assert_eq!(
             answer(&upgrade_from("", OWNER), &delta()),

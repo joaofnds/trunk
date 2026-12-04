@@ -12,6 +12,15 @@ pub mod state;
 
 use state::Places;
 
+/// This account's home folder, or `None` when `HOME` names none, so no file of
+/// sharing's is written relative to wherever Trunk runs.
+#[must_use]
+pub fn home() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
+}
+
 /// Where the Trunk built under `identifier`, running as `program` for the account
 /// whose home is `home`, keeps sharing's files, and whether it may share.
 #[must_use]
@@ -20,7 +29,7 @@ pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
         plist: agent::plist_path(home),
         last_exit: crate::serve::last_exit::path(),
         secret: crate::serve::secret::path(),
-        not_installed: agent::installed(&program, home, identifier).err(),
+        cannot_share: agent::installed(&program, home, identifier).err(),
         program,
         macos: cfg!(target_os = "macos"),
     }
@@ -36,7 +45,7 @@ pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
 ///
 /// Returns why when the plist cannot be rewritten.
 pub fn repair(places: &Places) -> std::io::Result<bool> {
-    if places.not_installed.is_some() {
+    if places.cannot_share.is_some() {
         return Ok(false);
     }
     let Ok(written) = std::fs::read(&places.plist) else {
@@ -107,7 +116,7 @@ mod tests {
     fn a_trunk_that_may_not_share_rewrites_no_plist() {
         let home = tempfile::tempdir().unwrap();
         let mut places = installed(home.path());
-        places.not_installed = Some("Trunk is not installed in Applications".into());
+        places.cannot_share = Some("Trunk is not installed in Applications".into());
         let gone = home.path().join("Old.app/Contents/MacOS/trunk");
         std::fs::write(&places.plist, agent::written(&gone)).unwrap();
 

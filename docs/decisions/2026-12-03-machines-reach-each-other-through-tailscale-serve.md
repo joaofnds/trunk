@@ -44,7 +44,13 @@ Trunk-only HTTPS port, 47801, to that listener. launchd starts the agent at logi
 again whenever the listener fails, a crash among them, no more often than every ten
 seconds. Every stop the listener means, told to or because the Mac may not share,
 exits 0 and writes why to a last-exit line the Settings dialog shows, and launchd
-leaves it stopped, so a reason that holds cannot start it again in a loop. Turned off, it removes the mapping, stops the listener and removes the agent. Trunk touches only its own mapping and never
+leaves it stopped, so a reason that holds cannot start it again in a loop. Turn On
+removes the last-exit line an earlier run left, so the dialog never shows an old
+reason as the new one. Turned off, it removes the mapping, stops the listener, and
+once launchd no longer has the job, which it keeps until the listener's process has
+ended, removes the agent, the secret and the last-exit line, so the line the
+listener writes as it ends goes with them. Turn On and Turn Off run one at a time,
+whichever window asks. Trunk touches only its own mapping and never
 runs `tailscale serve reset`, which clears the user's other mappings. A machine that
 agents work on rarely has a Trunk window open, so the server cannot depend on one
 (João, 2026-12-03). The server runs inside the user's login session, so the keychain

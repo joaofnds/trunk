@@ -123,7 +123,8 @@ impl Secret {
     }
 }
 
-/// Remove the secret at `path`, which is no error when there is none.
+/// Remove the file at `path`, the secret or another of sharing's, which is no error
+/// when there is none.
 ///
 /// # Errors
 ///

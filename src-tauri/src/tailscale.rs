@@ -114,8 +114,9 @@ impl Tailscale {
             .kill_on_drop(true)
             .output();
         let output = tokio::select! {
-            output = asked => output,
+            biased;
             () = expired => return Err(unasked("Tailscale on this machine did not answer in time")),
+            output = asked => output,
         }
         .map_err(|error| {
             unasked(&format!(

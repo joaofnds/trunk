@@ -222,6 +222,18 @@ add. To stop sharing, end the listener, remove only that mapping with
 `tailscale serve --https=47801 off`, and delete the secret. Never run
 `tailscale serve reset`, which removes the user's other mappings too.
 
+The setting reads two things of the Mac's that its tests stand in for, and each can be
+checked by hand. Whether launchd has the listener's job is the exit status of
+`launchctl print gui/$(id -u)/com.joaofnds.trunk.serve`: 0 when it has it, 113 when
+it does not (observed 2026-12-04 on macOS 27.2.1, for a label never loaded), and any
+other status the dialog shows as a reason the Mac cannot share. Which process of this
+account listens on the port is what
+`lsof -nP -iTCP@127.0.0.1:47811 -sTCP:LISTEN -Fp` prints, which exits 1 and prints
+nothing when none does (observed the same day). When none does and the port still
+takes a connection, a process of another account holds it. Turn Off waits up to 35
+seconds for the job to go, five more than launchd gives the listener before it kills
+it.
+
 The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
 starts no more sessions, refusing one still being let in, tells each session to end,
 which it does once its commands have answered, and exits 0 once none runs. A second
