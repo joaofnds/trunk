@@ -1509,6 +1509,16 @@ mod tests {
     }
 
     #[test]
+    fn the_previous_hunk_from_a_hunks_header_goes_to_the_hunk_before() {
+        let mut app = two_hunks_app();
+        app.apply(Action::NextHunk, 10);
+
+        app.apply(Action::PreviousHunk, 10);
+
+        assert_eq!(app.diff_offset, 0);
+    }
+
+    #[test]
     fn opening_a_ref_in_the_sidebar_closes_the_diff_to_show_its_commit() {
         let mut app = files_app();
         app.apply(Action::Open, 10);

@@ -154,6 +154,32 @@ mod tests {
     }
 
     #[test]
+    fn the_motion_pane_and_open_keys_each_reach_their_action() {
+        let keys = [
+            (KeyCode::Char('j'), Action::Down),
+            (KeyCode::Down, Action::Down),
+            (KeyCode::Char('k'), Action::Up),
+            (KeyCode::Up, Action::Up),
+            (KeyCode::Char('g'), Action::Top),
+            (KeyCode::Home, Action::Top),
+            (KeyCode::Char('G'), Action::Bottom),
+            (KeyCode::End, Action::Bottom),
+            (KeyCode::PageDown, Action::PageDown),
+            (KeyCode::PageUp, Action::PageUp),
+            (KeyCode::Tab, Action::NextPane),
+            (KeyCode::BackTab, Action::PreviousPane),
+            (KeyCode::Enter, Action::Open),
+            (KeyCode::Char('['), Action::ToggleSidebar),
+            (KeyCode::Char(']'), Action::ToggleDetail),
+        ];
+
+        let reached: Vec<_> = keys.iter().map(|&(code, _)| action(key(code))).collect();
+
+        let wanted: Vec<_> = keys.iter().map(|&(_, wanted)| Some(wanted)).collect();
+        assert_eq!(reached, wanted);
+    }
+
+    #[test]
     fn a_question_mark_lists_the_keys() {
         let question = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::SHIFT);
 
