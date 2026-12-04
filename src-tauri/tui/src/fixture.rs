@@ -1,4 +1,5 @@
-//! Repositories the tests build, each in a directory removed when it drops.
+//! Repositories the tests build, each in a directory removed when it drops, and the
+//! commits a graph lists.
 
 use std::fs;
 use std::path::Path;
@@ -7,6 +8,7 @@ use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 use trunk_git::repository::index_entry;
+use trunk_git::types::GraphCommit;
 
 pub fn signature() -> Signature<'static> {
     Signature::new(
@@ -101,4 +103,28 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 
     let theirs = repo.find_annotated_commit(theirs).unwrap();
     repo.merge(&[&theirs], None, None).unwrap();
+}
+
+/// A commit as the graph lists it, on the first lane with no parents and no refs.
+pub fn graph_commit(oid: &str, summary: &str) -> GraphCommit {
+    GraphCommit {
+        oid: oid.to_owned(),
+        short_oid: oid.chars().take(7).collect(),
+        summary: summary.to_owned(),
+        body: None,
+        author_name: "Ada Lovelace".to_owned(),
+        author_email: "ada@example.invalid".to_owned(),
+        author_timestamp: 0,
+        parent_oids: Vec::new(),
+        column: 0,
+        color_index: 0,
+        edges: Vec::new(),
+        refs: Vec::new(),
+        is_head: false,
+        is_merge: false,
+        is_branch_tip: false,
+        is_stash: false,
+        in_head_chain: false,
+        lane_ref: None,
+    }
 }

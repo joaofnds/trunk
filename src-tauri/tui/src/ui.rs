@@ -184,6 +184,9 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
 /// What follows each hint.
 const SPACING: &str = "   ";
 
+/// What the footer shows before the query of a search being typed.
+const PROMPT: &str = "/";
+
 fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let words = Style::new().fg(theme::TEXT_SUBTLE);
     let noun = if app.commit_count() == 1 {
@@ -196,12 +199,21 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let room = usize::from(area.width).saturating_sub(count.chars().count() + GAP.len());
 
     let mut spans = vec![Span::raw(" ")];
-    match app.notice() {
-        Some(notice) => spans.push(Span::styled(
+    match (app.prompt(), app.notice()) {
+        (Some(query), _) => {
+            let shown = tail(query, room.saturating_sub(PROMPT.len() + 1));
+            let typed = u16::try_from(1 + PROMPT.len() + cells(shown)).unwrap_or(area.width);
+            spans.push(Span::styled(
+                format!("{PROMPT}{shown}"),
+                Style::new().fg(theme::TEXT_STRONG),
+            ));
+            frame.set_cursor_position((area.x + typed, area.y));
+        }
+        (None, Some(notice)) => spans.push(Span::styled(
             truncate(&notice.to_string(), room.saturating_sub(1)),
             Style::new().fg(theme::WARNING),
         )),
-        None => spans.extend(hint_spans(&hints(app), room, words)),
+        (None, None) => spans.extend(hint_spans(&hints(app), room, words)),
     }
     let count = Line::styled(count, words).right_aligned();
 
@@ -239,14 +251,16 @@ type Hint = (&'static str, &'static str);
 /// keeps only the first. `?` lists them all.
 fn hints(app: &App) -> Vec<Hint> {
     match app.focus {
-        Focus::Graph => vec![
+        Focus::Graph => [
             ("?", "keys"),
             ("j/k", "move"),
             ("enter", "files"),
-            ("h/l", "pane"),
-            ("[ ]", "hide"),
-            ("q", "quit"),
-        ],
+            ("/", "find"),
+        ]
+        .into_iter()
+        .chain(app.searched().then_some(("n/N", "next")))
+        .chain([("h/l", "pane"), ("[ ]", "hide"), ("q", "quit")])
+        .collect(),
         Focus::Sidebar => vec![
             ("?", "keys"),
             ("j/k", "move"),
@@ -1169,6 +1183,21 @@ fn graphemes(text: &str) -> impl Iterator<Item = (&str, usize)> {
         .map(|grapheme| (grapheme, usize::from(grapheme.cell_width())))
 }
 
+/// The end of `text` that fits in `width` cells.
+fn tail(text: &str, width: usize) -> &str {
+    let mut used = 0;
+    let mut start = text.len();
+    for (index, grapheme) in text.grapheme_indices(true).rev() {
+        used += usize::from(grapheme.cell_width());
+        if used > width {
+            break;
+        }
+        start = index;
+    }
+
+    &text[start..]
+}
+
 /// The cells `text` takes once ratatui draws it.
 fn cells(text: &str) -> usize {
     graphemes(text).map(|(_, width)| width).sum()
@@ -1180,7 +1209,7 @@ mod tests {
     use ratatui::backend::TestBackend;
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
-    use ratatui::layout::Rect;
+    use ratatui::layout::{Position, Rect};
     use ratatui::style::Style;
 
     use super::{draw, page};
@@ -1190,7 +1219,7 @@ mod tests {
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs};
-    use crate::theme;
+    use crate::{keymap, theme};
 
     const NOW_MINUTE: i64 = 30_000_000;
 
@@ -1330,10 +1359,10 @@ mod tests {
         let footer = |width| screen(&mut app(), width, 10)[9].trim_end().to_owned();
 
         assert_eq!(
-            (footer(54), footer(53)),
+            (footer(52), footer(51)),
             (
-                " ? keys   j/k move   enter files   h/l pane  1 commit".to_owned(),
-                " ? keys   j/k move   enter files            1 commit".to_owned()
+                " ? keys   j/k move   enter files   / find  1 commit".to_owned(),
+                " ? keys   j/k move   enter files          1 commit".to_owned()
             )
         );
     }
@@ -1343,13 +1372,84 @@ mod tests {
     }
 
     #[test]
-    fn the_footer_on_the_graph_offers_the_files_and_quitting() {
+    fn the_footer_on_the_graph_offers_the_files_finding_and_quitting() {
         let hints = footer(&mut app());
 
         assert!(
-            hints.starts_with(" ? keys   j/k move   enter files   h/l pane   [ ] hide   q quit "),
+            hints.starts_with(
+                " ? keys   j/k move   enter files   / find   h/l pane   [ ] hide   q quit "
+            ),
             "{hints:?}"
         );
+    }
+
+    #[test]
+    fn the_footer_on_the_graph_offers_the_next_match_once_a_search_ran() {
+        let mut app = app();
+        typed(&mut app, "/add<enter>");
+
+        let hints = footer(&mut app);
+
+        assert!(
+            hints.starts_with(" ? keys   j/k move   enter files   / find   n/N next   h/l pane "),
+            "{hints:?}"
+        );
+    }
+
+    /// Presses `keys` on `app`, as [`crate::keyboard::parse`] reads them.
+    fn typed(app: &mut App, keys: &str) {
+        for key in crate::keyboard::parse(keys) {
+            keymap::press(app, key, Rect::new(0, 0, 132, 12));
+        }
+    }
+
+    #[test]
+    fn the_footer_shows_the_query_typed_after_a_slash() {
+        let mut app = app();
+        typed(&mut app, "/fix");
+
+        let footer = footer(&mut app);
+
+        assert!(footer.starts_with(" /fix   "), "{footer:?}");
+    }
+
+    #[test]
+    fn a_search_that_finds_nothing_says_so_in_the_footer() {
+        let mut app = app();
+        typed(&mut app, "/zzz<enter>");
+
+        let footer = footer(&mut app);
+
+        assert!(
+            footer.starts_with(" no commit matches \"zzz\"  "),
+            "{footer:?}"
+        );
+    }
+
+    #[test]
+    fn the_cursor_sits_after_the_query_typed() {
+        let mut app = app();
+        typed(&mut app, "/fix");
+        let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
+
+        terminal
+            .draw(|frame| draw(frame, &mut app, NOW_MINUTE))
+            .unwrap();
+
+        assert_eq!(
+            terminal.get_cursor_position().unwrap(),
+            Position::new(5, 11)
+        );
+    }
+
+    #[test]
+    fn a_query_too_long_for_the_footer_shows_its_end() {
+        let mut app = app();
+        typed(&mut app, &format!("/{}end", "x".repeat(200)));
+
+        let footer = footer(&mut app);
+
+        assert_eq!(footer, format!(" /{}end  1 commit ", "x".repeat(116)));
     }
 
     #[test]

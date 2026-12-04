@@ -21,6 +21,8 @@ const KEYS: &[(&str, &str)] = &[
     ("}/{", "next or previous hunk"),
     ("e", "open the file in the editor"),
     ("s/u", "stage or unstage the file, or the hunk on top"),
+    ("/", "find a commit by message, author or SHA"),
+    ("n/N", "the next or previous commit found"),
     ("R", "read the repository again"),
     ("h/l ←/→", "the pane to the left or right"),
     ("tab/S-tab", "cycle the panes"),

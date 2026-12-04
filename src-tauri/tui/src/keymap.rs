@@ -8,13 +8,20 @@ use crate::app::{Action, App};
 use crate::ui;
 
 /// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves.
-/// A key's release changes nothing, and a key that does nothing else closes the key
-/// list, which says any key closes it.
+///
+/// A key's release changes nothing, a key typed into the search prompt is text, and a
+/// key that does nothing else closes the key list, which says any key closes it.
 pub fn press(app: &mut App, key: KeyEvent, area: Rect) {
     if key.kind != KeyEventKind::Press {
         return;
     }
-    match action(key) {
+    let pressed = if app.prompt().is_some() {
+        prompt_action(key)
+    } else {
+        action(key)
+    };
+
+    match pressed {
         Some(action) => {
             let page = ui::page(area, app);
             app.apply(action, page);
@@ -33,6 +40,9 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('q') => Some(Action::Close),
         KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Char('?') => Some(Action::Help),
+        KeyCode::Char('/') => Some(Action::Find),
+        KeyCode::Char('n') => Some(Action::NextMatch),
+        KeyCode::Char('N') => Some(Action::PreviousMatch),
         KeyCode::Char('R') => Some(Action::Refresh),
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
@@ -59,12 +69,25 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
     }
 }
 
+/// What `key` does while the search prompt is open: a character types itself and
+/// backspace erases one, and every other key does what it does anywhere.
+#[must_use]
+pub const fn prompt_action(key: KeyEvent) -> Option<Action> {
+    match key.code {
+        KeyCode::Char(character) if !key.modifiers.contains(KeyModifiers::CONTROL) => {
+            Some(Action::Type(character))
+        }
+        KeyCode::Backspace => Some(Action::Erase),
+        _ => action(key),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::app::Action;
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
-    use super::action;
+    use super::{action, prompt_action};
 
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
@@ -193,6 +216,62 @@ mod tests {
         let capital_r = KeyEvent::new(KeyCode::Char('R'), KeyModifiers::SHIFT);
 
         assert_eq!(action(capital_r), Some(Action::Refresh));
+    }
+
+    #[test]
+    fn a_slash_finds_and_n_steps_through_what_it_found() {
+        let actions = [
+            action(key(KeyCode::Char('/'))),
+            action(key(KeyCode::Char('n'))),
+            action(KeyEvent::new(KeyCode::Char('N'), KeyModifiers::SHIFT)),
+        ];
+
+        assert_eq!(
+            actions,
+            [
+                Some(Action::Find),
+                Some(Action::NextMatch),
+                Some(Action::PreviousMatch)
+            ]
+        );
+    }
+
+    #[test]
+    fn in_the_prompt_a_character_types_itself_whatever_else_it_does() {
+        let actions = [
+            prompt_action(key(KeyCode::Char('j'))),
+            prompt_action(KeyEvent::new(KeyCode::Char('N'), KeyModifiers::SHIFT)),
+            prompt_action(key(KeyCode::Char('/'))),
+        ];
+
+        assert_eq!(
+            actions,
+            [
+                Some(Action::Type('j')),
+                Some(Action::Type('N')),
+                Some(Action::Type('/'))
+            ]
+        );
+    }
+
+    #[test]
+    fn in_the_prompt_backspace_erases_and_the_other_keys_act_as_anywhere() {
+        let actions = [
+            prompt_action(key(KeyCode::Backspace)),
+            prompt_action(key(KeyCode::Enter)),
+            prompt_action(key(KeyCode::Esc)),
+            prompt_action(control('c')),
+        ];
+
+        assert_eq!(
+            actions,
+            [
+                Some(Action::Erase),
+                Some(Action::Open),
+                Some(Action::Back),
+                Some(Action::Quit)
+            ]
+        );
     }
 
     #[test]

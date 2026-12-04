@@ -6,6 +6,9 @@ frontends say the same thing in the same words. Add a term when you learn one.
 
 ## Repository
 
+**SHA**: the hash that names a commit, written as 40 hex digits. Its first few digits
+name the commit too, as long as no other commit starts with them.
+
 **Ref**: a name pointing at a commit: a local branch, a remote-tracking branch, a tag, or
 a stash entry.
 

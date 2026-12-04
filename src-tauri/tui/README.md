@@ -30,6 +30,8 @@ A conflicted file's diff shows it against HEAD, conflict markers and all.
 | `s` `u` | In the files, stage the selected unstaged file or unstage the selected staged file. In the diff, stage or unstage the hunk at the top of the pane alone. A conflicted file is left for git to resolve |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
+| `/` | In the graph, find a commit whose message or author holds what you type, or whose SHA starts with it, without regard to case. Enter selects the first one below the selection, wrapping round to the top, and Esc leaves the selection where it was |
+| `n` `N` | In the graph, select the next commit the last search finds, below or above the selection |
 | `R` | Read the repository again, for a change the app did not see. It follows changes on its own, and the footer says when it cannot |
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |

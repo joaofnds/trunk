@@ -10,6 +10,7 @@ use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection}
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
+use crate::search::Pattern;
 use crate::staging::{Part, Refusal, Staging};
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
@@ -27,6 +28,8 @@ pub enum Notice {
     EditorFailed(EditorFailure),
     /// The changes asked to move stayed where they were.
     NotStaged(Staging, Refusal),
+    /// No commit in the graph holds what the search looked for.
+    NotFound(Pattern),
 }
 
 impl fmt::Display for Notice {
@@ -46,6 +49,20 @@ impl fmt::Display for Notice {
             Self::NotStaged(staging, refusal) => {
                 write!(formatter, "could not {staging}: {refusal}")
             }
+            Self::NotFound(pattern) => write!(formatter, "no commit matches \"{pattern}\""),
+        }
+    }
+}
+
+impl Notice {
+    /// Whether the notice tells of something the last key did, so the next key ends it,
+    /// where the others hold for as long as what caused them does.
+    const fn ends_with_the_next_key(&self) -> bool {
+        match self {
+            Self::NotAFile(_) | Self::EditorFailed(_) | Self::NotStaged(..) | Self::NotFound(_) => {
+                true
+            }
+            Self::ReadFailed(_) | Self::NotFollowing(_) => false,
         }
     }
 }
@@ -112,6 +129,16 @@ pub enum Action {
     Refresh,
     /// Lists every key until the next key.
     Help,
+    /// Opens the prompt for a search of the graph.
+    Find,
+    /// Types a character into the open prompt.
+    Type(char),
+    /// Erases the last character of the open prompt, closing it when there is none.
+    Erase,
+    /// Selects the next row the last search finds, below the selection.
+    NextMatch,
+    /// Selects the next row the last search finds, above the selection.
+    PreviousMatch,
     Quit,
 }
 
@@ -252,6 +279,10 @@ pub struct App {
     pub diff_offset: usize,
     /// Whether the list of every key is open over the panes.
     help: bool,
+    /// The query typed after `/`, while its prompt is open.
+    prompt: Option<String>,
+    /// What the last search looked for.
+    pattern: Option<Pattern>,
     /// Every notice still in force, oldest first. The footer shows the newest.
     notices: Vec<Notice>,
     asked: Asked,
@@ -286,6 +317,8 @@ impl App {
                 diff: false,
             },
             help: false,
+            prompt: None,
+            pattern: None,
             revision: 0,
             detail: None,
             diff: None,
@@ -458,6 +491,18 @@ impl App {
         }
     }
 
+    /// The query typed so far, while the search prompt is open.
+    #[must_use]
+    pub fn prompt(&self) -> Option<&str> {
+        self.prompt.as_deref()
+    }
+
+    /// Whether a search has run, so `n` and `N` have something to find.
+    #[must_use]
+    pub const fn searched(&self) -> bool {
+        self.pattern.is_some()
+    }
+
     #[must_use]
     pub const fn help_shown(&self) -> bool {
         self.help
@@ -628,20 +673,28 @@ impl App {
 
     /// Applies `action`, where a page is `page` rows of the focused pane.
     pub fn apply(&mut self, action: Action, page: usize) {
-        self.notices.retain(|notice| {
-            !matches!(
-                notice,
-                Notice::NotAFile(_) | Notice::EditorFailed(_) | Notice::NotStaged(..)
-            )
-        });
+        self.notices
+            .retain(|notice| !notice.ends_with_the_next_key());
 
         if self.help {
             self.help = false;
             self.quit = action == Action::Quit;
             return;
         }
+        if let Some(query) = self.prompt.take() {
+            self.apply_to_prompt(query, action);
+            return;
+        }
         match action {
             Action::Help => self.help = true,
+            Action::Find if self.focus == Focus::Graph => self.prompt = Some(String::new()),
+            Action::NextMatch if self.focus == Focus::Graph => self.select_match(true),
+            Action::PreviousMatch if self.focus == Focus::Graph => self.select_match(false),
+            Action::Find
+            | Action::NextMatch
+            | Action::PreviousMatch
+            | Action::Type(_)
+            | Action::Erase => {}
             Action::Quit => self.quit = true,
             Action::Refresh => self.asked.refresh = true,
             Action::Edit => self.asked.job = self.edit().map(Job::Edit),
@@ -720,6 +773,65 @@ impl App {
                 }
             },
         }
+    }
+
+    /// Applies `action` to the open prompt, which holds `query`.
+    fn apply_to_prompt(&mut self, mut query: String, action: Action) {
+        match action {
+            Action::Type(character) => {
+                query.push(character);
+                self.prompt = Some(query);
+            }
+            Action::Erase => {
+                if query.pop().is_some() {
+                    self.prompt = Some(query);
+                }
+            }
+            Action::Open => self.search(&query),
+            Action::Quit => self.quit = true,
+            Action::Back => {}
+            _ => self.prompt = Some(query),
+        }
+    }
+
+    /// Looks for `query` in the graph, from the row below the selection round to the
+    /// selection itself.
+    fn search(&mut self, query: &str) {
+        let Some(pattern) = Pattern::new(query) else {
+            return;
+        };
+
+        self.pattern = Some(pattern);
+        self.select_match(true);
+    }
+
+    /// Selects the next row the last search finds, below the selection or else above it.
+    fn select_match(&mut self, downward: bool) {
+        let Some(pattern) = &self.pattern else {
+            return;
+        };
+
+        match self.next_match(pattern, downward) {
+            Some(row) => self.graph_row = row,
+            None => self.note(Notice::NotFound(pattern.clone())),
+        }
+    }
+
+    /// The first row `pattern` finds below the selection, or else above it, wrapping round
+    /// at the end of the graph and ending at the selection itself.
+    fn next_match(&self, pattern: &Pattern, downward: bool) -> Option<usize> {
+        let rows = self.row_count();
+        let row_at = |step| {
+            if downward {
+                (self.graph_row + step) % rows
+            } else {
+                (self.graph_row + rows - step) % rows
+            }
+        };
+
+        (1..=rows)
+            .map(row_at)
+            .find(|&row| matches!(self.row(row), Row::Commit(commit) if pattern.finds(commit)))
     }
 
     /// The shown pane beside the focused one, to the right or else to the left, wrapping
@@ -933,6 +1045,11 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::Unstage
         | Action::Refresh
         | Action::Help
+        | Action::Find
+        | Action::Type(_)
+        | Action::Erase
+        | Action::NextMatch
+        | Action::PreviousMatch
         | Action::Quit => current,
     }
 }
@@ -1051,6 +1168,8 @@ mod tests {
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
+    use crate::fixture::graph_commit;
+    use crate::search::Pattern;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
     use crate::staging::{Part, Staging};
 
@@ -1096,6 +1215,159 @@ mod tests {
         let commits = vec![commit("c", &["b"]), commit("b", &["a"]), commit("a", &[])];
 
         App::new("repo".to_owned(), &refs, commits, false)
+    }
+
+    /// The app on five commits, top to bottom "feat: draw the graph", "fix: the footer",
+    /// "docs: the readme", "fix: the scroll" and "feat: first".
+    fn search_app() -> App {
+        let commits = vec![
+            graph_commit("e0", "feat: draw the graph"),
+            graph_commit("d0", "fix: the footer"),
+            graph_commit("c0", "docs: the readme"),
+            graph_commit("b0", "fix: the scroll"),
+            graph_commit("a0", "feat: first"),
+        ];
+
+        App::new("repo".to_owned(), &Refs::default(), commits, false)
+    }
+
+    /// Opens the search prompt, types `query` and confirms it, as `/`, the query and
+    /// enter do.
+    fn search(app: &mut App, query: &str) {
+        app.apply(Action::Find, 10);
+        query
+            .chars()
+            .for_each(|character| app.apply(Action::Type(character), 10));
+        app.apply(Action::Open, 10);
+    }
+
+    macro_rules! search_cases {
+        ($($name:ident: [$($before:expr),*], $query:expr, [$($after:expr),*] => $row:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let mut app = search_app();
+                $(app.apply($before, 10);)*
+
+                search(&mut app, $query);
+                $(app.apply($after, 10);)*
+
+                assert_eq!(app.graph_row, $row);
+            }
+        )*};
+    }
+
+    search_cases! {
+        a_search_selects_the_first_match_below_the_selection: [], "fix", [] => 1,
+        a_search_starts_below_the_selected_row: [Action::Down], "fix", [] => 3,
+        a_search_from_the_last_match_wraps_round_to_the_first: [Action::Bottom], "fix", [] => 1,
+        a_search_finds_the_selected_row_when_no_other_matches: [Action::Down], "footer", [] => 1,
+        a_search_with_no_match_keeps_the_selection: [Action::Down, Action::Down], "nothing", [] => 2,
+        n_selects_the_next_match_below: [], "fix", [Action::NextMatch] => 3,
+        n_from_the_last_match_wraps_round_to_the_first: [], "fix", [Action::NextMatch, Action::NextMatch] => 1,
+        capital_n_selects_the_previous_match_above: [], "fix", [Action::NextMatch, Action::PreviousMatch] => 1,
+        capital_n_from_the_first_match_wraps_round_to_the_last: [], "fix", [Action::PreviousMatch] => 3,
+        capital_n_steps_up_one_match_rather_than_down: [], "the", [Action::PreviousMatch] => 0,
+    }
+
+    #[test]
+    fn n_before_any_search_keeps_the_selection() {
+        let mut app = search_app();
+
+        app.apply(Action::NextMatch, 10);
+
+        assert_eq!(app.graph_row, 0);
+    }
+
+    #[test]
+    fn esc_closes_the_prompt_and_leaves_n_to_find_the_last_search() {
+        let mut app = search_app();
+        search(&mut app, "fix");
+        app.apply(Action::Find, 10);
+        app.apply(Action::Type('x'), 10);
+
+        app.apply(Action::Back, 10);
+        app.apply(Action::NextMatch, 10);
+
+        assert_eq!((app.prompt(), app.graph_row), (None, 3));
+    }
+
+    macro_rules! prompt_cases {
+        ($($name:ident: [$($action:expr),*] => $prompt:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let mut app = search_app();
+
+                $(app.apply($action, 10);)*
+
+                assert_eq!(app.prompt(), $prompt);
+            }
+        )*};
+    }
+
+    prompt_cases! {
+        erasing_takes_the_last_character_off_the_query:
+            [Action::Find, Action::Type('a'), Action::Type('b'), Action::Erase] => Some("a"),
+        erasing_an_empty_query_closes_the_prompt: [Action::Find, Action::Erase] => None,
+        a_slash_outside_the_graph_opens_no_prompt: [Action::FocusRight, Action::Find] => None,
+        moving_while_the_prompt_is_open_keeps_it_open: [Action::Find, Action::Down] => Some(""),
+    }
+
+    #[test]
+    fn quitting_while_the_prompt_is_open_quits() {
+        let mut app = search_app();
+        app.apply(Action::Find, 10);
+
+        app.apply(Action::Quit, 10);
+
+        assert!(app.quit);
+    }
+
+    #[test]
+    fn a_search_with_no_match_says_so_until_the_next_key() {
+        let mut app = search_app();
+
+        search(&mut app, "Nothing");
+        let said = app.notice().cloned();
+        app.apply(Action::Down, 10);
+
+        assert_eq!(
+            (said, app.notice()),
+            (
+                Some(Notice::NotFound(Pattern::new("Nothing").unwrap())),
+                None
+            )
+        );
+    }
+
+    macro_rules! outside_the_graph_cases {
+        ($($name:ident: $action:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let mut app = search_app();
+                search(&mut app, "fix");
+                app.apply(Action::FocusRight, 10);
+
+                app.apply($action, 10);
+
+                assert_eq!(app.graph_row, 1);
+            }
+        )*};
+    }
+
+    outside_the_graph_cases! {
+        n_outside_the_graph_keeps_the_selection: Action::NextMatch,
+        capital_n_outside_the_graph_keeps_the_selection: Action::PreviousMatch,
+    }
+
+    #[test]
+    fn typing_after_a_slash_builds_the_query() {
+        let mut app = search_app();
+        app.apply(Action::Find, 10);
+
+        app.apply(Action::Type('f'), 10);
+        app.apply(Action::Type('i'), 10);
+
+        assert_eq!(app.prompt(), Some("fi"));
     }
 
     #[test]
