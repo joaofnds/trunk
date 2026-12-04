@@ -11,7 +11,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
 use crate::detail::{ChangedFile, Changes, Commit, Detail, Status};
-use crate::rails::{self, Cell};
+use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
 
 const WIDE_TERMINAL: u16 = 120;
@@ -332,7 +332,12 @@ fn draw_graph(frame: &mut Frame<'_>, app: &mut App, regions: &Regions, now_minut
     let lines: Vec<Line<'_>> = (app.graph_offset..app.row_count())
         .take(height)
         .map(|index| {
-            let line = graph_line(app.row(index), app.rails(index), &columns, now_minute);
+            let line = graph_line(
+                app.row(index),
+                (app.rails(index), app.glyphs),
+                &columns,
+                now_minute,
+            );
             if index == app.graph_row {
                 line.style(Style::new().bg(selection(app.focus, Focus::Graph)))
             } else {
@@ -432,7 +437,12 @@ fn header_line(columns: &Columns) -> Line<'static> {
     )
 }
 
-fn graph_line(row: Row<'_>, rails: &[Cell], columns: &Columns, now_minute: i64) -> Line<'static> {
+fn graph_line(
+    row: Row<'_>,
+    rails: (&[Cell], Glyphs),
+    columns: &Columns,
+    now_minute: i64,
+) -> Line<'static> {
     let mut spans = Vec::new();
     match row {
         Row::Wip => {
@@ -550,19 +560,29 @@ fn ref_spans(commit: &GraphCommit, label: Option<&RefLabel>) -> Vec<Span<'static
 }
 
 /// The row's rail cells, padded to `width`. On a row with a ref, the empty cells left of
-/// the node carry the ref's rule through to it.
-fn rail_spans(rails: &[Cell], width: usize, rule: Option<(usize, usize)>) -> Vec<Span<'static>> {
+/// the node carry the ref's rule through to it, and the node reaches out to meet it.
+fn rail_spans(
+    (rails, glyphs): (&[Cell], Glyphs),
+    width: usize,
+    rule: Option<(usize, usize)>,
+) -> Vec<Span<'static>> {
     let mut spans: Vec<Span<'static>> = rails
         .iter()
         .enumerate()
-        .map(|(x, cell)| match rule {
-            Some((column, color)) if x < rails::lane_x(column) && cell.glyph == ' ' => {
+        .map(|(x, &cell)| match rule {
+            Some((column, color)) if x < rails::lane_x(column) && cell.is_empty() => {
                 Span::styled("─", Style::new().fg(theme::lane(color)))
             }
-            _ => Span::styled(
-                cell.glyph.to_string(),
-                Style::new().fg(theme::lane(cell.color)),
-            ),
+            _ => {
+                let cell = match rule {
+                    Some((column, _)) if x == rails::lane_x(column) => cell.joined_from_left(),
+                    _ => cell,
+                };
+                Span::styled(
+                    cell.glyph(glyphs).to_string(),
+                    Style::new().fg(theme::lane(cell.color)),
+                )
+            }
         })
         .collect();
     spans.push(Span::raw(" ".repeat(width.saturating_sub(rails.len()))));
@@ -1695,5 +1715,18 @@ mod tests {
 
         assert_eq!(unfocused, Some(theme::TEXT_STRONG));
         assert_eq!(style_of(&mut app, "1234567").fg, Some(theme::ACCENT));
+    }
+
+    #[test]
+    fn with_branch_glyphs_a_ref_rule_runs_into_its_node() {
+        let mut app = app();
+        app.glyphs = crate::rails::Glyphs::Branch;
+
+        let screen = screen(&mut app, 132, 10);
+
+        assert!(
+            line_with(&screen, "main ─").contains("─\u{F5F2}"),
+            "{screen:#?}"
+        );
     }
 }

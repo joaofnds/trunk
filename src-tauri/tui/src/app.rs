@@ -5,7 +5,7 @@ use trunk_git::types::GraphCommit;
 use std::collections::BTreeMap;
 
 use crate::detail::{Detail, Selection};
-use crate::rails::{self, Cell};
+use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
@@ -101,6 +101,8 @@ pub struct App {
     /// Drawn from `commits` once, so it holds only while they are never changed.
     rails: Vec<Vec<Cell>>,
     pub focus: Focus,
+    /// The characters the graph is drawn in, which depend on the terminal.
+    pub glyphs: Glyphs,
     shown: Panes,
     /// The detail last read, and the row it was read for. A read that failed holds the
     /// error to show in its place.
@@ -140,6 +142,7 @@ impl App {
             worktree_dirty,
             rails,
             focus: Focus::Graph,
+            glyphs: Glyphs::Box,
             shown: Panes {
                 sidebar: true,
                 detail: true,

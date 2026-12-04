@@ -15,7 +15,8 @@ use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
 use trunk_tui::app::Action;
-use trunk_tui::{loader, ui};
+use trunk_tui::rails::Glyphs;
+use trunk_tui::{loader, terminal, ui};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -37,6 +38,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    app.glyphs = terminal::from_env(|name| std::env::var(name).ok()).unwrap_or(Glyphs::Box);
     let page = usize::from(height.saturating_sub(3));
     for key in keys.chars() {
         let action = match key {

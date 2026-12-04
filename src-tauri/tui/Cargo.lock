@@ -1907,6 +1907,7 @@ version = "0.1.0"
 dependencies = [
  "git2",
  "ratatui",
+ "rustix",
  "tempfile",
  "trunk-git",
  "unicode-segmentation",

@@ -5,5 +5,6 @@ pub mod loader;
 pub mod rails;
 pub mod rows;
 pub mod sidebar;
+pub mod terminal;
 pub mod theme;
 pub mod ui;

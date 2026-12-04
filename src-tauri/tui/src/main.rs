@@ -6,7 +6,7 @@ use git2::Repository;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 use trunk_tui::app::{Action, App};
-use trunk_tui::{loader, ui};
+use trunk_tui::{loader, terminal, ui};
 
 fn main() -> ExitCode {
     let path = std::env::args_os()
@@ -21,8 +21,9 @@ fn main() -> ExitCode {
         }
     };
 
-    let mut terminal = ratatui::init();
-    let result = run(&mut terminal, &mut app, &repo);
+    let mut screen = ratatui::init();
+    app.glyphs = terminal::detect();
+    let result = run(&mut screen, &mut app, &repo);
     ratatui::restore();
 
     match result {

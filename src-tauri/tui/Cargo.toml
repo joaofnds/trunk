@@ -9,6 +9,7 @@ publish = false
 trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "259699f5651aef09adc3285a8af70eaca8348540" }
 git2 = "0.21"
 ratatui = "0.30"
+rustix = { version = "1", features = ["event", "stdio"] }
 unicode-segmentation = "1.13"
 
 [dev-dependencies]
