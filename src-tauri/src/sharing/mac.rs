@@ -27,7 +27,7 @@ const LAUNCHCTL: &str = "/bin/launchctl";
 const LSOF: &str = "/usr/sbin/lsof";
 
 /// What `launchctl print` exits with for a job launchd does not have loaded
-/// (`docs/architecture/serve-wire.md`, under By hand).
+/// (`docs/architecture/serve-wire.md`, under Sharing by hand).
 const NOT_LOADED: i32 = 113;
 
 /// Makes the deadline of one call when the call starts.

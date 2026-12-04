@@ -9,8 +9,12 @@ and how the two machines reach each other is in
 This page is the contract between the two ends. The code is `src-tauri/src/serve/`,
 and `wire.rs` there holds every message as text.
 
-Both ends are always the same Trunk version, so the wire is not a compatibility
-promise. It changes with the code, and this page changes in the same commit.
+Both ends are meant to run the same Trunk version, so the wire is not a compatibility
+promise. It changes with the code, and this page changes in the same commit. Nothing
+holds the two ends to one version yet: a sharing Mac with no window open does not
+update itself, since the updater runs in a window, and the viewing side does not
+compare versions (The viewing side, at its end). TRUNK-554 makes the viewer say which
+end is older, and it must land before the first release that contains `serve`.
 
 ## Starting it
 
@@ -31,14 +35,22 @@ seconds, so a listener starts only on macOS. It is built for unix only.
 
 A listener writes why it exited, after the Unix time, to `sharing-last-exit` in the
 released build's data directory, whatever build runs it: `ended when told to` after a
-signal, and otherwise what it also wrote on standard error. It never writes the
-secret there.
+signal, `told again to end while its sessions ended` after a second one,
+`this Mac does not share, as ` followed by who else can sign in when it finds others
+can, and otherwise what it also wrote on standard error. It never writes the secret
+there.
 
 The Tailscale client, on either side, is the program `TRUNK_TAILSCALE` names, or else
 the first installed of `/Applications/Tailscale.app/Contents/MacOS/tailscale`, where
 Tailscale's Standalone and App Store apps keep it, `/usr/local/bin/tailscale` and
 `/opt/homebrew/bin/tailscale`. An app opened from the Finder gets no variable from a
-shell, so it finds the client in one of those places.
+shell, so it finds the client in one of those places. Trunk runs the client with
+`TAILSCALE_BE_CLI=1` in its environment. The client inside Tailscale.app decides
+whether to act as the command line or open the app by whether it was started from a
+shell, so without the variable a Trunk opened from the Finder, or the listener launchd
+starts, gets the app instead: it prints "The Tailscale GUI failed to start" and exits
+0 (observed 2026-12-04, Tailscale 1.106.4). Anything else that runs the client from
+outside a shell needs the same.
 
 The review store is the one `trunk review` on the same machine reads: under the home
 directory, at the place the installed app keeps it, unless `TRUNK_DATA_DIR` names
@@ -57,7 +69,7 @@ followed by raw bytes, described below.
 
 | Field | Meaning |
 |-------|---------|
-| `trunk` | The server's version. The viewer compares it with its own and goes no further when they differ. |
+| `trunk` | The server's version. A viewer is to compare it with its own and go no further when they differ, which the viewing side does not do yet. |
 | `home` | The home directory of the user the server runs as, which the window shortens paths with. |
 | `maxInFlight` | How many requests may be waiting for their answer at once. |
 | `maxRequestBytes` | The longest request line, without its newline. |
@@ -119,8 +131,8 @@ is HTTPS on port 47801 of the machine's tailnet name, so a viewer dials
 `http://127.0.0.1:47811/<secret>`, where the Sharing setting's listener runs. Port 443
 is left to the user's own mappings. The secret is the content of `sharing-secret` in
 the released build's data directory (`~/Library/Application Support/com.joaofnds.trunk`
-on a Mac), which Turn On writes fresh, readable by the user alone, and Turn Off
-deletes. Serve keeps the target's path in front of every request it forwards, so a
+on a Mac), or in the folder `TRUNK_DATA_DIR` names, which Turn On writes fresh,
+readable by the user alone, and Turn Off deletes. Serve keeps the target's path in front of every request it forwards, so a
 viewer's `/` arrives as `/<secret>/`.
 The listener writes `listening on 127.0.0.1:<port>` on its standard output once it
 listens, `session <pid> began` when it starts a session and `session <pid> ended, <how>`
@@ -130,10 +142,12 @@ It reads a connection's request head, at most 16 KiB within ten seconds, and let
 connection in only when all of these hold:
 
 - Its path starts with `/<secret>`, followed by nothing, `/` or `?`. The listener
-  reads the secret once, when it starts, and compares it in constant time before
-  every other check. Anything else, and everything when the listener found
-  no secret, is answered `404 Not Found` and closed, since it reached the loopback
-  port without Serve. The secret never appears in what the listener writes.
+  reads the secret once, when it starts, and compares it in constant time before it
+  reads any header. Only a head that is no complete HTTP request is refused before
+  that, with `400 Bad Request`. Anything else without the secret, and everything when
+  the listener found no secret, is answered `404 Not Found` and closed, since it
+  reached the loopback port without Serve. The secret never appears in what the
+  listener writes.
 - It is a WebSocket upgrade: `GET`, `Upgrade: websocket`, `Connection: Upgrade`,
   `Sec-WebSocket-Version: 13` and a key. Anything else, a plain request or a CORS
   preflight among them, is answered `400 Bad Request` and closed.
@@ -213,8 +227,18 @@ viewer chooses, the refs it hides among them, reaches another, and a command run
 when a connection drops finishes. Each session costs a process of its own, about 26 MB
 with one repository open.
 
+The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
+starts no more sessions, refusing one still being let in, tells each session to end,
+which it does once its commands have answered, and exits 0 once none runs. A second
+signal exits at once, with status 0 too. Every stop the listener means exits 0, and a
+failure, such as a port it cannot bind, exits 1, which is what launchd starts it again
+on.
+
+## Sharing by hand, and what the setting reads
+
 The Sharing setting in Trunk's Settings dialog writes the secret, starts the listener
-and adds the mapping. To share by hand instead, on the machine to share:
+and adds the mapping. The decision record says in what order. To share by hand
+instead, on the machine to share:
 
 1. Write a secret, readable by you alone, where the listener reads it:
    `(umask 077; openssl rand -hex 32 > ~/Library/Application\ Support/com.joaofnds.trunk/sharing-secret)`.
@@ -242,16 +266,9 @@ other status the dialog shows as a reason the Mac cannot share. Which process of
 account listens on the port is what
 `lsof -nP -iTCP@127.0.0.1:47811 -sTCP:LISTEN -Fp` prints, which exits 1 and prints
 nothing when none does (observed the same day). When none does and the port still
-takes a connection, a process of another account holds it. Turn Off waits up to 35
-seconds for the job to go, five more than launchd gives the listener before it kills
-it.
-
-The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
-starts no more sessions, refusing one still being let in, tells each session to end,
-which it does once its commands have answered, and exits 0 once none runs. A second
-signal exits at once, with status 0 too. Every stop the listener means exits 0, and a
-failure, such as a port it cannot bind, exits 1, which is what launchd starts it again
-on.
+takes a connection, a process of another account holds it. Turn On and Turn Off each
+wait up to 35 seconds for a job they stopped to go, five more than launchd gives the
+listener before it kills it.
 
 ## Which commands and events
 
@@ -348,8 +365,10 @@ send on as the window wrote it. The first such command for a machine dials
     wss://<machine>.<tailnet suffix>:47801/
 
 where the suffix is the `MagicDNSSuffix` in `tailscale status --json`, read from the
-Tailscale client. It dials only a machine that status lists, as `Self` or among
-`Peer`, signed in with this machine's login: the same `UserID` and no tags. It trusts
+Tailscale client. It never dials its own machine, whose repositories open here
+without the tailnet and whose listener refuses a connection from itself. It dials only
+a machine that status lists among `Peer`, signed in with this machine's login: the
+same `UserID` and no tags. It trusts
 the certificate Serve answers with as the system trusts it, which holds the one
 Tailscale issues for the machine's name. The WebSocket carries the stream above in
 binary messages of at most 64 KiB, split wherever they fall, and lasts until the
@@ -364,7 +383,8 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
 
 - `it is no name a machine can have`, for a machine that is no DNS label, before
   anything is asked;
-- `the tailnet has no machine by that name`,
+- `it is this machine, whose repositories open here without the tailnet`,
+  `the tailnet has no machine by that name`,
   `it is not signed in to Tailscale with this machine's login`, or
   `this machine is tagged in Tailscale, so no machine is its own`, before anything is
   dialed;
@@ -377,6 +397,8 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
 - `it answered with a certificate this machine does not trust`;
 - `it lets in only devices signed in to Tailscale with its own login`, for a `403`, which
   is how the listener refuses another login, a tagged device, another name or a web page;
+- `Trunk there serves as many windows as it can at once, so close one of them`, for a
+  `429`;
 - `Tailscale there did not say who may come in, or Trunk there is stopping`, for a
   `503`;
 - `Trunk is not serving there`, for a `502`, which is what Serve answers when nothing
