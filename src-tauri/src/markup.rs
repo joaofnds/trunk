@@ -88,7 +88,8 @@ fn sanitize(html: &str) -> String {
     let mut builder = ammonia::Builder::default();
     builder
         .add_tags(["span", "input"])
-        .add_tag_attributes("input", ["type", "checked", "disabled"])
+        .add_tag_attributes("input", ["checked", "disabled"])
+        .set_tag_attribute_value("input", "type", "checkbox")
         .add_tag_attributes("td", ["colspan"])
         .add_url_schemes(["trunk-asset"])
         .add_allowed_classes("span", SYN_CLASSES.iter().copied())
@@ -122,5 +123,32 @@ pub fn sanitized_within(value: Value) -> Value {
                 .collect(),
         ),
         scalar => scalar,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    macro_rules! draws_a_checkbox {
+        ($($name:ident => $html:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let cleaned = Markup::sanitized($html);
+
+                    assert_eq!(&*cleaned, r#"<input type="checkbox">"#);
+                }
+            )*
+        };
+    }
+
+    draws_a_checkbox! {
+        a_password_field_is_drawn_as_a_checkbox => r#"<input type="password">"#;
+        a_text_field_is_drawn_as_a_checkbox => r#"<input type="text">"#;
+        a_submit_button_is_drawn_as_a_checkbox => r#"<input type="submit">"#;
+        a_file_picker_is_drawn_as_a_checkbox => r#"<input type="file">"#;
+        an_input_of_no_type_is_drawn_as_a_checkbox => "<input>";
+        a_checkbox_stays_a_checkbox => r#"<input type="checkbox">"#;
     }
 }
