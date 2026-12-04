@@ -93,191 +93,85 @@ mod tests {
         KeyEvent::new(code, KeyModifiers::NONE)
     }
 
+    fn plain(character: char) -> KeyEvent {
+        key(KeyCode::Char(character))
+    }
+
+    fn shifted(character: char) -> KeyEvent {
+        KeyEvent::new(KeyCode::Char(character), KeyModifiers::SHIFT)
+    }
+
     fn control(character: char) -> KeyEvent {
         KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
     }
 
-    #[test]
-    fn esc_goes_back_rather_than_quitting() {
-        assert_eq!(action(key(KeyCode::Esc)), Some(Action::Back));
+    macro_rules! key_cases {
+        ($($name:ident: $key:expr => $action:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                assert_eq!(action($key), $action);
+            }
+        )*};
     }
 
-    #[test]
-    fn q_closes_the_view_and_a_capital_q_quits() {
-        let actions = (
-            action(key(KeyCode::Char('q'))),
-            action(KeyEvent::new(KeyCode::Char('Q'), KeyModifiers::SHIFT)),
-        );
-
-        assert_eq!(actions, (Some(Action::Close), Some(Action::Quit)));
+    key_cases! {
+        esc_is_back: key(KeyCode::Esc) => Some(Action::Back),
+        q_is_close: plain('q') => Some(Action::Close),
+        capital_q_is_quit: shifted('Q') => Some(Action::Quit),
+        ctrl_c_is_quit: control('c') => Some(Action::Quit),
+        a_plain_c_is_nothing: plain('c') => None,
+        ctrl_d_is_half_a_page_down: control('d') => Some(Action::HalfPageDown),
+        ctrl_u_is_half_a_page_up: control('u') => Some(Action::HalfPageUp),
+        a_plain_d_is_nothing: plain('d') => None,
+        s_is_stage: plain('s') => Some(Action::Stage),
+        u_is_unstage: plain('u') => Some(Action::Unstage),
+        h_is_focus_left: plain('h') => Some(Action::FocusLeft),
+        the_left_arrow_is_focus_left: key(KeyCode::Left) => Some(Action::FocusLeft),
+        l_is_focus_right: plain('l') => Some(Action::FocusRight),
+        the_right_arrow_is_focus_right: key(KeyCode::Right) => Some(Action::FocusRight),
+        capital_j_is_next_file: shifted('J') => Some(Action::NextFile),
+        capital_k_is_previous_file: shifted('K') => Some(Action::PreviousFile),
+        a_closing_brace_is_next_hunk: shifted('}') => Some(Action::NextHunk),
+        an_opening_brace_is_previous_hunk: shifted('{') => Some(Action::PreviousHunk),
+        j_is_down: plain('j') => Some(Action::Down),
+        the_down_arrow_is_down: key(KeyCode::Down) => Some(Action::Down),
+        k_is_up: plain('k') => Some(Action::Up),
+        the_up_arrow_is_up: key(KeyCode::Up) => Some(Action::Up),
+        g_is_top: plain('g') => Some(Action::Top),
+        home_is_top: key(KeyCode::Home) => Some(Action::Top),
+        capital_g_is_bottom: shifted('G') => Some(Action::Bottom),
+        end_is_bottom: key(KeyCode::End) => Some(Action::Bottom),
+        page_down_is_page_down: key(KeyCode::PageDown) => Some(Action::PageDown),
+        page_up_is_page_up: key(KeyCode::PageUp) => Some(Action::PageUp),
+        tab_is_next_pane: key(KeyCode::Tab) => Some(Action::NextPane),
+        back_tab_is_previous_pane: key(KeyCode::BackTab) => Some(Action::PreviousPane),
+        enter_is_open: key(KeyCode::Enter) => Some(Action::Open),
+        an_opening_bracket_toggles_the_sidebar: plain('[') => Some(Action::ToggleSidebar),
+        a_closing_bracket_toggles_the_detail: plain(']') => Some(Action::ToggleDetail),
+        e_is_edit: plain('e') => Some(Action::Edit),
+        capital_r_is_refresh: shifted('R') => Some(Action::Refresh),
+        a_slash_is_find: plain('/') => Some(Action::Find),
+        n_is_next_match: plain('n') => Some(Action::NextMatch),
+        capital_n_is_previous_match: shifted('N') => Some(Action::PreviousMatch),
+        a_question_mark_is_help: shifted('?') => Some(Action::Help),
     }
 
-    #[test]
-    fn ctrl_c_quits_and_a_plain_c_does_nothing() {
-        let actions = (action(control('c')), action(key(KeyCode::Char('c'))));
-
-        assert_eq!(actions, (Some(Action::Quit), None));
+    macro_rules! prompt_key_cases {
+        ($($name:ident: $key:expr => $action:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                assert_eq!(prompt_action($key), $action);
+            }
+        )*};
     }
 
-    #[test]
-    fn ctrl_d_and_ctrl_u_move_half_a_page_while_a_plain_d_does_nothing_and_a_plain_u_unstages() {
-        let actions = [
-            action(control('d')),
-            action(control('u')),
-            action(key(KeyCode::Char('d'))),
-            action(key(KeyCode::Char('u'))),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::HalfPageDown),
-                Some(Action::HalfPageUp),
-                None,
-                Some(Action::Unstage)
-            ]
-        );
-    }
-
-    #[test]
-    fn h_and_l_or_the_side_arrows_focus_the_pane_beside() {
-        let actions = [
-            action(key(KeyCode::Char('h'))),
-            action(key(KeyCode::Left)),
-            action(key(KeyCode::Char('l'))),
-            action(key(KeyCode::Right)),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::FocusLeft),
-                Some(Action::FocusLeft),
-                Some(Action::FocusRight),
-                Some(Action::FocusRight)
-            ]
-        );
-    }
-
-    #[test]
-    fn capital_j_and_k_step_through_the_files_and_braces_through_the_hunks() {
-        let shifted = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::SHIFT);
-        let actions = [
-            action(shifted('J')),
-            action(shifted('K')),
-            action(shifted('}')),
-            action(shifted('{')),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::NextFile),
-                Some(Action::PreviousFile),
-                Some(Action::NextHunk),
-                Some(Action::PreviousHunk)
-            ]
-        );
-    }
-
-    #[test]
-    fn the_motion_pane_and_open_keys_each_reach_their_action() {
-        let keys = [
-            (KeyCode::Char('j'), Action::Down),
-            (KeyCode::Down, Action::Down),
-            (KeyCode::Char('k'), Action::Up),
-            (KeyCode::Up, Action::Up),
-            (KeyCode::Char('g'), Action::Top),
-            (KeyCode::Home, Action::Top),
-            (KeyCode::Char('G'), Action::Bottom),
-            (KeyCode::End, Action::Bottom),
-            (KeyCode::PageDown, Action::PageDown),
-            (KeyCode::PageUp, Action::PageUp),
-            (KeyCode::Tab, Action::NextPane),
-            (KeyCode::BackTab, Action::PreviousPane),
-            (KeyCode::Enter, Action::Open),
-            (KeyCode::Char('['), Action::ToggleSidebar),
-            (KeyCode::Char(']'), Action::ToggleDetail),
-        ];
-
-        let reached: Vec<_> = keys.iter().map(|&(code, _)| action(key(code))).collect();
-
-        let wanted: Vec<_> = keys.iter().map(|&(_, wanted)| Some(wanted)).collect();
-        assert_eq!(reached, wanted);
-    }
-
-    #[test]
-    fn e_edits_the_selected_file() {
-        assert_eq!(action(key(KeyCode::Char('e'))), Some(Action::Edit));
-    }
-
-    #[test]
-    fn a_capital_r_reads_the_repository_again() {
-        let capital_r = KeyEvent::new(KeyCode::Char('R'), KeyModifiers::SHIFT);
-
-        assert_eq!(action(capital_r), Some(Action::Refresh));
-    }
-
-    #[test]
-    fn a_slash_finds_and_n_steps_through_what_it_found() {
-        let actions = [
-            action(key(KeyCode::Char('/'))),
-            action(key(KeyCode::Char('n'))),
-            action(KeyEvent::new(KeyCode::Char('N'), KeyModifiers::SHIFT)),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::Find),
-                Some(Action::NextMatch),
-                Some(Action::PreviousMatch)
-            ]
-        );
-    }
-
-    #[test]
-    fn in_the_prompt_a_character_types_itself_whatever_else_it_does() {
-        let actions = [
-            prompt_action(key(KeyCode::Char('j'))),
-            prompt_action(KeyEvent::new(KeyCode::Char('N'), KeyModifiers::SHIFT)),
-            prompt_action(key(KeyCode::Char('/'))),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::Type('j')),
-                Some(Action::Type('N')),
-                Some(Action::Type('/'))
-            ]
-        );
-    }
-
-    #[test]
-    fn in_the_prompt_backspace_erases_and_the_other_keys_act_as_anywhere() {
-        let actions = [
-            prompt_action(key(KeyCode::Backspace)),
-            prompt_action(key(KeyCode::Enter)),
-            prompt_action(key(KeyCode::Esc)),
-            prompt_action(control('c')),
-        ];
-
-        assert_eq!(
-            actions,
-            [
-                Some(Action::Erase),
-                Some(Action::Open),
-                Some(Action::Back),
-                Some(Action::Quit)
-            ]
-        );
-    }
-
-    #[test]
-    fn a_question_mark_lists_the_keys() {
-        let question = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::SHIFT);
-
-        assert_eq!(action(question), Some(Action::Help));
+    prompt_key_cases! {
+        in_the_prompt_j_types_itself: plain('j') => Some(Action::Type('j')),
+        in_the_prompt_capital_n_types_itself: shifted('N') => Some(Action::Type('N')),
+        in_the_prompt_a_slash_types_itself: plain('/') => Some(Action::Type('/')),
+        in_the_prompt_backspace_erases: key(KeyCode::Backspace) => Some(Action::Erase),
+        in_the_prompt_enter_is_open: key(KeyCode::Enter) => Some(Action::Open),
+        in_the_prompt_esc_is_back: key(KeyCode::Esc) => Some(Action::Back),
+        in_the_prompt_ctrl_c_is_quit: control('c') => Some(Action::Quit),
     }
 }
