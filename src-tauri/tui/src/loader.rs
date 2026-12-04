@@ -124,9 +124,9 @@ impl Repo {
     /// Moves the changes `staging` names, noting in `app` why they stayed if they did,
     /// then reads the repository again into `app`, so the reader's next key acts on the
     /// lists as the move left them.
-    pub fn stage(&mut self, app: &mut App, staging: Staging) {
+    pub fn move_changes(&mut self, app: &mut App, staging: Staging) {
         if let Err(refusal) = staging.run(&self.handle) {
-            app.note(Notice::NotStaged(staging, refusal));
+            app.note(Notice::NotMoved(staging, refusal));
         }
 
         self.refresh(app);

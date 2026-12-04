@@ -23,7 +23,7 @@ pub enum Notice {
     NotAFile(RepoPath),
     EditorFailed(EditorFailure),
     /// The changes asked to move stayed where they were.
-    NotStaged(Staging, Refusal),
+    NotMoved(Staging, Refusal),
     /// No commit in the graph holds what the search looked for.
     NotFound(Pattern),
 }
@@ -42,7 +42,7 @@ impl fmt::Display for Notice {
             Self::EditorFailed(EditorFailure::Exit(status)) => {
                 write!(formatter, "the editor ended with {status}")
             }
-            Self::NotStaged(staging, refusal) => {
+            Self::NotMoved(staging, refusal) => {
                 write!(formatter, "could not {staging}: {refusal}")
             }
             Self::NotFound(pattern) => write!(formatter, "no commit matches \"{pattern}\""),
@@ -58,7 +58,7 @@ impl Notice {
             Self::NotFollowing(_)
             | Self::NotAFile(_)
             | Self::EditorFailed(_)
-            | Self::NotStaged(..)
+            | Self::NotMoved(..)
             | Self::NotFound(_) => true,
             Self::ReadFailed(_) => false,
         }

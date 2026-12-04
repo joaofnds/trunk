@@ -131,7 +131,7 @@ where
         while let Some(job) = self.apply_input(app, repo)? {
             match job {
                 Job::Edit(edit) => self.edit(app, repo.workdir(), edit)?,
-                Job::Staging(staging) => repo.stage(app, staging),
+                Job::Staging(staging) => repo.move_changes(app, staging),
                 Job::Refresh => repo.refresh(app),
             }
         }
