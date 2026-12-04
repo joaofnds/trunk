@@ -612,21 +612,15 @@ function toSplitRow(r: DiffRow, changeIndex: number | null): SplitRow {
 	// container uses its folded column fragments, so both columns hide the same
 	// leaves and stay row-aligned (TRUNK-93).
 	const wash = !r.hasTints;
-	const folded =
+	const columns =
 		contentMode === "hunk" &&
 		r.hunkBeforeHtml?.markup &&
-		r.hunkAfterHtml?.markup;
+		r.hunkAfterHtml?.markup
+			? { before: r.hunkBeforeHtml, after: r.hunkAfterHtml }
+			: { before: r.beforeHtml, after: r.afterHtml };
 	return {
-		left: {
-			tint: "removed",
-			html: folded ? (r.hunkBeforeHtml as Markup) : r.beforeHtml,
-			wash,
-		},
-		right: {
-			tint: "added",
-			html: folded ? (r.hunkAfterHtml as Markup) : r.afterHtml,
-			wash,
-		},
+		left: { tint: "removed", html: columns.before, wash },
+		right: { tint: "added", html: columns.after, wash },
 		changeIndex,
 	};
 }
