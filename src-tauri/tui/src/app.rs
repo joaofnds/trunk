@@ -142,22 +142,13 @@ pub enum Action {
     Quit,
 }
 
-/// What the reader asked of the loop that the app cannot do itself, each kept until the
-/// loop takes it.
-#[derive(Debug, Default)]
-struct Asked {
-    /// The job to run before the next key.
-    job: Option<Job>,
-    /// Whether to read the repository again.
-    refresh: bool,
-}
-
 /// What the loop does for the reader before it takes their next key, as it needs the
 /// terminal or the repository and would change what the next key acts on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Job {
     Edit(Edit),
     Staging(Staging),
+    Refresh,
 }
 
 /// A file of the working tree to open in the editor, by its path from the root, at a
@@ -288,7 +279,6 @@ pub struct App {
     pattern: Option<Pattern>,
     /// Every notice still in force, oldest first. The footer shows the newest.
     notices: Vec<Notice>,
-    asked: Asked,
     pub quit: bool,
 }
 
@@ -334,7 +324,6 @@ impl App {
             diff_row: 0,
             diff_offset: 0,
             notices: Vec::new(),
-            asked: Asked::default(),
             quit: false,
         }
     }
@@ -351,16 +340,6 @@ impl App {
     #[must_use]
     pub fn notice(&self) -> Option<&Notice> {
         self.notices.last()
-    }
-
-    /// Takes the job the reader asked the loop for, if they asked for one.
-    pub const fn take_job(&mut self) -> Option<Job> {
-        self.asked.job.take()
-    }
-
-    /// Takes whether the reader asked to read the repository again.
-    pub const fn take_refresh(&mut self) -> bool {
-        mem::replace(&mut self.asked.refresh, false)
     }
 
     /// Takes the repository's refs and history as they are now, keeping the reader's
@@ -684,21 +663,25 @@ impl App {
         }
     }
 
-    /// Applies `action`, where a page is `page` rows of the focused pane.
-    pub fn apply(&mut self, action: Action, page: usize) {
+    /// Applies `action`, where a page is `page` rows of the focused pane, and returns the
+    /// job it asks of the loop, if it asks one.
+    pub fn apply(&mut self, action: Action, page: usize) -> Option<Job> {
         self.notices
             .retain(|notice| !notice.ends_with_the_next_key());
 
         if self.help {
             self.help = false;
             self.quit = action == Action::Quit;
-            return;
+            return None;
         }
         if let Some(query) = self.prompt.take() {
             self.apply_to_prompt(query, action);
-            return;
+            return None;
         }
         match action {
+            Action::Refresh => return Some(Job::Refresh),
+            Action::Edit => return self.edit().map(Job::Edit),
+            Action::Stage | Action::Unstage => return self.staging_asked(action),
             Action::Help => self.help = true,
             Action::Find if self.focus == Focus::Graph => self.prompt = Some(String::new()),
             Action::NextMatch if self.focus == Focus::Graph => self.select_match(true),
@@ -709,9 +692,6 @@ impl App {
             | Action::Type(_)
             | Action::Erase => {}
             Action::Quit => self.quit = true,
-            Action::Refresh => self.asked.refresh = true,
-            Action::Edit => self.asked.job = self.edit().map(Job::Edit),
-            Action::Stage | Action::Unstage => self.asked.job = self.staging_asked(action),
             Action::NextPane => self.focus = self.next_pane(true),
             Action::PreviousPane => self.focus = self.next_pane(false),
             Action::FocusLeft => self.focus = self.pane_beside(false),
@@ -740,8 +720,12 @@ impl App {
                 }
                 Focus::Detail | Focus::Diff => {}
             },
-            Action::HalfPageUp => self.apply(Action::PageUp, half(page)),
-            Action::HalfPageDown => self.apply(Action::PageDown, half(page)),
+            Action::HalfPageUp => {
+                self.apply(Action::PageUp, half(page));
+            }
+            Action::HalfPageDown => {
+                self.apply(Action::PageDown, half(page));
+            }
             Action::NextFile => self.move_among_files(Action::Down, page),
             Action::PreviousFile => self.move_among_files(Action::Up, page),
             Action::NextHunk => {
@@ -779,6 +763,8 @@ impl App {
                 }
             },
         }
+
+        None
     }
 
     /// Applies `action` to the open prompt, which holds `query`.
@@ -1282,9 +1268,9 @@ mod tests {
     /// enter do.
     fn search(app: &mut App, query: &str) {
         app.apply(Action::Find, 10);
-        query
-            .chars()
-            .for_each(|character| app.apply(Action::Type(character), 10));
+        for character in query.chars() {
+            app.apply(Action::Type(character), 10);
+        }
         app.apply(Action::Open, 10);
     }
 
@@ -1979,9 +1965,9 @@ mod tests {
                 let mut app = $app;
                 $(app.apply($move, 10);)*
 
-                app.apply($action, 10);
+                let job = app.apply($action, 10);
 
-                assert_eq!(app.take_job(), $job);
+                assert_eq!(job, $job);
             }
         )*};
     }
@@ -2050,10 +2036,10 @@ mod tests {
         let mut app = files_app();
         app.apply(Action::Down, 10);
 
-        app.apply(Action::Edit, 10);
+        let job = app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_job(),
+            job,
             Some(Job::Edit(Edit {
                 path: "two".into(),
                 line: None
@@ -2066,9 +2052,9 @@ mod tests {
         let mut app = files_app();
         app.apply(Action::Back, 10);
 
-        app.apply(Action::Edit, 10);
+        let job = app.apply(Action::Edit, 10);
 
-        assert_eq!((app.focus, app.take_job()), (Focus::Graph, None));
+        assert_eq!((app.focus, job), (Focus::Graph, None));
     }
 
     macro_rules! edit_notice_cases {
@@ -2391,10 +2377,10 @@ mod tests {
         let mut app = two_hunks_app();
         app.apply(Action::NextHunk, 10);
 
-        app.apply(Action::Edit, 10);
+        let job = app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_job(),
+            job,
             Some(Job::Edit(Edit {
                 path: "one".into(),
                 line: Some(9)
@@ -2408,10 +2394,10 @@ mod tests {
         app.apply(Action::NextHunk, 10);
         app.apply(Action::Back, 10);
 
-        app.apply(Action::Edit, 10);
+        let job = app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_job(),
+            job,
             Some(Job::Edit(Edit {
                 path: "one".into(),
                 line: None
@@ -2425,10 +2411,10 @@ mod tests {
         app.apply(Action::NextHunk, 10);
         app.apply(Action::NextFile, 10);
 
-        app.apply(Action::Edit, 10);
+        let job = app.apply(Action::Edit, 10);
 
         assert_eq!(
-            app.take_job(),
+            job,
             Some(Job::Edit(Edit {
                 path: "two".into(),
                 line: None

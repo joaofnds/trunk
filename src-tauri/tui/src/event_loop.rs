@@ -132,13 +132,13 @@ where
             match job {
                 Job::Edit(edit) => self.edit(app, repo.workdir(), edit)?,
                 Job::Staging(staging) => repo.stage(app, staging),
+                Job::Refresh => repo.refresh(app),
             }
         }
         if app.quit {
             return Ok(Next::Quit);
         }
-        let asked = app.take_refresh();
-        if changed || asked || (index_changed && repo.index_moved()) {
+        if changed || (index_changed && repo.index_moved()) {
             repo.refresh(app);
         }
 
@@ -168,10 +168,10 @@ where
         {
             if let Event::Key(key) = event.map_err(Fault::Input)? {
                 let size = self.terminal.size().map_err(Fault::Screen)?;
-                keymap::press(app, key, Rect::new(0, 0, size.width, size.height));
+                let asked = keymap::press(app, key, Rect::new(0, 0, size.width, size.height));
                 repo.show_wanted(app);
-                if let Some(job) = app.take_job() {
-                    return Ok(Some(job));
+                if asked.is_some() {
+                    return Ok(asked);
                 }
             }
         }

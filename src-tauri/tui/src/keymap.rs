@@ -4,16 +4,17 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 
-use crate::app::{Action, App};
+use crate::app::{Action, App, Job};
 use crate::ui;
 
-/// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves.
+/// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves,
+/// and returns the job it asks of the loop, if it asks one.
 ///
 /// A key's release changes nothing, a key typed into the search prompt is text, and a
 /// key that does nothing else closes the key list, which says any key closes it.
-pub fn press(app: &mut App, key: KeyEvent, area: Rect) {
+pub fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
     if key.kind != KeyEventKind::Press {
-        return;
+        return None;
     }
     let pressed = if app.prompt().is_some() {
         prompt_action(key)
@@ -21,13 +22,13 @@ pub fn press(app: &mut App, key: KeyEvent, area: Rect) {
         action(key)
     };
 
-    match pressed {
-        Some(action) => {
-            let page = ui::page(area, app);
-            app.apply(action, page);
-        }
-        None => app.dismiss_help(),
-    }
+    let Some(action) = pressed else {
+        app.dismiss_help();
+        return None;
+    };
+    let page = ui::page(area, app);
+
+    app.apply(action, page)
 }
 
 #[must_use]

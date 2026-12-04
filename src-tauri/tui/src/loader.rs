@@ -99,12 +99,15 @@ impl Repo {
         self.handle.workdir()
     }
 
-    /// Reads the refs and history again into `app`, which keeps the reader's place. When
+    /// Reads the refs and history again into `app`, which keeps the reader's place, then
+    /// what it wants shown, so the reader's next key acts on what the read found. When
     /// they will not read, `app` keeps what it showed and notes why.
     pub fn refresh(&mut self, app: &mut App) {
         if let Err(error) = self.reload(app) {
             app.note(Notice::ReadFailed(error.to_string()));
         }
+
+        self.show_wanted(app);
     }
 
     /// Whether the index file is another than the one the last read of the repository
@@ -127,7 +130,6 @@ impl Repo {
         }
 
         self.refresh(app);
-        self.show_wanted(app);
     }
 
     /// Reads the refs and history again into `app`. The repository opens afresh, because
