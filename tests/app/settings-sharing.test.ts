@@ -22,8 +22,11 @@ describe("the sharing setting", () => {
 			const reasons = await within(dialog).findByRole("list", {
 				name: "Why this Mac cannot share",
 			});
-			expect(within(reasons).getByText(/more than one account/)).toBeTruthy();
-			expect(within(dialog).getByText("ada, eve")).toBeTruthy();
+			expect(
+				within(reasons).getByText(
+					"More than one account can sign in to this Mac: ada, eve.",
+				),
+			).toBeTruthy();
 		},
 	);
 
@@ -37,11 +40,13 @@ describe("the sharing setting", () => {
 			const dialog = await settings();
 
 			expect(
-				await within(dialog).findByText("Sharing is available on macOS"),
+				await within(dialog).findByText("Sharing is available on macOS."),
 			).toBeTruthy();
-			expect(within(dialog).queryByRole("button", { name: "Turn On" })).toBe(
-				null,
-			);
+			expect(
+				within(dialog).getByRole("switch", {
+					name: "Share this Mac's repositories",
+				}),
+			).toBeDisabled();
 		},
 	);
 

@@ -122,6 +122,80 @@ describe("Dialog", () => {
 		);
 	});
 
+	describe("as a window", () => {
+		const sidebar = createRawSnippet(() => ({
+			render: () => "<nav>Sections</nav>",
+		}));
+
+		/** A window dialog whose every close is kept. */
+		function aWindow() {
+			const closes: string[] = [];
+			render(Dialog, {
+				props: {
+					title: "Settings",
+					variant: "window",
+					onclose: () => closes.push("closed"),
+					sidebar,
+					children: body,
+				},
+			});
+
+			return closes;
+		}
+
+		it("keeps one size whatever it holds, centred over the app", () => {
+			aWindow();
+
+			expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass(
+				"window",
+				"fixed",
+				"inset-0",
+				"m-auto",
+			);
+		});
+
+		it("asks to close from the button in its title bar", async () => {
+			const closes = aWindow();
+
+			await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+			expect(closes).toEqual(["closed"]);
+		});
+
+		it("asks to close on Escape", async () => {
+			const closes = aWindow();
+
+			await fireEvent(
+				screen.getByRole("dialog"),
+				new Event("cancel", { cancelable: true }),
+			);
+
+			expect(closes).toEqual(["closed"]);
+		});
+
+		it("lays its sidebar before its body", () => {
+			aWindow();
+
+			expect(screen.getByRole("dialog")).toHaveTextContent(
+				/Settings\s*Sections\s*Body/,
+			);
+		});
+
+		it("takes the focus itself on opening, so no control in it shows a ring", () => {
+			aWindow();
+
+			expect(document.activeElement).toBe(screen.getByRole("dialog"));
+		});
+
+		it("scrolls its body inside the box", () => {
+			aWindow();
+
+			expect(screen.getByText("Body").parentElement).toHaveClass(
+				"overflow-y-auto",
+			);
+		});
+	});
+
 	it("passes a test id through to the element", () => {
 		render(Dialog, {
 			props: {

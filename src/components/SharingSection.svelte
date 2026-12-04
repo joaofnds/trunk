@@ -1,138 +1,236 @@
 <script lang="ts">
+import ExternalLink from "@lucide/svelte/icons/external-link";
+import Laptop from "@lucide/svelte/icons/laptop";
 import {
-	LISTENER_PORT,
-	SHARING_PORT,
+	FINE_PRINT,
 	type SharingState,
-	UNMAP_COMMAND,
+	standing,
+	turnOffWarning,
+	WHAT_SHARING_DOES,
 } from "../lib/sharing.js";
 import Button from "../lib/ui/Button.svelte";
+import Callout from "../lib/ui/Callout.svelte";
+import CommandField from "../lib/ui/CommandField.svelte";
+import Disclosure from "../lib/ui/Disclosure.svelte";
+import SettingRow from "../lib/ui/SettingRow.svelte";
+import SettingsGroup from "../lib/ui/SettingsGroup.svelte";
+import StatusDot from "../lib/ui/StatusDot.svelte";
+import Switch from "../lib/ui/Switch.svelte";
 
 interface Props {
-	/** How sharing stands, or null while it is read. */
-	state: SharingState | null;
-	/** Whether a step is running, which holds every button. */
+	/** How sharing stands, or null until it is first read. */
+	current: SharingState | null;
+	/** Whether a Turn On is under way. */
+	turningOn: boolean;
+	/** Whether any step is under way, which holds every control. */
 	busy: boolean;
 	/** Why the last step failed, or what it left. */
 	problems: readonly string[];
 	onturnon(): void;
 	onturnoff(): void;
 	onopenloginitems(): void;
+	/** Asks for `command` to be copied. */
+	oncopy(command: string): void;
 }
 
-let { state, busy, problems, onturnon, onturnoff, onopenloginitems }: Props =
-	$props();
+let {
+	current,
+	turningOn,
+	busy,
+	problems,
+	onturnon,
+	onturnoff,
+	onopenloginitems,
+	oncopy,
+}: Props = $props();
 
-/** Off macOS the section says only that, since nothing else it says holds there. */
-const onMac = $derived(state?.kind !== "other-system");
+/** Whether the user asked to turn sharing off and has not answered yet. */
+let asking = $state(false);
 
-/** Turn On stands in every state on a Mac but On, held disabled where the state
- *  does not offer it, so its reason reads beside it. */
-const offersTurnOn = $derived(state !== null && onMac && state.kind !== "on");
+/** The states in which sharing is on, as far as the switch goes. */
+const SWITCHED_ON: readonly SharingState["kind"][] = [
+	"on",
+	"on-not-answering",
+	"partly-on",
+	"turned-off-in-login-items",
+];
 
-const HEADLINES: Record<SharingState["kind"], string> = {
-	"other-system": "Sharing is available on macOS",
-	unavailable: "This Mac cannot share",
-	"blocked-by-mapping": "Another Serve mapping holds the sharing port",
-	"blocked-by-squatter": "Another program holds the listener's port",
-	"turned-off-in-login-items": "Sharing is turned off in Login Items",
-	off: "Sharing is off",
-	on: "Sharing is on",
-	"on-not-answering": "Sharing is on, and nothing is answering",
-	"partly-on": "Sharing is partly on",
-};
+function switched(on: boolean) {
+	if (on) onturnon();
+	else asking = true;
+}
+
+function turnOff() {
+	asking = false;
+	onturnoff();
+}
 </script>
 
-{#snippet shownProblems()}
-	<ul role="alert" class="flex flex-col gap-1 text-danger break-words">
-		{#each problems as problem}
-			<li>{problem}</li>
-		{/each}
-	</ul>
+{#snippet problemNotes()}
+	{#each problems as problem}
+		<Callout tone="danger">{problem}</Callout>
+	{/each}
 {/snippet}
 
-<section aria-labelledby="sharing-heading" class="flex flex-col gap-2">
-	<h4 id="sharing-heading" class="text-callout font-semibold">Sharing</h4>
-	{#if onMac}
-		<p class="text-text-muted"
-			>Lets your other machines signed in to Tailscale with your login open this
-			Mac's repositories, with no Trunk window open here.</p
+{#if current === null}
+	{#if problems.length > 0}
+		<div class="flex flex-col gap-2">{@render problemNotes()}</div>
+	{:else}
+		<p role="status" class="text-callout text-text-muted"
+			>Reading how sharing stands…</p
 		>
 	{/if}
-	{#if state === null && problems.length > 0}
-		{@render shownProblems()}
-	{:else if state === null}
-		<p role="status">Reading how sharing stands…</p>
-	{:else}
-		<p role="status" class="font-medium">{HEADLINES[state.kind]}</p>
-		{#if state.reasons.length > 0}
-			<ul aria-label="Why this Mac cannot share" class="flex flex-col gap-1">
-				{#each state.reasons as reason}
-					<li>{reason}</li>
+{:else}
+	{@const read = standing(current, turningOn)}
+	{@const on = turningOn || SWITCHED_ON.includes(current.kind)}
+	{@const off = current.kind === "off" && !turningOn}
+	{@const confirming = asking && current.canTurnOff}
+	{@const fixing =
+		!turningOn &&
+		(current.kind === "on-not-answering" || current.kind === "partly-on")}
+	{@const notes =
+		confirming ||
+		read.blockers.length > 0 ||
+		read.command !== null ||
+		read.loginItems ||
+		fixing ||
+		problems.length > 0}
+	<div class="flex flex-col gap-4 text-body text-text">
+		{#if current.machine}
+			<SettingsGroup title="This Mac">
+				<SettingRow label={current.machine.name}>
+					{#snippet leading()}
+						<Laptop size={16} />
+					{/snippet}
+					{#snippet detail()}
+						{#if current.machine?.tailnetName}
+							<span class="font-mono">{current.machine.tailnetName}</span>
+						{:else}
+							Not on a tailnet
+						{/if}
+					{/snippet}
+				</SettingRow>
+			</SettingsGroup>
+		{/if}
+
+		<SettingsGroup>
+			<SettingRow label="Share this Mac's repositories">
+				{#snippet detail()}
+					{WHAT_SHARING_DOES}
+				{/snippet}
+				{#snippet control()}
+					<Switch
+						label="Share this Mac's repositories"
+						checked={on}
+						{busy}
+						disabled={!on && !current.canTurnOn}
+						onchange={switched}
+					/>
+				{/snippet}
+			</SettingRow>
+			{#if !off}
+				<SettingRow label="Status">
+					{#snippet detail()}
+						<span role="status">{read.sentence}</span>
+					{/snippet}
+					{#snippet control()}
+						<span class="flex items-center gap-2 text-callout text-text-strong"
+							><StatusDot tone={turningOn ? "busy" : read.tone} />
+							{read.short}{turningOn ? "…" : ""}</span
+						>
+					{/snippet}
+				</SettingRow>
+			{/if}
+			{#if notes}
+				<div class="flex flex-col gap-2 px-3 py-3">
+					{#if confirming}
+						<Callout tone="warning">
+							<span class="font-medium text-text-strong"
+								>Turn off sharing?</span
+							>
+							{turnOffWarning(current)}
+							{#snippet action()}
+								<Button size="base" onclick={() => (asking = false)}
+									>Keep Sharing</Button
+								>
+								<Button size="base" variant="danger" onclick={turnOff}
+									>Turn Off</Button
+								>
+							{/snippet}
+						</Callout>
+					{/if}
+					{#if read.blockers.length > 0}
+						<Callout tone="warning">
+							<ul
+								aria-label="Why this Mac cannot share"
+								class="flex flex-col gap-1"
+							>
+								{#each read.blockers as blocker}
+									<li>{blocker}</li>
+								{/each}
+							</ul>
+						</Callout>
+					{:else if read.command}
+						{@const command = read.command}
+						<Callout tone="warning">
+							Run this in a terminal, then come back:
+							{#snippet action()}
+								<div class="flex min-w-0 flex-1 flex-col">
+									<CommandField {command} {oncopy} />
+								</div>
+							{/snippet}
+						</Callout>
+					{:else if read.loginItems}
+						<Callout tone="warning">
+							Turn on Trunk under Allow in the Background.
+							{#snippet action()}
+								<Button size="base" disabled={busy} onclick={onopenloginitems}
+									>Open Login Items <ExternalLink size={12} /></Button
+								>
+							{/snippet}
+						</Callout>
+					{/if}
+					{#if fixing && current.kind === "on-not-answering"}
+						<Callout tone="warning">
+							Restarting sharing starts the listener again.
+							{#snippet action()}
+								<Button
+									size="base"
+									variant="accent"
+									disabled={busy}
+									onclick={onturnon}
+									>Restart Sharing</Button
+								>
+							{/snippet}
+						</Callout>
+					{:else if fixing}
+						<Callout tone="warning">
+							Finish turning sharing on, or turn it off to clear what is left.
+							{#snippet action()}
+								<Button
+									size="base"
+									variant="accent"
+									disabled={busy}
+									onclick={onturnon}
+									>Finish Turning On</Button
+								>
+								<Button size="base" disabled={busy} onclick={onturnoff}
+									>Turn Off</Button
+								>
+							{/snippet}
+						</Callout>
+					{/if}
+					{@render problemNotes()}
+				</div>
+			{/if}
+		</SettingsGroup>
+
+		<Disclosure label="About sharing">
+			<ul class="flex flex-col gap-2">
+				{#each FINE_PRINT as line}
+					<li>{line}</li>
 				{/each}
 			</ul>
-		{/if}
-		{#if state.accounts.length > 1}
-			<p
-				>Accounts that can sign in to this Mac:
-				<span class="font-medium">{state.accounts.join(", ")}</span></p
-			>
-		{/if}
-		{#if state.mapping}
-			<p class="break-words"
-				>Port {SHARING_PORT} is mapped to {state.mapping}. To share, remove that
-				mapping with <code class="font-mono">{UNMAP_COMMAND}</code>.</p
-			>
-		{/if}
-		{#if state.squatter}
-			<p class="break-words"
-				>{state.squatter} listens on port {LISTENER_PORT}. Quit it to share.</p
-			>
-		{/if}
-		{#if state.stopped}
-			<p class="break-words">The listener stopped: {state.stopped}</p>
-		{/if}
-		{#if state.kind === "turned-off-in-login-items"}
-			<div class="flex">
-				<Button disabled={busy} onclick={onopenloginitems}
-					>Open Login Items</Button
-				>
-			</div>
-		{/if}
-		{#if offersTurnOn}
-			<p class="text-text-muted"
-				>Turning on HTTPS for a tailnet publishes its machine names in a public
-				certificate log, and Tailscale asks for a certificate for this Mac's
-				name if it has none.</p
-			>
-			<p class="text-text-muted"
-				>macOS asks before Trunk reads a repository in Documents, Desktop,
-				Downloads or iCloud Drive. With nobody at this Mac to answer, a viewer
-				opening one waits or fails.</p
-			>
-		{/if}
-		{#if state.canTurnOff}
-			<p class="text-text-muted"
-				>Turning sharing off disconnects open viewers, and a push still running
-				after 30 seconds is cut.</p
-			>
-		{/if}
-		{#if problems.length > 0}
-			{@render shownProblems()}
-		{/if}
-		{#if offersTurnOn || state.canTurnOff}
-			<div class="flex gap-2">
-				{#if offersTurnOn}
-					<Button
-						variant="primary"
-						disabled={busy || !state.canTurnOn}
-						onclick={onturnon}
-						>Turn On</Button
-					>
-				{/if}
-				{#if state.canTurnOff}
-					<Button disabled={busy} onclick={onturnoff}>Turn Off</Button>
-				{/if}
-			</div>
-		{/if}
-	{/if}
-</section>
+		</Disclosure>
+	</div>
+{/if}

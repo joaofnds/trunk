@@ -1,9 +1,11 @@
 <script lang="ts">
+import Share2 from "@lucide/svelte/icons/share-2";
 import { onMount } from "svelte";
+import { copyText } from "../lib/clipboard.js";
 import { errorMessage } from "../lib/error-report.js";
 import { type SharingState, sharing, type TurnedOff } from "../lib/sharing.js";
-import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
+import SectionList from "../lib/ui/SectionList.svelte";
 import SharingSection from "./SharingSection.svelte";
 
 interface Props {
@@ -15,8 +17,24 @@ interface Props {
 
 let { focused, onclose }: Props = $props();
 
+/** Each section of Settings, with the line its header carries. */
+const SECTIONS = [
+	{
+		id: "sharing",
+		name: "Sharing",
+		line: "Open this Mac's repositories from your other machines.",
+		icon: Share2,
+	},
+] as const;
+
+let shownId: string = $state(SECTIONS[0].id);
+const shown = $derived(
+	SECTIONS.find((section) => section.id === shownId) ?? SECTIONS[0],
+);
+
 let standing: SharingState | null = $state(null);
 let busy = $state(false);
+let turningOn = $state(false);
 let problems: readonly string[] = $state([]);
 /** How many steps have started, so a read the window's return began yields to
  *  a step started after it. */
@@ -29,7 +47,7 @@ async function standingAfter(read: Promise<SharingState>): Promise<TurnedOff> {
 	return { state: await read, left: [] };
 }
 
-/** Run `step`, holding every button until it answers, and show what it says. */
+/** Run `step`, holding every control until it answers, and show what it says. */
 async function run(step: () => Promise<TurnedOff>, failure: string) {
 	started += 1;
 	busy = true;
@@ -43,7 +61,16 @@ async function run(step: () => Promise<TurnedOff>, failure: string) {
 		standing = await sharing.state().catch(() => standing);
 	} finally {
 		busy = false;
+		turningOn = false;
 	}
+}
+
+function turnOn() {
+	turningOn = true;
+	void run(
+		() => standingAfter(sharing.turnOn()),
+		"Sharing could not be turned on",
+	);
 }
 
 /** Read how sharing stands again, unless a step runs or starts meanwhile, whose
@@ -78,26 +105,41 @@ onMount(() => {
 });
 </script>
 
-<Dialog title="Settings" size="md" oncancel={onclose}>
-	<div class="flex flex-col gap-4 text-body text-text">
+<Dialog variant="window" title="Settings" {onclose}>
+	{#snippet sidebar()}
+		<SectionList
+			label="Settings sections"
+			sections={SECTIONS}
+			selected={shown.id}
+			onselect={(id) => (shownId = id)}
+		/>
+	{/snippet}
+	<section
+		aria-labelledby="settings-section-heading"
+		class="flex flex-col gap-3"
+	>
+		<div class="flex flex-col gap-1">
+			<h2
+				id="settings-section-heading"
+				class="text-title font-semibold text-text-strong"
+			>
+				{shown.name}
+			</h2>
+			<p class="text-callout text-text-muted">{shown.line}</p>
+		</div>
 		<SharingSection
-			state={standing}
+			current={standing}
+			{turningOn}
 			{busy}
 			{problems}
-			onturnon={() =>
-				run(
-					() => standingAfter(sharing.turnOn()),
-					"Sharing could not be turned on",
-				)}
+			onturnon={turnOn}
 			onturnoff={() => run(sharing.turnOff, "Sharing could not be turned off")}
 			onopenloginitems={() =>
 				run(async () => {
 					await sharing.openLoginItems();
 					return standingAfter(sharing.state());
 				}, "System Settings could not be opened")}
+			oncopy={(command) => void copyText(command)}
 		/>
-		<div class="flex justify-end">
-			<Button onclick={onclose}>Close</Button>
-		</div>
-	</div>
+	</section>
 </Dialog>

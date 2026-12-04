@@ -54,6 +54,10 @@
 	/* the same pair for a message editor */
 	--dialog-lg-min: calc(105 * var(--u));
 	--dialog-lg-max: calc(160 * var(--u));
+	/* a window dialog keeps this size whichever section it shows */
+	--window-dialog-width: calc(170 * var(--u));
+	--window-dialog-height: calc(140 * var(--u));
+	--window-sidebar-width: calc(44 * var(--u)); /* its list of sections */
 	--dropdown-max-h: calc(96 * var(--u)); /* a dropdown list scrolls past this */
 	/* a review's title keeps this much before the header's actions wrap under it */
 	--review-title-min: calc(60 * var(--u));

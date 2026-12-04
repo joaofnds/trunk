@@ -44,6 +44,11 @@ function backend(answers: {
 	});
 }
 
+/** The switch that turns sharing on and off, once the first read is shown. */
+function sharingSwitch(): Promise<HTMLElement> {
+	return screen.findByRole("switch", { name: "Share this Mac's repositories" });
+}
+
 function failing(message: string): () => never {
 	return () => {
 		throw new Error(message);
@@ -57,15 +62,13 @@ describe("SettingsDialog", () => {
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
-		expect(
-			await screen.findByText("Sharing is turned off in Login Items"),
-		).toBeVisible();
+		expect(await screen.findByText("Off in Login Items")).toBeVisible();
 		now = standing("on");
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
 
-		expect(await screen.findByText("Sharing is on")).toBeVisible();
+		expect(await screen.findByText("On")).toBeVisible();
 	});
 
 	it("says why sharing could not be read again when the window gets the focus back", async () => {
@@ -74,7 +77,7 @@ describe("SettingsDialog", () => {
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
-		expect(await screen.findByText("Sharing is on")).toBeVisible();
+		expect(await screen.findByText("On")).toBeVisible();
 		read = failing("Tailscale did not answer in time");
 
 		await dialog.rerender({ focused: false });
@@ -105,9 +108,7 @@ describe("SettingsDialog", () => {
 		});
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Turn On" }),
-		);
+		await fireEvent.click(await sharingSwitch());
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"The listener is not answering: it did not start in time",
@@ -124,12 +125,34 @@ describe("SettingsDialog", () => {
 		});
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Turn Off" }),
-		);
+		await fireEvent.click(await sharingSwitch());
+		await fireEvent.click(screen.getByRole("button", { name: "Turn Off" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"the Serve mapping: serve config denied",
 		);
+	});
+
+	it("lists Sharing as the section on show", async () => {
+		backend({ state: () => standing("off") });
+
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		expect(
+			await screen.findByRole("option", { name: "Sharing" }),
+		).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByRole("heading", { name: "Sharing" })).toBeVisible();
+	});
+
+	it("closes from the button in its title bar", async () => {
+		backend({ state: () => standing("off") });
+		const closes: string[] = [];
+		render(SettingsDialog, {
+			props: { focused: true, onclose: () => closes.push("closed") },
+		});
+
+		await fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+		expect(closes).toEqual(["closed"]);
 	});
 });
