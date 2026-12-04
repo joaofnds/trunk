@@ -2,11 +2,14 @@
 //! socket table. Each read here only reads; each change is one the Sharing section
 //! asked for.
 
+use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::Stdio;
 use std::time::Duration;
+
+use serde::Deserialize;
 
 use super::agent::{LABEL, LISTENER_PORT, TIME_TO_STOP};
 use super::state::{Listener, System};
@@ -27,8 +30,8 @@ const LSOF: &str = "/usr/sbin/lsof";
 /// (`docs/architecture/serve-wire.md`, under By hand).
 const NOT_LOADED: i32 = 113;
 
-/// A deadline for one call, made when the call starts.
-type Deadline = fn() -> Pin<Box<dyn Future<Output = ()> + Send>>;
+/// Makes the deadline of one call when the call starts.
+type CallDeadline = fn() -> Pin<Box<dyn Future<Output = ()> + Send>>;
 
 fn time_to_answer() -> Pin<Box<dyn Future<Output = ()> + Send>> {
     Box::pin(tokio::time::sleep(TIME_TO_ANSWER))
@@ -49,10 +52,10 @@ pub struct Mac {
     lsof: PathBuf,
     listener_port: u16,
     /// The deadline of each call but the one that stops the listener.
-    answer_by: Deadline,
+    answer_by: CallDeadline,
     /// The deadline of the call that stops the listener, which launchd answers once
     /// the listener has ended its sessions or been killed.
-    stop_by: Deadline,
+    stop_by: CallDeadline,
     launchd: Launchd,
 }
 
@@ -343,32 +346,79 @@ fn said(printed: &std::process::Output) -> String {
     said
 }
 
+/// What `tailscale serve status --json` prints, as far as the sharing port goes.
+#[derive(Deserialize)]
+struct ServeStatus {
+    /// The ports served over HTTP or HTTPS, keyed by `<host>:<port>`.
+    #[serde(rename = "Web", default)]
+    web: HashMap<String, Served>,
+    /// Every port Serve listens on, keyed by its number.
+    #[serde(rename = "TCP", default)]
+    tcp: HashMap<String, Listened>,
+}
+
+#[derive(Deserialize)]
+struct Served {
+    /// What each path on the port is handed to, keyed by the path.
+    #[serde(rename = "Handlers", default)]
+    handlers: BTreeMap<String, Handler>,
+}
+
+#[derive(Deserialize)]
+struct Handler {
+    #[serde(rename = "Proxy")]
+    proxy: Option<String>,
+    #[serde(rename = "Path")]
+    path: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Listened {
+    #[serde(rename = "TCPForward")]
+    tcp_forward: Option<String>,
+}
+
 /// What `tailscale serve status --json`, printed as `printed`, maps the sharing port
 /// to, or `None` when it maps it to nothing.
 fn mapped_to(printed: &[u8]) -> Result<Option<String>, String> {
-    let printed: serde_json::Value = serde_json::from_slice(printed)
+    let status: ServeStatus = serde_json::from_slice(printed)
         .map_err(|_| "Tailscale said something Trunk does not understand about Serve".to_owned())?;
     let suffix = format!(":{SERVE_PORT}");
-    let handlers = printed["Web"].as_object().and_then(|web| {
-        web.iter()
-            .find(|(host, _)| host.ends_with(&suffix))
-            .map(|(_, served)| &served["Handlers"])
-    });
-    if let Some(handlers) = handlers {
-        let target = handlers["/"]["Proxy"]
-            .as_str()
-            .map_or_else(|| handlers.to_string(), str::to_owned);
-        return Ok(Some(target));
+    let served = status
+        .web
+        .iter()
+        .find(|(host, _)| host.ends_with(&suffix))
+        .map(|(_, served)| &served.handlers);
+    if let Some(handlers) = served {
+        if let Some(proxy) = handlers.get("/").and_then(|root| root.proxy.clone()) {
+            return Ok(Some(proxy));
+        }
+        return Ok(Some(described(handlers)));
     }
-    let forward = &printed["TCP"][SERVE_PORT.to_string()];
-    if forward.is_null() {
+    let Some(listened) = status.tcp.get(&SERVE_PORT.to_string()) else {
         return Ok(None);
-    }
+    };
 
-    Ok(Some(forward["TCPForward"].as_str().map_or_else(
-        || forward.to_string(),
+    Ok(Some(listened.tcp_forward.as_ref().map_or_else(
+        || "a port Serve listens on with nothing behind it".to_owned(),
         |to| format!("tcp://{to}"),
     )))
+}
+
+/// The handlers of a port that does not proxy its root, as a user is shown them.
+fn described(handlers: &BTreeMap<String, Handler>) -> String {
+    handlers
+        .iter()
+        .map(|(mount, handler)| {
+            let to = handler
+                .proxy
+                .as_deref()
+                .or(handler.path.as_deref())
+                .unwrap_or("text");
+            format!("{mount} → {to}")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// Whether `printed`, what `launchctl print-disabled` prints, lists the listener's
@@ -474,6 +524,26 @@ mod tests {
 
         assert_eq!(mapped_to(printed), Ok(None));
         assert_eq!(mapped_to(b"{}"), Ok(None));
+    }
+
+    #[test]
+    fn a_serve_status_of_another_shape_is_not_understood() {
+        let printed = br#"{"Web":{"m5p.tail1234.ts.net:47801":{"Handlers":[]}}}"#;
+
+        assert_eq!(
+            mapped_to(printed),
+            Err("Tailscale said something Trunk does not understand about Serve".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_port_mapped_at_another_path_alone_reads_as_that_handler() {
+        let printed = br#"{"Web":{"m5p.tail1234.ts.net:47801":{"Handlers":{"/x":{"Proxy":"http://127.0.0.1:9000"}}}}}"#;
+
+        assert_eq!(
+            mapped_to(printed),
+            Ok(Some("/x → http://127.0.0.1:9000".to_owned()))
+        );
     }
 
     #[test]
