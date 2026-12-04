@@ -26,20 +26,6 @@ pub struct DiffStat {
     pub files_changed: usize,
 }
 
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
-pub enum MatchType {
-    Sha,
-    Message,
-    Ref,
-    Author,
-}
-
-#[derive(Debug, Serialize, Clone)]
-pub struct SearchResult {
-    pub oid: String,
-    pub match_types: Vec<MatchType>,
-}
-
 /// A local branch as its delete found it. An undo names the delete by `deletion`, and
 /// the backend puts the branch back with the settings it kept under that number.
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]

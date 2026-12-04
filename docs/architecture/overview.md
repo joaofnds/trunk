@@ -89,6 +89,7 @@
 | `git/repository.rs` | `validate_and_open()`, `build_ref_map()` | `src-tauri/git/src/repository.rs` |
 | `git/fetch.rs` | Native noninteractive fetch policy, applicable remotes, preflight, credential/ref safety and metadata receipts | `src-tauri/git/src/fetch.rs` |
 | `git/ref_state.rs` | Lightweight ref/HEAD/upstream/stash identity used to decide whether graph capture is needed | `src-tauri/git/src/ref_state.rs` |
+| `git/search.rs` | `Query` and `search()`: which commits a reader's query matches, by SHA prefix, message, ref name or author | `src-tauri/git/src/search.rs` |
 | `background_fetch.rs` | Freshness/backoff, worker deadlines, metadata repair and shared-worktree reconciliation | `src-tauri/src/background_fetch.rs` |
 | `fetch_worker.rs` | Private executable entry point and serialized native fetch receipt | `src-tauri/src/fetch_worker.rs` |
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
@@ -143,7 +144,7 @@
 **Git Abstraction Layer:**
 - Purpose: All git2-based logic — pure functions operating on `git2::Repository`
 - Location: `src-tauri/git/src/`, the `trunk-git` crate
-- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
+- Contains: `graph.rs` (the repository read), `placement.rs` (the pure lane algorithm), `graph_input.rs` (page hydration), `repository.rs` (shared helpers), `search.rs` (history search), `types.rs` (the commit graph's DTOs), `error.rs` (`TrunkError`)
 - Depends on: `git2` crate. Not on Tauri or the review domain, which its manifest does not list
 - Used by: `src-tauri/src/commands/`, `src-tauri/review/src/`
 

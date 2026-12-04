@@ -2,7 +2,7 @@ mod common;
 
 use common::context::TestContext;
 use trunk_git::graph_input::RefVisibility;
-use trunk_lib::types::MatchType;
+use trunk_git::search::MatchType;
 
 /// Build a `TestContext` with a merge topology and populate its cache.
 /// Topology: Initial commit -> Feature commit -> Merge feature into main

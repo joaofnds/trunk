@@ -1,10 +1,11 @@
 use crate::state::{CommitCache, CommitStatsCache, GraphVersion, OpenRepos, RepoState};
-use crate::types::{DiffStat, MatchType, SearchResult};
+use crate::types::DiffStat;
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
+use trunk_git::search::{self, Query, SearchResult};
 use trunk_git::types::GraphCommit;
 
 #[derive(Debug, Serialize, Clone)]
@@ -463,7 +464,7 @@ where
     Ok(stat)
 }
 
-/// Commits in the cached graph whose subject or oid matches `query`.
+/// Commits in the cached graph that `query` matches, in the graph's order.
 ///
 /// # Errors
 ///
@@ -474,53 +475,13 @@ pub fn search_commits_inner(
     query: &str,
     graph: Option<&GraphSnapshot>,
 ) -> Result<Vec<SearchResult>, TrunkError> {
-    let query = query.trim();
-    if query.is_empty() {
+    let Some(query) = Query::new(query) else {
         return Ok(vec![]);
-    }
-    let q = query.to_lowercase();
-
-    let graph_result =
+    };
+    let graph =
         graph.ok_or_else(|| TrunkError::new("not_open", format!("Repository not open: {path}")))?;
 
-    let mut results = Vec::new();
-    for (oid, commit, refs) in graph_result.commits() {
-        let oid = oid.to_string();
-        let mut match_types = Vec::new();
-
-        // SHA prefix match
-        if oid.starts_with(&q) {
-            match_types.push(MatchType::Sha);
-        }
-
-        // Message match (summary + body)
-        if commit.summary.to_lowercase().contains(&q) {
-            match_types.push(MatchType::Message);
-        } else if let Some(ref body) = commit.body
-            && body.to_lowercase().contains(&q)
-        {
-            match_types.push(MatchType::Message);
-        }
-
-        // Ref match (short_name)
-        if refs
-            .iter()
-            .any(|r| r.short_name.to_lowercase().contains(&q))
-        {
-            match_types.push(MatchType::Ref);
-        }
-
-        // Author match
-        if commit.author_name.to_lowercase().contains(&q) {
-            match_types.push(MatchType::Author);
-        }
-
-        if !match_types.is_empty() {
-            results.push(SearchResult { oid, match_types });
-        }
-    }
-
-    Ok(results)
+    Ok(search::search(graph, &query))
 }
 
 /// # Errors

@@ -15,6 +15,7 @@ pub mod placement;
 pub mod pull_safety;
 pub mod ref_state;
 pub mod repository;
+pub mod search;
 pub mod status;
 pub mod tracked_files;
 pub mod types;
