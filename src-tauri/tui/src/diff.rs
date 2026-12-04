@@ -90,10 +90,7 @@ pub fn read(
 }
 
 /// The patch of the file at `file_path` in `diff`; none when `diff` did not change it.
-pub(crate) fn patch_of<'r>(
-    diff: &Diff<'r>,
-    file_path: &RepoPath,
-) -> Result<Option<Patch<'r>>, TrunkError> {
+fn patch_of<'r>(diff: &Diff<'r>, file_path: &RepoPath) -> Result<Option<Patch<'r>>, TrunkError> {
     match file_index(diff, file_path.as_bytes()) {
         Some(index) => Ok(Patch::from_diff(diff, index)?),
         None => Ok(None),
@@ -101,7 +98,7 @@ pub(crate) fn patch_of<'r>(
 }
 
 /// The hunks `patch` holds, or none for a binary file.
-pub(crate) fn file_diff(patch: &Patch<'_>) -> Result<FileDiff, TrunkError> {
+fn file_diff(patch: &Patch<'_>) -> Result<FileDiff, TrunkError> {
     // The delta learns it is binary only once the patch has loaded its content.
     let delta = patch.delta();
     let binary = delta.old_file().is_binary() || delta.new_file().is_binary();
@@ -112,9 +109,16 @@ pub(crate) fn file_diff(patch: &Patch<'_>) -> Result<FileDiff, TrunkError> {
     })
 }
 
+/// The options the working tree's diffs are shown with, which staging a shown hunk
+/// builds its diff with too.
+#[must_use]
+pub(crate) fn view_options() -> DiffRequestOptions {
+    DiffRequestOptions::default()
+}
+
 /// The diff `changeset` shows the file at `file_path` in, as the GUI's view builds it
-/// with its default options.
-pub(crate) fn diff_of<'r>(
+/// with the view's options.
+fn diff_of<'r>(
     repo: &'r Repository,
     changeset: &Changeset,
     file_path: &RepoPath,
@@ -127,10 +131,8 @@ pub(crate) fn diff_of<'r>(
             head_tree(repo)?.as_ref(),
             Some(&mut workdir_diff_opts(file_path.as_bytes())),
         )?),
-        Changeset::Unstaged => {
-            unstaged_view_diff(repo, file_path.as_bytes(), &DiffRequestOptions::default())
-        }
-        Changeset::Staged => staged_view_diff(repo, &DiffRequestOptions::default()),
+        Changeset::Unstaged => unstaged_view_diff(repo, file_path.as_bytes(), &view_options()),
+        Changeset::Staged => staged_view_diff(repo, &view_options()),
     }
 }
 

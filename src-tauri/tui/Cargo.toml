@@ -6,7 +6,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "a70da77616e0d7bc75c8fe7b54596e8a730dce86" }
+trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "d4ba9b6de0751c7cc665e3f7ffd61febfe8bd9d6" }
 git2 = "0.21"
 ratatui = "0.30"
 rustix = { version = "1", features = ["event", "stdio", "termios"] }

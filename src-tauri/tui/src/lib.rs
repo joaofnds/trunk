@@ -15,7 +15,6 @@ mod keyboard;
 pub mod keymap;
 pub mod labels;
 pub mod loader;
-pub mod patch;
 pub mod rails;
 pub mod rows;
 pub mod staging;
