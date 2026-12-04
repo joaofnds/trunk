@@ -8,6 +8,7 @@
 //! with no new Source/Side variant.
 
 use std::path::Path;
+use trunk_git::diff::is_head_unborn;
 use trunk_git::error::TrunkError;
 
 /// Build the current working-tree TREE (staged + unstaged + untracked-not-ignored)
@@ -245,15 +246,6 @@ pub(crate) fn carries_snapshot_author(commit: &git2::Commit<'_>) -> bool {
 /// Returns whatever `snapshot` returns for `SnapshotKind::Workdir`.
 pub fn snapshot_working_tree(repo: &git2::Repository) -> Result<git2::Oid, TrunkError> {
     snapshot(repo, SnapshotKind::Workdir)
-}
-
-/// HEAD is unborn when the repo has no commits yet (freshly init'd). Mirrors
-/// `is_head_unborn` in the app's `commands/diff.rs`.
-fn is_head_unborn(repo: &git2::Repository) -> bool {
-    match repo.head() {
-        Err(e) => e.code() == git2::ErrorCode::UnbornBranch,
-        Ok(_) => false,
-    }
 }
 
 /// Ref namespace that pins working-tree review snapshots so `git gc` can't prune them.

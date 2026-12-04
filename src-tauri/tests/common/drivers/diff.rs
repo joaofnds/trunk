@@ -1,7 +1,8 @@
 use crate::common::context::TestContext;
+use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
 use trunk_lib::commands::diff;
-use trunk_lib::types::{CommitDetail, DiffRequestOptions, FileDiff};
+use trunk_lib::types::{CommitDetail, FileDiff};
 
 impl TestContext {
     pub fn diff_unstaged(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {

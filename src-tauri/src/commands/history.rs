@@ -3,6 +3,7 @@ use crate::types::DiffStat;
 use serde::Serialize;
 use std::collections::HashMap;
 use tauri::State;
+use trunk_git::diff;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::search::{self, Query, SearchResult};
@@ -166,8 +167,8 @@ pub async fn set_ref_visibility(
 /// path, never the line-walking enrichment in `walk_diff`.
 fn commit_stat_from_repo(repo: &git2::Repository, oid: git2::Oid) -> Result<DiffStat, TrunkError> {
     let commit = repo.find_commit(oid)?;
-    let mut opts = crate::commands::diff::new_diff_options();
-    let diff = crate::commands::diff::commit_diff(repo, &commit, &mut opts)?;
+    let mut opts = diff::new_diff_options();
+    let diff = diff::commit_diff(repo, &commit, &mut opts)?;
     let stats = diff.stats()?;
     Ok(DiffStat {
         insertions: stats.insertions(),
@@ -238,15 +239,15 @@ pub fn compute_commit_stats_batch(
 pub fn wip_diff_stats_inner(path: &str, state_map: &OpenRepos) -> Result<DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
 
-    let mut staged_opts = crate::commands::diff::new_diff_options();
-    let staged = crate::commands::diff::staged_diff(&repo, &mut staged_opts)?;
+    let mut staged_opts = diff::new_diff_options();
+    let staged = diff::staged_diff(&repo, &mut staged_opts)?;
 
-    let mut unstaged_opts = crate::commands::diff::new_diff_options();
+    let mut unstaged_opts = diff::new_diff_options();
     unstaged_opts.include_untracked(true);
     unstaged_opts.recurse_untracked_dirs(true);
     unstaged_opts.show_untracked_content(true);
     let mut unstaged = repo.diff_index_to_workdir(None, Some(&mut unstaged_opts))?;
-    crate::commands::diff::detect_renames(&mut unstaged)?;
+    diff::detect_renames(&mut unstaged)?;
 
     let mut changed_paths = std::collections::HashSet::new();
     for delta in staged.deltas().chain(unstaged.deltas()) {

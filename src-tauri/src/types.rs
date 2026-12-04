@@ -126,31 +126,6 @@ pub struct MergedSpan {
     pub emphasized: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DiffRequestOptions {
-    #[serde(default = "default_context_lines")]
-    pub context_lines: u32,
-    #[serde(default)]
-    pub ignore_whitespace: bool,
-    #[serde(default)]
-    pub show_full_file: bool,
-}
-
-const fn default_context_lines() -> u32 {
-    3
-}
-
-impl Default for DiffRequestOptions {
-    fn default() -> Self {
-        Self {
-            context_lines: 3,
-            ignore_whitespace: false,
-            show_full_file: false,
-        }
-    }
-}
-
 /// How the split view should seat a changed line relative to the other side, decided by
 /// the run-level word diff.
 ///

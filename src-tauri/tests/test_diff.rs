@@ -2,8 +2,9 @@ mod common;
 
 use common::context::TestContext;
 use std::fmt::Write as _;
+use trunk_git::diff::DiffRequestOptions;
 use trunk_lib::types::LinePairing;
-use trunk_lib::types::{DiffOrigin, DiffRequestOptions, DiffStatus};
+use trunk_lib::types::{DiffOrigin, DiffStatus};
 
 // -- diff_unstaged tests --
 

@@ -1,13 +1,16 @@
-use crate::commands::diff::{hunks_of, new_diff_options, staged_view_diff, unstaged_view_diff};
+use crate::commands::diff::hunks_of;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::{
-    DiffRequestOptions, FileStatus, FileStatusType, GitPath, ShownHunk, WorkingTreeStatus,
-    display_git_path,
+    FileStatus, FileStatusType, GitPath, ShownHunk, WorkingTreeStatus, display_git_path,
 };
 use git2::{Status, StatusOptions};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use tauri::State;
+use trunk_git::diff::{
+    DiffRequestOptions, detect_renames, is_head_unborn, new_diff_options, staged_view_diff,
+    unstaged_view_diff,
+};
 use trunk_git::error::TrunkError;
 use trunk_git::repository::index_entry;
 use trunk_git::status::{STAGED_BITS, UNSTAGED_BITS, dirty_status_options};
@@ -274,13 +277,6 @@ fn index_path_conflict() -> TrunkError {
     )
 }
 
-fn is_head_unborn(repo: &git2::Repository) -> bool {
-    match repo.head() {
-        Err(e) => e.code() == git2::ErrorCode::UnbornBranch,
-        Ok(_) => false,
-    }
-}
-
 /// Restore one path in the index to its HEAD state.
 ///
 /// # Errors
@@ -317,7 +313,7 @@ pub fn unstage_files_inner(
             Ok(head) => {
                 let tree = head.peel_to_tree()?;
                 let mut diff = repo.diff_tree_to_index(Some(&tree), Some(&index), None)?;
-                diff.find_similar(Some(git2::DiffFindOptions::new().renames(true)))?;
+                detect_renames(&mut diff)?;
                 restore_staged_paths(&mut index, &diff, &paths)?;
             }
             Err(error) if error.code() == git2::ErrorCode::UnbornBranch => {

@@ -4,8 +4,9 @@ mod common;
 use common::builder::make_executable;
 use common::context::TestContext;
 use std::fmt::Write as _;
+use trunk_git::diff::DiffRequestOptions;
 use trunk_lib::state::OpenRepos;
-use trunk_lib::types::{DiffOrigin, DiffRequestOptions, FileStatusType};
+use trunk_lib::types::{DiffOrigin, FileStatusType};
 
 // -- get_status tests --
 

@@ -3,6 +3,7 @@
 
 pub mod blob_reader;
 pub mod conflicted_file;
+pub mod diff;
 pub mod editor;
 pub mod error;
 pub mod fetch;
