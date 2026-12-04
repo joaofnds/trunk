@@ -1,5 +1,6 @@
 //! Which paths inside the git directories change what the app shows.
 
+use std::io;
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
@@ -22,11 +23,15 @@ pub struct GitDirs {
 }
 
 impl GitDirs {
-    /// `None` when either directory no longer resolves.
-    pub fn of(repo: &Repository) -> Option<Self> {
-        Some(Self {
-            private: repo.path().canonicalize().ok()?,
-            common: repo.commondir().canonicalize().ok()?,
+    /// `repo`'s git directories, by the paths they resolve to.
+    ///
+    /// # Errors
+    ///
+    /// Returns the system's error when either directory no longer resolves.
+    pub fn of(repo: &Repository) -> io::Result<Self> {
+        Ok(Self {
+            private: repo.path().canonicalize()?,
+            common: repo.commondir().canonicalize()?,
         })
     }
 
@@ -160,6 +165,20 @@ mod tests {
         a_ref_lock_is_bookkeeping: "refs/heads/main.lock" is Bookkeeping,
         another_worktrees_files_are_bookkeeping: "worktrees/other/HEAD" is Bookkeeping,
         the_worktrees_directory_is_bookkeeping: "worktrees" is Bookkeeping,
+    }
+
+    #[test]
+    fn git_directories_gone_since_the_repository_opened_say_why_they_will_not_resolve() {
+        let (dir, repo) = fixture();
+        std::fs::rename(dir.path().join(".git"), dir.path().join("moved.git")).unwrap();
+
+        let dirs = GitDirs::of(&repo);
+
+        assert!(
+            matches!(&dirs, Err(error) if error.kind() == std::io::ErrorKind::NotFound),
+            "{:?}",
+            dirs.err()
+        );
     }
 
     #[test]

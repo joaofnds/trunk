@@ -33,12 +33,20 @@ pub enum Report {
 #[derive(Debug)]
 pub enum WatchError {
     Open(git2::Error),
+    /// The repository's git directories would not resolve to paths to watch.
+    Resolve(io::Error),
     Watch(notify::Error),
 }
 
 impl From<git2::Error> for WatchError {
     fn from(error: git2::Error) -> Self {
         Self::Open(error)
+    }
+}
+
+impl From<io::Error> for WatchError {
+    fn from(error: io::Error) -> Self {
+        Self::Resolve(error)
     }
 }
 
@@ -52,6 +60,7 @@ impl fmt::Display for WatchError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Open(error) => formatter.write_str(error.message()),
+            Self::Resolve(error) => write!(formatter, "{error}"),
             Self::Watch(error) => write!(formatter, "{error}"),
         }
     }
@@ -80,11 +89,11 @@ pub fn start(root: PathBuf, mut tell: impl FnMut(Report) + Send + 'static) -> io
 /// stopping one waits on the file system's notifier, which has taken seconds while it
 /// was busy.
 fn follow(root: &Path, tell: &mut impl FnMut(Report)) -> Result<(), WatchError> {
-    let git = GitDirs::of(&Repository::open(root)?);
+    let git = GitDirs::of(&Repository::open(root)?)?;
     let (sender, events) = mpsc::channel();
     let mut watcher = notify::recommended_watcher(sender)?;
     let mut paths = watcher.paths_mut();
-    for path in watched_paths(root, git.as_ref()) {
+    for path in watched_paths(root, &git) {
         paths.add(&path, RecursiveMode::Recursive)?;
     }
     paths.commit()?;
@@ -114,13 +123,13 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report)) -> Result<(), WatchError> 
 struct Follower {
     root: PathBuf,
     roots: Vec<PathBuf>,
-    git: Option<GitDirs>,
+    git: GitDirs,
     ignores: Ignores,
     pacer: Pacer,
 }
 
 impl Follower {
-    fn new(root: PathBuf, git: Option<GitDirs>) -> Self {
+    fn new(root: PathBuf, git: GitDirs) -> Self {
         Self {
             roots: root_forms(&root),
             root,
@@ -148,8 +157,8 @@ impl Follower {
 
     /// Whether a batch fell due by `now` that changes what the app shows.
     fn changed(&mut self, now: Duration) -> bool {
-        let git = self.git.as_ref();
-        let git_is_writing = || git.is_some_and(|git| git.private().join("index.lock").exists());
+        let git = &self.git;
+        let git_is_writing = || git.private().join("index.lock").exists();
         let Some(changes) = self.pacer.release(now, git_is_writing) else {
             return false;
         };
@@ -186,7 +195,7 @@ fn matters(
     changes: &Changes,
     root: &Path,
     roots: &[PathBuf],
-    git: Option<&GitDirs>,
+    git: &GitDirs,
     ignores: &mut Ignores,
 ) -> bool {
     let Changes::Paths(paths) = changes else {
@@ -195,7 +204,7 @@ fn matters(
     let ignores = ignores.view(root);
 
     paths.iter().any(|path| {
-        git.map_or(PathKind::Content, |git| git.classify(path)) == PathKind::Content
+        git.classify(path) == PathKind::Content
             && !ignores
                 .as_ref()
                 .is_some_and(|ignores| ignores.ignores(path, roots))
@@ -203,17 +212,15 @@ fn matters(
 }
 
 /// The paths to watch: the worktree's, and its git directories where they lie outside it.
-fn watched_paths(root: &Path, git: Option<&GitDirs>) -> Vec<PathBuf> {
+fn watched_paths(root: &Path, git: &GitDirs) -> Vec<PathBuf> {
     let mut paths = vec![root.to_owned()];
 
-    if let Some(git) = git {
-        let canonical_root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
-        if !git.common().starts_with(&canonical_root) {
-            paths.push(git.common().to_owned());
-        }
-        if !git.private().starts_with(&canonical_root) && !git.private().starts_with(git.common()) {
-            paths.push(git.private().to_owned());
-        }
+    let canonical_root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
+    if !git.common().starts_with(&canonical_root) {
+        paths.push(git.common().to_owned());
+    }
+    if !git.private().starts_with(&canonical_root) && !git.private().starts_with(git.common()) {
+        paths.push(git.private().to_owned());
     }
 
     paths
@@ -275,7 +282,7 @@ mod tests {
             &Changes::Paths(paths),
             &root,
             std::slice::from_ref(&root),
-            GitDirs::of(&repo).as_ref(),
+            &GitDirs::of(&repo).unwrap(),
             &mut Ignores::default(),
         )
     }
@@ -298,7 +305,7 @@ mod tests {
             &Changes::Unknown,
             &root,
             std::slice::from_ref(&root),
-            GitDirs::of(&repo).as_ref(),
+            &GitDirs::of(&repo).unwrap(),
             &mut Ignores::default(),
         ));
     }
@@ -376,7 +383,7 @@ mod tests {
         let (_dir, repo, root) = ignoring_target();
 
         assert_eq!(
-            watched_paths(&root, GitDirs::of(&repo).as_ref()),
+            watched_paths(&root, &GitDirs::of(&repo).unwrap()),
             std::slice::from_ref(&root)
         );
     }
@@ -390,7 +397,7 @@ mod tests {
         let linked = Repository::open(&linked_root).unwrap();
         let common = dir.path().join(".git").canonicalize().unwrap();
 
-        let watched = watched_paths(&linked_root, GitDirs::of(&linked).as_ref());
+        let watched = watched_paths(&linked_root, &GitDirs::of(&linked).unwrap());
 
         assert_eq!(watched, [linked_root, common]);
     }
@@ -425,7 +432,7 @@ mod tests {
         let (_dir, _apart, root, common, private) = worktree_with_its_git_directory_apart();
         let repo = Repository::open(&root).unwrap();
 
-        let watched = watched_paths(&root, GitDirs::of(&repo).as_ref());
+        let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap());
 
         assert_eq!(watched, [root, common, private]);
     }
@@ -521,7 +528,7 @@ mod tests {
         /// A follower of the repository `ignoring_target` makes, and its canonical root.
         fn follower() -> (TempDir, Follower, PathBuf) {
             let (dir, repo, root) = ignoring_target();
-            let follower = Follower::new(root.clone(), GitDirs::of(&repo));
+            let follower = Follower::new(root.clone(), GitDirs::of(&repo).unwrap());
 
             (dir, follower, root)
         }
