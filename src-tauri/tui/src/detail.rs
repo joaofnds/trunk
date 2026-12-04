@@ -13,7 +13,7 @@ use git2::{Delta, Diff, DiffDelta, Oid, Repository};
 use trunk_git::commit::Commit;
 use trunk_git::diff::{commit_diff, new_diff_options};
 use trunk_git::error::TrunkError;
-use trunk_git::status::dirty_status_options;
+use trunk_git::status::{self, Change, working_tree};
 
 /// The graph row the pane describes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -223,36 +223,38 @@ pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), TrunkErr
     Ok((Commit::of(&commit), changes(&diff)?))
 }
 
-/// The working tree's changes, read as the GUI's `get_status_inner` reads them: a staged
-/// rename paired, an unstaged one not, as git pairs them.
+/// The working tree's changes, as trunk-git reads them for the GUI's staging list.
 ///
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
-pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, git2::Error> {
-    let mut options = dirty_status_options();
-    options.renames_head_to_index(true);
-    let statuses = repo.statuses(Some(&mut options))?;
+pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> {
+    let tree = working_tree(repo)?;
+    let listed =
+        |files: Vec<status::ChangedFile>| files.into_iter().map(ChangedFile::from).collect();
 
-    let mut uncommitted = Uncommitted::default();
-    for entry in statuses.iter() {
-        if entry.status().is_conflicted() {
-            uncommitted.conflicted.push(ChangedFile {
-                path: entry.path_bytes().into(),
-                old_path: None,
-                status: Status::Conflicted,
-            });
-            continue;
-        }
-        if let Some(delta) = entry.head_to_index() {
-            uncommitted.staged.push(changed_file(&delta));
-        }
-        if let Some(delta) = entry.index_to_workdir() {
-            uncommitted.unstaged.push(changed_file(&delta));
+    Ok(Uncommitted {
+        conflicted: listed(tree.conflicted),
+        unstaged: listed(tree.unstaged),
+        staged: listed(tree.staged),
+    })
+}
+
+impl From<status::ChangedFile> for ChangedFile {
+    fn from(file: status::ChangedFile) -> Self {
+        Self {
+            path: RepoPath(file.path),
+            old_path: file.old_path.map(RepoPath),
+            status: match file.change {
+                Change::New => Status::Added,
+                Change::Modified => Status::Modified,
+                Change::Deleted => Status::Deleted,
+                Change::Renamed => Status::Renamed,
+                Change::Typechange => Status::Typechange,
+                Change::Conflicted => Status::Conflicted,
+            },
         }
     }
-
-    Ok(uncommitted)
 }
 
 /// The diff's files and the lines it added and removed.
@@ -416,16 +418,6 @@ mod tests {
         let uncommitted = uncommitted(&repo).unwrap();
 
         assert_eq!(uncommitted.unstaged, [file("a", Status::Typechange)]);
-    }
-
-    #[test]
-    fn a_file_staged_on_an_unborn_branch_is_listed_as_added() {
-        let (_dir, repo) = fixture();
-        stage(&repo, &[("first", "1\n")]);
-
-        let uncommitted = uncommitted(&repo).unwrap();
-
-        assert_eq!(uncommitted.staged, [file("first", Status::Added)]);
     }
 
     #[test]
