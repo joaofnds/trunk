@@ -44,6 +44,8 @@ pub struct Mac {
     directory: Directory,
     /// launchd's domain for this account's login session, `gui/<uid>`.
     domain: String,
+    /// The program that asks launchd about the listener's job and changes it.
+    job_control: PathBuf,
     lsof: PathBuf,
     listener_port: u16,
     /// The deadline of each call but the one that stops the listener.
@@ -81,6 +83,7 @@ impl Mac {
             tailscale: Tailscale::from_environment(&variable, Path::is_file),
             directory: Directory::from_environment(&variable),
             domain: format!("gui/{uid}"),
+            job_control: LAUNCHCTL.into(),
             lsof: LSOF.into(),
             listener_port: LISTENER_PORT,
             answer_by: time_to_answer,
@@ -178,7 +181,7 @@ impl System for Mac {
         // Only the exit status is read, since `man launchctl` says the output of
         // print is not an interface.
         let printed = answered(
-            Path::new(LAUNCHCTL),
+            &self.job_control,
             &["print", &self.job()],
             (self.answer_by)(),
         )
@@ -191,7 +194,7 @@ impl System for Mac {
             return Ok(false);
         }
         let printed = answered(
-            Path::new(LAUNCHCTL),
+            &self.job_control,
             &["print-disabled", &self.domain],
             (self.answer_by)(),
         )
@@ -206,7 +209,7 @@ impl System for Mac {
         }
         let plist = plist.display().to_string();
         let printed = answered(
-            Path::new(LAUNCHCTL),
+            &self.job_control,
             &["bootstrap", &self.domain, &plist],
             (self.answer_by)(),
         )
@@ -219,7 +222,7 @@ impl System for Mac {
             return Ok(());
         }
         let printed = answered(
-            Path::new(LAUNCHCTL),
+            &self.job_control,
             &["bootout", &self.job()],
             (self.stop_by)(),
         )
@@ -422,12 +425,14 @@ mod tests {
     }
 
     /// A Mac whose Tailscale client is the program at `tailscale`, with no deadline
-    /// that passes before a call is answered.
+    /// that passes before a call is answered and a launchd that cannot be run, so no
+    /// test reaches this Mac's.
     fn with_tailscale(tailscale: &Path) -> Mac {
         let named = tailscale.display().to_string();
         Mac {
             answer_by: never,
             stop_by: never,
+            job_control: "/nowhere/no-launchd".into(),
             ..Mac::from_environment(|name| (name == "TRUNK_TAILSCALE").then(|| named.clone()))
         }
     }
@@ -489,25 +494,42 @@ mod tests {
         assert!(mapped_to(printed).unwrap().unwrap().contains("/tmp"));
     }
 
-    #[test]
-    fn a_label_print_disabled_lists_as_disabled_is_turned_off() {
-        for printed in [
-            "disabled services = {\n\t\"com.joaofnds.trunk.serve\" => disabled\n}\n",
-            "disabled services = {\n\t\"com.joaofnds.trunk.serve\" => true\n}\n",
-        ] {
-            assert!(is_disabled(printed), "{printed}");
-        }
+    /// What launchd prints of the jobs turned off, with the listener's label as `listed`.
+    fn printed_with(listed: &str) -> String {
+        format!("disabled services = {{\n\t{listed}\n}}\n")
     }
 
     #[test]
-    fn a_label_print_disabled_lists_as_enabled_or_not_at_all_is_not_turned_off() {
-        for printed in [
-            "disabled services = {\n\t\"com.joaofnds.trunk.serve\" => enabled\n}\n",
-            "disabled services = {\n\t\"com.joaofnds.trunk.serve.other\" => disabled\n}\n",
-            "disabled services = {\n}\n",
-        ] {
-            assert!(!is_disabled(printed), "{printed}");
-        }
+    fn a_label_print_disabled_lists_as_disabled_is_turned_off() {
+        assert!(is_disabled(&printed_with(
+            "\"com.joaofnds.trunk.serve\" => disabled"
+        )));
+    }
+
+    #[test]
+    fn a_label_print_disabled_lists_as_true_is_turned_off() {
+        assert!(is_disabled(&printed_with(
+            "\"com.joaofnds.trunk.serve\" => true"
+        )));
+    }
+
+    #[test]
+    fn a_label_print_disabled_lists_as_enabled_is_not_turned_off() {
+        assert!(!is_disabled(&printed_with(
+            "\"com.joaofnds.trunk.serve\" => enabled"
+        )));
+    }
+
+    #[test]
+    fn a_label_that_only_starts_with_the_listeners_is_not_the_listeners() {
+        assert!(!is_disabled(&printed_with(
+            "\"com.joaofnds.trunk.serve.other\" => disabled"
+        )));
+    }
+
+    #[test]
+    fn a_label_print_disabled_does_not_list_is_not_turned_off() {
+        assert!(!is_disabled("disabled services = {\n}\n"));
     }
 
     #[test]
@@ -550,7 +572,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_tailscale_past_its_deadline_did_not_answer_in_time_and_is_never_run() {
+    async fn a_tailscale_status_past_its_deadline_did_not_answer_in_time_and_is_never_run() {
         let folder = tempfile::tempdir().unwrap();
         let mac = Mac {
             answer_by: passed,
@@ -558,12 +580,24 @@ mod tests {
         };
 
         let status = mac.tailscale().await;
-        let mapped = mac.map(TARGET).await;
 
         assert_eq!(
             status.unwrap_err(),
             "Tailscale on this machine did not answer in time"
         );
+        assert!(!folder.path().join("called").exists());
+    }
+
+    #[tokio::test]
+    async fn a_mapping_past_its_deadline_did_not_answer_in_time_and_is_never_run() {
+        let folder = tempfile::tempdir().unwrap();
+        let mac = Mac {
+            answer_by: passed,
+            ..with_tailscale(&stand_in(folder.path(), "", 0))
+        };
+
+        let mapped = mac.map(TARGET).await;
+
         assert_eq!(mapped, Err("tailscale did not answer in time".to_owned()));
         assert!(!folder.path().join("called").exists());
     }
@@ -626,13 +660,8 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[tokio::test]
     async fn a_port_nothing_holds_has_no_listener_and_does_not_answer() {
-        let port = std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
         let mac = Mac {
-            listener_port: port,
+            listener_port: 0,
             ..with_tailscale(Path::new("/nowhere"))
         };
 
@@ -654,6 +683,20 @@ mod tests {
                 .as_ref()
                 .is_err_and(|why| why.starts_with("lsof could not be run")),
             "{listener:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mac_these_tests_build_never_reaches_this_macs_launchd() {
+        let mac = with_tailscale(Path::new("/nowhere"));
+
+        let loaded = mac.loaded().await;
+
+        assert!(
+            loaded
+                .as_ref()
+                .is_err_and(|why| why.starts_with("no-launchd could not be run")),
+            "{loaded:?}"
         );
     }
 

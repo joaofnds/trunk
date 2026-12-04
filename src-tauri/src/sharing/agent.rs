@@ -207,22 +207,38 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_trunk_run_from_anywhere_else_does_not_share() {
-        let home = Path::new("/Users/ada");
+    /// Whether the released Trunk at `executable` is refused for where it runs from.
+    fn refused_where_it_runs(executable: &str) -> bool {
+        installed(Path::new(executable), Path::new("/Users/ada"), RELEASED)
+            == Err("Trunk is not installed in Applications".to_owned())
+    }
 
-        for elsewhere in [
-            "/Volumes/Trunk/Trunk.app/Contents/MacOS/trunk",
-            "/Users/ada/Downloads/Trunk.app/Contents/MacOS/trunk",
-            "/Applications/Tools/Trunk.app/Contents/MacOS/trunk",
-            "/Users/ada/code/trunk/src-tauri/target/debug/trunk",
-        ] {
-            assert_eq!(
-                installed(Path::new(elsewhere), home, RELEASED),
-                Err("Trunk is not installed in Applications".to_owned()),
-                "{elsewhere}"
-            );
-        }
+    #[test]
+    fn a_trunk_run_from_a_disk_image_does_not_share() {
+        assert!(refused_where_it_runs(
+            "/Volumes/Trunk/Trunk.app/Contents/MacOS/trunk"
+        ));
+    }
+
+    #[test]
+    fn a_trunk_run_from_downloads_does_not_share() {
+        assert!(refused_where_it_runs(
+            "/Users/ada/Downloads/Trunk.app/Contents/MacOS/trunk"
+        ));
+    }
+
+    #[test]
+    fn a_trunk_in_a_folder_inside_applications_does_not_share() {
+        assert!(refused_where_it_runs(
+            "/Applications/Tools/Trunk.app/Contents/MacOS/trunk"
+        ));
+    }
+
+    #[test]
+    fn a_trunk_built_in_a_checkout_does_not_share() {
+        assert!(refused_where_it_runs(
+            "/Users/ada/code/trunk/src-tauri/target/debug/trunk"
+        ));
     }
 
     #[test]

@@ -537,17 +537,22 @@ mod tests {
         listening_when_mapped: Option<Listener>,
     }
 
+    /// A machine signed in to a tailnet that names machines and certifies them.
+    fn connected() -> Status {
+        Status {
+            login: Some("ada@example.com".into()),
+            name: "delta.tail1234.ts.net".into(),
+            suffix: "tail1234.ts.net".into(),
+            machines: HashMap::new(),
+            addresses: Vec::new(),
+            magic_dns: true,
+            https: true,
+        }
+    }
+
     fn sharable() -> Mac {
         Mac {
-            tailscale: Ok(Status {
-                login: Some("ada@example.com".into()),
-                name: "delta.tail1234.ts.net".into(),
-                suffix: "tail1234.ts.net".into(),
-                machines: HashMap::new(),
-                addresses: Vec::new(),
-                magic_dns: true,
-                https: true,
-            }),
+            tailscale: Ok(connected()),
             accounts: vec!["ada"],
             mapping: None,
             loaded: false,
@@ -630,6 +635,9 @@ mod tests {
         }
 
         fn accounts(&self) -> impl Future<Output = Result<Vec<Account>, String>> + Send {
+            if let Err(why) = self.answered("accounts") {
+                return std::future::ready(Err(why));
+            }
             let accounts = self.mac().accounts.clone();
             let accounts = accounts
                 .iter()
@@ -689,7 +697,7 @@ mod tests {
         }
 
         fn disabled(&self) -> impl Future<Output = Result<bool, String>> + Send {
-            std::future::ready(Ok(self.mac().disabled))
+            std::future::ready(self.answered("disabled").map(|()| self.mac().disabled))
         }
 
         fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), String>> + Send {
@@ -1129,11 +1137,23 @@ mod tests {
         });
 
         let state = read(&fake, &home.host()).await;
-        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.accounts, ["ada", "eve"]);
         assert!(!state.can_turn_on && !state.can_turn_off);
+    }
+
+    #[tokio::test]
+    async fn turning_on_a_mac_more_than_one_person_signs_in_to_is_refused_before_anything_is_touched()
+     {
+        let home = home();
+        let fake = Fake::of(Mac {
+            accounts: vec!["ada", "eve"],
+            ..sharable()
+        });
+
+        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
+
         assert!(refused.unwrap_err().contains("more than one account"));
         assert_eq!(fake.calls(), Vec::<&str>::new());
         assert!(!home.places.plist.exists());
@@ -1143,14 +1163,17 @@ mod tests {
     async fn every_reason_a_mac_cannot_share_is_listed() {
         let mut home = home();
         home.places.cannot_share = Some("Trunk is not installed in Applications".into());
-        let mut mac = sharable();
-        if let Ok(status) = &mut mac.tailscale {
-            status.login = None;
-            status.magic_dns = false;
-            status.https = false;
-        }
+        let fake = Fake::of(Mac {
+            tailscale: Ok(Status {
+                login: None,
+                magic_dns: false,
+                https: false,
+                ..connected()
+            }),
+            ..sharable()
+        });
 
-        let state = read(&Fake::of(mac), &home.host()).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(
             state.reasons,
@@ -1221,6 +1244,49 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_mac_whose_accounts_cannot_be_listed_cannot_share_and_says_why() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            failing: &["accounts"],
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["accounts failed"]);
+    }
+
+    #[tokio::test]
+    async fn a_mac_whose_launchd_cannot_say_what_login_items_turned_off_cannot_share_and_says_why()
+    {
+        let home = home();
+        let fake = Fake::of(Mac {
+            failing: &["disabled"],
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["disabled failed"]);
+    }
+
+    #[tokio::test]
+    async fn a_mac_whose_serve_mapping_cannot_be_read_cannot_share_and_says_why() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            failing: &["mapping"],
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(state.reasons, ["mapping failed"]);
+    }
+
+    #[tokio::test]
     async fn a_look_at_the_listeners_port_that_fails_is_a_reason_and_names_no_squatter() {
         let home = home();
         let fake = Fake::of(Mac {
@@ -1268,7 +1334,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_port_mapped_elsewhere_blocks_sharing_and_turning_off_leaves_it() {
+    async fn a_port_mapped_elsewhere_blocks_sharing_and_is_named() {
         let home = home();
         let elsewhere = "http://127.0.0.1:3773";
         let fake = Fake::of(Mac {
@@ -1277,11 +1343,23 @@ mod tests {
         });
 
         let state = read(&fake, &home.host()).await;
-        turn_off(&fake, &home.host(), &patient()).await;
 
         assert_eq!(state.kind, Kind::BlockedByMapping);
         assert_eq!(state.mapping.as_deref(), Some(elsewhere));
         assert!(!state.can_turn_on);
+    }
+
+    #[tokio::test]
+    async fn turning_off_leaves_a_mapping_of_the_port_it_did_not_add() {
+        let home = home();
+        let elsewhere = "http://127.0.0.1:3773";
+        let fake = Fake::of(Mac {
+            mapping: Some(elsewhere.into()),
+            ..sharable()
+        });
+
+        turn_off(&fake, &home.host(), &patient()).await;
+
         assert_eq!(fake.mac().mapping.as_deref(), Some(elsewhere));
         assert_eq!(fake.calls(), Vec::<&str>::new());
     }
