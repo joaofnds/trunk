@@ -2,55 +2,60 @@
 //! the same key map, reads and drawing the terminal's loop runs.
 
 use std::fmt::Write as _;
+use std::sync::mpsc;
+use std::time::Duration;
 
 use git2::Repository;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
-use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use ratatui::layout::Rect;
 use tempfile::TempDir;
 
 use crate::app::App;
+use crate::event_loop::{Cause, Screen};
 use crate::fixture::{commit_files, fixture, signature};
-use crate::{keymap, loader, ui};
+use crate::keyboard::{self, Keyboard};
+use crate::loader;
+use crate::watch::{Report, WatchError};
 
 mod refresh;
 
-const NOW_MINUTE: i64 = 30_000_000;
+/// The time every wake happens at: half a million hours after the epoch.
+const NOW: Duration = Duration::from_hours(500_000);
 
-/// The app open on a repository, drawn on a test terminal after every key, as the
-/// terminal's loop draws it.
+/// The app open on a repository, woken through the same loop the terminal runs, on a
+/// test terminal and a keyboard the test types on.
 struct Session {
     _dir: TempDir,
     /// The repository as a shell in the next pane writes it.
     repo: Repository,
     shown: loader::Repo,
     app: App,
-    terminal: Terminal<TestBackend>,
+    screen: Screen<TestBackend, Keyboard>,
 }
 
 impl Session {
     fn open(dir: TempDir, width: u16, height: u16) -> Self {
         let (app, shown) = loader::open(dir.path()).unwrap();
+        let (wake, _causes) = mpsc::channel();
+        let terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
         let mut session = Self {
             repo: Repository::open(dir.path()).unwrap(),
             _dir: dir,
             shown,
             app,
-            terminal: Terminal::new(TestBackend::new(width, height)).unwrap(),
+            screen: Screen::new(terminal, Keyboard::default(), wake),
         };
-        session.draw();
+        session.wake(Vec::new());
 
         session
     }
 
-    /// Presses `keys` in turn: each character is its key, and `<enter>`, `<esc>` and
-    /// `<c-d>` name the others.
+    /// Types `keys` in turn, as [`keyboard::parse`] reads them, and wakes the loop after
+    /// each, as a person typing does.
     fn press(&mut self, keys: &str) {
-        for key in parse(keys) {
-            let size = self.terminal.size().unwrap();
-            keymap::press(&mut self.app, key, Rect::new(0, 0, size.width, size.height));
-            self.draw();
+        for key in keyboard::parse(keys) {
+            self.screen.input.type_key(key);
+            self.wake(vec![Cause::Input]);
         }
     }
 
@@ -105,21 +110,42 @@ impl Session {
         self.repo.stash_save(&signature(), message, None).unwrap();
     }
 
-    /// Reads the repository again, as the app does when it sees it change.
-    fn refresh(&mut self) {
-        self.shown.reload(&mut self.app).unwrap();
-        self.draw();
+    /// Moves the git directory aside, so the repository will not open.
+    fn hide_the_repository(&self) {
+        let root = self.repo.workdir().unwrap();
+        std::fs::rename(root.join(".git"), root.join("hidden.git")).unwrap();
     }
 
-    fn draw(&mut self) {
-        self.shown.show_wanted(&mut self.app);
-        self.terminal
-            .draw(|frame| ui::draw(frame, &mut self.app, NOW_MINUTE))
+    /// Puts back the git directory [`Self::hide_the_repository`] moved aside.
+    fn restore_the_repository(&self) {
+        let root = self.repo.workdir().unwrap();
+        std::fs::rename(root.join("hidden.git"), root.join(".git")).unwrap();
+    }
+
+    /// Wakes the loop as the watch does when it sees the repository change.
+    fn refresh(&mut self) {
+        self.wake(vec![Cause::Watch(Report::Changed)]);
+    }
+
+    /// Wakes the loop as the watch does when it could not start, for `reason`.
+    fn watch_fails(&mut self, reason: &str) {
+        let error = WatchError::Open(git2::Error::from_str(reason));
+        self.wake(vec![Cause::Watch(Report::Unavailable(error))]);
+    }
+
+    /// Wakes the loop as the next minute does, with nothing else to tell it.
+    fn tick(&mut self) {
+        self.wake(Vec::new());
+    }
+
+    fn wake(&mut self, causes: Vec<Cause>) {
+        self.screen
+            .wake(&mut self.app, &mut self.shown, causes, NOW)
             .unwrap();
     }
 
     fn rows(&self) -> Vec<String> {
-        let buffer = self.terminal.backend().buffer();
+        let buffer = self.screen.terminal.backend().buffer();
         (0..buffer.area.height)
             .map(|y| {
                 (0..buffer.area.width)
@@ -144,37 +170,6 @@ impl Session {
             dump
         })
     }
-}
-
-fn parse(keys: &str) -> Vec<KeyEvent> {
-    let mut events = Vec::new();
-    let mut rest = keys;
-    while let Some(character) = rest.chars().next() {
-        let named = [
-            ("<enter>", KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            ("<esc>", KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
-            (
-                "<c-d>",
-                KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL),
-            ),
-        ]
-        .into_iter()
-        .find(|(name, _)| rest.starts_with(name));
-        if let Some((name, event)) = named {
-            events.push(event);
-            rest = &rest[name.len()..];
-        } else {
-            let modifiers = if character.is_uppercase() {
-                KeyModifiers::SHIFT
-            } else {
-                KeyModifiers::NONE
-            };
-            events.push(KeyEvent::new(KeyCode::Char(character), modifiers));
-            rest = &rest[character.len_utf8()..];
-        }
-    }
-
-    events
 }
 
 /// A repository whose last commit changes `a.txt` on lines 2 and 20 of its 30, two

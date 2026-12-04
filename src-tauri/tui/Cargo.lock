@@ -230,6 +230,7 @@ dependencies = [
  "crossterm_winapi",
  "derive_more",
  "document-features",
+ "futures-core",
  "mio",
  "parking_lot",
  "rustix",
@@ -2001,6 +2002,8 @@ dependencies = [
 name = "trunk-tui"
 version = "0.1.0"
 dependencies = [
+ "crossterm",
+ "futures-core",
  "git2",
  "notify",
  "ratatui",

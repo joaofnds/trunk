@@ -11,6 +11,31 @@ use crate::detail::{Detail, Status};
 use crate::fixture::fixture;
 
 #[test]
+fn a_wake_for_the_next_minute_does_not_read_the_repository_again() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+
+    session.commit(&[("c.txt", Some("new\n"))], "third: add c");
+    session.tick();
+
+    assert!(!session.shows("third: add c"), "{}", session.dump());
+}
+
+#[test]
+fn a_watch_that_could_not_start_says_so_in_the_footer() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+
+    session.watch_fails("too many open files");
+
+    assert!(
+        session
+            .footer()
+            .starts_with(" not following changes: too many open files"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
 fn a_file_edited_in_a_clean_worktree_brings_the_wip_row() {
     let mut session = Session::open(two_files_changed(), 150, 30);
 
@@ -280,4 +305,50 @@ fn lines_with(edits: &[(usize, &str)]) -> String {
     }
 
     lines.concat()
+}
+
+#[test]
+fn a_read_that_fails_says_so_in_the_footer() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+
+    session.hide_the_repository();
+    session.refresh();
+
+    assert!(
+        session
+            .footer()
+            .starts_with(" could not read the repository: "),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn the_next_read_that_succeeds_takes_the_failures_notice_away() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.hide_the_repository();
+    session.refresh();
+
+    session.restore_the_repository();
+    session.refresh();
+
+    assert!(
+        session.footer().starts_with(" ? keys"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn a_read_that_succeeds_leaves_the_notice_that_changes_are_not_followed() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.watch_fails("too many open files");
+
+    session.refresh();
+
+    assert!(
+        session.footer().starts_with(" not following changes: "),
+        "{}",
+        session.dump()
+    );
 }

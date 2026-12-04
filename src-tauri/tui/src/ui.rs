@@ -184,9 +184,6 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
 const SPACING: &str = "   ";
 
 fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
-    let key = Style::new()
-        .fg(theme::TEXT_MUTED)
-        .add_modifier(Modifier::BOLD);
     let words = Style::new().fg(theme::TEXT_SUBTLE);
     let noun = if app.commit_count() == 1 {
         "commit"
@@ -194,12 +191,34 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         "commits"
     };
     let count = format!("{} {noun} ", app.commit_count());
-    // A hint shows only whole, and only when it ends a gap's width short of the count.
+    // What shows on the left ends a gap's width short of the count.
     let room = usize::from(area.width).saturating_sub(count.chars().count() + GAP.len());
 
     let mut spans = vec![Span::raw(" ")];
+    match app.notice() {
+        Some(notice) => spans.push(Span::styled(
+            truncate(&notice.to_string(), room.saturating_sub(1)),
+            Style::new().fg(theme::WARNING),
+        )),
+        None => spans.extend(hint_spans(app.focus, room, words)),
+    }
+    let count = Line::styled(count, words).right_aligned();
+
+    let bar = Style::new().bg(theme::RAISED);
+    frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
+    frame.render_widget(Paragraph::new(count), area);
+}
+
+/// The focused pane's hints, each shown whole, as many as end within `room` cells of
+/// the footer's start.
+fn hint_spans(focus: Focus, room: usize, words: Style) -> Vec<Span<'static>> {
+    let key = Style::new()
+        .fg(theme::TEXT_MUTED)
+        .add_modifier(Modifier::BOLD);
+
+    let mut spans = Vec::new();
     let mut used = 1;
-    for &(keys, meaning) in hints(app.focus) {
+    for &(keys, meaning) in hints(focus) {
         let end = used + keys.chars().count() + 1 + meaning.chars().count();
         if end > room {
             break;
@@ -208,11 +227,8 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         spans.push(Span::styled(format!(" {meaning}{SPACING}"), words));
         used = end + SPACING.len();
     }
-    let count = Line::styled(count, words).right_aligned();
 
-    let bar = Style::new().bg(theme::RAISED);
-    frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
-    frame.render_widget(Paragraph::new(count), area);
+    spans
 }
 
 /// The keys worth knowing in the focused pane, most needed first, since a narrow footer
@@ -1086,7 +1102,7 @@ mod tests {
     use ratatui::style::Style;
 
     use super::{draw, page};
-    use crate::app::{Action, App};
+    use crate::app::{Action, App, Notice};
     use crate::detail::{ChangedFile, Changes, Commit, Detail, Selection, Status};
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs};
@@ -1249,6 +1265,19 @@ mod tests {
         assert!(
             hints.starts_with(" ? keys   j/k move   enter files   h/l pane   [ ] hide   q quit "),
             "{hints:?}"
+        );
+    }
+
+    #[test]
+    fn a_notice_takes_the_place_of_the_keys_in_the_footer() {
+        let mut app = app();
+        app.note(Notice::NotFollowing("too many open files".to_owned()));
+
+        let footer = footer(&mut app);
+
+        assert!(
+            footer.starts_with(" not following changes: too many open files  "),
+            "{footer:?}"
         );
     }
 

@@ -1,17 +1,19 @@
+use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::mpsc;
 
-use ratatui::crossterm::event::{self, Event};
-use ratatui::layout::Rect;
+use crossterm::event::EventStream;
 use trunk_tui::app::App;
-use trunk_tui::{clock, keymap, loader, terminal, ui};
+use trunk_tui::event_loop::{self, Cause, Next, Screen};
+use trunk_tui::{clock, loader, terminal, watch};
 
 fn main() -> ExitCode {
     let path = std::env::args_os()
         .nth(1)
         .map_or_else(|| PathBuf::from("."), PathBuf::from);
 
-    let (mut app, repo) = match loader::open(&path) {
+    let (mut app, mut repo) = match loader::open(&path) {
         Ok(opened) => opened,
         Err(error) => {
             eprintln!("trunk-tui: {}: {error}", path.display());
@@ -19,9 +21,9 @@ fn main() -> ExitCode {
         }
     };
 
-    let mut screen = ratatui::init();
+    let screen = ratatui::init();
     app.glyphs = terminal::detect();
-    let result = run(&mut screen, &mut app, &repo);
+    let result = run(screen, &mut app, &mut repo);
     ratatui::restore();
 
     match result {
@@ -33,21 +35,25 @@ fn main() -> ExitCode {
     }
 }
 
+/// Wakes the screen, then waits for input, a change to the repository, or the next
+/// minute, and wakes it again, until the reader quits.
 fn run(
-    terminal: &mut ratatui::DefaultTerminal,
+    terminal: ratatui::DefaultTerminal,
     app: &mut App,
-    repo: &loader::Repo,
-) -> std::io::Result<()> {
-    while !app.quit {
-        repo.show_wanted(app);
-        let size = terminal.size()?;
-        let area = Rect::new(0, 0, size.width, size.height);
-        terminal.draw(|frame| ui::draw(frame, app, clock::minute_of(clock::since_epoch())))?;
+    repo: &mut loader::Repo,
+) -> io::Result<()> {
+    let (wake, causes) = mpsc::channel();
+    let watch_wake = wake.clone();
+    watch::start(repo.root().to_owned(), move |report| {
+        let _ = watch_wake.send(Cause::Watch(report));
+    })?;
+    let mut screen = Screen::new(terminal, EventStream::new(), wake);
 
-        if let Event::Key(key) = event::read()? {
-            keymap::press(app, key, area);
+    let mut woken_by = Vec::new();
+    loop {
+        match screen.wake(app, repo, woken_by, clock::since_epoch())? {
+            Next::Quit => return Ok(()),
+            Next::WaitAtMost(timeout) => woken_by = event_loop::woken(&causes, timeout),
         }
     }
-
-    Ok(())
 }

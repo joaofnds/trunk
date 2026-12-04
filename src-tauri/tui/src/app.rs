@@ -3,6 +3,7 @@
 use trunk_git::types::GraphCommit;
 
 use std::collections::BTreeMap;
+use std::fmt;
 
 use crate::detail::{ChangedFile, Detail, Selection};
 use crate::diff::FileDiff;
@@ -10,6 +11,26 @@ use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
+
+/// What the footer says in place of the keys, until what caused it is over.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// The repository would not read again, so the app shows it as it last read.
+    ReadFailed(String),
+    /// Changes on disk will not be followed.
+    NotFollowing(String),
+}
+
+impl fmt::Display for Notice {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ReadFailed(reason) => {
+                write!(formatter, "could not read the repository: {reason}")
+            }
+            Self::NotFollowing(reason) => write!(formatter, "not following changes: {reason}"),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -170,6 +191,7 @@ pub struct App {
     pub diff_offset: usize,
     /// Whether the list of every key is open over the panes.
     help: bool,
+    notice: Option<Notice>,
     pub quit: bool,
 }
 
@@ -211,8 +233,18 @@ impl App {
             detail_offset: 0,
             detail_file: 0,
             diff_offset: 0,
+            notice: None,
             quit: false,
         }
+    }
+
+    pub fn note(&mut self, notice: Notice) {
+        self.notice = Some(notice);
+    }
+
+    #[must_use]
+    pub const fn notice(&self) -> Option<&Notice> {
+        self.notice.as_ref()
     }
 
     /// Takes the repository's refs and history as they are now, keeping the reader's
@@ -234,6 +266,9 @@ impl App {
         self.commits = commits;
         self.worktree_dirty = worktree_dirty;
         self.revision += 1;
+        if matches!(self.notice, Some(Notice::ReadFailed(_))) {
+            self.notice = None;
+        }
 
         let last_row = self.row_count().saturating_sub(1);
         let same_place = place_among_commits + usize::from(self.worktree_dirty);

@@ -9,7 +9,7 @@ use trunk_git::graph::{self, CommitMemo};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 use trunk_git::types::GraphCommit;
 
-use crate::app::App;
+use crate::app::{App, Notice};
 use crate::sidebar::Refs;
 use crate::{detail, diff, sidebar};
 
@@ -77,16 +77,18 @@ impl Repo {
         &self.root
     }
 
-    /// Reads the refs and history again into `app`, which keeps the reader's place. The
-    /// repository opens afresh, because libgit2 reads the graft files, `info/grafts` and
-    /// `shallow`, only as a handle opens.
-    ///
-    /// # Errors
-    ///
-    /// Returns the git error when the repository will not open or its refs will not
-    /// read, and trunk-git's error when the history will not lay out. `app` is left as
-    /// it was.
-    pub fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
+    /// Reads the refs and history again into `app`, which keeps the reader's place. When
+    /// they will not read, `app` keeps what it showed and notes why.
+    pub fn refresh(&mut self, app: &mut App) {
+        if let Err(error) = self.reload(app) {
+            app.note(Notice::ReadFailed(error.to_string()));
+        }
+    }
+
+    /// Reads the refs and history again into `app`. The repository opens afresh, because
+    /// libgit2 reads the graft files, `info/grafts` and `shallow`, only as a handle opens.
+    /// `app` is left as it was when this fails.
+    fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
         self.handle = Repository::open(&self.root)?;
         let history = History::read(&mut self.handle, &self.memo)?;
 
