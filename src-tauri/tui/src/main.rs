@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 
 use crossterm::event::EventStream;
-use trunk_tui::app::App;
+use trunk_tui::app::{App, Notice};
 use trunk_tui::event_loop::{self, Cause, Next, Screen};
 use trunk_tui::terminal_editor::TerminalEditor;
 use trunk_tui::{clock, loader, terminal, watch};
@@ -55,13 +55,16 @@ fn run(
 ) -> io::Result<()> {
     let (wake, causes) = mpsc::channel();
     let watch_wake = wake.clone();
-    watch::start(repo.root().to_owned(), move |report| {
+    let watching = watch::start(repo.root().to_owned(), move |report| {
         if watch_wake.send(Cause::Watch(report)).is_ok() {
             ControlFlow::Continue(())
         } else {
             ControlFlow::Break(())
         }
-    })?;
+    });
+    if let Err(error) = watching {
+        app.note(Notice::NotFollowing(error.to_string()));
+    }
     let mut screen = Screen::new(terminal, EventStream::new(), editor, wake);
 
     let mut woken_by = Vec::new();
