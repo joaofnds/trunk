@@ -3,6 +3,8 @@ pub mod detail;
 pub mod diff;
 #[cfg(test)]
 mod fixture;
+#[cfg(test)]
+mod journeys;
 pub mod keymap;
 pub mod labels;
 pub mod loader;
