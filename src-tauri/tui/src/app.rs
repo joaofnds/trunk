@@ -654,18 +654,22 @@ impl App {
             Action::Stage | Action::Unstage => return self.staging_asked(action),
             Action::Help => self.help = true,
             Action::Find if self.focus == Focus::Graph => self.prompt = Some(String::new()),
-            Action::NextMatch if self.focus == Focus::Graph => self.select_match(true),
-            Action::PreviousMatch if self.focus == Focus::Graph => self.select_match(false),
+            Action::NextMatch if self.focus == Focus::Graph => {
+                self.select_match(Direction::Forward);
+            }
+            Action::PreviousMatch if self.focus == Focus::Graph => {
+                self.select_match(Direction::Backward);
+            }
             Action::Find
             | Action::NextMatch
             | Action::PreviousMatch
             | Action::Type(_)
             | Action::Erase => {}
             Action::Quit => self.quit = true,
-            Action::NextPane => self.focus = self.next_pane(true),
-            Action::PreviousPane => self.focus = self.next_pane(false),
-            Action::FocusLeft => self.focus = self.pane_beside(false),
-            Action::FocusRight => self.focus = self.pane_beside(true),
+            Action::NextPane => self.focus = self.next_pane(Direction::Forward),
+            Action::PreviousPane => self.focus = self.next_pane(Direction::Backward),
+            Action::FocusLeft => self.focus = self.pane_beside(Direction::Backward),
+            Action::FocusRight => self.focus = self.pane_beside(Direction::Forward),
             Action::ToggleSidebar => {
                 self.shown.sidebar = !self.shown.sidebar;
                 if !self.shown.sidebar && self.focus == Focus::Sidebar {
@@ -758,60 +762,45 @@ impl App {
         };
 
         self.pattern = Some(pattern);
-        self.select_match(true);
+        self.select_match(Direction::Forward);
     }
 
-    /// Selects the next row the last search finds, below the selection or else above it.
-    fn select_match(&mut self, downward: bool) {
+    /// Selects the next row the last search finds in `direction` from the selection.
+    fn select_match(&mut self, direction: Direction) {
         let Some(pattern) = &self.pattern else {
             return;
         };
 
-        match self.next_match(pattern, downward) {
+        match self.next_match(pattern, direction) {
             Some(row) => self.graph_row = row,
             None => self.note(Notice::NotFound(pattern.clone())),
         }
     }
 
-    /// The first row `pattern` finds below the selection, or else above it, wrapping round
-    /// at the end of the graph and ending at the selection itself.
-    fn next_match(&self, pattern: &Pattern, downward: bool) -> Option<usize> {
+    /// The first row `pattern` finds in `direction` from the selection, wrapping round at
+    /// either end of the graph and ending at the selection itself.
+    fn next_match(&self, pattern: &Pattern, direction: Direction) -> Option<usize> {
         let rows = self.row_count();
-        let row_at = |step| {
-            if downward {
-                (self.graph_row + step) % rows
-            } else {
-                (self.graph_row + rows - step) % rows
-            }
-        };
 
         (1..=rows)
-            .map(row_at)
+            .map(|steps| direction.wrapping(self.graph_row, steps, rows))
             .find(|&row| matches!(self.row(row), Row::Commit(commit) if pattern.finds(commit)))
     }
 
-    /// The shown pane beside the focused one, to the right or else to the left, wrapping
-    /// round.
-    fn next_pane(&self, rightward: bool) -> Focus {
+    /// The shown pane beside the focused one in `direction`, wrapping round.
+    fn next_pane(&self, direction: Direction) -> Focus {
         let panes = self.shown_panes();
         let current = self.focused_index(&panes);
-        let steps = if rightward { 1 } else { panes.len() - 1 };
 
-        panes[(current + steps) % panes.len()]
+        panes[direction.wrapping(current, 1, panes.len())]
     }
 
-    /// The shown pane beside the focused one, to the right or else to the left, staying
-    /// put at either edge.
-    fn pane_beside(&self, rightward: bool) -> Focus {
+    /// The shown pane beside the focused one in `direction`, staying put at either edge.
+    fn pane_beside(&self, direction: Direction) -> Focus {
         let panes = self.shown_panes();
         let current = self.focused_index(&panes);
-        let beside = if rightward {
-            (current + 1).min(panes.len() - 1)
-        } else {
-            current.saturating_sub(1)
-        };
 
-        panes[beside]
+        panes[direction.stopping(current, panes.len())]
     }
 
     /// The panes on screen, left to right.
@@ -980,6 +969,31 @@ impl App {
             }
         };
         self.sidebar_row = refs[target];
+    }
+}
+
+/// A way through rows or panes: forward is down the graph and right across the panes.
+#[derive(Clone, Copy)]
+enum Direction {
+    Forward,
+    Backward,
+}
+
+impl Direction {
+    /// The position `steps` from `from` this way among `len`, wrapping round at either end.
+    const fn wrapping(self, from: usize, steps: usize, len: usize) -> usize {
+        match self {
+            Self::Forward => (from + steps) % len,
+            Self::Backward => (from + len - steps) % len,
+        }
+    }
+
+    /// The position one step from `from` this way among `len`, staying put at either end.
+    fn stopping(self, from: usize, len: usize) -> usize {
+        match self {
+            Self::Forward => (from + 1).min(len - 1),
+            Self::Backward => from.saturating_sub(1),
+        }
     }
 }
 
