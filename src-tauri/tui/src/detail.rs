@@ -29,8 +29,7 @@ pub enum Detail {
 
 impl Detail {
     /// Every file the pane lists, in the order it lists them, each with the changes its
-    /// diff shows: a conflict first, then what is unstaged, then what is staged, as the
-    /// GUI's staging panel orders its sections.
+    /// diff shows.
     #[must_use]
     pub fn files(&self) -> Vec<Listed<'_>> {
         match self {
@@ -42,19 +41,16 @@ impl Detail {
                     file,
                 })
                 .collect(),
-            Self::Uncommitted(uncommitted) => [
-                (Changeset::Conflicted, &uncommitted.conflicted),
-                (Changeset::Unstaged, &uncommitted.unstaged),
-                (Changeset::Staged, &uncommitted.staged),
-            ]
-            .into_iter()
-            .flat_map(|(changeset, files)| {
-                files.iter().map(move |file| Listed {
-                    changeset: changeset.clone(),
-                    file,
+            Self::Uncommitted(uncommitted) => uncommitted
+                .groups()
+                .into_iter()
+                .flat_map(|(group, files)| {
+                    files.iter().map(move |file| Listed {
+                        changeset: group.changeset(),
+                        file,
+                    })
                 })
-            })
-            .collect(),
+                .collect(),
         }
     }
 }
@@ -91,6 +87,39 @@ pub struct Uncommitted {
     pub unstaged: Vec<ChangedFile>,
     /// Changes the index holds that HEAD does not.
     pub staged: Vec<ChangedFile>,
+}
+
+impl Uncommitted {
+    /// Each group of files, in the order the pane lists them: a conflict first, then
+    /// what is unstaged, then what is staged, as the GUI's staging panel orders them.
+    #[must_use]
+    pub fn groups(&self) -> [(Group, &[ChangedFile]); 3] {
+        [
+            (Group::Conflicted, &self.conflicted),
+            (Group::Unstaged, &self.unstaged),
+            (Group::Staged, &self.staged),
+        ]
+    }
+}
+
+/// Which of the uncommitted changes' lists a file is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Group {
+    Conflicted,
+    Unstaged,
+    Staged,
+}
+
+impl Group {
+    /// The changes a diff of a file in this group shows.
+    #[must_use]
+    pub const fn changeset(self) -> Changeset {
+        match self {
+            Self::Conflicted => Changeset::Conflicted,
+            Self::Unstaged => Changeset::Unstaged,
+            Self::Staged => Changeset::Staged,
+        }
+    }
 }
 
 /// The detail of `selection`.

@@ -11,7 +11,7 @@ use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
-use crate::detail::{ChangedFile, Changes, Commit, Detail, Status, Uncommitted};
+use crate::detail::{ChangedFile, Changes, Commit, Detail, Group, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
 use crate::staging::{Part, Staging};
 use crate::{labels, theme};
@@ -855,16 +855,12 @@ fn uncommitted_lines(uncommitted: &Uncommitted, width: usize) -> Listing {
     listing.push(Line::default());
 
     let conflicts = !uncommitted.conflicted.is_empty();
-    let sections = [
-        ("Conflicted files", &uncommitted.conflicted, conflicts),
-        (
-            "Unstaged files",
-            &uncommitted.unstaged,
-            !(conflicts && uncommitted.unstaged.is_empty()),
-        ),
-        ("Staged files", &uncommitted.staged, true),
-    ];
-    for (label, files, shown) in sections {
+    for (group, files) in uncommitted.groups() {
+        let (label, shown) = match group {
+            Group::Conflicted => ("Conflicted files", conflicts),
+            Group::Unstaged => ("Unstaged files", !(conflicts && files.is_empty())),
+            Group::Staged => ("Staged files", true),
+        };
         if !shown {
             continue;
         }
@@ -2160,6 +2156,18 @@ mod tests {
         let mut app = wip_app(uncommitted(Vec::new()));
         app.apply(Action::NextPane, 1);
 
+        app.apply(Action::Down, 1);
+
+        assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
+    }
+
+    #[test]
+    fn the_selected_wip_file_is_highlighted_under_its_section_below_a_conflict() {
+        let conflict = changed("both.rs", None, Status::Modified);
+        let mut app = wip_app(uncommitted(vec![conflict]));
+        app.apply(Action::NextPane, 1);
+
+        app.apply(Action::Down, 1);
         app.apply(Action::Down, 1);
 
         assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
