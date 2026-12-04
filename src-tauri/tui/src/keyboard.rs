@@ -5,17 +5,22 @@ use std::collections::VecDeque;
 use std::io;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::task::{Context, Poll};
+use std::task::{Context, Poll, Waker};
 
 use futures_core::Stream;
 use ratatui::crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 
 /// Hands each event typed into it to the loop in turn, then has nothing ready, as the
-/// terminal does once its input is read. A clone is the same keyboard, so what another
-/// program on the terminal sees waiting can be told.
+/// terminal does once its input is read, and wakes whoever found nothing ready when the
+/// next event is typed. A clone is the same keyboard, so what another program on the
+/// terminal sees waiting can be told.
 #[derive(Default, Clone)]
-pub struct Keyboard {
-    typed: Rc<RefCell<VecDeque<io::Result<Event>>>>,
+pub struct Keyboard(Rc<RefCell<Typed>>);
+
+#[derive(Default)]
+struct Typed {
+    events: VecDeque<io::Result<Event>>,
+    waiting: Option<Waker>,
 }
 
 impl Keyboard {
@@ -27,28 +32,43 @@ impl Keyboard {
     }
 
     pub fn type_key(&self, key: KeyEvent) {
-        self.typed.borrow_mut().push_back(Ok(Event::Key(key)));
+        self.arrive(Ok(Event::Key(key)));
     }
 
     /// Makes the next read of the terminal fail with `error`.
     pub fn fail(&self, error: io::Error) {
-        self.typed.borrow_mut().push_back(Err(error));
+        self.arrive(Err(error));
     }
 
     /// How many typed events the loop has not taken.
     pub fn untaken(&self) -> usize {
-        self.typed.borrow().len()
+        self.0.borrow().events.len()
+    }
+
+    fn arrive(&self, event: io::Result<Event>) {
+        let waiting = {
+            let mut typed = self.0.borrow_mut();
+            typed.events.push_back(event);
+            typed.waiting.take()
+        };
+
+        if let Some(waker) = waiting {
+            waker.wake();
+        }
     }
 }
 
 impl Stream for Keyboard {
     type Item = io::Result<Event>;
 
-    fn poll_next(self: Pin<&mut Self>, _context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        self.typed
-            .borrow_mut()
-            .pop_front()
-            .map_or(Poll::Pending, |event| Poll::Ready(Some(event)))
+    fn poll_next(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        let mut typed = self.0.borrow_mut();
+        if let Some(event) = typed.events.pop_front() {
+            return Poll::Ready(Some(event));
+        }
+
+        typed.waiting = Some(context.waker().clone());
+        Poll::Pending
     }
 }
 

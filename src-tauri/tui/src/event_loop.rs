@@ -341,10 +341,14 @@ mod tests {
     }
 
     #[test]
-    fn the_input_waker_tells_the_loop_that_input_is_ready() {
-        let (screen, causes) = screen();
+    fn a_key_typed_after_the_loop_took_all_the_input_wakes_the_loop() {
+        let (_dir, mut app, mut shown) = opened();
+        let (mut screen, causes) = screen();
+        screen
+            .wake(&mut app, &mut shown, Vec::new(), Duration::ZERO)
+            .unwrap();
 
-        screen.waker.wake_by_ref();
+        screen.input.type_keys("j");
 
         assert!(matches!(causes.try_recv(), Ok(Cause::Input)));
     }
