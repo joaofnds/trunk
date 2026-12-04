@@ -1,9 +1,10 @@
 //! The crates beneath the app stay free of what only the app may use.
 //!
 //! `trunk-git` and `trunk-review` are what the CLI runs on before any Tauri machinery
-//! starts, so neither may depend on Tauri. `trunk-review` also renders the review
-//! document without highlighting its code fences (L-10), so neither it nor `trunk-git`,
-//! which it builds on, may depend on a highlighter. The compiler refuses a `use` of any
+//! starts, so neither may depend on Tauri. Nor may `trunk-watch`, which trunk-tui
+//! watches a repository with. `trunk-review` also renders the review document without
+//! highlighting its code fences (L-10), so neither it nor `trunk-git`, which it builds
+//! on, may depend on a highlighter. The compiler refuses a `use` of any
 //! of these only while the crate's manifest does not declare it, and this suite is what
 //! stops the manifest from declaring it.
 use std::path::Path;
@@ -53,30 +54,24 @@ fn declared_with_prefix(package: &str, prefixes: &[&str]) -> Vec<String> {
         .collect()
 }
 
-#[test]
-fn the_git_plumbing_depends_on_no_tauri_crate() {
-    let found = declared_with_prefix("trunk-git", &["tauri"]);
+macro_rules! depends_on_none_of {
+    ($($name:ident: $package:literal declares none of $prefixes:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            let found = declared_with_prefix($package, $prefixes);
 
-    assert!(found.is_empty(), "trunk-git declares {found:?}");
+            assert!(found.is_empty(), "{} declares {found:?}", $package);
+        }
+    )*};
 }
 
-#[test]
-fn the_git_plumbing_depends_on_no_highlighter() {
-    let found = declared_with_prefix("trunk-git", &["syntect", "two-face"]);
+const TAURI: &[&str] = &["tauri"];
+const HIGHLIGHTERS: &[&str] = &["syntect", "two-face"];
 
-    assert!(found.is_empty(), "trunk-git declares {found:?}");
-}
-
-#[test]
-fn the_review_domain_depends_on_no_tauri_crate() {
-    let found = declared_with_prefix("trunk-review", &["tauri"]);
-
-    assert!(found.is_empty(), "trunk-review declares {found:?}");
-}
-
-#[test]
-fn the_review_domain_depends_on_no_highlighter() {
-    let found = declared_with_prefix("trunk-review", &["syntect", "two-face"]);
-
-    assert!(found.is_empty(), "trunk-review declares {found:?}");
+depends_on_none_of! {
+    the_git_plumbing_depends_on_no_tauri_crate: "trunk-git" declares none of TAURI;
+    the_git_plumbing_depends_on_no_highlighter: "trunk-git" declares none of HIGHLIGHTERS;
+    the_review_domain_depends_on_no_tauri_crate: "trunk-review" declares none of TAURI;
+    the_review_domain_depends_on_no_highlighter: "trunk-review" declares none of HIGHLIGHTERS;
+    the_repository_watch_depends_on_no_tauri_crate: "trunk-watch" declares none of TAURI;
 }
