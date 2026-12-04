@@ -4,11 +4,12 @@
 use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
+use tokio::time::Sleep;
 
 use crate::serve::secret::Secret;
 use crate::sharing::agent::TIME_TO_STOP;
 use crate::sharing::mac::Mac;
-use crate::sharing::state::{self, Places, State, TurnedOff};
+use crate::sharing::state::{self, Places, State, TurnedOff, Wait, Waits};
 
 /// How long a listener launchd started is given to answer. It binds its port in
 /// milliseconds, once dscl has listed the accounts.
@@ -28,6 +29,20 @@ fn places<R: Runtime>(app: &AppHandle<R>) -> Result<Places, String> {
         program,
         &home,
     ))
+}
+
+/// The pace of the looks at a listener starting or stopping, and how long each
+/// wait for it lasts.
+fn waits() -> Waits<impl Fn() -> Sleep, impl Fn(Wait) -> Sleep> {
+    Waits {
+        look_again: || tokio::time::sleep(LOOK_AGAIN),
+        deadline: |wait| {
+            tokio::time::sleep(match wait {
+                Wait::Stopping => TIME_TO_STOP,
+                Wait::Listening => TIME_TO_LISTEN,
+            })
+        },
+    }
 }
 
 fn mac() -> Mac {
@@ -61,17 +76,7 @@ pub async fn sharing_turn_on<R: Runtime>(
     let places = places(&app)?;
     let secret = Secret::fresh()
         .map_err(|error| format!("A secret for the listener could not be made: {error}"))?;
-    state::one_at_a_time(async {
-        state::turn_on(
-            &mac(),
-            &places,
-            &secret,
-            || tokio::time::sleep(LOOK_AGAIN),
-            tokio::time::sleep(TIME_TO_LISTEN),
-        )
-        .await
-    })
-    .await
+    state::one_at_a_time(async { state::turn_on(&mac(), &places, &secret, &waits()).await }).await
 }
 
 /// Turn sharing off, and say how it stands then and what was left.
@@ -85,16 +90,7 @@ pub async fn sharing_turn_off<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<TurnedOff, String> {
     let places = places(&app)?;
-    Ok(state::one_at_a_time(async {
-        state::turn_off(
-            &mac(),
-            &places,
-            || tokio::time::sleep(LOOK_AGAIN),
-            tokio::time::sleep(TIME_TO_STOP),
-        )
-        .await
-    })
-    .await)
+    Ok(state::one_at_a_time(async { state::turn_off(&mac(), &places, &waits()).await }).await)
 }
 
 /// Open System Settings at Login Items, where the user turned the listener off.
