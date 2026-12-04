@@ -358,7 +358,8 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   dialed;
 - what kept this machine's Tailscale client from saying where the tailnet is, such as
   `Tailscale is not connected on this machine` or
-  `Tailscale on this machine failed: exit status: 1`;
+  `Tailscale on this machine failed: ` followed by what the client printed on its error
+  output, or how it exited when it printed nothing;
 - `it could not be reached`, when no connection or TLS handshake was made with Serve on
   that name;
 - `it answered with a certificate this machine does not trust`;

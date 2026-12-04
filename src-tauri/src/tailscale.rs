@@ -117,10 +117,7 @@ impl Tailscale {
     ///
     /// As `status`.
     pub async fn status_before(&self, expired: impl Future<Output = ()>) -> io::Result<Status> {
-        let asked = self
-            .command(&["status", "--json"])
-            .stderr(Stdio::null())
-            .output();
+        let asked = self.command(&["status", "--json"]).output();
         let output = tokio::select! {
             biased;
             () = expired => return Err(unasked("Tailscale on this machine did not answer in time")),
@@ -132,10 +129,13 @@ impl Tailscale {
             ))
         })?;
         if !output.status.success() {
-            return Err(unasked(&format!(
-                "Tailscale on this machine failed: {}",
-                output.status
-            )));
+            let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+            let why = if said.is_empty() {
+                output.status.to_string()
+            } else {
+                said
+            };
+            return Err(unasked(&format!("Tailscale on this machine failed: {why}")));
         }
 
         Status::read(&output.stdout)
@@ -408,6 +408,46 @@ mod tests {
         assert_eq!(
             failure.to_string(),
             "Tailscale on this machine failed: exit status: 1"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_client_that_refuses_says_what_it_said() {
+        let folder = tempfile::tempdir().unwrap();
+        let program = folder.path().join("tailscale");
+        std::fs::write(
+            &program,
+            "#!/bin/sh\necho 'this account may not use Tailscale' >&2\nexit 1\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+
+        let failure = Tailscale { program }.status().await.unwrap_err();
+
+        assert_eq!(
+            failure.to_string(),
+            "Tailscale on this machine failed: this account may not use Tailscale"
+        );
+    }
+
+    #[test]
+    fn the_client_is_told_to_answer_as_its_command_line_whatever_this_process_was_told() {
+        let client = Tailscale {
+            program: STANDALONE.into(),
+        };
+
+        let command = client.command(&["status"]);
+
+        assert!(
+            command
+                .as_std()
+                .get_envs()
+                .any(|(name, value)| name == "TAILSCALE_BE_CLI" && value == Some("1".as_ref()))
         );
     }
 
