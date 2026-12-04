@@ -11,6 +11,7 @@ git2 = "0.21"
 ratatui = "0.30"
 rustix = { version = "1", features = ["event", "stdio"] }
 unicode-segmentation = "1.13"
+notify = "8.2"
 
 [dev-dependencies]
 tempfile = "3"
