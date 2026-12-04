@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import { safeInvoke } from "../lib/invoke.js";
-import type { SharingState } from "../lib/sharing.js";
+import type { SharingState, TurnedOff } from "../lib/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
 vi.mock("../lib/invoke.js", async () => {
@@ -25,31 +25,92 @@ function standing(kind: SharingState["kind"]): SharingState {
 	};
 }
 
-/** Answer `sharing_state` with each of `states` in turn. */
-function reads(...states: SharingState[]) {
-	const answers = [...states];
+/** A backend whose sharing commands answer as `answers` says, each read of how
+ *  sharing stands with what `answers.state` holds at the time. */
+function backend(answers: {
+	state: () => SharingState;
+	turnOn?: () => SharingState;
+	turnOff?: () => TurnedOff;
+}) {
 	vi.mocked(safeInvoke).mockImplementation(async (command) => {
-		if (command !== "sharing_state") throw new Error(`unexpected ${command}`);
-		const answer = answers.shift();
-		if (answer === undefined) throw new Error("read once too often");
-		return answer;
+		if (command === "sharing_state") return answers.state();
+		if (command === "sharing_turn_on" && answers.turnOn)
+			return answers.turnOn();
+		if (command === "sharing_turn_off" && answers.turnOff)
+			return answers.turnOff();
+		throw new Error(`${command} is not answered here`);
 	});
+}
+
+function failing(message: string): () => never {
+	return () => {
+		throw new Error(message);
+	};
 }
 
 describe("SettingsDialog", () => {
 	it("reads sharing again when the window gets the focus back", async () => {
-		reads(standing("turned-off-in-login-items"), standing("on"));
+		let now = standing("turned-off-in-login-items");
+		backend({ state: () => now });
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
 		expect(
 			await screen.findByText("Sharing is turned off in Login Items"),
 		).toBeVisible();
+		now = standing("on");
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
 
 		expect(await screen.findByText("Sharing is on")).toBeVisible();
-		expect(vi.mocked(safeInvoke)).toHaveBeenCalledTimes(2);
+	});
+
+	it("says why sharing could not be read when its first read fails", async () => {
+		backend({ state: failing("HOME is not set") });
+
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"HOME is not set",
+		);
+		expect(screen.queryByText("Reading how sharing stands…")).toBeNull();
+	});
+
+	it("shows why Turn On failed", async () => {
+		backend({
+			state: () => standing("off"),
+			turnOn: failing(
+				"The listener is not answering: it did not start in time",
+			),
+		});
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Turn On" }),
+		);
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"The listener is not answering: it did not start in time",
+		);
+	});
+
+	it("shows each piece Turn Off could not remove", async () => {
+		backend({
+			state: () => standing("on"),
+			turnOff: () => ({
+				state: standing("partly-on"),
+				left: ["the Serve mapping: serve config denied"],
+			}),
+		});
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Turn Off" }),
+		);
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"the Serve mapping: serve config denied",
+		);
 	});
 });

@@ -10,7 +10,7 @@ pub mod agent;
 pub mod mac;
 pub mod state;
 
-use state::Places;
+use state::{Host, Places};
 
 /// This account's home folder, or `None` when `HOME` names none, so no file of
 /// sharing's is written relative to wherever Trunk runs.
@@ -19,6 +19,33 @@ pub fn home() -> Option<PathBuf> {
     std::env::var_os("HOME")
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
+}
+
+/// What the Trunk built under `identifier` shares from.
+///
+/// A Mac (`macos`) keeps sharing's files under the account's `home`, beside this
+/// Trunk's `program`. Another system, where sharing is not built, asks for neither.
+///
+/// # Errors
+///
+/// Returns why, in words a user is shown, when a Mac's home or this Trunk's program
+/// cannot be told.
+pub fn host(
+    identifier: &str,
+    macos: bool,
+    home: impl FnOnce() -> Option<PathBuf>,
+    program: impl FnOnce() -> std::io::Result<PathBuf>,
+) -> Result<Host, String> {
+    if !macos {
+        return Ok(Host::OtherSystem);
+    }
+    let program =
+        program().map_err(|error| format!("Trunk cannot tell where it runs from: {error}"))?;
+    let home = home().ok_or_else(|| {
+        "Trunk cannot tell this account's home folder, as HOME is not set".to_owned()
+    })?;
+
+    Ok(Host::Mac(places(identifier, program, &home)))
 }
 
 /// Where the Trunk built under `identifier`, running as `program` for the account
@@ -31,7 +58,6 @@ pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
         secret: crate::serve::secret::path(),
         cannot_share: agent::installed(&program, home, identifier).err(),
         program,
-        macos: cfg!(target_os = "macos"),
     }
 }
 
@@ -73,6 +99,33 @@ mod tests {
         std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
 
         places(crate::app_identity::RELEASED, program, home)
+    }
+
+    #[test]
+    fn another_system_shares_nothing_and_needs_no_home_or_program_to_say_so() {
+        let host = host(
+            crate::app_identity::RELEASED,
+            false,
+            || None,
+            || Err(std::io::Error::other("no program")),
+        );
+
+        assert!(matches!(host, Ok(Host::OtherSystem)), "{host:?}");
+    }
+
+    #[test]
+    fn a_mac_whose_home_cannot_be_told_says_so() {
+        let host = host(
+            crate::app_identity::RELEASED,
+            true,
+            || None,
+            || Ok("/Applications/Trunk.app/Contents/MacOS/trunk".into()),
+        );
+
+        assert_eq!(
+            host.unwrap_err(),
+            "Trunk cannot tell this account's home folder, as HOME is not set"
+        );
     }
 
     #[test]

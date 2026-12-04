@@ -42,6 +42,14 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 };
 </script>
 
+{#snippet shownProblems()}
+	<ul role="alert" class="flex flex-col gap-1 text-danger break-words">
+		{#each problems as problem}
+			<li>{problem}</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <section aria-labelledby="sharing-heading" class="flex flex-col gap-2">
 	<h4 id="sharing-heading" class="text-callout font-semibold">Sharing</h4>
 	{#if onMac}
@@ -50,7 +58,9 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 			Mac's repositories, with no Trunk window open here.</p
 		>
 	{/if}
-	{#if state === null}
+	{#if state === null && problems.length > 0}
+		{@render shownProblems()}
+	{:else if state === null}
 		<p role="status">Reading how sharing stands…</p>
 	{:else}
 		<p role="status" class="font-medium">{HEADLINES[state.kind]}</p>
@@ -107,11 +117,7 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 			>
 		{/if}
 		{#if problems.length > 0}
-			<ul role="alert" class="flex flex-col gap-1 text-danger break-words">
-				{#each problems as problem}
-					<li>{problem}</li>
-				{/each}
-			</ul>
+			{@render shownProblems()}
 		{/if}
 		{#if offersTurnOn || state.canTurnOff}
 			<div class="flex gap-2">

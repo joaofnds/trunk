@@ -64,8 +64,15 @@ pub struct Places {
     /// Why this Trunk cannot share, if it cannot: it is another build than the
     /// released one, or it is not installed in Applications.
     pub cannot_share: Option<String>,
-    /// Whether this is macOS, the only system that shares.
-    pub macos: bool,
+}
+
+/// The system Trunk runs on, as far as sharing goes.
+#[derive(Debug, Clone)]
+pub enum Host {
+    /// A Mac, with sharing's files at these places.
+    Mac(Places),
+    /// A system other than macOS, where sharing is not built.
+    OtherSystem,
 }
 
 /// How sharing stands.
@@ -109,10 +116,11 @@ pub struct State {
     pub can_turn_off: bool,
 }
 
-/// Read how sharing stands on `system`, with its files at `places`.
-pub(crate) async fn read(system: &impl System, places: &Places) -> State {
-    if !places.macos {
-        return State {
+/// Read how sharing stands on `host`, whose pieces `system` reads.
+pub(crate) async fn read(system: &impl System, host: &Host) -> State {
+    match host {
+        Host::Mac(places) => read_mac(system, places).await,
+        Host::OtherSystem => State {
             kind: Kind::OtherSystem,
             reasons: Vec::new(),
             accounts: Vec::new(),
@@ -121,9 +129,12 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
             stopped: None,
             can_turn_on: false,
             can_turn_off: false,
-        };
+        },
     }
+}
 
+/// Read how sharing stands on the Mac `system` reads, with its files at `places`.
+async fn read_mac(system: &impl System, places: &Places) -> State {
     let mut reasons = Vec::new();
     let mut accounts = Vec::new();
     let tailscale = system.tailscale().await;
@@ -263,7 +274,7 @@ pub(crate) struct Waits<LookAgain, Deadline> {
 /// Turn Off cleans up.
 pub(crate) async fn turn_on<Paused, Expired>(
     system: &impl System,
-    places: &Places,
+    host: &Host,
     secret: &Secret,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
 ) -> Result<State, String>
@@ -271,7 +282,10 @@ where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
 {
-    let before = read(system, places).await;
+    let before = read(system, host).await;
+    let Host::Mac(places) = host else {
+        return Err(format!("Sharing cannot be turned on: {}", refusal(&before)));
+    };
     if !before.can_turn_on {
         return Err(format!("Sharing cannot be turned on: {}", refusal(&before)));
     }
@@ -326,7 +340,7 @@ where
         );
     }
 
-    Ok(read(system, places).await)
+    Ok(read(system, host).await)
 }
 
 /// What Turn Off did, and each piece it could not remove.
@@ -344,13 +358,20 @@ pub struct TurnedOff {
 /// there, whatever happened to the others.
 pub(crate) async fn turn_off<Paused, Expired>(
     system: &impl System,
-    places: &Places,
+    host: &Host,
     waits: &Waits<impl Fn() -> Paused + Sync, impl Fn(Wait) -> Expired + Sync>,
 ) -> TurnedOff
 where
     Paused: Future<Output = ()> + Send,
     Expired: Future<Output = ()> + Send,
 {
+    let Host::Mac(places) = host else {
+        return TurnedOff {
+            state: read(system, host).await,
+            left: Vec::new(),
+        };
+    };
+
     let mut left = Vec::new();
     match system.mapping().await {
         Ok(Some(target)) if agent::is_the_listener(&target) => {
@@ -399,7 +420,7 @@ where
     }
 
     TurnedOff {
-        state: read(system, places).await,
+        state: read(system, host).await,
         left,
     }
 }
@@ -740,7 +761,6 @@ mod tests {
             secret: directory.path().join("data/sharing-secret"),
             program: PROGRAM.into(),
             cannot_share: None,
-            macos: true,
         };
         Home {
             _directory: directory,
@@ -749,6 +769,11 @@ mod tests {
     }
 
     impl Home {
+        /// The Mac this home is on.
+        fn host(&self) -> Host {
+            Host::Mac(self.places.clone())
+        }
+
         fn with_plist(self) -> Self {
             self.with_plist_running(Path::new(PROGRAM))
         }
@@ -836,7 +861,7 @@ mod tests {
     async fn a_mac_with_none_of_sharing_is_off_and_offers_only_turn_on() {
         let home = home();
 
-        let state = read(&Fake::of(sharable()), &home.places).await;
+        let state = read(&Fake::of(sharable()), &home.host()).await;
 
         assert_eq!(state.kind, Kind::Off);
         assert!(state.can_turn_on && !state.can_turn_off);
@@ -847,7 +872,7 @@ mod tests {
         let home = home();
         let fake = Fake::of(sharable());
 
-        let state = turn_on(&fake, &home.places, &secret(), &patient())
+        let state = turn_on(&fake, &home.host(), &secret(), &patient())
             .await
             .unwrap();
 
@@ -863,7 +888,7 @@ mod tests {
         let fake = Fake::of(sharable());
         let secret = secret();
 
-        turn_on(&fake, &home.places, &secret, &patient())
+        turn_on(&fake, &home.host(), &secret, &patient())
             .await
             .unwrap();
 
@@ -880,7 +905,7 @@ mod tests {
         });
         let secret = secret();
 
-        turn_on(&fake, &home.places, &secret, &patient())
+        turn_on(&fake, &home.host(), &secret, &patient())
             .await
             .unwrap();
 
@@ -899,7 +924,7 @@ mod tests {
             ..on()
         });
 
-        let refused = turn_on(&fake, &home.places, &secret(), &patient()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
         assert_eq!(refused.unwrap_err(), "unmap failed");
         assert_eq!(Secret::read(&home.places.secret), Some(earlier));
@@ -917,7 +942,7 @@ mod tests {
         })
         .writing_its_last_exit_to(&home.places.last_exit);
 
-        let refused = turn_on(&fake, &home.places, &secret(), &hurried_to_listen()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &hurried_to_listen()).await;
 
         assert_eq!(
             refused.unwrap_err(),
@@ -943,7 +968,7 @@ mod tests {
             },
         };
 
-        turn_on(&fake, &home.places, &secret(), &waits)
+        turn_on(&fake, &home.host(), &secret(), &waits)
             .await
             .unwrap();
 
@@ -961,7 +986,7 @@ mod tests {
             ..sharable()
         });
 
-        turn_on(&fake, &home.places, &secret(), &patient())
+        turn_on(&fake, &home.host(), &secret(), &patient())
             .await
             .unwrap();
 
@@ -979,7 +1004,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::BlockedBySquatter);
         assert_eq!(state.squatter.as_deref(), Some(PROGRAM));
@@ -995,7 +1020,7 @@ mod tests {
             ..on()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::On);
     }
@@ -1011,7 +1036,7 @@ mod tests {
             ..on()
         });
 
-        let turned = turn_off(&fake, &home.places, &hurried()).await;
+        let turned = turn_off(&fake, &home.host(), &hurried()).await;
 
         assert_eq!(turned.left, ["the listener, which did not stop in time"]);
         assert!(home.places.plist.exists());
@@ -1022,7 +1047,7 @@ mod tests {
     async fn a_mapping_to_the_listener_behind_another_secret_than_its_own_is_partly_on() {
         let home = home().with_plist().with_secret();
 
-        let state = read(&Fake::of(on()), &home.places).await;
+        let state = read(&Fake::of(on()), &home.host()).await;
 
         assert_eq!(state.kind, Kind::PartlyOn);
         assert!(state.can_turn_on && state.can_turn_off);
@@ -1036,7 +1061,7 @@ mod tests {
             ..on()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::On);
     }
@@ -1049,7 +1074,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::BlockedByMapping);
     }
@@ -1064,7 +1089,7 @@ mod tests {
             ..sharable()
         });
 
-        turn_on(&fake, &home.places, &secret(), &patient())
+        turn_on(&fake, &home.host(), &secret(), &patient())
             .await
             .unwrap();
 
@@ -1080,8 +1105,8 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
-        let refused = turn_on(&fake, &home.places, &secret(), &patient()).await;
+        let state = read(&fake, &home.host()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.accounts, ["ada", "eve"]);
@@ -1102,7 +1127,7 @@ mod tests {
             status.https = false;
         }
 
-        let state = read(&Fake::of(mac), &home.places).await;
+        let state = read(&Fake::of(mac), &home.host()).await;
 
         assert_eq!(
             state.reasons,
@@ -1124,7 +1149,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(
@@ -1134,18 +1159,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_system_other_than_macos_is_told_apart_from_a_mac_that_cannot_share() {
-        let mut home = home();
-        home.places.macos = false;
-        home.places.cannot_share = Some("Trunk is not installed in Applications".into());
-
-        let state = read(&Fake::of(sharable()), &home.places).await;
+    async fn a_system_other_than_macos_reads_as_one_where_sharing_is_not_built() {
+        let state = read(&Fake::of(sharable()), &Host::OtherSystem).await;
 
         assert_eq!(state.kind, Kind::OtherSystem);
         assert_eq!(state.reasons, Vec::<String>::new());
         assert!(!state.can_turn_on && !state.can_turn_off);
+    }
+
+    #[tokio::test]
+    async fn a_system_other_than_macos_refuses_turn_on() {
+        let refused = turn_on(
+            &Fake::of(sharable()),
+            &Host::OtherSystem,
+            &secret(),
+            &patient(),
+        )
+        .await;
+
         assert_eq!(
-            turn_on(&Fake::of(sharable()), &home.places, &secret(), &patient()).await,
+            refused,
             Err("Sharing cannot be turned on: sharing is available on macOS".to_owned())
         );
     }
@@ -1158,7 +1191,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.reasons, ["loaded failed"]);
@@ -1173,7 +1206,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.reasons, ["listener failed"]);
@@ -1188,7 +1221,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::BlockedBySquatter);
         assert_eq!(
@@ -1205,7 +1238,7 @@ mod tests {
             ..on()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert!(!state.can_turn_on && state.can_turn_off);
@@ -1220,8 +1253,8 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
-        turn_off(&fake, &home.places, &patient()).await;
+        let state = read(&fake, &home.host()).await;
+        turn_off(&fake, &home.host(), &patient()).await;
 
         assert_eq!(state.kind, Kind::BlockedByMapping);
         assert_eq!(state.mapping.as_deref(), Some(elsewhere));
@@ -1238,7 +1271,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::BlockedBySquatter);
         assert_eq!(state.squatter.as_deref(), Some("/usr/bin/nc"));
@@ -1254,7 +1287,7 @@ mod tests {
             ..sharable()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::TurnedOffInLoginItems);
         assert!(!state.can_turn_on && state.can_turn_off);
@@ -1271,7 +1304,7 @@ mod tests {
             ..on()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::OnNotAnswering);
         assert_eq!(
@@ -1290,7 +1323,7 @@ mod tests {
             ..on()
         });
 
-        let state = read(&fake, &home.places).await;
+        let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.stopped.as_deref(), Some("the listener stopped"));
     }
@@ -1299,7 +1332,7 @@ mod tests {
     async fn a_plist_alone_is_partly_on() {
         let home = home().with_plist();
 
-        let state = read(&Fake::of(sharable()), &home.places).await;
+        let state = read(&Fake::of(sharable()), &home.host()).await;
 
         assert_eq!(state.kind, Kind::PartlyOn);
         assert!(state.can_turn_on && state.can_turn_off);
@@ -1312,7 +1345,7 @@ mod tests {
         secret().write(&home.places.secret).unwrap();
         let fake = Fake::of(on());
 
-        let turned = turn_off(&fake, &home.places, &patient()).await;
+        let turned = turn_off(&fake, &home.host(), &patient()).await;
 
         assert_eq!(fake.calls(), ["unmap", "bootout"]);
         assert_eq!(turned.state.kind, Kind::Off);
@@ -1330,7 +1363,7 @@ mod tests {
             ..on()
         });
 
-        let turned = turn_off(&fake, &home.places, &hurried()).await;
+        let turned = turn_off(&fake, &home.host(), &hurried()).await;
 
         assert_eq!(turned.left, ["the listener, which did not stop in time"]);
         assert!(home.places.plist.exists());
@@ -1347,7 +1380,7 @@ mod tests {
         })
         .writing_its_last_exit_to(&home.places.last_exit);
 
-        let refused = turn_on(&fake, &home.places, &secret(), &hurried()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
 
         assert_eq!(
             refused.unwrap_err(),
@@ -1364,7 +1397,7 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, &secret(), &patient()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
         assert!(refused.unwrap_err().contains("HTTPS"));
     }
@@ -1377,7 +1410,7 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, &secret(), &patient()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &patient()).await;
 
         assert_eq!(refused.unwrap_err(), "map failed");
     }
@@ -1391,7 +1424,7 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, &secret(), &hurried()).await;
+        let refused = turn_on(&fake, &home.host(), &secret(), &hurried()).await;
 
         assert_eq!(
             refused.unwrap_err(),
@@ -1410,7 +1443,7 @@ mod tests {
         })
         .writing_its_last_exit_to(&home.places.last_exit);
 
-        let turned = turn_off(&fake, &home.places, &patient()).await;
+        let turned = turn_off(&fake, &home.host(), &patient()).await;
 
         assert_eq!(turned.state.kind, Kind::Off);
         assert!(turned.left.is_empty(), "{:?}", turned.left);
@@ -1429,7 +1462,7 @@ mod tests {
             ..sharable()
         });
 
-        let turned = turn_off(&fake, &home.places, &hurried()).await;
+        let turned = turn_off(&fake, &home.host(), &hurried()).await;
 
         assert!(turned.left.is_empty(), "{:?}", turned.left);
         assert!(!home.places.plist.exists());
@@ -1444,7 +1477,7 @@ mod tests {
             ..on()
         });
 
-        let turned = turn_off(&fake, &home.places, &hurried()).await;
+        let turned = turn_off(&fake, &home.host(), &hurried()).await;
 
         assert_eq!(turned.left, ["the listener's job: loaded failed"]);
         assert!(home.places.plist.exists());
@@ -1459,7 +1492,7 @@ mod tests {
             ..on()
         });
 
-        let turned = turn_off(&fake, &home.places, &patient()).await;
+        let turned = turn_off(&fake, &home.host(), &patient()).await;
 
         assert_eq!(fake.calls(), ["unmap", "bootout"]);
         assert_eq!(turned.left, ["the Serve mapping: unmap failed"]);

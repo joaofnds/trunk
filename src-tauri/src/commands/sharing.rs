@@ -9,7 +9,7 @@ use tokio::time::Sleep;
 use crate::serve::secret::Secret;
 use crate::sharing::agent::TIME_TO_STOP;
 use crate::sharing::mac::Mac;
-use crate::sharing::state::{self, Places, State, TurnedOff, Wait, Waits};
+use crate::sharing::state::{self, Host, State, TurnedOff, Wait, Waits};
 
 /// How long a listener launchd started is given to answer. It binds its port in
 /// milliseconds, once dscl has listed the accounts.
@@ -18,17 +18,13 @@ const TIME_TO_LISTEN: Duration = Duration::from_secs(10);
 /// How often a step that waits on the listener looks again.
 const LOOK_AGAIN: Duration = Duration::from_millis(100);
 
-fn places<R: Runtime>(app: &AppHandle<R>) -> Result<Places, String> {
-    let program = std::env::current_exe().map_err(|error| error.to_string())?;
-    let home = crate::sharing::home().ok_or_else(|| {
-        "Trunk cannot tell this account's home folder, as HOME is not set".to_owned()
-    })?;
-
-    Ok(crate::sharing::places(
+fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, String> {
+    crate::sharing::host(
         &app.config().identifier,
-        program,
-        &home,
-    ))
+        cfg!(target_os = "macos"),
+        crate::sharing::home,
+        std::env::current_exe,
+    )
 }
 
 /// The pace of the looks at a listener starting or stopping, and how long each
@@ -59,8 +55,8 @@ pub async fn sharing_state<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<State, String> {
-    let places = places(&app)?;
-    Ok(state::read(&mac(), &places).await)
+    let host = host(&app)?;
+    Ok(state::read(&mac(), &host).await)
 }
 
 /// Turn sharing on, and say how it stands then.
@@ -73,10 +69,10 @@ pub async fn sharing_turn_on<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<State, String> {
-    let places = places(&app)?;
+    let host = host(&app)?;
     let secret = Secret::fresh()
         .map_err(|error| format!("A secret for the listener could not be made: {error}"))?;
-    state::one_at_a_time(async { state::turn_on(&mac(), &places, &secret, &waits()).await }).await
+    state::one_at_a_time(async { state::turn_on(&mac(), &host, &secret, &waits()).await }).await
 }
 
 /// Turn sharing off, and say how it stands then and what was left.
@@ -89,8 +85,8 @@ pub async fn sharing_turn_off<R: Runtime>(
     _activity: crate::activity::Activity,
     app: AppHandle<R>,
 ) -> Result<TurnedOff, String> {
-    let places = places(&app)?;
-    Ok(state::one_at_a_time(async { state::turn_off(&mac(), &places, &waits()).await }).await)
+    let host = host(&app)?;
+    Ok(state::one_at_a_time(async { state::turn_off(&mac(), &host, &waits()).await }).await)
 }
 
 /// Open System Settings at Login Items, where the user turned the listener off.
