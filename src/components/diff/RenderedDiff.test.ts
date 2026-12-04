@@ -2024,4 +2024,64 @@ describe("RenderedDiff", () => {
 		expect(screen.queryByText("FIRST")).toBeNull();
 		expect(screen.getByText("SECOND")).toBeInTheDocument();
 	});
+
+	describe("when a copy of a changed block comes back empty", () => {
+		// Each copy holds "tail" once, apart from the folded hunk copies, which
+		// hide it: the count says which copies the view drew.
+		const changed: DiffRow = {
+			kind: "changed",
+			beforeHtml: aMarkup("<ul><li>a</li><li>old</li><li>tail</li></ul>"),
+			afterHtml: aMarkup("<ul><li>a</li><li>new</li><li>tail</li></ul>"),
+			mergedHtml: aMarkup("<ul><li>a</li><li>new</li><li>tail</li></ul>"),
+			hunkMergedHtml: aMarkup("<ul><li>a</li><li>new</li></ul>"),
+			hunkBeforeHtml: aMarkup("<ul><li>a</li><li>old</li></ul>"),
+			hunkAfterHtml: aMarkup("<ul><li>a</li><li>new</li></ul>"),
+			afterStart: 1,
+			afterEnd: 3,
+		};
+
+		it.each([
+			[
+				"an empty merged copy falls back to the before and after copies",
+				{ mergedHtml: aMarkup("") },
+				"inline",
+				"full",
+				2,
+			],
+			[
+				"an empty folded merged copy falls back to the whole merged copy",
+				{ hunkMergedHtml: aMarkup("") },
+				"inline",
+				"hunk",
+				1,
+			],
+			[
+				"an empty folded before copy falls back to both whole copies",
+				{ hunkBeforeHtml: aMarkup("") },
+				"split",
+				"hunk",
+				2,
+			],
+			[
+				"an empty folded after copy falls back to both whole copies",
+				{ hunkAfterHtml: aMarkup("") },
+				"split",
+				"hunk",
+				2,
+			],
+		] as const)("%s", async (_, empty, layoutMode, contentMode, tails) => {
+			safeInvoke.mockResolvedValue({
+				rows: [{ ...changed, ...empty }],
+				whitespaceOnly: false,
+				changedLines: [2],
+			});
+
+			const { container } = render(RenderedDiff, {
+				props: { ...baseProps, layoutMode, contentMode },
+			});
+			await screen.findAllByText("new");
+
+			expect(container.textContent?.match(/tail/g)).toHaveLength(tails);
+		});
+	});
 });
