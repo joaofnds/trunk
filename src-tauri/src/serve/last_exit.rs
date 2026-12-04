@@ -43,6 +43,14 @@ pub fn write(path: &Path, reason: &str) -> io::Result<()> {
     std::fs::write(path, format!("{at} {reason}\n"))
 }
 
+/// Overwrite the line at `path` with `reason` and the time now, or say on standard
+/// error why it could not be, since a listener that is exiting tells nobody else.
+pub fn record(path: &Path, reason: &str) {
+    if let Err(error) = write(path, reason) {
+        eprintln!("trunk serve: why it exited could not be written down: {error}");
+    }
+}
+
 /// The line at `path`, or `None` when there is none or it is not one a listener
 /// wrote.
 #[must_use]

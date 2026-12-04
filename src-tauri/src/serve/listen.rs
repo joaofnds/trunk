@@ -257,9 +257,7 @@ pub fn run(port: u16, admission: Admission, last_exit: &std::path::Path) -> i32 
         }
         Err(error) => failed(&error.to_string()),
     };
-    if let Err(error) = last_exit::write(last_exit, &reason) {
-        eprintln!("trunk serve: why it exited could not be written down: {error}");
-    }
+    last_exit::record(last_exit, &reason);
 
     code
 }

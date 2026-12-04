@@ -478,9 +478,7 @@ pub fn run(arguments: &[String]) -> i32 {
             let reason =
                 "Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client";
             eprintln!("trunk serve: {reason}");
-            if let Err(error) = last_exit::write(&last_exit::path(), reason) {
-                eprintln!("trunk serve: why it exited could not be written down: {error}");
-            }
+            last_exit::record(&last_exit::path(), reason);
             // 0, as for every stop the listener means, so launchd does not start it
             // again every ten seconds until Tailscale is installed.
             return 0;
