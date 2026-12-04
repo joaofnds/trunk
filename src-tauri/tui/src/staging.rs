@@ -1,15 +1,15 @@
-//! Moves a file's changes between the working tree and the index, as the GUI's
-//! `stage_files_inner` and `unstage_files_inner` move them.
+//! Moves a file's changes between the working tree and the index: a whole file through
+//! `trunk_git::staging`, and a hunk as the GUI's `stage_hunk_inner` and
+//! `unstage_hunk_inner` move one.
 //!
 //! See `src-tauri/src/commands/staging.rs` in the trunk repository at 259699f.
 
-use std::path::Path;
-use std::{fmt, io};
+use std::fmt;
 
-use git2::{ApplyLocation, Diff, ErrorCode, Index, Repository};
-use trunk_git::diff::{Hunk, Line, detect_renames, head_tree};
+use git2::{ApplyLocation, Diff, Repository};
+use trunk_git::diff::{Hunk, Line};
 use trunk_git::error::TrunkError;
-use trunk_git::repository::index_entry;
+use trunk_git::staging::{stage_paths, unstage_paths};
 
 use crate::detail::{Changeset, RepoPath};
 use crate::diff;
@@ -39,9 +39,9 @@ impl Staging {
     /// Returns why the changes stayed where they were.
     pub fn run(&self, repo: &Repository) -> Result<(), Refusal> {
         match self {
-            Self::Stage(Part::File(path)) => stage_file(repo, path),
+            Self::Stage(Part::File(path)) => Ok(stage_paths(repo, &[path.as_bytes()])?),
             Self::Stage(Part::Hunk(path, shown)) => stage_hunk(repo, path, shown),
-            Self::Unstage(Part::File(path)) => unstage_file(repo, path),
+            Self::Unstage(Part::File(path)) => Ok(unstage_paths(repo, &[path.as_bytes()])?),
             Self::Unstage(Part::Hunk(path, shown)) => unstage_hunk(repo, path, shown),
         }
     }
@@ -76,11 +76,7 @@ pub enum Refusal {
     Collides,
     /// The file no longer has the hunk its diff showed.
     Stale,
-    /// The working tree would not show what it holds at the path, for the system's reason.
-    Unreadable(String),
-    /// The repository is bare, so it holds no file to stage.
-    NoWorkingTree,
-    /// Git's own reason, such as another git holding `index.lock`.
+    /// Git's or the system's own reason, such as another git holding `index.lock`.
     Git(String),
 }
 
@@ -91,13 +87,6 @@ impl fmt::Display for Refusal {
             Self::Collides => formatter
                 .write_str("it collides with another path in the index, which has to move first"),
             Self::Stale => formatter.write_str("the file changed since its diff was shown"),
-            Self::Unreadable(reason) => {
-                write!(
-                    formatter,
-                    "the working tree's file would not read: {reason}"
-                )
-            }
-            Self::NoWorkingTree => formatter.write_str("the repository has no working tree"),
             Self::Git(reason) => formatter.write_str(reason),
         }
     }
@@ -111,52 +100,12 @@ impl From<git2::Error> for Refusal {
 
 impl From<TrunkError> for Refusal {
     fn from(error: TrunkError) -> Self {
-        Self::Git(error.message)
-    }
-}
-
-/// Stages the working tree's file at `path`, or its deletion when the working tree has no
-/// file there.
-///
-/// # Errors
-///
-/// Returns the refusal when the index will not take the file.
-pub fn stage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
-    let workdir = repo.workdir().ok_or(Refusal::NoWorkingTree)?;
-
-    change_index(repo, |index| {
-        ensure_no_conflict(index, path.as_path())?;
-        let others = entries_besides(index, path);
-
-        record_from(workdir, index, path.as_path())?;
-        if entries_besides(index, path) != others {
-            return Err(Refusal::Collides);
+        match error.code.as_str() {
+            "file_conflicted" => Self::Conflicted,
+            "index_conflict" => Self::Collides,
+            _ => Self::Git(error.message),
         }
-
-        Ok(())
-    })
-}
-
-/// Unstages the file at `path`, putting HEAD's version of it back in the index, or
-/// leaving it out on a branch with no commit yet.
-///
-/// # Errors
-///
-/// Returns the refusal when HEAD will not read or the index will not take the file.
-pub fn unstage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
-    let head = head_tree(repo)?;
-
-    change_index(repo, |index| {
-        ensure_no_conflict(index, path.as_path())?;
-        let Some(head) = head else {
-            index.remove_path(path.as_path())?;
-            return Ok(());
-        };
-
-        let mut staged = repo.diff_tree_to_index(Some(&head), Some(index), None)?;
-        detect_renames(&mut staged)?;
-        restore_from_head(index, &staged, path)
-    })
+    }
 }
 
 /// Stages the hunk `shown` of the unstaged diff of the file at `path`, and nothing else
@@ -224,112 +173,18 @@ fn apply_to_index(repo: &Repository, patch: &[u8]) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// Takes `path` out of `index` and puts back what HEAD holds for it in `staged`, the
-/// diff from HEAD to the index: a renamed file's source too, as its row names only where
-/// it went.
-fn restore_from_head(index: &mut Index, staged: &Diff<'_>, path: &RepoPath) -> Result<(), Refusal> {
-    let mut restore = Vec::new();
-    for delta in staged.deltas() {
-        let destination = delta
-            .new_file()
-            .path_bytes()
-            .filter(|&new| new == path.as_bytes());
-        if destination.is_some() {
-            index.remove_path(path.as_path())?;
-        }
-
-        let head = delta.old_file();
-        let source = head
-            .path_bytes()
-            .filter(|&old| head.exists() && (destination.is_some() || old == path.as_bytes()));
-        if let Some(source) = source {
-            restore.push(index_entry(source, head.id(), head.mode().into()));
-        }
-    }
-
-    for entry in restore {
-        let before = index.len();
-        index.add(&entry)?;
-        if index.len() != before + 1 {
-            return Err(Refusal::Collides);
-        }
-    }
-
-    Ok(())
-}
-
-/// Runs `change` on `repo`'s index as it is on disk now, so another git's change since
-/// `repo` last read it is kept, and writes what it made. A change refused, or not
-/// written, leaves the index as it was, in the repository's copy as on disk, since every
-/// read through `repo` shares that copy.
-fn change_index(
-    repo: &Repository,
-    change: impl FnOnce(&mut Index) -> Result<(), Refusal>,
-) -> Result<(), Refusal> {
-    let mut index = repo.index()?;
-    index.read(true)?;
-
-    let changed = change(&mut index).and_then(|()| Ok(index.write()?));
-    if changed.is_err() {
-        index.read(true)?;
-    }
-
-    changed
-}
-
-/// Refuses a file whose conflict appeared after its list was read, as staging it would
-/// mark the conflict resolved.
-fn ensure_no_conflict(index: &Index, path: &Path) -> Result<(), Refusal> {
-    if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
-        return Err(Refusal::Conflicted);
-    }
-
-    Ok(())
-}
-
-/// How many entries `index` holds besides `path`'s own. Moving one path can only drop
-/// others, as libgit2 drops a file's ancestors or descendants that collide with it, so a
-/// change in this count is an eviction.
-fn entries_besides(index: &Index, path: &RepoPath) -> usize {
-    let own = index
-        .get_path(path.as_path(), 0)
-        .is_some_and(|entry| entry.path == path.as_bytes());
-
-    index.len() - usize::from(own)
-}
-
-/// Records in `index` what `workdir` holds at `path`: the file, or its deletion when
-/// nothing is there or an ordinary directory is. libgit2 records a submodule found at a
-/// directory. A path the working tree will not show is refused rather than taken for
-/// nothing, which would stage a file's deletion while it is there.
-fn record_from(workdir: &Path, index: &mut Index, path: &Path) -> Result<(), Refusal> {
-    if let Err(error) = workdir.join(path).symlink_metadata() {
-        return match error.kind() {
-            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Ok(index.remove_path(path)?),
-            _ => Err(Refusal::Unreadable(error.to_string())),
-        };
-    }
-
-    let recorded = match index.add_path(path) {
-        Err(error) if error.code() == ErrorCode::Directory => index.remove_path(path),
-        added => added,
-    };
-
-    Ok(recorded?)
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs::{self, Permissions};
     use std::os::unix::fs::PermissionsExt;
-    use std::os::unix::fs::symlink;
     use std::path::Path;
 
     use git2::Repository;
     use trunk_git::diff::Hunk;
     use trunk_git::repository::index_entry;
+    use trunk_git::staging::{stage_paths, unstage_paths};
 
-    use super::{Refusal, stage_file, stage_hunk, unstage_file, unstage_hunk};
+    use super::{Part, Refusal, Staging, stage_hunk, unstage_hunk};
     use crate::detail::{ChangedFile, Changeset, Status, Uncommitted, uncommitted};
     use crate::diff;
     use crate::fixture::{commit_files, conflict, fixture, stage, stage_move};
@@ -425,12 +280,12 @@ mod tests {
     }
 
     #[test]
-    fn staging_a_modified_file_moves_its_change_to_the_staged_side() {
+    fn staging_a_file_moves_its_change_to_the_staged_side() {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))], "first");
         fs::write(dir.path().join("a"), "2\n").unwrap();
 
-        stage_file(&repo, &"a".into()).unwrap();
+        Staging::Stage(Part::File("a".into())).run(&repo).unwrap();
 
         assert_eq!(
             uncommitted(&repo).unwrap(),
@@ -442,178 +297,12 @@ mod tests {
     }
 
     #[test]
-    fn staging_a_file_gone_from_the_working_tree_stages_its_deletion() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n"))], "first");
-        fs::remove_file(dir.path().join("a")).unwrap();
-
-        stage_file(&repo, &"a".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                staged: vec![file("a", Status::Deleted)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn staging_a_link_whose_target_is_gone_stages_the_link() {
-        let (dir, repo) = fixture();
-        symlink("gone", dir.path().join("link")).unwrap();
-
-        stage_file(&repo, &"link".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                staged: vec![file("link", Status::Added)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn staging_a_file_whose_directory_a_file_replaced_stages_its_deletion() {
-        let (dir, repo) = fixture();
-        fs::create_dir(dir.path().join("d")).unwrap();
-        commit_files(&repo, &[("d/a", Some("1\n"))], "first");
-        fs::remove_dir_all(dir.path().join("d")).unwrap();
-        fs::write(dir.path().join("d"), "now a file\n").unwrap();
-
-        stage_file(&repo, &"d/a".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("d", Status::Added)],
-                staged: vec![file("d/a", Status::Deleted)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn staging_a_file_a_directory_replaced_stages_its_deletion() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("item", Some("1\n"))], "first");
-        replace_with_a_directory(dir.path(), "item");
-
-        stage_file(&repo, &"item".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("item/nested", Status::Added)],
-                staged: vec![file("item", Status::Deleted)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn staging_a_file_git_cannot_read_refuses_and_stages_nothing() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n"))], "first");
-        fs::write(dir.path().join("a"), "2\n").unwrap();
-        fs::set_permissions(dir.path().join("a"), Permissions::from_mode(0o000)).unwrap();
-
-        let staged = stage_file(&repo, &"a".into());
-
-        fs::set_permissions(dir.path().join("a"), Permissions::from_mode(0o644)).unwrap();
-        assert_eq!(
-            (
-                matches!(staged, Err(Refusal::Git(_))),
-                uncommitted(&repo).unwrap().staged
-            ),
-            (true, Vec::new())
-        );
-    }
-
-    #[test]
-    fn staging_a_file_in_a_directory_that_will_not_open_refuses_and_stages_nothing() {
-        let (dir, repo) = fixture();
-        fs::create_dir(dir.path().join("d")).unwrap();
-        commit_files(&repo, &[("d/a", Some("1\n"))], "first");
-        fs::write(dir.path().join("d/a"), "2\n").unwrap();
-        fs::set_permissions(dir.path().join("d"), Permissions::from_mode(0o600)).unwrap();
-
-        let staged = stage_file(&repo, &"d/a".into());
-
-        fs::set_permissions(dir.path().join("d"), Permissions::from_mode(0o755)).unwrap();
-        assert_eq!(
-            (
-                matches!(staged, Err(Refusal::Unreadable(_))),
-                uncommitted(&repo).unwrap().staged
-            ),
-            (true, Vec::new())
-        );
-    }
-
-    #[test]
-    fn staging_in_a_repository_with_no_working_tree_refuses_for_that_reason() {
-        let dir = tempfile::TempDir::new().unwrap();
-        let repo = Repository::init_bare(dir.path()).unwrap();
-
-        let staged = stage_file(&repo, &"a".into());
-
-        assert_eq!(staged, Err(Refusal::NoWorkingTree));
-    }
-
-    #[test]
-    fn staging_refuses_a_file_with_a_conflict_and_leaves_the_conflict() {
-        let (_dir, repo) = fixture();
-        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
-
-        let staged = stage_file(&repo, &"a".into());
-
-        assert_eq!(
-            (staged, uncommitted(&repo).unwrap().conflicted),
-            (
-                Err(Refusal::Conflicted),
-                vec![file("a", Status::Conflicted)]
-            )
-        );
-    }
-
-    #[test]
-    fn staging_refuses_a_file_that_would_drop_another_path_from_the_index() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("item", Some("1\n"))], "first");
-        replace_with_a_directory(dir.path(), "item");
-
-        let staged = stage_file(&repo, &"item/nested".into());
-
-        assert_eq!(
-            (staged, uncommitted(&repo).unwrap().staged),
-            (Err(Refusal::Collides), vec![])
-        );
-    }
-
-    #[test]
-    fn staging_keeps_what_another_git_staged_since_the_index_was_read() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n")), ("b", Some("1\n"))], "first");
-        fs::write(dir.path().join("a"), "2\n").unwrap();
-        uncommitted(&repo).unwrap();
-        stage(&Repository::open(dir.path()).unwrap(), &[("b", "2\n")]);
-
-        stage_file(&repo, &"a".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap().staged,
-            [file("a", Status::Modified), file("b", Status::Modified)]
-        );
-    }
-
-    #[test]
-    fn unstaging_a_staged_change_moves_it_back_to_the_unstaged_side() {
+    fn unstaging_a_file_moves_its_change_back_to_the_unstaged_side() {
         let (_dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("1\n"))], "first");
         stage(&repo, &[("a", "2\n")]);
 
-        unstage_file(&repo, &"a".into()).unwrap();
+        Staging::Unstage(Part::File("a".into())).run(&repo).unwrap();
 
         assert_eq!(
             uncommitted(&repo).unwrap(),
@@ -625,126 +314,36 @@ mod tests {
     }
 
     #[test]
-    fn unstaging_a_file_on_a_branch_with_no_commit_leaves_it_untracked() {
-        let (_dir, repo) = fixture();
-        stage(&repo, &[("a", "1\n")]);
-
-        unstage_file(&repo, &"a".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("a", Status::Added)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn unstaging_a_file_head_does_not_have_leaves_it_untracked() {
-        let (_dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n"))], "first");
-        stage(&repo, &[("b", "1\n")]);
-
-        unstage_file(&repo, &"b".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("b", Status::Added)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn unstaging_a_staged_rename_puts_back_the_file_it_came_from() {
-        let (_dir, repo) = fixture();
-        commit_files(
-            &repo,
-            &[("old", Some(&"the same lines\n".repeat(20)))],
-            "first",
-        );
-        stage_move(&repo, "old", "new");
-
-        unstage_file(&repo, &"new".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("new", Status::Added), file("old", Status::Deleted)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn unstaging_a_staged_deletion_puts_the_file_back_in_the_index() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("a", Some("1\n"))], "first");
-        fs::remove_file(dir.path().join("a")).unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
-
-        unstage_file(&repo, &"a".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap(),
-            Uncommitted {
-                unstaged: vec![file("a", Status::Deleted)],
-                ..Uncommitted::default()
-            }
-        );
-    }
-
-    #[test]
-    fn unstaging_a_name_that_reads_as_a_pattern_leaves_the_names_it_matches_staged() {
-        let (_dir, repo) = fixture();
-        commit_files(&repo, &[("a*", Some("1\n")), ("ab", Some("1\n"))], "first");
-        stage(&repo, &[("a*", "2\n"), ("ab", "2\n")]);
-
-        unstage_file(&repo, &"a*".into()).unwrap();
-
-        assert_eq!(
-            uncommitted(&repo).unwrap().staged,
-            [file("ab", Status::Modified)]
-        );
-    }
-
-    #[test]
-    fn unstaging_refuses_a_file_that_would_drop_another_path_from_the_index() {
-        let (dir, repo) = fixture();
-        commit_files(&repo, &[("item", Some("1\n"))], "first");
-        replace_with_a_directory(dir.path(), "item");
-        stage_file(&repo, &"item".into()).unwrap();
-        stage_file(&repo, &"item/nested".into()).unwrap();
-
-        let unstaged = unstage_file(&repo, &"item".into());
-
-        assert_eq!(
-            (unstaged, uncommitted(&repo).unwrap().staged),
-            (
-                Err(Refusal::Collides),
-                vec![
-                    file("item", Status::Deleted),
-                    file("item/nested", Status::Added)
-                ]
-            )
-        );
-    }
-
-    #[test]
-    fn unstaging_refuses_a_file_with_a_conflict_and_leaves_the_conflict() {
+    fn staging_a_file_with_a_conflict_is_refused_as_conflicted() {
         let (_dir, repo) = fixture();
         conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
 
-        let unstaged = unstage_file(&repo, &"a".into());
+        let staged = Staging::Stage(Part::File("a".into())).run(&repo);
+
+        assert_eq!(staged, Err(Refusal::Conflicted));
+    }
+
+    #[test]
+    fn staging_a_file_that_would_drop_another_path_is_refused_as_colliding() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("item", Some("1\n"))], "first");
+        replace_with_a_directory(dir.path(), "item");
+
+        let staged = Staging::Stage(Part::File("item/nested".into())).run(&repo);
+
+        assert_eq!(staged, Err(Refusal::Collides));
+    }
+
+    #[test]
+    fn staging_in_a_repository_with_no_working_tree_is_refused_with_gits_reason() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let repo = Repository::init_bare(dir.path()).unwrap();
+
+        let staged = Staging::Stage(Part::File("a".into())).run(&repo);
 
         assert_eq!(
-            (unstaged, uncommitted(&repo).unwrap().conflicted),
-            (
-                Err(Refusal::Conflicted),
-                vec![file("a", Status::Conflicted)]
-            )
+            staged,
+            Err(Refusal::Git("Cannot stage in a bare repository".to_owned()))
         );
     }
 
@@ -856,7 +455,7 @@ mod tests {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
         fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let first = shown_hunk(&repo, &Changeset::Staged, "a", 0);
 
         unstage_hunk(&repo, &"a".into(), &first).unwrap();
@@ -869,9 +468,9 @@ mod tests {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("hello\n"))], "first");
         fs::write(dir.path().join("a"), "changed\n").unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let shown = shown_hunk(&repo, &Changeset::Staged, "a", 0);
-        unstage_file(&repo, &"a".into()).unwrap();
+        unstage_paths(&repo, &["a"]).unwrap();
 
         let refused = unstage_hunk(&repo, &"a".into(), &shown);
 
@@ -886,14 +485,14 @@ mod tests {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some(&numbered(&[])))], "first");
         fs::write(dir.path().join("a"), numbered(&[10, 25])).unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let second = shown_hunk(&repo, &Changeset::Staged, "a", 1);
         fs::write(
             dir.path().join("a"),
             format!("inserted\n{}", numbered(&[10, 25])),
         )
         .unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
 
         unstage_hunk(&repo, &"a".into(), &second).unwrap();
 
@@ -986,7 +585,7 @@ mod tests {
         write_executable(dir.path(), "run", "one\n");
         commit_files(&repo, &[("run", Some("one\n"))], "first");
         fs::write(dir.path().join("run"), "one\ntwo\n").unwrap();
-        stage_file(&repo, &"run".into()).unwrap();
+        stage_paths(&repo, &["run"]).unwrap();
         let only = shown_hunk(&repo, &Changeset::Staged, "run", 0);
 
         unstage_hunk(&repo, &"run".into(), &only).unwrap();
@@ -1041,7 +640,7 @@ mod tests {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("one\ntwo\n"))], "first");
         fs::remove_file(dir.path().join("a")).unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let only = shown_hunk(&repo, &Changeset::Staged, "a", 0);
 
         unstage_hunk(&repo, &"a".into(), &only).unwrap();
@@ -1083,7 +682,7 @@ mod tests {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("a", Some("one\ntwo"))], "first");
         fs::write(dir.path().join("a"), "one\nTWO").unwrap();
-        stage_file(&repo, &"a".into()).unwrap();
+        stage_paths(&repo, &["a"]).unwrap();
         let only = shown_hunk(&repo, &Changeset::Staged, "a", 0);
 
         unstage_hunk(&repo, &"a".into(), &only).unwrap();
