@@ -4,7 +4,7 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 
-use crate::app::{Action, App, Job};
+use crate::app::{Action, App, Job, Motion};
 use crate::ui;
 
 /// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves,
@@ -46,18 +46,18 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('N') => Some(Action::PreviousMatch),
         KeyCode::Char('R') => Some(Action::Refresh),
         KeyCode::Esc => Some(Action::Back),
-        KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
-        KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
+        KeyCode::Char('j') | KeyCode::Down => Some(Action::Move(Motion::Down)),
+        KeyCode::Char('k') | KeyCode::Up => Some(Action::Move(Motion::Up)),
         KeyCode::Char('J') => Some(Action::NextFile),
         KeyCode::Char('K') => Some(Action::PreviousFile),
         KeyCode::Char('}') => Some(Action::NextHunk),
         KeyCode::Char('{') => Some(Action::PreviousHunk),
         KeyCode::Char('h') | KeyCode::Left => Some(Action::FocusLeft),
         KeyCode::Char('l') | KeyCode::Right => Some(Action::FocusRight),
-        KeyCode::Char('g') | KeyCode::Home => Some(Action::Top),
-        KeyCode::Char('G') | KeyCode::End => Some(Action::Bottom),
-        KeyCode::PageDown => Some(Action::PageDown),
-        KeyCode::PageUp => Some(Action::PageUp),
+        KeyCode::Char('g') | KeyCode::Home => Some(Action::Move(Motion::Top)),
+        KeyCode::Char('G') | KeyCode::End => Some(Action::Move(Motion::Bottom)),
+        KeyCode::PageDown => Some(Action::Move(Motion::PageDown)),
+        KeyCode::PageUp => Some(Action::Move(Motion::PageUp)),
         KeyCode::Tab => Some(Action::NextPane),
         KeyCode::BackTab => Some(Action::PreviousPane),
         KeyCode::Enter => Some(Action::Open),
@@ -85,7 +85,7 @@ pub const fn prompt_action(key: KeyEvent) -> Option<Action> {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::Action;
+    use crate::app::{Action, Motion};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
     use super::{action, prompt_action};
@@ -134,16 +134,16 @@ mod tests {
         capital_k_is_previous_file: shifted('K') => Some(Action::PreviousFile),
         a_closing_brace_is_next_hunk: shifted('}') => Some(Action::NextHunk),
         an_opening_brace_is_previous_hunk: shifted('{') => Some(Action::PreviousHunk),
-        j_is_down: plain('j') => Some(Action::Down),
-        the_down_arrow_is_down: key(KeyCode::Down) => Some(Action::Down),
-        k_is_up: plain('k') => Some(Action::Up),
-        the_up_arrow_is_up: key(KeyCode::Up) => Some(Action::Up),
-        g_is_top: plain('g') => Some(Action::Top),
-        home_is_top: key(KeyCode::Home) => Some(Action::Top),
-        capital_g_is_bottom: shifted('G') => Some(Action::Bottom),
-        end_is_bottom: key(KeyCode::End) => Some(Action::Bottom),
-        page_down_is_page_down: key(KeyCode::PageDown) => Some(Action::PageDown),
-        page_up_is_page_up: key(KeyCode::PageUp) => Some(Action::PageUp),
+        j_is_down: plain('j') => Some(Action::Move(Motion::Down)),
+        the_down_arrow_is_down: key(KeyCode::Down) => Some(Action::Move(Motion::Down)),
+        k_is_up: plain('k') => Some(Action::Move(Motion::Up)),
+        the_up_arrow_is_up: key(KeyCode::Up) => Some(Action::Move(Motion::Up)),
+        g_is_top: plain('g') => Some(Action::Move(Motion::Top)),
+        home_is_top: key(KeyCode::Home) => Some(Action::Move(Motion::Top)),
+        capital_g_is_bottom: shifted('G') => Some(Action::Move(Motion::Bottom)),
+        end_is_bottom: key(KeyCode::End) => Some(Action::Move(Motion::Bottom)),
+        page_down_is_page_down: key(KeyCode::PageDown) => Some(Action::Move(Motion::PageDown)),
+        page_up_is_page_up: key(KeyCode::PageUp) => Some(Action::Move(Motion::PageUp)),
         tab_is_next_pane: key(KeyCode::Tab) => Some(Action::NextPane),
         back_tab_is_previous_pane: key(KeyCode::BackTab) => Some(Action::PreviousPane),
         enter_is_open: key(KeyCode::Enter) => Some(Action::Open),

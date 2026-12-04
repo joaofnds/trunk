@@ -15,7 +15,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
-use trunk_tui::app::Action;
+use trunk_tui::app::{Action, Motion};
 use trunk_tui::clock;
 use trunk_tui::rails::Glyphs;
 use trunk_tui::{loader, terminal, ui};
@@ -44,10 +44,10 @@ fn main() -> ExitCode {
     let page = usize::from(height.saturating_sub(3));
     for key in keys.chars() {
         let action = match key {
-            'j' => Action::Down,
-            'k' => Action::Up,
-            'g' => Action::Top,
-            'G' => Action::Bottom,
+            'j' => Action::Move(Motion::Down),
+            'k' => Action::Move(Motion::Up),
+            'g' => Action::Move(Motion::Top),
+            'G' => Action::Move(Motion::Bottom),
             't' => Action::NextPane,
             'h' => Action::FocusLeft,
             'l' => Action::FocusRight,

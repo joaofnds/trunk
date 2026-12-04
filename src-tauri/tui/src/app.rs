@@ -27,14 +27,38 @@ pub enum Focus {
     Diff,
 }
 
+/// A move of a pane's selection, which stops at either end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Action {
+pub enum Motion {
     Up,
     Down,
     Top,
     Bottom,
     PageUp,
     PageDown,
+}
+
+impl Motion {
+    /// Where this move takes the selection at `current` among `len` rows, where a page is
+    /// `page` rows.
+    fn target(self, current: usize, len: usize, page: usize) -> usize {
+        let last = len.saturating_sub(1);
+
+        match self {
+            Self::Up => current.saturating_sub(1),
+            Self::Down => (current + 1).min(last),
+            Self::Top => 0,
+            Self::Bottom => last,
+            Self::PageUp => current.saturating_sub(page),
+            Self::PageDown => (current + page).min(last),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    /// Moves the focused pane's selection.
+    Move(Motion),
     HalfPageUp,
     HalfPageDown,
     /// Focuses the next shown pane to the right, wrapping round.
@@ -666,14 +690,11 @@ impl App {
                 }
                 Focus::Detail | Focus::Diff => {}
             },
-            Action::HalfPageUp => {
-                self.apply(Action::PageUp, half(page));
-            }
-            Action::HalfPageDown => {
-                self.apply(Action::PageDown, half(page));
-            }
-            Action::NextFile => self.move_among_files(Action::Down, page),
-            Action::PreviousFile => self.move_among_files(Action::Up, page),
+            Action::Move(motion) => self.move_selection(motion, page),
+            Action::HalfPageUp => self.move_selection(Motion::PageUp, half(page)),
+            Action::HalfPageDown => self.move_selection(Motion::PageDown, half(page)),
+            Action::NextFile => self.move_among_files(Motion::Down, page),
+            Action::PreviousFile => self.move_among_files(Motion::Up, page),
             Action::NextHunk => {
                 if let Some(start) = self.next_hunk_start() {
                     self.select_hunk(start);
@@ -692,25 +713,22 @@ impl App {
                     self.quit = true;
                 }
             }
-            Action::Up
-            | Action::Down
-            | Action::Top
-            | Action::Bottom
-            | Action::PageUp
-            | Action::PageDown => match self.focus {
-                Focus::Graph => {
-                    self.graph_row = moved(self.graph_row, action, self.row_count(), page);
-                }
-                Focus::Sidebar => self.move_in_sidebar(action, page),
-                Focus::Detail => self.move_among_files(action, page),
-                Focus::Diff => {
-                    let rows = self.open_diff().map_or(0, FileDiff::rows);
-                    self.diff_row = moved(self.diff_row, action, rows, page);
-                }
-            },
         }
 
         None
+    }
+
+    /// Moves the focused pane's selection by `motion`, where a page is `page` rows.
+    fn move_selection(&mut self, motion: Motion, page: usize) {
+        match self.focus {
+            Focus::Graph => self.graph_row = motion.target(self.graph_row, self.row_count(), page),
+            Focus::Sidebar => self.move_in_sidebar(motion, page),
+            Focus::Detail => self.move_among_files(motion, page),
+            Focus::Diff => {
+                let rows = self.open_diff().map_or(0, FileDiff::rows);
+                self.diff_row = motion.target(self.diff_row, rows, page);
+            }
+        }
     }
 
     /// Applies `action` to the open prompt, which holds `query`.
@@ -838,9 +856,9 @@ impl App {
         self.diff_offset = start;
     }
 
-    fn move_among_files(&mut self, action: Action, page: usize) {
+    fn move_among_files(&mut self, motion: Motion, page: usize) {
         let files = self.detail_files().len();
-        self.detail_file = moved(self.detail_file, action, files, page);
+        self.detail_file = motion.target(self.detail_file, files, page);
         if self.detail_file == 0 {
             self.detail_offset = 0;
         }
@@ -930,7 +948,7 @@ impl App {
     /// Moves among the refs only; a heading is never selected. A page is `page` lines,
     /// so it lands on the farthest ref the page reaches, or the next one when it reaches
     /// none.
-    fn move_in_sidebar(&mut self, action: Action, page: usize) {
+    fn move_in_sidebar(&mut self, motion: Motion, page: usize) {
         let refs: Vec<usize> = self
             .sidebar
             .iter()
@@ -942,22 +960,24 @@ impl App {
             return;
         };
 
-        let target = match action {
-            Action::PageDown => {
+        let target = match motion {
+            Motion::PageDown => {
                 let line = self.sidebar_row + page;
                 refs.iter()
                     .rposition(|&index| index <= line)
                     .filter(|&reached| reached > current)
-                    .unwrap_or_else(|| moved(current, Action::Down, refs.len(), page))
+                    .unwrap_or_else(|| Motion::Down.target(current, refs.len(), page))
             }
-            Action::PageUp => {
+            Motion::PageUp => {
                 let line = self.sidebar_row.saturating_sub(page);
                 refs.iter()
                     .position(|&index| index >= line)
                     .filter(|&reached| reached < current)
-                    .unwrap_or_else(|| moved(current, Action::Up, refs.len(), page))
+                    .unwrap_or_else(|| Motion::Up.target(current, refs.len(), page))
             }
-            _ => moved(current, action, refs.len(), page),
+            Motion::Up | Motion::Down | Motion::Top | Motion::Bottom => {
+                motion.target(current, refs.len(), page)
+            }
         };
         self.sidebar_row = refs[target];
     }
@@ -966,45 +986,6 @@ impl App {
 /// Half of `page`, and at least one row.
 const fn half(page: usize) -> usize {
     if page > 1 { page / 2 } else { 1 }
-}
-
-/// `current` moved by `action` within `0..len`, stopping at either end.
-fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
-    let last = len.saturating_sub(1);
-    match action {
-        Action::Up => current.saturating_sub(1),
-        Action::Down => (current + 1).min(last),
-        Action::Top => 0,
-        Action::Bottom => last,
-        Action::PageUp => current.saturating_sub(page),
-        Action::PageDown => (current + page).min(last),
-        Action::NextPane
-        | Action::PreviousPane
-        | Action::FocusLeft
-        | Action::FocusRight
-        | Action::ToggleSidebar
-        | Action::ToggleDetail
-        | Action::Open
-        | Action::HalfPageUp
-        | Action::HalfPageDown
-        | Action::NextFile
-        | Action::PreviousFile
-        | Action::NextHunk
-        | Action::PreviousHunk
-        | Action::Back
-        | Action::Close
-        | Action::Edit
-        | Action::Stage
-        | Action::Unstage
-        | Action::Refresh
-        | Action::Help
-        | Action::Find
-        | Action::Type(_)
-        | Action::Erase
-        | Action::NextMatch
-        | Action::PreviousMatch
-        | Action::Quit => current,
-    }
 }
 
 /// Where a view that started at `offset` starts once a reload moved its selection from
@@ -1126,7 +1107,7 @@ fn first_ref(entries: &[Entry]) -> usize {
 mod tests {
     use trunk_git::types::GraphCommit;
 
-    use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Notice, Section};
+    use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Motion, Notice, Section};
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
@@ -1237,9 +1218,9 @@ mod tests {
 
     search_cases! {
         a_search_selects_the_first_match_below_the_selection: [], "fix", [] => 1,
-        a_search_starts_below_the_selected_row: [Action::Down], "fix", [] => 3,
-        a_search_from_the_last_match_wraps_round_to_the_first: [Action::Bottom], "fix", [] => 1,
-        a_search_with_no_match_keeps_the_selection: [Action::Down, Action::Down], "nothing", [] => 2,
+        a_search_starts_below_the_selected_row: [Action::Move(Motion::Down)], "fix", [] => 3,
+        a_search_from_the_last_match_wraps_round_to_the_first: [Action::Move(Motion::Bottom)], "fix", [] => 1,
+        a_search_with_no_match_keeps_the_selection: [Action::Move(Motion::Down), Action::Move(Motion::Down)], "nothing", [] => 2,
         n_selects_the_next_match_below: [], "fix", [Action::NextMatch] => 3,
         n_from_the_last_match_wraps_round_to_the_first: [], "fix", [Action::NextMatch, Action::NextMatch] => 1,
         capital_n_selects_the_previous_match_above: [], "fix", [Action::NextMatch, Action::PreviousMatch] => 1,
@@ -1250,7 +1231,7 @@ mod tests {
     #[test]
     fn a_search_finds_the_selected_row_when_no_other_matches() {
         let mut app = search_app();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         search(&mut app, "footer");
 
@@ -1297,7 +1278,7 @@ mod tests {
             [Action::Find, Action::Type('a'), Action::Type('b'), Action::Erase] => Some("a"),
         erasing_an_empty_query_closes_the_prompt: [Action::Find, Action::Erase] => None,
         a_slash_outside_the_graph_opens_no_prompt: [Action::FocusRight, Action::Find] => None,
-        moving_while_the_prompt_is_open_keeps_it_open: [Action::Find, Action::Down] => Some(""),
+        moving_while_the_prompt_is_open_keeps_it_open: [Action::Find, Action::Move(Motion::Down)] => Some(""),
     }
 
     #[test]
@@ -1316,7 +1297,7 @@ mod tests {
 
         search(&mut app, "Nothing");
         let said = app.notice().cloned();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         assert_eq!(
             (said, app.notice()),
@@ -1363,7 +1344,7 @@ mod tests {
         let mut app = app();
 
         for _ in 0..5 {
-            app.apply(Action::Down, 10);
+            app.apply(Action::Move(Motion::Down), 10);
         }
 
         assert_eq!(app.graph_row, 2);
@@ -1372,11 +1353,11 @@ mod tests {
     #[test]
     fn a_page_up_moves_by_a_page_and_stops_at_the_top() {
         let mut app = app();
-        app.apply(Action::Bottom, 10);
+        app.apply(Action::Move(Motion::Bottom), 10);
 
-        app.apply(Action::PageUp, 1);
+        app.apply(Action::Move(Motion::PageUp), 1);
         let one_page_up = app.graph_row;
-        app.apply(Action::PageUp, 10);
+        app.apply(Action::Move(Motion::PageUp), 10);
 
         assert_eq!((one_page_up, app.graph_row), (1, 0));
     }
@@ -1385,7 +1366,7 @@ mod tests {
     fn opening_a_tag_selects_its_commit_in_the_graph() {
         let mut app = app();
         app.apply(Action::PreviousPane, 10);
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         app.apply(Action::Open, 10);
 
@@ -1397,7 +1378,7 @@ mod tests {
         let mut app = app();
         app.apply(Action::PreviousPane, 10);
 
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         assert!(
             matches!(&app.sidebar[app.sidebar_row], Entry::Ref { label, .. } if label == "v1"),
@@ -1437,7 +1418,7 @@ mod tests {
     fn a_sidebar_page_down_moves_a_screen_of_lines_not_of_refs() {
         let mut app = sidebar_app();
 
-        app.apply(Action::PageDown, 4);
+        app.apply(Action::Move(Motion::PageDown), 4);
 
         assert_eq!(selected(&app), "t1");
     }
@@ -1445,9 +1426,9 @@ mod tests {
     #[test]
     fn a_sidebar_page_up_moves_a_screen_of_lines_not_of_refs() {
         let mut app = sidebar_app();
-        app.apply(Action::Bottom, 10);
+        app.apply(Action::Move(Motion::Bottom), 10);
 
-        app.apply(Action::PageUp, 5);
+        app.apply(Action::Move(Motion::PageUp), 5);
 
         assert_eq!(selected(&app), "t1");
     }
@@ -1455,9 +1436,9 @@ mod tests {
     #[test]
     fn a_sidebar_page_that_lands_between_refs_still_moves() {
         let mut app = sidebar_app();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
-        app.apply(Action::PageDown, 1);
+        app.apply(Action::Move(Motion::PageDown), 1);
 
         assert_eq!(selected(&app), "t1");
     }
@@ -1479,7 +1460,7 @@ mod tests {
 
         app.apply(Action::Help, 10);
         let opened = app.help_shown();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         assert_eq!((opened, app.help_shown(), app.graph_row), (true, false, 0));
     }
@@ -1497,11 +1478,11 @@ mod tests {
     #[test]
     fn moving_up_stops_at_the_first_row_and_top_returns_to_it() {
         let mut app = app();
-        app.apply(Action::Up, 10);
+        app.apply(Action::Move(Motion::Up), 10);
         let after_up = app.graph_row;
-        app.apply(Action::Bottom, 10);
+        app.apply(Action::Move(Motion::Bottom), 10);
 
-        app.apply(Action::Top, 10);
+        app.apply(Action::Move(Motion::Top), 10);
 
         assert_eq!((after_up, app.graph_row), (0, 0));
     }
@@ -1510,9 +1491,9 @@ mod tests {
     fn a_page_down_moves_by_a_page_and_stops_at_the_bottom() {
         let mut app = app();
 
-        app.apply(Action::PageDown, 1);
+        app.apply(Action::Move(Motion::PageDown), 1);
         let one_page_down = app.graph_row;
-        app.apply(Action::PageDown, 10);
+        app.apply(Action::Move(Motion::PageDown), 10);
 
         assert_eq!((one_page_down, app.graph_row), (1, 2));
     }
@@ -1760,7 +1741,7 @@ mod tests {
         let wanted = app.detail_wanted();
         app.show_detail(Selection::Commit("c".to_owned()), Err("unread".to_owned()));
         let after_showing = app.detail_wanted();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         assert_eq!(wanted, Some(Selection::Commit("c".to_owned())));
         assert_eq!(after_showing, None);
@@ -1828,7 +1809,7 @@ mod tests {
         let mut app = wip_app();
         app.show_detail(Selection::Wip, Ok(wip(&["a"], &["a"])));
         app.apply(Action::NextPane, 10);
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         app.show_detail(Selection::Wip, Ok(wip(&["b", "a"], &["a"])));
 
@@ -1921,8 +1902,8 @@ mod tests {
     staging_cases! {
         s_on_an_unstaged_file_asks_to_stage_it:
             wip_files_app(), [], Action::Stage => Some(Job::Staging(Staging::Stage(Part::File("a".into())))),
-        s_on_a_staged_file_asks_for_nothing: wip_files_app(), [Action::Down], Action::Stage => None,
-        u_on_a_staged_file_asks_to_unstage_it: wip_files_app(), [Action::Down], Action::Unstage
+        s_on_a_staged_file_asks_for_nothing: wip_files_app(), [Action::Move(Motion::Down)], Action::Stage => None,
+        u_on_a_staged_file_asks_to_unstage_it: wip_files_app(), [Action::Move(Motion::Down)], Action::Unstage
             => Some(Job::Staging(Staging::Unstage(Part::File("b".into())))),
         u_on_an_unstaged_file_asks_for_nothing: wip_files_app(), [], Action::Unstage => None,
         s_on_a_conflicted_file_asks_for_nothing: conflicted_files_app(), [], Action::Stage => None,
@@ -1934,10 +1915,10 @@ mod tests {
         s_in_an_unstaged_diff_asks_to_stage_the_hunk_under_the_cursor: unstaged_diff_app(), [], Action::Stage
             => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
         s_on_a_line_inside_a_hunk_asks_to_stage_that_hunk:
-            unstaged_diff_app(), [Action::Down, Action::Down], Action::Stage
+            unstaged_diff_app(), [Action::Move(Motion::Down), Action::Move(Motion::Down)], Action::Stage
             => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
         s_on_the_last_line_of_a_hunk_asks_to_stage_that_hunk:
-            unstaged_diff_app(), [Action::Down, Action::Down, Action::Down], Action::Stage
+            unstaged_diff_app(), [Action::Move(Motion::Down), Action::Move(Motion::Down), Action::Move(Motion::Down)], Action::Stage
             => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
         s_after_the_next_hunk_asks_to_stage_that_hunk:
             unstaged_diff_app(), [Action::NextHunk], Action::Stage
@@ -1963,7 +1944,7 @@ mod tests {
     /// The app on the WIP row's files with the diff of `b`, staged, open on its two hunks.
     fn staged_diff_app() -> App {
         let mut app = wip_files_app();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
         app.apply(Action::Open, 10);
         app.show_diff(Changeset::Staged, "b".into(), Ok(two_hunks()));
         app
@@ -1980,7 +1961,7 @@ mod tests {
     #[test]
     fn edit_in_the_files_asks_for_the_selected_file_with_no_line() {
         let mut app = files_app();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         let job = app.apply(Action::Edit, 10);
 
@@ -2012,7 +1993,7 @@ mod tests {
                 app.note(read_failed.clone());
                 app.note($notice);
 
-                app.apply(Action::Down, 10);
+                app.apply(Action::Move(Motion::Down), 10);
 
                 assert_eq!(app.notice(), Some(&read_failed));
             }
@@ -2030,9 +2011,9 @@ mod tests {
     fn keys_in_the_focused_detail_pane_move_among_its_files_and_leave_the_selection() {
         let mut app = files_app();
 
-        app.apply(Action::PageDown, 4);
+        app.apply(Action::Move(Motion::PageDown), 4);
         let paged = app.detail_file;
-        app.apply(Action::Up, 4);
+        app.apply(Action::Move(Motion::Up), 4);
 
         assert_eq!((paged, app.detail_file, app.graph_row), (2, 1, 0));
     }
@@ -2041,7 +2022,7 @@ mod tests {
     fn a_new_detail_starts_at_its_top_and_its_first_file() {
         let mut app = files_app();
         app.detail_offset = 3;
-        app.apply(Action::Down, 4);
+        app.apply(Action::Move(Motion::Down), 4);
 
         app.show_detail(Selection::Commit("b".to_owned()), Err("unread".to_owned()));
 
@@ -2051,10 +2032,10 @@ mod tests {
     #[test]
     fn returning_to_the_first_file_scrolls_the_detail_back_to_its_top() {
         let mut app = files_app();
-        app.apply(Action::Down, 4);
+        app.apply(Action::Move(Motion::Down), 4);
         app.detail_offset = 3;
 
-        app.apply(Action::Up, 4);
+        app.apply(Action::Move(Motion::Up), 4);
 
         assert_eq!(app.detail_offset, 0);
     }
@@ -2062,7 +2043,7 @@ mod tests {
     #[test]
     fn opening_a_file_shows_its_diff_in_the_graphs_place_and_focuses_it() {
         let mut app = files_app();
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         app.apply(Action::Open, 10);
 
@@ -2124,7 +2105,7 @@ mod tests {
         );
         app.apply(Action::NextPane, 10);
 
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
     }
@@ -2143,8 +2124,8 @@ mod tests {
     fn keys_in_the_focused_diff_move_its_cursor_and_a_new_diff_starts_with_it_on_top() {
         let mut app = two_hunks_app();
 
-        app.apply(Action::PageDown, 4);
-        app.apply(Action::Down, 4);
+        app.apply(Action::Move(Motion::PageDown), 4);
+        app.apply(Action::Move(Motion::Down), 4);
         let moved = app.diff_row;
         app.show_diff(
             Changeset::Commit("c".to_owned()),
@@ -2159,7 +2140,7 @@ mod tests {
     fn the_diffs_cursor_stops_on_its_last_line() {
         let mut app = two_hunks_app();
 
-        app.apply(Action::PageDown, 100);
+        app.apply(Action::Move(Motion::PageDown), 100);
 
         assert_eq!(app.diff_row, 6);
     }
@@ -2167,7 +2148,7 @@ mod tests {
     #[test]
     fn the_same_diff_read_again_shorter_keeps_the_cursor_on_its_last_line() {
         let mut app = two_hunks_app();
-        app.apply(Action::Bottom, 10);
+        app.apply(Action::Move(Motion::Bottom), 10);
         let mut shorter = two_hunks();
         shorter.hunks.pop();
 
@@ -2384,8 +2365,8 @@ mod tests {
     #[test]
     fn the_previous_hunk_from_inside_one_returns_to_its_header() {
         let mut app = two_hunks_app();
-        app.apply(Action::Down, 10);
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         app.apply(Action::PreviousHunk, 10);
 
@@ -2396,7 +2377,7 @@ mod tests {
     fn the_previous_hunk_from_inside_a_later_hunk_returns_to_its_header() {
         let mut app = two_hunks_app();
         app.apply(Action::NextHunk, 10);
-        app.apply(Action::Down, 10);
+        app.apply(Action::Move(Motion::Down), 10);
 
         app.apply(Action::PreviousHunk, 10);
 

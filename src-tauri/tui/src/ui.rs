@@ -1218,7 +1218,7 @@ mod tests {
     use ratatui::style::Style;
 
     use super::{draw, page};
-    use crate::app::{Action, App, Notice};
+    use crate::app::{Action, App, Motion, Notice};
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
@@ -1516,7 +1516,7 @@ mod tests {
         the_footer_on_an_unstaged_file_offers_to_stage_it: Vec::new(), []
             => " ? keys   j/k file   enter diff   s stage   e edit   esc back   h/l pane ",
         the_footer_on_a_staged_file_offers_to_unstage_it:
-            Vec::new(), [Action::Down, Action::Down]
+            Vec::new(), [Action::Move(Motion::Down), Action::Move(Motion::Down)]
             => " ? keys   j/k file   enter diff   u unstage   e edit   esc back   h/l pane ",
         the_footer_on_a_conflicted_file_offers_no_staging:
             vec![changed("c.rs", None, Status::Conflicted)], []
@@ -1554,7 +1554,7 @@ mod tests {
         the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_under_the_cursor: [], Changeset::Unstaged
             => " ? keys   j/k move   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
         the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_under_the_cursor:
-            [Action::Down, Action::Down], Changeset::Staged
+            [Action::Move(Motion::Down), Action::Move(Motion::Down)], Changeset::Staged
             => " ? keys   j/k move   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
     }
 
@@ -1570,7 +1570,7 @@ mod tests {
             .collect();
         let mut app = App::new("trunk".to_owned(), &Refs::default(), commits, false);
         app.apply(Action::ToggleDetail, 7);
-        app.apply(Action::Bottom, 7);
+        app.apply(Action::Move(Motion::Bottom), 7);
 
         let screen = screen(&mut app, 120, 10).join("\n");
 
@@ -2164,7 +2164,7 @@ mod tests {
         let mut app = wip_app(uncommitted(Vec::new()));
         app.apply(Action::NextPane, 1);
 
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
     }
@@ -2175,8 +2175,8 @@ mod tests {
         let mut app = wip_app(uncommitted(vec![conflict]));
         app.apply(Action::NextPane, 1);
 
-        app.apply(Action::Down, 1);
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
     }
@@ -2196,7 +2196,7 @@ mod tests {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
 
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
     }
@@ -2232,7 +2232,7 @@ mod tests {
     fn selecting_the_last_file_scrolls_the_detail_pane_just_far_enough_to_show_it() {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
-        app.apply(Action::Bottom, 1);
+        app.apply(Action::Move(Motion::Bottom), 1);
 
         let pane = detail_pane(&mut app, 10);
 
@@ -2379,7 +2379,7 @@ mod tests {
     #[test]
     fn a_hunk_header_sits_on_the_guis_info_tinted_bar() {
         let mut app = diff_app(Ok(sample_diff()));
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         let header = style_of(&mut app, "@@ -9,3");
 
@@ -2390,7 +2390,7 @@ mod tests {
     fn the_line_under_the_diffs_cursor_is_drawn_selected() {
         let mut app = diff_app(Ok(sample_diff()));
 
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         assert_eq!(style_of(&mut app, "let a = 1;").bg, Some(theme::SELECTED));
     }
@@ -2422,7 +2422,7 @@ mod tests {
     #[test]
     fn a_hunk_headers_bar_runs_the_width_of_the_pane() {
         let mut app = diff_app(Ok(sample_diff()));
-        app.apply(Action::Down, 1);
+        app.apply(Action::Move(Motion::Down), 1);
 
         let edge = style_at_the_graph_panes_edge(&mut app, "@@ -9,3");
 
@@ -2579,7 +2579,7 @@ mod tests {
     #[test]
     fn the_cursor_on_the_diffs_last_line_shows_it_at_the_bottom() {
         let mut app = diff_app(Ok(sample_diff()));
-        app.apply(Action::Bottom, 1);
+        app.apply(Action::Move(Motion::Bottom), 1);
 
         let screen = screen(&mut app, 132, 6);
 
