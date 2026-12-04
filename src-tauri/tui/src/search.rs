@@ -1,5 +1,8 @@
 //! Finding a commit in the graph by its message, its author or its SHA, as Trunk's
-//! `search_commits_inner` matches one.
+//! `search_commits_inner` matches those.
+//!
+//! Trunk also matches the names of a commit's refs, which the sidebar here lists, each
+//! selecting its commit.
 //!
 //! See `src-tauri/src/commands/history.rs` in the trunk repository at 259699f.
 

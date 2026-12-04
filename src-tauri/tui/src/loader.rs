@@ -1,4 +1,5 @@
-//! Reads a repository into an `App`, and the selected row's detail as it changes.
+//! Reads a repository into an `App`, again as it changes, and the selected row's detail
+//! and open diff, and moves the changes the reader stages or unstages.
 
 use std::fmt;
 use std::path::{Path, PathBuf};

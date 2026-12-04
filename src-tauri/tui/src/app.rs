@@ -245,14 +245,14 @@ struct Panes {
     diff: bool,
 }
 
-/// The repository as read, which never changes after [`App::new`], and the view of it.
+/// The repository as last read, and the view of it.
 pub struct App {
     repo_name: String,
     head: String,
     sidebar: Vec<Entry>,
     commits: Vec<GraphCommit>,
     worktree_dirty: bool,
-    /// Drawn from `commits` once, so it holds only while they are never changed.
+    /// Drawn from `commits`, so whatever replaces them draws it again.
     rails: Vec<Vec<Cell>>,
     pub focus: Focus,
     /// The characters the graph is drawn in, which depend on the terminal.

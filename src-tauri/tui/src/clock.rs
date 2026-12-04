@@ -20,8 +20,8 @@ impl Stopwatch {
     }
 }
 
-/// The time since the Unix epoch by the system clock, or none when the clock is set
-/// before it.
+/// The time since the Unix epoch by the system clock, taken as none at all when the
+/// clock is set before the epoch.
 #[must_use]
 #[expect(clippy::disallowed_methods, reason = "this is the real wall clock")]
 pub fn since_epoch() -> Duration {
