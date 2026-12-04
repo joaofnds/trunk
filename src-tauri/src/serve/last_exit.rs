@@ -8,13 +8,14 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// The file's name in the data directory of the build that shares.
+/// The file's name in the released build's data directory, which every build that
+/// turns sharing on or off reads, since only the released build shares.
 const NAME: &str = "sharing-last-exit";
 
-/// Where the build under `identifier` keeps the line.
+/// Where the line is kept.
 #[must_use]
-pub fn path(identifier: &str) -> PathBuf {
-    trunk_review::reviewdb::data_dir_for(identifier).join(NAME)
+pub fn path() -> PathBuf {
+    trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED).join(NAME)
 }
 
 /// Why a listener last exited, and when.

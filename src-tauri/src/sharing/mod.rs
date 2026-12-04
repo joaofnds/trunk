@@ -6,9 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-pub mod accounts;
 pub mod agent;
-pub mod last_exit;
 pub mod mac;
 pub mod state;
 
@@ -20,7 +18,7 @@ use state::Places;
 pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
     Places {
         plist: agent::plist_path(home),
-        last_exit: last_exit::path(identifier),
+        last_exit: crate::serve::last_exit::path(),
         not_installed: agent::installed(&program, home, identifier).err(),
         program,
         macos: cfg!(target_os = "macos"),
@@ -64,7 +62,7 @@ mod tests {
         std::fs::write(&program, "").unwrap();
         std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
 
-        places(agent::IDENTIFIER, program, home)
+        places(crate::app_identity::RELEASED, program, home)
     }
 
     #[test]

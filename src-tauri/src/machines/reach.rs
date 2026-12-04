@@ -14,15 +14,13 @@ use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::{self, Message};
 
 use super::Cut;
+use crate::serve::SERVE_PORT;
 use crate::serve::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
 
 /// How many messages wait to be sent before a write waits for the link, as a write
 /// to a pipe waits once the pipe is full.
 const WAITING_TO_BE_SENT: usize = 16;
-
-/// The port of Trunk's Serve mapping, the same on every machine.
-pub const SERVE_PORT: u16 = 47801;
 
 /// What reaches another machine.
 #[derive(Clone)]

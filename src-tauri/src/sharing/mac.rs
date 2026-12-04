@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-use super::accounts::{Account, Directory};
 use super::agent::{LABEL, LISTENER_PORT, TARGET};
 use super::state::{Listener, System};
-use crate::machines::SERVE_PORT;
+use crate::serve::SERVE_PORT;
+use crate::serve::accounts::{Account, Directory};
 use crate::tailscale::{Status, Tailscale};
 
 /// How long each program asked here is given to answer. Each answers from the

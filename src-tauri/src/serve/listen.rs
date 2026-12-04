@@ -23,10 +23,10 @@ use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::Role;
 
+use super::accounts::Directory;
 use super::door::{self, Refused};
+use super::last_exit;
 use super::wire::{self, MESSAGE_BYTES};
-use crate::sharing::accounts::Directory;
-use crate::sharing::last_exit;
 use crate::tailscale::Tailscale;
 
 /// How long a connection is given to send its request head.

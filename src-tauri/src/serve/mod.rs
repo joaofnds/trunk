@@ -5,8 +5,10 @@
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`,
 //! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
+pub mod accounts;
 mod door;
 mod gate;
+pub mod last_exit;
 mod lines;
 #[cfg(unix)]
 mod listen;
@@ -36,6 +38,9 @@ use lines::{Line, Lines};
 use output::Output;
 use trunk_git::error::TrunkError;
 use wire::{Refusal, Request};
+
+/// The port of Trunk's Serve mapping, the same on every machine.
+pub const SERVE_PORT: u16 = 47801;
 
 /// The bounds a session keeps. The first message states the ones a viewer has to
 /// stay inside.
@@ -480,8 +485,8 @@ pub fn run(arguments: &[String]) -> i32 {
             deadlines: listen::Deadlines::from_environment(variable),
         };
         let start = listen::Start {
-            directory: crate::sharing::accounts::Directory::from_environment(variable),
-            last_exit: crate::sharing::last_exit::path(&context.config().identifier),
+            directory: accounts::Directory::from_environment(variable),
+            last_exit: last_exit::path(),
         };
         return listen::run(port, admission, &start);
     }

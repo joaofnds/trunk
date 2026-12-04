@@ -3,8 +3,11 @@
 /// macOS files an app's preferences, caches and web data in folders named by its
 /// identifier, and nothing removes them once the build is gone. A build under any
 /// other identifier would start a set of them that outlives it.
+/// The released build's identifier, the only build that shares.
+pub const RELEASED: &str = "com.joaofnds.trunk";
+
 const IDENTIFIERS: [&str; 3] = [
-    "com.joaofnds.trunk",
+    RELEASED,
     "com.joaofnds.trunk.dev",
     "com.joaofnds.trunk.drive",
 ];

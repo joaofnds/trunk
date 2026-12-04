@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::app_identity::RELEASED;
+
 /// The label launchd knows the listener's job by.
 pub const LABEL: &str = "com.joaofnds.trunk.serve";
 
@@ -20,9 +22,6 @@ pub const LISTENER_PORT: u16 = listener_port!();
 
 /// What Serve maps the sharing port to when it forwards to Trunk's listener.
 pub const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
-
-/// The identifier of the released Trunk, the only build that shares.
-pub const IDENTIFIER: &str = "com.joaofnds.trunk";
 
 /// How long launchd gives the listener to end its sessions once told to stop.
 const SECONDS_TO_EXIT: i64 = 30;
@@ -63,7 +62,7 @@ pub fn written(program: &Path) -> Vec<u8> {
     agent.insert("ExitTimeOut".into(), SECONDS_TO_EXIT.into());
     agent.insert(
         "AssociatedBundleIdentifiers".into(),
-        plist::Value::Array(vec![IDENTIFIER.into()]),
+        plist::Value::Array(vec![RELEASED.into()]),
     );
     agent.insert("StandardOutPath".into(), "/dev/null".into());
     agent.insert("StandardErrorPath".into(), "/dev/null".into());
@@ -95,7 +94,7 @@ pub fn program_of(written: &[u8]) -> Option<PathBuf> {
 ///
 /// Returns why in words a user is shown.
 pub fn installed(executable: &Path, home: &Path, identifier: &str) -> Result<(), String> {
-    if identifier != IDENTIFIER {
+    if identifier != RELEASED {
         return Err(format!(
             "this build of Trunk ({identifier}) is not the released one, which alone shares"
         ));
@@ -145,7 +144,7 @@ mod tests {
         assert!(!agent.contains_key("KeepAlive"));
         assert_eq!(text("ProcessType"), Some("Interactive"));
         assert_eq!(agent["ExitTimeOut"].as_signed_integer(), Some(30));
-        assert_eq!(texts("AssociatedBundleIdentifiers"), [IDENTIFIER]);
+        assert_eq!(texts("AssociatedBundleIdentifiers"), [RELEASED]);
         assert_eq!(text("StandardOutPath"), Some("/dev/null"));
         assert_eq!(text("StandardErrorPath"), Some("/dev/null"));
     }
@@ -171,12 +170,12 @@ mod tests {
     fn the_released_trunk_in_either_applications_folder_shares() {
         let home = Path::new("/Users/ada");
 
-        assert_eq!(installed(Path::new(INSTALLED), home, IDENTIFIER), Ok(()));
+        assert_eq!(installed(Path::new(INSTALLED), home, RELEASED), Ok(()));
         assert_eq!(
             installed(
                 Path::new("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
                 home,
-                IDENTIFIER
+                RELEASED
             ),
             Ok(())
         );
@@ -193,7 +192,7 @@ mod tests {
             "/Users/ada/code/trunk/src-tauri/target/debug/trunk",
         ] {
             assert_eq!(
-                installed(Path::new(elsewhere), home, IDENTIFIER),
+                installed(Path::new(elsewhere), home, RELEASED),
                 Err("Trunk is not installed in Applications".to_owned()),
                 "{elsewhere}"
             );
