@@ -15,16 +15,24 @@ function backend(path: string, pattern: RegExp): number {
 }
 
 describe("sharing's ports", () => {
-	it("are the backend's", () => {
+	it("serve the sharing port the backend maps", () => {
 		expect(SHARING_PORT).toBe(
 			backend("serve/mod.rs", /pub const SERVE_PORT: u16 = (\d+);/),
 		);
+	});
+
+	it("reach the listener on the port the backend's listener answers on", () => {
 		expect(LISTENER_PORT).toBe(
 			backend(
 				"sharing/agent.rs",
 				/macro_rules! listener_port \{\s*\(\) => \{\s*(\d+)/,
 			),
 		);
+	});
+});
+
+describe("UNMAP_COMMAND", () => {
+	it("removes the mapping of the sharing port", () => {
 		expect(UNMAP_COMMAND).toBe("tailscale serve --https=47801 off");
 	});
 });

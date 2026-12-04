@@ -54,7 +54,8 @@ export interface HostOptions {
 	 *  owner unless a test says otherwise. */
 	reachedAs?: ReachedAs;
 	/** The accounts a person signs in to on this machine, which decide whether
-	 *  it may share. Without it the host reads this machine's own. */
+	 *  it may share. One account unless a test says otherwise, never the accounts
+	 *  of the machine the tests run on. */
 	accounts?: readonly string[];
 }
 
@@ -646,10 +647,8 @@ function cliBinary(): string {
 /** Points the host at `accounts`, written as dscl prints them under `home`. */
 function accountsEnvironment(
 	home: string,
-	accounts: readonly string[] | undefined,
+	accounts: readonly string[] = ["ada"],
 ): NodeJS.ProcessEnv {
-	if (!accounts) return {};
-
 	const path = join(home, "accounts.plist");
 	writeAccounts(path, accounts);
 	return { TRUNK_ACCOUNTS: path };

@@ -53,15 +53,25 @@ describe("SharingSection", () => {
 		expect(screen.queryByRole("button", { name: "Turn Off" })).toBeNull();
 	});
 
-	it("offers Turn On beside the certificate log disclosure when sharing is off", async () => {
+	it("offers Turn On when sharing is off", async () => {
 		const handlers = shown(standing({}));
 
 		await fireEvent.click(screen.getByRole("button", { name: "Turn On" }));
 
 		expect(handlers.onturnon).toHaveBeenCalledOnce();
-		expect(screen.getByText(/public certificate log/)).toBeVisible();
-		expect(screen.getByText(/Documents, Desktop/)).toBeVisible();
 		expect(screen.getByRole("status")).toHaveTextContent("Sharing is off");
+	});
+
+	it("discloses the certificate log beside Turn On", () => {
+		shown(standing({}));
+
+		expect(screen.getByText(/public certificate log/)).toBeVisible();
+	});
+
+	it("warns beside Turn On that a repository in a folder macOS guards waits for an answer", () => {
+		shown(standing({}));
+
+		expect(screen.getByText(/Documents, Desktop/)).toBeVisible();
 	});
 
 	it("offers only Turn Off once sharing is on, and says what it cuts", async () => {
@@ -129,27 +139,42 @@ describe("SharingSection", () => {
 		);
 	});
 
-	it("holds every button while a step runs", () => {
+	it("holds Turn On and Turn Off while a step runs", () => {
 		shown(
 			standing({ kind: "partly-on", canTurnOn: true, canTurnOff: true }),
 			[],
 			true,
 		);
+
+		expect(screen.getByRole("button", { name: "Turn On" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Turn Off" })).toBeDisabled();
+	});
+
+	it("holds Open Login Items while a step runs", () => {
 		shown(
 			standing({ kind: "turned-off-in-login-items", canTurnOff: true }),
 			[],
 			true,
 		);
 
-		const buttons = screen.getAllByRole("button");
-		expect(buttons.map((button) => button.textContent?.trim())).toEqual([
-			"Turn On",
-			"Turn Off",
-			"Open Login Items",
-			"Turn On",
-			"Turn Off",
-		]);
-		for (const button of buttons) expect(button).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: "Open Login Items" }),
+		).toBeDisabled();
+	});
+
+	it("names the program holding the listener's port and holds Turn On", () => {
+		shown(
+			standing({
+				kind: "blocked-by-squatter",
+				squatter: "/usr/bin/nc",
+				canTurnOn: false,
+			}),
+		);
+
+		expect(
+			screen.getByText("/usr/bin/nc listens on port 47811. Quit it to share."),
+		).toBeVisible();
+		expect(screen.getByRole("button", { name: "Turn On" })).toBeDisabled();
 	});
 
 	it("shows a reason and a problem given twice, once each time", () => {

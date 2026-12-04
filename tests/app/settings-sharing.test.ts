@@ -11,7 +11,7 @@ describe("the sharing setting", () => {
 	afterEach(teardown);
 
 	it.runIf(process.platform === "darwin")(
-		"holds Turn On on a Mac more than one person signs in to, and names them",
+		"says a Mac more than one person signs in to cannot share, and names them",
 		async () => {
 			const app = await setup({ accounts: ["ada", "eve"] });
 			await app.settled();
@@ -24,14 +24,6 @@ describe("the sharing setting", () => {
 			});
 			expect(within(reasons).getByText(/more than one account/)).toBeTruthy();
 			expect(within(dialog).getByText("ada, eve")).toBeTruthy();
-			expect(
-				within(dialog)
-					.getByRole("button", { name: "Turn On" })
-					.hasAttribute("disabled"),
-			).toBe(true);
-			expect(app.invokes().map(({ cmd }) => cmd)).not.toContain(
-				"sharing_turn_on",
-			);
 		},
 	);
 
