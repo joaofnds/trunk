@@ -14,6 +14,21 @@ a stash entry.
 **Head chain**: the commits reachable from HEAD by first parents. The WIP row sits above
 the first of them.
 
+**Working tree** (worktree): the checked-out files a person edits. A repository can have
+more than one: a **linked worktree** checks out another branch in a directory of its own,
+sharing the history with the primary one.
+
+**Git directory**: where git keeps the repository's history and bookkeeping, `.git` in
+the working tree for the primary worktree. A linked worktree's is private to it, inside
+the primary's, and shares that **common directory** with it.
+
+**Index**: the next commit as staged so far, kept in the git directory. Git takes
+`index.lock` while it writes the index, so a lock present means a checkout, a rebase or
+a commit is halfway through.
+
+**Ignored path**: a working-tree path a `.gitignore` rule matches and the index does not
+track. Changes to it change nothing git shows.
+
 **Stash**: a saved set of uncommitted changes, kept as a commit off to the side of the
 history it was taken from.
 
