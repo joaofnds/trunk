@@ -166,9 +166,9 @@
 **Watch Layer:**
 - Purpose: What the filesystem watch needs to know about a repository, apart from how the app tells anyone, shared with trunk-tui's watch
 - Location: `src-tauri/watch/src/`, the `trunk-watch` crate
-- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `pacer.rs` (what a `notify` event changed, when a batch of changes goes out, and who is midway through writing the repository)
+- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `changes.rs` (what a `notify` event changed), `pacer.rs` (when a batch of changes goes out), `writers.rs` (who is midway through writing the repository)
 - Depends on: `git2`, `notify`, and `trunk-git` for the write gate. Not on Tauri, which its manifest does not list
-- Used by: `src-tauri/src/watcher.rs`
+- Used by: `src-tauri/src/watcher.rs`, and trunk-tui's watch, which pins this repository by revision
 
 **Managed State Layer:**
 - Purpose: Cross-command shared state, Tauri-managed singletons

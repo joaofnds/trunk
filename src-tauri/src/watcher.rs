@@ -8,10 +8,12 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::oneshot;
 use trunk_git::error::TrunkError;
+use trunk_watch::changes::Changes;
 use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::ignores::Ignores;
-use trunk_watch::pacer::{Changes, Pacer, Writer, Writers};
+use trunk_watch::pacer::Pacer;
 use trunk_watch::roots::{root_forms, watched_paths};
+use trunk_watch::writers::{Writer, Writers};
 
 /// The `repo-changed` payload.
 ///

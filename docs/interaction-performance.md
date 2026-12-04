@@ -1211,7 +1211,7 @@ interaction under about 370 ms except two. Commit settlement took 650 to 1,400 m
 against a predicate nobody recorded, so it is not comparable with E03's Commit,
 usable at a 168.5 ms median with hooks and signing disabled. The refresh after an
 edit made outside the app took about 530 ms, of which about 500 ms is deliberate: the
-watcher's 300 ms debounce (`src-tauri/src/watcher.rs`) and the 200 ms
+watcher's 300 ms pacing interval (`PACING_INTERVAL` in `src-tauri/watch/src/pacer.rs`) and the 200 ms
 `REPO_CHANGE_DELAY_MS` the refresh coalesces over (`src/lib/coalesced-task.ts`).
 The walkers did not separate first feedback from the usable result, so these numbers
 support no speed claim. E01, E03, E07 and E08 hold the timed evidence. A later trace
