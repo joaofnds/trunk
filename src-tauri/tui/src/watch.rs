@@ -100,7 +100,7 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
     let mut watcher =
         RecommendedWatcher::new(sender, Config::default().with_follow_symlinks(false))?;
     let mut paths = watcher.paths_mut();
-    for path in watched_paths(root, &git) {
+    for path in watched_paths(root, &git)? {
         paths.add(&path, RecursiveMode::Recursive)?;
     }
     paths.commit()?;
@@ -251,10 +251,14 @@ fn reach(
 }
 
 /// The paths to watch: the worktree's, and its git directories where they lie outside it.
-fn watched_paths(root: &Path, git: &GitDirs) -> Vec<PathBuf> {
+///
+/// # Errors
+///
+/// Returns the system's error when the worktree's path no longer resolves.
+fn watched_paths(root: &Path, git: &GitDirs) -> io::Result<Vec<PathBuf>> {
     let mut paths = vec![root.to_owned()];
 
-    let canonical_root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
+    let canonical_root = root.canonicalize()?;
     if !git.common().starts_with(&canonical_root) {
         paths.push(git.common().to_owned());
     }
@@ -262,7 +266,7 @@ fn watched_paths(root: &Path, git: &GitDirs) -> Vec<PathBuf> {
         paths.push(git.private().to_owned());
     }
 
-    paths
+    Ok(paths)
 }
 
 /// The forms of `path` a reported event may carry: the path itself, and its canonical
@@ -419,7 +423,7 @@ mod tests {
         let (_dir, repo, root) = ignoring_target();
 
         assert_eq!(
-            watched_paths(&root, &GitDirs::of(&repo).unwrap()),
+            watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap(),
             std::slice::from_ref(&root)
         );
     }
@@ -433,9 +437,26 @@ mod tests {
         let linked = Repository::open(&linked_root).unwrap();
         let common = dir.path().join(".git").canonicalize().unwrap();
 
-        let watched = watched_paths(&linked_root, &GitDirs::of(&linked).unwrap());
+        let watched = watched_paths(&linked_root, &GitDirs::of(&linked).unwrap()).unwrap();
 
         assert_eq!(watched, [linked_root, common]);
+    }
+
+    #[test]
+    fn a_worktree_gone_since_its_git_directories_resolved_is_not_watched() {
+        let (_dir, repo, root) = ignoring_target();
+        let git = GitDirs::of(&repo).unwrap();
+        let elsewhere = TempDir::new().unwrap();
+        let moved = elsewhere.path().join("moved");
+        std::fs::rename(&root, &moved).unwrap();
+
+        let watched = watched_paths(&root, &git);
+        std::fs::rename(&moved, &root).unwrap();
+
+        assert!(
+            matches!(&watched, Err(error) if error.kind() == std::io::ErrorKind::NotFound),
+            "{watched:?}"
+        );
     }
 
     /// A linked worktree whose private git directory was moved away from the shared one
@@ -468,7 +489,7 @@ mod tests {
         let (_dir, _apart, root, common, private) = worktree_with_its_git_directory_apart();
         let repo = Repository::open(&root).unwrap();
 
-        let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap());
+        let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap();
 
         assert_eq!(watched, [root, common, private]);
     }
