@@ -82,6 +82,37 @@ fn a_watch_that_could_not_start_says_so_in_the_footer() {
 }
 
 #[test]
+fn a_key_after_the_watch_could_not_start_brings_back_the_keys() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.watch_fails("too many open files");
+
+    session.press("j");
+
+    assert!(
+        session.footer().starts_with(" ? keys "),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn changes_not_followed_stay_said_beside_the_commit_count() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.watch_fails("too many open files");
+
+    session.press("j");
+
+    assert!(
+        session
+            .footer()
+            .trim_end()
+            .ends_with("not following changes  2 commits"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
 fn an_index_another_git_wrote_is_read_again_when_the_watch_tells_of_it() {
     let dir = two_files_changed();
     std::fs::write(dir.path().join("b.txt"), "edited\n").unwrap();

@@ -16,7 +16,7 @@ use crate::staging::{Part, Staging};
 use crate::sidebar::{Head, Refs, RemoteBranch};
 
 use notices::Notices;
-pub use notices::{EditorFailure, Notice};
+pub use notices::{EditorFailure, NOT_FOLLOWING, Notice};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -272,6 +272,16 @@ impl App {
     /// Notes `notice` over the others, in place of one of its kind.
     pub fn note(&mut self, notice: Notice) {
         self.notices.note(notice);
+    }
+
+    /// Notes that changes on disk are no longer followed, for `reason`.
+    pub fn stop_following(&mut self, reason: String) {
+        self.notices.stop_following(reason);
+    }
+
+    #[must_use]
+    pub const fn not_following(&self) -> bool {
+        self.notices.not_following()
     }
 
     /// The newest notice in force.
@@ -1997,14 +2007,14 @@ mod tests {
         ($($name:ident: $notice:expr,)*) => {$(
             #[test]
             fn $name() {
-                let not_following = Notice::NotFollowing("too many open files".to_owned());
+                let read_failed = Notice::ReadFailed("locked".to_owned());
                 let mut app = app();
-                app.note(not_following.clone());
+                app.note(read_failed.clone());
                 app.note($notice);
 
                 app.apply(Action::Down, 10);
 
-                assert_eq!(app.notice(), Some(&not_following));
+                assert_eq!(app.notice(), Some(&read_failed));
             }
         )*};
     }

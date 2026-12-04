@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 
 use crossterm::event::EventStream;
-use trunk_tui::app::{App, Notice};
+use trunk_tui::app::App;
 use trunk_tui::event_loop::{self, Cause, Next, Screen};
 use trunk_tui::terminal_editor::{self, TerminalEditor};
 use trunk_tui::{clock, loader, terminal, watch};
@@ -61,7 +61,7 @@ fn run(
         }
     });
     if let Err(error) = watching {
-        app.note(Notice::NotFollowing(error.to_string()));
+        app.stop_following(error.to_string());
     }
     let mut screen = Screen::new(terminal, EventStream::new(), editor, wake);
 

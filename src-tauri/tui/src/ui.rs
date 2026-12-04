@@ -10,7 +10,7 @@ use ratatui::widgets::{Block, Paragraph};
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::app::{App, Entry, Focus, Row, Section};
+use crate::app::{App, Entry, Focus, NOT_FOLLOWING, Row, Section};
 use crate::detail::{ChangedFile, Changes, Commit, Detail, Group, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
 use crate::staging::{Part, Staging};
@@ -194,9 +194,18 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     } else {
         "commits"
     };
-    let count = format!("{} {noun} ", app.commit_count());
-    // What shows on the left ends a gap's width short of the count.
-    let room = usize::from(area.width).saturating_sub(count.chars().count() + GAP.len());
+    let mut status = Vec::new();
+    if app.not_following() {
+        status.push(Span::styled(NOT_FOLLOWING, Style::new().fg(theme::WARNING)));
+        status.push(Span::raw(GAP));
+    }
+    status.push(Span::styled(
+        format!("{} {noun} ", app.commit_count()),
+        words,
+    ));
+    let status = Line::from(status).right_aligned();
+    // What shows on the left ends a gap's width short of the status.
+    let room = usize::from(area.width).saturating_sub(status.width() + GAP.len());
 
     let mut spans = vec![Span::raw(" ")];
     match (app.prompt(), app.notice()) {
@@ -215,11 +224,10 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         )),
         (None, None) => spans.extend(hint_spans(&hints(app), room, words)),
     }
-    let count = Line::styled(count, words).right_aligned();
 
     let bar = Style::new().bg(theme::RAISED);
     frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
-    frame.render_widget(Paragraph::new(count), area);
+    frame.render_widget(Paragraph::new(status), area);
 }
 
 /// The `hints`, each shown whole, as many as end within `room` cells of the footer's

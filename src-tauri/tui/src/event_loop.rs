@@ -123,7 +123,7 @@ where
                 Cause::Watch(Report::Changed) => changed = true,
                 Cause::Watch(Report::IndexChanged) => index_changed = true,
                 Cause::Watch(Report::Unavailable(error)) => {
-                    app.note(Notice::NotFollowing(error.to_string()));
+                    app.stop_following(error.to_string());
                 }
             }
         }

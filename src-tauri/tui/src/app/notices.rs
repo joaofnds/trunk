@@ -7,12 +7,16 @@ use crate::detail::RepoPath;
 use crate::search::Pattern;
 use crate::staging::{Refusal, Staging};
 
+/// What the footer says beside the commit count for as long as changes on disk are not
+/// followed.
+pub const NOT_FOLLOWING: &str = "not following changes";
+
 /// What the footer says in place of the keys, until what caused it is over.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
     /// The repository would not read again, so the app shows it as it last read.
     ReadFailed(String),
-    /// Changes on disk will not be followed.
+    /// The watch could not start, for the reason given.
     NotFollowing(String),
     /// The path asked to edit is not a file in the working tree, as a deleted file's is
     /// not, so no editor opened.
@@ -30,7 +34,7 @@ impl fmt::Display for Notice {
             Self::ReadFailed(reason) => {
                 write!(formatter, "could not read the repository: {reason}")
             }
-            Self::NotFollowing(reason) => write!(formatter, "not following changes: {reason}"),
+            Self::NotFollowing(reason) => write!(formatter, "{NOT_FOLLOWING}: {reason}"),
             Self::NotAFile(path) => write!(formatter, "{path} is not a file in the working tree"),
             Self::EditorFailed(EditorFailure::Start(reason)) => {
                 write!(formatter, "could not start the editor: {reason}")
@@ -51,10 +55,12 @@ impl Notice {
     /// where the others hold for as long as what caused them does.
     const fn ends_with_the_next_key(&self) -> bool {
         match self {
-            Self::NotAFile(_) | Self::EditorFailed(_) | Self::NotStaged(..) | Self::NotFound(_) => {
-                true
-            }
-            Self::ReadFailed(_) | Self::NotFollowing(_) => false,
+            Self::NotFollowing(_)
+            | Self::NotAFile(_)
+            | Self::EditorFailed(_)
+            | Self::NotStaged(..)
+            | Self::NotFound(_) => true,
+            Self::ReadFailed(_) => false,
         }
     }
 }
@@ -68,32 +74,47 @@ pub enum EditorFailure {
     Exit(ExitStatus),
 }
 
-/// The notices in force, oldest first, of which the footer shows the newest.
+/// The notices in force, of which the footer shows the newest, and whether changes on disk
+/// have stopped being followed, which it says for the rest of the session.
 #[derive(Debug, Default)]
-pub struct Notices(Vec<Notice>);
+pub struct Notices {
+    /// Oldest first.
+    held: Vec<Notice>,
+    not_following: bool,
+}
 
 impl Notices {
     /// Notes `notice` over the others, in place of one of its kind.
     pub fn note(&mut self, notice: Notice) {
-        self.0
+        self.held
             .retain(|noted| mem::discriminant(noted) != mem::discriminant(&notice));
 
-        self.0.push(notice);
+        self.held.push(notice);
+    }
+
+    /// Notes that changes on disk are no longer followed, for `reason`.
+    pub fn stop_following(&mut self, reason: String) {
+        self.not_following = true;
+        self.note(Notice::NotFollowing(reason));
+    }
+
+    pub const fn not_following(&self) -> bool {
+        self.not_following
     }
 
     /// The newest notice in force.
     pub fn newest(&self) -> Option<&Notice> {
-        self.0.last()
+        self.held.last()
     }
 
     /// Ends the notices that told of what the last key did.
     pub fn key_pressed(&mut self) {
-        self.0.retain(|notice| !notice.ends_with_the_next_key());
+        self.held.retain(|notice| !notice.ends_with_the_next_key());
     }
 
     /// Ends the notice that the repository would not read.
     pub fn read_succeeded(&mut self) {
-        self.0
+        self.held
             .retain(|notice| !matches!(notice, Notice::ReadFailed(_)));
     }
 }
