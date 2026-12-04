@@ -20,14 +20,14 @@ A conflicted file's diff shows it against HEAD, conflict markers and all.
 
 | Keys | Does |
 |------|------|
-| `j` `k`, arrows | Move the selection, the detail pane's file cursor, or scroll the diff, in whichever pane has focus |
+| `j` `k`, arrows | Move the selection, the detail pane's file cursor, or the diff's cursor, in whichever pane has focus |
 | `g` `G`, Home End | Go to the first or last row |
 | PgUp PgDn | Move a page |
 | Ctrl-u Ctrl-d | Move half a page |
 | `J` `K` | Next or previous file, in the diff or the files |
 | `}` `{` | Next or previous hunk in the diff |
-| `e` | Open the file in your editor, the one git would open, at the diff's top line when the diff is open. The app takes the terminal back when the editor closes |
-| `s` `u` | In the files, stage the selected unstaged file or unstage the selected staged file. In the diff, stage or unstage the hunk at the top of the pane alone. A conflicted file is left for git to resolve |
+| `e` | Open the file in your editor, the one git would open, at the line under the diff's cursor when the diff is open. The app takes the terminal back when the editor closes |
+| `s` `u` | In the files, stage the selected unstaged file or unstage the selected staged file. In the diff, stage or unstage the hunk under the cursor alone. A conflicted file is left for git to resolve |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
 | `/` | In the graph, find a commit whose message or author holds what you type, or whose SHA starts with it, without regard to case. Enter selects the first one below the selection, wrapping round to the top, and Esc leaves the selection where it was |

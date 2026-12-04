@@ -314,13 +314,13 @@ fn the_next_hunk_brings_the_second_change_to_the_top_of_the_diff() {
 }
 
 #[test]
-fn ctrl_d_in_the_diff_scrolls_it_half_a_page() {
+fn ctrl_d_in_the_diff_moves_its_cursor_half_a_page() {
     let mut session = Session::open(two_files_changed(), 150, 12);
     session.press("<enter><enter>");
 
-    session.press("<c-d>");
+    session.press("<c-d>e");
 
-    assert!(session.rows()[2].contains("line 3"), "{}", session.dump());
+    assert_eq!(session.opened()[0].line, Some(3));
 }
 
 #[test]
@@ -386,7 +386,7 @@ fn hiding_the_sidebar_from_the_diff_leaves_the_focus_on_the_diff() {
     session.press("[");
 
     assert!(
-        session.footer().starts_with(" ? keys   j/k scroll"),
+        session.footer().starts_with(" ? keys   j/k move"),
         "{}",
         session.dump()
     );
@@ -400,7 +400,7 @@ fn hiding_the_detail_from_the_files_beside_a_diff_returns_to_the_diff() {
     session.press("]");
 
     assert!(
-        session.footer().starts_with(" ? keys   j/k scroll"),
+        session.footer().starts_with(" ? keys   j/k move"),
         "{}",
         session.dump()
     );

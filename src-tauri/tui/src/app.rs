@@ -275,7 +275,10 @@ pub struct App {
     pub detail_offset: usize,
     /// Which of the detail's files is selected.
     pub detail_file: usize,
-    /// The first line of the diff shown. Drawing clamps it to the diff's length.
+    /// The line of the diff the cursor is on.
+    pub diff_row: usize,
+    /// The first line of the diff shown, kept as the others are. Drawing clamps it so
+    /// the last screenful stays full.
     pub diff_offset: usize,
     /// Whether the list of every key is open over the panes.
     help: bool,
@@ -328,6 +331,7 @@ impl App {
             sidebar_offset: 0,
             detail_offset: 0,
             detail_file: 0,
+            diff_row: 0,
             diff_offset: 0,
             notices: Vec::new(),
             asked: Asked::default(),
@@ -546,7 +550,8 @@ impl App {
     }
 
     /// Shows `read` as the diff of `path` in `changeset`. Another file's diff shows from
-    /// its first line; the same file's, read again, keeps the scroll.
+    /// its first line; the same file's, read again, keeps the cursor and the scroll, the
+    /// cursor on its last line should the diff have grown shorter.
     pub fn show_diff(
         &mut self,
         changeset: Changeset,
@@ -555,8 +560,11 @@ impl App {
     ) {
         let of = (changeset, path);
         if self.diff.as_ref().is_none_or(|shown| shown.of != of) {
+            self.diff_row = 0;
             self.diff_offset = 0;
         }
+        let rows = read.as_ref().map_or(0, FileDiff::rows);
+        self.diff_row = self.diff_row.min(rows.saturating_sub(1));
 
         self.diff = Some(Shown {
             of,
@@ -572,20 +580,20 @@ impl App {
         self.diff.as_ref().map(|shown| &shown.read)
     }
 
-    /// The selected file to open in the editor, at the line on top of its diff when the
-    /// diff is open, while the files or the diff have the focus.
+    /// The selected file to open in the editor, at the line under the diff's cursor when
+    /// the diff is open, while the files or the diff have the focus.
     fn edit(&self) -> Option<Edit> {
         match self.focus {
             Focus::Detail | Focus::Diff => self.diff_file().map(|file| Edit {
                 path: file.path.clone(),
-                line: self.line_on_top(),
+                line: self.line_under_the_cursor(),
             }),
             Focus::Sidebar | Focus::Graph => None,
         }
     }
 
     /// What staging offers where the focus is: the selected file while the files have it,
-    /// the hunk on top of its diff while the diff has it. A commit's file or a conflicted
+    /// the hunk under the cursor while the diff has it. A commit's file or a conflicted
     /// one is offered nothing.
     #[must_use]
     pub fn staging_offered(&self) -> Option<Staging> {
@@ -593,7 +601,7 @@ impl App {
         let path = listed.file.path.clone();
         let part = match self.focus {
             Focus::Detail => Part::File(path),
-            Focus::Diff => Part::Hunk(path, self.open_diff()?.hunk_at(self.diff_offset)?.clone()),
+            Focus::Diff => Part::Hunk(path, self.open_diff()?.hunk_at(self.diff_row)?.clone()),
             Focus::Sidebar | Focus::Graph => return None,
         };
 
@@ -622,9 +630,9 @@ impl App {
         Some((listed.changeset, listed.file.path.clone()))
     }
 
-    /// The line of the file the open diff shows on top.
-    fn line_on_top(&self) -> Option<u32> {
-        self.open_diff()?.new_line_at(self.diff_offset)
+    /// The line of the file under the open diff's cursor.
+    fn line_under_the_cursor(&self) -> Option<u32> {
+        self.open_diff()?.new_line_at(self.diff_row)
     }
 
     /// The diff open on the selected file, once it is read.
@@ -732,21 +740,13 @@ impl App {
             Action::NextFile => self.move_among_files(Action::Down, page),
             Action::PreviousFile => self.move_among_files(Action::Up, page),
             Action::NextHunk => {
-                if let Some(&start) = self
-                    .hunk_starts()
-                    .iter()
-                    .find(|&&start| start > self.diff_offset)
-                {
-                    self.diff_offset = start;
+                if let Some(start) = self.next_hunk_start() {
+                    self.select_hunk(start);
                 }
             }
             Action::PreviousHunk => {
-                if let Some(&start) = self
-                    .hunk_starts()
-                    .iter()
-                    .rfind(|&&start| start < self.diff_offset)
-                {
-                    self.diff_offset = start;
+                if let Some(start) = self.previous_hunk_start() {
+                    self.select_hunk(start);
                 }
             }
             Action::Back => {
@@ -769,7 +769,8 @@ impl App {
                 Focus::Sidebar => self.move_in_sidebar(action, page),
                 Focus::Detail => self.move_among_files(action, page),
                 Focus::Diff => {
-                    self.diff_offset = moved(self.diff_offset, action, usize::MAX, page);
+                    let rows = self.open_diff().map_or(0, FileDiff::rows);
+                    self.diff_row = moved(self.diff_row, action, rows, page);
                 }
             },
         }
@@ -878,11 +879,26 @@ impl App {
             .unwrap_or(0)
     }
 
-    fn hunk_starts(&self) -> Vec<usize> {
-        match self.diff() {
-            Some(Ok(diff)) => diff.hunk_starts(),
-            Some(Err(_)) | None => Vec::new(),
-        }
+    /// Where the open diff's first hunk below the cursor starts.
+    fn next_hunk_start(&self) -> Option<usize> {
+        let starts = self.open_diff()?.hunk_starts();
+
+        starts.into_iter().find(|&start| start > self.diff_row)
+    }
+
+    /// Where the open diff's last hunk above the cursor starts, which is the cursor's own
+    /// hunk when the cursor is inside it.
+    fn previous_hunk_start(&self) -> Option<usize> {
+        let starts = self.open_diff()?.hunk_starts();
+
+        starts.into_iter().rfind(|&start| start < self.diff_row)
+    }
+
+    /// Puts the cursor on the header of the hunk starting at `start`, scrolled to the top
+    /// of the view.
+    const fn select_hunk(&mut self, start: usize) {
+        self.diff_row = start;
+        self.diff_offset = start;
     }
 
     fn move_among_files(&mut self, action: Action, page: usize) {
@@ -1943,7 +1959,7 @@ mod tests {
         s_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Stage => None,
         u_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Unstage => None,
         s_on_the_graph_asks_for_nothing: wip_files_app(), [Action::Back], Action::Stage => None,
-        s_in_an_unstaged_diff_asks_to_stage_the_hunk_on_top: unstaged_diff_app(), [], Action::Stage
+        s_in_an_unstaged_diff_asks_to_stage_the_hunk_under_the_cursor: unstaged_diff_app(), [], Action::Stage
             => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
         s_on_a_line_inside_a_hunk_asks_to_stage_that_hunk:
             unstaged_diff_app(), [Action::Down, Action::Down], Action::Stage
@@ -1954,7 +1970,7 @@ mod tests {
         s_after_the_next_hunk_asks_to_stage_that_hunk:
             unstaged_diff_app(), [Action::NextHunk], Action::Stage
             => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(1))))),
-        u_in_a_staged_diff_asks_to_unstage_the_hunk_on_top: staged_diff_app(), [], Action::Unstage
+        u_in_a_staged_diff_asks_to_unstage_the_hunk_under_the_cursor: staged_diff_app(), [], Action::Unstage
             => Some(Job::Staging(Staging::Unstage(Part::Hunk("b".into(), shown_hunk(0))))),
         u_in_an_unstaged_diff_asks_for_nothing: unstaged_diff_app(), [], Action::Unstage => None,
         s_in_a_staged_diff_asks_for_nothing: staged_diff_app(), [], Action::Stage => None,
@@ -2152,20 +2168,40 @@ mod tests {
     }
 
     #[test]
-    fn keys_in_the_focused_diff_scroll_it_and_a_new_diff_starts_at_its_top() {
-        let mut app = files_app();
-        app.apply(Action::Open, 10);
+    fn keys_in_the_focused_diff_move_its_cursor_and_a_new_diff_starts_with_it_on_top() {
+        let mut app = two_hunks_app();
 
         app.apply(Action::PageDown, 4);
         app.apply(Action::Down, 4);
-        let scrolled = app.diff_offset;
+        let moved = app.diff_row;
         app.show_diff(
             Changeset::Commit("c".to_owned()),
-            "one".into(),
-            Ok(FileDiff::default()),
+            "two".into(),
+            Ok(two_hunks()),
         );
 
-        assert_eq!((scrolled, app.diff_offset), (5, 0));
+        assert_eq!((moved, app.diff_row), (5, 0));
+    }
+
+    #[test]
+    fn the_diffs_cursor_stops_on_its_last_line() {
+        let mut app = two_hunks_app();
+
+        app.apply(Action::PageDown, 100);
+
+        assert_eq!(app.diff_row, 6);
+    }
+
+    #[test]
+    fn the_same_diff_read_again_shorter_keeps_the_cursor_on_its_last_line() {
+        let mut app = two_hunks_app();
+        app.apply(Action::Bottom, 10);
+        let mut shorter = two_hunks();
+        shorter.hunks.pop();
+
+        app.show_diff(Changeset::Commit("c".to_owned()), "one".into(), Ok(shorter));
+
+        assert_eq!(app.diff_row, 3);
     }
 
     #[test]
@@ -2311,7 +2347,7 @@ mod tests {
     }
 
     #[test]
-    fn edit_in_the_diff_asks_for_its_file_at_the_line_on_top() {
+    fn edit_in_the_diff_asks_for_its_file_at_the_line_under_the_cursor() {
         let mut app = two_hunks_app();
         app.apply(Action::NextHunk, 10);
 
@@ -2382,6 +2418,17 @@ mod tests {
         app.apply(Action::PreviousHunk, 10);
 
         assert_eq!(app.diff_offset, 0);
+    }
+
+    #[test]
+    fn the_previous_hunk_from_inside_a_later_hunk_returns_to_its_header() {
+        let mut app = two_hunks_app();
+        app.apply(Action::NextHunk, 10);
+        app.apply(Action::Down, 10);
+
+        app.apply(Action::PreviousHunk, 10);
+
+        assert_eq!(app.diff_row, 4);
     }
 
     #[test]

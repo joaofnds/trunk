@@ -32,6 +32,12 @@ impl FileDiff {
         starts
     }
 
+    /// How many rows the diff is drawn in: each hunk's header, then its lines.
+    #[must_use]
+    pub fn rows(&self) -> usize {
+        self.hunks.iter().map(|hunk| 1 + hunk.lines.len()).sum()
+    }
+
     /// The hunk whose header or lines, as the diff is drawn, are on `row`: none past the
     /// last.
     #[must_use]

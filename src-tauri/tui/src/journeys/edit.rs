@@ -22,7 +22,7 @@ fn e_on_a_file_opens_it_in_the_editor() {
 }
 
 #[test]
-fn e_in_the_diff_opens_the_file_at_the_line_on_top() {
+fn e_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
     let mut session = Session::open(two_files_changed(), 150, 12);
     session.press("<enter><enter>}");
 

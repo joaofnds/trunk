@@ -162,7 +162,7 @@ terminal. They are put back at once rather than after a flush, which would drop 
 typed ahead for the app. An editor that cannot start, or ends with a failure, leaves its
 status in the footer.
 
-With the diff open, the file opens at the line at the top of the view, passed in the form
+With the diff open, the file opens at the line under the diff's cursor, passed in the form
 the editor understands: `+N` for the vi family, Emacs, nano, micro and kakoune,
 `file:N` for Helix, `--goto file:N` for VS Code and its forks. An editor outside the table
 opens the file without a line, rather than receive an argument it might read as a file

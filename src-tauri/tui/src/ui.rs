@@ -275,7 +275,7 @@ fn hints(app: &App) -> Vec<Hint> {
             .collect(),
         Focus::Diff => [
             ("?", "keys"),
-            ("j/k", "scroll"),
+            ("j/k", "move"),
             ("J/K", "file"),
             ("}/{", "hunk"),
         ]
@@ -1125,6 +1125,7 @@ const fn selection(focus: Focus, pane: Focus) -> Color {
         (Focus::Graph, Focus::Graph)
             | (Focus::Sidebar, Focus::Sidebar)
             | (Focus::Detail | Focus::Diff, Focus::Detail)
+            | (Focus::Diff, Focus::Diff)
     ) {
         theme::SELECTED
     } else {
@@ -1523,7 +1524,7 @@ mod tests {
         let hints = footer(&mut diff_app(Ok(sample_diff())));
 
         assert!(
-            hints.starts_with(" ? keys   j/k scroll   J/K file   }/{ hunk   e edit   esc back "),
+            hints.starts_with(" ? keys   j/k move   J/K file   }/{ hunk   e edit   esc back "),
             "{hints:?}"
         );
     }
@@ -1546,11 +1547,11 @@ mod tests {
     }
 
     wip_diff_footer_cases! {
-        the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_on_top: [], Changeset::Unstaged
-            => " ? keys   j/k scroll   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
-        the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_on_top:
+        the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_under_the_cursor: [], Changeset::Unstaged
+            => " ? keys   j/k move   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
+        the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_under_the_cursor:
             [Action::Down, Action::Down], Changeset::Staged
-            => " ? keys   j/k scroll   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
+            => " ? keys   j/k move   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
     }
 
     #[test]
@@ -2354,10 +2355,20 @@ mod tests {
     #[test]
     fn a_hunk_header_sits_on_the_guis_info_tinted_bar() {
         let mut app = diff_app(Ok(sample_diff()));
+        app.apply(Action::Down, 1);
 
         let header = style_of(&mut app, "@@ -9,3");
 
         assert_eq!(header.bg, Some(theme::mix(theme::INFO, theme::RAISED, 6)));
+    }
+
+    #[test]
+    fn the_line_under_the_diffs_cursor_is_drawn_selected() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        app.apply(Action::Down, 1);
+
+        assert_eq!(style_of(&mut app, "let a = 1;").bg, Some(theme::SELECTED));
     }
 
     /// The style of the graph pane's last column on the row that shows `text`.
@@ -2387,6 +2398,7 @@ mod tests {
     #[test]
     fn a_hunk_headers_bar_runs_the_width_of_the_pane() {
         let mut app = diff_app(Ok(sample_diff()));
+        app.apply(Action::Down, 1);
 
         let edge = style_at_the_graph_panes_edge(&mut app, "@@ -9,3");
 
@@ -2541,7 +2553,7 @@ mod tests {
     }
 
     #[test]
-    fn scrolling_the_diff_stops_with_its_last_line_at_the_bottom() {
+    fn the_cursor_on_the_diffs_last_line_shows_it_at_the_bottom() {
         let mut app = diff_app(Ok(sample_diff()));
         app.apply(Action::Bottom, 1);
 

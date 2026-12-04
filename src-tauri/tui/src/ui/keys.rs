@@ -11,7 +11,7 @@ use crate::theme;
 
 /// Each key and what it does, in the order a newcomer needs them.
 const KEYS: &[(&str, &str)] = &[
-    ("j/k ↓/↑", "move, or scroll the diff"),
+    ("j/k ↓/↑", "move"),
     ("g/G", "first or last"),
     ("ctrl-d/u", "half a page down or up"),
     ("PgDn/PgUp", "a page down or up"),
@@ -20,7 +20,10 @@ const KEYS: &[(&str, &str)] = &[
     ("J/K", "next or previous file"),
     ("}/{", "next or previous hunk"),
     ("e", "open the file in the editor"),
-    ("s/u", "stage or unstage the file, or the hunk on top"),
+    (
+        "s/u",
+        "stage or unstage the file, or the hunk under the cursor",
+    ),
     ("/", "find a commit by message, author or SHA"),
     ("n/N", "the next or previous commit found"),
     ("R", "read the repository again"),
@@ -133,6 +136,9 @@ mod tests {
             (KEYS.len(), true),
             "{longest} {margin_gaps:?}"
         );
-        assert!(longest.ends_with("the hunk on top │"), "{longest}");
+        assert!(
+            longest.ends_with("the hunk under the cursor │"),
+            "{longest}"
+        );
     }
 }

@@ -6,7 +6,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::{GAP, Regions, file_line, fit, text_lines};
+use super::{GAP, Regions, file_line, fit, scrolled, selection, text_lines};
 use crate::app::{App, Focus};
 use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
 use crate::theme;
@@ -39,11 +39,22 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     );
 
     let height = usize::from(regions.graph_rows.height);
-    app.diff_offset = app.diff_offset.min(lines.len().saturating_sub(height));
+    let full = app.diff_offset.min(lines.len().saturating_sub(height));
+    app.diff_offset = scrolled(full, app.diff_row, height);
+
+    let cursor = Style::new().bg(selection(app.focus, Focus::Diff));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
+        .enumerate()
         .skip(app.diff_offset)
         .take(height)
+        .map(|(row, line)| {
+            if row == app.diff_row {
+                line.style(cursor)
+            } else {
+                line
+            }
+        })
         .collect();
     frame.render_widget(Paragraph::new(shown), regions.graph_rows);
 }

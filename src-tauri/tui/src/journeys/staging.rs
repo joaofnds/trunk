@@ -136,7 +136,7 @@ fn two_unstaged_hunks() -> Session {
 }
 
 #[test]
-fn s_in_a_diff_stages_the_hunk_on_top_alone() {
+fn s_in_a_diff_stages_the_hunk_under_the_cursor_alone() {
     let mut session = two_unstaged_hunks();
     session.press("<enter><enter>");
 
@@ -144,6 +144,20 @@ fn s_in_a_diff_stages_the_hunk_on_top_alone() {
 
     assert!(
         !session.shows("first rewritten") && session.shows("last rewritten"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn s_on_the_last_hunk_of_a_diff_the_pane_holds_whole_stages_it_alone() {
+    let mut session = two_unstaged_hunks();
+    session.press("<enter><enter>}");
+
+    session.press("s");
+
+    assert!(
+        session.shows("first rewritten") && !session.shows("last rewritten"),
         "{}",
         session.dump()
     );
@@ -160,7 +174,7 @@ fn two_staged_hunks() -> Session {
 }
 
 #[test]
-fn u_in_a_staged_diff_unstages_the_hunk_on_top_alone() {
+fn u_in_a_staged_diff_unstages_the_hunk_under_the_cursor_alone() {
     let mut session = two_staged_hunks();
     session.press("<enter><enter>");
 

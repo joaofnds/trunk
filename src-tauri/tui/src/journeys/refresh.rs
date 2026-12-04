@@ -93,25 +93,25 @@ fn a_commit_made_elsewhere_shows_at_the_top_of_the_graph() {
 }
 
 #[test]
-fn the_open_diff_shows_the_files_new_contents_where_it_was_scrolled() {
+fn the_open_diff_shows_the_files_new_contents_with_its_cursor_and_scroll_kept() {
     let mut session = Session::open(two_files_changed(), 150, 12);
     session.write(
         "a.txt",
         &lines_with(&[(2, "EDITED TWO"), (20, "EDITED TWENTY")]),
     );
     session.refresh();
-    session.press("k<enter><enter>jj");
+    session.press("k<enter><enter>}j");
+    let place = (session.app.diff_row, session.app.diff_offset);
 
     session.write(
         "a.txt",
-        &lines_with(&[(2, "EDITED AGAIN"), (20, "EDITED TWENTY")]),
+        &lines_with(&[(2, "EDITED TWO"), (20, "EDITED AGAIN")]),
     );
     session.refresh();
 
     assert!(
-        session.rows()[3].contains("EDITED AGAIN") && session.app.diff_offset == 2,
-        "offset {}\n{}",
-        session.app.diff_offset,
+        session.shows("EDITED AGAIN") && (session.app.diff_row, session.app.diff_offset) == place,
+        "{place:?}\n{}",
         session.dump()
     );
 }
