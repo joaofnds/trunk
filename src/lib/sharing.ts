@@ -42,8 +42,10 @@ export const SHARING_PORT = 47801;
  *  `sharing::agent::LISTENER_PORT` is. */
 export const LISTENER_PORT = 47811;
 
-/** The command that removes a mapping of the sharing port that is not Trunk's. */
-export const UNMAP_COMMAND = `tailscale serve --https=${SHARING_PORT} off`;
+/** The command that removes a mapping of the sharing port that is not Trunk's:
+ *  the port's root handler alone, the one sharing needs, since `off` without a
+ *  path removes every handler the user has on the port. */
+export const UNMAP_COMMAND = `tailscale serve --https=${SHARING_PORT} --set-path=/ off`;
 
 export const sharing = {
 	state: () => safeInvoke<SharingState>("sharing_state"),

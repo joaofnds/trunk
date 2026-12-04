@@ -32,7 +32,9 @@ describe("sharing's ports", () => {
 });
 
 describe("UNMAP_COMMAND", () => {
-	it("removes the mapping of the sharing port", () => {
-		expect(UNMAP_COMMAND).toBe("tailscale serve --https=47801 off");
+	it("removes only the sharing port's root handler, the one in Trunk's way", () => {
+		expect(UNMAP_COMMAND).toBe(
+			"tailscale serve --https=47801 --set-path=/ off",
+		);
 	});
 });

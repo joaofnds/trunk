@@ -96,7 +96,9 @@ describe("SharingSection", () => {
 		);
 
 		expect(screen.getByText(/http:\/\/127\.0\.0\.1:3773/)).toBeVisible();
-		expect(screen.getByText("tailscale serve --https=47801 off")).toBeVisible();
+		expect(
+			screen.getByText("tailscale serve --https=47801 --set-path=/ off"),
+		).toBeVisible();
 	});
 
 	it("opens Login Items for a listener turned off there", async () => {
