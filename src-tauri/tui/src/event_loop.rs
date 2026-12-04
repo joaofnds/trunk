@@ -171,7 +171,7 @@ where
     /// then has the next draw paint every cell over what the editor left, or notes that
     /// the path is no file there.
     fn edit(&mut self, app: &mut App, root: &Path, edit: Edit) -> Result<(), Fault<B::Error>> {
-        let file = root.join(&edit.path);
+        let file = root.join(edit.path.as_path());
         if !file.is_file() {
             app.note(Notice::NotAFile(edit.path));
             return Ok(());

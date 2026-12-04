@@ -979,8 +979,10 @@ fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
         Status::Typechange => ('T', theme::lane(3)),
         Status::Conflicted => ('C', theme::WARNING),
     };
-    let (directory, name) = split_path(&file.path);
-    let previous = file.old_path.as_deref().map(split_path);
+    let path = file.path.to_string();
+    let old_path = file.old_path.as_ref().map(ToString::to_string);
+    let (directory, name) = split_path(&path);
+    let previous = old_path.as_deref().map(split_path);
     let moved = previous.is_some_and(|(old_directory, _)| old_directory != directory);
 
     let mut spans = vec![
@@ -1171,7 +1173,7 @@ mod tests {
     use super::{draw, page};
     use crate::app::{Action, App, Notice};
     use crate::detail::{
-        ChangedFile, Changes, Changeset, Commit, Detail, Selection, Status, Uncommitted,
+        ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs};
@@ -1685,8 +1687,8 @@ mod tests {
 
     fn changed(path: &str, old_path: Option<&str>, status: Status) -> ChangedFile {
         ChangedFile {
-            path: path.to_owned(),
-            old_path: old_path.map(str::to_owned),
+            path: path.into(),
+            old_path: old_path.map(RepoPath::from),
             status,
         }
     }
@@ -2131,7 +2133,7 @@ mod tests {
         app.apply(Action::Open, 1);
         app.show_diff(
             Changeset::Commit(detail_commit().oid),
-            "src/app.rs".to_owned(),
+            "src/app.rs".into(),
             read,
         );
         app

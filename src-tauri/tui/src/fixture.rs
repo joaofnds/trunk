@@ -6,6 +6,7 @@ use std::path::Path;
 use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
+use trunk_git::repository::index_entry;
 
 pub fn signature() -> Signature<'static> {
     Signature::new(
@@ -31,6 +32,15 @@ pub fn stage(repo: &Repository, files: &[(&str, &str)]) {
         fs::write(workdir.join(name), contents).unwrap();
         index.add_path(Path::new(name)).unwrap();
     }
+    index.write().unwrap();
+}
+
+/// Stages `contents` under `name` without writing a file, so the name can be bytes no
+/// file system takes.
+pub fn stage_unwritten(repo: &Repository, name: &[u8], contents: &str) {
+    let blob = repo.blob(contents.as_bytes()).unwrap();
+    let mut index = repo.index().unwrap();
+    index.add(&index_entry(name, blob, 0o100_644)).unwrap();
     index.write().unwrap();
 }
 

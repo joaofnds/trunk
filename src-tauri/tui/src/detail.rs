@@ -4,6 +4,11 @@
 //! `src-tauri/src/commands/diff.rs`, and `src/lib/file-status.ts`, in the trunk repository
 //! at 259699f).
 
+use std::ffi::OsStr;
+use std::fmt;
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+
 use git2::{Delta, Diff, DiffDelta, DiffFindOptions, DiffOptions, Oid, Repository};
 use trunk_git::status::dirty_status_options;
 
@@ -129,10 +134,46 @@ pub struct Changes {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChangedFile {
-    pub path: String,
+    pub path: RepoPath,
     /// Where a renamed file's content came from.
-    pub old_path: Option<String>,
+    pub old_path: Option<RepoPath>,
     pub status: Status,
+}
+
+/// A path from the repository's root as git holds it, bytes that need not be UTF-8, so
+/// git and the file system find the file a lossy name would miss.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoPath(Vec<u8>);
+
+impl RepoPath {
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    #[must_use]
+    pub fn as_path(&self) -> &Path {
+        Path::new(OsStr::from_bytes(&self.0))
+    }
+}
+
+impl From<&[u8]> for RepoPath {
+    fn from(bytes: &[u8]) -> Self {
+        Self(bytes.to_vec())
+    }
+}
+
+impl From<&str> for RepoPath {
+    fn from(path: &str) -> Self {
+        path.as_bytes().into()
+    }
+}
+
+/// The path to read, with each byte sequence that is not UTF-8 drawn as U+FFFD.
+impl fmt::Display for RepoPath {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&String::from_utf8_lossy(&self.0))
+    }
 }
 
 /// A file's change in the GUI's file lists, which fold git's other kinds into these.
@@ -198,7 +239,7 @@ pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, git2::Error> {
     for entry in statuses.iter() {
         if entry.status().is_conflicted() {
             uncommitted.conflicted.push(ChangedFile {
-                path: lossy(entry.path_bytes()),
+                path: entry.path_bytes().into(),
                 old_path: None,
                 status: Status::Conflicted,
             });
@@ -264,7 +305,7 @@ fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
         Delta::Typechange => Status::Typechange,
         _ => Status::Modified,
     };
-    let path = |file: git2::DiffFile<'_>| lossy(file.path_bytes().unwrap_or_default());
+    let path = |file: git2::DiffFile<'_>| RepoPath::from(file.path_bytes().unwrap_or_default());
 
     ChangedFile {
         path: path(delta.new_file()),
@@ -273,27 +314,28 @@ fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
     }
 }
 
-fn lossy(path: &[u8]) -> String {
-    String::from_utf8_lossy(path).into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::Path;
 
     use super::{
-        ChangedFile, Changes, Commit, Detail, Selection, Status, Uncommitted, commit, read,
-        uncommitted,
+        ChangedFile, Changes, Commit, Detail, RepoPath, Selection, Status, Uncommitted, commit,
+        read, uncommitted,
     };
     use crate::fixture::{commit_files, conflict, fixture, stage};
 
     fn file(path: &str, status: Status) -> ChangedFile {
         ChangedFile {
-            path: path.to_owned(),
+            path: path.into(),
             old_path: None,
             status,
         }
+    }
+
+    #[test]
+    fn a_path_that_is_not_utf_8_reads_with_a_replacement_character() {
+        assert_eq!(RepoPath::from(&b"caf\xe9"[..]).to_string(), "caf\u{fffd}");
     }
 
     #[test]
@@ -379,8 +421,8 @@ mod tests {
         assert_eq!(
             changes.files,
             [ChangedFile {
-                path: "new".to_owned(),
-                old_path: Some("old".to_owned()),
+                path: "new".into(),
+                old_path: Some("old".into()),
                 status: Status::Renamed,
             }]
         );
@@ -460,8 +502,8 @@ mod tests {
         assert_eq!(
             uncommitted.staged,
             [ChangedFile {
-                path: "new".to_owned(),
-                old_path: Some("old".to_owned()),
+                path: "new".into(),
+                old_path: Some("old".into()),
                 status: Status::Renamed,
             }]
         );

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::process::ExitStatus;
 use std::{fmt, mem};
 
-use crate::detail::{ChangedFile, Changeset, Detail, Listed, Selection};
+use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection};
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
@@ -22,7 +22,7 @@ pub enum Notice {
     NotFollowing(String),
     /// The path asked to edit is not a file in the working tree, as a deleted file's is
     /// not, so no editor opened.
-    NotAFile(String),
+    NotAFile(RepoPath),
     EditorFailed(EditorFailure),
 }
 
@@ -119,7 +119,7 @@ struct Asked {
 /// line of it when one is known.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edit {
-    pub path: String,
+    pub path: RepoPath,
     pub line: Option<u32>,
 }
 
@@ -219,7 +219,7 @@ pub struct App {
     /// The detail last read, for the row it was read for.
     detail: Option<Shown<Selection, Detail>>,
     /// The diff last read, for the changes and file path it was read for.
-    diff: Option<Shown<(Changeset, String), FileDiff>>,
+    diff: Option<Shown<(Changeset, RepoPath), FileDiff>>,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
@@ -470,7 +470,7 @@ impl App {
     /// The changes and file path whose diff needs read, when the diff is shown and holds
     /// another file's.
     #[must_use]
-    pub fn diff_wanted(&self) -> Option<(Changeset, String)> {
+    pub fn diff_wanted(&self) -> Option<(Changeset, RepoPath)> {
         if !self.shown.diff {
             return None;
         }
@@ -487,7 +487,7 @@ impl App {
     pub fn show_diff(
         &mut self,
         changeset: Changeset,
-        path: String,
+        path: RepoPath,
         read: Result<FileDiff, String>,
     ) {
         let of = (changeset, path);
@@ -510,7 +510,7 @@ impl App {
     }
 
     /// The changes and file path of the selected file's diff.
-    fn selected_diff(&self) -> Option<(Changeset, String)> {
+    fn selected_diff(&self) -> Option<(Changeset, RepoPath)> {
         let listed = self.selected_file()?;
 
         Some((listed.changeset, listed.file.path.clone()))
@@ -983,7 +983,7 @@ mod tests {
 
     use super::{Action, App, Edit, EditorFailure, Entry, Focus, Notice, Section};
     use crate::detail::{
-        ChangedFile, Changes, Changeset, Commit, Detail, Selection, Status, Uncommitted,
+        ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
@@ -1478,7 +1478,7 @@ mod tests {
 
     fn file(path: &str) -> ChangedFile {
         ChangedFile {
-            path: path.to_owned(),
+            path: path.into(),
             old_path: None,
             status: Status::Modified,
         }
@@ -1493,7 +1493,7 @@ mod tests {
         })
     }
 
-    fn selected_file_of(app: &App) -> Option<(Changeset, String)> {
+    fn selected_file_of(app: &App) -> Option<(Changeset, RepoPath)> {
         app.selected_file()
             .map(|listed| (listed.changeset, listed.file.path.clone()))
     }
@@ -1509,7 +1509,7 @@ mod tests {
 
         assert_eq!(
             selected_file_of(&app),
-            Some((Changeset::Staged, "a".to_owned()))
+            Some((Changeset::Staged, "a".into()))
         );
     }
 
@@ -1559,8 +1559,8 @@ mod tests {
         app
     }
 
-    fn wanted_diff(oid: &str, path: &str) -> (Changeset, String) {
-        (Changeset::Commit(oid.to_owned()), path.to_owned())
+    fn wanted_diff(oid: &str, path: &str) -> (Changeset, RepoPath) {
+        (Changeset::Commit(oid.to_owned()), path.into())
     }
 
     #[test]
@@ -1573,7 +1573,7 @@ mod tests {
         assert_eq!(
             app.take_edit(),
             Some(Edit {
-                path: "two".to_owned(),
+                path: "two".into(),
                 line: None
             })
         );
@@ -1607,7 +1607,7 @@ mod tests {
 
     edit_notice_cases! {
         the_next_action_takes_away_the_notice_that_a_path_is_not_a_file:
-            Notice::NotAFile("gone.txt".to_owned()),
+            Notice::NotAFile("gone.txt".into()),
         the_next_action_takes_away_the_notice_that_the_editor_failed:
             Notice::EditorFailed(EditorFailure::Exit(exited_with(1))),
     }
@@ -1679,7 +1679,7 @@ mod tests {
 
         app.show_diff(
             Changeset::Commit("c".to_owned()),
-            "one".to_owned(),
+            "one".into(),
             Ok(FileDiff::default()),
         );
 
@@ -1705,7 +1705,7 @@ mod tests {
         app.apply(Action::Open, 10);
         app.show_diff(
             Changeset::Commit("c".to_owned()),
-            "one".to_owned(),
+            "one".into(),
             Ok(FileDiff::default()),
         );
         app.apply(Action::NextPane, 10);
@@ -1735,7 +1735,7 @@ mod tests {
         let scrolled = app.diff_offset;
         app.show_diff(
             Changeset::Commit("c".to_owned()),
-            "one".to_owned(),
+            "one".into(),
             Ok(FileDiff::default()),
         );
 
@@ -1877,7 +1877,7 @@ mod tests {
         app.apply(Action::Open, 10);
         app.show_diff(
             Changeset::Commit("c".to_owned()),
-            "one".to_owned(),
+            "one".into(),
             Ok(two_hunks()),
         );
         app
@@ -1893,7 +1893,7 @@ mod tests {
         assert_eq!(
             app.take_edit(),
             Some(Edit {
-                path: "one".to_owned(),
+                path: "one".into(),
                 line: Some(9)
             })
         );
@@ -1910,7 +1910,7 @@ mod tests {
         assert_eq!(
             app.take_edit(),
             Some(Edit {
-                path: "one".to_owned(),
+                path: "one".into(),
                 line: None
             })
         );
@@ -1927,7 +1927,7 @@ mod tests {
         assert_eq!(
             app.take_edit(),
             Some(Edit {
-                path: "two".to_owned(),
+                path: "two".into(),
                 line: None
             })
         );
