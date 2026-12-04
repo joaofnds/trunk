@@ -112,10 +112,11 @@ Taken from Trunk's watcher, with its reasons:
   a change the rules above drop that the reader wants to see.
 
 Left out, because they serve the GUI's own writes and its frontend: pull's pending-batch
-cover and the frontend's coalescer. Trunk's write gate, which holds the watch's reports
-while the GUI writes, is left out for the index comparison above: a gate holds back
-whatever another git writes during the app's write too, and the comparison tells the
-two apart by the file on disk.
+cover and the frontend's coalescer. The app never takes Trunk's write gate, which holds
+the watch's reports while the GUI writes, so the gate the watch asks through trunk-watch's
+`Writers` never names the app as a writer. The index comparison above stands in for it: a
+gate holds back whatever another git writes during the app's write too, and the
+comparison tells the two apart by the file on disk.
 
 The batching is a state machine that takes the time as an argument, so its tests drive a
 clock rather than wait on one. A clippy `disallowed-methods` rule refuses the reads of the
