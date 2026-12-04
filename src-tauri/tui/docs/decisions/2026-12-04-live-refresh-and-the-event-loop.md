@@ -94,8 +94,9 @@ Taken from Trunk's watcher, with its reasons:
   reports is matched against the worktree's path both as given and resolved, because
   macOS reports `/var` as `/private/var`.
 - Registering a watch has taken FSEvents 20 to 36 s while fseventsd was busy, and
-  stopping one waits on it too, so the watch is registered on a thread of its own and is
-  never stopped: it ends with the process.
+  stopping one waits on it too, so the watch is registered on a thread of its own that
+  nothing waits for. It stops on that thread at its first report after the app stopped
+  listening, and otherwise ends with the process.
 - A watch that cannot start says so in the footer, rather than leave a view that has
   quietly stopped following the repository. `R` reloads on demand, for that case and for
   a change the rules above drop that the reader wants to see.

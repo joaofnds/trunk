@@ -6,6 +6,7 @@ mod pacer;
 
 use std::fmt;
 use std::io;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -66,18 +67,21 @@ impl fmt::Display for WatchError {
     }
 }
 
-/// Watches the repository at `root` on a thread of its own, which runs as long as the
-/// process does, and calls `tell` with each report.
+/// Watches the repository at `root` on a thread of its own, which nothing waits for, and
+/// calls `tell` with each report until `tell` breaks, as it does once nobody listens.
 ///
 /// # Errors
 ///
 /// Returns the error the system gave when the thread would not start.
-pub fn start(root: PathBuf, mut tell: impl FnMut(Report) + Send + 'static) -> io::Result<()> {
+pub fn start(
+    root: PathBuf,
+    mut tell: impl FnMut(Report) -> ControlFlow<()> + Send + 'static,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("watch".to_owned())
         .spawn(move || {
             if let Err(error) = follow(&root, &mut tell) {
-                tell(Report::Unavailable(error));
+                let _ = tell(Report::Unavailable(error));
             }
         })?;
 
@@ -85,10 +89,10 @@ pub fn start(root: PathBuf, mut tell: impl FnMut(Report) + Send + 'static) -> io
 }
 
 /// Registers the watch, then tells each change to the repository at `root` that alters
-/// what the app shows, for as long as the process runs. The watch is never stopped:
-/// stopping one waits on the file system's notifier, which has taken seconds while it
-/// was busy.
-fn follow(root: &Path, tell: &mut impl FnMut(Report)) -> Result<(), WatchError> {
+/// what the app shows, until `tell` breaks. The watch then stops on this thread, as
+/// stopping one waits on the file system's notifier, which has taken seconds while it was
+/// busy.
+fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Result<(), WatchError> {
     let git = GitDirs::of(&Repository::open(root)?)?;
     let (sender, events) = mpsc::channel();
     let mut watcher = notify::recommended_watcher(sender)?;
@@ -112,8 +116,8 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report)) -> Result<(), WatchError> 
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
 
-        if follower.changed(clock.elapsed()) {
-            tell(Report::Changed);
+        if follower.changed(clock.elapsed()) && tell(Report::Changed).is_break() {
+            return Ok(());
         }
     }
 }
@@ -457,6 +461,7 @@ mod tests {
     }
 
     mod start {
+        use std::ops::ControlFlow;
         use std::sync::mpsc;
 
         use git2::Repository;
@@ -465,10 +470,18 @@ mod tests {
         use super::super::{Report, WatchError, start};
         use super::ignoring_target;
 
-        fn reports_from(root: std::path::PathBuf) -> mpsc::Receiver<Report> {
+        /// The first `wanted` reports of a watch of `root`, which it is then told to stop.
+        fn reports_from(root: std::path::PathBuf, wanted: usize) -> mpsc::Receiver<Report> {
             let (sender, reports) = mpsc::channel();
+            let mut left = wanted;
             start(root, move |report| {
-                let _ = sender.send(report);
+                sender.send(report).unwrap();
+                left -= 1;
+                if left == 0 {
+                    ControlFlow::Break(())
+                } else {
+                    ControlFlow::Continue(())
+                }
             })
             .unwrap();
 
@@ -478,7 +491,7 @@ mod tests {
         #[test]
         fn a_watch_reports_the_catch_up_and_then_an_edit() {
             let (_dir, _repo, root) = ignoring_target();
-            let reports = reports_from(root.clone());
+            let reports = reports_from(root.clone(), 2);
 
             let catch_up = reports.recv().unwrap();
             std::fs::write(root.join("src.rs"), "fn main() { edited() }\n").unwrap();
@@ -491,6 +504,20 @@ mod tests {
         }
 
         #[test]
+        fn a_watch_told_to_stop_ends_and_lets_its_listener_go() {
+            let (_dir, _repo, root) = ignoring_target();
+            let reports = reports_from(root, 1);
+
+            let catch_up = reports.recv();
+            let after = reports.recv();
+
+            assert!(
+                matches!((&catch_up, &after), (Ok(Report::Changed), Err(_))),
+                "{catch_up:?} {after:?}"
+            );
+        }
+
+        #[test]
         fn a_watch_of_a_path_holding_no_repository_is_unavailable_for_the_reason_git_gives() {
             let dir = TempDir::new().unwrap();
             let git_says = Repository::open(dir.path())
@@ -499,7 +526,7 @@ mod tests {
                 .message()
                 .to_owned();
 
-            let report = reports_from(dir.path().to_owned()).recv().unwrap();
+            let report = reports_from(dir.path().to_owned(), 1).recv().unwrap();
 
             assert!(
                 matches!(

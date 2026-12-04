@@ -1,4 +1,5 @@
 use std::io;
+use std::ops::ControlFlow;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::mpsc;
@@ -55,7 +56,11 @@ fn run(
     let (wake, causes) = mpsc::channel();
     let watch_wake = wake.clone();
     watch::start(repo.root().to_owned(), move |report| {
-        let _ = watch_wake.send(Cause::Watch(report));
+        if watch_wake.send(Cause::Watch(report)).is_ok() {
+            ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
+        }
     })?;
     let mut screen = Screen::new(terminal, EventStream::new(), editor, wake);
 
