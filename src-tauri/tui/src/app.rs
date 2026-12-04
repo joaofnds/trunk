@@ -1292,13 +1292,22 @@ mod tests {
         a_search_selects_the_first_match_below_the_selection: [], "fix", [] => 1,
         a_search_starts_below_the_selected_row: [Action::Down], "fix", [] => 3,
         a_search_from_the_last_match_wraps_round_to_the_first: [Action::Bottom], "fix", [] => 1,
-        a_search_finds_the_selected_row_when_no_other_matches: [Action::Down], "footer", [] => 1,
         a_search_with_no_match_keeps_the_selection: [Action::Down, Action::Down], "nothing", [] => 2,
         n_selects_the_next_match_below: [], "fix", [Action::NextMatch] => 3,
         n_from_the_last_match_wraps_round_to_the_first: [], "fix", [Action::NextMatch, Action::NextMatch] => 1,
         capital_n_selects_the_previous_match_above: [], "fix", [Action::NextMatch, Action::PreviousMatch] => 1,
         capital_n_from_the_first_match_wraps_round_to_the_last: [], "fix", [Action::PreviousMatch] => 3,
         capital_n_steps_up_one_match_rather_than_down: [], "the", [Action::PreviousMatch] => 0,
+    }
+
+    #[test]
+    fn a_search_finds_the_selected_row_when_no_other_matches() {
+        let mut app = search_app();
+        app.apply(Action::Down, 10);
+
+        search(&mut app, "footer");
+
+        assert_eq!((app.graph_row, app.notice()), (1, None));
     }
 
     #[test]
