@@ -338,11 +338,15 @@ impl App {
             }
             Action::Open => match self.focus {
                 Focus::Sidebar => self.open_sidebar_entry(),
+                Focus::Graph => {
+                    self.shown.detail = true;
+                    self.focus = Focus::Detail;
+                }
                 Focus::Detail if self.diff_file().is_some() => {
                     self.shown.diff = true;
                     self.focus = Focus::Diff;
                 }
-                Focus::Graph | Focus::Detail | Focus::Diff => {}
+                Focus::Detail | Focus::Diff => {}
             },
             Action::Back => {
                 self.shown.diff = false;
@@ -1152,6 +1156,16 @@ mod tests {
         );
 
         assert_eq!((scrolled, app.diff_offset), (5, 0));
+    }
+
+    #[test]
+    fn opening_a_commit_focuses_its_files_showing_the_detail_pane_if_hidden() {
+        let mut app = app();
+        app.apply(Action::ToggleDetail, 10);
+
+        app.apply(Action::Open, 10);
+
+        assert_eq!((app.focus, app.detail_shown()), (Focus::Detail, true));
     }
 
     #[test]

@@ -20,7 +20,7 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 | Tab, Shift-Tab | Focus the next pane to the right or the left |
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
-| Enter | In the sidebar, select the ref's commit in the graph. In the detail pane, open the file's diff in the graph's place |
+| Enter | On a commit, go to its files. On a file, open its diff in the graph's place. In the sidebar, select the ref's commit in the graph |
 | Esc | Close the diff, back to the graph |
 | `q`, Ctrl-c | Quit |
 
