@@ -21,8 +21,9 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
 | Enter | On a commit, go to its files. On a file, open its diff in the graph's place. In the sidebar, select the ref's commit in the graph |
-| Esc | Close the diff, back to the graph |
-| `q`, Ctrl-c | Quit |
+| Esc | Back out one level: from the diff to the files, from the files or the sidebar to the graph |
+| `q` | Back out as Esc does, and quit from the graph |
+| `Q`, Ctrl-c | Quit |
 
 To see one frame without a terminal, as text or as HTML:
 

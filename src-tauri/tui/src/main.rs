@@ -63,7 +63,8 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('c') if control => Some(Action::Quit),
         KeyCode::Char('d') if control => Some(Action::PageDown),
         KeyCode::Char('u') if control => Some(Action::PageUp),
-        KeyCode::Char('q') => Some(Action::Quit),
+        KeyCode::Char('q') => Some(Action::Close),
+        KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
@@ -109,8 +110,13 @@ mod tests {
     }
 
     #[test]
-    fn q_quits() {
-        assert_eq!(action(key(KeyCode::Char('q'))), Some(Action::Quit));
+    fn q_closes_the_view_and_a_capital_q_quits() {
+        let actions = (
+            action(key(KeyCode::Char('q'))),
+            action(KeyEvent::new(KeyCode::Char('Q'), KeyModifiers::SHIFT)),
+        );
+
+        assert_eq!(actions, (Some(Action::Close), Some(Action::Quit)));
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //!
 //! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `t` and `T`
 //! switch pane right and left, `[` and `]` toggle the sidebar and the detail pane, `o`
-//! opens and `b` goes back.
+//! opens, `b` goes back and `q` closes.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -52,6 +52,7 @@ fn main() -> ExitCode {
             ']' => Action::ToggleDetail,
             'o' => Action::Open,
             'b' => Action::Back,
+            'q' => Action::Close,
             _ => continue,
         };
         app.apply(action, page);

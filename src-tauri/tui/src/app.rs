@@ -35,8 +35,11 @@ pub enum Action {
     ToggleSidebar,
     ToggleDetail,
     Open,
-    /// Closes the diff, back to the graph.
+    /// Backs out one level: closes the diff, else leaves the files or the sidebar for
+    /// the centre pane.
     Back,
+    /// Backs out as [`Action::Back`] does, and quits from the graph.
+    Close,
     Quit,
 }
 
@@ -349,9 +352,11 @@ impl App {
                 Focus::Detail | Focus::Diff => {}
             },
             Action::Back => {
-                self.shown.diff = false;
-                if self.focus == Focus::Diff {
-                    self.focus = Focus::Detail;
+                self.back();
+            }
+            Action::Close => {
+                if !self.back() {
+                    self.quit = true;
                 }
             }
             Action::Up
@@ -381,14 +386,9 @@ impl App {
     /// The shown pane beside the focused one, to the right or else to the left, wrapping
     /// round.
     fn next_pane(&self, rightward: bool) -> Focus {
-        let centre = if self.shown.diff {
-            Focus::Diff
-        } else {
-            Focus::Graph
-        };
         let shown = [
             (Focus::Sidebar, self.shown.sidebar),
-            (centre, true),
+            (self.centre(), true),
             (Focus::Detail, self.shown.detail),
         ];
         let panes: Vec<Focus> = shown
@@ -404,6 +404,39 @@ impl App {
         let steps = if rightward { 1 } else { panes.len() - 1 };
 
         panes[(current + steps) % panes.len()]
+    }
+
+    /// Backs out one level, and says whether there was one to back out of.
+    const fn back(&mut self) -> bool {
+        match self.focus {
+            Focus::Graph => false,
+            Focus::Sidebar => {
+                self.focus = self.centre();
+                true
+            }
+            Focus::Diff => {
+                self.shown.diff = false;
+                self.focus = Focus::Detail;
+                true
+            }
+            Focus::Detail if self.shown.diff => {
+                self.shown.diff = false;
+                true
+            }
+            Focus::Detail => {
+                self.focus = Focus::Graph;
+                true
+            }
+        }
+    }
+
+    /// The pane in the centre: the diff when one is open, else the graph.
+    const fn centre(&self) -> Focus {
+        if self.shown.diff {
+            Focus::Diff
+        } else {
+            Focus::Graph
+        }
     }
 
     /// Selects the sidebar entry's commit in the graph, when the graph holds it.
@@ -472,6 +505,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::ToggleDetail
         | Action::Open
         | Action::Back
+        | Action::Close
         | Action::Quit => current,
     }
 }
@@ -1166,6 +1200,67 @@ mod tests {
         app.apply(Action::Open, 10);
 
         assert_eq!((app.focus, app.detail_shown()), (Focus::Detail, true));
+    }
+
+    #[test]
+    fn going_back_from_the_files_returns_to_the_graph() {
+        let mut app = files_app();
+
+        app.apply(Action::Back, 10);
+
+        assert_eq!(app.focus, Focus::Graph);
+    }
+
+    #[test]
+    fn going_back_from_the_sidebar_returns_to_the_diff_it_left() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.apply(Action::PreviousPane, 10);
+
+        app.apply(Action::Back, 10);
+
+        assert_eq!((app.focus, app.diff_shown()), (Focus::Diff, true));
+    }
+
+    #[test]
+    fn going_back_from_the_files_with_the_diff_open_closes_the_diff_first() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.apply(Action::NextPane, 10);
+
+        app.apply(Action::Back, 10);
+
+        assert_eq!((app.focus, app.diff_shown()), (Focus::Detail, false));
+    }
+
+    #[test]
+    fn going_back_on_the_graph_leaves_the_app_running() {
+        let mut app = app();
+
+        app.apply(Action::Back, 10);
+
+        assert_eq!((app.focus, app.quit), (Focus::Graph, false));
+    }
+
+    #[test]
+    fn closing_backs_out_of_the_diff_and_the_files_before_it_quits() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        let mut steps = Vec::new();
+        for _ in 0..3 {
+            app.apply(Action::Close, 10);
+            steps.push((app.focus, app.quit));
+        }
+
+        assert_eq!(
+            steps,
+            [
+                (Focus::Detail, false),
+                (Focus::Graph, false),
+                (Focus::Graph, true)
+            ]
+        );
     }
 
     #[test]
