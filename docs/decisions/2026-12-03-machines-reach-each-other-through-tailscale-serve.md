@@ -4,12 +4,13 @@ Status: accepted 2026-12-03 (TRUNK-546), before any of it was built. João ruled
 things: Tailscale Serve is the one route and ssh goes, sharing is a per-machine
 setting that answers with no window open, a machine lists the repositories its recent
 picker lists, and only the user's own tailnet login is served. He then ruled that a Mac
-with more than one account does not share, and that a machine's folders can be browsed
-for a repository its Trunk never opened. The rest of this record was chosen without his
-direction and stays unsettled until he rules. Named where they appear: the WebSocket,
-discovery by probing, what happens to the `ssh://` name, which accounts the account rule
-counts, service accounts among them, the secret that guards the loopback port,
-and whether to accept that every device with the owner's login is let in.
+with more than one account does not share, that the system's service accounts do not
+count toward it, and that a machine's folders can be browsed for a repository its Trunk
+never opened. The rest of this record was chosen without his direction and stays
+unsettled until he rules. Named where they appear: the WebSocket, discovery by probing,
+what happens to the `ssh://` name, which accounts a person signs in to the account rule
+counts, the secret that guards the loopback port, and whether to accept that every
+device with the owner's login is let in.
 
 It replaces two parts of
 `2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`: the
@@ -126,19 +127,18 @@ counts the accounts when it starts and again at every upgrade from the owner, ab
 counts it refuses, or refuses the upgrade with `503`, and ends, saying why in its
 last-exit line.
 
-Which accounts count was chosen in shaping, by an advisor's reading checked against
-this Mac's records, and João has not ruled on it. The account rule counts an account
-with a UID of 500 or more or with a password, and the Guest account when the login
-window offers it. It leaves out the system's service accounts, such as Nix's
-`_nixbld` builders. Whether they should count is open for João. They were left out
-because the listener was to refuse every process they run, a check that did not
-survive being built, and the secret does not keep them out in its place: a process of
-one can read the secret from `ps` during Turn On, or hold the listener's port while
-the listener is not on it, as the residuals below say. Counting them stops a Mac with
-Nix's builders from sharing. The rule reads only the accounts the Mac keeps itself, so
-a Mac whose search path, the one in effect or the custom one, names a directory
-server's node besides `/Local/Default` does not share either, since whose accounts sign
-in there cannot be counted (TRUNK-546.6 review, 2026-12-04).
+Which accounts a person signs in to was chosen in shaping, by an advisor's reading
+checked against this Mac's records, and João has not ruled on it. The account rule
+counts an account with a UID of 500 or more or with a password, and the Guest account
+when the login window offers it. It leaves out the system's service accounts, such as
+Nix's `_nixbld` builders (João, 2026-12-05). That accepts what the secret does not keep
+out: a process of a service account can read the secret from `ps` during Turn On, or
+hold the listener's port while the listener is not on it, as the residuals below say.
+Counting them instead would stop every Mac with Nix's builders from sharing. The rule
+reads only the accounts the Mac keeps itself, so a Mac whose search path, the one in
+effect or the custom one, names a directory server's node besides `/Local/Default` does
+not share either, since whose accounts sign in there cannot be counted (TRUNK-546.6
+review, 2026-12-04).
 
 Naming the process at the other end of a connection was tried first and did not
 survive being built: a Trunk signed ad hoc, as releases are, that forks `netstat` or
