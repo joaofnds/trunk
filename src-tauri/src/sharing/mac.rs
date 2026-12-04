@@ -163,7 +163,11 @@ impl System for Mac {
 
     async fn unmap(&self) -> Result<(), String> {
         let https = format!("--https={SERVE_PORT}");
-        let printed = self.tailscale_answered(&["serve", &https, "off"]).await?;
+        // With no path named, `off` removes every handler on the port, a user's
+        // own beside Trunk's.
+        let printed = self
+            .tailscale_answered(&["serve", &https, "--set-path=/", "off"])
+            .await?;
         succeeded(&printed)
     }
 
@@ -517,7 +521,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn mapping_asks_serve_for_the_sharing_port_alone_in_the_background() {
+    async fn mapping_asks_serve_for_the_sharing_ports_root_alone_in_the_background() {
         let folder = tempfile::tempdir().unwrap();
         let mac = with_tailscale(&stand_in(folder.path(), "", 0));
 
@@ -530,7 +534,7 @@ mod tests {
             called(folder.path()),
             [
                 "serve --bg --https=47801 http://127.0.0.1:47811/0123456789abcdef0123456789abcdef",
-                "serve --https=47801 off",
+                "serve --https=47801 --set-path=/ off",
             ]
         );
     }

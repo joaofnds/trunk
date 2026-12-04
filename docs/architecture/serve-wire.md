@@ -219,8 +219,9 @@ listener, and offers Turn On and Turn Off. The target is written as `127.0.0.1`,
 the listener is not on `::1`, where `localhost` may resolve, and only port 47811
 reads as Trunk's: a mapping to another target is one the dialog says Trunk did not
 add. To stop sharing, end the listener, remove only that mapping with
-`tailscale serve --https=47801 off`, and delete the secret. Never run
-`tailscale serve reset`, which removes the user's other mappings too.
+`tailscale serve --https=47801 --set-path=/ off`, and delete the secret. Without
+`--set-path=/`, `off` removes every handler on the port, and `tailscale serve reset`
+removes the user's other mappings too, so run neither.
 
 The setting reads two things of the Mac's that its tests stand in for, and each can be
 checked by hand. Whether launchd has the listener's job is the exit status of
