@@ -209,8 +209,8 @@ command_set! {
 
 command_set! {
     /// Commands that act on the application and its window: updates, preferences, the
-    /// performance log, rendering that reads no repository, and its connections to
-    /// other machines.
+    /// performance log, rendering that reads no repository, its connections to other
+    /// machines, and sharing this one.
     app:
     commands::updates::updates_status,
     commands::updates::updates_enable,
@@ -233,6 +233,10 @@ command_set! {
     commands::markdown::render_comment_preview,
     commands::merge_editor::highlight_merge_output,
     machines::reconnect_machine,
+    commands::sharing::sharing_state,
+    commands::sharing::sharing_turn_on,
+    commands::sharing::sharing_turn_off,
+    commands::sharing::sharing_open_login_items,
     ; dispatched by hand:
     commands::prefs::prefs_set_tabs,
 }

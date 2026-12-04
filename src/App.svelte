@@ -8,6 +8,7 @@ import { SvelteMap } from "svelte/reactivity";
 import MachineStatus from "./components/MachineStatus.svelte";
 import RecentReposPicker from "./components/RecentReposPicker.svelte";
 import RepoView from "./components/RepoView.svelte";
+import SettingsDialog from "./components/SettingsDialog.svelte";
 import TabBar from "./components/TabBar.svelte";
 import Toast from "./components/Toast.svelte";
 import Toolbar from "./components/Toolbar.svelte";
@@ -97,6 +98,7 @@ onMount(() => installTextSelection(document));
 
 let updateStatus = $state<UpdateStatus | null>(null);
 let updateOpen = $state(false);
+let settingsOpen = $state(false);
 let updateBusy = $state(false);
 let updateFrozen = $state(false);
 let restartWaiting = $state(false);
@@ -224,6 +226,9 @@ $effect(() => {
 	};
 	void listen<UpdateStatus>("updates-changed", ({ payload }) => {
 		if (!disposed) acceptUpdateStatus(payload);
+	}).then(own);
+	void listen<void>("settings-open", () => {
+		if (!disposed) settingsOpen = true;
 	}).then(own);
 	void listen<void>("updates-open", () => {
 		if (!disposed) {
@@ -1312,6 +1317,11 @@ $effect(() => {
 				e.preventDefault();
 				changeRightPaneCollapsed(!rightPaneCollapsed);
 				return;
+			case "Meta+,":
+			case "Ctrl+,":
+				e.preventDefault();
+				settingsOpen = true;
+				return;
 		}
 	}
 	window.addEventListener("keydown", handleKeydown);
@@ -1690,6 +1700,10 @@ $effect(() => {
 			/>
 		{/if}
 	{/key}
+
+	{#if settingsOpen}
+		<SettingsDialog onclose={() => (settingsOpen = false)} />
+	{/if}
 
 	<Toast />
 </div>

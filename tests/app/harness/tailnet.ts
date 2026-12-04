@@ -4,6 +4,7 @@ import net from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import tls from "node:tls";
+import { writeAccounts } from "./accounts.js";
 import { isRunning } from "./processes.js";
 import { waitFor } from "./wait.js";
 
@@ -370,10 +371,7 @@ export class Tailnet {
 	 *  prints them, and returns where. */
 	private accounts(): string {
 		const path = join(this.directory, "accounts.plist");
-		writeFileSync(
-			path,
-			'<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><array><dict><key>dsAttrTypeStandard:AuthenticationAuthority</key><array><string>;ShadowHash;</string></array><key>dsAttrTypeStandard:RecordName</key><array><string>ada</string></array><key>dsAttrTypeStandard:UniqueID</key><array><string>501</string></array></dict></array></plist>\n',
-		);
+		writeAccounts(path, ["ada"]);
 
 		return path;
 	}

@@ -15,6 +15,7 @@ pub const REPOSITORY: &[&str] = &["repo-changed", "reviews-changed", "watch-unav
 pub const APP: &[&str] = &[
     "updates-changed",
     "updates-open",
+    "settings-open",
     "search-toggle",
     "review-toggle",
     "file-label-style-changed",

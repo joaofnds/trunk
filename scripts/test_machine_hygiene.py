@@ -36,6 +36,14 @@ LASTING_STATE = {
     'config --system': GLOBAL_GIT,
 }
 
+# The one place Trunk itself leaves lasting state, because the user turned it on and it is
+# meant to outlive the app: what a call may be in, and why. A tool or test still may not.
+DIRECTED = {
+    ('launchctl', 'src-tauri/src/sharing/mac.rs'):
+        'the Sharing setting loads its launch agent when the user turns sharing on and boots it out when they turn '
+        'it off (docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md)',
+}
+
 
 def tracked_sources():
     listed = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, check=True, capture_output=True, timeout=30).stdout
@@ -63,9 +71,16 @@ class MachineHygiene(unittest.TestCase):
         sources = list(tracked_sources())
         for call, consequence in LASTING_STATE.items():
             with self.subTest(call):
-                users = [name for name, content in sources if call.encode() in content]
+                users = [name for name, content in sources
+                         if call.encode() in content and (call, name) not in DIRECTED]
 
                 self.assertEqual(users, [], consequence)
+
+    def test_every_directed_use_is_still_there(self):
+        sources = dict(tracked_sources())
+        for call, name in DIRECTED:
+            with self.subTest(f'{call} in {name}'):
+                self.assertIn(call.encode(), sources.get(name, b''), 'an exemption nothing uses would admit the next one')
 
     def test_no_build_makes_debug_info(self):
         profiles = tomllib.loads((ROOT / 'src-tauri' / 'Cargo.toml').read_text()).get('profile', {})

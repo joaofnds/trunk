@@ -26,7 +26,7 @@ use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
 pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
 use name::Name;
-pub use reach::Settings;
+pub use reach::{SERVE_PORT, Settings};
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";

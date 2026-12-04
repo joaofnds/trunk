@@ -46,6 +46,11 @@ pub struct Status {
     pub machines: HashMap<String, bool>,
     /// This machine's own addresses on the tailnet.
     pub addresses: Vec<IpAddr>,
+    /// Whether the tailnet names its machines through `MagicDNS`, which Serve's
+    /// certificates need.
+    pub magic_dns: bool,
+    /// Whether the tailnet lets this machine have HTTPS certificates.
+    pub https: bool,
 }
 
 impl Status {
@@ -87,6 +92,12 @@ impl Tailscale {
     /// answer in time or failed, or Tailscale is not connected on this machine.
     pub async fn status(&self) -> io::Result<Status> {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
+    }
+
+    /// The client's program, which `tailscale serve` runs as.
+    #[must_use]
+    pub fn program(&self) -> &Path {
+        &self.program
     }
 
     /// How this machine stands on its tailnet, as `status` reads it, unless
@@ -164,10 +175,17 @@ impl Status {
             suffix: tailnet.magic_dns_suffix.trim_end_matches('.').to_owned(),
             login,
             machines,
+            magic_dns: tailnet.magic_dns_enabled,
+            https: own.capabilities.contains_key(HTTPS),
             addresses: own.addresses,
         })
     }
 }
+
+/// The capability a tailnet gives a machine that may have HTTPS certificates, which
+/// `tailscale serve` checks for itself (`enableFeatureInteractive` in
+/// `cmd/tailscale/cli/serve_legacy.go`).
+const HTTPS: &str = "https";
 
 /// A failure to learn this machine's status, in words a user is shown.
 fn unasked(why: &str) -> io::Error {
@@ -203,6 +221,8 @@ struct Machine {
     tags: Vec<String>,
     #[serde(rename = "TailscaleIPs", default)]
     addresses: Vec<IpAddr>,
+    #[serde(rename = "CapMap", default)]
+    capabilities: HashMap<String, serde_json::Value>,
 }
 
 impl Machine {
@@ -226,6 +246,8 @@ struct User {
 struct Tailnet {
     #[serde(rename = "MagicDNSSuffix")]
     magic_dns_suffix: String,
+    #[serde(rename = "MagicDNSEnabled", default)]
+    magic_dns_enabled: bool,
 }
 
 #[cfg(test)]
@@ -268,8 +290,24 @@ mod tests {
                     "100.111.161.6".parse().unwrap(),
                     "fd7a:115c:a1e0::f135:a107".parse().unwrap()
                 ],
+                magic_dns: false,
+                https: false,
             }
         );
+    }
+
+    #[test]
+    fn a_tailnet_says_whether_it_names_machines_and_gives_this_one_certificates() {
+        let mut printed = status(&json!({
+            "UserID": 7,
+            "DNSName": "delta.tail1234.ts.net.",
+            "CapMap": { "https": null, "funnel": null },
+        }));
+        printed["CurrentTailnet"]["MagicDNSEnabled"] = json!(true);
+
+        let read = read(&printed).unwrap();
+
+        assert!(read.magic_dns && read.https);
     }
 
     #[test]

@@ -252,6 +252,8 @@ mod tests {
                 "100.111.161.6".parse().unwrap(),
                 "fd7a:115c:a1e0::f135:a107".parse().unwrap(),
             ],
+            magic_dns: true,
+            https: true,
         }
     }
 

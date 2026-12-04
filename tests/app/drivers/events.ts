@@ -54,6 +54,14 @@ export class EventsDriver {
 		await this.host.emit("search-toggle", null);
 	}
 
+	/** Trunk > Settings…: a native menu item registered in Rust emits
+	 *  `settings-open`, so the harness's stand-in is the host making the same
+	 *  emit. */
+	async settingsChosen(): Promise<void> {
+		await this.internals.registrationsSettled();
+		await this.host.emit("settings-open", null);
+	}
+
 	/** How many filesystem watches the application holds. */
 	watchers(): Promise<number> {
 		return this.host.watcherCount();

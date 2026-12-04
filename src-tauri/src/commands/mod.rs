@@ -60,6 +60,7 @@ pub mod remote;
 pub(crate) mod remote_tracking;
 pub mod repo;
 pub mod review;
+pub mod sharing;
 pub mod staging;
 pub mod stash;
 pub(crate) mod updates;

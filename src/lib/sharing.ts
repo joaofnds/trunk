@@ -1,0 +1,44 @@
+import { safeInvoke } from "./invoke.js";
+
+/** How sharing stands on this Mac, as the backend reads it. */
+export type SharingKind =
+	| "unavailable"
+	| "blocked-by-mapping"
+	| "blocked-by-squatter"
+	| "turned-off-in-login-items"
+	| "off"
+	| "on"
+	| "on-not-answering"
+	| "partly-on";
+
+export interface SharingState {
+	kind: SharingKind;
+	/** Why this Mac cannot share, each one. */
+	reasons: string[];
+	/** Every account that counts, when more than one does. */
+	accounts: string[];
+	/** What the sharing port maps to, when it blocks sharing. */
+	mapping: string | null;
+	/** What holds the listener's port, when it blocks sharing. */
+	squatter: string | null;
+	/** Why the listener stopped, when sharing is on and nothing answers. */
+	stopped: string | null;
+	canTurnOn: boolean;
+	canTurnOff: boolean;
+}
+
+export interface TurnedOff {
+	state: SharingState;
+	/** Each piece Turn Off could not remove, and why. */
+	left: string[];
+}
+
+/** The command that removes a mapping of the sharing port that is not Trunk's. */
+export const UNMAP_COMMAND = "tailscale serve --https=47801 off";
+
+export const sharing = {
+	state: () => safeInvoke<SharingState>("sharing_state"),
+	turnOn: () => safeInvoke<SharingState>("sharing_turn_on"),
+	turnOff: () => safeInvoke<TurnedOff>("sharing_turn_off"),
+	openLoginItems: () => safeInvoke<void>("sharing_open_login_items"),
+};

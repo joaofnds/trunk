@@ -1,0 +1,202 @@
+//! The launch agent that keeps a sharing listener running with no Trunk window open,
+//! and where a Trunk must be installed to share.
+
+use std::path::{Path, PathBuf};
+
+/// The label launchd knows the listener's job by.
+pub const LABEL: &str = "com.joaofnds.trunk.serve";
+
+/// The loopback port the listener answers on, which Serve forwards to. Distinct from
+/// every port Serve itself listens on, so the two never collide.
+pub const LISTENER_PORT: u16 = 47811;
+
+/// The identifier of the released Trunk, the only build that shares.
+pub const IDENTIFIER: &str = "com.joaofnds.trunk";
+
+/// How long launchd gives the listener to end its sessions once told to stop.
+const SECONDS_TO_EXIT: i64 = 30;
+
+/// Where the launch agent's plist lives under `home`.
+#[must_use]
+pub fn plist_path(home: &Path) -> PathBuf {
+    home.join("Library/LaunchAgents")
+        .join(format!("{LABEL}.plist"))
+}
+
+/// The plist that runs `program` as the listener.
+///
+/// launchd starts it once each time it is loaded, at login among them, and never
+/// again on its own, since nothing asks launchd to keep it alive. A listener that
+/// fails stays stopped, so a failure that repeats cannot loop.
+///
+/// # Panics
+///
+/// Never: a plist of strings, numbers and booleans always writes to memory.
+#[must_use]
+pub fn written(program: &Path) -> Vec<u8> {
+    let mut agent = plist::Dictionary::new();
+    agent.insert("Label".into(), LABEL.into());
+    agent.insert(
+        "ProgramArguments".into(),
+        plist::Value::Array(vec![
+            program.display().to_string().into(),
+            "serve".into(),
+            "--port".into(),
+            LISTENER_PORT.to_string().into(),
+        ]),
+    );
+    agent.insert("RunAtLoad".into(), true.into());
+    // With none, launchd throttles the job's CPU and I/O, and a viewer waits on
+    // every command it runs.
+    agent.insert("ProcessType".into(), "Interactive".into());
+    agent.insert("ExitTimeOut".into(), SECONDS_TO_EXIT.into());
+    agent.insert(
+        "AssociatedBundleIdentifiers".into(),
+        plist::Value::Array(vec![IDENTIFIER.into()]),
+    );
+    agent.insert("StandardOutPath".into(), "/dev/null".into());
+    agent.insert("StandardErrorPath".into(), "/dev/null".into());
+
+    let mut written = Vec::new();
+    plist::Value::Dictionary(agent)
+        .to_writer_xml(&mut written)
+        .expect("a plist of strings, numbers and booleans writes to memory");
+    written
+}
+
+/// The program the plist `written` runs, or `None` when it is no plist this module
+/// writes.
+#[must_use]
+pub fn program_of(written: &[u8]) -> Option<PathBuf> {
+    let agent: plist::Value = plist::from_bytes(written).ok()?;
+    let arguments = agent.as_dictionary()?.get("ProgramArguments")?.as_array()?;
+
+    Some(arguments.first()?.as_string()?.into())
+}
+
+/// Why the Trunk at `executable`, built under `identifier`, may not share.
+///
+/// Only the released Trunk installed in `/Applications`, or in `Applications` under
+/// `home`, shares. A Trunk run from anywhere else, such as a disk image or a build
+/// folder, would leave a launch agent naming a program that goes away.
+///
+/// # Errors
+///
+/// Returns why in words a user is shown.
+pub fn installed(executable: &Path, home: &Path, identifier: &str) -> Result<(), String> {
+    if identifier != IDENTIFIER {
+        return Err(format!(
+            "this build of Trunk ({identifier}) is not the released one, which alone shares"
+        ));
+    }
+    let bundle = executable.ancestors().find(|ancestor| {
+        ancestor
+            .extension()
+            .is_some_and(|extension| extension == "app")
+    });
+    let in_applications = bundle.and_then(Path::parent).is_some_and(|folder| {
+        folder == Path::new("/Applications") || folder == home.join("Applications")
+    });
+    if !in_applications {
+        return Err("Trunk is not installed in Applications".to_owned());
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const INSTALLED: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
+
+    #[test]
+    fn the_plist_runs_the_listener_on_its_port_once_per_load() {
+        let written = written(Path::new(INSTALLED));
+
+        let agent: plist::Value = plist::from_bytes(&written).unwrap();
+        let agent = agent.as_dictionary().unwrap();
+        let text = |key: &str| agent.get(key).and_then(plist::Value::as_string);
+        let texts = |key: &str| -> Vec<&str> {
+            agent[key]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|value| value.as_string().unwrap())
+                .collect()
+        };
+        assert_eq!(text("Label"), Some(LABEL));
+        assert_eq!(
+            texts("ProgramArguments"),
+            [INSTALLED, "serve", "--port", "47811"]
+        );
+        assert_eq!(agent["RunAtLoad"].as_boolean(), Some(true));
+        assert!(!agent.contains_key("KeepAlive"));
+        assert_eq!(text("ProcessType"), Some("Interactive"));
+        assert_eq!(agent["ExitTimeOut"].as_signed_integer(), Some(30));
+        assert_eq!(texts("AssociatedBundleIdentifiers"), [IDENTIFIER]);
+        assert_eq!(text("StandardOutPath"), Some("/dev/null"));
+        assert_eq!(text("StandardErrorPath"), Some("/dev/null"));
+    }
+
+    #[test]
+    fn the_program_a_plist_runs_reads_back() {
+        assert_eq!(
+            program_of(&written(Path::new(INSTALLED))),
+            Some(PathBuf::from(INSTALLED))
+        );
+        assert_eq!(program_of(b"not a plist"), None);
+    }
+
+    #[test]
+    fn the_plist_lives_among_the_accounts_launch_agents() {
+        assert_eq!(
+            plist_path(Path::new("/Users/ada")),
+            Path::new("/Users/ada/Library/LaunchAgents/com.joaofnds.trunk.serve.plist")
+        );
+    }
+
+    #[test]
+    fn the_released_trunk_in_either_applications_folder_shares() {
+        let home = Path::new("/Users/ada");
+
+        assert_eq!(installed(Path::new(INSTALLED), home, IDENTIFIER), Ok(()));
+        assert_eq!(
+            installed(
+                Path::new("/Users/ada/Applications/Trunk.app/Contents/MacOS/trunk"),
+                home,
+                IDENTIFIER
+            ),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn a_trunk_run_from_anywhere_else_does_not_share() {
+        let home = Path::new("/Users/ada");
+
+        for elsewhere in [
+            "/Volumes/Trunk/Trunk.app/Contents/MacOS/trunk",
+            "/Users/ada/Downloads/Trunk.app/Contents/MacOS/trunk",
+            "/Applications/Tools/Trunk.app/Contents/MacOS/trunk",
+            "/Users/ada/code/trunk/src-tauri/target/debug/trunk",
+        ] {
+            assert_eq!(
+                installed(Path::new(elsewhere), home, IDENTIFIER),
+                Err("Trunk is not installed in Applications".to_owned()),
+                "{elsewhere}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_build_under_another_identifier_does_not_share() {
+        let refused = installed(
+            Path::new(INSTALLED),
+            Path::new("/Users/ada"),
+            "com.joaofnds.trunk.dev",
+        );
+
+        assert!(refused.unwrap_err().contains("com.joaofnds.trunk.dev"));
+    }
+}

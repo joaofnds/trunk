@@ -34,6 +34,9 @@ export interface SetupOptions {
 	/** Who the other machines say a connection comes from, as `HostOptions`
 	 *  says. */
 	reachedAs?: ReachedAs;
+	/** The accounts a person signs in to on this machine, as `HostOptions`
+	 *  says. */
+	accounts?: readonly string[];
 }
 
 interface Running {
@@ -62,6 +65,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 	const host = await HostClient.spawn({
 		otherMachines: options.otherMachines,
 		reachedAs: options.reachedAs,
+		accounts: options.accounts,
 	});
 	const internals = new TauriInternals(host);
 	const root = document.createElement("div");

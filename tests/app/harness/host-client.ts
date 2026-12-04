@@ -3,6 +3,7 @@ import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { writeAccounts } from "./accounts.js";
 import { descendantsOf } from "./processes.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
 import { waitFor } from "./wait.js";
@@ -52,6 +53,9 @@ export interface HostOptions {
 	/** Who Serve on those machines says a connection comes from. The machines'
 	 *  owner unless a test says otherwise. */
 	reachedAs?: ReachedAs;
+	/** The accounts a person signs in to on this machine, which decide whether
+	 *  it may share. Without it the host reads this machine's own. */
+	accounts?: readonly string[];
 }
 
 interface Pending {
@@ -157,7 +161,11 @@ export class HostClient {
 				)
 			: null;
 		const child = spawn(hostBinary(), [], {
-			env: { ...hostEnvironment(home), ...tailnet?.viewerEnvironment() },
+			env: {
+				...hostEnvironment(home),
+				...tailnet?.viewerEnvironment(),
+				...accountsEnvironment(home, options.accounts),
+			},
 			stdio: ["pipe", "pipe", "pipe"],
 		});
 		const client = new HostClient(child, home, tailnet);
@@ -650,6 +658,18 @@ function cliBinary(): string {
  * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
  * says otherwise.
  */
+/** Points the host at `accounts`, written as dscl prints them under `home`. */
+function accountsEnvironment(
+	home: string,
+	accounts: readonly string[] | undefined,
+): NodeJS.ProcessEnv {
+	if (!accounts) return {};
+
+	const path = join(home, "accounts.plist");
+	writeAccounts(path, accounts);
+	return { TRUNK_ACCOUNTS: path };
+}
+
 function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
 		...process.env,

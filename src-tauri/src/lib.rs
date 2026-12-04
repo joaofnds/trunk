@@ -373,14 +373,40 @@ pub fn serve_trunk_asset<R: tauri::Runtime>(
 
 /// Read the update record, build the app menu, start the repository's services, and
 /// place the traffic lights.
+/// Point sharing's launch agent at this Trunk when the one it names is gone, so a
+/// moved or renamed app shares again from the next login.
+fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
+    let (Ok(program), Some(home)) = (std::env::current_exe(), std::env::var_os("HOME")) else {
+        return;
+    };
+    let places = sharing::places(
+        &app.config().identifier,
+        program,
+        std::path::Path::new(&home),
+    );
+    if let Err(error) = sharing::repair(&places) {
+        eprintln!("sharing's launch agent could not be repaired: {error}");
+    }
+}
+
 fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn std::error::Error>> {
     updates::initialize(app.handle());
     app.set_menu(build_menu(app)?)?;
 
     app.on_menu_event(|app, event| {
-        if event.id().as_ref() == "updates-open" {
-            let _ = app.emit("updates-open", ());
-            return;
+        match event.id().as_ref() {
+            "updates-open" => {
+                let _ = app.emit("updates-open", ());
+                return;
+            }
+            "settings-open" => {
+                let _ = app.emit("settings-open", ());
+                return;
+            }
+            _ => {}
         }
         let Ok(_activity) = activity::Activity::for_app(app) else {
             return;
@@ -393,6 +419,7 @@ fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn s
     });
 
     start_repository_services(app);
+    repair_sharing(app);
 
     // Re-inset on every live resize (flicker-free), and position once before
     // the first paint. The frontend reports the restored zoom on mount via
@@ -433,9 +460,14 @@ fn build_menu<R: tauri::Runtime>(
     let review_item =
         MenuItemBuilder::with_id("review-toggle", "Toggle Review Panel").build(app)?;
 
+    let settings_item = MenuItemBuilder::with_id("settings-open", "Settings…")
+        .accelerator("CmdOrCtrl+,")
+        .build(app)?;
     let updates_item = MenuItemBuilder::with_id("updates-open", "Check for Updates…").build(app)?;
     let app_menu = SubmenuBuilder::new(app, "Trunk")
         .about(None)
+        .separator()
+        .item(&settings_item)
         .item(&updates_item)
         .separator()
         .quit()
