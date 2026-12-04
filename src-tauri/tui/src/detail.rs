@@ -86,13 +86,7 @@ pub enum Status {
 /// Returns the git error when the commit, its trees or its diff will not read.
 pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), git2::Error> {
     let commit = repo.find_commit(oid)?;
-    let tree = commit.tree()?;
-    let parent_tree = if commit.parent_count() == 0 {
-        None
-    } else {
-        Some(commit.parent(0)?.tree()?)
-    };
-    let diff = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut options()))?;
+    let diff = commit_diff(repo, &commit)?;
 
     let author = commit.author();
     let detail = Commit {
@@ -118,7 +112,7 @@ pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), git2::Er
             .collect(),
     };
 
-    Ok((detail, changes(diff)?))
+    Ok((detail, changes(&diff)?))
 }
 
 /// The working tree's changes against HEAD, staged or not, untracked files included.
@@ -127,6 +121,37 @@ pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), git2::Er
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
 pub fn uncommitted(repo: &Repository) -> Result<Changes, git2::Error> {
+    changes(&uncommitted_diff(repo)?)
+}
+
+/// The diff `selection` shows, its renames paired.
+///
+/// # Errors
+///
+/// Returns the git error when the hash does not parse or the diff will not build.
+pub fn diff_of<'r>(repo: &'r Repository, selection: &Selection) -> Result<Diff<'r>, git2::Error> {
+    match selection {
+        Selection::Wip => uncommitted_diff(repo),
+        Selection::Commit(oid) => commit_diff(repo, &repo.find_commit(Oid::from_str(oid)?)?),
+    }
+}
+
+fn commit_diff<'r>(
+    repo: &'r Repository,
+    commit: &git2::Commit<'r>,
+) -> Result<Diff<'r>, git2::Error> {
+    let tree = commit.tree()?;
+    let parent_tree = if commit.parent_count() == 0 {
+        None
+    } else {
+        Some(commit.parent(0)?.tree()?)
+    };
+    let diff = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut options()))?;
+
+    paired(diff)
+}
+
+fn uncommitted_diff(repo: &Repository) -> Result<Diff<'_>, git2::Error> {
     let head = match repo.head() {
         Ok(head) => Some(head.peel_to_tree()?),
         Err(error) if error.code() == git2::ErrorCode::UnbornBranch => None,
@@ -139,7 +164,7 @@ pub fn uncommitted(repo: &Repository) -> Result<Changes, git2::Error> {
         .show_untracked_content(true);
     let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut options))?;
 
-    changes(diff)
+    paired(diff)
 }
 
 fn options() -> DiffOptions {
@@ -148,11 +173,17 @@ fn options() -> DiffOptions {
     options
 }
 
-/// The diff's files, renames paired with git's own defaults as the GUI pairs them.
-fn changes(mut diff: Diff<'_>) -> Result<Changes, git2::Error> {
+/// `diff` with its renames paired with git's own defaults, as the GUI pairs them.
+fn paired(mut diff: Diff<'_>) -> Result<Diff<'_>, git2::Error> {
     diff.find_similar(Some(
         DiffFindOptions::new().renames(true).for_untracked(true),
     ))?;
+
+    Ok(diff)
+}
+
+/// The diff's files and the lines it added and removed.
+fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
     let files = diff
         .deltas()
@@ -187,58 +218,10 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
-    use git2::{Oid, Repository, Signature, Time};
-    use tempfile::TempDir;
-
     use super::{
         ChangedFile, Changes, Commit, Detail, Selection, Status, commit, read, uncommitted,
     };
-
-    fn signature() -> Signature<'static> {
-        Signature::new(
-            "Ada Lovelace",
-            "ada@example.invalid",
-            &Time::new(90_000, 60),
-        )
-        .unwrap()
-    }
-
-    fn fixture() -> (TempDir, Repository) {
-        let dir = TempDir::new().unwrap();
-        let repo = Repository::init(dir.path()).unwrap();
-
-        (dir, repo)
-    }
-
-    /// Writes each `(name, Some(contents))`, removes each `(name, None)`, stages it all
-    /// and commits it on HEAD with `message`.
-    fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)], message: &str) -> Oid {
-        let workdir = repo.workdir().unwrap();
-        let mut index = repo.index().unwrap();
-        for &(name, contents) in files {
-            if let Some(contents) = contents {
-                fs::write(workdir.join(name), contents).unwrap();
-                index.add_path(Path::new(name)).unwrap();
-            } else {
-                fs::remove_file(workdir.join(name)).unwrap();
-                index.remove_path(Path::new(name)).unwrap();
-            }
-        }
-        index.write().unwrap();
-        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
-        let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
-        let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
-
-        repo.commit(
-            Some("HEAD"),
-            &signature(),
-            &signature(),
-            message,
-            &tree,
-            &parents,
-        )
-        .unwrap()
-    }
+    use crate::fixture::{commit_files, fixture};
 
     fn file(path: &str, status: Status) -> ChangedFile {
         ChangedFile {
