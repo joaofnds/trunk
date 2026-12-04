@@ -50,8 +50,9 @@ pub(crate) trait System: Sync {
     /// Whether anything accepts a connection on the listener's port, which tells a
     /// process of another account, which `listener` cannot see, from none.
     fn port_answers(&self) -> impl Future<Output = bool> + Send;
-    /// The name this Mac goes by on its own, outside any tailnet.
-    fn computer_name(&self) -> String;
+    /// This Mac's name on its local network, without the `.local` that network adds,
+    /// when the kernel gives one.
+    fn host_name(&self) -> Option<String>;
 }
 
 /// Where sharing keeps its files, and the Trunk that would share.
@@ -105,7 +106,7 @@ pub enum Kind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Machine {
-    /// Its name on the tailnet's first label, or its computer name off a tailnet.
+    /// The first label of its name on the tailnet, or its host name off a tailnet.
     pub name: String,
     /// The name another machine opens it by, `delta.tail1234.ts.net`, when Tailscale
     /// says it.
@@ -113,16 +114,20 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// This Mac as `tailnet_name` names it, or as `computer_name` does when it is not
-    /// on a tailnet.
-    fn named(tailnet_name: Option<String>, computer_name: impl FnOnce() -> String) -> Self {
+    /// This Mac as `tailnet_name` names it, or as `host_name` does when Tailscale
+    /// gives no name, or nothing when neither names it.
+    fn named(
+        tailnet_name: Option<String>,
+        host_name: impl FnOnce() -> Option<String>,
+    ) -> Option<Self> {
         let name = tailnet_name
             .as_deref()
-            .and_then(|name| name.split('.').next())
+            .map(crate::tailscale::short_name)
             .filter(|label| !label.is_empty())
-            .map_or_else(computer_name, str::to_owned);
+            .or_else(host_name)
+            .filter(|name| !name.is_empty())?;
 
-        Self { name, tailnet_name }
+        Some(Self { name, tailnet_name })
     }
 }
 
@@ -133,8 +138,6 @@ pub struct State {
     pub kind: Kind,
     /// Why this Mac cannot share, one for each cause.
     pub reasons: Vec<String>,
-    /// Every account that counts, when more than one does.
-    pub accounts: Vec<String>,
     /// What the sharing port maps to, when it blocks sharing.
     pub mapping: Option<String>,
     /// What holds the listener's port, when it blocks sharing.
@@ -143,7 +146,7 @@ pub struct State {
     pub stopped: Option<String>,
     pub can_turn_on: bool,
     pub can_turn_off: bool,
-    /// This Mac, on a Mac.
+    /// This Mac, on a Mac that Tailscale or its network names.
     pub machine: Option<Machine>,
     /// How long a push still running when sharing turns off has before it is cut.
     pub cut_after_seconds: u64,
@@ -156,7 +159,6 @@ pub(crate) async fn read(system: &impl System, host: &Host) -> State {
         Host::OtherSystem => State {
             kind: Kind::OtherSystem,
             reasons: Vec::new(),
-            accounts: Vec::new(),
             mapping: None,
             squatter: None,
             stopped: None,
@@ -182,11 +184,10 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
         can_turn_on: matches!(kind, Kind::Off | Kind::OnNotAnswering | Kind::PartlyOn),
         can_turn_off: seen.pieces().iter().any(|piece| *piece),
         reasons: seen.reasons,
-        accounts: seen.accounts,
         mapping: seen.mapping.filter(|_| kind == Kind::BlockedByMapping),
         squatter: seen.squatter.filter(|_| kind == Kind::BlockedBySquatter),
         stopped,
-        machine: Some(Machine::named(seen.tailnet_name, || system.computer_name())),
+        machine: Machine::named(seen.tailnet_name, || system.host_name()),
         cut_after_seconds: TIME_FOR_SESSIONS.as_secs(),
     }
 }
@@ -195,8 +196,6 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
 struct Seen {
     /// Why this Mac cannot share, one for each cause, a look that failed among them.
     reasons: Vec<String>,
-    /// Every account that counts, when more than one does.
-    accounts: Vec<String>,
     /// This Mac's name on its tailnet, when Tailscale says it.
     tailnet_name: Option<String>,
     plist: bool,
@@ -250,7 +249,6 @@ impl Seen {
 /// `places`, and at what keeps this Mac from sharing.
 async fn look(system: &impl System, places: &Places) -> Seen {
     let mut reasons = Vec::new();
-    let mut accounts = Vec::new();
     let tailscale = system.tailscale().await;
     let tailnet_name = tailscale.as_ref().ok().map(|status| status.name.clone());
     match &tailscale {
@@ -271,10 +269,10 @@ async fn look(system: &impl System, places: &Places) -> Seen {
     match system.sign_ins().await.map(|signs_in| signs_in.others()) {
         Err(why) => reasons.push(why),
         Ok(None) => {}
-        Ok(Some(OthersSignIn::Accounts(names))) => {
-            reasons.push("more than one account can sign in to this Mac".to_owned());
-            accounts = names;
-        }
+        Ok(Some(OthersSignIn::Accounts(names))) => reasons.push(format!(
+            "more than one account can sign in to this Mac: {}",
+            names.join(", ")
+        )),
         Ok(Some(others @ OthersSignIn::Directories(_))) => reasons.push(others.to_string()),
     }
     if let Some(why) = &places.cannot_share {
@@ -320,7 +318,6 @@ async fn look(system: &impl System, places: &Places) -> Seen {
         trunks_mapping: mapping.as_deref().is_some_and(agent::is_the_listener),
         mapped_to_admitted: mapping.is_some() && mapping == admitted,
         reasons,
-        accounts,
         tailnet_name,
         plist: plist.is_some(),
         loaded,
@@ -606,13 +603,15 @@ mod tests {
     use crate::serve::accounts::Account;
 
     const PROGRAM: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
-    /// The name this Mac goes by on its own, as the fake tells it.
-    const COMPUTER_NAME: &str = "ada-studio";
+    /// This Mac's name on its local network, as the fake tells it.
+    const HOST_NAME: &str = "ada-studio";
 
     /// A Mac as the fake shows it, and what its launchd and Serve do when asked.
     #[derive(Clone)]
     struct Mac {
         tailscale: Result<Status, String>,
+        /// Its name on its local network, when the kernel gives one.
+        host_name: Option<&'static str>,
         accounts: Vec<&'static str>,
         /// The node of each directory server it also signs accounts in from.
         directories: Vec<&'static str>,
@@ -659,6 +658,7 @@ mod tests {
     fn sharable() -> Mac {
         Mac {
             tailscale: Ok(connected()),
+            host_name: Some(HOST_NAME),
             accounts: vec!["ada"],
             directories: Vec::new(),
             mapping: None,
@@ -874,8 +874,8 @@ mod tests {
             std::future::ready(self.mac().another_account_listens)
         }
 
-        fn computer_name(&self) -> String {
-            COMPUTER_NAME.to_owned()
+        fn host_name(&self) -> Option<String> {
+            self.mac().host_name.map(str::to_owned)
         }
     }
 
@@ -1260,7 +1260,10 @@ mod tests {
         let state = read(&fake, &home.host()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
-        assert_eq!(state.accounts, ["ada", "eve"]);
+        assert_eq!(
+            state.reasons,
+            ["more than one account can sign in to this Mac: ada, eve"]
+        );
         assert!(!state.can_turn_on && !state.can_turn_off);
     }
 
@@ -1360,7 +1363,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_mac_whose_tailscale_cannot_say_how_it_stands_is_named_by_its_computer_name() {
+    async fn a_mac_whose_tailscale_cannot_say_how_it_stands_is_named_by_its_host_name() {
         let home = home();
         let fake = Fake::of(Mac {
             tailscale: Err("Tailscale is not connected on this machine".into()),
@@ -1372,10 +1375,62 @@ mod tests {
         assert_eq!(
             state.machine,
             Some(Machine {
-                name: COMPUTER_NAME.into(),
+                name: HOST_NAME.into(),
                 tailnet_name: None,
             })
         );
+    }
+
+    #[tokio::test]
+    async fn a_mac_is_named_by_the_short_name_its_tailnet_gives_it() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            tailscale: Ok(Status {
+                name: "Delta.tail1234.ts.net".into(),
+                ..connected()
+            }),
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(
+            state.machine.map(|machine| machine.name).as_deref(),
+            Some("delta")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mac_whose_tailnet_name_has_no_first_label_is_named_by_its_host_name() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            tailscale: Ok(Status {
+                name: ".tail1234.ts.net".into(),
+                ..connected()
+            }),
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(
+            state.machine.map(|machine| machine.name).as_deref(),
+            Some(HOST_NAME)
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mac_with_no_name_on_a_tailnet_or_its_network_names_no_machine() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            tailscale: Err("Tailscale is not connected on this machine".into()),
+            host_name: None,
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(state.machine, None);
     }
 
     #[tokio::test]

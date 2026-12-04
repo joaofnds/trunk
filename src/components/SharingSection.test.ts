@@ -1,23 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
+import { aSharingState as standing } from "../__tests__/helpers/sharing-fixture.js";
 import { type SharingState, UNMAP_COMMAND } from "../lib/sharing.js";
 import SharingSection from "./SharingSection.svelte";
-
-function standing(overrides: Partial<SharingState>): SharingState {
-	return {
-		kind: "off",
-		reasons: [],
-		accounts: [],
-		mapping: null,
-		squatter: null,
-		stopped: null,
-		canTurnOn: true,
-		canTurnOff: false,
-		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
-		cutAfterSeconds: 30,
-		...overrides,
-	};
-}
 
 const ON = { kind: "on", canTurnOn: false, canTurnOff: true } as const;
 
@@ -152,10 +137,9 @@ describe("SharingSection", () => {
 		const unavailable = {
 			kind: "unavailable",
 			reasons: [
-				"more than one account can sign in to this Mac",
+				"more than one account can sign in to this Mac: ada, eve",
 				"MagicDNS is off for this tailnet",
 			],
-			accounts: ["ada", "eve"],
 			canTurnOn: false,
 		} as const;
 

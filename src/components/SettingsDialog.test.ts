@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
+import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { SharingState, TurnedOff } from "../lib/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
@@ -13,18 +14,11 @@ vi.mock("../lib/invoke.js", async () => {
 });
 
 function standing(kind: SharingState["kind"]): SharingState {
-	return {
+	return aSharingState({
 		kind,
-		reasons: [],
-		accounts: [],
-		mapping: null,
-		squatter: null,
-		stopped: null,
 		canTurnOn: kind === "off",
 		canTurnOff: kind !== "off",
-		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
-		cutAfterSeconds: 30,
-	};
+	});
 }
 
 /** A backend whose sharing commands answer as `answers` says, each read of how

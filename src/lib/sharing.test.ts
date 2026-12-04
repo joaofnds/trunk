@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { aSharingState as aState } from "../__tests__/helpers/sharing-fixture.js";
 import {
 	LISTENER_PORT,
 	SHARING_PORT,
-	type SharingState,
 	standing,
 	turnOffWarning,
 	UNMAP_COMMAND,
@@ -46,23 +46,6 @@ describe("UNMAP_COMMAND", () => {
 	});
 });
 
-/** How sharing stands on a Mac that can share and has it off, with `changes`. */
-function aState(changes: Partial<SharingState> = {}): SharingState {
-	return {
-		kind: "off",
-		reasons: [],
-		accounts: [],
-		mapping: null,
-		squatter: null,
-		stopped: null,
-		canTurnOn: true,
-		canTurnOff: false,
-		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
-		cutAfterSeconds: 30,
-		...changes,
-	};
-}
-
 describe("standing", () => {
 	it.each([
 		["off", "off", "Off"],
@@ -95,15 +78,14 @@ describe("standing", () => {
 		);
 	});
 
-	it("names every account that can sign in among the reasons a Mac cannot share", () => {
+	it("writes each reason a Mac cannot share as a sentence", () => {
 		const read = standing(
 			aState({
 				kind: "unavailable",
 				reasons: [
-					"more than one account can sign in to this Mac",
+					"more than one account can sign in to this Mac: ada, eve",
 					"MagicDNS is off for this tailnet",
 				],
-				accounts: ["ada", "eve"],
 			}),
 			false,
 		);

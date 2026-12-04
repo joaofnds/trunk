@@ -268,42 +268,43 @@ impl System for Mac {
         }
     }
 
-    fn computer_name(&self) -> String {
-        computer_name_in(&host_name())
+    fn host_name(&self) -> Option<String> {
+        kernel_host_name()
+            .map(|name| without_local_domain(&name))
+            .filter(|name| !name.is_empty())
     }
 }
 
-/// The computer's name in its host name, which macOS gives as that name on the
-/// local network, `ada-studio.local`.
-fn computer_name_in(host_name: &str) -> String {
+/// `host_name` without the `.local` macOS gives a name on the local network,
+/// `ada-studio.local`.
+fn without_local_domain(host_name: &str) -> String {
     host_name
         .strip_suffix(".local")
         .unwrap_or(host_name)
         .to_owned()
 }
 
-/// This computer's host name, as the kernel holds it, or nothing when it cannot be
-/// read.
+/// This computer's host name, as the kernel holds it, when it can be read.
 #[cfg(unix)]
-fn host_name() -> String {
+fn kernel_host_name() -> Option<String> {
     let mut name = [0_u8; 256];
     // SAFETY: gethostname writes at most `name.len()` bytes into `name`, which
     // lives until it returns.
     let read = unsafe { libc::gethostname(name.as_mut_ptr().cast(), name.len()) } == 0;
     if !read {
-        return String::new();
+        return None;
     }
 
     let end = name
         .iter()
         .position(|byte| *byte == 0)
         .unwrap_or(name.len());
-    String::from_utf8_lossy(&name[..end]).into_owned()
+    Some(String::from_utf8_lossy(&name[..end]).into_owned())
 }
 
 #[cfg(not(unix))]
-fn host_name() -> String {
-    String::new()
+fn kernel_host_name() -> Option<String> {
+    None
 }
 
 /// What `program` printed when run with `arguments`, its input closed, as `ran`
@@ -504,13 +505,13 @@ mod tests {
     use crate::sharing::agent::TARGET;
 
     #[test]
-    fn a_host_name_on_the_local_network_names_the_computer_without_its_domain() {
-        assert_eq!(computer_name_in("ada-studio.local"), "ada-studio");
+    fn a_host_name_on_the_local_network_loses_its_domain() {
+        assert_eq!(without_local_domain("ada-studio.local"), "ada-studio");
     }
 
     #[test]
-    fn a_host_name_with_no_domain_names_the_computer_as_it_is() {
-        assert_eq!(computer_name_in("ada-studio"), "ada-studio");
+    fn a_host_name_with_no_domain_stays_as_it_is() {
+        assert_eq!(without_local_domain("ada-studio"), "ada-studio");
     }
 
     fn passed() -> Pin<Box<dyn Future<Output = ()> + Send>> {

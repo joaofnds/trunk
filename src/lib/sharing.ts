@@ -16,8 +16,6 @@ export interface SharingState {
 	readonly kind: SharingKind;
 	/** Why this Mac cannot share, each one. */
 	readonly reasons: readonly string[];
-	/** Every account that counts, when more than one does. */
-	readonly accounts: readonly string[];
 	/** What the sharing port maps to, when it blocks sharing. */
 	readonly mapping: string | null;
 	/** What holds the listener's port, when it blocks sharing. */
@@ -26,7 +24,7 @@ export interface SharingState {
 	readonly stopped: string | null;
 	readonly canTurnOn: boolean;
 	readonly canTurnOff: boolean;
-	/** This Mac, on a Mac. */
+	/** This Mac, on a Mac that Tailscale or its network names. */
 	readonly machine: SharingMachine | null;
 	/** How long a push still running when sharing turns off has before it is cut. */
 	readonly cutAfterSeconds: number;
@@ -34,7 +32,7 @@ export interface SharingState {
 
 /** This Mac, as the Sharing section names it. */
 export interface SharingMachine {
-	/** Its name's first label on the tailnet, or its computer name off one. */
+	/** The first label of its name on the tailnet, or its host name off one. */
 	readonly name: string;
 	/** The name another machine opens it by, when Tailscale says it. */
 	readonly tailnetName: string | null;
@@ -190,14 +188,9 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 	}
 }
 
-/** Why `state` keeps this Mac from sharing, a sentence each, the accounts that
- *  can sign in named in the reason they make. */
+/** Why `state` keeps this Mac from sharing, a sentence each. */
 function blockers(state: SharingState): string[] {
-	return state.reasons.map((reason) => {
-		const named = reason.startsWith("more than one account")
-			? `${reason}: ${state.accounts.join(", ")}`
-			: reason;
-
-		return `${named.charAt(0).toUpperCase()}${named.slice(1)}.`;
-	});
+	return state.reasons.map(
+		(reason) => `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
+	);
 }

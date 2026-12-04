@@ -235,14 +235,20 @@ struct Machine {
 }
 
 impl Machine {
-    /// The first label of the machine's name on the tailnet, in lowercase.
     fn short_name(&self) -> String {
-        self.dns_name
-            .split('.')
-            .next()
-            .unwrap_or_default()
-            .to_ascii_lowercase()
+        short_name(&self.dns_name)
     }
+}
+
+/// The first label of the machine named `dns_name` on the tailnet, in lowercase,
+/// the name the tailnet's machines go by.
+#[must_use]
+pub fn short_name(dns_name: &str) -> String {
+    dns_name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 #[derive(Deserialize)]
