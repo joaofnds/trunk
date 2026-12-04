@@ -14,6 +14,7 @@ use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
 use git2::Repository;
+use ratatui::DefaultTerminal;
 use ratatui::backend::{Backend, CrosstermBackend};
 use rustix::termios::{self, OptionalActions, Termios};
 use signal_hook::consts::{SIGINT, SIGQUIT};
@@ -33,15 +34,22 @@ pub struct TerminalEditor {
     interrupts_end_the_app: Arc<AtomicBool>,
 }
 
+/// Takes the terminal for the app, as `ratatui::init` does, with an editor for the
+/// repository at `root` that remembers the terminal's settings from before the app
+/// changed them.
+///
+/// # Errors
+///
+/// Returns the error when the terminal's settings would not read or the signals would
+/// not be handled, and then the terminal is left as it was.
+pub fn start(root: PathBuf) -> io::Result<(DefaultTerminal, TerminalEditor)> {
+    let editor = TerminalEditor::new(root)?;
+
+    Ok((ratatui::init(), editor))
+}
+
 impl TerminalEditor {
-    /// An editor for the repository at `root`, remembering the terminal's settings as
-    /// they are now, so call it before the app changes them.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error when the terminal's settings would not read or the signals
-    /// would not be handled.
-    pub fn new(root: PathBuf) -> io::Result<Self> {
+    fn new(root: PathBuf) -> io::Result<Self> {
         let found = on_the_terminal(|tty| Ok(termios::tcgetattr(tty)?))?;
         let interrupts_end_the_app = Arc::new(AtomicBool::new(true));
         for signal in [SIGINT, SIGQUIT] {
