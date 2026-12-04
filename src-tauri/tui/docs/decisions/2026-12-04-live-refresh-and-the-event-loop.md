@@ -37,6 +37,11 @@ the focused pane, which panes show, the selected row by what it is (the WIP row,
 commit by id), the selected file and the open diff by path, the scroll positions, and the
 sidebar's selected ref by its full name, or a stash by its commit.
 
+A scrolled graph or sidebar keeps its selection on the same line of the screen, so the
+rows around it stay where the reader was looking when commits or refs arrive above it. A
+view at its top stays at its top: new commits land there, and a reader at the top is
+watching them arrive.
+
 Selection follows identity rather than position because the WIP row comes and goes as the
 working tree turns dirty or clean, which moves every commit one row. When the selected
 commit is gone (amended, rebased, dropped), the selection keeps its place among the

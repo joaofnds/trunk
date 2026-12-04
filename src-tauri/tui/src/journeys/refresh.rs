@@ -152,6 +152,51 @@ fn a_file_no_longer_changed_closes_its_diff_to_the_file_list() {
     );
 }
 
+/// The app open on forty commits, "commit 00" to "commit 39", in a terminal that shows a
+/// few of them, scrolled down with "commit 20" selected a line above the view's bottom.
+fn scrolled_among_forty_commits() -> Session {
+    let (dir, repo) = fixture();
+    for number in 0..40 {
+        let contents = format!("{number}\n");
+        let message = format!("commit {number:02}");
+        crate::fixture::commit_files(&repo, &[("a.txt", Some(&contents))], &message);
+    }
+    let mut session = Session::open(dir, 150, 12);
+    session.press(&"j".repeat(20));
+    session.press("k");
+
+    session
+}
+
+#[test]
+fn the_selected_commit_keeps_its_line_on_screen_when_commits_arrive_above_it() {
+    let mut session = scrolled_among_forty_commits();
+    let line = session.line_of("commit 20");
+
+    session.commit(&[("a.txt", Some("40\n"))], "commit 40");
+    session.commit(&[("a.txt", Some("41\n"))], "commit 41");
+    session.commit(&[("a.txt", Some("42\n"))], "commit 42");
+    session.refresh();
+
+    assert_eq!(session.line_of("commit 20"), line, "{}", session.dump());
+}
+
+#[test]
+fn the_selected_ref_keeps_its_line_on_screen_when_a_branch_arrives_above_it() {
+    let mut session = Session::open(two_files_changed(), 150, 12);
+    for number in 10..40 {
+        session.branch(&format!("topic-{number}"));
+    }
+    session.refresh();
+    session.press(&format!("h{}k", "j".repeat(20)));
+    let line = session.line_of("topic-28");
+
+    session.branch("topic-00");
+    session.refresh();
+
+    assert_eq!(session.line_of("topic-28"), line, "{}", session.dump());
+}
+
 #[test]
 fn a_wip_row_committed_elsewhere_closes_its_open_diff_to_the_file_list() {
     let mut session = Session::open(two_files_changed(), 150, 30);

@@ -367,6 +367,7 @@ impl App {
     /// place, and reads the shown detail and diff again.
     pub fn reload(&mut self, refs: &Refs, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selection_at(self.graph_row);
+        let (graph_row, sidebar_row) = (self.graph_row, self.sidebar_row);
         let place_among_commits = self
             .graph_row
             .saturating_sub(usize::from(self.worktree_dirty));
@@ -397,6 +398,9 @@ impl App {
                     .position(|entry| entry.id() == Some(id.as_str()))
             })
             .unwrap_or_else(|| first_ref(&self.sidebar));
+
+        self.graph_offset = kept_offset(self.graph_offset, graph_row, self.graph_row);
+        self.sidebar_offset = kept_offset(self.sidebar_offset, sidebar_row, self.sidebar_row);
     }
 
     #[must_use]
@@ -1069,6 +1073,17 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::PreviousMatch
         | Action::Quit => current,
     }
+}
+
+/// Where a view that started at `offset` starts once a reload moved its selection from
+/// row `before` to row `after`. A view at its top stays there, so what arrives above
+/// shows; a scrolled one keeps the selection on its line.
+const fn kept_offset(offset: usize, before: usize, after: usize) -> usize {
+    if offset == 0 {
+        return 0;
+    }
+
+    after.saturating_sub(before.saturating_sub(offset))
 }
 
 /// The sidebar's lines: each section that has refs, under a heading that counts them.

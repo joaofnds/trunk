@@ -199,6 +199,11 @@ impl Session {
         self.rows().iter().any(|row| row.contains(text))
     }
 
+    /// The line of the screen `text` first shows on.
+    fn line_of(&self, text: &str) -> Option<usize> {
+        self.rows().iter().position(|row| row.contains(text))
+    }
+
     fn footer(&self) -> String {
         self.rows().last().cloned().unwrap_or_default()
     }
