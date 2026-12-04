@@ -450,28 +450,17 @@ async fn admit(
 }
 
 /// What the request head `head` is answered with: the response that lets it in,
-/// with the room its session takes, or the refusal. The accounts are counted and
-/// Tailscale is asked how this machine stands only for an upgrade that could be let
-/// in.
+/// with the room its session takes, or the refusal. Tailscale is asked how this
+/// machine stands only for an upgrade that passed every check of the request, and
+/// only an upgrade from the owner has the accounts counted or ends the listener for
+/// an update, so nobody else makes the listener start a process or stop.
 async fn answer(
     head: &[u8],
     admission: &Admission,
     executable: &Executable,
     sessions: &Sessions,
 ) -> Result<(String, Room), Refused> {
-    if executable.is_replaced() {
-        return Err(Refused::Updated);
-    }
-
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
-    match others(admission).await {
-        Ok(None) => {}
-        Ok(Some(others)) => return Err(Refused::OthersSignIn(others)),
-        Err(error) => {
-            eprintln!("trunk serve: {error}");
-            return Err(Refused::NoAccounts);
-        }
-    }
     let asked = admission
         .tailscale
         .status_before(admission.deadlines.passed(Deadline::Tailscale));
@@ -480,6 +469,18 @@ async fn answer(
         Refused::NoStatus
     })?;
     let accepted = upgrade.answer(&own)?;
+    if executable.is_replaced() {
+        return Err(Refused::Updated);
+    }
+
+    match others(admission).await {
+        Ok(None) => {}
+        Ok(Some(others)) => return Err(Refused::OthersSignIn(others)),
+        Err(error) => {
+            eprintln!("trunk serve: {error}");
+            return Err(Refused::NoAccounts);
+        }
+    }
     let room = sessions.room(admission.sessions_at_once)?;
 
     Ok((accepted, room))

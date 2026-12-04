@@ -103,8 +103,8 @@ file.
 On a Mac with another account a person signs in to, a process of that account could
 read the secret where the next two residuals say, and then commit, push and run the
 repository's hooks as the user, so Trunk does not offer sharing there either. The
-listener counts the accounts when it starts and again at every upgrade that passes
-the checks that need nothing but the request, about 50 ms of `dscl` each. When more
+listener counts the accounts when it starts and again at every upgrade from the
+owner, about 50 ms of `dscl` each. When more
 than one counts it refuses, or refuses the upgrade with `503`, and ends, saying why in
 its last-exit line (João, 2026-12-03). The account rule counts an account with a UID of 500 or more
 or with a password, and the Guest account when the login window offers it, and leaves

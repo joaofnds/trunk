@@ -758,6 +758,39 @@ fn a_listener_on_a_mac_that_gains_an_account_a_person_signs_in_to_refuses_the_ne
 }
 
 #[test]
+fn a_listener_refuses_an_upgrade_from_another_login_before_it_counts_the_accounts() {
+    let harness = harness();
+    let listening = harness.listen();
+    harness.accounts_are(&["ada", "eve"]);
+
+    let refused = listening.upgrade(Some("eve@example.com")).err();
+
+    assert_eq!(refused, Some(403));
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_refuses_a_request_without_the_secret_as_not_through_serve() {
+    let harness = harness().with_a_trunk_of_its_own();
+    let listening = harness.listen();
+    harness.update_trunk();
+
+    let refused = listening.upgrade_not_through_serve(OWNER).err();
+
+    assert_eq!(refused, Some(404));
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_refuses_an_upgrade_from_another_login_as_such() {
+    let harness = harness().with_a_trunk_of_its_own();
+    let listening = harness.listen();
+    harness.update_trunk();
+
+    let refused = listening.upgrade(Some("eve@example.com")).err();
+
+    assert_eq!(refused, Some(403));
+}
+
+#[test]
 fn a_listener_running_as_many_sessions_as_it_may_turns_the_next_upgrade_away() {
     let listening = harness().with_sessions_at_once(1).listen();
     let _first = listening.upgrade(OWNER).unwrap();

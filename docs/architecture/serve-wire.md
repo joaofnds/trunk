@@ -158,16 +158,17 @@ connection in only when all of these hold:
 
 The checks that need nothing but the request run first: a request without the secret,
 and an upgrade with no login or with an `Origin`, is refused before anything else is
-asked. Then the Mac's accounts are counted, given five seconds. When they cannot be
+asked. Then the status is read afresh, from the Tailscale client, given five seconds. A
+connection that fails the `Host`, login or address check is answered `403 Forbidden`
+and closed. One that arrives while the status cannot be read or says Tailscale is not
+connected, or once the listener is ending, is answered `503 Service Unavailable` and
+closed, since nobody can then be told to be its owner. Only an upgrade from the owner
+has the Mac's accounts counted, given five seconds, so a device of another login makes
+the listener start the Tailscale client and nothing else. When the accounts cannot be
 read the upgrade is answered `503`. When more than one account a person signs in to
 counts, or a directory server's accounts can sign in, the upgrade is answered `503` and
-the listener ends as on a signal, writing why
-to its last-exit line, since the Mac no longer shares. Then the status is read
-afresh, from the Tailscale client, given five seconds. A connection that fails the
-`Host`, login or address check is answered `403 Forbidden` and closed. One that arrives while
-the status cannot be read or says Tailscale is not connected, or once the listener is
-ending, is answered `503 Service Unavailable` and closed, since nobody can then be told
-to be its owner. A refused connection starts nothing.
+the listener ends as on a signal, writing why to its last-exit line, since the Mac no
+longer shares. A refused connection starts no session.
 
 At most sixteen sessions run at once, counting the ones let in and not yet started.
 Each costs a process of about 26 MB, so sixteen hold about 420 MB, well past the
@@ -180,9 +181,11 @@ the listener says `turned away a connection, as 8 wait to be let in`, so a calle
 opens connections faster than they are refused holds no more than eight, each with one
 Tailscale client asked.
 
-Before it lets a connection in, the listener checks that its own executable is the one
-it started from, by device, inode and modification time. Once an update has replaced
-it, the connection is answered `503 Service Unavailable`, the listener ends its
+Once an upgrade has passed the checks that name its owner, and before the accounts
+are counted, the listener checks that its own executable is the one it started from,
+by device, inode and modification time, so only the owner's upgrade restarts it. Once
+an update has replaced it, the upgrade is answered `503 Service Unavailable`, the
+listener ends its
 sessions as on a signal, waiting thirty seconds at most, and then replaces its own
 process with the program at the same path and the same arguments, which listens again
 on the same port. A session still running then ends once its command answers, when it
