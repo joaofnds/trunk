@@ -1,80 +1,22 @@
 //! What the screen shows and which row is selected, and how a key changes that.
 
+mod notices;
+
 use trunk_git::types::GraphCommit;
 
 use std::collections::BTreeMap;
-use std::process::ExitStatus;
-use std::{fmt, mem};
 
 use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection};
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
 use crate::search::Pattern;
-use crate::staging::{Part, Refusal, Staging};
+use crate::staging::{Part, Staging};
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
 
-/// What the footer says in place of the keys, until what caused it is over.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Notice {
-    /// The repository would not read again, so the app shows it as it last read.
-    ReadFailed(String),
-    /// Changes on disk will not be followed.
-    NotFollowing(String),
-    /// The path asked to edit is not a file in the working tree, as a deleted file's is
-    /// not, so no editor opened.
-    NotAFile(RepoPath),
-    EditorFailed(EditorFailure),
-    /// The changes asked to move stayed where they were.
-    NotStaged(Staging, Refusal),
-    /// No commit in the graph holds what the search looked for.
-    NotFound(Pattern),
-}
-
-impl fmt::Display for Notice {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ReadFailed(reason) => {
-                write!(formatter, "could not read the repository: {reason}")
-            }
-            Self::NotFollowing(reason) => write!(formatter, "not following changes: {reason}"),
-            Self::NotAFile(path) => write!(formatter, "{path} is not a file in the working tree"),
-            Self::EditorFailed(EditorFailure::Start(reason)) => {
-                write!(formatter, "could not start the editor: {reason}")
-            }
-            Self::EditorFailed(EditorFailure::Exit(status)) => {
-                write!(formatter, "the editor ended with {status}")
-            }
-            Self::NotStaged(staging, refusal) => {
-                write!(formatter, "could not {staging}: {refusal}")
-            }
-            Self::NotFound(pattern) => write!(formatter, "no commit matches \"{pattern}\""),
-        }
-    }
-}
-
-impl Notice {
-    /// Whether the notice tells of something the last key did, so the next key ends it,
-    /// where the others hold for as long as what caused them does.
-    const fn ends_with_the_next_key(&self) -> bool {
-        match self {
-            Self::NotAFile(_) | Self::EditorFailed(_) | Self::NotStaged(..) | Self::NotFound(_) => {
-                true
-            }
-            Self::ReadFailed(_) | Self::NotFollowing(_) => false,
-        }
-    }
-}
-
-/// How an editor the terminal was handed to failed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum EditorFailure {
-    /// It would not start, for the reason given.
-    Start(String),
-    /// It ended with this status, other than success.
-    Exit(ExitStatus),
-}
+use notices::Notices;
+pub use notices::{EditorFailure, Notice};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
@@ -277,8 +219,7 @@ pub struct App {
     prompt: Option<String>,
     /// What the last search looked for.
     pattern: Option<Pattern>,
-    /// Every notice still in force, oldest first. The footer shows the newest.
-    notices: Vec<Notice>,
+    notices: Notices,
     pub quit: bool,
 }
 
@@ -323,23 +264,20 @@ impl App {
             detail_file: 0,
             diff_row: 0,
             diff_offset: 0,
-            notices: Vec::new(),
+            notices: Notices::default(),
             quit: false,
         }
     }
 
     /// Notes `notice` over the others, in place of one of its kind.
     pub fn note(&mut self, notice: Notice) {
-        self.notices
-            .retain(|noted| mem::discriminant(noted) != mem::discriminant(&notice));
-
-        self.notices.push(notice);
+        self.notices.note(notice);
     }
 
     /// The newest notice in force.
     #[must_use]
     pub fn notice(&self) -> Option<&Notice> {
-        self.notices.last()
+        self.notices.newest()
     }
 
     /// Takes the repository's refs and history as they are now, keeping the reader's
@@ -362,8 +300,7 @@ impl App {
         self.commits = commits;
         self.worktree_dirty = worktree_dirty;
         self.revision += 1;
-        self.notices
-            .retain(|notice| !matches!(notice, Notice::ReadFailed(_)));
+        self.notices.read_succeeded();
 
         let last_row = self.row_count().saturating_sub(1);
         let same_place = place_among_commits + usize::from(self.worktree_dirty);
@@ -666,8 +603,7 @@ impl App {
     /// Applies `action`, where a page is `page` rows of the focused pane, and returns the
     /// job it asks of the loop, if it asks one.
     pub fn apply(&mut self, action: Action, page: usize) -> Option<Job> {
-        self.notices
-            .retain(|notice| !notice.ends_with_the_next_key());
+        self.notices.key_pressed();
 
         if self.help {
             self.help = false;
