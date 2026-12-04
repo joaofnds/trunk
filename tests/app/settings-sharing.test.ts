@@ -42,11 +42,8 @@ describe("the sharing setting", () => {
 			expect(
 				await within(dialog).findByText("Sharing is available on macOS."),
 			).toBeTruthy();
-			expect(
-				within(dialog).getByRole("switch", {
-					name: "Share this Mac's repositories",
-				}),
-			).toBeDisabled();
+			expect(within(dialog).queryByRole("switch")).toBeNull();
+			expect(within(dialog).queryByText(/this Mac's repositories/)).toBeNull();
 		},
 	);
 
