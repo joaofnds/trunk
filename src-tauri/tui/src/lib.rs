@@ -1,4 +1,5 @@
 pub mod app;
+pub mod detail;
 pub mod labels;
 pub mod loader;
 pub mod rails;
