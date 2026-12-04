@@ -153,6 +153,31 @@ fn a_file_no_longer_changed_closes_its_diff_to_the_file_list() {
 }
 
 #[test]
+fn a_wip_row_committed_elsewhere_closes_its_open_diff_to_the_file_list() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    let a_edited = lines_with(&[(2, "EDITED")]);
+    session.write("a.txt", &a_edited);
+    session.write("b.txt", "beta\ngamma\ndelta\n");
+    session.refresh();
+    session.press("k<enter>j<enter>");
+
+    session.commit(
+        &[
+            ("a.txt", Some(&a_edited)),
+            ("b.txt", Some("beta\ngamma\ndelta\n")),
+        ],
+        "third: commit both edits",
+    );
+    session.refresh();
+
+    assert!(
+        !session.shows(" DIFF") && session.footer().starts_with(" ? keys   j/k file"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
 fn a_selected_commit_that_is_gone_leaves_the_selection_at_its_place_among_the_commits() {
     let (dir, repo) = fixture();
     crate::fixture::commit_files(&repo, &[("a.txt", Some("1\n"))], "one");

@@ -441,9 +441,9 @@ impl App {
     }
 
     /// Shows `read` as the detail of `selection`. Another row's detail shows from its
-    /// first line. The same row's, read again, keeps the selected file, by its changes and
-    /// path, and the scroll, and closes the diff when that file is no longer among the
-    /// row's.
+    /// first line, with the diff closed, as the open diff was of a file of the row before.
+    /// The same row's, read again, keeps the selected file, by its changes and path, and
+    /// the scroll, and closes the diff when that file is no longer among the row's.
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
         let same_row = self
             .detail
@@ -460,6 +460,7 @@ impl App {
         if !same_row {
             self.detail_offset = 0;
             self.detail_file = 0;
+            self.close_diff();
             return;
         }
         let Some((changeset, path)) = selected else {

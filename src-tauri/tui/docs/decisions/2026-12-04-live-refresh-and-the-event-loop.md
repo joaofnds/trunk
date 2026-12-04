@@ -42,8 +42,9 @@ working tree turns dirty or clean, which moves every commit one row. When the se
 commit is gone (amended, rebased, dropped), the selection keeps its place among the
 commits, not among the rows: an amend that also cleans the working tree removes the WIP
 row and replaces the commit, and the replacement is what takes that place. When the WIP
-row was selected and is gone, the selection moves to the first commit. When the open
-diff's file is no longer among the row's files, the diff closes to the file list. A
+row was selected and is gone, the selection moves to the first commit. When the
+selection moves to another row this way, or the open diff's file is no longer among the
+row's files, the diff closes to the file list. A
 label is not an identity in the sidebar: remote branches show their bare names, so
 `origin/main` and `upstream/main` share one, and a stash's label carries its position in
 the stash list, which every new stash shifts.
