@@ -7,6 +7,7 @@ use std::path::Path;
 use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
+use trunk_git::commit::{self, Commit};
 use trunk_git::diff::{Hunk, Line, Origin};
 use trunk_git::repository::index_entry;
 use trunk_git::types::GraphCommit;
@@ -104,6 +105,31 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 
     let theirs = repo.find_annotated_commit(theirs).unwrap();
     repo.merge(&[&theirs], None, None).unwrap();
+}
+
+pub fn oid(hex: &str) -> Oid {
+    Oid::from_str(hex).unwrap()
+}
+
+/// A commit's record under the id `hex` spells, with no message, no parents, and
+/// nobody's name on it.
+pub fn blank_commit(hex: &str) -> Commit {
+    let nobody = commit::Signature {
+        name: String::new(),
+        email: String::new(),
+        time: 0,
+        offset_minutes: 0,
+    };
+
+    Commit {
+        oid: oid(hex),
+        summary: String::new(),
+        body: None,
+        message: String::new(),
+        author: nobody.clone(),
+        committer: nobody,
+        parents: Vec::new(),
+    }
 }
 
 /// A commit as the graph lists it, on the first lane with no parents and no refs.

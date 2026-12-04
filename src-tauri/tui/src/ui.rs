@@ -1,6 +1,7 @@
 //! Draws the app: tab bar, sidebar, graph pane or diff, detail pane, key hints, and the
 //! list of every key over them when it is open.
 
+use git2::Oid;
 use ratatui::Frame;
 use ratatui::buffer::CellWidth;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
@@ -8,11 +9,12 @@ use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
+use trunk_git::commit::Commit;
 use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, NOT_FOLLOWING, Row, Section};
-use crate::detail::{ChangedFile, Changes, Commit, Detail, Group, Status, Uncommitted};
+use crate::detail::{ChangedFile, Changes, Detail, Group, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
 use crate::staging::{Part, Staging};
 use crate::{labels, theme};
@@ -779,10 +781,9 @@ fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
     let (title, Listing { lines, file_rows }) = match app.detail() {
         None => (String::new(), Listing::default()),
-        Some(Ok(Detail::Commit(commit, changes))) => (
-            short_hash(&commit.oid).to_owned(),
-            commit_lines(commit, changes, width),
-        ),
+        Some(Ok(Detail::Commit(commit, changes))) => {
+            (short_hash(commit.oid), commit_lines(commit, changes, width))
+        }
         Some(Ok(Detail::Uncommitted(uncommitted))) => {
             ("WIP".to_owned(), uncommitted_lines(uncommitted, width))
         }
@@ -838,8 +839,10 @@ const fn strong() -> Style {
 }
 
 /// The first seven characters of a hash, as the GUI shortens one.
-fn short_hash(oid: &str) -> &str {
-    oid.get(..SHA_WIDTH).unwrap_or(oid)
+fn short_hash(oid: Oid) -> String {
+    let mut hash = oid.to_string();
+    hash.truncate(SHA_WIDTH);
+    hash
 }
 
 fn text_lines(text: &str, width: usize, style: Style) -> Vec<Line<'static>> {
@@ -919,7 +922,7 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
         lines.push(Line::default());
     }
 
-    let badge = format!(" {:<2} ", labels::initials(&commit.author_name));
+    let badge = format!(" {:<2} ", labels::initials(&commit.author.name));
     let indent = " ".repeat(cells(&badge) + 1);
     let beside = width.saturating_sub(indent.len());
     let muted = Style::new().fg(theme::TEXT_MUTED);
@@ -932,11 +935,11 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
                 .add_modifier(Modifier::BOLD),
         ),
         Span::raw(" "),
-        Span::styled(truncate(&commit.author_name, beside), strong()),
+        Span::styled(truncate(&commit.author.name, beside), strong()),
     ]));
     for text in [
-        commit.author_email.clone(),
-        labels::date_time(commit.author_time, commit.author_offset_minutes),
+        commit.author.email.clone(),
+        labels::date_time(commit.author.time, commit.author.offset_minutes),
     ] {
         lines.push(Line::from(vec![
             Span::raw(indent.clone()),
@@ -961,7 +964,7 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
 
 /// "Parent" or "Parents", then each parent's short hash, the first in the accent tone
 /// as the GUI's first-parent chip is, running on to further lines when they fill one.
-fn parent_lines(parents: &[String], width: usize) -> Vec<Line<'static>> {
+fn parent_lines(parents: &[Oid], width: usize) -> Vec<Line<'static>> {
     let label = if parents.len() > 1 {
         "Parents"
     } else {
@@ -971,7 +974,7 @@ fn parent_lines(parents: &[String], width: usize) -> Vec<Line<'static>> {
     let mut spans = vec![Span::styled(label, Style::new().fg(theme::TEXT_SUBTLE))];
     let mut used = label.len();
     for (index, parent) in parents.iter().enumerate() {
-        let hash = short_hash(parent);
+        let hash = short_hash(*parent);
         if used + GAP.len() + hash.len() > width && used > label.len() {
             lines.push(Line::from(std::mem::take(&mut spans)));
             spans.push(Span::raw(" ".repeat(label.len())));
@@ -985,8 +988,8 @@ fn parent_lines(parents: &[String], width: usize) -> Vec<Line<'static>> {
             Style::new().fg(theme::TEXT).bg(theme::CHIP)
         };
         spans.push(Span::raw(GAP));
-        spans.push(Span::styled(hash.to_owned(), style));
         used += GAP.len() + hash.len();
+        spans.push(Span::styled(hash, style));
     }
     lines.push(Line::from(spans));
     lines
@@ -1231,6 +1234,7 @@ fn cells(text: &str) -> usize {
 mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
+    use trunk_git::commit::{Commit, Signature};
     use trunk_git::refs::{Head, LocalBranch, Refs};
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
@@ -1241,10 +1245,10 @@ mod tests {
     use super::{draw, hints, keys, page};
     use crate::app::{Action, App, Motion, Notice};
     use crate::detail::{
-        ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
+        ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use crate::diff::FileDiff;
-    use crate::fixture::{diff_line, hunk};
+    use crate::fixture::{blank_commit, diff_line, hunk, oid};
     use crate::{keymap, theme};
 
     const NOW_MINUTE: i64 = 30_000_000;
@@ -1508,7 +1512,7 @@ mod tests {
 
     #[test]
     fn the_footer_in_the_files_offers_the_diff_and_the_editor() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
         app.apply(Action::FocusRight, 1);
 
         let hints = footer(&mut app);
@@ -1930,14 +1934,16 @@ mod tests {
 
     fn detail_commit() -> Commit {
         Commit {
-            oid: "1234567890abcdef".to_owned(),
             summary: "feat: add search".to_owned(),
             body: Some("Why it matters.".to_owned()),
-            author_name: "Ada Lovelace".to_owned(),
-            author_email: "ada@example.invalid".to_owned(),
-            author_time: 1_796_343_240,
-            author_offset_minutes: 0,
-            parents: vec!["1111111aaaa".to_owned(), "2222222bbbb".to_owned()],
+            author: Signature {
+                name: "Ada Lovelace".to_owned(),
+                email: "ada@example.invalid".to_owned(),
+                time: 1_796_343_240,
+                offset_minutes: 0,
+            },
+            parents: vec![oid("1111111aaaa"), oid("2222222bbbb")],
+            ..blank_commit("1234567890abcdef")
         }
     }
 
@@ -1989,7 +1995,7 @@ mod tests {
     fn a_commit_with_no_changed_files_shows_its_detail_from_the_top() {
         let mut commit = detail_commit();
         commit.body = Some("A line of the body.\n".repeat(30));
-        let mut app = detail_app(Ok(Detail::Commit(
+        let mut app = detail_app(Ok(Detail::of_commit(
             commit,
             Changes {
                 files: Vec::new(),
@@ -2005,7 +2011,7 @@ mod tests {
 
     #[test]
     fn the_detail_pane_shows_the_commit_message_author_date_and_parents() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2031,7 +2037,7 @@ mod tests {
 
     #[test]
     fn each_changed_file_shows_its_status_then_its_name_then_its_folder() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2052,7 +2058,7 @@ mod tests {
             files: vec![changed("src/a.rs", Some("lib/a.rs"), Status::Renamed)],
             ..Changes::default()
         };
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), changes)));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2069,7 +2075,7 @@ mod tests {
             body: Some("one two three four five six seven eight nine ten eleven".to_owned()),
             ..detail_commit()
         };
-        let mut app = detail_app(Ok(Detail::Commit(commit, Changes::default())));
+        let mut app = detail_app(Ok(Detail::of_commit(commit, Changes::default())));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2089,7 +2095,7 @@ mod tests {
             summary: "x".repeat(50),
             ..detail_commit()
         };
-        let mut app = detail_app(Ok(Detail::Commit(commit, Changes::default())));
+        let mut app = detail_app(Ok(Detail::of_commit(commit, Changes::default())));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2100,7 +2106,7 @@ mod tests {
     #[test]
     fn a_single_parent_and_a_single_file_are_named_in_the_singular() {
         let commit = Commit {
-            parents: vec!["1111111aaaa".to_owned()],
+            parents: vec![oid("1111111aaaa")],
             ..detail_commit()
         };
         let changes = Changes {
@@ -2108,7 +2114,7 @@ mod tests {
             insertions: 1,
             deletions: 0,
         };
-        let mut app = detail_app(Ok(Detail::Commit(commit, changes)));
+        let mut app = detail_app(Ok(Detail::of_commit(commit, changes)));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2119,7 +2125,7 @@ mod tests {
 
     #[test]
     fn the_first_parent_takes_the_accent_tone_and_the_rest_the_neutral_one() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
 
         let (first, second) = (style_of(&mut app, "1111111"), style_of(&mut app, "2222222"));
 
@@ -2129,7 +2135,7 @@ mod tests {
 
     #[test]
     fn line_counts_are_in_the_diff_colours() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
 
         let colours = (style_of(&mut app, "+12").fg, style_of(&mut app, "−4").fg);
 
@@ -2144,7 +2150,7 @@ mod tests {
                     files: vec![changed("zzz", None, $status)],
                     ..Changes::default()
                 };
-                let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
+                let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), changes)));
 
                 let style = style_of(&mut app, concat!(" ", $letter, "  zzz"));
 
@@ -2279,7 +2285,7 @@ mod tests {
 
     #[test]
     fn the_selected_file_is_highlighted_while_the_detail_pane_has_the_focus() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
 
         app.apply(Action::Move(Motion::Down), 1);
@@ -2316,7 +2322,7 @@ mod tests {
 
     #[test]
     fn selecting_the_last_file_scrolls_the_detail_pane_just_far_enough_to_show_it() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
         app.apply(Action::Move(Motion::Bottom), 1);
 
@@ -2350,7 +2356,7 @@ mod tests {
 
     #[test]
     fn the_focused_detail_pane_shows_its_title_in_the_accent_colour() {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
         let unfocused = style_of(&mut app, "1234567").fg;
 
         app.apply(Action::NextPane, 1);
@@ -2391,7 +2397,7 @@ mod tests {
     /// The app with the detail of [`detail_changes`] shown and the diff of its first
     /// file, `src/app.rs`, open and focused.
     fn diff_app(read: Result<FileDiff, String>) -> App {
-        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let mut app = detail_app(Ok(Detail::of_commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
         app.apply(Action::Open, 1);
         app.show_diff(
@@ -2535,7 +2541,7 @@ mod tests {
 
     #[test]
     fn a_file_name_too_long_for_the_diff_title_ends_before_its_position() {
-        let mut app = detail_app(Ok(Detail::Commit(
+        let mut app = detail_app(Ok(Detail::of_commit(
             detail_commit(),
             Changes {
                 files: vec![changed(

@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use git2::{Diff, Oid, Patch, Repository};
+use git2::{Diff, Patch, Repository};
 use trunk_git::diff::{
     DiffRequestOptions, Hunk, commit_diff, file_index, head_tree, hunks_of, new_diff_options,
     staged_view_diff, unstaged_view_diff, workdir_diff_opts,
@@ -120,11 +120,9 @@ pub(crate) fn diff_of<'r>(
     file_path: &RepoPath,
 ) -> Result<Diff<'r>, TrunkError> {
     match changeset {
-        Changeset::Commit(oid) => commit_diff(
-            repo,
-            &repo.find_commit(Oid::from_str(oid)?)?,
-            &mut new_diff_options(),
-        ),
+        Changeset::Commit(oid) => {
+            commit_diff(repo, &repo.find_commit(*oid)?, &mut new_diff_options())
+        }
         Changeset::Conflicted => Ok(repo.diff_tree_to_workdir(
             head_tree(repo)?.as_ref(),
             Some(&mut workdir_diff_opts(file_path.as_bytes())),
@@ -198,7 +196,7 @@ mod tests {
         commit_files(&repo, &[("a", Some("one\ntwo\nthree\n"))], "first");
         let second = commit_files(&repo, &[("a", Some("one\n2\nthree\n"))], "second");
 
-        let diff = read(&repo, &Changeset::Commit(second.to_string()), &"a".into()).unwrap();
+        let diff = read(&repo, &Changeset::Commit(second), &"a".into()).unwrap();
 
         assert_eq!(
             diff,
@@ -246,7 +244,7 @@ mod tests {
         let edited = lines.replace("line 20\n", "line twenty\n");
         let moved = commit_files(&repo, &[("old", None), ("new", Some(&edited))], "move");
 
-        let diff = read(&repo, &Changeset::Commit(moved.to_string()), &"new".into()).unwrap();
+        let diff = read(&repo, &Changeset::Commit(moved), &"new".into()).unwrap();
 
         let changed: Vec<&Line> = diff.hunks[0]
             .lines
@@ -411,7 +409,7 @@ mod tests {
         commit_files(&repo, &[("a", Some("one\n"))], "first");
         let second = commit_files(&repo, &[("a", Some("one\ntwo"))], "second");
 
-        let diff = read(&repo, &Changeset::Commit(second.to_string()), &"a".into()).unwrap();
+        let diff = read(&repo, &Changeset::Commit(second), &"a".into()).unwrap();
 
         assert_eq!(
             diff.hunks[0].lines.last(),

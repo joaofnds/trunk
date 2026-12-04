@@ -1143,14 +1143,14 @@ mod tests {
 
     use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Motion, Notice, Section};
     use crate::detail::{
-        ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
+        ChangedFile, Changes, Changeset, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use trunk_git::diff::{Hunk, Origin};
     use trunk_git::search::Query;
 
     use crate::diff::FileDiff;
     use crate::fake_editor::exited_with;
-    use crate::fixture::{diff_line, graph_commit, hunk};
+    use crate::fixture::{blank_commit, diff_line, graph_commit, hunk, oid};
     use crate::staging::{Part, Staging};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
@@ -1888,19 +1888,8 @@ mod tests {
 
     /// Commit `c`, which changed `files`.
     fn commit_c(files: Vec<ChangedFile>) -> Detail {
-        let commit = Commit {
-            oid: "c".to_owned(),
-            summary: String::new(),
-            body: None,
-            author_name: String::new(),
-            author_email: String::new(),
-            author_time: 0,
-            author_offset_minutes: 0,
-            parents: Vec::new(),
-        };
-
-        Detail::Commit(
-            commit,
+        Detail::of_commit(
+            blank_commit("c"),
             Changes {
                 files,
                 ..Changes::default()
@@ -2009,8 +1998,8 @@ mod tests {
         two_hunks().hunks.swap_remove(position)
     }
 
-    fn wanted_diff(oid: &str, path: &str) -> (Changeset, RepoPath) {
-        (Changeset::Commit(oid.to_owned()), path.into())
+    fn wanted_diff(hex: &str, path: &str) -> (Changeset, RepoPath) {
+        (Changeset::Commit(oid(hex)), path.into())
     }
 
     #[test]
@@ -2128,7 +2117,7 @@ mod tests {
         app.apply(Action::Open, 10);
 
         app.show_diff(
-            Changeset::Commit("c".to_owned()),
+            Changeset::Commit(oid("c")),
             "one".into(),
             Ok(FileDiff::default()),
         );
@@ -2154,7 +2143,7 @@ mod tests {
         let mut app = files_app();
         app.apply(Action::Open, 10);
         app.show_diff(
-            Changeset::Commit("c".to_owned()),
+            Changeset::Commit(oid("c")),
             "one".into(),
             Ok(FileDiff::default()),
         );
@@ -2182,11 +2171,7 @@ mod tests {
         app.apply(Action::Move(Motion::PageDown), 4);
         app.apply(Action::Move(Motion::Down), 4);
         let moved = app.diff_row;
-        app.show_diff(
-            Changeset::Commit("c".to_owned()),
-            "two".into(),
-            Ok(two_hunks()),
-        );
+        app.show_diff(Changeset::Commit(oid("c")), "two".into(), Ok(two_hunks()));
 
         assert_eq!((moved, app.diff_row), (5, 0));
     }
@@ -2207,7 +2192,7 @@ mod tests {
         let mut shorter = two_hunks();
         shorter.hunks.pop();
 
-        app.show_diff(Changeset::Commit("c".to_owned()), "one".into(), Ok(shorter));
+        app.show_diff(Changeset::Commit(oid("c")), "one".into(), Ok(shorter));
 
         assert_eq!(app.diff_row, 3);
     }
@@ -2342,11 +2327,7 @@ mod tests {
     fn two_hunks_app() -> App {
         let mut app = files_app();
         app.apply(Action::Open, 10);
-        app.show_diff(
-            Changeset::Commit("c".to_owned()),
-            "one".into(),
-            Ok(two_hunks()),
-        );
+        app.show_diff(Changeset::Commit(oid("c")), "one".into(), Ok(two_hunks()));
         app
     }
 

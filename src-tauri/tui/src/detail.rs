@@ -10,6 +10,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use git2::{Delta, Diff, DiffDelta, Oid, Repository};
+use trunk_git::commit::Commit;
 use trunk_git::diff::{commit_diff, new_diff_options};
 use trunk_git::error::TrunkError;
 use trunk_git::status::dirty_status_options;
@@ -26,10 +27,16 @@ pub enum Selection {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
     Uncommitted(Uncommitted),
-    Commit(Commit, Changes),
+    Commit(Box<Commit>, Changes),
 }
 
 impl Detail {
+    /// The detail of `commit`, which made `changes`.
+    #[must_use]
+    pub fn of_commit(commit: Commit, changes: Changes) -> Self {
+        Self::Commit(Box::new(commit), changes)
+    }
+
     /// Every file the pane lists, in the order it lists them, each with the changes its
     /// diff shows.
     #[must_use]
@@ -39,7 +46,7 @@ impl Detail {
                 .files
                 .iter()
                 .map(|file| Listed {
-                    changeset: Changeset::Commit(commit.oid.clone()),
+                    changeset: Changeset::Commit(commit.oid),
                     file,
                 })
                 .collect(),
@@ -60,8 +67,8 @@ impl Detail {
 /// Which changes a file's diff shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Changeset {
-    /// A commit's, against its first parent, by the commit's full hash.
-    Commit(String),
+    /// A commit's, against its first parent.
+    Commit(Oid),
     /// A conflicted file's, as the working tree holds it against HEAD, its conflict
     /// markers among them.
     Conflicted,
@@ -135,24 +142,9 @@ pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkErr
         Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
         Selection::Commit(oid) => {
             let (commit, changes) = commit(repo, Oid::from_str(oid)?)?;
-            Ok(Detail::Commit(commit, changes))
+            Ok(Detail::of_commit(commit, changes))
         }
     }
-}
-
-/// A commit's message, author and parents.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Commit {
-    pub oid: String,
-    pub summary: String,
-    pub body: Option<String>,
-    pub author_name: String,
-    pub author_email: String,
-    /// Seconds since the epoch.
-    pub author_time: i64,
-    /// The author's offset from UTC when they wrote it.
-    pub author_offset_minutes: i32,
-    pub parents: Vec<String>,
 }
 
 /// The files a change touched and the lines it added and removed.
@@ -228,31 +220,7 @@ pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), TrunkErr
     let commit = repo.find_commit(oid)?;
     let diff = commit_diff(repo, &commit, &mut new_diff_options())?;
 
-    let author = commit.author();
-    let detail = Commit {
-        oid: oid.to_string(),
-        summary: commit
-            .summary()
-            .ok()
-            .flatten()
-            .unwrap_or_default()
-            .to_owned(),
-        body: commit
-            .body()
-            .ok()
-            .flatten()
-            .map(|body| body.trim_end().to_owned()),
-        author_name: author.name().unwrap_or_default().to_owned(),
-        author_email: author.email().unwrap_or_default().to_owned(),
-        author_time: author.when().seconds(),
-        author_offset_minutes: author.when().offset_minutes(),
-        parents: commit
-            .parent_ids()
-            .map(|parent| parent.to_string())
-            .collect(),
-    };
-
-    Ok((detail, changes(&diff)?))
+    Ok((Commit::of(&commit), changes(&diff)?))
 }
 
 /// The working tree's changes, read as the GUI's `get_status_inner` reads them: a staged
@@ -321,8 +289,8 @@ mod tests {
     use std::fs;
 
     use super::{
-        ChangedFile, Changes, Commit, Detail, RepoPath, Selection, Status, Uncommitted, commit,
-        read, uncommitted,
+        ChangedFile, Changes, Detail, RepoPath, Selection, Status, Uncommitted, commit, read,
+        uncommitted,
     };
     use crate::fixture::{commit_files, conflict, fixture, stage, stage_move};
 
@@ -337,33 +305,6 @@ mod tests {
     #[test]
     fn a_path_that_is_not_utf_8_reads_with_a_replacement_character() {
         assert_eq!(RepoPath::from(&b"caf\xe9"[..]).to_string(), "caf\u{fffd}");
-    }
-
-    #[test]
-    fn a_commit_carries_its_message_author_and_parents() {
-        let (_dir, repo) = fixture();
-        let first = commit_files(&repo, &[("a", Some("1\n"))], "first");
-        let second = commit_files(
-            &repo,
-            &[("a", Some("2\n"))],
-            "feat: two\n\nWhy it matters.\n",
-        );
-
-        let (detail, _) = commit(&repo, second).unwrap();
-
-        assert_eq!(
-            detail,
-            Commit {
-                oid: second.to_string(),
-                summary: "feat: two".to_owned(),
-                body: Some("Why it matters.".to_owned()),
-                author_name: "Ada Lovelace".to_owned(),
-                author_email: "ada@example.invalid".to_owned(),
-                author_time: 90_000,
-                author_offset_minutes: 60,
-                parents: vec![first.to_string()],
-            }
-        );
     }
 
     #[test]
@@ -540,6 +481,6 @@ mod tests {
         let detail = read(&repo, &Selection::Commit(root.to_string())).unwrap();
 
         let (commit, changes) = commit(&repo, root).unwrap();
-        assert_eq!(detail, Detail::Commit(commit, changes));
+        assert_eq!(detail, Detail::of_commit(commit, changes));
     }
 }
