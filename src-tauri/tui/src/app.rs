@@ -267,6 +267,11 @@ impl App {
         self.help
     }
 
+    /// Closes the key list, if it is open.
+    pub const fn dismiss_help(&mut self) {
+        self.help = false;
+    }
+
     #[must_use]
     pub const fn diff_shown(&self) -> bool {
         self.shown.diff

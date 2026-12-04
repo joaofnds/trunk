@@ -270,3 +270,13 @@ fn the_key_list_opens_with_a_question_mark_and_the_next_key_only_closes_it() {
         (true, false, 0)
     );
 }
+
+#[test]
+fn a_key_that_does_nothing_else_still_closes_the_key_list() {
+    let mut session = session();
+    session.press("?");
+
+    session.press("x");
+
+    assert!(!session.shows("Keys"), "{}", session.dump());
+}

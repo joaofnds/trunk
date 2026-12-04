@@ -8,14 +8,18 @@ use crate::app::{Action, App};
 use crate::ui;
 
 /// Applies what `key` does to `app`, drawn in `area`, which sets how far a page moves.
-/// A key's release, and a key that does nothing, change nothing.
+/// A key's release changes nothing, and a key that does nothing else closes the key
+/// list, which says any key closes it.
 pub fn press(app: &mut App, key: KeyEvent, area: Rect) {
     if key.kind != KeyEventKind::Press {
         return;
     }
-    if let Some(action) = action(key) {
-        let page = ui::page(area, app);
-        app.apply(action, page);
+    match action(key) {
+        Some(action) => {
+            let page = ui::page(area, app);
+            app.apply(action, page);
+        }
+        None => app.dismiss_help(),
     }
 }
 
