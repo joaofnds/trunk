@@ -32,6 +32,17 @@ impl FileDiff {
         starts
     }
 
+    /// The hunk whose header or lines, as the diff is drawn, are on `row`: none past the
+    /// last.
+    #[must_use]
+    pub fn hunk_at(&self, row: usize) -> Option<&Hunk> {
+        self.hunks
+            .iter()
+            .zip(self.hunk_starts())
+            .find(|(hunk, start)| (*start..=start + hunk.lines.len()).contains(&row))
+            .map(|(hunk, _)| hunk)
+    }
+
     /// The line of the file as it is now that the diff shows first from `row` down, as
     /// the diff is drawn: none when no row from there has one.
     #[must_use]
@@ -52,6 +63,22 @@ pub struct Hunk {
     /// The line of the old side the hunk starts on.
     pub old_start: u32,
     pub lines: Vec<DiffLine>,
+}
+
+impl Hunk {
+    /// Whether this is the hunk `shown` was, by the same lines starting on the same line
+    /// of the old side. The old side is the one an edit elsewhere leaves in place, as the
+    /// working tree changes under an unstaged diff and the index under a staged one.
+    #[must_use]
+    pub fn is_shown_as(&self, shown: &Self) -> bool {
+        let same_line = |(line, shown): (&DiffLine, &DiffLine)| {
+            line.origin == shown.origin && line.content == shown.content
+        };
+
+        self.old_start == shown.old_start
+            && self.lines.len() == shown.lines.len()
+            && self.lines.iter().zip(&shown.lines).all(same_line)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -13,7 +13,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::app::{App, Entry, Focus, Row, Section};
 use crate::detail::{ChangedFile, Changes, Commit, Detail, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
-use crate::staging::Staging;
+use crate::staging::{Part, Staging};
 use crate::{labels, theme};
 
 mod diff_pane;
@@ -256,25 +256,29 @@ fn hints(app: &App) -> Vec<Hint> {
         ],
         Focus::Detail => [("?", "keys"), ("j/k", "file"), ("enter", "diff")]
             .into_iter()
-            .chain(staging_hint(app.file_staging()))
+            .chain(staging_hint(app.staging_offered()))
             .chain([("e", "edit"), ("esc", "back"), ("h/l", "pane")])
             .collect(),
-        Focus::Diff => vec![
+        Focus::Diff => [
             ("?", "keys"),
             ("j/k", "scroll"),
             ("J/K", "file"),
             ("}/{", "hunk"),
-            ("e", "edit"),
-            ("esc", "back"),
-        ],
+        ]
+        .into_iter()
+        .chain(staging_hint(app.staging_offered()))
+        .chain([("e", "edit"), ("esc", "back")])
+        .collect(),
     }
 }
 
 /// The key that does `staging`, when there is one to do.
 fn staging_hint(staging: Option<Staging>) -> Option<Hint> {
     match staging? {
-        Staging::Stage(_) => Some(("s", "stage")),
-        Staging::Unstage(_) => Some(("u", "unstage")),
+        Staging::Stage(Part::File(_)) => Some(("s", "stage")),
+        Staging::Unstage(Part::File(_)) => Some(("u", "unstage")),
+        Staging::Stage(Part::Hunk(..)) => Some(("s", "stage hunk")),
+        Staging::Unstage(Part::Hunk(..)) => Some(("u", "unstage hunk")),
     }
 }
 
@@ -1422,6 +1426,31 @@ mod tests {
             hints.starts_with(" ? keys   j/k scroll   J/K file   }/{ hunk   e edit   esc back "),
             "{hints:?}"
         );
+    }
+
+    macro_rules! wip_diff_footer_cases {
+        ($($name:ident: [$($move:expr),*], $changeset:expr => $expected:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
+                app.apply(Action::FocusRight, 1);
+                $(app.apply($move, 1);)*
+                app.apply(Action::Open, 1);
+                app.show_diff($changeset, "a.rs".into(), Ok(sample_diff()));
+
+                let hints = footer(&mut app);
+
+                assert!(hints.starts_with($expected), "{hints:?}");
+            }
+        )*};
+    }
+
+    wip_diff_footer_cases! {
+        the_footer_in_an_unstaged_diff_offers_to_stage_the_hunk_on_top: [], Changeset::Unstaged
+            => " ? keys   j/k scroll   J/K file   }/{ hunk   s stage hunk   e edit   esc back ",
+        the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_on_top:
+            [Action::Down, Action::Down], Changeset::Staged
+            => " ? keys   j/k scroll   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
     }
 
     #[test]

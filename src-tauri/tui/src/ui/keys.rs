@@ -20,7 +20,7 @@ const KEYS: &[(&str, &str)] = &[
     ("J/K", "next or previous file"),
     ("}/{", "next or previous hunk"),
     ("e", "open the file in the editor"),
-    ("s/u", "stage or unstage the file"),
+    ("s/u", "stage or unstage the file, or the hunk on top"),
     ("R", "read the repository again"),
     ("h/l ←/→", "the pane to the left or right"),
     ("tab/S-tab", "cycle the panes"),
@@ -124,13 +124,13 @@ mod tests {
             .collect();
         let (left, top) = find(&rows, "┌");
         let (right, bottom) = find(&rows, "┘");
-        let longest: String = rows[top + 5][left..=right].concat();
+        let longest: String = rows[top + 10][left..=right].concat();
         let margin_gaps = [left.abs_diff(119 - right), top.abs_diff(39 - bottom)];
         assert_eq!(
             (bottom - top - 1, margin_gaps.iter().all(|&gap| gap <= 1)),
             (KEYS.len(), true),
             "{longest} {margin_gaps:?}"
         );
-        assert!(longest.ends_with("to a diff │"), "{longest}");
+        assert!(longest.ends_with("the hunk on top │"), "{longest}");
     }
 }

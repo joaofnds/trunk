@@ -117,3 +117,58 @@ fn s_while_another_git_holds_the_index_says_why_nothing_moved() {
         session.dump()
     );
 }
+
+/// `a.txt` of [`two_files_changed`] with its first and its twenty-fifth line rewritten, so
+/// its change is two hunks.
+fn two_hunks(lines: &str) -> String {
+    lines
+        .replace("line 1\n", "first rewritten\n")
+        .replace("line 25\n", "last rewritten\n")
+}
+
+/// The app open on [`two_files_changed`] with [`two_hunks`] in the working tree.
+fn two_unstaged_hunks() -> Session {
+    let dir = two_files_changed();
+    let path = dir.path().join("a.txt");
+    fs::write(&path, two_hunks(&fs::read_to_string(&path).unwrap())).unwrap();
+
+    Session::open(dir, 150, 30)
+}
+
+#[test]
+fn s_in_a_diff_stages_the_hunk_on_top_alone() {
+    let mut session = two_unstaged_hunks();
+    session.press("<enter><enter>");
+
+    session.press("s");
+
+    assert!(
+        !session.shows("first rewritten") && session.shows("last rewritten"),
+        "{}",
+        session.dump()
+    );
+}
+
+/// The app open on [`two_files_changed`] with [`two_hunks`] staged.
+fn two_staged_hunks() -> Session {
+    let dir = two_files_changed();
+    let repo = Repository::open(dir.path()).unwrap();
+    let lines = fs::read_to_string(dir.path().join("a.txt")).unwrap();
+    stage(&repo, &[("a.txt", &two_hunks(&lines))]);
+
+    Session::open(dir, 150, 30)
+}
+
+#[test]
+fn u_in_a_staged_diff_unstages_the_hunk_on_top_alone() {
+    let mut session = two_staged_hunks();
+    session.press("<enter><enter>");
+
+    session.press("u");
+
+    assert!(
+        !session.shows("first rewritten") && session.shows("last rewritten"),
+        "{}",
+        session.dump()
+    );
+}

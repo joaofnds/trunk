@@ -10,7 +10,7 @@ use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection}
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
-use crate::staging::{Refusal, Staging};
+use crate::staging::{Part, Refusal, Staging};
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
 
@@ -539,27 +539,29 @@ impl App {
         }
     }
 
-    /// What staging offers the selected file while the files have the focus: staging it
-    /// when it is listed unstaged, unstaging it when it is listed staged.
+    /// What staging offers where the focus is: the selected file while the files have it,
+    /// the hunk on top of its diff while the diff has it. A commit's file or a conflicted
+    /// one is offered nothing.
     #[must_use]
-    pub fn file_staging(&self) -> Option<Staging> {
-        if self.focus != Focus::Detail {
-            return None;
-        }
+    pub fn staging_offered(&self) -> Option<Staging> {
         let listed = self.selected_file()?;
         let path = listed.file.path.clone();
+        let part = match self.focus {
+            Focus::Detail => Part::File(path),
+            Focus::Diff => Part::Hunk(path, self.open_diff()?.hunk_at(self.diff_offset)?.clone()),
+            Focus::Sidebar | Focus::Graph => return None,
+        };
 
         match listed.changeset {
-            Changeset::Unstaged => Some(Staging::Stage(path)),
-            Changeset::Staged => Some(Staging::Unstage(path)),
+            Changeset::Unstaged => Some(Staging::Stage(part)),
+            Changeset::Staged => Some(Staging::Unstage(part)),
             Changeset::Commit(_) | Changeset::Conflicted => None,
         }
     }
 
-    /// The staging `action` asks of the selected file, when it is the one the file is
-    /// offered.
+    /// The staging `action` asks for, when it is the one offered.
     fn staging_asked(&self, action: Action) -> Option<Job> {
-        let staging = self.file_staging()?;
+        let staging = self.staging_offered()?;
         let offered = match staging {
             Staging::Stage(_) => Action::Stage,
             Staging::Unstage(_) => Action::Unstage,
@@ -575,16 +577,20 @@ impl App {
         Some((listed.changeset, listed.file.path.clone()))
     }
 
-    /// The line of the file the open diff shows on top, while the diff is the selected
-    /// file's.
+    /// The line of the file the open diff shows on top.
     fn line_on_top(&self) -> Option<u32> {
+        self.open_diff()?.new_line_at(self.diff_offset)
+    }
+
+    /// The diff open on the selected file, once it is read.
+    fn open_diff(&self) -> Option<&FileDiff> {
         if !self.shown.diff {
             return None;
         }
         let selected = self.selected_diff()?;
         let shown = self.diff.as_ref().filter(|shown| shown.of == selected)?;
 
-        shown.read.as_ref().ok()?.new_line_at(self.diff_offset)
+        shown.read.as_ref().ok()
     }
 
     #[must_use]
@@ -1046,7 +1052,7 @@ mod tests {
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
-    use crate::staging::Staging;
+    use crate::staging::{Part, Staging};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -1654,10 +1660,10 @@ mod tests {
 
     staging_cases! {
         s_on_an_unstaged_file_asks_to_stage_it:
-            wip_files_app(), [], Action::Stage => Some(Job::Staging(Staging::Stage("a".into()))),
+            wip_files_app(), [], Action::Stage => Some(Job::Staging(Staging::Stage(Part::File("a".into())))),
         s_on_a_staged_file_asks_for_nothing: wip_files_app(), [Action::Down], Action::Stage => None,
         u_on_a_staged_file_asks_to_unstage_it: wip_files_app(), [Action::Down], Action::Unstage
-            => Some(Job::Staging(Staging::Unstage("b".into()))),
+            => Some(Job::Staging(Staging::Unstage(Part::File("b".into())))),
         u_on_an_unstaged_file_asks_for_nothing: wip_files_app(), [], Action::Unstage => None,
         s_on_a_conflicted_file_asks_for_nothing: conflicted_files_app(), [], Action::Stage => None,
         u_on_a_conflicted_file_asks_for_nothing:
@@ -1665,6 +1671,46 @@ mod tests {
         s_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Stage => None,
         u_on_a_commits_file_asks_for_nothing: files_app(), [], Action::Unstage => None,
         s_on_the_graph_asks_for_nothing: wip_files_app(), [Action::Back], Action::Stage => None,
+        s_in_an_unstaged_diff_asks_to_stage_the_hunk_on_top: unstaged_diff_app(), [], Action::Stage
+            => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
+        s_on_a_line_inside_a_hunk_asks_to_stage_that_hunk:
+            unstaged_diff_app(), [Action::Down, Action::Down], Action::Stage
+            => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
+        s_on_the_last_line_of_a_hunk_asks_to_stage_that_hunk:
+            unstaged_diff_app(), [Action::Down, Action::Down, Action::Down], Action::Stage
+            => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(0))))),
+        s_after_the_next_hunk_asks_to_stage_that_hunk:
+            unstaged_diff_app(), [Action::NextHunk], Action::Stage
+            => Some(Job::Staging(Staging::Stage(Part::Hunk("a".into(), shown_hunk(1))))),
+        u_in_a_staged_diff_asks_to_unstage_the_hunk_on_top: staged_diff_app(), [], Action::Unstage
+            => Some(Job::Staging(Staging::Unstage(Part::Hunk("b".into(), shown_hunk(0))))),
+        u_in_an_unstaged_diff_asks_for_nothing: unstaged_diff_app(), [], Action::Unstage => None,
+        s_in_a_staged_diff_asks_for_nothing: staged_diff_app(), [], Action::Stage => None,
+        s_in_a_commits_diff_asks_for_nothing: two_hunks_app(), [], Action::Stage => None,
+        s_in_a_diff_still_showing_the_file_before_asks_for_nothing:
+            unstaged_diff_app(), [Action::NextFile], Action::Stage => None,
+    }
+
+    /// The app on the WIP row's files with the diff of `a`, unstaged, open on its two
+    /// hunks.
+    fn unstaged_diff_app() -> App {
+        let mut app = wip_files_app();
+        app.apply(Action::Open, 10);
+        app.show_diff(Changeset::Unstaged, "a".into(), Ok(two_hunks()));
+        app
+    }
+
+    /// The app on the WIP row's files with the diff of `b`, staged, open on its two hunks.
+    fn staged_diff_app() -> App {
+        let mut app = wip_files_app();
+        app.apply(Action::Down, 10);
+        app.apply(Action::Open, 10);
+        app.show_diff(Changeset::Staged, "b".into(), Ok(two_hunks()));
+        app
+    }
+
+    fn shown_hunk(position: usize) -> Hunk {
+        two_hunks().hunks.swap_remove(position)
     }
 
     fn wanted_diff(oid: &str, path: &str) -> (Changeset, RepoPath) {

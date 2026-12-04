@@ -41,6 +41,10 @@ deletion.
 an unstaged one again. A file HEAD does not have leaves the index and stays in the
 working tree, untracked.
 
+**Hunk**: one run of a file's changed lines, with the unchanged lines around it, as a
+diff shows it. Staging or unstaging a hunk moves its lines alone and leaves the file's
+other hunks where they were.
+
 **Conflicted file**: a file a merge, rebase or cherry-pick could not combine. The index
 holds its versions apart until it is resolved, and the working tree holds it with
 **conflict markers** around each conflict, so it is neither staged nor unstaged.
