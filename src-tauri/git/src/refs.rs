@@ -73,14 +73,14 @@ pub struct Refs {
 /// Returns the git error when HEAD will not read, or the branches, tags or stashes
 /// will not enumerate.
 pub fn list(repo: &mut Repository) -> Result<Refs, TrunkError> {
-    let head = head(repo)?;
-    let local = local_branches(repo, &head)?;
+    let checked_out = checked_out(repo)?;
+    let local = local_branches(repo, checked_out.as_deref())?;
     let remote = remote_tracking_branches(repo)?;
     let tags = tags(repo)?;
     let stashes = stashes(repo)?;
 
     Ok(Refs {
-        head,
+        head: head(checked_out.as_deref()),
         local,
         remote,
         tags,
@@ -88,25 +88,30 @@ pub fn list(repo: &mut Repository) -> Result<Refs, TrunkError> {
     })
 }
 
-/// HEAD's branch, read from its symbolic target so that a branch with no commit yet,
-/// as in a new repository, still counts as checked out.
-fn head(repo: &Repository) -> Result<Head, TrunkError> {
+/// The full name of the branch HEAD points at, read from its symbolic target so that
+/// a branch with no commit yet, as in a new repository, still counts as checked out.
+/// None when HEAD is a bare commit.
+fn checked_out(repo: &Repository) -> Result<Option<Vec<u8>>, TrunkError> {
     let reference = repo.find_reference("HEAD")?;
-    let branch = reference
-        .symbolic_target_bytes()
-        .and_then(|target| target.strip_prefix(b"refs/heads/"));
 
-    Ok(branch.map_or(Head::Detached, |name| {
-        Head::Branch(String::from_utf8_lossy(name).into_owned())
-    }))
+    Ok(reference.symbolic_target_bytes().map(<[u8]>::to_vec))
 }
 
-fn local_branches(repo: &Repository, head: &Head) -> Result<Vec<LocalBranch>, TrunkError> {
+fn head(checked_out: Option<&[u8]>) -> Head {
+    checked_out
+        .and_then(|target| target.strip_prefix(b"refs/heads/"))
+        .map_or(Head::Detached, |name| Head::Branch(lossy(name)))
+}
+
+fn local_branches(
+    repo: &Repository,
+    checked_out: Option<&[u8]>,
+) -> Result<Vec<LocalBranch>, TrunkError> {
     let branches = repo
         .branches(Some(BranchType::Local))?
         .filter_map(Result::ok)
         .map(|(branch, _)| {
-            let name = branch.name().ok().flatten().unwrap_or("").to_owned();
+            let name = branch.name_bytes().map(lossy).unwrap_or_default();
             let upstream = branch.upstream().ok();
             let tip = branch.get().peel_to_commit().ok();
             let (ahead, behind) = match (&upstream, &tip) {
@@ -117,10 +122,9 @@ fn local_branches(repo: &Repository, head: &Head) -> Result<Vec<LocalBranch>, Tr
             };
 
             LocalBranch {
-                is_head: *head == Head::Branch(name.clone()),
+                is_head: checked_out == Some(branch.get().name_bytes()),
                 name,
-                upstream: upstream
-                    .and_then(|upstream| upstream.name().ok().flatten().map(str::to_owned)),
+                upstream: upstream.and_then(|upstream| upstream.name_bytes().ok().map(lossy)),
                 tip: tip.as_ref().map(|tip| tip.id().to_string()),
                 ahead,
                 behind,
@@ -147,14 +151,11 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
             {
                 return None;
             }
-            let name = branch.name().ok().flatten()?.to_owned();
+            let name = lossy(branch.name_bytes().ok()?);
 
             Some(RemoteTrackingBranch {
                 name,
-                remote: reference
-                    .name()
-                    .ok()
-                    .and_then(|refname| remotes.name_of(refname)),
+                remote: remotes.name_of(&lossy(reference.name_bytes())),
                 tip: tip.map(|tip| tip.id().to_string()),
             })
         })
@@ -167,7 +168,7 @@ fn remote_tracking_branches(repo: &Repository) -> Result<Vec<RemoteTrackingBranc
 fn tags(repo: &Repository) -> Result<Vec<Tag>, TrunkError> {
     let mut found = Vec::new();
     repo.tag_foreach(|oid, name| {
-        found.push((oid, std::str::from_utf8(name).unwrap_or("").to_owned()));
+        found.push((oid, lossy(name)));
         true
     })?;
 
@@ -211,6 +212,12 @@ fn stashes(repo: &mut Repository) -> Result<Vec<Stash>, TrunkError> {
         .collect();
 
     Ok(stashes)
+}
+
+/// A ref's name as text, with any bytes that are not UTF-8 replaced, so that the
+/// reader still sees which ref it is.
+fn lossy(name: &[u8]) -> String {
+    String::from_utf8_lossy(name).into_owned()
 }
 
 #[cfg(test)]
@@ -262,6 +269,18 @@ mod tests {
     fn tag_tree_of(repo: &Repository, name: &str, commit: Oid) {
         let tree = repo.find_commit(commit).unwrap().tree().unwrap();
         repo.tag_lightweight(name, tree.as_object(), false).unwrap();
+    }
+
+    /// Writes refs straight into `packed-refs`, so their names can hold bytes that are
+    /// not UTF-8, which neither git2's API nor a macOS file name accepts.
+    fn pack_refs(repo: &Repository, names: &[&[u8]], target: Oid) {
+        let mut lines = Vec::new();
+        for name in names {
+            lines.extend_from_slice(format!("{target} ").as_bytes());
+            lines.extend_from_slice(name);
+            lines.push(b'\n');
+        }
+        std::fs::write(repo.path().join("packed-refs"), lines).unwrap();
     }
 
     fn fixture() -> (TempDir, Repository) {
@@ -422,5 +441,85 @@ mod tests {
                 stash(1, "On main: older", older),
             ]
         );
+    }
+
+    const LOSSY: &str = "caf\u{FFFD}";
+
+    #[test]
+    fn a_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        pack_refs(&repo, &[b"refs/heads/caf\xe9"], tip);
+
+        let refs = list(&mut repo).unwrap();
+
+        let mut names: Vec<&str> = refs
+            .local
+            .iter()
+            .map(|branch| branch.name.as_str())
+            .collect();
+        names.sort_unstable();
+        assert_eq!(names, [LOSSY, "main"]);
+    }
+
+    #[test]
+    fn a_remote_tracking_branch_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        pack_refs(&repo, &[b"refs/remotes/origin/caf\xe9"], tip);
+
+        let refs = list(&mut repo).unwrap();
+
+        let names: Vec<&str> = refs
+            .remote
+            .iter()
+            .map(|branch| branch.name.as_str())
+            .collect();
+        assert_eq!(names, [format!("origin/{LOSSY}")]);
+    }
+
+    #[test]
+    fn a_tag_whose_name_is_not_utf8_is_listed_with_the_bad_bytes_replaced() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        pack_refs(&repo, &[b"refs/tags/caf\xe9"], tip);
+
+        let refs = list(&mut repo).unwrap();
+
+        assert_eq!(
+            (refs.tags[0].name.as_str(), refs.tags[0].short_name.as_str()),
+            (format!("refs/tags/{LOSSY}").as_str(), LOSSY)
+        );
+    }
+
+    #[test]
+    fn an_upstream_whose_name_is_not_utf8_is_named_with_the_bad_bytes_replaced() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        pack_refs(&repo, &[b"refs/remotes/origin/caf\xe9"], tip);
+        repo.remote("origin", "https://example.invalid/repo.git")
+            .unwrap();
+        let config = repo.path().join("config");
+        let mut contents = std::fs::read(&config).unwrap();
+        contents.extend_from_slice(
+            b"[branch \"main\"]\n\tremote = origin\n\tmerge = refs/heads/caf\xe9\n",
+        );
+        std::fs::write(&config, contents).unwrap();
+
+        let refs = list(&mut repo).unwrap();
+
+        assert_eq!(refs.local[0].upstream, Some(format!("origin/{LOSSY}")));
+    }
+
+    #[test]
+    fn of_two_branches_whose_names_differ_only_in_bytes_that_are_not_utf8_one_is_head() {
+        let (_dir, mut repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        pack_refs(&repo, &[b"refs/heads/caf\xe8", b"refs/heads/caf\xe9"], tip);
+        std::fs::write(repo.path().join("HEAD"), b"ref: refs/heads/caf\xe9\n").unwrap();
+
+        let refs = list(&mut repo).unwrap();
+
+        assert_eq!(refs.local.iter().filter(|branch| branch.is_head).count(), 1);
     }
 }

@@ -138,7 +138,7 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> HashMap<git2::Oid, Vec<RefL
         .head()
         .ok()
         .and_then(|h| h.resolve().ok())
-        .and_then(|r| r.name().ok().map(std::borrow::ToOwned::to_owned));
+        .map(|r| r.name_bytes().to_vec());
 
     if let Ok(refs) = repo.references() {
         for reference in refs.flatten() {
@@ -163,10 +163,10 @@ pub fn build_ref_map(repo: &mut git2::Repository) -> HashMap<git2::Oid, Vec<RefL
                 raw_oid
             };
 
-            let name = reference.name().unwrap_or("").to_owned();
-            let short_name = reference.shorthand().unwrap_or(&name).to_owned();
+            let name = String::from_utf8_lossy(reference.name_bytes()).into_owned();
+            let short_name = String::from_utf8_lossy(reference.shorthand_bytes()).into_owned();
             let is_head = matches!(ref_type, RefType::LocalBranch)
-                && head_ref_name.as_deref() == Some(name.as_str());
+                && head_ref_name.as_deref() == Some(reference.name_bytes());
 
             map.entry(oid).or_default().push(RefLabel {
                 name,
