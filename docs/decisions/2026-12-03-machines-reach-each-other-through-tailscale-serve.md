@@ -118,8 +118,9 @@ These routes stay open whatever the checks:
 - **Every device with the owner's login.** Any process on any device signed in with
   the user's login, a container on the viewing machine included, is admitted, since
   Tailscale names the device's login and not the program. Closing this needs pairing
-  each viewer with the sharing machine. Accepted for now (escalated to João on
-  TRUNK-546.6, 2026-12-04).
+  each viewer with the sharing machine. Whether to accept it waits on João (escalated
+  on TRUNK-546.6, 2026-12-04, with the recommendation to accept it until pairing is
+  wanted for another reason).
 - **A port squatter.** While Trunk's listener is not on 47811, after a crash or before
   the user logs in, any local process can bind that port, and Serve then forwards
   viewers' connections to it with the owner's login and the secret. The Settings

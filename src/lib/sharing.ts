@@ -34,8 +34,16 @@ export interface TurnedOff {
 	left: string[];
 }
 
+/** The HTTPS port Serve maps to a sharing Mac's listener, as the backend's
+ *  `serve::SERVE_PORT` is. */
+export const SHARING_PORT = 47801;
+
+/** The loopback port the listener answers on, as the backend's
+ *  `sharing::agent::LISTENER_PORT` is. */
+export const LISTENER_PORT = 47811;
+
 /** The command that removes a mapping of the sharing port that is not Trunk's. */
-export const UNMAP_COMMAND = "tailscale serve --https=47801 off";
+export const UNMAP_COMMAND = `tailscale serve --https=${SHARING_PORT} off`;
 
 export const sharing = {
 	state: () => safeInvoke<SharingState>("sharing_state"),

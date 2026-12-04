@@ -1,5 +1,10 @@
 <script lang="ts">
-import { type SharingState, UNMAP_COMMAND } from "../lib/sharing.js";
+import {
+	LISTENER_PORT,
+	SHARING_PORT,
+	type SharingState,
+	UNMAP_COMMAND,
+} from "../lib/sharing.js";
 import Button from "../lib/ui/Button.svelte";
 
 interface Props {
@@ -64,13 +69,13 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 		{/if}
 		{#if state.mapping}
 			<p class="break-words"
-				>Port 47801 is mapped to {state.mapping}. To share, remove that mapping
-				with <code class="font-mono">{UNMAP_COMMAND}</code>.</p
+				>Port {SHARING_PORT} is mapped to {state.mapping}. To share, remove that
+				mapping with <code class="font-mono">{UNMAP_COMMAND}</code>.</p
 			>
 		{/if}
 		{#if state.squatter}
 			<p class="break-words"
-				>{state.squatter} listens on port 47811. Quit it to share.</p
+				>{state.squatter} listens on port {LISTENER_PORT}. Quit it to share.</p
 			>
 		{/if}
 		{#if state.stopped}
