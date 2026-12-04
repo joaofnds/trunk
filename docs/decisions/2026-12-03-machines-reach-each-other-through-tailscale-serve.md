@@ -108,7 +108,11 @@ the checks that need nothing but the request, about 50 ms of `dscl` each. When m
 than one counts it refuses, or refuses the upgrade with `503`, and ends, saying why in
 its last-exit line (João, 2026-12-03). The account rule counts an account with a UID of 500 or more
 or with a password, and the Guest account when the login window offers it, and leaves
-out the system's service accounts, which the secret keeps out instead. Naming the
+out the system's service accounts, which the secret keeps out instead. It reads only
+the accounts the Mac keeps itself, so a Mac whose search path, the one in effect or the
+custom one, names a directory server's node besides `/Local/Default` does not share
+either, since whose accounts sign in there cannot be counted (TRUNK-546.6 review,
+2026-12-04). Naming the
 process at the other end of a connection was tried first and did not survive being
 built: a Trunk signed ad hoc, as releases are, that forks `netstat` or reads the
 `pcblist` sysctl sees no sockets at all (observed 2026-12-04, macOS 27.2.1).

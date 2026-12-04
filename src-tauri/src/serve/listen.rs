@@ -23,7 +23,7 @@ use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::Role;
 
-use super::accounts::Directory;
+use super::accounts::{Directory, OthersSignIn};
 use super::door::{self, Refused};
 use super::last_exit;
 use super::secret::Secret;
@@ -241,7 +241,7 @@ pub fn run(port: u16, admission: Admission, last_exit: &std::path::Path) -> i32 
     let (code, reason) = match ended {
         Ok((Ended::Told, _)) => (0, "ended when told to".to_owned()),
         Ok((Ended::ToldAgain, _)) => (0, "told again to end while its sessions ended".to_owned()),
-        Ok((Ended::Shared(names), _)) => (0, sharing_refused(&names)),
+        Ok((Ended::Shared(others), _)) => (0, format!("this Mac does not share, as {others}")),
         Ok((Ended::Replaced, executable)) => failed(&format!(
             "the updated Trunk could not be started: {}",
             executable.replace_this_process()
@@ -262,22 +262,14 @@ fn failed(reason: &str) -> (i32, String) {
     (1, reason.to_owned())
 }
 
-/// Why a listener on a Mac where each of `names` counts does not share.
-fn sharing_refused(names: &[String]) -> String {
-    format!(
-        "this Mac does not share, as more than one account can sign in to it: {}",
-        names.join(", ")
-    )
-}
-
 /// Why a listener stopped listening.
 enum Ended {
     /// A signal told it to.
     Told,
     /// A second signal told it to while its sessions ended.
     ToldAgain,
-    /// More than one account counts on this Mac, each named.
-    Shared(Vec<String>),
+    /// Others than one account can sign in to this Mac.
+    Shared(OthersSignIn),
     /// Its Trunk was updated under it.
     Replaced,
 }
@@ -287,8 +279,8 @@ enum Ended {
 struct Told {
     /// Its Trunk was updated under it.
     replaced: Notify,
-    /// More than one account now counts, each named.
-    shared: Mutex<Option<Vec<String>>>,
+    /// Others than one account can now sign in to this Mac.
+    shared: Mutex<Option<OthersSignIn>>,
     shared_now: Notify,
 }
 
@@ -354,8 +346,8 @@ async fn listen(
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
-    if let Some(names) = more_than_one(&admission).await? {
-        return Ok(Ended::Shared(names));
+    if let Some(others) = others(&admission).await? {
+        return Ok(Ended::Shared(others));
     }
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
@@ -377,7 +369,7 @@ async fn listen(
             }
             () = told.replaced.notified() => break Ended::Replaced,
             () = told.shared_now.notified() => {
-                break Ended::Shared(told.shared.lock().unwrap().take().unwrap_or_default());
+                break Ended::Shared(told.shared.lock().unwrap().take().expect("told who signs in"));
             }
             _ = terminate.recv() => break Ended::Told,
             _ = interrupt.recv() => break Ended::Told,
@@ -405,18 +397,18 @@ async fn listen(
     }
 }
 
-/// The name of each account that counts on this Mac, when more than one does.
+/// Who besides one account can sign in to this Mac, when anyone can.
 ///
 /// # Errors
 ///
 /// Returns why when the accounts cannot be read in time.
-async fn more_than_one(admission: &Admission) -> std::io::Result<Option<Vec<String>>> {
-    let counted = admission
+async fn others(admission: &Admission) -> std::io::Result<Option<OthersSignIn>> {
+    let signs_in = admission
         .directory
-        .counted(admission.deadlines.passed(Deadline::Accounts))
+        .signs_in(admission.deadlines.passed(Deadline::Accounts))
         .await?;
 
-    Ok((counted.len() > 1).then(|| counted.into_iter().map(|account| account.name).collect()))
+    Ok(signs_in.others())
 }
 
 /// Read the request on `connection` and serve a session on it when the door lets it
@@ -483,10 +475,10 @@ async fn answer(
         return Err(Refused::Updated);
     }
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
-    match more_than_one(admission).await {
+    match others(admission).await {
         Ok(None) => {}
-        Ok(Some(names)) => {
-            *told.shared.lock().unwrap() = Some(names);
+        Ok(Some(others)) => {
+            *told.shared.lock().unwrap() = Some(others);
             return Err(Refused::Shared);
         }
         Err(error) => {

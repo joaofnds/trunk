@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use super::agent::{self, TARGET};
-use crate::serve::accounts::Account;
+use crate::serve::accounts::{OthersSignIn, SignIns};
 use crate::serve::last_exit;
 use crate::serve::secret::Secret;
 use crate::tailscale::Status;
@@ -28,8 +28,8 @@ pub enum Listener {
 pub(crate) trait System: Sync {
     /// How this machine stands on its tailnet.
     fn tailscale(&self) -> impl Future<Output = Result<Status, String>> + Send;
-    /// The accounts that count against sharing.
-    fn accounts(&self) -> impl Future<Output = Result<Vec<Account>, String>> + Send;
+    /// Who can sign in to this Mac.
+    fn sign_ins(&self) -> impl Future<Output = Result<SignIns, String>> + Send;
     /// What Serve maps the sharing port to, if anything.
     fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send;
     /// Map the sharing port to `target`.
@@ -231,13 +231,14 @@ async fn look(system: &impl System, places: &Places) -> Seen {
             }
         }
     }
-    match system.accounts().await {
+    match system.sign_ins().await.map(|signs_in| signs_in.others()) {
         Err(why) => reasons.push(why),
-        Ok(counted) if counted.len() > 1 => {
+        Ok(None) => {}
+        Ok(Some(OthersSignIn::Accounts(names))) => {
             reasons.push("more than one account can sign in to this Mac".to_owned());
-            accounts = counted.into_iter().map(|account| account.name).collect();
+            accounts = names;
         }
-        Ok(_) => {}
+        Ok(Some(others @ OthersSignIn::Directories(_))) => reasons.push(others.to_string()),
     }
     if let Some(why) = &places.cannot_share {
         reasons.push(why.clone());
@@ -564,6 +565,7 @@ mod tests {
     use std::task::{Context, Poll, Waker};
 
     use super::*;
+    use crate::serve::accounts::Account;
 
     const PROGRAM: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
 
@@ -572,6 +574,8 @@ mod tests {
     struct Mac {
         tailscale: Result<Status, String>,
         accounts: Vec<&'static str>,
+        /// The node of each directory server it also signs accounts in from.
+        directories: Vec<&'static str>,
         mapping: Option<String>,
         loaded: bool,
         disabled: bool,
@@ -616,6 +620,7 @@ mod tests {
         Mac {
             tailscale: Ok(connected()),
             accounts: vec!["ada"],
+            directories: Vec::new(),
             mapping: None,
             loaded: false,
             disabled: false,
@@ -696,19 +701,29 @@ mod tests {
             std::future::ready(self.mac().tailscale.clone())
         }
 
-        fn accounts(&self) -> impl Future<Output = Result<Vec<Account>, String>> + Send {
+        fn sign_ins(&self) -> impl Future<Output = Result<SignIns, String>> + Send {
             if let Err(why) = self.answered("accounts") {
                 return std::future::ready(Err(why));
             }
-            let accounts = self.mac().accounts.clone();
-            let accounts = accounts
-                .iter()
-                .map(|name| Account {
-                    name: (*name).to_owned(),
-                    uid: Some(501),
-                })
-                .collect();
-            std::future::ready(Ok(accounts))
+            let mac = self.mac().clone();
+            let sign_ins = SignIns {
+                accounts: mac
+                    .accounts
+                    .iter()
+                    .zip(501..)
+                    .map(|(name, uid)| Account {
+                        name: (*name).to_owned(),
+                        uid: Some(uid),
+                    })
+                    .collect(),
+                directories: mac
+                    .directories
+                    .iter()
+                    .map(|&node| node.to_owned())
+                    .collect(),
+            };
+
+            std::future::ready(Ok(sign_ins))
         }
 
         fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send {
@@ -1203,6 +1218,25 @@ mod tests {
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.accounts, ["ada", "eve"]);
         assert!(!state.can_turn_on && !state.can_turn_off);
+    }
+
+    #[tokio::test]
+    async fn a_mac_that_signs_in_accounts_of_a_directory_server_cannot_share_and_names_it() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            directories: vec!["/LDAPv3/ldap.example.com"],
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(state.kind, Kind::Unavailable);
+        assert_eq!(
+            state.reasons,
+            [
+                "accounts of a directory server can sign in too, which Trunk cannot count: /LDAPv3/ldap.example.com"
+            ]
+        );
     }
 
     #[tokio::test]

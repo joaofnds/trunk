@@ -53,35 +53,121 @@ impl Directory {
         Self::Dscl
     }
 
-    /// The accounts that count, unless `expired` completes first.
+    /// Who can sign in to this Mac, unless `expired` completes first.
     ///
     /// # Errors
     ///
-    /// Returns why in words a user is shown when they cannot be read in time.
-    pub async fn counted(&self, expired: impl Future<Output = ()>) -> io::Result<Vec<Account>> {
+    /// Returns why in words a user is shown when it cannot be read in time.
+    pub async fn signs_in(&self, expired: impl Future<Output = ()>) -> io::Result<SignIns> {
         match self {
             Self::Dscl => {
-                let records = tokio::select! {
+                let (records, search_paths) = tokio::select! {
                     biased;
                     () = expired => return Err(io::Error::other("macOS did not list its accounts in time")),
-                    records = dscl() => records?,
+                    printed = async { tokio::try_join!(dscl(&ACCOUNTS), dscl(&SEARCH_PATHS)) } => printed?,
                 };
-                counted(
-                    &records,
-                    guest_enabled(read_or_none(LOGIN_WINDOW.into())?.as_deref())?,
-                )
+                let guest = guest_enabled(read_or_none(LOGIN_WINDOW.into())?.as_deref())?;
+
+                Ok(SignIns {
+                    accounts: counted(&records, guest)?,
+                    directories: directories(&search_paths)?,
+                })
             }
             #[cfg(feature = "test-util")]
-            Self::Printed(printed) => counted(&std::fs::read(printed)?, false),
+            Self::Printed(printed) => Ok(SignIns {
+                accounts: counted(&std::fs::read(printed)?, false)?,
+                directories: Vec::new(),
+            }),
         }
     }
 }
 
-/// The records dscl prints for every account on this Mac.
-async fn dscl() -> io::Result<Vec<u8>> {
+/// Who can sign in to this Mac.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SignIns {
+    /// Each account this Mac keeps that counts.
+    pub accounts: Vec<Account>,
+    /// The node of each directory server this Mac also signs accounts in from.
+    pub directories: Vec<String>,
+}
+
+impl SignIns {
+    /// Who besides one account can sign in, which keeps this Mac from sharing, or
+    /// `None` when one account alone can. A directory server's accounts cannot be
+    /// counted, so any directory server keeps it from sharing.
+    #[must_use]
+    pub fn others(&self) -> Option<OthersSignIn> {
+        if !self.directories.is_empty() {
+            return Some(OthersSignIn::Directories(self.directories.clone()));
+        }
+
+        (self.accounts.len() > 1).then(|| {
+            OthersSignIn::Accounts(
+                self.accounts
+                    .iter()
+                    .map(|account| account.name.clone())
+                    .collect(),
+            )
+        })
+    }
+}
+
+/// Who besides one account can sign in to a Mac, which keeps it from sharing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OthersSignIn {
+    /// Each account that counts, by name.
+    Accounts(Vec<String>),
+    /// The node of each directory server it also signs accounts in from.
+    Directories(Vec<String>),
+}
+
+impl std::fmt::Display for OthersSignIn {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Accounts(names) => write!(
+                formatter,
+                "more than one account can sign in: {}",
+                names.join(", ")
+            ),
+            Self::Directories(nodes) => write!(
+                formatter,
+                "accounts of a directory server can sign in too, which Trunk cannot count: {}",
+                nodes.join(", ")
+            ),
+        }
+    }
+}
+
+/// What dscl is asked for the records of every account on this Mac.
+const ACCOUNTS: [&str; 7] = [
+    "-plist",
+    ".",
+    "-readall",
+    "/Users",
+    "UniqueID",
+    "AuthenticationAuthority",
+    "RecordName",
+];
+
+/// What dscl is asked for the directory nodes this Mac signs accounts in from: the
+/// search path in effect, and the custom one, which is in effect when its policy is
+/// chosen.
+const SEARCH_PATHS: [&str; 6] = [
+    "-plist",
+    "/Search",
+    "-read",
+    "/",
+    "SearchPath",
+    "CSPSearchPath",
+];
+
+/// The node of the accounts this Mac keeps itself.
+const THIS_MACS_NODE: &str = "/Local/Default";
+
+/// What dscl prints when asked `arguments`.
+async fn dscl(arguments: &[&str]) -> io::Result<Vec<u8>> {
     let output = tokio::process::Command::new(DSCL)
-        .args(["-plist", ".", "-readall", "/Users"])
-        .args(["UniqueID", "AuthenticationAuthority", "RecordName"])
+        .args(arguments)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .kill_on_drop(true)
@@ -169,6 +255,36 @@ pub fn counted(records: &[u8], guest_enabled: bool) -> io::Result<Vec<Account>> 
     }
 
     Ok(counted)
+}
+
+/// The node of each directory server in the search paths dscl printed as `printed`,
+/// once each.
+///
+/// # Errors
+///
+/// Returns why when `printed` is not what dscl prints.
+fn directories(printed: &[u8]) -> io::Result<Vec<String>> {
+    let paths: SearchPaths = plist::from_bytes(printed)
+        .map_err(|error| io::Error::other(format!("dscl printed no search path: {error}")))?;
+
+    let mut directories: Vec<String> = Vec::new();
+    for node in paths.in_effect.into_iter().chain(paths.custom) {
+        if node != THIS_MACS_NODE && !directories.contains(&node) {
+            directories.push(node);
+        }
+    }
+
+    Ok(directories)
+}
+
+/// The search paths dscl prints for the `/Search` node. Each is a list of nodes. A
+/// custom path it does not print is none, and so not in effect.
+#[derive(serde::Deserialize)]
+struct SearchPaths {
+    #[serde(rename = "dsAttrTypeStandard:SearchPath")]
+    in_effect: Vec<String>,
+    #[serde(rename = "dsAttrTypeStandard:CSPSearchPath", default)]
+    custom: Vec<String>,
 }
 
 /// One record of the accounts dscl prints. Each attribute is a list.
@@ -343,9 +459,9 @@ mod tests {
             (name == "TRUNK_ACCOUNTS").then(|| printed.path().display().to_string())
         });
 
-        let counted = directory.counted(std::future::pending()).await.unwrap();
+        let signs_in = directory.signs_in(std::future::pending()).await.unwrap();
 
-        assert_eq!(named(&counted), ["joaofnds"]);
+        assert_eq!(named(&signs_in.accounts), ["joaofnds"]);
     }
 
     #[cfg(target_os = "macos")]
@@ -353,18 +469,21 @@ mod tests {
     async fn the_account_running_this_test_counts_on_this_mac() {
         let me = std::env::var("USER").unwrap();
 
-        let counted = Directory::Dscl
-            .counted(std::future::pending())
+        let signs_in = Directory::Dscl
+            .signs_in(std::future::pending())
             .await
             .unwrap();
 
-        assert!(named(&counted).contains(&me.as_str()), "{counted:?}");
+        assert!(
+            named(&signs_in.accounts).contains(&me.as_str()),
+            "{signs_in:?}"
+        );
     }
 
     #[tokio::test]
     async fn accounts_dscl_has_not_listed_when_the_deadline_passes_are_not_counted() {
         let error = Directory::Dscl
-            .counted(std::future::ready(()))
+            .signs_in(std::future::ready(()))
             .await
             .unwrap_err();
 
@@ -374,5 +493,122 @@ mod tests {
     #[test]
     fn records_dscl_did_not_print_are_refused() {
         assert!(counted(b"not a plist", false).is_err());
+    }
+
+    fn owner() -> Account {
+        Account {
+            name: "ada".into(),
+            uid: Some(501),
+        }
+    }
+
+    #[test]
+    fn a_mac_one_account_alone_signs_in_to_has_nobody_else() {
+        let signs_in = SignIns {
+            accounts: vec![owner()],
+            directories: Vec::new(),
+        };
+
+        assert_eq!(signs_in.others(), None);
+    }
+
+    #[test]
+    fn a_mac_more_than_one_account_signs_in_to_names_each() {
+        let eve = Account {
+            name: "eve".into(),
+            uid: Some(502),
+        };
+        let signs_in = SignIns {
+            accounts: vec![owner(), eve],
+            directories: Vec::new(),
+        };
+
+        assert_eq!(
+            signs_in.others(),
+            Some(OthersSignIn::Accounts(vec!["ada".into(), "eve".into()]))
+        );
+    }
+
+    #[test]
+    fn a_mac_that_signs_in_accounts_of_a_directory_server_names_it_whatever_its_own_accounts() {
+        let signs_in = SignIns {
+            accounts: vec![owner()],
+            directories: vec!["/LDAPv3/ldap.example.com".into()],
+        };
+
+        assert_eq!(
+            signs_in.others(),
+            Some(OthersSignIn::Directories(vec![
+                "/LDAPv3/ldap.example.com".into()
+            ]))
+        );
+    }
+
+    /// The search paths as `dscl -plist /Search -read / SearchPath CSPSearchPath`
+    /// prints them.
+    fn printed_search_paths(search_path: &[&str], custom: &[&str]) -> Vec<u8> {
+        let nodes = |nodes: &[&str]| -> String {
+            let strings: Vec<String> = nodes
+                .iter()
+                .map(|node| format!("<string>{node}</string>"))
+                .collect();
+            strings.concat()
+        };
+        format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>dsAttrTypeStandard:CSPSearchPath</key><array>{}</array><key>dsAttrTypeStandard:SearchPath</key><array>{}</array></dict></plist>",
+            nodes(custom),
+            nodes(search_path)
+        )
+        .into_bytes()
+    }
+
+    #[test]
+    fn a_mac_that_searches_only_its_own_node_names_no_directory_server() {
+        let printed = printed_search_paths(&["/Local/Default"], &["/Local/Default"]);
+
+        assert_eq!(directories(&printed).unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_mac_bound_to_a_directory_server_names_its_node() {
+        let printed = printed_search_paths(
+            &["/Local/Default", "/Active Directory/CORP/All Domains"],
+            &["/Local/Default"],
+        );
+
+        assert_eq!(
+            directories(&printed).unwrap(),
+            ["/Active Directory/CORP/All Domains"]
+        );
+    }
+
+    #[test]
+    fn a_node_named_in_the_custom_search_path_alone_counts() {
+        let printed = printed_search_paths(
+            &["/Local/Default"],
+            &["/Local/Default", "/LDAPv3/ldap.example.com"],
+        );
+
+        assert_eq!(directories(&printed).unwrap(), ["/LDAPv3/ldap.example.com"]);
+    }
+
+    #[test]
+    fn a_node_named_in_both_search_paths_is_named_once() {
+        let both = ["/Local/Default", "/LDAPv3/ldap.example.com"];
+        let printed = printed_search_paths(&both, &both);
+
+        assert_eq!(directories(&printed).unwrap(), ["/LDAPv3/ldap.example.com"]);
+    }
+
+    #[test]
+    fn search_paths_dscl_did_not_print_are_refused() {
+        assert!(directories(b"not a plist").is_err());
+    }
+
+    #[test]
+    fn search_paths_that_name_no_path_in_effect_are_refused() {
+        let printed = b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict></dict></plist>";
+
+        assert!(directories(printed).is_err());
     }
 }

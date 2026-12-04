@@ -22,10 +22,12 @@ With no argument it serves one session on its standard input and output. With
 session on each connection it lets in, as Listening below says. Any other argument is a
 usage error, exit 2, with nothing on standard output. It refuses to start, exit 1, when
 `HOME` is not set, since the first message carries it. With `--port` it does not
-listen, and exits 0, when it finds no Tailscale client or when more than one account a
-person signs in to is on this Mac, since launchd starts a listener again only after
-one that failed. It reads the accounts with `dscl`, given five seconds, so a listener
-starts only on macOS. It is built for unix only.
+listen, and exits 0, when it finds no Tailscale client, when more than one account a
+person signs in to is on this Mac, or when this Mac also signs in accounts of a
+directory server, whose accounts Trunk cannot count, since launchd starts a listener
+again only after one that failed. It reads the accounts, and the search path in effect
+and the custom one for a node other than `/Local/Default`, with `dscl`, given five
+seconds, so a listener starts only on macOS. It is built for unix only.
 
 A listener writes why it exited, after the Unix time, to `sharing-last-exit` in the
 released build's data directory, whatever build runs it: `ended when told to` after a
@@ -158,7 +160,8 @@ The checks that need nothing but the request run first: a request without the se
 and an upgrade with no login or with an `Origin`, is refused before anything else is
 asked. Then the Mac's accounts are counted, given five seconds. When they cannot be
 read the upgrade is answered `503`. When more than one account a person signs in to
-counts, the upgrade is answered `503` and the listener ends as on a signal, writing why
+counts, or a directory server's accounts can sign in, the upgrade is answered `503` and
+the listener ends as on a signal, writing why
 to its last-exit line, since the Mac no longer shares. Then the status is read
 afresh, from the Tailscale client, given five seconds. A connection that fails the
 `Host`, login or address check is answered `403 Forbidden` and closed. One that arrives while

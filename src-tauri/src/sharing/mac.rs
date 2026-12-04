@@ -14,7 +14,7 @@ use serde::Deserialize;
 use super::agent::{LABEL, LISTENER_PORT, TIME_TO_STOP};
 use super::state::{Listener, System};
 use crate::serve::SERVE_PORT;
-use crate::serve::accounts::{Account, Directory};
+use crate::serve::accounts::{Directory, SignIns};
 use crate::tailscale::{Status, Tailscale};
 
 /// How long each program asked here is given to answer. Each answers from the
@@ -136,9 +136,9 @@ impl System for Mac {
             .map_err(|error| error.to_string())
     }
 
-    async fn accounts(&self) -> Result<Vec<Account>, String> {
+    async fn sign_ins(&self) -> Result<SignIns, String> {
         self.directory
-            .counted((self.answer_by)())
+            .signs_in((self.answer_by)())
             .await
             .map_err(|error| error.to_string())
     }
@@ -679,10 +679,10 @@ mod tests {
             ..Mac::from_environment(|_| None)
         };
 
-        let accounts = mac.accounts().await;
+        let sign_ins = mac.sign_ins().await;
 
         assert_eq!(
-            accounts.unwrap_err(),
+            sign_ins.unwrap_err(),
             "macOS did not list its accounts in time"
         );
     }
