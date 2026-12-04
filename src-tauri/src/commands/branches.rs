@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use trunk_git::error::TrunkError;
-use trunk_git::remote_tracking::{Remotes, is_remote_head_alias, spelled_by};
+use trunk_git::refs::{self, LocalBranch, RemoteTrackingBranch, Stash, Tag};
+use trunk_git::remote_tracking::spelled_by;
 use trunk_git::types::{RefLabel, RefType};
 use trunk_git::worktree::{BranchHold, WorktreeRemoval};
 
@@ -19,98 +20,58 @@ use trunk_git::worktree::{BranchHold, WorktreeRemoval};
 /// repository will not open or its refs will not enumerate.
 pub fn list_refs_inner(path: &str, state_map: &OpenRepos) -> Result<RefsResponse, TrunkError> {
     let mut repo = state_map.open(path)?;
-
-    // Resolve HEAD name before any mutable borrows
-    let head_name: Option<String> = repo
-        .head()
-        .ok()
-        .and_then(|h| h.shorthand().ok().map(str::to_owned));
-
-    let local: Vec<BranchInfo> = repo
-        .branches(Some(BranchType::Local))?
-        .filter_map(std::result::Result::ok)
-        .map(|(branch, _)| {
-            let name = branch.name().ok().flatten().unwrap_or("").to_owned();
-            let is_head = head_name.as_deref() == Some(name.as_str());
-            let upstream = branch
-                .upstream()
-                .ok()
-                .and_then(|u| u.name().ok().flatten().map(str::to_owned));
-            let last_commit_timestamp = branch
-                .get()
-                .peel_to_commit()
-                .map_or(0, |c| c.author().when().seconds());
-            let (ahead, behind) = match (&upstream, branch.get().target()) {
-                (Some(_), Some(local_oid)) => branch
-                    .upstream()
-                    .ok()
-                    .and_then(|ub| ub.get().target())
-                    .map_or((0, 0), |remote_oid| {
-                        repo.graph_ahead_behind(local_oid, remote_oid)
-                            .unwrap_or((0, 0))
-                    }),
-                _ => (0, 0),
-            };
-            BranchInfo {
-                name,
-                is_head,
-                upstream,
-                ahead,
-                behind,
-                last_commit_timestamp,
-                remote: None,
-            }
-        })
-        .collect();
-
-    let remote = remote_branches(&repo)?;
-
-    // Tags
-    let mut tags: Vec<RefLabel> = Vec::new();
-    repo.tag_foreach(|_oid, name_bytes| {
-        let name = std::str::from_utf8(name_bytes).unwrap_or("").to_owned();
-        let short_name = name.strip_prefix("refs/tags/").unwrap_or(&name).to_owned();
-        tags.push(RefLabel {
-            name,
-            short_name,
-            ref_type: RefType::Tag,
-            is_head: false,
-            color_index: 0,
-        });
-        true
-    })?;
-
-    // Stashes — requires &mut repo
-    // Collect raw OIDs first (foreach holds mutable borrow), then resolve parents in second pass
-    let mut raw_stashes: Vec<(usize, String, git2::Oid)> = Vec::new();
-    repo.stash_foreach(|idx, name, oid| {
-        raw_stashes.push((idx, name.to_owned(), *oid));
-        true
-    })?;
-    let stashes: Vec<StashEntry> = raw_stashes
-        .into_iter()
-        .map(|(idx, name, stash_oid)| {
-            let parent_oid = repo
-                .find_commit(stash_oid)
-                .ok()
-                .and_then(|c| c.parent_id(0).ok())
-                .map(|o| o.to_string());
-            StashEntry {
-                index: idx,
-                short_name: format!("stash@{{{idx}}}"),
-                name,
-                oid: stash_oid.to_string(),
-                parent_oid,
-            }
-        })
-        .collect();
+    let refs = refs::list(&mut repo)?;
 
     Ok(RefsResponse {
-        local,
-        remote,
-        tags,
-        stashes,
+        local: refs.local.into_iter().map(local_branch_info).collect(),
+        remote: refs.remote.into_iter().map(remote_branch_info).collect(),
+        tags: refs.tags.into_iter().map(tag_label).collect(),
+        stashes: refs.stashes.into_iter().map(stash_entry).collect(),
     })
+}
+
+fn local_branch_info(branch: LocalBranch) -> BranchInfo {
+    BranchInfo {
+        name: branch.name,
+        is_head: branch.is_head,
+        upstream: branch.upstream,
+        ahead: branch.ahead,
+        behind: branch.behind,
+        last_commit_timestamp: branch.last_commit_timestamp,
+        remote: None,
+    }
+}
+
+fn remote_branch_info(branch: RemoteTrackingBranch) -> BranchInfo {
+    BranchInfo {
+        name: branch.name,
+        is_head: false,
+        upstream: None,
+        ahead: 0,
+        behind: 0,
+        last_commit_timestamp: 0,
+        remote: branch.remote,
+    }
+}
+
+fn tag_label(tag: Tag) -> RefLabel {
+    RefLabel {
+        name: tag.name,
+        short_name: tag.short_name,
+        ref_type: RefType::Tag,
+        is_head: false,
+        color_index: 0,
+    }
+}
+
+fn stash_entry(stash: Stash) -> StashEntry {
+    StashEntry {
+        short_name: format!("stash@{{{}}}", stash.index),
+        index: stash.index,
+        name: stash.message,
+        oid: stash.oid,
+        parent_oid: stash.parent_oid,
+    }
 }
 
 /// Delete a local branch and rebuild the graph cache.
@@ -1212,41 +1173,6 @@ pub async fn create_branch<R: Runtime>(
     let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
 
     Ok(())
-}
-
-/// Every remote-tracking branch but a remote's HEAD, named with its remote.
-fn remote_branches(repo: &git2::Repository) -> Result<Vec<BranchInfo>, TrunkError> {
-    let remotes = Remotes::read(repo);
-    let branches = repo
-        .branches(Some(BranchType::Remote))?
-        .filter_map(std::result::Result::ok)
-        .filter_map(|(branch, _)| {
-            let reference = branch.get();
-            if reference.symbolic_target_bytes().is_some()
-                && (is_remote_head_alias(reference, || &remotes)
-                    || reference.peel_to_commit().is_err())
-            {
-                return None;
-            }
-            let name = branch.name().ok().flatten()?.to_owned();
-
-            let remote = reference
-                .name()
-                .ok()
-                .and_then(|refname| remotes.name_of(refname));
-            Some(BranchInfo {
-                name,
-                is_head: false,
-                upstream: None,
-                ahead: 0,
-                behind: 0,
-                last_commit_timestamp: 0,
-                remote,
-            })
-        })
-        .collect();
-
-    Ok(branches)
 }
 
 /// What a remote-tracking ref stands for, read through the fetch refspec that wrote
