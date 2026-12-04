@@ -280,3 +280,31 @@ fn a_key_that_does_nothing_else_still_closes_the_key_list() {
 
     assert!(!session.shows("Keys"), "{}", session.dump());
 }
+
+#[test]
+fn hiding_the_sidebar_from_the_diff_leaves_the_focus_on_the_diff() {
+    let mut session = session();
+    session.press("<enter><enter>h");
+
+    session.press("[");
+
+    assert!(
+        session.footer().starts_with(" ? keys   j/k scroll"),
+        "{}",
+        session.dump()
+    );
+}
+
+#[test]
+fn hiding_the_detail_from_the_files_beside_a_diff_returns_to_the_diff() {
+    let mut session = session();
+    session.press("<enter><enter>l");
+
+    session.press("]");
+
+    assert!(
+        session.footer().starts_with(" ? keys   j/k scroll"),
+        "{}",
+        session.dump()
+    );
+}

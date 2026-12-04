@@ -367,13 +367,13 @@ impl App {
             Action::ToggleSidebar => {
                 self.shown.sidebar = !self.shown.sidebar;
                 if !self.shown.sidebar && self.focus == Focus::Sidebar {
-                    self.focus = Focus::Graph;
+                    self.focus = self.centre();
                 }
             }
             Action::ToggleDetail => {
                 self.shown.detail = !self.shown.detail;
                 if !self.shown.detail && self.focus == Focus::Detail {
-                    self.focus = Focus::Graph;
+                    self.focus = self.centre();
                 }
             }
             Action::Open => match self.focus {
@@ -1516,6 +1516,16 @@ mod tests {
         app.apply(Action::PreviousHunk, 10);
 
         assert_eq!(app.diff_offset, 0);
+    }
+
+    #[test]
+    fn hiding_the_sidebar_leaves_the_focus_on_another_pane_where_it_was() {
+        let mut app = files_app();
+        app.apply(Action::FocusRight, 10);
+
+        app.apply(Action::ToggleSidebar, 10);
+
+        assert_eq!(app.focus, Focus::Detail);
     }
 
     #[test]
