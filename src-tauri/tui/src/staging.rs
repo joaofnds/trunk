@@ -776,6 +776,32 @@ mod tests {
         staging_a_hunk_whose_lines_changed_since_shown_refuses_it: b"changed again\n",
         staging_a_hunk_of_a_file_left_clean_since_shown_refuses_it: b"hello\n",
         staging_a_hunk_of_a_file_turned_binary_since_shown_refuses_it: b"changed\0binary\n",
+        staging_a_hunk_that_grew_since_shown_refuses_it: b"changed\nmore\n",
+    }
+
+    /// A file of two blocks ten lines apart, each its middle line, `first` or `second`,
+    /// between three lines of "same" on either side, so a change to both is two hunks of
+    /// the same lines.
+    fn two_alike_blocks(first: &str, second: &str) -> String {
+        let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
+
+        [block(first), "apart\n".repeat(10), block(second)].concat()
+    }
+
+    #[test]
+    fn staging_the_second_of_two_hunks_with_the_same_lines_stages_the_second() {
+        let (dir, repo) = fixture();
+        commit_files(
+            &repo,
+            &[("a", Some(&two_alike_blocks("old", "old")))],
+            "first",
+        );
+        fs::write(dir.path().join("a"), two_alike_blocks("new", "new")).unwrap();
+        let second = shown_hunk(&repo, &Changeset::Unstaged, "a", 1);
+
+        stage_hunk(&repo, &"a".into(), &second).unwrap();
+
+        assert_eq!(staged_text(&repo, "a"), two_alike_blocks("old", "new"));
     }
 
     #[test]
