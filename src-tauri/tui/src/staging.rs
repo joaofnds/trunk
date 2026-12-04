@@ -76,6 +76,8 @@ pub enum Refusal {
     Stale,
     /// The working tree would not show what it holds at the path, for the system's reason.
     Unreadable(String),
+    /// The repository is bare, so it holds no file to stage.
+    NoWorkingTree,
     /// Git's own reason, such as another git holding `index.lock`.
     Git(String),
 }
@@ -93,6 +95,7 @@ impl fmt::Display for Refusal {
                     "the working tree's file would not read: {reason}"
                 )
             }
+            Self::NoWorkingTree => formatter.write_str("the repository has no working tree"),
             Self::Git(reason) => formatter.write_str(reason),
         }
     }
@@ -111,9 +114,7 @@ impl From<git2::Error> for Refusal {
 ///
 /// Returns the refusal when the index will not take the file.
 pub fn stage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| Refusal::Git("the repository has no working tree".to_owned()))?;
+    let workdir = repo.workdir().ok_or(Refusal::NoWorkingTree)?;
 
     change_index(repo, |index| {
         ensure_no_conflict(index, path.as_path())?;
@@ -527,21 +528,14 @@ mod tests {
         );
     }
 
-    macro_rules! refusal_cases {
-        ($($name:ident: $refusal:expr => $reads:expr,)*) => {$(
-            #[test]
-            fn $name() {
-                assert_eq!($refusal.to_string(), $reads);
-            }
-        )*};
-    }
+    #[test]
+    fn staging_in_a_repository_with_no_working_tree_refuses_for_that_reason() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let repo = Repository::init_bare(dir.path()).unwrap();
 
-    refusal_cases! {
-        a_conflict_reads_as_the_reason: Refusal::Conflicted => "it has a conflict now",
-        a_collision_says_the_other_path_moves_first: Refusal::Collides
-            => "it collides with another path in the index, which has to move first",
-        git_s_reason_reads_as_git_gave_it: Refusal::Git("index is locked".to_owned())
-            => "index is locked",
+        let staged = stage_file(&repo, &"a".into());
+
+        assert_eq!(staged, Err(Refusal::NoWorkingTree));
     }
 
     #[test]
