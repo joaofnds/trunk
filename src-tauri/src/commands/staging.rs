@@ -8,8 +8,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use tauri::State;
 use trunk_git::diff::{
-    DiffRequestOptions, detect_renames, is_head_unborn, new_diff_options, staged_view_diff,
-    unstaged_view_diff,
+    DiffRequestOptions, detect_renames, head_tree, is_head_unborn, new_diff_options,
+    staged_view_diff, unstaged_view_diff,
 };
 use trunk_git::error::TrunkError;
 use trunk_git::repository::index_entry;
@@ -1738,12 +1738,7 @@ fn staged_outcome(
     opts.pathspec(file_path);
     opts.disable_pathspec_match(true);
 
-    let head_tree = if is_head_unborn(repo) {
-        None
-    } else {
-        Some(repo.head()?.peel_to_tree()?)
-    };
-    let diff = repo.diff_tree_to_index(head_tree.as_ref(), None, Some(&mut opts))?;
+    let diff = repo.diff_tree_to_index(head_tree(repo)?.as_ref(), None, Some(&mut opts))?;
 
     Ok(LineActionOutcome {
         file_still_changed: diff.deltas().len() > 0,

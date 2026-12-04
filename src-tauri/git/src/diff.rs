@@ -40,6 +40,19 @@ pub fn is_head_unborn(repo: &git2::Repository) -> bool {
     }
 }
 
+/// HEAD's tree, or none on a branch with no commit yet.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD will not read or its commit holds no tree.
+pub fn head_tree(repo: &git2::Repository) -> Result<Option<git2::Tree<'_>>, TrunkError> {
+    match repo.head() {
+        Ok(head) => Ok(Some(head.peel_to_tree()?)),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
 /// Every diff Trunk computes starts here.
 ///
 /// The indent heuristic matches git CLI's default hunk boundaries; staging
@@ -124,12 +137,7 @@ pub fn staged_diff<'r>(
     repo: &'r git2::Repository,
     opts: &mut git2::DiffOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
-    let mut diff = if is_head_unborn(repo) {
-        repo.diff_tree_to_index(None, None, Some(opts))?
-    } else {
-        let head_tree = repo.head()?.peel_to_tree()?;
-        repo.diff_tree_to_index(Some(&head_tree), None, Some(opts))?
-    };
+    let mut diff = repo.diff_tree_to_index(head_tree(repo)?.as_ref(), None, Some(opts))?;
     detect_renames(&mut diff)?;
 
     Ok(diff)
@@ -465,6 +473,43 @@ mod tests {
             commit(&repo, &[("a.txt", b"a\n")]);
 
             assert_eq!(file_index(&head_diff(&repo), b"b.txt"), None);
+        }
+    }
+
+    mod head_tree {
+        use super::*;
+        use crate::diff::head_tree;
+
+        #[test]
+        fn is_the_tree_of_the_commit_head_names() {
+            let (_dir, repo) = fixture();
+            let oid = commit(&repo, &[("a.txt", b"a\n")]);
+
+            let tree = head_tree(&repo).unwrap();
+
+            assert_eq!(
+                tree.map(|tree| tree.id()),
+                Some(repo.find_commit(oid).unwrap().tree_id())
+            );
+        }
+
+        #[test]
+        fn is_none_on_a_branch_with_no_commit() {
+            let (_dir, repo) = fixture();
+
+            let tree = head_tree(&repo).unwrap();
+
+            assert!(tree.is_none());
+        }
+
+        #[test]
+        fn fails_when_head_will_not_read() {
+            let (dir, repo) = fixture();
+            std::fs::write(dir.path().join(".git/HEAD"), "ref: refs/heads/a..b\n").unwrap();
+
+            let tree = head_tree(&repo);
+
+            assert!(tree.is_err());
         }
     }
 }
