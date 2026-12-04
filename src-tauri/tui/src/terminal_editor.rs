@@ -116,7 +116,14 @@ fn on_the_terminal<T>(change: impl FnOnce(BorrowedFd<'_>) -> io::Result<T>) -> i
         return change(stdin);
     }
 
-    let tty = File::options().read(true).write(true).open("/dev/tty")?;
+    let tty = File::options()
+        .read(true)
+        .write(true)
+        .open("/dev/tty")
+        .map_err(|error| {
+            io::Error::new(error.kind(), format!("no terminal to draw on: {error}"))
+        })?;
+
     change(tty.as_fd())
 }
 
