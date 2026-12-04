@@ -421,28 +421,33 @@ mod tests {
         .into_bytes()
     }
 
-    #[test]
-    fn the_login_window_offers_the_guest_account_when_its_preferences_say_so() {
-        assert!(guest_enabled(Some(&preferences("<key>GuestEnabled</key><true/>"))).unwrap());
-        assert!(
-            guest_enabled(Some(&preferences(
-                "<key>GuestEnabled</key><integer>1</integer>"
-            )))
-            .unwrap()
-        );
-    }
+    mod the_login_window {
+        use super::*;
 
-    #[test]
-    fn the_login_window_offers_no_guest_account_unless_its_preferences_say_so() {
-        assert!(!guest_enabled(Some(&preferences("<key>GuestEnabled</key><false/>"))).unwrap());
-        assert!(
-            !guest_enabled(Some(&preferences(
-                "<key>GuestEnabled</key><integer>0</integer>"
-            )))
-            .unwrap()
-        );
-        assert!(!guest_enabled(Some(&preferences(""))).unwrap());
-        assert!(!guest_enabled(None).unwrap());
+        macro_rules! guest_account {
+            ($($name:ident: $preferences:expr => $offered:expr;)*) => {
+                $(
+                    #[test]
+                    fn $name() {
+                        assert_eq!(guest_enabled($preferences).unwrap(), $offered);
+                    }
+                )*
+            };
+        }
+
+        guest_account! {
+            offers_the_guest_account_when_its_preferences_say_true:
+                Some(&preferences("<key>GuestEnabled</key><true/>")) => true;
+            offers_the_guest_account_when_its_preferences_say_one:
+                Some(&preferences("<key>GuestEnabled</key><integer>1</integer>")) => true;
+            offers_no_guest_account_when_its_preferences_say_false:
+                Some(&preferences("<key>GuestEnabled</key><false/>")) => false;
+            offers_no_guest_account_when_its_preferences_say_zero:
+                Some(&preferences("<key>GuestEnabled</key><integer>0</integer>")) => false;
+            offers_no_guest_account_when_its_preferences_do_not_say:
+                Some(&preferences("")) => false;
+            offers_no_guest_account_on_a_mac_with_no_preferences: None => false;
+        }
     }
 
     #[test]
