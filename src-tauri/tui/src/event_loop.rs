@@ -231,7 +231,7 @@ impl Wake for InputReady {
 /// The causes sent before `timeout` ends, waiting for the first: none when it ends first.
 #[must_use]
 pub fn woken(causes: &Receiver<Cause>, timeout: Duration) -> Vec<Cause> {
-    let first = causes.recv_timeout(timeout).ok();
+    let first = clock::receive_within(causes, timeout).ok();
 
     first.into_iter().chain(causes.try_iter()).collect()
 }

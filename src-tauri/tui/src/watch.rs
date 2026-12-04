@@ -20,7 +20,7 @@ use git_dirs::{GitDirs, PathKind};
 use ignores::Ignores;
 use pacer::{Changes, Pacer};
 
-use crate::clock::Stopwatch;
+use crate::clock::{self, Stopwatch};
 
 /// What a watch tells the app.
 #[derive(Debug)]
@@ -105,21 +105,21 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
     }
     paths.commit()?;
 
-    let clock = Stopwatch::start();
+    let stopwatch = Stopwatch::start();
     let mut follower = Follower::new(root.to_owned(), git);
-    follower.catch_up(clock.elapsed());
+    follower.catch_up(stopwatch.elapsed());
     loop {
         let event = follower.deadline().map_or_else(
             || events.recv().map_err(RecvTimeoutError::from),
-            |deadline| events.recv_timeout(deadline.saturating_sub(clock.elapsed())),
+            |deadline| clock::receive_within(&events, deadline.saturating_sub(stopwatch.elapsed())),
         );
         match event {
-            Ok(event) => follower.notice(clock.elapsed(), event),
+            Ok(event) => follower.notice(stopwatch.elapsed(), event),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
 
-        if let Some(report) = follower.take_due(clock.elapsed()).report()
+        if let Some(report) = follower.take_due(stopwatch.elapsed()).report()
             && tell(report).is_break()
         {
             return Ok(());

@@ -8,9 +8,7 @@
 use std::io::{IsTerminal, Write};
 use std::time::Duration;
 
-use rustix::event::{PollFd, PollFlags, Timespec, poll};
-
-use crate::clock::Stopwatch;
+use crate::clock::{self, Stopwatch};
 use crate::rails::Glyphs;
 
 /// Overrides the choice: `branch` or `box`.
@@ -93,9 +91,7 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
         if left.is_zero() {
             break;
         }
-        let timeout = Timespec::try_from(left).map_err(std::io::Error::other)?;
-        let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
-        if poll(&mut fds, Some(&timeout))? == 0 {
+        if !clock::readable_within(stdin, left)? {
             break;
         }
         let read = rustix::io::read(stdin, &mut chunk)?;

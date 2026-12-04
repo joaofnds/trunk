@@ -1,7 +1,12 @@
-//! The real clocks, read here and nowhere else, so everything that depends on the time
-//! takes it as an argument a test can drive.
+//! The real clocks and timed waits, here and nowhere else, so everything that depends on
+//! the time takes it as an argument a test can drive.
 
+use std::io;
+use std::os::fd::AsFd;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
 /// How long it has run since it started, by the monotonic clock.
 pub struct Stopwatch(Instant);
@@ -28,6 +33,29 @@ pub fn since_epoch() -> Duration {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
+}
+
+/// Waits up to `timeout` for the next value `receiver` takes.
+///
+/// # Errors
+///
+/// `Timeout` when none arrives in time, and `Disconnected` when every sender is gone.
+#[expect(clippy::disallowed_methods, reason = "this is the real timed wait")]
+pub fn receive_within<T>(receiver: &Receiver<T>, timeout: Duration) -> Result<T, RecvTimeoutError> {
+    receiver.recv_timeout(timeout)
+}
+
+/// Waits up to `timeout` for `fd` to have input, and answers whether it has.
+///
+/// # Errors
+///
+/// Returns the system's error when the wait fails.
+#[expect(clippy::disallowed_methods, reason = "this is the real timed wait")]
+pub fn readable_within(fd: impl AsFd, timeout: Duration) -> io::Result<bool> {
+    let timeout = Timespec::try_from(timeout).map_err(io::Error::other)?;
+    let mut fds = [PollFd::new(&fd, PollFlags::IN)];
+
+    Ok(poll(&mut fds, Some(&timeout))? > 0)
 }
 
 /// The minute `since_epoch` falls in, counted from the epoch.

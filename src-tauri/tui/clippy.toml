@@ -3,6 +3,8 @@ disallowed-methods = [
     { path = "std::time::Instant::elapsed", reason = "take the time as an argument, so a test can drive it" },
     { path = "std::time::SystemTime::now", reason = "take the time as an argument, so a test can drive it" },
     { path = "std::time::SystemTime::elapsed", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::sync::mpsc::Receiver::recv_timeout", reason = "a timed wait is a timer: wait through clock.rs, and give the logic it wakes the time as an argument" },
+    { path = "rustix::event::poll", reason = "a timed wait is a timer: wait through clock.rs, and give the logic it wakes the time as an argument" },
     { path = "std::thread::sleep", reason = "wait on something to observe: a channel, a barrier or a tick the test drives" },
     { path = "ratatui_core::terminal::Terminal::clear", reason = "it asks the terminal for the cursor, which waits on crossterm's reader while the event stream holds it; resize the terminal to redraw it whole" },
 ]
