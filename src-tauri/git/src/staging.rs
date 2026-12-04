@@ -4,10 +4,14 @@ use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::path::Path;
 
-use git2::{Index, Repository};
+use git2::{ApplyLocation, Diff, Index, Patch, Repository};
 
-use crate::diff::{detect_renames, head_tree};
+use crate::diff::{
+    DiffRequestOptions, Hunk, detect_renames, file_index, head_tree, hunks_of, staged_view_diff,
+    unstaged_view_diff,
+};
 use crate::error::TrunkError;
+use crate::patch::{Direction, partial_patch_text};
 use crate::repository::{display_git_path, index_entry};
 
 /// Stages each path in `file_paths` as the working tree holds it, or its deletion when
@@ -245,6 +249,137 @@ fn restore_staged_paths(
         }
     }
     Ok(())
+}
+
+/// Stages the lines `lines` of the hunk `is_shown` picks out of the file's unstaged diff
+/// as it is now, and nothing else of the file. Each line is named by its index in the
+/// hunk.
+///
+/// # Errors
+///
+/// Returns `stale_hunk` when the file's unstaged diff no longer holds the hunk the view
+/// showed, `patch_parse_failed` when the rebuilt patch will not parse,
+/// `line_apply_failed` when it will not apply, and the git error when the diff will not
+/// read.
+pub fn stage_lines(
+    repo: &Repository,
+    file_path: &[u8],
+    is_shown: impl Fn(&Hunk) -> bool,
+    lines: &[u32],
+    options: &DiffRequestOptions,
+) -> Result<(), TrunkError> {
+    let current = unstaged_patch(repo, file_path, options)?;
+    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Apply)?;
+    drop(current);
+
+    apply_patch_text(repo, &text, ApplyLocation::Index)
+}
+
+/// Unstages the lines `lines` of the hunk `is_shown` picks out of the file's staged diff
+/// as it is now, and nothing else of the file.
+///
+/// # Errors
+///
+/// As `stage_lines`, against the file's staged diff.
+pub fn unstage_lines(
+    repo: &Repository,
+    file_path: &[u8],
+    is_shown: impl Fn(&Hunk) -> bool,
+    lines: &[u32],
+    options: &DiffRequestOptions,
+) -> Result<(), TrunkError> {
+    let current = staged_patch(repo, file_path, options)?;
+    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Revert)?;
+    drop(current);
+
+    apply_patch_text(repo, &text, ApplyLocation::Index)
+}
+
+/// Takes the lines `lines` of the hunk `is_shown` picks out of the file's unstaged diff
+/// back out of the working tree, and nothing else of the file.
+///
+/// # Errors
+///
+/// As `stage_lines`.
+pub fn discard_lines(
+    repo: &Repository,
+    file_path: &[u8],
+    is_shown: impl Fn(&Hunk) -> bool,
+    lines: &[u32],
+    options: &DiffRequestOptions,
+) -> Result<(), TrunkError> {
+    let current = unstaged_patch(repo, file_path, options)?;
+    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Revert)?;
+    drop(current);
+
+    apply_patch_text(repo, &text, ApplyLocation::WorkDir)
+}
+
+/// The file's unstaged diff, index to working tree, as the view built it. A file with no
+/// unstaged change, or a binary one, no longer holds the hunk the view showed.
+fn unstaged_patch<'r>(
+    repo: &'r Repository,
+    file_path: &[u8],
+    options: &DiffRequestOptions,
+) -> Result<Patch<'r>, TrunkError> {
+    let diff = unstaged_view_diff(repo, file_path, options)?;
+    if diff.deltas().len() == 0 {
+        return Err(stale_hunk(file_path));
+    }
+
+    Patch::from_diff(&diff, 0)?.ok_or_else(|| stale_hunk(file_path))
+}
+
+/// The file's staged diff, HEAD to index, as the view built it, found as the view finds
+/// it.
+fn staged_patch<'r>(
+    repo: &'r Repository,
+    file_path: &[u8],
+    options: &DiffRequestOptions,
+) -> Result<Patch<'r>, TrunkError> {
+    let diff = staged_view_diff(repo, options)?;
+    let index = file_index(&diff, file_path).ok_or_else(|| stale_hunk(file_path))?;
+
+    Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
+}
+
+/// The patch taking `lines` of the hunk `is_shown` picks out of `patch` in `direction`.
+fn shown_lines_patch(
+    patch: &Patch<'_>,
+    file_path: &[u8],
+    is_shown: impl Fn(&Hunk) -> bool,
+    lines: &[u32],
+    direction: Direction,
+) -> Result<Vec<u8>, TrunkError> {
+    let hunk_index = hunks_of(patch)?
+        .iter()
+        .position(is_shown)
+        .ok_or_else(|| stale_hunk(file_path))?;
+
+    partial_patch_text(file_path, patch, hunk_index, lines, direction)
+}
+
+/// The refusal of an action on a hunk the file no longer holds.
+fn stale_hunk(file_path: &[u8]) -> TrunkError {
+    TrunkError::new(
+        "stale_hunk",
+        format!(
+            "{} changed since its diff was shown",
+            display_git_path(file_path).0
+        ),
+    )
+}
+
+fn apply_patch_text(
+    repo: &Repository,
+    patch_text: &[u8],
+    location: ApplyLocation,
+) -> Result<(), TrunkError> {
+    let patch = Diff::from_buffer(patch_text)
+        .map_err(|e| TrunkError::new("patch_parse_failed", e.message().to_owned()))?;
+
+    repo.apply(&patch, location, None)
+        .map_err(|e| TrunkError::new("line_apply_failed", e.message().to_owned()))
 }
 
 #[cfg(test)]
@@ -620,5 +755,699 @@ mod tests {
                 vec![file("a", Change::Conflicted)]
             )
         );
+    }
+
+    mod lines {
+        use std::fs::{self, Permissions};
+        use std::os::unix::fs::PermissionsExt as _;
+        use std::path::Path;
+
+        use git2::{Patch, Repository};
+
+        use super::code;
+        use crate::diff::{
+            DiffRequestOptions, Hunk, Origin, file_index, hunks_of, staged_view_diff,
+            unstaged_view_diff,
+        };
+        use crate::repository::index_entry;
+        use crate::staging::{
+            discard_lines, stage_lines, stage_paths, unstage_lines, unstage_paths,
+        };
+        use crate::status::{Change, working_tree};
+        use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
+
+        /// Thirty numbered lines, each one in `rewritten` reading "rewritten" after its
+        /// number.
+        fn numbered(rewritten: &[u32]) -> String {
+            (1..=30)
+                .map(|number| {
+                    if rewritten.contains(&number) {
+                        format!("line {number} rewritten\n")
+                    } else {
+                        format!("line {number}\n")
+                    }
+                })
+                .collect()
+        }
+
+        /// The hunk at `position` of the file's unstaged diff, as a view shows it.
+        fn unstaged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
+            let diff = unstaged_view_diff(repo, path, &DiffRequestOptions::default()).unwrap();
+            let file_patch = Patch::from_diff(&diff, 0).unwrap().unwrap();
+
+            hunks_of(&file_patch).unwrap().swap_remove(position)
+        }
+
+        /// The hunk at `position` of the file's staged diff, as a view shows it.
+        fn staged_hunk(repo: &Repository, path: &str, position: usize) -> Hunk {
+            let diff = staged_view_diff(repo, &DiffRequestOptions::default()).unwrap();
+            let index = file_index(&diff, path.as_bytes()).unwrap();
+            let file_patch = Patch::from_diff(&diff, index).unwrap().unwrap();
+
+            hunks_of(&file_patch).unwrap().swap_remove(position)
+        }
+
+        /// The index in `hunk` of its line of `origin` holding `content`.
+        fn line_of(hunk: &Hunk, origin: Origin, content: &str) -> u32 {
+            let position = hunk
+                .lines
+                .iter()
+                .position(|line| line.origin == origin && line.content == content.as_bytes())
+                .unwrap();
+
+            u32::try_from(position).unwrap()
+        }
+
+        fn stage_shown_lines(repo: &Repository, shown: &Hunk, lines: &[u32]) {
+            stage_lines(
+                repo,
+                b"a",
+                |hunk| hunk.is_shown_as(shown),
+                lines,
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+        }
+
+        fn stage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+            code(stage_lines(
+                repo,
+                path.as_bytes(),
+                |hunk| hunk.is_shown_as(shown),
+                &shown.changed_lines(),
+                &DiffRequestOptions::default(),
+            ))
+        }
+
+        fn unstage_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+            code(unstage_lines(
+                repo,
+                path.as_bytes(),
+                |hunk| hunk.is_shown_as(shown),
+                &shown.changed_lines(),
+                &DiffRequestOptions::default(),
+            ))
+        }
+
+        fn discard_hunk(repo: &Repository, path: &str, shown: &Hunk) -> Result<(), String> {
+            code(discard_lines(
+                repo,
+                path.as_bytes(),
+                |hunk| hunk.is_shown_as(shown),
+                &shown.changed_lines(),
+                &DiffRequestOptions::default(),
+            ))
+        }
+
+        /// What the index on disk holds for the file `path`.
+        fn staged_bytes(repo: &Repository, path: &str) -> Vec<u8> {
+            let mut index = repo.index().unwrap();
+            index.read(true).unwrap();
+            let entry = index.get_path(Path::new(path), 0).unwrap();
+
+            repo.find_blob(entry.id).unwrap().content().to_vec()
+        }
+
+        fn staged_text(repo: &Repository, path: &str) -> String {
+            String::from_utf8(staged_bytes(repo, path)).unwrap()
+        }
+
+        /// The mode the index on disk records for the file `path`, in octal.
+        fn staged_mode(repo: &Repository, path: &str) -> String {
+            let mut index = repo.index().unwrap();
+            index.read(true).unwrap();
+
+            format!("{:o}", index.get_path(Path::new(path), 0).unwrap().mode)
+        }
+
+        const EXECUTABLE: &str = "100755";
+
+        /// The paths the index on disk holds.
+        fn index_paths(repo: &Repository) -> Vec<String> {
+            let mut index = repo.index().unwrap();
+            index.read(true).unwrap();
+
+            index
+                .iter()
+                .map(|entry| String::from_utf8(entry.path).unwrap())
+                .collect()
+        }
+
+        /// Writes `contents` to the file `name` with the owner's execute bit set.
+        fn write_executable(workdir: &Path, name: &str, contents: &str) {
+            fs::write(workdir.join(name), contents).unwrap();
+            fs::set_permissions(workdir.join(name), Permissions::from_mode(0o755)).unwrap();
+        }
+
+        /// Records `name` in the index as `git add --intent-to-add` does: an empty file
+        /// marked as one whose content is still to come.
+        fn mark_intent_to_add(repo: &Repository, name: &str) {
+            let mut entry = index_entry(name.as_bytes(), repo.blob(b"").unwrap(), 0o100_644);
+            entry.flags_extended |= INTENT_TO_ADD;
+            let mut index = repo.index().unwrap();
+            index.add(&entry).unwrap();
+            index.write().unwrap();
+        }
+
+        /// `GIT_INDEX_ENTRY_INTENT_TO_ADD`, in libgit2's `index.h`.
+        const INTENT_TO_ADD: u16 = 1 << 13;
+
+        #[test]
+        fn staging_a_hunk_stages_its_lines_alone() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
+            let first = unstaged_hunk(&repo, "a", 0);
+
+            stage_hunk(&repo, "a", &first).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), numbered(&[2]));
+        }
+
+        #[test]
+        fn staging_one_line_of_a_hunk_stages_that_line_alone() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+            fs::write(dir.path().join("a"), "one\ntwo\nthree\nfour\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_lines(
+                &repo,
+                b"a",
+                |hunk| hunk.is_shown_as(&only),
+                &[2],
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+        }
+
+        #[test]
+        fn staging_a_hunk_shown_without_whitespace_changes_stages_its_lines_alone() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            let edited = numbered(&[21]).replace("line 2\n", "line 2   \n");
+            fs::write(dir.path().join("a"), edited).unwrap();
+            let ignoring = DiffRequestOptions {
+                ignore_whitespace: true,
+                ..DiffRequestOptions::default()
+            };
+            let diff = unstaged_view_diff(&repo, "a", &ignoring).unwrap();
+            let shown = hunks_of(&Patch::from_diff(&diff, 0).unwrap().unwrap())
+                .unwrap()
+                .swap_remove(0);
+
+            stage_lines(
+                &repo,
+                b"a",
+                |hunk| hunk.is_shown_as(&shown),
+                &shown.changed_lines(),
+                &ignoring,
+            )
+            .unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), numbered(&[21]));
+        }
+
+        #[test]
+        fn staging_the_hunk_of_an_untracked_file_stages_the_file() {
+            let (dir, repo) = fixture();
+            fs::create_dir(dir.path().join("sub")).unwrap();
+            fs::write(dir.path().join("sub/new"), "new content\n").unwrap();
+            let only = unstaged_hunk(&repo, "sub/new", 0);
+
+            stage_hunk(&repo, "sub/new", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "sub/new"), "new content\n");
+        }
+
+        macro_rules! stale_hunk_cases {
+            ($($name:ident: $since:expr,)*) => {$(
+                #[test]
+                fn $name() {
+                    let (dir, repo) = fixture();
+                    commit_files(&repo, &[("a", Some("hello\n"))]);
+                    fs::write(dir.path().join("a"), "changed\n").unwrap();
+                    let shown = unstaged_hunk(&repo, "a", 0);
+                    fs::write(dir.path().join("a"), $since).unwrap();
+
+                    let refused = stage_hunk(&repo, "a", &shown);
+
+                    assert_eq!(
+                        (refused, staged_text(&repo, "a")),
+                        (Err("stale_hunk".to_owned()), "hello\n".to_owned())
+                    );
+                }
+            )*};
+        }
+
+        stale_hunk_cases! {
+            staging_a_hunk_whose_lines_changed_since_shown_refuses_it: b"changed again\n",
+            staging_a_hunk_of_a_file_left_clean_since_shown_refuses_it: b"hello\n",
+            staging_a_hunk_of_a_file_turned_binary_since_shown_refuses_it: b"changed\0binary\n",
+            staging_a_hunk_that_grew_since_shown_refuses_it: b"changed\nmore\n",
+        }
+
+        /// A file of two blocks ten lines apart, each its middle line, `first` or
+        /// `second`, between three lines of "same" on either side, so a change to both is
+        /// two hunks of the same lines.
+        fn two_alike_blocks(first: &str, second: &str) -> String {
+            let block = |middle: &str| format!("same\nsame\nsame\n{middle}\nsame\nsame\nsame\n");
+
+            [block(first), "apart\n".repeat(10), block(second)].concat()
+        }
+
+        #[test]
+        fn staging_the_second_of_two_hunks_with_the_same_lines_stages_the_second() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&two_alike_blocks("old", "old")))]);
+            fs::write(dir.path().join("a"), two_alike_blocks("new", "new")).unwrap();
+            let second = unstaged_hunk(&repo, "a", 1);
+
+            stage_hunk(&repo, "a", &second).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), two_alike_blocks("old", "new"));
+        }
+
+        #[test]
+        fn staging_a_hunk_after_a_line_was_inserted_above_it_stages_that_hunk() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            fs::write(dir.path().join("a"), numbered(&[10, 25])).unwrap();
+            let second = unstaged_hunk(&repo, "a", 1);
+            let inserted = format!("inserted\n{}", numbered(&[10, 25]));
+            fs::write(dir.path().join("a"), inserted).unwrap();
+
+            stage_hunk(&repo, "a", &second).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), numbered(&[25]));
+        }
+
+        #[test]
+        fn staging_the_hunk_of_a_file_marked_intent_to_add_stages_the_file() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("1\n"))]);
+            fs::write(dir.path().join("new"), "one\ntwo\n").unwrap();
+            mark_intent_to_add(&repo, "new");
+            let only = unstaged_hunk(&repo, "new", 0);
+
+            stage_hunk(&repo, "new", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "new"), "one\ntwo\n");
+        }
+
+        macro_rules! quoted_name_cases {
+            ($($name:ident: $path:literal,)*) => {$(
+                #[test]
+                fn $name() {
+                    let (dir, repo) = fixture();
+                    commit_files(&repo, &[($path, Some("one\n"))]);
+                    fs::write(dir.path().join($path), "one\ntwo\n").unwrap();
+                    let only = unstaged_hunk(&repo, $path, 0);
+
+                    stage_hunk(&repo, $path, &only).unwrap();
+
+                    assert_eq!(staged_text(&repo, $path), "one\ntwo\n");
+                }
+            )*};
+        }
+
+        quoted_name_cases! {
+            staging_the_hunk_of_a_file_whose_name_holds_a_backslash_and_a_space_stages_it:
+                "back\\slash name",
+            staging_the_hunk_of_a_file_whose_name_holds_quotes_stages_it: "say \"hi\"",
+            staging_the_hunk_of_a_file_whose_name_holds_every_control_byte_stages_it:
+                "c\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x7f",
+        }
+
+        #[test]
+        fn staging_a_hunk_keeps_the_bytes_that_are_not_utf8() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\n"))]);
+            fs::write(dir.path().join("a"), b"one\n\xff\xfe\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(staged_bytes(&repo, "a"), b"one\n\xff\xfe\n");
+        }
+
+        #[test]
+        fn staging_a_hunk_of_an_executable_keeps_it_executable() {
+            let (dir, repo) = fixture();
+            write_executable(dir.path(), "run", "one\n");
+            commit_files(&repo, &[("run", Some("one\n"))]);
+            fs::write(dir.path().join("run"), "one\ntwo\n").unwrap();
+            let only = unstaged_hunk(&repo, "run", 0);
+
+            stage_hunk(&repo, "run", &only).unwrap();
+
+            assert_eq!(staged_mode(&repo, "run"), EXECUTABLE);
+        }
+
+        #[test]
+        fn staging_the_hunk_of_an_untracked_executable_stages_it_executable() {
+            let (dir, repo) = fixture();
+            write_executable(dir.path(), "run", "one\n");
+            let only = unstaged_hunk(&repo, "run", 0);
+
+            stage_hunk(&repo, "run", &only).unwrap();
+
+            assert_eq!(staged_mode(&repo, "run"), EXECUTABLE);
+        }
+
+        #[test]
+        fn staging_the_hunk_of_a_deleted_file_stages_its_deletion() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo\n")), ("b", Some("1\n"))]);
+            fs::remove_file(dir.path().join("a")).unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(index_paths(&repo), ["b"]);
+        }
+
+        #[test]
+        fn staging_a_hunk_that_rewrites_an_unterminated_last_line_stages_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo"))]);
+            fs::write(dir.path().join("a"), "one\nTWO").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\nTWO");
+        }
+
+        #[test]
+        fn staging_an_added_line_of_a_run_keeps_the_old_line_left_unstaged_above_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("a\n"))]);
+            fs::write(dir.path().join("a"), "A\nB\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "B\n")]);
+
+            assert_eq!(staged_text(&repo, "a"), "a\nB\n");
+        }
+
+        #[test]
+        fn staging_a_line_added_after_an_unterminated_last_line_terminates_that_line() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo"))]);
+            fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "three\n")]);
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+        }
+
+        #[test]
+        fn staging_a_line_added_after_an_unterminated_last_line_and_that_line_terminated_stages_each_once()
+         {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo"))]);
+            fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+            let terminated = line_of(&only, Origin::Add, "two\n");
+            let added = line_of(&only, Origin::Add, "three\n");
+
+            stage_shown_lines(&repo, &only, &[terminated, added]);
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+        }
+
+        #[test]
+        fn staging_a_line_added_to_a_lone_unterminated_line_terminates_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("only"))]);
+            fs::write(dir.path().join("a"), "only\nmore\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_shown_lines(&repo, &only, &[line_of(&only, Origin::Add, "more\n")]);
+
+            assert_eq!(staged_text(&repo, "a"), "only\nmore\n");
+        }
+
+        #[test]
+        fn staging_a_change_above_an_unterminated_last_line_leaves_that_line_unterminated() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("x\none\ntwo"))]);
+            fs::write(dir.path().join("a"), "X\none\ntwo\nthree\n").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+            let rewrite = [
+                line_of(&only, Origin::Delete, "x\n"),
+                line_of(&only, Origin::Add, "X\n"),
+            ];
+
+            stage_shown_lines(&repo, &only, &rewrite);
+
+            assert_eq!(staged_text(&repo, "a"), "X\none\ntwo");
+        }
+
+        #[test]
+        fn staging_the_hunk_of_a_file_emptied_stages_it_empty() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\n"))]);
+            fs::write(dir.path().join("a"), "").unwrap();
+            let only = unstaged_hunk(&repo, "a", 0);
+
+            stage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "");
+        }
+
+        #[test]
+        fn staging_a_hunk_of_a_file_with_a_conflict_now_refuses_it_and_leaves_the_conflict() {
+            let (other_dir, other) = fixture();
+            commit_files(&other, &[("a", Some("base\n"))]);
+            fs::write(other_dir.path().join("a"), "ours\n").unwrap();
+            let shown = unstaged_hunk(&other, "a", 0);
+            let (_dir, repo) = fixture();
+            conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+            let staged = stage_hunk(&repo, "a", &shown);
+
+            assert_eq!(
+                (staged, working_tree(&repo).unwrap().conflicted),
+                (
+                    Err("stale_hunk".to_owned()),
+                    vec![file("a", Change::Conflicted)]
+                )
+            );
+        }
+
+        #[test]
+        fn unstaging_a_hunk_unstages_its_lines_alone() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let first = staged_hunk(&repo, "a", 0);
+
+            unstage_hunk(&repo, "a", &first).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), numbered(&[29]));
+        }
+
+        #[test]
+        fn unstaging_one_line_of_a_hunk_unstages_that_line_alone() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+            fs::write(dir.path().join("a"), "one\ntwo\nthree\nfour\n").unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let only = staged_hunk(&repo, "a", 0);
+
+            unstage_lines(
+                &repo,
+                b"a",
+                |hunk| hunk.is_shown_as(&only),
+                &[3],
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\nthree\n");
+        }
+
+        #[test]
+        fn unstaging_a_line_added_after_an_unterminated_last_line_keeps_that_line_terminated() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo"))]);
+            fs::write(dir.path().join("a"), "one\ntwo\nthree\n").unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let only = staged_hunk(&repo, "a", 0);
+
+            unstage_lines(
+                &repo,
+                b"a",
+                |hunk| hunk.is_shown_as(&only),
+                &[line_of(&only, Origin::Add, "three\n")],
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\n");
+        }
+
+        #[test]
+        fn unstaging_a_hunk_of_a_file_unstaged_since_shown_refuses_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("hello\n"))]);
+            fs::write(dir.path().join("a"), "changed\n").unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let shown = staged_hunk(&repo, "a", 0);
+            unstage_paths(&repo, &["a"]).unwrap();
+
+            let refused = unstage_hunk(&repo, "a", &shown);
+
+            assert_eq!(
+                (refused, staged_text(&repo, "a")),
+                (Err("stale_hunk".to_owned()), "hello\n".to_owned())
+            );
+        }
+
+        #[test]
+        fn unstaging_a_hunk_after_a_line_was_staged_above_it_unstages_that_hunk() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            fs::write(dir.path().join("a"), numbered(&[10, 25])).unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let second = staged_hunk(&repo, "a", 1);
+            let inserted = format!("inserted\n{}", numbered(&[10, 25]));
+            fs::write(dir.path().join("a"), &inserted).unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+
+            unstage_hunk(&repo, "a", &second).unwrap();
+
+            assert_eq!(
+                staged_text(&repo, "a"),
+                format!("inserted\n{}", numbered(&[10]))
+            );
+        }
+
+        macro_rules! staged_rename_cases {
+            ($($name:ident: $from:literal -> $to:literal beside $beside:expr, leaves $left:expr,)*) => {$(
+                #[test]
+                fn $name() {
+                    let (dir, repo) = fixture();
+                    let beside: &[&str] = &$beside;
+                    let mut committed: Vec<_> =
+                        beside.iter().map(|&name| (name, Some("beside\n"))).collect();
+                    let original = numbered(&[]);
+                    committed.push(($from, Some(&original)));
+                    commit_files(&repo, &committed);
+                    stage_move(&repo, $from, $to);
+                    stage(&repo, &[($to, &numbered(&[7]))]);
+                    let only = staged_hunk(&repo, $to, 0);
+
+                    unstage_hunk(&repo, $to, &only).unwrap();
+
+                    let left = $left.map(String::from).to_vec();
+                    assert_eq!((index_paths(&repo), dir.path().join($to).exists()), (left, true));
+                }
+            )*};
+        }
+
+        staged_rename_cases! {
+            unstaging_the_hunk_of_a_staged_rename_puts_back_the_file_it_came_from:
+                "util" -> "math-util" beside [], leaves ["util"],
+            unstaging_the_hunk_of_a_rename_between_paths_with_spaces_puts_back_the_old_path:
+                "util file" -> "math util" beside [], leaves ["util file"],
+            unstaging_the_hunk_of_a_rename_to_a_quoted_name_leaves_the_other_files_staged:
+                "util" -> "\"x\"" beside ["x"], leaves ["util", "x"],
+        }
+
+        #[test]
+        fn unstaging_a_hunk_of_an_executable_keeps_it_executable() {
+            let (dir, repo) = fixture();
+            write_executable(dir.path(), "run", "one\n");
+            commit_files(&repo, &[("run", Some("one\n"))]);
+            fs::write(dir.path().join("run"), "one\ntwo\n").unwrap();
+            stage_paths(&repo, &["run"]).unwrap();
+            let only = staged_hunk(&repo, "run", 0);
+
+            unstage_hunk(&repo, "run", &only).unwrap();
+
+            assert_eq!(staged_mode(&repo, "run"), EXECUTABLE);
+        }
+
+        #[test]
+        fn unstaging_the_hunk_of_a_staged_new_file_leaves_it_untracked() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("1\n"))]);
+            stage(&repo, &[("new", "one\ntwo\n")]);
+            let only = staged_hunk(&repo, "new", 0);
+
+            unstage_hunk(&repo, "new", &only).unwrap();
+
+            assert_eq!(
+                (index_paths(&repo), dir.path().join("new").exists()),
+                (vec!["a".to_owned()], true)
+            );
+        }
+
+        #[test]
+        fn unstaging_the_hunk_of_a_staged_deletion_stages_the_file_again() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo\n"))]);
+            fs::remove_file(dir.path().join("a")).unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let only = staged_hunk(&repo, "a", 0);
+
+            unstage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo\n");
+        }
+
+        #[test]
+        fn unstaging_a_hunk_that_rewrites_an_unterminated_last_line_unstages_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("one\ntwo"))]);
+            fs::write(dir.path().join("a"), "one\nTWO").unwrap();
+            stage_paths(&repo, &["a"]).unwrap();
+            let only = staged_hunk(&repo, "a", 0);
+
+            unstage_hunk(&repo, "a", &only).unwrap();
+
+            assert_eq!(staged_text(&repo, "a"), "one\ntwo");
+        }
+
+        #[test]
+        fn discarding_a_hunk_takes_its_lines_alone_out_of_the_working_tree() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some(&numbered(&[])))]);
+            fs::write(dir.path().join("a"), numbered(&[2, 29])).unwrap();
+            let first = unstaged_hunk(&repo, "a", 0);
+
+            discard_hunk(&repo, "a", &first).unwrap();
+
+            assert_eq!(
+                (
+                    fs::read_to_string(dir.path().join("a")).unwrap(),
+                    staged_text(&repo, "a")
+                ),
+                (numbered(&[29]), numbered(&[]))
+            );
+        }
+
+        #[test]
+        fn discarding_a_hunk_of_a_file_changed_since_shown_refuses_it_and_leaves_the_file() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("a", Some("hello\n"))]);
+            fs::write(dir.path().join("a"), "changed\n").unwrap();
+            let shown = unstaged_hunk(&repo, "a", 0);
+            fs::write(dir.path().join("a"), "changed again\n").unwrap();
+
+            let refused = discard_hunk(&repo, "a", &shown);
+
+            assert_eq!(
+                (refused, fs::read_to_string(dir.path().join("a")).unwrap()),
+                (Err("stale_hunk".to_owned()), "changed again\n".to_owned())
+            );
+        }
     }
 }

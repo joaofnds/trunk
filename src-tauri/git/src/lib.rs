@@ -13,6 +13,7 @@ pub mod graph_input;
 pub mod layout_dump;
 #[cfg(target_os = "macos")]
 pub mod macos_metadata;
+mod patch;
 pub mod placement;
 pub mod pull_safety;
 pub mod ref_state;

@@ -235,14 +235,14 @@ fn diff_one_file(
 }
 
 /// Every hunk of one patch, with its lines, as the view receives them.
-pub(crate) fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<DiffHunk>, TrunkError> {
+fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<DiffHunk>, TrunkError> {
     Ok(trunk_git::diff::hunks_of(patch)?
         .into_iter()
         .map(diff_hunk_of)
         .collect())
 }
 
-fn diff_hunk_of(hunk: Hunk) -> DiffHunk {
+pub(crate) fn diff_hunk_of(hunk: Hunk) -> DiffHunk {
     DiffHunk {
         header: text_of(hunk.header),
         old_start: hunk.old_start,

@@ -274,6 +274,34 @@ impl Hunk {
             lines: Vec::new(),
         }
     }
+
+    /// Whether this is the hunk a view showed as `shown`: the same lines, starting on the
+    /// same line of the old side.
+    ///
+    /// The old side is the one an edit elsewhere usually leaves in place, since the
+    /// working tree changes under an unstaged diff and the index under a staged one. An
+    /// edit to the old side above the hunk moves its start, and the hunk then reads as
+    /// another rather than a guess.
+    #[must_use]
+    pub fn is_shown_as(&self, shown: &Self) -> bool {
+        self.old_start == shown.old_start
+            && self.lines.len() == shown.lines.len()
+            && self
+                .lines
+                .iter()
+                .zip(&shown.lines)
+                .all(|(line, shown)| line.origin == shown.origin && line.content == shown.content)
+    }
+
+    /// The index of every added or deleted line, which is the whole hunk to act on.
+    #[must_use]
+    pub fn changed_lines(&self) -> Vec<u32> {
+        (0..)
+            .zip(&self.lines)
+            .filter(|(_, line)| matches!(line.origin, Origin::Add | Origin::Delete))
+            .map(|(index, _)| index)
+            .collect()
+    }
 }
 
 /// Every hunk of one patch, with its lines.
@@ -510,6 +538,91 @@ mod tests {
             let tree = head_tree(&repo);
 
             assert!(tree.is_err());
+        }
+    }
+
+    /// A shown hunk rewriting "old" as "new" under one line of context, from `old_start`.
+    fn rewrite_at(old_start: u32) -> Hunk {
+        let line = |origin, content: &[u8]| Line {
+            origin,
+            content: content.to_vec(),
+            old_lineno: None,
+            new_lineno: None,
+        };
+
+        Hunk {
+            header: format!("@@ -{old_start},2 +{old_start},2 @@\n").into_bytes(),
+            old_start,
+            old_lines: 2,
+            new_start: old_start,
+            new_lines: 2,
+            lines: vec![
+                line(Origin::Context, b"before\n"),
+                line(Origin::Delete, b"old\n"),
+                line(Origin::Add, b"new\n"),
+            ],
+        }
+    }
+
+    mod is_shown_as {
+        use super::*;
+
+        #[test]
+        fn holds_for_the_same_lines_from_the_same_old_line() {
+            assert!(rewrite_at(20).is_shown_as(&rewrite_at(20)));
+        }
+
+        #[test]
+        fn holds_for_a_hunk_whose_new_side_moved() {
+            let mut moved = rewrite_at(20);
+            moved.new_start = 21;
+            moved.header = b"@@ -20,2 +21,2 @@\n".to_vec();
+
+            assert!(moved.is_shown_as(&rewrite_at(20)));
+        }
+
+        #[test]
+        fn fails_for_the_same_lines_from_another_old_line() {
+            assert!(!rewrite_at(21).is_shown_as(&rewrite_at(20)));
+        }
+
+        #[test]
+        fn fails_for_a_hunk_holding_more_lines_than_shown() {
+            let mut fewer = rewrite_at(20);
+            fewer.lines.pop();
+
+            assert!(!rewrite_at(20).is_shown_as(&fewer));
+        }
+
+        #[test]
+        fn fails_for_a_line_whose_origin_changed() {
+            let mut flipped = rewrite_at(20);
+            flipped.lines[1].origin = Origin::Context;
+
+            assert!(!flipped.is_shown_as(&rewrite_at(20)));
+        }
+
+        #[test]
+        fn fails_for_a_line_whose_bytes_changed() {
+            let mut rewritten = rewrite_at(20);
+            rewritten.lines[2].content = b"new\xff\n".to_vec();
+
+            assert!(!rewritten.is_shown_as(&rewrite_at(20)));
+        }
+    }
+
+    mod changed_lines {
+        use super::*;
+
+        #[test]
+        fn names_each_added_and_deleted_line_by_its_place_in_the_hunk() {
+            let (_dir, repo) = fixture();
+            commit(&repo, &[("a.txt", b"one\ntwo")]);
+            commit(&repo, &[("a.txt", b"one\nTWO")]);
+
+            let hunk = &hunks_of_head(&repo)[0];
+
+            assert_eq!(hunk.changed_lines(), [1, 3]);
         }
     }
 }
