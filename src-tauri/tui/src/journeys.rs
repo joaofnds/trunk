@@ -10,7 +10,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use tempfile::TempDir;
 
-use crate::app::{App, EditorFailure};
+use crate::app::{App, EditorFailure, Entry, Row};
 use crate::event_loop::{Cause, Screen};
 use crate::fake_editor::{FakeEditor, Opened};
 use crate::fixture::{commit_files, fixture, signature};
@@ -211,6 +211,22 @@ impl Session {
     /// The line of the screen `text` first shows on.
     fn line_of(&self, text: &str) -> Option<usize> {
         self.rows().iter().position(|row| row.contains(text))
+    }
+
+    /// The summary of the commit the graph has selected, or `None` on the WIP row.
+    fn selected_commit(&self) -> Option<String> {
+        match self.app.row(self.app.graph_row) {
+            Row::Commit(commit) => Some(commit.summary.clone()),
+            Row::Wip => None,
+        }
+    }
+
+    /// The id of the ref the sidebar has selected, such as `refs/heads/main`.
+    fn selected_ref(&self) -> Option<String> {
+        match self.app.sidebar().get(self.app.sidebar_row) {
+            Some(Entry::Ref { id, .. }) => Some(id.clone()),
+            _ => None,
+        }
     }
 
     fn footer(&self) -> String {

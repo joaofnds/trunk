@@ -82,14 +82,15 @@ fn a_file_edited_in_a_clean_worktree_brings_the_wip_row() {
 fn the_selected_commit_stays_selected_when_the_wip_row_appears_above_it() {
     let mut session = Session::open(two_files_changed(), 150, 30);
     session.press("j");
+    let selected = session.selected_commit();
 
     session.write("b.txt", "beta\ngamma\ndelta\n");
     session.refresh();
 
-    assert!(
-        session.app.graph_row == 2 && session.shows("first"),
-        "row {}\n{}",
-        session.app.graph_row,
+    assert_eq!(
+        (session.app.graph_row, session.selected_commit()),
+        (2, selected),
+        "{}",
         session.dump()
     );
 }
@@ -246,10 +247,10 @@ fn a_selected_commit_that_is_gone_leaves_the_selection_at_its_place_among_the_co
     session.reset_to("HEAD~2");
     session.refresh();
 
-    assert!(
-        session.app.graph_row == 1 && session.shows("one"),
-        "row {}\n{}",
-        session.app.graph_row,
+    assert_eq!(
+        (session.app.graph_row, session.selected_commit().as_deref()),
+        (1, Some("one")),
+        "{}",
         session.dump()
     );
 }
@@ -316,14 +317,14 @@ fn a_selected_wip_row_that_is_gone_leaves_the_selection_on_the_first_commit() {
 fn a_branch_made_elsewhere_shows_in_the_sidebar_and_its_selection_holds() {
     let mut session = Session::open(two_files_changed(), 150, 30);
     session.press("h");
+    let selected = session.selected_ref().unwrap();
     session.branch("aaa-first");
 
     session.refresh();
 
     assert!(
-        session.shows("aaa-first") && session.app.sidebar_row == 2,
-        "row {}\n{}",
-        session.app.sidebar_row,
+        session.shows("aaa-first") && session.selected_ref() == Some(selected),
+        "{}",
         session.dump()
     );
 }
@@ -338,10 +339,10 @@ fn a_selected_remote_branch_stays_selected_beside_another_remotes_branch_of_its_
 
     session.refresh();
 
-    assert!(
-        session.app.sidebar_row == 7,
-        "row {}\n{}",
-        session.app.sidebar_row,
+    assert_eq!(
+        session.selected_ref().as_deref(),
+        Some("refs/remotes/upstream/main"),
+        "{}",
         session.dump()
     );
 }
@@ -380,7 +381,8 @@ fn a_deepened_shallow_clone_shows_the_parent_its_boundary_commit_gained() {
         matches!(
             session.app.detail(),
             Some(Ok(Detail::Commit(_, changes)))
-                if changes.files.iter().all(|file| file.status == Status::Modified)
+                if !changes.files.is_empty()
+                    && changes.files.iter().all(|file| file.status == Status::Modified)
         ),
         "{:?}",
         session.app.detail()
