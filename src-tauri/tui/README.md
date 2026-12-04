@@ -55,3 +55,7 @@ commit, so this builds only on a machine with that clone at the path in `Cargo.t
 ```bash
 mise run check   # cargo fmt --check, clippy, and the tests
 ```
+
+The check runs the tests without `HOME` or `XDG_CONFIG_HOME`, so your global git
+configuration, an excludes file or a `core.editor`, cannot change what they see. A plain
+`cargo test` reads it, and can fail for that reason alone.
