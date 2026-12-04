@@ -216,8 +216,11 @@ and adds the mapping. To share by hand instead, on the machine to share:
 3. Map Trunk's Serve port to it behind the secret:
    `tailscale serve --bg --https=47801 "http://127.0.0.1:47811/$(cat ~/Library/Application\ Support/com.joaofnds.trunk/sharing-secret)"`.
 
-The Settings dialog then reads sharing as partly on, since no launch agent runs the
-listener, and offers Turn On and Turn Off. The target is written as `127.0.0.1`, since
+The Settings dialog then names that listener as holding the port, since launchd
+does not run it, and offers Turn Off, which removes the mapping and sharing's files
+and leaves the listener running, but not Turn On, which would start a second listener
+that cannot bind the port. To hand sharing to the Settings dialog, end the listener
+first. The target is written as `127.0.0.1`, since
 the listener is not on `::1`, where `localhost` may resolve, and only port 47811
 reads as Trunk's: a mapping to another target is one the dialog says Trunk did not
 add. To stop sharing, end the listener, remove only that mapping with

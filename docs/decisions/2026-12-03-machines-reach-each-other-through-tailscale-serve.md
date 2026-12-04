@@ -45,8 +45,14 @@ again whenever the listener fails, a crash among them, no more often than every 
 seconds. Every stop the listener means, told to or because the Mac may not share,
 exits 0 and writes why to a last-exit line the Settings dialog shows, and launchd
 leaves it stopped, so a reason that holds cannot start it again in a loop. Turn On
-removes the last-exit line an earlier run left, so the dialog never shows an old
-reason as the new one. Turned off, it removes the mapping, stops the listener, and
+first unmaps the port and stops a listener launchd runs, and waits until launchd no
+longer has the job, so it writes the secret and the agent, and removes the last-exit
+line an earlier run left, only once no listener of its can read or write them. The
+dialog so never shows an old reason as the new one, and the secret the mapping
+carries is the one the listener read. A listener on the port that launchd does not
+run, such as one started by hand, is one the dialog names, and Turn On is not offered
+until it ends. Sharing reads as on only when Serve maps the port behind the secret on
+disk. Turned off, it removes the mapping, stops the listener, and
 once launchd no longer has the job, which it keeps until the listener's process has
 ended, removes the agent, the secret and the last-exit line, so the line the
 listener writes as it ends goes with them. Turn On and Turn Off run one at a time,
