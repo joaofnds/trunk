@@ -351,7 +351,11 @@ fn deliver(
     while let Ok(line) = next_message(&mut output) {
         heard.something();
         match line {
-            Line::Value { id, ok } => answer(link, id, Ok(markup::sanitized_within(ok))),
+            Line::Value { id, ok } => {
+                if let Some(waiting) = waiting_for(link, id) {
+                    waiting.answer(Ok(markup::sanitized_within(ok)));
+                }
+            }
             Line::Failure { id, err } => answer(link, id, Err(err)),
             Line::Refused { id: Some(id), .. } => answer(link, id, Err(refused())),
             Line::Raw { id, bytes, .. } => {
