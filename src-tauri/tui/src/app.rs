@@ -28,6 +28,8 @@ pub enum Action {
     Bottom,
     PageUp,
     PageDown,
+    HalfPageUp,
+    HalfPageDown,
     /// Focuses the next shown pane to the right, wrapping round.
     NextPane,
     /// Focuses the next shown pane to the left, wrapping round.
@@ -39,6 +41,14 @@ pub enum Action {
     ToggleSidebar,
     ToggleDetail,
     Open,
+    /// Selects the next of the detail's files, whose diff follows when it is open.
+    NextFile,
+    /// Selects the previous of the detail's files, whose diff follows when it is open.
+    PreviousFile,
+    /// Scrolls the diff to the next hunk's header.
+    NextHunk,
+    /// Scrolls the diff to the header of the hunk it is in, or else the one before.
+    PreviousHunk,
     /// Backs out one level: closes the diff, else leaves the files or the sidebar for
     /// the centre pane.
     Back,
@@ -357,6 +367,28 @@ impl App {
                 }
                 Focus::Detail | Focus::Diff => {}
             },
+            Action::HalfPageUp => self.apply(Action::PageUp, half(page)),
+            Action::HalfPageDown => self.apply(Action::PageDown, half(page)),
+            Action::NextFile => self.move_among_files(Action::Down, page),
+            Action::PreviousFile => self.move_among_files(Action::Up, page),
+            Action::NextHunk => {
+                if let Some(&start) = self
+                    .hunk_starts()
+                    .iter()
+                    .find(|&&start| start > self.diff_offset)
+                {
+                    self.diff_offset = start;
+                }
+            }
+            Action::PreviousHunk => {
+                if let Some(&start) = self
+                    .hunk_starts()
+                    .iter()
+                    .rfind(|&&start| start < self.diff_offset)
+                {
+                    self.diff_offset = start;
+                }
+            }
             Action::Back => {
                 self.back();
             }
@@ -375,13 +407,7 @@ impl App {
                     self.graph_row = moved(self.graph_row, action, self.row_count(), page);
                 }
                 Focus::Sidebar => self.move_in_sidebar(action, page),
-                Focus::Detail => {
-                    let files = self.detail_files().len();
-                    self.detail_file = moved(self.detail_file, action, files, page);
-                    if self.detail_file == 0 {
-                        self.detail_offset = 0;
-                    }
-                }
+                Focus::Detail => self.move_among_files(action, page),
                 Focus::Diff => {
                     self.diff_offset = moved(self.diff_offset, action, usize::MAX, page);
                 }
@@ -431,6 +457,21 @@ impl App {
             .iter()
             .position(|&pane| pane == self.focus)
             .unwrap_or(0)
+    }
+
+    fn hunk_starts(&self) -> Vec<usize> {
+        match self.diff() {
+            Some(Ok(diff)) => diff.hunk_starts(),
+            Some(Err(_)) | None => Vec::new(),
+        }
+    }
+
+    fn move_among_files(&mut self, action: Action, page: usize) {
+        let files = self.detail_files().len();
+        self.detail_file = moved(self.detail_file, action, files, page);
+        if self.detail_file == 0 {
+            self.detail_offset = 0;
+        }
     }
 
     /// Backs out one level, and says whether there was one to back out of.
@@ -516,6 +557,11 @@ impl App {
     }
 }
 
+/// Half of `page`, and at least one row.
+const fn half(page: usize) -> usize {
+    if page > 1 { page / 2 } else { 1 }
+}
+
 /// `current` moved by `action` within `0..len`, stopping at either end.
 fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
     let last = len.saturating_sub(1);
@@ -533,6 +579,12 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::ToggleSidebar
         | Action::ToggleDetail
         | Action::Open
+        | Action::HalfPageUp
+        | Action::HalfPageDown
+        | Action::NextFile
+        | Action::PreviousFile
+        | Action::NextHunk
+        | Action::PreviousHunk
         | Action::Back
         | Action::Close
         | Action::Quit => current,
@@ -625,7 +677,7 @@ mod tests {
 
     use super::{Action, App, Entry, Focus, Section};
     use crate::detail::{ChangedFile, Changes, Detail, Selection, Status};
-    use crate::diff::FileDiff;
+    use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
@@ -774,6 +826,17 @@ mod tests {
         app.apply(Action::PageDown, 1);
 
         assert_eq!(selected(&app), "t1");
+    }
+
+    #[test]
+    fn half_a_page_moves_half_the_rows_a_page_holds_and_at_least_one() {
+        let mut app = app();
+
+        app.apply(Action::HalfPageDown, 4);
+        let down = app.graph_row;
+        app.apply(Action::HalfPageUp, 1);
+
+        assert_eq!((down, app.graph_row), (2, 1));
     }
 
     #[test]
@@ -1310,6 +1373,96 @@ mod tests {
                 (Focus::Graph, true)
             ]
         );
+    }
+
+    #[test]
+    fn the_next_file_opens_in_the_diff_without_leaving_it() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        app.apply(Action::NextFile, 10);
+
+        assert_eq!(
+            (app.focus, app.diff_wanted()),
+            (Focus::Diff, Some(wanted_diff("c", "two")))
+        );
+    }
+
+    #[test]
+    fn the_previous_file_stops_at_the_first() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.apply(Action::NextFile, 10);
+
+        app.apply(Action::PreviousFile, 10);
+        app.apply(Action::PreviousFile, 10);
+
+        assert_eq!(app.detail_file, 0);
+    }
+
+    #[test]
+    fn the_next_file_stops_at_the_last() {
+        let mut app = files_app();
+
+        for _ in 0..5 {
+            app.apply(Action::NextFile, 10);
+        }
+
+        assert_eq!(app.detail_file, 2);
+    }
+
+    /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn.
+    fn two_hunks() -> FileDiff {
+        let hunk = |header: &str, lines: usize| Hunk {
+            header: header.to_owned(),
+            lines: (0..lines)
+                .map(|_| DiffLine {
+                    origin: Origin::Context,
+                    content: String::new(),
+                    old_line: None,
+                    new_line: None,
+                })
+                .collect(),
+        };
+        FileDiff {
+            binary: false,
+            hunks: vec![hunk("@@ -1 +1 @@", 3), hunk("@@ -9 +9 @@", 2)],
+        }
+    }
+
+    fn two_hunks_app() -> App {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.show_diff(
+            Selection::Commit("c".to_owned()),
+            "one".to_owned(),
+            Ok(two_hunks()),
+        );
+        app
+    }
+
+    #[test]
+    fn the_next_hunk_scrolls_its_header_to_the_top_and_the_last_stays() {
+        let mut app = two_hunks_app();
+
+        let mut offsets = Vec::new();
+        for _ in 0..2 {
+            app.apply(Action::NextHunk, 10);
+            offsets.push(app.diff_offset);
+        }
+
+        assert_eq!(offsets, [4, 4]);
+    }
+
+    #[test]
+    fn the_previous_hunk_from_inside_one_returns_to_its_header() {
+        let mut app = two_hunks_app();
+        app.apply(Action::Down, 10);
+        app.apply(Action::Down, 10);
+
+        app.apply(Action::PreviousHunk, 10);
+
+        assert_eq!(app.diff_offset, 0);
     }
 
     #[test]

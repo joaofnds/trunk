@@ -3,7 +3,8 @@
 //!
 //! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `h` and `l`
 //! focus the pane beside, `t` and `T` cycle the panes right and left, `[` and `]`
-//! toggle the sidebar and the detail pane, `o` opens, `b` goes back and `q` closes.
+//! toggle the sidebar and the detail pane, `J` and `K` step through the files, `}`
+//! and `{` through the hunks, `o` opens, `b` goes back and `q` closes.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -53,6 +54,10 @@ fn main() -> ExitCode {
             '[' => Action::ToggleSidebar,
             ']' => Action::ToggleDetail,
             'o' => Action::Open,
+            'J' => Action::NextFile,
+            'K' => Action::PreviousFile,
+            '}' => Action::NextHunk,
+            '{' => Action::PreviousHunk,
             'b' => Action::Back,
             'q' => Action::Close,
             _ => continue,

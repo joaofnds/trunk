@@ -13,6 +13,22 @@ pub struct FileDiff {
     pub hunks: Vec<Hunk>,
 }
 
+impl FileDiff {
+    /// The line each hunk starts on, as the diff is drawn: each hunk's header, then its
+    /// lines.
+    #[must_use]
+    pub fn hunk_starts(&self) -> Vec<usize> {
+        let mut starts = Vec::with_capacity(self.hunks.len());
+        let mut line = 0;
+        for hunk in &self.hunks {
+            starts.push(line);
+            line += 1 + hunk.lines.len();
+        }
+
+        starts
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hunk {
     /// The `@@ -a,b +c,d @@` line, with the context git names after it.

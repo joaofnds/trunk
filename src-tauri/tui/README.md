@@ -16,7 +16,10 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 |------|------|
 | `j` `k`, arrows | Move the selection, the detail pane's file cursor, or scroll the diff, in whichever pane has focus |
 | `g` `G`, Home End | Go to the first or last row |
-| PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
+| PgUp PgDn | Move a page |
+| Ctrl-u Ctrl-d | Move half a page |
+| `J` `K` | Next or previous file, in the diff or the files |
+| `}` `{` | Next or previous hunk in the diff |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
 | `[` | Hide or show the sidebar |

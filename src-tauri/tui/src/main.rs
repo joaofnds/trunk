@@ -61,13 +61,17 @@ const fn action(key: KeyEvent) -> Option<Action> {
     let control = key.modifiers.contains(KeyModifiers::CONTROL);
     match key.code {
         KeyCode::Char('c') if control => Some(Action::Quit),
-        KeyCode::Char('d') if control => Some(Action::PageDown),
-        KeyCode::Char('u') if control => Some(Action::PageUp),
+        KeyCode::Char('d') if control => Some(Action::HalfPageDown),
+        KeyCode::Char('u') if control => Some(Action::HalfPageUp),
         KeyCode::Char('q') => Some(Action::Close),
         KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
+        KeyCode::Char('J') => Some(Action::NextFile),
+        KeyCode::Char('K') => Some(Action::PreviousFile),
+        KeyCode::Char('}') => Some(Action::NextHunk),
+        KeyCode::Char('{') => Some(Action::PreviousHunk),
         KeyCode::Char('h') | KeyCode::Left => Some(Action::FocusLeft),
         KeyCode::Char('l') | KeyCode::Right => Some(Action::FocusRight),
         KeyCode::Char('g') | KeyCode::Home => Some(Action::Top),
@@ -129,7 +133,7 @@ mod tests {
     }
 
     #[test]
-    fn ctrl_d_and_ctrl_u_page_and_a_plain_d_or_u_does_nothing() {
+    fn ctrl_d_and_ctrl_u_move_half_a_page_and_a_plain_d_or_u_does_nothing() {
         let actions = [
             action(control('d')),
             action(control('u')),
@@ -139,7 +143,12 @@ mod tests {
 
         assert_eq!(
             actions,
-            [Some(Action::PageDown), Some(Action::PageUp), None, None]
+            [
+                Some(Action::HalfPageDown),
+                Some(Action::HalfPageUp),
+                None,
+                None
+            ]
         );
     }
 
@@ -159,6 +168,27 @@ mod tests {
                 Some(Action::FocusLeft),
                 Some(Action::FocusRight),
                 Some(Action::FocusRight)
+            ]
+        );
+    }
+
+    #[test]
+    fn capital_j_and_k_step_through_the_files_and_braces_through_the_hunks() {
+        let shifted = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::SHIFT);
+        let actions = [
+            action(shifted('J')),
+            action(shifted('K')),
+            action(shifted('}')),
+            action(shifted('{')),
+        ];
+
+        assert_eq!(
+            actions,
+            [
+                Some(Action::NextFile),
+                Some(Action::PreviousFile),
+                Some(Action::NextHunk),
+                Some(Action::PreviousHunk)
             ]
         );
     }

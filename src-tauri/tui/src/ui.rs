@@ -2030,6 +2030,21 @@ mod tests {
     }
 
     #[test]
+    fn the_next_hunk_puts_its_header_on_the_panes_top_row() {
+        let mut diff = sample_diff();
+        let mut second = diff.hunks[0].clone();
+        second.header = "@@ -40,3 +40,3 @@ fn second()".to_owned();
+        second.lines = [second.lines.clone(), second.lines.clone(), second.lines].concat();
+        diff.hunks.push(second);
+        let mut app = diff_app(Ok(diff));
+
+        app.apply(Action::NextHunk, 1);
+        let pane = graph_pane(&mut app, 12);
+
+        assert!(pane[2].starts_with("@@ -40,3"), "{pane:?}");
+    }
+
+    #[test]
     fn a_binary_file_is_named_as_one_in_place_of_its_lines() {
         let mut app = diff_app(Ok(FileDiff {
             binary: true,
