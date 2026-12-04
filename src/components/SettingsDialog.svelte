@@ -47,12 +47,18 @@ async function run(step: () => Promise<TurnedOff>, failure: string) {
 }
 
 /** Read how sharing stands again, unless a step runs or starts meanwhile, whose
- *  own answer is the newer. A failed read keeps what the section shows. */
+ *  own answer is the newer. A failed read keeps what the section shows and says
+ *  why it may be out of date. */
 async function reread() {
 	if (busy) return;
 	const before = started;
-	const read = await sharing.state().catch(() => null);
-	if (read !== null && before === started) standing = read;
+	try {
+		const read = await sharing.state();
+		if (before === started) standing = read;
+	} catch (error) {
+		if (before === started)
+			problems = [errorMessage(error, "How sharing stands could not be read")];
+	}
 }
 
 $effect(() => {

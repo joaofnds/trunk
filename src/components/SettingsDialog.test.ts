@@ -66,6 +66,23 @@ describe("SettingsDialog", () => {
 		expect(await screen.findByText("Sharing is on")).toBeVisible();
 	});
 
+	it("says why sharing could not be read again when the window gets the focus back", async () => {
+		let read: () => SharingState = () => standing("on");
+		backend({ state: () => read() });
+		const dialog = render(SettingsDialog, {
+			props: { focused: true, onclose: vi.fn() },
+		});
+		expect(await screen.findByText("Sharing is on")).toBeVisible();
+		read = failing("Tailscale did not answer in time");
+
+		await dialog.rerender({ focused: false });
+		await dialog.rerender({ focused: true });
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"Tailscale did not answer in time",
+		);
+	});
+
 	it("says why sharing could not be read when its first read fails", async () => {
 		backend({ state: failing("HOME is not set") });
 
