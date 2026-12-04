@@ -57,12 +57,12 @@ def tracked_sources():
 TESTS = b'#[cfg(test)]'
 
 
-def lasting_users(call, sources):
-    """The sources that make `call`. A directed source is exempt only in its shipped code, the text before its
-    tests, since a test is a tool too."""
+def lasting_users(call, sources, directed):
+    """The sources that make `call`. A source `directed` names for it is exempt only in its shipped code, the text
+    before its tests, since a test is a tool too."""
     users = []
     for name, content in sources:
-        if (call, name) in DIRECTED:
+        if (call, name) in directed:
             content = content.partition(TESTS)[2]
         if call.encode() in content:
             users.append(name)
@@ -87,7 +87,7 @@ class MachineHygiene(unittest.TestCase):
         sources = list(tracked_sources())
         for call, consequence in LASTING_STATE.items():
             with self.subTest(call):
-                self.assertEqual(lasting_users(call, sources), [], consequence)
+                self.assertEqual(lasting_users(call, sources, DIRECTED), [], consequence)
 
     def test_every_directed_use_is_still_there(self):
         sources = dict(tracked_sources())
@@ -98,15 +98,22 @@ class MachineHygiene(unittest.TestCase):
                 self.assertIn(call.encode(), shipped, 'an exemption nothing uses would admit the next one')
 
     def test_a_directed_source_is_exempt_in_its_shipped_code_alone(self):
-        (call, name), = DIRECTED
-        shipped = f'Command::new("/bin/{call}")\n'.encode()
+        directed = {('launchctl', 'src/agent.rs'): 'the agent loads its job'}
+        shipped = b'Command::new("/bin/launchctl")\n'
 
-        users = lasting_users(call, [(name, shipped + TESTS + b'\nmod tests {}\n'),
-                                     ('scripts/elsewhere.sh', shipped)])
-        tested = lasting_users(call, [(name, shipped + TESTS + b'\nmod tests { ' + shipped + b' }\n')])
+        users = lasting_users('launchctl', [('src/agent.rs', shipped + TESTS + b'\nmod tests {}\n'),
+                                            ('scripts/elsewhere.sh', shipped)], directed)
 
         self.assertEqual(users, ['scripts/elsewhere.sh'])
-        self.assertEqual(tested, [name])
+
+    def test_a_directed_source_is_not_exempt_in_its_tests(self):
+        directed = {('launchctl', 'src/agent.rs'): 'the agent loads its job'}
+        shipped = b'Command::new("/bin/launchctl")\n'
+
+        users = lasting_users('launchctl', [('src/agent.rs', shipped + TESTS + b'\nmod tests { ' + shipped + b' }\n')],
+                              directed)
+
+        self.assertEqual(users, ['src/agent.rs'])
 
     def test_no_build_makes_debug_info(self):
         profiles = tomllib.loads((ROOT / 'src-tauri' / 'Cargo.toml').read_text()).get('profile', {})
