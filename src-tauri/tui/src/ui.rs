@@ -1,4 +1,4 @@
-//! Draws the app: tab bar, sidebar, graph pane, detail pane and key hints.
+//! Draws the app: tab bar, sidebar, graph pane or diff, detail pane and key hints.
 
 use ratatui::Frame;
 use ratatui::buffer::CellWidth;
@@ -13,6 +13,8 @@ use crate::app::{App, Entry, Focus, Row, Section};
 use crate::detail::{ChangedFile, Changes, Commit, Detail, Status};
 use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
+
+mod diff_pane;
 
 const WIDE_TERMINAL: u16 = 120;
 const WIDE_SIDEBAR: u16 = 32;
@@ -109,7 +111,7 @@ pub fn page(area: Rect, app: &App) -> usize {
     let regions = Regions::of(area, app);
     let pane = match app.focus {
         Focus::Sidebar => regions.sidebar,
-        Focus::Graph => regions.graph_rows,
+        Focus::Graph | Focus::Diff => regions.graph_rows,
         Focus::Detail => regions.detail_rows,
     };
 
@@ -127,7 +129,11 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
         draw_sidebar(frame, app, regions.sidebar);
         draw_divider(frame, regions.divider);
     }
-    draw_graph(frame, app, &regions, now_minute);
+    if app.diff_shown() {
+        diff_pane::draw(frame, app, &regions);
+    } else {
+        draw_graph(frame, app, &regions, now_minute);
+    }
     if app.detail_shown() {
         draw_divider(frame, regions.detail_divider);
         draw_detail(frame, app, &regions);
@@ -188,15 +194,18 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
 
     let mut spans = vec![Span::raw(" ")];
     let mut used = 1;
-    for (keys, meaning) in [
-        ("j/k", "move"),
-        ("tab", "pane"),
-        ("[", "sidebar"),
-        ("]", "detail"),
-        ("enter", "open"),
-        ("g/G", "top/bottom"),
-        ("q", "quit"),
-    ] {
+    let back = app.diff_shown().then_some(("esc", "back"));
+    let hints = [
+        Some(("j/k", "move")),
+        Some(("tab", "pane")),
+        Some(("[", "sidebar")),
+        Some(("]", "detail")),
+        Some(("enter", "open")),
+        back,
+        Some(("g/G", "top/bottom")),
+        Some(("q", "quit")),
+    ];
+    for (keys, meaning) in hints.into_iter().flatten() {
         let end = used + keys.chars().count() + 1 + meaning.chars().count();
         if end > room {
             break;
@@ -703,12 +712,24 @@ fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         regions.detail_header,
     );
 
+    // The files close the detail, so the selected one is counted back from its end.
+    let files = app.detail_files().len();
+    let selected = (files > 0).then(|| lines.len() - files + app.detail_file);
     let height = usize::from(regions.detail_rows.height);
-    app.detail_offset = app.detail_offset.min(lines.len().saturating_sub(height));
+    app.detail_offset = selected.map_or(0, |line| scrolled(app.detail_offset, line, height));
+    let highlight = Style::new().bg(selection(app.focus, Focus::Detail));
     let shown: Vec<Line<'_>> = lines
         .into_iter()
+        .enumerate()
         .skip(app.detail_offset)
         .take(height)
+        .map(|(index, line)| {
+            if Some(index) == selected {
+                line.style(highlight)
+            } else {
+                line
+            }
+        })
         .collect();
     frame.render_widget(Paragraph::new(shown), regions.detail_rows);
 }
@@ -957,7 +978,9 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
 const fn selection(focus: Focus, pane: Focus) -> Color {
     if matches!(
         (focus, pane),
-        (Focus::Graph, Focus::Graph) | (Focus::Sidebar, Focus::Sidebar)
+        (Focus::Graph, Focus::Graph)
+            | (Focus::Sidebar, Focus::Sidebar)
+            | (Focus::Detail, Focus::Detail)
     ) {
         theme::SELECTED
     } else {
@@ -1033,6 +1056,7 @@ mod tests {
     use super::{draw, page};
     use crate::app::{Action, App};
     use crate::detail::{ChangedFile, Changes, Commit, Detail, Selection, Status};
+    use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs};
     use crate::theme;
 
@@ -1516,6 +1540,24 @@ mod tests {
     }
 
     #[test]
+    fn a_commit_with_no_changed_files_shows_its_detail_from_the_top() {
+        let mut commit = detail_commit();
+        commit.body = Some("A line of the body.\n".repeat(30));
+        let mut app = detail_app(Ok(Detail::Commit(
+            commit,
+            Changes {
+                files: Vec::new(),
+                insertions: 0,
+                deletions: 0,
+            },
+        )));
+
+        let pane = detail_pane(&mut app, 12);
+
+        assert!(line_with(&pane, "feat: add search").contains("feat"));
+    }
+
+    #[test]
     fn the_detail_pane_shows_the_commit_message_author_date_and_parents() {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
 
@@ -1699,7 +1741,17 @@ mod tests {
     }
 
     #[test]
-    fn scrolling_the_detail_pane_stops_with_its_last_line_at_the_bottom() {
+    fn the_selected_file_is_highlighted_while_the_detail_pane_has_the_focus() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        app.apply(Action::NextPane, 1);
+
+        app.apply(Action::Down, 1);
+
+        assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
+    }
+
+    #[test]
+    fn selecting_the_last_file_scrolls_the_detail_pane_just_far_enough_to_show_it() {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
         app.apply(Action::NextPane, 1);
         app.apply(Action::Bottom, 1);
@@ -1754,5 +1806,257 @@ mod tests {
             line_with(&screen, "main ─").contains("─\u{F5F2}"),
             "{screen:#?}"
         );
+    }
+
+    fn diff_line(
+        origin: Origin,
+        content: &str,
+        old_line: Option<u32>,
+        new_line: Option<u32>,
+    ) -> DiffLine {
+        DiffLine {
+            origin,
+            content: content.to_owned(),
+            old_line,
+            new_line,
+        }
+    }
+
+    fn sample_diff() -> FileDiff {
+        FileDiff {
+            binary: false,
+            hunks: vec![Hunk {
+                header: "@@ -9,3 +9,3 @@ fn main()".to_owned(),
+                lines: vec![
+                    diff_line(Origin::Context, "let a = 1;", Some(9), Some(9)),
+                    diff_line(Origin::Delete, "let b = 2;", Some(10), None),
+                    diff_line(Origin::Add, "let b = 3;", None, Some(10)),
+                    diff_line(Origin::Context, "\tlet c;", Some(11), Some(11)),
+                ],
+            }],
+        }
+    }
+
+    /// The app with the detail of [`detail_changes`] shown and the diff of its first
+    /// file, `src/app.rs`, open and focused.
+    fn diff_app(read: Result<FileDiff, String>) -> App {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        app.apply(Action::NextPane, 1);
+        app.apply(Action::Open, 1);
+        app.show_diff(
+            Selection::Commit("c".to_owned()),
+            "src/app.rs".to_owned(),
+            read,
+        );
+        app
+    }
+
+    #[test]
+    fn an_open_diff_takes_the_graphs_place_with_each_line_numbered_on_its_side() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let screen = screen(&mut app, 132, 12);
+
+        let graph: Vec<String> = screen
+            .iter()
+            .map(|row| {
+                row.chars()
+                    .skip(33)
+                    .take(58)
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(
+            graph[1..7],
+            [
+                " DIFF   M  app.rs src",
+                "@@ -9,3 +9,3 @@ fn main()",
+                "▎  9  9  let a = 1;",
+                "▎ 10     let b = 2;",
+                "▎    10  let b = 3;",
+                "▎ 11 11      let c;",
+            ]
+        );
+    }
+
+    #[test]
+    fn added_and_deleted_lines_are_tinted_as_the_gui_tints_them() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let added = style_of(&mut app, "let b = 3;");
+        let deleted = style_of(&mut app, "let b = 2;");
+
+        assert_eq!(
+            (added.bg, deleted.bg),
+            (
+                Some(theme::over_panel(theme::SUCCESS, 11)),
+                Some(theme::over_panel(theme::DANGER, 11))
+            )
+        );
+    }
+
+    #[test]
+    fn a_hunk_header_sits_on_the_guis_info_tinted_bar() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let header = style_of(&mut app, "@@ -9,3");
+
+        assert_eq!(header.bg, Some(theme::mix(theme::INFO, theme::RAISED, 6)));
+    }
+
+    /// The style of the graph pane's last column on the row that shows `text`.
+    fn style_at_the_graph_panes_edge(app: &mut App, text: &str) -> Style {
+        let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
+        terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+        let buffer = terminal.backend().buffer();
+
+        let row = (0..12)
+            .find(|&y| {
+                let line: String = (0..132).map(|x| buffer[(x, y)].symbol()).collect();
+                line.contains(text)
+            })
+            .unwrap_or_else(|| panic!("{text:?} is not on the screen"));
+        buffer[(90, row)].style()
+    }
+
+    #[test]
+    fn an_added_lines_tint_runs_the_width_of_the_pane() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let edge = style_at_the_graph_panes_edge(&mut app, "let b = 3;");
+
+        assert_eq!(edge.bg, Some(theme::over_panel(theme::SUCCESS, 11)));
+    }
+
+    #[test]
+    fn a_hunk_headers_bar_runs_the_width_of_the_pane() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let edge = style_at_the_graph_panes_edge(&mut app, "@@ -9,3");
+
+        assert_eq!(edge.bg, Some(theme::mix(theme::INFO, theme::RAISED, 6)));
+    }
+
+    /// A diff of one hunk holding `lines`, each a context line numbered from 1.
+    fn context_diff(lines: &[&str]) -> FileDiff {
+        FileDiff {
+            binary: false,
+            hunks: vec![Hunk {
+                header: "@@ -1 +1 @@".to_owned(),
+                lines: (1..)
+                    .zip(lines)
+                    .map(|(number, content)| {
+                        diff_line(Origin::Context, content, Some(number), Some(number))
+                    })
+                    .collect(),
+            }],
+        }
+    }
+
+    /// The graph pane's columns of a 132-cell screen.
+    fn graph_pane(app: &mut App, height: u16) -> Vec<String> {
+        cells(app, 132, height)
+            .into_iter()
+            .map(|row| row[33..91].concat())
+            .collect()
+    }
+
+    #[test]
+    fn the_diff_title_is_accented_while_the_diff_has_the_focus() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        assert_eq!(style_of(&mut app, "DIFF").fg, Some(theme::ACCENT));
+    }
+
+    #[test]
+    fn a_file_name_too_long_for_the_diff_title_ends_at_the_panes_edge() {
+        let mut app = detail_app(Ok(Detail::Commit(
+            detail_commit(),
+            Changes {
+                files: vec![changed(
+                    &format!("{}/name.rs", "directory".repeat(8)),
+                    None,
+                    Status::Modified,
+                )],
+                insertions: 1,
+                deletions: 0,
+            },
+        )));
+        app.apply(Action::NextPane, 1);
+        app.apply(Action::Open, 1);
+
+        let pane = graph_pane(&mut app, 12);
+
+        assert!(pane[1].ends_with('…'), "{:?}", pane[1]);
+    }
+
+    #[test]
+    fn a_line_too_long_for_the_pane_ends_at_its_edge() {
+        let mut app = diff_app(Ok(context_diff(&[&"x".repeat(100)])));
+
+        let pane = graph_pane(&mut app, 12);
+
+        assert!(pane[3].ends_with("x…"), "{:?}", pane[3]);
+    }
+
+    #[test]
+    fn tabs_advance_to_the_next_stop_of_four_columns() {
+        let mut app = diff_app(Ok(context_diff(&["ab\tc\t\td"])));
+
+        let pane = graph_pane(&mut app, 12);
+
+        assert!(pane[3].contains("  ab  c       d"), "{:?}", pane[3]);
+    }
+
+    #[test]
+    fn the_missing_newline_note_is_muted_beside_the_files_own_lines() {
+        let mut diff = context_diff(&["let a = 1;"]);
+        diff.hunks[0].lines.push(diff_line(
+            Origin::NoNewline,
+            "\\ No newline at end of file",
+            None,
+            None,
+        ));
+        let mut app = diff_app(Ok(diff));
+
+        let colours = (
+            style_of(&mut app, "No newline").fg,
+            style_of(&mut app, "let a = 1;").fg,
+        );
+
+        assert_eq!(colours, (Some(theme::TEXT_MUTED), Some(theme::TEXT_STRONG)));
+    }
+
+    #[test]
+    fn a_binary_file_is_named_as_one_in_place_of_its_lines() {
+        let mut app = diff_app(Ok(FileDiff {
+            binary: true,
+            hunks: Vec::new(),
+        }));
+
+        let screen = screen(&mut app, 132, 12);
+
+        assert!(line_with(&screen, "Binary file").contains("Binary file"));
+    }
+
+    #[test]
+    fn an_open_diff_tells_how_to_go_back() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        let screen = screen(&mut app, 132, 12);
+
+        assert!(screen[11].contains("esc back"), "{:?}", screen[11]);
+    }
+
+    #[test]
+    fn scrolling_the_diff_stops_with_its_last_line_at_the_bottom() {
+        let mut app = diff_app(Ok(sample_diff()));
+        app.apply(Action::Bottom, 1);
+
+        let screen = screen(&mut app, 132, 6);
+
+        assert!(screen[4].contains("let c;"), "{screen:?}");
     }
 }

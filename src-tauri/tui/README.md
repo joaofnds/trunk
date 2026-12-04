@@ -1,6 +1,6 @@
 # trunk-tui
 
-Trunk's branch sidebar, commit graph and commit detail, drawn in a terminal. It reads a repository and
+Trunk's branch sidebar, commit graph, commit detail and file diffs, drawn in a terminal. It reads a repository and
 changes nothing in it. The graph layout comes from Trunk's own `trunk-git` crate, so the
 lanes, colours and rails match the desktop app's.
 
@@ -14,14 +14,15 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 
 | Keys | Does |
 |------|------|
-| `j` `k`, arrows | Move the selection, or scroll the detail pane when it has focus |
+| `j` `k`, arrows | Move the selection, the detail pane's file cursor, or scroll the diff, in whichever pane has focus |
 | `g` `G`, Home End | Go to the first or last row |
 | PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
 | Tab, Shift-Tab | Focus the next pane to the right or the left |
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
-| Enter | In the sidebar, select the ref's commit in the graph |
-| `q`, Esc, Ctrl-c | Quit |
+| Enter | In the sidebar, select the ref's commit in the graph. In the detail pane, open the file's diff in the graph's place |
+| Esc | Close the diff, back to the graph |
+| `q`, Ctrl-c | Quit |
 
 To see one frame without a terminal, as text or as HTML:
 

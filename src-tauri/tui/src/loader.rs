@@ -9,7 +9,7 @@ use trunk_git::graph;
 use trunk_git::graph_input::RefVisibility;
 
 use crate::app::App;
-use crate::{detail, sidebar};
+use crate::{detail, diff, sidebar};
 
 #[derive(Debug)]
 pub enum OpenError {
@@ -62,12 +62,16 @@ pub fn open(path: &Path) -> Result<(App, Repository), OpenError> {
     Ok((app, repo))
 }
 
-/// Reads from `repo` the detail `app`'s selection wants, when it wants one. A read that
-/// fails is shown as its error.
-pub fn show_wanted_detail(repo: &Repository, app: &mut App) {
+/// Reads from `repo` the detail `app`'s selection wants, then the diff its selected file
+/// wants, when they want one. A read that fails is shown as its error.
+pub fn show_wanted(repo: &Repository, app: &mut App) {
     if let Some(selection) = app.detail_wanted() {
         let read = detail::read(repo, &selection).map_err(|error| error.message().to_owned());
         app.show_detail(selection, read);
+    }
+    if let Some((selection, path)) = app.diff_wanted() {
+        let read = diff::read(repo, &selection, &path).map_err(|error| error.message().to_owned());
+        app.show_diff(selection, path, read);
     }
 }
 
@@ -78,8 +82,8 @@ mod tests {
     use git2::Repository;
     use tempfile::TempDir;
 
-    use super::{open, show_wanted_detail};
-    use crate::app::Row;
+    use super::{open, show_wanted};
+    use crate::app::{Action, Row};
     use crate::detail::{Detail, Selection};
 
     #[test]
@@ -101,7 +105,7 @@ mod tests {
         fs::write(dir.path().join("notes.txt"), "draft\n").unwrap();
         let (mut app, repo) = open(dir.path()).unwrap();
 
-        show_wanted_detail(&repo, &mut app);
+        show_wanted(&repo, &mut app);
 
         assert!(
             matches!(app.detail(), Some(Ok(Detail::Uncommitted(changes))) if changes.files.len() == 1),
@@ -109,5 +113,24 @@ mod tests {
             app.detail()
         );
         assert_eq!(app.detail_wanted(), None::<Selection>);
+    }
+
+    #[test]
+    fn an_opened_files_diff_is_read_from_the_repository() {
+        let dir = TempDir::new().unwrap();
+        Repository::init(dir.path()).unwrap();
+        fs::write(dir.path().join("notes.txt"), "draft\n").unwrap();
+        let (mut app, repo) = open(dir.path()).unwrap();
+        show_wanted(&repo, &mut app);
+        app.apply(Action::NextPane, 10);
+        app.apply(Action::Open, 10);
+
+        show_wanted(&repo, &mut app);
+
+        assert!(
+            matches!(app.diff(), Some(Ok(diff)) if diff.hunks[0].lines[0].content == "draft"),
+            "{:?}",
+            app.diff()
+        );
     }
 }

@@ -41,7 +41,7 @@ fn run(
     repo: &Repository,
 ) -> std::io::Result<()> {
     while !app.quit {
-        loader::show_wanted_detail(repo, app);
+        loader::show_wanted(repo, app);
         let size = terminal.size()?;
         let page = ui::page(Rect::new(0, 0, size.width, size.height), app);
         terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;
@@ -63,7 +63,8 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('c') if control => Some(Action::Quit),
         KeyCode::Char('d') if control => Some(Action::PageDown),
         KeyCode::Char('u') if control => Some(Action::PageUp),
-        KeyCode::Char('q') | KeyCode::Esc => Some(Action::Quit),
+        KeyCode::Char('q') => Some(Action::Quit),
+        KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
         KeyCode::Char('g') | KeyCode::Home => Some(Action::Top),
@@ -85,4 +86,52 @@ fn now_minute() -> i64 {
         .map_or(0, |since| since.as_secs());
 
     i64::try_from(seconds / 60).unwrap_or(i64::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use trunk_tui::app::Action;
+
+    use super::action;
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
+    }
+
+    fn control(character: char) -> KeyEvent {
+        KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
+    }
+
+    #[test]
+    fn esc_goes_back_rather_than_quitting() {
+        assert_eq!(action(key(KeyCode::Esc)), Some(Action::Back));
+    }
+
+    #[test]
+    fn q_quits() {
+        assert_eq!(action(key(KeyCode::Char('q'))), Some(Action::Quit));
+    }
+
+    #[test]
+    fn ctrl_c_quits_and_a_plain_c_does_nothing() {
+        let actions = (action(control('c')), action(key(KeyCode::Char('c'))));
+
+        assert_eq!(actions, (Some(Action::Quit), None));
+    }
+
+    #[test]
+    fn ctrl_d_and_ctrl_u_page_and_a_plain_d_or_u_does_nothing() {
+        let actions = [
+            action(control('d')),
+            action(control('u')),
+            action(key(KeyCode::Char('d'))),
+            action(key(KeyCode::Char('u'))),
+        ];
+
+        assert_eq!(
+            actions,
+            [Some(Action::PageDown), Some(Action::PageUp), None, None]
+        );
+    }
 }

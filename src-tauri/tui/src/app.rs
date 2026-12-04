@@ -4,7 +4,8 @@ use trunk_git::types::GraphCommit;
 
 use std::collections::BTreeMap;
 
-use crate::detail::{Detail, Selection};
+use crate::detail::{ChangedFile, Detail, Selection};
+use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
 
@@ -15,6 +16,8 @@ pub enum Focus {
     Sidebar,
     Graph,
     Detail,
+    /// The diff of a file in the detail pane, shown in the graph's place.
+    Diff,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +35,8 @@ pub enum Action {
     ToggleSidebar,
     ToggleDetail,
     Open,
+    /// Closes the diff, back to the graph.
+    Back,
     Quit,
 }
 
@@ -84,11 +89,12 @@ pub enum Row<'a> {
     Commit(&'a GraphCommit),
 }
 
-/// Which of the panes beside the graph are shown.
+/// Which of the panes beside the graph are shown, and whether a diff covers the graph.
 #[derive(Debug, Clone, Copy)]
 struct Panes {
     sidebar: bool,
     detail: bool,
+    diff: bool,
 }
 
 /// The repository as read, which never changes after [`App::new`], and the view of it.
@@ -107,14 +113,20 @@ pub struct App {
     /// The detail last read, and the row it was read for. A read that failed holds the
     /// error to show in its place.
     detail: Option<(Selection, Result<Detail, String>)>,
+    /// The diff last read, and the row and file path it was read for.
+    diff: Option<(Selection, String, Result<FileDiff, String>)>,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
     /// far as the selection needs.
     pub graph_offset: usize,
     pub sidebar_offset: usize,
-    /// The first line of the detail pane shown. Drawing clamps it to the detail's length.
+    /// The first line of the detail pane shown, kept as the others are.
     pub detail_offset: usize,
+    /// Which of the detail's files is selected.
+    pub detail_file: usize,
+    /// The first line of the diff shown. Drawing clamps it to the diff's length.
+    pub diff_offset: usize,
     pub quit: bool,
 }
 
@@ -146,13 +158,17 @@ impl App {
             shown: Panes {
                 sidebar: true,
                 detail: true,
+                diff: false,
             },
             detail: None,
+            diff: None,
             graph_row: 0,
             sidebar_row,
             graph_offset: 0,
             sidebar_offset: 0,
             detail_offset: 0,
+            detail_file: 0,
+            diff_offset: 0,
             quit: false,
         }
     }
@@ -205,6 +221,7 @@ impl App {
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
         self.detail = Some((selection, read));
         self.detail_offset = 0;
+        self.detail_file = 0;
     }
 
     /// The detail last shown, which is the selected row's once [`Self::detail_wanted`]
@@ -212,6 +229,60 @@ impl App {
     #[must_use]
     pub fn detail(&self) -> Option<&Result<Detail, String>> {
         self.detail.as_ref().map(|(_, read)| read)
+    }
+
+    /// The files the detail shown lists, or none when it holds an error.
+    #[must_use]
+    pub fn detail_files(&self) -> &[ChangedFile] {
+        match self.detail() {
+            Some(Ok(Detail::Uncommitted(changes) | Detail::Commit(_, changes))) => &changes.files,
+            Some(Err(_)) | None => &[],
+        }
+    }
+
+    #[must_use]
+    pub const fn diff_shown(&self) -> bool {
+        self.shown.diff
+    }
+
+    /// The selected file, which is the one whose diff is shown.
+    #[must_use]
+    pub fn diff_file(&self) -> Option<&ChangedFile> {
+        self.detail_files().get(self.detail_file)
+    }
+
+    /// The row and file path whose diff needs read, when the diff is shown and holds
+    /// another file's.
+    #[must_use]
+    pub fn diff_wanted(&self) -> Option<(Selection, String)> {
+        if !self.shown.diff {
+            return None;
+        }
+        let (selection, _) = self.detail.as_ref()?;
+        let path = &self.diff_file()?.path;
+
+        match &self.diff {
+            Some((shown, shown_path, _)) if shown == selection && shown_path == path => None,
+            _ => Some((selection.clone(), path.clone())),
+        }
+    }
+
+    /// Shows `read` as the diff of `path` in `selection`, from its first line.
+    pub fn show_diff(
+        &mut self,
+        selection: Selection,
+        path: String,
+        read: Result<FileDiff, String>,
+    ) {
+        self.diff = Some((selection, path, read));
+        self.diff_offset = 0;
+    }
+
+    /// The diff last shown, which is the selected file's once [`Self::diff_wanted`] is
+    /// answered.
+    #[must_use]
+    pub fn diff(&self) -> Option<&Result<FileDiff, String>> {
+        self.diff.as_ref().map(|(_, _, read)| read)
     }
 
     #[must_use]
@@ -265,9 +336,18 @@ impl App {
                     self.focus = Focus::Graph;
                 }
             }
-            Action::Open => {
-                if self.focus == Focus::Sidebar {
-                    self.open_sidebar_entry();
+            Action::Open => match self.focus {
+                Focus::Sidebar => self.open_sidebar_entry(),
+                Focus::Detail if self.diff_file().is_some() => {
+                    self.shown.diff = true;
+                    self.focus = Focus::Diff;
+                }
+                Focus::Graph | Focus::Detail | Focus::Diff => {}
+            },
+            Action::Back => {
+                self.shown.diff = false;
+                if self.focus == Focus::Diff {
+                    self.focus = Focus::Detail;
                 }
             }
             Action::Up
@@ -281,7 +361,14 @@ impl App {
                 }
                 Focus::Sidebar => self.move_in_sidebar(action, page),
                 Focus::Detail => {
-                    self.detail_offset = moved(self.detail_offset, action, usize::MAX, page);
+                    let files = self.detail_files().len();
+                    self.detail_file = moved(self.detail_file, action, files, page);
+                    if self.detail_file == 0 {
+                        self.detail_offset = 0;
+                    }
+                }
+                Focus::Diff => {
+                    self.diff_offset = moved(self.diff_offset, action, usize::MAX, page);
                 }
             },
         }
@@ -290,9 +377,14 @@ impl App {
     /// The shown pane beside the focused one, to the right or else to the left, wrapping
     /// round.
     fn next_pane(&self, rightward: bool) -> Focus {
+        let centre = if self.shown.diff {
+            Focus::Diff
+        } else {
+            Focus::Graph
+        };
         let shown = [
             (Focus::Sidebar, self.shown.sidebar),
-            (Focus::Graph, true),
+            (centre, true),
             (Focus::Detail, self.shown.detail),
         ];
         let panes: Vec<Focus> = shown
@@ -320,6 +412,7 @@ impl App {
         };
 
         self.graph_row = commit + usize::from(self.worktree_dirty);
+        self.shown.diff = false;
         self.focus = Focus::Graph;
     }
 
@@ -374,6 +467,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::ToggleSidebar
         | Action::ToggleDetail
         | Action::Open
+        | Action::Back
         | Action::Quit => current,
     }
 }
@@ -463,7 +557,8 @@ mod tests {
     use trunk_git::types::GraphCommit;
 
     use super::{Action, App, Entry, Focus, Section};
-    use crate::detail::{Changes, Detail, Selection};
+    use crate::detail::{ChangedFile, Changes, Detail, Selection, Status};
+    use crate::diff::FileDiff;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
@@ -901,28 +996,173 @@ mod tests {
         assert_eq!(app.detail(), Some(&read));
     }
 
-    #[test]
-    fn keys_in_the_focused_detail_pane_scroll_it_and_leave_the_selection() {
+    fn file(path: &str) -> ChangedFile {
+        ChangedFile {
+            path: path.to_owned(),
+            old_path: None,
+            status: Status::Modified,
+        }
+    }
+
+    /// The app with commit `c`'s detail shown, its files `one`, `two` and `three`, and
+    /// the detail pane focused.
+    fn files_app() -> App {
         let mut app = app();
+        let changes = Changes {
+            files: vec![file("one"), file("two"), file("three")],
+            ..Changes::default()
+        };
+        app.show_detail(
+            Selection::Commit("c".to_owned()),
+            Ok(Detail::Uncommitted(changes)),
+        );
         app.apply(Action::NextPane, 10);
+        app
+    }
 
-        app.apply(Action::PageDown, 4);
-        app.apply(Action::Down, 4);
-        let scrolled = app.detail_offset;
-        app.apply(Action::Up, 4);
-        app.apply(Action::PageUp, 1);
-
-        assert_eq!((scrolled, app.detail_offset, app.graph_row), (5, 3, 0));
+    fn wanted_diff(selection: &str, path: &str) -> (Selection, String) {
+        (Selection::Commit(selection.to_owned()), path.to_owned())
     }
 
     #[test]
-    fn a_new_detail_starts_at_its_top() {
-        let mut app = app();
-        app.apply(Action::NextPane, 10);
+    fn keys_in_the_focused_detail_pane_move_among_its_files_and_leave_the_selection() {
+        let mut app = files_app();
+
         app.apply(Action::PageDown, 4);
+        let paged = app.detail_file;
+        app.apply(Action::Up, 4);
+
+        assert_eq!((paged, app.detail_file, app.graph_row), (2, 1, 0));
+    }
+
+    #[test]
+    fn a_new_detail_starts_at_its_top_and_its_first_file() {
+        let mut app = files_app();
+        app.detail_offset = 3;
+        app.apply(Action::Down, 4);
 
         app.show_detail(Selection::Commit("b".to_owned()), Err("unread".to_owned()));
 
+        assert_eq!((app.detail_offset, app.detail_file), (0, 0));
+    }
+
+    #[test]
+    fn returning_to_the_first_file_scrolls_the_detail_back_to_its_top() {
+        let mut app = files_app();
+        app.apply(Action::Down, 4);
+        app.detail_offset = 3;
+
+        app.apply(Action::Up, 4);
+
         assert_eq!(app.detail_offset, 0);
+    }
+
+    #[test]
+    fn opening_a_file_shows_its_diff_in_the_graphs_place_and_focuses_it() {
+        let mut app = files_app();
+        app.apply(Action::Down, 10);
+
+        app.apply(Action::Open, 10);
+
+        assert!(app.diff_shown());
+        assert_eq!(app.focus, Focus::Diff);
+        assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
+    }
+
+    #[test]
+    fn a_detail_with_no_files_opens_no_diff() {
+        let mut app = app();
+        app.show_detail(
+            Selection::Commit("c".to_owned()),
+            Ok(Detail::Uncommitted(Changes::default())),
+        );
+        app.apply(Action::NextPane, 10);
+
+        app.apply(Action::Open, 10);
+
+        assert!(!app.diff_shown());
+        assert_eq!(app.focus, Focus::Detail);
+    }
+
+    #[test]
+    fn the_file_wants_its_diff_until_it_is_shown() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        app.show_diff(
+            Selection::Commit("c".to_owned()),
+            "one".to_owned(),
+            Ok(FileDiff::default()),
+        );
+
+        assert_eq!(app.diff_wanted(), None);
+        assert_eq!(app.diff(), Some(&Ok(FileDiff::default())));
+    }
+
+    #[test]
+    fn going_back_closes_the_diff_and_returns_to_the_detail_pane() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        app.apply(Action::Back, 10);
+
+        assert!(!app.diff_shown());
+        assert_eq!(app.focus, Focus::Detail);
+        assert_eq!(app.diff_wanted(), None);
+    }
+
+    #[test]
+    fn moving_among_the_files_with_the_diff_open_wants_the_next_files_diff() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.show_diff(
+            Selection::Commit("c".to_owned()),
+            "one".to_owned(),
+            Ok(FileDiff::default()),
+        );
+        app.apply(Action::NextPane, 10);
+
+        app.apply(Action::Down, 10);
+
+        assert_eq!(app.diff_wanted(), Some(wanted_diff("c", "two")));
+    }
+
+    #[test]
+    fn with_the_diff_open_tab_visits_it_in_the_graphs_place() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        let visited = focus_after(&mut app, Action::NextPane, 3);
+
+        assert_eq!(visited, [Focus::Detail, Focus::Sidebar, Focus::Diff]);
+    }
+
+    #[test]
+    fn keys_in_the_focused_diff_scroll_it_and_a_new_diff_starts_at_its_top() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+
+        app.apply(Action::PageDown, 4);
+        app.apply(Action::Down, 4);
+        let scrolled = app.diff_offset;
+        app.show_diff(
+            Selection::Commit("c".to_owned()),
+            "one".to_owned(),
+            Ok(FileDiff::default()),
+        );
+
+        assert_eq!((scrolled, app.diff_offset), (5, 0));
+    }
+
+    #[test]
+    fn opening_a_ref_in_the_sidebar_closes_the_diff_to_show_its_commit() {
+        let mut app = files_app();
+        app.apply(Action::Open, 10);
+        app.apply(Action::PreviousPane, 10);
+
+        app.apply(Action::Open, 10);
+
+        assert!(!app.diff_shown());
+        assert_eq!(app.focus, Focus::Graph);
     }
 }
