@@ -185,9 +185,9 @@ fn execute_repository(
             return Err(unsupported("a chained URL rewrite requires a manual fetch"));
         }
         let mut proxy = ProxyOptions::new();
-        if let Ok(url) = config.get_string(&format!("remote.{}.proxy", request.remote)) {
+        if let Ok(url) = config.get_str(&format!("remote.{}.proxy", request.remote)) {
             if !url.is_empty() {
-                proxy.url(&url);
+                proxy.url(url);
             }
         } else {
             proxy.auto();
@@ -301,7 +301,10 @@ fn validate_configuration(repo: &Repository, remote: &str) -> Result<Config, Tru
             "the repository has an unfinished Git operation",
         ));
     }
-    let config = repo.config().map_err(fetch_error)?;
+    let config = repo
+        .config()
+        .and_then(|mut live| live.snapshot())
+        .map_err(fetch_error)?;
     let mut entries = config.entries(None).map_err(fetch_error)?;
     let fetch_key = format!("remote.{remote}.fetch");
     let mut has_submodules = repo
@@ -437,7 +440,7 @@ fn validate_http_proxy(config: &Config, remote: &str, url: &str) -> Result<(), T
     if !url.starts_with("http://") {
         return Ok(());
     }
-    let configured = if let Ok(proxy) = config.get_string(&format!("remote.{remote}.proxy")) {
+    let configured = if let Ok(proxy) = config.get_str(&format!("remote.{remote}.proxy")) {
         !proxy.is_empty()
     } else {
         let mut found = false;
@@ -710,8 +713,8 @@ struct SshSettings {
 }
 
 fn resolve_ssh(config: &Config, address: &SshAddress) -> Result<SshSettings, TrunkError> {
-    if config.get_string("core.sshCommand").is_ok()
-        || config.get_string("ssh.variant").is_ok()
+    if config.get_str("core.sshCommand").is_ok()
+        || config.get_str("ssh.variant").is_ok()
         || ["GIT_SSH", "GIT_SSH_COMMAND"]
             .iter()
             .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
@@ -1123,12 +1126,8 @@ fn normalize_fetch_head_merge(
     // restore only that column to the original configured fetch scope.
     let upstream = repo.find_reference("HEAD").ok().and_then(|head| {
         let name = head.symbolic_target().ok()??.strip_prefix("refs/heads/")?;
-        (config
-            .get_string(&format!("branch.{name}.remote"))
-            .ok()?
-            .as_str()
-            == remote)
-            .then(|| config.get_string(&format!("branch.{name}.merge")).ok())
+        (config.get_str(&format!("branch.{name}.remote")).ok()? == remote)
+            .then(|| config.get_str(&format!("branch.{name}.merge")).ok())
             .flatten()
     });
     let original =
@@ -1167,7 +1166,7 @@ fn normalize_fetch_head_merge(
         let merge = configured.refspecs().any(|spec| {
             spec.direction() == Direction::Fetch
                 && spec.src_matches(&name)
-                && (!spec.src_bytes().contains(&b'*') || upstream.as_deref() == Some(name.as_str()))
+                && (!spec.src_bytes().contains(&b'*') || upstream == Some(name.as_str()))
         });
         writeln!(
             adjusted,
@@ -3047,6 +3046,38 @@ mod tests {
     }
 
     #[test]
+    fn marks_the_checked_out_branch_upstream_for_merge_when_a_refused_tag_narrows_the_fetch() {
+        let fixture = FetchFixture::new();
+        fixture
+            .remote
+            .reference("refs/heads/beside", fixture.first, false, "beside main")
+            .unwrap();
+        execute(&fixture.request()).unwrap();
+        fixture.local.set_head("refs/heads/main").unwrap();
+        let mut config = fixture.local.config().unwrap();
+        config.set_str("branch.main.remote", "origin").unwrap();
+        config
+            .set_str("branch.main.merge", "refs/heads/main")
+            .unwrap();
+        drop(config);
+        let second = fixture.advance();
+        fixture
+            .remote
+            .reference("refs/tags/v1", second, true, "retag")
+            .unwrap();
+
+        let error = execute(&fixture.request()).unwrap_err();
+
+        assert_eq!(error.code, "fetch_tag_conflict");
+        let metadata = std::fs::read_to_string(fixture.local.path().join("FETCH_HEAD")).unwrap();
+        assert!(metadata.contains(&format!("{second}\t\tbranch 'main' of ")));
+        assert!(metadata.contains(&format!(
+            "{}\tnot-for-merge\tbranch 'beside' of ",
+            fixture.first
+        )));
+    }
+
+    #[test]
     fn advances_other_refs_when_a_local_branch_rewind_is_refused() {
         let fixture = FetchFixture::new();
         execute(&fixture.request()).unwrap();
@@ -3241,6 +3272,29 @@ mod tests {
             ]
         );
         assert!(!settings.use_agent);
+    }
+
+    macro_rules! refuses_a_configured_ssh_program {
+        ($($name:ident: $key:literal,)+) => {$(
+            #[test]
+            fn $name() {
+                let directory = tempfile::tempdir().unwrap();
+                let mut config = git2::Config::open(&directory.path().join("config")).unwrap();
+                config.set_str($key, "custom").unwrap();
+                let address = super::SshAddress::parse("ssh://git@fixture/repo.git")
+                    .unwrap()
+                    .unwrap();
+
+                let error = super::resolve_ssh(&config.snapshot().unwrap(), &address).unwrap_err();
+
+                assert_eq!(error.code, "unsupported_transport");
+            }
+        )+};
+    }
+
+    refuses_a_configured_ssh_program! {
+        a_configured_ssh_command_needs_a_manual_fetch: "core.sshCommand",
+        a_configured_ssh_variant_needs_a_manual_fetch: "ssh.variant",
     }
 
     #[test]

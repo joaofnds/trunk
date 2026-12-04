@@ -156,9 +156,9 @@ pub fn get_user_name_inner(
     state_map: &OpenRepos,
 ) -> Result<Option<String>, TrunkError> {
     let repo = state_map.open(path)?;
-    let config = repo.config()?;
-    match config.get_string("user.name") {
-        Ok(name) => Ok(Some(name)),
+    let config = repo.config()?.snapshot()?;
+    match config.get_str("user.name") {
+        Ok(name) => Ok(Some(name.to_owned())),
         Err(e) if e.code() == git2::ErrorCode::NotFound => Ok(None),
         Err(e) => Err(TrunkError::from(e)),
     }

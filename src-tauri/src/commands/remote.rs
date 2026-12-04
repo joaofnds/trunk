@@ -209,9 +209,11 @@ async fn checked_manual_pull<R: Runtime>(
             let head = repo.head().ok()?;
             let branch = head.shorthand().ok()?;
             repo.config()
+                .and_then(|mut live| live.snapshot())
                 .ok()?
-                .get_string(&format!("branch.{branch}.remote"))
+                .get_str(&format!("branch.{branch}.remote"))
                 .ok()
+                .map(str::to_owned)
         })
         .await;
     if let Ok(Some(remote)) = remote

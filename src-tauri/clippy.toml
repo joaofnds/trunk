@@ -1,0 +1,3 @@
+disallowed-methods = [
+    { path = "git2::Config::get_string", reason = "libgit2 1.9.7 faults reading a live configuration whose file stopped parsing after it loaded; read a snapshot with get_str, which refuses a live configuration every time" },
+]

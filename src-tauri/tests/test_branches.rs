@@ -2560,8 +2560,11 @@ mod checking_out_a_remote_branch {
         ctx.repo()
             .config()
             .unwrap()
-            .get_string(&format!("branch.{branch}.merge"))
+            .snapshot()
             .unwrap()
+            .get_str(&format!("branch.{branch}.merge"))
+            .unwrap()
+            .to_owned()
     }
 
     /// git maps the tracking ref back through the fetch refspec, so the upstream names
@@ -2632,9 +2635,15 @@ mod checking_out_a_remote_branch {
         ctx.assert_branch_not_exists("topic");
         ctx.assert_head_at("main");
         ctx.assert_file_content("a", "edit");
-        let config = ctx.repo().config().unwrap();
-        assert!(config.get_string("branch.topic.remote").is_err());
-        assert!(config.get_string("branch.topic.merge").is_err());
+        let config = ctx.repo().config().unwrap().snapshot().unwrap();
+        assert_eq!(
+            config.get_str("branch.topic.remote").unwrap_err().code(),
+            git2::ErrorCode::NotFound
+        );
+        assert_eq!(
+            config.get_str("branch.topic.merge").unwrap_err().code(),
+            git2::ErrorCode::NotFound
+        );
     }
 
     #[test]

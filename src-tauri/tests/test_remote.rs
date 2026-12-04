@@ -955,10 +955,10 @@ fn publishing_a_branch_puts_it_on_the_remote_and_tracks_it() {
         remote_tip(&bare_remote(&ctx, "origin"), "topic"),
         ctx.repo().head().unwrap().target().unwrap()
     );
-    let config = ctx.repo().config().unwrap();
-    assert_eq!(config.get_string("branch.topic.remote").unwrap(), "origin");
+    let config = ctx.repo().config().unwrap().snapshot().unwrap();
+    assert_eq!(config.get_str("branch.topic.remote").unwrap(), "origin");
     assert_eq!(
-        config.get_string("branch.topic.merge").unwrap(),
+        config.get_str("branch.topic.merge").unwrap(),
         "refs/heads/topic"
     );
 }
