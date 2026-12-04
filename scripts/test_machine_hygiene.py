@@ -54,6 +54,22 @@ def tracked_sources():
                 yield name, path.read_bytes()
 
 
+TESTS = b'#[cfg(test)]'
+
+
+def lasting_users(call, sources):
+    """The sources that make `call`. A directed source is exempt only in its shipped code, the text before its
+    tests, since a test is a tool too."""
+    users = []
+    for name, content in sources:
+        if (call, name) in DIRECTED:
+            content = content.partition(TESTS)[2]
+        if call.encode() in content:
+            users.append(name)
+
+    return users
+
+
 def debug_settings(profiles):
     settings = {}
     for name, profile in profiles.items():
@@ -71,16 +87,26 @@ class MachineHygiene(unittest.TestCase):
         sources = list(tracked_sources())
         for call, consequence in LASTING_STATE.items():
             with self.subTest(call):
-                users = [name for name, content in sources
-                         if call.encode() in content and (call, name) not in DIRECTED]
-
-                self.assertEqual(users, [], consequence)
+                self.assertEqual(lasting_users(call, sources), [], consequence)
 
     def test_every_directed_use_is_still_there(self):
         sources = dict(tracked_sources())
         for call, name in DIRECTED:
             with self.subTest(f'{call} in {name}'):
-                self.assertIn(call.encode(), sources.get(name, b''), 'an exemption nothing uses would admit the next one')
+                shipped = sources.get(name, b'').partition(TESTS)[0]
+
+                self.assertIn(call.encode(), shipped, 'an exemption nothing uses would admit the next one')
+
+    def test_a_directed_source_is_exempt_in_its_shipped_code_alone(self):
+        (call, name), = DIRECTED
+        shipped = f'Command::new("/bin/{call}")\n'.encode()
+
+        users = lasting_users(call, [(name, shipped + TESTS + b'\nmod tests {}\n'),
+                                     ('scripts/elsewhere.sh', shipped)])
+        tested = lasting_users(call, [(name, shipped + TESTS + b'\nmod tests { ' + shipped + b' }\n')])
+
+        self.assertEqual(users, ['scripts/elsewhere.sh'])
+        self.assertEqual(tested, [name])
 
     def test_no_build_makes_debug_info(self):
         profiles = tomllib.loads((ROOT / 'src-tauri' / 'Cargo.toml').read_text()).get('profile', {})
