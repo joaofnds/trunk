@@ -35,6 +35,9 @@ pub enum Refused {
     /// Tailscale on this machine could not say how it stands, so nobody can be told
     /// to be its owner.
     NoStatus,
+    /// The listener's Trunk was replaced by an update, so it ends and starts the new
+    /// one.
+    Updated,
     /// The listener is ending and starts no session.
     Ending,
 }
@@ -47,6 +50,7 @@ impl std::fmt::Display for Refused {
             Self::FromAWebPage => "a web page made it",
             Self::FromThisMachine => "it came from no other machine",
             Self::NoStatus => "Tailscale on this machine could not say how it stands",
+            Self::Updated => "Trunk was updated, so the listener starts again",
             Self::Ending => "the listener is ending",
         })
     }
@@ -63,7 +67,7 @@ impl Refused {
             Self::NotTheOwner | Self::FromAWebPage | Self::FromThisMachine => {
                 "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
-            Self::NoStatus | Self::Ending => {
+            Self::NoStatus | Self::Updated | Self::Ending => {
                 "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
         }

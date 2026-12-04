@@ -699,6 +699,30 @@ fn a_listener_on_a_mac_with_another_account_a_person_signs_in_to_never_listens_a
 }
 
 #[test]
+fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_as_the_new_one() {
+    let installed = tempfile::tempdir().unwrap();
+    let trunk = installed.path().join("trunk");
+    std::fs::copy(harness().program(), &trunk).unwrap();
+    let harness = harness().with_trunk_at(&trunk);
+    let mut listening = harness.listen();
+    let updated = installed.path().join("trunk.new");
+    std::fs::copy(&trunk, &updated).unwrap();
+    std::fs::rename(&updated, &trunk).unwrap();
+
+    let refused = listening.upgrade(OWNER).err();
+
+    assert_eq!(refused, Some(503));
+    listening.listening_again();
+    assert!(
+        listening.server.is_running(),
+        "the process started is the one listening again"
+    );
+    listening
+        .upgrade(OWNER)
+        .expect("the new Trunk lets the owner in");
+}
+
+#[test]
 fn a_listener_told_to_end_says_so_in_its_last_exit() {
     let harness = harness();
     let mut listening = harness.listen();

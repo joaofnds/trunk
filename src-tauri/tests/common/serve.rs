@@ -36,6 +36,17 @@ impl ServeHarness {
         }
     }
 
+    /// Run the `trunk` at `trunk` in place of the one built.
+    pub fn with_trunk_at(mut self, trunk: &Path) -> Self {
+        self.trunk = trunk.to_path_buf();
+        self
+    }
+
+    /// The `trunk` this harness runs.
+    pub fn program(&self) -> &Path {
+        &self.trunk
+    }
+
     /// Leave the store where Trunk puts it under the home directory.
     pub fn with_the_store_under_home(mut self) -> Self {
         self.data_dir = None;
@@ -251,6 +262,15 @@ impl Server {
 
     pub fn terminate(&self) {
         end(self.pid, libc::SIGTERM);
+    }
+
+    /// Whether the process started has not exited, waiting for nothing.
+    pub fn is_running(&self) -> bool {
+        self.exited.is_none()
+            && matches!(
+                self.exits.try_recv(),
+                Err(std::sync::mpsc::TryRecvError::Empty)
+            )
     }
 
     /// Wait for the process to exit.
@@ -1066,6 +1086,23 @@ impl Listening {
                 .recv_timeout(DEADLINE)
                 .expect("the listener says more");
             self.said.push(line);
+        }
+    }
+
+    /// Wait until the listener says it listens again, as it does once it has
+    /// replaced itself, and reach it where it listens now.
+    pub fn listening_again(&mut self) {
+        loop {
+            let line = self
+                .lines
+                .recv_timeout(DEADLINE)
+                .expect("the listener says more");
+            let again = line.strip_prefix("listening on ").map(str::to_owned);
+            self.said.push(line);
+            if let Some(address) = again {
+                self.address = address;
+                return;
+            }
         }
     }
 

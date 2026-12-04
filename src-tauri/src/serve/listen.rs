@@ -190,16 +190,21 @@ const ADMITTED_AT_ONCE: usize = 8;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
 /// ends the listener, when `start` lets it, and return the exit status. The
-/// last-exit line says why it exited.
+/// last-exit line says why it exited. A listener whose Trunk is updated under it
+/// replaces itself with the new one, in the same process, rather than exit.
 #[must_use]
 pub fn run(port: u16, admission: Admission, start: &Start) -> i32 {
-    let ended = tauri::async_runtime::block_on(listen(port, admission, &start.directory));
+    let ended = Executable::now().map(Arc::new).and_then(|executable| {
+        let listening = listen(port, admission, &start.directory, Arc::clone(&executable));
+        tauri::async_runtime::block_on(listening).map(|ended| (ended, executable))
+    });
     let (code, reason) = match ended {
-        Ok(()) => (0, "ended when told to".to_owned()),
-        Err(error) => {
-            eprintln!("trunk serve: {error}");
-            (1, error.to_string())
-        }
+        Ok((Ended::Told, _)) => (0, "ended when told to".to_owned()),
+        Ok((Ended::Replaced, executable)) => failed(&format!(
+            "the updated Trunk could not be started: {}",
+            executable.replace_this_process()
+        )),
+        Err(error) => failed(&error.to_string()),
     };
     if let Err(error) = last_exit::write(&start.last_exit, &reason) {
         eprintln!("trunk serve: why it exited could not be written down: {error}");
@@ -208,7 +213,87 @@ pub fn run(port: u16, admission: Admission, start: &Start) -> i32 {
     code
 }
 
-async fn listen(port: u16, admission: Admission, directory: &Directory) -> std::io::Result<()> {
+/// Say on standard error why the listener failed, and return its exit status and
+/// that reason.
+fn failed(reason: &str) -> (i32, String) {
+    eprintln!("trunk serve: {reason}");
+    (1, reason.to_owned())
+}
+
+/// Why a listener stopped listening.
+enum Ended {
+    /// A signal told it to.
+    Told,
+    /// Its Trunk was updated under it.
+    Replaced,
+}
+
+/// The program a listener runs, and how it was when the listener started, so an
+/// update that replaces it can be told.
+struct Executable {
+    path: PathBuf,
+    identity: Option<Identity>,
+    /// Told when a connection finds the program replaced.
+    replaced: Notify,
+}
+
+/// What tells one file at a path from another put there in its place.
+#[derive(PartialEq, Eq)]
+struct Identity {
+    device: u64,
+    inode: u64,
+    modified: (i64, i64),
+}
+
+impl Executable {
+    fn now() -> std::io::Result<Self> {
+        let path = std::env::current_exe()?;
+        let identity = Identity::of(&path);
+
+        Ok(Self {
+            path,
+            identity,
+            replaced: Notify::new(),
+        })
+    }
+
+    /// Whether another program now stands at the path this one started from. A path
+    /// that holds nothing, as when the app was moved to the Bin, is no update to
+    /// start.
+    fn is_replaced(&self) -> bool {
+        Identity::of(&self.path).is_some_and(|now| self.identity.as_ref() != Some(&now))
+    }
+
+    /// Run the program now at the path, with the arguments and environment this
+    /// one had, in this process. Returns only why it could not.
+    fn replace_this_process(&self) -> std::io::Error {
+        use std::os::unix::process::CommandExt;
+
+        std::process::Command::new(&self.path)
+            .args(std::env::args_os().skip(1))
+            .exec()
+    }
+}
+
+impl Identity {
+    fn of(path: &std::path::Path) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+
+        let metadata = std::fs::metadata(path).ok()?;
+        Some(Self {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            modified: (metadata.mtime(), metadata.mtime_nsec()),
+        })
+    }
+}
+
+async fn listen(
+    port: u16,
+    admission: Admission,
+    directory: &Directory,
+    executable: Arc<Executable>,
+) -> std::io::Result<Ended> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
@@ -230,7 +315,7 @@ async fn listen(port: u16, admission: Admission, directory: &Directory) -> std::
     let sessions = Sessions::default();
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
 
-    loop {
+    let ended = loop {
         tokio::select! {
             accepted = listener.accept() => {
                 let Ok((connection, _)) = accepted else { continue };
@@ -238,19 +323,21 @@ async fn listen(port: u16, admission: Admission, directory: &Directory) -> std::
                     say(&format!("turned away a connection, as {ADMITTED_AT_ONCE} wait to be let in"));
                     continue;
                 };
-                tokio::spawn(admit(connection, admission.clone(), sessions.clone(), place));
+                let checking = Arc::clone(&executable);
+                tokio::spawn(admit(connection, admission.clone(), checking, sessions.clone(), place));
             }
-            _ = terminate.recv() => break,
-            _ = interrupt.recv() => break,
-            _ = hangup.recv() => break,
+            () = executable.replaced.notified() => break Ended::Replaced,
+            _ = terminate.recv() => break Ended::Told,
+            _ = interrupt.recv() => break Ended::Told,
+            _ = hangup.recv() => break Ended::Told,
         }
-    }
+    };
 
     drop(listener);
     sessions.end_each();
     let told_again = || std::io::Error::other("told again to end while its sessions ended");
     tokio::select! {
-        () = sessions.all_ended() => Ok(()),
+        () = sessions.all_ended() => Ok(ended),
         _ = terminate.recv() => Err(told_again()),
         _ = interrupt.recv() => Err(told_again()),
         _ = hangup.recv() => Err(told_again()),
@@ -262,6 +349,7 @@ async fn listen(port: u16, admission: Admission, directory: &Directory) -> std::
 async fn admit(
     mut connection: TcpStream,
     admission: Admission,
+    executable: Arc<Executable>,
     sessions: Sessions,
     place: OwnedSemaphorePermit,
 ) {
@@ -272,7 +360,7 @@ async fn admit(
     let Ok((head, rest)) = read else {
         return;
     };
-    let accepted = match answer(&head, &admission, &sessions).await {
+    let accepted = match answer(&head, &admission, &executable, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
@@ -303,8 +391,13 @@ async fn admit(
 async fn answer(
     head: &[u8],
     admission: &Admission,
+    executable: &Executable,
     sessions: &Sessions,
 ) -> Result<String, Refused> {
+    if executable.is_replaced() {
+        executable.replaced.notify_one();
+        return Err(Refused::Updated);
+    }
     let upgrade = door::Upgrade::read(head)?;
     let asked = admission
         .tailscale
