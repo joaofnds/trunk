@@ -251,10 +251,10 @@ pub fn run(port: u16, admission: Admission, last_exit: &std::path::Path) -> i32 
         Ok((Ended::OthersSignIn(others), _)) => {
             (0, format!("this Mac does not share, as {others}"))
         }
-        Ok((Ended::Replaced, executable)) => failed(&format!(
-            "the updated Trunk could not be started: {}",
-            executable.replace_this_process()
-        )),
+        Ok((Ended::Replaced, executable)) => {
+            let error = executable.replace_this_process();
+            failed(&format!("the updated Trunk could not be started: {error}"))
+        }
         Err(error) => failed(&error.to_string()),
     };
     if let Err(error) = last_exit::write(last_exit, &reason) {
