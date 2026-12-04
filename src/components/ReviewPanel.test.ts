@@ -17,6 +17,7 @@ import {
 	vi,
 } from "vitest";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 import {
 	aReview,
 	FIXTURE_REVIEW_ID,
@@ -200,7 +201,7 @@ function installReads(opts: {
 				}
 				return Promise.resolve(undefined);
 			case "render_comment_preview":
-				return Promise.resolve({ markup: "" });
+				return Promise.resolve(aMarkup(""));
 			default:
 				return Promise.resolve(undefined);
 		}
@@ -601,7 +602,7 @@ describe("ReviewPanel", () => {
 					{
 						id: "reply-1",
 						text: "reply original",
-						text_html: { markup: "" },
+						text_html: aMarkup(""),
 						channel: "human",
 						created_at: 1_000,
 						pending: false,
@@ -735,7 +736,7 @@ describe("ReviewPanel", () => {
 				{
 					id: "r1",
 					text: "original reply",
-					text_html: { markup: "" },
+					text_html: aMarkup(""),
 					channel: "human",
 					created_at: 1_000,
 					pending: false,
@@ -774,7 +775,7 @@ describe("ReviewPanel", () => {
 				{
 					id: "r1",
 					text: "doomed reply",
-					text_html: { markup: "" },
+					text_html: aMarkup(""),
 					channel: "agent",
 					created_at: 1_000,
 					pending: false,
@@ -1087,7 +1088,7 @@ describe("ReviewPanel", () => {
 					aReply({
 						id: `r${i}`,
 						text,
-						text_html: { markup: text },
+						text_html: aMarkup(text),
 						created_at: i,
 					}),
 			);
@@ -3317,9 +3318,9 @@ describe("ReviewPanel keyboard", () => {
 		await fireEvent.input(field, {
 			target: { value: "[docs](https://example.org)" },
 		});
-		vi.mocked(safeInvoke).mockResolvedValueOnce({
-			markup: '<p><a href="https://example.org">docs</a></p>',
-		});
+		vi.mocked(safeInvoke).mockResolvedValueOnce(
+			aMarkup('<p><a href="https://example.org">docs</a></p>'),
+		);
 		await fireEvent.click(
 			within(card).getByRole("button", { name: "Preview" }),
 		);

@@ -23,6 +23,7 @@ import type {
 import { TauriInternals as AppInternals } from "../tests/app/harness/internals.js";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { restoreLayout, stubLayout } from "./__tests__/helpers/layout-stub.js";
+import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
@@ -733,13 +734,13 @@ describe("App review preference", () => {
 				aThread({
 					id: "thread-with-reply",
 					text: "existing thread",
-					text_html: { markup: "existing thread" },
+					text_html: aMarkup("existing thread"),
 					commit_oid: "commit-1",
 					replies: [
 						aReply({
 							id: "reply-1",
 							text: "existing reply",
-							text_html: { markup: "existing reply" },
+							text_html: aMarkup("existing reply"),
 						}),
 					],
 				}),
@@ -1166,7 +1167,7 @@ function reviewWith(
 			id: `thread-${state}`,
 			review_id: id,
 			text: `${state} thread`,
-			text_html: { markup: `${state} thread` },
+			text_html: aMarkup(`${state} thread`),
 			commit_oid: "commit-1",
 			state,
 			allowed_transitions: state === "open" ? ["done", "dismissed"] : ["open"],

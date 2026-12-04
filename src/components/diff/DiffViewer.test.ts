@@ -5,6 +5,7 @@ import {
 	restoreLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import {
@@ -756,7 +757,7 @@ describe("DiffViewer's comment composer", () => {
 			rows: [
 				{
 					kind: "added",
-					html: { markup: "<p>New block</p>" },
+					html: aMarkup("<p>New block</p>"),
 					afterStart: 1,
 					afterEnd: 1,
 				},

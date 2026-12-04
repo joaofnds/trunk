@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { BODY_CLAMP_LINES } from "../lib/commit-body-clamp.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -928,7 +929,7 @@ describe("CommitDetail", () => {
 					{
 						id: "reply-1",
 						text: "original",
-						text_html: { markup: "" },
+						text_html: aMarkup(""),
 						channel: "human",
 						created_at: 1_000,
 						pending: false,
@@ -960,7 +961,7 @@ describe("CommitDetail", () => {
 					{
 						id: "reply-1",
 						text: "original",
-						text_html: { markup: "" },
+						text_html: aMarkup(""),
 						channel: "human",
 						created_at: 1_000,
 						pending: false,

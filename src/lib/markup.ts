@@ -3,7 +3,13 @@
  *  it (src-tauri/src/markup.rs). */
 export interface Markup {
 	readonly markup: string;
+	readonly [cleaned]: true;
 }
+
+/** What makes a Markup no object of the same shape: no value in the window
+ *  holds it, so only the backend's answers, which the window takes as typed
+ *  without building them, are Markup. */
+declare const cleaned: unique symbol;
 
 /** What a `{@html}` injects: the markup `rendered` holds, or nothing when what
  *  arrived is no Markup. The window does not parse a reply, so a server on

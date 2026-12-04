@@ -16,6 +16,7 @@ import type { Review, Thread, ThreadFilter } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 import "../__tests__/helpers/tauri-mock";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 
 vi.mock("../lib/invoke.js", async () => {
 	const actual =
@@ -54,7 +55,7 @@ function answered(id: string, seen = false): Thread {
 			aReply({
 				id: `${id}-answer`,
 				channel: "agent",
-				text_html: { markup: `<p>answer on ${id}</p>` },
+				text_html: aMarkup(`<p>answer on ${id}</p>`),
 				created_at: 2_000,
 				seen,
 			}),
@@ -88,14 +89,14 @@ function answeredTwice(id: string, seen: [boolean, boolean]): Thread {
 			aReply({
 				id: `${id}-first`,
 				channel: "agent",
-				text_html: { markup: `<p>first answer on ${id}</p>` },
+				text_html: aMarkup(`<p>first answer on ${id}</p>`),
 				created_at: 2_000,
 				seen: seen[0],
 			}),
 			aReply({
 				id: `${id}-second`,
 				channel: "agent",
-				text_html: { markup: `<p>second answer on ${id}</p>` },
+				text_html: aMarkup(`<p>second answer on ${id}</p>`),
 				created_at: 4_000,
 				seen: seen[1],
 			}),

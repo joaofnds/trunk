@@ -232,8 +232,10 @@ answer with a `markup` field that holds anything but text is refused as a
 misanswer, as an answer of the wrong kind is: no Trunk sends one, so the window
 says the other machine answered wrongly instead of drawing an empty comment. The
 window injects markup only through `markup()` in `src/lib/markup.ts`, which reads a
-`Markup` and nothing else, and `src/html-tags.test.ts` fails on a `{@html}` that
-injects anything else. The two ends meet in one shape, so no list of commands or
+`Markup` and nothing else. A `Markup` there is a branded type that no object the
+window builds satisfies, so markup assembled in the window fails the type check, and
+`src/html-tags.test.ts` fails on a `{@html}` that injects anything but that
+`markup()`, imported under its own name and handed a value it did not build in place. The two ends meet in one shape, so no list of commands or
 fields says what carries markup:
 
 - A command added later that returns markup is cleaned without being named anywhere,

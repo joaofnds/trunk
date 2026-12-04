@@ -1,4 +1,5 @@
 import type { Reply, StateChange, Thread } from "../../lib/types.js";
+import { aMarkup } from "./markup.js";
 import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
 
 /**
@@ -60,7 +61,7 @@ export function aReply(overrides: Partial<Reply> = {}): Reply {
 	return {
 		id: "reply-1",
 		text: "",
-		text_html: { markup: "" },
+		text_html: aMarkup(""),
 		channel: "human",
 		created_at: 1_000,
 		pending: false,

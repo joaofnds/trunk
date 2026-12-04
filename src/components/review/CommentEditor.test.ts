@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { Markup } from "../../lib/markup.js";
 import CommentEditor from "./CommentEditor.svelte";
@@ -243,9 +244,9 @@ describe("CommentEditor", () => {
 
 	describe("preview", () => {
 		it("shows the comment as it will render", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce({
-				markup: "<p><strong>looks good</strong></p>",
-			});
+			vi.mocked(safeInvoke).mockResolvedValueOnce(
+				aMarkup("<p><strong>looks good</strong></p>"),
+			);
 			const { field } = renderEditor({ text: "**looks good**" });
 
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
@@ -264,7 +265,7 @@ describe("CommentEditor", () => {
 			});
 			vi.mocked(safeInvoke)
 				.mockReturnValueOnce(first)
-				.mockResolvedValueOnce({ markup: "<p>Second version</p>" });
+				.mockResolvedValueOnce(aMarkup("<p>Second version</p>"));
 			const { field } = renderEditor({ text: "First version" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await fireEvent.click(screen.getByRole("button", { name: "Write" }));
@@ -274,7 +275,7 @@ describe("CommentEditor", () => {
 				await screen.findByText("Second version", { selector: "p" }),
 			).toBeVisible();
 
-			finishFirst({ markup: "<p>First version</p>" });
+			finishFirst(aMarkup("<p>First version</p>"));
 			await first;
 			await tick();
 
@@ -284,9 +285,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("opens on Cmd+Shift+P", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce({
-				markup: "<p>looks good</p>",
-			});
+			vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>looks good</p>"));
 			const { field } = renderEditor({ text: "looks good" });
 
 			await fireEvent.keyDown(field, {
@@ -300,9 +299,7 @@ describe("CommentEditor", () => {
 		});
 
 		it("goes back to writing with the field focused", async () => {
-			vi.mocked(safeInvoke).mockResolvedValueOnce({
-				markup: "<p>looks good</p>",
-			});
+			vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>looks good</p>"));
 			const { field } = renderEditor({ text: "looks good" });
 			await fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 			await screen.findByText("looks good");

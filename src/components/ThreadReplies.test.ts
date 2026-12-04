@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aReply, aStateChange } from "../__tests__/helpers/thread-fixture.js";
 import type { Markup } from "../lib/markup.js";
 import { createThreadEditorSession } from "../lib/review-editors.svelte.js";
@@ -45,10 +46,10 @@ describe("ThreadReplies", () => {
 				replies: [
 					aReply({
 						id: "r1",
-						text_html: { markup: "before" },
+						text_html: aMarkup("before"),
 						created_at: 100,
 					}),
-					aReply({ id: "r2", text_html: { markup: "after" }, created_at: 300 }),
+					aReply({ id: "r2", text_html: aMarkup("after"), created_at: 300 }),
 				],
 				history: [
 					aStateChange({
@@ -78,10 +79,10 @@ describe("ThreadReplies", () => {
 				replies: [
 					aReply({
 						id: "r1",
-						text_html: { markup: "before" },
+						text_html: aMarkup("before"),
 						created_at: 100,
 					}),
-					aReply({ id: "r2", text_html: { markup: "after" }, created_at: 300 }),
+					aReply({ id: "r2", text_html: aMarkup("after"), created_at: 300 }),
 				],
 				follows: [
 					{
@@ -110,7 +111,7 @@ describe("ThreadReplies", () => {
 				replies: [
 					aReply({
 						id: "r1",
-						text_html: { markup: "fixed it" },
+						text_html: aMarkup("fixed it"),
 						created_at: 100,
 					}),
 				],
@@ -187,7 +188,7 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: ["first", "second", "latest"].map((text, created_at) =>
-					aReply({ id: text, text_html: { markup: text }, created_at }),
+					aReply({ id: text, text_html: aMarkup(text), created_at }),
 				),
 				history: [3, 4, 5].map((created_at) => aStateChange({ created_at })),
 				onreplyedit: () => true,
@@ -260,7 +261,7 @@ describe("ThreadReplies", () => {
 				replies: [1, 2, 3, 4, 5].map((number) =>
 					aReply({
 						id: `r${number}`,
-						text_html: { markup: `reply ${number}` },
+						text_html: aMarkup(`reply ${number}`),
 					}),
 				),
 				onreplyedit: () => true,
@@ -291,7 +292,7 @@ describe("ThreadReplies", () => {
 
 	it("remembers the reader's expanded history for the mounted surface", async () => {
 		const replies = [1, 2, 3, 4, 5].map((number) =>
-			aReply({ id: `r${number}`, text_html: { markup: `reply ${number}` } }),
+			aReply({ id: `r${number}`, text_html: aMarkup(`reply ${number}`) }),
 		);
 		const editorSession = createThreadEditorSession();
 		const props = {

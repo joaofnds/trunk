@@ -1,6 +1,7 @@
 import { fireEvent, render, within } from "@testing-library/svelte";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { safeInvoke as SafeInvoke } from "../../lib/invoke.js";
+import { aMarkup } from "./markup.js";
 import { aThread } from "./thread-fixture.js";
 
 // Shared behavior for the three diff hosts (FullFileView, HunkView, SplitView):
@@ -71,7 +72,7 @@ export function describeThreadedCommentActions(
 				{
 					id: "r1",
 					text: "original",
-					text_html: { markup: "" },
+					text_html: aMarkup(""),
 					channel: "human",
 					created_at: 1_000,
 					pending: false,

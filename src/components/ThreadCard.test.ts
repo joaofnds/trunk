@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 import {
 	aReply,
 	aStateChange,
@@ -337,7 +338,7 @@ describe("ThreadCard", () => {
 		const md: Thread = {
 			...comment,
 			text: "**bold** body",
-			text_html: { markup: "<p><strong>bold</strong> body</p>" },
+			text_html: aMarkup("<p><strong>bold</strong> body</p>"),
 		};
 		const { container } = renderCard({ thread: md });
 
@@ -362,7 +363,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: "r1",
 					text: "fixed",
-					text_html: { markup: "<p>fixed</p>" },
+					text_html: aMarkup("<p>fixed</p>"),
 					channel: "agent",
 				}),
 			],
@@ -934,7 +935,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: { markup: `<p>reply ${n}</p>` },
+					text_html: aMarkup(`<p>reply ${n}</p>`),
 				}),
 			),
 		};
@@ -955,7 +956,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: { markup: `<p>reply ${n}</p>` },
+					text_html: aMarkup(`<p>reply ${n}</p>`),
 				}),
 			),
 		};
@@ -977,7 +978,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: { markup: `<p>reply ${n}</p>` },
+					text_html: aMarkup(`<p>reply ${n}</p>`),
 				}),
 			),
 		};
@@ -1389,9 +1390,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("accepts another reply after sending from preview", async () => {
-		vi.mocked(safeInvoke).mockResolvedValueOnce({
-			markup: "<p>first draft</p>",
-		});
+		vi.mocked(safeInvoke).mockResolvedValueOnce(aMarkup("<p>first draft</p>"));
 		renderCard();
 		const field = screen.getByLabelText("Reply");
 		await fireEvent.input(field, { target: { value: "first draft" } });
@@ -1518,12 +1517,12 @@ describe("ThreadCard", () => {
 				replies: [
 					aReply({
 						id: "r1",
-						text_html: { markup: "<p>sent</p>" },
+						text_html: aMarkup("<p>sent</p>"),
 						pending: false,
 					}),
 					aReply({
 						id: "r2",
-						text_html: { markup: "<p>held</p>" },
+						text_html: aMarkup("<p>held</p>"),
 						pending: true,
 					}),
 				],

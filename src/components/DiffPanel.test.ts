@@ -17,6 +17,7 @@ import {
 } from "vitest";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import {
@@ -4998,14 +4999,10 @@ describe("DiffPanel hunk navigation", () => {
 	const renderedContentHeight = 330;
 	const twoSidedChange = (line: number, nextTop: number): MarkdownRow => ({
 		kind: "changed",
-		beforeHtml: { markup: paragraph(`before ${line}`, line * 10, 10) },
-		afterHtml: {
-			markup: paragraph(
-				`after ${line}`,
-				line * 10 + 10,
-				nextTop - (line * 10 + 10),
-			),
-		},
+		beforeHtml: aMarkup(paragraph(`before ${line}`, line * 10, 10)),
+		afterHtml: aMarkup(
+			paragraph(`after ${line}`, line * 10 + 10, nextTop - (line * 10 + 10)),
+		),
 		afterStart: line,
 		afterEnd: line,
 	});
@@ -5015,7 +5012,7 @@ describe("DiffPanel hunk navigation", () => {
 		{
 			kind: "unchanged",
 			blockKind: "paragraph",
-			html: { markup: paragraph("folded text", 130, 40) },
+			html: aMarkup(paragraph("folded text", 130, 40)),
 			afterStart: 13,
 			afterEnd: 13,
 		},
@@ -5036,7 +5033,7 @@ describe("DiffPanel hunk navigation", () => {
 	const addedBlocks = changeLines.map(
 		(line, index): MarkdownRow => ({
 			kind: "added",
-			html: { markup: addedOrRemovedBlock("added", line, index) },
+			html: aMarkup(addedOrRemovedBlock("added", line, index)),
 			afterStart: line,
 			afterEnd: line,
 		}),
@@ -5044,7 +5041,7 @@ describe("DiffPanel hunk navigation", () => {
 	const removedBlocks = changeLines.map(
 		(line, index): MarkdownRow => ({
 			kind: "removed",
-			html: { markup: addedOrRemovedBlock("removed", line, index) },
+			html: aMarkup(addedOrRemovedBlock("removed", line, index)),
 			beforeStart: line,
 			beforeEnd: line,
 			afterAnchor: 0,
@@ -5129,13 +5126,9 @@ describe("DiffPanel hunk navigation", () => {
 			{ length: 6 },
 			(_, index): MarkdownRow => ({
 				kind: "added",
-				html: {
-					markup: paragraph(
-						`block ${index + 1}`,
-						index * blockHeight,
-						blockHeight,
-					),
-				},
+				html: aMarkup(
+					paragraph(`block ${index + 1}`, index * blockHeight, blockHeight),
+				),
 				afterStart: index * 2 + 1,
 				afterEnd: index * 2 + 1,
 			}),
@@ -5280,10 +5273,10 @@ describe("DiffPanel hunk navigation", () => {
 						rows: [
 							{
 								kind: "changed",
-								beforeHtml: { markup: "<p>before</p>" },
-								afterHtml: { markup: "<p>after</p>" },
-								mergedHtml: { markup: "<p>full projection</p>" },
-								hunkMergedHtml: { markup: "<p>prior hunk projection</p>" },
+								beforeHtml: aMarkup("<p>before</p>"),
+								afterHtml: aMarkup("<p>after</p>"),
+								mergedHtml: aMarkup("<p>full projection</p>"),
+								hunkMergedHtml: aMarkup("<p>prior hunk projection</p>"),
 								afterStart: 1,
 								afterEnd: 1,
 							},
@@ -5335,10 +5328,10 @@ describe("DiffPanel hunk navigation", () => {
 						rows: [
 							{
 								kind: "changed",
-								beforeHtml: { markup: "<p>before</p>" },
-								afterHtml: { markup: "<p>rendered full stays</p>" },
-								mergedHtml: { markup: "<p>rendered full stays</p>" },
-								hunkMergedHtml: { markup: "<p>stale hunk projection</p>" },
+								beforeHtml: aMarkup("<p>before</p>"),
+								afterHtml: aMarkup("<p>rendered full stays</p>"),
+								mergedHtml: aMarkup("<p>rendered full stays</p>"),
+								hunkMergedHtml: aMarkup("<p>stale hunk projection</p>"),
 								afterStart: 1,
 								afterEnd: 1,
 							},
@@ -5393,7 +5386,7 @@ describe("DiffPanel hunk navigation", () => {
 							{
 								kind: "unchanged",
 								blockKind: "paragraph",
-								html: { markup: "<p>alpha</p>" },
+								html: aMarkup("<p>alpha</p>"),
 								afterStart: 1,
 								afterEnd: 1,
 							},
