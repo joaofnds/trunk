@@ -201,7 +201,7 @@ files at its root are the git directory's own.
 `e` opens a new editor in the app's terminal, not the one in the next pane: reaching a
 running Neovim needs its server address, which nothing standard publishes.
 
-The app never runs the editor itself: a key sets a request on the app, and the loop
+The app never runs the editor itself: a key returns a request to the loop, which
 carries it out through an `Editor` port, so the request and the loop's part of the
 hand-over are tested without a terminal, against an editor that stands in for one. The
 adapter that runs a real editor on the terminal has no automated test, as `main` has
