@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+pub(crate) use trunk_git::repository::display_git_path;
 use trunk_git::types::RefLabel;
 
 // CRITICAL: All fields use owned types (String, Vec, i64, u32, usize, bool, Option<T>).
@@ -241,14 +242,6 @@ impl AsRef<[u8]> for GitPath {
             Self::Bytes(bytes) => bytes,
         }
     }
-}
-
-/// The readable label and, when it needs escapes, the original name.
-pub(crate) fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
-    std::str::from_utf8(bytes).map_or_else(
-        |_| (bytes.escape_ascii().to_string(), Some(bytes.to_vec())),
-        |text| (text.to_owned(), None),
-    )
 }
 
 /// One file's place in a diff.

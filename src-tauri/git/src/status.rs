@@ -174,15 +174,7 @@ mod tests {
     use std::fs;
 
     use super::{Change, ChangedFile, WorkingTree, working_tree};
-    use crate::test_repo::{commit_files, conflict, fixture, stage, stage_move};
-
-    fn file(path: &str, change: Change) -> ChangedFile {
-        ChangedFile {
-            path: path.as_bytes().to_vec(),
-            old_path: None,
-            change,
-        }
-    }
+    use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
 
     fn renamed(from: &str, to: &str) -> ChangedFile {
         ChangedFile {

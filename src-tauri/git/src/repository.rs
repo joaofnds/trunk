@@ -2,6 +2,16 @@ use crate::error::TrunkError;
 use crate::types::{RefLabel, RefType};
 use std::collections::HashMap;
 
+/// The readable label for a path git holds and, when the label needs escapes, the
+/// original name.
+#[must_use]
+pub fn display_git_path(bytes: &[u8]) -> (String, Option<Vec<u8>>) {
+    std::str::from_utf8(bytes).map_or_else(
+        |_| (bytes.escape_ascii().to_string(), Some(bytes.to_vec())),
+        |text| (text.to_owned(), None),
+    )
+}
+
 /// An object recorded from Git has no worktree stat information.
 #[must_use]
 pub fn index_entry(path: &[u8], id: git2::Oid, mode: u32) -> git2::IndexEntry {

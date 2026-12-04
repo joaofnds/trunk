@@ -20,6 +20,7 @@ pub mod refs;
 pub mod remote_tracking;
 pub mod repository;
 pub mod search;
+pub mod staging;
 pub mod status;
 #[cfg(test)]
 mod test_repo;

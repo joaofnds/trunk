@@ -1,11 +1,14 @@
 //! Repositories the crate's tests build, each in a directory removed when it drops.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
+
+use crate::status::{Change, ChangedFile};
 
 pub fn fixture() -> (TempDir, Repository) {
     let dir = TempDir::new().unwrap();
@@ -83,4 +86,42 @@ pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) 
 
     let theirs = repo.find_annotated_commit(theirs).unwrap();
     repo.merge(&[&theirs], None, None).unwrap();
+}
+
+/// A file changed `change`, named by `path`, that no rename brought there.
+pub fn file(path: &str, change: Change) -> ChangedFile {
+    ChangedFile {
+        path: path.as_bytes().to_vec(),
+        old_path: None,
+        change,
+    }
+}
+
+/// Swaps the file `name` for a directory of that name holding one file, `nested`.
+pub fn replace_with_a_directory(repo: &Repository, name: &str) {
+    let item = repo.workdir().unwrap().join(name);
+    fs::remove_file(&item).unwrap();
+    fs::create_dir(&item).unwrap();
+    fs::write(item.join("nested"), "new\n").unwrap();
+}
+
+/// Holds `path` at `mode` until it drops, then gives it back `restored`, so the fixture
+/// can remove the directory whatever the test asserted.
+pub struct HeldMode<'a> {
+    path: &'a Path,
+    restored: u32,
+}
+
+impl<'a> HeldMode<'a> {
+    pub fn new(path: &'a Path, mode: u32, restored: u32) -> Self {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+
+        Self { path, restored }
+    }
+}
+
+impl Drop for HeldMode<'_> {
+    fn drop(&mut self) {
+        fs::set_permissions(self.path, fs::Permissions::from_mode(self.restored)).unwrap();
+    }
 }

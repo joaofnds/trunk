@@ -8,11 +8,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use tauri::State;
 use trunk_git::diff::{
-    DiffRequestOptions, detect_renames, head_tree, is_head_unborn, new_diff_options,
-    staged_view_diff, unstaged_view_diff,
+    DiffRequestOptions, head_tree, is_head_unborn, new_diff_options, staged_view_diff,
+    unstaged_view_diff,
 };
 use trunk_git::error::TrunkError;
-use trunk_git::repository::index_entry;
+use trunk_git::staging::{
+    ensure_no_conflicts, git_path, selected_paths, stage_paths, unstage_paths,
+};
 use trunk_git::status::{
     Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
 };
@@ -76,59 +78,6 @@ pub fn get_status_inner(
     })
 }
 
-/// Whether staging should record the path rather than remove it. `Path::exists()`
-/// follows symlinks, so a link whose target is gone reads as deleted and the whole
-/// link is dropped from the index; `symlink_metadata` stats the link itself. Only a
-/// path that is gone reads as absent: one that will not stat is still there.
-fn present_in_workdir(abs_path: &Path) -> Result<bool, TrunkError> {
-    match abs_path.symlink_metadata() {
-        Ok(_) => Ok(true),
-        Err(error)
-            if matches!(
-                error.kind(),
-                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-            ) =>
-        {
-            Ok(false)
-        }
-        Err(error) => Err(TrunkError::new(
-            "io_error",
-            format!("Cannot read {}: {error}", abs_path.display()),
-        )),
-    }
-}
-
-/// Git paths are bytes on Unix. Keep that identity at the filesystem and
-/// index boundary and reject wire values that cannot name a repository file.
-fn git_path(bytes: &[u8]) -> Result<&Path, TrunkError> {
-    #[cfg(unix)]
-    let path = {
-        use std::os::unix::ffi::OsStrExt;
-        Path::new(std::ffi::OsStr::from_bytes(bytes))
-    };
-    #[cfg(not(unix))]
-    let path = Path::new(
-        std::str::from_utf8(bytes)
-            .map_err(|_| TrunkError::new("invalid_path", "Invalid filename on this platform"))?,
-    );
-    if bytes.is_empty()
-        || bytes.contains(&0)
-        || !path
-            .components()
-            .all(|c| matches!(c, std::path::Component::Normal(_)))
-    {
-        return Err(TrunkError::new(
-            "invalid_path",
-            "Expected a relative file path",
-        ));
-    }
-    Ok(path)
-}
-
-fn selected_paths(paths: &[impl AsRef<[u8]>]) -> Result<HashSet<&Path>, TrunkError> {
-    paths.iter().map(|p| git_path(p.as_ref())).collect()
-}
-
 /// Stage one path, recording a deletion when it is gone from the working tree.
 ///
 /// # Errors
@@ -157,73 +106,7 @@ pub fn stage_files_inner(
     if file_paths.is_empty() {
         return Ok(());
     }
-    state_map.hold_for_writing(path, |repo| {
-        let workdir = repo
-            .workdir()
-            .ok_or_else(|| TrunkError::new("bare_repo", "Cannot stage in a bare repository"))?;
-        let mut index = repo.index()?;
-        let paths = selected_paths(file_paths)?;
-        ensure_no_conflicts(&index, &paths)?;
-        let outside = entries_outside_selection(&index, &paths);
-        for path in &paths {
-            if !present_in_workdir(&workdir.join(path))? {
-                index.remove_path(path)?;
-                continue;
-            }
-            // An ordinary directory in place of a tracked file is that
-            // file's deletion. libgit2 stages a Git submodule at a directory.
-            match index.add_path(path) {
-                Err(error) if error.code() == git2::ErrorCode::Directory => {
-                    index.remove_path(path)?;
-                }
-                result => result?,
-            }
-        }
-        if entries_outside_selection(&index, &paths) != outside {
-            return Err(index_path_conflict());
-        }
-        index.write()?;
-        Ok(())
-    })
-}
-
-/// Stage and unstage operate on ordinary changes. A conflict which appeared
-/// since the list was read goes through the explicit resolution workflow.
-fn ensure_no_conflicts(index: &git2::Index, paths: &HashSet<&Path>) -> Result<(), TrunkError> {
-    for path in paths {
-        if (1..=3).any(|stage| index.get_path(path, stage).is_some()) {
-            return Err(TrunkError::new(
-                "file_conflicted",
-                format!(
-                    "{} now has a conflict. Resolve it from Conflicted files.",
-                    display_git_path(path.as_os_str().as_encoded_bytes()).0
-                ),
-            ));
-        }
-    }
-    Ok(())
-}
-
-/// Adding a file can implicitly evict an ancestor or its descendants from the
-/// index. Other entries can only disappear during this operation. Count the
-/// selection on either side to detect an eviction without walking the index.
-fn entries_outside_selection(index: &git2::Index, paths: &HashSet<&Path>) -> usize {
-    let selected = paths
-        .iter()
-        .filter(|path| {
-            index
-                .get_path(path, 0)
-                .is_some_and(|entry| entry.path.as_slice() == path.as_os_str().as_encoded_bytes())
-        })
-        .count();
-    index.len() - selected
-}
-
-fn index_path_conflict() -> TrunkError {
-    TrunkError::new(
-        "index_conflict",
-        "Include both the file and its conflicting paths in the selection.",
-    )
+    state_map.hold_for_writing(path, |repo| stage_paths(repo, file_paths))
 }
 
 /// Restore one path in the index to its HEAD state.
@@ -254,71 +137,7 @@ pub fn unstage_files_inner(
     if file_paths.is_empty() {
         return Ok(());
     }
-    state_map.hold_for_writing(path, |repo| {
-        let mut index = repo.index()?;
-        let paths = selected_paths(file_paths)?;
-        ensure_no_conflicts(&index, &paths)?;
-        match repo.head() {
-            Ok(head) => {
-                let tree = head.peel_to_tree()?;
-                let mut diff = repo.diff_tree_to_index(Some(&tree), Some(&index), None)?;
-                detect_renames(&mut diff)?;
-                restore_staged_paths(&mut index, &diff, &paths)?;
-            }
-            Err(error) if error.code() == git2::ErrorCode::UnbornBranch => {
-                for path in paths {
-                    index.remove_path(path)?;
-                }
-            }
-            Err(error) => return Err(error.into()),
-        }
-        index.write()?;
-        Ok(())
-    })
-}
-
-/// The index takes literal paths. A rename is displayed as the destination, so
-/// selecting it also restores the source. Removing all selected entries before
-/// restoring HEAD lets a file and a directory at the same path trade places.
-fn restore_staged_paths(
-    index: &mut git2::Index,
-    diff: &git2::Diff<'_>,
-    paths: &HashSet<&Path>,
-) -> Result<(), TrunkError> {
-    let mut restore = Vec::new();
-    for delta in diff.deltas() {
-        let destination = delta.new_file().path().filter(|path| paths.contains(path));
-        if let Some(path) = destination {
-            index.remove_path(path)?;
-        }
-
-        let head = delta.old_file();
-        if let Some(path) = head
-            .path()
-            .filter(|path| head.exists() && (destination.is_some() || paths.contains(path)))
-        {
-            if destination != Some(path) {
-                index.remove_path(path)?;
-            }
-            restore.push(index_entry(
-                path.as_os_str().as_encoded_bytes(),
-                head.id(),
-                head.mode().into(),
-            ));
-        }
-    }
-
-    for entry in restore {
-        let before = index.len();
-        index.add(&entry)?;
-        // libgit2 evicts a file's ancestors or descendants if they collide.
-        // Every selected path was removed above, so an eviction here would
-        // silently unstage a different row. Leave the on-disk index untouched.
-        if index.len() != before + 1 {
-            return Err(index_path_conflict());
-        }
-    }
-    Ok(())
+    state_map.hold_for_writing(path, |repo| unstage_paths(repo, file_paths))
 }
 
 /// A working-tree change to a file the index already tracks.
