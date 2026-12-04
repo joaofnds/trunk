@@ -5,8 +5,14 @@ export interface Markup {
 	readonly markup: string;
 }
 
-/** What a `{@html}` injects. `src/html-tags.test.ts` fails on one that injects
- *  anything else. */
+/** What a `{@html}` injects: the markup `rendered` holds, or nothing when what
+ *  arrived is no Markup. The window does not parse a reply, so a server on
+ *  another machine can put anything where a Markup belongs. `src/html-tags.test.ts`
+ *  fails on a `{@html}` that injects anything else. */
 export function markup(rendered: Markup): string {
-	return rendered.markup;
+	const arrived: unknown = rendered;
+	if (typeof arrived !== "object" || arrived === null) return "";
+	if (!("markup" in arrived) || typeof arrived.markup !== "string") return "";
+
+	return arrived.markup;
 }

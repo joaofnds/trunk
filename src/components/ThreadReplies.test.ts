@@ -39,25 +39,6 @@ describe("ThreadReplies", () => {
 		);
 	});
 
-	it("injects nothing for a reply whose text carries no markup", () => {
-		// The shape a server on another machine can answer with to slip past the
-		// cleaning its markup gets on arrival here.
-		const bare = "<img src=x onerror=alert(1)>" as unknown as Markup;
-
-		const { container } = render(ThreadReplies, {
-			props: {
-				replies: [aReply({ id: "r1", text_html: bare })],
-				onreplyedit: () => true,
-				onreplydelete: () => {},
-				dismissed: false,
-			},
-		});
-
-		expect(
-			container.querySelector("[data-thread-reply-body]"),
-		).toBeEmptyDOMElement();
-	});
-
 	it("tells a state change between the replies it came between", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
@@ -498,5 +479,29 @@ describe("ThreadReplies", () => {
 			"keep this older edit",
 		);
 		view.unmount();
+	});
+
+	describe("when a reply's text arrives as no Markup", () => {
+		// What a server on another machine can answer with, past the cleaning its
+		// markup gets on arrival here.
+		it.each([
+			["a bare string", "<img src=x onerror=alert(1)>"],
+			["null", null],
+		])("injects nothing for %s", (_, arrived) => {
+			const { container } = render(ThreadReplies, {
+				props: {
+					replies: [
+						aReply({ id: "r1", text_html: arrived as unknown as Markup }),
+					],
+					onreplyedit: () => true,
+					onreplydelete: () => {},
+					dismissed: false,
+				},
+			});
+
+			expect(
+				container.querySelector("[data-thread-reply-body]"),
+			).toBeEmptyDOMElement();
+		});
 	});
 });
