@@ -6,7 +6,7 @@ Date: 2026-12-04. Status: accepted.
 
 trunk-tui read the repository once, at start. Someone who edits in Neovim in the next
 tmux pane, commits in a shell, or checks out a branch saw none of it until they restarted
-the app. A second feature in the same change, `e` to open a file in their editor, needs
+the app. The feature after it, `e` to open a file in their editor, needs
 the terminal handed over and taken back, and the loop's shape decides whether that can
 work at all.
 
@@ -150,21 +150,32 @@ the `-` every editor reads as an option, and it names the right file wherever th
 was started.
 
 The app leaves the alternate screen and raw mode, waits for the editor, then takes the
-terminal back and redraws whole. While the editor runs, the app ignores SIGINT and
-SIGQUIT, as git does while it waits for an editor, so a Ctrl-C meant for the editor does
-not end the app. The terminal settings the app found at start are put back before it
-takes the terminal again, so an editor killed with echo off does not leave the app to
-save, and on quit restore, a broken terminal. An editor that cannot start, or exits with
-a failure, leaves its status in the footer.
+terminal back and redraws whole. While the editor runs, SIGINT and SIGQUIT do nothing to
+the app, as git ignores them while it waits for an editor, so a Ctrl-C meant for the
+editor does not end the app. The app handles them rather than ignore them: a child keeps
+an ignored signal ignored, and returns a handled one to its default, so the editor still
+ends on Ctrl-C. Outside the editor the handler does what the default would. The terminal
+settings the app found at start are put back before it takes the terminal again, so an
+editor killed with echo off does not leave the app to save, and on quit restore, a broken
+terminal. They are put back at once rather than after a flush, which would drop the keys
+typed ahead for the app. An editor that cannot start, or ends with a failure, leaves its
+status in the footer.
 
 With the diff open, the file opens at the line at the top of the view, passed in the form
 the editor understands: `+N` for the vi family, Emacs, nano, micro and kakoune,
 `file:N` for Helix, `--goto file:N` for VS Code and its forks. An editor outside the table
 opens the file without a line, rather than receive an argument it might read as a file
-name. A deleted file has nothing to open, and the footer says so.
+name. The line is numbered in the version the diff shows, so for a commit's diff it is a
+line of that commit's file, which the working tree may have moved since. A path that is
+no file in the working tree, deleted since or never checked out, has nothing to open, and
+the footer says so.
 
 `e` opens a new editor in the app's terminal, not the one in the next pane: reaching a
 running Neovim needs its server address, which nothing standard publishes.
 
 The app never runs the editor itself: a key sets a request on the app, and the loop
-carries it out, so the request is tested without a terminal and the hand-over with one.
+carries it out through an `Editor` port, so the request and the loop's part of the
+hand-over are tested without a terminal, against an editor that stands in for one. The
+adapter that runs a real editor on the terminal has no automated test, as `main` has
+none: a run on a pseudo-terminal, with a script standing in for the editor, checked it
+when it was written.

@@ -40,6 +40,10 @@ whose parent sits in another lane.
 **WIP row**: the row drawn above the head chain when the working tree has uncommitted
 changes. It stands for a commit that does not exist yet.
 
+**Editor**: the program git opens for a person to write text in, such as a commit
+message. Git takes the first one set of `GIT_EDITOR`, `core.editor`, `VISUAL` and
+`EDITOR`, and `vi` when none is (git-var(1)).
+
 ## Commit graph
 
 **Lane**: a vertical swimlane in the graph, identified by a column index (0 is leftmost).

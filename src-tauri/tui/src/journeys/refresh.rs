@@ -352,3 +352,20 @@ fn a_read_that_succeeds_leaves_the_notice_that_changes_are_not_followed() {
         session.dump()
     );
 }
+
+#[test]
+fn a_failed_read_put_right_brings_back_the_notice_that_changes_are_not_followed() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.watch_fails("too many open files");
+    session.hide_the_repository();
+    session.refresh();
+
+    session.restore_the_repository();
+    session.refresh();
+
+    assert!(
+        session.footer().starts_with(" not following changes: "),
+        "{}",
+        session.dump()
+    );
+}

@@ -6,6 +6,7 @@ use std::sync::mpsc;
 use crossterm::event::EventStream;
 use trunk_tui::app::App;
 use trunk_tui::event_loop::{self, Cause, Next, Screen};
+use trunk_tui::terminal_editor::TerminalEditor;
 use trunk_tui::{clock, loader, terminal, watch};
 
 fn main() -> ExitCode {
@@ -21,9 +22,17 @@ fn main() -> ExitCode {
         }
     };
 
+    let editor = match TerminalEditor::new(repo.root().to_owned()) {
+        Ok(editor) => editor,
+        Err(error) => {
+            eprintln!("trunk-tui: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+
     let screen = ratatui::init();
     app.glyphs = terminal::detect();
-    let result = run(screen, &mut app, &mut repo);
+    let result = run(screen, editor, &mut app, &mut repo);
     ratatui::restore();
 
     match result {
@@ -39,6 +48,7 @@ fn main() -> ExitCode {
 /// minute, and wakes it again, until the reader quits.
 fn run(
     terminal: ratatui::DefaultTerminal,
+    editor: TerminalEditor,
     app: &mut App,
     repo: &mut loader::Repo,
 ) -> io::Result<()> {
@@ -47,7 +57,7 @@ fn run(
     watch::start(repo.root().to_owned(), move |report| {
         let _ = watch_wake.send(Cause::Watch(report));
     })?;
-    let mut screen = Screen::new(terminal, EventStream::new(), wake);
+    let mut screen = Screen::new(terminal, EventStream::new(), editor, wake);
 
     let mut woken_by = Vec::new();
     loop {

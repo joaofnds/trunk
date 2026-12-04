@@ -6,6 +6,7 @@
 //! as it does.
 
 use std::io;
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
@@ -18,7 +19,7 @@ use ratatui::backend::Backend;
 use ratatui::crossterm::event::Event;
 use ratatui::layout::Rect;
 
-use crate::app::{App, Notice};
+use crate::app::{App, Edit, EditorFailure, Notice};
 use crate::watch::Report;
 use crate::{clock, keymap, loader, ui};
 
@@ -44,7 +45,7 @@ pub enum Next {
 pub enum Fault<E> {
     /// The terminal's input would not read.
     Input(io::Error),
-    /// The terminal would not draw or say its size.
+    /// The terminal would not draw, say its size, or pass to the editor and back.
     Screen(E),
 }
 
@@ -56,25 +57,46 @@ impl From<Fault<Self>> for io::Error {
     }
 }
 
-/// The terminal the app draws on and reads its input from.
-pub struct Screen<B: Backend, I> {
+/// The editor the screen hands its terminal to.
+pub trait Editor<B: Backend> {
+    /// Opens `file`, at `line` where one is given, on `backend`'s terminal, and returns
+    /// once the editor closes, with how it failed if it did.
+    ///
+    /// # Errors
+    ///
+    /// Returns the backend's error when the terminal would not pass to the editor and
+    /// back.
+    fn open(
+        &mut self,
+        backend: &mut B,
+        file: &Path,
+        line: Option<u32>,
+    ) -> Result<Result<(), EditorFailure>, B::Error>;
+}
+
+/// The terminal the app draws on and reads its input from, and the editor it hands the
+/// terminal to.
+pub struct Screen<B: Backend, I, E> {
     pub terminal: Terminal<B>,
     pub input: I,
+    pub editor: E,
     /// Sends [`Cause::Input`] when `input` has an event ready.
     waker: Waker,
 }
 
-impl<B, I> Screen<B, I>
+impl<B, I, E> Screen<B, I, E>
 where
     B: Backend,
     I: Stream<Item = io::Result<Event>> + Unpin,
+    E: Editor<B>,
 {
-    /// The screen drawing on `terminal` and reading `input`, which tells `wake` when it
-    /// has input ready.
-    pub fn new(terminal: Terminal<B>, input: I, wake: Sender<Cause>) -> Self {
+    /// The screen drawing on `terminal`, reading `input`, which tells `wake` when it has
+    /// input ready, and handing the terminal to `editor`.
+    pub fn new(terminal: Terminal<B>, input: I, editor: E, wake: Sender<Cause>) -> Self {
         Self {
             terminal,
             input,
+            editor,
             waker: Waker::from(Arc::new(InputReady(wake))),
         }
     }
@@ -104,7 +126,9 @@ where
             }
         }
 
-        self.apply_input(app)?;
+        while let Some(edit) = self.apply_input(app)? {
+            self.edit(app, repo.root(), edit)?;
+        }
         if app.quit {
             return Ok(Next::Quit);
         }
@@ -121,10 +145,10 @@ where
     }
 
     /// Applies each event the input has ready, taking the next only once the last is
-    /// applied: crossterm's stream starts reading the terminal when a take finds nothing
-    /// ready, and a key that hands the terminal to another program needs no read
-    /// pending.
-    fn apply_input(&mut self, app: &mut App) -> Result<(), Fault<B::Error>> {
+    /// applied, until the reader quits or asks to edit a file, which it returns:
+    /// crossterm's stream starts reading the terminal when a take finds nothing ready,
+    /// and the editor needs no read pending.
+    fn apply_input(&mut self, app: &mut App) -> Result<Option<Edit>, Fault<B::Error>> {
         let mut context = Context::from_waker(&self.waker);
 
         while !app.quit
@@ -133,10 +157,37 @@ where
             if let Event::Key(key) = event.map_err(Fault::Input)? {
                 let size = self.terminal.size().map_err(Fault::Screen)?;
                 keymap::press(app, key, Rect::new(0, 0, size.width, size.height));
+                if let Some(edit) = app.take_edit() {
+                    return Ok(Some(edit));
+                }
             }
         }
 
-        Ok(())
+        Ok(None)
+    }
+
+    /// Hands the terminal to the editor on `edit`'s file in the working tree at `root`,
+    /// then has the next draw paint every cell over what the editor left, or notes that
+    /// the path is no file there.
+    fn edit(&mut self, app: &mut App, root: &Path, edit: Edit) -> Result<(), Fault<B::Error>> {
+        let file = root.join(&edit.path);
+        if !file.is_file() {
+            app.note(Notice::NotAFile(edit.path));
+            return Ok(());
+        }
+
+        let closed = self
+            .editor
+            .open(self.terminal.backend_mut(), &file, edit.line)
+            .map_err(Fault::Screen)?;
+        if let Err(failure) = closed {
+            app.note(Notice::EditorFailed(failure));
+        }
+
+        let size = self.terminal.size().map_err(Fault::Screen)?;
+        self.terminal
+            .resize(Rect::new(0, 0, size.width, size.height))
+            .map_err(Fault::Screen)
     }
 }
 
@@ -169,6 +220,7 @@ mod tests {
 
     use super::{Cause, Fault, Next, Screen};
     use crate::app::App;
+    use crate::fake_editor::FakeEditor;
     use crate::fixture::{commit_files, fixture};
     use crate::keyboard::Keyboard;
     use crate::loader;
@@ -184,14 +236,18 @@ mod tests {
         (dir, app, shown)
     }
 
-    fn screen() -> (Screen<TestBackend, Keyboard>, Receiver<Cause>) {
+    type TestScreen = Screen<TestBackend, Keyboard, FakeEditor>;
+
+    fn screen() -> (TestScreen, Receiver<Cause>) {
         let (wake, causes) = mpsc::channel();
         let terminal = Terminal::new(TestBackend::new(200, 20)).unwrap();
+        let keyboard = Keyboard::default();
+        let editor = FakeEditor::on(keyboard.clone());
 
-        (Screen::new(terminal, Keyboard::default(), wake), causes)
+        (Screen::new(terminal, keyboard, editor, wake), causes)
     }
 
-    fn shows(screen: &Screen<TestBackend, Keyboard>, text: &str) -> bool {
+    fn shows(screen: &TestScreen, text: &str) -> bool {
         let buffer = screen.terminal.backend().buffer();
         (0..buffer.area.height).any(|y| {
             (0..buffer.area.width)

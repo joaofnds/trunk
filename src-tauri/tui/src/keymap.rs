@@ -49,6 +49,7 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Tab => Some(Action::NextPane),
         KeyCode::BackTab => Some(Action::PreviousPane),
         KeyCode::Enter => Some(Action::Open),
+        KeyCode::Char('e') => Some(Action::Edit),
         KeyCode::Char('[') => Some(Action::ToggleSidebar),
         KeyCode::Char(']') => Some(Action::ToggleDetail),
         _ => None,
@@ -177,6 +178,11 @@ mod tests {
 
         let wanted: Vec<_> = keys.iter().map(|&(_, wanted)| Some(wanted)).collect();
         assert_eq!(reached, wanted);
+    }
+
+    #[test]
+    fn e_edits_the_selected_file() {
+        assert_eq!(action(key(KeyCode::Char('e'))), Some(Action::Edit));
     }
 
     #[test]

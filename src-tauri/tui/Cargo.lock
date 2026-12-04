@@ -2008,6 +2008,7 @@ dependencies = [
  "notify",
  "ratatui",
  "rustix",
+ "signal-hook",
  "tempfile",
  "trunk-git",
  "unicode-segmentation",

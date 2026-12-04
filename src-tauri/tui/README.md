@@ -23,6 +23,7 @@ the same way. The footer shows the keys for the pane you are in.
 | Ctrl-u Ctrl-d | Move half a page |
 | `J` `K` | Next or previous file, in the diff or the files |
 | `}` `{` | Next or previous hunk in the diff |
+| `e` | Open the file in your editor, the one git would open, at the diff's top line when the diff is open. The app takes the terminal back when the editor closes |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
 | `[` | Hide or show the sidebar |

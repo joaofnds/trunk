@@ -27,6 +27,18 @@ impl FileDiff {
 
         starts
     }
+
+    /// The line of the file as it is now that the diff shows first from `row` down, as
+    /// the diff is drawn: none when no row from there has one.
+    #[must_use]
+    pub fn new_line_at(&self, row: usize) -> Option<u32> {
+        let new_lines = self.hunks.iter().flat_map(|hunk| {
+            let header = None;
+            std::iter::once(header).chain(hunk.lines.iter().map(|line| line.new_line))
+        });
+
+        new_lines.skip(row).flatten().next()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,6 +156,47 @@ mod tests {
             old_line,
             new_line,
         }
+    }
+
+    /// Two hunks: the first keeps line 4, deletes a line and adds line 5; the second
+    /// keeps line 20. Drawn, they are rows 0 to 4 and 5 to 6.
+    fn two_hunks() -> FileDiff {
+        FileDiff {
+            binary: false,
+            hunks: vec![
+                Hunk {
+                    header: "@@ -4,2 +4,2 @@".to_owned(),
+                    lines: vec![
+                        line(Origin::Context, "four", Some(4), Some(4)),
+                        line(Origin::Delete, "old", Some(5), None),
+                        line(Origin::Add, "new", None, Some(5)),
+                        line(Origin::NoNewline, "", None, None),
+                    ],
+                },
+                Hunk {
+                    header: "@@ -20 +20 @@".to_owned(),
+                    lines: vec![line(Origin::Context, "twenty", Some(20), Some(20))],
+                },
+            ],
+        }
+    }
+
+    macro_rules! line_at_cases {
+        ($($name:ident: $row:expr => $line:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                assert_eq!(two_hunks().new_line_at($row), $line);
+            }
+        )*};
+    }
+
+    line_at_cases! {
+        a_kept_line_is_at_its_new_number: 1 => Some(4),
+        an_added_line_is_at_its_new_number: 3 => Some(5),
+        a_hunk_header_is_at_its_first_new_line: 0 => Some(4),
+        a_deleted_line_is_at_the_new_line_after_it: 2 => Some(5),
+        a_row_with_no_new_line_left_in_its_hunk_is_at_the_next_hunks: 4 => Some(20),
+        a_row_past_the_diff_is_at_no_line: 7 => None,
     }
 
     #[test]

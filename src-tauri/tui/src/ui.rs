@@ -254,6 +254,7 @@ const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
             ("?", "keys"),
             ("j/k", "file"),
             ("enter", "diff"),
+            ("e", "edit"),
             ("esc", "back"),
             ("h/l", "pane"),
         ],
@@ -262,6 +263,7 @@ const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
             ("j/k", "scroll"),
             ("J/K", "file"),
             ("}/{", "hunk"),
+            ("e", "edit"),
             ("esc", "back"),
         ],
     }
@@ -1295,24 +1297,24 @@ mod tests {
     }
 
     #[test]
-    fn the_footer_in_the_files_offers_the_diff() {
+    fn the_footer_in_the_files_offers_the_diff_and_the_editor() {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
         app.apply(Action::FocusRight, 1);
 
         let hints = footer(&mut app);
 
         assert!(
-            hints.starts_with(" ? keys   j/k file   enter diff   esc back   h/l pane "),
+            hints.starts_with(" ? keys   j/k file   enter diff   e edit   esc back   h/l pane "),
             "{hints:?}"
         );
     }
 
     #[test]
-    fn the_footer_in_the_diff_offers_the_files_and_hunks() {
+    fn the_footer_in_the_diff_offers_the_files_the_hunks_and_the_editor() {
         let hints = footer(&mut diff_app(Ok(sample_diff())));
 
         assert!(
-            hints.starts_with(" ? keys   j/k scroll   J/K file   }/{ hunk   esc back "),
+            hints.starts_with(" ? keys   j/k scroll   J/K file   }/{ hunk   e edit   esc back "),
             "{hints:?}"
         );
     }

@@ -3,7 +3,8 @@
 use trunk_git::types::GraphCommit;
 
 use std::collections::BTreeMap;
-use std::fmt;
+use std::process::ExitStatus;
+use std::{fmt, mem};
 
 use crate::detail::{ChangedFile, Detail, Selection};
 use crate::diff::FileDiff;
@@ -19,6 +20,10 @@ pub enum Notice {
     ReadFailed(String),
     /// Changes on disk will not be followed.
     NotFollowing(String),
+    /// The path asked to edit is not a file in the working tree, as a deleted file's is
+    /// not, so no editor opened.
+    NotAFile(String),
+    EditorFailed(EditorFailure),
 }
 
 impl fmt::Display for Notice {
@@ -28,8 +33,24 @@ impl fmt::Display for Notice {
                 write!(formatter, "could not read the repository: {reason}")
             }
             Self::NotFollowing(reason) => write!(formatter, "not following changes: {reason}"),
+            Self::NotAFile(path) => write!(formatter, "{path} is not a file in the working tree"),
+            Self::EditorFailed(EditorFailure::Start(reason)) => {
+                write!(formatter, "could not start the editor: {reason}")
+            }
+            Self::EditorFailed(EditorFailure::Exit(status)) => {
+                write!(formatter, "the editor ended with {status}")
+            }
         }
     }
+}
+
+/// How an editor the terminal was handed to failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EditorFailure {
+    /// It would not start, for the reason given.
+    Start(String),
+    /// It ended with this status, other than success.
+    Exit(ExitStatus),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,9 +96,19 @@ pub enum Action {
     Back,
     /// Backs out as [`Action::Back`] does, and quits from the graph.
     Close,
+    /// Asks to open the selected file in the editor.
+    Edit,
     /// Lists every key until the next key.
     Help,
     Quit,
+}
+
+/// A file of the working tree to open in the editor, by its path from the root, at a
+/// line of it when one is known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Edit {
+    pub path: String,
+    pub line: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,7 +222,10 @@ pub struct App {
     pub diff_offset: usize,
     /// Whether the list of every key is open over the panes.
     help: bool,
-    notice: Option<Notice>,
+    /// Every notice still in force, oldest first. The footer shows the newest.
+    notices: Vec<Notice>,
+    /// The file asked to open in the editor, until the loop takes it.
+    edit: Option<Edit>,
     pub quit: bool,
 }
 
@@ -233,18 +267,29 @@ impl App {
             detail_offset: 0,
             detail_file: 0,
             diff_offset: 0,
-            notice: None,
+            notices: Vec::new(),
+            edit: None,
             quit: false,
         }
     }
 
+    /// Notes `notice` over the others, in place of one of its kind.
     pub fn note(&mut self, notice: Notice) {
-        self.notice = Some(notice);
+        self.notices
+            .retain(|noted| mem::discriminant(noted) != mem::discriminant(&notice));
+
+        self.notices.push(notice);
     }
 
+    /// The newest notice in force.
     #[must_use]
-    pub const fn notice(&self) -> Option<&Notice> {
-        self.notice.as_ref()
+    pub fn notice(&self) -> Option<&Notice> {
+        self.notices.last()
+    }
+
+    /// Takes the file asked to open in the editor, if one was.
+    pub const fn take_edit(&mut self) -> Option<Edit> {
+        self.edit.take()
     }
 
     /// Takes the repository's refs and history as they are now, keeping the reader's
@@ -266,9 +311,8 @@ impl App {
         self.commits = commits;
         self.worktree_dirty = worktree_dirty;
         self.revision += 1;
-        if matches!(self.notice, Some(Notice::ReadFailed(_))) {
-            self.notice = None;
-        }
+        self.notices
+            .retain(|notice| !matches!(notice, Notice::ReadFailed(_)));
 
         let last_row = self.row_count().saturating_sub(1);
         let same_place = place_among_commits + usize::from(self.worktree_dirty);
@@ -407,8 +451,7 @@ impl App {
         if !self.shown.diff {
             return None;
         }
-        let selection = &self.detail.as_ref()?.of;
-        let wanted = (selection.clone(), self.diff_file()?.path.clone());
+        let wanted = self.selected_diff()?;
 
         match &self.diff {
             Some(shown) if shown.of == wanted && shown.revision == self.revision => None,
@@ -441,6 +484,25 @@ impl App {
     #[must_use]
     pub fn diff(&self) -> Option<&Result<FileDiff, String>> {
         self.diff.as_ref().map(|shown| &shown.read)
+    }
+
+    /// The row and file path of the selected file's diff.
+    fn selected_diff(&self) -> Option<(Selection, String)> {
+        let selection = &self.detail.as_ref()?.of;
+
+        Some((selection.clone(), self.diff_file()?.path.clone()))
+    }
+
+    /// The line of the file the open diff shows on top, while the diff is the selected
+    /// file's.
+    fn line_on_top(&self) -> Option<u32> {
+        if !self.shown.diff {
+            return None;
+        }
+        let selected = self.selected_diff()?;
+        let shown = self.diff.as_ref().filter(|shown| shown.of == selected)?;
+
+        shown.read.as_ref().ok()?.new_line_at(self.diff_offset)
     }
 
     #[must_use]
@@ -478,6 +540,9 @@ impl App {
 
     /// Applies `action`, where a page is `page` rows of the focused pane.
     pub fn apply(&mut self, action: Action, page: usize) {
+        self.notices
+            .retain(|notice| !matches!(notice, Notice::NotAFile(_) | Notice::EditorFailed(_)));
+
         if self.help {
             self.help = false;
             self.quit = action == Action::Quit;
@@ -486,6 +551,15 @@ impl App {
         match action {
             Action::Help => self.help = true,
             Action::Quit => self.quit = true,
+            Action::Edit => match self.focus {
+                Focus::Detail | Focus::Diff => {
+                    self.edit = self.diff_file().map(|file| Edit {
+                        path: file.path.clone(),
+                        line: self.line_on_top(),
+                    });
+                }
+                Focus::Sidebar | Focus::Graph => {}
+            },
             Action::NextPane => self.focus = self.next_pane(true),
             Action::PreviousPane => self.focus = self.next_pane(false),
             Action::FocusLeft => self.focus = self.pane_beside(false),
@@ -768,6 +842,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::PreviousHunk
         | Action::Back
         | Action::Close
+        | Action::Edit
         | Action::Help
         | Action::Quit => current,
     }
@@ -881,9 +956,10 @@ fn first_ref(entries: &[Entry]) -> usize {
 mod tests {
     use trunk_git::types::GraphCommit;
 
-    use super::{Action, App, Entry, Focus, Section};
+    use super::{Action, App, Edit, EditorFailure, Entry, Focus, Notice, Section};
     use crate::detail::{ChangedFile, Changes, Detail, Selection, Status};
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
+    use crate::fake_editor::exited_with;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
@@ -1402,6 +1478,55 @@ mod tests {
     }
 
     #[test]
+    fn edit_in_the_files_asks_for_the_selected_file_with_no_line() {
+        let mut app = files_app();
+        app.apply(Action::Down, 10);
+
+        app.apply(Action::Edit, 10);
+
+        assert_eq!(
+            app.take_edit(),
+            Some(Edit {
+                path: "two".to_owned(),
+                line: None
+            })
+        );
+    }
+
+    #[test]
+    fn edit_on_the_graph_asks_for_no_file() {
+        let mut app = files_app();
+        app.apply(Action::Back, 10);
+
+        app.apply(Action::Edit, 10);
+
+        assert_eq!((app.focus, app.take_edit()), (Focus::Graph, None));
+    }
+
+    macro_rules! edit_notice_cases {
+        ($($name:ident: $notice:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let not_following = Notice::NotFollowing("too many open files".to_owned());
+                let mut app = app();
+                app.note(not_following.clone());
+                app.note($notice);
+
+                app.apply(Action::Down, 10);
+
+                assert_eq!(app.notice(), Some(&not_following));
+            }
+        )*};
+    }
+
+    edit_notice_cases! {
+        the_next_action_takes_away_the_notice_that_a_path_is_not_a_file:
+            Notice::NotAFile("gone.txt".to_owned()),
+        the_next_action_takes_away_the_notice_that_the_editor_failed:
+            Notice::EditorFailed(EditorFailure::Exit(exited_with(1))),
+    }
+
+    #[test]
     fn keys_in_the_focused_detail_pane_move_among_its_files_and_leave_the_selection() {
         let mut app = files_app();
 
@@ -1638,22 +1763,26 @@ mod tests {
         assert_eq!(app.detail_file, 2);
     }
 
-    /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn.
+    /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn, keeping lines
+    /// 1 to 3 and 9 to 10 of the file.
     fn two_hunks() -> FileDiff {
-        let hunk = |header: &str, lines: usize| Hunk {
+        let hunk = |header: &str, lines: std::ops::RangeInclusive<u32>| Hunk {
             header: header.to_owned(),
-            lines: (0..lines)
-                .map(|_| DiffLine {
+            lines: lines
+                .map(|line| DiffLine {
                     origin: Origin::Context,
                     content: String::new(),
-                    old_line: None,
-                    new_line: None,
+                    old_line: Some(line),
+                    new_line: Some(line),
                 })
                 .collect(),
         };
         FileDiff {
             binary: false,
-            hunks: vec![hunk("@@ -1 +1 @@", 3), hunk("@@ -9 +9 @@", 2)],
+            hunks: vec![
+                hunk("@@ -1,3 +1,3 @@", 1..=3),
+                hunk("@@ -9,2 +9,2 @@", 9..=10),
+            ],
         }
     }
 
@@ -1666,6 +1795,56 @@ mod tests {
             Ok(two_hunks()),
         );
         app
+    }
+
+    #[test]
+    fn edit_in_the_diff_asks_for_its_file_at_the_line_on_top() {
+        let mut app = two_hunks_app();
+        app.apply(Action::NextHunk, 10);
+
+        app.apply(Action::Edit, 10);
+
+        assert_eq!(
+            app.take_edit(),
+            Some(Edit {
+                path: "one".to_owned(),
+                line: Some(9)
+            })
+        );
+    }
+
+    #[test]
+    fn edit_after_closing_the_diff_asks_for_its_file_with_no_line() {
+        let mut app = two_hunks_app();
+        app.apply(Action::NextHunk, 10);
+        app.apply(Action::Back, 10);
+
+        app.apply(Action::Edit, 10);
+
+        assert_eq!(
+            app.take_edit(),
+            Some(Edit {
+                path: "one".to_owned(),
+                line: None
+            })
+        );
+    }
+
+    #[test]
+    fn edit_before_the_next_files_diff_is_read_asks_for_that_file_with_no_line() {
+        let mut app = two_hunks_app();
+        app.apply(Action::NextHunk, 10);
+        app.apply(Action::NextFile, 10);
+
+        app.apply(Action::Edit, 10);
+
+        assert_eq!(
+            app.take_edit(),
+            Some(Edit {
+                path: "two".to_owned(),
+                line: None
+            })
+        );
     }
 
     #[test]

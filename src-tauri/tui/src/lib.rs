@@ -2,7 +2,10 @@ pub mod app;
 pub mod clock;
 pub mod detail;
 pub mod diff;
+pub mod editor;
 pub mod event_loop;
+#[cfg(test)]
+mod fake_editor;
 #[cfg(test)]
 mod fixture;
 #[cfg(test)]
@@ -16,6 +19,7 @@ pub mod rails;
 pub mod rows;
 pub mod sidebar;
 pub mod terminal;
+pub mod terminal_editor;
 pub mod theme;
 pub mod ui;
 pub mod watch;

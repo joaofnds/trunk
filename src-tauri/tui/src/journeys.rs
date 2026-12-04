@@ -10,13 +10,15 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use tempfile::TempDir;
 
-use crate::app::App;
+use crate::app::{App, EditorFailure};
 use crate::event_loop::{Cause, Screen};
+use crate::fake_editor::{FakeEditor, Opened};
 use crate::fixture::{commit_files, fixture, signature};
 use crate::keyboard::{self, Keyboard};
 use crate::loader;
 use crate::watch::{Report, WatchError};
 
+mod edit;
 mod refresh;
 
 /// The time every wake happens at: half a million hours after the epoch.
@@ -30,7 +32,7 @@ struct Session {
     repo: Repository,
     shown: loader::Repo,
     app: App,
-    screen: Screen<TestBackend, Keyboard>,
+    screen: Screen<TestBackend, Keyboard, FakeEditor>,
 }
 
 impl Session {
@@ -38,12 +40,14 @@ impl Session {
         let (app, shown) = loader::open(dir.path()).unwrap();
         let (wake, _causes) = mpsc::channel();
         let terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        let keyboard = Keyboard::default();
+        let editor = FakeEditor::on(keyboard.clone());
         let mut session = Self {
             repo: Repository::open(dir.path()).unwrap(),
             _dir: dir,
             shown,
             app,
-            screen: Screen::new(terminal, Keyboard::default(), wake),
+            screen: Screen::new(terminal, keyboard, editor, wake),
         };
         session.wake(Vec::new());
 
@@ -59,9 +63,36 @@ impl Session {
         }
     }
 
+    /// Types `keys` all at once, as a fast typist or a paste does, and wakes the loop
+    /// once.
+    fn type_ahead(&mut self, keys: &str) {
+        self.screen.input.type_keys(keys);
+        self.wake(vec![Cause::Input]);
+    }
+
+    /// The worktree file `name`, where the editor opens it.
+    fn path_of(&self, name: &str) -> std::path::PathBuf {
+        self.repo.workdir().unwrap().join(name)
+    }
+
+    /// Makes the next editor opened fail with `failure`.
+    fn editor_fails(&mut self, failure: EditorFailure) {
+        self.screen.editor.fail_next(failure);
+    }
+
+    /// The files the editor has opened, in turn.
+    fn opened(&self) -> &[Opened] {
+        &self.screen.editor.opened
+    }
+
     /// Writes `contents` to the worktree file `name`, as an editor in the next pane does.
     fn write(&self, name: &str, contents: &str) {
         std::fs::write(self.repo.workdir().unwrap().join(name), contents).unwrap();
+    }
+
+    /// Deletes the worktree file `name`, as a shell in the next pane does.
+    fn delete(&self, name: &str) {
+        std::fs::remove_file(self.path_of(name)).unwrap();
     }
 
     /// Commits `files` on HEAD, as a shell in the next pane does.
