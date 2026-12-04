@@ -1992,7 +1992,7 @@ dependencies = [
 [[package]]
 name = "trunk-git"
 version = "0.1.0"
-source = "git+file:///Users/joaofnds/code/trunk?rev=259699f5651aef09adc3285a8af70eaca8348540#259699f5651aef09adc3285a8af70eaca8348540"
+source = "git+file:///Users/joaofnds/code/trunk?rev=bf3809067735113aeb9a2d2c5e12e8e30529025c#bf3809067735113aeb9a2d2c5e12e8e30529025c"
 dependencies = [
  "cap-fs-ext",
  "cap-std",

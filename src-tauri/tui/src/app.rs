@@ -2,6 +2,7 @@
 
 mod notices;
 
+use trunk_git::search::{CommitText, Query};
 use trunk_git::types::GraphCommit;
 
 use std::collections::BTreeMap;
@@ -10,7 +11,6 @@ use crate::detail::{ChangedFile, Changeset, Detail, Listed, RepoPath, Selection}
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
-use crate::search::Pattern;
 use crate::staging::{Part, Staging};
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
@@ -242,7 +242,7 @@ pub struct App {
     /// The query typed after `/`, while its prompt is open.
     prompt: Option<String>,
     /// What the last search looked for.
-    pattern: Option<Pattern>,
+    last_search: Option<Query>,
     notices: Notices,
     pub quit: bool,
 }
@@ -276,7 +276,7 @@ impl App {
             },
             help: false,
             prompt: None,
-            pattern: None,
+            last_search: None,
             revision: 0,
             detail: None,
             diff: None,
@@ -459,7 +459,7 @@ impl App {
     /// Whether a search has run, so `n` and `N` have something to find.
     #[must_use]
     pub const fn searched(&self) -> bool {
-        self.pattern.is_some()
+        self.last_search.is_some()
     }
 
     #[must_use]
@@ -757,34 +757,37 @@ impl App {
     /// Looks for `query` in the graph, from the row below the selection round to the
     /// selection itself.
     fn search(&mut self, query: &str) {
-        let Some(pattern) = Pattern::new(query) else {
+        let Some(query) = Query::new(query) else {
             return;
         };
 
-        self.pattern = Some(pattern);
+        self.last_search = Some(query);
         self.select_match(Direction::Forward);
     }
 
     /// Selects the next row the last search finds in `direction` from the selection.
     fn select_match(&mut self, direction: Direction) {
-        let Some(pattern) = &self.pattern else {
+        let Some(query) = &self.last_search else {
             return;
         };
 
-        match self.next_match(pattern, direction) {
+        match self.next_match(query, direction) {
             Some(row) => self.graph_row = row,
-            None => self.note(Notice::NotFound(pattern.clone())),
+            None => self.note(Notice::NotFound(query.clone())),
         }
     }
 
-    /// The first row `pattern` finds in `direction` from the selection, wrapping round at
+    /// The first row `query` matches in `direction` from the selection, wrapping round at
     /// either end of the graph and ending at the selection itself.
-    fn next_match(&self, pattern: &Pattern, direction: Direction) -> Option<usize> {
+    fn next_match(&self, query: &Query, direction: Direction) -> Option<usize> {
         let rows = self.row_count();
 
         (1..=rows)
             .map(|steps| direction.wrapping(self.graph_row, steps, rows))
-            .find(|&row| matches!(self.row(row), Row::Commit(commit) if pattern.finds(commit)))
+            .find(|&row| {
+                matches!(self.row(row), Row::Commit(commit)
+                    if !query.matches(&CommitText::from(commit)).is_empty())
+            })
     }
 
     /// The shown pane beside the focused one in `direction`, wrapping round.
@@ -1119,7 +1122,7 @@ fn first_ref(entries: &[Entry]) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use trunk_git::types::GraphCommit;
+    use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
     use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Motion, Notice, Section};
     use crate::detail::{
@@ -1128,9 +1131,9 @@ mod tests {
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
     use crate::fixture::graph_commit;
-    use crate::search::Pattern;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
     use crate::staging::{Part, Staging};
+    use trunk_git::search::Query;
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -1191,18 +1194,26 @@ mod tests {
         (refs, commits)
     }
 
-    /// The app on five commits, top to bottom "feat: draw the graph", "fix: the footer",
-    /// "docs: the readme", "fix: the scroll" and "feat: first".
-    fn search_app() -> App {
-        let commits = vec![
+    /// Five commits, top to bottom "feat: draw the graph", "fix: the footer", "docs: the
+    /// readme", "fix: the scroll" and "feat: first".
+    fn searched_commits() -> Vec<GraphCommit> {
+        vec![
             graph_commit("e0", "feat: draw the graph"),
             graph_commit("d0", "fix: the footer"),
             graph_commit("c0", "docs: the readme"),
             graph_commit("b0", "fix: the scroll"),
             graph_commit("a0", "feat: first"),
-        ];
+        ]
+    }
 
-        App::new("repo".to_owned(), &Refs::default(), commits, false)
+    /// The app on [`searched_commits`].
+    fn search_app() -> App {
+        App::new(
+            "repo".to_owned(),
+            &Refs::default(),
+            searched_commits(),
+            false,
+        )
     }
 
     /// Opens the search prompt, types `query` and confirms it, as `/`, the query and
@@ -1240,6 +1251,23 @@ mod tests {
         capital_n_selects_the_previous_match_above: [], "fix", [Action::NextMatch, Action::PreviousMatch] => 1,
         capital_n_from_the_first_match_wraps_round_to_the_last: [], "fix", [Action::PreviousMatch] => 3,
         capital_n_steps_up_one_match_rather_than_down: [], "the", [Action::PreviousMatch] => 0,
+    }
+
+    #[test]
+    fn a_search_finds_a_row_by_the_name_of_a_branch_on_it() {
+        let mut commits = searched_commits();
+        commits[3].refs.push(RefLabel {
+            name: "refs/heads/scrolling".to_owned(),
+            short_name: "scrolling".to_owned(),
+            ref_type: RefType::LocalBranch,
+            is_head: false,
+            color_index: 0,
+        });
+        let mut app = App::new("repo".to_owned(), &Refs::default(), commits, false);
+
+        search(&mut app, "scrolling");
+
+        assert_eq!(app.graph_row, 3);
     }
 
     #[test]
@@ -1315,10 +1343,7 @@ mod tests {
 
         assert_eq!(
             (said, app.notice()),
-            (
-                Some(Notice::NotFound(Pattern::new("Nothing").unwrap())),
-                None
-            )
+            (Some(Notice::NotFound(Query::new("Nothing").unwrap())), None)
         );
     }
 

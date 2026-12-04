@@ -18,7 +18,6 @@ pub mod loader;
 pub mod patch;
 pub mod rails;
 pub mod rows;
-pub mod search;
 pub mod sidebar;
 pub mod staging;
 pub mod terminal;

@@ -3,8 +3,9 @@
 use std::process::ExitStatus;
 use std::{fmt, mem};
 
+use trunk_git::search::Query;
+
 use crate::detail::RepoPath;
-use crate::search::Pattern;
 use crate::staging::{Refusal, Staging};
 
 /// What the footer says beside the commit count for as long as changes on disk are not
@@ -25,7 +26,7 @@ pub enum Notice {
     /// The changes asked to move stayed where they were.
     NotMoved(Staging, Refusal),
     /// No commit in the graph holds what the search looked for.
-    NotFound(Pattern),
+    NotFound(Query),
 }
 
 impl fmt::Display for Notice {
@@ -45,7 +46,7 @@ impl fmt::Display for Notice {
             Self::NotMoved(staging, refusal) => {
                 write!(formatter, "could not {staging}: {refusal}")
             }
-            Self::NotFound(pattern) => write!(formatter, "no commit matches \"{pattern}\""),
+            Self::NotFound(query) => write!(formatter, "no commit matches \"{query}\""),
         }
     }
 }
