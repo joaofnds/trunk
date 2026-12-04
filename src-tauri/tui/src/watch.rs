@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use git2::Repository;
 use notify::event::{AccessKind, AccessMode};
-use notify::{Event, EventKind, RecursiveMode, Watcher};
+use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 use git_dirs::{GitDirs, PathKind};
 use ignores::Ignores;
@@ -95,7 +95,8 @@ pub fn start(
 fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Result<(), WatchError> {
     let git = GitDirs::of(&Repository::open(root)?)?;
     let (sender, events) = mpsc::channel();
-    let mut watcher = notify::recommended_watcher(sender)?;
+    let mut watcher =
+        RecommendedWatcher::new(sender, Config::default().with_follow_symlinks(false))?;
     let mut paths = watcher.paths_mut();
     for path in watched_paths(root, &git) {
         paths.add(&path, RecursiveMode::Recursive)?;

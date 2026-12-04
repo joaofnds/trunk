@@ -93,6 +93,9 @@ Taken from Trunk's watcher, with its reasons:
   as a linked worktree's and a submodule's do, in one registration. A path the watch
   reports is matched against the worktree's path both as given and resolved, because
   macOS reports `/var` as `/private/var`.
+- A symlink to a directory is watched as the link git tracks, and not followed into
+  what it points to, which could be any directory up to the reader's home. FSEvents never
+  follows one; inotify and kqueue do unless told not to (notify 8.2, `Config`).
 - Registering a watch has taken FSEvents 20 to 36 s while fseventsd was busy, and
   stopping one waits on it too, so the watch is registered on a thread of its own that
   nothing waits for. It stops on that thread at its first report after the app stopped
