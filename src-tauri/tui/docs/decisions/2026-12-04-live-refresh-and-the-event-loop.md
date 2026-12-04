@@ -152,7 +152,9 @@ Rejected:
 
 The editor is the one git uses: `GIT_EDITOR`, then `core.editor`, then `VISUAL`, then
 `EDITOR`, then `vi` (git-var(1)). It runs as git runs it, through
-`sh -c '<editor> "$@"' '<editor>' <path>`, so an editor setting with arguments works.
+`/bin/sh -c '<editor> "$@"' '<editor>' <path>`, so an editor setting with arguments
+works. The shell is `/bin/sh`, git's default `SHELL_PATH`, rather than whichever `sh`
+comes first on the path.
 The path is absolute, the worktree's path joined with the file's: a file name is
 untrusted input, and an absolute path cannot start with the `+` vi reads as a command or
 the `-` every editor reads as an option, and it names the right file wherever the app

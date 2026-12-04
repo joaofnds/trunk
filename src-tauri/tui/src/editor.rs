@@ -60,11 +60,12 @@ pub struct Program(String);
 
 impl Program {
     /// The command that opens `file` in this editor, at `line` where the editor is known
-    /// to take one. It runs as git runs an editor, through the shell, so a setting with
-    /// arguments works and the file stays one argument.
+    /// to take one. It runs as git runs an editor, through `/bin/sh` rather than whichever
+    /// `sh` comes first on the path, so a setting with arguments works and the file stays
+    /// one argument.
     #[must_use]
     pub fn command(&self, file: &Path, line: Option<u32>) -> Command {
-        let mut command = Command::new("sh");
+        let mut command = Command::new("/bin/sh");
         command
             .arg("-c")
             .arg(format!("{} \"$@\"", self.0))
@@ -221,7 +222,7 @@ mod tests {
         assert_eq!(
             (command.get_program(), arguments_of(&command)),
             (
-                "sh".as_ref(),
+                "/bin/sh".as_ref(),
                 vec![
                     "-c".to_owned(),
                     "vim -f \"$@\"".to_owned(),
