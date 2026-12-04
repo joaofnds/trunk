@@ -7,7 +7,7 @@
 // `trunk serve`. The URL itself is `crate::asset`.
 
 use crate::asset::{self, Asset};
-use crate::markup::Markup;
+use crate::markup::{FOLD_NOTE_CLASS, MD_TINT_CLASSES, MD_WORD_CLASSES, Markup};
 use crate::state::{OpenRepos, RepoState};
 use crate::syntax;
 use comrak::adapters::SyntaxHighlighterAdapter;
@@ -42,43 +42,6 @@ fn cache_put<V>(map: &mut HashMap<String, V>, key: String, value: V) {
     }
     map.insert(key, value);
 }
-
-/// The `syn-*` CSS classes `syntax::color_to_css_class` emits. Ammonia is told to
-/// allow exactly these on `<span>` so fenced-code highlighting survives sanitization
-/// while any other class an attacker injects is stripped.
-pub(crate) const SYN_CLASSES: &[&str] = &[
-    "syn-keyword",
-    "syn-string",
-    "syn-comment",
-    "syn-number",
-    "syn-function",
-    "syn-type",
-    "syn-variable",
-    "syn-punctuation",
-    "syn-attribute",
-    "syn-property",
-];
-
-/// The tint classes the table/list post-pass injects onto `<tr>`/`<li>` inside a
-/// changed container fragment. Allowlisted so they survive sanitization; the
-/// fixed strings can't smuggle anything else past ammonia. Block-level tints live
-/// on the frontend wrapper, outside the sanitized fragment (grill §D4). Mirrors
-/// Source: a modified leaf is removed-on-before / added-on-after, no third state.
-pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
-
-/// The word-level diff classes the `html_token_merge` emission injects onto
-/// `<del>`/`<ins>`. `del`/`ins` are in ammonia's default tag set, but the class
-/// attribute is stripped without this allowlist — so the fixed strings survive
-/// while any other class is dropped. Keyed strictly on these classes (never bare
-/// `<del>`/`<ins>`) so an author's `~~strikethrough~~` is never tinted (invariant §5).
-pub(crate) const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
-
-/// The class `drop_leaves` puts on the marker element it splices in for each
-/// gap a fold left, on a `<li>` or a `<tr>` depending on the container. Its
-/// text is not real content — `visible()` must not count it, or a fold that
-/// dropped every leaf and left only its own note would slip past the
-/// fold-emptied-a-block gate.
-pub(crate) const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// One row of a rendered-markdown block diff, in document reading order.
 ///

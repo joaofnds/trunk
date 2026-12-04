@@ -12,10 +12,42 @@ use std::ops::Deref;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::commands::markdown::{FOLD_NOTE_CLASS, MD_TINT_CLASSES, MD_WORD_CLASSES, SYN_CLASSES};
-
 /// The field that holds markup in a value the window is answered with.
 const MARKUP: &str = "markup";
+
+/// The `syn-*` classes `syntax::color_to_css_class` emits, the only classes a
+/// `<span>` keeps, so fenced code keeps its highlighting and no other class does.
+const SYN_CLASSES: &[&str] = &[
+    "syn-keyword",
+    "syn-string",
+    "syn-comment",
+    "syn-number",
+    "syn-function",
+    "syn-type",
+    "syn-variable",
+    "syn-punctuation",
+    "syn-attribute",
+    "syn-property",
+];
+
+/// The tint classes the table/list post-pass injects onto `<tr>`/`<li>` inside a
+/// changed container fragment. Block-level tints live on the window's wrapper,
+/// outside the markup (grill §D4). Mirrors Source: a modified leaf is
+/// removed-on-before and added-on-after, no third state.
+pub const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
+
+/// The word-level diff classes the `html_token_merge` emission injects onto
+/// `<del>`/`<ins>`. Ammonia keeps `del` and `ins` by default but strips their class
+/// unless it is one of these. Keyed strictly on these classes, never on a bare
+/// `<del>`/`<ins>`, so an author's `~~strikethrough~~` is never tinted (invariant §5).
+pub const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
+
+/// The class `drop_leaves` puts on the marker element it splices in for each
+/// gap a fold left, on a `<li>` or a `<tr>` depending on the container. Its
+/// text is not real content: `visible()` must not count it, or a fold that
+/// dropped every leaf and left only its own note would slip past the
+/// fold-emptied-a-block gate.
+pub const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// Rendered HTML, as the window is handed it: cleaned to what Trunk renders, and
 /// named as markup on the wire so a reply from another machine is cleaned again
