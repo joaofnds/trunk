@@ -26,6 +26,8 @@ pub struct ServeHarness {
     secret: bool,
     /// How many sessions a listener runs at once, when not as many as it would.
     sessions_at_once: Option<usize>,
+    /// Where the copy of `trunk` that only this harness runs is installed.
+    installed: Option<Arc<tempfile::TempDir>>,
 }
 
 impl ServeHarness {
@@ -39,6 +41,7 @@ impl ServeHarness {
             login_shell: PathBuf::from("/bin/sh"),
             secret: true,
             sessions_at_once: None,
+            installed: None,
         }
     }
 
@@ -66,15 +69,28 @@ impl ServeHarness {
         self
     }
 
-    /// Run the `trunk` at `trunk` in place of the one built.
-    pub fn with_trunk_at(mut self, trunk: &Path) -> Self {
-        self.trunk = trunk.to_path_buf();
+    /// Run a copy of the built `trunk` that only this harness runs, so that
+    /// `update_trunk` can replace it.
+    #[must_use]
+    pub fn with_a_trunk_of_its_own(mut self) -> Self {
+        let installed = tempfile::tempdir().unwrap();
+        let trunk = installed.path().join("trunk");
+        std::fs::copy(&self.trunk, &trunk).unwrap();
+        self.trunk = trunk;
+        self.installed = Some(Arc::new(installed));
         self
     }
 
-    /// The `trunk` this harness runs.
-    pub fn program(&self) -> &Path {
-        &self.trunk
+    /// Put another program at the path of the `trunk` this harness runs, as an
+    /// update does: a copy, renamed over it.
+    pub fn update_trunk(&self) {
+        let installed = self
+            .installed
+            .as_ref()
+            .expect("the harness runs a trunk of its own");
+        let updated = installed.path().join("trunk.new");
+        std::fs::copy(&self.trunk, &updated).unwrap();
+        std::fs::rename(&updated, &self.trunk).unwrap();
     }
 
     /// Leave the store where Trunk puts it under the home directory.

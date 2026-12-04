@@ -234,9 +234,22 @@ struct HeldCommit {
 }
 
 fn hold_a_commit(repository: &TestContext) -> HeldCommit {
+    let (server, mut viewer) = harness().serve();
+    let (hook, commit) = commit_held_by_a_hook(&mut viewer, repository);
+
+    HeldCommit {
+        hook,
+        server,
+        viewer,
+        commit,
+    }
+}
+
+/// Ask `viewer` for a commit in `repository` that a `pre-commit` hook holds until it
+/// is let go, and return the hook and the commit's request.
+fn commit_held_by_a_hook(viewer: &mut Viewer, repository: &TestContext) -> (PausedHook, u64) {
     let hook = PausedHook::install(repository, "pre-commit");
     std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
-    let (server, mut viewer) = harness().serve();
     viewer.call("open_repo", json!({ "path": repository.path() }));
     viewer.call(
         "stage_file",
@@ -249,12 +262,7 @@ fn hold_a_commit(repository: &TestContext) -> HeldCommit {
     );
     hook.wait_until_started();
 
-    HeldCommit {
-        hook,
-        server,
-        viewer,
-        commit,
-    }
+    (hook, commit)
 }
 
 fn neither_events_nor_beats(messages: &[Value]) -> Vec<Value> {
@@ -777,27 +785,11 @@ fn a_listener_lets_an_upgrade_in_once_a_session_it_had_no_room_for_ends() {
 fn a_listener_whose_trunk_was_updated_while_a_hook_holds_a_session_starts_again_once_its_wait_for_sessions_passes()
  {
     let repository = repository();
-    let hook = PausedHook::install(&repository, "pre-commit");
-    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
-    let installed = tempfile::tempdir().unwrap();
-    let trunk = installed.path().join("trunk");
-    std::fs::copy(harness().program(), &trunk).unwrap();
-    let harness = harness().with_trunk_at(&trunk);
+    let harness = harness().with_a_trunk_of_its_own();
     let mut listening = harness.listen_with(Deadlines::Told);
     let mut viewer = listening.upgrade(OWNER).unwrap();
-    viewer.call("open_repo", json!({ "path": repository.path() }));
-    viewer.call(
-        "stage_file",
-        json!({ "path": repository.path(), "filePath": "staged.txt" }),
-    );
-    let _commit = viewer.send(
-        "create_commit",
-        json!({ "path": repository.path(), "subject": "held by a hook" }),
-    );
-    hook.wait_until_started();
-    let updated = installed.path().join("trunk.new");
-    std::fs::copy(&trunk, &updated).unwrap();
-    std::fs::rename(&updated, &trunk).unwrap();
+    let (hook, _commit) = commit_held_by_a_hook(&mut viewer, &repository);
+    harness.update_trunk();
     let refused = listening.upgrade(OWNER).err();
 
     listening.passes("sessions");
@@ -812,14 +804,9 @@ fn a_listener_whose_trunk_was_updated_while_a_hook_holds_a_session_starts_again_
 
 #[test]
 fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_as_the_new_one() {
-    let installed = tempfile::tempdir().unwrap();
-    let trunk = installed.path().join("trunk");
-    std::fs::copy(harness().program(), &trunk).unwrap();
-    let harness = harness().with_trunk_at(&trunk);
+    let harness = harness().with_a_trunk_of_its_own();
     let mut listening = harness.listen();
-    let updated = installed.path().join("trunk.new");
-    std::fs::copy(&trunk, &updated).unwrap();
-    std::fs::rename(&updated, &trunk).unwrap();
+    harness.update_trunk();
 
     let refused = listening.upgrade(OWNER).err();
 
@@ -869,20 +856,9 @@ fn a_listener_turns_away_a_connection_while_as_many_as_it_admits_at_once_wait() 
 #[test]
 fn a_listener_told_to_terminate_while_it_admits_a_connection_starts_no_session_for_it() {
     let repository = repository();
-    let hook = PausedHook::install(&repository, "pre-commit");
-    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
     let mut listening = harness().listen();
     let mut viewer = listening.upgrade(OWNER).unwrap();
-    viewer.call("open_repo", json!({ "path": repository.path() }));
-    viewer.call(
-        "stage_file",
-        json!({ "path": repository.path(), "filePath": "staged.txt" }),
-    );
-    let commit = viewer.send(
-        "create_commit",
-        json!({ "path": repository.path(), "subject": "held by a hook" }),
-    );
-    hook.wait_until_started();
+    let (hook, commit) = commit_held_by_a_hook(&mut viewer, &repository);
     listening.tailscale.hold();
     let admitting = listening.upgrade_waiting(OWNER);
     listening.tailscale.wait_until_asked();
