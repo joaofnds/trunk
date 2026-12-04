@@ -476,7 +476,10 @@ states. A raw reply that answers no request still waiting ends the connection be
 of its bytes are read: nothing asked for them,
 and the next message could only be found by reading them all. A request answered with the
 other kind of reply, a command with a raw reply or an asset with `ok`, is rejected with
-`machine_misanswered`. The connection goes on, since the bytes of such a raw reply were
+`machine_misanswered`, and so is a command whose `ok` holds a `markup` field with anything
+but text in it, since markup is cleaned again on arrival
+(`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
+The connection goes on, since the bytes of such a raw reply were
 read and the next message starts after them. A request for an asset that is rejected,
 whether the server could not answer it, misanswered it, or the connection ended first, is
 answered to the window as not found.

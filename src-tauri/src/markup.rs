@@ -102,27 +102,30 @@ fn sanitize(html: &str) -> String {
     builder.clean(html).to_string()
 }
 
-/// `value` with every markup in it, at any depth, cleaned as Trunk's own is. A
-/// markup that holds no text is left empty, since only text is ever rendered.
+/// `value` with every markup in it, at any depth, cleaned as Trunk's own is, or
+/// `None` when a markup in it holds anything but text, which no Trunk sends.
 #[must_use]
-pub fn sanitized_within(value: Value) -> Value {
+pub fn sanitized_within(value: Value) -> Option<Value> {
     match value {
-        Value::Array(values) => Value::Array(values.into_iter().map(sanitized_within).collect()),
-        Value::Object(fields) => Value::Object(
-            fields
-                .into_iter()
-                .map(|(name, field)| {
-                    let field = if name == MARKUP {
-                        Value::String(sanitize(field.as_str().unwrap_or_default()))
-                    } else {
-                        sanitized_within(field)
-                    };
+        Value::Array(values) => values
+            .into_iter()
+            .map(sanitized_within)
+            .collect::<Option<_>>()
+            .map(Value::Array),
+        Value::Object(fields) => fields
+            .into_iter()
+            .map(|(name, field)| {
+                let field = if name == MARKUP {
+                    Value::String(sanitize(field.as_str()?))
+                } else {
+                    sanitized_within(field)?
+                };
 
-                    (name, field)
-                })
-                .collect(),
-        ),
-        scalar => scalar,
+                Some((name, field))
+            })
+            .collect::<Option<_>>()
+            .map(Value::Object),
+        scalar => Some(scalar),
     }
 }
 
@@ -197,7 +200,7 @@ mod tests {
 
         let cleaned = sanitized_within(rendered.clone());
 
-        assert_eq!(cleaned, rendered);
+        assert_eq!(cleaned, Some(rendered));
     }
 
     macro_rules! draws_a_checkbox {

@@ -226,12 +226,15 @@ enough on its own, and the policy is one setting away from letting script throug
 ### Where the markup is cleaned again
 
 Markup crosses to the window as an object, `{"markup": "<p>…</p>"}`, the `Markup`
-type on both sides. Every answer a server writes is walked when it arrives on the
-connection, and each `markup` field in it, at any depth, is cleaned again. A field
-that holds no text is emptied. The window injects markup only through `markup()` in
-`src/lib/markup.ts`, which reads a `Markup` and nothing else, and
-`src/html-tags.test.ts` fails on a `{@html}` that injects anything else. The two ends
-meet in one shape, so no list of commands or fields says what carries markup:
+type on both sides. Every answer a request waits for is walked when it arrives on
+the connection, and each `markup` field in it, at any depth, is cleaned again. An
+answer with a `markup` field that holds anything but text is refused as a
+misanswer, as an answer of the wrong kind is: no Trunk sends one, so the window
+says the other machine answered wrongly instead of drawing an empty comment. The
+window injects markup only through `markup()` in `src/lib/markup.ts`, which reads a
+`Markup` and nothing else, and `src/html-tags.test.ts` fails on a `{@html}` that
+injects anything else. The two ends meet in one shape, so no list of commands or
+fields says what carries markup:
 
 - A command added later that returns markup is cleaned without being named anywhere,
   because the only way Rust renders markup is `Markup::sanitized`.

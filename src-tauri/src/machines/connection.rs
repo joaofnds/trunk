@@ -50,8 +50,8 @@ impl Waiting {
     }
 }
 
-/// What a request is rejected with when its server answers a command with bytes or
-/// an asset with a value.
+/// What a request is rejected with when its server answers a command with bytes,
+/// an asset with a value, or with markup that holds anything but text.
 fn mismatch() -> Value {
     rejection(
         "machine_misanswered",
@@ -353,7 +353,7 @@ fn deliver(
         match line {
             Line::Value { id, ok } => {
                 if let Some(waiting) = waiting_for(link, id) {
-                    waiting.answer(Ok(markup::sanitized_within(ok)));
+                    waiting.answer(markup::sanitized_within(ok).ok_or_else(mismatch));
                 }
             }
             Line::Failure { id, err } => answer(link, id, Err(err)),
@@ -802,11 +802,23 @@ mod tests {
         );
     }
 
-    #[test]
-    fn markup_a_server_answers_with_that_is_no_text_reaches_its_request_empty() {
-        let answer = answered_with(&json!({ "html": { "markup": { "a": "<b>" } } }));
+    macro_rules! misanswers {
+        ($($name:ident => $markup:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let answer = answered_with(&json!([{ "html": { "markup": $markup } }]));
 
-        assert_eq!(answer, Ok(json!({ "html": { "markup": "" } })));
+                    assert_eq!(code_of(answer), "machine_misanswered");
+                }
+            )*
+        };
+    }
+
+    misanswers! {
+        markup_that_holds_an_object_rejects_its_request => json!({ "a": "<b>" });
+        markup_that_holds_a_number_rejects_its_request => json!(1);
+        markup_that_holds_null_rejects_its_request => Value::Null;
     }
 
     #[test]
