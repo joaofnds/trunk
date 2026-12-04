@@ -129,16 +129,21 @@ mod tests {
             .collect();
         let (left, top) = find(&rows, "┌");
         let (right, bottom) = find(&rows, "┘");
-        let longest: String = rows[top + 10][left..=right].concat();
-        let margin_gaps = [left.abs_diff(119 - right), top.abs_diff(39 - bottom)];
+        let (width, height) = (right - left + 1, bottom - top + 1);
+        let narrowest_padding = rows[top + 1..bottom]
+            .iter()
+            .map(|row| {
+                row[left + 1..right]
+                    .iter()
+                    .rev()
+                    .take_while(|cell| *cell == " ")
+                    .count()
+            })
+            .min();
+
         assert_eq!(
-            (bottom - top - 1, margin_gaps.iter().all(|&gap| gap <= 1)),
-            (KEYS.len(), true),
-            "{longest} {margin_gaps:?}"
-        );
-        assert!(
-            longest.ends_with("the hunk under the cursor │"),
-            "{longest}"
+            (left, top, height - 2, narrowest_padding),
+            ((120 - width) / 2, (40 - height) / 2, KEYS.len(), Some(1))
         );
     }
 }
