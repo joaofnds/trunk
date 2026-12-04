@@ -13,7 +13,7 @@ interface Props {
 	/** Whether a step is running, which holds every button. */
 	busy: boolean;
 	/** Why the last step failed, or what it left. */
-	problems: string[];
+	problems: readonly string[];
 	onturnon(): void;
 	onturnoff(): void;
 	onopenloginitems(): void;

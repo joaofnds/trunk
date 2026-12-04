@@ -123,13 +123,8 @@ impl Secret {
     }
 }
 
-/// Remove the file at `path`, the secret or another of sharing's, which is no error
-/// when there is none.
-///
-/// # Errors
-///
-/// Returns why when it is there and cannot be removed.
-pub fn remove(path: &Path) -> io::Result<()> {
+/// Remove the secret at `path`, which is no error when there is none.
+fn remove(path: &Path) -> io::Result<()> {
     match std::fs::remove_file(path) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
         _ => Ok(()),

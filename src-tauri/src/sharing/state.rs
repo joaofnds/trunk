@@ -11,7 +11,7 @@ use serde::Serialize;
 use super::agent::{self, TARGET};
 use crate::serve::accounts::Account;
 use crate::serve::last_exit;
-use crate::serve::secret::{self, Secret};
+use crate::serve::secret::Secret;
 use crate::tailscale::Status;
 
 /// Which process of this account listens on the listener's port.
@@ -137,6 +137,82 @@ pub(crate) async fn read(system: &impl System, host: &Host) -> State {
 
 /// Read how sharing stands on the Mac `system` reads, with its files at `places`.
 async fn read_mac(system: &impl System, places: &Places) -> State {
+    let seen = look(system, places).await;
+
+    let kind = seen.kind();
+    let stopped = (kind == Kind::OnNotAnswering).then(|| {
+        last_exit::read(&places.last_exit)
+            .map_or_else(|| "the listener stopped".to_owned(), |last| last.reason)
+    });
+
+    State {
+        kind,
+        can_turn_on: matches!(kind, Kind::Off | Kind::OnNotAnswering | Kind::PartlyOn),
+        can_turn_off: seen.pieces().iter().any(|piece| *piece),
+        reasons: seen.reasons,
+        accounts: seen.accounts,
+        mapping: seen.mapping.filter(|_| kind == Kind::BlockedByMapping),
+        squatter: seen.squatter.filter(|_| kind == Kind::BlockedBySquatter),
+        stopped,
+    }
+}
+
+/// What a look at the Mac found of sharing, before it is read as a state.
+struct Seen {
+    /// Why this Mac cannot share, one for each cause, a look that failed among them.
+    reasons: Vec<String>,
+    /// Every account that counts, when more than one does.
+    accounts: Vec<String>,
+    plist: bool,
+    loaded: bool,
+    disabled: bool,
+    /// Whether the job launchd holds runs the listener on the port.
+    trunks_listener: bool,
+    /// What else holds the listener's port.
+    squatter: Option<String>,
+    mapping: Option<String>,
+    /// Whether the port maps to Trunk's listener, behind any secret.
+    trunks_mapping: bool,
+    /// Whether it maps to the listener behind the secret the listener admits by.
+    mapped_to_admitted: bool,
+}
+
+impl Seen {
+    /// The pieces sharing is made of, each there or not.
+    const fn pieces(&self) -> [bool; 4] {
+        [
+            self.plist,
+            self.loaded,
+            self.trunks_listener,
+            self.trunks_mapping,
+        ]
+    }
+
+    fn kind(&self) -> Kind {
+        let pieces = self.pieces();
+        if !self.reasons.is_empty() {
+            Kind::Unavailable
+        } else if self.mapping.is_some() && !self.trunks_mapping {
+            Kind::BlockedByMapping
+        } else if self.squatter.is_some() {
+            Kind::BlockedBySquatter
+        } else if self.disabled {
+            Kind::TurnedOffInLoginItems
+        } else if pieces.iter().all(|piece| !piece) {
+            Kind::Off
+        } else if pieces.iter().all(|piece| *piece) && self.mapped_to_admitted {
+            Kind::On
+        } else if self.plist && self.mapped_to_admitted && !self.trunks_listener {
+            Kind::OnNotAnswering
+        } else {
+            Kind::PartlyOn
+        }
+    }
+}
+
+/// Look at each piece of sharing on the Mac `system` reads, with its files at
+/// `places`, and at what keeps this Mac from sharing.
+async fn look(system: &impl System, places: &Places) -> Seen {
     let mut reasons = Vec::new();
     let mut accounts = Vec::new();
     let tailscale = system.tailscale().await;
@@ -194,48 +270,24 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
             Listener::Nobody
         }
     };
+
     let trunks_listener = loaded && is_trunks(&listener, places, named.as_deref());
-    let squatter = match &listener {
-        Listener::Program(program) if !trunks_listener => Some(program.display().to_string()),
-        Listener::Unseen(what) => Some(what.clone()),
-        _ => None,
-    };
-    let trunks_mapping = mapping.as_deref().is_some_and(agent::is_the_listener);
     let admitted = Secret::read(&places.secret).map(|secret| secret.target(TARGET));
-    let mapped_to_admitted = mapping.is_some() && mapping == admitted;
-    let pieces = [plist.is_some(), loaded, trunks_listener, trunks_mapping];
-
-    let kind = if !reasons.is_empty() {
-        Kind::Unavailable
-    } else if mapping.is_some() && !trunks_mapping {
-        Kind::BlockedByMapping
-    } else if squatter.is_some() {
-        Kind::BlockedBySquatter
-    } else if disabled {
-        Kind::TurnedOffInLoginItems
-    } else if pieces.iter().all(|piece| !piece) {
-        Kind::Off
-    } else if pieces.iter().all(|piece| *piece) && mapped_to_admitted {
-        Kind::On
-    } else if plist.is_some() && mapped_to_admitted && !trunks_listener {
-        Kind::OnNotAnswering
-    } else {
-        Kind::PartlyOn
-    };
-    let stopped = (kind == Kind::OnNotAnswering).then(|| {
-        last_exit::read(&places.last_exit)
-            .map_or_else(|| "the listener stopped".to_owned(), |last| last.reason)
-    });
-
-    State {
-        kind,
+    Seen {
+        squatter: match listener {
+            Listener::Program(program) if !trunks_listener => Some(program.display().to_string()),
+            Listener::Unseen(what) => Some(what),
+            _ => None,
+        },
+        trunks_mapping: mapping.as_deref().is_some_and(agent::is_the_listener),
+        mapped_to_admitted: mapping.is_some() && mapping == admitted,
         reasons,
         accounts,
-        mapping: mapping.filter(|_| kind == Kind::BlockedByMapping),
-        squatter: squatter.filter(|_| kind == Kind::BlockedBySquatter),
-        stopped,
-        can_turn_on: matches!(kind, Kind::Off | Kind::OnNotAnswering | Kind::PartlyOn),
-        can_turn_off: pieces.iter().any(|piece| *piece),
+        plist: plist.is_some(),
+        loaded,
+        disabled,
+        trunks_listener,
+        mapping,
     }
 }
 
@@ -310,11 +362,13 @@ where
         .write(&places.secret)
         .map_err(|error| format!("The listener's secret could not be written: {error}"))?;
     if let Some(folder) = places.plist.parent() {
-        std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
+        std::fs::create_dir_all(folder).map_err(|error| {
+            format!("The folder for the launch agent could not be made: {error}")
+        })?;
     }
     std::fs::write(&places.plist, agent::written(&places.program, &places.data))
         .map_err(|error| format!("The launch agent could not be written: {error}"))?;
-    secret::remove(&places.last_exit).map_err(|error| {
+    removed(&places.last_exit).map_err(|error| {
         format!("The listener's last exit, from an earlier run, could not be removed: {error}")
     })?;
     system.bootstrap(&places.plist).await?;
@@ -415,7 +469,7 @@ where
             ("the listener's last exit", &places.last_exit),
             ("the listener's secret", &places.secret),
         ] {
-            if let Err(error) = secret::remove(path) {
+            if let Err(error) = removed(path) {
                 left.push(format!("{piece}: {error}"));
             }
         }
@@ -445,6 +499,14 @@ where
         (waits.deadline)(Wait::Stopping),
     )
     .await
+}
+
+/// Remove the file at `path`, which is no error when there is none.
+fn removed(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
 }
 
 /// Whether `listener` runs this Trunk's program, or the program the plist names

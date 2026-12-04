@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount } from "svelte";
 import { errorMessage } from "../lib/error-report.js";
-import { type SharingState, sharing } from "../lib/sharing.js";
+import { type SharingState, sharing, type TurnedOff } from "../lib/sharing.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SharingSection from "./SharingSection.svelte";
@@ -17,18 +17,20 @@ let { focused, onclose }: Props = $props();
 
 let standing: SharingState | null = $state(null);
 let busy = $state(false);
-let problems: string[] = $state([]);
+let problems: readonly string[] = $state([]);
 /** How many steps have started, so a read the window's return began yields to
  *  a step started after it. */
 let started = 0;
 /** Whether the window lost the focus since the dialog last read sharing. */
 let away = false;
 
+/** How sharing stands, as a step that left nothing behind reports it. */
+async function standingAfter(read: Promise<SharingState>): Promise<TurnedOff> {
+	return { state: await read, left: [] };
+}
+
 /** Run `step`, holding every button until it answers, and show what it says. */
-async function run(
-	step: () => Promise<{ state: SharingState; left: string[] }>,
-	failure: string,
-) {
+async function run(step: () => Promise<TurnedOff>, failure: string) {
 	started += 1;
 	busy = true;
 	problems = [];
@@ -64,7 +66,7 @@ $effect(() => {
 
 onMount(() => {
 	void run(
-		async () => ({ state: await sharing.state(), left: [] }),
+		() => standingAfter(sharing.state()),
 		"How sharing stands could not be read",
 	);
 });
@@ -78,14 +80,14 @@ onMount(() => {
 			{problems}
 			onturnon={() =>
 				run(
-					async () => ({ state: await sharing.turnOn(), left: [] }),
+					() => standingAfter(sharing.turnOn()),
 					"Sharing could not be turned on",
 				)}
 			onturnoff={() => run(sharing.turnOff, "Sharing could not be turned off")}
 			onopenloginitems={() =>
 				run(async () => {
 					await sharing.openLoginItems();
-					return { state: await sharing.state(), left: [] };
+					return standingAfter(sharing.state());
 				}, "System Settings could not be opened")}
 		/>
 		<div class="flex justify-end">

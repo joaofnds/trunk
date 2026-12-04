@@ -13,25 +13,25 @@ export type SharingKind =
 	| "partly-on";
 
 export interface SharingState {
-	kind: SharingKind;
+	readonly kind: SharingKind;
 	/** Why this Mac cannot share, each one. */
-	reasons: string[];
+	readonly reasons: readonly string[];
 	/** Every account that counts, when more than one does. */
-	accounts: string[];
+	readonly accounts: readonly string[];
 	/** What the sharing port maps to, when it blocks sharing. */
-	mapping: string | null;
+	readonly mapping: string | null;
 	/** What holds the listener's port, when it blocks sharing. */
-	squatter: string | null;
+	readonly squatter: string | null;
 	/** Why the listener stopped, when sharing is on and nothing answers. */
-	stopped: string | null;
-	canTurnOn: boolean;
-	canTurnOff: boolean;
+	readonly stopped: string | null;
+	readonly canTurnOn: boolean;
+	readonly canTurnOff: boolean;
 }
 
 export interface TurnedOff {
-	state: SharingState;
+	readonly state: SharingState;
 	/** Each piece Turn Off could not remove, and why. */
-	left: string[];
+	readonly left: readonly string[];
 }
 
 /** The HTTPS port Serve maps to a sharing Mac's listener, as the backend's
