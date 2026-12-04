@@ -126,6 +126,33 @@ fn watcher_names_the_written_file_relative_to_the_repository() {
     assert_eq!(emitted.repo, dir.path().to_string_lossy());
 }
 
+/// A git directory kept inside the worktree, under a name the worktree ignores, is
+/// still the repository's own state.
+#[test]
+fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    git2::Repository::init_opts(
+        root.join("meta"),
+        git2::RepositoryInitOptions::new().workdir_path(&root),
+    )
+    .unwrap();
+    std::fs::write(root.join(".git"), "gitdir: meta\n").unwrap();
+    std::fs::write(root.join(".gitignore"), "meta/\n").unwrap();
+    let app = watcher_app();
+    let events = repo_changed_events(app.handle());
+
+    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
+        &root,
+        vec![root.join("meta/HEAD")],
+        app.handle(),
+    ))
+    .unwrap();
+
+    let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
+    assert_eq!(emitted.paths, ["meta/HEAD"]);
+}
+
 #[test]
 fn ignored_untracked_writes_emit_no_repository_change() {
     let dir = tempfile::tempdir().unwrap();

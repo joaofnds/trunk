@@ -157,18 +157,12 @@ fn route_changes<R: Runtime>(
     for path in changed {
         match git.map_or(PathKind::Worktree, |git| git.classify(&path)) {
             PathKind::Bookkeeping => {}
+            PathKind::Worktree
+                if ignores
+                    .as_ref()
+                    .is_some_and(|ignores| ignores.ignores(&path, roots)) => {}
             PathKind::Refs => relevant.push(path),
-            PathKind::Index | PathKind::Worktree => {
-                let metadata = git.is_some_and(|git| {
-                    path.starts_with(git.private()) || path.starts_with(git.common())
-                });
-                if !metadata
-                    && ignores
-                        .as_ref()
-                        .is_some_and(|ignores| ignores.ignores(&path, roots))
-                {
-                    continue;
-                }
+            PathKind::Index | PathKind::GitState | PathKind::Worktree => {
                 worktree = true;
                 relevant.push(path);
             }

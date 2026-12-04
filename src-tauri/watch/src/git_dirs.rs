@@ -14,10 +14,12 @@ pub enum PathKind {
     Refs,
     /// The worktree's index, which changes which files are staged and nothing else.
     Index,
-    /// The worktree's files or its git state: HEAD, the config, an operation in
-    /// progress, and the stash. The stash counts here rather than among the refs
-    /// because it must show while a remote operation that holds the refs back is
-    /// blocked, such as a fetch waiting on authentication.
+    /// The worktree's git state: HEAD, the config, an operation in progress, and the
+    /// stash. The stash counts here rather than among the refs because it must show
+    /// while a remote operation that holds the refs back is blocked, such as a fetch
+    /// waiting on authentication.
+    GitState,
+    /// The worktree's files, outside both git directories.
     Worktree,
 }
 
@@ -74,7 +76,7 @@ impl GitDirs {
         };
 
         if is_the_stash(relative) {
-            PathKind::Worktree
+            PathKind::GitState
         } else if is_bookkeeping(relative) {
             PathKind::Bookkeeping
         } else if relative.starts_with("refs") || relative == Path::new("packed-refs") {
@@ -82,7 +84,7 @@ impl GitDirs {
         } else if relative == Path::new("index") {
             PathKind::Index
         } else {
-            PathKind::Worktree
+            PathKind::GitState
         }
     }
 }
@@ -164,11 +166,12 @@ mod tests {
     }
 
     in_the_git_dir! {
-        head_is_the_worktree: "HEAD" is Worktree,
-        the_config_is_the_worktree: "config" is Worktree,
-        a_merge_in_progress_is_the_worktree: "MERGE_HEAD" is Worktree,
-        the_stash_is_the_worktree: "refs/stash" is Worktree,
-        the_stash_log_is_the_worktree: "logs/refs/stash" is Worktree,
+        head_is_git_state: "HEAD" is GitState,
+        the_config_is_git_state: "config" is GitState,
+        a_merge_in_progress_is_git_state: "MERGE_HEAD" is GitState,
+        a_rebase_in_progress_is_git_state: "rebase-merge/done" is GitState,
+        the_stash_is_git_state: "refs/stash" is GitState,
+        the_stash_log_is_git_state: "logs/refs/stash" is GitState,
         the_index_is_the_index: "index" is Index,
         a_branch_is_a_ref: "refs/heads/main" is Refs,
         a_remote_branch_is_a_ref: "refs/remotes/origin/main" is Refs,
@@ -258,20 +261,23 @@ mod tests {
             the_main_worktrees_rebase_is_bookkeeping: "rebase-merge/done" is Bookkeeping,
             the_main_worktrees_sequencer_is_bookkeeping: "sequencer/todo" is Bookkeeping,
             the_main_worktrees_bisect_refs_are_bookkeeping: "refs/bisect/bad" is Bookkeeping,
-            the_shared_config_is_the_worktree: "config" is Worktree,
-            the_shared_stash_is_the_worktree: "refs/stash" is Worktree,
+            the_main_worktrees_bisect_ref_directory_is_bookkeeping: "refs/bisect" is Bookkeeping,
+            the_main_worktrees_own_refs_are_bookkeeping: "refs/worktree/mark" is Bookkeeping,
+            the_main_worktrees_rebase_labels_are_bookkeeping: "refs/rewritten/onto" is Bookkeeping,
+            the_shared_config_is_git_state: "config" is GitState,
+            the_shared_stash_is_git_state: "refs/stash" is GitState,
             a_shared_branch_is_a_ref: "refs/heads/main" is Refs,
             the_shared_packed_refs_are_refs: "packed-refs" is Refs,
         }
 
         #[test]
-        fn its_own_head_is_the_worktree() {
+        fn its_own_head_is_git_state() {
             let (_main, _beside, linked) = linked_worktree();
             let dirs = GitDirs::of(&linked).unwrap();
 
             let kind = dirs.classify(&linked.path().canonicalize().unwrap().join("HEAD"));
 
-            assert_eq!(kind, PathKind::Worktree);
+            assert_eq!(kind, PathKind::GitState);
         }
 
         #[test]
