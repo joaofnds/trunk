@@ -2,6 +2,7 @@
 //! depend on this one share them through the `test-util` feature.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
@@ -155,11 +156,13 @@ pub fn replace_with_a_directory(repo: &Repository, name: &str) {
 
 /// Holds `path` at `mode` until it drops, then gives it back `restored`, so the fixture
 /// can remove the directory whatever the test asserted.
+#[cfg(unix)]
 pub struct HeldMode<'a> {
     path: &'a Path,
     restored: u32,
 }
 
+#[cfg(unix)]
 impl<'a> HeldMode<'a> {
     /// # Panics
     ///
@@ -172,6 +175,7 @@ impl<'a> HeldMode<'a> {
     }
 }
 
+#[cfg(unix)]
 impl Drop for HeldMode<'_> {
     fn drop(&mut self) {
         fs::set_permissions(self.path, fs::Permissions::from_mode(self.restored)).unwrap();

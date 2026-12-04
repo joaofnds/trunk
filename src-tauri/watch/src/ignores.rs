@@ -372,8 +372,7 @@ mod tests {
     #[test]
     fn a_repository_that_never_sets_ignore_case_still_ignores() {
         let dir = ignoring_build_output();
-        let repo = Repository::open(dir.path()).unwrap();
-        repo.config().unwrap().remove("core.ignoreCase").unwrap();
+        fs::write(dir.path().join(".git/config"), "[core]\n\tbare = false\n").unwrap();
 
         assert!(ignores(&dir, "trace.log"));
     }
