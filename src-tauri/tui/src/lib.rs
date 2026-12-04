@@ -1,5 +1,6 @@
 pub mod app;
 pub mod detail;
+pub mod diff;
 #[cfg(test)]
 mod fixture;
 pub mod labels;
