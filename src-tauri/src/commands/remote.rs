@@ -3,13 +3,13 @@ use std::sync::Mutex;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
-use crate::commands::remote_tracking::Remotes;
 use crate::remote_ops::{self, RemoteProcess, RemoteReservation, RemoteTarget};
 use crate::state::{CommitCache, OpenRepos, RemoteOps, RepoState, RunningOp};
 use crate::user_git::{UserConfig, UserGit, refusal};
 use crate::watcher::{RepoChanged, WatcherState};
 use trunk_git::error::TrunkError;
 use trunk_git::pull_safety::PullSafetyCopy;
+use trunk_git::remote_tracking::Remotes;
 
 /// git's own stderr lines, with the ones the remote wrote dropped. Scoping a phrase to
 /// these keeps a hook that prints it from deciding the classification: "permission

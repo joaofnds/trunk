@@ -14,6 +14,7 @@ pub mod macos_metadata;
 pub mod placement;
 pub mod pull_safety;
 pub mod ref_state;
+pub mod remote_tracking;
 pub mod repository;
 pub mod search;
 pub mod status;

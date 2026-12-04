@@ -57,7 +57,6 @@ pub mod perf;
 pub mod prefs;
 pub mod registry;
 pub mod remote;
-pub(crate) mod remote_tracking;
 pub mod repo;
 pub mod review;
 pub mod sharing;

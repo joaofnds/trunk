@@ -1,4 +1,3 @@
-use crate::commands::remote_tracking::{Remotes, is_remote_head_alias};
 use crate::state::{CommitCache, OpenRepos, RepoState};
 use crate::types::RebaseTodoItem;
 use crate::user_git::{UserGit, refusal};
@@ -8,6 +7,7 @@ use std::cell::OnceCell;
 use std::collections::HashSet;
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_git::error::TrunkError;
+use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]

@@ -1,4 +1,3 @@
-use crate::commands::remote_tracking::{Remotes, is_remote_head_alias, spelled_by};
 use crate::state::{CommitCache, GraphCache, OpenRepos, RepoState};
 use crate::types::{BranchInfo, DeletedBranch, RefsResponse, StashEntry};
 use crate::user_git::{UserGit, refusal};
@@ -8,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use trunk_git::error::TrunkError;
+use trunk_git::remote_tracking::{Remotes, is_remote_head_alias, spelled_by};
 use trunk_git::types::{RefLabel, RefType};
 use trunk_git::worktree::{BranchHold, WorktreeRemoval};
 
