@@ -130,8 +130,8 @@ It reads a connection's request head, at most 16 KiB within ten seconds, and let
 connection in only when all of these hold:
 
 - Its path starts with `/<secret>`, followed by nothing, `/` or `?`. The listener
-  reads the secret once, when it starts, compares it in constant time, and takes it
-  off before every other check. Anything else, and everything when the listener found
+  reads the secret once, when it starts, and compares it in constant time before
+  every other check. Anything else, and everything when the listener found
   no secret, is answered `404 Not Found` and closed, since it reached the loopback
   port without Serve. The secret never appears in what the listener writes.
 - It is a WebSocket upgrade: `GET`, `Upgrade: websocket`, `Connection: Upgrade`,

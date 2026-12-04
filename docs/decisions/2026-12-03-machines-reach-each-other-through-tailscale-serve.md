@@ -95,7 +95,7 @@ released build's data directory, readable by the user alone, and maps 47801 to
 `http://127.0.0.1:47811/<secret>`. Serve keeps a target's path in front of every
 request it forwards, so a request for `/` arrives as `/<secret>/` (observed
 2026-12-04). The listener reads the file when it starts, compares the path's first
-segment with it in constant time, takes it off before every other check, and answers
+segment with it in constant time before every other check, and answers
 `404` to a request without it. With no file, or one it cannot read, it admits nothing.
 It never writes the secret to its output or its last-exit line. Turn Off deletes the
 file.

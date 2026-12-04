@@ -133,10 +133,11 @@ impl Upgrade {
         };
         let through_serve = secret
             .zip(request.path)
-            .and_then(|(secret, path)| secret.admits(path));
-        if through_serve.is_none() {
+            .is_some_and(|(secret, path)| secret.admits(path));
+        if !through_serve {
             return Err(Refused::NotThroughServe);
         }
+
         let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
         if has(&request, "origin") {
             return Err(Refused::FromAWebPage);
@@ -170,6 +171,7 @@ impl Upgrade {
         if own.addresses.is_empty() {
             return Err(Refused::NoStatus);
         }
+
         let source = self.source.to_canonical();
         if own.addresses.iter().any(|own| own.to_canonical() == source) {
             return Err(Refused::FromThisMachine);

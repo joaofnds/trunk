@@ -94,25 +94,26 @@ impl Secret {
         options.open(path)?.write_all(self.0.as_bytes())
     }
 
-    /// The target of a request that starts with this secret, `/<secret>` and then
-    /// the end, a `/` or a `?`, with the secret taken off and a `/` in its place
-    /// when nothing follows it. `None` for any other target. The secret is
-    /// compared in the same time however much of it matches.
+    /// Whether `target`, a request's path, starts with this secret: `/<secret>` and
+    /// then the end, a `/` or a `?`. The secret is compared in the same time however
+    /// much of it matches.
     #[must_use]
-    pub fn admits<'target>(&self, target: &'target str) -> Option<&'target str> {
+    pub fn admits(&self, target: &str) -> bool {
         let secret = self.0.as_bytes();
-        let after = target.strip_prefix('/')?;
-        let (candidate, rest) = (after.get(..secret.len())?, after.get(secret.len()..)?);
+        let split = target
+            .strip_prefix('/')
+            .and_then(|after| Some((after.get(..secret.len())?, after.get(secret.len()..)?)));
+        let Some((candidate, rest)) = split else {
+            return false;
+        };
+
         let differences = candidate
             .bytes()
             .zip(secret)
             .fold(0, |differences, (one, other)| differences | (one ^ other));
         let ends_there = rest.is_empty() || rest.starts_with('/') || rest.starts_with('?');
-        if differences != 0 || !ends_there {
-            return None;
-        }
 
-        Some(if rest.starts_with('/') { rest } else { "/" })
+        differences == 0 && ends_there
     }
 
     /// The Serve target that reaches the listener at `listener` through this
@@ -141,43 +142,31 @@ mod tests {
         Secret::parse(WRITTEN).unwrap()
     }
 
-    #[test]
-    fn a_target_that_starts_with_the_secret_is_admitted_with_it_taken_off() {
-        assert_eq!(
-            secret().admits(&format!("/{WRITTEN}/hello")),
-            Some("/hello")
-        );
+    macro_rules! admits {
+        ($($name:ident: $target:expr => $admitted:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    assert_eq!(secret().admits(&$target), $admitted);
+                }
+            )*
+        };
     }
 
-    #[test]
-    fn the_secret_alone_or_with_a_slash_is_admitted_as_the_root() {
-        assert_eq!(secret().admits(&format!("/{WRITTEN}")), Some("/"));
-        assert_eq!(secret().admits(&format!("/{WRITTEN}/")), Some("/"));
-        assert_eq!(secret().admits(&format!("/{WRITTEN}?a=1")), Some("/"));
-    }
-
-    #[test]
-    fn a_target_without_the_secret_is_refused() {
-        assert_eq!(secret().admits("/"), None);
-        assert_eq!(secret().admits("/hello"), None);
-        assert_eq!(secret().admits(""), None);
-    }
-
-    #[test]
-    fn a_target_with_another_secret_of_the_same_length_is_refused() {
-        let other = format!("/{}0/", &WRITTEN[..WRITTEN.len() - 1]);
-
-        assert_eq!(secret().admits(&other), None);
-    }
-
-    #[test]
-    fn a_target_with_the_secret_and_more_in_the_same_segment_is_refused() {
-        assert_eq!(secret().admits(&format!("/{WRITTEN}0/")), None);
-    }
-
-    #[test]
-    fn a_target_with_only_the_start_of_the_secret_is_refused() {
-        assert_eq!(secret().admits(&format!("/{}", &WRITTEN[..8])), None);
+    admits! {
+        a_target_that_starts_with_the_secret_is_admitted: format!("/{WRITTEN}/hello") => true;
+        the_secret_alone_is_admitted: format!("/{WRITTEN}") => true;
+        the_secret_and_a_slash_is_admitted: format!("/{WRITTEN}/") => true;
+        the_secret_and_a_query_is_admitted: format!("/{WRITTEN}?a=1") => true;
+        the_root_without_the_secret_is_refused: "/" => false;
+        a_path_without_the_secret_is_refused: "/hello" => false;
+        an_empty_target_is_refused: "" => false;
+        a_target_with_another_secret_of_the_same_length_is_refused:
+            format!("/{}0/", &WRITTEN[..WRITTEN.len() - 1]) => false;
+        a_target_with_the_secret_and_more_in_the_same_segment_is_refused:
+            format!("/{WRITTEN}0/") => false;
+        a_target_with_only_the_start_of_the_secret_is_refused:
+            format!("/{}", &WRITTEN[..8]) => false;
     }
 
     #[test]
