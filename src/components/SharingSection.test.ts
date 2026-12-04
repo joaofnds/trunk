@@ -13,6 +13,8 @@ function standing(overrides: Partial<SharingState>): SharingState {
 		stopped: null,
 		canTurnOn: true,
 		canTurnOff: false,
+		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
+		cutAfterSeconds: 30,
 		...overrides,
 	};
 }

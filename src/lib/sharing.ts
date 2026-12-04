@@ -26,6 +26,18 @@ export interface SharingState {
 	readonly stopped: string | null;
 	readonly canTurnOn: boolean;
 	readonly canTurnOff: boolean;
+	/** This Mac, on a Mac. */
+	readonly machine: SharingMachine | null;
+	/** How long a push still running when sharing turns off has before it is cut. */
+	readonly cutAfterSeconds: number;
+}
+
+/** This Mac, as the Sharing section names it. */
+export interface SharingMachine {
+	/** Its name's first label on the tailnet, or its computer name off one. */
+	readonly name: string;
+	/** The name another machine opens it by, when Tailscale says it. */
+	readonly tailnetName: string | null;
 }
 
 export interface TurnedOff {

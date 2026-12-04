@@ -22,6 +22,8 @@ function standing(kind: SharingState["kind"]): SharingState {
 		stopped: null,
 		canTurnOn: kind === "off",
 		canTurnOff: kind !== "off",
+		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
+		cutAfterSeconds: 30,
 	};
 }
 

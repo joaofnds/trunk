@@ -10,8 +10,8 @@ use serde::Serialize;
 
 use super::agent::{self, TARGET};
 use crate::serve::accounts::{OthersSignIn, SignIns};
-use crate::serve::last_exit;
 use crate::serve::secret::Secret;
+use crate::serve::{TIME_FOR_SESSIONS, last_exit};
 use crate::tailscale::Status;
 
 /// Which process of this account listens on the listener's port.
@@ -50,6 +50,8 @@ pub(crate) trait System: Sync {
     /// Whether anything accepts a connection on the listener's port, which tells a
     /// process of another account, which `listener` cannot see, from none.
     fn port_answers(&self) -> impl Future<Output = bool> + Send;
+    /// The name this Mac goes by on its own, outside any tailnet.
+    fn computer_name(&self) -> String;
 }
 
 /// Where sharing keeps its files, and the Trunk that would share.
@@ -99,6 +101,31 @@ pub enum Kind {
     PartlyOn,
 }
 
+/// This Mac, as the Sharing section names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Machine {
+    /// Its name on the tailnet's first label, or its computer name off a tailnet.
+    pub name: String,
+    /// The name another machine opens it by, `delta.tail1234.ts.net`, when Tailscale
+    /// says it.
+    pub tailnet_name: Option<String>,
+}
+
+impl Machine {
+    /// This Mac as `tailnet_name` names it, or as `computer_name` does when it is not
+    /// on a tailnet.
+    fn named(tailnet_name: Option<String>, computer_name: impl FnOnce() -> String) -> Self {
+        let name = tailnet_name
+            .as_deref()
+            .and_then(|name| name.split('.').next())
+            .filter(|label| !label.is_empty())
+            .map_or_else(computer_name, str::to_owned);
+
+        Self { name, tailnet_name }
+    }
+}
+
 /// How sharing stands, with everything the Sharing section shows of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,6 +143,10 @@ pub struct State {
     pub stopped: Option<String>,
     pub can_turn_on: bool,
     pub can_turn_off: bool,
+    /// This Mac, on a Mac.
+    pub machine: Option<Machine>,
+    /// How long a push still running when sharing turns off has before it is cut.
+    pub cut_after_seconds: u64,
 }
 
 /// Read how sharing stands on `host`, whose pieces `system` reads.
@@ -131,6 +162,8 @@ pub(crate) async fn read(system: &impl System, host: &Host) -> State {
             stopped: None,
             can_turn_on: false,
             can_turn_off: false,
+            machine: None,
+            cut_after_seconds: TIME_FOR_SESSIONS.as_secs(),
         },
     }
 }
@@ -153,6 +186,8 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
         mapping: seen.mapping.filter(|_| kind == Kind::BlockedByMapping),
         squatter: seen.squatter.filter(|_| kind == Kind::BlockedBySquatter),
         stopped,
+        machine: Some(Machine::named(seen.tailnet_name, || system.computer_name())),
+        cut_after_seconds: TIME_FOR_SESSIONS.as_secs(),
     }
 }
 
@@ -162,6 +197,8 @@ struct Seen {
     reasons: Vec<String>,
     /// Every account that counts, when more than one does.
     accounts: Vec<String>,
+    /// This Mac's name on its tailnet, when Tailscale says it.
+    tailnet_name: Option<String>,
     plist: bool,
     loaded: bool,
     disabled: bool,
@@ -215,6 +252,7 @@ async fn look(system: &impl System, places: &Places) -> Seen {
     let mut reasons = Vec::new();
     let mut accounts = Vec::new();
     let tailscale = system.tailscale().await;
+    let tailnet_name = tailscale.as_ref().ok().map(|status| status.name.clone());
     match &tailscale {
         Err(why) => reasons.push(why.clone()),
         Ok(status) => {
@@ -283,6 +321,7 @@ async fn look(system: &impl System, places: &Places) -> Seen {
         mapped_to_admitted: mapping.is_some() && mapping == admitted,
         reasons,
         accounts,
+        tailnet_name,
         plist: plist.is_some(),
         loaded,
         disabled,
@@ -567,6 +606,8 @@ mod tests {
     use crate::serve::accounts::Account;
 
     const PROGRAM: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
+    /// The name this Mac goes by on its own, as the fake tells it.
+    const COMPUTER_NAME: &str = "ada-studio";
 
     /// A Mac as the fake shows it, and what its launchd and Serve do when asked.
     #[derive(Clone)]
@@ -831,6 +872,10 @@ mod tests {
 
         fn port_answers(&self) -> impl Future<Output = bool> + Send {
             std::future::ready(self.mac().another_account_listens)
+        }
+
+        fn computer_name(&self) -> String {
+            COMPUTER_NAME.to_owned()
         }
     }
 
@@ -1297,6 +1342,56 @@ mod tests {
             state.reasons,
             ["Tailscale is not connected on this machine"]
         );
+    }
+
+    #[tokio::test]
+    async fn a_mac_on_a_tailnet_is_named_by_its_name_there() {
+        let home = home();
+
+        let state = read(&Fake::of(sharable()), &home.host()).await;
+
+        assert_eq!(
+            state.machine,
+            Some(Machine {
+                name: "delta".into(),
+                tailnet_name: Some("delta.tail1234.ts.net".into()),
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mac_whose_tailscale_cannot_say_how_it_stands_is_named_by_its_computer_name() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            tailscale: Err("Tailscale is not connected on this machine".into()),
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.host()).await;
+
+        assert_eq!(
+            state.machine,
+            Some(Machine {
+                name: COMPUTER_NAME.into(),
+                tailnet_name: None,
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_mac_says_how_long_a_push_is_given_once_sharing_turns_off() {
+        let home = home();
+
+        let state = read(&Fake::of(sharable()), &home.host()).await;
+
+        assert_eq!(state.cut_after_seconds, TIME_FOR_SESSIONS.as_secs());
+    }
+
+    #[tokio::test]
+    async fn a_system_other_than_macos_names_no_machine() {
+        let state = read(&Fake::of(sharable()), &Host::OtherSystem).await;
+
+        assert_eq!(state.machine, None);
     }
 
     #[tokio::test]
