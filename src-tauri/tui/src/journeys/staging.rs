@@ -184,6 +184,20 @@ fn s_on_the_last_hunk_of_a_diff_the_pane_holds_whole_stages_it_alone() {
     );
 }
 
+#[test]
+fn s_typed_ahead_after_capital_g_stages_the_last_hunk() {
+    let mut session = two_unstaged_hunks();
+    session.press("<enter><enter>");
+
+    session.type_ahead("Gs");
+
+    assert!(
+        session.shows("first rewritten") && !session.shows("last rewritten"),
+        "{}",
+        session.dump()
+    );
+}
+
 /// The app open on [`two_files_changed`] with [`two_hunks`] staged.
 fn two_staged_hunks() -> Session {
     let dir = two_files_changed();
