@@ -60,10 +60,18 @@ impl PausedHook {
     }
 
     /// Lets the hook go from a thread of its own, so a hook that something
-    /// killed meanwhile leaves that thread waiting rather than the test.
+    /// killed meanwhile leaves that thread waiting rather than the test. The thread
+    /// opens the fifo without creating it: once the test has removed the fifos, a
+    /// write that creates would leave a file named `go` behind, and with it the
+    /// directory the removal could no longer empty.
     pub fn let_go_if_still_running(&self) {
         let go = self.fifo("go");
-        std::thread::spawn(move || std::fs::write(go, "go\n"));
+        std::thread::spawn(move || {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(go)
+                .and_then(|mut fifo| std::io::Write::write_all(&mut fifo, b"go\n"))
+        });
     }
 }
 
