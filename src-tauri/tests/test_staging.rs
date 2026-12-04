@@ -1730,6 +1730,27 @@ fn dirty_counts_count_a_staged_rename_once_as_renamed() {
     );
 }
 
+/// libgit2 marks a staged rename that also changed the file both renamed and modified,
+/// and the list names it by its rename, as the counts beside it do.
+#[test]
+fn the_staging_list_names_a_staged_rename_with_an_edit_renamed() {
+    let ctx = staged_rename_with_one_edit();
+
+    let staged = ctx.get_status().unwrap().staged;
+
+    let shown: Vec<(&str, Option<&str>, bool)> = staged
+        .iter()
+        .map(|file| {
+            (
+                file.path.as_str(),
+                file.old_path.as_deref(),
+                matches!(file.status, FileStatusType::Renamed),
+            )
+        })
+        .collect();
+    assert_eq!(shown, [("math-util.ts", Some("util.ts"), true)]);
+}
+
 // -- pathspec is a filename, not a glob --
 
 /// libgit2 matches a pathspec with fnmatch unless told otherwise, so a filename

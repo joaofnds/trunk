@@ -19,14 +19,14 @@ const fn classify_index(s: Status) -> Option<FileStatusType> {
     if s.contains(Status::INDEX_NEW) {
         return Some(FileStatusType::New);
     }
+    if s.contains(Status::INDEX_RENAMED) {
+        return Some(FileStatusType::Renamed);
+    }
     if s.contains(Status::INDEX_MODIFIED) {
         return Some(FileStatusType::Modified);
     }
     if s.contains(Status::INDEX_DELETED) {
         return Some(FileStatusType::Deleted);
-    }
-    if s.contains(Status::INDEX_RENAMED) {
-        return Some(FileStatusType::Renamed);
     }
     if s.contains(Status::INDEX_TYPECHANGE) {
         return Some(FileStatusType::Typechange);
