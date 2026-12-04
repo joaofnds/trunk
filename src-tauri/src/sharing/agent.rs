@@ -44,9 +44,10 @@ pub fn plist_path(home: &Path) -> PathBuf {
 
 /// The plist that runs `program` as the listener.
 ///
-/// launchd starts it once each time it is loaded, at login among them, and never
-/// again on its own, since nothing asks launchd to keep it alive. A listener that
-/// fails stays stopped, so a failure that repeats cannot loop.
+/// launchd starts it each time it is loaded, at login among them, and again when it
+/// exits with a failure, such as a crash, no more often than every ten seconds. A
+/// listener that stops on purpose, told to or because the Mac may not share, exits
+/// 0, and launchd leaves it stopped, so a reason that holds cannot loop.
 ///
 /// # Panics
 ///
@@ -65,6 +66,9 @@ pub fn written(program: &Path) -> Vec<u8> {
         ]),
     );
     agent.insert("RunAtLoad".into(), true.into());
+    let mut keep_alive = plist::Dictionary::new();
+    keep_alive.insert("SuccessfulExit".into(), false.into());
+    agent.insert("KeepAlive".into(), keep_alive.into());
     // With none, launchd throttles the job's CPU and I/O, and a viewer waits on
     // every command it runs.
     agent.insert("ProcessType".into(), "Interactive".into());
@@ -130,32 +134,30 @@ mod tests {
     const INSTALLED: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
 
     #[test]
-    fn the_plist_runs_the_listener_on_its_port_once_per_load() {
-        let written = written(Path::new(INSTALLED));
+    fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails() {
+        let expected = plist::Value::from_reader_xml(
+            format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.joaofnds.trunk.serve</string>
+  <key>ProgramArguments</key>
+  <array><string>{INSTALLED}</string><string>serve</string><string>--port</string><string>47811</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>ExitTimeOut</key><integer>30</integer>
+  <key>AssociatedBundleIdentifiers</key><array><string>com.joaofnds.trunk</string></array>
+  <key>StandardOutPath</key><string>/dev/null</string>
+  <key>StandardErrorPath</key><string>/dev/null</string>
+</dict></plist>"#
+            )
+            .as_bytes(),
+        )
+        .unwrap();
 
-        let agent: plist::Value = plist::from_bytes(&written).unwrap();
-        let agent = agent.as_dictionary().unwrap();
-        let text = |key: &str| agent.get(key).and_then(plist::Value::as_string);
-        let texts = |key: &str| -> Vec<&str> {
-            agent[key]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|value| value.as_string().unwrap())
-                .collect()
-        };
-        assert_eq!(text("Label"), Some(LABEL));
-        assert_eq!(
-            texts("ProgramArguments"),
-            [INSTALLED, "serve", "--port", "47811"]
-        );
-        assert_eq!(agent["RunAtLoad"].as_boolean(), Some(true));
-        assert!(!agent.contains_key("KeepAlive"));
-        assert_eq!(text("ProcessType"), Some("Interactive"));
-        assert_eq!(agent["ExitTimeOut"].as_signed_integer(), Some(30));
-        assert_eq!(texts("AssociatedBundleIdentifiers"), [RELEASED]);
-        assert_eq!(text("StandardOutPath"), Some("/dev/null"));
-        assert_eq!(text("StandardErrorPath"), Some("/dev/null"));
+        let agent: plist::Value = plist::from_bytes(&written(Path::new(INSTALLED))).unwrap();
+
+        assert_eq!(agent, expected);
     }
 
     #[test]

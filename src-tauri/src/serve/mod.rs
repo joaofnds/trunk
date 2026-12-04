@@ -475,10 +475,15 @@ pub fn run(arguments: &[String]) -> i32 {
             |name| std::env::var(name).ok(),
             std::path::Path::is_file,
         ) else {
-            eprintln!(
-                "trunk serve: Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client"
-            );
-            return 1;
+            let reason =
+                "Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client";
+            eprintln!("trunk serve: {reason}");
+            if let Err(error) = last_exit::write(&last_exit::path(), reason) {
+                eprintln!("trunk serve: why it exited could not be written down: {error}");
+            }
+            // 0, as for every stop the listener means, so launchd does not start it
+            // again every ten seconds until Tailscale is installed.
+            return 0;
         };
         let variable = |name: &str| std::env::var(name).ok();
         let secret = secret::Secret::read(&secret::path());
@@ -490,13 +495,11 @@ pub fn run(arguments: &[String]) -> i32 {
         let admission = listen::Admission {
             tailscale,
             deadlines: listen::Deadlines::from_environment(variable),
+            directory: std::sync::Arc::new(accounts::Directory::from_environment(variable)),
+            sessions_at_once: listen::sessions_at_once(variable),
             secret,
         };
-        let start = listen::Start {
-            directory: accounts::Directory::from_environment(variable),
-            last_exit: last_exit::path(),
-        };
-        return listen::run(port, admission, &start);
+        return listen::run(port, admission, &last_exit::path());
     }
 
     match serve_standard_streams(&home) {

@@ -40,6 +40,13 @@ pub enum Refused {
     /// Tailscale on this machine could not say how it stands, so nobody can be told
     /// to be its owner.
     NoStatus,
+    /// This Mac's accounts could not be read, so whether it may share is unknown.
+    NoAccounts,
+    /// More than one account a person signs in to now counts on this Mac, so it no
+    /// longer shares, and the listener ends.
+    Shared,
+    /// As many sessions run as the listener runs at once.
+    Full,
     /// The listener's Trunk was replaced by an update, so it ends and starts the new
     /// one.
     Updated,
@@ -56,6 +63,9 @@ impl std::fmt::Display for Refused {
             Self::FromAWebPage => "a web page made it",
             Self::FromThisMachine => "it came from no other machine",
             Self::NoStatus => "Tailscale on this machine could not say how it stands",
+            Self::NoAccounts => "this Mac's accounts could not be read",
+            Self::Shared => "more than one account can now sign in to this Mac",
+            Self::Full => "as many sessions run as the listener runs at once",
             Self::Updated => "Trunk was updated, so the listener starts again",
             Self::Ending => "the listener is ending",
         })
@@ -76,7 +86,10 @@ impl Refused {
             Self::NotTheOwner | Self::FromAWebPage | Self::FromThisMachine => {
                 "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
-            Self::NoStatus | Self::Updated | Self::Ending => {
+            Self::Full => {
+                "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            }
+            Self::NoStatus | Self::NoAccounts | Self::Shared | Self::Updated | Self::Ending => {
                 "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
         }

@@ -40,15 +40,23 @@ const TIME_FOR_THE_ACCOUNTS: Duration = Duration::from_secs(5);
 /// from the daemon beside it, so one that takes longer is stuck.
 const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
 
+/// How long sessions told to end are given before a listener whose Trunk was
+/// updated starts the new one anyway. launchd gives a listener told to stop as long,
+/// and a session still running then ends once its command answers, when it finds
+/// its viewer gone.
+const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
+
 /// What the listener waits on with a bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Deadline {
     /// A connection's request head.
     Head,
-    /// macOS's list of its accounts, read at start.
+    /// macOS's list of its accounts, read at start and at each upgrade.
     Accounts,
     /// The Tailscale client's status.
     Tailscale,
+    /// The sessions told to end once the listener's Trunk was updated.
+    Sessions,
 }
 
 impl Deadline {
@@ -57,6 +65,7 @@ impl Deadline {
             Self::Head => TIME_FOR_A_HEAD,
             Self::Accounts => TIME_FOR_THE_ACCOUNTS,
             Self::Tailscale => TIME_FOR_TAILSCALE,
+            Self::Sessions => TIME_FOR_SESSIONS,
         }
     }
 }
@@ -93,9 +102,9 @@ impl Deadlines {
         Self::by_the_clock()
     }
 
-    /// Each deadline passes when a test writes its name, `head`, `accounts` or
-    /// `tailscale`, as a line to the listener's standard input. A name written while nothing waits on
-    /// that deadline passes the next wait on it.
+    /// Each deadline passes when a test writes its name, `head`, `accounts`,
+    /// `tailscale` or `sessions`, as a line to the listener's standard input. A name
+    /// written while nothing waits on that deadline passes the next wait on it.
     #[cfg(feature = "test-util")]
     #[must_use]
     pub fn told_by_input() -> Self {
@@ -126,6 +135,7 @@ mod told {
         head: Semaphore,
         accounts: Semaphore,
         tailscale: Semaphore,
+        sessions: Semaphore,
     }
 
     impl Told {
@@ -135,6 +145,7 @@ mod told {
                 head: Semaphore::new(0),
                 accounts: Semaphore::new(0),
                 tailscale: Semaphore::new(0),
+                sessions: Semaphore::new(0),
             });
             let telling = Arc::clone(&told);
             std::thread::spawn(move || {
@@ -144,6 +155,7 @@ mod told {
                         "head" => Deadline::Head,
                         "accounts" => Deadline::Accounts,
                         "tailscale" => Deadline::Tailscale,
+                        "sessions" => Deadline::Sessions,
                         _ => continue,
                     };
                     telling.of(deadline).add_permits(1);
@@ -164,6 +176,7 @@ mod told {
                 Deadline::Head => &self.head,
                 Deadline::Accounts => &self.accounts,
                 Deadline::Tailscale => &self.tailscale,
+                Deadline::Sessions => &self.sessions,
             }
         }
     }
@@ -174,17 +187,35 @@ mod told {
 pub struct Admission {
     pub tailscale: Tailscale,
     pub deadlines: Deadlines,
+    /// The accounts on this Mac, of which only one may count, at start and at each
+    /// upgrade.
+    pub directory: Arc<Directory>,
+    /// How many sessions run at once.
+    pub sessions_at_once: usize,
     /// What every request's path starts with when Serve forwarded it, or `None`
     /// when it could not be read, which lets nothing in.
     pub secret: Option<Secret>,
 }
 
-/// What the listener checks before it listens, and where it says why it exited.
-pub struct Start {
-    /// The accounts on this Mac, of which only one may count.
-    pub directory: Directory,
-    /// The last-exit line.
-    pub last_exit: PathBuf,
+/// How many sessions a listener runs at once. Each costs a process of about 26 MB
+/// with one repository open, so sixteen hold about 420 MB, and one person's devices,
+/// each with a window or two on this Mac, stay well below it. One more upgrade is
+/// answered `429 Too Many Requests`, which the viewer shows as the machine serving as
+/// many windows as it can.
+pub const SESSIONS_AT_ONCE: usize = 16;
+
+/// How many sessions `TRUNK_SERVE_SESSIONS` in `variable` lets run at once, in a
+/// build for tests, and `SESSIONS_AT_ONCE` otherwise.
+#[must_use]
+pub fn sessions_at_once(variable: impl Fn(&str) -> Option<String>) -> usize {
+    #[cfg(feature = "test-util")]
+    if let Some(count) = variable("TRUNK_SERVE_SESSIONS").and_then(|count| count.parse().ok()) {
+        return count;
+    }
+    #[cfg(not(feature = "test-util"))]
+    let _ = variable;
+
+    SESSIONS_AT_ONCE
 }
 
 /// How many connections are let in or refused at once. One more is closed at once,
@@ -193,24 +224,31 @@ pub struct Start {
 const ADMITTED_AT_ONCE: usize = 8;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
-/// ends the listener, when `start` lets it, and return the exit status. The
-/// last-exit line says why it exited. A listener whose Trunk is updated under it
-/// replaces itself with the new one, in the same process, rather than exit.
+/// ends the listener or this Mac may no longer share, and return the exit status,
+/// writing why it exited to the last-exit line at `last_exit`. A listener whose
+/// Trunk is updated under it replaces itself with the new one, in the same process,
+/// rather than exit.
+///
+/// Every stop it means, told to or because the Mac may not share, exits 0, so
+/// launchd, which starts the listener again only when it fails, leaves it stopped.
+/// A failure exits 1.
 #[must_use]
-pub fn run(port: u16, admission: Admission, start: &Start) -> i32 {
+pub fn run(port: u16, admission: Admission, last_exit: &std::path::Path) -> i32 {
     let ended = Executable::now().map(Arc::new).and_then(|executable| {
-        let listening = listen(port, admission, &start.directory, Arc::clone(&executable));
+        let listening = listen(port, admission, Arc::clone(&executable));
         tauri::async_runtime::block_on(listening).map(|ended| (ended, executable))
     });
     let (code, reason) = match ended {
         Ok((Ended::Told, _)) => (0, "ended when told to".to_owned()),
+        Ok((Ended::ToldAgain, _)) => (0, "told again to end while its sessions ended".to_owned()),
+        Ok((Ended::Shared(names), _)) => (0, sharing_refused(&names)),
         Ok((Ended::Replaced, executable)) => failed(&format!(
             "the updated Trunk could not be started: {}",
             executable.replace_this_process()
         )),
         Err(error) => failed(&error.to_string()),
     };
-    if let Err(error) = last_exit::write(&start.last_exit, &reason) {
+    if let Err(error) = last_exit::write(last_exit, &reason) {
         eprintln!("trunk serve: why it exited could not be written down: {error}");
     }
 
@@ -224,12 +262,34 @@ fn failed(reason: &str) -> (i32, String) {
     (1, reason.to_owned())
 }
 
+/// Why a listener on a Mac where each of `names` counts does not share.
+fn sharing_refused(names: &[String]) -> String {
+    format!(
+        "this Mac does not share, as more than one account can sign in to it: {}",
+        names.join(", ")
+    )
+}
+
 /// Why a listener stopped listening.
 enum Ended {
     /// A signal told it to.
     Told,
+    /// A second signal told it to while its sessions ended.
+    ToldAgain,
+    /// More than one account counts on this Mac, each named.
+    Shared(Vec<String>),
     /// Its Trunk was updated under it.
     Replaced,
+}
+
+/// What a connection being let in tells the listener to do.
+#[derive(Default)]
+struct Told {
+    /// Its Trunk was updated under it.
+    replaced: Notify,
+    /// More than one account now counts, each named.
+    shared: Mutex<Option<Vec<String>>>,
+    shared_now: Notify,
 }
 
 /// The program a listener runs, and how it was when the listener started, so an
@@ -237,8 +297,6 @@ enum Ended {
 struct Executable {
     path: PathBuf,
     identity: Option<Identity>,
-    /// Told when a connection finds the program replaced.
-    replaced: Notify,
 }
 
 /// What tells one file at a path from another put there in its place.
@@ -254,11 +312,7 @@ impl Executable {
         let path = std::env::current_exe()?;
         let identity = Identity::of(&path);
 
-        Ok(Self {
-            path,
-            identity,
-            replaced: Notify::new(),
-        })
+        Ok(Self { path, identity })
     }
 
     /// Whether another program now stands at the path this one started from. A path
@@ -295,29 +349,19 @@ impl Identity {
 async fn listen(
     port: u16,
     admission: Admission,
-    directory: &Directory,
     executable: Arc<Executable>,
 ) -> std::io::Result<Ended> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
-    let counted = directory
-        .counted(admission.deadlines.passed(Deadline::Accounts))
-        .await?;
-    if counted.len() > 1 {
-        let names: Vec<&str> = counted
-            .iter()
-            .map(|account| account.name.as_str())
-            .collect();
-        return Err(std::io::Error::other(format!(
-            "this Mac does not share, as more than one account can sign in to it: {}",
-            names.join(", ")
-        )));
+    if let Some(names) = more_than_one(&admission).await? {
+        return Ok(Ended::Shared(names));
     }
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
     let sessions = Sessions::default();
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
+    let told = Arc::new(Told::default());
 
     let ended = loop {
         tokio::select! {
@@ -328,9 +372,13 @@ async fn listen(
                     continue;
                 };
                 let checking = Arc::clone(&executable);
-                tokio::spawn(admit(connection, admission.clone(), checking, sessions.clone(), place));
+                let telling = Arc::clone(&told);
+                tokio::spawn(admit(connection, admission.clone(), checking, telling, sessions.clone(), place));
             }
-            () = executable.replaced.notified() => break Ended::Replaced,
+            () = told.replaced.notified() => break Ended::Replaced,
+            () = told.shared_now.notified() => {
+                break Ended::Shared(told.shared.lock().unwrap().take().unwrap_or_default());
+            }
             _ = terminate.recv() => break Ended::Told,
             _ = interrupt.recv() => break Ended::Told,
             _ = hangup.recv() => break Ended::Told,
@@ -339,13 +387,36 @@ async fn listen(
 
     drop(listener);
     sessions.end_each();
-    let told_again = || std::io::Error::other("told again to end while its sessions ended");
+    let waited = async {
+        if matches!(ended, Ended::Replaced) {
+            tokio::select! {
+                () = sessions.all_ended() => {}
+                () = admission.deadlines.passed(Deadline::Sessions) => {}
+            }
+        } else {
+            sessions.all_ended().await;
+        }
+    };
     tokio::select! {
-        () = sessions.all_ended() => Ok(ended),
-        _ = terminate.recv() => Err(told_again()),
-        _ = interrupt.recv() => Err(told_again()),
-        _ = hangup.recv() => Err(told_again()),
+        () = waited => Ok(ended),
+        _ = terminate.recv() => Ok(Ended::ToldAgain),
+        _ = interrupt.recv() => Ok(Ended::ToldAgain),
+        _ = hangup.recv() => Ok(Ended::ToldAgain),
     }
+}
+
+/// The name of each account that counts on this Mac, when more than one does.
+///
+/// # Errors
+///
+/// Returns why when the accounts cannot be read in time.
+async fn more_than_one(admission: &Admission) -> std::io::Result<Option<Vec<String>>> {
+    let counted = admission
+        .directory
+        .counted(admission.deadlines.passed(Deadline::Accounts))
+        .await?;
+
+    Ok((counted.len() > 1).then(|| counted.into_iter().map(|account| account.name).collect()))
 }
 
 /// Read the request on `connection` and serve a session on it when the door lets it
@@ -354,6 +425,7 @@ async fn admit(
     mut connection: TcpStream,
     admission: Admission,
     executable: Arc<Executable>,
+    told: Arc<Told>,
     sessions: Sessions,
     place: OwnedSemaphorePermit,
 ) {
@@ -364,7 +436,7 @@ async fn admit(
     let Ok((head, rest)) = read else {
         return;
     };
-    let accepted = match answer(&head, &admission, &executable, &sessions).await {
+    let (accepted, room) = match answer(&head, &admission, &executable, &told, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
@@ -384,25 +456,39 @@ async fn admit(
         Some(wire::carrying()),
     )
     .await;
-    if let Err(error) = serve(socket, &sessions).await {
+    if let Err(error) = serve(socket, &sessions, room).await {
         eprintln!("trunk serve: a session could not be started: {error}");
     }
 }
 
-/// What the request head `head` is answered with: the response that lets it in, or
-/// the refusal. Tailscale is asked how this machine stands only for an upgrade that
-/// could be let in.
+/// What the request head `head` is answered with: the response that lets it in,
+/// with the room its session takes, or the refusal. The accounts are counted and
+/// Tailscale is asked how this machine stands only for an upgrade that could be let
+/// in.
 async fn answer(
     head: &[u8],
     admission: &Admission,
     executable: &Executable,
+    told: &Told,
     sessions: &Sessions,
-) -> Result<String, Refused> {
+) -> Result<(String, Room), Refused> {
     if executable.is_replaced() {
-        executable.replaced.notify_one();
+        told.replaced.notify_one();
         return Err(Refused::Updated);
     }
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
+    match more_than_one(admission).await {
+        Ok(None) => {}
+        Ok(Some(names)) => {
+            *told.shared.lock().unwrap() = Some(names);
+            told.shared_now.notify_one();
+            return Err(Refused::Shared);
+        }
+        Err(error) => {
+            eprintln!("trunk serve: {error}");
+            return Err(Refused::NoAccounts);
+        }
+    }
     let asked = admission
         .tailscale
         .status_before(admission.deadlines.passed(Deadline::Tailscale));
@@ -411,11 +497,9 @@ async fn answer(
         Refused::NoStatus
     })?;
     let accepted = upgrade.answer(&own)?;
-    if sessions.are_ending() {
-        return Err(Refused::Ending);
-    }
+    let room = sessions.room(admission.sessions_at_once)?;
 
-    Ok(accepted)
+    Ok((accepted, room))
 }
 
 /// The request head on `connection`, and the bytes read past it. An error when the
@@ -442,8 +526,12 @@ async fn head(connection: &mut TcpStream) -> std::io::Result<(Vec<u8>, Vec<u8>)>
 
 /// Carry a session of a `trunk serve` started for `socket` alone, until either ends.
 /// Once the listener is ending, no session starts, and one running is told to end.
-async fn serve(socket: WebSocketStream<TcpStream>, sessions: &Sessions) -> std::io::Result<()> {
-    let Some((mut session, mut ending)) = sessions.start()? else {
+async fn serve(
+    socket: WebSocketStream<TcpStream>,
+    sessions: &Sessions,
+    room: Room,
+) -> std::io::Result<()> {
+    let Some((mut session, mut ending)) = sessions.start(room)? else {
         return Ok(());
     };
     let id = session
@@ -545,7 +633,19 @@ struct Sessions {
 #[derive(Default)]
 struct Running {
     ids: HashSet<u32>,
+    /// Sessions let in and not yet started.
+    rooms: usize,
     ending: bool,
+}
+
+/// The place a session let in holds among those that run at once, from the
+/// response that lets it in until it starts or fails to.
+struct Room(Arc<Mutex<Running>>);
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        self.0.lock().unwrap().rooms -= 1;
+    }
 }
 
 impl Default for Sessions {
@@ -559,10 +659,32 @@ impl Default for Sessions {
 }
 
 impl Sessions {
-    /// Start a session, and return it with what says when it is to end, or `None`
-    /// once the listener is ending.
-    fn start(&self) -> std::io::Result<Option<(Child, watch::Receiver<bool>)>> {
+    /// A room for a session, when fewer than `at_once` run or are let in and the
+    /// listener is not ending.
+    ///
+    /// # Errors
+    ///
+    /// Returns the refusal when there is none.
+    fn room(&self, at_once: usize) -> Result<Room, Refused> {
         let mut running = self.running.lock().unwrap();
+        if running.ending {
+            return Err(Refused::Ending);
+        }
+        if running.ids.len() + running.rooms >= at_once {
+            return Err(Refused::Full);
+        }
+        running.rooms += 1;
+        drop(running);
+
+        Ok(Room(Arc::clone(&self.running)))
+    }
+
+    /// Start a session in `room`, and return it with what says when it is to end,
+    /// or `None` once the listener is ending.
+    fn start(&self, room: Room) -> std::io::Result<Option<(Child, watch::Receiver<bool>)>> {
+        let mut running = self.running.lock().unwrap();
+        running.rooms -= 1;
+        std::mem::forget(room);
         if running.ending {
             return Ok(None);
         }
@@ -584,11 +706,6 @@ impl Sessions {
         say(&format!("session {id} began"));
 
         Ok(Some((session, self.ending.subscribe())))
-    }
-
-    /// Whether the listener is ending, so that a session would not start.
-    fn are_ending(&self) -> bool {
-        self.running.lock().unwrap().ending
     }
 
     fn ended(&self, id: u32, status: std::io::Result<std::process::ExitStatus>) {

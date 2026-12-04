@@ -715,12 +715,99 @@ fn a_listener_on_a_mac_with_another_account_a_person_signs_in_to_never_listens_a
 
     let (status, said) = harness.listener_exit(&["ada", "eve"]);
 
-    assert_eq!(status.code(), Some(1));
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "launchd starts no listener that ends on purpose"
+    );
     assert!(!said.contains("listening on"), "{said}");
     let why = harness
         .last_exit()
         .expect("the listener says why it exited");
     assert!(why.contains("ada") && why.contains("eve"), "{why}");
+}
+
+#[test]
+fn a_listener_on_a_mac_that_gains_an_account_a_person_signs_in_to_refuses_the_next_upgrade_and_ends()
+ {
+    let harness = harness();
+    let mut listening = harness.listen();
+    harness.accounts_are(&["ada", "eve"]);
+
+    let refused = listening.upgrade(OWNER).err();
+    let status = listening.server.exit();
+
+    assert_eq!(refused, Some(503));
+    assert_eq!(
+        status.code(),
+        Some(0),
+        "launchd starts no listener that ends on purpose"
+    );
+    let why = harness
+        .last_exit()
+        .expect("the listener says why it exited");
+    assert!(why.contains("ada") && why.contains("eve"), "{why}");
+}
+
+#[test]
+fn a_listener_running_as_many_sessions_as_it_may_turns_the_next_upgrade_away() {
+    let listening = harness().with_sessions_at_once(1).listen();
+    let _first = listening.upgrade(OWNER).unwrap();
+
+    let refused = listening.upgrade(OWNER).err();
+
+    assert_eq!(refused, Some(429));
+}
+
+#[test]
+fn a_listener_lets_an_upgrade_in_once_a_session_it_had_no_room_for_ends() {
+    let mut listening = harness().with_sessions_at_once(1).listen();
+    let mut first = listening.upgrade(OWNER).unwrap();
+    let sessions = listening.sessions(1);
+
+    first.close();
+    listening.ended(sessions[0]);
+
+    listening
+        .upgrade(OWNER)
+        .expect("the listener has room again");
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_while_a_hook_holds_a_session_starts_again_once_its_wait_for_sessions_passes()
+ {
+    let repository = repository();
+    let hook = PausedHook::install(&repository, "pre-commit");
+    std::fs::write(repository.repo_path().join("staged.txt"), "staged").unwrap();
+    let installed = tempfile::tempdir().unwrap();
+    let trunk = installed.path().join("trunk");
+    std::fs::copy(harness().program(), &trunk).unwrap();
+    let harness = harness().with_trunk_at(&trunk);
+    let mut listening = harness.listen_with(Deadlines::Told);
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    viewer.call("open_repo", json!({ "path": repository.path() }));
+    viewer.call(
+        "stage_file",
+        json!({ "path": repository.path(), "filePath": "staged.txt" }),
+    );
+    let _commit = viewer.send(
+        "create_commit",
+        json!({ "path": repository.path(), "subject": "held by a hook" }),
+    );
+    hook.wait_until_started();
+    let updated = installed.path().join("trunk.new");
+    std::fs::copy(&trunk, &updated).unwrap();
+    std::fs::rename(&updated, &trunk).unwrap();
+    let refused = listening.upgrade(OWNER).err();
+
+    listening.passes("sessions");
+    listening.listening_again();
+    hook.let_go();
+
+    assert_eq!(refused, Some(503));
+    listening
+        .upgrade(OWNER)
+        .expect("the new Trunk lets the owner in");
 }
 
 #[test]

@@ -21,14 +21,16 @@ With no argument it serves one session on its standard input and output. With
 `--port` it listens on `127.0.0.1` at that port, any free one for 0, and serves a
 session on each connection it lets in, as Listening below says. Any other argument is a
 usage error, exit 2, with nothing on standard output. It refuses to start, exit 1, when
-`HOME` is not set, since the first message carries it, and with `--port` when it finds
-no Tailscale client or when more than one account a person signs in to is on this Mac.
-It reads the accounts with `dscl`, given five seconds, so a listener starts only on
-macOS. It is built for unix only.
+`HOME` is not set, since the first message carries it. With `--port` it does not
+listen, and exits 0, when it finds no Tailscale client or when more than one account a
+person signs in to is on this Mac, since launchd starts a listener again only after
+one that failed. It reads the accounts with `dscl`, given five seconds, so a listener
+starts only on macOS. It is built for unix only.
 
 A listener writes why it exited, after the Unix time, to `sharing-last-exit` in the
-directory the installed app keeps its data in: `ended when told to` after a signal, and
-otherwise what it also wrote on standard error.
+released build's data directory, whatever build runs it: `ended when told to` after a
+signal, and otherwise what it also wrote on standard error. It never writes the
+secret there.
 
 The Tailscale client, on either side, is the program `TRUNK_TAILSCALE` names, or else
 the first installed of `/Applications/Tailscale.app/Contents/MacOS/tailscale`, where
@@ -152,12 +154,21 @@ connection in only when all of these hold:
 
 The checks that need nothing but the request run first: a request without the secret,
 and an upgrade with no login or with an `Origin`, is refused before anything else is
-asked. Then the status is read
+asked. Then the Mac's accounts are counted, given five seconds. When they cannot be
+read the upgrade is answered `503`. When more than one account a person signs in to
+counts, the upgrade is answered `503` and the listener ends as on a signal, writing why
+to its last-exit line, since the Mac no longer shares. Then the status is read
 afresh, from the Tailscale client, given five seconds. A connection that fails the
 `Host`, login or address check is answered `403 Forbidden` and closed. One that arrives while
 the status cannot be read or says Tailscale is not connected, or once the listener is
 ending, is answered `503 Service Unavailable` and closed, since nobody can then be told
 to be its owner. A refused connection starts nothing.
+
+At most sixteen sessions run at once, counting the ones let in and not yet started.
+Each costs a process of about 26 MB, so sixteen hold about 420 MB, well past the
+windows one person's devices keep open on one machine. An upgrade past them is
+answered `429 Too Many Requests` and closed, and the viewer says the machine serves as
+many windows as it can at once.
 
 At most eight connections are read and checked at once. One more is closed at once and
 the listener says `turned away a connection, as 8 wait to be let in`, so a caller that
@@ -167,8 +178,10 @@ Tailscale client asked.
 Before it lets a connection in, the listener checks that its own executable is the one
 it started from, by device, inode and modification time. Once an update has replaced
 it, the connection is answered `503 Service Unavailable`, the listener ends its
-sessions as on a signal, and then replaces its own process with the program at the same
-path and the same arguments, which listens again on the same port.
+sessions as on a signal, waiting thirty seconds at most, and then replaces its own
+process with the program at the same path and the same arguments, which listens again
+on the same port. A session still running then ends once its command answers, when it
+finds its viewer gone.
 
 A web page cannot set `Host`, `Tailscale-User-Login` or `X-Forwarded-For` on a request
 to the loopback interface, and one that reaches the listener through Serve carries its
@@ -211,7 +224,10 @@ add. To stop sharing, end the listener, remove only that mapping with
 
 The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
 starts no more sessions, refusing one still being let in, tells each session to end,
-which it does once its commands have answered, and exits 0 once none runs. A second signal exits at once with status 1.
+which it does once its commands have answered, and exits 0 once none runs. A second
+signal exits at once, with status 0 too. Every stop the listener means exits 0, and a
+failure, such as a port it cannot bind, exits 1, which is what launchd starts it again
+on.
 
 ## Which commands and events
 

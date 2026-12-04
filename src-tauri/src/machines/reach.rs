@@ -340,6 +340,9 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
     match response.status().as_u16() {
         403 => unreached("it lets in only devices signed in to Tailscale with its own login"),
         502 => unreached("Trunk is not serving there"),
+        429 => {
+            unreached("Trunk there serves as many windows as it can at once, so close one of them")
+        }
         503 => unreached("Tailscale there did not say who may come in, or Trunk there is stopping"),
         status => unreached(&format!("it answered {status} where Trunk was expected")),
     }
@@ -510,6 +513,14 @@ mod tests {
         assert_eq!(
             answered(503),
             "Tailscale there did not say who may come in, or Trunk there is stopping"
+        );
+    }
+
+    #[test]
+    fn a_machine_serving_as_many_windows_as_it_can_says_so() {
+        assert_eq!(
+            answered(429),
+            "Trunk there serves as many windows as it can at once, so close one of them"
         );
     }
 

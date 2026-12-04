@@ -24,6 +24,8 @@ pub struct ServeHarness {
     login_shell: PathBuf,
     /// Whether a listener finds sharing's secret where Turn On writes it.
     secret: bool,
+    /// How many sessions a listener runs at once, when not as many as it would.
+    sessions_at_once: Option<usize>,
 }
 
 impl ServeHarness {
@@ -36,7 +38,25 @@ impl ServeHarness {
             data_dir: Some(Arc::new(tempfile::tempdir().unwrap())),
             login_shell: PathBuf::from("/bin/sh"),
             secret: true,
+            sessions_at_once: None,
         }
+    }
+
+    /// Start each listener running no more than `count` sessions at once.
+    #[must_use]
+    pub const fn with_sessions_at_once(mut self, count: usize) -> Self {
+        self.sessions_at_once = Some(count);
+        self
+    }
+
+    /// Make each of `accounts` one a person signs in to on the listener's Mac, from
+    /// now on.
+    pub fn accounts_are(&self, accounts: &[&str]) {
+        std::fs::write(self.accounts(), as_dscl_prints(accounts)).unwrap();
+    }
+
+    fn accounts(&self) -> PathBuf {
+        self.home.path().join("accounts.plist")
     }
 
     /// Start each listener with no secret where Turn On writes it.
@@ -853,9 +873,11 @@ impl ServeHarness {
         if deadlines == Deadlines::Told {
             command.env("TRUNK_SERVE_DEADLINES", "input");
         }
-        let records = self.home.path().join("accounts.plist");
-        std::fs::write(&records, as_dscl_prints(accounts)).unwrap();
-        command.env("TRUNK_ACCOUNTS", &records);
+        self.accounts_are(accounts);
+        command.env("TRUNK_ACCOUNTS", self.accounts());
+        if let Some(count) = self.sessions_at_once {
+            command.env("TRUNK_SERVE_SESSIONS", count.to_string());
+        }
         if self.secret {
             let data_dir = self
                 .data_dir
