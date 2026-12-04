@@ -3,6 +3,7 @@
 
 use ratatui::Frame;
 use ratatui::buffer::CellWidth;
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
@@ -18,6 +19,8 @@ use crate::{labels, theme};
 
 mod diff_pane;
 mod keys;
+
+use keys::{named, plain};
 
 const WIDE_TERMINAL: u16 = 120;
 const WIDE_SIDEBAR: u16 = 32;
@@ -240,7 +243,8 @@ fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
     let mut spans = Vec::new();
     let mut used = 1;
     for &(keys, meaning) in hints {
-        let end = used + keys.chars().count() + 1 + meaning.chars().count();
+        let keys = keys::spelt(keys);
+        let end = used + cells(&keys) + 1 + cells(meaning);
         if end > room {
             break;
         }
@@ -253,43 +257,58 @@ fn hint_spans(hints: &[Hint], room: usize, words: Style) -> Vec<Span<'static>> {
 }
 
 /// A key and what it does.
-type Hint = (&'static str, &'static str);
+type Hint = (&'static [KeyEvent], &'static str);
+
+const HELP: &[KeyEvent] = &[plain('?')];
+const MOVE: &[KeyEvent] = &[plain('j'), plain('k')];
+const OPEN: &[KeyEvent] = &[named(KeyCode::Enter)];
+const BACK: &[KeyEvent] = &[named(KeyCode::Esc)];
+const FIND: &[KeyEvent] = &[plain('/')];
+const MATCHES: &[KeyEvent] = &[plain('n'), plain('N')];
+const PANES: &[KeyEvent] = &[plain('h'), plain('l')];
+const HIDE: &[KeyEvent] = &[plain('['), plain(']')];
+const CLOSE: &[KeyEvent] = &[plain('q')];
+const FILES: &[KeyEvent] = &[plain('J'), plain('K')];
+const HUNKS: &[KeyEvent] = &[plain('}'), plain('{')];
+const EDIT: &[KeyEvent] = &[plain('e')];
+const STAGE: &[KeyEvent] = &[plain('s')];
+const UNSTAGE: &[KeyEvent] = &[plain('u')];
 
 /// The keys worth knowing in the focused pane, most needed first, since a narrow footer
 /// keeps only the first. `?` lists them all.
 fn hints(app: &App) -> Vec<Hint> {
     match app.focus {
         Focus::Graph => [
-            ("?", "keys"),
-            ("j/k", "move"),
-            ("enter", "files"),
-            ("/", "find"),
+            (HELP, "keys"),
+            (MOVE, "move"),
+            (OPEN, "files"),
+            (FIND, "find"),
         ]
         .into_iter()
-        .chain(app.searched().then_some(("n/N", "next")))
-        .chain([("h/l", "pane"), ("[ ]", "hide"), ("q", "quit")])
+        .chain(app.searched().then_some((MATCHES, "next")))
+        .chain([(PANES, "pane"), (HIDE, "hide"), (CLOSE, "quit")])
         .collect(),
         Focus::Sidebar => vec![
-            ("?", "keys"),
-            ("j/k", "move"),
-            ("enter", "show"),
-            ("esc", "back"),
-            ("h/l", "pane"),
+            (HELP, "keys"),
+            (MOVE, "move"),
+            (OPEN, "show"),
+            (BACK, "back"),
+            (PANES, "pane"),
         ],
-        Focus::Detail => [("?", "keys"), ("j/k", "file"), ("enter", "diff")]
+        Focus::Detail => [(HELP, "keys"), (MOVE, "file"), (OPEN, "diff")]
             .into_iter()
             .chain(staging_hint(app.staging_offered()))
-            .chain([("e", "edit"), ("esc", "back"), ("h/l", "pane")])
+            .chain([(EDIT, "edit"), (BACK, "back"), (PANES, "pane")])
             .collect(),
         Focus::Diff => [
-            ("?", "keys"),
-            ("j/k", "move"),
-            ("J/K", "file"),
-            ("}/{", "hunk"),
+            (HELP, "keys"),
+            (MOVE, "move"),
+            (FILES, "file"),
+            (HUNKS, "hunk"),
         ]
         .into_iter()
         .chain(staging_hint(app.staging_offered()))
-        .chain([("e", "edit"), ("esc", "back")])
+        .chain([(EDIT, "edit"), (BACK, "back")])
         .collect(),
     }
 }
@@ -297,10 +316,10 @@ fn hints(app: &App) -> Vec<Hint> {
 /// The key that does `staging`, when there is one to do.
 fn staging_hint(staging: Option<Staging>) -> Option<Hint> {
     match staging? {
-        Staging::Stage(Part::File(_)) => Some(("s", "stage")),
-        Staging::Unstage(Part::File(_)) => Some(("u", "unstage")),
-        Staging::Stage(Part::Hunk(..)) => Some(("s", "stage hunk")),
-        Staging::Unstage(Part::Hunk(..)) => Some(("u", "unstage hunk")),
+        Staging::Stage(Part::File(_)) => Some((STAGE, "stage")),
+        Staging::Unstage(Part::File(_)) => Some((UNSTAGE, "unstage")),
+        Staging::Stage(Part::Hunk(..)) => Some((STAGE, "stage hunk")),
+        Staging::Unstage(Part::Hunk(..)) => Some((UNSTAGE, "unstage hunk")),
     }
 }
 
@@ -1217,7 +1236,7 @@ mod tests {
     use ratatui::layout::{Position, Rect};
     use ratatui::style::Style;
 
-    use super::{draw, page};
+    use super::{draw, hints, keys, page};
     use crate::app::{Action, App, Motion, Notice};
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
@@ -1382,7 +1401,7 @@ mod tests {
 
         assert!(
             hints.starts_with(
-                " ? keys   j/k move   enter files   / find   h/l pane   [ ] hide   q quit "
+                " ? keys   j/k move   enter files   / find   h/l pane   [/] hide   q quit "
             ),
             "{hints:?}"
         );
@@ -1533,15 +1552,25 @@ mod tests {
         );
     }
 
+    /// An app on uncommitted changes with `a.rs` open in the diff from `changeset`, after
+    /// `moves` among the files.
+    fn wip_diff_app(moves: &[Action], changeset: Changeset) -> App {
+        let mut app = wip_app(uncommitted(Vec::new()));
+        app.apply(Action::FocusRight, 1);
+        for &action in moves {
+            app.apply(action, 1);
+        }
+        app.apply(Action::Open, 1);
+        app.show_diff(changeset, "a.rs".into(), Ok(sample_diff()));
+
+        app
+    }
+
     macro_rules! wip_diff_footer_cases {
         ($($name:ident: [$($move:expr),*], $changeset:expr => $expected:expr,)*) => {$(
             #[test]
             fn $name() {
-                let mut app = wip_app(uncommitted(Vec::new()));
-                app.apply(Action::FocusRight, 1);
-                $(app.apply($move, 1);)*
-                app.apply(Action::Open, 1);
-                app.show_diff($changeset, "a.rs".into(), Ok(sample_diff()));
+                let mut app = wip_diff_app(&[$($move),*], $changeset);
 
                 let hints = footer(&mut app);
 
@@ -1556,6 +1585,55 @@ mod tests {
         the_footer_in_a_staged_diff_offers_to_unstage_the_hunk_under_the_cursor:
             [Action::Move(Motion::Down), Action::Move(Motion::Down)], Changeset::Staged
             => " ? keys   j/k move   J/K file   }/{ hunk   u unstage hunk   e edit   esc back ",
+    }
+
+    macro_rules! hint_key_cases {
+        ($($name:ident: $app:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let app = $app;
+
+                let idle: Vec<String> = hints(&app)
+                    .into_iter()
+                    .flat_map(|(named, _)| named)
+                    .filter(|&&key| keymap::action(key).is_none())
+                    .map(|key| keys::spelt(std::slice::from_ref(key)))
+                    .collect();
+
+                assert_eq!(idle, Vec::<String>::new());
+            }
+        )*};
+    }
+
+    hint_key_cases! {
+        every_key_the_graph_hints_does_something: app(),
+        every_key_the_graph_hints_after_a_search_does_something: {
+            let mut app = app();
+            typed(&mut app, "/add<enter>");
+            app
+        },
+        every_key_the_sidebar_hints_does_something: {
+            let mut app = app();
+            app.apply(Action::FocusLeft, 1);
+            app
+        },
+        every_key_an_unstaged_file_hints_does_something: {
+            let mut app = wip_app(uncommitted(Vec::new()));
+            app.apply(Action::FocusRight, 1);
+            app
+        },
+        every_key_a_staged_file_hints_does_something: {
+            let mut app = wip_app(uncommitted(Vec::new()));
+            app.apply(Action::FocusRight, 1);
+            app.apply(Action::Move(Motion::Down), 1);
+            app.apply(Action::Move(Motion::Down), 1);
+            app
+        },
+        every_key_an_unstaged_diff_hints_does_something: wip_diff_app(&[], Changeset::Unstaged),
+        every_key_a_staged_diff_hints_does_something: wip_diff_app(
+            &[Action::Move(Motion::Down), Action::Move(Motion::Down)],
+            Changeset::Staged,
+        ),
     }
 
     #[test]
