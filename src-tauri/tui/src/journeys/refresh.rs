@@ -21,6 +21,27 @@ fn a_wake_for_the_next_minute_does_not_read_the_repository_again() {
 }
 
 #[test]
+fn a_capital_r_in_the_wake_of_a_reported_change_leaves_no_read_for_the_next_wake() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.press_as_the_repository_changes("R");
+    session.commit(&[("c.txt", Some("new\n"))], "third: add c");
+
+    session.tick();
+
+    assert!(!session.shows("third: add c"), "{}", session.dump());
+}
+
+#[test]
+fn a_capital_r_reads_a_change_the_watch_did_not_report() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.commit(&[("c.txt", Some("new\n"))], "third: add c");
+
+    session.press("R");
+
+    assert!(session.shows("third: add c"), "{}", session.dump());
+}
+
+#[test]
 fn a_watch_that_could_not_start_says_so_in_the_footer() {
     let mut session = Session::open(two_files_changed(), 150, 30);
 

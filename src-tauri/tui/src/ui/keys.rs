@@ -20,6 +20,7 @@ const KEYS: &[(&str, &str)] = &[
     ("J/K", "next or previous file"),
     ("}/{", "next or previous hunk"),
     ("e", "open the file in the editor"),
+    ("R", "read the repository again"),
     ("h/l ←/→", "the pane to the left or right"),
     ("tab/S-tab", "cycle the panes"),
     ("[ ]", "hide the sidebar or the detail"),

@@ -132,7 +132,8 @@ where
         if app.quit {
             return Ok(Next::Quit);
         }
-        if changed {
+        let asked = app.take_refresh();
+        if changed || asked {
             repo.refresh(app);
         }
 

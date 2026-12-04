@@ -153,6 +153,13 @@ impl Session {
         std::fs::rename(root.join("hidden.git"), root.join(".git")).unwrap();
     }
 
+    /// Types `keys` and wakes the loop once for them and for a change the watch saw, as
+    /// when both arrive while the loop is busy.
+    fn press_as_the_repository_changes(&mut self, keys: &str) {
+        self.screen.input.type_keys(keys);
+        self.wake(vec![Cause::Input, Cause::Watch(Report::Changed)]);
+    }
+
     /// Wakes the loop as the watch does when it sees the repository change.
     fn refresh(&mut self) {
         self.wake(vec![Cause::Watch(Report::Changed)]);

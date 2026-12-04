@@ -91,7 +91,8 @@ Taken from Trunk's watcher, with its reasons:
   stopping one waits on it too, so the watch is registered on a thread of its own and is
   never stopped: it ends with the process.
 - A watch that cannot start says so in the footer, rather than leave a view that has
-  quietly stopped following the repository.
+  quietly stopped following the repository. `R` reloads on demand, for that case and for
+  a change the rules above drop that the reader wants to see.
 
 Left out, because they serve the GUI's own writes and its frontend: the write-gate wait,
 pull's pending-batch cover, and the frontend's coalescer.

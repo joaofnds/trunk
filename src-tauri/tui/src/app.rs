@@ -98,9 +98,21 @@ pub enum Action {
     Close,
     /// Asks to open the selected file in the editor.
     Edit,
+    /// Asks to read the repository again.
+    Refresh,
     /// Lists every key until the next key.
     Help,
     Quit,
+}
+
+/// What the reader asked of the loop that the app cannot do itself, each kept until the
+/// loop takes it.
+#[derive(Debug, Default)]
+struct Asked {
+    /// The file to open in the editor.
+    edit: Option<Edit>,
+    /// Whether to read the repository again.
+    refresh: bool,
 }
 
 /// A file of the working tree to open in the editor, by its path from the root, at a
@@ -224,8 +236,7 @@ pub struct App {
     help: bool,
     /// Every notice still in force, oldest first. The footer shows the newest.
     notices: Vec<Notice>,
-    /// The file asked to open in the editor, until the loop takes it.
-    edit: Option<Edit>,
+    asked: Asked,
     pub quit: bool,
 }
 
@@ -268,7 +279,7 @@ impl App {
             detail_file: 0,
             diff_offset: 0,
             notices: Vec::new(),
-            edit: None,
+            asked: Asked::default(),
             quit: false,
         }
     }
@@ -289,7 +300,12 @@ impl App {
 
     /// Takes the file asked to open in the editor, if one was.
     pub const fn take_edit(&mut self) -> Option<Edit> {
-        self.edit.take()
+        self.asked.edit.take()
+    }
+
+    /// Takes whether the reader asked to read the repository again.
+    pub const fn take_refresh(&mut self) -> bool {
+        mem::replace(&mut self.asked.refresh, false)
     }
 
     /// Takes the repository's refs and history as they are now, keeping the reader's
@@ -551,9 +567,10 @@ impl App {
         match action {
             Action::Help => self.help = true,
             Action::Quit => self.quit = true,
+            Action::Refresh => self.asked.refresh = true,
             Action::Edit => match self.focus {
                 Focus::Detail | Focus::Diff => {
-                    self.edit = self.diff_file().map(|file| Edit {
+                    self.asked.edit = self.diff_file().map(|file| Edit {
                         path: file.path.clone(),
                         line: self.line_on_top(),
                     });
@@ -843,6 +860,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::Back
         | Action::Close
         | Action::Edit
+        | Action::Refresh
         | Action::Help
         | Action::Quit => current,
     }

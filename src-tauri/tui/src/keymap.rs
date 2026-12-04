@@ -33,6 +33,7 @@ pub const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('q') => Some(Action::Close),
         KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Char('?') => Some(Action::Help),
+        KeyCode::Char('R') => Some(Action::Refresh),
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
@@ -183,6 +184,13 @@ mod tests {
     #[test]
     fn e_edits_the_selected_file() {
         assert_eq!(action(key(KeyCode::Char('e'))), Some(Action::Edit));
+    }
+
+    #[test]
+    fn a_capital_r_reads_the_repository_again() {
+        let capital_r = KeyEvent::new(KeyCode::Char('R'), KeyModifiers::SHIFT);
+
+        assert_eq!(action(capital_r), Some(Action::Refresh));
     }
 
     #[test]

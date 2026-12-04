@@ -26,6 +26,7 @@ the same way. The footer shows the keys for the pane you are in.
 | `e` | Open the file in your editor, the one git would open, at the diff's top line when the diff is open. The app takes the terminal back when the editor closes |
 | `h` `l`, Left Right | Focus the pane to the left or the right |
 | Tab, Shift-Tab | Cycle the panes to the right or the left |
+| `R` | Read the repository again, for a change the app did not see. It follows changes on its own, and the footer says when it cannot |
 | `[` | Hide or show the sidebar |
 | `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
 | Enter | On a commit, go to its files. On a file, open its diff in the graph's place. In the sidebar, select the ref's commit in the graph |
