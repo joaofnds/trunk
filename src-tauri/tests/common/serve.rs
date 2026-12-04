@@ -1180,19 +1180,22 @@ impl Listening {
     }
 
     /// Wait until the listener says it listens again, as it does once it has
-    /// replaced itself, and reach it where it listens now.
-    pub fn listening_again(&mut self) {
+    /// replaced itself, reach it where it listens now, and return what it said
+    /// before that, from where the test last read.
+    pub fn listening_again(&mut self) -> Vec<String> {
+        let mut before = Vec::new();
         loop {
             let line = self
                 .lines
                 .recv_timeout(DEADLINE)
                 .expect("the listener says more");
             let again = line.strip_prefix("listening on ").map(str::to_owned);
-            self.said.push(line);
+            self.said.push(line.clone());
             if let Some(address) = again {
                 self.address = address;
-                return;
+                return before;
             }
+            before.push(line);
         }
     }
 

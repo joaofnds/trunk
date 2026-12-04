@@ -860,6 +860,25 @@ fn a_listener_whose_trunk_was_updated_while_a_hook_holds_a_session_starts_again_
 }
 
 #[test]
+fn a_listener_whose_trunk_was_updated_starts_again_only_once_its_sessions_have_ended() {
+    let repository = repository();
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    let (hook, _commit) = commit_held_by_a_hook(&mut viewer, &repository);
+    let session = listening.sessions(1)[0];
+    harness.update_trunk();
+    let refused = listening.upgrade(OWNER).err();
+
+    hook.let_go();
+    let said = listening.listening_again();
+
+    let ended = format!("session {session} ended");
+    assert_eq!(refused, Some(503));
+    assert!(said.iter().any(|line| line.starts_with(&ended)), "{said:?}");
+}
+
+#[test]
 fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_as_the_new_one() {
     let harness = harness().with_a_trunk_of_its_own();
     let mut listening = harness.listen();
