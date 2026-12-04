@@ -65,6 +65,9 @@ trunk-update-release = { path = "update-release" }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "system-proxy"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 sha2 = "0.10"
+# Already in the tree through syntect and tauri, at this version. Reads what dscl
+# prints and the login window's preferences, and writes the LaunchAgent.
+plist = "1.10"
 semver = "1"
 comrak = "0.59"
 clap = { version = "4", features = ["derive"] }

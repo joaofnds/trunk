@@ -474,14 +474,16 @@ pub fn run(arguments: &[String]) -> i32 {
             );
             return 1;
         };
-        let deadlines = listen::Deadlines::from_environment(|name| std::env::var(name).ok());
-        return listen::run(
-            port,
-            listen::Admission {
-                tailscale,
-                deadlines,
-            },
-        );
+        let variable = |name: &str| std::env::var(name).ok();
+        let admission = listen::Admission {
+            tailscale,
+            deadlines: listen::Deadlines::from_environment(variable),
+        };
+        let start = listen::Start {
+            directory: crate::sharing::accounts::Directory::from_environment(variable),
+            last_exit: crate::sharing::last_exit::path(&context.config().identifier),
+        };
+        return listen::run(port, admission, &start);
     }
 
     match serve_standard_streams(&home) {

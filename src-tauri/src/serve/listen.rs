@@ -8,6 +8,7 @@
 //! input of a session ends.
 
 use std::collections::HashSet;
+use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -24,10 +25,15 @@ use tokio_tungstenite::tungstenite::protocol::Role;
 
 use super::door::{self, Refused};
 use super::wire::{self, MESSAGE_BYTES};
+use crate::sharing::accounts::Directory;
+use crate::sharing::last_exit;
 use crate::tailscale::Tailscale;
 
 /// How long a connection is given to send its request head.
 const TIME_FOR_A_HEAD: Duration = Duration::from_secs(10);
+
+/// How long macOS is given to list its accounts. dscl lists them in about 10 ms.
+const TIME_FOR_THE_ACCOUNTS: Duration = Duration::from_secs(5);
 
 /// How long the Tailscale client is given to say how this machine stands. It answers
 /// from the daemon beside it, so one that takes longer is stuck.
@@ -38,6 +44,8 @@ const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
 pub enum Deadline {
     /// A connection's request head.
     Head,
+    /// macOS's list of its accounts, read at start.
+    Accounts,
     /// The Tailscale client's status.
     Tailscale,
 }
@@ -46,6 +54,7 @@ impl Deadline {
     const fn duration(self) -> Duration {
         match self {
             Self::Head => TIME_FOR_A_HEAD,
+            Self::Accounts => TIME_FOR_THE_ACCOUNTS,
             Self::Tailscale => TIME_FOR_TAILSCALE,
         }
     }
@@ -83,8 +92,8 @@ impl Deadlines {
         Self::by_the_clock()
     }
 
-    /// Each deadline passes when a test writes its name, `head` or `tailscale`, as a
-    /// line to the listener's standard input. A name written while nothing waits on
+    /// Each deadline passes when a test writes its name, `head`, `accounts` or
+    /// `tailscale`, as a line to the listener's standard input. A name written while nothing waits on
     /// that deadline passes the next wait on it.
     #[cfg(feature = "test-util")]
     #[must_use]
@@ -114,6 +123,7 @@ mod told {
     /// The deadlines a test has said passed and no wait has taken yet, by name.
     pub struct Told {
         head: Semaphore,
+        accounts: Semaphore,
         tailscale: Semaphore,
     }
 
@@ -122,6 +132,7 @@ mod told {
         pub fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
             let told = Arc::new(Self {
                 head: Semaphore::new(0),
+                accounts: Semaphore::new(0),
                 tailscale: Semaphore::new(0),
             });
             let telling = Arc::clone(&told);
@@ -130,6 +141,7 @@ mod told {
                     let Ok(line) = line else { return };
                     let deadline = match line.trim() {
                         "head" => Deadline::Head,
+                        "accounts" => Deadline::Accounts,
                         "tailscale" => Deadline::Tailscale,
                         _ => continue,
                     };
@@ -149,6 +161,7 @@ mod told {
         const fn of(&self, deadline: Deadline) -> &Semaphore {
             match deadline {
                 Deadline::Head => &self.head,
+                Deadline::Accounts => &self.accounts,
                 Deadline::Tailscale => &self.tailscale,
             }
         }
@@ -162,30 +175,56 @@ pub struct Admission {
     pub deadlines: Deadlines,
 }
 
+/// What the listener checks before it listens, and where it says why it exited.
+pub struct Start {
+    /// The accounts on this Mac, of which only one may count.
+    pub directory: Directory,
+    /// The last-exit line.
+    pub last_exit: PathBuf,
+}
+
 /// How many connections are let in or refused at once. One more is closed at once,
 /// so a caller that opens connections faster than they are refused holds no more
 /// than these, each with one Tailscale client asked how the machine stands.
 const ADMITTED_AT_ONCE: usize = 8;
 
 /// Listen on the loopback interface at `port`, any free one for 0, until a signal
-/// ends the listener, and return the exit status.
+/// ends the listener, when `start` lets it, and return the exit status. The
+/// last-exit line says why it exited.
 #[must_use]
-pub fn run(port: u16, admission: Admission) -> i32 {
-    tauri::async_runtime::block_on(async move {
-        match listen(port, admission).await {
-            Ok(()) => 0,
-            Err(error) => {
-                eprintln!("trunk serve: {error}");
-                1
-            }
+pub fn run(port: u16, admission: Admission, start: &Start) -> i32 {
+    let ended = tauri::async_runtime::block_on(listen(port, admission, &start.directory));
+    let (code, reason) = match ended {
+        Ok(()) => (0, "ended when told to".to_owned()),
+        Err(error) => {
+            eprintln!("trunk serve: {error}");
+            (1, error.to_string())
         }
-    })
+    };
+    if let Err(error) = last_exit::write(&start.last_exit, &reason) {
+        eprintln!("trunk serve: why it exited could not be written down: {error}");
+    }
+
+    code
 }
 
-async fn listen(port: u16, admission: Admission) -> std::io::Result<()> {
+async fn listen(port: u16, admission: Admission, directory: &Directory) -> std::io::Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
+    let counted = directory
+        .counted(admission.deadlines.passed(Deadline::Accounts))
+        .await?;
+    if counted.len() > 1 {
+        let names: Vec<&str> = counted
+            .iter()
+            .map(|account| account.name.as_str())
+            .collect();
+        return Err(std::io::Error::other(format!(
+            "this Mac does not share, as more than one account can sign in to it: {}",
+            names.join(", ")
+        )));
+    }
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
     let sessions = Sessions::default();
@@ -209,11 +248,12 @@ async fn listen(port: u16, admission: Admission) -> std::io::Result<()> {
 
     drop(listener);
     sessions.end_each();
+    let told_again = || std::io::Error::other("told again to end while its sessions ended");
     tokio::select! {
         () = sessions.all_ended() => Ok(()),
-        _ = terminate.recv() => std::process::exit(1),
-        _ = interrupt.recv() => std::process::exit(1),
-        _ = hangup.recv() => std::process::exit(1),
+        _ = terminate.recv() => Err(told_again()),
+        _ = interrupt.recv() => Err(told_again()),
+        _ = hangup.recv() => Err(told_again()),
     }
 }
 

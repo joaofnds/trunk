@@ -685,6 +685,31 @@ fn a_listener_refuses_an_upgrade_serve_forwarded_from_its_own_machine() {
 }
 
 #[test]
+fn a_listener_on_a_mac_with_another_account_a_person_signs_in_to_never_listens_and_says_why() {
+    let harness = harness();
+
+    let (status, said) = harness.listener_exit(&["ada", "eve"]);
+
+    assert_eq!(status.code(), Some(1));
+    assert!(!said.contains("listening on"), "{said}");
+    let why = harness
+        .last_exit()
+        .expect("the listener says why it exited");
+    assert!(why.contains("ada") && why.contains("eve"), "{why}");
+}
+
+#[test]
+fn a_listener_told_to_end_says_so_in_its_last_exit() {
+    let harness = harness();
+    let mut listening = harness.listen();
+
+    listening.server.terminate();
+
+    assert!(listening.server.exit().success());
+    assert_eq!(harness.last_exit().as_deref(), Some("ended when told to"));
+}
+
+#[test]
 fn a_listener_closes_a_connection_whose_request_has_not_arrived_when_its_deadline_passes() {
     let mut listening = harness().listen_with(Deadlines::Told);
     let mut silent = listening.connect_saying_nothing();

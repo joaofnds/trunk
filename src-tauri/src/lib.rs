@@ -27,6 +27,7 @@ pub mod tailscale;
 pub use trunk_git::ref_state;
 pub mod remote_ops;
 pub mod serve;
+pub mod sharing;
 pub mod shell_env;
 pub mod state;
 mod storage;

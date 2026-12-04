@@ -338,6 +338,7 @@ export class Tailnet {
 				...this.otherMachine,
 				TRUNK_TAILSCALE: join(process.cwd(), TAILSCALE_STAND_IN),
 				TAILSCALE_STAND_IN_STATUS: this.status(machine, "the owner"),
+				TRUNK_ACCOUNTS: this.accounts(),
 			},
 			stdio: ["ignore", "pipe", "pipe"],
 		});
@@ -363,6 +364,18 @@ export class Tailnet {
 				),
 			);
 		});
+	}
+
+	/** Writes the accounts every machine has, one a person signs in to, as dscl
+	 *  prints them, and returns where. */
+	private accounts(): string {
+		const path = join(this.directory, "accounts.plist");
+		writeFileSync(
+			path,
+			'<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><array><dict><key>dsAttrTypeStandard:AuthenticationAuthority</key><array><string>;ShadowHash;</string></array><key>dsAttrTypeStandard:RecordName</key><array><string>ada</string></array><key>dsAttrTypeStandard:UniqueID</key><array><string>501</string></array></dict></array></plist>\n',
+		);
+
+		return path;
 	}
 
 	/** Writes how `machine` stands on the tailnet, signed in as `signedIn` is, with
