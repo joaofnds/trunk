@@ -74,3 +74,59 @@ fn centred(area: Rect, width: usize, height: usize) -> Rect {
         height,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
+    use ratatui::layout::Rect;
+
+    use super::{KEYS, centred, draw};
+
+    #[test]
+    fn a_box_sits_in_the_middle_of_an_area_that_starts_away_from_the_origin() {
+        let area = Rect::new(10, 20, 100, 30);
+
+        assert_eq!(centred(area, 40, 10), Rect::new(40, 30, 40, 10));
+    }
+
+    #[test]
+    fn a_box_larger_than_the_area_shrinks_to_fill_it() {
+        let area = Rect::new(3, 4, 10, 5);
+
+        assert_eq!(centred(area, 40, 10), area);
+    }
+
+    /// The column and row of the first cell drawn as `corner`.
+    fn find(rows: &[Vec<String>], corner: &str) -> (usize, usize) {
+        rows.iter()
+            .enumerate()
+            .find_map(|(y, row)| row.iter().position(|cell| cell == corner).map(|x| (x, y)))
+            .unwrap()
+    }
+
+    #[test]
+    fn the_list_is_centred_one_row_a_key_and_as_wide_as_its_longest_line() {
+        let mut terminal = Terminal::new(TestBackend::new(120, 40)).unwrap();
+
+        terminal.draw(|frame| draw(frame, frame.area())).unwrap();
+
+        let buffer = terminal.backend().buffer();
+        let rows: Vec<Vec<String>> = (0..40)
+            .map(|y| {
+                (0..120)
+                    .map(|x| buffer[(x, y)].symbol().to_owned())
+                    .collect()
+            })
+            .collect();
+        let (left, top) = find(&rows, "┌");
+        let (right, bottom) = find(&rows, "┘");
+        let longest: String = rows[top + 5][left..=right].concat();
+        assert_eq!(
+            (bottom - top - 1, left + right, top + bottom),
+            (KEYS.len(), 119, 39),
+            "{longest}"
+        );
+        assert!(longest.ends_with("to a diff │"), "{longest}");
+    }
+}
