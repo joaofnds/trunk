@@ -885,16 +885,17 @@ fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_
     harness.update_trunk();
 
     let refused = listening.upgrade(OWNER).err();
-
-    assert_eq!(refused, Some(503));
     listening.listening_again();
-    assert!(
-        listening.server.is_running(),
-        "the process started is the one listening again"
-    );
-    listening
+    let _viewer = listening
         .upgrade(OWNER)
         .expect("the new Trunk lets the owner in");
+    let session = listening.sessions(1)[0];
+
+    assert_eq!(refused, Some(503));
+    assert!(
+        listening.server.is_parent_of(session),
+        "the process started is the one listening again"
+    );
 }
 
 #[test]

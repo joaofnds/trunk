@@ -315,13 +315,16 @@ impl Server {
         end(self.pid, libc::SIGTERM);
     }
 
-    /// Whether the process started has not exited, waiting for nothing.
-    pub fn is_running(&self) -> bool {
-        self.exited.is_none()
-            && matches!(
-                self.exits.try_recv(),
-                Err(std::sync::mpsc::TryRecvError::Empty)
-            )
+    /// Whether the process started is the parent of the running process `child`,
+    /// as `ps` says.
+    pub fn is_parent_of(&self, child: u32) -> bool {
+        let printed = Command::new("ps")
+            .args(["-o", "ppid=", "-p", &child.to_string()])
+            .output()
+            .expect("run ps");
+        assert!(printed.status.success(), "ps knows no process {child}");
+
+        String::from_utf8_lossy(&printed.stdout).trim() == self.pid.to_string()
     }
 
     /// Wait for the process to exit.
