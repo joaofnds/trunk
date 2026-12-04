@@ -10,13 +10,13 @@
 use std::fmt::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
 use trunk_tui::app::Action;
+use trunk_tui::clock;
 use trunk_tui::rails::Glyphs;
 use trunk_tui::{loader, terminal, ui};
 
@@ -69,10 +69,7 @@ fn main() -> ExitCode {
     }
     repository.show_wanted(&mut app);
 
-    let now_minute = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs() / 60);
-    let now_minute = i64::try_from(now_minute).unwrap_or(i64::MAX);
+    let now_minute = clock::minute_of(clock::since_epoch());
     let mut terminal = Terminal::new(TestBackend::new(width, height)).expect("test backend");
     terminal
         .draw(|frame| ui::draw(frame, &mut app, now_minute))

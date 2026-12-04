@@ -1,11 +1,10 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use ratatui::crossterm::event::{self, Event};
 use ratatui::layout::Rect;
 use trunk_tui::app::App;
-use trunk_tui::{keymap, loader, terminal, ui};
+use trunk_tui::{clock, keymap, loader, terminal, ui};
 
 fn main() -> ExitCode {
     let path = std::env::args_os()
@@ -43,7 +42,7 @@ fn run(
         repo.show_wanted(app);
         let size = terminal.size()?;
         let area = Rect::new(0, 0, size.width, size.height);
-        terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;
+        terminal.draw(|frame| ui::draw(frame, app, clock::minute_of(clock::since_epoch())))?;
 
         if let Event::Key(key) = event::read()? {
             keymap::press(app, key, area);
@@ -51,12 +50,4 @@ fn run(
     }
 
     Ok(())
-}
-
-fn now_minute() -> i64 {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs());
-
-    i64::try_from(seconds / 60).unwrap_or(i64::MAX)
 }

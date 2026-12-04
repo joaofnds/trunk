@@ -1,0 +1,8 @@
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::Instant::elapsed", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::SystemTime::now", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::time::SystemTime::elapsed", reason = "take the time as an argument, so a test can drive it" },
+    { path = "std::thread::sleep", reason = "wait on something to observe: a channel, a barrier or a tick the test drives" },
+    { path = "ratatui_core::terminal::Terminal::clear", reason = "it asks the terminal for the cursor, which waits on crossterm's reader while the event stream holds it; resize the terminal to redraw it whole" },
+]

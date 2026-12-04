@@ -6,10 +6,11 @@
 //! which is built on Ghostty's library.
 
 use std::io::{IsTerminal, Write};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
+use crate::clock::Stopwatch;
 use crate::rails::Glyphs;
 
 /// Overrides the choice: `branch` or `box`.
@@ -84,11 +85,11 @@ fn ask_version() -> std::io::Result<Vec<u8>> {
     stdout.flush()?;
 
     let stdin = rustix::stdio::stdin();
-    let deadline = Instant::now() + PATIENCE;
+    let waited = Stopwatch::start();
     let mut reply = Vec::new();
     let mut chunk = [0_u8; 256];
     while !answered_attributes(&reply) {
-        let left = deadline.saturating_duration_since(Instant::now());
+        let left = PATIENCE.saturating_sub(waited.elapsed());
         if left.is_zero() {
             break;
         }

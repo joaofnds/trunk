@@ -5,6 +5,6 @@ rust = "1.99.1"
 description = "Formatting, lints and tests, everything a commit needs to pass"
 run = [
   "cargo fmt --check",
-  "cargo clippy --all-targets",
+  "cargo clippy --all-targets -- --deny warnings",
   "cargo test",
 ]
