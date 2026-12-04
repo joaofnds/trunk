@@ -152,7 +152,7 @@ fn route_changes<R: Runtime>(
     };
     let mut relevant = Vec::new();
     let mut worktree = changed.is_empty();
-    let ignores = ignores.view(watched);
+    let ignores = ignores.view().ok();
 
     for path in changed {
         match git.map_or(PathKind::Worktree, |git| git.classify(&path)) {
@@ -160,7 +160,7 @@ fn route_changes<R: Runtime>(
             PathKind::Worktree
                 if ignores
                     .as_ref()
-                    .is_some_and(|ignores| ignores.ignores(&path, roots)) => {}
+                    .is_some_and(|ignores| ignores.ignores(&path)) => {}
             PathKind::Refs => relevant.push(path),
             PathKind::Index | PathKind::GitState | PathKind::Worktree => {
                 worktree = true;
@@ -523,7 +523,7 @@ impl WatcherState {
             &root_forms(path),
             git.as_ref(),
             changed,
-            &mut Ignores::default(),
+            &mut Ignores::of(path),
             app,
             &self.pending_refs,
         );
@@ -646,7 +646,7 @@ where
     let pending = Arc::clone(&state.pending_refs);
 
     let mut repo_watcher = RepoWatcher::start(writers, move || {
-        let mut ignores = Ignores::default();
+        let mut ignores = Ignores::of(&watched);
         move |changed| match route_changes(
             &watched,
             &roots,
@@ -737,7 +737,7 @@ mod tests {
                 std::slice::from_ref(&root),
                 Some(&git),
                 vec![git.common().join(path)],
-                &mut Ignores::default(),
+                &mut Ignores::of(&root),
                 app.handle(),
                 &Arc::default(),
             );

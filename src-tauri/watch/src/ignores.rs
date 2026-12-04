@@ -5,14 +5,19 @@ use std::path::{Component, Path, PathBuf};
 
 use git2::{ErrorCode, Index, Repository};
 
-/// Answers whether git ignores a worktree path.
+use crate::roots::root_forms;
+
+/// Answers whether git ignores a path of one worktree.
 ///
 /// It keeps the index between batches, because parsing it is what an answer costs. Each
 /// batch opens the repository afresh, so the config and the ignore files read as they are
 /// now, and libgit2 parses the kept index again only when its file changed, the case
 /// setting it was parsed under changed, or its file is gone.
-#[derive(Default)]
-pub struct Ignores(Option<KeptIndex>);
+pub struct Ignores {
+    worktree: PathBuf,
+    forms: Vec<PathBuf>,
+    kept: Option<KeptIndex>,
+}
 
 struct KeptIndex {
     index: Index,
@@ -23,34 +28,51 @@ struct KeptIndex {
 pub struct IgnoreView<'a> {
     repo: Repository,
     index: &'a Index,
+    forms: &'a [PathBuf],
 }
 
 impl Ignores {
-    /// `None` when the repository at `workdir`, its configuration or its index will not
-    /// read, and then the batch is taken whole.
-    pub fn view(&mut self, workdir: &Path) -> Option<IgnoreView<'_>> {
-        let repo = Repository::open(workdir).ok()?;
+    /// Answers for the worktree at `worktree`, about paths under any form of it a reported
+    /// event may carry.
+    #[must_use]
+    pub fn of(worktree: &Path) -> Self {
+        Self {
+            worktree: worktree.to_owned(),
+            forms: root_forms(worktree),
+            kept: None,
+        }
+    }
+
+    /// This batch's answers.
+    ///
+    /// # Errors
+    ///
+    /// Returns libgit2's error when the repository, its configuration or its index will
+    /// not read. No answer is known then, so a caller takes the batch whole.
+    pub fn view(&mut self) -> Result<IgnoreView<'_>, git2::Error> {
+        let repo = Repository::open(&self.worktree)?;
         let ignore_case = match ignore_case(&repo) {
             Ok(ignore_case) => ignore_case,
             Err(error) if error.code() == ErrorCode::NotFound => false,
-            Err(_) => return None,
+            Err(error) => return Err(error),
         };
-        let reusable = self.0.take().filter(|kept| {
+        let reusable = self.kept.take().filter(|kept| {
             kept.ignore_case == ignore_case && kept.index.path().is_some_and(Path::exists)
         });
         let mut kept = match reusable {
             Some(kept) => kept,
             None => KeptIndex {
-                index: repo.index().ok()?,
+                index: repo.index()?,
                 ignore_case,
             },
         };
 
-        kept.index.read(false).ok()?;
-        let kept = self.0.insert(kept);
-        Some(IgnoreView {
+        kept.index.read(false)?;
+        let kept = self.kept.insert(kept);
+        Ok(IgnoreView {
             repo,
             index: &kept.index,
+            forms: &self.forms,
         })
     }
 }
@@ -64,11 +86,14 @@ fn ignore_case(repo: &Repository) -> Result<bool, git2::Error> {
 }
 
 impl IgnoreView<'_> {
-    /// Whether git ignores `path`, a path under one of `roots`, the forms the worktree's
-    /// own path takes.
+    /// Whether git ignores `path`. A path outside the worktree is not ignored.
     #[must_use]
-    pub fn ignores(&self, path: &Path, roots: &[PathBuf]) -> bool {
-        let Some(relative) = roots.iter().find_map(|root| path.strip_prefix(root).ok()) else {
+    pub fn ignores(&self, path: &Path) -> bool {
+        let Some(relative) = self
+            .forms
+            .iter()
+            .find_map(|form| path.strip_prefix(form).ok())
+        else {
             return false;
         };
         if is_never_ignored(relative)
@@ -132,9 +157,9 @@ fn is_never_ignored(relative: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
 
-    use git2::{Oid, Repository};
+    use git2::{ErrorClass, Oid, Repository};
     use tempfile::TempDir;
 
     use super::Ignores;
@@ -155,24 +180,27 @@ mod tests {
         dir
     }
 
+    /// Answers for the worktree at `dir`, by its canonical path.
+    fn answers_for(dir: &TempDir) -> Ignores {
+        Ignores::of(&dir.path().canonicalize().unwrap())
+    }
+
     /// Whether `answers` say the repository at `dir` ignores `relative`.
     fn ignored_by(answers: &mut Ignores, dir: &TempDir, relative: &str) -> bool {
-        let root = dir.path().canonicalize().unwrap();
+        let path = dir.path().canonicalize().unwrap().join(relative);
 
-        answers
-            .view(&root)
-            .is_some_and(|view| view.ignores(&root.join(relative), std::slice::from_ref(&root)))
+        answers.view().is_ok_and(|view| view.ignores(&path))
     }
 
     /// Whether the repository at `dir`, read afresh, ignores `relative`.
     fn ignores(dir: &TempDir, relative: &str) -> bool {
-        ignored_by(&mut Ignores::default(), dir, relative)
+        ignored_by(&mut answers_for(dir), dir, relative)
     }
 
     /// Answers for `dir` that have read it once, so a later answer comes from what the
     /// first one kept.
     fn watching(dir: &TempDir) -> Ignores {
-        let mut answers = Ignores::default();
+        let mut answers = answers_for(dir);
         ignored_by(&mut answers, dir, "target/x");
 
         answers
@@ -277,24 +305,24 @@ mod tests {
     #[test]
     fn a_path_outside_the_worktree_is_not_ignored() {
         let dir = ignoring_build_output();
-        let root = dir.path().canonicalize().unwrap();
-        let mut answers = Ignores::default();
-        let view = answers.view(&root).unwrap();
+        let mut answers = answers_for(&dir);
+        let view = answers.view().unwrap();
 
-        let ignored = view.ignores(Path::new("/elsewhere/target/x"), &[root]);
+        let ignored = view.ignores(Path::new("/elsewhere/target/x"));
 
         assert!(!ignored);
     }
 
     #[test]
-    fn a_path_under_the_roots_other_form_is_answered() {
+    fn a_path_under_the_canonical_form_of_a_root_reached_through_a_symlink_is_answered() {
         let dir = ignoring_build_output();
-        let root = dir.path().canonicalize().unwrap();
-        let other_form = PathBuf::from("/other/form/of/the/root");
-        let mut answers = Ignores::default();
-        let view = answers.view(&root).unwrap();
+        let beside = TempDir::new().unwrap();
+        let link = beside.path().join("link");
+        std::os::unix::fs::symlink(dir.path(), &link).unwrap();
+        let mut answers = Ignores::of(&link);
+        let view = answers.view().unwrap();
 
-        let ignored = view.ignores(&other_form.join("target/x"), &[root, other_form.clone()]);
+        let ignored = view.ignores(&dir.path().canonicalize().unwrap().join("target/x"));
 
         assert!(ignored);
     }
@@ -378,15 +406,17 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_answered_where_ignore_case_is_set_to_no_boolean() {
+    fn reports_the_configuration_error_where_ignore_case_is_set_to_no_boolean() {
         let dir = ignoring_build_output();
         set_config(&dir, "core.ignoreCase", "maybe");
 
-        assert!(Ignores::default().view(dir.path()).is_none());
+        let error = answers_for(&dir).view().err().map(|error| error.class());
+
+        assert_eq!(error, Some(ErrorClass::Config));
     }
 
     #[test]
-    fn nothing_is_answered_while_the_index_will_not_read() {
+    fn reports_the_index_error_while_the_index_will_not_read() {
         let dir = ignoring_build_output();
         let mut answers = watching(&dir);
 
@@ -396,13 +426,17 @@ mod tests {
         )
         .unwrap();
 
-        assert!(answers.view(dir.path()).is_none());
+        let error = answers.view().err().map(|error| error.class());
+
+        assert_eq!(error, Some(ErrorClass::Index));
     }
 
     #[test]
-    fn nothing_is_answered_where_no_repository_reads() {
+    fn reports_the_repository_error_where_no_repository_reads() {
         let dir = TempDir::new().unwrap();
 
-        assert!(Ignores::default().view(dir.path()).is_none());
+        let error = answers_for(&dir).view().err().map(|error| error.class());
+
+        assert_eq!(error, Some(ErrorClass::Repository));
     }
 }
