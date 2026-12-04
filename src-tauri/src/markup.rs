@@ -1,8 +1,8 @@
-//! Markup the window injects: HTML Trunk rendered, cleaned to what Trunk renders.
+//! Markup the window injects: HTML Trunk rendered, sanitized to what Trunk renders.
 //!
 //! The window injects it as it is, so whatever renders markup, here or on another
-//! machine, cleans it with the one policy in this module. A reply from a server on
-//! another machine is cleaned again on its arrival here, since that machine is not
+//! machine, sanitizes it with the one policy in this module. A reply from a server on
+//! another machine is sanitized again on its arrival here, since that machine is not
 //! trusted with the window
 //! (`docs/decisions/2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`).
 
@@ -49,8 +49,8 @@ pub const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 /// fold-emptied-a-block gate.
 pub const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
-/// Rendered HTML, as the window is handed it: cleaned to what Trunk renders, and
-/// named as markup on the wire so a reply from another machine is cleaned again
+/// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
+/// named as markup on the wire so a reply from another machine is sanitized again
 /// wherever in it markup sits.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Markup {
@@ -58,7 +58,7 @@ pub struct Markup {
 }
 
 impl Markup {
-    /// `html` cleaned to what Trunk renders.
+    /// `html` sanitized to what Trunk renders.
     #[must_use]
     pub fn sanitized(html: &str) -> Self {
         Self {
@@ -102,7 +102,7 @@ fn sanitize(html: &str) -> String {
     builder.clean(html).to_string()
 }
 
-/// `value` with every markup in it, at any depth, cleaned as Trunk's own is, or
+/// `value` with every markup in it, at any depth, sanitized as Trunk's own is, or
 /// `None` when a markup in it holds anything but text, which no Trunk sends.
 #[must_use]
 pub fn sanitized_within(value: Value) -> Option<Value> {
@@ -195,12 +195,12 @@ mod tests {
     }
 
     #[test]
-    fn markup_trunk_rendered_comes_through_a_second_cleaning_unchanged() {
+    fn markup_trunk_rendered_comes_through_a_second_sanitization_unchanged() {
         let rendered = trunk_rendered();
 
-        let cleaned = sanitized_within(rendered.clone());
+        let sanitized = sanitized_within(rendered.clone());
 
-        assert_eq!(cleaned, Some(rendered));
+        assert_eq!(sanitized, Some(rendered));
     }
 
     macro_rules! draws_a_checkbox {
@@ -208,9 +208,9 @@ mod tests {
             $(
                 #[test]
                 fn $name() {
-                    let cleaned = Markup::sanitized($html);
+                    let sanitized = Markup::sanitized($html);
 
-                    assert_eq!(&*cleaned, r#"<input type="checkbox">"#);
+                    assert_eq!(&*sanitized, r#"<input type="checkbox">"#);
                 }
             )*
         };

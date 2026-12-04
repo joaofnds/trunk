@@ -213,21 +213,22 @@ does not run. An `onerror` attribute was refused as `script-src-attr`, a
 `javascript:` link ran nothing, and a `style` attribute did not apply. The policy
 names `'unsafe-inline'`. Why it has no effect was not checked: the likely cause is
 that Tauri adds hashes to the policy, and a policy with a hash ignores
-`'unsafe-inline'`. A class does apply: `fixed inset-0` laid an element over the whole window. So the markup can
-draw over the app, as a dialog or a button that is not Trunk's. That is reason
-enough on its own, and the policy is one setting away from letting script through.
+`'unsafe-inline'`. A class does apply: `fixed inset-0` laid an element over the
+whole window. So the markup can draw over the app, as a dialog or a button that is
+not Trunk's. That is reason enough on its own, and the policy is one setting away
+from letting script through.
 
-- Markup a server returns is cleaned on the viewing machine before the window injects
-  it, with the policy Trunk's own rendering is cleaned with: the tags, attributes,
-  classes and URL schemes in `src-tauri/src/markup.rs`.
+- Markup a server returns is sanitized on the viewing machine before the window
+  injects it, with the policy Trunk's own rendering is sanitized with: the tags,
+  attributes, classes and URL schemes in `src-tauri/src/markup.rs`.
 - A server may send only repository events. An event name that belongs to the app,
   such as an update notice, is dropped when it arrives from a server.
 
-### Where the markup is cleaned again
+### Where the markup is sanitized again
 
 Markup crosses to the window as an object, `{"markup": "<p>…</p>"}`, the `Markup`
 type on both sides. Every answer a request waits for is walked when it arrives on
-the connection, and each `markup` field in it, at any depth, is cleaned again. An
+the connection, and each `markup` field in it, at any depth, is sanitized again. An
 answer with a `markup` field that holds anything but text is refused as a
 misanswer, as an answer of the wrong kind is: no Trunk sends one, so the window
 says the other machine answered wrongly instead of drawing an empty comment. The
@@ -242,19 +243,19 @@ under `src/` that writes HTML through `innerHTML`, `insertAdjacentHTML`, a parse
 component. The two ends meet in one shape, so no list of commands or
 fields says what carries markup:
 
-- A command added later that returns markup is cleaned without being named anywhere,
+- A command added later that returns markup is sanitized without being named anywhere,
   because the only way Rust renders markup is `Markup::sanitized`.
 - A reply that sends markup under another shape renders nothing, because `markup()`
   reads only the `markup` field.
 
 Two other places were weighed:
 
-- **One component in the window that cleans with a sanitizer of its own.** It would
+- **One component in the window with a sanitizer of its own.** It would
   cover every `{@html}` by construction. It was ruled out because it needs a second
   policy, in JavaScript, beside ammonia's, plus a new dependency to run it. The two
   policies would drift, and only the visual suite would see it.
-- **Cleaning the fields of each command's reply by name.** This is a list. A command
-  added later and missing from it is not cleaned, and nothing fails.
+- **Sanitizing the fields of each command's reply by name.** This is a list. A command
+  added later and missing from it is not sanitized, and nothing fails.
 
 This was decided in the TRUNK-546.4 follow-up from the sources above. No independent
 advisor checked it.

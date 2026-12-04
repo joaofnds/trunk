@@ -12,5 +12,5 @@ or {
 	`document.writeln($...)`,
 	`$frame.srcdoc = $html`
 } as $sink where {
-	register_diagnostic(span = $sink, message = "HTML enters the page only through {@html markup(...)}, which injects markup the backend cleaned. See src/lib/markup.ts.")
+	register_diagnostic(span = $sink, message = "HTML enters the page only through {@html markup(...)}, which injects markup the backend sanitized. See src/lib/markup.ts.")
 }

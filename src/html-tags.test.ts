@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const root = resolve(process.cwd(), "src");
 
 /** The module whose `markup` reads a Markup, the one shape a reply from another
- *  machine has cleaned again on its arrival here. */
+ *  machine has sanitized again on its arrival here. */
 const MARKUP_MODULE = join(root, "lib", "markup.js");
 
 function components(dir: string): string[] {
