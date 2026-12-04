@@ -169,12 +169,25 @@ fn draw_divider(frame: &mut Frame<'_>, area: Rect) {
     frame.render_widget(Paragraph::new(lines), area);
 }
 
+/// What follows each hint.
+const SPACING: &str = "   ";
+
 fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let key = Style::new()
         .fg(theme::TEXT_MUTED)
         .add_modifier(Modifier::BOLD);
     let words = Style::new().fg(theme::TEXT_SUBTLE);
+    let noun = if app.commit_count() == 1 {
+        "commit"
+    } else {
+        "commits"
+    };
+    let count = format!("{} {noun} ", app.commit_count());
+    // A hint shows only whole, and only when it ends a gap's width short of the count.
+    let room = usize::from(area.width).saturating_sub(count.chars().count() + GAP.len());
+
     let mut spans = vec![Span::raw(" ")];
+    let mut used = 1;
     for (keys, meaning) in [
         ("j/k", "move"),
         ("tab", "pane"),
@@ -184,15 +197,15 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         ("g/G", "top/bottom"),
         ("q", "quit"),
     ] {
+        let end = used + keys.chars().count() + 1 + meaning.chars().count();
+        if end > room {
+            break;
+        }
         spans.push(Span::styled(keys, key));
-        spans.push(Span::styled(format!(" {meaning}   "), words));
+        spans.push(Span::styled(format!(" {meaning}{SPACING}"), words));
+        used = end + SPACING.len();
     }
-    let noun = if app.commit_count() == 1 {
-        "commit"
-    } else {
-        "commits"
-    };
-    let count = Line::styled(format!("{} {noun} ", app.commit_count()), words).right_aligned();
+    let count = Line::styled(count, words).right_aligned();
 
     let bar = Style::new().bg(theme::RAISED);
     frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
@@ -1153,6 +1166,19 @@ mod tests {
             screen[9].trim_end().ends_with(" 1 commit"),
             "{:?}",
             screen[9]
+        );
+    }
+
+    #[test]
+    fn a_narrow_footer_drops_the_hints_that_would_run_into_the_count() {
+        let footer = |width| screen(&mut app(), width, 10)[9].trim_end().to_owned();
+
+        assert_eq!(
+            (footer(54), footer(53)),
+            (
+                " j/k move   tab pane   [ sidebar   ] detail  1 commit".to_owned(),
+                " j/k move   tab pane   [ sidebar            1 commit".to_owned()
+            )
         );
     }
 
