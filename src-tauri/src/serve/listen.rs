@@ -18,6 +18,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::signal::unix::{SignalKind, signal};
+use tokio::sync::mpsc::UnboundedSender;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore, watch};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
@@ -241,7 +242,9 @@ pub fn run(port: u16, admission: Admission, last_exit: &std::path::Path) -> i32 
     let (code, reason) = match ended {
         Ok((Ended::Told, _)) => (0, "ended when told to".to_owned()),
         Ok((Ended::ToldAgain, _)) => (0, "told again to end while its sessions ended".to_owned()),
-        Ok((Ended::Shared(others), _)) => (0, format!("this Mac does not share, as {others}")),
+        Ok((Ended::OthersSignIn(others), _)) => {
+            (0, format!("this Mac does not share, as {others}"))
+        }
         Ok((Ended::Replaced, executable)) => failed(&format!(
             "the updated Trunk could not be started: {}",
             executable.replace_this_process()
@@ -268,20 +271,10 @@ enum Ended {
     Told,
     /// A second signal told it to while its sessions ended.
     ToldAgain,
-    /// Others than one account can sign in to this Mac.
-    Shared(OthersSignIn),
+    /// Someone besides one account can sign in to this Mac.
+    OthersSignIn(OthersSignIn),
     /// Its Trunk was updated under it.
     Replaced,
-}
-
-/// What a connection being let in tells the listener to do.
-#[derive(Default)]
-struct Told {
-    /// Its Trunk was updated under it.
-    replaced: Notify,
-    /// Others than one account can now sign in to this Mac.
-    shared: Mutex<Option<OthersSignIn>>,
-    shared_now: Notify,
 }
 
 /// The program a listener runs, and how it was when the listener started, so an
@@ -347,13 +340,14 @@ async fn listen(
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut hangup = signal(SignalKind::hangup())?;
     if let Some(others) = others(&admission).await? {
-        return Ok(Ended::Shared(others));
+        return Ok(Ended::OthersSignIn(others));
     }
+
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
     let sessions = Sessions::default();
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
-    let told = Arc::new(Told::default());
+    let (ends, mut ended_by) = tokio::sync::mpsc::unbounded_channel();
 
     let ended = loop {
         tokio::select! {
@@ -364,13 +358,9 @@ async fn listen(
                     continue;
                 };
                 let checking = Arc::clone(&executable);
-                let telling = Arc::clone(&told);
-                tokio::spawn(admit(connection, admission.clone(), checking, telling, sessions.clone(), place));
+                tokio::spawn(admit(connection, admission.clone(), checking, ends.clone(), sessions.clone(), place));
             }
-            () = told.replaced.notified() => break Ended::Replaced,
-            () = told.shared_now.notified() => {
-                break Ended::Shared(told.shared.lock().unwrap().take().expect("told who signs in"));
-            }
+            Some(ended) = ended_by.recv() => break ended,
             _ = terminate.recv() => break Ended::Told,
             _ = interrupt.recv() => break Ended::Told,
             _ = hangup.recv() => break Ended::Told,
@@ -417,7 +407,7 @@ async fn admit(
     mut connection: TcpStream,
     admission: Admission,
     executable: Arc<Executable>,
-    told: Arc<Told>,
+    ends: UnboundedSender<Ended>,
     sessions: Sessions,
     place: OwnedSemaphorePermit,
 ) {
@@ -428,17 +418,16 @@ async fn admit(
     let Ok((head, rest)) = read else {
         return;
     };
-    let (accepted, room) = match answer(&head, &admission, &executable, &told, &sessions).await {
+
+    let (accepted, room) = match answer(&head, &admission, &executable, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
             let _ = connection.write_all(refused.response().as_bytes()).await;
             // The listener ends once told, so it is told only after the refusal
             // is written, or the viewer sees the connection close unanswered.
-            match refused {
-                Refused::Updated => told.replaced.notify_one(),
-                Refused::Shared => told.shared_now.notify_one(),
-                _ => {}
+            if let Some(ended) = ending(refused) {
+                let _ = ends.send(ended);
             }
             return;
         }
@@ -468,19 +457,16 @@ async fn answer(
     head: &[u8],
     admission: &Admission,
     executable: &Executable,
-    told: &Told,
     sessions: &Sessions,
 ) -> Result<(String, Room), Refused> {
     if executable.is_replaced() {
         return Err(Refused::Updated);
     }
+
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
     match others(admission).await {
         Ok(None) => {}
-        Ok(Some(others)) => {
-            *told.shared.lock().unwrap() = Some(others);
-            return Err(Refused::Shared);
-        }
+        Ok(Some(others)) => return Err(Refused::OthersSignIn(others)),
         Err(error) => {
             eprintln!("trunk serve: {error}");
             return Err(Refused::NoAccounts);
@@ -497,6 +483,15 @@ async fn answer(
     let room = sessions.room(admission.sessions_at_once)?;
 
     Ok((accepted, room))
+}
+
+/// Why the listener ends once `refused` is written, when it does.
+fn ending(refused: Refused) -> Option<Ended> {
+    match refused {
+        Refused::Updated => Some(Ended::Replaced),
+        Refused::OthersSignIn(others) => Some(Ended::OthersSignIn(others)),
+        _ => None,
+    }
 }
 
 /// The request head on `connection`, and the bytes read past it. An error when the

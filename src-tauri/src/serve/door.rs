@@ -3,6 +3,7 @@
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
 //! under Trust).
 
+use super::accounts::OthersSignIn;
 use super::secret::Secret;
 use crate::tailscale::Status;
 
@@ -42,9 +43,9 @@ pub enum Refused {
     NoStatus,
     /// This Mac's accounts could not be read, so whether it may share is unknown.
     NoAccounts,
-    /// More than one account a person signs in to now counts on this Mac, so it no
-    /// longer shares, and the listener ends.
-    Shared,
+    /// Someone besides one account can now sign in to this Mac, so it no longer
+    /// shares, and the listener ends.
+    OthersSignIn(OthersSignIn),
     /// As many sessions run as the listener runs at once.
     Full,
     /// The listener's Trunk was replaced by an update, so it ends and starts the new
@@ -56,7 +57,7 @@ pub enum Refused {
 
 impl std::fmt::Display for Refused {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(match self {
+        let why = match self {
             Self::NotThroughServe => "it did not come through Tailscale Serve",
             Self::NotAnUpgrade => "it was no WebSocket upgrade",
             Self::NotTheOwner => "it came from no device signed in with this machine's login",
@@ -64,11 +65,13 @@ impl std::fmt::Display for Refused {
             Self::FromThisMachine => "it came from no other machine",
             Self::NoStatus => "Tailscale on this machine could not say how it stands",
             Self::NoAccounts => "this Mac's accounts could not be read",
-            Self::Shared => "more than one account can now sign in to this Mac",
+            Self::OthersSignIn(others) => return others.fmt(formatter),
             Self::Full => "as many sessions run as the listener runs at once",
             Self::Updated => "Trunk was updated, so the listener starts again",
             Self::Ending => "the listener is ending",
-        })
+        };
+
+        formatter.write_str(why)
     }
 }
 
@@ -89,7 +92,11 @@ impl Refused {
             Self::Full => {
                 "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
-            Self::NoStatus | Self::NoAccounts | Self::Shared | Self::Updated | Self::Ending => {
+            Self::NoStatus
+            | Self::NoAccounts
+            | Self::OthersSignIn(_)
+            | Self::Updated
+            | Self::Ending => {
                 "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
         }
