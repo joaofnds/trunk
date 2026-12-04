@@ -189,3 +189,282 @@ pub fn staged_view_diff<'r>(
     apply_request_options(&mut opts, options);
     staged_diff(repo, &mut opts)
 }
+
+/// Which side of a hunk a line is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    Context,
+    Add,
+    Delete,
+    /// Git's note that a side ends without a newline.
+    NoNewline,
+}
+
+/// One line of a hunk as git holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    pub origin: Origin,
+    /// The bytes git holds for the line, its newline included, which need not be UTF-8.
+    pub content: Vec<u8>,
+    pub old_lineno: Option<u32>,
+    pub new_lineno: Option<u32>,
+}
+
+/// One hunk of a file's patch, with its lines in libgit2's patch order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Hunk {
+    /// The `@@ -a,b +c,d @@` line as git writes it, with its newline.
+    pub header: Vec<u8>,
+    pub old_start: u32,
+    pub old_lines: u32,
+    pub new_start: u32,
+    pub new_lines: u32,
+    pub lines: Vec<Line>,
+}
+
+impl Line {
+    /// The line libgit2 reports.
+    ///
+    /// EOFNL markers ('<', '>', '=') carry line numbers too (probed, git2 0.21),
+    /// which name no line of either file, so they carry none here. They keep their
+    /// seat in the hunk because staging addresses lines by their index in it, which
+    /// is libgit2's own patch line index.
+    #[must_use]
+    pub fn of(line: &git2::DiffLine<'_>) -> Self {
+        let raw_origin = line.origin();
+        let origin = match raw_origin {
+            '+' => Origin::Add,
+            '-' => Origin::Delete,
+            '<' | '>' | '=' => Origin::NoNewline,
+            _ => Origin::Context,
+        };
+        let (old_lineno, new_lineno) = if matches!(raw_origin, '+' | '-' | ' ') {
+            (line.old_lineno(), line.new_lineno())
+        } else {
+            (None, None)
+        };
+
+        Self {
+            origin,
+            content: line.content().to_vec(),
+            old_lineno,
+            new_lineno,
+        }
+    }
+}
+
+impl Hunk {
+    /// The hunk libgit2 reports, before its lines are read.
+    #[must_use]
+    pub fn of(hunk: &git2::DiffHunk<'_>) -> Self {
+        Self {
+            header: hunk.header().to_vec(),
+            old_start: hunk.old_start(),
+            old_lines: hunk.old_lines(),
+            new_start: hunk.new_start(),
+            new_lines: hunk.new_lines(),
+            lines: Vec::new(),
+        }
+    }
+}
+
+/// Every hunk of one patch, with its lines.
+///
+/// # Errors
+///
+/// Returns the git error when a hunk or a line will not read.
+pub fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<Hunk>, TrunkError> {
+    let mut hunks = Vec::with_capacity(patch.num_hunks());
+
+    for hunk_index in 0..patch.num_hunks() {
+        let (hunk, line_count) = patch.hunk(hunk_index)?;
+        let mut read = Hunk::of(&hunk);
+        for line_index in 0..line_count {
+            read.lines
+                .push(Line::of(&patch.line_in_hunk(hunk_index, line_index)?));
+        }
+        hunks.push(read);
+    }
+
+    Ok(hunks)
+}
+
+/// Where `diff` holds the file at `file_path`: the delta naming it on its new side or,
+/// failing that, on its old side, so a renamed file is found by either of its paths.
+/// None when `diff` did not change it.
+#[must_use]
+pub fn file_index(diff: &git2::Diff<'_>, file_path: &[u8]) -> Option<usize> {
+    diff.deltas()
+        .position(|delta| delta.new_file().path_bytes() == Some(file_path))
+        .or_else(|| {
+            diff.deltas()
+                .position(|delta| delta.old_file().path_bytes() == Some(file_path))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use git2::{Oid, Repository, Signature};
+    use tempfile::TempDir;
+
+    use super::{Hunk, Line, Origin, file_index, hunks_of, new_diff_options};
+
+    fn fixture() -> (TempDir, Repository) {
+        let dir = TempDir::new().unwrap();
+        let repo = Repository::init(dir.path()).unwrap();
+
+        (dir, repo)
+    }
+
+    fn commit(repo: &Repository, files: &[(&str, &[u8])]) -> Oid {
+        let mut index = repo.index().unwrap();
+        index.clear().unwrap();
+        for (name, contents) in files {
+            std::fs::write(repo.workdir().unwrap().join(name), contents).unwrap();
+            index.add_path(Path::new(name)).unwrap();
+        }
+        index.write().unwrap();
+        let tree = repo.find_tree(index.write_tree().unwrap()).unwrap();
+        let signature =
+            Signature::new("Fixture", "fixture@example.invalid", &git2::Time::new(0, 0)).unwrap();
+        let parent = repo.head().ok().and_then(|head| head.peel_to_commit().ok());
+        let parents: Vec<&git2::Commit<'_>> = parent.iter().collect();
+
+        repo.commit(
+            Some("HEAD"),
+            &signature,
+            &signature,
+            "change",
+            &tree,
+            &parents,
+        )
+        .unwrap()
+    }
+
+    /// The hunks of the one file the commit at HEAD changed.
+    fn hunks_of_head(repo: &Repository) -> Vec<Hunk> {
+        let commit = repo.head().unwrap().peel_to_commit().unwrap();
+        let diff = super::commit_diff(repo, &commit, &mut new_diff_options()).unwrap();
+        let patch = git2::Patch::from_diff(&diff, 0).unwrap().unwrap();
+
+        hunks_of(&patch).unwrap()
+    }
+
+    fn head_diff(repo: &Repository) -> git2::Diff<'_> {
+        let commit = repo.head().unwrap().peel_to_commit().unwrap();
+
+        super::commit_diff(repo, &commit, &mut new_diff_options()).unwrap()
+    }
+
+    #[test]
+    fn a_line_keeps_the_bytes_git_holds_for_it() {
+        let (_dir, repo) = fixture();
+        commit(&repo, &[("a.txt", b"caf\xe9\n")]);
+
+        let hunks = hunks_of_head(&repo);
+
+        assert_eq!(hunks[0].lines[0].content, b"caf\xe9\n");
+    }
+
+    #[test]
+    fn each_line_carries_its_origin_and_the_lines_it_is_on() {
+        let (_dir, repo) = fixture();
+        commit(&repo, &[("a.txt", b"kept\ngone\n")]);
+        commit(&repo, &[("a.txt", b"kept\ncome\n")]);
+
+        let hunks = hunks_of_head(&repo);
+
+        assert_eq!(
+            hunks[0].lines,
+            [
+                Line {
+                    origin: Origin::Context,
+                    content: b"kept\n".to_vec(),
+                    old_lineno: Some(1),
+                    new_lineno: Some(1)
+                },
+                Line {
+                    origin: Origin::Delete,
+                    content: b"gone\n".to_vec(),
+                    old_lineno: Some(2),
+                    new_lineno: None
+                },
+                Line {
+                    origin: Origin::Add,
+                    content: b"come\n".to_vec(),
+                    old_lineno: None,
+                    new_lineno: Some(2)
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_note_that_a_side_ends_without_a_newline_is_on_no_line() {
+        let (_dir, repo) = fixture();
+        commit(&repo, &[("a.txt", b"open")]);
+
+        let hunks = hunks_of_head(&repo);
+
+        assert_eq!(
+            hunks[0].lines[1],
+            Line {
+                origin: Origin::NoNewline,
+                content: b"\n\\ No newline at end of file\n".to_vec(),
+                old_lineno: None,
+                new_lineno: None
+            }
+        );
+    }
+
+    #[test]
+    fn a_hunk_carries_its_header_and_the_lines_it_spans() {
+        let (_dir, repo) = fixture();
+        commit(&repo, &[("a.txt", b"one\ntwo\n")]);
+        commit(&repo, &[("a.txt", b"one\n2\nthree\n")]);
+
+        let hunk = &hunks_of_head(&repo)[0];
+
+        assert_eq!(
+            (
+                hunk.header.as_slice(),
+                hunk.old_start,
+                hunk.old_lines,
+                hunk.new_start,
+                hunk.new_lines
+            ),
+            (b"@@ -1,2 +1,3 @@\n".as_slice(), 1, 2, 1, 3)
+        );
+    }
+
+    mod file_index {
+        use super::*;
+
+        #[test]
+        fn finds_a_file_by_its_path() {
+            let (_dir, repo) = fixture();
+            commit(&repo, &[("a.txt", b"a\n"), ("b.txt", b"b\n")]);
+
+            assert_eq!(file_index(&head_diff(&repo), b"b.txt"), Some(1));
+        }
+
+        #[test]
+        fn finds_a_renamed_file_by_the_path_it_had() {
+            let (_dir, repo) = fixture();
+            commit(&repo, &[("old.txt", b"one\ntwo\nthree\n")]);
+            commit(&repo, &[("new.txt", b"one\ntwo\nthree\n")]);
+
+            assert_eq!(file_index(&head_diff(&repo), b"old.txt"), Some(0));
+        }
+
+        #[test]
+        fn finds_nothing_for_a_file_the_diff_left_alone() {
+            let (_dir, repo) = fixture();
+            commit(&repo, &[("a.txt", b"a\n")]);
+
+            assert_eq!(file_index(&head_diff(&repo), b"b.txt"), None);
+        }
+    }
+}

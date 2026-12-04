@@ -13,8 +13,8 @@ use std::sync::{Arc, Mutex};
 use tauri::State;
 use trunk_git::blob_reader;
 use trunk_git::diff::{
-    DiffRequestOptions, apply_request_options, commit_diff, detect_renames, new_diff_options,
-    staged_view_diff, unstaged_view_diff, workdir_diff_opts,
+    DiffRequestOptions, Hunk, Line, Origin, apply_request_options, commit_diff, detect_renames,
+    file_index, new_diff_options, staged_view_diff, unstaged_view_diff, workdir_diff_opts,
 };
 use trunk_git::error::TrunkError;
 use trunk_git::tracked_files::{TrackedFile, tracked_files};
@@ -210,14 +210,7 @@ fn diff_one_file(
     new_side: NewSideSource,
     file_path: &[u8],
 ) -> Result<Vec<FileDiff>, TrunkError> {
-    let index = diff
-        .deltas()
-        .position(|delta| delta.new_file().path_bytes() == Some(file_path))
-        .or_else(|| {
-            diff.deltas()
-                .position(|delta| delta.old_file().path_bytes() == Some(file_path))
-        });
-    let Some(index) = index else {
+    let Some(index) = file_index(diff, file_path) else {
         return Ok(Vec::new());
     };
     let delta = diff.get_delta(index).expect("index in this diff");
@@ -240,68 +233,55 @@ fn diff_one_file(
     Ok(file_diffs)
 }
 
-/// Every hunk of one patch, with its lines. Mirrors what `walk_diff`'s hunk and
-/// line callbacks build, so a file read through either route looks the same.
+/// Every hunk of one patch, with its lines, as the view receives them.
 pub(crate) fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<DiffHunk>, TrunkError> {
-    let mut hunks = Vec::with_capacity(patch.num_hunks());
-
-    for hunk_index in 0..patch.num_hunks() {
-        let (hunk, _) = patch.hunk(hunk_index)?;
-        let mut lines = Vec::new();
-
-        for line_index in 0..patch.num_lines_in_hunk(hunk_index)? {
-            lines.push(diff_line_of(&patch.line_in_hunk(hunk_index, line_index)?));
-        }
-
-        hunks.push(DiffHunk {
-            header: String::from_utf8_lossy(hunk.header()).into_owned(),
-            old_start: hunk.old_start(),
-            old_lines: hunk.old_lines(),
-            new_start: hunk.new_start(),
-            new_lines: hunk.new_lines(),
-            lines,
-        });
-    }
-
-    Ok(hunks)
+    Ok(trunk_git::diff::hunks_of(patch)?
+        .into_iter()
+        .map(diff_hunk_of)
+        .collect())
 }
 
-/// One diff line, however it was read.
-///
-/// EOFNL markers ('<', '>', '=') carry line numbers too (probed, git2 0.21),
-/// which would paint real-code spans onto them; null both linenos for any origin
-/// the frontend doesn't treat as a real diff line, so `pick_side_line` naturally
-/// skips them. They keep their seat in the hunk because staging addresses lines
-/// by their index in this vector, which is libgit2's own patch line index, and
-/// finds the hunk the user saw by comparing these lines.
-fn diff_line_of(line: &git2::DiffLine<'_>) -> DiffLine {
-    let raw_origin = line.origin();
-    let origin = match raw_origin {
-        '+' => DiffOrigin::Add,
-        '-' => DiffOrigin::Delete,
-        '<' | '>' | '=' => DiffOrigin::NoNewline,
-        _ => DiffOrigin::Context,
+fn diff_hunk_of(hunk: Hunk) -> DiffHunk {
+    DiffHunk {
+        header: text_of(hunk.header),
+        old_start: hunk.old_start,
+        old_lines: hunk.old_lines,
+        new_start: hunk.new_start,
+        new_lines: hunk.new_lines,
+        lines: hunk.lines.into_iter().map(diff_line_of).collect(),
+    }
+}
+
+/// One diff line as the view receives it: text, with a no-newline note's text
+/// rid of the newline in front of it.
+fn diff_line_of(line: Line) -> DiffLine {
+    let origin = match line.origin {
+        Origin::Add => DiffOrigin::Add,
+        Origin::Delete => DiffOrigin::Delete,
+        Origin::NoNewline => DiffOrigin::NoNewline,
+        Origin::Context => DiffOrigin::Context,
     };
-    let (old_lineno, new_lineno) = if matches!(raw_origin, '+' | '-' | ' ') {
-        (line.old_lineno(), line.new_lineno())
-    } else {
-        (None, None)
-    };
-    let raw_content = String::from_utf8_lossy(line.content());
+    let content = text_of(line.content);
     let content = if origin == DiffOrigin::NoNewline {
-        marker_text(&raw_content)
+        marker_text(&content)
     } else {
-        raw_content.into_owned()
+        content
     };
 
     DiffLine {
         origin,
         content,
-        old_lineno,
-        new_lineno,
+        old_lineno: line.old_lineno,
+        new_lineno: line.new_lineno,
         spans: vec![],
         pairing: LinePairing::Unknown,
     }
+}
+
+/// `bytes` as text, each sequence that is not UTF-8 replaced with U+FFFD.
+fn text_of(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes)
+        .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())
 }
 
 /// The marker's own text, without the newline libgit2 puts in front of it.
@@ -338,14 +318,7 @@ fn walk_diff(
         None, // skip binary callbacks
         Some(&mut |_delta, hunk| {
             if let Some(fd) = file_diffs.borrow_mut().last_mut() {
-                fd.hunks.push(DiffHunk {
-                    header: String::from_utf8_lossy(hunk.header()).into_owned(),
-                    old_start: hunk.old_start(),
-                    old_lines: hunk.old_lines(),
-                    new_start: hunk.new_start(),
-                    new_lines: hunk.new_lines(),
-                    lines: Vec::new(),
-                });
+                fd.hunks.push(diff_hunk_of(Hunk::of(&hunk)));
             }
             true
         }),
@@ -354,7 +327,7 @@ fn walk_diff(
             if let Some(fd) = diffs.last_mut()
                 && let Some(hunk) = fd.hunks.last_mut()
             {
-                hunk.lines.push(diff_line_of(&line));
+                hunk.lines.push(diff_line_of(Line::of(&line)));
             }
             true
         }),
@@ -605,14 +578,7 @@ fn walk_diff_raw_for_bench(
         None,
         Some(&mut |_delta, hunk| {
             if let Some(fd) = file_diffs.borrow_mut().last_mut() {
-                fd.hunks.push(DiffHunk {
-                    header: String::from_utf8_lossy(hunk.header()).into_owned(),
-                    old_start: hunk.old_start(),
-                    old_lines: hunk.old_lines(),
-                    new_start: hunk.new_start(),
-                    new_lines: hunk.new_lines(),
-                    lines: Vec::new(),
-                });
+                fd.hunks.push(diff_hunk_of(Hunk::of(&hunk)));
             }
             true
         }),
@@ -621,7 +587,7 @@ fn walk_diff_raw_for_bench(
             if let Some(fd) = diffs.last_mut()
                 && let Some(hunk) = fd.hunks.last_mut()
             {
-                hunk.lines.push(diff_line_of(&line));
+                hunk.lines.push(diff_line_of(Line::of(&line)));
             }
             true
         }),

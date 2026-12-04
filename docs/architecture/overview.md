@@ -89,7 +89,7 @@
 | `git/repository.rs` | `validate_and_open()`, `build_ref_map()` | `src-tauri/git/src/repository.rs` |
 | `git/fetch.rs` | Native noninteractive fetch policy, applicable remotes, preflight, credential/ref safety and metadata receipts | `src-tauri/git/src/fetch.rs` |
 | `git/ref_state.rs` | Lightweight ref/HEAD/upstream/stash identity used to decide whether graph capture is needed | `src-tauri/git/src/ref_state.rs` |
-| `git/diff.rs` | How every diff is built: the base options, the view's `DiffRequestOptions` layered on them, `detect_renames`, and the commit, staged and one-file unstaged diffs built from them | `src-tauri/git/src/diff.rs` |
+| `git/diff.rs` | How every diff is built: the base options, the view's `DiffRequestOptions` layered on them, `detect_renames`, the commit, staged and one-file unstaged diffs built from them, and a patch's hunks and lines read as the bytes git holds | `src-tauri/git/src/diff.rs` |
 | `git/refs.rs` | `list()`: the refs the sidebar lists, the local branches with their upstream and tip, the remote-tracking branches with their remote, the tags and the stashes | `src-tauri/git/src/refs.rs` |
 | `git/remote_tracking.rs` | `Remotes`: which remote a remote-tracking ref belongs to and which branch there it stands for, read through the fetch refspecs | `src-tauri/git/src/remote_tracking.rs` |
 | `git/search.rs` | `Query` and `search()`: which commits a reader's query matches, by SHA prefix, message, ref name or author | `src-tauri/git/src/search.rs` |
