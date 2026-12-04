@@ -141,8 +141,7 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
 
     let kind = seen.kind();
     let stopped = (kind == Kind::OnNotAnswering).then(|| {
-        last_exit::read(&places.last_exit)
-            .map_or_else(|| "the listener stopped".to_owned(), |last| last.reason)
+        last_exit::read(&places.last_exit).unwrap_or_else(|| "the listener stopped".to_owned())
     });
 
     State {
@@ -384,7 +383,7 @@ where
     .await?
     {
         let why = last_exit::read(&places.last_exit)
-            .map_or_else(|| "it did not start in time".to_owned(), |last| last.reason);
+            .unwrap_or_else(|| "it did not start in time".to_owned());
         return Err(format!("The listener is not answering: {why}"));
     }
 

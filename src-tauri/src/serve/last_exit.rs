@@ -6,7 +6,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The file's name in the released build's data directory, which every build that
 /// turns sharing on or off reads, since only the released build shares.
@@ -16,13 +16,6 @@ const NAME: &str = "sharing-last-exit";
 #[must_use]
 pub fn path() -> PathBuf {
     trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED).join(NAME)
-}
-
-/// Why a listener last exited, and when.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LastExit {
-    pub at: SystemTime,
-    pub reason: String,
 }
 
 /// Overwrite the line at `path` with `reason` and the time now.
@@ -51,17 +44,14 @@ pub fn record(path: &Path, reason: &str) {
     }
 }
 
-/// The line at `path`, or `None` when there is none or it is not one a listener
-/// wrote.
+/// Why the listener last exited, as the line at `path` says after the time, or
+/// `None` when there is no line.
 #[must_use]
-pub fn read(path: &Path) -> Option<LastExit> {
+pub fn read(path: &Path) -> Option<String> {
     let line = std::fs::read_to_string(path).ok()?;
-    let (at, reason) = line.trim_end().split_once(' ')?;
+    let (_at, reason) = line.trim_end().split_once(' ')?;
 
-    Some(LastExit {
-        at: UNIX_EPOCH + Duration::from_secs(at.parse().ok()?),
-        reason: reason.to_owned(),
-    })
+    Some(reason.to_owned())
 }
 
 #[cfg(test)]
@@ -69,10 +59,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_line_a_listener_writes_reads_back_with_its_reason_and_time() {
+    fn the_line_a_listener_writes_reads_back_as_its_reason_on_one_line() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("data").join(NAME);
-        let before = SystemTime::now() - Duration::from_secs(1);
 
         write(
             &path,
@@ -80,12 +69,26 @@ mod tests {
         )
         .unwrap();
 
-        let last = read(&path).unwrap();
         assert_eq!(
-            last.reason,
-            "this Mac has more than one account a person can sign in to"
+            read(&path).as_deref(),
+            Some("this Mac has more than one account a person can sign in to")
         );
-        assert!(last.at >= before, "{last:?}");
+    }
+
+    #[test]
+    fn the_line_starts_with_the_unix_time_it_was_written() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join(NAME);
+        let before = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+
+        write(&path, "ended when told to").unwrap();
+
+        let line = std::fs::read_to_string(&path).unwrap();
+        let (at, _reason) = line.split_once(' ').unwrap();
+        assert!(at.parse::<u64>().unwrap() >= before, "{line:?}");
     }
 
     #[test]
@@ -97,15 +100,13 @@ mod tests {
         write(&path, "second").unwrap();
 
         assert_eq!(std::fs::read_to_string(&path).unwrap().lines().count(), 1);
-        assert_eq!(read(&path).unwrap().reason, "second");
+        assert_eq!(read(&path).as_deref(), Some("second"));
     }
 
     #[test]
     fn no_line_reads_as_none() {
         let directory = tempfile::tempdir().unwrap();
 
-        assert_eq!(read(&directory.path().join(NAME)), None);
-        std::fs::write(directory.path().join(NAME), "not a time\n").unwrap();
         assert_eq!(read(&directory.path().join(NAME)), None);
     }
 }
