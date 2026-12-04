@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 
-use super::agent::{LABEL, LISTENER_PORT, TARGET};
+use super::agent::{LABEL, LISTENER_PORT};
 use super::state::{Listener, System};
 use crate::serve::SERVE_PORT;
 use crate::serve::accounts::{Account, Directory};
@@ -84,13 +84,13 @@ impl System for Mac {
         mapped_to(&printed.stdout)
     }
 
-    async fn map(&self) -> Result<(), String> {
+    async fn map(&self, target: &str) -> Result<(), String> {
         let https = format!("--https={SERVE_PORT}");
         // With HTTPS off for the tailnet the client prints where to turn it on and
         // exits 0, so whether it mapped is read back by the caller, not from here.
         let printed = answered(
             self.tailscale_program()?,
-            &["serve", "--bg", &https, TARGET],
+            &["serve", "--bg", &https, target],
         )
         .await;
         printed.map(|_| ())
@@ -260,6 +260,7 @@ fn executable(pid: u32) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sharing::agent::TARGET;
 
     #[test]
     fn a_port_serve_maps_to_trunks_listener_reads_as_its_target() {

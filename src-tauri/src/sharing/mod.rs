@@ -19,6 +19,7 @@ pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
     Places {
         plist: agent::plist_path(home),
         last_exit: crate::serve::last_exit::path(),
+        secret: crate::serve::secret::path(),
         not_installed: agent::installed(&program, home, identifier).err(),
         program,
         macos: cfg!(target_os = "macos"),

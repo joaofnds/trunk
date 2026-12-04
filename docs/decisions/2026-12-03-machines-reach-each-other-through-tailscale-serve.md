@@ -71,37 +71,58 @@ on the sharing machine can dial the machine's own Serve name and arrive with the
 owner's login, so the listener lets a connection in only when `X-Forwarded-For`, which
 Serve replaces with the real source, carries exactly one address and that address is
 none of this machine's tailnet addresses. Directly, the listener is on the loopback
-interface, where any process on the machine can connect and write every header itself.
-On a Mac with one account, those processes already run as the user, so they gain
-nothing. On a Mac with another account a person signs in to, a process of that account
-could commit, push and run the repository's hooks as the user, so Trunk does not offer
-sharing there, and the listener refuses to start there (João, 2026-12-03).
+interface, where any process on the machine can connect and write every header itself:
+a process of another account, a system service account such as Nix's `_nixbld`
+builders, and a container the user runs, which reaches the Mac's loopback through
+`host.docker.internal` (observed 2026-12-04 with Docker Desktop).
 
-The account rule counts an account with a UID of 500 or more or with a password, and
-the Guest account when the login window offers it. It leaves out the system's service
-accounts, such as Nix's `_nixbld` builders, because the listener was to refuse every
-connection that Tailscale's network extension did not make. That check did not survive
-being built: a Trunk signed ad hoc, as releases are, that forks `netstat` or reads the
-`pcblist` sysctl sees no sockets at all, so it cannot name the process at the other end
-of a connection (observed 2026-12-04, macOS 27.2.1). A process of a service account can
-therefore reach the loopback listener today. Signing releases with a Developer ID,
-putting a secret in the Serve target's path, or counting service accounts would each
-close it, and the choice is open on TRUNK-546.6 (unsettled).
+So the listener admits only a request whose path starts with a secret. Turn On writes a
+fresh one, 256 random bits in hex, to `sharing-secret` beside the last-exit line in the
+released build's data directory, readable by the user alone, and maps 47801 to
+`http://127.0.0.1:47811/<secret>`. Serve keeps a target's path in front of every
+request it forwards, so a request for `/` arrives as `/<secret>/` (observed
+2026-12-04). The listener reads the file when it starts, compares the path's first
+segment with it in constant time, takes it off before every other check, and answers
+`404` to a request without it. With no file, or one it cannot read, it admits nothing.
+It never writes the secret to its output or its last-exit line. Turn Off deletes the
+file.
 
-Two routes stay open whatever the checks:
+On a Mac with another account a person signs in to, a process of that account could
+read the secret where the next two residuals say, and then commit, push and run the
+repository's hooks as the user, so Trunk does not offer sharing there either, and the
+listener counts the accounts when it starts and refuses to listen when more than one
+counts, saying why in its last-exit line (João, 2026-12-03). The account rule counts an account with a UID of 500 or more
+or with a password, and the Guest account when the login window offers it, and leaves
+out the system's service accounts, which the secret keeps out instead. Naming the
+process at the other end of a connection was tried first and did not survive being
+built: a Trunk signed ad hoc, as releases are, that forks `netstat` or reads the
+`pcblist` sysctl sees no sockets at all (observed 2026-12-04, macOS 27.2.1).
 
+These routes stay open whatever the checks:
+
+- **The secret in transit.** Turn On passes the target to `tailscale serve` as an
+  argument, and macOS lets any account read another's arguments with `ps`, so a
+  process of another account or a service account polling `ps` during Turn On can
+  read the secret (observed 2026-12-04). It is good until the next Turn On.
+- **The secret at rest.** A container the user runs with their home directory mounted
+  can read the file, as can any process that runs as the user.
+- **Every device with the owner's login.** Any process on any device signed in with
+  the user's login, a container on the viewing machine included, is admitted, since
+  Tailscale names the device's login and not the program. Closing this needs pairing
+  each viewer with the sharing machine. Accepted for now (escalated to João on
+  TRUNK-546.6, 2026-12-04).
 - **A port squatter.** While Trunk's listener is not on 47811, after a crash or before
   the user logs in, any local process can bind that port, and Serve then forwards
-  viewers' connections to it with the owner's login. The Settings dialog names the
-  program holding the port and does not turn sharing on. A viewer that authenticated
-  the server would close this, and none does.
+  viewers' connections to it with the owner's login and the secret. The Settings
+  dialog names the program holding the port and does not turn sharing on. A viewer
+  that authenticated the server would close this, and none does.
 - **The same-user proof.** `/Library/Tailscale/sameuserproof-*` is readable by the admin
   group, so an admin could use tailscaled's local API as the owner. An admin can
   already `sudo`, and on a one-account Mac the admin is the owner.
 
-A Unix socket only the user can open would close this, and Serve accepts one as a
-target, but the Standalone app's tailscaled cannot reach it. Its network extension runs
-in the App Sandbox, which lets it open files only under `/Library/Tailscale/` and
+A Unix socket only the user can open would close the loopback route without a
+secret, and Serve accepts one as a target, but the Standalone app's tailscaled cannot
+reach it. Its network extension runs in the App Sandbox, which lets it open files only under `/Library/Tailscale/` and
 root's group containers, and connecting to a socket in a user's directory fails with
 "operation not permitted" whatever the socket's permissions (observed 2026-12-03,
 Tailscale 1.106.3).

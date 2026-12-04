@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 
+use crate::serve::secret::Secret;
 use crate::sharing::mac::Mac;
 use crate::sharing::state::{self, Places, State, TurnedOff};
 
@@ -61,9 +62,12 @@ pub async fn sharing_turn_on<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<State, String> {
     let places = places(&app)?;
+    let secret = Secret::fresh()
+        .map_err(|error| format!("A secret for the listener could not be made: {error}"))?;
     state::turn_on(
         &mac(),
         &places,
+        &secret,
         tokio::time::sleep(TIME_TO_LISTEN),
         tokio::time::sleep(TIME_TO_MAP),
     )

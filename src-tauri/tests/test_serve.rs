@@ -8,7 +8,9 @@ mod common;
 
 use common::context::TestContext;
 use common::hooks::{PausedHook, RecordingMergeDriver};
-use common::serve::{Answer, Deadlines, HungLoginShell, Login, ServeHarness, Server, Viewer};
+use common::serve::{
+    Answer, Deadlines, HungLoginShell, Login, ServeHarness, Server, Viewer, through_serve,
+};
 use serde_json::{Value, json};
 use std::io::Read;
 use trunk_lib::commands::registry;
@@ -609,6 +611,27 @@ fn a_listener_serves_a_session_to_an_upgrade_from_its_own_login() {
 }
 
 #[test]
+fn a_listener_refuses_an_upgrade_that_did_not_come_through_serve_before_it_asks_tailscale() {
+    let mut listening = harness().listen();
+
+    let refused = listening.upgrade_not_through_serve(OWNER);
+
+    assert_eq!(refused.err(), Some(404));
+    assert_eq!(listening.said(), Vec::<String>::new());
+    assert_eq!(listening.tailscale.times_asked(), 0);
+}
+
+#[test]
+fn a_listener_that_finds_no_secret_lets_nobody_in() {
+    let mut listening = harness().with_no_secret().listen();
+
+    let refused = listening.upgrade(OWNER);
+
+    assert_eq!(refused.err(), Some(404));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
 fn a_listener_refuses_an_upgrade_from_another_login_and_starts_nothing() {
     let mut listening = harness().listen();
 
@@ -644,9 +667,11 @@ fn a_listener_refuses_a_plain_request_and_a_preflight_from_its_own_login() {
     let from_the_owner =
         "Host: delta.tail1234.ts.net:47801\r\nTailscale-User-Login: ada@example.com\r\n";
 
-    let plain = listening.request(&format!("GET / HTTP/1.1\r\n{from_the_owner}\r\n"));
+    let root = through_serve("/");
+
+    let plain = listening.request(&format!("GET {root} HTTP/1.1\r\n{from_the_owner}\r\n"));
     let preflight = listening.request(&format!(
-        "OPTIONS / HTTP/1.1\r\n{from_the_owner}Origin: https://example.com\r\nAccess-Control-Request-Method: GET\r\n\r\n"
+        "OPTIONS {root} HTTP/1.1\r\n{from_the_owner}Origin: https://example.com\r\nAccess-Control-Request-Method: GET\r\n\r\n"
     ));
 
     assert_eq!((plain, preflight), (400, 400));

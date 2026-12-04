@@ -26,6 +26,7 @@ use tokio_tungstenite::tungstenite::protocol::Role;
 use super::accounts::Directory;
 use super::door::{self, Refused};
 use super::last_exit;
+use super::secret::Secret;
 use super::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
 
@@ -173,6 +174,9 @@ mod told {
 pub struct Admission {
     pub tailscale: Tailscale,
     pub deadlines: Deadlines,
+    /// What every request's path starts with when Serve forwarded it, or `None`
+    /// when it could not be read, which lets nothing in.
+    pub secret: Option<Secret>,
 }
 
 /// What the listener checks before it listens, and where it says why it exited.
@@ -398,7 +402,7 @@ async fn answer(
         executable.replaced.notify_one();
         return Err(Refused::Updated);
     }
-    let upgrade = door::Upgrade::read(head)?;
+    let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
     let asked = admission
         .tailscale
         .status_before(admission.deadlines.passed(Deadline::Tailscale));

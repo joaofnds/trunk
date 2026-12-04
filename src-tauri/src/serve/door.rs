@@ -3,6 +3,7 @@
 //! (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`,
 //! under Trust).
 
+use super::secret::Secret;
 use crate::tailscale::Status;
 
 /// The header Tailscale Serve sets to the login of the device a request came from,
@@ -19,6 +20,10 @@ pub const LONGEST_HEAD: usize = 16 * 1024;
 /// What the listener answers a request it does not let in with.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refused {
+    /// The request's path does not start with the secret Serve puts in front of
+    /// every request it forwards, or the listener has no secret, so it reached the
+    /// port some other way.
+    NotThroughServe,
     /// The request is no WebSocket upgrade, a plain request or a preflight among them.
     NotAnUpgrade,
     /// The request names another machine, or comes from a device not signed in with
@@ -45,6 +50,7 @@ pub enum Refused {
 impl std::fmt::Display for Refused {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(match self {
+            Self::NotThroughServe => "it did not come through Tailscale Serve",
             Self::NotAnUpgrade => "it was no WebSocket upgrade",
             Self::NotTheOwner => "it came from no device signed in with this machine's login",
             Self::FromAWebPage => "a web page made it",
@@ -61,6 +67,9 @@ impl Refused {
     #[must_use]
     pub const fn response(&self) -> &'static str {
         match self {
+            Self::NotThroughServe => {
+                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            }
             Self::NotAnUpgrade => {
                 "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
             }
@@ -88,18 +97,26 @@ pub struct Upgrade {
 }
 
 impl Upgrade {
-    /// The upgrade the head `head` asks for. What can be refused without knowing how
-    /// this machine stands is refused here, so that nothing else is asked.
+    /// The upgrade the head `head` asks for, through a path that starts with
+    /// `secret`. What can be refused without knowing how this machine stands is
+    /// refused here, so that nothing else is asked, and a request without the
+    /// secret is refused before anything else of it is read.
     ///
     /// # Errors
     ///
     /// Returns the refusal.
-    pub fn read(head: &[u8]) -> Result<Self, Refused> {
+    pub fn read(head: &[u8], secret: Option<&Secret>) -> Result<Self, Refused> {
         let mut headers = [httparse::EMPTY_HEADER; 64];
         let mut request = httparse::Request::new(&mut headers);
         let Ok(httparse::Status::Complete(_)) = request.parse(head) else {
             return Err(Refused::NotAnUpgrade);
         };
+        let through_serve = secret
+            .zip(request.path)
+            .and_then(|(secret, path)| secret.admits(path));
+        if through_serve.is_none() {
+            return Err(Refused::NotThroughServe);
+        }
         let key = upgrade_key(&request).ok_or(Refused::NotAnUpgrade)?;
         if has(&request, "origin") {
             return Err(Refused::FromAWebPage);
@@ -159,7 +176,7 @@ impl Upgrade {
 /// Returns the refusal.
 #[cfg(test)]
 fn answer(head: &[u8], own: &Status) -> Result<String, Refused> {
-    Upgrade::read(head)?.answer(own)
+    Upgrade::read(head, Some(&tests::secret()))?.answer(own)
 }
 
 /// The key of a WebSocket upgrade, or `None` for any other request.
@@ -242,6 +259,16 @@ fn q_decoded(text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    const SECRET: &str = "0123456789abcdef0123456789abcdef";
+
+    pub(super) fn secret() -> Secret {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("secret");
+        std::fs::write(&path, SECRET).unwrap();
+
+        Secret::read(&path).unwrap()
+    }
+
     fn delta() -> Status {
         Status {
             login: Some("ada@example.com".into()),
@@ -260,17 +287,47 @@ mod tests {
     /// An upgrade to delta's Trunk that Serve forwarded from gamma, with `extra`
     /// headers beside the upgrade's own.
     fn upgrade(extra: &str) -> Vec<u8> {
-        upgrade_from("X-Forwarded-For: 100.101.102.103\r\n", extra)
+        upgrade_from(FROM_GAMMA, extra)
     }
 
+    const FROM_GAMMA: &str = "X-Forwarded-For: 100.101.102.103\r\n";
+
     fn upgrade_from(source: &str, extra: &str) -> Vec<u8> {
+        upgrade_to(&format!("/{SECRET}/"), source, extra)
+    }
+
+    fn upgrade_to(path: &str, source: &str, extra: &str) -> Vec<u8> {
         format!(
-            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{source}{extra}\r\n"
+            "GET {path} HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{source}{extra}\r\n"
         )
         .into_bytes()
     }
 
     const OWNER: &str = "Tailscale-User-Login: ada@example.com\r\n";
+
+    #[test]
+    fn an_upgrade_that_does_not_start_with_the_secret_did_not_come_through_serve() {
+        let head = upgrade_to("/", FROM_GAMMA, OWNER);
+
+        assert_eq!(answer(&head, &delta()), Err(Refused::NotThroughServe));
+    }
+
+    #[test]
+    fn a_listener_with_no_secret_lets_nothing_in() {
+        let head = upgrade(OWNER);
+
+        assert_eq!(Upgrade::read(&head, None), Err(Refused::NotThroughServe));
+    }
+
+    #[test]
+    fn a_request_without_the_secret_is_refused_before_anything_else_is_read() {
+        let head = format!("OPTIONS /{SECRET}x HTTP/1.1\r\nHost: delta\r\n\r\n");
+
+        assert_eq!(
+            answer(head.as_bytes(), &delta()),
+            Err(Refused::NotThroughServe)
+        );
+    }
 
     #[test]
     fn an_upgrade_from_this_machines_own_address_is_refused() {
@@ -385,9 +442,14 @@ mod tests {
 
     #[test]
     fn a_plain_request_from_the_owner_is_no_upgrade() {
-        let head = b"GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net\r\nTailscale-User-Login: ada@example.com\r\n\r\n";
+        let head = format!(
+            "GET /{SECRET}/ HTTP/1.1\r\nHost: delta.tail1234.ts.net\r\nTailscale-User-Login: ada@example.com\r\n\r\n"
+        );
 
-        assert_eq!(answer(head, &delta()), Err(Refused::NotAnUpgrade));
+        assert_eq!(
+            answer(head.as_bytes(), &delta()),
+            Err(Refused::NotAnUpgrade)
+        );
     }
 
     #[test]

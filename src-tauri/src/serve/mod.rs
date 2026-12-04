@@ -13,6 +13,7 @@ mod lines;
 #[cfg(unix)]
 mod listen;
 mod output;
+pub mod secret;
 #[cfg(unix)]
 mod signals;
 pub(crate) mod wire;
@@ -480,9 +481,16 @@ pub fn run(arguments: &[String]) -> i32 {
             return 1;
         };
         let variable = |name: &str| std::env::var(name).ok();
+        let secret = secret::Secret::read(&secret::path());
+        if secret.is_none() {
+            eprintln!(
+                "trunk serve: sharing's secret could not be read, so every request is refused"
+            );
+        }
         let admission = listen::Admission {
             tailscale,
             deadlines: listen::Deadlines::from_environment(variable),
+            secret,
         };
         let start = listen::Start {
             directory: accounts::Directory::from_environment(variable),

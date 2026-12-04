@@ -22,6 +22,8 @@ pub struct ServeHarness {
     home: Arc<tempfile::TempDir>,
     data_dir: Option<Arc<tempfile::TempDir>>,
     login_shell: PathBuf,
+    /// Whether a listener finds sharing's secret where Turn On writes it.
+    secret: bool,
 }
 
 impl ServeHarness {
@@ -33,7 +35,15 @@ impl ServeHarness {
             home: Arc::new(tempfile::tempdir().unwrap()),
             data_dir: Some(Arc::new(tempfile::tempdir().unwrap())),
             login_shell: PathBuf::from("/bin/sh"),
+            secret: true,
         }
+    }
+
+    /// Start each listener with no secret where Turn On writes it.
+    #[must_use]
+    pub const fn with_no_secret(mut self) -> Self {
+        self.secret = false;
+        self
     }
 
     /// Run the `trunk` at `trunk` in place of the one built.
@@ -730,6 +740,14 @@ pub const DELTA_STATUS: &str = r#"{
   "CurrentTailnet": { "MagicDNSSuffix": "tail1234.ts.net" }
 }"#;
 
+/// The secret a listener's harness writes where Turn On writes it.
+pub const SECRET: &str = "0123456789abcdef0123456789abcdef";
+
+/// `path` as Tailscale Serve forwards it to the listener, behind the secret.
+pub fn through_serve(path: &str) -> String {
+    format!("/{SECRET}{path}")
+}
+
 /// The login Tailscale Serve names on a request it forwards, or none, as for a
 /// tagged device.
 pub type Login<'a> = Option<&'a str>;
@@ -838,6 +856,13 @@ impl ServeHarness {
         let records = self.home.path().join("accounts.plist");
         std::fs::write(&records, as_dscl_prints(accounts)).unwrap();
         command.env("TRUNK_ACCOUNTS", &records);
+        if self.secret {
+            let data_dir = self
+                .data_dir
+                .as_ref()
+                .expect("the store is the harness's own");
+            std::fs::write(data_dir.path().join("sharing-secret"), SECRET).unwrap();
+        }
 
         (command.spawn().expect("start trunk serve --port 0"), client)
     }
@@ -982,6 +1007,17 @@ impl Listening {
             .answered()
     }
 
+    /// Open a WebSocket as one does that reached the listener's port without
+    /// Tailscale Serve, from another account or a container on its machine, whose
+    /// path does not start with the secret.
+    ///
+    /// # Errors
+    ///
+    /// The status the listener refused the upgrade with.
+    pub fn upgrade_not_through_serve(&self, login: Login) -> Result<Viewer, u16> {
+        self.send_upgrade_to("/", login, FROM_GAMMA, "").answered()
+    }
+
     /// Open a WebSocket to the listener as Tailscale Serve forwards one from a device
     /// signed in as `login`, and read the session's first message.
     ///
@@ -1012,11 +1048,15 @@ impl Listening {
     }
 
     fn send_upgrade(&self, login: Login, source: &str, extra: &str) -> Upgrading {
+        self.send_upgrade_to(&through_serve("/"), login, source, extra)
+    }
+
+    fn send_upgrade_to(&self, path: &str, login: Login, source: &str, extra: &str) -> Upgrading {
         let login = login.map_or_else(String::new, |login| {
             format!("Tailscale-User-Login: {login}\r\n")
         });
         let request = format!(
-            "GET / HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}{source}{extra}\r\n"
+            "GET {path} HTTP/1.1\r\nHost: delta.tail1234.ts.net:47801\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{login}{source}{extra}\r\n"
         );
 
         let (to_server, from_viewer) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();

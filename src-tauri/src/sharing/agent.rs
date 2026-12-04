@@ -20,8 +20,17 @@ macro_rules! listener_port {
 /// every port Serve itself listens on, so the two never collide.
 pub const LISTENER_PORT: u16 = listener_port!();
 
-/// What Serve maps the sharing port to when it forwards to Trunk's listener.
+/// Trunk's listener as Serve reaches it, which Turn On maps the sharing port to
+/// behind a secret.
 pub const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
+
+/// Whether Serve's `target` is Trunk's listener, behind any secret or none.
+#[must_use]
+pub fn is_the_listener(target: &str) -> bool {
+    target
+        .strip_prefix(TARGET)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
 
 /// How long launchd gives the listener to end its sessions once told to stop.
 const SECONDS_TO_EXIT: i64 = 30;

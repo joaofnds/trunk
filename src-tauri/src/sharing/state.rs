@@ -12,6 +12,7 @@ use serde::Serialize;
 use super::agent::{self, TARGET};
 use crate::serve::accounts::Account;
 use crate::serve::last_exit;
+use crate::serve::secret::{self, Secret};
 use crate::tailscale::Status;
 
 /// How often a step that waits on the listener looks again.
@@ -35,8 +36,8 @@ pub(crate) trait System: Sync {
     fn accounts(&self) -> impl Future<Output = Result<Vec<Account>, String>> + Send;
     /// What Serve maps the sharing port to, if anything.
     fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send;
-    /// Map the sharing port to `TARGET`.
-    fn map(&self) -> impl Future<Output = Result<(), String>> + Send;
+    /// Map the sharing port to `target`.
+    fn map(&self, target: &str) -> impl Future<Output = Result<(), String>> + Send;
     /// Remove the sharing port's mapping, and no other.
     fn unmap(&self) -> impl Future<Output = Result<(), String>> + Send;
     /// Whether launchd has the listener's job loaded.
@@ -56,6 +57,8 @@ pub(crate) trait System: Sync {
 pub struct Places {
     pub plist: PathBuf,
     pub last_exit: PathBuf,
+    /// The secret the listener admits requests by.
+    pub secret: PathBuf,
     /// This Trunk's program, which the plist names when it turns sharing on.
     pub program: PathBuf,
     /// Why this Trunk may not share, from where it is installed and which build it
@@ -156,7 +159,7 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
         Listener::Unseen(what) => Some(what.clone()),
         _ => None,
     };
-    let trunks_mapping = mapping.as_deref() == Some(TARGET);
+    let trunks_mapping = mapping.as_deref().is_some_and(agent::is_the_listener);
     let pieces = [plist.is_some(), loaded, trunks_listener, trunks_mapping];
 
     let kind = if !reasons.is_empty() {
@@ -193,8 +196,9 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
     }
 }
 
-/// Turn sharing on: the listener first, so the mapping never points at nothing.
-/// `listening_expired` bounds the wait for the listener to answer and
+/// Turn sharing on: the listener first, so the mapping never points at nothing,
+/// admitting only requests whose path starts with `secret`, and then the mapping
+/// behind it. `listening_expired` bounds the wait for the listener to answer and
 /// `mapping_expired` the call that maps the port.
 ///
 /// # Errors
@@ -204,6 +208,7 @@ pub(crate) async fn read(system: &impl System, places: &Places) -> State {
 pub(crate) async fn turn_on(
     system: &impl System,
     places: &Places,
+    secret: &Secret,
     listening_expired: impl Future<Output = ()> + Send,
     mapping_expired: impl Future<Output = ()> + Send,
 ) -> Result<State, String> {
@@ -212,11 +217,21 @@ pub(crate) async fn turn_on(
         return Err(format!("Sharing cannot be turned on: {}", refusal(&before)));
     }
 
+    secret
+        .write(&places.secret)
+        .map_err(|error| format!("The listener's secret could not be written: {error}"))?;
     if let Some(folder) = places.plist.parent() {
         std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     }
     std::fs::write(&places.plist, agent::written(&places.program))
         .map_err(|error| format!("The launch agent could not be written: {error}"))?;
+    if system
+        .mapping()
+        .await?
+        .is_some_and(|mapped| agent::is_the_listener(&mapped))
+    {
+        system.unmap().await?;
+    }
     if system.loaded().await? {
         system.bootout().await?;
     }
@@ -228,12 +243,13 @@ pub(crate) async fn turn_on(
         return Err(format!("The listener is not answering: {why}"));
     }
 
+    let target = secret.target(TARGET);
     tokio::select! {
         biased;
         () = mapping_expired => return Err("Tailscale did not answer in time".to_owned()),
-        mapped = system.map() => mapped?,
+        mapped = system.map(&target) => mapped?,
     }
-    if system.mapping().await?.as_deref() != Some(TARGET) {
+    if system.mapping().await? != Some(target) {
         return Err(
             "Tailscale did not map the port, so check that HTTPS is on for this tailnet in its admin console"
                 .to_owned(),
@@ -261,7 +277,7 @@ pub(crate) async fn turn_off(
 ) -> TurnedOff {
     let mut left = Vec::new();
     match system.mapping().await {
-        Ok(Some(target)) if target == TARGET => {
+        Ok(Some(target)) if agent::is_the_listener(&target) => {
             if let Err(why) = system.unmap().await {
                 left.push(format!("the Serve mapping: {why}"));
             }
@@ -289,12 +305,10 @@ pub(crate) async fn turn_off(
         for (piece, path) in [
             ("the launch agent", &places.plist),
             ("the listener's last exit", &places.last_exit),
+            ("the listener's secret", &places.secret),
         ] {
-            match std::fs::remove_file(path) {
-                Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                    left.push(format!("{piece}: {error}"));
-                }
-                _ => {}
+            if let Err(error) = secret::remove(path) {
+                left.push(format!("{piece}: {error}"));
             }
         }
     } else {
@@ -434,12 +448,12 @@ mod tests {
             std::future::ready(Ok(self.mac().mapping.clone()))
         }
 
-        fn map(&self) -> impl Future<Output = Result<(), String>> + Send {
+        fn map(&self, target: &str) -> impl Future<Output = Result<(), String>> + Send {
             self.called("map");
             {
                 let mut mac = self.mac();
                 if mac.maps {
-                    mac.mapping = Some(TARGET.to_owned());
+                    mac.mapping = Some(target.to_owned());
                 }
             }
             std::future::ready(Ok(()))
@@ -499,6 +513,7 @@ mod tests {
         let places = Places {
             plist: agent::plist_path(directory.path()),
             last_exit: directory.path().join("data/sharing-last-exit"),
+            secret: directory.path().join("data/sharing-secret"),
             program: PROGRAM.into(),
             not_installed: None,
             macos: true,
@@ -517,9 +532,18 @@ mod tests {
         }
     }
 
+    /// What Serve maps the sharing port to once an earlier Turn On mapped it.
+    fn mapped() -> String {
+        format!("{TARGET}/an-earlier-secret-0123456789abcdef")
+    }
+
+    fn secret() -> Secret {
+        Secret::fresh().unwrap()
+    }
+
     fn on() -> Mac {
         Mac {
-            mapping: Some(TARGET.to_owned()),
+            mapping: Some(mapped()),
             loaded: true,
             listener: Listener::Program(PROGRAM.into()),
             ..sharable()
@@ -549,7 +573,7 @@ mod tests {
         let home = home();
         let fake = Fake::of(sharable());
 
-        let state = turn_on(&fake, &home.places, never(), never())
+        let state = turn_on(&fake, &home.places, &secret(), never(), never())
             .await
             .unwrap();
 
@@ -560,6 +584,59 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn turning_on_maps_the_port_to_the_listener_behind_a_secret_it_writes_first() {
+        let home = home();
+        let fake = Fake::of(sharable());
+        let secret = secret();
+
+        turn_on(&fake, &home.places, &secret, never(), never())
+            .await
+            .unwrap();
+
+        assert_eq!(fake.mac().mapping, Some(secret.target(TARGET)));
+        assert_eq!(Secret::read(&home.places.secret), Some(secret));
+    }
+
+    #[tokio::test]
+    async fn turning_on_again_unmaps_the_earlier_secret_before_the_listener_reloads() {
+        let home = home().with_plist();
+        let fake = Fake::of(Mac {
+            listener: Listener::Nobody,
+            ..on()
+        });
+        let secret = secret();
+
+        turn_on(&fake, &home.places, &secret, never(), never())
+            .await
+            .unwrap();
+
+        assert_eq!(fake.calls(), ["unmap", "bootout", "bootstrap", "map"]);
+        assert_eq!(fake.mac().mapping, Some(secret.target(TARGET)));
+    }
+
+    #[tokio::test]
+    async fn a_mapping_to_the_listener_behind_any_secret_is_trunks() {
+        let home = home().with_plist();
+
+        let state = read(&Fake::of(on()), &home.places).await;
+
+        assert_eq!(state.kind, Kind::On);
+    }
+
+    #[tokio::test]
+    async fn a_mapping_to_another_port_that_starts_with_the_listeners_is_not_trunks() {
+        let home = home();
+        let fake = Fake::of(Mac {
+            mapping: Some(format!("{TARGET}9")),
+            ..sharable()
+        });
+
+        let state = read(&fake, &home.places).await;
+
+        assert_eq!(state.kind, Kind::BlockedByMapping);
+    }
+
+    #[tokio::test]
     async fn turning_on_again_reloads_the_job_so_launchd_reads_the_new_plist() {
         let home = home().with_plist();
         let fake = Fake::of(Mac {
@@ -567,7 +644,7 @@ mod tests {
             ..sharable()
         });
 
-        turn_on(&fake, &home.places, never(), never())
+        turn_on(&fake, &home.places, &secret(), never(), never())
             .await
             .unwrap();
 
@@ -583,7 +660,7 @@ mod tests {
         });
 
         let state = read(&fake, &home.places).await;
-        let refused = turn_on(&fake, &home.places, never(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), never(), never()).await;
 
         assert_eq!(state.kind, Kind::Unavailable);
         assert_eq!(state.accounts, ["ada", "eve"]);
@@ -689,7 +766,7 @@ mod tests {
         let home = home().with_plist();
         let fake = Fake::of(Mac {
             disabled: true,
-            mapping: Some(TARGET.into()),
+            mapping: Some(mapped()),
             ..sharable()
         });
 
@@ -746,6 +823,7 @@ mod tests {
     async fn turning_off_removes_the_mapping_before_stopping_the_listener_and_then_its_files() {
         let home = home().with_plist();
         last_exit::write(&home.places.last_exit, "ended when told to").unwrap();
+        secret().write(&home.places.secret).unwrap();
         let fake = Fake::of(on());
 
         let turned = turn_off(&fake, &home.places, never()).await;
@@ -755,6 +833,7 @@ mod tests {
         assert!(turned.left.is_empty(), "{:?}", turned.left);
         assert!(!home.places.plist.exists());
         assert!(!home.places.last_exit.exists());
+        assert!(!home.places.secret.exists());
     }
 
     #[tokio::test]
@@ -781,7 +860,7 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, already(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), already(), never()).await;
 
         assert_eq!(
             refused.unwrap_err(),
@@ -798,7 +877,7 @@ mod tests {
             ..sharable()
         });
 
-        let refused = turn_on(&fake, &home.places, never(), never()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), never(), never()).await;
 
         assert!(refused.unwrap_err().contains("HTTPS"));
     }
@@ -808,7 +887,7 @@ mod tests {
         let home = home();
         let fake = Fake::of(sharable());
 
-        let refused = turn_on(&fake, &home.places, never(), already()).await;
+        let refused = turn_on(&fake, &home.places, &secret(), never(), already()).await;
 
         assert_eq!(refused.unwrap_err(), "Tailscale did not answer in time");
     }

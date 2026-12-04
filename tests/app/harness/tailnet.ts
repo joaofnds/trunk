@@ -8,6 +8,10 @@ import { writeAccounts } from "./accounts.js";
 import { isRunning } from "./processes.js";
 import { waitFor } from "./wait.js";
 
+/** The secret Turn On writes for each other machine's listener, which Serve puts
+ *  in front of every path it forwards there. */
+const SECRET = "0123456789abcdef0123456789abcdef";
+
 /** Who Tailscale Serve on another machine says a connection from this one comes
  *  from: the login that machine is signed in with, another login, or no login at
  *  all, as for a tagged device. */
@@ -297,11 +301,15 @@ export class Tailnet {
 		secured.on("data", reading);
 	}
 
-	/** `head` with every login and source a device wrote on it taken off, and the
-	 *  login of the device this machine is and this machine's address put back, as
-	 *  Serve does. A tagged device gets no login. */
+	/** `head` with every login and source a device wrote on it taken off, the
+	 *  login of the device this machine is and this machine's address put back, and
+	 *  the listener's secret in front of its path, as Serve does. A tagged device
+	 *  gets no login. */
 	private asServeForwards(head: string): string {
-		const lines = head.split("\r\n").filter((line) => {
+		const [requestLine = "", ...headers] = head.split("\r\n");
+		const [method, path, version] = requestLine.split(" ");
+		const forwarded = `${method} /${SECRET}${path} ${version}`;
+		const lines = [forwarded, ...headers].filter((line) => {
 			const name = line.toLowerCase();
 			return (
 				!name.startsWith(`${LOGIN_HEADER}:`) &&
@@ -334,6 +342,9 @@ export class Tailnet {
 	}
 
 	private listen(machine: string): Promise<Listener> {
+		const store = String(this.otherMachine.TRUNK_DATA_DIR);
+		mkdirSync(store, { recursive: true });
+		writeFileSync(join(store, "sharing-secret"), SECRET, { mode: 0o600 });
 		const listener = spawn(cliBinary(), ["serve", "--port", "0"], {
 			env: {
 				...this.otherMachine,

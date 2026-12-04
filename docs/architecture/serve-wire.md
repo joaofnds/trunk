@@ -110,8 +110,12 @@ A refusal is not a command error, and a viewer must not show it as one:
 `trunk serve --port <port>` is what Tailscale Serve forwards to. Trunk's Serve mapping
 is HTTPS on port 47801 of the machine's tailnet name, so a viewer dials
 `wss://<machine>.<tailnet suffix>:47801/`, and the mapping's target is
-`http://127.0.0.1:47811`, where the Sharing setting's listener runs. Port 443 is left to
-the user's own mappings.
+`http://127.0.0.1:47811/<secret>`, where the Sharing setting's listener runs. Port 443
+is left to the user's own mappings. The secret is the content of `sharing-secret` in
+the released build's data directory (`~/Library/Application Support/com.joaofnds.trunk`
+on a Mac), which Turn On writes fresh, readable by the user alone, and Turn Off
+deletes. Serve keeps the target's path in front of every request it forwards, so a
+viewer's `/` arrives as `/<secret>/`.
 The listener writes `listening on 127.0.0.1:<port>` on its standard output once it
 listens, `session <pid> began` when it starts a session and `session <pid> ended, <how>`
 when one ends.
@@ -119,6 +123,11 @@ when one ends.
 It reads a connection's request head, at most 16 KiB within ten seconds, and lets the
 connection in only when all of these hold:
 
+- Its path starts with `/<secret>`, followed by nothing, `/` or `?`. The listener
+  reads the secret once, when it starts, compares it in constant time, and takes it
+  off before every other check. Anything else, and everything when the listener found
+  no secret, is answered `404 Not Found` and closed, since it reached the loopback
+  port without Serve. The secret never appears in what the listener writes.
 - It is a WebSocket upgrade: `GET`, `Upgrade: websocket`, `Connection: Upgrade`,
   `Sec-WebSocket-Version: 13` and a key. Anything else, a plain request or a CORS
   preflight among them, is answered `400 Bad Request` and closed.
@@ -141,8 +150,9 @@ connection in only when all of these hold:
   upgrade a page makes, and Trunk's own viewer sends none, so an upgrade with an
   `Origin` is answered `403 Forbidden` and closed.
 
-The checks that need nothing but the request run first: an upgrade with no login or
-with an `Origin` is refused before anything else is asked. Then the status is read
+The checks that need nothing but the request run first: a request without the secret,
+and an upgrade with no login or with an `Origin`, is refused before anything else is
+asked. Then the status is read
 afresh, from the Tailscale client, given five seconds. A connection that fails the
 `Host`, login or address check is answered `403 Forbidden` and closed. One that arrives while
 the status cannot be read or says Tailscale is not connected, or once the listener is
@@ -163,9 +173,10 @@ path and the same arguments, which listens again on the same port.
 A web page cannot set `Host`, `Tailscale-User-Login` or `X-Forwarded-For` on a request
 to the loopback interface, and one that reaches the listener through Serve carries its
 origin. Any process on the machine can write all of them, since the listener is on the
-loopback interface, which is why sharing is offered only on a Mac with one account
+loopback interface, but only one that can read the secret reaches the checks, which is
+why the secret exists and why sharing is offered only on a Mac with one account
 ([the decision record](../decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md),
-under Trust).
+under Trust, names the routes that stay open).
 
 A connection let in is answered `101 Switching Protocols` and carries one session: the
 listener starts `trunk serve` with no argument for it alone, sends what that session
@@ -181,16 +192,22 @@ viewer chooses, the refs it hides among them, reaches another, and a command run
 when a connection drops finishes. Each session costs a process of its own, about 26 MB
 with one repository open.
 
-The Sharing setting in Trunk's Settings dialog starts the listener and adds the
-mapping. To share by hand instead, run `trunk serve --port 47811` on the machine to
-share, and map Trunk's Serve port to it with
-`tailscale serve --bg --https=47801 http://127.0.0.1:47811`. Any free port works by
-hand, though the Settings dialog reports a mapping to another target as one Trunk did
-not add. The target is written as
-`127.0.0.1`, since the listener is not on `::1`, where `localhost` may resolve. To stop
-sharing, end the listener and remove only that mapping with
-`tailscale serve --https=47801 off`. Never run `tailscale serve reset`, which removes
-the user's other mappings too.
+The Sharing setting in Trunk's Settings dialog writes the secret, starts the listener
+and adds the mapping. To share by hand instead, on the machine to share:
+
+1. Write a secret, readable by you alone, where the listener reads it:
+   `(umask 077; openssl rand -hex 32 > ~/Library/Application\ Support/com.joaofnds.trunk/sharing-secret)`.
+2. Run `trunk serve --port 47811`.
+3. Map Trunk's Serve port to it behind the secret:
+   `tailscale serve --bg --https=47801 "http://127.0.0.1:47811/$(cat ~/Library/Application\ Support/com.joaofnds.trunk/sharing-secret)"`.
+
+The Settings dialog then reads sharing as partly on, since no launch agent runs the
+listener, and offers Turn On and Turn Off. The target is written as `127.0.0.1`, since
+the listener is not on `::1`, where `localhost` may resolve, and only port 47811
+reads as Trunk's: a mapping to another target is one the dialog says Trunk did not
+add. To stop sharing, end the listener, remove only that mapping with
+`tailscale serve --https=47801 off`, and delete the secret. Never run
+`tailscale serve reset`, which removes the user's other mappings too.
 
 The listener ends on `SIGTERM`, `SIGINT` or `SIGHUP`: it takes no more connections,
 starts no more sessions, refusing one still being let in, tells each session to end,
