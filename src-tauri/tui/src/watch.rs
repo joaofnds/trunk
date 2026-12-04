@@ -9,11 +9,14 @@ use std::thread;
 use std::time::Duration;
 
 use git2::Repository;
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Event, RecommendedWatcher, Watcher};
+use trunk_watch::changes::Changes;
 use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::ignores::Ignores;
-use trunk_watch::pacer::{Changes, Pacer, Writers};
-use trunk_watch::roots::{root_forms, watched_paths};
+use trunk_watch::pacer::Pacer;
+use trunk_watch::registration;
+use trunk_watch::roots::watched_paths;
+use trunk_watch::writers::Writers;
 
 use crate::clock::{self, Stopwatch};
 
@@ -94,16 +97,11 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
     let git = GitDirs::of(&repo)?;
     let writers = Writers::of(&repo);
     let (sender, events) = mpsc::channel();
-    let mut watcher =
-        RecommendedWatcher::new(sender, Config::default().with_follow_symlinks(false))?;
-    let mut paths = watcher.paths_mut();
-    for path in watched_paths(root, &git)? {
-        paths.add(&path, RecursiveMode::Recursive)?;
-    }
-    paths.commit()?;
+    let mut watcher = RecommendedWatcher::new(sender, registration::config())?;
+    registration::register(&mut watcher, &watched_paths(root, &git)?)?;
 
     let stopwatch = Stopwatch::start();
-    let mut follower = Follower::new(root.to_owned(), git, writers);
+    let mut follower = Follower::new(root, git, writers);
     follower.catch_up(stopwatch.elapsed());
     loop {
         let event = follower.deadline().map_or_else(
@@ -127,22 +125,18 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
 /// A watch's state between the events the file system reports. Times are how long the
 /// watch has run.
 struct Follower {
-    root: PathBuf,
-    roots: Vec<PathBuf>,
     git: GitDirs,
-    writers: Writers,
     ignores: Ignores,
+    writers: Writers,
     pacer: Pacer,
 }
 
 impl Follower {
-    fn new(root: PathBuf, git: GitDirs, writers: Writers) -> Self {
+    fn new(root: &Path, git: GitDirs, writers: Writers) -> Self {
         Self {
-            roots: root_forms(&root),
-            root,
             git,
+            ignores: Ignores::of(root),
             writers,
-            ignores: Ignores::default(),
             pacer: Pacer::default(),
         }
     }
@@ -166,44 +160,45 @@ impl Follower {
     /// Takes the batch that fell due by `now`, and answers how far it reaches into what
     /// the app shows. A batch reaching anything paces the next.
     fn take_due(&mut self, now: Duration) -> Reach {
-        let writers = &self.writers;
-        let Some(changes) = self.pacer.release(now, || writers.current()) else {
-            return Reach::Nothing;
-        };
+        let mut reach_of_batch = Reach::Nothing;
 
-        let reach = self.reach(&changes);
-        if reach != Reach::Nothing {
-            self.pacer.refreshed(now);
-        }
+        self.pacer.release(
+            now,
+            || self.writers.current(),
+            |changes| {
+                reach_of_batch = reach(&self.git, &mut self.ignores, changes);
+                reach_of_batch != Reach::Nothing
+            },
+        );
 
-        reach
+        reach_of_batch
     }
+}
 
-    /// How far `changes` reach into what the app shows: the widest reach of any path in
-    /// them, where git's bookkeeping and the paths git ignores reach nothing.
-    fn reach(&mut self, changes: &Changes) -> Reach {
-        let Changes::Paths(paths) = changes else {
-            return Reach::Repository;
-        };
+/// How far `changes` reach into what the app shows of the worktree `git` and `ignores`
+/// belong to: the widest reach of any path in them, where git's bookkeeping and the
+/// paths git ignores reach nothing.
+fn reach(git: &GitDirs, ignores: &mut Ignores, changes: Changes) -> Reach {
+    let Changes::Paths(paths) = changes else {
+        return Reach::Repository;
+    };
 
-        let ignores = self.ignores.view(&self.root);
-        let is_ignored = |path: &Path| {
-            ignores
-                .as_ref()
-                .is_some_and(|ignores| ignores.ignores(path, &self.roots))
-        };
+    let ignores = ignores.view().ok();
+    let is_ignored = |path: &Path| {
+        ignores
+            .as_ref()
+            .is_some_and(|ignores| ignores.ignores(path))
+    };
 
-        paths
-            .iter()
-            .map(|path| match self.git.classify(path) {
-                PathKind::Bookkeeping => Reach::Nothing,
-                PathKind::Index => Reach::Index,
-                PathKind::Worktree if is_ignored(path) => Reach::Nothing,
-                PathKind::Refs | PathKind::Worktree => Reach::Repository,
-            })
-            .max()
-            .unwrap_or(Reach::Nothing)
-    }
+    paths
+        .into_iter()
+        .map(|path| match git.classify(&path) {
+            PathKind::Bookkeeping => Reach::Nothing,
+            PathKind::Index => Reach::Index,
+            PathKind::Worktree if is_ignored(&path) => Reach::Nothing,
+            PathKind::Refs | PathKind::GitState | PathKind::Worktree => Reach::Repository,
+        })
+        .fold(Reach::Nothing, Ord::max)
 }
 
 /// How far a batch of changes reaches into what the app shows, from least to most.
@@ -232,10 +227,13 @@ mod tests {
 
     use git2::Repository;
     use tempfile::TempDir;
+    use trunk_watch::changes::{Changes, Paths};
     use trunk_watch::git_dirs::GitDirs;
-    use trunk_watch::pacer::{Changes, GATHER_WINDOW, PACING_INTERVAL, Writers};
+    use trunk_watch::ignores::Ignores;
+    use trunk_watch::pacer::{GATHER_WINDOW, PACING_INTERVAL};
+    use trunk_watch::writers::Writers;
 
-    use super::{Follower, Reach};
+    use super::{Follower, Reach, reach};
     use crate::fixture::{commit_files, fixture};
 
     /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
@@ -258,10 +256,13 @@ mod tests {
     /// reaches into what the app shows.
     fn reach_of_batch(relative: &[&str]) -> Reach {
         let (_dir, repo, root) = ignoring_target();
-        let paths = relative.iter().map(|path| root.join(path)).collect();
-        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
+        let paths = Paths::of(relative.iter().map(|path| root.join(path))).unwrap();
 
-        follower.reach(&Changes::Paths(paths))
+        reach(
+            &GitDirs::of(&repo).unwrap(),
+            &mut Ignores::of(&root),
+            Changes::Paths(paths),
+        )
     }
 
     macro_rules! reach_cases {
@@ -285,13 +286,51 @@ mod tests {
     }
 
     #[test]
+    fn a_moved_head_reaches_the_repository_where_the_worktree_ignores_its_git_directory() {
+        let dir = TempDir::new().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let repo = Repository::init_opts(
+            root.join("meta"),
+            git2::RepositoryInitOptions::new()
+                .no_dotgit_dir(true)
+                .workdir_path(&root),
+        )
+        .unwrap();
+        commit_files(&repo, &[(".gitignore", Some("meta/\n"))], "first");
+        let head = Paths::of([root.join("meta/HEAD")]).unwrap();
+
+        let reached = reach(
+            &GitDirs::of(&repo).unwrap(),
+            &mut Ignores::of(&root),
+            Changes::Paths(head),
+        );
+
+        assert_eq!(reached, Reach::Repository);
+    }
+
+    #[test]
+    fn ignored_output_reaches_the_repository_while_the_configuration_will_not_parse() {
+        let (_dir, repo, root) = ignoring_target();
+        let git = GitDirs::of(&repo).unwrap();
+        std::fs::write(root.join(".git/config"), "[core\n").unwrap();
+        let output = Paths::of([root.join("target/app")]).unwrap();
+
+        let reached = reach(&git, &mut Ignores::of(&root), Changes::Paths(output));
+
+        assert_eq!(reached, Reach::Repository);
+    }
+
+    #[test]
     fn a_batch_lost_track_of_reaches_the_repository() {
         let (_dir, repo, root) = ignoring_target();
-        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
 
-        let reach = follower.reach(&Changes::Unscoped);
+        let reached = reach(
+            &GitDirs::of(&repo).unwrap(),
+            &mut Ignores::of(&root),
+            Changes::Unscoped,
+        );
 
-        assert_eq!(reach, Reach::Repository);
+        assert_eq!(reached, Reach::Repository);
     }
 
     mod start {
@@ -411,11 +450,7 @@ mod tests {
         /// A follower of the repository `ignoring_target` makes, and its canonical root.
         fn follower() -> (TempDir, Follower, PathBuf) {
             let (dir, repo, root) = ignoring_target();
-            let follower = Follower::new(
-                root.clone(),
-                GitDirs::of(&repo).unwrap(),
-                Writers::of(&repo),
-            );
+            let follower = Follower::new(&root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
 
             (dir, follower, root)
         }
