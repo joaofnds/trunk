@@ -781,17 +781,24 @@ impl ServeHarness {
     }
 
     /// Start `trunk serve --port 0` on a Mac where each of `accounts` is one a
-    /// person signs in to, and wait for it to exit having never listened.
+    /// person signs in to, and wait for it to exit having never listened. A
+    /// listener that listens instead is killed at once, so the test fails on what
+    /// it said rather than hanging until nextest kills the test and leaves the
+    /// listener, in a process group of its own, running.
     pub fn listener_exit(&self, accounts: &[&str]) -> (ExitStatus, String) {
         let (mut child, _client) = self.start_listener(Deadlines::ByTheClock, accounts);
-        let mut said = String::new();
-        child
-            .stdout
-            .take()
-            .expect("the listener's output is piped")
-            .read_to_string(&mut said)
-            .unwrap();
+        let output = child.stdout.take().expect("the listener's output is piped");
         let mut server = Server::watch(child, (self.home.clone(), self.data_dir.clone()));
+        let mut said = String::new();
+        for line in BufReader::new(output).lines() {
+            let line = line.unwrap();
+            said.push_str(&line);
+            said.push('\n');
+            if line.starts_with("listening on") {
+                signal_group(server.pid, libc::SIGKILL);
+                break;
+            }
+        }
 
         (server.exit(), said)
     }
