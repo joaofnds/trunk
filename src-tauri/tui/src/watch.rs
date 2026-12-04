@@ -172,12 +172,39 @@ impl Follower {
         let Some(changes) = self.pacer.release(now, git_is_writing) else {
             return Reach::Nothing;
         };
-        let reach = reach(&changes, &self.root, &self.roots, git, &mut self.ignores);
 
+        let reach = self.reach(&changes);
         if reach != Reach::Nothing {
             self.pacer.refreshed(now);
         }
+
         reach
+    }
+
+    /// How far `changes` reach into what the app shows: the widest reach of any path in
+    /// them, where git's bookkeeping and the paths git ignores reach nothing.
+    fn reach(&mut self, changes: &Changes) -> Reach {
+        let Changes::Paths(paths) = changes else {
+            return Reach::Repository;
+        };
+
+        let ignores = self.ignores.view(&self.root);
+        let is_ignored = |path: &Path| {
+            ignores
+                .as_ref()
+                .is_some_and(|ignores| ignores.ignores(path, &self.roots))
+        };
+
+        paths
+            .iter()
+            .map(|path| match self.git.classify(path) {
+                PathKind::Bookkeeping => Reach::Nothing,
+                PathKind::Index => Reach::Index,
+                PathKind::Content if is_ignored(path) => Reach::Nothing,
+                PathKind::Content => Reach::Repository,
+            })
+            .max()
+            .unwrap_or(Reach::Nothing)
     }
 }
 
@@ -217,37 +244,6 @@ fn changes_of(event: notify::Result<Event>) -> Option<Changes> {
     }
 
     Some(Changes::Paths(event.paths.into_iter().collect()))
-}
-
-/// How far `changes` reach into what the app shows: the widest reach of any path in
-/// them, where git's bookkeeping and the paths git ignores reach nothing.
-fn reach(
-    changes: &Changes,
-    root: &Path,
-    roots: &[PathBuf],
-    git: &GitDirs,
-    ignores: &mut Ignores,
-) -> Reach {
-    let Changes::Paths(paths) = changes else {
-        return Reach::Repository;
-    };
-    let ignores = ignores.view(root);
-    let is_ignored = |path: &Path| {
-        ignores
-            .as_ref()
-            .is_some_and(|ignores| ignores.ignores(path, roots))
-    };
-
-    paths
-        .iter()
-        .map(|path| match git.classify(path) {
-            PathKind::Bookkeeping => Reach::Nothing,
-            PathKind::Index => Reach::Index,
-            PathKind::Content if is_ignored(path) => Reach::Nothing,
-            PathKind::Content => Reach::Repository,
-        })
-        .max()
-        .unwrap_or(Reach::Nothing)
 }
 
 /// The paths to watch: the worktree's, and its git directories where they lie outside it.
@@ -294,9 +290,8 @@ mod tests {
     use tempfile::TempDir;
 
     use super::git_dirs::GitDirs;
-    use super::ignores::Ignores;
     use super::pacer::{Changes, GATHER_WINDOW, PACING_INTERVAL};
-    use super::{Follower, Reach, changes_of, reach, root_forms, watched_paths};
+    use super::{Follower, Reach, changes_of, root_forms, watched_paths};
     use crate::fixture::{commit_files, fixture};
 
     /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
@@ -320,14 +315,9 @@ mod tests {
     fn reach_of_batch(relative: &[&str]) -> Reach {
         let (_dir, repo, root) = ignoring_target();
         let paths = relative.iter().map(|path| root.join(path)).collect();
+        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap());
 
-        reach(
-            &Changes::Paths(paths),
-            &root,
-            std::slice::from_ref(&root),
-            &GitDirs::of(&repo).unwrap(),
-            &mut Ignores::default(),
-        )
+        follower.reach(&Changes::Paths(paths))
     }
 
     macro_rules! reach_cases {
@@ -353,14 +343,9 @@ mod tests {
     #[test]
     fn a_batch_lost_track_of_reaches_the_repository() {
         let (_dir, repo, root) = ignoring_target();
+        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap());
 
-        let reach = reach(
-            &Changes::Unknown,
-            &root,
-            std::slice::from_ref(&root),
-            &GitDirs::of(&repo).unwrap(),
-            &mut Ignores::default(),
-        );
+        let reach = follower.reach(&Changes::Unknown);
 
         assert_eq!(reach, Reach::Repository);
     }
