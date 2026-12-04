@@ -2,6 +2,7 @@ import { safeInvoke } from "./invoke.js";
 
 /** How sharing stands on this Mac, as the backend reads it. */
 export type SharingKind =
+	| "other-system"
 	| "unavailable"
 	| "blocked-by-mapping"
 	| "blocked-by-squatter"

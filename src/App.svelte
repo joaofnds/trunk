@@ -1702,7 +1702,10 @@ $effect(() => {
 	{/key}
 
 	{#if settingsOpen}
-		<SettingsDialog onclose={() => (settingsOpen = false)} />
+		<SettingsDialog
+			focused={windowFocused}
+			onclose={() => (settingsOpen = false)}
+		/>
 	{/if}
 
 	<Toast />

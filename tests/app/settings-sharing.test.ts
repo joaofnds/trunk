@@ -10,27 +10,48 @@ async function settings(): Promise<HTMLElement> {
 describe("the sharing setting", () => {
 	afterEach(teardown);
 
-	it("holds Turn On on a Mac more than one person signs in to, and names them", async () => {
-		const app = await setup({ accounts: ["ada", "eve"] });
-		await app.settled();
+	it.runIf(process.platform === "darwin")(
+		"holds Turn On on a Mac more than one person signs in to, and names them",
+		async () => {
+			const app = await setup({ accounts: ["ada", "eve"] });
+			await app.settled();
 
-		await fireEvent.keyDown(window, { key: ",", metaKey: true });
-		const dialog = await settings();
+			await fireEvent.keyDown(window, { key: ",", metaKey: true });
+			const dialog = await settings();
 
-		const reasons = await within(dialog).findByRole("list", {
-			name: "Why this Mac cannot share",
-		});
-		expect(within(reasons).getByText(/more than one account/)).toBeTruthy();
-		expect(within(dialog).getByText("ada, eve")).toBeTruthy();
-		expect(
-			within(dialog)
-				.getByRole("button", { name: "Turn On" })
-				.hasAttribute("disabled"),
-		).toBe(true);
-		expect(app.invokes().map(({ cmd }) => cmd)).not.toContain(
-			"sharing_turn_on",
-		);
-	});
+			const reasons = await within(dialog).findByRole("list", {
+				name: "Why this Mac cannot share",
+			});
+			expect(within(reasons).getByText(/more than one account/)).toBeTruthy();
+			expect(within(dialog).getByText("ada, eve")).toBeTruthy();
+			expect(
+				within(dialog)
+					.getByRole("button", { name: "Turn On" })
+					.hasAttribute("disabled"),
+			).toBe(true);
+			expect(app.invokes().map(({ cmd }) => cmd)).not.toContain(
+				"sharing_turn_on",
+			);
+		},
+	);
+
+	it.runIf(process.platform !== "darwin")(
+		"says off macOS that sharing is available there, and offers nothing",
+		async () => {
+			const app = await setup({ accounts: ["ada", "eve"] });
+			await app.settled();
+
+			await fireEvent.keyDown(window, { key: ",", metaKey: true });
+			const dialog = await settings();
+
+			expect(
+				await within(dialog).findByText("Sharing is available on macOS"),
+			).toBeTruthy();
+			expect(within(dialog).queryByRole("button", { name: "Turn On" })).toBe(
+				null,
+			);
+		},
+	);
 
 	it("opens from the Settings menu item", async () => {
 		const app = await setup({ accounts: ["ada"] });

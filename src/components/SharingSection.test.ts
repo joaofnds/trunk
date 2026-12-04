@@ -17,14 +17,18 @@ function standing(overrides: Partial<SharingState>): SharingState {
 	};
 }
 
-function shown(state: SharingState | null, problems: string[] = []) {
+function shown(
+	state: SharingState | null,
+	problems: string[] = [],
+	busy = false,
+) {
 	const handlers = {
 		onturnon: vi.fn(),
 		onturnoff: vi.fn(),
 		onopenloginitems: vi.fn(),
 	};
 	render(SharingSection, {
-		props: { state, busy: false, problems, ...handlers },
+		props: { state, busy, problems, ...handlers },
 	});
 	return handlers;
 }
@@ -123,6 +127,60 @@ describe("SharingSection", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(
 			"the Serve mapping: Tailscale is not running",
 		);
+	});
+
+	it("holds every button while a step runs", () => {
+		shown(
+			standing({ kind: "partly-on", canTurnOn: true, canTurnOff: true }),
+			[],
+			true,
+		);
+		shown(
+			standing({ kind: "turned-off-in-login-items", canTurnOff: true }),
+			[],
+			true,
+		);
+
+		const buttons = screen.getAllByRole("button");
+		expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+			"Turn On",
+			"Turn Off",
+			"Open Login Items",
+			"Turn On",
+			"Turn Off",
+		]);
+		for (const button of buttons) expect(button).toBeDisabled();
+	});
+
+	it("shows a reason and a problem given twice, once each time", () => {
+		shown(
+			standing({
+				kind: "unavailable",
+				reasons: ["Tailscale is not installed", "Tailscale is not installed"],
+				canTurnOn: false,
+			}),
+			["the plist: busy", "the plist: busy"],
+		);
+
+		const reasons = screen.getByRole("list", {
+			name: "Why this Mac cannot share",
+		});
+		expect(within(reasons).getAllByRole("listitem")).toHaveLength(2);
+		expect(
+			within(screen.getByRole("alert")).getAllByRole("listitem"),
+		).toHaveLength(2);
+	});
+
+	it("says off macOS only that sharing is available there", () => {
+		shown(
+			standing({ kind: "other-system", canTurnOn: false, canTurnOff: false }),
+		);
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Sharing is available on macOS",
+		);
+		expect(screen.queryByText(/Mac/)).toBeNull();
+		expect(screen.queryByRole("button")).toBeNull();
 	});
 
 	it("says it is reading before the state arrives", () => {

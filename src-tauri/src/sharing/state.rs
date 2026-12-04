@@ -72,6 +72,8 @@ pub struct Places {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
+    /// Trunk runs on a system other than macOS, where sharing is not built.
+    OtherSystem,
     /// This Mac cannot share, for every reason listed.
     Unavailable,
     /// The sharing port maps to something other than Trunk's listener.
@@ -111,8 +113,8 @@ pub struct State {
 pub(crate) async fn read(system: &impl System, places: &Places) -> State {
     if !places.macos {
         return State {
-            kind: Kind::Unavailable,
-            reasons: vec!["Sharing is available on macOS".to_owned()],
+            kind: Kind::OtherSystem,
+            reasons: Vec::new(),
             accounts: Vec::new(),
             mapping: None,
             squatter: None,
@@ -403,6 +405,7 @@ where
 /// Why `state` offers no Turn On, in words a user is shown.
 fn refusal(state: &State) -> String {
     match state.kind {
+        Kind::OtherSystem => "sharing is available on macOS".to_owned(),
         Kind::Unavailable => state.reasons.join(", "),
         Kind::BlockedByMapping => "the sharing port is mapped to something else".to_owned(),
         Kind::BlockedBySquatter => "something else holds the listener's port".to_owned(),
@@ -888,16 +891,27 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_system_other_than_macos_cannot_share_for_that_reason_alone() {
+    async fn a_system_other_than_macos_is_told_apart_from_a_mac_that_cannot_share() {
         let mut home = home();
         home.places.macos = false;
         home.places.cannot_share = Some("Trunk is not installed in Applications".into());
 
         let state = read(&Fake::of(sharable()), &home.places).await;
 
-        assert_eq!(state.kind, Kind::Unavailable);
-        assert_eq!(state.reasons, ["Sharing is available on macOS"]);
+        assert_eq!(state.kind, Kind::OtherSystem);
+        assert_eq!(state.reasons, Vec::<String>::new());
         assert!(!state.can_turn_on && !state.can_turn_off);
+        assert_eq!(
+            turn_on(
+                &Fake::of(sharable()),
+                &home.places,
+                &secret(),
+                at_once,
+                never()
+            )
+            .await,
+            Err("Sharing cannot be turned on: sharing is available on macOS".to_owned())
+        );
     }
 
     #[tokio::test]

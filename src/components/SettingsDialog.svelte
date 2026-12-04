@@ -7,20 +7,29 @@ import Dialog from "../lib/ui/Dialog.svelte";
 import SharingSection from "./SharingSection.svelte";
 
 interface Props {
+	/** Whether the window has the focus, so coming back to it reads sharing again,
+	 *  as after turning the listener on in Login Items. */
+	focused: boolean;
 	onclose(): void;
 }
 
-let { onclose }: Props = $props();
+let { focused, onclose }: Props = $props();
 
 let standing: SharingState | null = $state(null);
 let busy = $state(false);
 let problems: string[] = $state([]);
+/** How many steps have started, so a read the window's return began yields to
+ *  a step started after it. */
+let started = 0;
+/** Whether the window lost the focus since the dialog last read sharing. */
+let away = false;
 
 /** Run `step`, holding every button until it answers, and show what it says. */
 async function run(
 	step: () => Promise<{ state: SharingState; left: string[] }>,
 	failure: string,
 ) {
+	started += 1;
 	busy = true;
 	problems = [];
 	try {
@@ -34,6 +43,24 @@ async function run(
 		busy = false;
 	}
 }
+
+/** Read how sharing stands again, unless a step runs or starts meanwhile, whose
+ *  own answer is the newer. A failed read keeps what the section shows. */
+async function reread() {
+	if (busy) return;
+	const before = started;
+	const read = await sharing.state().catch(() => null);
+	if (read !== null && before === started) standing = read;
+}
+
+$effect(() => {
+	if (!focused) {
+		away = true;
+	} else if (away) {
+		away = false;
+		void reread();
+	}
+});
 
 onMount(() => {
 	void run(

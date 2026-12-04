@@ -17,11 +17,15 @@ interface Props {
 let { state, busy, problems, onturnon, onturnoff, onopenloginitems }: Props =
 	$props();
 
-/** Turn On stands in every state but On, held disabled where the state does not
- *  offer it, so its reason reads beside it. */
-const offersTurnOn = $derived(state !== null && state.kind !== "on");
+/** Off macOS the section says only that, since nothing else it says holds there. */
+const onMac = $derived(state?.kind !== "other-system");
+
+/** Turn On stands in every state on a Mac but On, held disabled where the state
+ *  does not offer it, so its reason reads beside it. */
+const offersTurnOn = $derived(state !== null && onMac && state.kind !== "on");
 
 const HEADLINES: Record<SharingState["kind"], string> = {
+	"other-system": "Sharing is available on macOS",
 	unavailable: "This Mac cannot share",
 	"blocked-by-mapping": "Another Serve mapping holds the sharing port",
 	"blocked-by-squatter": "Another program holds the listener's port",
@@ -35,17 +39,19 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 
 <section aria-labelledby="sharing-heading" class="flex flex-col gap-2">
 	<h4 id="sharing-heading" class="text-callout font-semibold">Sharing</h4>
-	<p class="text-text-muted"
-		>Lets your other machines signed in to Tailscale with your login open this
-		Mac's repositories, with no Trunk window open here.</p
-	>
+	{#if onMac}
+		<p class="text-text-muted"
+			>Lets your other machines signed in to Tailscale with your login open this
+			Mac's repositories, with no Trunk window open here.</p
+		>
+	{/if}
 	{#if state === null}
 		<p role="status">Reading how sharing stands…</p>
 	{:else}
 		<p role="status" class="font-medium">{HEADLINES[state.kind]}</p>
 		{#if state.reasons.length > 0}
 			<ul aria-label="Why this Mac cannot share" class="flex flex-col gap-1">
-				{#each state.reasons as reason (reason)}
+				{#each state.reasons as reason}
 					<li>{reason}</li>
 				{/each}
 			</ul>
@@ -97,7 +103,7 @@ const HEADLINES: Record<SharingState["kind"], string> = {
 		{/if}
 		{#if problems.length > 0}
 			<ul role="alert" class="flex flex-col gap-1 text-danger break-words">
-				{#each problems as problem (problem)}
+				{#each problems as problem}
 					<li>{problem}</li>
 				{/each}
 			</ul>
