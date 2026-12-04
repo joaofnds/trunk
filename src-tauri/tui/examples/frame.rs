@@ -93,7 +93,9 @@ fn html(buffer: &Buffer) -> String {
     let area = buffer.area;
     let mut out = String::from(
         "<!doctype html><meta charset=utf-8><style>body{margin:0;background:#030304}\
-         pre{margin:0;padding:12px;font:13px/1.35 'JetBrains Mono',Menlo,monospace}</style><pre>",
+         pre{margin:0;padding:12px;font:13px/1.35 'JetBrains Mono',Menlo,monospace}\
+         .s{display:inline-block;width:1ch;height:1.35em;vertical-align:top}\
+         .s svg{display:block;width:100%;height:100%}</style><pre>",
     );
     for y in 0..area.height {
         for x in 0..area.width {
@@ -109,8 +111,16 @@ fn html(buffer: &Buffer) -> String {
             if cell.modifier.contains(Modifier::ITALIC) {
                 style.push_str(";font-style:italic");
             }
-            let symbol = cell
-                .symbol()
+            let symbol = cell.symbol();
+            if let Some(svg) = symbol
+                .chars()
+                .next()
+                .and_then(|glyph| sprite(glyph, &css(cell.fg, "#d0d1d3"), &css(cell.bg, "#030304")))
+            {
+                let _ = write!(out, "<span class=s style=\"{style}\">{svg}</span>");
+                continue;
+            }
+            let symbol = symbol
                 .replace('&', "&amp;")
                 .replace('<', "&lt;")
                 .replace('>', "&gt;");
@@ -128,4 +138,152 @@ fn css(color: Color, default: &str) -> String {
         Color::Rgb(r, g, b) => format!("#{r:02x}{g:02x}{b:02x}"),
         _ => default.to_owned(),
     }
+}
+
+/// A line or branch glyph drawn as kitty draws it, a sprite filling the whole cell, so the
+/// lines of adjacent rows meet as they do in the terminal rather than leaving the gap a
+/// browser font leaves. `None` for any other character.
+fn sprite(glyph: char, colour: &str, background: &str) -> Option<String> {
+    sprite_of(glyph).map(|sprite| draw(&sprite, colour, background))
+}
+
+/// What a sprite draws: lines between two edges or from the centre to one, a dot whose
+/// lines reach the edges named, and whether the lines are dashed.
+struct Sprite {
+    lines: Vec<&'static str>,
+    dot: Option<(bool, &'static str)>,
+    dashed: bool,
+}
+
+fn sprite_of(glyph: char) -> Option<Sprite> {
+    /// Lines a combined glyph draws, from U+F5DA, in kitty's order.
+    const COMBINED: [&[&str]; 20] = [
+        &["UD", "UR"],
+        &["UD", "DR"],
+        &["UR", "DR"],
+        &["UD", "UL"],
+        &["UD", "DL"],
+        &["DL", "UL"],
+        &["LR", "DL"],
+        &["LR", "DR"],
+        &["DR", "DL"],
+        &["LR", "UL"],
+        &["LR", "UR"],
+        &["UR", "UL"],
+        &["UD", "UR", "UL"],
+        &["UD", "DR", "DL"],
+        &["LR", "DL", "UL"],
+        &["LR", "UR", "DR"],
+        &["UD", "DR", "UL"],
+        &["UD", "DL", "UR"],
+        &["LR", "DR", "UL"],
+        &["LR", "DL", "UR"],
+    ];
+    /// The edges a dot's lines reach, from U+F5EE, each filled then hollow.
+    const DOTS: [&str; 16] = [
+        "", "R", "L", "LR", "D", "U", "UD", "RD", "LD", "RU", "LU", "UDR", "UDL", "LRD", "LRU",
+        "UDLR",
+    ];
+
+    let code = u32::from(glyph);
+    let (lines, dot, dashed): (Vec<&'static str>, Option<(bool, &'static str)>, bool) = match glyph
+    {
+        '─' | '\u{F5D0}' => (vec!["LR"], None, false),
+        '│' | '\u{F5D1}' => (vec!["UD"], None, false),
+        '┄' => (vec!["LR"], None, true),
+        '┊' => (vec!["UD"], None, true),
+        '╭' | '\u{F5D6}' => (vec!["DR"], None, false),
+        '╮' | '\u{F5D7}' => (vec!["DL"], None, false),
+        '╰' | '\u{F5D8}' => (vec!["UR"], None, false),
+        '╯' | '\u{F5D9}' => (vec!["UL"], None, false),
+        '┼' => (vec!["UD", "LR"], None, false),
+        '├' => (vec!["UD", "R"], None, false),
+        '┤' => (vec!["UD", "L"], None, false),
+        '┬' => (vec!["LR", "D"], None, false),
+        '┴' => (vec!["LR", "U"], None, false),
+        '\u{F5DA}'..='\u{F5ED}' => (COMBINED[(code - 0xF5DA) as usize].to_vec(), None, false),
+        '\u{F5EE}'..='\u{F60D}' => {
+            let index = code - 0xF5EE;
+            (
+                Vec::new(),
+                Some((index % 2 == 1, DOTS[(index / 2) as usize])),
+                false,
+            )
+        }
+        _ => return None,
+    };
+
+    Some(Sprite { lines, dot, dashed })
+}
+
+fn draw(sprite: &Sprite, colour: &str, background: &str) -> String {
+    // One cell, 60 by 135: the ratio of a 13px monospace cell at a line height of 1.35.
+    let (width, height) = (60.0_f32, 135.0_f32);
+    let (cx, cy) = (width / 2.0, height / 2.0);
+    let edge = |side: char| match side {
+        'U' => (cx, 0.0),
+        'D' => (cx, height),
+        'L' => (0.0, cy),
+        _ => (width, cy),
+    };
+    let stroke = 7.0;
+    let dash = if sprite.dashed {
+        " stroke-dasharray=\"10 8\""
+    } else {
+        ""
+    };
+    let mut svg = format!(
+        "<svg viewBox=\"0 0 {width} {height}\" preserveAspectRatio=\"none\"><g fill=\"none\" stroke=\"{colour}\" stroke-width=\"{stroke}\"{dash}>"
+    );
+    let mut stroke_line = |line: &str| {
+        let sides: Vec<char> = line.chars().collect();
+        match sides.as_slice() {
+            [side] => {
+                let (x, y) = edge(*side);
+                let _ = write!(svg, "<path d=\"M{cx} {cy}L{x} {y}\"/>");
+            }
+            [a, b] if line == "UD" || line == "LR" => {
+                let ((ax, ay), (bx, by)) = (edge(*a), edge(*b));
+                let _ = write!(svg, "<path d=\"M{ax} {ay}L{bx} {by}\"/>");
+            }
+            [a, b] => {
+                // A rounded corner of radius half the cell's width, as kitty rounds one.
+                let radius = cx;
+                let toward = |side: char| {
+                    let (x, y) = edge(side);
+                    let length = (x - cx).hypot(y - cy);
+                    (
+                        cx + (x - cx) * radius / length,
+                        cy + (y - cy) * radius / length,
+                    )
+                };
+                let ((ax, ay), (bx, by)) = (edge(*a), edge(*b));
+                let ((ar, ar_y), (br, br_y)) = (toward(*a), toward(*b));
+                let _ = write!(
+                    svg,
+                    "<path d=\"M{ax} {ay}L{ar} {ar_y}Q{cx} {cy} {br} {br_y}L{bx} {by}\"/>"
+                );
+            }
+            _ => {}
+        }
+    };
+    for line in &sprite.lines {
+        stroke_line(line);
+    }
+    if let Some((hollow, edges)) = sprite.dot {
+        for side in edges.chars() {
+            stroke_line(&side.to_string());
+        }
+        // A dot of radius nine tenths of half the cell's width, as kitty draws one; the
+        // stroke sits inside that radius so a hollow dot is a ring of the line's width.
+        let radius = 0.9f32.mul_add(cx, -stroke / 2.0);
+        let fill = if hollow { background } else { colour };
+        let _ = write!(
+            svg,
+            "</g><g stroke=\"{colour}\" stroke-width=\"{stroke}\"><circle cx=\"{cx}\" cy=\"{cy}\" r=\"{radius}\" fill=\"{fill}\"/>"
+        );
+    }
+    svg.push_str("</g></svg>");
+
+    svg
 }
