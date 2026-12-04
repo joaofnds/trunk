@@ -1730,6 +1730,51 @@ fn dirty_counts_count_a_staged_rename_once_as_renamed() {
     );
 }
 
+/// Staging stages a file's deletion only when the file is gone. A file under a
+/// directory that will not open is still there, so staging it refuses and leaves the
+/// index as it was.
+#[cfg(unix)]
+#[test]
+fn staging_a_file_in_a_directory_that_will_not_open_stages_nothing() {
+    use std::os::unix::fs::PermissionsExt as _;
+    struct Unlock<'a>(&'a std::path::Path);
+    impl Drop for Unlock<'_> {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(self.0, std::fs::Permissions::from_mode(0o755));
+        }
+    }
+    let ctx = TestContext::builder()
+        .with_file("d/a.txt", "1\n")
+        .with_commit("add the file")
+        .with_file("d/a.txt", "2\n")
+        .build();
+    let locked = ctx.repo_path().join("d");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let unlock = Unlock(&locked);
+
+    let staged = ctx.stage_file("d/a.txt");
+    drop(unlock);
+
+    let err = staged.expect_err("staging a file it could not look at succeeded");
+    assert_eq!(err.code, "io_error");
+    assert_eq!(staged_rows(&ctx), Vec::<String>::new());
+}
+
+/// A file whose directory a file replaced is gone, so staging it stages its deletion.
+#[test]
+fn staging_a_file_whose_directory_a_file_replaced_stages_its_deletion() {
+    let ctx = TestContext::builder()
+        .with_file("d/a.txt", "1\n")
+        .with_commit("add the file")
+        .build();
+    std::fs::remove_dir_all(ctx.repo_path().join("d")).unwrap();
+    std::fs::write(ctx.repo_path().join("d"), "now a file\n").unwrap();
+
+    ctx.stage_file("d/a.txt").unwrap();
+
+    assert_eq!(staged_paths(&ctx), Vec::<String>::new());
+}
+
 /// libgit2 marks a staged rename that also changed the file both renamed and modified,
 /// and the list names it by its rename, as the counts beside it do.
 #[test]

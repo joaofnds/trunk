@@ -78,9 +78,24 @@ pub fn get_status_inner(
 
 /// Whether staging should record the path rather than remove it. `Path::exists()`
 /// follows symlinks, so a link whose target is gone reads as deleted and the whole
-/// link is dropped from the index; `symlink_metadata` stats the link itself.
-fn present_in_workdir(abs_path: &Path) -> bool {
-    abs_path.symlink_metadata().is_ok()
+/// link is dropped from the index; `symlink_metadata` stats the link itself. Only a
+/// path that is gone reads as absent: one that will not stat is still there.
+fn present_in_workdir(abs_path: &Path) -> Result<bool, TrunkError> {
+    match abs_path.symlink_metadata() {
+        Ok(_) => Ok(true),
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            Ok(false)
+        }
+        Err(error) => Err(TrunkError::new(
+            "io_error",
+            format!("Cannot read {}: {error}", abs_path.display()),
+        )),
+    }
 }
 
 /// Git paths are bytes on Unix. Keep that identity at the filesystem and
@@ -151,7 +166,7 @@ pub fn stage_files_inner(
         ensure_no_conflicts(&index, &paths)?;
         let outside = entries_outside_selection(&index, &paths);
         for path in &paths {
-            if !present_in_workdir(&workdir.join(path)) {
+            if !present_in_workdir(&workdir.join(path))? {
                 index.remove_path(path)?;
                 continue;
             }
