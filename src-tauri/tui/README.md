@@ -1,6 +1,6 @@
 # trunk-tui
 
-Trunk's branch sidebar and commit graph, drawn in a terminal. It reads a repository and
+Trunk's branch sidebar, commit graph and commit detail, drawn in a terminal. It reads a repository and
 changes nothing in it. The graph layout comes from Trunk's own `trunk-git` crate, so the
 lanes, colours and rails match the desktop app's.
 
@@ -14,11 +14,12 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 
 | Keys | Does |
 |------|------|
-| `j` `k`, arrows | Move the selection |
+| `j` `k`, arrows | Move the selection, or scroll the detail pane when it has focus |
 | `g` `G`, Home End | Go to the first or last row |
 | PgUp PgDn, Ctrl-u Ctrl-d | Move a page |
-| Tab | Switch between the sidebar and the graph |
+| Tab, Shift-Tab | Focus the next pane to the right or the left |
 | `[` | Hide or show the sidebar |
+| `]` | Hide or show the detail pane: the selected commit's message, author, parents and changed files |
 | Enter | In the sidebar, select the ref's commit in the graph |
 | `q`, Esc, Ctrl-c | Quit |
 

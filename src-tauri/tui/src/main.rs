@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use git2::Repository;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
 use trunk_tui::app::{Action, App};
@@ -12,8 +13,8 @@ fn main() -> ExitCode {
         .nth(1)
         .map_or_else(|| PathBuf::from("."), PathBuf::from);
 
-    let mut app = match loader::open(&path) {
-        Ok(app) => app,
+    let (mut app, repo) = match loader::open(&path) {
+        Ok(opened) => opened,
         Err(error) => {
             eprintln!("trunk-tui: {}: {error}", path.display());
             return ExitCode::FAILURE;
@@ -21,7 +22,7 @@ fn main() -> ExitCode {
     };
 
     let mut terminal = ratatui::init();
-    let result = run(&mut terminal, &mut app);
+    let result = run(&mut terminal, &mut app, &repo);
     ratatui::restore();
 
     match result {
@@ -33,8 +34,13 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App) -> std::io::Result<()> {
+fn run(
+    terminal: &mut ratatui::DefaultTerminal,
+    app: &mut App,
+    repo: &Repository,
+) -> std::io::Result<()> {
     while !app.quit {
+        loader::show_wanted_detail(repo, app);
         let size = terminal.size()?;
         let page = ui::page(Rect::new(0, 0, size.width, size.height), app);
         terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;
@@ -63,9 +69,11 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('G') | KeyCode::End => Some(Action::Bottom),
         KeyCode::PageDown => Some(Action::PageDown),
         KeyCode::PageUp => Some(Action::PageUp),
-        KeyCode::Tab | KeyCode::BackTab => Some(Action::SwitchFocus),
+        KeyCode::Tab => Some(Action::NextPane),
+        KeyCode::BackTab => Some(Action::PreviousPane),
         KeyCode::Enter => Some(Action::Open),
         KeyCode::Char('[') => Some(Action::ToggleSidebar),
+        KeyCode::Char(']') => Some(Action::ToggleDetail),
         _ => None,
     }
 }

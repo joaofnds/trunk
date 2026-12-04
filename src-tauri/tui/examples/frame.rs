@@ -1,8 +1,9 @@
 //! Renders one frame of a repository's screen without a terminal, for a reviewer to
 //! look at: `cargo run --example frame -- <repo> <width> <height> [html|text] [keys]`.
 //!
-//! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `t` switches
-//! pane, `o` opens.
+//! `keys` are applied before the frame is drawn: `j` `k` `g` `G` move, `t` and `T`
+//! switch pane right and left, `[` and `]` toggle the sidebar and the detail pane, `o`
+//! opens.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -29,8 +30,8 @@ fn main() -> ExitCode {
     let format = rest.first().map_or("text", String::as_str);
     let keys = rest.get(1).map_or("", String::as_str);
 
-    let mut app = match loader::open(Path::new(repo)) {
-        Ok(app) => app,
+    let (mut app, repository) = match loader::open(Path::new(repo)) {
+        Ok(opened) => opened,
         Err(error) => {
             eprintln!("frame: {error}");
             return ExitCode::FAILURE;
@@ -43,12 +44,17 @@ fn main() -> ExitCode {
             'k' => Action::Up,
             'g' => Action::Top,
             'G' => Action::Bottom,
-            't' => Action::SwitchFocus,
+            't' => Action::NextPane,
+            'T' => Action::PreviousPane,
+            '[' => Action::ToggleSidebar,
+            ']' => Action::ToggleDetail,
             'o' => Action::Open,
             _ => continue,
         };
         app.apply(action, page);
+        loader::show_wanted_detail(&repository, &mut app);
     }
+    loader::show_wanted_detail(&repository, &mut app);
 
     let now_minute = SystemTime::now()
         .duration_since(UNIX_EPOCH)

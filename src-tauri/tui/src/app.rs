@@ -2,9 +2,11 @@
 
 use trunk_git::types::GraphCommit;
 
+use std::collections::BTreeMap;
+
+use crate::detail::{Detail, Selection};
 use crate::rails::{self, Cell};
 use crate::rows;
-use std::collections::BTreeMap;
 
 use crate::sidebar::{Head, Refs, RemoteBranch};
 
@@ -12,6 +14,7 @@ use crate::sidebar::{Head, Refs, RemoteBranch};
 pub enum Focus {
     Sidebar,
     Graph,
+    Detail,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,8 +25,12 @@ pub enum Action {
     Bottom,
     PageUp,
     PageDown,
-    SwitchFocus,
+    /// Focuses the next shown pane to the right, wrapping round.
+    NextPane,
+    /// Focuses the next shown pane to the left, wrapping round.
+    PreviousPane,
     ToggleSidebar,
+    ToggleDetail,
     Open,
     Quit,
 }
@@ -77,6 +84,13 @@ pub enum Row<'a> {
     Commit(&'a GraphCommit),
 }
 
+/// Which of the panes beside the graph are shown.
+#[derive(Debug, Clone, Copy)]
+struct Panes {
+    sidebar: bool,
+    detail: bool,
+}
+
 /// The repository as read, which never changes after [`App::new`], and the view of it.
 pub struct App {
     repo_name: String,
@@ -87,13 +101,18 @@ pub struct App {
     /// Drawn from `commits` once, so it holds only while they are never changed.
     rails: Vec<Vec<Cell>>,
     pub focus: Focus,
-    sidebar_shown: bool,
+    shown: Panes,
+    /// The detail last read, and the row it was read for. A read that failed holds the
+    /// error to show in its place.
+    detail: Option<(Selection, Result<Detail, String>)>,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
     /// far as the selection needs.
     pub graph_offset: usize,
     pub sidebar_offset: usize,
+    /// The first line of the detail pane shown. Drawing clamps it to the detail's length.
+    pub detail_offset: usize,
     pub quit: bool,
 }
 
@@ -121,11 +140,16 @@ impl App {
             worktree_dirty,
             rails,
             focus: Focus::Graph,
-            sidebar_shown: true,
+            shown: Panes {
+                sidebar: true,
+                detail: true,
+            },
+            detail: None,
             graph_row: 0,
             sidebar_row,
             graph_offset: 0,
             sidebar_offset: 0,
+            detail_offset: 0,
             quit: false,
         }
     }
@@ -148,7 +172,43 @@ impl App {
 
     #[must_use]
     pub const fn sidebar_shown(&self) -> bool {
-        self.sidebar_shown
+        self.shown.sidebar
+    }
+
+    #[must_use]
+    pub const fn detail_shown(&self) -> bool {
+        self.shown.detail
+    }
+
+    /// The row whose detail the pane needs read, when the pane is shown and holds
+    /// another row's.
+    #[must_use]
+    pub fn detail_wanted(&self) -> Option<Selection> {
+        if !self.shown.detail || self.graph_row >= self.row_count() {
+            return None;
+        }
+        let selection = match self.row(self.graph_row) {
+            Row::Wip => Selection::Wip,
+            Row::Commit(commit) => Selection::Commit(commit.oid.clone()),
+        };
+
+        match &self.detail {
+            Some((shown, _)) if *shown == selection => None,
+            _ => Some(selection),
+        }
+    }
+
+    /// Shows `read` as the detail of `selection`, from its first line.
+    pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
+        self.detail = Some((selection, read));
+        self.detail_offset = 0;
+    }
+
+    /// The detail last shown, which is the selected row's once [`Self::detail_wanted`]
+    /// is answered.
+    #[must_use]
+    pub fn detail(&self) -> Option<&Result<Detail, String>> {
+        self.detail.as_ref().map(|(_, read)| read)
     }
 
     #[must_use]
@@ -188,15 +248,17 @@ impl App {
     pub fn apply(&mut self, action: Action, page: usize) {
         match action {
             Action::Quit => self.quit = true,
-            Action::SwitchFocus => {
-                self.focus = match self.focus {
-                    Focus::Graph if self.sidebar_shown => Focus::Sidebar,
-                    Focus::Sidebar | Focus::Graph => Focus::Graph,
-                };
-            }
+            Action::NextPane => self.focus = self.next_pane(true),
+            Action::PreviousPane => self.focus = self.next_pane(false),
             Action::ToggleSidebar => {
-                self.sidebar_shown = !self.sidebar_shown;
-                if !self.sidebar_shown {
+                self.shown.sidebar = !self.shown.sidebar;
+                if !self.shown.sidebar && self.focus == Focus::Sidebar {
+                    self.focus = Focus::Graph;
+                }
+            }
+            Action::ToggleDetail => {
+                self.shown.detail = !self.shown.detail;
+                if !self.shown.detail && self.focus == Focus::Detail {
                     self.focus = Focus::Graph;
                 }
             }
@@ -215,8 +277,34 @@ impl App {
                     self.graph_row = moved(self.graph_row, action, self.row_count(), page);
                 }
                 Focus::Sidebar => self.move_in_sidebar(action, page),
+                Focus::Detail => {
+                    self.detail_offset = moved(self.detail_offset, action, usize::MAX, page);
+                }
             },
         }
+    }
+
+    /// The shown pane beside the focused one, to the right or else to the left, wrapping
+    /// round.
+    fn next_pane(&self, rightward: bool) -> Focus {
+        let shown = [
+            (Focus::Sidebar, self.shown.sidebar),
+            (Focus::Graph, true),
+            (Focus::Detail, self.shown.detail),
+        ];
+        let panes: Vec<Focus> = shown
+            .into_iter()
+            .filter(|&(_, is_shown)| is_shown)
+            .map(|(pane, _)| pane)
+            .collect();
+        let current = panes
+            .iter()
+            .position(|&pane| pane == self.focus)
+            .unwrap_or(0);
+
+        let steps = if rightward { 1 } else { panes.len() - 1 };
+
+        panes[(current + steps) % panes.len()]
     }
 
     /// Selects the sidebar entry's commit in the graph, when the graph holds it.
@@ -278,7 +366,12 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         Action::Bottom => last,
         Action::PageUp => current.saturating_sub(page),
         Action::PageDown => (current + page).min(last),
-        Action::SwitchFocus | Action::ToggleSidebar | Action::Open | Action::Quit => current,
+        Action::NextPane
+        | Action::PreviousPane
+        | Action::ToggleSidebar
+        | Action::ToggleDetail
+        | Action::Open
+        | Action::Quit => current,
     }
 }
 
@@ -367,6 +460,7 @@ mod tests {
     use trunk_git::types::GraphCommit;
 
     use super::{Action, App, Entry, Focus, Section};
+    use crate::detail::{Changes, Detail, Selection};
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
@@ -439,7 +533,7 @@ mod tests {
     #[test]
     fn opening_a_tag_selects_its_commit_in_the_graph() {
         let mut app = app();
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
         app.apply(Action::Down, 10);
 
         app.apply(Action::Open, 10);
@@ -450,7 +544,7 @@ mod tests {
     #[test]
     fn moving_in_the_sidebar_skips_the_gap_and_heading_between_sections() {
         let mut app = app();
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
 
         app.apply(Action::Down, 10);
 
@@ -477,7 +571,7 @@ mod tests {
             ..Refs::default()
         };
         let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
         app
     }
 
@@ -551,7 +645,7 @@ mod tests {
         };
         let commits = vec![commit("b", &["a"]), commit("a", &[])];
         let mut app = App::new("repo".to_owned(), &refs, commits, true);
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
 
         app.apply(Action::Open, 10);
 
@@ -620,16 +714,16 @@ mod tests {
     }
 
     #[test]
-    fn hiding_the_sidebar_moves_the_focus_to_the_graph_and_keeps_it_there() {
+    fn hiding_the_sidebar_moves_the_focus_to_the_graph_and_takes_it_out_of_the_cycle() {
         let mut app = app();
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
 
         app.apply(Action::ToggleSidebar, 10);
         let after_hiding = app.focus;
-        app.apply(Action::SwitchFocus, 10);
+        app.apply(Action::PreviousPane, 10);
 
         assert!(!app.sidebar_shown());
-        assert_eq!((after_hiding, app.focus), (Focus::Graph, Focus::Graph));
+        assert_eq!((after_hiding, app.focus), (Focus::Graph, Focus::Detail));
     }
 
     #[test]
@@ -692,5 +786,140 @@ mod tests {
                 "main"
             ]
         );
+    }
+
+    fn focus_after(app: &mut App, action: Action, times: usize) -> Vec<Focus> {
+        (0..times)
+            .map(|_| {
+                app.apply(action, 10);
+                app.focus
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tab_visits_the_panes_left_to_right_and_wraps() {
+        let mut app = app();
+
+        let visited = focus_after(&mut app, Action::NextPane, 3);
+
+        assert_eq!(visited, [Focus::Detail, Focus::Sidebar, Focus::Graph]);
+    }
+
+    #[test]
+    fn back_tab_visits_the_panes_right_to_left_and_wraps() {
+        let mut app = app();
+
+        let visited = focus_after(&mut app, Action::PreviousPane, 3);
+
+        assert_eq!(visited, [Focus::Sidebar, Focus::Detail, Focus::Graph]);
+    }
+
+    #[test]
+    fn hiding_the_detail_pane_moves_the_focus_to_the_graph_and_takes_it_out_of_the_cycle() {
+        let mut app = app();
+        app.apply(Action::NextPane, 10);
+
+        app.apply(Action::ToggleDetail, 10);
+        let after_hiding = app.focus;
+        let visited = focus_after(&mut app, Action::NextPane, 2);
+
+        assert!(!app.detail_shown());
+        assert_eq!(after_hiding, Focus::Graph);
+        assert_eq!(visited, [Focus::Sidebar, Focus::Graph]);
+    }
+
+    #[test]
+    fn the_detail_pane_shows_again_on_a_second_toggle() {
+        let mut app = app();
+
+        app.apply(Action::ToggleDetail, 10);
+        app.apply(Action::ToggleDetail, 10);
+
+        assert!(app.detail_shown());
+    }
+
+    #[test]
+    fn with_both_side_panes_hidden_tab_stays_on_the_graph() {
+        let mut app = app();
+        app.apply(Action::ToggleSidebar, 10);
+        app.apply(Action::ToggleDetail, 10);
+
+        let visited = focus_after(&mut app, Action::NextPane, 1);
+
+        assert_eq!(visited, [Focus::Graph]);
+    }
+
+    #[test]
+    fn the_selected_commit_wants_its_detail_until_it_is_shown() {
+        let mut app = app();
+
+        let wanted = app.detail_wanted();
+        app.show_detail(Selection::Commit("c".to_owned()), Err("unread".to_owned()));
+        let after_showing = app.detail_wanted();
+        app.apply(Action::Down, 10);
+
+        assert_eq!(wanted, Some(Selection::Commit("c".to_owned())));
+        assert_eq!(after_showing, None);
+        assert_eq!(app.detail_wanted(), Some(Selection::Commit("b".to_owned())));
+    }
+
+    #[test]
+    fn the_wip_row_wants_the_uncommitted_changes() {
+        let commits = vec![commit("a", &[])];
+        let app = App::new("repo".to_owned(), &Refs::default(), commits, true);
+
+        assert_eq!(app.detail_wanted(), Some(Selection::Wip));
+    }
+
+    #[test]
+    fn a_hidden_detail_pane_wants_nothing_read() {
+        let mut app = app();
+
+        app.apply(Action::ToggleDetail, 10);
+
+        assert_eq!(app.detail_wanted(), None);
+    }
+
+    #[test]
+    fn an_empty_history_wants_nothing_read() {
+        let app = App::new("repo".to_owned(), &Refs::default(), Vec::new(), false);
+
+        assert_eq!(app.detail_wanted(), None);
+    }
+
+    #[test]
+    fn the_detail_shown_is_the_one_read_for_the_selection() {
+        let mut app = app();
+        let read = Ok(Detail::Uncommitted(Changes::default()));
+
+        app.show_detail(Selection::Commit("c".to_owned()), read.clone());
+
+        assert_eq!(app.detail(), Some(&read));
+    }
+
+    #[test]
+    fn keys_in_the_focused_detail_pane_scroll_it_and_leave_the_selection() {
+        let mut app = app();
+        app.apply(Action::NextPane, 10);
+
+        app.apply(Action::PageDown, 4);
+        app.apply(Action::Down, 4);
+        let scrolled = app.detail_offset;
+        app.apply(Action::Up, 4);
+        app.apply(Action::PageUp, 1);
+
+        assert_eq!((scrolled, app.detail_offset, app.graph_row), (5, 3, 0));
+    }
+
+    #[test]
+    fn a_new_detail_starts_at_its_top() {
+        let mut app = app();
+        app.apply(Action::NextPane, 10);
+        app.apply(Action::PageDown, 4);
+
+        app.show_detail(Selection::Commit("b".to_owned()), Err("unread".to_owned()));
+
+        assert_eq!(app.detail_offset, 0);
     }
 }

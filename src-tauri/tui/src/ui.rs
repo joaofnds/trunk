@@ -1,8 +1,8 @@
-//! Draws the app: tab bar, sidebar, graph pane and key hints.
+//! Draws the app: tab bar, sidebar, graph pane, detail pane and key hints.
 
 use ratatui::Frame;
 use ratatui::buffer::CellWidth;
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
@@ -10,12 +10,16 @@ use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
+use crate::detail::{ChangedFile, Changes, Commit, Detail, Status};
 use crate::rails::{self, Cell};
 use crate::{labels, theme};
 
 const WIDE_TERMINAL: u16 = 120;
 const WIDE_SIDEBAR: u16 = 32;
 const NARROW_SIDEBAR: u16 = 24;
+/// The detail pane's cells beside its divider.
+const WIDE_DETAIL: u16 = 39;
+const NARROW_DETAIL: u16 = 29;
 const REF_WIDTH: usize = 18;
 const AUTHOR_WIDTH: usize = 22;
 const BADGE_WIDTH: usize = 4;
@@ -36,11 +40,15 @@ struct Regions {
     graph: Rect,
     graph_header: Rect,
     graph_rows: Rect,
+    detail_divider: Rect,
+    detail_header: Rect,
+    detail_rows: Rect,
     hints: Rect,
 }
 
 impl Regions {
-    fn of(area: Rect, sidebar_shown: bool) -> Self {
+    fn of(area: Rect, app: &App) -> Self {
+        let (sidebar_shown, detail_shown) = (app.sidebar_shown(), app.detail_shown());
         let [tabs, body, hints] = Layout::vertical([
             Constraint::Length(1),
             Constraint::Min(0),
@@ -54,14 +62,30 @@ impl Regions {
         } else {
             NARROW_SIDEBAR
         };
-        let [sidebar, divider, graph] = Layout::horizontal([
+        let detail_width = if !detail_shown {
+            0
+        } else if area.width >= WIDE_TERMINAL {
+            WIDE_DETAIL
+        } else {
+            NARROW_DETAIL
+        };
+        // The graph's last column stops a cell short of the detail pane's divider, as the
+        // sidebar's text stops short of its own.
+        let [sidebar, divider, graph, _, detail_divider, detail] = Layout::horizontal([
             Constraint::Length(sidebar_width),
             Constraint::Length(u16::from(sidebar_shown)),
             Constraint::Min(0),
+            Constraint::Length(u16::from(detail_shown)),
+            Constraint::Length(u16::from(detail_shown)),
+            Constraint::Length(detail_width),
         ])
         .areas(body);
         let [graph_header, graph_rows] =
             Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(graph);
+        // One cell of margin either side of the text, as the GUI pads its panel.
+        let detail = detail.inner(Margin::new(1, 0));
+        let [detail_header, detail_rows] =
+            Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(detail);
 
         Self {
             tabs,
@@ -70,6 +94,9 @@ impl Regions {
             graph,
             graph_header,
             graph_rows,
+            detail_divider,
+            detail_header,
+            detail_rows,
             hints,
         }
     }
@@ -79,10 +106,11 @@ impl Regions {
 /// shows.
 #[must_use]
 pub fn page(area: Rect, app: &App) -> usize {
-    let regions = Regions::of(area, app.sidebar_shown());
+    let regions = Regions::of(area, app);
     let pane = match app.focus {
         Focus::Sidebar => regions.sidebar,
         Focus::Graph => regions.graph_rows,
+        Focus::Detail => regions.detail_rows,
     };
 
     usize::from(pane.height)
@@ -92,7 +120,7 @@ pub fn page(area: Rect, app: &App) -> usize {
 pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
     let area = frame.area();
     frame.render_widget(Block::new().style(Style::new().bg(theme::PANEL)), area);
-    let regions = Regions::of(area, app.sidebar_shown());
+    let regions = Regions::of(area, app);
 
     draw_tabs(frame, app, regions.tabs);
     if app.sidebar_shown() {
@@ -100,6 +128,10 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
         draw_divider(frame, regions.divider);
     }
     draw_graph(frame, app, &regions, now_minute);
+    if app.detail_shown() {
+        draw_divider(frame, regions.detail_divider);
+        draw_detail(frame, app, &regions);
+    }
     draw_hints(frame, app, regions.hints);
 }
 
@@ -147,6 +179,7 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
         ("j/k", "move"),
         ("tab", "pane"),
         ("[", "sidebar"),
+        ("]", "detail"),
         ("enter", "open"),
         ("g/G", "top/bottom"),
         ("q", "quit"),
@@ -596,6 +629,298 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
     spans
 }
 
+/// The selected row's detail, as the GUI's `CommitDetail` lays it out: the short hash in
+/// the bar, then the message, the author, the parents and the changed files, scrolled.
+fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
+    let width = usize::from(regions.detail_rows.width);
+    let (title, lines) = match app.detail() {
+        None => (String::new(), Vec::new()),
+        Some(Ok(Detail::Commit(commit, changes))) => (
+            short_hash(&commit.oid).to_owned(),
+            commit_lines(commit, changes, width),
+        ),
+        Some(Ok(Detail::Uncommitted(changes))) => {
+            let mut lines = text_lines("Uncommitted changes", width, strong());
+            lines.push(Line::default());
+            lines.extend(changes_lines(changes, width));
+            ("WIP".to_owned(), lines)
+        }
+        Some(Err(error)) => {
+            let mut lines = text_lines(
+                "Could not read the detail",
+                width,
+                Style::new().fg(theme::DANGER).add_modifier(Modifier::BOLD),
+            );
+            lines.push(Line::default());
+            lines.extend(text_lines(error, width, Style::new().fg(theme::TEXT_MUTED)));
+            (String::new(), lines)
+        }
+    };
+
+    let title_colour = if app.focus == Focus::Detail {
+        theme::ACCENT
+    } else {
+        theme::TEXT_STRONG
+    };
+    frame.render_widget(
+        Paragraph::new(Line::styled(
+            title,
+            Style::new().fg(title_colour).add_modifier(Modifier::BOLD),
+        )),
+        regions.detail_header,
+    );
+
+    let height = usize::from(regions.detail_rows.height);
+    app.detail_offset = app.detail_offset.min(lines.len().saturating_sub(height));
+    let shown: Vec<Line<'_>> = lines
+        .into_iter()
+        .skip(app.detail_offset)
+        .take(height)
+        .collect();
+    frame.render_widget(Paragraph::new(shown), regions.detail_rows);
+}
+
+const fn strong() -> Style {
+    Style::new()
+        .fg(theme::TEXT_STRONG)
+        .add_modifier(Modifier::BOLD)
+}
+
+/// The first seven characters of a hash, as the GUI shortens one.
+fn short_hash(oid: &str) -> &str {
+    oid.get(..SHA_WIDTH).unwrap_or(oid)
+}
+
+fn text_lines(text: &str, width: usize, style: Style) -> Vec<Line<'static>> {
+    wrap(text, width)
+        .into_iter()
+        .map(|line| Line::styled(line, style))
+        .collect()
+}
+
+fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Vec<Line<'static>> {
+    let mut lines = text_lines(&commit.summary, width, strong());
+    lines.push(Line::default());
+    if let Some(body) = commit.body.as_deref().filter(|body| !body.is_empty()) {
+        lines.extend(text_lines(body, width, Style::new().fg(theme::TEXT)));
+        lines.push(Line::default());
+    }
+
+    let badge = format!(" {:<2} ", labels::initials(&commit.author_name));
+    let indent = " ".repeat(cells(&badge) + 1);
+    let beside = width.saturating_sub(indent.len());
+    let muted = Style::new().fg(theme::TEXT_MUTED);
+    lines.push(Line::from(vec![
+        Span::styled(
+            badge,
+            Style::new()
+                .fg(theme::TEXT_STRONG)
+                .bg(theme::CHIP)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::raw(" "),
+        Span::styled(truncate(&commit.author_name, beside), strong()),
+    ]));
+    for text in [
+        commit.author_email.clone(),
+        labels::date_time(commit.author_time, commit.author_offset_minutes),
+    ] {
+        lines.push(Line::from(vec![
+            Span::raw(indent.clone()),
+            Span::styled(truncate(&text, beside), muted),
+        ]));
+    }
+    lines.push(Line::default());
+
+    if !commit.parents.is_empty() {
+        lines.extend(parent_lines(&commit.parents, width));
+        lines.push(Line::default());
+    }
+
+    lines.extend(changes_lines(changes, width));
+    lines
+}
+
+/// "Parent" or "Parents", then each parent's short hash, the first in the accent tone
+/// as the GUI's first-parent chip is, running on to further lines when they fill one.
+fn parent_lines(parents: &[String], width: usize) -> Vec<Line<'static>> {
+    let label = if parents.len() > 1 {
+        "Parents"
+    } else {
+        "Parent"
+    };
+    let mut lines = Vec::new();
+    let mut spans = vec![Span::styled(label, Style::new().fg(theme::TEXT_SUBTLE))];
+    let mut used = label.len();
+    for (index, parent) in parents.iter().enumerate() {
+        let hash = short_hash(parent);
+        if used + GAP.len() + hash.len() > width && used > label.len() {
+            lines.push(Line::from(std::mem::take(&mut spans)));
+            spans.push(Span::raw(" ".repeat(label.len())));
+            used = label.len();
+        }
+        let style = if index == 0 {
+            Style::new()
+                .fg(theme::ACCENT)
+                .bg(theme::over_panel(theme::ACCENT, 14))
+        } else {
+            Style::new().fg(theme::TEXT).bg(theme::CHIP)
+        };
+        spans.push(Span::raw(GAP));
+        spans.push(Span::styled(hash.to_owned(), style));
+        used += GAP.len() + hash.len();
+    }
+    lines.push(Line::from(spans));
+    lines
+}
+
+/// The count of files changed with the lines added and removed, then each file, as the
+/// GUI's `ChangedFileList` shows them.
+fn changes_lines(changes: &Changes, width: usize) -> Vec<Line<'static>> {
+    let count = changes.files.len();
+    let noun = if count == 1 { "file" } else { "files" };
+    let mut header = vec![Span::styled(
+        format!("{count} {noun} changed"),
+        Style::new().fg(theme::TEXT),
+    )];
+    let counts = [
+        (changes.insertions, '+', theme::SUCCESS),
+        (changes.deletions, '−', theme::DANGER),
+    ];
+    for (lines, sign, colour) in counts.into_iter().filter(|&(lines, ..)| lines > 0) {
+        let gap = if header.len() == 1 { GAP } else { " " };
+        header.push(Span::raw(gap));
+        header.push(Span::styled(
+            format!("{sign}{lines}"),
+            Style::new().fg(colour),
+        ));
+    }
+
+    let mut lines = vec![clipped(header, width)];
+    lines.extend(changes.files.iter().map(|file| file_line(file, width)));
+    lines
+}
+
+/// A changed file in the GUI's default "filename first" style: its status letter, its
+/// name, then its folder muted. A rename names the old file before the new one, and a
+/// move names both folders.
+fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
+    let (letter, colour) = match file.status {
+        Status::Added => ('A', theme::SUCCESS),
+        Status::Modified => ('M', theme::WARNING),
+        Status::Deleted => ('D', theme::DANGER),
+        Status::Renamed => ('R', theme::INFO),
+        Status::Typechange => ('T', theme::lane(3)),
+    };
+    let (directory, name) = split_path(&file.path);
+    let previous = file.old_path.as_deref().map(split_path);
+    let moved = previous.is_some_and(|(old_directory, _)| old_directory != directory);
+
+    let mut spans = vec![
+        Span::styled(
+            format!(" {letter} "),
+            Style::new()
+                .fg(colour)
+                .bg(theme::over_panel(colour, 6))
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::raw(" "),
+    ];
+    if let Some((_, old_name)) = previous.filter(|&(_, old_name)| old_name != name) {
+        spans.push(Span::styled(
+            old_name.to_owned(),
+            Style::new().fg(theme::TEXT),
+        ));
+        spans.push(Span::styled(" → ", Style::new().fg(theme::TEXT_SUBTLE)));
+    }
+    spans.push(Span::styled(
+        name.to_owned(),
+        Style::new().fg(theme::TEXT).add_modifier(Modifier::BOLD),
+    ));
+
+    let muted = Style::new().fg(theme::TEXT_MUTED);
+    if let Some((old_directory, _)) = previous.filter(|_| moved) {
+        let folder = |directory: &str| {
+            if directory.is_empty() {
+                "./".to_owned()
+            } else {
+                format!("{directory}/")
+            }
+        };
+        spans.push(Span::styled(format!(" {}", folder(old_directory)), muted));
+        spans.push(Span::styled(" → ", Style::new().fg(theme::TEXT_SUBTLE)));
+        spans.push(Span::styled(folder(directory), muted));
+    } else if !directory.is_empty() {
+        spans.push(Span::styled(format!(" {directory}"), muted));
+    }
+
+    clipped(spans, width)
+}
+
+/// A path's folder and file name, the folder empty at the root.
+fn split_path(path: &str) -> (&str, &str) {
+    path.rsplit_once('/').unwrap_or(("", path))
+}
+
+/// `spans` cut to `width` cells, the last one shown ending in `…` when cut.
+fn clipped(spans: Vec<Span<'static>>, width: usize) -> Line<'static> {
+    let mut used = 0;
+    let mut kept = Vec::new();
+    for span in spans {
+        let span_width = cells(&span.content);
+        if used + span_width <= width {
+            used += span_width;
+            kept.push(span);
+            continue;
+        }
+        let room = width - used;
+        if room > 0 {
+            kept.push(Span::styled(truncate(&span.content, room), span.style));
+        }
+        break;
+    }
+
+    Line::from(kept)
+}
+
+/// `text` broken into lines of at most `width` cells at its spaces, a word wider than
+/// that broken wherever it must be. Each line of `text` starts a line.
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    if width == 0 {
+        return Vec::new();
+    }
+
+    let mut lines = Vec::new();
+    for paragraph in text.replace('\t', "    ").lines() {
+        let mut line = String::new();
+        let mut used = 0;
+        for (index, word) in paragraph.split(' ').enumerate() {
+            let word_width = cells(word);
+            if index > 0 && used + 1 + word_width <= width {
+                line.push(' ');
+                line.push_str(word);
+                used += 1 + word_width;
+                continue;
+            }
+            if index > 0 {
+                lines.push(std::mem::take(&mut line));
+                used = 0;
+            }
+            for (grapheme, grapheme_width) in graphemes(word) {
+                if used + grapheme_width > width {
+                    lines.push(std::mem::take(&mut line));
+                    used = 0;
+                }
+                line.push_str(grapheme);
+                used += grapheme_width;
+            }
+        }
+        lines.push(line);
+    }
+
+    lines
+}
+
 const fn selection(focus: Focus, pane: Focus) -> Color {
     if matches!(
         (focus, pane),
@@ -674,6 +999,7 @@ mod tests {
 
     use super::{draw, page};
     use crate::app::{Action, App};
+    use crate::detail::{ChangedFile, Changes, Commit, Detail, Selection, Status};
     use crate::sidebar::{Branch, Head, Refs};
     use crate::theme;
 
@@ -748,7 +1074,10 @@ mod tests {
             ..Refs::default()
         };
 
-        App::new("trunk".to_owned(), &refs, vec![commit], false)
+        let mut app = App::new("trunk".to_owned(), &refs, vec![commit], false);
+        // The graph's tests measure its columns across the width the detail pane leaves.
+        app.apply(Action::ToggleDetail, 1);
+        app
     }
 
     fn line_with<'a>(screen: &'a [String], text: &str) -> &'a str {
@@ -773,10 +1102,14 @@ mod tests {
     fn a_page_is_the_rows_the_focused_pane_shows() {
         let area = Rect::new(0, 0, 80, 10);
         let mut app = app();
+        app.apply(Action::ToggleDetail, 7);
         let graph = page(area, &app);
-        app.apply(Action::SwitchFocus, 7);
+        app.apply(Action::PreviousPane, 7);
+        let sidebar = page(area, &app);
+        app.apply(Action::ToggleDetail, 7);
+        app.apply(Action::PreviousPane, 7);
 
-        assert_eq!((page(area, &app), graph), (8, 7));
+        assert_eq!((graph, sidebar, page(area, &app)), (7, 8, 7));
     }
 
     #[test]
@@ -814,6 +1147,7 @@ mod tests {
             })
             .collect();
         let mut app = App::new("trunk".to_owned(), &Refs::default(), commits, false);
+        app.apply(Action::ToggleDetail, 7);
         app.apply(Action::Bottom, 7);
 
         let screen = screen(&mut app, 120, 10).join("\n");
@@ -871,6 +1205,7 @@ mod tests {
             ..Refs::default()
         };
         let mut app = App::new("trunk".to_owned(), &refs, Vec::new(), false);
+        app.apply(Action::ToggleDetail, 7);
 
         let screen = screen(&mut app, 120, 10);
 
@@ -951,7 +1286,7 @@ mod tests {
 
     /// The style of the cell where `text` starts on the screen.
     fn style_of(app: &mut App, text: &str) -> Style {
-        let mut terminal = Terminal::new(TestBackend::new(132, 10)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(132, 30)).unwrap();
         terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
         let buffer = terminal.backend().buffer();
 
@@ -1083,5 +1418,282 @@ mod tests {
         let row = line_with(&screen, "feat: add search");
         assert!(row.contains("AL") && !row.contains("Ada"), "{row:?}");
         assert!(!row.contains("ago"), "{row:?}");
+    }
+
+    fn detail_commit() -> Commit {
+        Commit {
+            oid: "1234567890abcdef".to_owned(),
+            summary: "feat: add search".to_owned(),
+            body: Some("Why it matters.".to_owned()),
+            author_name: "Ada Lovelace".to_owned(),
+            author_email: "ada@example.invalid".to_owned(),
+            author_time: 1_796_343_240,
+            author_offset_minutes: 0,
+            parents: vec!["1111111aaaa".to_owned(), "2222222bbbb".to_owned()],
+        }
+    }
+
+    fn changed(path: &str, old_path: Option<&str>, status: Status) -> ChangedFile {
+        ChangedFile {
+            path: path.to_owned(),
+            old_path: old_path.map(str::to_owned),
+            status,
+        }
+    }
+
+    fn detail_changes() -> Changes {
+        Changes {
+            files: vec![
+                changed("src/app.rs", None, Status::Modified),
+                changed("src/new.rs", Some("src/old.rs"), Status::Renamed),
+                changed("README.md", None, Status::Added),
+            ],
+            insertions: 12,
+            deletions: 4,
+        }
+    }
+
+    /// The app with its detail pane shown, holding `read` for the selected row.
+    fn detail_app(read: Result<Detail, String>) -> App {
+        let mut app = app();
+        app.apply(Action::ToggleDetail, 1);
+        app.show_detail(Selection::Commit("c".to_owned()), read);
+        app
+    }
+
+    /// The detail pane's columns of the screen, which on a 132-cell screen are its last 40.
+    fn detail_pane(app: &mut App, height: u16) -> Vec<String> {
+        cells(app, 132, height)
+            .into_iter()
+            .map(|row| row[92..].concat())
+            .collect()
+    }
+
+    #[test]
+    fn the_detail_pane_shows_the_commit_message_author_date_and_parents() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(
+            shown[1..13],
+            [
+                "│ 1234567",
+                "│ feat: add search",
+                "│",
+                "│ Why it matters.",
+                "│",
+                "│  AL  Ada Lovelace",
+                "│      ada@example.invalid",
+                "│      Dec 4, 2026, 12:14 AM",
+                "│",
+                "│ Parents  1111111  2222222",
+                "│",
+                "│ 3 files changed  +12 −4",
+            ]
+        );
+    }
+
+    #[test]
+    fn each_changed_file_shows_its_status_then_its_name_then_its_folder() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(
+            shown[13..16],
+            [
+                "│  M  app.rs src",
+                "│  R  old.rs → new.rs src",
+                "│  A  README.md",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_file_moved_between_folders_names_both() {
+        let changes = Changes {
+            files: vec![changed("src/a.rs", Some("lib/a.rs"), Status::Renamed)],
+            ..Changes::default()
+        };
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
+
+        let pane = detail_pane(&mut app, 30);
+
+        assert!(
+            pane.iter()
+                .any(|line| line.trim_end() == "│  R  a.rs lib/ → src/"),
+            "{pane:#?}"
+        );
+    }
+
+    #[test]
+    fn a_long_message_wraps_at_word_breaks_within_the_pane() {
+        let commit = Commit {
+            body: Some("one two three four five six seven eight nine ten eleven".to_owned()),
+            ..detail_commit()
+        };
+        let mut app = detail_app(Ok(Detail::Commit(commit, Changes::default())));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(
+            shown[4..6],
+            [
+                "│ one two three four five six seven",
+                "│ eight nine ten eleven",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_word_wider_than_the_pane_is_broken_across_lines() {
+        let commit = Commit {
+            summary: "x".repeat(50),
+            ..detail_commit()
+        };
+        let mut app = detail_app(Ok(Detail::Commit(commit, Changes::default())));
+
+        let pane = detail_pane(&mut app, 30);
+
+        assert_eq!(pane[2].trim_end(), format!("│ {}", "x".repeat(37)));
+        assert_eq!(pane[3].trim_end(), format!("│ {}", "x".repeat(13)));
+    }
+
+    #[test]
+    fn a_single_parent_and_a_single_file_are_named_in_the_singular() {
+        let commit = Commit {
+            parents: vec!["1111111aaaa".to_owned()],
+            ..detail_commit()
+        };
+        let changes = Changes {
+            files: vec![changed("a", None, Status::Modified)],
+            insertions: 1,
+            deletions: 0,
+        };
+        let mut app = detail_app(Ok(Detail::Commit(commit, changes)));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert!(shown.contains(&"│ Parent  1111111"), "{pane:#?}");
+        assert!(shown.contains(&"│ 1 file changed  +1"), "{pane:#?}");
+    }
+
+    #[test]
+    fn the_first_parent_takes_the_accent_tone_and_the_rest_the_neutral_one() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+
+        let (first, second) = (style_of(&mut app, "1111111"), style_of(&mut app, "2222222"));
+
+        assert_eq!(first.fg, Some(theme::ACCENT));
+        assert_eq!(second.fg, Some(theme::TEXT));
+    }
+
+    #[test]
+    fn line_counts_are_in_the_diff_colours() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+
+        let colours = (style_of(&mut app, "+12").fg, style_of(&mut app, "−4").fg);
+
+        assert_eq!(colours, (Some(theme::SUCCESS), Some(theme::DANGER)));
+    }
+
+    #[test]
+    fn each_status_letter_takes_the_colour_of_the_gui_badge() {
+        let statuses = [
+            (Status::Added, "A", theme::SUCCESS),
+            (Status::Modified, "M", theme::WARNING),
+            (Status::Deleted, "D", theme::DANGER),
+            (Status::Renamed, "R", theme::INFO),
+            (Status::Typechange, "T", theme::lane(3)),
+        ];
+        for (status, letter, colour) in statuses {
+            let changes = Changes {
+                files: vec![changed("zzz", None, status)],
+                ..Changes::default()
+            };
+            let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
+
+            let style = style_of(&mut app, &format!(" {letter}  zzz"));
+
+            assert_eq!(style.fg, Some(colour), "{status:?}");
+        }
+    }
+
+    #[test]
+    fn the_wip_row_details_the_uncommitted_changes() {
+        let mut app = detail_app(Ok(Detail::Uncommitted(detail_changes())));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(
+            shown[1..5],
+            [
+                "│ WIP",
+                "│ Uncommitted changes",
+                "│",
+                "│ 3 files changed  +12 −4",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_detail_that_would_not_read_shows_why() {
+        let mut app = detail_app(Err("object not found".to_owned()));
+
+        let pane = detail_pane(&mut app, 30).join("\n");
+
+        assert!(pane.contains("Could not read"), "{pane}");
+        assert!(pane.contains("object not found"), "{pane}");
+    }
+
+    #[test]
+    fn scrolling_the_detail_pane_stops_with_its_last_line_at_the_bottom() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        app.apply(Action::NextPane, 1);
+        app.apply(Action::Bottom, 1);
+
+        let pane = detail_pane(&mut app, 10);
+
+        assert_eq!(pane[8].trim_end(), "│  A  README.md");
+        assert_eq!(app.detail_offset, 14 - 7);
+    }
+
+    #[test]
+    fn a_hidden_detail_pane_leaves_the_graph_its_width() {
+        let mut app = app();
+
+        let screen = screen(&mut app, 132, 10);
+
+        assert!(screen[1].trim_end().ends_with("SHA"), "{:?}", screen[1]);
+    }
+
+    #[test]
+    fn the_graph_stops_a_cell_short_of_the_detail_pane() {
+        let mut app = detail_app(Err("unread".to_owned()));
+
+        let screen = cells(&mut app, 160, 10);
+
+        let (sha_end, margin, divider) = (&screen[2][118], &screen[2][119], &screen[2][120]);
+        assert_eq!(
+            (sha_end.as_str(), margin.as_str(), divider.as_str()),
+            ("4", " ", "│")
+        );
+    }
+
+    #[test]
+    fn the_focused_detail_pane_shows_its_title_in_the_accent_colour() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        let unfocused = style_of(&mut app, "1234567").fg;
+
+        app.apply(Action::NextPane, 1);
+
+        assert_eq!(unfocused, Some(theme::TEXT_STRONG));
+        assert_eq!(style_of(&mut app, "1234567").fg, Some(theme::ACCENT));
     }
 }

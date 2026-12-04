@@ -1,4 +1,4 @@
-//! Reads a repository into an `App`.
+//! Reads a repository into an `App`, and the selected row's detail as it changes.
 
 use std::fmt;
 use std::path::Path;
@@ -9,7 +9,7 @@ use trunk_git::graph;
 use trunk_git::graph_input::RefVisibility;
 
 use crate::app::App;
-use crate::sidebar;
+use crate::{detail, sidebar};
 
 #[derive(Debug)]
 pub enum OpenError {
@@ -38,13 +38,14 @@ impl From<TrunkError> for OpenError {
     }
 }
 
-/// The repository holding `path`, with its whole history laid out and every ref shown.
+/// The repository holding `path`, with its whole history laid out and every ref shown,
+/// and the repository kept open to read each selected row's detail from.
 ///
 /// # Errors
 ///
 /// Returns the git error when no repository holds `path` or its refs will not read, and
 /// trunk-git's error when its history will not lay out.
-pub fn open(path: &Path) -> Result<App, OpenError> {
+pub fn open(path: &Path) -> Result<(App, Repository), OpenError> {
     let mut repo = Repository::discover(path)?;
     let refs = sidebar::read(&mut repo)?;
     let snapshot = graph::snapshot(&mut repo, &RefVisibility::default())?;
@@ -56,12 +57,18 @@ pub fn open(path: &Path) -> Result<App, OpenError> {
         |name| name.to_string_lossy().into_owned(),
     );
 
-    Ok(App::new(
-        name,
-        &refs,
-        layout.commits,
-        snapshot.worktree_dirty(),
-    ))
+    let app = App::new(name, &refs, layout.commits, snapshot.worktree_dirty());
+
+    Ok((app, repo))
+}
+
+/// Reads from `repo` the detail `app`'s selection wants, when it wants one. A read that
+/// fails is shown as its error.
+pub fn show_wanted_detail(repo: &Repository, app: &mut App) {
+    if let Some(selection) = app.detail_wanted() {
+        let read = detail::read(repo, &selection).map_err(|error| error.message().to_owned());
+        app.show_detail(selection, read);
+    }
 }
 
 #[cfg(test)]
@@ -71,8 +78,9 @@ mod tests {
     use git2::Repository;
     use tempfile::TempDir;
 
-    use super::open;
+    use super::{open, show_wanted_detail};
     use crate::app::Row;
+    use crate::detail::{Detail, Selection};
 
     #[test]
     fn a_new_repository_with_an_uncommitted_file_opens_on_its_wip_row() {
@@ -80,9 +88,26 @@ mod tests {
         Repository::init(dir.path()).unwrap();
         fs::write(dir.path().join("notes.txt"), "draft").unwrap();
 
-        let app = open(dir.path()).unwrap();
+        let (app, _) = open(dir.path()).unwrap();
 
         assert_eq!(app.row_count(), 1);
         assert!(matches!(app.row(0), Row::Wip));
+    }
+
+    #[test]
+    fn the_selected_rows_detail_is_read_from_the_repository() {
+        let dir = TempDir::new().unwrap();
+        Repository::init(dir.path()).unwrap();
+        fs::write(dir.path().join("notes.txt"), "draft\n").unwrap();
+        let (mut app, repo) = open(dir.path()).unwrap();
+
+        show_wanted_detail(&repo, &mut app);
+
+        assert!(
+            matches!(app.detail(), Some(Ok(Detail::Uncommitted(changes))) if changes.files.len() == 1),
+            "{:?}",
+            app.detail()
+        );
+        assert_eq!(app.detail_wanted(), None::<Selection>);
     }
 }

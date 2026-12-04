@@ -1,5 +1,6 @@
-//! Short labels the graph's columns show, read and worded as the GUI does
-//! (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/commit-prefix.ts` in
+//! Short labels the graph's columns and the detail pane show.
+//!
+//! They read and word them as the GUI does (`src/lib/relative-time.ts`, `src/lib/initials.ts` and `src/lib/commit-prefix.ts` in
 //! the trunk repository at 259699f).
 
 /// How long ago `timestamp` (seconds) was, as of `now_minute` (minutes since the epoch).
@@ -29,6 +30,58 @@ pub fn relative(timestamp: i64, now_minute: i64) -> String {
     } else {
         format!("{}y ago", minutes_ago / YEAR)
     }
+}
+
+/// `timestamp` (seconds) as a date and time in English, "Dec 4, 2026, 12:14 AM".
+///
+/// That is how the GUI's `dateTimeLabel` words it. The GUI reads the clock in the viewer's zone; this reads
+/// it at `offset_minutes` from UTC, the zone the author wrote it in. A zero timestamp has
+/// no label.
+#[must_use]
+pub fn date_time(timestamp: i64, offset_minutes: i32) -> String {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+
+    if timestamp == 0 {
+        return String::new();
+    }
+
+    let minutes = timestamp.div_euclid(60) + i64::from(offset_minutes);
+    let (year, month, day) = civil(minutes.div_euclid(1_440));
+    let minute_of_day = minutes.rem_euclid(1_440);
+    let (hour, minute) = (minute_of_day / 60, minute_of_day % 60);
+    let meridiem = if hour < 12 { "AM" } else { "PM" };
+    let clock_hour = match hour % 12 {
+        0 => 12,
+        other => other,
+    };
+
+    format!(
+        "{} {day}, {year}, {clock_hour}:{minute:02} {meridiem}",
+        MONTHS[month - 1]
+    )
+}
+
+/// The year, month (1 to 12) and day of the month `days` after 1970-01-01, by Howard
+/// Hinnant's `civil_from_days`.
+fn civil(days: i64) -> (i64, usize, i64) {
+    let shifted = days + 719_468;
+    let era = shifted.div_euclid(146_097);
+    let day_of_era = shifted.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_index = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_index + 2) / 5 + 1;
+    let month = if month_index < 10 {
+        month_index + 3
+    } else {
+        month_index - 9
+    };
+    let year = year_of_era + era * 400 + i64::from(month <= 2);
+
+    (year, usize::try_from(month).unwrap_or(1), day)
 }
 
 /// The first letters of the first and last words of `name`, upper-cased.
@@ -73,7 +126,7 @@ pub fn conventional(summary: &str) -> Option<(&str, &str, &str)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{conventional, initials, relative};
+    use super::{conventional, date_time, initials, relative};
 
     const NOW_MINUTE: i64 = 1_000_000;
 
@@ -135,5 +188,35 @@ mod tests {
         an_empty_scope_is_not_a_scope: "feat(): nothing" => None,
         a_colon_inside_the_scope_stays_in_the_header: "feat(a:b): x" => Some(("feat", "feat(a:b)", "x")),
         a_type_is_ascii_word_characters_only: "ação: x" => None,
+    }
+
+    #[test]
+    fn a_date_and_time_read_as_the_gui_words_them_in_english() {
+        assert_eq!(date_time(1_796_343_240, 0), "Dec 4, 2026, 12:14 AM");
+    }
+
+    #[test]
+    fn an_afternoon_time_counts_from_one_pm() {
+        assert_eq!(date_time(1_782_911_100, 0), "Jul 1, 2026, 1:05 PM");
+    }
+
+    #[test]
+    fn noon_is_twelve_pm_on_a_leap_day() {
+        assert_eq!(date_time(951_825_600, 0), "Feb 29, 2000, 12:00 PM");
+    }
+
+    #[test]
+    fn the_offset_moves_the_clock_and_the_day() {
+        assert_eq!(date_time(1_796_343_240, -60), "Dec 3, 2026, 11:14 PM");
+    }
+
+    #[test]
+    fn a_time_before_the_epoch_reads_back_to_its_day() {
+        assert_eq!(date_time(-60, 0), "Dec 31, 1969, 11:59 PM");
+    }
+
+    #[test]
+    fn a_zero_timestamp_has_no_date() {
+        assert_eq!(date_time(0, 0), "");
     }
 }

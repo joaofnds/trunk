@@ -6,6 +6,37 @@
 
 use git2::{Delta, Diff, DiffFindOptions, DiffOptions, Oid, Repository};
 
+/// The graph row the pane describes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Selection {
+    Wip,
+    /// A commit, by its full hash.
+    Commit(String),
+}
+
+/// What the pane shows for a [`Selection`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Detail {
+    Uncommitted(Changes),
+    Commit(Commit, Changes),
+}
+
+/// The detail of `selection`.
+///
+/// # Errors
+///
+/// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
+/// fails.
+pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, git2::Error> {
+    match selection {
+        Selection::Wip => uncommitted(repo).map(Detail::Uncommitted),
+        Selection::Commit(oid) => {
+            let (commit, changes) = commit(repo, Oid::from_str(oid)?)?;
+            Ok(Detail::Commit(commit, changes))
+        }
+    }
+}
+
 /// A commit's message, author and parents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Commit {
@@ -159,7 +190,9 @@ mod tests {
     use git2::{Oid, Repository, Signature, Time};
     use tempfile::TempDir;
 
-    use super::{ChangedFile, Changes, Commit, Status, commit, uncommitted};
+    use super::{
+        ChangedFile, Changes, Commit, Detail, Selection, Status, commit, read, uncommitted,
+    };
 
     fn signature() -> Signature<'static> {
         Signature::new(
@@ -344,5 +377,26 @@ mod tests {
         let changes = uncommitted(&repo).unwrap();
 
         assert_eq!(changes.files, [file("first", Status::Added)]);
+    }
+
+    #[test]
+    fn reading_the_wip_row_reads_the_uncommitted_changes() {
+        let (dir, repo) = fixture();
+        fs::write(dir.path().join("draft"), "d\n").unwrap();
+
+        let detail = read(&repo, &Selection::Wip).unwrap();
+
+        assert_eq!(detail, Detail::Uncommitted(uncommitted(&repo).unwrap()));
+    }
+
+    #[test]
+    fn reading_a_commit_row_reads_that_commit() {
+        let (_dir, repo) = fixture();
+        let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
+
+        let detail = read(&repo, &Selection::Commit(root.to_string())).unwrap();
+
+        let (commit, changes) = commit(&repo, root).unwrap();
+        assert_eq!(detail, Detail::Commit(commit, changes));
     }
 }

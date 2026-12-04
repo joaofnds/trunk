@@ -47,18 +47,29 @@ pub const fn lane(index: usize) -> Color {
 /// inside of a ref pill.
 #[must_use]
 pub const fn lane_tint(index: usize) -> Color {
-    /// Out of 100, so the blend stays in integers and the function stays `const`.
-    const OPACITY: u16 = 14;
-    const fn over_panel(lane: u8, panel: u8) -> u8 {
-        let blended = (OPACITY * lane as u16 + (100 - OPACITY) * panel as u16 + 50) / 100;
+    over_panel(lane(index), 14)
+}
+
+/// `color` laid at `percent` opacity over the panel. The GUI's `color-mix` blends in
+/// OKLCH, and this in sRGB, which differs little this close to the panel.
+#[must_use]
+pub const fn over_panel(color: Color, percent: u16) -> Color {
+    const fn blend(channel: u8, panel: u8, percent: u16) -> u8 {
+        let blended = (percent * channel as u16 + (100 - percent) * panel as u16 + 50) / 100;
         #[expect(clippy::cast_possible_truncation, reason = "a blend of two u8 values")]
         let blended = blended as u8;
         blended
     }
 
-    let (r, g, b) = LANES[index % LANES.len()];
+    let Color::Rgb(r, g, b) = color else {
+        return color;
+    };
     let (pr, pg, pb) = PANEL_RGB;
-    Color::Rgb(over_panel(r, pr), over_panel(g, pg), over_panel(b, pb))
+    Color::Rgb(
+        blend(r, pr, percent),
+        blend(g, pg, percent),
+        blend(b, pb, percent),
+    )
 }
 
 /// The colour the GUI gives a conventional-commit type (`src/lib/commit-prefix.ts`).
@@ -88,11 +99,17 @@ pub fn prefix(kind: &str) -> Color {
 mod tests {
     use ratatui::style::Color;
 
-    use super::lane_tint;
+    use super::{SUCCESS, lane_tint, over_panel};
 
     #[test]
     fn a_pill_is_its_lane_at_fourteen_percent_over_the_panel_as_in_the_gui() {
         // 0.14 * (0x49, 0xc1, 0xea) + 0.86 * (0x03, 0x03, 0x04), rounded.
         assert_eq!(lane_tint(0), Color::Rgb(0x0d, 0x1e, 0x24));
+    }
+
+    #[test]
+    fn a_status_badge_is_its_colour_at_six_percent_over_the_panel() {
+        // 0.06 * (0x6f, 0xc0, 0x82) + 0.94 * (0x03, 0x03, 0x04), rounded.
+        assert_eq!(over_panel(SUCCESS, 6), Color::Rgb(0x09, 0x0e, 0x0c));
     }
 }
