@@ -3,8 +3,8 @@
 //!
 //! See `src-tauri/src/commands/staging.rs` in the trunk repository at 259699f.
 
-use std::fmt;
 use std::path::Path;
+use std::{fmt, io};
 
 use git2::{ApplyLocation, Diff, ErrorCode, Index, Repository};
 use trunk_git::repository::index_entry;
@@ -74,6 +74,8 @@ pub enum Refusal {
     Collides,
     /// The file no longer has the hunk its diff showed.
     Stale,
+    /// The working tree would not show what it holds at the path, for the system's reason.
+    Unreadable(String),
     /// Git's own reason, such as another git holding `index.lock`.
     Git(String),
 }
@@ -85,6 +87,12 @@ impl fmt::Display for Refusal {
             Self::Collides => formatter
                 .write_str("it collides with another path in the index, which has to move first"),
             Self::Stale => formatter.write_str("the file changed since its diff was shown"),
+            Self::Unreadable(reason) => {
+                write!(
+                    formatter,
+                    "the working tree's file would not read: {reason}"
+                )
+            }
             Self::Git(reason) => formatter.write_str(reason),
         }
     }
@@ -269,16 +277,22 @@ fn entries_besides(index: &Index, path: &RepoPath) -> usize {
 
 /// Records in `index` what `workdir` holds at `path`: the file, or its deletion when
 /// nothing is there or an ordinary directory is. libgit2 records a submodule found at a
-/// directory.
-fn record_from(workdir: &Path, index: &mut Index, path: &Path) -> Result<(), git2::Error> {
-    if workdir.join(path).symlink_metadata().is_err() {
-        return index.remove_path(path);
+/// directory. A path the working tree will not show is refused rather than taken for
+/// nothing, which would stage a file's deletion while it is there.
+fn record_from(workdir: &Path, index: &mut Index, path: &Path) -> Result<(), Refusal> {
+    if let Err(error) = workdir.join(path).symlink_metadata() {
+        return match error.kind() {
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory => Ok(index.remove_path(path)?),
+            _ => Err(Refusal::Unreadable(error.to_string())),
+        };
     }
 
-    match index.add_path(path) {
+    let recorded = match index.add_path(path) {
         Err(error) if error.code() == ErrorCode::Directory => index.remove_path(path),
         added => added,
-    }
+    };
+
+    Ok(recorded?)
 }
 
 #[cfg(test)]
@@ -437,6 +451,26 @@ mod tests {
     }
 
     #[test]
+    fn staging_a_file_whose_directory_a_file_replaced_stages_its_deletion() {
+        let (dir, repo) = fixture();
+        fs::create_dir(dir.path().join("d")).unwrap();
+        commit_files(&repo, &[("d/a", Some("1\n"))], "first");
+        fs::remove_dir_all(dir.path().join("d")).unwrap();
+        fs::write(dir.path().join("d"), "now a file\n").unwrap();
+
+        stage_file(&repo, &"d/a".into()).unwrap();
+
+        assert_eq!(
+            uncommitted(&repo).unwrap(),
+            Uncommitted {
+                unstaged: vec![file("d", Status::Added)],
+                staged: vec![file("d/a", Status::Deleted)],
+                ..Uncommitted::default()
+            }
+        );
+    }
+
+    #[test]
     fn staging_a_file_a_directory_replaced_stages_its_deletion() {
         let (dir, repo) = fixture();
         commit_files(&repo, &[("item", Some("1\n"))], "first");
@@ -467,6 +501,26 @@ mod tests {
         assert_eq!(
             (
                 matches!(staged, Err(Refusal::Git(_))),
+                uncommitted(&repo).unwrap().staged
+            ),
+            (true, Vec::new())
+        );
+    }
+
+    #[test]
+    fn staging_a_file_in_a_directory_that_will_not_open_refuses_and_stages_nothing() {
+        let (dir, repo) = fixture();
+        fs::create_dir(dir.path().join("d")).unwrap();
+        commit_files(&repo, &[("d/a", Some("1\n"))], "first");
+        fs::write(dir.path().join("d/a"), "2\n").unwrap();
+        fs::set_permissions(dir.path().join("d"), Permissions::from_mode(0o600)).unwrap();
+
+        let staged = stage_file(&repo, &"d/a".into());
+
+        fs::set_permissions(dir.path().join("d"), Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            (
+                matches!(staged, Err(Refusal::Unreadable(_))),
                 uncommitted(&repo).unwrap().staged
             ),
             (true, Vec::new())
