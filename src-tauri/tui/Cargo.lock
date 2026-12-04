@@ -1836,7 +1836,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -1992,7 +1992,7 @@ dependencies = [
 [[package]]
 name = "trunk-git"
 version = "0.1.0"
-source = "git+file:///Users/joaofnds/code/trunk?rev=d4ba9b6de0751c7cc665e3f7ffd61febfe8bd9d6#d4ba9b6de0751c7cc665e3f7ffd61febfe8bd9d6"
+source = "git+file:///Users/joaofnds/code/trunk?rev=1db5e115900ebd5fd09e0105d5737a0e8cd0a0e9#1db5e115900ebd5fd09e0105d5737a0e8cd0a0e9"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -2021,7 +2021,18 @@ dependencies = [
  "signal-hook",
  "tempfile",
  "trunk-git",
+ "trunk-watch",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "trunk-watch"
+version = "0.1.0"
+source = "git+file:///Users/joaofnds/code/trunk?rev=1db5e115900ebd5fd09e0105d5737a0e8cd0a0e9#1db5e115900ebd5fd09e0105d5737a0e8cd0a0e9"
+dependencies = [
+ "git2",
+ "notify",
+ "trunk-git",
 ]
 
 [[package]]

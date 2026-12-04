@@ -1,9 +1,5 @@
 //! Telling when the repository changed on disk, the way Trunk's own watcher tells.
 
-mod git_dirs;
-mod ignores;
-mod pacer;
-
 use std::fmt;
 use std::io;
 use std::ops::ControlFlow;
@@ -13,12 +9,11 @@ use std::thread;
 use std::time::Duration;
 
 use git2::Repository;
-use notify::event::{AccessKind, AccessMode};
-use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-
-use git_dirs::{GitDirs, PathKind};
-use ignores::Ignores;
-use pacer::{Changes, Pacer};
+use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use trunk_watch::git_dirs::{GitDirs, PathKind};
+use trunk_watch::ignores::Ignores;
+use trunk_watch::pacer::{Changes, Pacer, Writers};
+use trunk_watch::roots::{root_forms, watched_paths};
 
 use crate::clock::{self, Stopwatch};
 
@@ -95,7 +90,9 @@ pub fn start(
 /// stopping one waits on the file system's notifier, which has taken seconds while it was
 /// busy.
 fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Result<(), WatchError> {
-    let git = GitDirs::of(&Repository::open(root)?)?;
+    let repo = Repository::open(root)?;
+    let git = GitDirs::of(&repo)?;
+    let writers = Writers::of(&repo);
     let (sender, events) = mpsc::channel();
     let mut watcher =
         RecommendedWatcher::new(sender, Config::default().with_follow_symlinks(false))?;
@@ -106,7 +103,7 @@ fn follow(root: &Path, tell: &mut impl FnMut(Report) -> ControlFlow<()>) -> Resu
     paths.commit()?;
 
     let stopwatch = Stopwatch::start();
-    let mut follower = Follower::new(root.to_owned(), git);
+    let mut follower = Follower::new(root.to_owned(), git, writers);
     follower.catch_up(stopwatch.elapsed());
     loop {
         let event = follower.deadline().map_or_else(
@@ -133,30 +130,32 @@ struct Follower {
     root: PathBuf,
     roots: Vec<PathBuf>,
     git: GitDirs,
+    writers: Writers,
     ignores: Ignores,
     pacer: Pacer,
 }
 
 impl Follower {
-    fn new(root: PathBuf, git: GitDirs) -> Self {
+    fn new(root: PathBuf, git: GitDirs, writers: Writers) -> Self {
         Self {
             roots: root_forms(&root),
             root,
             git,
+            writers,
             ignores: Ignores::default(),
             pacer: Pacer::default(),
         }
     }
 
     fn notice(&mut self, now: Duration, event: notify::Result<Event>) {
-        if let Some(changes) = changes_of(event) {
+        if let Some(changes) = Changes::of(event) {
             self.pacer.record(now, changes);
         }
     }
 
-    /// Holds an unknown change, for whatever changed before the watch was registered.
+    /// Holds an unscoped change, for whatever changed before the watch was registered.
     fn catch_up(&mut self, now: Duration) {
-        self.pacer.record(now, Changes::Unknown);
+        self.pacer.record(now, Changes::Unscoped);
     }
 
     /// When the held batch next needs looking at, or `None` when nothing is held.
@@ -167,9 +166,8 @@ impl Follower {
     /// Takes the batch that fell due by `now`, and answers how far it reaches into what
     /// the app shows. A batch reaching anything paces the next.
     fn take_due(&mut self, now: Duration) -> Reach {
-        let git = &self.git;
-        let git_is_writing = || git.private().join("index.lock").exists();
-        let Some(changes) = self.pacer.release(now, git_is_writing) else {
+        let writers = &self.writers;
+        let Some(changes) = self.pacer.release(now, || writers.current()) else {
             return Reach::Nothing;
         };
 
@@ -200,8 +198,8 @@ impl Follower {
             .map(|path| match self.git.classify(path) {
                 PathKind::Bookkeeping => Reach::Nothing,
                 PathKind::Index => Reach::Index,
-                PathKind::Content if is_ignored(path) => Reach::Nothing,
-                PathKind::Content => Reach::Repository,
+                PathKind::Worktree if is_ignored(path) => Reach::Nothing,
+                PathKind::Refs | PathKind::Worktree => Reach::Repository,
             })
             .max()
             .unwrap_or(Reach::Nothing)
@@ -228,70 +226,16 @@ impl Reach {
     }
 }
 
-/// What `event` says changed, or `None` when it changes nothing: an `Access` other than
-/// a write's close, which Linux reports as git reads, or an event naming no path.
-fn changes_of(event: notify::Result<Event>) -> Option<Changes> {
-    let Ok(event) = event else {
-        return Some(Changes::Unknown);
-    };
-    if event.need_rescan() {
-        return Some(Changes::Unknown);
-    }
-    if matches!(event.kind, EventKind::Access(kind) if kind != AccessKind::Close(AccessMode::Write))
-        || event.paths.is_empty()
-    {
-        return None;
-    }
-
-    Some(Changes::Paths(event.paths.into_iter().collect()))
-}
-
-/// The paths to watch: the worktree's, and its git directories where they lie outside it.
-///
-/// # Errors
-///
-/// Returns the system's error when the worktree's path no longer resolves.
-fn watched_paths(root: &Path, git: &GitDirs) -> io::Result<Vec<PathBuf>> {
-    let mut paths = vec![root.to_owned()];
-
-    let canonical_root = root.canonicalize()?;
-    if !git.common().starts_with(&canonical_root) {
-        paths.push(git.common().to_owned());
-    }
-    if !git.private().starts_with(&canonical_root) && !git.private().starts_with(git.common()) {
-        paths.push(git.private().to_owned());
-    }
-
-    Ok(paths)
-}
-
-/// The forms of `path` a reported event may carry: the path itself, and its canonical
-/// form when resolving symlinks yields a different one.
-fn root_forms(path: &Path) -> Vec<PathBuf> {
-    let mut forms = vec![path.to_owned()];
-
-    if let Ok(canonical) = path.canonicalize()
-        && canonical != path
-    {
-        forms.push(canonical);
-    }
-
-    forms
-}
-
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
     use std::path::PathBuf;
 
     use git2::Repository;
-    use notify::event::{AccessKind, AccessMode, CreateKind, Flag};
-    use notify::{Event, EventKind};
     use tempfile::TempDir;
+    use trunk_watch::git_dirs::GitDirs;
+    use trunk_watch::pacer::{Changes, GATHER_WINDOW, PACING_INTERVAL, Writers};
 
-    use super::git_dirs::GitDirs;
-    use super::pacer::{Changes, GATHER_WINDOW, PACING_INTERVAL};
-    use super::{Follower, Reach, changes_of, root_forms, watched_paths};
+    use super::{Follower, Reach};
     use crate::fixture::{commit_files, fixture};
 
     /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
@@ -315,7 +259,7 @@ mod tests {
     fn reach_of_batch(relative: &[&str]) -> Reach {
         let (_dir, repo, root) = ignoring_target();
         let paths = relative.iter().map(|path| root.join(path)).collect();
-        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap());
+        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
 
         follower.reach(&Changes::Paths(paths))
     }
@@ -343,159 +287,11 @@ mod tests {
     #[test]
     fn a_batch_lost_track_of_reaches_the_repository() {
         let (_dir, repo, root) = ignoring_target();
-        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap());
+        let mut follower = Follower::new(root, GitDirs::of(&repo).unwrap(), Writers::of(&repo));
 
-        let reach = follower.reach(&Changes::Unknown);
+        let reach = follower.reach(&Changes::Unscoped);
 
         assert_eq!(reach, Reach::Repository);
-    }
-
-    fn event(kind: EventKind, path: &str) -> Event {
-        Event::new(kind).add_path(PathBuf::from(path))
-    }
-
-    #[test]
-    fn a_created_file_is_a_change_to_its_path() {
-        let changes = changes_of(Ok(event(EventKind::Create(CreateKind::File), "/r/a")));
-
-        assert_eq!(
-            changes,
-            Some(Changes::Paths(BTreeSet::from([PathBuf::from("/r/a")])))
-        );
-    }
-
-    #[test]
-    fn a_write_closing_is_a_change_to_its_path() {
-        let kind = EventKind::Access(AccessKind::Close(AccessMode::Write));
-
-        let changes = changes_of(Ok(event(kind, "/r/a")));
-
-        assert_eq!(
-            changes,
-            Some(Changes::Paths(BTreeSet::from([PathBuf::from("/r/a")])))
-        );
-    }
-
-    #[test]
-    fn a_read_is_no_change() {
-        let kind = EventKind::Access(AccessKind::Open(AccessMode::Read));
-
-        assert_eq!(changes_of(Ok(event(kind, "/r/a"))), None);
-    }
-
-    #[test]
-    fn an_event_naming_no_path_is_no_change() {
-        assert_eq!(changes_of(Ok(Event::new(EventKind::Any))), None);
-    }
-
-    #[test]
-    fn a_watch_error_is_an_unknown_change() {
-        let error = notify::Error::generic("the backend failed");
-
-        assert_eq!(changes_of(Err(error)), Some(Changes::Unknown));
-    }
-
-    #[test]
-    fn a_rescan_request_is_an_unknown_change() {
-        let kind = EventKind::Access(AccessKind::Open(AccessMode::Read));
-        let rescan = event(kind, "/r/a").set_flag(Flag::Rescan);
-
-        assert_eq!(changes_of(Ok(rescan)), Some(Changes::Unknown));
-    }
-
-    #[test]
-    fn a_repository_is_watched_at_its_worktree_alone_when_git_lives_inside_it() {
-        let (_dir, repo, root) = ignoring_target();
-
-        assert_eq!(
-            watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap(),
-            std::slice::from_ref(&root)
-        );
-    }
-
-    #[test]
-    fn a_linked_worktree_is_watched_with_the_git_directories_outside_it() {
-        let (dir, repo, _) = ignoring_target();
-        let linked_dir = TempDir::new().unwrap();
-        let linked_root = linked_dir.path().join("linked");
-        repo.worktree("linked", &linked_root, None).unwrap();
-        let linked = Repository::open(&linked_root).unwrap();
-        let common = dir.path().join(".git").canonicalize().unwrap();
-
-        let watched = watched_paths(&linked_root, &GitDirs::of(&linked).unwrap()).unwrap();
-
-        assert_eq!(watched, [linked_root, common]);
-    }
-
-    #[test]
-    fn a_worktree_gone_since_its_git_directories_resolved_is_not_watched() {
-        let (_dir, repo, root) = ignoring_target();
-        let git = GitDirs::of(&repo).unwrap();
-        let elsewhere = TempDir::new().unwrap();
-        let moved = elsewhere.path().join("moved");
-        std::fs::rename(&root, &moved).unwrap();
-
-        let watched = watched_paths(&root, &git);
-        std::fs::rename(&moved, &root).unwrap();
-
-        assert!(
-            matches!(&watched, Err(error) if error.kind() == std::io::ErrorKind::NotFound),
-            "{watched:?}"
-        );
-    }
-
-    /// A linked worktree whose private git directory was moved away from the shared one
-    /// and pointed at by hand, with the directories that hold it, its worktree's path,
-    /// and the canonical paths of its shared and private git directories.
-    fn worktree_with_its_git_directory_apart() -> (TempDir, TempDir, PathBuf, PathBuf, PathBuf) {
-        let (dir, repo, _) = ignoring_target();
-        let apart = TempDir::new().unwrap();
-        let root = apart.path().join("linked");
-        repo.worktree("linked", &root, None).unwrap();
-        let common = dir.path().join(".git");
-        let private = apart.path().join("private");
-        std::fs::rename(common.join("worktrees/linked"), &private).unwrap();
-        std::fs::write(
-            root.join(".git"),
-            format!("gitdir: {}\n", private.display()),
-        )
-        .unwrap();
-        std::fs::write(private.join("commondir"), format!("{}\n", common.display())).unwrap();
-
-        let (common, private) = (
-            common.canonicalize().unwrap(),
-            private.canonicalize().unwrap(),
-        );
-        (dir, apart, root, common, private)
-    }
-
-    #[test]
-    fn a_worktree_whose_git_directory_lies_apart_is_watched_there_too() {
-        let (_dir, _apart, root, common, private) = worktree_with_its_git_directory_apart();
-        let repo = Repository::open(&root).unwrap();
-
-        let watched = watched_paths(&root, &GitDirs::of(&repo).unwrap()).unwrap();
-
-        assert_eq!(watched, [root, common, private]);
-    }
-
-    #[test]
-    fn a_path_through_a_symlink_has_its_canonical_form_too() {
-        let dir = TempDir::new().unwrap();
-        let real = dir.path().join("real");
-        std::fs::create_dir(&real).unwrap();
-        let link = dir.path().join("link");
-        std::os::unix::fs::symlink(&real, &link).unwrap();
-
-        assert_eq!(root_forms(&link), [link, real.canonicalize().unwrap()]);
-    }
-
-    #[test]
-    fn a_canonical_path_is_its_only_form() {
-        let dir = TempDir::new().unwrap();
-        let path = dir.path().canonicalize().unwrap();
-
-        assert_eq!(root_forms(&path), std::slice::from_ref(&path));
     }
 
     mod start {
@@ -604,7 +400,9 @@ mod tests {
         use notify::{Event, EventKind};
         use tempfile::TempDir;
 
-        use super::{Follower, GATHER_WINDOW, GitDirs, PACING_INTERVAL, Reach, ignoring_target};
+        use super::{
+            Follower, GATHER_WINDOW, GitDirs, PACING_INTERVAL, Reach, Writers, ignoring_target,
+        };
 
         const fn ms(millis: u64) -> Duration {
             Duration::from_millis(millis)
@@ -613,7 +411,11 @@ mod tests {
         /// A follower of the repository `ignoring_target` makes, and its canonical root.
         fn follower() -> (TempDir, Follower, PathBuf) {
             let (dir, repo, root) = ignoring_target();
-            let follower = Follower::new(root.clone(), GitDirs::of(&repo).unwrap());
+            let follower = Follower::new(
+                root.clone(),
+                GitDirs::of(&repo).unwrap(),
+                Writers::of(&repo),
+            );
 
             (dir, follower, root)
         }
