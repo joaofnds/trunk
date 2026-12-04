@@ -128,7 +128,77 @@ pub fn sanitized_within(value: Value) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use trunk_git::blob_reader::RevSpec;
+
     use super::*;
+    use crate::commands::markdown::diff_markdown_blocks;
+
+    /// A Markdown change whose rendering carries every class, tag and scheme the
+    /// policy adds to ammonia's own.
+    fn trunk_rendered() -> Value {
+        let document = |word: &str, step: &str, cell: &str, call: &str| {
+            let list = (0..20)
+                .map(|i| {
+                    if i == 9 {
+                        format!("- item {step}")
+                    } else {
+                        format!("- item {i}")
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+
+            format!(
+                "Some {word} here.\n\n- [x] done\n- [ ] {step}\n\n```rust\nfn main() {{ {call}(); }}\n```\n\n![logo](logo.png)\n\n| a | b |\n|---|---|\n| 1 | {cell} |\n\n{list}\n"
+            )
+        };
+        let diff = diff_markdown_blocks(
+            &document("text", "nine", "2", "run"),
+            &document("words", "NINE", "3", "walk"),
+            "/r",
+            "d.md",
+            None,
+            &RevSpec::Head,
+            &RevSpec::WorkingTree,
+            false,
+            1,
+        );
+
+        serde_json::to_value(diff).unwrap()
+    }
+
+    macro_rules! trunk_renders {
+        ($($name:ident => $feature:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let rendered = trunk_rendered().to_string();
+
+                    assert!(rendered.contains($feature), "{rendered}");
+                }
+            )*
+        };
+    }
+
+    trunk_renders! {
+        trunk_renders_a_syntax_class => "syn-keyword";
+        trunk_renders_an_added_word => "md-word-add";
+        trunk_renders_a_deleted_word => "md-word-delete";
+        trunk_renders_an_added_leaf => "md-added";
+        trunk_renders_a_removed_leaf => "md-removed";
+        trunk_renders_a_fold_note => FOLD_NOTE_CLASS;
+        trunk_renders_a_checkbox => r#"type=\"checkbox\""#;
+        trunk_renders_a_repository_image => "trunk-asset:";
+    }
+
+    #[test]
+    fn markup_trunk_rendered_comes_through_a_second_cleaning_unchanged() {
+        let rendered = trunk_rendered();
+
+        let cleaned = sanitized_within(rendered.clone());
+
+        assert_eq!(cleaned, rendered);
+    }
 
     macro_rules! draws_a_checkbox {
         ($($name:ident => $html:expr;)*) => {
