@@ -2,6 +2,8 @@
 // graph's in src-tauri/git/src/types.rs, and the review schema's in src-tauri/review/src/types.rs
 // Use string literal unions (not enum) — matches serde default serialization
 
+import type { Markup } from "./markup.js";
+
 export type EdgeType =
 	| "Straight"
 	| "MergeLeft"
@@ -558,7 +560,7 @@ export interface Thread {
 	// Present only on threads returned by `list_threads` (the render batch);
 	// optional so optimistic/raw shapes elsewhere still type-check. ThreadCard
 	// `{@html}`s it, falling back to escaped raw `text` when absent.
-	text_html?: string;
+	text_html?: Markup;
 	// Syntax spans for each line of `cached_excerpt`, over the code past a diff
 	// line's gutter, in UTF-16 offsets. Present only from `list_threads`, like
 	// `text_html`; the excerpt renders uncoloured without it.
@@ -579,7 +581,7 @@ export interface Thread {
 export interface Reply {
 	readonly id: string;
 	readonly text: string;
-	readonly text_html: string;
+	readonly text_html: Markup;
 	readonly channel: Channel;
 	readonly created_at: number;
 	/** Held in the review's batch: the agent cannot read it until the batch is sent. */

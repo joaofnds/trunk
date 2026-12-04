@@ -323,7 +323,7 @@ fn submit_thread_write(
 pub struct RenderedReply {
     pub id: String,
     pub text: String,
-    pub text_html: String,
+    pub text_html: crate::markup::Markup,
     pub channel: trunk_review::types::Channel,
     pub created_at: i64,
     pub pending: bool,
@@ -380,7 +380,7 @@ pub struct RenderedThread {
     // `Channel::Human`, precomputed here so the card never re-derives the
     // matrix. The CLI claims `Channel::Agent` and computes its own set.
     pub allowed_transitions: Vec<trunk_review::types::ThreadState>,
-    pub text_html: String,
+    pub text_html: crate::markup::Markup,
     /// Syntax spans for each line of `cached_excerpt`, over the line's code
     /// past the gutter a diff excerpt carries, in the UTF-16 offsets the card
     /// slices by. Empty when there is no excerpt.

@@ -54,7 +54,7 @@ function answered(id: string, seen = false): Thread {
 			aReply({
 				id: `${id}-answer`,
 				channel: "agent",
-				text_html: `<p>answer on ${id}</p>`,
+				text_html: { markup: `<p>answer on ${id}</p>` },
 				created_at: 2_000,
 				seen,
 			}),
@@ -88,14 +88,14 @@ function answeredTwice(id: string, seen: [boolean, boolean]): Thread {
 			aReply({
 				id: `${id}-first`,
 				channel: "agent",
-				text_html: `<p>first answer on ${id}</p>`,
+				text_html: { markup: `<p>first answer on ${id}</p>` },
 				created_at: 2_000,
 				seen: seen[0],
 			}),
 			aReply({
 				id: `${id}-second`,
 				channel: "agent",
-				text_html: `<p>second answer on ${id}</p>`,
+				text_html: { markup: `<p>second answer on ${id}</p>` },
 				created_at: 4_000,
 				seen: seen[1],
 			}),

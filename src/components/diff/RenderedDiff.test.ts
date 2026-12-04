@@ -27,7 +27,7 @@ function markdownParagraph(text: string): MarkdownDiff {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: `<p>${text}</p>`,
+				html: { markup: `<p>${text}</p>` },
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -75,7 +75,7 @@ describe("an open comment in RenderedDiff", () => {
 	}));
 	const removed = {
 		kind: "removed",
-		html: "<p>First removed block</p>",
+		html: { markup: "<p>First removed block</p>" },
 		beforeStart: 2,
 		beforeEnd: 3,
 		afterAnchor: 0,
@@ -92,7 +92,7 @@ describe("an open comment in RenderedDiff", () => {
 					removed,
 					{
 						...removed,
-						html: "<p>Next removed block</p>",
+						html: { markup: "<p>Next removed block</p>" },
 						beforeStart: 5,
 						beforeEnd: 5,
 					},
@@ -137,11 +137,16 @@ describe("an open comment in RenderedDiff", () => {
 	it("keeps the draft in the footer when its block is hidden in hunk mode", async () => {
 		safeInvoke.mockResolvedValue({
 			rows: [
-				{ kind: "added", html: "<p>New block</p>", afterStart: 1, afterEnd: 1 },
+				{
+					kind: "added",
+					html: { markup: "<p>New block</p>" },
+					afterStart: 1,
+					afterEnd: 1,
+				},
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>Hidden block</p>",
+					html: { markup: "<p>Hidden block</p>" },
 					afterStart: 9,
 					afterEnd: 9,
 				},
@@ -170,8 +175,8 @@ describe("an open comment in RenderedDiff", () => {
 			rows: [
 				{
 					kind: "changed",
-					beforeHtml: "<ul><li>kept</li><li>deleted</li></ul>",
-					afterHtml: "<ul><li>kept</li></ul>",
+					beforeHtml: { markup: "<ul><li>kept</li><li>deleted</li></ul>" },
+					afterHtml: { markup: "<ul><li>kept</li></ul>" },
 					beforeSpan: [1, 2],
 					afterStart: 1,
 					afterEnd: 1,
@@ -205,10 +210,12 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>the quick fox</p>",
-				afterHtml: "<p>the slow fox</p>",
-				mergedHtml:
-					'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
+				beforeHtml: { markup: "<p>the quick fox</p>" },
+				afterHtml: { markup: "<p>the slow fox</p>" },
+				mergedHtml: {
+					markup:
+						'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
+				},
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -237,17 +244,19 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<ul><li>old third</li></ul>",
-				afterHtml: "<ul><li>new third</li></ul>",
-				mergedHtml:
-					'<ul><li><del class="md-word-delete">old</del><ins class="md-word-add">new</ins> third</li></ul>',
+				beforeHtml: { markup: "<ul><li>old third</li></ul>" },
+				afterHtml: { markup: "<ul><li>new third</li></ul>" },
+				mergedHtml: {
+					markup:
+						'<ul><li><del class="md-word-delete">old</del><ins class="md-word-add">new</ins> third</li></ul>',
+				},
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<pre>let x = 1;</pre>",
-				afterHtml: "<pre>let x = 2;</pre>",
+				beforeHtml: { markup: "<pre>let x = 1;</pre>" },
+				afterHtml: { markup: "<pre>let x = 2;</pre>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -278,10 +287,12 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>old</p>",
-				afterHtml: "<p>new</p>",
-				mergedHtml:
-					'<p><del class="md-word-delete">old</del><ins class="md-word-add">new</ins></p>',
+				beforeHtml: { markup: "<p>old</p>" },
+				afterHtml: { markup: "<p>new</p>" },
+				mergedHtml: {
+					markup:
+						'<p><del class="md-word-delete">old</del><ins class="md-word-add">new</ins></p>',
+				},
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -302,22 +313,27 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>intro</p>",
+				html: { markup: "<p>intro</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "removed",
-				html: "<p>gone</p>",
+				html: { markup: "<p>gone</p>" },
 				beforeStart: 3,
 				beforeEnd: 3,
 				afterAnchor: 1,
 			},
-			{ kind: "added", html: "<p>fresh</p>", afterStart: 3, afterEnd: 3 },
+			{
+				kind: "added",
+				html: { markup: "<p>fresh</p>" },
+				afterStart: 3,
+				afterEnd: 3,
+			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>old</p>",
-				afterHtml: "<p>new</p>",
+				beforeHtml: { markup: "<p>old</p>" },
+				afterHtml: { markup: "<p>new</p>" },
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -347,16 +363,20 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: '<ul><li class="md-removed">one</li><li>two</li></ul>',
-				afterHtml: '<ul><li class="md-added">uno</li><li>two</li></ul>',
+				beforeHtml: {
+					markup: '<ul><li class="md-removed">one</li><li>two</li></ul>',
+				},
+				afterHtml: {
+					markup: '<ul><li class="md-added">uno</li><li>two</li></ul>',
+				},
 				hasTints: true,
 				afterStart: 1,
 				afterEnd: 2,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<pre>before fence</pre>",
-				afterHtml: "<pre>after fence</pre>",
+				beforeHtml: { markup: "<pre>before fence</pre>" },
+				afterHtml: { markup: "<pre>after fence</pre>" },
 				afterStart: 4,
 				afterEnd: 4,
 			},
@@ -389,16 +409,16 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: '<ul><li class="md-removed">one</li></ul>',
-				afterHtml: '<ul><li class="md-added">uno</li></ul>',
+				beforeHtml: { markup: '<ul><li class="md-removed">one</li></ul>' },
+				afterHtml: { markup: '<ul><li class="md-added">uno</li></ul>' },
 				hasTints: true,
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<pre>before fence</pre>",
-				afterHtml: "<pre>after fence</pre>",
+				beforeHtml: { markup: "<pre>before fence</pre>" },
+				afterHtml: { markup: "<pre>after fence</pre>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -430,25 +450,30 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>same</p>",
+				html: { markup: "<p>same</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
-			{ kind: "added", html: "<p>addition</p>", afterStart: 3, afterEnd: 3 },
+			{
+				kind: "added",
+				html: { markup: "<p>addition</p>" },
+				afterStart: 3,
+				afterEnd: 3,
+			},
 			{
 				kind: "removed",
-				html: "<p>deletion</p>",
+				html: { markup: "<p>deletion</p>" },
 				beforeStart: 3,
 				beforeEnd: 3,
 				afterAnchor: 3,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>bef</p>",
-				afterHtml: "<p>aft</p>",
+				beforeHtml: { markup: "<p>bef</p>" },
+				afterHtml: { markup: "<p>aft</p>" },
 				// The columns render the row's own fragments; the merged copy is
 				// the inline layout's.
-				mergedHtml: '<p><ins class="md-word-add">aft</ins></p>',
+				mergedHtml: { markup: '<p><ins class="md-word-add">aft</ins></p>' },
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -500,8 +525,18 @@ describe("RenderedDiff", () => {
 		safeInvoke.mockResolvedValue({
 			whitespaceOnly: false,
 			rows: [
-				{ kind: "added", html: "<h1>Hello</h1>", afterStart: 1, afterEnd: 1 },
-				{ kind: "added", html: "<p>body</p>", afterStart: 3, afterEnd: 3 },
+				{
+					kind: "added",
+					html: { markup: "<h1>Hello</h1>" },
+					afterStart: 1,
+					afterEnd: 1,
+				},
+				{
+					kind: "added",
+					html: { markup: "<p>body</p>" },
+					afterStart: 3,
+					afterEnd: 3,
+				},
 			] satisfies DiffRow[],
 		});
 
@@ -526,7 +561,7 @@ describe("RenderedDiff", () => {
 			rows: [
 				{
 					kind: "removed",
-					html: "<h1>Bye</h1>",
+					html: { markup: "<h1>Bye</h1>" },
 					beforeStart: 1,
 					beforeEnd: 1,
 					afterAnchor: 0,
@@ -554,8 +589,8 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>ob</p>",
-				afterHtml: "<p>nb</p>",
+				beforeHtml: { markup: "<p>ob</p>" },
+				afterHtml: { markup: "<p>nb</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -564,14 +599,14 @@ describe("RenderedDiff", () => {
 			rows.push({
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: `<p>u${i}</p>`,
+				html: { markup: `<p>u${i}</p>` },
 				afterStart: 2 + i,
 				afterEnd: 2 + i,
 			});
 		rows.push({
 			kind: "changed",
-			beforeHtml: "<p>oe</p>",
-			afterHtml: "<p>ne</p>",
+			beforeHtml: { markup: "<p>oe</p>" },
+			afterHtml: { markup: "<p>ne</p>" },
 			afterStart: 12,
 			afterEnd: 12,
 		});
@@ -585,11 +620,15 @@ describe("RenderedDiff", () => {
 	// renders that note as part of the fragment, unchanged.
 	const foldedRow: DiffRow = {
 		kind: "changed",
-		beforeHtml: "<ul><li>a</li><li>old</li><li>c</li></ul>",
-		afterHtml: "<ul><li>a</li><li>new</li><li>c</li></ul>",
-		mergedHtml: "<ul><li>a</li><li>new</li><li>c</li><li>tail</li></ul>",
-		hunkMergedHtml:
-			'<ul><li>a</li><li>new</li><li>c</li><li class="rendered-fold-note">1 item hidden</li></ul>',
+		beforeHtml: { markup: "<ul><li>a</li><li>old</li><li>c</li></ul>" },
+		afterHtml: { markup: "<ul><li>a</li><li>new</li><li>c</li></ul>" },
+		mergedHtml: {
+			markup: "<ul><li>a</li><li>new</li><li>c</li><li>tail</li></ul>",
+		},
+		hunkMergedHtml: {
+			markup:
+				'<ul><li>a</li><li>new</li><li>c</li><li class="rendered-fold-note">1 item hidden</li></ul>',
+		},
 		afterStart: 1,
 		afterEnd: 4,
 	};
@@ -632,10 +671,18 @@ describe("RenderedDiff", () => {
 			rows: [
 				{
 					...foldedRow,
-					beforeHtml: "<ul><li>a</li><li>old</li><li>c</li><li>tail</li></ul>",
-					afterHtml: "<ul><li>a</li><li>new</li><li>c</li><li>tail</li></ul>",
-					hunkBeforeHtml: "<ul><li>a</li><li>old</li><li>c</li></ul>",
-					hunkAfterHtml: "<ul><li>a</li><li>new</li><li>c</li></ul>",
+					beforeHtml: {
+						markup: "<ul><li>a</li><li>old</li><li>c</li><li>tail</li></ul>",
+					},
+					afterHtml: {
+						markup: "<ul><li>a</li><li>new</li><li>c</li><li>tail</li></ul>",
+					},
+					hunkBeforeHtml: {
+						markup: "<ul><li>a</li><li>old</li><li>c</li></ul>",
+					},
+					hunkAfterHtml: {
+						markup: "<ul><li>a</li><li>new</li><li>c</li></ul>",
+					},
 				},
 			],
 			whitespaceOnly: false,
@@ -661,9 +708,9 @@ describe("RenderedDiff", () => {
 			rows: [
 				{
 					kind: "changed",
-					beforeHtml: "<p>one two three four</p>",
-					afterHtml: "<p>one two three four</p>",
-					mergedHtml: "<p>one two three four</p>",
+					beforeHtml: { markup: "<p>one two three four</p>" },
+					afterHtml: { markup: "<p>one two three four</p>" },
+					mergedHtml: { markup: "<p>one two three four</p>" },
 					rendersIdentically: true,
 					afterStart: 1,
 					afterEnd: 2,
@@ -732,22 +779,22 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>ob</p>",
-				afterHtml: "<p>nb</p>",
+				beforeHtml: { markup: "<p>ob</p>" },
+				afterHtml: { markup: "<p>nb</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>far</p>",
+				html: { markup: "<p>far</p>" },
 				afterStart: 10,
 				afterEnd: 10,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>oe</p>",
-				afterHtml: "<p>ne</p>",
+				beforeHtml: { markup: "<p>oe</p>" },
+				afterHtml: { markup: "<p>ne</p>" },
 				afterStart: 20,
 				afterEnd: 20,
 			},
@@ -789,22 +836,22 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>ob</p>",
-				afterHtml: "<p>nb</p>",
+				beforeHtml: { markup: "<p>ob</p>" },
+				afterHtml: { markup: "<p>nb</p>" },
 				afterStart: 1,
 				afterEnd: 200,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>buffer</p>",
+				html: { markup: "<p>buffer</p>" },
 				afterStart: 201,
 				afterEnd: 201,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>far</p>",
+				html: { markup: "<p>far</p>" },
 				afterStart: 203,
 				afterEnd: 203,
 			},
@@ -844,21 +891,21 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "heading",
-				html: "<h1>Section</h1>",
+				html: { markup: "<h1>Section</h1>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>long unchanged paragraph</p>",
+				html: { markup: "<p>long unchanged paragraph</p>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<ul><li>old</li></ul>",
-				afterHtml: "<ul><li>new</li></ul>",
+				beforeHtml: { markup: "<ul><li>old</li></ul>" },
+				afterHtml: { markup: "<ul><li>new</li></ul>" },
 				afterStart: 20,
 				afterEnd: 20,
 			},
@@ -899,36 +946,36 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>oa</p>",
-				afterHtml: "<p>na</p>",
+				beforeHtml: { markup: "<p>oa</p>" },
+				afterHtml: { markup: "<p>na</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "heading",
-				html: "<h1>Unrelated section</h1>",
+				html: { markup: "<h1>Unrelated section</h1>" },
 				afterStart: 10,
 				afterEnd: 10,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>far from any change</p>",
+				html: { markup: "<p>far from any change</p>" },
 				afterStart: 12,
 				afterEnd: 12,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "heading",
-				html: "<h1>Changed section</h1>",
+				html: { markup: "<h1>Changed section</h1>" },
 				afterStart: 20,
 				afterEnd: 20,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>old</p>",
-				afterHtml: "<p>new</p>",
+				beforeHtml: { markup: "<p>old</p>" },
+				afterHtml: { markup: "<p>new</p>" },
 				afterStart: 22,
 				afterEnd: 22,
 			},
@@ -966,14 +1013,14 @@ describe("RenderedDiff", () => {
 			rows.push({
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: `<p>lead${i}</p>`,
+				html: { markup: `<p>lead${i}</p>` },
 				afterStart: 1 + 2 * i,
 				afterEnd: 1 + 2 * i,
 			});
 		rows.push({
 			kind: "changed",
-			beforeHtml: "<p>ob</p>",
-			afterHtml: "<p>nb</p>",
+			beforeHtml: { markup: "<p>ob</p>" },
+			afterHtml: { markup: "<p>nb</p>" },
 			afterStart: 11,
 			afterEnd: 11,
 		});
@@ -981,7 +1028,7 @@ describe("RenderedDiff", () => {
 			rows.push({
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: `<p>tail${i}</p>`,
+				html: { markup: `<p>tail${i}</p>` },
 				afterStart: 13 + 2 * i,
 				afterEnd: 13 + 2 * i,
 			});
@@ -1013,36 +1060,36 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>ob</p>",
-				afterHtml: "<p>nb</p>",
+				beforeHtml: { markup: "<p>ob</p>" },
+				afterHtml: { markup: "<p>nb</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u1</p>",
+				html: { markup: "<p>u1</p>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u2</p>",
+				html: { markup: "<p>u2</p>" },
 				afterStart: 5,
 				afterEnd: 5,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u3</p>",
+				html: { markup: "<p>u3</p>" },
 				afterStart: 7,
 				afterEnd: 7,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u4</p>",
+				html: { markup: "<p>u4</p>" },
 				afterStart: 9,
 				afterEnd: 9,
 			},
@@ -1051,7 +1098,7 @@ describe("RenderedDiff", () => {
 			// is the only changed point near u5.
 			{
 				kind: "removed",
-				html: "<p>gone</p>",
+				html: { markup: "<p>gone</p>" },
 				beforeStart: 11,
 				beforeEnd: 11,
 				afterAnchor: 9,
@@ -1059,7 +1106,7 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u5</p>",
+				html: { markup: "<p>u5</p>" },
 				afterStart: 10,
 				afterEnd: 10,
 			},
@@ -1100,36 +1147,36 @@ describe("RenderedDiff", () => {
 		const rows: DiffRow[] = [
 			{
 				kind: "changed",
-				beforeHtml: "<p>ob</p>",
-				afterHtml: "<p>nb</p>",
+				beforeHtml: { markup: "<p>ob</p>" },
+				afterHtml: { markup: "<p>nb</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u1</p>",
+				html: { markup: "<p>u1</p>" },
 				afterStart: 2,
 				afterEnd: 2,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u2</p>",
+				html: { markup: "<p>u2</p>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>u3</p>",
+				html: { markup: "<p>u3</p>" },
 				afterStart: 4,
 				afterEnd: 4,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>oe</p>",
-				afterHtml: "<p>ne</p>",
+				beforeHtml: { markup: "<p>oe</p>" },
+				afterHtml: { markup: "<p>ne</p>" },
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -1191,14 +1238,14 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>beta</p>",
+					html: { markup: "<p>beta</p>" },
 					afterStart: 3,
 					afterEnd: 3,
 				},
@@ -1227,7 +1274,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1259,7 +1306,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1285,15 +1332,15 @@ describe("RenderedDiff", () => {
 			rows: [
 				{
 					kind: "changed",
-					beforeHtml: "<p>bef</p>",
-					afterHtml: "<p>aft</p>",
+					beforeHtml: { markup: "<p>bef</p>" },
+					afterHtml: { markup: "<p>aft</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>ctx</p>",
+					html: { markup: "<p>ctx</p>" },
 					afterStart: 3,
 					afterEnd: 3,
 				},
@@ -1338,7 +1385,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<pre><code>long line</code></pre>",
+					html: { markup: "<pre><code>long line</code></pre>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1376,7 +1423,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>same</p>",
+					html: { markup: "<p>same</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1413,7 +1460,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1493,7 +1540,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1531,7 +1578,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1569,7 +1616,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1678,7 +1725,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1722,7 +1769,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1753,7 +1800,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1783,38 +1830,45 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>intro</p>",
+				html: { markup: "<p>intro</p>" },
 				afterStart: 1,
 				afterEnd: 1,
 			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>the quick fox</p>",
-				afterHtml: "<p>the slow fox</p>",
-				mergedHtml:
-					'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
+				beforeHtml: { markup: "<p>the quick fox</p>" },
+				afterHtml: { markup: "<p>the slow fox</p>" },
+				mergedHtml: {
+					markup:
+						'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
+				},
 				afterStart: 3,
 				afterEnd: 3,
 			},
 			{
 				kind: "removed",
-				html: "<p>gone</p>",
+				html: { markup: "<p>gone</p>" },
 				beforeStart: 5,
 				beforeEnd: 5,
 				afterAnchor: 3,
 			},
-			{ kind: "added", html: "<p>fresh</p>", afterStart: 5, afterEnd: 5 },
+			{
+				kind: "added",
+				html: { markup: "<p>fresh</p>" },
+				afterStart: 5,
+				afterEnd: 5,
+			},
 			{
 				kind: "changed",
-				beforeHtml: "<p>old block</p>",
-				afterHtml: "<p>new block</p>",
+				beforeHtml: { markup: "<p>old block</p>" },
+				afterHtml: { markup: "<p>new block</p>" },
 				afterStart: 7,
 				afterEnd: 7,
 			},
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>outro</p>",
+				html: { markup: "<p>outro</p>" },
 				afterStart: 9,
 				afterEnd: 9,
 			},
@@ -1846,10 +1900,15 @@ describe("RenderedDiff", () => {
 
 	it("jumps in document order after switching to split columns", async () => {
 		const rows: DiffRow[] = [
-			{ kind: "added", html: "<p>addition</p>", afterStart: 1, afterEnd: 1 },
+			{
+				kind: "added",
+				html: { markup: "<p>addition</p>" },
+				afterStart: 1,
+				afterEnd: 1,
+			},
 			{
 				kind: "removed",
-				html: "<p>deletion</p>",
+				html: { markup: "<p>deletion</p>" },
 				beforeStart: 3,
 				beforeEnd: 3,
 				afterAnchor: 1,
@@ -1857,7 +1916,7 @@ describe("RenderedDiff", () => {
 			{
 				kind: "unchanged",
 				blockKind: "paragraph",
-				html: "<p>same</p>",
+				html: { markup: "<p>same</p>" },
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -1891,7 +1950,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>alpha</p>",
+					html: { markup: "<p>alpha</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1940,7 +1999,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>FIRST</p>",
+					html: { markup: "<p>FIRST</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1960,7 +2019,7 @@ describe("RenderedDiff", () => {
 				{
 					kind: "unchanged",
 					blockKind: "paragraph",
-					html: "<p>SECOND</p>",
+					html: { markup: "<p>SECOND</p>" },
 					afterStart: 1,
 					afterEnd: 1,
 				},

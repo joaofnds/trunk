@@ -23,6 +23,7 @@ pub mod machines;
 mod macos_traffic_lights;
 #[cfg(target_os = "macos")]
 mod macos_webview;
+mod markup;
 pub mod tailscale;
 pub use trunk_git::ref_state;
 pub mod remote_ops;

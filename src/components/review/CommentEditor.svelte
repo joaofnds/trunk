@@ -14,6 +14,7 @@ import {
 	type TextEdit,
 	wrapSelection,
 } from "../../lib/markdown-editing.js";
+import { type Markup, markup } from "../../lib/markup.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 
@@ -69,7 +70,7 @@ let {
 let field = $state<HTMLTextAreaElement | null>(null);
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
-let preview = $state.raw<{ text: string; html: string | null } | null>(null);
+let preview = $state.raw<{ text: string; html: Markup | null } | null>(null);
 const inFooter = $derived(variant === "footer");
 const footerTabIndex = $derived(inFooter ? 0 : undefined);
 const open = $derived(
@@ -141,7 +142,7 @@ async function togglePreview() {
 	preview = request;
 	if (request.text.trim() === "") return;
 	try {
-		const html = await safeInvoke<string>("render_comment_preview", {
+		const html = await safeInvoke<Markup>("render_comment_preview", {
 			text: request.text,
 		});
 		if (preview === request) preview = { text: request.text, html };
@@ -256,9 +257,7 @@ function onpaste(event: ClipboardEvent) {
 			{#if text.trim() === ""}
 				<p class="text-text-subtle">Nothing to preview</p>
 			{:else if preview.html !== null}
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- backend-sanitized
-				     (comrak unsafe-off + ammonia); see commands/markdown.rs -->
-				{@html preview.html}
+				{@html markup(preview.html)}
 			{/if}
 		</section>
 	{/if}

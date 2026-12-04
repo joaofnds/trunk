@@ -1,4 +1,5 @@
 import { safeInvoke } from "./invoke.js";
+import type { Markup } from "./markup.js";
 import type { RevSpec } from "./rev-spec.js";
 
 // Extension-only markdown detection (grill §5). Case-insensitive; `.mdx` is
@@ -25,28 +26,28 @@ export function isMarkdownPath(path: string): boolean {
 export type DiffRow =
 	| {
 			kind: "unchanged";
-			html: string;
+			html: Markup;
 			blockKind: string;
 			afterStart: number;
 			afterEnd: number;
 	  }
-	| { kind: "added"; html: string; afterStart: number; afterEnd: number }
+	| { kind: "added"; html: Markup; afterStart: number; afterEnd: number }
 	| {
 			kind: "removed";
-			html: string;
+			html: Markup;
 			beforeStart: number;
 			beforeEnd: number;
 			afterAnchor: number;
 	  }
 	| {
 			kind: "changed";
-			beforeHtml: string;
-			afterHtml: string;
+			beforeHtml: Markup;
+			afterHtml: Markup;
 			beforeSpan?: readonly [start: number, end: number];
 			// The suggestion-mode fragment: ONE copy carrying del/ins marks and
 			// red/green leaves together; absent when no merged copy could be
 			// built and the merged view falls back to the before/after pair.
-			mergedHtml?: string;
+			mergedHtml?: Markup;
 			// Whether the fragments already point at what changed. True lets the
 			// renderer drop the block-level wash so the tinted leaf carries the
 			// highlight alone; absent (false) means the row has nothing to point
@@ -62,12 +63,12 @@ export type DiffRow =
 			// tint and would draw as an untinted block the reader cannot tell
 			// from an unchanged one. The view says so instead.
 			rendersIdentically?: boolean;
-			hunkMergedHtml?: string;
+			hunkMergedHtml?: Markup;
 			// The same fold applied to the two split-column fragments, each with
 			// a `rendered-fold-note` marker element spliced in at every gap a
 			// fold left. Absent under the same conditions as `hunkMergedHtml`.
-			hunkBeforeHtml?: string;
-			hunkAfterHtml?: string;
+			hunkBeforeHtml?: Markup;
+			hunkAfterHtml?: Markup;
 			afterStart: number;
 			afterEnd: number;
 	  };

@@ -7,6 +7,7 @@
 // `trunk serve`. The URL itself is `crate::asset`.
 
 use crate::asset::{self, Asset};
+use crate::markup::Markup;
 use crate::state::{OpenRepos, RepoState};
 use crate::syntax;
 use comrak::adapters::SyntaxHighlighterAdapter;
@@ -45,7 +46,7 @@ fn cache_put<V>(map: &mut HashMap<String, V>, key: String, value: V) {
 /// The `syn-*` CSS classes `syntax::color_to_css_class` emits. Ammonia is told to
 /// allow exactly these on `<span>` so fenced-code highlighting survives sanitization
 /// while any other class an attacker injects is stripped.
-const SYN_CLASSES: &[&str] = &[
+pub(crate) const SYN_CLASSES: &[&str] = &[
     "syn-keyword",
     "syn-string",
     "syn-comment",
@@ -63,21 +64,21 @@ const SYN_CLASSES: &[&str] = &[
 /// fixed strings can't smuggle anything else past ammonia. Block-level tints live
 /// on the frontend wrapper, outside the sanitized fragment (grill §D4). Mirrors
 /// Source: a modified leaf is removed-on-before / added-on-after, no third state.
-const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
+pub(crate) const MD_TINT_CLASSES: &[&str] = &["md-added", "md-removed"];
 
 /// The word-level diff classes the `html_token_merge` emission injects onto
 /// `<del>`/`<ins>`. `del`/`ins` are in ammonia's default tag set, but the class
 /// attribute is stripped without this allowlist — so the fixed strings survive
 /// while any other class is dropped. Keyed strictly on these classes (never bare
 /// `<del>`/`<ins>`) so an author's `~~strikethrough~~` is never tinted (invariant §5).
-const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
+pub(crate) const MD_WORD_CLASSES: &[&str] = &["md-word-delete", "md-word-add"];
 
 /// The class `drop_leaves` puts on the marker element it splices in for each
 /// gap a fold left, on a `<li>` or a `<tr>` depending on the container. Its
 /// text is not real content — `visible()` must not count it, or a fold that
 /// dropped every leaf and left only its own note would slip past the
 /// fold-emptied-a-block gate.
-const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
+pub(crate) const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 
 /// One row of a rendered-markdown block diff, in document reading order.
 ///
@@ -99,7 +100,7 @@ const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 )]
 pub enum DiffRow {
     Unchanged {
-        html: String,
+        html: Markup,
         /// The block's node kind (`heading`, `paragraph`, `list`, …), so the
         /// frontend's heading exception can tell an unchanged heading from an
         /// unchanged paragraph without re-parsing the html. Named `block_kind`,
@@ -109,19 +110,19 @@ pub enum DiffRow {
         after_end: u32,
     },
     Added {
-        html: String,
+        html: Markup,
         after_start: u32,
         after_end: u32,
     },
     Removed {
-        html: String,
+        html: Markup,
         before_start: u32,
         before_end: u32,
         after_anchor: u32,
     },
     Changed {
-        before_html: String,
-        after_html: String,
+        before_html: Markup,
+        after_html: Markup,
         before_span: [u32; 2],
         /// The suggestion-mode fragment: ONE copy of the block carrying del
         /// and ins marks (and red/green leaves for whole-item changes)
@@ -129,7 +130,7 @@ pub enum DiffRow {
         /// dense rewrites, structural failures — and the merged view falls
         /// back to the before/after pair.
         #[serde(skip_serializing_if = "Option::is_none")]
-        merged_html: Option<String>,
+        merged_html: Option<Markup>,
         /// Whether the fragments already point at what changed, so the frontend
         /// can drop the block-level wash and let the tinted leaf carry the
         /// highlight alone. False on every row shape that has nothing to point
@@ -151,13 +152,13 @@ pub enum DiffRow {
         /// fold, and whenever nothing was dropped — the frontend then renders
         /// `merged_html` in both modes.
         #[serde(skip_serializing_if = "Option::is_none")]
-        hunk_merged_html: Option<String>,
+        hunk_merged_html: Option<Markup>,
         /// The same fold applied to the two split-column fragments. Absent
         /// under the same conditions as `hunk_merged_html`.
         #[serde(skip_serializing_if = "Option::is_none")]
-        hunk_before_html: Option<String>,
+        hunk_before_html: Option<Markup>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        hunk_after_html: Option<String>,
+        hunk_after_html: Option<Markup>,
         after_start: u32,
         after_end: u32,
     },
@@ -212,7 +213,7 @@ enum SourceLineRewrite {
 /// classified `Changed` can tint just the changed `<tr>`/`<li>` inside.
 struct Block {
     kind: String,
-    html: String,
+    html: Markup,
     /// Raw (pre-sanitize) comrak HTML for the word-level merge. Populated only for
     /// single-leaf blocks (paragraph, heading); empty for containers, which merge
     /// via their `sourcepos_html` leaf-tint path instead. Never serialized.
@@ -1398,16 +1399,16 @@ fn element_span(sourcepos_html: &str, tag: &str, sourcepos: &str) -> Option<(usi
 /// density/balance guards reject, and on any structural failure — the inline view
 /// then falls back to the before/after pair.
 struct ChangedFragments {
-    before_html: String,
-    after_html: String,
-    merged_html: Option<String>,
+    before_html: Markup,
+    after_html: Markup,
+    merged_html: Option<Markup>,
     /// The folded copies for hunk mode — the merged copy for inline, the two
     /// tinted column fragments for split, each with a `rendered-fold-note`
     /// marker element spliced in at every gap a fold left. `None` for
     /// single-leaf blocks and containers with nothing to fold.
-    hunk_merged_html: Option<String>,
-    hunk_before_html: Option<String>,
-    hunk_after_html: Option<String>,
+    hunk_merged_html: Option<Markup>,
+    hunk_before_html: Option<Markup>,
+    hunk_after_html: Option<Markup>,
     has_tints: bool,
     renders_identically: bool,
 }
@@ -1468,8 +1469,8 @@ fn changed_fragments(
     let folded_after = keep_after
         .as_deref()
         .and_then(|keep| drop_leaves(&tint_leaves(&after_frag, &after_tints), &after.leaves, keep));
-    let before_html = sanitize_html(&tint_leaves(&before_frag, &before_tints));
-    let after_html = sanitize_html(&tint_leaves(&after_frag, &after_tints));
+    let before_html = Markup::sanitized(&tint_leaves(&before_frag, &before_tints));
+    let after_html = Markup::sanitized(&tint_leaves(&after_frag, &after_tints));
     ChangedFragments {
         // Read off the SHIPPED fragments, never off the tint list: a tint that
         // was pushed but never landed (an element the lookup could not find, or
@@ -1480,10 +1481,10 @@ fn changed_fragments(
         has_tints: tinted(&before_html) || tinted(&after_html) || word_marked,
         before_html,
         after_html,
-        merged_html: merged_raw.as_deref().map(sanitize_html),
-        hunk_merged_html: folded_merged.as_ref().map(|(f, _)| sanitize_html(f)),
-        hunk_before_html: folded_before.as_ref().map(|(f, _)| sanitize_html(f)),
-        hunk_after_html: folded_after.as_ref().map(|(f, _)| sanitize_html(f)),
+        merged_html: merged_raw.as_deref().map(Markup::sanitized),
+        hunk_merged_html: folded_merged.as_ref().map(|(f, _)| Markup::sanitized(f)),
+        hunk_before_html: folded_before.as_ref().map(|(f, _)| Markup::sanitized(f)),
+        hunk_after_html: folded_after.as_ref().map(|(f, _)| Markup::sanitized(f)),
         renders_identically: renders_same(&before.html, &after.html),
     }
 }
@@ -1507,7 +1508,7 @@ fn single_leaf_fragments(before: &Block, after: &Block) -> ChangedFragments {
     let merged_html = can_merge
         .then(|| html_token_merge(&before.raw_html, &after.raw_html))
         .flatten()
-        .map(|m| sanitize_html(&m));
+        .map(|m| Markup::sanitized(&m));
 
     // A reflow renders the same words on both sides, but its moved line break
     // still pairs as a changed run carrying a word, and the columns would mark
@@ -1532,7 +1533,7 @@ fn single_leaf_fragments(before: &Block, after: &Block) -> ChangedFragments {
         (can_merge && both_sides_have_a_fragment && !renders_identically)
             .then(|| leaf_word_merge(&before.raw_html, &after.raw_html))
             .flatten()
-            .map(|(b, a)| (sanitize_html(&b), sanitize_html(&a)))
+            .map(|(b, a)| (Markup::sanitized(&b), Markup::sanitized(&a)))
             .filter(|(b, a)| marks_point_at_words(b, a))
             .unwrap_or_else(|| (before.html.clone(), after.html.clone()));
 
@@ -1755,7 +1756,7 @@ fn shows_nothing(html: &str) -> bool {
 
 /// The void elements that draw something on their own, with no text between
 /// tags. `<input>` is here for a task-list checkbox, the one form control
-/// `sanitize_html` allows through.
+/// `Markup::sanitized` allows through.
 const VISUAL_TAGS: &[&str] = &["<img", "<hr", "<input"];
 
 /// Whether a fragment renders an element the reader can see without text.
@@ -1815,7 +1816,7 @@ fn illegible_rows(rows: &[DiffRow]) -> Vec<(usize, String)> {
         // one exists, otherwise the before/after pair.
         let (shown, is_pair) = merged_html.as_ref().map_or_else(
             || (format!("{before_html}{after_html}"), true),
-            |m| (m.clone(), false),
+            |m| (m.to_string(), false),
         );
         // Keyed on the whole opening tag the emission writes, never on the bare
         // class name: a document may contain `md-word-delete` as prose, and an
@@ -2699,14 +2700,14 @@ fn extract_blocks(markdown: &str, asset_repo: &str, file_path: &str, rev: &RevSp
             // source rather than reaching the reader blank (TRUNK-132). Decided
             // here, once, so every row kind — changed, added, removed and the
             // unchanged context between them — inherits it.
-            let sanitized = sanitize_html(&raw);
+            let sanitized = Markup::sanitized(&raw);
             let source = lines[start_line - 1..end_line.min(lines.len())].join("\n");
             // `visible` is the wrong test for the source: it strips anything
             // between angle brackets, so `<keep>` reads as empty text when it
             // is the very content to show. The source is judged by its own
             // characters instead.
             let html = if shows_nothing(&sanitized) && !source.trim().is_empty() {
-                source_fallback(&source)
+                Markup::sanitized(&source_fallback(&source))
             } else {
                 sanitized
             };
@@ -2939,7 +2940,7 @@ fn write_highlighted_lines(
 pub fn render_markdown_html(
     markdown: &str,
     rewrite_image: &dyn Fn(&str) -> Option<String>,
-) -> String {
+) -> Markup {
     render_html(markdown, &build_options(), rewrite_image)
 }
 
@@ -2947,11 +2948,11 @@ fn render_html(
     markdown: &str,
     options: &comrak::Options<'_>,
     rewrite_image: &dyn Fn(&str) -> Option<String>,
-) -> String {
+) -> Markup {
     let arena = comrak::Arena::new();
     let root = comrak::parse_document(&arena, markdown, options);
     apply_image_rewrite(root, rewrite_image);
-    sanitize_html(&format_node(root, options))
+    Markup::sanitized(&format_node(root, options))
 }
 
 /// The comrak options shared by the whole-doc renderer and the per-block diff
@@ -3081,7 +3082,7 @@ pub fn resolve_trunk_asset<R: tauri::Runtime>(
 /// stays a line break, and a leading `---` is a rule rather than the start of
 /// front matter, which would hide the text under it.
 #[must_use]
-pub fn render_comment_text(text: &str) -> String {
+pub fn render_comment_text(text: &str) -> Markup {
     let mut options = build_options();
     options.render.hardbreaks = true;
     options.extension.front_matter_delimiter = None;
@@ -3091,25 +3092,8 @@ pub fn render_comment_text(text: &str) -> String {
 /// A comment's text as its card will show it, for the editor's preview.
 #[tauri::command]
 #[must_use]
-pub fn render_comment_preview(_activity: crate::activity::Activity, text: &str) -> String {
+pub fn render_comment_preview(_activity: crate::activity::Activity, text: &str) -> Markup {
     render_comment_text(text)
-}
-
-fn sanitize_html(html: &str) -> String {
-    let mut builder = ammonia::Builder::default();
-    builder
-        .add_tags(["span", "input"])
-        .add_tag_attributes("input", ["type", "checked", "disabled"])
-        .add_tag_attributes("td", ["colspan"])
-        .add_url_schemes(["trunk-asset"])
-        .add_allowed_classes("span", SYN_CLASSES.iter().copied())
-        .add_allowed_classes("tr", MD_TINT_CLASSES.iter().copied())
-        .add_allowed_classes("li", MD_TINT_CLASSES.iter().copied())
-        .add_allowed_classes("del", MD_WORD_CLASSES.iter().copied())
-        .add_allowed_classes("ins", MD_WORD_CLASSES.iter().copied())
-        .add_allowed_classes("li", [FOLD_NOTE_CLASS])
-        .add_allowed_classes("tr", [FOLD_NOTE_CLASS]);
-    builder.clean(html).to_string()
 }
 
 #[cfg(test)]
@@ -3129,6 +3113,13 @@ mod tests {
         let html = render_comment_text("Agreed, but\nsee the second point.");
 
         assert!(html.contains("Agreed, but<br>"), "{html}");
+    }
+
+    #[test]
+    fn a_comment_crosses_to_the_window_as_markup() {
+        let rendered = serde_json::to_value(render_comment_text("hi")).unwrap();
+
+        assert_eq!(rendered, serde_json::json!({ "markup": "<p>hi</p>\n" }));
     }
 
     #[test]
@@ -3180,7 +3171,7 @@ mod tests {
     /// The single merged copy of the one `Changed` row a test produced — what
     /// the inline view puts on screen.
     fn merged_of(rows: &[DiffRow]) -> String {
-        let merged: Vec<&String> = rows
+        let merged: Vec<&Markup> = rows
             .iter()
             .filter_map(|r| match r {
                 DiffRow::Changed { merged_html, .. } => merged_html.as_ref(),
@@ -3188,7 +3179,7 @@ mod tests {
             })
             .collect();
         assert_eq!(merged.len(), 1, "exactly one merged Changed row: {rows:?}");
-        merged[0].clone()
+        merged[0].to_string()
     }
 
     /// Whether any `<img>` sits inside a del/ins word-mark run — the reader
@@ -3914,9 +3905,9 @@ mod tests {
     fn illegible_rows_reports_a_changed_row_the_reader_cannot_see() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<p>one two three</p>".into(),
-            after_html: "<p>one two three</p>".into(),
-            merged_html: Some("<p>one two three</p>".into()),
+            before_html: Markup::sanitized("<p>one two three</p>"),
+            after_html: Markup::sanitized("<p>one two three</p>"),
+            merged_html: Some(Markup::sanitized("<p>one two three</p>")),
             hunk_merged_html: None,
             hunk_before_html: None,
             hunk_after_html: None,
@@ -3938,9 +3929,9 @@ mod tests {
         let base = |merged: Option<&str>, before: &str, after: &str, tints: bool, ident: bool| {
             vec![DiffRow::Changed {
                 before_span: [1, 1],
-                before_html: before.into(),
-                after_html: after.into(),
-                merged_html: merged.map(str::to_string),
+                before_html: Markup::sanitized(before),
+                after_html: Markup::sanitized(after),
+                merged_html: merged.map(Markup::sanitized),
                 hunk_merged_html: None,
                 hunk_before_html: None,
                 hunk_after_html: None,
@@ -4018,8 +4009,8 @@ mod tests {
     fn illegible_rows_rejects_a_before_after_pair_whose_sides_read_the_same() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<ul><li><strong>x</strong> item</li></ul>".into(),
-            after_html: "<ul><li>x item</li></ul>".into(),
+            before_html: Markup::sanitized("<ul><li><strong>x</strong> item</li></ul>"),
+            after_html: Markup::sanitized("<ul><li>x item</li></ul>"),
             merged_html: None,
             hunk_merged_html: None,
             hunk_before_html: None,
@@ -4107,8 +4098,8 @@ mod tests {
         // text comparison alone called this "the sides visibly differ".
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<blockquote><ul><li>one</li></ul></blockquote>".into(),
-            after_html: String::new(),
+            before_html: Markup::sanitized("<blockquote><ul><li>one</li></ul></blockquote>"),
+            after_html: Markup::sanitized(""),
             merged_html: None,
             hunk_merged_html: None,
             hunk_before_html: None,
@@ -4129,12 +4120,11 @@ mod tests {
     fn illegible_rows_reports_a_marked_merge_whose_columns_are_plain() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<p>one a</p>".into(),
-            after_html: "<p>one b</p>".into(),
-            merged_html: Some(
-                "<p>one <del class=\"md-word-delete\">a</del><ins class=\"md-word-add\">b</ins></p>"
-                    .into(),
-            ),
+            before_html: Markup::sanitized("<p>one a</p>"),
+            after_html: Markup::sanitized("<p>one b</p>"),
+            merged_html: Some(Markup::sanitized(
+                "<p>one <del class=\"md-word-delete\">a</del><ins class=\"md-word-add\">b</ins></p>",
+            )),
             hunk_merged_html: None,
             hunk_before_html: None,
             hunk_after_html: None,
@@ -4157,10 +4147,12 @@ mod tests {
         // The emptiness check does not catch it: the fold still has content.
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<ul><li>b</li></ul>".into(),
-            after_html: "<ul><li class=\"md-added\">a</li><li>b</li></ul>".into(),
-            merged_html: Some("<ul><li class=\"md-added\">a</li><li>b</li></ul>".into()),
-            hunk_merged_html: Some("<ul><li>b</li></ul>".into()),
+            before_html: Markup::sanitized("<ul><li>b</li></ul>"),
+            after_html: Markup::sanitized("<ul><li class=\"md-added\">a</li><li>b</li></ul>"),
+            merged_html: Some(Markup::sanitized(
+                "<ul><li class=\"md-added\">a</li><li>b</li></ul>",
+            )),
+            hunk_merged_html: Some(Markup::sanitized("<ul><li>b</li></ul>")),
             hunk_before_html: None,
             hunk_after_html: None,
             has_tints: true,
@@ -4178,10 +4170,10 @@ mod tests {
     fn illegible_rows_reports_a_fold_that_emptied_its_block() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<ol><li>a</li></ol>".into(),
-            after_html: "<ol><li>a</li></ol>".into(),
-            merged_html: Some("<ol><li>a</li><li>b</li></ol>".into()),
-            hunk_merged_html: Some("<ol>\n\n</ol>".into()),
+            before_html: Markup::sanitized("<ol><li>a</li></ol>"),
+            after_html: Markup::sanitized("<ol><li>a</li></ol>"),
+            merged_html: Some(Markup::sanitized("<ol><li>a</li><li>b</li></ol>")),
+            hunk_merged_html: Some(Markup::sanitized("<ol>\n\n</ol>")),
             hunk_before_html: None,
             hunk_after_html: None,
             has_tints: true,
@@ -4202,12 +4194,12 @@ mod tests {
     fn illegible_rows_reports_a_fold_that_emptied_its_block_leaving_only_a_note() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<ol><li>a</li></ol>".into(),
-            after_html: "<ol><li>a</li></ol>".into(),
-            merged_html: Some("<ol><li>a</li><li>b</li></ol>".into()),
-            hunk_merged_html: Some(
-                "<ol><li class=\"rendered-fold-note\">2 items hidden</li></ol>".into(),
-            ),
+            before_html: Markup::sanitized("<ol><li>a</li></ol>"),
+            after_html: Markup::sanitized("<ol><li>a</li></ol>"),
+            merged_html: Some(Markup::sanitized("<ol><li>a</li><li>b</li></ol>")),
+            hunk_merged_html: Some(Markup::sanitized(
+                "<ol><li class=\"rendered-fold-note\">2 items hidden</li></ol>",
+            )),
             hunk_before_html: None,
             hunk_after_html: None,
             has_tints: true,
@@ -5952,9 +5944,15 @@ mod tests {
         // sanitization strips from author input and a code span escapes.
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "<p>the md-word-delete class marks removals, see a.png</p>".into(),
-            after_html: "<p>the md-word-delete class marks removals, see b.png</p>".into(),
-            merged_html: Some("<p>the md-word-delete class marks removals, see b.png</p>".into()),
+            before_html: Markup::sanitized(
+                "<p>the md-word-delete class marks removals, see a.png</p>",
+            ),
+            after_html: Markup::sanitized(
+                "<p>the md-word-delete class marks removals, see b.png</p>",
+            ),
+            merged_html: Some(Markup::sanitized(
+                "<p>the md-word-delete class marks removals, see b.png</p>",
+            )),
             hunk_merged_html: None,
             hunk_before_html: None,
             hunk_after_html: None,
@@ -6322,8 +6320,8 @@ mod tests {
     fn illegible_rows_rejects_an_identical_render_claim_with_no_visible_text() {
         let rows = vec![DiffRow::Changed {
             before_span: [1, 1],
-            before_html: "\n".to_string(),
-            after_html: "\n".to_string(),
+            before_html: Markup::sanitized("\n"),
+            after_html: Markup::sanitized("\n"),
             merged_html: None,
             hunk_merged_html: None,
             hunk_before_html: None,

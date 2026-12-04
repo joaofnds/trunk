@@ -337,7 +337,7 @@ describe("ThreadCard", () => {
 		const md: Thread = {
 			...comment,
 			text: "**bold** body",
-			text_html: "<p><strong>bold</strong> body</p>",
+			text_html: { markup: "<p><strong>bold</strong> body</p>" },
 		};
 		const { container } = renderCard({ thread: md });
 
@@ -362,7 +362,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: "r1",
 					text: "fixed",
-					text_html: "<p>fixed</p>",
+					text_html: { markup: "<p>fixed</p>" },
 					channel: "agent",
 				}),
 			],
@@ -934,7 +934,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: `<p>reply ${n}</p>`,
+					text_html: { markup: `<p>reply ${n}</p>` },
 				}),
 			),
 		};
@@ -955,7 +955,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: `<p>reply ${n}</p>`,
+					text_html: { markup: `<p>reply ${n}</p>` },
 				}),
 			),
 		};
@@ -977,7 +977,7 @@ describe("ThreadCard", () => {
 				aReply({
 					id: `r${n}`,
 					text: `reply ${n}`,
-					text_html: `<p>reply ${n}</p>`,
+					text_html: { markup: `<p>reply ${n}</p>` },
 				}),
 			),
 		};
@@ -1389,7 +1389,9 @@ describe("ThreadCard", () => {
 	});
 
 	it("accepts another reply after sending from preview", async () => {
-		vi.mocked(safeInvoke).mockResolvedValueOnce("<p>first draft</p>");
+		vi.mocked(safeInvoke).mockResolvedValueOnce({
+			markup: "<p>first draft</p>",
+		});
 		renderCard();
 		const field = screen.getByLabelText("Reply");
 		await fireEvent.input(field, { target: { value: "first draft" } });
@@ -1514,8 +1516,16 @@ describe("ThreadCard", () => {
 				...comment,
 				batch_held: true,
 				replies: [
-					aReply({ id: "r1", text_html: "<p>sent</p>", pending: false }),
-					aReply({ id: "r2", text_html: "<p>held</p>", pending: true }),
+					aReply({
+						id: "r1",
+						text_html: { markup: "<p>sent</p>" },
+						pending: false,
+					}),
+					aReply({
+						id: "r2",
+						text_html: { markup: "<p>held</p>" },
+						pending: true,
+					}),
 				],
 			},
 		});

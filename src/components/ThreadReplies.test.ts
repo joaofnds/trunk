@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import { aReply, aStateChange } from "../__tests__/helpers/thread-fixture.js";
+import type { Markup } from "../lib/markup.js";
 import { createThreadEditorSession } from "../lib/review-editors.svelte.js";
 import ThreadReplies from "./ThreadReplies.svelte";
 
@@ -38,12 +39,35 @@ describe("ThreadReplies", () => {
 		);
 	});
 
+	it("injects nothing for a reply whose text carries no markup", () => {
+		// The shape a server on another machine can answer with to slip past the
+		// cleaning its markup gets on arrival here.
+		const bare = "<img src=x onerror=alert(1)>" as unknown as Markup;
+
+		const { container } = render(ThreadReplies, {
+			props: {
+				replies: [aReply({ id: "r1", text_html: bare })],
+				onreplyedit: () => true,
+				onreplydelete: () => {},
+				dismissed: false,
+			},
+		});
+
+		expect(
+			container.querySelector("[data-thread-reply-body]"),
+		).toBeEmptyDOMElement();
+	});
+
 	it("tells a state change between the replies it came between", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
 				replies: [
-					aReply({ id: "r1", text_html: "before", created_at: 100 }),
-					aReply({ id: "r2", text_html: "after", created_at: 300 }),
+					aReply({
+						id: "r1",
+						text_html: { markup: "before" },
+						created_at: 100,
+					}),
+					aReply({ id: "r2", text_html: { markup: "after" }, created_at: 300 }),
 				],
 				history: [
 					aStateChange({
@@ -71,8 +95,12 @@ describe("ThreadReplies", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
 				replies: [
-					aReply({ id: "r1", text_html: "before", created_at: 100 }),
-					aReply({ id: "r2", text_html: "after", created_at: 300 }),
+					aReply({
+						id: "r1",
+						text_html: { markup: "before" },
+						created_at: 100,
+					}),
+					aReply({ id: "r2", text_html: { markup: "after" }, created_at: 300 }),
 				],
 				follows: [
 					{
@@ -98,7 +126,13 @@ describe("ThreadReplies", () => {
 	it("puts a change after the reply written in the same second", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
-				replies: [aReply({ id: "r1", text_html: "fixed it", created_at: 100 })],
+				replies: [
+					aReply({
+						id: "r1",
+						text_html: { markup: "fixed it" },
+						created_at: 100,
+					}),
+				],
 				history: [aStateChange({ created_at: 100 })],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
@@ -172,7 +206,7 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: ["first", "second", "latest"].map((text, created_at) =>
-					aReply({ id: text, text_html: text, created_at }),
+					aReply({ id: text, text_html: { markup: text }, created_at }),
 				),
 				history: [3, 4, 5].map((created_at) => aStateChange({ created_at })),
 				onreplyedit: () => true,
@@ -243,7 +277,10 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: [1, 2, 3, 4, 5].map((number) =>
-					aReply({ id: `r${number}`, text_html: `reply ${number}` }),
+					aReply({
+						id: `r${number}`,
+						text_html: { markup: `reply ${number}` },
+					}),
 				),
 				onreplyedit: () => true,
 				onreplydelete: () => {},
@@ -273,7 +310,7 @@ describe("ThreadReplies", () => {
 
 	it("remembers the reader's expanded history for the mounted surface", async () => {
 		const replies = [1, 2, 3, 4, 5].map((number) =>
-			aReply({ id: `r${number}`, text_html: `reply ${number}` }),
+			aReply({ id: `r${number}`, text_html: { markup: `reply ${number}` } }),
 		);
 		const editorSession = createThreadEditorSession();
 		const props = {

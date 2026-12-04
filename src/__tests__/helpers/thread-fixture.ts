@@ -60,7 +60,7 @@ export function aReply(overrides: Partial<Reply> = {}): Reply {
 	return {
 		id: "reply-1",
 		text: "",
-		text_html: "",
+		text_html: { markup: "" },
 		channel: "human",
 		created_at: 1_000,
 		pending: false,

@@ -733,13 +733,13 @@ describe("App review preference", () => {
 				aThread({
 					id: "thread-with-reply",
 					text: "existing thread",
-					text_html: "existing thread",
+					text_html: { markup: "existing thread" },
 					commit_oid: "commit-1",
 					replies: [
 						aReply({
 							id: "reply-1",
 							text: "existing reply",
-							text_html: "existing reply",
+							text_html: { markup: "existing reply" },
 						}),
 					],
 				}),
@@ -1166,7 +1166,7 @@ function reviewWith(
 			id: `thread-${state}`,
 			review_id: id,
 			text: `${state} thread`,
-			text_html: `${state} thread`,
+			text_html: { markup: `${state} thread` },
 			commit_oid: "commit-1",
 			state,
 			allowed_transitions: state === "open" ? ["done", "dismissed"] : ["open"],

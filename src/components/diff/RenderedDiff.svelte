@@ -13,6 +13,7 @@ import {
 	renderMarkdownDiff,
 	type SourceLineRewrite,
 } from "../../lib/markdown.js";
+import { type Markup, markup } from "../../lib/markup.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import { FLASH_DURATION, RowFlash } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
@@ -461,7 +462,7 @@ type InlineItem =
 	| {
 			type: "block";
 			tint: Tint;
-			html: string;
+			html: Markup;
 			changeIndex: number | null;
 			wash: boolean;
 			// The note under a block whose two sides render the same text: a
@@ -484,8 +485,9 @@ function reflowNote(r: DiffRow & { kind: "changed" }): string | null {
 	return r.rendersIdentically ? "Reflowed — renders identically" : null;
 }
 
-function mergedCopy(r: DiffRow & { kind: "changed" }): string | undefined {
-	if (contentMode === "hunk" && r.hunkMergedHtml) return r.hunkMergedHtml;
+function mergedCopy(r: DiffRow & { kind: "changed" }): Markup | undefined {
+	if (contentMode === "hunk" && r.hunkMergedHtml?.markup)
+		return r.hunkMergedHtml;
 	return r.mergedHtml;
 }
 
@@ -531,7 +533,7 @@ const inlineItems = $derived.by(() =>
 		// red/green leaves together. A block with no merged copy (code, dense
 		// rewrite, structural failure) falls through to the before/after pair.
 		const merged = mergedCopy(r);
-		if (merged)
+		if (merged?.markup)
 			return [
 				{
 					type: "block",
@@ -573,7 +575,7 @@ const inlineItems = $derived.by(() =>
 // that side has no block). Rows group into RUNS between separators; each run
 // renders as ONE column pair (Source's d1c299f model — scroll containers at the
 // column level, never per row, so short rows pan with the run's shared plane).
-type SplitCell = { tint: Tint; html: string; wash: boolean } | null;
+type SplitCell = { tint: Tint; html: Markup; wash: boolean } | null;
 type SplitRow = {
 	left: SplitCell;
 	right: SplitCell;
@@ -610,16 +612,19 @@ function toSplitRow(r: DiffRow, changeIndex: number | null): SplitRow {
 	// container uses its folded column fragments, so both columns hide the same
 	// leaves and stay row-aligned (TRUNK-93).
 	const wash = !r.hasTints;
-	const folded = contentMode === "hunk" && r.hunkBeforeHtml && r.hunkAfterHtml;
+	const folded =
+		contentMode === "hunk" &&
+		r.hunkBeforeHtml?.markup &&
+		r.hunkAfterHtml?.markup;
 	return {
 		left: {
 			tint: "removed",
-			html: folded ? (r.hunkBeforeHtml as string) : r.beforeHtml,
+			html: folded ? (r.hunkBeforeHtml as Markup) : r.beforeHtml,
 			wash,
 		},
 		right: {
 			tint: "added",
-			html: folded ? (r.hunkAfterHtml as string) : r.afterHtml,
+			html: folded ? (r.hunkAfterHtml as Markup) : r.afterHtml,
 			wash,
 		},
 		changeIndex,
@@ -724,7 +729,7 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 
 {#snippet block(
 	tint: Tint,
-	html: string,
+	html: Markup,
 	changeIndex: number | null = null,
 	wash = true,
 )}
@@ -741,7 +746,7 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 		class:hunk-highlight={changeIndex !== null && flash.lit(changeIndex)}
 		use:externalLinks
 		use:registerChange={changeIndex}
-		><div class="markdown-body">{@html html}</div></div
+		><div class="markdown-body">{@html markup(html)}</div></div
 	>
 {/snippet}
 

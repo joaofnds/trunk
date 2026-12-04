@@ -12,6 +12,7 @@ import { flushSync, tick } from "svelte";
 import { ask } from "../lib/dialog.js";
 import { externalLinks } from "../lib/external-links.js";
 import { gapLength } from "../lib/full-file-anchor.js";
+import { markup } from "../lib/markup.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { compactLabel } from "../lib/relative-time.js";
 import {
@@ -637,14 +638,12 @@ async function requestDeleteReply(replyId: string) {
 					onescape={cancelEdit}
 				/>
 			{:else if thread.text_html !== undefined}
-				<!-- eslint-disable-next-line svelte/no-at-html-tags -- backend-sanitized
-	           (comrak unsafe-off + ammonia); see commands/markdown.rs -->
 				<div
 					class="comment-card-text markdown-body select-text"
 					data-thread-root-body
 					use:externalLinks
-					{@attach linkCommitReferences(commitLinks, thread.text_html)}
-					>{@html thread.text_html}</div
+					{@attach linkCommitReferences(commitLinks, markup(thread.text_html))}
+					>{@html markup(thread.text_html)}</div
 				>
 			{:else}
 				{#key thread.text}

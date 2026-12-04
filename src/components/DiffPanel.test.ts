@@ -4998,12 +4998,14 @@ describe("DiffPanel hunk navigation", () => {
 	const renderedContentHeight = 330;
 	const twoSidedChange = (line: number, nextTop: number): MarkdownRow => ({
 		kind: "changed",
-		beforeHtml: paragraph(`before ${line}`, line * 10, 10),
-		afterHtml: paragraph(
-			`after ${line}`,
-			line * 10 + 10,
-			nextTop - (line * 10 + 10),
-		),
+		beforeHtml: { markup: paragraph(`before ${line}`, line * 10, 10) },
+		afterHtml: {
+			markup: paragraph(
+				`after ${line}`,
+				line * 10 + 10,
+				nextTop - (line * 10 + 10),
+			),
+		},
 		afterStart: line,
 		afterEnd: line,
 	});
@@ -5013,7 +5015,7 @@ describe("DiffPanel hunk navigation", () => {
 		{
 			kind: "unchanged",
 			blockKind: "paragraph",
-			html: paragraph("folded text", 130, 40),
+			html: { markup: paragraph("folded text", 130, 40) },
 			afterStart: 13,
 			afterEnd: 13,
 		},
@@ -5034,7 +5036,7 @@ describe("DiffPanel hunk navigation", () => {
 	const addedBlocks = changeLines.map(
 		(line, index): MarkdownRow => ({
 			kind: "added",
-			html: addedOrRemovedBlock("added", line, index),
+			html: { markup: addedOrRemovedBlock("added", line, index) },
 			afterStart: line,
 			afterEnd: line,
 		}),
@@ -5042,7 +5044,7 @@ describe("DiffPanel hunk navigation", () => {
 	const removedBlocks = changeLines.map(
 		(line, index): MarkdownRow => ({
 			kind: "removed",
-			html: addedOrRemovedBlock("removed", line, index),
+			html: { markup: addedOrRemovedBlock("removed", line, index) },
 			beforeStart: line,
 			beforeEnd: line,
 			afterAnchor: 0,
@@ -5127,7 +5129,13 @@ describe("DiffPanel hunk navigation", () => {
 			{ length: 6 },
 			(_, index): MarkdownRow => ({
 				kind: "added",
-				html: paragraph(`block ${index + 1}`, index * blockHeight, blockHeight),
+				html: {
+					markup: paragraph(
+						`block ${index + 1}`,
+						index * blockHeight,
+						blockHeight,
+					),
+				},
 				afterStart: index * 2 + 1,
 				afterEnd: index * 2 + 1,
 			}),
@@ -5272,10 +5280,10 @@ describe("DiffPanel hunk navigation", () => {
 						rows: [
 							{
 								kind: "changed",
-								beforeHtml: "<p>before</p>",
-								afterHtml: "<p>after</p>",
-								mergedHtml: "<p>full projection</p>",
-								hunkMergedHtml: "<p>prior hunk projection</p>",
+								beforeHtml: { markup: "<p>before</p>" },
+								afterHtml: { markup: "<p>after</p>" },
+								mergedHtml: { markup: "<p>full projection</p>" },
+								hunkMergedHtml: { markup: "<p>prior hunk projection</p>" },
 								afterStart: 1,
 								afterEnd: 1,
 							},
@@ -5327,10 +5335,10 @@ describe("DiffPanel hunk navigation", () => {
 						rows: [
 							{
 								kind: "changed",
-								beforeHtml: "<p>before</p>",
-								afterHtml: "<p>rendered full stays</p>",
-								mergedHtml: "<p>rendered full stays</p>",
-								hunkMergedHtml: "<p>stale hunk projection</p>",
+								beforeHtml: { markup: "<p>before</p>" },
+								afterHtml: { markup: "<p>rendered full stays</p>" },
+								mergedHtml: { markup: "<p>rendered full stays</p>" },
+								hunkMergedHtml: { markup: "<p>stale hunk projection</p>" },
 								afterStart: 1,
 								afterEnd: 1,
 							},
@@ -5385,7 +5393,7 @@ describe("DiffPanel hunk navigation", () => {
 							{
 								kind: "unchanged",
 								blockKind: "paragraph",
-								html: "<p>alpha</p>",
+								html: { markup: "<p>alpha</p>" },
 								afterStart: 1,
 								afterEnd: 1,
 							},

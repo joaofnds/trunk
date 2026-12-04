@@ -199,6 +199,8 @@ function installReads(opts: {
 					return Promise.reject(opts.sendRejection);
 				}
 				return Promise.resolve(undefined);
+			case "render_comment_preview":
+				return Promise.resolve({ markup: "" });
 			default:
 				return Promise.resolve(undefined);
 		}
@@ -599,7 +601,7 @@ describe("ReviewPanel", () => {
 					{
 						id: "reply-1",
 						text: "reply original",
-						text_html: "",
+						text_html: { markup: "" },
 						channel: "human",
 						created_at: 1_000,
 						pending: false,
@@ -733,7 +735,7 @@ describe("ReviewPanel", () => {
 				{
 					id: "r1",
 					text: "original reply",
-					text_html: "",
+					text_html: { markup: "" },
 					channel: "human",
 					created_at: 1_000,
 					pending: false,
@@ -772,7 +774,7 @@ describe("ReviewPanel", () => {
 				{
 					id: "r1",
 					text: "doomed reply",
-					text_html: "",
+					text_html: { markup: "" },
 					channel: "agent",
 					created_at: 1_000,
 					pending: false,
@@ -1082,7 +1084,12 @@ describe("ReviewPanel", () => {
 		it("reveals a folded earlier reply and copies only matches inside the state preset", async () => {
 			const replies = ["checkpoints", "later", "context", "more", "latest"].map(
 				(text, i) =>
-					aReply({ id: `r${i}`, text, text_html: text, created_at: i }),
+					aReply({
+						id: `r${i}`,
+						text,
+						text_html: { markup: text },
+						created_at: i,
+					}),
 			);
 			renderCopy({
 				comments: [
@@ -3310,9 +3317,9 @@ describe("ReviewPanel keyboard", () => {
 		await fireEvent.input(field, {
 			target: { value: "[docs](https://example.org)" },
 		});
-		vi.mocked(safeInvoke).mockResolvedValueOnce(
-			'<p><a href="https://example.org">docs</a></p>',
-		);
+		vi.mocked(safeInvoke).mockResolvedValueOnce({
+			markup: '<p><a href="https://example.org">docs</a></p>',
+		});
 		await fireEvent.click(
 			within(card).getByRole("button", { name: "Preview" }),
 		);

@@ -3,6 +3,7 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { type Snippet, tick } from "svelte";
 import { externalLinks } from "../lib/external-links.js";
+import { markup } from "../lib/markup.js";
 import {
 	linkCommitReferences,
 	reviewCommitLinks,
@@ -296,14 +297,15 @@ async function saveReplyEdit() {
 								onescape={cancelReplyEdit}
 							/>
 						{:else}
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- backend-sanitized
-               (comrak unsafe-off + ammonia); see commands/markdown.rs -->
 							<div
 								class="thread-reply-text markdown-body select-text"
 								data-thread-reply-body
 								use:externalLinks
-								{@attach linkCommitReferences(commitLinks, reply.text_html)}
-								>{@html reply.text_html}</div
+								{@attach linkCommitReferences(
+									commitLinks,
+									markup(reply.text_html),
+								)}
+								>{@html markup(reply.text_html)}</div
 							>
 						{/if}
 					</ThreadMessage>

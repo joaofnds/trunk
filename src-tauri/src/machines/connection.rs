@@ -15,6 +15,7 @@ use trunk_git::error::TrunkError;
 
 use super::reach::Carrier;
 use super::{Answer, Deadline, GiveUp, Heard, Listened, OutOfGrace, Settings, Timed};
+use crate::markup;
 use crate::serve::wire;
 use crate::watcher::RepoChanged;
 
@@ -350,7 +351,7 @@ fn deliver(
     while let Ok(line) = next_message(&mut output) {
         heard.something();
         match line {
-            Line::Value { id, ok } => answer(link, id, Ok(ok)),
+            Line::Value { id, ok } => answer(link, id, Ok(markup::sanitized_within(ok))),
             Line::Failure { id, err } => answer(link, id, Err(err)),
             Line::Refused { id: Some(id), .. } => answer(link, id, Err(refused())),
             Line::Raw { id, bytes, .. } => {
@@ -763,6 +764,45 @@ mod tests {
         );
 
         assert_eq!(answers.recv().unwrap(), Err(json!("not_open")));
+    }
+
+    /// What the request waiting in `link` is answered with when its server answers
+    /// `ok`.
+    fn answered_with(ok: &Value) -> Answer {
+        let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
+        let reply = json!({ "id": 2, "ok": ok });
+
+        deliver(
+            format!("{reply}\n").as_bytes(),
+            &link,
+            |_| {},
+            &Heard::default(),
+        );
+
+        answers.recv().unwrap()
+    }
+
+    #[test]
+    fn markup_a_server_answers_with_reaches_its_request_as_trunk_renders_markup() {
+        let thread = json!({
+            "text_html": {
+                "markup": "<p class=\"fixed inset-0\">hi<img src=\"https://x\" onerror=\"alert(1)\"></p>"
+            }
+        });
+
+        let answer = answered_with(&json!([thread]));
+
+        assert_eq!(
+            answer,
+            Ok(json!([{ "text_html": { "markup": "<p>hi<img src=\"https://x\"></p>" } }]))
+        );
+    }
+
+    #[test]
+    fn markup_a_server_answers_with_that_is_no_text_reaches_its_request_empty() {
+        let answer = answered_with(&json!({ "html": { "markup": { "a": "<b>" } } }));
+
+        assert_eq!(answer, Ok(json!({ "html": { "markup": "" } })));
     }
 
     #[test]

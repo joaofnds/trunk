@@ -928,7 +928,7 @@ describe("CommitDetail", () => {
 					{
 						id: "reply-1",
 						text: "original",
-						text_html: "",
+						text_html: { markup: "" },
 						channel: "human",
 						created_at: 1_000,
 						pending: false,
@@ -960,7 +960,7 @@ describe("CommitDetail", () => {
 					{
 						id: "reply-1",
 						text: "original",
-						text_html: "",
+						text_html: { markup: "" },
 						channel: "human",
 						created_at: 1_000,
 						pending: false,

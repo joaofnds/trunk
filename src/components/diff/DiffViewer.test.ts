@@ -754,7 +754,12 @@ describe("DiffViewer's comment composer", () => {
 	it("keeps the original card in the footer for an unmapped rendered range", async () => {
 		safeInvoke.mockResolvedValue({
 			rows: [
-				{ kind: "added", html: "<p>New block</p>", afterStart: 1, afterEnd: 1 },
+				{
+					kind: "added",
+					html: { markup: "<p>New block</p>" },
+					afterStart: 1,
+					afterEnd: 1,
+				},
 			],
 			whitespaceOnly: false,
 			changedLines: [1],
