@@ -1,7 +1,6 @@
-use notify::event::{AccessKind, AccessMode};
-use notify::{Event, EventHandler, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
@@ -9,9 +8,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::oneshot;
 use trunk_git::error::TrunkError;
-use trunk_git::write_gate::GateKey;
 use trunk_watch::git_dirs::{GitDirs, PathKind};
 use trunk_watch::ignores::Ignores;
+use trunk_watch::pacer::{Changes, Pacer, Writer, Writers};
 use trunk_watch::roots::{root_forms, watched_paths};
 
 /// The `repo-changed` payload.
@@ -238,230 +237,20 @@ fn route_changes<R: Runtime>(
     })))
 }
 
-struct FileChangeEvents<F>(F);
-
-fn is_nonmutating_access(event: &Event) -> bool {
-    matches!(event.kind, EventKind::Access(kind) if kind != AccessKind::Close(AccessMode::Write))
-        && !event.need_rescan()
-}
-
-impl<F: EventHandler> EventHandler for FileChangeEvents<F> {
-    fn handle_event(&mut self, event: notify::Result<Event>) {
-        if let Ok(event) = &event
-            && is_nonmutating_access(event)
-        {
-            return;
-        }
-
-        self.0.handle_event(event);
-    }
-}
-
-/// How long the first change after a quiet spell waits for the writes that come
-/// with it, such as an editor's rename over the file it saved.
-const GATHER_WINDOW: Duration = Duration::from_millis(25);
-
-/// The least time between two deliveries, which bounds the refreshes a burst of
-/// writes such as a checkout or a build can cause.
-const PACING_INTERVAL: Duration = Duration::from_millis(300);
-
-/// How long a due batch waits for Git to release the index lock, so an
-/// operation run outside the app, such as a checkout, shows its result rather
-/// than a state halfway through it. A lock left behind by a crashed Git still
-/// lets changes through after this.
-const LOCK_PATIENCE: Duration = Duration::from_secs(1);
-
-/// How often a batch held for one of the app's own writes checks whether the write
-/// has ended. Nothing else wakes the pacer then, since the run's last writes may
-/// already have been reported.
-const APP_WRITE_RECHECK: Duration = Duration::from_millis(20);
-
 /// Upper bound on how long pull waits for a busy watcher before refreshing on its own.
 const COVER_PENDING_TIMEOUT: Duration = Duration::from_millis(50);
-
-/// Who is midway through writing the repository when a batch falls due.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Writer {
-    Nobody,
-    /// A git process holds the index lock. It may be one run outside the app, or one
-    /// left behind by a crash.
-    Git,
-    /// A writer in this app holds the repository, such as a pull running git. Its
-    /// writes are shown once it ends rather than halfway through. No patience
-    /// bounds this wait, so while a git run that never ends holds the repository,
-    /// such as one whose commit hook hangs, no change is shown.
-    App,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum Changes {
-    Paths(BTreeSet<PathBuf>),
-    /// The backend lost track of what changed, so every subscriber refreshes.
-    Unscoped,
-}
-
-impl Changes {
-    fn of(event: notify::Result<Event>) -> Option<Self> {
-        let Ok(event) = event else {
-            return Some(Self::Unscoped);
-        };
-
-        if event.need_rescan() {
-            return Some(Self::Unscoped);
-        }
-
-        if event.paths.is_empty() {
-            return None;
-        }
-
-        Some(Self::Paths(event.paths.into_iter().collect()))
-    }
-
-    fn absorb(&mut self, more: Self) {
-        match (self, more) {
-            (Self::Unscoped, _) => {}
-            (held, Self::Unscoped) => *held = Self::Unscoped,
-            (Self::Paths(held), Self::Paths(more)) => held.extend(more),
-        }
-    }
-
-    /// The batch in `route_changes`'s terms, where no path means unscoped.
-    fn into_paths(self) -> Vec<PathBuf> {
-        match self {
-            Self::Paths(paths) => paths.into_iter().collect(),
-            Self::Unscoped => Vec::new(),
-        }
-    }
-}
-
-/// What a held batch waits for once it is due.
-#[derive(Clone, Copy)]
-enum Wait {
-    /// Nothing yet: it goes out at its due time unless someone is writing then.
-    Nothing,
-    /// Git has held the index lock since this instant.
-    IndexLock { since: Instant },
-    /// The app was writing the repository, so the batch looks again at this instant.
-    AppWrite { look_again: Instant },
-}
-
-struct Held {
-    due: Instant,
-    changes: Changes,
-    wait: Wait,
-}
-
-/// Releases filesystem changes in batches. The first change after a quiet spell
-/// goes out when its gather window closes, and a change that follows a refresh
-/// waits until the pacing interval since that refresh has passed. A change
-/// never moves the deadline already set.
-#[derive(Default)]
-struct Pacer {
-    held: Option<Held>,
-    delivered_at: Option<Instant>,
-}
-
-impl Pacer {
-    fn record(&mut self, now: Instant, changes: Changes) {
-        if let Some(held) = &mut self.held {
-            held.changes.absorb(changes);
-            return;
-        }
-
-        let gathered = now + GATHER_WINDOW;
-        let due = self.delivered_at.map_or(gathered, |delivered| {
-            gathered.max(delivered + PACING_INTERVAL)
-        });
-
-        self.held = Some(Held {
-            due,
-            changes,
-            wait: Wait::Nothing,
-        });
-    }
-
-    fn deadline(&self) -> Option<Instant> {
-        self.held.as_ref().map(|held| match held.wait {
-            Wait::Nothing => held.due,
-            Wait::IndexLock { since } => since + LOCK_PATIENCE,
-            Wait::AppWrite { look_again } => look_again,
-        })
-    }
-
-    /// The held batch once it is due, unless the app is writing the repository,
-    /// or the index is locked and has not been for `LOCK_PATIENCE` yet.
-    fn release(&mut self, now: Instant, writer: impl FnOnce() -> Writer) -> Option<Vec<PathBuf>> {
-        let held = self.held.as_mut()?;
-        if now < held.due {
-            return None;
-        }
-
-        match writer() {
-            Writer::App => {
-                held.wait = Wait::AppWrite {
-                    look_again: now + APP_WRITE_RECHECK,
-                };
-                return None;
-            }
-            Writer::Git => {
-                let since = match held.wait {
-                    Wait::IndexLock { since } => since,
-                    Wait::Nothing | Wait::AppWrite { .. } => now,
-                };
-                if now < since + LOCK_PATIENCE {
-                    held.wait = Wait::IndexLock { since };
-                    return None;
-                }
-            }
-            Writer::Nobody => {}
-        }
-
-        self.held.take().map(|held| held.changes.into_paths())
-    }
-
-    /// Starts the pacing interval: a released batch reached a subscriber at `at`.
-    const fn refreshed(&mut self, at: Instant) {
-        self.delivered_at = Some(at);
-    }
-}
 
 /// The git directories of the worktree at `path`, and where to look for a writer
 /// midway through it, read from one open of the repository.
 fn open_for_watching(path: &Path) -> Option<(GitDirs, Writers)> {
     let repo = git2::Repository::open(path).ok()?;
     let git = GitDirs::of(&repo).ok()?;
-    let writers = Writers::of(&repo, &git);
+    let writers = Writers::of(&repo);
     Some((git, writers))
 }
 
-/// Where to look for a writer midway through a worktree.
-struct Writers {
-    /// The lock git holds on this worktree's index while it writes it.
-    index_lock: PathBuf,
-    gate: GateKey,
-}
-
-impl Writers {
-    fn of(repo: &git2::Repository, git: &GitDirs) -> Self {
-        Self {
-            index_lock: git.private().join("index.lock"),
-            gate: GateKey::of(repo),
-        }
-    }
-
-    fn current(&self) -> Writer {
-        if trunk_git::write_gate::is_held(&self.gate) {
-            Writer::App
-        } else if self.index_lock.exists() {
-            Writer::Git
-        } else {
-            Writer::Nobody
-        }
-    }
-}
-
 enum Message {
-    Event(notify::Result<Event>),
+    Changes(Changes),
     CatchUp,
     CoverPending(oneshot::Sender<bool>),
     Stop,
@@ -570,7 +359,11 @@ impl RepoWatcher {
 
         let forward = outbox.clone();
         let watcher = RecommendedWatcher::new(
-            FileChangeEvents(move |event| drop(forward.send(Message::Event(event)))),
+            move |event| {
+                if let Some(changes) = Changes::of(event) {
+                    drop(forward.send(Message::Changes(changes)));
+                }
+            },
             notify::Config::default(),
         )?;
 
@@ -592,40 +385,45 @@ impl Drop for RepoWatcher {
     }
 }
 
+/// A released batch in `route_changes`'s terms, where no path means unscoped.
+fn into_paths(changes: Changes) -> Vec<PathBuf> {
+    match changes {
+        Changes::Paths(paths) => paths.into_iter().collect(),
+        Changes::Unscoped => Vec::new(),
+    }
+}
+
 fn pace(
     inbox: &Receiver<Message>,
     writers: Option<&Writers>,
     mut deliver: impl FnMut(Vec<PathBuf>) -> bool,
 ) {
+    let started = Instant::now();
     let mut pacer = Pacer::default();
 
     loop {
         let message = pacer.deadline().map_or_else(
             || inbox.recv().map_err(RecvTimeoutError::from),
-            |deadline| inbox.recv_timeout(deadline.saturating_duration_since(Instant::now())),
+            |deadline| inbox.recv_timeout(deadline.saturating_sub(started.elapsed())),
         );
 
         match message {
-            Ok(Message::Event(event)) => {
-                if let Some(changes) = Changes::of(event) {
-                    pacer.record(Instant::now(), changes);
-                }
-            }
-            Ok(Message::CatchUp) => pacer.record(Instant::now(), Changes::Unscoped),
+            Ok(Message::Changes(changes)) => pacer.record(started.elapsed(), changes),
+            Ok(Message::CatchUp) => pacer.record(started.elapsed(), Changes::Unscoped),
             Ok(Message::CoverPending(covered)) => {
-                if covered.send(pacer.held.is_some()).is_ok() {
-                    pacer.held = None;
+                if covered.send(pacer.holds()).is_ok() {
+                    pacer.discard();
                 }
             }
             Err(RecvTimeoutError::Timeout) => {}
             Ok(Message::Stop) | Err(RecvTimeoutError::Disconnected) => return,
         }
 
-        if let Some(batch) = pacer.release(Instant::now(), || {
+        if let Some(batch) = pacer.release(started.elapsed(), || {
             writers.map_or(Writer::Nobody, Writers::current)
-        }) && deliver(batch)
+        }) && deliver(into_paths(batch))
         {
-            pacer.refreshed(Instant::now());
+            pacer.refreshed(started.elapsed());
         }
     }
 }
@@ -907,79 +705,7 @@ pub fn stop_watcher(path: &str, state: &WatcherState) {
 
 #[cfg(test)]
 mod tests {
-    use notify::event::{CreateKind, ModifyKind, RemoveKind};
-
     use super::*;
-
-    fn forwarded(event: notify::Result<Event>) -> Vec<notify::Result<Event>> {
-        let (send, received) = std::sync::mpsc::channel();
-        let mut handler = FileChangeEvents(move |event| send.send(event).unwrap());
-
-        handler.handle_event(event);
-
-        received.try_iter().collect()
-    }
-
-    macro_rules! ignored_access {
-        ($($name:ident => $kind:expr;)*) => {$(
-            #[test]
-            fn $name() {
-                let event = Event::new(EventKind::Access($kind)).add_path("/repo/file.txt".into());
-
-                let delivered = forwarded(Ok(event));
-
-                assert!(delivered.is_empty());
-            }
-        )*};
-    }
-
-    ignored_access!(
-        opening_a_file_emits_no_change => AccessKind::Open(AccessMode::Any);
-        reading_a_file_emits_no_change => AccessKind::Read;
-        closing_a_read_handle_emits_no_change => AccessKind::Close(AccessMode::Read);
-    );
-
-    macro_rules! preserved_change {
-        ($($name:ident => $event:expr;)*) => {$(
-            #[test]
-            fn $name() {
-                let event = $event.add_path("/repo/file.txt".into());
-
-                let delivered = forwarded(Ok(event.clone()));
-
-                assert_eq!(
-                    delivered
-                        .into_iter()
-                        .map(Result::unwrap)
-                        .collect::<Vec<_>>(),
-                    vec![event]
-                );
-            }
-        )*};
-    }
-
-    preserved_change!(
-        closing_a_write_handle_preserves_the_change =>
-            Event::new(EventKind::Access(AccessKind::Close(AccessMode::Write)));
-        creating_a_file_preserves_the_change => Event::new(EventKind::Create(CreateKind::File));
-        modifying_a_file_preserves_the_change => Event::new(EventKind::Modify(ModifyKind::Any));
-        removing_a_file_preserves_the_change => Event::new(EventKind::Remove(RemoveKind::File));
-        an_unknown_event_preserves_the_change => Event::new(EventKind::Any);
-        a_rescan_flag_exempts_an_access_event_from_filtering =>
-            Event::new(EventKind::Access(AccessKind::Open(AccessMode::Any)))
-                .set_flag(notify::event::Flag::Rescan);
-    );
-
-    #[test]
-    fn a_backend_error_reaches_the_handler() {
-        let error = notify::Error::path_not_found().add_path("/repo".into());
-
-        let delivered = forwarded(Err(error));
-
-        let error = delivered.into_iter().next().unwrap().unwrap_err();
-        assert!(matches!(error.kind, notify::ErrorKind::PathNotFound));
-        assert_eq!(error.paths, vec![PathBuf::from("/repo")]);
-    }
 
     #[test]
     fn fetch_bookkeeping_never_emits_a_repository_change() {
@@ -1383,45 +1109,6 @@ mod tests {
         }
     }
 
-    mod writers {
-        use super::*;
-
-        /// The writers a watcher started on `path` looks for. A temporary directory on
-        /// macOS sits under `/var`, whose canonical form is `/private/var`, so these
-        /// tests also pin that the watcher names the repository as the gate does.
-        fn watching(path: &Path) -> Writers {
-            open_for_watching(path).unwrap().1
-        }
-
-        #[test]
-        fn names_the_app_while_a_turn_on_the_watched_path_holds_it() {
-            let dir = tempfile::tempdir().unwrap();
-            git2::Repository::init(dir.path()).unwrap();
-            let writers = watching(dir.path());
-
-            let repo = git2::Repository::open(dir.path()).unwrap();
-            let turn = trunk_git::write_gate::wait_for_turn(&repo);
-            let during = writers.current();
-            drop(turn);
-
-            assert_eq!((during, writers.current()), (Writer::App, Writer::Nobody));
-        }
-
-        #[test]
-        fn names_the_app_over_the_index_lock_its_own_git_run_takes() {
-            let dir = tempfile::tempdir().unwrap();
-            let repo = git2::Repository::init(dir.path()).unwrap();
-            std::fs::write(repo.path().join("index.lock"), "").unwrap();
-            let writers = watching(dir.path());
-
-            let turn = trunk_git::write_gate::wait_for_turn(&repo);
-            let during = writers.current();
-            drop(turn);
-
-            assert_eq!((during, writers.current()), (Writer::App, Writer::Git));
-        }
-    }
-
     mod pacer {
         use super::*;
 
@@ -1445,9 +1132,7 @@ mod tests {
             outbox.send(Message::CatchUp).unwrap();
             outbox.send(Message::CoverPending(covered)).unwrap();
             outbox
-                .send(Message::Event(Ok(
-                    Event::new(EventKind::Any).add_path("later.txt".into())
-                )))
+                .send(Message::Changes(paths(&["later.txt"])))
                 .unwrap();
 
             let watcher = std::thread::spawn(move || {
@@ -1457,7 +1142,7 @@ mod tests {
             });
             let covered = receipt.blocking_recv().unwrap();
             drop(turn);
-            let released = changes.recv_timeout(Duration::from_secs(5));
+            let released = changes.recv();
             outbox.send(Message::Stop).unwrap();
             watcher.join().unwrap();
 
@@ -1477,316 +1162,6 @@ mod tests {
             drop(refresh.unwrap());
 
             assert!(matches!(inbox.try_recv(), Ok(Message::CatchUp)));
-        }
-
-        fn millis(count: u64) -> Duration {
-            Duration::from_millis(count)
-        }
-
-        const fn unlocked() -> Writer {
-            Writer::Nobody
-        }
-
-        const fn locked() -> Writer {
-            Writer::Git
-        }
-
-        const fn app_writing() -> Writer {
-            Writer::App
-        }
-
-        /// A pacer that released a batch at the returned instant and refreshed
-        /// a subscriber with it.
-        fn refreshed_once(start: Instant) -> (Pacer, Instant) {
-            let delivered = start + GATHER_WINDOW;
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["a"]));
-            pacer.release(delivered, unlocked);
-            pacer.refreshed(delivered);
-            (pacer, delivered)
-        }
-
-        #[test]
-        fn has_no_deadline_while_nothing_is_held() {
-            assert_eq!(Pacer::default().deadline(), None);
-        }
-
-        #[test]
-        fn holds_an_isolated_change_until_the_gather_window_closes() {
-            let start = Instant::now();
-            let mut pacer = Pacer::default();
-
-            pacer.record(start, paths(&["a"]));
-
-            assert_eq!(
-                pacer.release(start + GATHER_WINDOW.saturating_sub(millis(1)), unlocked),
-                None
-            );
-        }
-
-        #[test]
-        fn releases_an_isolated_change_when_the_gather_window_closes() {
-            let start = Instant::now();
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["a"]));
-
-            let released = pacer.release(start + GATHER_WINDOW, unlocked);
-
-            assert_eq!(released, Some(batch(&["a"])));
-            assert_eq!(pacer.deadline(), None);
-        }
-
-        #[test]
-        fn releases_changes_inside_the_gather_window_as_one_batch() {
-            let start = Instant::now();
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["b"]));
-            pacer.record(start + millis(10), paths(&["a", "b"]));
-
-            let released = pacer.release(start + GATHER_WINDOW, unlocked);
-
-            assert_eq!(released, Some(batch(&["a", "b"])));
-        }
-
-        #[test]
-        fn keeps_the_first_changes_deadline_while_changes_continue() {
-            let start = Instant::now();
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["a"]));
-
-            pacer.record(
-                start + GATHER_WINDOW.saturating_sub(millis(1)),
-                paths(&["b"]),
-            );
-
-            assert_eq!(pacer.deadline(), Some(start + GATHER_WINDOW));
-        }
-
-        #[test]
-        fn holds_a_change_after_a_refresh_until_the_pacing_interval_ends() {
-            let (mut pacer, delivered) = refreshed_once(Instant::now());
-
-            pacer.record(delivered + millis(1), paths(&["b"]));
-
-            assert_eq!(pacer.deadline(), Some(delivered + PACING_INTERVAL));
-        }
-
-        #[test]
-        fn releases_every_change_held_during_the_pacing_interval_together() {
-            let (mut pacer, delivered) = refreshed_once(Instant::now());
-            pacer.record(delivered + millis(50), paths(&["c"]));
-            pacer.record(delivered + millis(100), paths(&["b"]));
-            pacer.record(delivered + millis(200), paths(&["c"]));
-
-            let released = pacer.release(delivered + PACING_INTERVAL, unlocked);
-
-            assert_eq!(released, Some(batch(&["b", "c"])));
-        }
-
-        #[test]
-        fn gives_a_change_after_a_quiet_interval_the_gather_window_again() {
-            let (mut pacer, delivered) = refreshed_once(Instant::now());
-            let quiet = delivered + PACING_INTERVAL + millis(1);
-
-            pacer.record(quiet, paths(&["b"]));
-
-            assert_eq!(pacer.deadline(), Some(quiet + GATHER_WINDOW));
-        }
-
-        #[test]
-        fn gives_a_change_after_a_release_that_refreshed_nothing_the_gather_window() {
-            let start = Instant::now();
-            let released = start + GATHER_WINDOW;
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["target/out.o"]));
-            pacer.release(released, unlocked);
-
-            pacer.record(released + millis(1), paths(&["a"]));
-
-            assert_eq!(pacer.deadline(), Some(released + millis(1) + GATHER_WINDOW));
-        }
-
-        #[test]
-        fn an_unscoped_change_leaves_the_whole_batch_unscoped() {
-            let start = Instant::now();
-            let mut pacer = Pacer::default();
-            pacer.record(start, paths(&["a"]));
-            pacer.record(start, Changes::Unscoped);
-            pacer.record(start, paths(&["b"]));
-
-            let released = pacer.release(start + GATHER_WINDOW, unlocked);
-
-            assert_eq!(released, Some(batch(&[])));
-        }
-
-        /// Trunk's own git run, such as a pull that rebases, writes the repository
-        /// for seconds. Released midway, its batches showed each step of the run.
-        mod when_the_app_is_writing_the_repository {
-            use super::*;
-
-            #[test]
-            fn holds_a_due_batch_past_the_lock_patience() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, app_writing);
-
-                assert_eq!(pacer.release(due + LOCK_PATIENCE, app_writing), None);
-            }
-
-            #[test]
-            fn checks_again_a_recheck_interval_after_it_last_looked() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, app_writing);
-                let looked = due + APP_WRITE_RECHECK + millis(3);
-
-                pacer.release(looked, app_writing);
-
-                assert_eq!(pacer.deadline(), Some(looked + APP_WRITE_RECHECK));
-            }
-
-            #[test]
-            fn waits_out_the_lock_patience_when_git_locks_the_index_as_the_write_ends() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, app_writing);
-                let ended = due + APP_WRITE_RECHECK;
-
-                pacer.release(ended, locked);
-
-                assert_eq!(pacer.deadline(), Some(ended + LOCK_PATIENCE));
-            }
-
-            #[test]
-            fn gives_a_lock_seen_before_the_write_its_patience_again_after_it() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, locked);
-                pacer.release(due + LOCK_PATIENCE * 2, app_writing);
-                let ended = due + LOCK_PATIENCE * 2 + APP_WRITE_RECHECK;
-
-                let released = pacer.release(ended, locked);
-
-                assert_eq!(
-                    (released, pacer.deadline()),
-                    (None, Some(ended + LOCK_PATIENCE))
-                );
-            }
-
-            #[test]
-            fn releases_every_change_it_held_once_the_write_ends() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, app_writing);
-                let midway = due + millis(500);
-                pacer.record(midway, paths(&["b"]));
-                pacer.release(midway, app_writing);
-
-                let released = pacer.release(midway + APP_WRITE_RECHECK, unlocked);
-
-                assert_eq!(released, Some(batch(&["a", "b"])));
-            }
-        }
-
-        mod when_the_index_is_locked {
-            use super::*;
-
-            #[test]
-            fn holds_a_due_batch() {
-                let start = Instant::now();
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-
-                assert_eq!(pacer.release(start + GATHER_WINDOW, locked), None);
-            }
-
-            #[test]
-            fn waits_out_the_lock_patience_from_when_the_batch_fell_due() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-
-                pacer.release(due, locked);
-
-                assert_eq!(pacer.deadline(), Some(due + LOCK_PATIENCE));
-            }
-
-            #[test]
-            fn releases_the_batch_once_the_lock_clears() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, locked);
-                pacer.record(due + millis(40), paths(&["index"]));
-
-                let released = pacer.release(due + millis(40), unlocked);
-
-                assert_eq!(released, Some(batch(&["a", "index"])));
-            }
-
-            #[test]
-            fn releases_the_batch_when_a_lock_outlasts_the_patience() {
-                let start = Instant::now();
-                let due = start + GATHER_WINDOW;
-                let mut pacer = Pacer::default();
-                pacer.record(start, paths(&["a"]));
-                pacer.release(due, locked);
-
-                let released = pacer.release(due + LOCK_PATIENCE, locked);
-
-                assert_eq!(released, Some(batch(&["a"])));
-            }
-        }
-
-        #[test]
-        fn a_rescan_is_an_unscoped_change() {
-            let event = Event::new(EventKind::Any)
-                .add_path("/repo/a".into())
-                .set_flag(notify::event::Flag::Rescan);
-
-            assert_eq!(Changes::of(Ok(event)), Some(Changes::Unscoped));
-        }
-
-        #[test]
-        fn a_rescan_naming_no_path_is_an_unscoped_change() {
-            let event = Event::new(EventKind::Any).set_flag(notify::event::Flag::Rescan);
-
-            assert_eq!(Changes::of(Ok(event)), Some(Changes::Unscoped));
-        }
-
-        #[test]
-        fn a_backend_error_is_an_unscoped_change() {
-            let error = notify::Error::generic("events were lost");
-
-            assert_eq!(Changes::of(Err(error)), Some(Changes::Unscoped));
-        }
-
-        #[test]
-        fn an_event_names_the_paths_it_changed() {
-            let event = Event::new(EventKind::Modify(ModifyKind::Any))
-                .add_path("/repo/a".into())
-                .add_path("/repo/b".into());
-
-            assert_eq!(Changes::of(Ok(event)), Some(paths(&["/repo/a", "/repo/b"])));
-        }
-
-        #[test]
-        fn an_event_without_paths_is_no_change() {
-            let event = Event::new(EventKind::Modify(ModifyKind::Any));
-
-            assert_eq!(Changes::of(Ok(event)), None);
         }
     }
 }

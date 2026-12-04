@@ -11,6 +11,8 @@ bench = false
 
 [dependencies]
 git2 = { workspace = true }
+notify = { workspace = true }
+trunk-git = { path = "../git" }
 
 [dev-dependencies]
 tempfile = { workspace = true }

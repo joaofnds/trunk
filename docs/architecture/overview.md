@@ -166,8 +166,8 @@
 **Watch Layer:**
 - Purpose: What the filesystem watch needs to know about a repository, apart from how the app tells anyone, shared with trunk-tui's watch
 - Location: `src-tauri/watch/src/`, the `trunk-watch` crate
-- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by)
-- Depends on: `git2`. Not on Tauri, which its manifest does not list
+- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by), `pacer.rs` (what a `notify` event changed, when a batch of changes goes out, and who is midway through writing the repository)
+- Depends on: `git2`, `notify`, and `trunk-git` for the write gate. Not on Tauri, which its manifest does not list
 - Used by: `src-tauri/src/watcher.rs`
 
 **Managed State Layer:**
@@ -205,7 +205,7 @@ needs no drag handler.
 
 ### Filesystem Change Path
 
-1. `notify` reports a change in the watched repository, and `watcher.rs`'s pacer releases
+1. `notify` reports a change in the watched repository, and `trunk-watch`'s pacer releases
    it 25 ms later, so an editor's write and rename arrive as one batch. A change that
    follows a delivery waits until 300 ms have passed since it, which bounds the refreshes a
    checkout or a build causes; a batch that refreshes nothing, such as ignored build output,
