@@ -94,10 +94,20 @@ impl Tailscale {
         self.status_before(tokio::time::sleep(TIME_TO_ANSWER)).await
     }
 
-    /// The client's program, which `tailscale serve` runs as.
+    /// A run of the client with `arguments`, its input closed. The client inside
+    /// Tailscale's app opens the app instead when nothing says it was started from a
+    /// shell, as for an app opened from the Finder or a job launchd starts, so it is
+    /// told to answer as its command line.
     #[must_use]
-    pub fn program(&self) -> &Path {
-        &self.program
+    pub fn command(&self, arguments: &[&str]) -> tokio::process::Command {
+        let mut command = tokio::process::Command::new(&self.program);
+        command
+            .args(arguments)
+            .env("TAILSCALE_BE_CLI", "1")
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+
+        command
     }
 
     /// How this machine stands on its tailnet, as `status` reads it, unless
@@ -107,11 +117,9 @@ impl Tailscale {
     ///
     /// As `status`.
     pub async fn status_before(&self, expired: impl Future<Output = ()>) -> io::Result<Status> {
-        let asked = tokio::process::Command::new(&self.program)
-            .args(["status", "--json"])
-            .stdin(Stdio::null())
+        let asked = self
+            .command(&["status", "--json"])
             .stderr(Stdio::null())
-            .kill_on_drop(true)
             .output();
         let output = tokio::select! {
             biased;
@@ -401,6 +409,34 @@ mod tests {
             failure.to_string(),
             "Tailscale on this machine failed: exit status: 1"
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_client_that_opens_its_app_when_started_outside_a_shell_answers_as_its_command_line()
+    {
+        let folder = tempfile::tempdir().unwrap();
+        let program = folder.path().join("tailscale");
+        let printed = status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
+        std::fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\n\
+                 [ \"$TAILSCALE_BE_CLI\" = 1 ] || {{ echo 'The Tailscale GUI failed to start'; exit 0; }}\n\
+                 printf '%s' '{printed}'\n"
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+        let app_bundled = Tailscale { program };
+
+        let answered = app_bundled.status().await.unwrap();
+
+        assert_eq!(answered.name, "delta.tail1234.ts.net");
     }
 
     const STANDALONE: &str = "/Applications/Tailscale.app/Contents/MacOS/tailscale";

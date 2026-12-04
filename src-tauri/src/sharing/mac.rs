@@ -97,15 +97,12 @@ impl Mac {
         !matches!(self.launchd, Launchd::Real)
     }
 
-    fn tailscale_program(&self) -> Result<&Path, String> {
-        self.tailscale
-            .as_ref()
-            .map(Tailscale::program)
-            .ok_or_else(|| NOT_INSTALLED.to_owned())
-    }
-
     async fn tailscale_answered(&self, arguments: &[&str]) -> Result<std::process::Output, String> {
-        answered(self.tailscale_program()?, arguments, (self.answer_by)()).await
+        let Some(tailscale) = &self.tailscale else {
+            return Err(NOT_INSTALLED.to_owned());
+        };
+
+        ran(tailscale.command(arguments), (self.answer_by)()).await
     }
 }
 
@@ -262,22 +259,32 @@ impl System for Mac {
     }
 }
 
-/// What `program` printed when run with `arguments`, its input closed, once it has
-/// exited, or why not. A program not done by `expired` is killed, and one asked
-/// after `expired` is never run.
+/// What `program` printed when run with `arguments`, its input closed, as `ran`
+/// tells it.
 async fn answered(
     program: &Path,
     arguments: &[&str],
     expired: impl Future<Output = ()>,
 ) -> Result<std::process::Output, String> {
-    let name = program
-        .file_name()
-        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
-    let running = tokio::process::Command::new(program)
+    let mut command = tokio::process::Command::new(program);
+    command
         .args(arguments)
         .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output();
+        .kill_on_drop(true);
+
+    ran(command, expired).await
+}
+
+/// What `command` printed once it has exited, or why not. One not done by
+/// `expired` is killed, and one asked after `expired` is never run.
+async fn ran(
+    mut command: tokio::process::Command,
+    expired: impl Future<Output = ()>,
+) -> Result<std::process::Output, String> {
+    let name = Path::new(command.as_std().get_program())
+        .file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+    let running = command.output();
     tokio::select! {
         biased;
         () = expired => Err(format!("{name} did not answer in time")),
