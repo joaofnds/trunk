@@ -128,7 +128,7 @@ where
 
         while let Some(job) = self.apply_input(app, repo)? {
             match job {
-                Job::Edit(edit) => self.edit(app, repo.root(), edit)?,
+                Job::Edit(edit) => self.edit(app, repo.workdir(), edit)?,
                 Job::Staging(staging) => repo.stage(app, staging),
             }
         }
@@ -177,15 +177,22 @@ where
         Ok(None)
     }
 
-    /// Hands the terminal to the editor on `edit`'s file in the working tree at `root`,
+    /// Hands the terminal to the editor on `edit`'s file in the working tree at `workdir`,
     /// then has the next draw paint every cell over what the editor left, or notes that
-    /// the path is no file there.
-    fn edit(&mut self, app: &mut App, root: &Path, edit: Edit) -> Result<(), Fault<B::Error>> {
-        let file = root.join(edit.path.as_path());
-        if !file.is_file() {
+    /// the path is no file there, as it never is in a repository without a working tree.
+    fn edit(
+        &mut self,
+        app: &mut App,
+        workdir: Option<&Path>,
+        edit: Edit,
+    ) -> Result<(), Fault<B::Error>> {
+        let Some(file) = workdir
+            .map(|root| root.join(edit.path.as_path()))
+            .filter(|file| file.is_file())
+        else {
             app.note(Notice::NotAFile(edit.path));
             return Ok(());
-        }
+        };
 
         let closed = self
             .editor

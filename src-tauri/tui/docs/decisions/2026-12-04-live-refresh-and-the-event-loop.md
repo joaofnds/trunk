@@ -176,7 +176,8 @@ opens the file without a line, rather than receive an argument it might read as 
 name. The line is numbered in the version the diff shows, so for a commit's diff it is a
 line of that commit's file, which the working tree may have moved since. A path that is
 no file in the working tree, deleted since or never checked out, has nothing to open, and
-the footer says so.
+the footer says so. Nothing opens in a bare repository, which has no working tree: the
+files at its root are the git directory's own.
 
 `e` opens a new editor in the app's terminal, not the one in the next pane: reaching a
 running Neovim needs its server address, which nothing standard publishes.

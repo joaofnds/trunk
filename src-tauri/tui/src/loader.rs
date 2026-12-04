@@ -78,6 +78,12 @@ impl Repo {
         &self.root
     }
 
+    /// The working tree's directory, which a bare repository lacks.
+    #[must_use]
+    pub fn workdir(&self) -> Option<&Path> {
+        self.handle.workdir()
+    }
+
     /// Reads the refs and history again into `app`, which keeps the reader's place. When
     /// they will not read, `app` keeps what it showed and notes why.
     pub fn refresh(&mut self, app: &mut App) {

@@ -1,8 +1,11 @@
 //! Journeys where the reader opens a file in their editor and comes back to the app.
 
+use tempfile::TempDir;
+
 use super::{Session, session, two_files_changed};
 use crate::app::EditorFailure;
 use crate::fake_editor::{Opened, exited_with};
+use crate::fixture::{commit_files, fixture};
 
 #[test]
 fn e_on_a_file_opens_it_in_the_editor() {
@@ -35,6 +38,38 @@ fn e_in_the_diff_opens_the_file_at_the_line_under_the_cursor() {
             line: Some(17),
             keys_waiting: 0,
         }]
+    );
+}
+
+/// A bare clone of a repository whose one commit adds a file named `config`, the name
+/// of a file every git directory holds.
+fn bare_clone_committing_a_file_named_config() -> TempDir {
+    let (origin, repo) = fixture();
+    commit_files(&repo, &[("config", Some("committed\n"))], "add config");
+    let bare = TempDir::new().unwrap();
+    git2::build::RepoBuilder::new()
+        .bare(true)
+        .clone(origin.path().to_str().unwrap(), bare.path())
+        .unwrap();
+
+    bare
+}
+
+#[test]
+fn e_in_a_repository_without_a_working_tree_says_so_and_opens_nothing() {
+    let mut session = Session::open(bare_clone_committing_a_file_named_config(), 150, 30);
+    session.press("<enter>");
+
+    session.press("e");
+
+    assert!(
+        session.opened().is_empty()
+            && session
+                .footer()
+                .starts_with(" config is not a file in the working tree"),
+        "{:?}\n{}",
+        session.opened(),
+        session.dump()
     );
 }
 
