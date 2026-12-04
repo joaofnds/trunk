@@ -7,8 +7,10 @@ use git2::Repository;
 use trunk_git::error::TrunkError;
 use trunk_git::graph;
 use trunk_git::graph_input::RefVisibility;
+use trunk_git::types::GraphCommit;
 
 use crate::app::App;
+use crate::sidebar::Refs;
 use crate::{detail, diff, sidebar};
 
 #[derive(Debug)]
@@ -47,9 +49,7 @@ impl From<TrunkError> for OpenError {
 /// trunk-git's error when its history will not lay out.
 pub fn open(path: &Path) -> Result<(App, Repository), OpenError> {
     let mut repo = Repository::discover(path)?;
-    let refs = sidebar::read(&mut repo)?;
-    let snapshot = graph::snapshot(&mut repo, &RefVisibility::default())?;
-    let layout = snapshot.layout();
+    let history = History::read(&mut repo)?;
 
     let root = repo.workdir().unwrap_or_else(|| repo.path());
     let name = root.file_name().map_or_else(
@@ -57,9 +57,44 @@ pub fn open(path: &Path) -> Result<(App, Repository), OpenError> {
         |name| name.to_string_lossy().into_owned(),
     );
 
-    let app = App::new(name, &refs, layout.commits, snapshot.worktree_dirty());
+    let app = App::new(name, &history.refs, history.commits, history.worktree_dirty);
 
     Ok((app, repo))
+}
+
+/// Reads `repo`'s refs and history again into `app`, which keeps the reader's place.
+///
+/// # Errors
+///
+/// Returns the git error when the refs will not read, and trunk-git's error when the
+/// history will not lay out. `app` is left as it was.
+pub fn reload(repo: &mut Repository, app: &mut App) -> Result<(), OpenError> {
+    let history = History::read(repo)?;
+
+    app.reload(&history.refs, history.commits, history.worktree_dirty);
+
+    Ok(())
+}
+
+/// The refs and the laid-out history, as the repository holds them now.
+struct History {
+    refs: Refs,
+    commits: Vec<GraphCommit>,
+    worktree_dirty: bool,
+}
+
+impl History {
+    fn read(repo: &mut Repository) -> Result<Self, OpenError> {
+        let refs = sidebar::read(repo)?;
+        let snapshot = graph::snapshot(repo, &RefVisibility::default())?;
+        let worktree_dirty = snapshot.worktree_dirty();
+
+        Ok(Self {
+            refs,
+            commits: snapshot.layout().commits,
+            worktree_dirty,
+        })
+    }
 }
 
 /// Reads from `repo` the detail `app`'s selection wants, then the diff its selected file

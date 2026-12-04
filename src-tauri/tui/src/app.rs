@@ -89,6 +89,14 @@ pub enum Entry {
 }
 
 impl Entry {
+    /// A ref's section and label, which name it across reloads. Other lines have none.
+    fn name(&self) -> Option<(Section, String)> {
+        match self {
+            Self::Ref { section, label, .. } => Some((*section, label.clone())),
+            Self::Gap | Self::Heading { .. } | Self::Remote(_) => None,
+        }
+    }
+
     const fn plain(section: Section, label: String, tip: Option<String>) -> Self {
         Self::Ref {
             section,
@@ -106,6 +114,15 @@ impl Entry {
 pub enum Row<'a> {
     Wip,
     Commit(&'a GraphCommit),
+}
+
+/// A read shown in a pane: what it was read for, the revision of the repository it was
+/// read from, and the read, which holds the error to show in its place when it failed.
+#[derive(Debug)]
+struct Shown<Key, Read> {
+    of: Key,
+    revision: u64,
+    read: Result<Read, String>,
 }
 
 /// Which of the panes beside the graph are shown, and whether a diff covers the graph.
@@ -129,11 +146,13 @@ pub struct App {
     /// The characters the graph is drawn in, which depend on the terminal.
     pub glyphs: Glyphs,
     shown: Panes,
-    /// The detail last read, and the row it was read for. A read that failed holds the
-    /// error to show in its place.
-    detail: Option<(Selection, Result<Detail, String>)>,
-    /// The diff last read, and the row and file path it was read for.
-    diff: Option<(Selection, String, Result<FileDiff, String>)>,
+    /// How many times the repository has been read again since the app opened, which
+    /// tells a detail or diff read before the latest reload from one read after it.
+    revision: u64,
+    /// The detail last read, for the row it was read for.
+    detail: Option<Shown<Selection, Detail>>,
+    /// The diff last read, for the row and file path it was read for.
+    diff: Option<Shown<(Selection, String), FileDiff>>,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
@@ -160,10 +179,7 @@ impl App {
         worktree_dirty: bool,
     ) -> Self {
         let rails = rails::rasterize(&rows::nodes(&commits, worktree_dirty));
-        let head = match &refs.head {
-            Head::Branch(name) => name.clone(),
-            Head::Detached => "detached HEAD".to_owned(),
-        };
+        let head = head_name(refs);
         let sidebar = entries(refs);
         let sidebar_row = first_ref(&sidebar);
 
@@ -182,6 +198,7 @@ impl App {
                 diff: false,
             },
             help: false,
+            revision: 0,
             detail: None,
             diff: None,
             graph_row: 0,
@@ -193,6 +210,32 @@ impl App {
             diff_offset: 0,
             quit: false,
         }
+    }
+
+    /// Takes the repository's refs and history as they are now, keeping the reader's
+    /// place, and reads the shown detail and diff again.
+    pub fn reload(&mut self, refs: &Refs, commits: Vec<GraphCommit>, worktree_dirty: bool) {
+        let selected = self.selection_at(self.graph_row);
+        let sidebar_ref = self.sidebar.get(self.sidebar_row).and_then(Entry::name);
+
+        self.head = head_name(refs);
+        self.sidebar = entries(refs);
+        self.rails = rails::rasterize(&rows::nodes(&commits, worktree_dirty));
+        self.commits = commits;
+        self.worktree_dirty = worktree_dirty;
+        self.revision += 1;
+
+        let last_row = self.row_count().saturating_sub(1);
+        self.graph_row = selected
+            .and_then(|selection| self.row_of(&selection))
+            .unwrap_or_else(|| self.graph_row.min(last_row));
+        self.sidebar_row = sidebar_ref
+            .and_then(|name| {
+                self.sidebar
+                    .iter()
+                    .position(|entry| entry.name() == Some(name.clone()))
+            })
+            .unwrap_or_else(|| first_ref(&self.sidebar));
     }
 
     #[must_use]
@@ -228,29 +271,57 @@ impl App {
         if !self.shown.detail || self.graph_row >= self.row_count() {
             return None;
         }
-        let selection = match self.row(self.graph_row) {
-            Row::Wip => Selection::Wip,
-            Row::Commit(commit) => Selection::Commit(commit.oid.clone()),
-        };
+        let selection = self.selection_at(self.graph_row)?;
 
         match &self.detail {
-            Some((shown, _)) if *shown == selection => None,
+            Some(shown) if shown.of == selection && shown.revision == self.revision => None,
             _ => Some(selection),
         }
     }
 
-    /// Shows `read` as the detail of `selection`, from its first line.
+    /// Shows `read` as the detail of `selection`. Another row's detail shows from its
+    /// first line. The same row's, read again, keeps the selected file, by its path, and
+    /// the scroll, and closes the diff when that file is no longer among the row's.
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
-        self.detail = Some((selection, read));
-        self.detail_offset = 0;
-        self.detail_file = 0;
+        let same_row = self
+            .detail
+            .as_ref()
+            .is_some_and(|shown| shown.of == selection);
+        let selected_path = self.diff_file().map(|file| file.path.clone());
+
+        self.detail = Some(Shown {
+            of: selection,
+            revision: self.revision,
+            read,
+        });
+
+        if !same_row {
+            self.detail_offset = 0;
+            self.detail_file = 0;
+            return;
+        }
+        let Some(path) = selected_path else {
+            return;
+        };
+        if let Some(index) = self
+            .detail_files()
+            .iter()
+            .position(|file| file.path == path)
+        {
+            self.detail_file = index;
+        } else {
+            self.detail_file = self
+                .detail_file
+                .min(self.detail_files().len().saturating_sub(1));
+            self.close_diff();
+        }
     }
 
     /// The detail last shown, which is the selected row's once [`Self::detail_wanted`]
     /// is answered.
     #[must_use]
     pub fn detail(&self) -> Option<&Result<Detail, String>> {
-        self.detail.as_ref().map(|(_, read)| read)
+        self.detail.as_ref().map(|shown| &shown.read)
     }
 
     /// The files the detail shown lists, or none when it holds an error.
@@ -290,31 +361,40 @@ impl App {
         if !self.shown.diff {
             return None;
         }
-        let (selection, _) = self.detail.as_ref()?;
-        let path = &self.diff_file()?.path;
+        let selection = &self.detail.as_ref()?.of;
+        let wanted = (selection.clone(), self.diff_file()?.path.clone());
 
         match &self.diff {
-            Some((shown, shown_path, _)) if shown == selection && shown_path == path => None,
-            _ => Some((selection.clone(), path.clone())),
+            Some(shown) if shown.of == wanted && shown.revision == self.revision => None,
+            _ => Some(wanted),
         }
     }
 
-    /// Shows `read` as the diff of `path` in `selection`, from its first line.
+    /// Shows `read` as the diff of `path` in `selection`. Another file's diff shows from
+    /// its first line; the same file's, read again, keeps the scroll.
     pub fn show_diff(
         &mut self,
         selection: Selection,
         path: String,
         read: Result<FileDiff, String>,
     ) {
-        self.diff = Some((selection, path, read));
-        self.diff_offset = 0;
+        let of = (selection, path);
+        if self.diff.as_ref().is_none_or(|shown| shown.of != of) {
+            self.diff_offset = 0;
+        }
+
+        self.diff = Some(Shown {
+            of,
+            revision: self.revision,
+            read,
+        });
     }
 
     /// The diff last shown, which is the selected file's once [`Self::diff_wanted`] is
     /// answered.
     #[must_use]
     pub fn diff(&self) -> Option<&Result<FileDiff, String>> {
-        self.diff.as_ref().map(|(_, _, read)| read)
+        self.diff.as_ref().map(|shown| &shown.read)
     }
 
     #[must_use]
@@ -519,6 +599,40 @@ impl App {
         }
     }
 
+    /// What graph row `row` stands for, when there is one.
+    fn selection_at(&self, row: usize) -> Option<Selection> {
+        if row >= self.row_count() {
+            return None;
+        }
+
+        Some(match self.row(row) {
+            Row::Wip => Selection::Wip,
+            Row::Commit(commit) => Selection::Commit(commit.oid.clone()),
+        })
+    }
+
+    /// The graph row standing for `selection`, when the history holds it.
+    fn row_of(&self, selection: &Selection) -> Option<usize> {
+        let first_commit = usize::from(self.worktree_dirty);
+
+        match selection {
+            Selection::Wip => self.worktree_dirty.then_some(0),
+            Selection::Commit(oid) => self
+                .commits
+                .iter()
+                .position(|commit| &commit.oid == oid)
+                .map(|index| index + first_commit),
+        }
+    }
+
+    /// Closes the diff, moving the focus to the files when the diff had it.
+    const fn close_diff(&mut self) {
+        self.shown.diff = false;
+        if matches!(self.focus, Focus::Diff) {
+            self.focus = Focus::Detail;
+        }
+    }
+
     /// The pane in the centre: the diff when one is open, else the graph.
     const fn centre(&self) -> Focus {
         if self.shown.diff {
@@ -684,6 +798,14 @@ fn remote_entries(branches: &[RemoteBranch]) -> Vec<Entry> {
     }
 
     lines
+}
+
+/// The checked-out branch's name, or "detached HEAD".
+fn head_name(refs: &Refs) -> String {
+    match &refs.head {
+        Head::Branch(name) => name.clone(),
+        Head::Detached => "detached HEAD".to_owned(),
+    }
 }
 
 fn first_ref(entries: &[Entry]) -> usize {

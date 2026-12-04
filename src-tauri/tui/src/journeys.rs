@@ -14,6 +14,8 @@ use crate::app::App;
 use crate::fixture::{commit_files, fixture};
 use crate::{keymap, loader, ui};
 
+mod refresh;
+
 const NOW_MINUTE: i64 = 30_000_000;
 
 /// The app open on a repository, drawn on a test terminal after every key, as the
@@ -47,6 +49,37 @@ impl Session {
             keymap::press(&mut self.app, key, Rect::new(0, 0, size.width, size.height));
             self.draw();
         }
+    }
+
+    /// Writes `contents` to the worktree file `name`, as an editor in the next pane does.
+    fn write(&self, name: &str, contents: &str) {
+        std::fs::write(self.repo.workdir().unwrap().join(name), contents).unwrap();
+    }
+
+    /// Commits `files` on HEAD, as a shell in the next pane does.
+    fn commit(&self, files: &[(&str, Option<&str>)], message: &str) {
+        commit_files(&self.repo, files, message);
+    }
+
+    /// Moves HEAD's branch to `revision`, keeping the index and the worktree, as an
+    /// amend or a `git reset --soft` in the next pane does.
+    fn reset_to(&self, revision: &str) {
+        let target = self.repo.revparse_single(revision).unwrap();
+        self.repo
+            .reset(&target, git2::ResetType::Soft, None)
+            .unwrap();
+    }
+
+    /// Makes a branch called `name` at HEAD.
+    fn branch(&self, name: &str) {
+        let head = self.repo.head().unwrap().peel_to_commit().unwrap();
+        self.repo.branch(name, &head, false).unwrap();
+    }
+
+    /// Reads the repository again, as the app does when it sees it change.
+    fn refresh(&mut self) {
+        loader::reload(&mut self.repo, &mut self.app).unwrap();
+        self.draw();
     }
 
     fn draw(&mut self) {
