@@ -18,6 +18,8 @@ futures-core = { version = "0.3", default-features = false }
 
 [dev-dependencies]
 tempfile = "3"
+pty-process = "0.5"
+rustix = { version = "1", features = ["process", "termios"] }
 
 [lints.rust]
 unsafe_code = "forbid"
