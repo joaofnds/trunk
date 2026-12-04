@@ -166,7 +166,7 @@
 **Watch Layer:**
 - Purpose: What the filesystem watch needs to know about a repository, apart from how the app tells anyone, shared with trunk-tui's watch
 - Location: `src-tauri/watch/src/`, the `trunk-watch` crate
-- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by)
+- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `ignores.rs` (which worktree paths git ignores, with the index kept between batches), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by)
 - Depends on: `git2`. Not on Tauri, which its manifest does not list
 - Used by: `src-tauri/src/watcher.rs`
 
@@ -242,8 +242,10 @@ needs no drag handler.
    after the active read rather than returning its older completion
 
 The watcher drops a batch's ignored untracked paths before anything refreshes, so ignored
-build output emits no change. A tracked or conflicted path, a path inside a submodule and a
-`.gitignore` are never dropped. Each watcher keeps the index it parsed and libgit2 rereads
+build output emits no change. A tracked or conflicted path, a path inside a submodule, a
+`.gitignore`, a path under `.git` and one that climbs out with `..` are never dropped, and
+nothing is dropped from a batch while the repository, its index or `core.ignoreCase` will
+not read. Each watcher keeps the index it parsed and libgit2 rereads
 it only when the file changed, since parsing it for every batch took about 39% of a core in
 a debug drive build at 20,000 tracked files while ignored output was written every 10 ms. The
 cost is that parsed index held in memory for each watched repository. Every batch still

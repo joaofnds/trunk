@@ -11,6 +11,7 @@ use tokio::sync::oneshot;
 use trunk_git::error::TrunkError;
 use trunk_git::write_gate::GateKey;
 use trunk_watch::git_dirs::{GitDirs, PathKind};
+use trunk_watch::ignores::Ignores;
 use trunk_watch::roots::{root_forms, watched_paths};
 
 /// The `repo-changed` payload.
@@ -115,110 +116,6 @@ enum RefRefresh {
     Pending,
 }
 
-fn ignored_worktree_path(
-    path: &Path,
-    roots: &[PathBuf],
-    repo: &git2::Repository,
-    index: &git2::Index,
-) -> bool {
-    let Some(relative) = roots.iter().find_map(|root| path.strip_prefix(root).ok()) else {
-        return false;
-    };
-
-    if relative.as_os_str().is_empty()
-        || relative.file_name() == Some(std::ffi::OsStr::new(".gitignore"))
-        || relative.starts_with(".git")
-        || relative
-            .components()
-            .any(|component| !matches!(component, std::path::Component::Normal(_)))
-    {
-        return false;
-    }
-
-    // Include conflict stages. Directory notifications and paths inside
-    // tracked submodules can describe tracked changes without an exact entry.
-    if (0..=3).any(|stage| index.get_path(relative, stage).is_some()) {
-        return false;
-    }
-
-    let mut directory_prefix = relative.as_os_str().to_os_string();
-    directory_prefix.push("/");
-
-    match index.find_prefix(directory_prefix) {
-        Err(error) if error.code() == git2::ErrorCode::NotFound => {}
-        Ok(_) | Err(_) => return false,
-    }
-
-    for parent in relative
-        .ancestors()
-        .skip(1)
-        .take_while(|parent| !parent.as_os_str().is_empty())
-    {
-        if (0..=3).any(|stage| {
-            index
-                .get_path(parent, stage)
-                .is_some_and(|entry| entry.mode == 0o160_000)
-        }) {
-            return false;
-        }
-    }
-
-    repo.is_path_ignored(relative).unwrap_or(false)
-}
-
-/// The index one watcher answers ignore questions from, kept across batches because
-/// parsing it is what an answer costs. libgit2 rereads a kept index only when its file
-/// changed. Each batch opens the repository afresh, so config and ignore files read as
-/// they are now, and the index is parsed again whenever the case setting it was parsed
-/// under changed or its file is gone.
-#[derive(Default)]
-struct WorktreeIgnores(Option<KeptIndex>);
-
-struct KeptIndex {
-    index: git2::Index,
-    ignore_case: bool,
-}
-
-/// One batch's ignore answers: the repository and its index as they are on disk now.
-struct IgnoreView<'a> {
-    repo: git2::Repository,
-    index: &'a git2::Index,
-}
-
-impl WorktreeIgnores {
-    /// `None` when the repository or its index will not read, and then no path is ignored.
-    fn current(&mut self, watched: &Path) -> Option<IgnoreView<'_>> {
-        let repo = git2::Repository::open(watched).ok()?;
-        let ignore_case = repo
-            .config()
-            .and_then(|config| config.get_bool("core.ignoreCase"))
-            .unwrap_or(false);
-        let reusable = self.0.take().filter(|kept| {
-            kept.ignore_case == ignore_case && kept.index.path().is_some_and(Path::exists)
-        });
-        let mut kept = match reusable {
-            Some(kept) => kept,
-            None => KeptIndex {
-                index: repo.index().ok()?,
-                ignore_case,
-            },
-        };
-
-        kept.index.read(false).ok()?;
-        let kept = self.0.insert(kept);
-        Some(IgnoreView {
-            repo,
-            index: &kept.index,
-        })
-    }
-}
-
-impl IgnoreView<'_> {
-    fn ignores(&self, path: &Path, roots: &[PathBuf]) -> bool {
-        ignored_worktree_path(path, roots, &self.repo, self.index)
-    }
-}
-
 /// Marks the cached graph unchecked, then tells subscribers the working tree changed.
 /// # Errors
 /// Returns the emit failure. The cache is already marked unchecked by then.
@@ -245,7 +142,7 @@ fn route_changes<R: Runtime>(
     roots: &[PathBuf],
     git: Option<&GitDirs>,
     changed: Vec<PathBuf>,
-    ignores: &mut WorktreeIgnores,
+    ignores: &mut Ignores,
     app: &AppHandle<R>,
     pending: &Arc<Mutex<HashMap<String, RefRefresh>>>,
 ) -> Routed {
@@ -254,7 +151,7 @@ fn route_changes<R: Runtime>(
     };
     let mut relevant = Vec::new();
     let mut worktree = changed.is_empty();
-    let ignores = ignores.current(watched);
+    let ignores = ignores.view(watched);
 
     for path in changed {
         match git.map_or(PathKind::Worktree, |git| git.classify(&path)) {
@@ -833,7 +730,7 @@ impl WatcherState {
             &root_forms(path),
             git.as_ref(),
             changed,
-            &mut WorktreeIgnores::default(),
+            &mut Ignores::default(),
             app,
             &self.pending_refs,
         );
@@ -956,7 +853,7 @@ where
     let pending = Arc::clone(&state.pending_refs);
 
     let mut repo_watcher = RepoWatcher::start(writers, move || {
-        let mut ignores = WorktreeIgnores::default();
+        let mut ignores = Ignores::default();
         move |changed| match route_changes(
             &watched,
             &roots,
@@ -1119,146 +1016,13 @@ mod tests {
                 std::slice::from_ref(&root),
                 Some(&git),
                 vec![git.common().join(path)],
-                &mut WorktreeIgnores::default(),
+                &mut Ignores::default(),
                 app.handle(),
                 &Arc::default(),
             );
             assert!(matches!(routed, Routed::Nothing), "{path}");
         }
         assert!(events.lock().unwrap().is_empty());
-    }
-
-    mod worktree_ignores {
-        use super::*;
-
-        const ARTIFACT: &str = "artifacts/probe.txt";
-
-        /// A repository ignoring `artifacts/`, holding one untracked file there.
-        fn repository_with_an_ignored_artifact() -> tempfile::TempDir {
-            let dir = tempfile::tempdir().unwrap();
-            git2::Repository::init(dir.path()).unwrap();
-            std::fs::write(dir.path().join(".gitignore"), "artifacts/\n").unwrap();
-            std::fs::create_dir(dir.path().join("artifacts")).unwrap();
-            std::fs::write(dir.path().join(ARTIFACT), "ignored output").unwrap();
-            dir
-        }
-
-        fn ignored_now(ignores: &mut WorktreeIgnores, dir: &Path) -> bool {
-            ignored_at(ignores, dir, ARTIFACT)
-        }
-
-        fn ignored_at(ignores: &mut WorktreeIgnores, dir: &Path, relative: &str) -> bool {
-            ignores
-                .current(dir)
-                .is_some_and(|view| view.ignores(&dir.join(relative), &[dir.to_path_buf()]))
-        }
-
-        /// Ignore answers for `dir` that have already read it once, so a later answer
-        /// comes from what the first one kept.
-        fn watching(dir: &Path) -> WorktreeIgnores {
-            let mut ignores = WorktreeIgnores::default();
-            ignored_now(&mut ignores, dir);
-            ignores
-        }
-
-        fn track_the_artifact(dir: &Path) {
-            let repo = git2::Repository::open(dir).unwrap();
-            let mut index = repo.index().unwrap();
-            index.add_path(Path::new(ARTIFACT)).unwrap();
-            index.write().unwrap();
-        }
-
-        fn set_config(dir: &Path, name: &str, value: &str) {
-            let repo = git2::Repository::open(dir).unwrap();
-            repo.config().unwrap().set_str(name, value).unwrap();
-        }
-
-        #[test]
-        fn an_untracked_path_under_an_ignore_rule_is_ignored() {
-            let dir = repository_with_an_ignored_artifact();
-
-            assert!(ignored_now(&mut WorktreeIgnores::default(), dir.path()));
-        }
-
-        #[test]
-        fn a_path_stops_being_ignored_once_the_index_tracks_it() {
-            let dir = repository_with_an_ignored_artifact();
-            let mut ignores = watching(dir.path());
-
-            track_the_artifact(dir.path());
-
-            assert!(!ignored_now(&mut ignores, dir.path()));
-        }
-
-        #[test]
-        fn a_tracked_path_is_ignored_again_once_the_index_file_is_gone() {
-            let dir = repository_with_an_ignored_artifact();
-            track_the_artifact(dir.path());
-            let mut ignores = watching(dir.path());
-            assert!(!ignored_now(&mut ignores, dir.path()));
-
-            std::fs::remove_file(dir.path().join(".git/index")).unwrap();
-
-            assert!(ignored_now(&mut ignores, dir.path()));
-        }
-
-        #[test]
-        fn a_path_stops_being_ignored_once_its_rule_is_removed() {
-            let dir = repository_with_an_ignored_artifact();
-            let mut ignores = watching(dir.path());
-
-            std::fs::write(dir.path().join(".gitignore"), "other/\n").unwrap();
-
-            assert!(!ignored_now(&mut ignores, dir.path()));
-        }
-
-        #[test]
-        fn a_path_stops_being_ignored_once_the_excludes_file_setting_names_another_file() {
-            let dir = repository_with_an_ignored_artifact();
-            let excludes = tempfile::tempdir().unwrap();
-            std::fs::write(excludes.path().join("ignoring"), "notes/\n").unwrap();
-            std::fs::write(excludes.path().join("empty"), "").unwrap();
-            let setting = |file: &str| excludes.path().join(file).to_string_lossy().into_owned();
-            set_config(dir.path(), "core.excludesFile", &setting("ignoring"));
-            let mut ignores = watching(dir.path());
-            assert!(ignored_at(&mut ignores, dir.path(), "notes/scratch.txt"));
-
-            set_config(dir.path(), "core.excludesFile", &setting("empty"));
-
-            assert!(!ignored_at(&mut ignores, dir.path(), "notes/scratch.txt"));
-        }
-
-        #[test]
-        fn a_path_differing_from_a_tracked_one_only_in_case_is_tracked_once_case_is_ignored() {
-            let dir = repository_with_an_ignored_artifact();
-            set_config(dir.path(), "core.ignoreCase", "false");
-            track_the_artifact(dir.path());
-            let mut ignores = watching(dir.path());
-            assert!(ignored_at(&mut ignores, dir.path(), "artifacts/PROBE.txt"));
-
-            set_config(dir.path(), "core.ignoreCase", "true");
-
-            assert!(!ignored_at(&mut ignores, dir.path(), "artifacts/PROBE.txt"));
-        }
-
-        #[test]
-        fn no_path_is_ignored_while_the_index_will_not_read() {
-            let dir = repository_with_an_ignored_artifact();
-            track_the_artifact(dir.path());
-            let mut ignores = watching(dir.path());
-
-            std::fs::write(
-                dir.path().join(".git/index"),
-                "an index file longer than its checksum that no parser accepts",
-            )
-            .unwrap();
-
-            assert!(!ignored_at(
-                &mut ignores,
-                dir.path(),
-                "artifacts/untracked.txt"
-            ));
-        }
     }
 
     #[test]
