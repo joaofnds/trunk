@@ -441,6 +441,13 @@ async fn admit(
         Err(refused) => {
             eprintln!("trunk serve: refused a connection, as {refused}");
             let _ = connection.write_all(refused.response().as_bytes()).await;
+            // The listener ends once told, so it is told only after the refusal
+            // is written, or the viewer sees the connection close unanswered.
+            match refused {
+                Refused::Updated => told.replaced.notify_one(),
+                Refused::Shared => told.shared_now.notify_one(),
+                _ => {}
+            }
             return;
         }
     };
@@ -473,7 +480,6 @@ async fn answer(
     sessions: &Sessions,
 ) -> Result<(String, Room), Refused> {
     if executable.is_replaced() {
-        told.replaced.notify_one();
         return Err(Refused::Updated);
     }
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
@@ -481,7 +487,6 @@ async fn answer(
         Ok(None) => {}
         Ok(Some(names)) => {
             *told.shared.lock().unwrap() = Some(names);
-            told.shared_now.notify_one();
             return Err(Refused::Shared);
         }
         Err(error) => {
