@@ -9,8 +9,8 @@ import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import type { Snippet } from "svelte";
 
 interface Props {
-	/** `neutral` for information, `warning` for a state the user clears,
-	 *  `danger` for a step that failed, which is announced. */
+	/** `neutral` for information, `warning` for a state the user clears, both
+	 *  notes read in place, `danger` for a step that failed, which is announced. */
 	tone?: CalloutTone;
 	children: Snippet;
 	/** The buttons that act on the note, laid under its text. */
@@ -37,11 +37,7 @@ const ACTIONS = "flex flex-wrap gap-2";
 </script>
 
 <!-- A framed note inside a surface: a glyph, its text, and the actions under it. -->
-<div
-	data-callout
-	role={tone === "danger" ? "alert" : undefined}
-	class={[FRAME, FRAMES[tone]]}
->
+<div role={tone === "danger" ? "alert" : "note"} class={[FRAME, FRAMES[tone]]}>
 	<span class={[GLYPH, GLYPHS[tone]]}>
 		{#if tone === "neutral"}
 			<Info size={14} />

@@ -44,25 +44,19 @@ let {
 	oncopy,
 }: Props = $props();
 
-/** Whether the user asked to turn sharing off and has not answered yet. */
-let asking = $state(false);
-
-/** The states in which sharing is on, as far as the switch goes. */
-const SWITCHED_ON: readonly SharingState["kind"][] = [
-	"on",
-	"on-not-answering",
-	"partly-on",
-	"turned-off-in-login-items",
-];
+/** The state the user asked to turn sharing off from, while the question is
+ *  open. Any other state, a step started, or an answer closes it. */
+let askedFrom: SharingState | null = $state.raw(null);
 
 function switched(on: boolean) {
-	if (on) onturnon();
-	else asking = true;
+	if (on) start(onturnon);
+	else askedFrom = current;
 }
 
-function turnOff() {
-	asking = false;
-	onturnoff();
+/** Start `step`, which answers any question open. */
+function start(step: () => void) {
+	askedFrom = null;
+	step();
 }
 </script>
 
@@ -80,20 +74,21 @@ function turnOff() {
 			>Reading how sharing stands…</p
 		>
 	{/if}
+{:else if current.kind === "other-system"}
+	<p role="status" class="text-callout text-text-muted"
+		>{standing(current, false).sentence}</p
+	>
 {:else}
-	{@const read = standing(current, turningOn)}
-	{@const on = turningOn || SWITCHED_ON.includes(current.kind)}
+	{@const says = standing(current, turningOn)}
+	{@const on = turningOn || current.canTurnOff}
 	{@const off = current.kind === "off" && !turningOn}
-	{@const confirming = asking && current.canTurnOff}
-	{@const fixing =
-		!turningOn &&
-		(current.kind === "on-not-answering" || current.kind === "partly-on")}
+	{@const confirming = askedFrom === current && !busy && current.canTurnOff}
 	{@const notes =
 		confirming ||
-		read.blockers.length > 0 ||
-		read.command !== null ||
-		read.loginItems ||
-		fixing ||
+		says.blockers.length > 0 ||
+		says.command !== null ||
+		says.loginItems ||
+		says.fix !== null ||
 		problems.length > 0}
 	<div class="flex flex-col gap-4 text-body text-text">
 		{#if current.machine}
@@ -106,7 +101,7 @@ function turnOff() {
 						{#if current.machine?.tailnetName}
 							<span class="font-mono">{current.machine.tailnetName}</span>
 						{:else}
-							Not on a tailnet
+							Not connected to Tailscale
 						{/if}
 					{/snippet}
 				</SettingRow>
@@ -131,12 +126,12 @@ function turnOff() {
 			{#if !off}
 				<SettingRow label="Status">
 					{#snippet detail()}
-						<span role="status">{read.sentence}</span>
+						<span role="status">{says.sentence}</span>
 					{/snippet}
 					{#snippet control()}
 						<span class="flex items-center gap-2 text-callout text-text-strong"
-							><StatusDot tone={turningOn ? "busy" : read.tone} />
-							{read.short}{turningOn ? "…" : ""}</span
+							><StatusDot tone={says.tone} />
+							{says.short}</span
 						>
 					{/snippet}
 				</SettingRow>
@@ -150,28 +145,31 @@ function turnOff() {
 							>
 							{turnOffWarning(current)}
 							{#snippet action()}
-								<Button size="base" onclick={() => (asking = false)}
+								<Button size="base" onclick={() => (askedFrom = null)}
 									>Keep Sharing</Button
 								>
-								<Button size="base" variant="danger" onclick={turnOff}
+								<Button
+									size="base"
+									variant="danger"
+									onclick={() => start(onturnoff)}
 									>Turn Off</Button
 								>
 							{/snippet}
 						</Callout>
 					{/if}
-					{#if read.blockers.length > 0}
+					{#if says.blockers.length > 0}
 						<Callout tone="warning">
 							<ul
 								aria-label="Why this Mac cannot share"
 								class="flex flex-col gap-1"
 							>
-								{#each read.blockers as blocker}
+								{#each says.blockers as blocker}
 									<li>{blocker}</li>
 								{/each}
 							</ul>
 						</Callout>
-					{:else if read.command}
-						{@const command = read.command}
+					{:else if says.command}
+						{@const command = says.command}
 						<Callout tone="warning">
 							Run this in a terminal, then come back:
 							{#snippet action()}
@@ -180,17 +178,20 @@ function turnOff() {
 								</div>
 							{/snippet}
 						</Callout>
-					{:else if read.loginItems}
+					{:else if says.loginItems}
 						<Callout tone="warning">
 							Turn on Trunk under Allow in the Background.
 							{#snippet action()}
-								<Button size="base" disabled={busy} onclick={onopenloginitems}
+								<Button
+									size="base"
+									disabled={busy}
+									onclick={() => start(onopenloginitems)}
 									>Open Login Items <ExternalLink size={12} /></Button
 								>
 							{/snippet}
 						</Callout>
 					{/if}
-					{#if fixing && current.kind === "on-not-answering"}
+					{#if says.fix === "restart"}
 						<Callout tone="warning">
 							Restarting sharing starts the listener again.
 							{#snippet action()}
@@ -198,12 +199,12 @@ function turnOff() {
 									size="base"
 									variant="accent"
 									disabled={busy}
-									onclick={onturnon}
+									onclick={() => start(onturnon)}
 									>Restart Sharing</Button
 								>
 							{/snippet}
 						</Callout>
-					{:else if fixing}
+					{:else if says.fix === "finish"}
 						<Callout tone="warning">
 							Finish turning sharing on, or turn it off to clear what is left.
 							{#snippet action()}
@@ -211,10 +212,13 @@ function turnOff() {
 									size="base"
 									variant="accent"
 									disabled={busy}
-									onclick={onturnon}
+									onclick={() => start(onturnon)}
 									>Finish Turning On</Button
 								>
-								<Button size="base" disabled={busy} onclick={onturnoff}
+								<Button
+									size="base"
+									disabled={busy}
+									onclick={() => start(onturnoff)}
 									>Turn Off</Button
 								>
 							{/snippet}

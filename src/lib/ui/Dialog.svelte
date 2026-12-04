@@ -142,7 +142,7 @@ $effect(() => {
 >
 	{#if variant === "window"}
 		<div class={TITLE_BAR}>
-			<h3 id={titleId} class={WINDOW_TITLE}>{title}</h3>
+			<h2 id={titleId} class={WINDOW_TITLE}>{title}</h2>
 			<Button
 				variant="ghost"
 				size="sm"

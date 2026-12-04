@@ -23,7 +23,7 @@ describe("SettingRow", () => {
 		);
 	});
 
-	it("draws its control after its text, at the trailing edge", () => {
+	it("reads its control after its text", () => {
 		const { container } = render(SettingRow, {
 			props: { label: "Share", control },
 		});
@@ -31,7 +31,7 @@ describe("SettingRow", () => {
 		expect(container).toHaveTextContent(/Share\s*Switch/);
 	});
 
-	it("draws a leading glyph before its label", () => {
+	it("reads a leading glyph before its label", () => {
 		const { container } = render(SettingRow, {
 			props: { label: "Share", leading },
 		});

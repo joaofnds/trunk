@@ -4,21 +4,19 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import SectionList from "./SectionList.svelte";
 
-const SECTIONS = [
-	{ id: "general", name: "General", icon: Laptop },
-	{ id: "sharing", name: "Sharing", icon: Share2 },
-];
+const GENERAL = { id: "general", name: "General", icon: Laptop };
+const SHARING = { id: "sharing", name: "Sharing", icon: Share2 };
 
-/** A list of the two sections with `selected` shown, which keeps every section
- *  it is asked to show. */
-function sections(selected: string) {
+/** A list of the two sections with `selected` shown, which keeps the id of every
+ *  section it is asked to show. */
+function sections(selected: typeof GENERAL) {
 	const shown: string[] = [];
 	render(SectionList, {
 		props: {
 			label: "Settings sections",
-			sections: SECTIONS,
+			sections: [GENERAL, SHARING],
 			selected,
-			onselect: (id) => shown.push(id),
+			onselect: (section) => shown.push(section.id),
 		},
 	});
 
@@ -30,7 +28,7 @@ function sections(selected: string) {
 
 describe("SectionList", () => {
 	it("lists each section by its name", () => {
-		sections("general");
+		sections(GENERAL);
 
 		expect(
 			screen.getAllByRole("option").map((o) => o.textContent?.trim()),
@@ -38,7 +36,7 @@ describe("SectionList", () => {
 	});
 
 	it("marks the section on show as selected", () => {
-		sections("sharing");
+		sections(SHARING);
 
 		expect(screen.getByRole("option", { name: "Sharing" })).toHaveAttribute(
 			"aria-selected",
@@ -47,7 +45,7 @@ describe("SectionList", () => {
 	});
 
 	it("asks to show a section when it is pressed", async () => {
-		const { shown } = sections("general");
+		const { shown } = sections(GENERAL);
 
 		await fireEvent.click(screen.getByRole("option", { name: "Sharing" }));
 
@@ -55,7 +53,7 @@ describe("SectionList", () => {
 	});
 
 	it("asks to show the next section on the down arrow", async () => {
-		const { shown, list } = sections("general");
+		const { shown, list } = sections(GENERAL);
 
 		await fireEvent.keyDown(list, { key: "ArrowDown" });
 
@@ -63,7 +61,7 @@ describe("SectionList", () => {
 	});
 
 	it("asks to show the previous section on the up arrow", async () => {
-		const { shown, list } = sections("sharing");
+		const { shown, list } = sections(SHARING);
 
 		await fireEvent.keyDown(list, { key: "ArrowUp" });
 
@@ -72,11 +70,31 @@ describe("SectionList", () => {
 
 	describe("when the section on show is the last", () => {
 		it("stays on it past the end", async () => {
-			const { shown, list } = sections("sharing");
+			const { shown, list } = sections(SHARING);
 
 			await fireEvent.keyDown(list, { key: "ArrowDown" });
 
 			expect(shown).toEqual([]);
+		});
+	});
+
+	describe("when the section on show is the first", () => {
+		it("stays on it before the start", async () => {
+			const { shown, list } = sections(GENERAL);
+
+			await fireEvent.keyDown(list, { key: "ArrowUp" });
+
+			expect(shown).toEqual([]);
+		});
+	});
+
+	describe("when a row takes the focus", () => {
+		it("hands it back to the list, which holds the arrow keys", () => {
+			const { list } = sections(GENERAL);
+
+			screen.getByRole("option", { name: "Sharing" }).focus();
+
+			expect(list).toHaveFocus();
 		});
 	});
 });

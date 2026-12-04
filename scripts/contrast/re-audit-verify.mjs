@@ -324,6 +324,17 @@ check("open tab label", "var(--color-text-strong)", "var(--color-surface-chip)")
 check("dirty dot on a resting tab", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 check("dirty dot on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
 
+// The off track stands 1.5:1 off the group's surface, short of the 3:1 a control's
+// mark needs, so the thumb is what marks a switch and where it rests its state.
+section("Switch (in a SettingsGroup, on --color-surface)");
+check("thumb on the group", "var(--color-text-strong)", "var(--color-surface)", { target: 3 });
+check("thumb on the off track", "var(--color-text-strong)", "var(--color-border-strong)", { target: 3 });
+check("on track on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+check("focus ring on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+
+section("SectionList (the Settings sidebar)");
+check("keyboard's inset accent on the section on show", "var(--color-accent)", "var(--color-selected-row)", { target: 3 });
+
 section("Rebase DROP row (--opacity-dimmed 0.6 -> 0.8): message AAA, date AA (transient)");
 check("message --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });
 check("author --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });

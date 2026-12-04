@@ -18,6 +18,12 @@ function aSwitch(props: {
 
 describe("Switch", () => {
 	it("is a switch named by its label", () => {
+		aSwitch({ checked: false });
+
+		expect(screen.getByRole("switch")).toHaveAccessibleName("Share");
+	});
+
+	it("shows off while its caller says it is off", () => {
 		const { control } = aSwitch({ checked: false });
 
 		expect(control).not.toBeChecked();

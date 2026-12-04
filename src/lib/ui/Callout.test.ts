@@ -8,8 +8,9 @@ const action = createRawSnippet(() => ({
 	render: () => "<span>Do it</span>",
 }));
 
-function frame(): HTMLElement {
-	return screen.getByText("Note").closest("[data-callout]") as HTMLElement;
+/** The note, by the role its tone gives it. */
+function frame(role: "note" | "alert" = "note"): HTMLElement {
+	return screen.getByRole(role);
 }
 
 describe("Callout", () => {
@@ -25,7 +26,7 @@ describe("Callout", () => {
 	] as const)("frames the %s tone", (tone, paint) => {
 		render(Callout, { props: { tone, children: text } });
 
-		expect(frame()).toHaveClass(paint);
+		expect(frame(tone === "danger" ? "alert" : "note")).toHaveClass(paint);
 	});
 
 	it("announces a failure as an alert", () => {
@@ -34,13 +35,14 @@ describe("Callout", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent("Note");
 	});
 
-	it("leaves a warning to be read in its place", () => {
+	it("leaves a warning to be read in its place, as a note", () => {
 		render(Callout, { props: { tone: "warning", children: text } });
 
 		expect(screen.queryByRole("alert")).toBeNull();
+		expect(frame()).toHaveTextContent("Note");
 	});
 
-	it("lays its actions under its text", () => {
+	it("reads its actions after its text", () => {
 		render(Callout, { props: { children: text, action } });
 
 		expect(frame()).toHaveTextContent(/Note\s*Do it/);

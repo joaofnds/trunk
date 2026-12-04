@@ -48,10 +48,6 @@ export interface TurnedOff {
  *  `serve::SERVE_PORT` is. */
 export const SHARING_PORT = 47801;
 
-/** The loopback port the listener answers on, as the backend's
- *  `sharing::agent::LISTENER_PORT` is. */
-export const LISTENER_PORT = 47811;
-
 /** The command that removes a mapping of the sharing port that is not Trunk's:
  *  the port's root handler alone, the one sharing needs, since `off` without a
  *  path removes every handler the user has on the port. */
@@ -64,8 +60,12 @@ export const sharing = {
 	openLoginItems: () => safeInvoke<void>("sharing_open_login_items"),
 };
 
-/** Whether a state works, rests, or needs the user. */
-export type SharingTone = "on" | "off" | "attention";
+/** Whether a state works, rests, needs the user, or is on its way. */
+export type SharingTone = "on" | "off" | "attention" | "busy";
+
+/** The step the Sharing section offers to bring a state that went wrong back:
+ *  starting the listener again, or putting in the pieces that are missing. */
+export type SharingFix = "restart" | "finish";
 
 /** What the Sharing section says about how sharing stands. */
 export interface Standing {
@@ -80,6 +80,8 @@ export interface Standing {
 	readonly command: string | null;
 	/** Whether the fix is in Login Items. */
 	readonly loginItems: boolean;
+	/** The step that brings the state back, where one does. */
+	readonly fix: SharingFix | null;
 }
 
 /** What sharing does, as the switch that turns it on says. */
@@ -104,12 +106,13 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 		blockers: blockers(state),
 		command: null,
 		loginItems: false,
+		fix: null,
 	};
 	if (turningOn) {
 		return {
 			...plain,
-			tone: "off",
-			short: "Turning on",
+			tone: "busy",
+			short: "Turning on…",
 			sentence: "Starting the listener and asking Tailscale to publish it.",
 		};
 	}
@@ -120,7 +123,7 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 				...plain,
 				tone: "on",
 				short: "On",
-				sentence: `Your other machines open this Mac's repositories at ${state.machine?.tailnetName}.`,
+				sentence: whereOthersOpen(state.machine?.tailnetName ?? null),
 			};
 		case "off":
 			return {
@@ -132,13 +135,18 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 		case "on-not-answering":
 			return {
 				...plain,
+				fix: "restart",
 				tone: "attention",
 				short: "Not answering",
-				sentence: `Sharing is on, but nothing answers: ${state.stopped}.`,
+				sentence:
+					state.stopped === null
+						? "Sharing is on, but nothing answers."
+						: `Sharing is on, but nothing answers: ${state.stopped}.`,
 			};
 		case "partly-on":
 			return {
 				...plain,
+				fix: "finish",
 				tone: "attention",
 				short: "Partly on",
 				sentence:
@@ -159,14 +167,17 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 				command: UNMAP_COMMAND,
 				tone: "off",
 				short: "Port in use",
-				sentence: `Port ${SHARING_PORT} is already mapped by Tailscale Serve to ${state.mapping}. Remove that mapping to share.`,
+				sentence:
+					state.mapping === null
+						? `Port ${SHARING_PORT} is already mapped by Tailscale Serve. Remove that mapping to share.`
+						: `Port ${SHARING_PORT} is already mapped by Tailscale Serve to ${state.mapping}. Remove that mapping to share.`,
 			};
 		case "blocked-by-squatter":
 			return {
 				...plain,
 				tone: "off",
 				short: "Port in use",
-				sentence: `${state.squatter} holds the port sharing listens on. Quit it to share.`,
+				sentence: `${state.squatter ?? "Another program"} holds the port sharing listens on. Quit it to share.`,
 			};
 		case "unavailable":
 			return {
@@ -186,6 +197,14 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 				sentence: "Sharing is available on macOS.",
 			};
 	}
+}
+
+/** Where a sharing Mac's other machines open it, at `tailnetName` when
+ *  Tailscale gave it. */
+function whereOthersOpen(tailnetName: string | null): string {
+	return tailnetName === null
+		? "Your other machines can open this Mac's repositories."
+		: `Your other machines open this Mac's repositories at ${tailnetName}.`;
 }
 
 /** Why `state` keeps this Mac from sharing, a sentence each. */

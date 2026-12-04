@@ -1,8 +1,13 @@
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { SharingState, TurnedOff } from "../lib/sharing.js";
+import {
+	type SharingState,
+	type TurnedOff,
+	UNMAP_COMMAND,
+} from "../lib/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
 vi.mock("../lib/invoke.js", async () => {
@@ -13,7 +18,12 @@ vi.mock("../lib/invoke.js", async () => {
 	return { ...actual, safeInvoke: vi.fn() };
 });
 
-function standing(kind: SharingState["kind"]): SharingState {
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
+	writeText: vi.fn().mockResolvedValue(undefined),
+}));
+
+/** How sharing stands in `kind`, with Turn On offered only while it is off. */
+function sharingAs(kind: SharingState["kind"]): SharingState {
 	return aSharingState({
 		kind,
 		canTurnOn: kind === "off",
@@ -51,13 +61,13 @@ function failing(message: string): () => never {
 
 describe("SettingsDialog", () => {
 	it("reads sharing again when the window gets the focus back", async () => {
-		let now = standing("turned-off-in-login-items");
+		let now = sharingAs("turned-off-in-login-items");
 		backend({ state: () => now });
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
 		expect(await screen.findByText("Off in Login Items")).toBeVisible();
-		now = standing("on");
+		now = sharingAs("on");
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
@@ -66,7 +76,7 @@ describe("SettingsDialog", () => {
 	});
 
 	it("says why sharing could not be read again when the window gets the focus back", async () => {
-		let read: () => SharingState = () => standing("on");
+		let read: () => SharingState = () => sharingAs("on");
 		backend({ state: () => read() });
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
@@ -95,7 +105,7 @@ describe("SettingsDialog", () => {
 
 	it("shows why Turn On failed", async () => {
 		backend({
-			state: () => standing("off"),
+			state: () => sharingAs("off"),
 			turnOn: failing(
 				"The listener is not answering: it did not start in time",
 			),
@@ -111,9 +121,9 @@ describe("SettingsDialog", () => {
 
 	it("shows each piece Turn Off could not remove", async () => {
 		backend({
-			state: () => standing("on"),
+			state: () => sharingAs("on"),
 			turnOff: () => ({
-				state: standing("partly-on"),
+				state: sharingAs("partly-on"),
 				left: ["the Serve mapping: serve config denied"],
 			}),
 		});
@@ -128,7 +138,7 @@ describe("SettingsDialog", () => {
 	});
 
 	it("lists Sharing as the section on show", async () => {
-		backend({ state: () => standing("off") });
+		backend({ state: () => sharingAs("off") });
 
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
@@ -139,7 +149,7 @@ describe("SettingsDialog", () => {
 	});
 
 	it("closes from the button in its title bar", async () => {
-		backend({ state: () => standing("off") });
+		backend({ state: () => sharingAs("off") });
 		const closes: string[] = [];
 		render(SettingsDialog, {
 			props: { focused: true, onclose: () => closes.push("closed") },
@@ -148,5 +158,54 @@ describe("SettingsDialog", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
 		expect(closes).toEqual(["closed"]);
+	});
+
+	it("titles the window above the section on show", async () => {
+		backend({ state: () => sharingAs("off") });
+
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		expect(
+			await screen.findByRole("heading", { name: "Settings", level: 2 }),
+		).toBeVisible();
+		expect(
+			screen.getByRole("heading", { name: "Sharing", level: 3 }),
+		).toBeVisible();
+	});
+
+	it("copies the command that frees the sharing port", async () => {
+		backend({
+			state: () =>
+				aSharingState({
+					kind: "blocked-by-mapping",
+					mapping: "http://127.0.0.1:3000",
+					canTurnOn: false,
+				}),
+		});
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Copy command" }),
+		);
+
+		expect(vi.mocked(writeText)).toHaveBeenCalledWith(UNMAP_COMMAND);
+	});
+
+	it("says nothing of this Mac's repositories off macOS", async () => {
+		backend({
+			state: () =>
+				aSharingState({
+					kind: "other-system",
+					canTurnOn: false,
+					machine: null,
+				}),
+		});
+
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		expect(
+			await screen.findByText("Sharing is available on macOS."),
+		).toBeVisible();
+		expect(screen.queryByText(/this Mac's repositories/)).toBeNull();
 	});
 });

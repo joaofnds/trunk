@@ -143,7 +143,7 @@ describe("Dialog", () => {
 			return closes;
 		}
 
-		it("keeps one size whatever it holds, centred over the app", () => {
+		it("takes the window's frame, fixed and centred over the app", () => {
 			aWindow();
 
 			expect(screen.getByRole("dialog", { name: "Settings" })).toHaveClass(
@@ -162,18 +162,17 @@ describe("Dialog", () => {
 			expect(closes).toEqual(["closed"]);
 		});
 
-		it("asks to close on Escape", async () => {
+		it("asks to close on Escape, and stays open until its caller takes it down", async () => {
 			const closes = aWindow();
+			const cancel = new Event("cancel", { cancelable: true });
 
-			await fireEvent(
-				screen.getByRole("dialog"),
-				new Event("cancel", { cancelable: true }),
-			);
+			await fireEvent(screen.getByRole("dialog"), cancel);
 
 			expect(closes).toEqual(["closed"]);
+			expect(cancel.defaultPrevented).toBe(true);
 		});
 
-		it("lays its sidebar before its body", () => {
+		it("reads its sidebar before its body", () => {
 			aWindow();
 
 			expect(screen.getByRole("dialog")).toHaveTextContent(
@@ -187,7 +186,7 @@ describe("Dialog", () => {
 			expect(document.activeElement).toBe(screen.getByRole("dialog"));
 		});
 
-		it("scrolls its body inside the box", () => {
+		it("lets its body scroll on its own", () => {
 			aWindow();
 
 			expect(screen.getByText("Body").parentElement).toHaveClass(

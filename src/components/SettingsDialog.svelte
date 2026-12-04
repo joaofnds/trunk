@@ -27,12 +27,9 @@ const SECTIONS = [
 	},
 ] as const;
 
-let shownId: string = $state(SECTIONS[0].id);
-const shown = $derived(
-	SECTIONS.find((section) => section.id === shownId) ?? SECTIONS[0],
-);
+let shown: (typeof SECTIONS)[number] = $state(SECTIONS[0]);
 
-let standing: SharingState | null = $state(null);
+let sharingState: SharingState | null = $state(null);
 let busy = $state(false);
 let turningOn = $state(false);
 let problems: readonly string[] = $state([]);
@@ -54,11 +51,11 @@ async function run(step: () => Promise<TurnedOff>, failure: string) {
 	problems = [];
 	try {
 		const done = await step();
-		standing = done.state;
+		sharingState = done.state;
 		problems = done.left;
 	} catch (error) {
 		problems = [errorMessage(error, failure)];
-		standing = await sharing.state().catch(() => standing);
+		sharingState = await sharing.state().catch(() => sharingState);
 	} finally {
 		busy = false;
 		turningOn = false;
@@ -81,7 +78,7 @@ async function reread() {
 	const before = started;
 	try {
 		const read = await sharing.state();
-		if (before === started) standing = read;
+		if (before === started) sharingState = read;
 	} catch (error) {
 		if (before === started)
 			problems = [errorMessage(error, "How sharing stands could not be read")];
@@ -110,8 +107,8 @@ onMount(() => {
 		<SectionList
 			label="Settings sections"
 			sections={SECTIONS}
-			selected={shown.id}
-			onselect={(id) => (shownId = id)}
+			selected={shown}
+			onselect={(section) => (shown = section)}
 		/>
 	{/snippet}
 	<section
@@ -119,16 +116,18 @@ onMount(() => {
 		class="flex flex-col gap-3"
 	>
 		<div class="flex flex-col gap-1">
-			<h2
+			<h3
 				id="settings-section-heading"
 				class="text-title font-semibold text-text-strong"
 			>
 				{shown.name}
-			</h2>
-			<p class="text-callout text-text-muted">{shown.line}</p>
+			</h3>
+			{#if sharingState?.kind !== "other-system"}
+				<p class="text-callout text-text-muted">{shown.line}</p>
+			{/if}
 		</div>
 		<SharingSection
-			current={standing}
+			current={sharingState}
 			{turningOn}
 			{busy}
 			{problems}
