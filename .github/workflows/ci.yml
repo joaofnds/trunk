@@ -168,10 +168,10 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # cargo-test-cov drives the suite through nextest, so this job needs both.
+      # cargo-test-cov drives the suite through nextest, which mise.toml pins.
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
-          tool: cargo-llvm-cov,cargo-nextest
+          tool: cargo-llvm-cov
       - name: Run tests with coverage
         run: just cargo-test-cov
       - name: Upload Rust coverage HTML
@@ -195,9 +195,6 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
-        with:
-          tool: cargo-nextest
       # The Linux jobs cfg out macos_traffic_lights and the macOS shell_env
       # branches entirely; this is the only job that compiles them.
       - run: just clippy

@@ -3,3 +3,9 @@ bun = "1.4.4"
 just = "1.59.0"
 node = "26.14.0"
 rust = "1.99.1"
+# The test runner, pinned here so every machine and CI run the same one. Below
+# 0.9.145 a test could inherit a sibling's capture pipe when the two were spawned
+# at once, and nextest then reported the sibling as LEAK after it had exited.
+# cargo looks for `cargo-nextest` in $CARGO_HOME/bin before PATH, so one left
+# there by `cargo install` runs instead of this pin until it is removed.
+"github:nextest-rs/nextest" = { version = "0.9.152", version_prefix = "cargo-nextest-" }

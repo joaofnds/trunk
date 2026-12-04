@@ -59,7 +59,7 @@ jobs:
       # Tests job does, since the failure it hunts appears only under coverage.
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
-          tool: cargo-llvm-cov,cargo-nextest
+          tool: cargo-llvm-cov
       - run: bun install --frozen-lockfile
       # Builds a Rust example and runs vitest over it, and repeats a Rust test
       # suite, so this job needs both toolchains, as the Application Harness job

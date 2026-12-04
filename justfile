@@ -283,7 +283,7 @@ clippy: target-sweep
 clippy-shipped: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --lib --bins -- -D warnings
 
-# Run Rust tests (needs: cargo install cargo-nextest). nextest runs every test
+# Run Rust tests (nextest, pinned in mise.toml). nextest runs every test
 # binary in parallel where `cargo test` runs them serially — measured 7.2s
 # against 17s on the same suites (TRUNK-67).
 #
