@@ -33,11 +33,30 @@ pub fn press(app: &mut App, key: KeyEvent, area: Rect) -> Option<Job> {
 
 #[must_use]
 pub const fn action(key: KeyEvent) -> Option<Action> {
-    let control = key.modifiers.contains(KeyModifiers::CONTROL);
-    match key.code {
-        KeyCode::Char('c') if control => Some(Action::Quit),
-        KeyCode::Char('d') if control => Some(Action::HalfPageDown),
-        KeyCode::Char('u') if control => Some(Action::HalfPageUp),
+    let held = key.modifiers.difference(KeyModifiers::SHIFT);
+
+    if held.is_empty() {
+        return unmodified(key.code);
+    }
+
+    if held.difference(KeyModifiers::CONTROL).is_empty() {
+        return with_control(key.code);
+    }
+
+    None
+}
+
+const fn with_control(code: KeyCode) -> Option<Action> {
+    match code {
+        KeyCode::Char('c') => Some(Action::Quit),
+        KeyCode::Char('d') => Some(Action::HalfPageDown),
+        KeyCode::Char('u') => Some(Action::HalfPageUp),
+        _ => None,
+    }
+}
+
+const fn unmodified(code: KeyCode) -> Option<Action> {
+    match code {
         KeyCode::Char('q') => Some(Action::Close),
         KeyCode::Char('Q') => Some(Action::Quit),
         KeyCode::Char('?') => Some(Action::Help),
@@ -106,6 +125,10 @@ mod tests {
         KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
     }
 
+    fn alt(character: char) -> KeyEvent {
+        KeyEvent::new(KeyCode::Char(character), KeyModifiers::ALT)
+    }
+
     macro_rules! key_cases {
         ($($name:ident: $key:expr => $action:expr,)*) => {$(
             #[test]
@@ -155,6 +178,11 @@ mod tests {
         n_is_next_match: plain('n') => Some(Action::NextMatch),
         capital_n_is_previous_match: shifted('N') => Some(Action::PreviousMatch),
         a_question_mark_is_help: shifted('?') => Some(Action::Help),
+        a_shifted_arrow_is_the_arrow: KeyEvent::new(KeyCode::Down, KeyModifiers::SHIFT) => Some(Action::Move(Motion::Down)),
+        ctrl_s_is_nothing: control('s') => None,
+        alt_s_is_nothing: alt('s') => None,
+        ctrl_with_an_arrow_is_nothing: KeyEvent::new(KeyCode::Down, KeyModifiers::CONTROL) => None,
+        ctrl_alt_d_is_nothing: KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL | KeyModifiers::ALT) => None,
     }
 
     macro_rules! prompt_key_cases {
@@ -174,5 +202,6 @@ mod tests {
         in_the_prompt_enter_is_open: key(KeyCode::Enter) => Some(Action::Open),
         in_the_prompt_esc_is_back: key(KeyCode::Esc) => Some(Action::Back),
         in_the_prompt_ctrl_c_is_quit: control('c') => Some(Action::Quit),
+        in_the_prompt_ctrl_s_is_nothing: control('s') => None,
     }
 }
