@@ -26,6 +26,17 @@ the primary's, and shares that **common directory** with it.
 `index.lock` while it writes the index, so a lock present means a checkout, a rebase or
 a commit is halfway through.
 
+**Staged change**: what the index holds that HEAD does not, the next commit as it
+stands.
+
+**Unstaged change**: what the working tree holds that the index does not, an untracked
+file among them. A file changed again after it was staged has a staged change and an
+unstaged one.
+
+**Conflicted file**: a file a merge, rebase or cherry-pick could not combine. The index
+holds its versions apart until it is resolved, and the working tree holds it with
+**conflict markers** around each conflict, so it is neither staged nor unstaged.
+
 **Ignored path**: a working-tree path a `.gitignore` rule matches and the index does not
 track. Changes to it change nothing git shows.
 

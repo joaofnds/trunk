@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::process::ExitStatus;
 use std::{fmt, mem};
 
-use crate::detail::{ChangedFile, Detail, Selection};
+use crate::detail::{ChangedFile, Changeset, Detail, Listed, Selection};
 use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
@@ -218,8 +218,8 @@ pub struct App {
     revision: u64,
     /// The detail last read, for the row it was read for.
     detail: Option<Shown<Selection, Detail>>,
-    /// The diff last read, for the row and file path it was read for.
-    diff: Option<Shown<(Selection, String), FileDiff>>,
+    /// The diff last read, for the changes and file path it was read for.
+    diff: Option<Shown<(Changeset, String), FileDiff>>,
     pub graph_row: usize,
     pub sidebar_row: usize,
     /// The first row each pane shows, kept between frames so the view scrolls only as
@@ -386,14 +386,15 @@ impl App {
     }
 
     /// Shows `read` as the detail of `selection`. Another row's detail shows from its
-    /// first line. The same row's, read again, keeps the selected file, by its path, and
-    /// the scroll, and closes the diff when that file is no longer among the row's.
+    /// first line. The same row's, read again, keeps the selected file, by its changes and
+    /// path, and the scroll, and closes the diff when that file is no longer among the
+    /// row's.
     pub fn show_detail(&mut self, selection: Selection, read: Result<Detail, String>) {
         let same_row = self
             .detail
             .as_ref()
             .is_some_and(|shown| shown.of == selection);
-        let selected_path = self.diff_file().map(|file| file.path.clone());
+        let selected = self.selected_diff();
 
         self.detail = Some(Shown {
             of: selection,
@@ -406,13 +407,13 @@ impl App {
             self.detail_file = 0;
             return;
         }
-        let Some(path) = selected_path else {
+        let Some((changeset, path)) = selected else {
             return;
         };
         if let Some(index) = self
             .detail_files()
             .iter()
-            .position(|file| file.path == path)
+            .position(|listed| listed.changeset == changeset && listed.file.path == path)
         {
             self.detail_file = index;
         } else {
@@ -432,10 +433,10 @@ impl App {
 
     /// The files the detail shown lists, or none when it holds an error.
     #[must_use]
-    pub fn detail_files(&self) -> &[ChangedFile] {
+    pub fn detail_files(&self) -> Vec<Listed<'_>> {
         match self.detail() {
-            Some(Ok(Detail::Uncommitted(changes) | Detail::Commit(_, changes))) => &changes.files,
-            Some(Err(_)) | None => &[],
+            Some(Ok(detail)) => detail.files(),
+            Some(Err(_)) | None => Vec::new(),
         }
     }
 
@@ -457,13 +458,19 @@ impl App {
     /// The selected file, which is the one whose diff is shown.
     #[must_use]
     pub fn diff_file(&self) -> Option<&ChangedFile> {
-        self.detail_files().get(self.detail_file)
+        self.selected_file().map(|listed| listed.file)
     }
 
-    /// The row and file path whose diff needs read, when the diff is shown and holds
+    /// The selected file, with the changes its diff shows.
+    #[must_use]
+    pub fn selected_file(&self) -> Option<Listed<'_>> {
+        self.detail_files().into_iter().nth(self.detail_file)
+    }
+
+    /// The changes and file path whose diff needs read, when the diff is shown and holds
     /// another file's.
     #[must_use]
-    pub fn diff_wanted(&self) -> Option<(Selection, String)> {
+    pub fn diff_wanted(&self) -> Option<(Changeset, String)> {
         if !self.shown.diff {
             return None;
         }
@@ -475,15 +482,15 @@ impl App {
         }
     }
 
-    /// Shows `read` as the diff of `path` in `selection`. Another file's diff shows from
+    /// Shows `read` as the diff of `path` in `changeset`. Another file's diff shows from
     /// its first line; the same file's, read again, keeps the scroll.
     pub fn show_diff(
         &mut self,
-        selection: Selection,
+        changeset: Changeset,
         path: String,
         read: Result<FileDiff, String>,
     ) {
-        let of = (selection, path);
+        let of = (changeset, path);
         if self.diff.as_ref().is_none_or(|shown| shown.of != of) {
             self.diff_offset = 0;
         }
@@ -502,11 +509,11 @@ impl App {
         self.diff.as_ref().map(|shown| &shown.read)
     }
 
-    /// The row and file path of the selected file's diff.
-    fn selected_diff(&self) -> Option<(Selection, String)> {
-        let selection = &self.detail.as_ref()?.of;
+    /// The changes and file path of the selected file's diff.
+    fn selected_diff(&self) -> Option<(Changeset, String)> {
+        let listed = self.selected_file()?;
 
-        Some((selection.clone(), self.diff_file()?.path.clone()))
+        Some((listed.changeset, listed.file.path.clone()))
     }
 
     /// The line of the file the open diff shows on top, while the diff is the selected
@@ -975,7 +982,9 @@ mod tests {
     use trunk_git::types::GraphCommit;
 
     use super::{Action, App, Edit, EditorFailure, Entry, Focus, Notice, Section};
-    use crate::detail::{ChangedFile, Changes, Detail, Selection, Status};
+    use crate::detail::{
+        ChangedFile, Changes, Changeset, Commit, Detail, Selection, Status, Uncommitted,
+    };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
     use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
@@ -1460,7 +1469,7 @@ mod tests {
     #[test]
     fn the_detail_shown_is_the_one_read_for_the_selection() {
         let mut app = app();
-        let read = Ok(Detail::Uncommitted(Changes::default()));
+        let read = Ok(Detail::Uncommitted(Uncommitted::default()));
 
         app.show_detail(Selection::Commit("c".to_owned()), read.clone());
 
@@ -1475,24 +1484,83 @@ mod tests {
         }
     }
 
+    /// The WIP row's detail, with `unstaged` and `staged` files.
+    fn wip(unstaged: &[&str], staged: &[&str]) -> Detail {
+        Detail::Uncommitted(Uncommitted {
+            conflicted: Vec::new(),
+            unstaged: unstaged.iter().map(|path| file(path)).collect(),
+            staged: staged.iter().map(|path| file(path)).collect(),
+        })
+    }
+
+    fn selected_file_of(app: &App) -> Option<(Changeset, String)> {
+        app.selected_file()
+            .map(|listed| (listed.changeset, listed.file.path.clone()))
+    }
+
+    #[test]
+    fn the_wip_read_again_keeps_the_selected_file_on_its_side() {
+        let mut app = app();
+        app.show_detail(Selection::Wip, Ok(wip(&["a"], &["a"])));
+        app.apply(Action::NextPane, 10);
+        app.apply(Action::Down, 10);
+
+        app.show_detail(Selection::Wip, Ok(wip(&["b", "a"], &["a"])));
+
+        assert_eq!(
+            selected_file_of(&app),
+            Some((Changeset::Staged, "a".to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_wip_read_again_closes_the_diff_of_a_file_no_longer_on_its_side() {
+        let mut app = app();
+        app.show_detail(Selection::Wip, Ok(wip(&["a"], &[])));
+        app.apply(Action::NextPane, 10);
+        app.apply(Action::Open, 10);
+
+        app.show_detail(Selection::Wip, Ok(wip(&[], &["a"])));
+
+        assert!(!app.diff_shown());
+    }
+
+    /// Commit `c`, which changed `files`.
+    fn commit_c(files: Vec<ChangedFile>) -> Detail {
+        let commit = Commit {
+            oid: "c".to_owned(),
+            summary: String::new(),
+            body: None,
+            author_name: String::new(),
+            author_email: String::new(),
+            author_time: 0,
+            author_offset_minutes: 0,
+            parents: Vec::new(),
+        };
+
+        Detail::Commit(
+            commit,
+            Changes {
+                files,
+                ..Changes::default()
+            },
+        )
+    }
+
     /// The app with commit `c`'s detail shown, its files `one`, `two` and `three`, and
     /// the detail pane focused.
     fn files_app() -> App {
         let mut app = app();
-        let changes = Changes {
-            files: vec![file("one"), file("two"), file("three")],
-            ..Changes::default()
-        };
         app.show_detail(
             Selection::Commit("c".to_owned()),
-            Ok(Detail::Uncommitted(changes)),
+            Ok(commit_c(vec![file("one"), file("two"), file("three")])),
         );
         app.apply(Action::NextPane, 10);
         app
     }
 
-    fn wanted_diff(selection: &str, path: &str) -> (Selection, String) {
-        (Selection::Commit(selection.to_owned()), path.to_owned())
+    fn wanted_diff(oid: &str, path: &str) -> (Changeset, String) {
+        (Changeset::Commit(oid.to_owned()), path.to_owned())
     }
 
     #[test]
@@ -1594,7 +1662,7 @@ mod tests {
         let mut app = app();
         app.show_detail(
             Selection::Commit("c".to_owned()),
-            Ok(Detail::Uncommitted(Changes::default())),
+            Ok(Detail::Uncommitted(Uncommitted::default())),
         );
         app.apply(Action::NextPane, 10);
 
@@ -1610,7 +1678,7 @@ mod tests {
         app.apply(Action::Open, 10);
 
         app.show_diff(
-            Selection::Commit("c".to_owned()),
+            Changeset::Commit("c".to_owned()),
             "one".to_owned(),
             Ok(FileDiff::default()),
         );
@@ -1636,7 +1704,7 @@ mod tests {
         let mut app = files_app();
         app.apply(Action::Open, 10);
         app.show_diff(
-            Selection::Commit("c".to_owned()),
+            Changeset::Commit("c".to_owned()),
             "one".to_owned(),
             Ok(FileDiff::default()),
         );
@@ -1666,7 +1734,7 @@ mod tests {
         app.apply(Action::Down, 4);
         let scrolled = app.diff_offset;
         app.show_diff(
-            Selection::Commit("c".to_owned()),
+            Changeset::Commit("c".to_owned()),
             "one".to_owned(),
             Ok(FileDiff::default()),
         );
@@ -1808,7 +1876,7 @@ mod tests {
         let mut app = files_app();
         app.apply(Action::Open, 10);
         app.show_diff(
-            Selection::Commit("c".to_owned()),
+            Changeset::Commit("c".to_owned()),
             "one".to_owned(),
             Ok(two_hunks()),
         );

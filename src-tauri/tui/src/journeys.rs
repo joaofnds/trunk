@@ -20,6 +20,7 @@ use crate::watch::{Report, WatchError};
 
 mod edit;
 mod refresh;
+mod staging;
 
 /// The time every wake happens at: half a million hours after the epoch.
 const NOW: Duration = Duration::from_hours(500_000);

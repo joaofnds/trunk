@@ -13,7 +13,10 @@ mise exec -- cargo run -- /path/to/repo   # defaults to the current directory
 The terminal needs truecolor (24-bit) support and a font with the box-drawing characters.
 
 Enter goes from a commit to its files and from a file to its diff, and Esc backs out
-the same way. The footer shows the keys for the pane you are in.
+the same way. The footer shows the keys for the pane you are in. On the WIP row the
+files come in the sections of Trunk's staging panel: conflicted files when there are
+any, then unstaged files, then staged files, with a file changed on both sides in both.
+A conflicted file's diff shows it against HEAD, conflict markers and all.
 
 | Keys | Does |
 |------|------|

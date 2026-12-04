@@ -4,7 +4,8 @@
 //! `src-tauri/src/commands/diff.rs`, and `src/lib/file-status.ts`, in the trunk repository
 //! at 259699f).
 
-use git2::{Delta, Diff, DiffFindOptions, DiffOptions, Oid, Repository};
+use git2::{Delta, Diff, DiffDelta, DiffFindOptions, DiffOptions, Oid, Repository};
+use trunk_git::status::dirty_status_options;
 
 /// The graph row the pane describes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +18,74 @@ pub enum Selection {
 /// What the pane shows for a [`Selection`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
-    Uncommitted(Changes),
+    Uncommitted(Uncommitted),
     Commit(Commit, Changes),
+}
+
+impl Detail {
+    /// Every file the pane lists, in the order it lists them, each with the changes its
+    /// diff shows: a conflict first, then what is unstaged, then what is staged, as the
+    /// GUI's staging panel orders its sections.
+    #[must_use]
+    pub fn files(&self) -> Vec<Listed<'_>> {
+        match self {
+            Self::Commit(commit, changes) => changes
+                .files
+                .iter()
+                .map(|file| Listed {
+                    changeset: Changeset::Commit(commit.oid.clone()),
+                    file,
+                })
+                .collect(),
+            Self::Uncommitted(uncommitted) => [
+                (Changeset::Conflicted, &uncommitted.conflicted),
+                (Changeset::Unstaged, &uncommitted.unstaged),
+                (Changeset::Staged, &uncommitted.staged),
+            ]
+            .into_iter()
+            .flat_map(|(changeset, files)| {
+                files.iter().map(move |file| Listed {
+                    changeset: changeset.clone(),
+                    file,
+                })
+            })
+            .collect(),
+        }
+    }
+}
+
+/// Which changes a file's diff shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Changeset {
+    /// A commit's, against its first parent, by the commit's full hash.
+    Commit(String),
+    /// A conflicted file's, as the working tree holds it against HEAD, its conflict
+    /// markers among them.
+    Conflicted,
+    /// The working tree's that the index does not hold.
+    Unstaged,
+    /// The index's that HEAD does not hold.
+    Staged,
+}
+
+/// A file a detail lists, and the changes its diff shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed<'d> {
+    pub changeset: Changeset,
+    pub file: &'d ChangedFile,
+}
+
+/// The working tree's changes, each on the side it is on, as the GUI's staging panel
+/// lists them. A file changed on both sides is on both.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Uncommitted {
+    /// Files the index holds a conflict for, which are on neither side until resolved.
+    pub conflicted: Vec<ChangedFile>,
+    /// Changes the working tree holds that the index does not, untracked files among
+    /// them.
+    pub unstaged: Vec<ChangedFile>,
+    /// Changes the index holds that HEAD does not.
+    pub staged: Vec<ChangedFile>,
 }
 
 /// The detail of `selection`.
@@ -76,6 +143,7 @@ pub enum Status {
     Deleted,
     Renamed,
     Typechange,
+    Conflicted,
 }
 
 /// The commit `oid` and its changes against its first parent, or against nothing for a
@@ -115,28 +183,39 @@ pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), git2::Er
     Ok((detail, changes(&diff)?))
 }
 
-/// The working tree's changes against HEAD, staged or not, untracked files included.
+/// The working tree's changes, read as the GUI's `get_status_inner` reads them: a staged
+/// rename paired, an unstaged one not, as git pairs them.
 ///
 /// # Errors
 ///
 /// Returns the git error when HEAD, the index or the working tree will not read.
-pub fn uncommitted(repo: &Repository) -> Result<Changes, git2::Error> {
-    changes(&uncommitted_diff(repo)?)
-}
+pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, git2::Error> {
+    let mut options = dirty_status_options();
+    options.renames_head_to_index(true);
+    let statuses = repo.statuses(Some(&mut options))?;
 
-/// The diff `selection` shows, its renames paired.
-///
-/// # Errors
-///
-/// Returns the git error when the hash does not parse or the diff will not build.
-pub fn diff_of<'r>(repo: &'r Repository, selection: &Selection) -> Result<Diff<'r>, git2::Error> {
-    match selection {
-        Selection::Wip => uncommitted_diff(repo),
-        Selection::Commit(oid) => commit_diff(repo, &repo.find_commit(Oid::from_str(oid)?)?),
+    let mut uncommitted = Uncommitted::default();
+    for entry in statuses.iter() {
+        if entry.status().is_conflicted() {
+            uncommitted.conflicted.push(ChangedFile {
+                path: lossy(entry.path_bytes()),
+                old_path: None,
+                status: Status::Conflicted,
+            });
+            continue;
+        }
+        if let Some(delta) = entry.head_to_index() {
+            uncommitted.staged.push(changed_file(&delta));
+        }
+        if let Some(delta) = entry.index_to_workdir() {
+            uncommitted.unstaged.push(changed_file(&delta));
+        }
     }
+
+    Ok(uncommitted)
 }
 
-fn commit_diff<'r>(
+pub(crate) fn commit_diff<'r>(
     repo: &'r Repository,
     commit: &git2::Commit<'r>,
 ) -> Result<Diff<'r>, git2::Error> {
@@ -151,33 +230,16 @@ fn commit_diff<'r>(
     paired(diff)
 }
 
-fn uncommitted_diff(repo: &Repository) -> Result<Diff<'_>, git2::Error> {
-    let head = match repo.head() {
-        Ok(head) => Some(head.peel_to_tree()?),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => None,
-        Err(error) => return Err(error),
-    };
-    let mut options = options();
-    options
-        .include_untracked(true)
-        .recurse_untracked_dirs(true)
-        .show_untracked_content(true);
-    let diff = repo.diff_tree_to_workdir_with_index(head.as_ref(), Some(&mut options))?;
-
-    paired(diff)
-}
-
-fn options() -> DiffOptions {
+pub(crate) fn options() -> DiffOptions {
     let mut options = DiffOptions::new();
     options.indent_heuristic(true);
     options
 }
 
-/// `diff` with its renames paired with git's own defaults, as the GUI pairs them.
-fn paired(mut diff: Diff<'_>) -> Result<Diff<'_>, git2::Error> {
-    diff.find_similar(Some(
-        DiffFindOptions::new().renames(true).for_untracked(true),
-    ))?;
+/// `diff` with its renames paired with git's own defaults, as the GUI's `detect_renames`
+/// pairs them.
+pub(crate) fn paired(mut diff: Diff<'_>) -> Result<Diff<'_>, git2::Error> {
+    diff.find_similar(Some(DiffFindOptions::new().renames(true)))?;
 
     Ok(diff)
 }
@@ -185,32 +247,34 @@ fn paired(mut diff: Diff<'_>) -> Result<Diff<'_>, git2::Error> {
 /// The diff's files and the lines it added and removed.
 fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
     let totals = diff.stats()?;
-    let files = diff
-        .deltas()
-        .map(|delta| {
-            let status = match delta.status() {
-                Delta::Added | Delta::Untracked => Status::Added,
-                Delta::Deleted => Status::Deleted,
-                Delta::Renamed => Status::Renamed,
-                Delta::Typechange => Status::Typechange,
-                _ => Status::Modified,
-            };
-            let path = |file: git2::DiffFile<'_>| {
-                String::from_utf8_lossy(file.path_bytes().unwrap_or_default()).into_owned()
-            };
-            ChangedFile {
-                path: path(delta.new_file()),
-                old_path: (status == Status::Renamed).then(|| path(delta.old_file())),
-                status,
-            }
-        })
-        .collect();
 
     Ok(Changes {
-        files,
+        files: diff.deltas().map(|delta| changed_file(&delta)).collect(),
         insertions: totals.insertions(),
         deletions: totals.deletions(),
     })
+}
+
+/// The file a diff's `delta` changed, in the one mapping every file list shares.
+fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
+    let status = match delta.status() {
+        Delta::Added | Delta::Untracked => Status::Added,
+        Delta::Deleted => Status::Deleted,
+        Delta::Renamed => Status::Renamed,
+        Delta::Typechange => Status::Typechange,
+        _ => Status::Modified,
+    };
+    let path = |file: git2::DiffFile<'_>| lossy(file.path_bytes().unwrap_or_default());
+
+    ChangedFile {
+        path: path(delta.new_file()),
+        old_path: (status == Status::Renamed).then(|| path(delta.old_file())),
+        status,
+    }
+}
+
+fn lossy(path: &[u8]) -> String {
+    String::from_utf8_lossy(path).into_owned()
 }
 
 #[cfg(test)]
@@ -219,9 +283,10 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        ChangedFile, Changes, Commit, Detail, Selection, Status, commit, read, uncommitted,
+        ChangedFile, Changes, Commit, Detail, Selection, Status, Uncommitted, commit, read,
+        uncommitted,
     };
-    use crate::fixture::{commit_files, fixture};
+    use crate::fixture::{commit_files, conflict, fixture, stage};
 
     fn file(path: &str, status: Status) -> ChangedFile {
         ChangedFile {
@@ -322,44 +387,100 @@ mod tests {
     }
 
     #[test]
-    fn uncommitted_changes_list_staged_unstaged_and_untracked_files() {
+    fn uncommitted_changes_list_each_file_on_the_side_it_changed_on() {
         let (dir, repo) = fixture();
         commit_files(
             &repo,
-            &[("edited", Some("1\n")), ("staged", Some("1\n"))],
+            &[
+                ("both", Some("1\n")),
+                ("edited", Some("1\n")),
+                ("staged", Some("1\n")),
+            ],
             "first",
         );
-        fs::write(dir.path().join("edited"), "1\n2\n").unwrap();
-        fs::write(dir.path().join("staged"), "2\n").unwrap();
-        let mut index = repo.index().unwrap();
-        index.add_path(Path::new("staged")).unwrap();
-        index.write().unwrap();
+        stage(&repo, &[("both", "2\n"), ("staged", "2\n")]);
+        fs::write(dir.path().join("both"), "3\n").unwrap();
+        fs::write(dir.path().join("edited"), "2\n").unwrap();
         fs::write(dir.path().join("untracked"), "u\n").unwrap();
 
-        let changes = uncommitted(&repo).unwrap();
+        let uncommitted = uncommitted(&repo).unwrap();
 
         assert_eq!(
-            changes,
-            Changes {
-                files: vec![
+            uncommitted,
+            Uncommitted {
+                conflicted: Vec::new(),
+                unstaged: vec![
+                    file("both", Status::Modified),
                     file("edited", Status::Modified),
-                    file("staged", Status::Modified),
                     file("untracked", Status::Added),
                 ],
-                insertions: 3,
-                deletions: 1,
+                staged: vec![
+                    file("both", Status::Modified),
+                    file("staged", Status::Modified)
+                ],
             }
         );
     }
 
     #[test]
-    fn uncommitted_changes_on_an_unborn_branch_are_all_added() {
+    fn a_file_replaced_by_a_link_is_listed_as_a_typechange() {
         let (dir, repo) = fixture();
-        fs::write(dir.path().join("first"), "1\n").unwrap();
+        commit_files(&repo, &[("a", Some("1\n"))], "first");
+        fs::remove_file(dir.path().join("a")).unwrap();
+        std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
 
-        let changes = uncommitted(&repo).unwrap();
+        let uncommitted = uncommitted(&repo).unwrap();
 
-        assert_eq!(changes.files, [file("first", Status::Added)]);
+        assert_eq!(uncommitted.unstaged, [file("a", Status::Typechange)]);
+    }
+
+    #[test]
+    fn a_file_staged_on_an_unborn_branch_is_listed_as_added() {
+        let (_dir, repo) = fixture();
+        stage(&repo, &[("first", "1\n")]);
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(uncommitted.staged, [file("first", Status::Added)]);
+    }
+
+    #[test]
+    fn a_staged_rename_is_listed_once_among_the_staged_files_naming_both_paths() {
+        let (dir, repo) = fixture();
+        let contents = "the same lines\n".repeat(20);
+        commit_files(&repo, &[("old", Some(&contents))], "first");
+        fs::remove_file(dir.path().join("old")).unwrap();
+        let mut index = repo.index().unwrap();
+        index.remove_path(Path::new("old")).unwrap();
+        index.write().unwrap();
+        stage(&repo, &[("new", &contents)]);
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(
+            uncommitted.staged,
+            [ChangedFile {
+                path: "new".to_owned(),
+                old_path: Some("old".to_owned()),
+                status: Status::Renamed,
+            }]
+        );
+    }
+
+    #[test]
+    fn a_conflicted_file_is_listed_only_among_the_conflicts() {
+        let (_dir, repo) = fixture();
+        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(
+            uncommitted,
+            Uncommitted {
+                conflicted: vec![file("a", Status::Conflicted)],
+                ..Uncommitted::default()
+            }
+        );
     }
 
     #[test]

@@ -11,7 +11,7 @@ use trunk_git::types::{GraphCommit, RefLabel, RefType};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::app::{App, Entry, Focus, Row, Section};
-use crate::detail::{ChangedFile, Changes, Commit, Detail, Status};
+use crate::detail::{ChangedFile, Changes, Commit, Detail, Status, Uncommitted};
 use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
 
@@ -723,17 +723,14 @@ fn author_spans(name: &str, width: usize) -> Vec<Span<'static>> {
 /// the bar, then the message, the author, the parents and the changed files, scrolled.
 fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
     let width = usize::from(regions.detail_rows.width);
-    let (title, lines) = match app.detail() {
-        None => (String::new(), Vec::new()),
+    let (title, Listing { lines, file_rows }) = match app.detail() {
+        None => (String::new(), Listing::default()),
         Some(Ok(Detail::Commit(commit, changes))) => (
             short_hash(&commit.oid).to_owned(),
             commit_lines(commit, changes, width),
         ),
-        Some(Ok(Detail::Uncommitted(changes))) => {
-            let mut lines = text_lines("Uncommitted changes", width, strong());
-            lines.push(Line::default());
-            lines.extend(changes_lines(changes, width));
-            ("WIP".to_owned(), lines)
+        Some(Ok(Detail::Uncommitted(uncommitted))) => {
+            ("WIP".to_owned(), uncommitted_lines(uncommitted, width))
         }
         Some(Err(error)) => {
             let mut lines = text_lines(
@@ -743,7 +740,7 @@ fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
             );
             lines.push(Line::default());
             lines.extend(text_lines(error, width, Style::new().fg(theme::TEXT_MUTED)));
-            (String::new(), lines)
+            (String::new(), Listing::of(lines))
         }
     };
 
@@ -760,9 +757,7 @@ fn draw_detail(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         regions.detail_header,
     );
 
-    // The files close the detail, so the selected one is counted back from its end.
-    let files = app.detail_files().len();
-    let selected = (files > 0).then(|| lines.len() - files + app.detail_file);
+    let selected = file_rows.get(app.detail_file).copied();
     let height = usize::from(regions.detail_rows.height);
     app.detail_offset = selected.map_or(0, |line| scrolled(app.detail_offset, line, height));
     let highlight = Style::new().bg(selection(app.focus, Focus::Detail));
@@ -800,7 +795,73 @@ fn text_lines(text: &str, width: usize, style: Style) -> Vec<Line<'static>> {
         .collect()
 }
 
-fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Vec<Line<'static>> {
+/// A pane's lines, and which of them shows each file it lists.
+#[derive(Default)]
+struct Listing {
+    lines: Vec<Line<'static>>,
+    file_rows: Vec<usize>,
+}
+
+impl Listing {
+    const fn of(lines: Vec<Line<'static>>) -> Self {
+        Self {
+            lines,
+            file_rows: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, line: Line<'static>) {
+        self.lines.push(line);
+    }
+
+    fn push_file(&mut self, file: &ChangedFile, width: usize) {
+        self.file_rows.push(self.lines.len());
+        self.lines.push(file_line(file, width));
+    }
+}
+
+/// The working tree's changes in the sections of the GUI's staging panel: the conflicts
+/// when there are any, the unstaged files unless they are none beside conflicts, then the
+/// staged files.
+fn uncommitted_lines(uncommitted: &Uncommitted, width: usize) -> Listing {
+    let mut listing = Listing::of(text_lines("Uncommitted changes", width, strong()));
+    listing.push(Line::default());
+
+    let conflicts = !uncommitted.conflicted.is_empty();
+    let sections = [
+        ("Conflicted files", &uncommitted.conflicted, conflicts),
+        (
+            "Unstaged files",
+            &uncommitted.unstaged,
+            !(conflicts && uncommitted.unstaged.is_empty()),
+        ),
+        ("Staged files", &uncommitted.staged, true),
+    ];
+    for (label, files, shown) in sections {
+        if !shown {
+            continue;
+        }
+        listing.push(clipped(
+            vec![
+                Span::styled(
+                    label,
+                    Style::new().fg(theme::TEXT).add_modifier(Modifier::BOLD),
+                ),
+                Span::raw(GAP),
+                Span::styled(files.len().to_string(), Style::new().fg(theme::TEXT_MUTED)),
+            ],
+            width,
+        ));
+        for file in files {
+            listing.push_file(file, width);
+        }
+        listing.push(Line::default());
+    }
+
+    listing
+}
+
+fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Listing {
     let mut lines = text_lines(&commit.summary, width, strong());
     lines.push(Line::default());
     if let Some(body) = commit.body.as_deref().filter(|body| !body.is_empty()) {
@@ -839,8 +900,13 @@ fn commit_lines(commit: &Commit, changes: &Changes, width: usize) -> Vec<Line<'s
         lines.push(Line::default());
     }
 
-    lines.extend(changes_lines(changes, width));
-    lines
+    let mut listing = Listing::of(lines);
+    listing.push(changes_header(changes, width));
+    for file in &changes.files {
+        listing.push_file(file, width);
+    }
+
+    listing
 }
 
 /// "Parent" or "Parents", then each parent's short hash, the first in the accent tone
@@ -876,9 +942,9 @@ fn parent_lines(parents: &[String], width: usize) -> Vec<Line<'static>> {
     lines
 }
 
-/// The count of files changed with the lines added and removed, then each file, as the
-/// GUI's `ChangedFileList` shows them.
-fn changes_lines(changes: &Changes, width: usize) -> Vec<Line<'static>> {
+/// The count of files changed with the lines added and removed, as the GUI's
+/// `ChangedFileList` heads its files.
+fn changes_header(changes: &Changes, width: usize) -> Line<'static> {
     let count = changes.files.len();
     let noun = if count == 1 { "file" } else { "files" };
     let mut header = vec![Span::styled(
@@ -898,9 +964,7 @@ fn changes_lines(changes: &Changes, width: usize) -> Vec<Line<'static>> {
         ));
     }
 
-    let mut lines = vec![clipped(header, width)];
-    lines.extend(changes.files.iter().map(|file| file_line(file, width)));
-    lines
+    clipped(header, width)
 }
 
 /// A changed file in the GUI's default "filename first" style: its status letter, its
@@ -913,6 +977,7 @@ fn file_line(file: &ChangedFile, width: usize) -> Line<'static> {
         Status::Deleted => ('D', theme::DANGER),
         Status::Renamed => ('R', theme::INFO),
         Status::Typechange => ('T', theme::lane(3)),
+        Status::Conflicted => ('C', theme::WARNING),
     };
     let (directory, name) = split_path(&file.path);
     let previous = file.old_path.as_deref().map(split_path);
@@ -1105,7 +1170,9 @@ mod tests {
 
     use super::{draw, page};
     use crate::app::{Action, App, Notice};
-    use crate::detail::{ChangedFile, Changes, Commit, Detail, Selection, Status};
+    use crate::detail::{
+        ChangedFile, Changes, Changeset, Commit, Detail, Selection, Status, Uncommitted,
+    };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::sidebar::{Branch, Head, Refs};
     use crate::theme;
@@ -1803,44 +1870,123 @@ mod tests {
         assert_eq!(colours, (Some(theme::SUCCESS), Some(theme::DANGER)));
     }
 
-    #[test]
-    fn each_status_letter_takes_the_colour_of_the_gui_badge() {
-        let statuses = [
-            (Status::Added, "A", theme::SUCCESS),
-            (Status::Modified, "M", theme::WARNING),
-            (Status::Deleted, "D", theme::DANGER),
-            (Status::Renamed, "R", theme::INFO),
-            (Status::Typechange, "T", theme::lane(3)),
-        ];
-        for (status, letter, colour) in statuses {
-            let changes = Changes {
-                files: vec![changed("zzz", None, status)],
-                ..Changes::default()
-            };
-            let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
+    macro_rules! badge_cases {
+        ($($name:ident: $status:expr => $letter:literal, $colour:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let changes = Changes {
+                    files: vec![changed("zzz", None, $status)],
+                    ..Changes::default()
+                };
+                let mut app = detail_app(Ok(Detail::Commit(detail_commit(), changes)));
 
-            let style = style_of(&mut app, &format!(" {letter}  zzz"));
+                let style = style_of(&mut app, concat!(" ", $letter, "  zzz"));
 
-            assert_eq!(style.fg, Some(colour), "{status:?}");
+                assert_eq!(style.fg, Some($colour));
+            }
+        )*};
+    }
+
+    badge_cases! {
+        an_added_file_is_marked_a_as_the_gui_marks_it: Status::Added => "A", theme::SUCCESS,
+        a_modified_file_is_marked_m_as_the_gui_marks_it: Status::Modified => "M", theme::WARNING,
+        a_deleted_file_is_marked_d_as_the_gui_marks_it: Status::Deleted => "D", theme::DANGER,
+        a_renamed_file_is_marked_r_as_the_gui_marks_it: Status::Renamed => "R", theme::INFO,
+        a_typechange_is_marked_t_as_the_gui_marks_it: Status::Typechange => "T", theme::lane(3),
+        a_conflicted_file_is_marked_c_as_the_gui_marks_it:
+            Status::Conflicted => "C", theme::WARNING,
+    }
+
+    /// `a.rs` changed on both sides and `new.rs` untracked, with `conflicted` conflicts.
+    fn uncommitted(conflicted: Vec<ChangedFile>) -> Uncommitted {
+        Uncommitted {
+            conflicted,
+            unstaged: vec![
+                changed("a.rs", None, Status::Modified),
+                changed("new.rs", None, Status::Added),
+            ],
+            staged: vec![changed("a.rs", None, Status::Modified)],
         }
     }
 
     #[test]
-    fn the_wip_row_details_the_uncommitted_changes() {
-        let mut app = detail_app(Ok(Detail::Uncommitted(detail_changes())));
+    fn the_wip_row_lists_its_unstaged_files_then_its_staged_files() {
+        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
 
         let pane = detail_pane(&mut app, 30);
 
         let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
         assert_eq!(
-            shown[1..5],
+            shown[1..11],
             [
                 "│ WIP",
                 "│ Uncommitted changes",
                 "│",
-                "│ 3 files changed  +12 −4",
+                "│ Unstaged files  2",
+                "│  M  a.rs",
+                "│  A  new.rs",
+                "│",
+                "│ Staged files  1",
+                "│  M  a.rs",
+                "│",
             ]
         );
+    }
+
+    #[test]
+    fn the_wip_row_with_nothing_staged_still_lists_the_staged_files() {
+        let mut nothing_staged = uncommitted(Vec::new());
+        nothing_staged.staged.clear();
+        let mut app = detail_app(Ok(Detail::Uncommitted(nothing_staged)));
+
+        let pane = detail_pane(&mut app, 30);
+
+        assert!(
+            line_with(&pane, "Staged files")
+                .trim_end()
+                .ends_with("Staged files  0")
+        );
+    }
+
+    #[test]
+    fn the_wip_row_lists_its_conflicts_first() {
+        let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
+        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(conflicts))));
+
+        let pane = detail_pane(&mut app, 30);
+
+        let shown: Vec<&str> = pane.iter().map(|line| line.trim_end()).collect();
+        assert_eq!(
+            shown[4..8],
+            [
+                "│ Conflicted files  1",
+                "│  C  both.rs",
+                "│",
+                "│ Unstaged files  2"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_wip_row_leaves_out_an_empty_unstaged_list_beside_its_conflicts() {
+        let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
+        let mut beside_conflicts = uncommitted(conflicts);
+        beside_conflicts.unstaged.clear();
+        let mut app = detail_app(Ok(Detail::Uncommitted(beside_conflicts)));
+
+        let pane = detail_pane(&mut app, 30).join("\n");
+
+        assert!(!pane.contains("Unstaged files"), "{pane}");
+    }
+
+    #[test]
+    fn the_selected_wip_file_is_highlighted_under_its_section() {
+        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
+        app.apply(Action::NextPane, 1);
+
+        app.apply(Action::Down, 1);
+
+        assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
     }
 
     #[test]
@@ -1984,7 +2130,7 @@ mod tests {
         app.apply(Action::NextPane, 1);
         app.apply(Action::Open, 1);
         app.show_diff(
-            Selection::Commit("c".to_owned()),
+            Changeset::Commit(detail_commit().oid),
             "src/app.rs".to_owned(),
             read,
         );

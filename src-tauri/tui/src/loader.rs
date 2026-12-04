@@ -105,10 +105,10 @@ impl Repo {
                 detail::read(&self.handle, &selection).map_err(|error| error.message().to_owned());
             app.show_detail(selection, read);
         }
-        if let Some((selection, path)) = app.diff_wanted() {
-            let read = diff::read(&self.handle, &selection, &path)
+        if let Some((changeset, path)) = app.diff_wanted() {
+            let read = diff::read(&self.handle, &changeset, &path)
                 .map_err(|error| error.message().to_owned());
-            app.show_diff(selection, path, read);
+            app.show_diff(changeset, path, read);
         }
     }
 }
@@ -170,7 +170,7 @@ mod tests {
         repo.show_wanted(&mut app);
 
         assert!(
-            matches!(app.detail(), Some(Ok(Detail::Uncommitted(changes))) if changes.files.len() == 1),
+            matches!(app.detail(), Some(Ok(Detail::Uncommitted(uncommitted))) if uncommitted.unstaged.len() == 1),
             "{:?}",
             app.detail()
         );

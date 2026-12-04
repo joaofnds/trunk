@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
@@ -20,6 +21,17 @@ pub fn fixture() -> (TempDir, Repository) {
     let repo = Repository::init(dir.path()).unwrap();
 
     (dir, repo)
+}
+
+/// Writes each `(name, contents)` and stages it, committing nothing.
+pub fn stage(repo: &Repository, files: &[(&str, &str)]) {
+    let workdir = repo.workdir().unwrap();
+    let mut index = repo.index().unwrap();
+    for &(name, contents) in files {
+        fs::write(workdir.join(name), contents).unwrap();
+        index.add_path(Path::new(name)).unwrap();
+    }
+    index.write().unwrap();
 }
 
 /// Writes each `(name, Some(contents))`, removes each `(name, None)`, stages it all
@@ -50,4 +62,23 @@ pub fn commit_files(repo: &Repository, files: &[(&str, Option<&str>)], message: 
         &parents,
     )
     .unwrap()
+}
+
+/// Commits `name` holding `base`, then `ours` on HEAD and `theirs` on a branch beside it,
+/// and merges the branch into HEAD, which leaves `name` conflicted.
+pub fn conflict(repo: &Repository, name: &str, [base, ours, theirs]: [&str; 3]) {
+    let base = commit_files(repo, &[(name, Some(base))], "base");
+    let branch = repo.head().unwrap().name().unwrap().to_owned();
+    commit_files(repo, &[(name, Some(ours))], "ours");
+
+    repo.set_head_detached(base).unwrap();
+    repo.checkout_head(Some(CheckoutBuilder::new().force()))
+        .unwrap();
+    let theirs = commit_files(repo, &[(name, Some(theirs))], "theirs");
+    repo.set_head(&branch).unwrap();
+    repo.checkout_head(Some(CheckoutBuilder::new().force()))
+        .unwrap();
+
+    let theirs = repo.find_annotated_commit(theirs).unwrap();
+    repo.merge(&[&theirs], None, None).unwrap();
 }

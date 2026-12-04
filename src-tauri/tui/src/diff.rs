@@ -1,10 +1,12 @@
-//! One changed file's diff, read as the GUI reads it (`diff_one_file`, `hunks_of` and
-//! `diff_line_of` in `src-tauri/src/commands/diff.rs`, in the trunk repository at
-//! 259699f).
+//! One changed file's diff, read as the GUI reads it.
+//!
+//! See `diff_one_file`, `hunks_of`, `diff_line_of`, `unstaged_view_diff` and
+//! `staged_view_diff` in `src-tauri/src/commands/diff.rs`, in the trunk repository at
+//! 259699f.
 
-use git2::{Patch, Repository};
+use git2::{Diff, DiffOptions, Oid, Patch, Repository, Tree};
 
-use crate::detail::{self, Selection};
+use crate::detail::{self, Changeset};
 
 /// A file's hunks, or none for a binary file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -66,18 +68,18 @@ pub enum Origin {
     NoNewline,
 }
 
-/// The diff of the file at `file_path` in what `selection` shows. A path the selection did
-/// not change has no hunks.
+/// The diff of the file at `file_path` in `changeset`. A path the changeset did not
+/// change has no hunks.
 ///
 /// # Errors
 ///
 /// Returns the git error when the diff or the file's patch will not build.
 pub fn read(
     repo: &Repository,
-    selection: &Selection,
+    changeset: &Changeset,
     file_path: &str,
 ) -> Result<FileDiff, git2::Error> {
-    let diff = detail::diff_of(repo, selection)?;
+    let diff = diff_of(repo, changeset, file_path)?;
     let wanted = Some(file_path.as_bytes());
     let index = diff
         .deltas()
@@ -111,6 +113,55 @@ pub fn read(
     Ok(FileDiff { binary, hunks })
 }
 
+/// The diff `changeset` shows the file at `file_path` in. The staged and commit diffs
+/// hold every file, as a pathspec would leave a rename's old side out before its pairing.
+fn diff_of<'r>(
+    repo: &'r Repository,
+    changeset: &Changeset,
+    file_path: &str,
+) -> Result<Diff<'r>, git2::Error> {
+    match changeset {
+        Changeset::Commit(oid) => {
+            detail::commit_diff(repo, &repo.find_commit(Oid::from_str(oid)?)?)
+        }
+        Changeset::Conflicted => repo.diff_tree_to_workdir(
+            head_tree(repo)?.as_ref(),
+            Some(&mut workdir_options(file_path)),
+        ),
+        Changeset::Unstaged => {
+            repo.diff_index_to_workdir(None, Some(&mut workdir_options(file_path)))
+        }
+        Changeset::Staged => detail::paired(repo.diff_tree_to_index(
+            head_tree(repo)?.as_ref(),
+            None,
+            Some(&mut detail::options()),
+        )?),
+    }
+}
+
+/// The options for the working tree's side of the file at `file_path`, untracked content
+/// included, as the GUI's `workdir_diff_opts`.
+fn workdir_options(file_path: &str) -> DiffOptions {
+    let mut options = detail::options();
+    options
+        .pathspec(file_path)
+        .disable_pathspec_match(true)
+        .include_untracked(true)
+        .recurse_untracked_dirs(true)
+        .show_untracked_content(true);
+
+    options
+}
+
+/// HEAD's tree, or none on a branch with no commit yet.
+fn head_tree(repo: &Repository) -> Result<Option<Tree<'_>>, git2::Error> {
+    match repo.head() {
+        Ok(head) => head.peel_to_tree().map(Some),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 /// One line of a hunk. Git numbers its no-newline notes too, but they are no line of
 /// the file, so they carry none.
 fn line_of(line: &git2::DiffLine<'_>) -> DiffLine {
@@ -141,8 +192,8 @@ mod tests {
     use std::fs;
 
     use super::{DiffLine, FileDiff, Hunk, Origin, read};
-    use crate::detail::Selection;
-    use crate::fixture::{commit_files, fixture};
+    use crate::detail::Changeset;
+    use crate::fixture::{commit_files, conflict, fixture, stage};
 
     fn line(
         origin: Origin,
@@ -205,7 +256,7 @@ mod tests {
         commit_files(&repo, &[("a", Some("one\ntwo\nthree\n"))], "first");
         let second = commit_files(&repo, &[("a", Some("one\n2\nthree\n"))], "second");
 
-        let diff = read(&repo, &Selection::Commit(second.to_string()), "a").unwrap();
+        let diff = read(&repo, &Changeset::Commit(second.to_string()), "a").unwrap();
 
         assert_eq!(
             diff,
@@ -235,7 +286,7 @@ mod tests {
         let edited = lines.replace("line 20\n", "line twenty\n");
         let moved = commit_files(&repo, &[("old", None), ("new", Some(&edited))], "move");
 
-        let diff = read(&repo, &Selection::Commit(moved.to_string()), "new").unwrap();
+        let diff = read(&repo, &Changeset::Commit(moved.to_string()), "new").unwrap();
 
         let changed: Vec<&DiffLine> = diff.hunks[0]
             .lines
@@ -252,11 +303,11 @@ mod tests {
     }
 
     #[test]
-    fn an_untracked_file_in_the_wip_row_is_all_added() {
+    fn an_untracked_file_is_all_added_among_the_unstaged_changes() {
         let (dir, repo) = fixture();
         fs::write(dir.path().join("draft"), "a\nb\n").unwrap();
 
-        let diff = read(&repo, &Selection::Wip, "draft").unwrap();
+        let diff = read(&repo, &Changeset::Unstaged, "draft").unwrap();
 
         assert_eq!(
             diff.hunks[0].lines,
@@ -267,12 +318,123 @@ mod tests {
         );
     }
 
+    /// Changes `a` from "one" to "staged" in the index and to "unstaged" in the working
+    /// tree.
+    fn changed_on_both_sides() -> (tempfile::TempDir, git2::Repository) {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("a", Some("one\n"))], "first");
+        stage(&repo, &[("a", "staged\n")]);
+        fs::write(dir.path().join("a"), "unstaged\n").unwrap();
+
+        (dir, repo)
+    }
+
+    macro_rules! side_cases {
+        ($($name:ident: $changeset:expr => $removed:expr, $added:expr,)*) => {$(
+            #[test]
+            fn $name() {
+                let (_dir, repo) = changed_on_both_sides();
+
+                let diff = read(&repo, &$changeset, "a").unwrap();
+
+                assert_eq!(
+                    diff.hunks[0].lines,
+                    [
+                        line(Origin::Delete, $removed, Some(1), None),
+                        line(Origin::Add, $added, None, Some(1)),
+                    ]
+                );
+            }
+        )*};
+    }
+
+    side_cases! {
+        the_unstaged_diff_shows_what_the_working_tree_holds_that_the_index_does_not:
+            Changeset::Unstaged => "staged", "unstaged",
+        the_staged_diff_shows_what_the_index_holds_that_head_does_not:
+            Changeset::Staged => "one", "staged",
+    }
+
+    #[test]
+    fn a_file_staged_on_an_unborn_branch_is_all_added() {
+        let (_dir, repo) = fixture();
+        stage(&repo, &[("a", "one\n")]);
+
+        let diff = read(&repo, &Changeset::Staged, "a").unwrap();
+
+        assert_eq!(
+            diff.hunks[0].lines,
+            [line(Origin::Add, "one", None, Some(1))]
+        );
+    }
+
+    #[test]
+    fn a_staged_diff_whose_head_will_not_read_fails() {
+        let (dir, repo) = fixture();
+        stage(&repo, &[("a", "one\n")]);
+        fs::write(dir.path().join(".git/HEAD"), "ref: refs/heads/a..b\n").unwrap();
+
+        let read = read(&repo, &Changeset::Staged, "a");
+
+        assert!(read.is_err(), "{read:?}");
+    }
+
+    #[test]
+    fn a_staged_rename_shows_only_the_lines_its_move_changed() {
+        let (dir, repo) = fixture();
+        let lines = (1..=20).fold(String::new(), |mut lines, n| {
+            writeln!(lines, "line {n}").unwrap();
+            lines
+        });
+        commit_files(&repo, &[("old", Some(&lines))], "first");
+        fs::remove_file(dir.path().join("old")).unwrap();
+        let mut index = repo.index().unwrap();
+        index.remove_path(std::path::Path::new("old")).unwrap();
+        index.write().unwrap();
+        stage(
+            &repo,
+            &[("new", &lines.replace("line 20\n", "line twenty\n"))],
+        );
+
+        let diff = read(&repo, &Changeset::Staged, "new").unwrap();
+
+        let changed: Vec<&DiffLine> = diff.hunks[0]
+            .lines
+            .iter()
+            .filter(|line| line.origin != Origin::Context)
+            .collect();
+        assert_eq!(
+            changed,
+            [
+                &line(Origin::Delete, "line 20", Some(20), None),
+                &line(Origin::Add, "line twenty", None, Some(20)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_conflicted_file_shows_its_conflict_against_head() {
+        let (_dir, repo) = fixture();
+        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+        let diff = read(&repo, &Changeset::Conflicted, "a").unwrap();
+
+        let first_added = diff.hunks[0]
+            .lines
+            .iter()
+            .find(|line| line.origin == Origin::Add);
+        assert_eq!(
+            first_added.map(|line| line.content.as_str()),
+            Some("<<<<<<< HEAD")
+        );
+    }
+
     #[test]
     fn a_binary_file_is_marked_binary_with_no_hunks() {
         let (dir, repo) = fixture();
         fs::write(dir.path().join("image"), [0_u8, 159, 146, 150, 0, 1]).unwrap();
 
-        let diff = read(&repo, &Selection::Wip, "image").unwrap();
+        let diff = read(&repo, &Changeset::Unstaged, "image").unwrap();
 
         assert_eq!(
             diff,
@@ -289,7 +451,7 @@ mod tests {
         commit_files(&repo, &[("a", Some("one\n"))], "first");
         let second = commit_files(&repo, &[("a", Some("one\ntwo"))], "second");
 
-        let diff = read(&repo, &Selection::Commit(second.to_string()), "a").unwrap();
+        let diff = read(&repo, &Changeset::Commit(second.to_string()), "a").unwrap();
 
         assert_eq!(
             diff.hunks[0].lines.last(),
