@@ -56,6 +56,8 @@ pub(crate) trait System: Sync {
 #[derive(Debug, Clone)]
 pub struct Places {
     pub plist: PathBuf,
+    /// The folder the listener keeps its files and store in.
+    pub data: PathBuf,
     pub last_exit: PathBuf,
     /// The secret the listener admits requests by.
     pub secret: PathBuf,
@@ -310,7 +312,7 @@ where
     if let Some(folder) = places.plist.parent() {
         std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     }
-    std::fs::write(&places.plist, agent::written(&places.program))
+    std::fs::write(&places.plist, agent::written(&places.program, &places.data))
         .map_err(|error| format!("The launch agent could not be written: {error}"))?;
     secret::remove(&places.last_exit).map_err(|error| {
         format!("The listener's last exit, from an earlier run, could not be removed: {error}")
@@ -757,6 +759,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let places = Places {
             plist: agent::plist_path(directory.path()),
+            data: directory.path().join("data"),
             last_exit: directory.path().join("data/sharing-last-exit"),
             secret: directory.path().join("data/sharing-secret"),
             program: PROGRAM.into(),
@@ -780,7 +783,11 @@ mod tests {
 
         fn with_plist_running(self, program: &Path) -> Self {
             std::fs::create_dir_all(self.places.plist.parent().unwrap()).unwrap();
-            std::fs::write(&self.places.plist, agent::written(program)).unwrap();
+            std::fs::write(
+                &self.places.plist,
+                agent::written(program, &self.places.data),
+            )
+            .unwrap();
             self
         }
 
@@ -911,6 +918,22 @@ mod tests {
 
         assert_eq!(fake.calls(), ["unmap", "bootout", "bootstrap", "map"]);
         assert_eq!(fake.mac().mapping, Some(secret.target(TARGET)));
+    }
+
+    #[tokio::test]
+    async fn turning_on_hands_the_listener_the_folder_its_secret_is_written_to() {
+        let home = home();
+
+        turn_on(&Fake::of(sharable()), &home.host(), &secret(), &patient())
+            .await
+            .unwrap();
+
+        let agent: plist::Value = plist::from_file(&home.places.plist).unwrap();
+        let handed = agent
+            .as_dictionary()
+            .and_then(|agent| agent.get("EnvironmentVariables")?.as_dictionary())
+            .and_then(|environment| environment.get("TRUNK_DATA_DIR")?.as_string());
+        assert_eq!(handed.map(PathBuf::from), Some(home.places.data.clone()));
     }
 
     #[tokio::test]

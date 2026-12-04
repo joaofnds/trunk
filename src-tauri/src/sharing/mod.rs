@@ -54,6 +54,7 @@ pub fn host(
 pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
     Places {
         plist: agent::plist_path(home),
+        data: trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
         last_exit: crate::serve::last_exit::path(),
         secret: crate::serve::secret::path(),
         cannot_share: agent::installed(&program, home, identifier).err(),
@@ -84,7 +85,7 @@ pub fn repair(places: &Places) -> std::io::Result<bool> {
         return Ok(false);
     }
 
-    std::fs::write(&places.plist, agent::written(&places.program))?;
+    std::fs::write(&places.plist, agent::written(&places.program, &places.data))?;
     Ok(true)
 }
 
@@ -133,7 +134,7 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let places = installed(home.path());
         let gone = home.path().join("Old.app/Contents/MacOS/trunk");
-        std::fs::write(&places.plist, agent::written(&gone)).unwrap();
+        std::fs::write(&places.plist, agent::written(&gone, &places.data)).unwrap();
 
         assert!(repair(&places).unwrap());
 
@@ -148,7 +149,7 @@ mod tests {
         let other = home.path().join("Other.app/Contents/MacOS/trunk");
         std::fs::create_dir_all(other.parent().unwrap()).unwrap();
         std::fs::write(&other, "").unwrap();
-        std::fs::write(&places.plist, agent::written(&other)).unwrap();
+        std::fs::write(&places.plist, agent::written(&other, &places.data)).unwrap();
 
         assert!(!repair(&places).unwrap());
 
@@ -171,7 +172,7 @@ mod tests {
         let mut places = installed(home.path());
         places.cannot_share = Some("Trunk is not installed in Applications".into());
         let gone = home.path().join("Old.app/Contents/MacOS/trunk");
-        std::fs::write(&places.plist, agent::written(&gone)).unwrap();
+        std::fs::write(&places.plist, agent::written(&gone, &places.data)).unwrap();
 
         assert!(!repair(&places).unwrap());
 

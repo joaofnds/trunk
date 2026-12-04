@@ -48,7 +48,8 @@ pub fn plist_path(home: &Path) -> PathBuf {
         .join(format!("{LABEL}.plist"))
 }
 
-/// The plist that runs `program` as the listener.
+/// The plist that runs `program` as the listener, keeping its files and store in
+/// `data`, the folder the Trunk that turned sharing on wrote its secret to.
 ///
 /// launchd starts it each time it is loaded, at login among them, and again when it
 /// exits with a failure, such as a crash, no more often than every ten seconds. A
@@ -59,7 +60,7 @@ pub fn plist_path(home: &Path) -> PathBuf {
 ///
 /// Never: a plist of strings, numbers and booleans always writes to memory.
 #[must_use]
-pub fn written(program: &Path) -> Vec<u8> {
+pub fn written(program: &Path, data: &Path) -> Vec<u8> {
     let mut agent = plist::Dictionary::new();
     agent.insert("Label".into(), LABEL.into());
     agent.insert(
@@ -85,6 +86,9 @@ pub fn written(program: &Path) -> Vec<u8> {
     );
     agent.insert("StandardOutPath".into(), "/dev/null".into());
     agent.insert("StandardErrorPath".into(), "/dev/null".into());
+    let mut environment = plist::Dictionary::new();
+    environment.insert("TRUNK_DATA_DIR".into(), data.display().to_string().into());
+    agent.insert("EnvironmentVariables".into(), environment.into());
 
     let mut written = Vec::new();
     plist::Value::Dictionary(agent)
@@ -139,8 +143,11 @@ mod tests {
 
     const INSTALLED: &str = "/Applications/Trunk.app/Contents/MacOS/trunk";
 
+    const STORE: &str = "/Users/ada/store";
+
     #[test]
-    fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails() {
+    fn the_plist_runs_the_listener_on_its_port_and_again_only_when_it_fails_reading_the_guis_data_folder()
+     {
         let expected = plist::Value::from_reader_xml(
             format!(
                 r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -155,13 +162,15 @@ mod tests {
   <key>AssociatedBundleIdentifiers</key><array><string>com.joaofnds.trunk</string></array>
   <key>StandardOutPath</key><string>/dev/null</string>
   <key>StandardErrorPath</key><string>/dev/null</string>
+  <key>EnvironmentVariables</key><dict><key>TRUNK_DATA_DIR</key><string>/Users/ada/store</string></dict>
 </dict></plist>"#
             )
             .as_bytes(),
         )
         .unwrap();
 
-        let agent: plist::Value = plist::from_bytes(&written(Path::new(INSTALLED))).unwrap();
+        let agent: plist::Value =
+            plist::from_bytes(&written(Path::new(INSTALLED), Path::new(STORE))).unwrap();
 
         assert_eq!(agent, expected);
     }
@@ -169,7 +178,7 @@ mod tests {
     #[test]
     fn the_program_a_plist_runs_reads_back() {
         assert_eq!(
-            program_of(&written(Path::new(INSTALLED))),
+            program_of(&written(Path::new(INSTALLED), Path::new(STORE))),
             Some(PathBuf::from(INSTALLED))
         );
         assert_eq!(program_of(b"not a plist"), None);
