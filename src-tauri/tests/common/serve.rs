@@ -58,6 +58,11 @@ impl ServeHarness {
         std::fs::write(self.accounts(), as_dscl_prints(accounts)).unwrap();
     }
 
+    /// Make the listener's Mac fail to list its accounts, from now on.
+    pub fn accounts_cannot_be_read(&self) {
+        std::fs::remove_file(self.accounts()).unwrap();
+    }
+
     fn accounts(&self) -> PathBuf {
         self.home.path().join("accounts.plist")
     }

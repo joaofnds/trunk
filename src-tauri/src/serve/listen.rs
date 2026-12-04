@@ -103,9 +103,10 @@ impl Deadlines {
         Self::by_the_clock()
     }
 
-    /// Each deadline passes when a test writes its name, `head`, `accounts`,
-    /// `tailscale` or `sessions`, as a line to the listener's standard input. A name
-    /// written while nothing waits on that deadline passes the next wait on it.
+    /// Each deadline passes when a test writes its name, `head`, `tailscale` or
+    /// `sessions`, as a line to the listener's standard input. A name written while
+    /// nothing waits on that deadline passes the next wait on it. The accounts a
+    /// test names are read from a file at once, so their deadline never passes.
     #[cfg(feature = "test-util")]
     #[must_use]
     pub fn told_by_input() -> Self {
@@ -134,7 +135,6 @@ mod told {
     /// The deadlines a test has said passed and no wait has taken yet, by name.
     pub struct Told {
         head: Semaphore,
-        accounts: Semaphore,
         tailscale: Semaphore,
         sessions: Semaphore,
     }
@@ -144,7 +144,6 @@ mod told {
         pub fn reading(input: impl std::io::Read + Send + 'static) -> Arc<Self> {
             let told = Arc::new(Self {
                 head: Semaphore::new(0),
-                accounts: Semaphore::new(0),
                 tailscale: Semaphore::new(0),
                 sessions: Semaphore::new(0),
             });
@@ -154,12 +153,13 @@ mod told {
                     let Ok(line) = line else { return };
                     let deadline = match line.trim() {
                         "head" => Deadline::Head,
-                        "accounts" => Deadline::Accounts,
                         "tailscale" => Deadline::Tailscale,
                         "sessions" => Deadline::Sessions,
                         _ => continue,
                     };
-                    telling.of(deadline).add_permits(1);
+                    if let Some(passing) = telling.of(deadline) {
+                        passing.add_permits(1);
+                    }
                 }
             });
 
@@ -167,17 +167,23 @@ mod told {
         }
 
         pub async fn passed(&self, deadline: Deadline) {
-            if let Ok(permit) = self.of(deadline).acquire().await {
+            let Some(passing) = self.of(deadline) else {
+                return std::future::pending().await;
+            };
+
+            if let Ok(permit) = passing.acquire().await {
                 permit.forget();
             }
         }
 
-        const fn of(&self, deadline: Deadline) -> &Semaphore {
+        /// What a test tells by when `deadline` passes, or `None` for one no test
+        /// tells.
+        const fn of(&self, deadline: Deadline) -> Option<&Semaphore> {
             match deadline {
-                Deadline::Head => &self.head,
-                Deadline::Accounts => &self.accounts,
-                Deadline::Tailscale => &self.tailscale,
-                Deadline::Sessions => &self.sessions,
+                Deadline::Head => Some(&self.head),
+                Deadline::Accounts => None,
+                Deadline::Tailscale => Some(&self.tailscale),
+                Deadline::Sessions => Some(&self.sessions),
             }
         }
     }

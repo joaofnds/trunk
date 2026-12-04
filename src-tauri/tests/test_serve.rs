@@ -698,6 +698,30 @@ fn a_listener_whose_tailscale_fails_refuses_an_upgrade_as_unable_to_say_who_may_
 }
 
 #[test]
+fn a_listener_whose_tailscale_does_not_answer_in_time_refuses_an_upgrade() {
+    let mut listening = harness().listen_with(Deadlines::Told);
+    listening.tailscale.hold();
+    let upgrading = listening.upgrade_waiting(OWNER);
+    listening.tailscale.wait_until_asked();
+
+    listening.passes("tailscale");
+
+    assert_eq!(upgrading.answered().err(), Some(503));
+}
+
+#[test]
+fn a_listener_that_cannot_read_the_accounts_refuses_the_owners_upgrade_and_starts_nothing() {
+    let harness = harness();
+    let mut listening = harness.listen();
+    harness.accounts_cannot_be_read();
+
+    let refused = listening.upgrade(OWNER).err();
+
+    assert_eq!(refused, Some(503));
+    assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
 fn a_listener_refuses_an_upgrade_with_no_login_before_it_asks_tailscale() {
     let listening = harness().listen();
 
