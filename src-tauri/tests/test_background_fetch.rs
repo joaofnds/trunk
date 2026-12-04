@@ -16,6 +16,7 @@ use tauri::{App, Listener, Manager, WebviewWindow};
 use trunk_lib::background_fetch::BackgroundFetch;
 use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState, TrafficLights};
 use trunk_lib::watcher::{RepoChanged, WatcherState};
+use trunk_watch::changes::Paths;
 
 struct Harness {
     app: App<MockRuntime>,
@@ -179,7 +180,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     let watcher = harness.app.state::<WatcherState>();
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
-        vec![observed_root.join(".git/refs/remotes/origin/main")],
+        Paths::of([observed_root.join(".git/refs/remotes/origin/main")]).unwrap(),
         harness.app.handle(),
     ))
     .unwrap();
@@ -198,7 +199,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
         .unwrap();
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
-        vec![observed_root.join(".git/refs/heads/terminal")],
+        Paths::of([observed_root.join(".git/refs/heads/terminal")]).unwrap(),
         harness.app.handle(),
     ))
     .unwrap();
@@ -217,7 +218,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     let unchanged = harness.fetch(fixture.clone.path());
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
-        vec![observed_root.join(".git/refs/remotes/origin/main")],
+        Paths::of([observed_root.join(".git/refs/remotes/origin/main")]).unwrap(),
         harness.app.handle(),
     ))
     .unwrap();
@@ -269,7 +270,7 @@ fn terminal_ref_changes_publish_while_a_foreground_owner_is_held() {
             std::time::Duration::from_secs(10),
             watcher.deliver_changes(
                 fixture.clone.path(),
-                vec![observed_root.join(".git/refs/heads/terminal")],
+                Paths::of([observed_root.join(".git/refs/heads/terminal")]).unwrap(),
                 harness.app.handle(),
             ),
         )

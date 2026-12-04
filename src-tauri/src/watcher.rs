@@ -142,7 +142,7 @@ fn route_changes<R: Runtime>(
     watched: &Path,
     roots: &[PathBuf],
     git: Option<&GitDirs>,
-    changed: Vec<PathBuf>,
+    changed: Changes,
     ignores: &mut Ignores,
     app: &AppHandle<R>,
     pending: &Arc<Mutex<HashMap<String, RefRefresh>>>,
@@ -150,8 +150,13 @@ fn route_changes<R: Runtime>(
     let Ok(activity) = crate::activity::Activity::for_app(app) else {
         return Routed::Nothing;
     };
+    let Changes::Paths(changed) = changed else {
+        let _ = publish_worktree_change(app, RepoChanged::whole_repo(watched.to_string_lossy()));
+        return Routed::Published(None);
+    };
+
     let mut relevant = Vec::new();
-    let mut worktree = changed.is_empty();
+    let mut worktree = false;
     let ignores = ignores.view().ok();
 
     for path in changed {
@@ -345,7 +350,7 @@ impl RepoWatcher {
         deliver: impl FnOnce() -> D + Send + 'static,
     ) -> notify::Result<Self>
     where
-        D: FnMut(Vec<PathBuf>) -> bool,
+        D: FnMut(Changes) -> bool,
     {
         let (outbox, inbox) = mpsc::channel();
 
@@ -381,18 +386,10 @@ impl Drop for RepoWatcher {
     }
 }
 
-/// A released batch in `route_changes`'s terms, where no path means unscoped.
-fn into_paths(changes: Changes) -> Vec<PathBuf> {
-    match changes {
-        Changes::Paths(paths) => paths.into_iter().collect(),
-        Changes::Unscoped => Vec::new(),
-    }
-}
-
 fn pace(
     inbox: &Receiver<Message>,
     writers: Option<&Writers>,
-    mut deliver: impl FnMut(Vec<PathBuf>) -> bool,
+    mut deliver: impl FnMut(Changes) -> bool,
 ) {
     let started = Instant::now();
     let mut pacer = Pacer::default();
@@ -418,7 +415,7 @@ fn pace(
         pacer.release(
             started.elapsed(),
             || writers.map_or(Writer::Nobody, Writers::current),
-            |batch| deliver(into_paths(batch)),
+            &mut deliver,
         );
     }
 }
@@ -514,7 +511,7 @@ impl WatcherState {
     pub async fn deliver_changes<R: Runtime>(
         &self,
         path: &Path,
-        changed: Vec<PathBuf>,
+        changed: trunk_watch::changes::Paths,
         app: &AppHandle<R>,
     ) -> Result<(), TrunkError> {
         let git = open_for_watching(path).map(|(git, _)| git);
@@ -522,7 +519,7 @@ impl WatcherState {
             path,
             &root_forms(path),
             git.as_ref(),
-            changed,
+            Changes::Paths(changed),
             &mut Ignores::of(path),
             app,
             &self.pending_refs,
@@ -701,6 +698,7 @@ pub fn stop_watcher(path: &str, state: &WatcherState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use trunk_watch::changes::Paths;
 
     #[test]
     fn fetch_bookkeeping_never_emits_a_repository_change() {
@@ -736,7 +734,7 @@ mod tests {
                 &root,
                 std::slice::from_ref(&root),
                 Some(&git),
-                vec![git.common().join(path)],
+                Changes::Paths(Paths::of([git.common().join(path)]).unwrap()),
                 &mut Ignores::of(&root),
                 app.handle(),
                 &Arc::default(),
@@ -1108,11 +1106,7 @@ mod tests {
         use super::*;
 
         fn paths(names: &[&str]) -> Changes {
-            Changes::Paths(names.iter().map(PathBuf::from).collect())
-        }
-
-        fn batch(names: &[&str]) -> Vec<PathBuf> {
-            names.iter().map(PathBuf::from).collect()
+            Changes::Paths(Paths::of(names.iter().map(PathBuf::from)).unwrap())
         }
 
         #[test]
@@ -1141,7 +1135,7 @@ mod tests {
             outbox.send(Message::Stop).unwrap();
             watcher.join().unwrap();
 
-            assert_eq!((covered, released.unwrap()), (true, batch(&["later.txt"])));
+            assert_eq!((covered, released.unwrap()), (true, paths(&["later.txt"])));
         }
 
         #[tokio::test]

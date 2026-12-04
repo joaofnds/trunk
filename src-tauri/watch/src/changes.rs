@@ -1,6 +1,6 @@
 //! What the changes a watch's file system reports say changed on disk.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, btree_set};
 use std::path::PathBuf;
 
 use notify::event::{AccessKind, AccessMode};
@@ -10,7 +10,7 @@ use notify::{Event, EventKind};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Changes {
     /// The paths the file system named.
-    Paths(BTreeSet<PathBuf>),
+    Paths(Paths),
     /// The file system lost track of what changed, so every view refreshes.
     Unscoped,
 }
@@ -28,19 +28,46 @@ impl Changes {
             return Some(Self::Unscoped);
         }
 
-        if is_a_read(event.kind) || event.paths.is_empty() {
+        if is_a_read(event.kind) {
             return None;
         }
 
-        Some(Self::Paths(event.paths.into_iter().collect()))
+        Paths::of(event.paths).map(Self::Paths)
     }
 
     pub(crate) fn absorb(&mut self, more: Self) {
         match (self, more) {
             (Self::Unscoped, _) => {}
             (held, Self::Unscoped) => *held = Self::Unscoped,
-            (Self::Paths(held), Self::Paths(more)) => held.extend(more),
+            (Self::Paths(held), Self::Paths(more)) => held.0.extend(more.0),
         }
+    }
+}
+
+/// The paths a change named: at least one, and each once.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Paths(BTreeSet<PathBuf>);
+
+impl Paths {
+    /// `paths`, or `None` when there are none.
+    #[must_use]
+    pub fn of(paths: impl IntoIterator<Item = PathBuf>) -> Option<Self> {
+        let paths: BTreeSet<PathBuf> = paths.into_iter().collect();
+
+        if paths.is_empty() {
+            return None;
+        }
+
+        Some(Self(paths))
+    }
+}
+
+impl IntoIterator for Paths {
+    type Item = PathBuf;
+    type IntoIter = btree_set::IntoIter<PathBuf>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.into_iter()
     }
 }
 
@@ -57,10 +84,15 @@ mod tests {
     use notify::event::{AccessKind, AccessMode, CreateKind, Flag, ModifyKind, RemoveKind};
     use notify::{Event, EventKind};
 
-    use super::Changes;
+    use super::{Changes, Paths};
 
     fn paths(names: &[&str]) -> Changes {
-        Changes::Paths(names.iter().map(PathBuf::from).collect())
+        Changes::Paths(Paths::of(names.iter().map(PathBuf::from)).unwrap())
+    }
+
+    #[test]
+    fn no_paths_make_no_set_of_changed_paths() {
+        assert_eq!(Paths::of(Vec::new()), None);
     }
 
     #[test]

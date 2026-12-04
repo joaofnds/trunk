@@ -12,6 +12,7 @@ use trunk_lib::state::{
     CommitCache, GraphCache, GraphRebuild, OpenRepo, RefVisibilityState, RemoteOps, RunningOp,
 };
 use trunk_lib::watcher::{RepoChanged, WatcherState, watch_in_background};
+use trunk_watch::changes::Paths;
 
 /// How long a test waits for an event before calling it absent. Generous per
 /// D-05: it bounds a failure, never a pass.
@@ -144,7 +145,7 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
 
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         &root,
-        vec![root.join("meta/HEAD")],
+        Paths::of([root.join("meta/HEAD")]).unwrap(),
         app.handle(),
     ))
     .unwrap();
@@ -182,7 +183,7 @@ fn ignored_untracked_writes_emit_no_repository_change() {
 
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         dir.path(),
-        vec![artifact],
+        Paths::of([artifact]).unwrap(),
         app.handle(),
     ))
     .unwrap();
@@ -249,7 +250,7 @@ fn unreadable_index_preserves_ignored_notifications_and_invalidates_the_capture(
 
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         context.repo_path(),
-        vec![artifact],
+        Paths::of([artifact]).unwrap(),
         app.handle(),
     ))
     .unwrap();
@@ -293,13 +294,15 @@ fn ignored_batch_preserves_tracked_paths_and_directory_notifications() {
     tauri::async_runtime::block_on(
         WatcherState::disabled().deliver_changes(
             context.repo_path(),
-            [
-                "artifacts/tracked.txt",
-                "artifacts/untracked.txt",
-                "artifacts",
-            ]
-            .map(|path| context.repo_path().join(path))
-            .to_vec(),
+            Paths::of(
+                [
+                    "artifacts/tracked.txt",
+                    "artifacts/untracked.txt",
+                    "artifacts",
+                ]
+                .map(|path| context.repo_path().join(path)),
+            )
+            .unwrap(),
             app.handle(),
         ),
     )
@@ -334,9 +337,11 @@ fn ignored_conflict_paths_and_ignore_rules_remain_observable() {
     tauri::async_runtime::block_on(
         WatcherState::disabled().deliver_changes(
             context.repo_path(),
-            ["artifacts/conflict.txt", "artifacts/.gitignore"]
-                .map(|path| context.repo_path().join(path))
-                .to_vec(),
+            Paths::of(
+                ["artifacts/conflict.txt", "artifacts/.gitignore"]
+                    .map(|path| context.repo_path().join(path)),
+            )
+            .unwrap(),
             app.handle(),
         ),
     )
@@ -395,7 +400,7 @@ fn ignored_submodule_children_still_report_parent_dirtiness() {
 
     tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
         parent.repo_path(),
-        vec![parent.repo_path().join("vendor/lib/src/a.rs")],
+        Paths::of([parent.repo_path().join("vendor/lib/src/a.rs")]).unwrap(),
         app.handle(),
     ))
     .unwrap();

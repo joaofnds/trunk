@@ -149,6 +149,7 @@ mod tests {
     use super::{
         APP_WRITE_RECHECK, Changes, GATHER_WINDOW, LOCK_PATIENCE, PACING_INTERVAL, Pacer, Writer,
     };
+    use crate::changes::Paths;
 
     const START: Duration = Duration::from_millis(100);
 
@@ -157,7 +158,7 @@ mod tests {
     }
 
     fn paths(names: &[&str]) -> Changes {
-        Changes::Paths(names.iter().map(PathBuf::from).collect())
+        Changes::Paths(Paths::of(names.iter().map(PathBuf::from)).unwrap())
     }
 
     const fn unlocked() -> Writer {
