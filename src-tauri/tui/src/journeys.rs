@@ -35,6 +35,8 @@ struct Session {
     shown: loader::Repo,
     app: App,
     screen: Screen<TestBackend, Keyboard, FakeEditor>,
+    keyboard: Keyboard,
+    editor: FakeEditor,
 }
 
 impl Session {
@@ -49,7 +51,9 @@ impl Session {
             _dir: dir,
             shown,
             app,
-            screen: Screen::new(terminal, keyboard, editor, wake),
+            screen: Screen::new(terminal, keyboard.clone(), editor.clone(), wake),
+            keyboard,
+            editor,
         };
         session.wake(Vec::new());
 
@@ -60,7 +64,7 @@ impl Session {
     /// each, as a person typing does.
     fn press(&mut self, keys: &str) {
         for key in keyboard::parse(keys) {
-            self.screen.input.type_key(key);
+            self.keyboard.type_key(key);
             self.wake(vec![Cause::Input]);
         }
     }
@@ -68,7 +72,7 @@ impl Session {
     /// Types `keys` all at once, as a fast typist or a paste does, and wakes the loop
     /// once.
     fn type_ahead(&mut self, keys: &str) {
-        self.screen.input.type_keys(keys);
+        self.keyboard.type_keys(keys);
         self.wake(vec![Cause::Input]);
     }
 
@@ -78,13 +82,13 @@ impl Session {
     }
 
     /// Makes the next editor opened fail with `failure`.
-    fn editor_fails(&mut self, failure: EditorFailure) {
-        self.screen.editor.fail_next(failure);
+    fn editor_fails(&self, failure: EditorFailure) {
+        self.editor.fail_next(failure);
     }
 
     /// The files the editor has opened, in turn.
-    fn opened(&self) -> &[Opened] {
-        &self.screen.editor.opened
+    fn opened(&self) -> Vec<Opened> {
+        self.editor.opened()
     }
 
     /// Writes `contents` to the worktree file `name`, as an editor in the next pane does.
@@ -158,7 +162,7 @@ impl Session {
     /// Types `keys` and wakes the loop once for them and for a change the watch saw, as
     /// when both arrive while the loop is busy.
     fn press_as_the_repository_changes(&mut self, keys: &str) {
-        self.screen.input.type_keys(keys);
+        self.keyboard.type_keys(keys);
         self.wake(vec![Cause::Input, Cause::Watch(Report::Changed)]);
     }
 
@@ -185,7 +189,7 @@ impl Session {
     }
 
     fn rows(&self) -> Vec<String> {
-        let buffer = self.screen.terminal.backend().buffer();
+        let buffer = self.screen.backend().buffer();
         (0..buffer.area.height)
             .map(|y| {
                 (0..buffer.area.width)

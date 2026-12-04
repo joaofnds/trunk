@@ -77,9 +77,9 @@ pub trait Editor<B: Backend> {
 /// The terminal the app draws on and reads its input from, and the editor it hands the
 /// terminal to.
 pub struct Screen<B: Backend, I, E> {
-    pub terminal: Terminal<B>,
-    pub input: I,
-    pub editor: E,
+    terminal: Terminal<B>,
+    input: I,
+    editor: E,
     /// Sends [`Cause::Input`] when `input` has an event ready.
     waker: Waker,
 }
@@ -209,6 +209,14 @@ where
     }
 }
 
+#[cfg(test)]
+impl<B: Backend, I, E> Screen<B, I, E> {
+    /// The terminal as last drawn.
+    pub(crate) const fn backend(&self) -> &B {
+        self.terminal.backend()
+    }
+}
+
 /// Wakes the loop when the terminal has input ready.
 struct InputReady(Sender<Cause>);
 
@@ -256,17 +264,22 @@ mod tests {
 
     type TestScreen = Screen<TestBackend, Keyboard, FakeEditor>;
 
-    fn screen() -> (TestScreen, Receiver<Cause>) {
+    /// A screen reading the keyboard returned with it, which wakes the receiver.
+    fn screen() -> (TestScreen, Keyboard, Receiver<Cause>) {
         let (wake, causes) = mpsc::channel();
         let terminal = Terminal::new(TestBackend::new(200, 20)).unwrap();
         let keyboard = Keyboard::default();
         let editor = FakeEditor::on(keyboard.clone());
 
-        (Screen::new(terminal, keyboard, editor, wake), causes)
+        (
+            Screen::new(terminal, keyboard.clone(), editor, wake),
+            keyboard,
+            causes,
+        )
     }
 
     fn shows(screen: &TestScreen, text: &str) -> bool {
-        let buffer = screen.terminal.backend().buffer();
+        let buffer = screen.backend().buffer();
         (0..buffer.area.height).any(|y| {
             (0..buffer.area.width)
                 .map(|x| buffer[(x, y)].symbol())
@@ -278,13 +291,13 @@ mod tests {
     #[test]
     fn a_quit_takes_none_of_the_input_typed_after_it() {
         let (_dir, mut app, mut shown) = opened();
-        let (mut screen, _causes) = screen();
-        screen.input.type_keys("qj");
+        let (mut screen, keyboard, _causes) = screen();
+        keyboard.type_keys("qj");
 
         let next = screen.wake(&mut app, &mut shown, Vec::new(), Duration::ZERO);
 
         assert!(
-            matches!(next, Ok(Next::Quit)) && screen.input.untaken() == 1,
+            matches!(next, Ok(Next::Quit)) && keyboard.untaken() == 1,
             "{next:?}"
         );
     }
@@ -292,7 +305,7 @@ mod tests {
     #[test]
     fn after_drawing_the_loop_waits_for_the_next_minute_at_most() {
         let (_dir, mut app, mut shown) = opened();
-        let (mut screen, _causes) = screen();
+        let (mut screen, _keyboard, _causes) = screen();
 
         let next = screen.wake(
             &mut app,
@@ -310,10 +323,8 @@ mod tests {
     #[test]
     fn input_that_will_not_read_stops_the_loop_with_its_error() {
         let (_dir, mut app, mut shown) = opened();
-        let (mut screen, _causes) = screen();
-        screen
-            .input
-            .fail(io::Error::other("the terminal went away"));
+        let (mut screen, keyboard, _causes) = screen();
+        keyboard.fail(io::Error::other("the terminal went away"));
 
         let next = screen.wake(&mut app, &mut shown, Vec::new(), Duration::ZERO);
 
@@ -326,7 +337,7 @@ mod tests {
     #[test]
     fn the_rows_are_dated_by_the_time_of_the_wake() {
         let (_dir, mut app, mut shown) = opened();
-        let (mut screen, _causes) = screen();
+        let (mut screen, _keyboard, _causes) = screen();
 
         screen
             .wake(
@@ -337,18 +348,18 @@ mod tests {
             )
             .unwrap();
 
-        assert!(shows(&screen, "3h ago"), "{:?}", screen.terminal.backend());
+        assert!(shows(&screen, "3h ago"), "{:?}", screen.backend());
     }
 
     #[test]
     fn a_key_typed_after_the_loop_took_all_the_input_wakes_the_loop() {
         let (_dir, mut app, mut shown) = opened();
-        let (mut screen, causes) = screen();
+        let (mut screen, keyboard, causes) = screen();
         screen
             .wake(&mut app, &mut shown, Vec::new(), Duration::ZERO)
             .unwrap();
 
-        screen.input.type_keys("j");
+        keyboard.type_keys("j");
 
         assert!(matches!(causes.try_recv(), Ok(Cause::Input)));
     }
