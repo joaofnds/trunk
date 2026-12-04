@@ -21,6 +21,8 @@ pub mod remote_tracking;
 pub mod repository;
 pub mod search;
 pub mod status;
+#[cfg(test)]
+mod test_repo;
 pub mod tracked_files;
 pub mod types;
 pub mod worktree;

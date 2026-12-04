@@ -13,53 +13,14 @@ use trunk_git::diff::{
 };
 use trunk_git::error::TrunkError;
 use trunk_git::repository::index_entry;
-use trunk_git::status::{STAGED_BITS, UNSTAGED_BITS, dirty_status_options};
+use trunk_git::status::{
+    Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
+};
 
-const fn classify_index(s: Status) -> Option<FileStatusType> {
-    if s.contains(Status::INDEX_NEW) {
-        return Some(FileStatusType::New);
-    }
-    if s.contains(Status::INDEX_RENAMED) {
-        return Some(FileStatusType::Renamed);
-    }
-    if s.contains(Status::INDEX_MODIFIED) {
-        return Some(FileStatusType::Modified);
-    }
-    if s.contains(Status::INDEX_DELETED) {
-        return Some(FileStatusType::Deleted);
-    }
-    if s.contains(Status::INDEX_TYPECHANGE) {
-        return Some(FileStatusType::Typechange);
-    }
-    if s.contains(Status::CONFLICTED) {
-        return Some(FileStatusType::Conflicted);
-    }
-    None
-}
-
-const fn classify_workdir(s: Status) -> Option<FileStatusType> {
-    if s.contains(Status::WT_NEW) {
-        return Some(FileStatusType::New);
-    }
-    if s.contains(Status::WT_MODIFIED) {
-        return Some(FileStatusType::Modified);
-    }
-    if s.contains(Status::WT_DELETED) {
-        return Some(FileStatusType::Deleted);
-    }
-    if s.contains(Status::WT_RENAMED) {
-        return Some(FileStatusType::Renamed);
-    }
-    if s.contains(Status::WT_TYPECHANGE) {
-        return Some(FileStatusType::Typechange);
-    }
-    None
-}
-
-fn status_file(path: &[u8], old_path: Option<&[u8]>, status: FileStatusType) -> FileStatus {
-    let old = old_path.filter(|old| *old != path);
-    let (path, path_bytes) = display_git_path(path);
-    let (old_path, old_path_bytes) = old.map_or((None, None), |old| {
+/// The staging list's row for `file`, its path shown as text where it is UTF-8.
+fn status_file(file: &ChangedFile) -> FileStatus {
+    let (path, path_bytes) = display_git_path(&file.path);
+    let (old_path, old_path_bytes) = file.old_path.as_deref().map_or((None, None), |old| {
         let (label, raw) = display_git_path(old);
         (Some(label), raw)
     });
@@ -68,18 +29,17 @@ fn status_file(path: &[u8], old_path: Option<&[u8]>, status: FileStatusType) -> 
         path_bytes,
         old_path,
         old_path_bytes,
-        status,
+        status: match file.change {
+            Change::New => FileStatusType::New,
+            Change::Modified => FileStatusType::Modified,
+            Change::Deleted => FileStatusType::Deleted,
+            Change::Renamed => FileStatusType::Renamed,
+            Change::Typechange => FileStatusType::Typechange,
+            Change::Conflicted => FileStatusType::Conflicted,
+        },
         can_take_sides: None,
         is_binary: false,
     }
-}
-
-/// Dirty entries with each staged rename paired into one, which is how the staging
-/// list and the uncommitted-changes counts both describe the tree.
-fn working_tree_status_options() -> StatusOptions {
-    let mut opts = dirty_status_options();
-    opts.renames_head_to_index(true);
-    opts
 }
 
 /// The working tree's staged, unstaged and untracked entries.
@@ -93,51 +53,25 @@ pub fn get_status_inner(
     state_map: &OpenRepos,
 ) -> Result<WorkingTreeStatus, TrunkError> {
     let repo = state_map.open(path)?;
-    let mut opts = working_tree_status_options();
-    let statuses = repo.statuses(Some(&mut opts))?;
+    let tree = working_tree(&repo)?;
 
-    let mut unstaged: Vec<FileStatus> = Vec::new();
-    let mut staged: Vec<FileStatus> = Vec::new();
-    let mut conflicted: Vec<FileStatus> = Vec::new();
-
-    for entry in statuses.iter() {
-        let status = entry.status();
-        if status.contains(Status::CONFLICTED) {
-            let mut file = status_file(entry.path_bytes(), None, FileStatusType::Conflicted);
-            if let Ok(path) = entry.path() {
+    let conflicted = tree
+        .conflicted
+        .iter()
+        .map(|file| {
+            let mut row = status_file(file);
+            if let Ok(path) = std::str::from_utf8(&file.path) {
                 let sides = super::merge_editor::check_text_sides(&repo, path);
-                file.can_take_sides = Some(sides.is_ok());
-                file.is_binary = sides.is_err_and(|e| e.code == "binary_conflict");
+                row.can_take_sides = Some(sides.is_ok());
+                row.is_binary = sides.is_err_and(|e| e.code == "binary_conflict");
             }
-            conflicted.push(file);
-            continue;
-        }
-
-        // A staged rename can have a subsequent unstaged edit. Each delta
-        // knows which side names the current path in its section.
-        if let Some(kind) = classify_index(status) {
-            let delta = entry.head_to_index();
-            let current = delta
-                .as_ref()
-                .and_then(|d| d.new_file().path_bytes())
-                .unwrap_or_else(|| entry.path_bytes());
-            let old = delta.as_ref().and_then(|d| d.old_file().path_bytes());
-            staged.push(status_file(current, old, kind));
-        }
-        if let Some(kind) = classify_workdir(status) {
-            let delta = entry.index_to_workdir();
-            let current = delta
-                .as_ref()
-                .and_then(|d| d.new_file().path_bytes())
-                .unwrap_or_else(|| entry.path_bytes());
-            let old = delta.as_ref().and_then(|d| d.old_file().path_bytes());
-            unstaged.push(status_file(current, old, kind));
-        }
-    }
+            row
+        })
+        .collect();
 
     Ok(WorkingTreeStatus {
-        unstaged,
-        staged,
+        unstaged: tree.unstaged.iter().map(status_file).collect(),
+        staged: tree.staged.iter().map(status_file).collect(),
         conflicted,
     })
 }
