@@ -3,6 +3,7 @@ pub mod detail;
 pub mod diff;
 #[cfg(test)]
 mod fixture;
+pub mod keymap;
 pub mod labels;
 pub mod loader;
 pub mod rails;
