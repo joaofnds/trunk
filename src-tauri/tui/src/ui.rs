@@ -1497,7 +1497,7 @@ mod tests {
             #[test]
             fn $name() {
                 let changes = uncommitted($conflicted);
-                let mut app = detail_app(Ok(Detail::Uncommitted(changes)));
+                let mut app = wip_app(changes);
                 app.apply(Action::FocusRight, 1);
                 $(app.apply($move, 1);)*
 
@@ -1533,7 +1533,7 @@ mod tests {
         ($($name:ident: [$($move:expr),*], $changeset:expr => $expected:expr,)*) => {$(
             #[test]
             fn $name() {
-                let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
+                let mut app = wip_app(uncommitted(Vec::new()));
                 app.apply(Action::FocusRight, 1);
                 $(app.apply($move, 1);)*
                 app.apply(Action::Open, 1);
@@ -1871,11 +1871,19 @@ mod tests {
         }
     }
 
-    /// The app with its detail pane shown, holding `read` for the selected row.
+    /// The app with its detail pane shown, holding `read` for the selected commit `c`.
     fn detail_app(read: Result<Detail, String>) -> App {
         let mut app = app();
         app.apply(Action::ToggleDetail, 1);
         app.show_detail(Selection::Commit("c".to_owned()), read);
+        app
+    }
+
+    /// The app on a worktree with uncommitted changes, its detail pane showing `changes`
+    /// for the selected WIP row.
+    fn wip_app(changes: Uncommitted) -> App {
+        let mut app = App::new("trunk".to_owned(), &Refs::default(), vec![commit()], true);
+        app.show_detail(Selection::Wip, Ok(Detail::Uncommitted(changes)));
         app
     }
 
@@ -2079,7 +2087,7 @@ mod tests {
 
     #[test]
     fn the_wip_row_lists_its_unstaged_files_then_its_staged_files() {
-        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
+        let mut app = wip_app(uncommitted(Vec::new()));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2105,7 +2113,7 @@ mod tests {
     fn the_wip_row_with_nothing_staged_still_lists_the_staged_files() {
         let mut nothing_staged = uncommitted(Vec::new());
         nothing_staged.staged.clear();
-        let mut app = detail_app(Ok(Detail::Uncommitted(nothing_staged)));
+        let mut app = wip_app(nothing_staged);
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2119,7 +2127,7 @@ mod tests {
     #[test]
     fn the_wip_row_lists_its_conflicts_first() {
         let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
-        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(conflicts))));
+        let mut app = wip_app(uncommitted(conflicts));
 
         let pane = detail_pane(&mut app, 30);
 
@@ -2140,7 +2148,7 @@ mod tests {
         let conflicts = vec![changed("both.rs", None, Status::Conflicted)];
         let mut beside_conflicts = uncommitted(conflicts);
         beside_conflicts.unstaged.clear();
-        let mut app = detail_app(Ok(Detail::Uncommitted(beside_conflicts)));
+        let mut app = wip_app(beside_conflicts);
 
         let pane = detail_pane(&mut app, 30).join("\n");
 
@@ -2149,7 +2157,7 @@ mod tests {
 
     #[test]
     fn the_selected_wip_file_is_highlighted_under_its_section() {
-        let mut app = detail_app(Ok(Detail::Uncommitted(uncommitted(Vec::new()))));
+        let mut app = wip_app(uncommitted(Vec::new()));
         app.apply(Action::NextPane, 1);
 
         app.apply(Action::Down, 1);

@@ -1229,6 +1229,21 @@ mod tests {
     }
 
     fn app() -> App {
+        let (refs, commits) = main_at_c();
+
+        App::new("repo".to_owned(), &refs, commits, false)
+    }
+
+    /// [`app`] with uncommitted changes in its worktree, so the WIP row above `c` is
+    /// selected.
+    fn wip_app() -> App {
+        let (refs, commits) = main_at_c();
+
+        App::new("repo".to_owned(), &refs, commits, true)
+    }
+
+    /// `main` at `c`, on `b`, on `a`, which `v1` tags.
+    fn main_at_c() -> (Refs, Vec<GraphCommit>) {
         let refs = Refs {
             head: Head::Branch("main".to_owned()),
             local: vec![Branch {
@@ -1246,7 +1261,7 @@ mod tests {
         };
         let commits = vec![commit("c", &["b"]), commit("b", &["a"]), commit("a", &[])];
 
-        App::new("repo".to_owned(), &refs, commits, false)
+        (refs, commits)
     }
 
     /// The app on five commits, top to bottom "feat: draw the graph", "fix: the footer",
@@ -1847,7 +1862,7 @@ mod tests {
     #[test]
     fn the_detail_shown_is_the_one_read_for_the_selection() {
         let mut app = app();
-        let read = Ok(Detail::Uncommitted(Uncommitted::default()));
+        let read = Ok(commit_c(vec![file("one")]));
 
         app.show_detail(Selection::Commit("c".to_owned()), read.clone());
 
@@ -1878,7 +1893,7 @@ mod tests {
 
     #[test]
     fn the_wip_read_again_keeps_the_selected_file_on_its_side() {
-        let mut app = app();
+        let mut app = wip_app();
         app.show_detail(Selection::Wip, Ok(wip(&["a"], &["a"])));
         app.apply(Action::NextPane, 10);
         app.apply(Action::Down, 10);
@@ -1893,7 +1908,7 @@ mod tests {
 
     #[test]
     fn the_wip_read_again_closes_the_diff_of_a_file_no_longer_on_its_side() {
-        let mut app = app();
+        let mut app = wip_app();
         app.show_detail(Selection::Wip, Ok(wip(&["a"], &[])));
         app.apply(Action::NextPane, 10);
         app.apply(Action::Open, 10);
@@ -1939,7 +1954,7 @@ mod tests {
 
     /// The app on the WIP row's files, `a` unstaged above `b` staged, the cursor on `a`.
     fn wip_files_app() -> App {
-        let mut app = app();
+        let mut app = wip_app();
         app.show_detail(Selection::Wip, Ok(wip(&["a"], &["b"])));
         app.apply(Action::NextPane, 10);
         app
@@ -1947,7 +1962,7 @@ mod tests {
 
     /// The app on the WIP row's files, the one listed being `c`, which has a conflict.
     fn conflicted_files_app() -> App {
-        let mut app = app();
+        let mut app = wip_app();
         let conflicted = Uncommitted {
             conflicted: vec![file("c")],
             ..Uncommitted::default()
