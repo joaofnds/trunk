@@ -65,6 +65,7 @@ const fn action(key: KeyEvent) -> Option<Action> {
         KeyCode::Char('u') if control => Some(Action::HalfPageUp),
         KeyCode::Char('q') => Some(Action::Close),
         KeyCode::Char('Q') => Some(Action::Quit),
+        KeyCode::Char('?') => Some(Action::Help),
         KeyCode::Esc => Some(Action::Back),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::Down),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::Up),
@@ -191,5 +192,12 @@ mod tests {
                 Some(Action::PreviousHunk)
             ]
         );
+    }
+
+    #[test]
+    fn a_question_mark_lists_the_keys() {
+        let question = KeyEvent::new(KeyCode::Char('?'), KeyModifiers::SHIFT);
+
+        assert_eq!(action(question), Some(Action::Help));
     }
 }

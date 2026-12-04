@@ -1,4 +1,5 @@
-//! Draws the app: tab bar, sidebar, graph pane or diff, detail pane and key hints.
+//! Draws the app: tab bar, sidebar, graph pane or diff, detail pane, key hints, and the
+//! list of every key over them when it is open.
 
 use ratatui::Frame;
 use ratatui::buffer::CellWidth;
@@ -15,6 +16,7 @@ use crate::rails::{self, Cell, Glyphs};
 use crate::{labels, theme};
 
 mod diff_pane;
+mod keys;
 
 const WIDE_TERMINAL: u16 = 120;
 const WIDE_SIDEBAR: u16 = 32;
@@ -139,6 +141,9 @@ pub fn draw(frame: &mut Frame<'_>, app: &mut App, now_minute: i64) {
         draw_detail(frame, app, &regions);
     }
     draw_hints(frame, app, regions.hints);
+    if app.help_shown() {
+        keys::draw(frame, area);
+    }
 }
 
 fn draw_tabs(frame: &mut Frame<'_>, app: &App, area: Rect) {
@@ -194,18 +199,7 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
 
     let mut spans = vec![Span::raw(" ")];
     let mut used = 1;
-    let back = app.diff_shown().then_some(("esc", "back"));
-    let hints = [
-        Some(("j/k", "move")),
-        Some(("tab", "pane")),
-        Some(("[", "sidebar")),
-        Some(("]", "detail")),
-        Some(("enter", "open")),
-        back,
-        Some(("g/G", "top/bottom")),
-        Some(("q", "quit")),
-    ];
-    for (keys, meaning) in hints.into_iter().flatten() {
+    for &(keys, meaning) in hints(app.focus) {
         let end = used + keys.chars().count() + 1 + meaning.chars().count();
         if end > room {
             break;
@@ -219,6 +213,42 @@ fn draw_hints(frame: &mut Frame<'_>, app: &App, area: Rect) {
     let bar = Style::new().bg(theme::RAISED);
     frame.render_widget(Paragraph::new(Line::from(spans)).style(bar), area);
     frame.render_widget(Paragraph::new(count), area);
+}
+
+/// The keys worth knowing in the focused pane, most needed first, since a narrow footer
+/// keeps only the first. `?` lists them all.
+const fn hints(focus: Focus) -> &'static [(&'static str, &'static str)] {
+    match focus {
+        Focus::Graph => &[
+            ("?", "keys"),
+            ("j/k", "move"),
+            ("enter", "files"),
+            ("h/l", "pane"),
+            ("[ ]", "hide"),
+            ("q", "quit"),
+        ],
+        Focus::Sidebar => &[
+            ("?", "keys"),
+            ("j/k", "move"),
+            ("enter", "show"),
+            ("esc", "back"),
+            ("h/l", "pane"),
+        ],
+        Focus::Detail => &[
+            ("?", "keys"),
+            ("j/k", "file"),
+            ("enter", "diff"),
+            ("esc", "back"),
+            ("h/l", "pane"),
+        ],
+        Focus::Diff => &[
+            ("?", "keys"),
+            ("j/k", "scroll"),
+            ("J/K", "file"),
+            ("}/{", "hunk"),
+            ("esc", "back"),
+        ],
+    }
 }
 
 fn draw_sidebar(frame: &mut Frame<'_>, app: &mut App, area: Rect) {
@@ -975,12 +1005,14 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
+/// The selected line's background in `pane`: strong while it has the focus, and in the
+/// files while the selected file's diff has it, since that is the file being read.
 const fn selection(focus: Focus, pane: Focus) -> Color {
     if matches!(
         (focus, pane),
         (Focus::Graph, Focus::Graph)
             | (Focus::Sidebar, Focus::Sidebar)
-            | (Focus::Detail, Focus::Detail)
+            | (Focus::Detail | Focus::Diff, Focus::Detail)
     ) {
         theme::SELECTED
     } else {
@@ -1200,9 +1232,59 @@ mod tests {
         assert_eq!(
             (footer(54), footer(53)),
             (
-                " j/k move   tab pane   [ sidebar   ] detail  1 commit".to_owned(),
-                " j/k move   tab pane   [ sidebar            1 commit".to_owned()
+                " ? keys   j/k move   enter files   h/l pane  1 commit".to_owned(),
+                " ? keys   j/k move   enter files            1 commit".to_owned()
             )
+        );
+    }
+
+    fn footer(app: &mut App) -> String {
+        screen(app, 132, 12)[11].clone()
+    }
+
+    #[test]
+    fn the_footer_on_the_graph_offers_the_files_and_quitting() {
+        let hints = footer(&mut app());
+
+        assert!(
+            hints.starts_with(" ? keys   j/k move   enter files   h/l pane   [ ] hide   q quit "),
+            "{hints:?}"
+        );
+    }
+
+    #[test]
+    fn the_footer_in_the_sidebar_offers_showing_the_refs_commit() {
+        let mut app = app();
+        app.apply(Action::FocusLeft, 1);
+
+        let hints = footer(&mut app);
+
+        assert!(
+            hints.starts_with(" ? keys   j/k move   enter show   esc back   h/l pane "),
+            "{hints:?}"
+        );
+    }
+
+    #[test]
+    fn the_footer_in_the_files_offers_the_diff() {
+        let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
+        app.apply(Action::FocusRight, 1);
+
+        let hints = footer(&mut app);
+
+        assert!(
+            hints.starts_with(" ? keys   j/k file   enter diff   esc back   h/l pane "),
+            "{hints:?}"
+        );
+    }
+
+    #[test]
+    fn the_footer_in_the_diff_offers_the_files_and_hunks() {
+        let hints = footer(&mut diff_app(Ok(sample_diff())));
+
+        assert!(
+            hints.starts_with(" ? keys   j/k scroll   J/K file   }/{ hunk   esc back "),
+            "{hints:?}"
         );
     }
 
@@ -1750,6 +1832,33 @@ mod tests {
         assert_eq!(style_of(&mut app, "new.rs").bg, Some(theme::SELECTED));
     }
 
+    /// The style `text` starts with in the detail pane, columns 92 on of a 132-cell
+    /// screen.
+    fn style_in_the_detail_pane(app: &mut App, text: &str) -> Style {
+        let mut terminal = Terminal::new(TestBackend::new(132, 12)).unwrap();
+        terminal.draw(|frame| draw(frame, app, NOW_MINUTE)).unwrap();
+        let buffer = terminal.backend().buffer();
+
+        let (x, y) = (0..12)
+            .find_map(|y| {
+                let line: String = (92..132).map(|x| buffer[(x, y)].symbol()).collect();
+                line.find(text)
+                    .map(|at| (92 + line[..at].chars().count(), y))
+            })
+            .unwrap_or_else(|| panic!("{text:?} is not in the detail pane"));
+        buffer[(u16::try_from(x).unwrap(), y)].style()
+    }
+
+    #[test]
+    fn the_file_whose_diff_has_the_focus_stays_highlighted_in_the_files() {
+        let mut app = diff_app(Ok(sample_diff()));
+
+        assert_eq!(
+            style_in_the_detail_pane(&mut app, "app.rs").bg,
+            Some(theme::SELECTED)
+        );
+    }
+
     #[test]
     fn selecting_the_last_file_scrolls_the_detail_pane_just_far_enough_to_show_it() {
         let mut app = detail_app(Ok(Detail::Commit(detail_commit(), detail_changes())));
@@ -1871,7 +1980,7 @@ mod tests {
         assert_eq!(
             graph[1..7],
             [
-                " DIFF   M  app.rs src",
+                " DIFF   M  app.rs src                                 1/3",
                 "@@ -9,3 +9,3 @@ fn main()",
                 "▎  9  9  let a = 1;",
                 "▎ 10     let b = 2;",
@@ -1971,7 +2080,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_name_too_long_for_the_diff_title_ends_at_the_panes_edge() {
+    fn a_file_name_too_long_for_the_diff_title_ends_before_its_position() {
         let mut app = detail_app(Ok(Detail::Commit(
             detail_commit(),
             Changes {
@@ -1989,7 +2098,7 @@ mod tests {
 
         let pane = graph_pane(&mut app, 12);
 
-        assert!(pane[1].ends_with('…'), "{:?}", pane[1]);
+        assert!(pane[1].ends_with("… 1/1 "), "{:?}", pane[1]);
     }
 
     #[test]
@@ -2042,6 +2151,26 @@ mod tests {
         let pane = graph_pane(&mut app, 12);
 
         assert!(pane[2].starts_with("@@ -40,3"), "{pane:?}");
+    }
+
+    #[test]
+    fn the_key_list_shows_over_the_panes() {
+        let mut app = app();
+        app.apply(Action::Help, 1);
+
+        let screen = screen(&mut app, 132, 30);
+
+        assert!(line_with(&screen, "J/K").contains("next or previous file"));
+    }
+
+    #[test]
+    fn the_diff_header_counts_which_file_it_shows() {
+        let mut app = diff_app(Ok(sample_diff()));
+        app.apply(Action::NextFile, 1);
+
+        let pane = graph_pane(&mut app, 12);
+
+        assert!(pane[1].ends_with(" 2/3 "), "{:?}", pane[1]);
     }
 
     #[test]

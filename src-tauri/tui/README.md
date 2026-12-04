@@ -12,6 +12,9 @@ mise exec -- cargo run -- /path/to/repo   # defaults to the current directory
 
 The terminal needs truecolor (24-bit) support and a font with the box-drawing characters.
 
+Enter goes from a commit to its files and from a file to its diff, and Esc backs out
+the same way. The footer shows the keys for the pane you are in.
+
 | Keys | Does |
 |------|------|
 | `j` `k`, arrows | Move the selection, the detail pane's file cursor, or scroll the diff, in whichever pane has focus |
@@ -28,6 +31,7 @@ The terminal needs truecolor (24-bit) support and a font with the box-drawing ch
 | Esc | Back out one level: from the diff to the files, from the files or the sidebar to the graph |
 | `q` | Back out as Esc does, and quit from the graph |
 | `Q`, Ctrl-c | Quit |
+| `?` | List every key; any key closes the list |
 
 To see one frame without a terminal, as text or as HTML:
 

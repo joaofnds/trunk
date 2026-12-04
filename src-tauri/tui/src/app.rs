@@ -54,6 +54,8 @@ pub enum Action {
     Back,
     /// Backs out as [`Action::Back`] does, and quits from the graph.
     Close,
+    /// Lists every key until the next key.
+    Help,
     Quit,
 }
 
@@ -144,6 +146,8 @@ pub struct App {
     pub detail_file: usize,
     /// The first line of the diff shown. Drawing clamps it to the diff's length.
     pub diff_offset: usize,
+    /// Whether the list of every key is open over the panes.
+    help: bool,
     pub quit: bool,
 }
 
@@ -177,6 +181,7 @@ impl App {
                 detail: true,
                 diff: false,
             },
+            help: false,
             detail: None,
             diff: None,
             graph_row: 0,
@@ -255,6 +260,11 @@ impl App {
             Some(Ok(Detail::Uncommitted(changes) | Detail::Commit(_, changes))) => &changes.files,
             Some(Err(_)) | None => &[],
         }
+    }
+
+    #[must_use]
+    pub const fn help_shown(&self) -> bool {
+        self.help
     }
 
     #[must_use]
@@ -337,7 +347,13 @@ impl App {
 
     /// Applies `action`, where a page is `page` rows of the focused pane.
     pub fn apply(&mut self, action: Action, page: usize) {
+        if self.help {
+            self.help = false;
+            self.quit = action == Action::Quit;
+            return;
+        }
         match action {
+            Action::Help => self.help = true,
             Action::Quit => self.quit = true,
             Action::NextPane => self.focus = self.next_pane(true),
             Action::PreviousPane => self.focus = self.next_pane(false),
@@ -587,6 +603,7 @@ fn moved(current: usize, action: Action, len: usize, page: usize) -> usize {
         | Action::PreviousHunk
         | Action::Back
         | Action::Close
+        | Action::Help
         | Action::Quit => current,
     }
 }
@@ -837,6 +854,27 @@ mod tests {
         app.apply(Action::HalfPageUp, 1);
 
         assert_eq!((down, app.graph_row), (2, 1));
+    }
+
+    #[test]
+    fn the_key_list_closes_on_the_next_key_which_does_nothing_else() {
+        let mut app = app();
+
+        app.apply(Action::Help, 10);
+        let opened = app.help_shown();
+        app.apply(Action::Down, 10);
+
+        assert_eq!((opened, app.help_shown(), app.graph_row), (true, false, 0));
+    }
+
+    #[test]
+    fn quitting_from_the_key_list_quits() {
+        let mut app = app();
+        app.apply(Action::Help, 10);
+
+        app.apply(Action::Quit, 10);
+
+        assert!(app.quit);
     }
 
     #[test]

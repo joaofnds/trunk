@@ -30,7 +30,13 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         }
     };
 
-    frame.render_widget(Paragraph::new(header(app, width)), regions.graph_header);
+    let position = position(app);
+    let room = width.saturating_sub(position.len());
+    frame.render_widget(Paragraph::new(header(app, room)), regions.graph_header);
+    frame.render_widget(
+        Paragraph::new(Line::styled(position, Style::new().fg(theme::TEXT_SUBTLE)).right_aligned()),
+        regions.graph_header,
+    );
 
     let height = usize::from(regions.graph_rows.height);
     app.diff_offset = app.diff_offset.min(lines.len().saturating_sub(height));
@@ -40,6 +46,17 @@ pub(super) fn draw(frame: &mut Frame<'_>, app: &mut App, regions: &Regions) {
         .take(height)
         .collect();
     frame.render_widget(Paragraph::new(shown), regions.graph_rows);
+}
+
+/// Which of the detail's files the diff is of, as ` 2/4 `, so stepping through them
+/// shows where you are.
+fn position(app: &App) -> String {
+    let files = app.detail_files().len();
+    if files == 0 {
+        return String::new();
+    }
+
+    format!(" {}/{files} ", app.detail_file + 1)
 }
 
 /// The pane's title, accented while it has the focus as the detail pane's is, then the
