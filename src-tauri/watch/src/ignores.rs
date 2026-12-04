@@ -77,12 +77,9 @@ impl Ignores {
     }
 }
 
-/// Whether `repo` is set to compare paths without regard to case, read from a snapshot
-/// of its configuration. libgit2 1.9.7 crashes the process reading a value from a live
-/// configuration whose file stopped parsing after it loaded; a snapshot returns the
-/// parse error.
+/// Whether `repo` is set to compare paths without regard to case.
 fn ignore_case(repo: &Repository) -> Result<bool, git2::Error> {
-    repo.config()?.snapshot()?.get_bool("core.ignoreCase")
+    repo.config()?.get_bool("core.ignoreCase")
 }
 
 impl IgnoreView<'_> {
@@ -411,6 +408,18 @@ mod tests {
         set_config(&dir, "core.ignoreCase", "maybe");
 
         let error = answers_for(&dir).view().err().map(|error| error.class());
+
+        assert_eq!(error, Some(ErrorClass::Config));
+    }
+
+    #[test]
+    fn reports_the_configuration_error_batch_after_batch_while_it_will_not_parse() {
+        let dir = ignoring_build_output();
+        let mut answers = watching(&dir);
+        fs::write(dir.path().join(".git/config"), "[core\n").unwrap();
+        drop(answers.view());
+
+        let error = answers.view().err().map(|error| error.class());
 
         assert_eq!(error, Some(ErrorClass::Config));
     }
