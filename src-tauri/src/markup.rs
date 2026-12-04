@@ -90,7 +90,6 @@ fn sanitize(html: &str) -> String {
         .add_tags(["span", "input"])
         .add_tag_attributes("input", ["checked", "disabled"])
         .set_tag_attribute_value("input", "type", "checkbox")
-        .add_tag_attributes("td", ["colspan"])
         .add_url_schemes(["trunk-asset"])
         .add_allowed_classes("span", SYN_CLASSES.iter().copied())
         .add_allowed_classes("tr", MD_TINT_CLASSES.iter().copied())
@@ -201,6 +200,17 @@ mod tests {
         let sanitized = sanitized_within(rendered.clone());
 
         assert_eq!(sanitized, Some(rendered));
+    }
+
+    #[test]
+    fn a_fold_note_keeps_its_span_across_a_table() {
+        let note = format!(
+            r#"<table><tbody><tr class="{FOLD_NOTE_CLASS}"><td colspan="3">2 rows hidden</td></tr></tbody></table>"#
+        );
+
+        let sanitized = Markup::sanitized(&note);
+
+        assert_eq!(&*sanitized, note);
     }
 
     macro_rules! draws_a_checkbox {
