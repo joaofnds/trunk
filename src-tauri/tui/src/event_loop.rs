@@ -126,7 +126,7 @@ where
             }
         }
 
-        while let Some(job) = self.apply_input(app)? {
+        while let Some(job) = self.apply_input(app, repo)? {
             match job {
                 Job::Edit(edit) => self.edit(app, repo.root(), edit)?,
                 Job::Staging(staging) => repo.stage(app, staging),
@@ -152,7 +152,13 @@ where
     /// applied, until the reader quits or asks for a job, which it returns, so the keys
     /// after it act on what the job leaves: crossterm's stream starts reading the
     /// terminal when a take finds nothing ready, and the editor needs no read pending.
-    fn apply_input(&mut self, app: &mut App) -> Result<Option<Job>, Fault<B::Error>> {
+    /// After each key it reads from `repo` what the app then wants shown, so a key typed
+    /// ahead acts on the detail and the diff of where the keys before it moved.
+    fn apply_input(
+        &mut self,
+        app: &mut App,
+        repo: &loader::Repo,
+    ) -> Result<Option<Job>, Fault<B::Error>> {
         let mut context = Context::from_waker(&self.waker);
 
         while !app.quit
@@ -161,6 +167,7 @@ where
             if let Event::Key(key) = event.map_err(Fault::Input)? {
                 let size = self.terminal.size().map_err(Fault::Screen)?;
                 keymap::press(app, key, Rect::new(0, 0, size.width, size.height));
+                repo.show_wanted(app);
                 if let Some(job) = app.take_job() {
                     return Ok(Some(job));
                 }

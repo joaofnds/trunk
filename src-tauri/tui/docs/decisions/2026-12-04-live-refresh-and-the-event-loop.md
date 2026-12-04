@@ -107,9 +107,10 @@ real clocks (`Instant::now` and `elapsed`, `SystemTime::now` and `elapsed`) and
 The loop blocks on a channel. crossterm's `EventStream` sends to it, through the waker
 the loop gives the stream, when terminal input is ready, and the watcher's thread sends
 when the repository changed. The wait ends at the next minute at the latest, when the
-rows' relative dates change. On each wake the loop takes one event from the stream and
-applies it, then takes the next, until the stream has none ready; then it reloads if the
-repository changed, and draws once.
+rows' relative dates change. On each wake the loop takes one event from the stream,
+applies it and reads the detail and the diff the app then wants shown, so a key typed
+ahead acts on where the keys before it moved; then it takes the next, until the stream
+has none ready; then it reloads if the repository changed, and draws once.
 
 The stream's thread reads the terminal only between a poll that found nothing ready and
 the wake that follows it. The loop hands the terminal to the editor while it applies an

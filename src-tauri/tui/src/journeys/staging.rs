@@ -103,6 +103,16 @@ fn a_second_s_typed_ahead_stages_the_file_that_moved_up_under_the_cursor() {
 }
 
 #[test]
+fn s_typed_ahead_after_leaving_the_wip_row_stages_nothing() {
+    let mut session = both_files_edited();
+
+    session.type_ahead("jls");
+
+    let staged = crate::detail::uncommitted(&session.repo).unwrap().staged;
+    assert!(staged.is_empty(), "{staged:?}\n{}", session.dump());
+}
+
+#[test]
 fn s_while_another_git_holds_the_index_says_why_nothing_moved() {
     let mut session = both_files_edited();
     session.press("<enter>");
