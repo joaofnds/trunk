@@ -24,6 +24,7 @@ use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::Role;
 
+use super::TIME_FOR_SESSIONS;
 use super::accounts::{Directory, OthersSignIn};
 use super::door::{self, Refused};
 use super::last_exit;
@@ -40,12 +41,6 @@ const TIME_FOR_THE_ACCOUNTS: Duration = Duration::from_secs(5);
 /// How long the Tailscale client is given to say how this machine stands. It answers
 /// from the daemon beside it, so one that takes longer is stuck.
 const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
-
-/// How long sessions told to end are given before a listener whose Trunk was
-/// updated starts the new one anyway. launchd gives a listener told to stop as long,
-/// and a session still running then ends once its command answers, when it finds
-/// its viewer gone.
-const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
 
 /// What the listener waits on with a bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

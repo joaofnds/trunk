@@ -40,6 +40,14 @@ use output::Output;
 use trunk_git::error::TrunkError;
 use wire::{Refusal, Request};
 
+/// How long a listener's sessions are given to end once it stops listening.
+///
+/// launchd waits as long for a listener told to stop before it kills it, and a
+/// listener whose Trunk was updated waits as long before it starts the new one. A
+/// session still running then ends once its command answers, when it finds its
+/// viewer gone.
+pub const TIME_FOR_SESSIONS: Duration = Duration::from_secs(30);
+
 /// The port of Trunk's Serve mapping, the same on every machine.
 pub const SERVE_PORT: u16 = 47801;
 
