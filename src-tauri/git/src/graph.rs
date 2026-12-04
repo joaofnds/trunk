@@ -1,3 +1,4 @@
+use crate::commit::{Signature, body, summary};
 use crate::error::TrunkError;
 use crate::graph_input::{CommitFacts, GraphSnapshot, GraphSource, RefVisibility};
 use crate::placement::PlacementInput;
@@ -96,17 +97,13 @@ struct WalkedCommit {
 impl WalkedCommit {
     fn read(repo: &git2::Repository, oid: git2::Oid) -> Result<Arc<Self>, TrunkError> {
         let commit = repo.find_commit(oid)?;
-        let author = commit.author();
+        let author = Signature::of(&commit.author());
         let facts = CommitFacts {
-            summary: commit.summary().ok().flatten().unwrap_or("").to_owned(),
-            body: commit
-                .body()
-                .ok()
-                .flatten()
-                .map(std::borrow::ToOwned::to_owned),
-            author_name: author.name().unwrap_or("").to_owned(),
-            author_email: author.email().unwrap_or("").to_owned(),
-            author_timestamp: author.when().seconds(),
+            summary: summary(&commit),
+            body: body(&commit),
+            author_name: author.name,
+            author_email: author.email,
+            author_timestamp: author.time,
         };
 
         Ok(Arc::new(Self {

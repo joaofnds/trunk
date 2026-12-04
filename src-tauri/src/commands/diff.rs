@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use trunk_git::blob_reader;
+use trunk_git::commit::Commit;
 use trunk_git::diff::{
     DiffRequestOptions, Hunk, Line, Origin, apply_request_options, commit_diff, detect_renames,
     file_index, new_diff_options, staged_view_diff, unstaged_view_diff, workdir_diff_opts,
@@ -816,22 +817,22 @@ pub fn get_commit_detail_inner(
     let repo = state_map.open(path)?;
     let oid =
         git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
-    let commit = repo.find_commit(oid)?;
-    let author = commit.author();
-    let committer = commit.committer();
+    let commit = Commit::of(&repo.find_commit(oid)?);
+    let oid = commit.oid.to_string();
+
     Ok(CommitDetail {
-        oid: commit.id().to_string(),
-        short_oid: commit.id().to_string()[..7].to_owned(),
-        summary: commit.summary().ok().flatten().unwrap_or("").to_owned(),
-        body: commit.body().ok().flatten().map(str::to_owned),
-        message: String::from_utf8_lossy(commit.message_bytes()).into_owned(),
-        author_name: author.name().unwrap_or("").to_owned(),
-        author_email: author.email().unwrap_or("").to_owned(),
-        author_timestamp: author.when().seconds(),
-        committer_name: committer.name().unwrap_or("").to_owned(),
-        committer_email: committer.email().unwrap_or("").to_owned(),
-        committer_timestamp: committer.when().seconds(),
-        parent_oids: commit.parent_ids().map(|id| id.to_string()).collect(),
+        short_oid: oid[..7].to_owned(),
+        oid,
+        summary: commit.summary,
+        body: commit.body,
+        message: commit.message,
+        author_name: commit.author.name,
+        author_email: commit.author.email,
+        author_timestamp: commit.author.time,
+        committer_name: commit.committer.name,
+        committer_email: commit.committer.email,
+        committer_timestamp: commit.committer.time,
+        parent_oids: commit.parents.iter().map(ToString::to_string).collect(),
     })
 }
 

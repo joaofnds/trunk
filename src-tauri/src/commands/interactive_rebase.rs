@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 use std::collections::HashSet;
 use tauri::{AppHandle, Emitter, Runtime, State};
+use trunk_git::commit::{Signature, summary};
 use trunk_git::error::TrunkError;
 use trunk_git::remote_tracking::{Remotes, is_remote_head_alias};
 
@@ -109,8 +110,8 @@ pub fn get_rebase_todo_inner(
             RebaseTodoItem {
                 short_oid: oid_str.chars().take(7).collect(),
                 oid: oid_str,
-                summary: commit.summary().ok().flatten().unwrap_or("").to_owned(),
-                author_name: commit.author().name().unwrap_or("").to_owned(),
+                summary: summary(commit),
+                author_name: Signature::of(&commit.author()).name,
                 author_timestamp: commit.time().seconds(),
             }
         })
