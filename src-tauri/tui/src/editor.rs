@@ -27,8 +27,8 @@ impl Settings {
         repo: &Repository,
         environment: impl Fn(&str) -> Option<String>,
     ) -> Result<Self, git2::Error> {
-        let core_editor = match repo.config()?.snapshot()?.get_string("core.editor") {
-            Ok(editor) => Some(editor),
+        let core_editor = match repo.config()?.snapshot()?.get_str("core.editor") {
+            Ok(editor) => Some(editor.to_owned()),
             Err(error) if error.code() == ErrorCode::NotFound => None,
             Err(error) => return Err(error),
         };

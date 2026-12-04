@@ -187,7 +187,9 @@ typed ahead for the app. An editor that cannot start, or ends with a failure, le
 status in the footer. So does a configuration that will not read, as git stops rather
 than choose an editor without it. The configuration is read from a snapshot, because
 libgit2 1.9.7 faults reading a live configuration whose file stopped parsing after it
-loaded, where a snapshot returns the parse error.
+loaded, where a snapshot returns the parse error. A clippy rule refuses
+`Config::get_string`, the read that faults; `get_str` reads the snapshot instead, and
+refuses a live configuration on every read rather than only when its file breaks.
 
 With the diff open, the file opens at the line under the diff's cursor, passed in the form
 the editor understands: `+N` for the vi family, Emacs, nano, micro and kakoune,
