@@ -131,19 +131,12 @@ mod tests {
     use git2::Repository;
     use trunk_git::diff::Hunk;
     use trunk_git::staging::stage_paths;
+    use trunk_git::test_repo::{conflict, fixture, replace_with_a_directory, stage};
 
     use super::{Part, Refusal, Staging};
     use crate::detail::{ChangedFile, Changeset, Status, Uncommitted, uncommitted};
     use crate::diff;
-    use crate::fixture::{commit_files, conflict, fixture, stage};
-
-    /// Puts a directory holding the file `nested` where the file `name` was.
-    fn replace_with_a_directory(workdir: &Path, name: &str) {
-        let item = workdir.join(name);
-        fs::remove_file(&item).unwrap();
-        fs::create_dir(&item).unwrap();
-        fs::write(item.join("nested"), "new\n").unwrap();
-    }
+    use crate::fixture::commit_files;
 
     /// Thirty numbered lines, each one in `rewritten` reading "rewritten" after its number.
     fn numbered(rewritten: &[u32]) -> String {
@@ -229,9 +222,9 @@ mod tests {
 
     #[test]
     fn staging_a_file_that_would_drop_another_path_is_refused_as_colliding() {
-        let (dir, repo) = fixture();
+        let (_dir, repo) = fixture();
         commit_files(&repo, &[("item", Some("1\n"))], "first");
-        replace_with_a_directory(dir.path(), "item");
+        replace_with_a_directory(&repo, "item");
 
         let staged = Staging::Stage(Part::File("item/nested".into())).run(&repo);
 

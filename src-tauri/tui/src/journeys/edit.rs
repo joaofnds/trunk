@@ -1,11 +1,12 @@
 //! Journeys where the reader opens a file in their editor and comes back to the app.
 
 use tempfile::TempDir;
+use trunk_git::test_repo::fixture;
 
 use super::{Session, session, two_files_changed};
 use crate::app::EditorFailure;
 use crate::fake_editor::{Opened, exited_with};
-use crate::fixture::{commit_files, fixture};
+use crate::fixture::commit_files;
 
 #[test]
 fn e_on_a_file_opens_it_in_the_editor() {

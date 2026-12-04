@@ -245,11 +245,12 @@ mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
     use tempfile::TempDir;
+    use trunk_git::test_repo::fixture;
 
     use super::{Cause, Fault, Next, Screen};
     use crate::app::App;
     use crate::fake_editor::FakeEditor;
-    use crate::fixture::{commit_files, fixture};
+    use crate::fixture::commit_files;
     use crate::keyboard::Keyboard;
     use crate::loader;
 

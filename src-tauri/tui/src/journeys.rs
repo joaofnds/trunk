@@ -9,11 +9,12 @@ use git2::Repository;
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use tempfile::TempDir;
+use trunk_git::test_repo::fixture;
 
 use crate::app::{App, EditorFailure, Entry, Row};
 use crate::event_loop::{Cause, Screen};
 use crate::fake_editor::{FakeEditor, Opened};
-use crate::fixture::{commit_files, fixture, signature};
+use crate::fixture::{commit_files, signature};
 use crate::keyboard::{self, Keyboard};
 use crate::loader;
 use crate::watch::{Report, WatchError};

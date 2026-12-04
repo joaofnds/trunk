@@ -290,11 +290,13 @@ fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
 mod tests {
     use std::fs;
 
+    use trunk_git::test_repo::{conflict, fixture, stage, stage_move};
+
     use super::{
         ChangedFile, Changes, Detail, RepoPath, Selection, Status, Uncommitted, commit, read,
         uncommitted,
     };
-    use crate::fixture::{commit_files, conflict, fixture, stage, stage_move};
+    use crate::fixture::commit_files;
 
     fn file(path: &str, status: Status) -> ChangedFile {
         ChangedFile {

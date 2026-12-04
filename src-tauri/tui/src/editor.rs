@@ -133,8 +133,9 @@ mod tests {
     use std::path::Path;
     use std::process::Command;
 
+    use trunk_git::test_repo::fixture;
+
     use super::Settings;
-    use crate::fixture::fixture;
 
     fn arguments_of(command: &Command) -> Vec<String> {
         command

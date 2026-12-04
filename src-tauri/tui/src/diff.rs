@@ -142,12 +142,11 @@ mod tests {
     use std::fs;
 
     use trunk_git::diff::{Hunk, Line, Origin};
+    use trunk_git::test_repo::{conflict, fixture, stage};
 
     use super::{FileDiff, read, text};
     use crate::detail::{self, Changeset};
-    use crate::fixture::{
-        commit_files, conflict, diff_line as line, fixture, hunk, stage, stage_unwritten,
-    };
+    use crate::fixture::{commit_files, diff_line as line, hunk, stage_unwritten};
 
     /// Two hunks: the first keeps line 4, deletes a line and adds line 5; the second
     /// keeps line 20. Drawn, they are rows 0 to 4 and 5 to 6.

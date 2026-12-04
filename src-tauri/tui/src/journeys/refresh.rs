@@ -4,11 +4,11 @@
 use std::path::{Path, PathBuf};
 
 use git2::Repository;
+use trunk_git::test_repo::{fixture, stage};
 
 use super::{Session, two_files_changed};
 use crate::app::{Entry, Row};
 use crate::detail::{Detail, Status};
-use crate::fixture::{fixture, stage};
 
 #[test]
 fn a_wake_for_the_next_minute_does_not_read_the_repository_again() {

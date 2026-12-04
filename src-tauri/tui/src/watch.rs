@@ -227,6 +227,7 @@ mod tests {
 
     use git2::Repository;
     use tempfile::TempDir;
+    use trunk_git::test_repo::fixture;
     use trunk_watch::changes::{Changes, Paths};
     use trunk_watch::git_dirs::GitDirs;
     use trunk_watch::ignores::Ignores;
@@ -234,7 +235,7 @@ mod tests {
     use trunk_watch::writers::Writers;
 
     use super::{Follower, Reach, reach};
-    use crate::fixture::{commit_files, fixture};
+    use crate::fixture::commit_files;
 
     /// A repository ignoring `target/`, with `src.rs` committed, and its canonical path.
     fn ignoring_target() -> (TempDir, Repository, PathBuf) {
