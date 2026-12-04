@@ -5755,6 +5755,7 @@ dependencies = [
  "trunk-git",
  "trunk-review",
  "trunk-update-release",
+ "trunk-watch",
  "two-face",
  "windows-sys 0.61.2",
  "yaml-rust",
@@ -5808,6 +5809,14 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "trunk-watch"
+version = "0.1.0"
+dependencies = [
+ "git2",
  "tempfile",
 ]
 

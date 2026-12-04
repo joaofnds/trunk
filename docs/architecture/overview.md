@@ -36,6 +36,7 @@
 │  src-tauri/src/commands/ — one file per domain (12 command modules)  │
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
+│  src-tauri/watch/src/ — what a changed path is to the repository     │
 │  src-tauri/src/state.rs — Tauri-managed shared state (Mutex-wrapped) │
 │  src-tauri/src/watcher.rs — notify-based fs watcher                  │
 │  src-tauri/src/shell_env.rs — macOS PATH resolution                  │
@@ -161,6 +162,13 @@
 - Contains: `reviewdb/` (the SQLite store), `doc.rs` (the review document renderer), `resolution.rs` (whether a comment still resolves against the repository), `range.rs` (review session ranges), `snapshot.rs` (the dangling commit a review of uncommitted work is made against, and the ref that pins it), `types.rs` (the review vocabulary and session schema)
 - Depends on: `trunk-git`, `rusqlite`. Not on Tauri or syntax highlighting, which its manifest does not list
 - Used by: `src-tauri/src/commands/review.rs`, `src-tauri/src/cli/`
+
+**Watch Layer:**
+- Purpose: What the filesystem watch needs to know about a repository, apart from how the app tells anyone, shared with trunk-tui's watch
+- Location: `src-tauri/watch/src/`, the `trunk-watch` crate
+- Contains: `git_dirs.rs` (a worktree's git directories and what a changed path under them is: bookkeeping, refs, the index, or the worktree), `roots.rs` (the paths a watch registers and the forms its reports name the worktree by)
+- Depends on: `git2`. Not on Tauri, which its manifest does not list
+- Used by: `src-tauri/src/watcher.rs`
 
 **Managed State Layer:**
 - Purpose: Cross-command shared state, Tauri-managed singletons

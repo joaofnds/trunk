@@ -10,6 +10,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tokio::sync::oneshot;
 use trunk_git::error::TrunkError;
 use trunk_git::write_gate::GateKey;
+use trunk_watch::git_dirs::{GitDirs, PathKind};
+use trunk_watch::roots::{root_forms, watched_paths};
 
 /// The `repo-changed` payload.
 ///
@@ -105,94 +107,6 @@ impl RepoChanged {
             command_completed: false,
         }
     }
-}
-
-#[derive(Clone)]
-struct GitDirectories {
-    private: PathBuf,
-    common: PathBuf,
-}
-
-impl GitDirectories {
-    fn of(repo: &git2::Repository) -> Option<Self> {
-        Some(Self {
-            private: repo.path().canonicalize().ok()?,
-            common: repo.commondir().canonicalize().ok()?,
-        })
-    }
-
-    fn classify(&self, path: &Path) -> GitChange {
-        if self.private != self.common
-            && !path.starts_with(&self.private)
-            && let Ok(relative) = path.strip_prefix(&self.common)
-        {
-            let relative = relative.to_string_lossy().replace('\\', "/");
-            if matches!(
-                relative.as_str(),
-                "HEAD"
-                    | "index"
-                    | "MERGE_HEAD"
-                    | "MERGE_MSG"
-                    | "MERGE_MODE"
-                    | "AUTO_MERGE"
-                    | "COMMIT_EDITMSG"
-                    | "REBASE_HEAD"
-                    | "CHERRY_PICK_HEAD"
-                    | "REVERT_HEAD"
-                    | "BISECT_LOG"
-                    | "BISECT_START"
-                    | "SQUASH_MSG"
-            ) || relative.starts_with("rebase-merge/")
-                || relative == "rebase-merge"
-                || relative.starts_with("rebase-apply/")
-                || relative == "rebase-apply"
-                || relative.starts_with("sequencer/")
-                || relative == "sequencer"
-                || relative.starts_with("refs/bisect/")
-                || relative.starts_with("refs/worktree/")
-                || relative.starts_with("refs/rewritten/")
-            {
-                return GitChange::Bookkeeping;
-            }
-        }
-        let relative = path
-            .strip_prefix(&self.private)
-            .or_else(|_| path.strip_prefix(&self.common));
-        let Ok(relative) = relative else {
-            return GitChange::Worktree;
-        };
-        let relative = relative.to_string_lossy().replace('\\', "/");
-        // Stashes change the worktree's graph placement and WIP context. They
-        // must remain observable while remote authentication is still blocked.
-        if relative == "refs/stash" || relative == "logs/refs/stash" {
-            return GitChange::Worktree;
-        }
-        if relative == "FETCH_HEAD"
-            || relative == "ORIG_HEAD"
-            || relative == "objects"
-            || relative.starts_with("objects/")
-            || relative == "logs"
-            || relative.starts_with("logs/")
-            || std::path::Path::new(&relative).extension() == Some(std::ffi::OsStr::new("lock"))
-        {
-            return GitChange::Bookkeeping;
-        }
-        if relative == "refs" || relative.starts_with("refs/") || relative == "packed-refs" {
-            return GitChange::Refs;
-        }
-        // Another worktree's private files do not describe this worktree.
-        if relative == "worktrees" || relative.starts_with("worktrees/") {
-            return GitChange::Bookkeeping;
-        }
-        GitChange::Worktree
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum GitChange {
-    Bookkeeping,
-    Refs,
-    Worktree,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -329,7 +243,7 @@ enum Routed {
 fn route_changes<R: Runtime>(
     watched: &Path,
     roots: &[PathBuf],
-    git: Option<&GitDirectories>,
+    git: Option<&GitDirs>,
     changed: Vec<PathBuf>,
     ignores: &mut WorktreeIgnores,
     app: &AppHandle<R>,
@@ -343,12 +257,12 @@ fn route_changes<R: Runtime>(
     let ignores = ignores.current(watched);
 
     for path in changed {
-        match git.map_or(GitChange::Worktree, |git| git.classify(&path)) {
-            GitChange::Bookkeeping => {}
-            GitChange::Refs => relevant.push(path),
-            GitChange::Worktree => {
+        match git.map_or(PathKind::Worktree, |git| git.classify(&path)) {
+            PathKind::Bookkeeping => {}
+            PathKind::Refs => relevant.push(path),
+            PathKind::Index | PathKind::Worktree => {
                 let metadata = git.is_some_and(|git| {
-                    path.starts_with(&git.private) || path.starts_with(&git.common)
+                    path.starts_with(git.private()) || path.starts_with(git.common())
                 });
                 if !metadata
                     && ignores
@@ -378,7 +292,7 @@ fn route_changes<R: Runtime>(
         }
         pending.insert(repo.clone(), RefRefresh::Running);
     }
-    let common = git.map(|git| git.common.to_string_lossy().to_string());
+    let common = git.map(|git| git.common().to_string_lossy().to_string());
     let pending = Arc::clone(pending);
     let app = app.clone();
     Routed::Published(Some(tauri::async_runtime::spawn(async move {
@@ -616,9 +530,9 @@ impl Pacer {
 
 /// The git directories of the worktree at `path`, and where to look for a writer
 /// midway through it, read from one open of the repository.
-fn open_for_watching(path: &Path) -> Option<(GitDirectories, Writers)> {
+fn open_for_watching(path: &Path) -> Option<(GitDirs, Writers)> {
     let repo = git2::Repository::open(path).ok()?;
-    let git = GitDirectories::of(&repo)?;
+    let git = GitDirs::of(&repo).ok()?;
     let writers = Writers::of(&repo, &git);
     Some((git, writers))
 }
@@ -631,9 +545,9 @@ struct Writers {
 }
 
 impl Writers {
-    fn of(repo: &git2::Repository, git: &GitDirectories) -> Self {
+    fn of(repo: &git2::Repository, git: &GitDirs) -> Self {
         Self {
-            index_lock: git.private.join("index.lock"),
+            index_lock: git.private().join("index.lock"),
             gate: GateKey::of(repo),
         }
     }
@@ -1030,7 +944,15 @@ where
     let watched = path.to_path_buf();
     let roots = root_forms(path);
     let (git, writers) = open_for_watching(path).unzip();
-    let paths = watched_paths(path, git.as_ref());
+    let paths = match &git {
+        Some(git) => watched_paths(path, git).map_err(|error| {
+            TrunkError::new(
+                "watcher_unavailable",
+                format!("Repository could not be watched: {error}"),
+            )
+        })?,
+        None => vec![path.to_path_buf()],
+    };
     let pending = Arc::clone(&state.pending_refs);
 
     let mut repo_watcher = RepoWatcher::start(writers, move || {
@@ -1063,23 +985,6 @@ where
     Ok(repo_watcher)
 }
 
-/// `path` and, where they lie outside it, its Git directories.
-fn watched_paths(path: &Path, git: Option<&GitDirectories>) -> Vec<PathBuf> {
-    let mut paths = vec![path.to_path_buf()];
-
-    if let Some(git) = git {
-        let canonical_root = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-        if !git.common.starts_with(&canonical_root) {
-            paths.push(git.common.clone());
-        }
-        if !git.private.starts_with(&canonical_root) && !git.private.starts_with(&git.common) {
-            paths.push(git.private.clone());
-        }
-    }
-
-    paths
-}
-
 /// Watch every one of `paths` with one start of the platform's watch.
 ///
 /// Each separate registration of notify's macOS watcher stops and restarts its stream,
@@ -1092,20 +997,6 @@ fn watch_all(watcher: &mut RecommendedWatcher, paths: &[PathBuf]) -> notify::Res
     }
 
     batch.commit()
-}
-
-/// The forms of `path` a reported event may carry: the path itself, and its
-/// canonical form when resolving symlinks yields a different one.
-fn root_forms(path: &Path) -> Vec<PathBuf> {
-    let mut roots = vec![path.to_path_buf()];
-
-    if let Ok(canonical) = path.canonicalize()
-        && canonical != path
-    {
-        roots.push(canonical);
-    }
-
-    roots
 }
 
 /// Stop watching `path`, or cancel its watch's start. A path with no watch is not an error.
@@ -1194,44 +1085,6 @@ mod tests {
     }
 
     #[test]
-    fn linked_worktrees_ignore_the_primary_worktrees_private_metadata() {
-        let git = GitDirectories {
-            private: PathBuf::from("/repo/.git/worktrees/linked"),
-            common: PathBuf::from("/repo/.git"),
-        };
-        for path in [
-            "HEAD",
-            "index",
-            "MERGE_HEAD",
-            "COMMIT_EDITMSG",
-            "rebase-merge/head-name",
-        ] {
-            assert_eq!(
-                git.classify(&git.common.join(path)),
-                GitChange::Bookkeeping,
-                "{path}"
-            );
-        }
-        assert_eq!(git.classify(&git.private.join("HEAD")), GitChange::Worktree);
-        assert_eq!(
-            git.classify(&git.private.join("index")),
-            GitChange::Worktree
-        );
-        assert_eq!(
-            git.classify(&git.common.join("config")),
-            GitChange::Worktree
-        );
-        assert_eq!(
-            git.classify(&git.common.join("refs/heads/main")),
-            GitChange::Refs
-        );
-        assert_eq!(
-            git.classify(&git.common.join("refs/stash")),
-            GitChange::Worktree
-        );
-    }
-
-    #[test]
     fn fetch_bookkeeping_never_emits_a_repository_change() {
         let app = tauri::test::mock_builder()
             .manage(crate::activity::ActivityState::default())
@@ -1249,10 +1102,9 @@ mod tests {
         tauri::Listener::listen(app.handle(), "repo-changed", move |event| {
             observed.lock().unwrap().push(event.payload().to_owned());
         });
-        let git = GitDirectories {
-            private: PathBuf::from("/repo/.git"),
-            common: PathBuf::from("/repo/.git"),
-        };
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let git = GitDirs::of(&git2::Repository::init(&root).unwrap()).unwrap();
         for path in [
             "FETCH_HEAD",
             "ORIG_HEAD",
@@ -1263,10 +1115,10 @@ mod tests {
             "worktrees/other/index",
         ] {
             let routed = route_changes(
-                Path::new("/repo"),
-                &[PathBuf::from("/repo")],
+                &root,
+                std::slice::from_ref(&root),
                 Some(&git),
-                vec![git.common.join(path)],
+                vec![git.common().join(path)],
                 &mut WorktreeIgnores::default(),
                 app.handle(),
                 &Arc::default(),

@@ -55,6 +55,7 @@ serde_json = { workspace = true }
 git2 = { workspace = true }
 trunk-git = { path = "git" }
 trunk-review = { path = "review" }
+trunk-watch = { path = "watch" }
 notify = "8.2"
 tauri-plugin-window-state = "2"
 tauri-plugin-clipboard-manager = "2"
@@ -153,7 +154,7 @@ harness = false
 workspace = true
 
 [workspace]
-members = ["fixtures", "git", "review", "update-release"]
+members = ["fixtures", "git", "review", "update-release", "watch"]
 
 [workspace.dependencies]
 git2 = { version = "0.21", features = ["vendored-libgit2", "vendored-openssl", "https", "ssh"] }
