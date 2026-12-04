@@ -2893,20 +2893,6 @@ fn write_highlighted_lines(
     Ok(())
 }
 
-/// Render GFM markdown → sanitized HTML. `rewrite_image` maps an image URL to a
-/// replacement (or None to leave it) — the caller supplies the `trunk-asset://` rewrite
-/// for local images; tests pass a no-op.
-///
-/// Raw HTML is stripped and dangerous hrefs emptied (comrak `render.unsafe` off), then
-/// ammonia re-checks as defense-in-depth so a `{@html}` on the frontend can't execute
-/// injected markup.
-pub fn render_markdown_html(
-    markdown: &str,
-    rewrite_image: &dyn Fn(&str) -> Option<String>,
-) -> Markup {
-    render_html(markdown, &build_options(), rewrite_image)
-}
-
 fn render_html(
     markdown: &str,
     options: &comrak::Options<'_>,
@@ -3066,6 +3052,14 @@ mod tests {
     use std::path::PathBuf;
     use tempfile::TempDir;
     use trunk_git::blob_reader::test_repo::{sig, with_three_revs};
+
+    /// `markdown` rendered as a whole document, as Trunk renders a file.
+    fn render_markdown_html(
+        markdown: &str,
+        rewrite_image: &dyn Fn(&str) -> Option<String>,
+    ) -> Markup {
+        render_html(markdown, &build_options(), rewrite_image)
+    }
 
     fn no_rewrite(_: &str) -> Option<String> {
         None
