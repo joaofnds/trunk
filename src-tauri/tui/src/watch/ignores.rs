@@ -24,14 +24,15 @@ pub struct IgnoreView<'a> {
 }
 
 impl Ignores {
-    /// `None` when the repository at `workdir` or its index will not read, and then the
-    /// batch is taken whole.
+    /// `None` when the repository at `workdir`, its configuration or its index will not
+    /// read, and then the batch is taken whole.
     pub fn view(&mut self, workdir: &Path) -> Option<IgnoreView<'_>> {
         let repo = Repository::open(workdir).ok()?;
-        let ignore_case = repo
-            .config()
-            .and_then(|config| config.get_bool("core.ignoreCase"))
-            .unwrap_or(false);
+        let ignore_case = match ignore_case(&repo) {
+            Ok(ignore_case) => ignore_case,
+            Err(error) if error.code() == ErrorCode::NotFound => false,
+            Err(_) => return None,
+        };
         let reusable = self.0.take().filter(|kept| {
             kept.ignore_case == ignore_case && kept.index.path().is_some_and(Path::exists)
         });
@@ -50,6 +51,13 @@ impl Ignores {
             index: &kept.index,
         })
     }
+}
+
+/// Whether `repo` is set to compare paths without regard to case, read from a snapshot
+/// of its configuration. libgit2 1.9.7 faults reading a live configuration whose file
+/// stopped parsing after it loaded; a snapshot returns the parse error.
+fn ignore_case(repo: &Repository) -> Result<bool, git2::Error> {
+    repo.config()?.snapshot()?.get_bool("core.ignoreCase")
 }
 
 impl IgnoreView<'_> {
@@ -291,6 +299,26 @@ mod tests {
     #[test]
     fn nothing_is_ignored_where_no_repository_reads() {
         let dir = TempDir::new().unwrap();
+
+        assert!(Ignores::default().view(dir.path()).is_none());
+    }
+
+    #[test]
+    fn a_repository_that_never_sets_ignore_case_still_ignores() {
+        let dir = ignoring_build_output();
+        let repo = git2::Repository::open(dir.path()).unwrap();
+        repo.config().unwrap().remove("core.ignoreCase").unwrap();
+
+        assert!(ignores(&dir, "trace.log"));
+    }
+
+    #[test]
+    fn nothing_is_ignored_where_ignore_case_is_set_to_no_boolean() {
+        let (dir, repo) = fixture();
+        repo.config()
+            .unwrap()
+            .set_str("core.ignoreCase", "maybe")
+            .unwrap();
 
         assert!(Ignores::default().view(dir.path()).is_none());
     }

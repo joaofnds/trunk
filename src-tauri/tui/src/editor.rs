@@ -4,7 +4,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
 
-use git2::Repository;
+use git2::{ErrorCode, Repository};
 
 /// Where git looks for the editor, in the order it looks (git-var(1)).
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -18,16 +18,27 @@ pub struct Settings {
 impl Settings {
     /// Reads `core.editor` from `repo`'s configuration, and the rest from `environment`,
     /// which looks a variable up by name.
-    pub fn read(repo: &Repository, environment: impl Fn(&str) -> Option<String>) -> Self {
-        Self {
+    ///
+    /// # Errors
+    ///
+    /// Returns git's error when the configuration will not read, as git itself stops
+    /// rather than choose an editor without it.
+    pub fn read(
+        repo: &Repository,
+        environment: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, git2::Error> {
+        let core_editor = match repo.config()?.snapshot()?.get_string("core.editor") {
+            Ok(editor) => Some(editor),
+            Err(error) if error.code() == ErrorCode::NotFound => None,
+            Err(error) => return Err(error),
+        };
+
+        Ok(Self {
             git_editor: environment("GIT_EDITOR"),
-            core_editor: repo
-                .config()
-                .and_then(|config| config.get_string("core.editor"))
-                .ok(),
+            core_editor,
             visual: environment("VISUAL"),
             editor: environment("EDITOR"),
-        }
+        })
     }
 
     /// The first editor set, or vi when none is.
@@ -240,6 +251,38 @@ mod tests {
     }
 
     #[test]
+    fn a_configuration_that_will_not_parse_is_its_error_rather_than_no_core_editor() {
+        let (_dir, repo) = fixture();
+        std::fs::write(repo.path().join("config"), "[core\n").unwrap();
+
+        let settings = Settings::read(&repo, |_| None);
+
+        assert!(
+            matches!(&settings, Err(error) if error.class() == git2::ErrorClass::Config),
+            "{settings:?}"
+        );
+    }
+
+    #[test]
+    fn a_core_editor_that_is_not_utf8_is_its_error_rather_than_no_core_editor() {
+        let (_dir, repo) = fixture();
+        std::fs::write(repo.path().join("config"), b"[core]\n\teditor = \xff\n").unwrap();
+
+        let settings = Settings::read(&repo, |_| None);
+
+        assert!(settings.is_err(), "{settings:?}");
+    }
+
+    #[test]
+    fn no_core_editor_in_the_configuration_leaves_it_unset() {
+        let (_dir, repo) = fixture();
+
+        let settings = Settings::read(&repo, |_| None).unwrap();
+
+        assert_eq!(settings, Settings::default());
+    }
+
+    #[test]
     fn the_editor_setting_in_the_repository_is_core_editor_and_the_rest_come_from_the_environment()
     {
         let (_dir, repo) = fixture();
@@ -249,7 +292,7 @@ mod tests {
             .unwrap();
         let environment = |name: &str| Some(format!("{name} value"));
 
-        let settings = Settings::read(&repo, environment);
+        let settings = Settings::read(&repo, environment).unwrap();
 
         assert_eq!(
             settings,

@@ -66,10 +66,10 @@ impl<W: Write> Editor<CrosstermBackend<W>> for TerminalEditor {
         file: &Path,
         line: Option<u32>,
     ) -> io::Result<Result<(), EditorFailure>> {
-        let mut command = match Repository::open(&self.root) {
-            Ok(repo) => Settings::read(&repo, |name| env::var(name).ok())
-                .chosen()
-                .command(file, line),
+        let settings = Repository::open(&self.root)
+            .and_then(|repo| Settings::read(&repo, |name| env::var(name).ok()));
+        let mut command = match settings {
+            Ok(settings) => settings.chosen().command(file, line),
             Err(error) => return Ok(Err(EditorFailure::Start(error.message().to_owned()))),
         };
         command.current_dir(&self.root);

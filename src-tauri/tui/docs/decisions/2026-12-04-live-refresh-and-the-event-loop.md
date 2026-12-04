@@ -167,7 +167,10 @@ settings the app found at start are put back before it takes the terminal again,
 editor killed with echo off does not leave the app to save, and on quit restore, a broken
 terminal. They are put back at once rather than after a flush, which would drop the keys
 typed ahead for the app. An editor that cannot start, or ends with a failure, leaves its
-status in the footer.
+status in the footer. So does a configuration that will not read, as git stops rather
+than choose an editor without it. The configuration is read from a snapshot, because
+libgit2 1.9.7 faults reading a live configuration whose file stopped parsing after it
+loaded, where a snapshot returns the parse error.
 
 With the diff open, the file opens at the line under the diff's cursor, passed in the form
 the editor understands: `+N` for the vi family, Emacs, nano, micro and kakoune,
