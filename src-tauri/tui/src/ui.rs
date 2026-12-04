@@ -1236,13 +1236,15 @@ mod tests {
 
     use ratatui::layout::{Position, Rect};
     use ratatui::style::Style;
+    use trunk_git::diff::Origin;
 
     use super::{draw, hints, keys, page};
     use crate::app::{Action, App, Motion, Notice};
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
-    use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
+    use crate::diff::FileDiff;
+    use crate::fixture::{diff_line, hunk};
     use crate::{keymap, theme};
 
     const NOW_MINUTE: i64 = 30_000_000;
@@ -2370,33 +2372,19 @@ mod tests {
         );
     }
 
-    fn diff_line(
-        origin: Origin,
-        content: &str,
-        old_line: Option<u32>,
-        new_line: Option<u32>,
-    ) -> DiffLine {
-        DiffLine {
-            origin,
-            content: format!("{content}\n").into_bytes(),
-            old_line,
-            new_line,
-        }
-    }
-
     fn sample_diff() -> FileDiff {
         FileDiff {
             binary: false,
-            hunks: vec![Hunk {
-                header: "@@ -9,3 +9,3 @@ fn main()".to_owned(),
-                old_start: 9,
-                lines: vec![
+            hunks: vec![hunk(
+                "@@ -9,3 +9,3 @@ fn main()",
+                9,
+                vec![
                     diff_line(Origin::Context, "let a = 1;", Some(9), Some(9)),
                     diff_line(Origin::Delete, "let b = 2;", Some(10), None),
                     diff_line(Origin::Add, "let b = 3;", None, Some(10)),
                     diff_line(Origin::Context, "\tlet c;", Some(11), Some(11)),
                 ],
-            }],
+            )],
         }
     }
 
@@ -2517,16 +2505,16 @@ mod tests {
     fn context_diff(lines: &[&str]) -> FileDiff {
         FileDiff {
             binary: false,
-            hunks: vec![Hunk {
-                header: "@@ -1 +1 @@".to_owned(),
-                old_start: 1,
-                lines: (1..)
+            hunks: vec![hunk(
+                "@@ -1 +1 @@",
+                1,
+                (1..)
                     .zip(lines)
                     .map(|(number, content)| {
                         diff_line(Origin::Context, content, Some(number), Some(number))
                     })
                     .collect(),
-            }],
+            )],
         }
     }
 
@@ -2608,7 +2596,7 @@ mod tests {
     fn the_next_hunk_puts_its_header_on_the_panes_top_row() {
         let mut diff = sample_diff();
         let mut second = diff.hunks[0].clone();
-        second.header = "@@ -40,3 +40,3 @@ fn second()".to_owned();
+        second.header = b"@@ -40,3 +40,3 @@ fn second()\n".to_vec();
         second.lines = [second.lines.clone(), second.lines.clone(), second.lines].concat();
         diff.hunks.push(second);
         let mut app = diff_app(Ok(diff));

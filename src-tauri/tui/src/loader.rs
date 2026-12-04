@@ -151,13 +151,11 @@ impl Repo {
     /// when they want one. A read that fails is shown as its error.
     pub fn show_wanted(&self, app: &mut App) {
         if let Some(selection) = app.detail_wanted() {
-            let read =
-                detail::read(&self.handle, &selection).map_err(|error| error.message().to_owned());
+            let read = detail::read(&self.handle, &selection).map_err(|error| error.message);
             app.show_detail(selection, read);
         }
         if let Some((changeset, path)) = app.diff_wanted() {
-            let read = diff::read(&self.handle, &changeset, &path)
-                .map_err(|error| error.message().to_owned());
+            let read = diff::read(&self.handle, &changeset, &path).map_err(|error| error.message);
             app.show_diff(changeset, path, read);
         }
     }
@@ -221,6 +219,7 @@ mod tests {
     use super::open;
     use crate::app::{Action, Row};
     use crate::detail::{Detail, Selection};
+    use crate::diff::text;
 
     #[test]
     fn a_new_repository_with_an_uncommitted_file_opens_on_its_wip_row() {
@@ -264,7 +263,7 @@ mod tests {
         repo.show_wanted(&mut app);
 
         assert!(
-            matches!(app.diff(), Some(Ok(diff)) if diff.hunks[0].lines[0].text() == "draft"),
+            matches!(app.diff(), Some(Ok(diff)) if text(&diff.hunks[0].lines[0].content) == "draft"),
             "{:?}",
             app.diff()
         );

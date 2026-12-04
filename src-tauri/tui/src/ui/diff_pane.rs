@@ -5,10 +5,11 @@ use ratatui::Frame;
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
+use trunk_git::diff::{Hunk, Line as DiffLine, Origin};
 
 use super::{GAP, Regions, file_line, fit, scrolled, selection, text_lines};
 use crate::app::{App, Focus};
-use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
+use crate::diff::{FileDiff, text};
 use crate::theme;
 
 /// The columns a tab advances to the next multiple of, as the GUI's `TAB_SIZE`.
@@ -103,7 +104,7 @@ fn diff_lines(diff: &FileDiff, width: usize) -> Vec<Line<'static>> {
     let gutter = gutter_width(&diff.hunks);
     let mut lines = Vec::new();
     for hunk in &diff.hunks {
-        lines.push(hunk_header(&hunk.header, width));
+        lines.push(hunk_header(&text(&hunk.header), width));
         lines.extend(hunk.lines.iter().map(|line| diff_line(line, gutter, width)));
     }
 
@@ -115,7 +116,7 @@ fn gutter_width(hunks: &[Hunk]) -> usize {
     let widest = hunks
         .iter()
         .flat_map(|hunk| &hunk.lines)
-        .flat_map(|line| [line.old_line, line.new_line])
+        .flat_map(|line| [line.old_lineno, line.new_lineno])
         .flatten()
         .max()
         .unwrap_or(0);
@@ -144,8 +145,8 @@ fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
     let number = |number: Option<u32>| number.map_or_else(String::new, |n| n.to_string());
     let numbers = format!(
         " {:>gutter$} {:>gutter$}{GAP}",
-        number(line.old_line),
-        number(line.new_line)
+        number(line.old_lineno),
+        number(line.new_lineno)
     );
     let text_colour = if line.origin == Origin::NoNewline {
         theme::TEXT_MUTED
@@ -158,7 +159,7 @@ fn diff_line(line: &DiffLine, gutter: usize, width: usize) -> Line<'static> {
         Span::styled("▎", Style::new().fg(rail)),
         Span::styled(numbers, Style::new().fg(theme::TEXT_MUTED)),
         Span::styled(
-            fit(&expanded(&line.text()), room),
+            fit(&expanded(&text(&line.content)), room),
             Style::new().fg(text_colour),
         ),
     ];

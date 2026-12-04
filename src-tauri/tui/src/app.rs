@@ -1145,11 +1145,13 @@ mod tests {
     use crate::detail::{
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
-    use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
-    use crate::fake_editor::exited_with;
-    use crate::fixture::graph_commit;
-    use crate::staging::{Part, Staging};
+    use trunk_git::diff::{Hunk, Origin};
     use trunk_git::search::Query;
+
+    use crate::diff::FileDiff;
+    use crate::fake_editor::exited_with;
+    use crate::fixture::{diff_line, graph_commit, hunk};
+    use crate::staging::{Part, Staging};
 
     fn commit(oid: &str, parents: &[&str]) -> GraphCommit {
         GraphCommit {
@@ -2320,23 +2322,19 @@ mod tests {
     /// A diff of two hunks, whose headers are its lines 0 and 4 as drawn, keeping lines
     /// 1 to 3 and 9 to 10 of the file.
     fn two_hunks() -> FileDiff {
-        let hunk = |header: &str, lines: std::ops::RangeInclusive<u32>| Hunk {
-            header: header.to_owned(),
-            old_start: *lines.start(),
-            lines: lines
-                .map(|line| DiffLine {
-                    origin: Origin::Context,
-                    content: b"\n".to_vec(),
-                    old_line: Some(line),
-                    new_line: Some(line),
-                })
-                .collect(),
+        let kept = |header: &str, lines: std::ops::RangeInclusive<u32>| {
+            let start = *lines.start();
+            let lines = lines
+                .map(|line| diff_line(Origin::Context, "", Some(line), Some(line)))
+                .collect();
+
+            hunk(header, start, lines)
         };
         FileDiff {
             binary: false,
             hunks: vec![
-                hunk("@@ -1,3 +1,3 @@", 1..=3),
-                hunk("@@ -9,2 +9,2 @@", 9..=10),
+                kept("@@ -1,3 +1,3 @@", 1..=3),
+                kept("@@ -9,2 +9,2 @@", 9..=10),
             ],
         }
     }

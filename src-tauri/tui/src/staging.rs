@@ -7,10 +7,12 @@ use std::path::Path;
 use std::{fmt, io};
 
 use git2::{ApplyLocation, Diff, ErrorCode, Index, Repository};
+use trunk_git::diff::{Hunk, Line, detect_renames, head_tree};
+use trunk_git::error::TrunkError;
 use trunk_git::repository::index_entry;
 
-use crate::detail::{self, Changeset, RepoPath};
-use crate::diff::{self, Hunk};
+use crate::detail::{Changeset, RepoPath};
+use crate::diff;
 use crate::patch::{Direction, hunk_patch};
 
 /// A file's changes the reader asked to move between the working tree and the index.
@@ -107,6 +109,12 @@ impl From<git2::Error> for Refusal {
     }
 }
 
+impl From<TrunkError> for Refusal {
+    fn from(error: TrunkError) -> Self {
+        Self::Git(error.message)
+    }
+}
+
 /// Stages the working tree's file at `path`, or its deletion when the working tree has no
 /// file there.
 ///
@@ -136,7 +144,7 @@ pub fn stage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
 ///
 /// Returns the refusal when HEAD will not read or the index will not take the file.
 pub fn unstage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
-    let head = detail::head_tree(repo)?;
+    let head = head_tree(repo)?;
 
     change_index(repo, |index| {
         ensure_no_conflict(index, path.as_path())?;
@@ -145,7 +153,8 @@ pub fn unstage_file(repo: &Repository, path: &RepoPath) -> Result<(), Refusal> {
             return Ok(());
         };
 
-        let staged = detail::paired(repo.diff_tree_to_index(Some(&head), Some(index), None)?)?;
+        let mut staged = repo.diff_tree_to_index(Some(&head), Some(index), None)?;
+        detect_renames(&mut staged)?;
         restore_from_head(index, &staged, path)
     })
 }
@@ -190,10 +199,23 @@ fn shown_hunk_patch(
     let position = diff::file_diff(&file_patch)?
         .hunks
         .iter()
-        .position(|hunk| hunk.is_shown_as(shown))
+        .position(|hunk| is_shown_as(hunk, shown))
         .ok_or(Refusal::Stale)?;
 
     Ok(hunk_patch(path, &file_patch, position, direction)?)
+}
+
+/// Whether `hunk` is the hunk `shown` was, by the same lines starting on the same line of
+/// the old side. The old side is the one an edit elsewhere leaves in place, as the working
+/// tree changes under an unstaged diff and the index under a staged one.
+fn is_shown_as(hunk: &Hunk, shown: &Hunk) -> bool {
+    let same_line = |(line, shown): (&Line, &Line)| {
+        line.origin == shown.origin && line.content == shown.content
+    };
+
+    hunk.old_start == shown.old_start
+        && hunk.lines.len() == shown.lines.len()
+        && hunk.lines.iter().zip(&shown.lines).all(same_line)
 }
 
 fn apply_to_index(repo: &Repository, patch: &[u8]) -> Result<(), Refusal> {
@@ -304,11 +326,12 @@ mod tests {
     use std::path::Path;
 
     use git2::Repository;
+    use trunk_git::diff::Hunk;
     use trunk_git::repository::index_entry;
 
     use super::{Refusal, stage_file, stage_hunk, unstage_file, unstage_hunk};
     use crate::detail::{ChangedFile, Changeset, Status, Uncommitted, uncommitted};
-    use crate::diff::{self, Hunk};
+    use crate::diff;
     use crate::fixture::{commit_files, conflict, fixture, stage, stage_move};
 
     /// Puts a directory holding the file `nested` where the file `name` was.

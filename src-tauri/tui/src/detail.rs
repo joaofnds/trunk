@@ -9,7 +9,9 @@ use std::fmt;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
-use git2::{Delta, Diff, DiffDelta, DiffFindOptions, DiffOptions, Oid, Repository, Tree};
+use git2::{Delta, Diff, DiffDelta, Oid, Repository};
+use trunk_git::diff::{commit_diff, new_diff_options};
+use trunk_git::error::TrunkError;
 use trunk_git::status::dirty_status_options;
 
 /// The graph row the pane describes.
@@ -128,9 +130,9 @@ impl Group {
 ///
 /// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
 /// fails.
-pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, git2::Error> {
+pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkError> {
     match selection {
-        Selection::Wip => uncommitted(repo).map(Detail::Uncommitted),
+        Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
         Selection::Commit(oid) => {
             let (commit, changes) = commit(repo, Oid::from_str(oid)?)?;
             Ok(Detail::Commit(commit, changes))
@@ -222,9 +224,9 @@ pub enum Status {
 /// # Errors
 ///
 /// Returns the git error when the commit, its trees or its diff will not read.
-pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), git2::Error> {
+pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), TrunkError> {
     let commit = repo.find_commit(oid)?;
-    let diff = commit_diff(repo, &commit)?;
+    let diff = commit_diff(repo, &commit, &mut new_diff_options())?;
 
     let author = commit.author();
     let detail = Commit {
@@ -283,44 +285,6 @@ pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, git2::Error> {
     }
 
     Ok(uncommitted)
-}
-
-pub(crate) fn commit_diff<'r>(
-    repo: &'r Repository,
-    commit: &git2::Commit<'r>,
-) -> Result<Diff<'r>, git2::Error> {
-    let tree = commit.tree()?;
-    let parent_tree = if commit.parent_count() == 0 {
-        None
-    } else {
-        Some(commit.parent(0)?.tree()?)
-    };
-    let diff = repo.diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), Some(&mut options()))?;
-
-    paired(diff)
-}
-
-/// HEAD's tree, or none on a branch with no commit yet.
-pub(crate) fn head_tree(repo: &Repository) -> Result<Option<Tree<'_>>, git2::Error> {
-    match repo.head() {
-        Ok(head) => head.peel_to_tree().map(Some),
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(None),
-        Err(error) => Err(error),
-    }
-}
-
-pub(crate) fn options() -> DiffOptions {
-    let mut options = DiffOptions::new();
-    options.indent_heuristic(true);
-    options
-}
-
-/// `diff` with its renames paired with git's own defaults, as the GUI's `detect_renames`
-/// pairs them.
-pub(crate) fn paired(mut diff: Diff<'_>) -> Result<Diff<'_>, git2::Error> {
-    diff.find_similar(Some(DiffFindOptions::new().renames(true)))?;
-
-    Ok(diff)
 }
 
 /// The diff's files and the lines it added and removed.

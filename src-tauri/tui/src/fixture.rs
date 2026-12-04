@@ -7,6 +7,7 @@ use std::path::Path;
 use git2::build::CheckoutBuilder;
 use git2::{Oid, Repository, Signature, Time};
 use tempfile::TempDir;
+use trunk_git::diff::{Hunk, Line, Origin};
 use trunk_git::repository::index_entry;
 use trunk_git::types::GraphCommit;
 
@@ -126,5 +127,35 @@ pub fn graph_commit(oid: &str, summary: &str) -> GraphCommit {
         is_stash: false,
         in_head_chain: false,
         lane_ref: None,
+    }
+}
+
+/// A line of a hunk holding `content` and its newline.
+pub fn diff_line(
+    origin: Origin,
+    content: &str,
+    old_lineno: Option<u32>,
+    new_lineno: Option<u32>,
+) -> Line {
+    Line {
+        origin,
+        content: format!("{content}\n").into_bytes(),
+        old_lineno,
+        new_lineno,
+    }
+}
+
+/// A hunk drawn under `header`, starting on line `start` of both sides and spanning as
+/// many lines on each as it holds.
+pub fn hunk(header: &str, start: u32, lines: Vec<Line>) -> Hunk {
+    let span = u32::try_from(lines.len()).unwrap();
+
+    Hunk {
+        header: format!("{header}\n").into_bytes(),
+        old_start: start,
+        old_lines: span,
+        new_start: start,
+        new_lines: span,
+        lines,
     }
 }
