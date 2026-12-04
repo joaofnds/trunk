@@ -155,6 +155,25 @@ fn a_moved_head_emits_a_repository_change_where_the_worktree_ignores_its_git_dir
 }
 
 #[test]
+fn a_write_to_the_index_emits_a_repository_change_naming_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    git2::Repository::init(&root).unwrap();
+    let app = watcher_app();
+    let events = repo_changed_events(app.handle());
+
+    tauri::async_runtime::block_on(WatcherState::disabled().deliver_changes(
+        &root,
+        Paths::of([root.join(".git/index")]).unwrap(),
+        app.handle(),
+    ))
+    .unwrap();
+
+    let emitted: RepoChanged = serde_json::from_str(&events.try_recv().unwrap()).unwrap();
+    assert_eq!(emitted.paths, [".git/index"]);
+}
+
+#[test]
 fn ignored_untracked_writes_emit_no_repository_change() {
     let dir = tempfile::tempdir().unwrap();
     git2::Repository::init(dir.path()).unwrap();

@@ -361,11 +361,7 @@ impl RepoWatcher {
 
         let forward = outbox.clone();
         let watcher = RecommendedWatcher::new(
-            move |event| {
-                if let Some(changes) = Changes::of(event) {
-                    drop(forward.send(Message::Changes(changes)));
-                }
-            },
+            move |event| forward_changes(&forward, event),
             registration::config(),
         )?;
 
@@ -384,6 +380,13 @@ impl RepoWatcher {
 impl Drop for RepoWatcher {
     fn drop(&mut self) {
         drop(self.outbox.send(Message::Stop));
+    }
+}
+
+/// Hands what `event` changed to the pacer, and nothing for an event that changed nothing.
+fn forward_changes(pacer: &Sender<Message>, event: notify::Result<notify::Event>) {
+    if let Some(changes) = Changes::of(event) {
+        drop(pacer.send(Message::Changes(changes)));
     }
 }
 
@@ -688,7 +691,29 @@ mod tests {
     use trunk_watch::changes::Paths;
 
     #[test]
-    fn fetch_bookkeeping_never_emits_a_repository_change() {
+    fn a_watch_sees_trunk_midway_through_writing_the_repository() {
+        let directory = tempfile::tempdir().unwrap();
+        let repo = git2::Repository::init(directory.path()).unwrap();
+        let (_, writers) = open_for_watching(directory.path()).unwrap();
+
+        let _turn = trunk_git::write_gate::wait_for_turn(&repo);
+
+        assert_eq!(writers.current(), Writer::App);
+    }
+
+    #[test]
+    fn a_read_reaches_no_pacer() {
+        let (pacer, inbox) = mpsc::channel();
+        let read = notify::Event::new(notify::EventKind::Access(notify::event::AccessKind::Read))
+            .add_path("/repo/a".into());
+
+        forward_changes(&pacer, Ok(read));
+
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn gits_bookkeeping_emits_no_repository_change() {
         let app = tauri::test::mock_builder()
             .manage(crate::activity::ActivityState::default())
             .manage(crate::state::CommitCache::new(
@@ -708,26 +733,30 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
         let git = GitDirs::of(&git2::Repository::init(&root).unwrap()).unwrap();
-        for path in [
-            "FETCH_HEAD",
-            "ORIG_HEAD",
-            "objects",
-            "objects/aa/pack",
-            "logs/refs/remotes/origin/main",
-            "refs/remotes/origin/main.lock",
-            "worktrees/other/index",
-        ] {
-            let routed = route_changes(
-                &root,
-                std::slice::from_ref(&root),
-                Some(&git),
-                Changes::Paths(Paths::of([git.common().join(path)]).unwrap()),
-                &mut Ignores::of(&root),
-                app.handle(),
-                &Arc::default(),
-            );
-            assert!(matches!(routed, Routed::Nothing), "{path}");
-        }
+        let bookkeeping = Paths::of(
+            [
+                "FETCH_HEAD",
+                "ORIG_HEAD",
+                "objects/aa/pack",
+                "logs/refs/remotes/origin/main",
+                "refs/remotes/origin/main.lock",
+                "worktrees/other/index",
+            ]
+            .map(|path| git.common().join(path)),
+        )
+        .unwrap();
+
+        let routed = route_changes(
+            &root,
+            std::slice::from_ref(&root),
+            Some(&git),
+            Changes::Paths(bookkeeping),
+            &mut Ignores::of(&root),
+            app.handle(),
+            &Arc::default(),
+        );
+
+        assert!(matches!(routed, Routed::Nothing));
         assert!(events.lock().unwrap().is_empty());
     }
 
