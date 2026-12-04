@@ -648,24 +648,19 @@ mod tests {
     }
 
     mod writers {
+        use git2::Repository;
+        use trunk_git::test_repo::fixture;
+        use trunk_git::write_gate::wait_for_turn;
+
         use super::super::Writers;
         use super::Writer;
 
-        /// The writers a watch of the worktree at `path` looks for. A temporary
-        /// directory on macOS sits under `/var`, whose canonical form is `/private/var`,
-        /// so these tests also pin that the watch names the repository as the gate does.
-        fn watching(path: &std::path::Path) -> Writers {
-            Writers::of(&git2::Repository::open(path).unwrap())
-        }
-
         #[test]
-        fn names_the_app_while_a_turn_on_the_watched_path_holds_it() {
-            let dir = tempfile::tempdir().unwrap();
-            git2::Repository::init(dir.path()).unwrap();
-            let writers = watching(dir.path());
+        fn names_the_app_while_a_turn_on_another_open_of_the_repository_holds_it() {
+            let (dir, repo) = fixture();
+            let writers = Writers::of(&Repository::open(dir.path()).unwrap());
 
-            let repo = git2::Repository::open(dir.path()).unwrap();
-            let turn = trunk_git::write_gate::wait_for_turn(&repo);
+            let turn = wait_for_turn(&repo);
             let during = writers.current();
             drop(turn);
 
@@ -674,12 +669,11 @@ mod tests {
 
         #[test]
         fn names_the_app_over_the_index_lock_its_own_git_run_takes() {
-            let dir = tempfile::tempdir().unwrap();
-            let repo = git2::Repository::init(dir.path()).unwrap();
+            let (_dir, repo) = fixture();
             std::fs::write(repo.path().join("index.lock"), "").unwrap();
-            let writers = watching(dir.path());
+            let writers = Writers::of(&repo);
 
-            let turn = trunk_git::write_gate::wait_for_turn(&repo);
+            let turn = wait_for_turn(&repo);
             let during = writers.current();
             drop(turn);
 

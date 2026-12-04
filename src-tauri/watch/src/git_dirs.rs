@@ -142,7 +142,7 @@ mod tests {
     use tempfile::TempDir;
 
     use super::{GitDirs, PathKind};
-    use crate::test_repo::{commit_files, fixture};
+    use trunk_git::test_repo::{commit_files, fixture};
 
     /// What `relative`, under the main worktree's git directory, is to a view of it.
     fn kind_in_git_dir(relative: &str) -> PathKind {
@@ -212,7 +212,7 @@ mod tests {
     /// A worktree added beside a repository with one commit, and the repository.
     fn linked_worktree() -> (TempDir, TempDir, git2::Repository) {
         let (main, repo) = fixture();
-        commit_files(&repo, &[("a.txt", "a\n")]);
+        commit_files(&repo, &[("a.txt", Some("a\n"))]);
         let beside = TempDir::new().unwrap();
         let path = beside.path().join("linked");
         let worktree = repo.worktree("linked", &path, None).unwrap();

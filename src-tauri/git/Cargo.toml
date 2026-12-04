@@ -10,8 +10,9 @@ publish = false
 bench = false
 
 [features]
-# The blob-reading fixture the app's markdown tests share, compiled out of the
-# shipped library (docs/decisions/2026-08-31-test-only-api-on-production-types.md).
+# The repositories other crates' tests build and the blob-reading fixture the app's
+# markdown tests share, compiled out of the shipped library
+# (docs/decisions/2026-08-31-test-only-api-on-production-types.md).
 test-util = []
 
 [dependencies]

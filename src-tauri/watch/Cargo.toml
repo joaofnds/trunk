@@ -16,6 +16,7 @@ trunk-git = { path = "../git" }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+trunk-git = { path = "../git", features = ["test-util"] }
 
 [lints]
 workspace = true

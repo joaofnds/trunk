@@ -23,8 +23,8 @@ pub mod repository;
 pub mod search;
 pub mod staging;
 pub mod status;
-#[cfg(test)]
-mod test_repo;
+#[cfg(any(test, feature = "test-util"))]
+pub mod test_repo;
 pub mod tracked_files;
 pub mod types;
 pub mod worktree;

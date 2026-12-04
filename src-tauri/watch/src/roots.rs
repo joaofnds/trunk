@@ -50,12 +50,12 @@ mod tests {
 
     use super::{root_forms, watched_paths};
     use crate::git_dirs::GitDirs;
-    use crate::test_repo::{commit_files, fixture};
+    use trunk_git::test_repo::{commit_files, fixture};
 
     /// A repository with one commit, and its worktree's canonical path.
     fn committed() -> (TempDir, Repository, PathBuf) {
         let (dir, repo) = fixture();
-        commit_files(&repo, &[("a.txt", "a\n")]);
+        commit_files(&repo, &[("a.txt", Some("a\n"))]);
         let root = dir.path().canonicalize().unwrap();
 
         (dir, repo, root)

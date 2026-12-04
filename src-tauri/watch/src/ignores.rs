@@ -134,11 +134,12 @@ mod tests {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    use git2::{IndexEntry, IndexTime, Oid, Repository};
+    use git2::{Oid, Repository};
     use tempfile::TempDir;
 
     use super::Ignores;
-    use crate::test_repo::{commit_files, fixture};
+    use trunk_git::repository::index_entry;
+    use trunk_git::test_repo::{commit_files, fixture};
 
     /// A repository ignoring `target/` and `*.log`, with `kept.log` tracked anyway.
     fn ignoring_build_output() -> TempDir {
@@ -146,8 +147,8 @@ mod tests {
         commit_files(
             &repo,
             &[
-                (".gitignore", "target/\n*.log\n"),
-                ("kept.log", "tracked\n"),
+                (".gitignore", Some("target/\n*.log\n")),
+                ("kept.log", Some("tracked\n")),
             ],
         );
 
@@ -225,7 +226,10 @@ mod tests {
         fs::create_dir(dir.path().join("vendor")).unwrap();
         commit_files(
             &repo,
-            &[(".gitignore", "vendor\n"), ("vendor/lib.rs", "x\n")],
+            &[
+                (".gitignore", Some("vendor\n")),
+                ("vendor/lib.rs", Some("x\n")),
+            ],
         );
 
         assert!(!ignores(&dir, "vendor"));
@@ -234,23 +238,14 @@ mod tests {
     #[test]
     fn a_path_inside_a_submodule_is_not_ignored() {
         let (dir, repo) = fixture();
-        commit_files(&repo, &[(".gitignore", "deps/\n")]);
+        commit_files(&repo, &[(".gitignore", Some("deps/\n"))]);
         let mut index = repo.index().unwrap();
         index
-            .add(&IndexEntry {
-                ctime: IndexTime::new(0, 0),
-                mtime: IndexTime::new(0, 0),
-                dev: 0,
-                ino: 0,
-                mode: 0o160_000,
-                uid: 0,
-                gid: 0,
-                file_size: 0,
-                id: Oid::from_str("0123456789012345678901234567890123456789").unwrap(),
-                flags: 0,
-                flags_extended: 0,
-                path: b"deps/lib".to_vec(),
-            })
+            .add(&index_entry(
+                b"deps/lib",
+                Oid::from_str("0123456789012345678901234567890123456789").unwrap(),
+                0o160_000,
+            ))
             .unwrap();
         index.write().unwrap();
 

@@ -6,6 +6,3 @@ pub mod git_dirs;
 pub mod ignores;
 pub mod pacer;
 pub mod roots;
-
-#[cfg(test)]
-mod test_repo;
