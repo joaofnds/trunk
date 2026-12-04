@@ -1,0 +1,10 @@
+<script lang="ts">
+let node: HTMLElement;
+let html = "";
+$effect(() => {
+node.innerHTML = html;
+node.textContent = html;
+});
+</script>
+
+<div bind:this={node}></div>

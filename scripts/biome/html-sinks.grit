@@ -1,0 +1,16 @@
+language js
+
+or {
+	`$node.innerHTML = $html`,
+	`$node.innerHTML += $html`,
+	`$node.outerHTML = $html`,
+	`$node.insertAdjacentHTML($where, $html)`,
+	`$node.setHTMLUnsafe($html)`,
+	`$range.createContextualFragment($html)`,
+	`$parser.parseFromString($html, $type)`,
+	`document.write($...)`,
+	`document.writeln($...)`,
+	`$frame.srcdoc = $html`
+} as $sink where {
+	register_diagnostic(span = $sink, message = "HTML enters the page only through {@html markup(...)}, which injects markup the backend cleaned. See src/lib/markup.ts.")
+}

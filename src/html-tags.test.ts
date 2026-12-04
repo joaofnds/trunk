@@ -114,6 +114,26 @@ function bareHtmlTags(file: string, source: string): string[] {
 		});
 }
 
+/** The bindings and attributes that write HTML into the page from a
+ *  component's markup, which no script-side lint reads. */
+const MARKUP_SINKS = new Set(["innerHTML", "outerHTML", "srcdoc"]);
+
+/** Each `bind:innerHTML`, `bind:outerHTML` or `srcdoc` in `source`, as
+ *  `file:line`. */
+function markupSinks(file: string, source: string): string[] {
+	const tree = parse(source, { modern: true });
+
+	return [
+		...nodes(tree.fragment, "BindDirective"),
+		...nodes(tree.fragment, "Attribute"),
+	]
+		.filter((node) => MARKUP_SINKS.has(String(node.name)))
+		.map((node) => {
+			const line = source.slice(0, Number(node.start)).split("\n").length;
+			return `${relative(root, file)}:${line}`;
+		});
+}
+
 const imported = `<script>import { markup } from "../lib/markup.js";</script>\n`;
 const plant = join(root, "components", "Plant.svelte");
 
@@ -176,5 +196,23 @@ describe("html tags", () => {
 				`components/Plant.svelte:${line}`,
 			]);
 		});
+	});
+
+	describe("when a component writes HTML through a binding or attribute", () => {
+		it.each([
+			["bind:innerHTML", `<div contenteditable bind:innerHTML={html}></div>`],
+			["bind:outerHTML", `<div bind:outerHTML={html}></div>`],
+			["srcdoc", `<iframe title="page" srcdoc={html}></iframe>`],
+		])("finds %s", (_, source) => {
+			expect(markupSinks(plant, source)).toEqual(["components/Plant.svelte:1"]);
+		});
+	});
+
+	it("finds no component that writes HTML through a binding or attribute", () => {
+		const sinks = components(root).flatMap((file) =>
+			markupSinks(file, readFileSync(file, "utf8")),
+		);
+
+		expect(sinks).toEqual([]);
 	});
 });

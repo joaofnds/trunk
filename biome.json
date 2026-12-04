@@ -96,6 +96,15 @@
 			}
 		},
 		{
+			"includes": [
+				"src/**",
+				"!**/*.test.ts",
+				"!src/__tests__/**",
+				"!src/prototype/**"
+			],
+			"plugins": ["./scripts/biome/html-sinks.grit"]
+		},
+		{
 			"includes": ["src/components/virtual-list/**"],
 			"linter": {
 				"enabled": false
