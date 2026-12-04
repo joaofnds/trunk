@@ -1,8 +1,13 @@
 //! Journeys where the repository changes under the app, as it does when someone edits,
 //! commits or checks out in the next pane, and the app refreshes.
 
+use std::path::{Path, PathBuf};
+
+use git2::Repository;
+
 use super::{Session, two_files_changed};
-use crate::app::Row;
+use crate::app::{Entry, Row};
+use crate::detail::{Detail, Status};
 use crate::fixture::fixture;
 
 #[test]
@@ -102,7 +107,7 @@ fn a_file_no_longer_changed_closes_its_diff_to_the_file_list() {
 }
 
 #[test]
-fn a_selected_commit_that_is_gone_leaves_the_selection_on_its_row() {
+fn a_selected_commit_that_is_gone_leaves_the_selection_at_its_place_among_the_commits() {
     let (dir, repo) = fixture();
     crate::fixture::commit_files(&repo, &[("a.txt", Some("1\n"))], "one");
     crate::fixture::commit_files(&repo, &[("a.txt", Some("2\n"))], "two");
@@ -115,6 +120,64 @@ fn a_selected_commit_that_is_gone_leaves_the_selection_on_its_row() {
 
     assert!(
         session.app.graph_row == 1 && session.shows("one"),
+        "row {}\n{}",
+        session.app.graph_row,
+        session.dump()
+    );
+}
+
+#[test]
+fn a_selected_commit_that_is_gone_keeps_its_place_among_the_commits_below_a_new_wip_row() {
+    let (dir, repo) = fixture();
+    for message in ["one", "two", "three", "four"] {
+        crate::fixture::commit_files(&repo, &[("a.txt", Some(message))], message);
+    }
+    let mut session = Session::open(dir, 150, 30);
+    session.press("j");
+
+    session.reset_to("HEAD~2");
+    session.refresh();
+
+    assert!(
+        session.app.graph_row == 2
+            && matches!(session.app.row(2), Row::Commit(commit) if commit.summary == "one"),
+        "row {}\n{}",
+        session.app.graph_row,
+        session.dump()
+    );
+}
+
+#[test]
+fn an_amend_that_cleans_the_worktree_selects_the_amended_commit() {
+    let (dir, repo) = fixture();
+    crate::fixture::commit_files(&repo, &[("a.txt", Some("1\n"))], "one");
+    crate::fixture::commit_files(&repo, &[("a.txt", Some("2\n"))], "two");
+    let mut session = Session::open(dir, 150, 30);
+    session.write("a.txt", "2 and more\n");
+    session.refresh();
+
+    session.amend(&[("a.txt", Some("2 and more\n"))], "two, amended");
+    session.refresh();
+
+    assert!(
+        session.app.graph_row == 0 && session.shows("two, amended"),
+        "row {}\n{}",
+        session.app.graph_row,
+        session.dump()
+    );
+}
+
+#[test]
+fn a_selected_wip_row_that_is_gone_leaves_the_selection_on_the_first_commit() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.write("b.txt", "beta\ngamma\ndelta\n");
+    session.refresh();
+
+    session.write("b.txt", "beta\ngamma\n");
+    session.refresh();
+
+    assert!(
+        session.app.graph_row == 0 && matches!(session.app.row(0), Row::Commit(_)),
         "row {}\n{}",
         session.app.graph_row,
         session.dump()
@@ -135,6 +198,76 @@ fn a_branch_made_elsewhere_shows_in_the_sidebar_and_its_selection_holds() {
         session.app.sidebar_row,
         session.dump()
     );
+}
+
+#[test]
+fn a_selected_remote_branch_stays_selected_beside_another_remotes_branch_of_its_name() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.remote_branch("origin", "main");
+    session.remote_branch("upstream", "main");
+    session.refresh();
+    session.press("hjj");
+
+    session.refresh();
+
+    assert!(
+        session.app.sidebar_row == 7,
+        "row {}\n{}",
+        session.app.sidebar_row,
+        session.dump()
+    );
+}
+
+#[test]
+fn a_selected_stash_stays_selected_when_a_newer_stash_moves_it_down_the_list() {
+    let mut session = Session::open(two_files_changed(), 150, 30);
+    session.stash("b.txt", "older");
+    session.refresh();
+    session.press("hj");
+
+    session.stash("b.txt", "newer");
+    session.refresh();
+
+    assert!(
+        matches!(
+            &session.app.sidebar()[session.app.sidebar_row],
+            Entry::Ref { label, .. } if label.ends_with("older")
+        ),
+        "row {}\n{}",
+        session.app.sidebar_row,
+        session.dump()
+    );
+}
+
+#[test]
+fn a_deepened_shallow_clone_shows_the_parent_its_boundary_commit_gained() {
+    let dir = two_files_changed();
+    let shallow = make_shallow_at_head(dir.path());
+    let mut session = Session::open(dir, 150, 30);
+
+    std::fs::remove_file(shallow).unwrap();
+    session.refresh();
+
+    assert!(
+        matches!(
+            session.app.detail(),
+            Some(Ok(Detail::Commit(_, changes)))
+                if changes.files.iter().all(|file| file.status == Status::Modified)
+        ),
+        "{:?}",
+        session.app.detail()
+    );
+}
+
+/// Makes the repository at `workdir` a shallow clone whose history begins at HEAD, as
+/// `git clone --depth 1` does, and returns the file that records it.
+fn make_shallow_at_head(workdir: &Path) -> PathBuf {
+    let repo = Repository::open(workdir).unwrap();
+    let head = repo.head().unwrap().target().unwrap();
+    let shallow = repo.path().join("shallow");
+    std::fs::write(&shallow, format!("{head}\n")).unwrap();
+
+    shallow
 }
 
 /// `a.txt` as [`two_files_changed`] commits it, its numbered lines replaced as `edits` say.

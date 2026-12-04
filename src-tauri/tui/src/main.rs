@@ -2,7 +2,6 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use git2::Repository;
 use ratatui::crossterm::event::{self, Event};
 use ratatui::layout::Rect;
 use trunk_tui::app::App;
@@ -38,10 +37,10 @@ fn main() -> ExitCode {
 fn run(
     terminal: &mut ratatui::DefaultTerminal,
     app: &mut App,
-    repo: &Repository,
+    repo: &loader::Repo,
 ) -> std::io::Result<()> {
     while !app.quit {
-        loader::show_wanted(repo, app);
+        repo.show_wanted(app);
         let size = terminal.size()?;
         let area = Rect::new(0, 0, size.width, size.height);
         terminal.draw(|frame| ui::draw(frame, app, now_minute()))?;

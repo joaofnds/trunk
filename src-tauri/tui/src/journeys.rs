@@ -11,7 +11,7 @@ use ratatui::layout::Rect;
 use tempfile::TempDir;
 
 use crate::app::App;
-use crate::fixture::{commit_files, fixture};
+use crate::fixture::{commit_files, fixture, signature};
 use crate::{keymap, loader, ui};
 
 mod refresh;
@@ -22,17 +22,20 @@ const NOW_MINUTE: i64 = 30_000_000;
 /// terminal's loop draws it.
 struct Session {
     _dir: TempDir,
+    /// The repository as a shell in the next pane writes it.
     repo: Repository,
+    shown: loader::Repo,
     app: App,
     terminal: Terminal<TestBackend>,
 }
 
 impl Session {
     fn open(dir: TempDir, width: u16, height: u16) -> Self {
-        let (app, repo) = loader::open(dir.path()).unwrap();
+        let (app, shown) = loader::open(dir.path()).unwrap();
         let mut session = Self {
+            repo: Repository::open(dir.path()).unwrap(),
             _dir: dir,
-            repo,
+            shown,
             app,
             terminal: Terminal::new(TestBackend::new(width, height)).unwrap(),
         };
@@ -70,20 +73,46 @@ impl Session {
             .unwrap();
     }
 
+    /// Replaces HEAD's commit with one that commits `files` on its parent, as
+    /// `git commit --amend` in the next pane does.
+    fn amend(&self, files: &[(&str, Option<&str>)], message: &str) {
+        self.reset_to("HEAD~1");
+        self.commit(files, message);
+    }
+
     /// Makes a branch called `name` at HEAD.
     fn branch(&self, name: &str) {
         let head = self.repo.head().unwrap().peel_to_commit().unwrap();
         self.repo.branch(name, &head, false).unwrap();
     }
 
+    /// Points `refs/remotes/<remote>/<name>` at HEAD, as a fetch from `remote` does.
+    fn remote_branch(&self, remote: &str, name: &str) {
+        let head = self.repo.head().unwrap().peel_to_commit().unwrap();
+        self.repo
+            .reference(
+                &format!("refs/remotes/{remote}/{name}"),
+                head.id(),
+                false,
+                "fetch",
+            )
+            .unwrap();
+    }
+
+    /// Changes the worktree file `name` and stashes the change as `message`.
+    fn stash(&mut self, name: &str, message: &str) {
+        self.write(name, message);
+        self.repo.stash_save(&signature(), message, None).unwrap();
+    }
+
     /// Reads the repository again, as the app does when it sees it change.
     fn refresh(&mut self) {
-        loader::reload(&mut self.repo, &mut self.app).unwrap();
+        self.shown.reload(&mut self.app).unwrap();
         self.draw();
     }
 
     fn draw(&mut self) {
-        loader::show_wanted(&self.repo, &mut self.app);
+        self.shown.show_wanted(&mut self.app);
         self.terminal
             .draw(|frame| ui::draw(frame, &mut self.app, NOW_MINUTE))
             .unwrap();

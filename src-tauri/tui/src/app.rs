@@ -79,6 +79,9 @@ pub enum Entry {
     Remote(String),
     Ref {
         section: Section,
+        /// What names the ref across reloads, where its label does not: its full ref
+        /// name, or a stash's commit, since every new stash shifts the others' places.
+        id: String,
         label: String,
         is_head: bool,
         /// The commit the ref opens, when it leads to one.
@@ -89,17 +92,17 @@ pub enum Entry {
 }
 
 impl Entry {
-    /// A ref's section and label, which name it across reloads. Other lines have none.
-    fn name(&self) -> Option<(Section, String)> {
+    fn id(&self) -> Option<&str> {
         match self {
-            Self::Ref { section, label, .. } => Some((*section, label.clone())),
+            Self::Ref { id, .. } => Some(id),
             Self::Gap | Self::Heading { .. } | Self::Remote(_) => None,
         }
     }
 
-    const fn plain(section: Section, label: String, tip: Option<String>) -> Self {
+    const fn plain(section: Section, id: String, label: String, tip: Option<String>) -> Self {
         Self::Ref {
             section,
+            id,
             label,
             is_head: false,
             tip,
@@ -216,7 +219,14 @@ impl App {
     /// place, and reads the shown detail and diff again.
     pub fn reload(&mut self, refs: &Refs, commits: Vec<GraphCommit>, worktree_dirty: bool) {
         let selected = self.selection_at(self.graph_row);
-        let sidebar_ref = self.sidebar.get(self.sidebar_row).and_then(Entry::name);
+        let place_among_commits = self
+            .graph_row
+            .saturating_sub(usize::from(self.worktree_dirty));
+        let sidebar_ref = self
+            .sidebar
+            .get(self.sidebar_row)
+            .and_then(Entry::id)
+            .map(str::to_owned);
 
         self.head = head_name(refs);
         self.sidebar = entries(refs);
@@ -226,14 +236,15 @@ impl App {
         self.revision += 1;
 
         let last_row = self.row_count().saturating_sub(1);
+        let same_place = place_among_commits + usize::from(self.worktree_dirty);
         self.graph_row = selected
             .and_then(|selection| self.row_of(&selection))
-            .unwrap_or_else(|| self.graph_row.min(last_row));
+            .unwrap_or_else(|| same_place.min(last_row));
         self.sidebar_row = sidebar_ref
-            .and_then(|name| {
+            .and_then(|id| {
                 self.sidebar
                     .iter()
-                    .position(|entry| entry.name() == Some(name.clone()))
+                    .position(|entry| entry.id() == Some(id.as_str()))
             })
             .unwrap_or_else(|| first_ref(&self.sidebar));
     }
@@ -734,6 +745,7 @@ fn entries(refs: &Refs) -> Vec<Entry> {
         .iter()
         .map(|branch| Entry::Ref {
             section: Section::Local,
+            id: format!("refs/heads/{}", branch.name),
             label: branch.name.clone(),
             is_head: branch.is_head,
             tip: branch.tip.clone(),
@@ -744,14 +756,26 @@ fn entries(refs: &Refs) -> Vec<Entry> {
     let tags = refs
         .tags
         .iter()
-        .map(|tag| Entry::plain(Section::Tags, tag.name.clone(), tag.tip.clone()))
+        .map(|tag| {
+            Entry::plain(
+                Section::Tags,
+                format!("refs/tags/{}", tag.name),
+                tag.name.clone(),
+                tag.tip.clone(),
+            )
+        })
         .collect();
     let stashes = refs
         .stashes
         .iter()
         .map(|stash| {
             let label = format!("stash@{{{}}} {}", stash.index, stash.message);
-            Entry::plain(Section::Stashes, label, Some(stash.tip.clone()))
+            Entry::plain(
+                Section::Stashes,
+                stash.tip.clone(),
+                label,
+                Some(stash.tip.clone()),
+            )
         })
         .collect();
 
@@ -790,11 +814,14 @@ fn remote_entries(branches: &[RemoteBranch]) -> Vec<Entry> {
     let mut lines = Vec::new();
     for (remote, branches) in by_remote {
         lines.push(Entry::Remote(remote.to_owned()));
-        lines.extend(
-            branches.into_iter().map(|branch| {
-                Entry::plain(Section::Remote, branch.name.clone(), branch.tip.clone())
-            }),
-        );
+        lines.extend(branches.into_iter().map(|branch| {
+            Entry::plain(
+                Section::Remote,
+                format!("refs/remotes/{remote}/{}", branch.name),
+                branch.name.clone(),
+                branch.tip.clone(),
+            )
+        }));
     }
 
     lines

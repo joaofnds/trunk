@@ -65,9 +65,9 @@ fn main() -> ExitCode {
             _ => continue,
         };
         app.apply(action, page);
-        loader::show_wanted(&repository, &mut app);
+        repository.show_wanted(&mut app);
     }
-    loader::show_wanted(&repository, &mut app);
+    repository.show_wanted(&mut app);
 
     let now_minute = SystemTime::now()
         .duration_since(UNIX_EPOCH)

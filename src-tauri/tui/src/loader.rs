@@ -1,12 +1,12 @@
 //! Reads a repository into an `App`, and the selected row's detail as it changes.
 
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use git2::Repository;
 use trunk_git::error::TrunkError;
-use trunk_git::graph;
-use trunk_git::graph_input::RefVisibility;
+use trunk_git::graph::{self, CommitMemo};
+use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
 use trunk_git::types::GraphCommit;
 
 use crate::app::App;
@@ -40,6 +40,14 @@ impl From<TrunkError> for OpenError {
     }
 }
 
+/// The repository the app shows, and what the last capture of its history walked, so
+/// the next capture reads only the commits that are new.
+pub struct Repo {
+    root: PathBuf,
+    handle: Repository,
+    memo: CommitMemo,
+}
+
 /// The repository holding `path`, with its whole history laid out and every ref shown,
 /// and the repository kept open to read each selected row's detail from.
 ///
@@ -47,33 +55,60 @@ impl From<TrunkError> for OpenError {
 ///
 /// Returns the git error when no repository holds `path` or its refs will not read, and
 /// trunk-git's error when its history will not lay out.
-pub fn open(path: &Path) -> Result<(App, Repository), OpenError> {
-    let mut repo = Repository::discover(path)?;
-    let history = History::read(&mut repo)?;
+pub fn open(path: &Path) -> Result<(App, Repo), OpenError> {
+    let mut handle = Repository::discover(path)?;
+    let root = handle.workdir().unwrap_or_else(|| handle.path()).to_owned();
+    let memo = CommitMemo::default();
+    let history = History::read(&mut handle, &memo)?;
 
-    let root = repo.workdir().unwrap_or_else(|| repo.path());
     let name = root.file_name().map_or_else(
         || root.display().to_string(),
         |name| name.to_string_lossy().into_owned(),
     );
-
     let app = App::new(name, &history.refs, history.commits, history.worktree_dirty);
 
-    Ok((app, repo))
+    Ok((app, Repo { root, handle, memo }))
 }
 
-/// Reads `repo`'s refs and history again into `app`, which keeps the reader's place.
-///
-/// # Errors
-///
-/// Returns the git error when the refs will not read, and trunk-git's error when the
-/// history will not lay out. `app` is left as it was.
-pub fn reload(repo: &mut Repository, app: &mut App) -> Result<(), OpenError> {
-    let history = History::read(repo)?;
+impl Repo {
+    /// The worktree's directory, or the git directory of a repository without one.
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
 
-    app.reload(&history.refs, history.commits, history.worktree_dirty);
+    /// Reads the refs and history again into `app`, which keeps the reader's place. The
+    /// repository opens afresh, because libgit2 reads the graft files, `info/grafts` and
+    /// `shallow`, only as a handle opens.
+    ///
+    /// # Errors
+    ///
+    /// Returns the git error when the repository will not open or its refs will not
+    /// read, and trunk-git's error when the history will not lay out. `app` is left as
+    /// it was.
+    pub fn reload(&mut self, app: &mut App) -> Result<(), OpenError> {
+        self.handle = Repository::open(&self.root)?;
+        let history = History::read(&mut self.handle, &self.memo)?;
 
-    Ok(())
+        app.reload(&history.refs, history.commits, history.worktree_dirty);
+
+        Ok(())
+    }
+
+    /// Reads the detail `app`'s selection wants, then the diff its selected file wants,
+    /// when they want one. A read that fails is shown as its error.
+    pub fn show_wanted(&self, app: &mut App) {
+        if let Some(selection) = app.detail_wanted() {
+            let read =
+                detail::read(&self.handle, &selection).map_err(|error| error.message().to_owned());
+            app.show_detail(selection, read);
+        }
+        if let Some((selection, path)) = app.diff_wanted() {
+            let read = diff::read(&self.handle, &selection, &path)
+                .map_err(|error| error.message().to_owned());
+            app.show_diff(selection, path, read);
+        }
+    }
 }
 
 /// The refs and the laid-out history, as the repository holds them now.
@@ -84,9 +119,12 @@ struct History {
 }
 
 impl History {
-    fn read(repo: &mut Repository) -> Result<Self, OpenError> {
+    fn read(repo: &mut Repository, memo: &CommitMemo) -> Result<Self, OpenError> {
         let refs = sidebar::read(repo)?;
-        let snapshot = graph::snapshot(repo, &RefVisibility::default())?;
+        let snapshot = GraphSnapshot::new(
+            graph::capture_remembering(repo, memo)?,
+            RefVisibility::default(),
+        );
         let worktree_dirty = snapshot.worktree_dirty();
 
         Ok(Self {
@@ -97,19 +135,6 @@ impl History {
     }
 }
 
-/// Reads from `repo` the detail `app`'s selection wants, then the diff its selected file
-/// wants, when they want one. A read that fails is shown as its error.
-pub fn show_wanted(repo: &Repository, app: &mut App) {
-    if let Some(selection) = app.detail_wanted() {
-        let read = detail::read(repo, &selection).map_err(|error| error.message().to_owned());
-        app.show_detail(selection, read);
-    }
-    if let Some((selection, path)) = app.diff_wanted() {
-        let read = diff::read(repo, &selection, &path).map_err(|error| error.message().to_owned());
-        app.show_diff(selection, path, read);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -117,7 +142,7 @@ mod tests {
     use git2::Repository;
     use tempfile::TempDir;
 
-    use super::{open, show_wanted};
+    use super::open;
     use crate::app::{Action, Row};
     use crate::detail::{Detail, Selection};
 
@@ -140,7 +165,7 @@ mod tests {
         fs::write(dir.path().join("notes.txt"), "draft\n").unwrap();
         let (mut app, repo) = open(dir.path()).unwrap();
 
-        show_wanted(&repo, &mut app);
+        repo.show_wanted(&mut app);
 
         assert!(
             matches!(app.detail(), Some(Ok(Detail::Uncommitted(changes))) if changes.files.len() == 1),
@@ -156,11 +181,11 @@ mod tests {
         Repository::init(dir.path()).unwrap();
         fs::write(dir.path().join("notes.txt"), "draft\n").unwrap();
         let (mut app, repo) = open(dir.path()).unwrap();
-        show_wanted(&repo, &mut app);
+        repo.show_wanted(&mut app);
         app.apply(Action::NextPane, 10);
         app.apply(Action::Open, 10);
 
-        show_wanted(&repo, &mut app);
+        repo.show_wanted(&mut app);
 
         assert!(
             matches!(app.diff(), Some(Ok(diff)) if diff.hunks[0].lines[0].content == "draft"),
