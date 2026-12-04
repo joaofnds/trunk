@@ -10,12 +10,9 @@ use std::time::Duration;
 use serde::Serialize;
 
 use super::accounts::Account;
-use super::agent;
+use super::agent::{self, TARGET};
 use super::last_exit;
 use crate::tailscale::Status;
-
-/// What Serve maps the sharing port to when it forwards to Trunk's listener.
-pub const TARGET: &str = "http://127.0.0.1:47811";
 
 /// How often a step that waits on the listener looks again.
 const LOOK_AGAIN: Duration = Duration::from_millis(100);

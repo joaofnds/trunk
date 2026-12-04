@@ -6,9 +6,20 @@ use std::path::{Path, PathBuf};
 /// The label launchd knows the listener's job by.
 pub const LABEL: &str = "com.joaofnds.trunk.serve";
 
+/// The loopback port the listener answers on, as a literal, so the port and the Serve
+/// target are written from the one number.
+macro_rules! listener_port {
+    () => {
+        47811
+    };
+}
+
 /// The loopback port the listener answers on, which Serve forwards to. Distinct from
 /// every port Serve itself listens on, so the two never collide.
-pub const LISTENER_PORT: u16 = 47811;
+pub const LISTENER_PORT: u16 = listener_port!();
+
+/// What Serve maps the sharing port to when it forwards to Trunk's listener.
+pub const TARGET: &str = concat!("http://127.0.0.1:", listener_port!());
 
 /// The identifier of the released Trunk, the only build that shares.
 pub const IDENTIFIER: &str = "com.joaofnds.trunk";

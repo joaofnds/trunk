@@ -7,8 +7,8 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use super::accounts::{Account, Directory};
-use super::agent::{LABEL, LISTENER_PORT};
-use super::state::{Listener, System, TARGET};
+use super::agent::{LABEL, LISTENER_PORT, TARGET};
+use super::state::{Listener, System};
 use crate::machines::SERVE_PORT;
 use crate::tailscale::{Status, Tailscale};
 
