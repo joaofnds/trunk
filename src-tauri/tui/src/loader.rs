@@ -11,24 +11,24 @@ use git2::Repository;
 use trunk_git::error::TrunkError;
 use trunk_git::graph::{self, CommitMemo};
 use trunk_git::graph_input::{GraphSnapshot, RefVisibility};
+use trunk_git::refs::{self, Refs};
 use trunk_git::types::GraphCommit;
 
 use crate::app::{App, Notice};
-use crate::sidebar::Refs;
 use crate::staging::Staging;
-use crate::{detail, diff, sidebar};
+use crate::{detail, diff};
 
 #[derive(Debug)]
 pub enum OpenError {
     Git(git2::Error),
-    Graph(TrunkError),
+    Trunk(TrunkError),
 }
 
 impl fmt::Display for OpenError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Git(error) => write!(formatter, "{}", error.message()),
-            Self::Graph(error) => write!(formatter, "{}", error.message),
+            Self::Trunk(error) => write!(formatter, "{}", error.message),
         }
     }
 }
@@ -41,7 +41,7 @@ impl From<git2::Error> for OpenError {
 
 impl From<TrunkError> for OpenError {
     fn from(error: TrunkError) -> Self {
-        Self::Graph(error)
+        Self::Trunk(error)
     }
 }
 
@@ -196,7 +196,7 @@ struct History {
 
 impl History {
     fn read(repo: &mut Repository, memo: &CommitMemo) -> Result<Self, OpenError> {
-        let refs = sidebar::read(repo)?;
+        let refs = refs::list(repo)?;
         let snapshot = GraphSnapshot::new(
             graph::capture_remembering(repo, memo)?,
             RefVisibility::default(),

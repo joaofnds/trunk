@@ -2,6 +2,7 @@
 
 mod notices;
 
+use trunk_git::refs::{Head, Refs, RemoteTrackingBranch};
 use trunk_git::search::{CommitText, Query};
 use trunk_git::types::GraphCommit;
 
@@ -12,8 +13,6 @@ use crate::diff::FileDiff;
 use crate::rails::{self, Cell, Glyphs};
 use crate::rows;
 use crate::staging::{Part, Staging};
-
-use crate::sidebar::{Head, Refs, RemoteBranch};
 
 use notices::Notices;
 pub use notices::{EditorFailure, NOT_FOLLOWING, Notice};
@@ -1037,8 +1036,8 @@ fn entries(refs: &Refs) -> Vec<Entry> {
         .map(|tag| {
             Entry::plain(
                 Section::Tags,
-                format!("refs/tags/{}", tag.name),
                 tag.name.clone(),
+                tag.short_name.clone(),
                 tag.tip.clone(),
             )
         })
@@ -1050,9 +1049,9 @@ fn entries(refs: &Refs) -> Vec<Entry> {
             let label = format!("stash@{{{}}} {}", stash.index, stash.message);
             Entry::plain(
                 Section::Stashes,
-                stash.tip.clone(),
+                stash.oid.clone(),
                 label,
-                Some(stash.tip.clone()),
+                Some(stash.oid.clone()),
             )
         })
         .collect();
@@ -1083,26 +1082,43 @@ fn entries(refs: &Refs) -> Vec<Entry> {
 }
 
 /// Remote branches under the remote each tracks, the remotes in name order.
-fn remote_entries(branches: &[RemoteBranch]) -> Vec<Entry> {
-    let mut by_remote: BTreeMap<&str, Vec<&RemoteBranch>> = BTreeMap::new();
+fn remote_entries(branches: &[RemoteTrackingBranch]) -> Vec<Entry> {
+    let mut by_remote: BTreeMap<&str, Vec<(&str, &RemoteTrackingBranch)>> = BTreeMap::new();
     for branch in branches {
-        by_remote.entry(&branch.remote).or_default().push(branch);
+        let (remote, label) = remote_and_label(branch);
+        by_remote.entry(remote).or_default().push((label, branch));
     }
 
     let mut lines = Vec::new();
     for (remote, branches) in by_remote {
         lines.push(Entry::Remote(remote.to_owned()));
-        lines.extend(branches.into_iter().map(|branch| {
+        lines.extend(branches.into_iter().map(|(label, branch)| {
             Entry::plain(
                 Section::Remote,
-                format!("refs/remotes/{remote}/{}", branch.name),
-                branch.name.clone(),
+                format!("refs/remotes/{}", branch.name),
+                label.to_owned(),
                 branch.tip.clone(),
             )
         }));
     }
 
     lines
+}
+
+/// The remote a branch is listed under, and its name there. The remote is the one
+/// whose fetch writes the branch, which may hold a "/", and otherwise the name up to
+/// its first "/", as for a fetch into a namespace no remote is named after.
+fn remote_and_label(branch: &RemoteTrackingBranch) -> (&str, &str) {
+    if let Some(remote) = branch.remote.as_deref()
+        && let Some(label) = branch
+            .name
+            .strip_prefix(remote)
+            .and_then(|rest| rest.strip_prefix('/'))
+    {
+        return (remote, label);
+    }
+
+    branch.name.split_once('/').unwrap_or(("", &branch.name))
 }
 
 /// The checked-out branch's name, or "detached HEAD".
@@ -1122,6 +1138,7 @@ fn first_ref(entries: &[Entry]) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use trunk_git::refs::{Head, LocalBranch, Refs, RemoteTrackingBranch, Stash, Tag};
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
     use super::{Action, App, Edit, EditorFailure, Entry, Focus, Job, Motion, Notice, Section};
@@ -1131,7 +1148,6 @@ mod tests {
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
     use crate::fake_editor::exited_with;
     use crate::fixture::graph_commit;
-    use crate::sidebar::{Branch, Head, Refs, RemoteBranch, Stash, Tag};
     use crate::staging::{Part, Staging};
     use trunk_git::search::Query;
 
@@ -1172,21 +1188,40 @@ mod tests {
         App::new("repo".to_owned(), &refs, commits, true)
     }
 
+    fn local(name: &str, is_head: bool, tip: Option<&str>) -> LocalBranch {
+        LocalBranch {
+            name: name.to_owned(),
+            is_head,
+            upstream: None,
+            tip: tip.map(str::to_owned),
+            ahead: 0,
+            behind: 0,
+            last_commit_timestamp: 0,
+        }
+    }
+
+    fn tag(short_name: &str, tip: Option<&str>) -> Tag {
+        Tag {
+            name: format!("refs/tags/{short_name}"),
+            short_name: short_name.to_owned(),
+            tip: tip.map(str::to_owned),
+        }
+    }
+
+    fn remote(remote: Option<&str>, name: &str) -> RemoteTrackingBranch {
+        RemoteTrackingBranch {
+            name: name.to_owned(),
+            remote: remote.map(str::to_owned),
+            tip: None,
+        }
+    }
+
     /// `main` at `c`, on `b`, on `a`, which `v1` tags.
     fn main_at_c() -> (Refs, Vec<GraphCommit>) {
         let refs = Refs {
             head: Head::Branch("main".to_owned()),
-            local: vec![Branch {
-                name: "main".to_owned(),
-                is_head: true,
-                tip: Some("c".to_owned()),
-                ahead: 0,
-                behind: 0,
-            }],
-            tags: vec![Tag {
-                name: "v1".to_owned(),
-                tip: Some("a".to_owned()),
-            }],
+            local: vec![local("main", true, Some("c"))],
+            tags: vec![tag("v1", Some("a"))],
             ..Refs::default()
         };
         let commits = vec![commit("c", &["b"]), commit("b", &["a"]), commit("a", &[])];
@@ -1428,17 +1463,9 @@ mod tests {
 
     /// The sidebar `0 LOCAL, 1 a, 2 b, 3 gap, 4 TAGS, 5 t1 .. 9 t5`, focused on `a`.
     fn sidebar_app() -> App {
-        let branch = |name: &str| Branch {
-            name: name.to_owned(),
-            is_head: false,
-            tip: None,
-            ahead: 0,
-            behind: 0,
-        };
-        let tag = |name: String| Tag { name, tip: None };
         let refs = Refs {
-            local: vec![branch("a"), branch("b")],
-            tags: (1..=5).map(|n| tag(format!("t{n}"))).collect(),
+            local: vec![local("a", false, None), local("b", false, None)],
+            tags: (1..=5).map(|n| tag(&format!("t{n}"), None)).collect(),
             ..Refs::default()
         };
         let mut app = App::new("repo".to_owned(), &refs, Vec::new(), false);
@@ -1540,10 +1567,7 @@ mod tests {
     #[test]
     fn opening_a_ref_with_uncommitted_work_counts_the_wip_row() {
         let refs = Refs {
-            tags: vec![Tag {
-                name: "v1".to_owned(),
-                tip: Some("a".to_owned()),
-            }],
+            tags: vec![tag("v1", Some("a"))],
             ..Refs::default()
         };
         let commits = vec![commit("b", &["a"]), commit("a", &[])];
@@ -1565,26 +1589,14 @@ mod tests {
     #[test]
     fn the_sections_run_local_remote_tags_stashes_with_a_stash_named_by_its_index() {
         let refs = Refs {
-            local: vec![Branch {
-                name: "main".to_owned(),
-                is_head: false,
-                tip: None,
-                ahead: 0,
-                behind: 0,
-            }],
-            remote: vec![RemoteBranch {
-                remote: "origin".to_owned(),
-                name: "main".to_owned(),
-                tip: None,
-            }],
-            tags: vec![Tag {
-                name: "v1".to_owned(),
-                tip: None,
-            }],
+            local: vec![local("main", false, None)],
+            remote: vec![remote(Some("origin"), "origin/main")],
+            tags: vec![tag("v1", None)],
             stashes: vec![Stash {
                 index: 0,
                 message: "On main: wip".to_owned(),
-                tip: "s".to_owned(),
+                oid: "s".to_owned(),
+                parent_oid: None,
             }],
             ..Refs::default()
         };
@@ -1651,44 +1663,46 @@ mod tests {
         assert_eq!(app.head, "main");
     }
 
-    #[test]
-    fn remote_branches_are_listed_under_the_remote_they_track() {
-        let branch = |remote: &str, name: &str| RemoteBranch {
-            remote: remote.to_owned(),
-            name: name.to_owned(),
-            tip: None,
-        };
+    fn remote_lines(branches: Vec<RemoteTrackingBranch>) -> Vec<String> {
         let refs = Refs {
-            remote: vec![
-                branch("upstream", "main"),
-                branch("origin", "main"),
-                branch("origin", "dev"),
-            ],
+            remote: branches,
             ..Refs::default()
         };
-
         let app = App::new("repo".to_owned(), &refs, Vec::new(), false);
 
-        let lines: Vec<String> = app
-            .sidebar
+        app.sidebar
             .iter()
-            .map(|entry| match entry {
-                Entry::Remote(remote) => format!("{remote}:"),
-                Entry::Ref { label, .. } => label.clone(),
-                other => format!("{other:?}"),
+            .filter_map(|entry| match entry {
+                Entry::Remote(remote) => Some(format!("{remote}:")),
+                Entry::Ref { label, .. } => Some(label.clone()),
+                _ => None,
             })
-            .collect();
-        assert_eq!(
-            lines,
-            [
-                "Heading { section: Remote, count: 3 }",
-                "origin:",
-                "main",
-                "dev",
-                "upstream:",
-                "main"
-            ]
-        );
+            .collect()
+    }
+
+    #[test]
+    fn remote_branches_are_listed_under_the_remote_they_track() {
+        let lines = remote_lines(vec![
+            remote(Some("upstream"), "upstream/main"),
+            remote(Some("origin"), "origin/main"),
+            remote(Some("origin"), "origin/dev"),
+        ]);
+
+        assert_eq!(lines, ["origin:", "main", "dev", "upstream:", "main"]);
+    }
+
+    #[test]
+    fn a_remote_whose_name_holds_a_slash_lists_its_branches_under_the_whole_name() {
+        let lines = remote_lines(vec![remote(Some("team/a"), "team/a/main")]);
+
+        assert_eq!(lines, ["team/a:", "main"]);
+    }
+
+    #[test]
+    fn a_branch_no_remote_fetches_is_listed_under_its_name_up_to_the_first_slash() {
+        let lines = remote_lines(vec![remote(None, "mirror/feature/x")]);
+
+        assert_eq!(lines, ["mirror:", "feature/x"]);
     }
 
     fn focus_after(app: &mut App, action: Action, times: usize) -> Vec<Focus> {

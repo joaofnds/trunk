@@ -1231,6 +1231,7 @@ fn cells(text: &str) -> usize {
 mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
+    use trunk_git::refs::{Head, LocalBranch, Refs};
     use trunk_git::types::{GraphCommit, RefLabel, RefType};
 
     use ratatui::layout::{Position, Rect};
@@ -1242,7 +1243,6 @@ mod tests {
         ChangedFile, Changes, Changeset, Commit, Detail, RepoPath, Selection, Status, Uncommitted,
     };
     use crate::diff::{DiffLine, FileDiff, Hunk, Origin};
-    use crate::sidebar::{Branch, Head, Refs};
     use crate::{keymap, theme};
 
     const NOW_MINUTE: i64 = 30_000_000;
@@ -1306,12 +1306,14 @@ mod tests {
     fn app_of(commit: GraphCommit) -> App {
         let refs = Refs {
             head: Head::Branch("main".to_owned()),
-            local: vec![Branch {
+            local: vec![LocalBranch {
                 name: "main".to_owned(),
                 is_head: true,
+                upstream: None,
                 tip: Some("c".to_owned()),
                 ahead: 0,
                 behind: 0,
+                last_commit_timestamp: 0,
             }],
             ..Refs::default()
         };
@@ -1695,12 +1697,14 @@ mod tests {
     #[test]
     fn a_branch_shows_how_far_it_is_ahead_of_and_behind_its_upstream() {
         let refs = Refs {
-            local: vec![Branch {
+            local: vec![LocalBranch {
                 name: "feature".to_owned(),
                 is_head: false,
+                upstream: None,
                 tip: None,
                 ahead: 2,
                 behind: 1,
+                last_commit_timestamp: 0,
             }],
             ..Refs::default()
         };
@@ -1719,12 +1723,14 @@ mod tests {
     #[test]
     fn a_long_branch_name_stops_short_of_the_divider() {
         let refs = Refs {
-            local: vec![Branch {
+            local: vec![LocalBranch {
                 name: "feature/notifications-email-digest".to_owned(),
                 is_head: false,
+                upstream: None,
                 tip: Some("c".to_owned()),
                 ahead: 0,
                 behind: 0,
+                last_commit_timestamp: 0,
             }],
             ..Refs::default()
         };
