@@ -65,3 +65,139 @@ export const sharing = {
 	turnOff: () => safeInvoke<TurnedOff>("sharing_turn_off"),
 	openLoginItems: () => safeInvoke<void>("sharing_open_login_items"),
 };
+
+/** Whether a state works, rests, or needs the user. */
+export type SharingTone = "on" | "off" | "attention";
+
+/** What the Sharing section says about how sharing stands. */
+export interface Standing {
+	readonly tone: SharingTone;
+	/** One or two words, for a status. */
+	readonly short: string;
+	/** One sentence saying what the state means for the user. */
+	readonly sentence: string;
+	/** Why this Mac cannot share, a sentence each. */
+	readonly blockers: readonly string[];
+	/** The command the user runs to clear the block, where one does. */
+	readonly command: string | null;
+	/** Whether the fix is in Login Items. */
+	readonly loginItems: boolean;
+}
+
+/** What sharing does, as the switch that turns it on says. */
+export const WHAT_SHARING_DOES =
+	"Your other machines signed in to Tailscale as you can open this Mac's repositories, with no Trunk window open here.";
+
+/** What turning sharing on costs, which the section keeps behind About. */
+export const FINE_PRINT = [
+	"Sharing needs HTTPS certificates on your tailnet, which publishes its machine names in a public certificate log.",
+	"macOS asks before Trunk reads Documents, Desktop, Downloads or iCloud Drive. With nobody at this Mac to answer, opening a repository there waits or fails.",
+] as const;
+
+/** What turning sharing off does to the machines viewing this Mac. */
+export function turnOffWarning(state: SharingState): string {
+	return `Machines viewing this Mac's repositories disconnect, and a push still running after ${state.cutAfterSeconds} seconds is cut.`;
+}
+
+/** How `state` reads to the user, or how a Turn On under way reads while
+ *  `turningOn`. */
+export function standing(state: SharingState, turningOn: boolean): Standing {
+	const plain = {
+		blockers: blockers(state),
+		command: null,
+		loginItems: false,
+	};
+	if (turningOn) {
+		return {
+			...plain,
+			tone: "off",
+			short: "Turning on",
+			sentence: "Starting the listener and asking Tailscale to publish it.",
+		};
+	}
+
+	switch (state.kind) {
+		case "on":
+			return {
+				...plain,
+				tone: "on",
+				short: "On",
+				sentence: `Your other machines open this Mac's repositories at ${state.machine?.tailnetName}.`,
+			};
+		case "off":
+			return {
+				...plain,
+				tone: "off",
+				short: "Off",
+				sentence: WHAT_SHARING_DOES,
+			};
+		case "on-not-answering":
+			return {
+				...plain,
+				tone: "attention",
+				short: "Not answering",
+				sentence: `Sharing is on, but nothing answers: ${state.stopped}.`,
+			};
+		case "partly-on":
+			return {
+				...plain,
+				tone: "attention",
+				short: "Partly on",
+				sentence:
+					"Part of sharing is set up and part is missing, so other machines cannot reach this Mac. Turn it on to finish, or off to clear what is left.",
+			};
+		case "turned-off-in-login-items":
+			return {
+				...plain,
+				loginItems: true,
+				tone: "attention",
+				short: "Off in Login Items",
+				sentence:
+					"Trunk's background item is turned off in System Settings, so nothing answers. Turn it back on there.",
+			};
+		case "blocked-by-mapping":
+			return {
+				...plain,
+				command: UNMAP_COMMAND,
+				tone: "off",
+				short: "Port in use",
+				sentence: `Port ${SHARING_PORT} is already mapped by Tailscale Serve to ${state.mapping}. Remove that mapping to share.`,
+			};
+		case "blocked-by-squatter":
+			return {
+				...plain,
+				tone: "off",
+				short: "Port in use",
+				sentence: `${state.squatter} holds the port sharing listens on. Quit it to share.`,
+			};
+		case "unavailable":
+			return {
+				...plain,
+				tone: "off",
+				short: "Unavailable",
+				sentence:
+					state.reasons.length === 1
+						? "This Mac cannot share yet."
+						: `This Mac cannot share yet, for ${state.reasons.length} reasons.`,
+			};
+		case "other-system":
+			return {
+				...plain,
+				tone: "off",
+				short: "macOS only",
+				sentence: "Sharing is available on macOS.",
+			};
+	}
+}
+
+/** Why `state` keeps this Mac from sharing, a sentence each, the accounts that
+ *  can sign in named in the reason they make. */
+function blockers(state: SharingState): string[] {
+	return state.reasons.map((reason) => {
+		const named = reason.startsWith("more than one account")
+			? `${reason}: ${state.accounts.join(", ")}`
+			: reason;
+
+		return `${named.charAt(0).toUpperCase()}${named.slice(1)}.`;
+	});
+}
