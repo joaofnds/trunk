@@ -185,12 +185,14 @@ fn execute_repository(
             return Err(unsupported("a chained URL rewrite requires a manual fetch"));
         }
         let mut proxy = ProxyOptions::new();
-        if let Ok(url) = config.get_str(&format!("remote.{}.proxy", request.remote)) {
-            if !url.is_empty() {
+        match RemoteProxy::of(&config, &request.remote) {
+            RemoteProxy::Through(url) => {
                 proxy.url(url);
             }
-        } else {
-            proxy.auto();
+            RemoteProxy::Disabled => {}
+            RemoteProxy::Unset => {
+                proxy.auto();
+            }
         }
         options.proxy_options(proxy);
         // The second advertisement may contain new refs or objects. Download
@@ -436,27 +438,48 @@ fn http_scope_applies(scope: &str, url: &str) -> bool {
     scope.contains('*') || authority(scope).is_some_and(|scope| Some(scope) == authority(url))
 }
 
+/// What a remote's own `remote.<name>.proxy` says, which git reads before `http.proxy`
+/// and the environment.
+#[derive(Debug, PartialEq, Eq)]
+enum RemoteProxy<'config> {
+    Through(&'config str),
+    Disabled,
+    Unset,
+}
+
+impl<'config> RemoteProxy<'config> {
+    fn of(config: &'config Config, remote: &str) -> Self {
+        match config.get_str(&format!("remote.{remote}.proxy")) {
+            Ok("") => Self::Disabled,
+            Ok(url) => Self::Through(url),
+            Err(_) => Self::Unset,
+        }
+    }
+}
+
 fn validate_http_proxy(config: &Config, remote: &str, url: &str) -> Result<(), TrunkError> {
     if !url.starts_with("http://") {
         return Ok(());
     }
-    let configured = if let Ok(proxy) = config.get_str(&format!("remote.{remote}.proxy")) {
-        !proxy.is_empty()
-    } else {
-        let mut found = false;
-        let mut entries = config.entries(Some("http.*")).map_err(fetch_error)?;
-        while let Some(entry) = entries.next() {
-            let entry = entry.map_err(fetch_error)?;
-            let name = entry.name().map_err(fetch_error)?;
-            let value = entry.value().map_err(fetch_error)?;
-            found |= !value.is_empty()
-                && (name == "http.proxy"
-                    || name
-                        .strip_prefix("http.")
-                        .and_then(|name| name.strip_suffix(".proxy"))
-                        .is_some_and(|scope| http_scope_applies(scope, url)));
+    let configured = match RemoteProxy::of(config, remote) {
+        RemoteProxy::Through(_) => true,
+        RemoteProxy::Disabled => false,
+        RemoteProxy::Unset => {
+            let mut found = false;
+            let mut entries = config.entries(Some("http.*")).map_err(fetch_error)?;
+            while let Some(entry) = entries.next() {
+                let entry = entry.map_err(fetch_error)?;
+                let name = entry.name().map_err(fetch_error)?;
+                let value = entry.value().map_err(fetch_error)?;
+                found |= !value.is_empty()
+                    && (name == "http.proxy"
+                        || name
+                            .strip_prefix("http.")
+                            .and_then(|name| name.strip_suffix(".proxy"))
+                            .is_some_and(|scope| http_scope_applies(scope, url)));
+            }
+            found || environment_http_proxy_applies(url)
         }
-        found || environment_http_proxy_applies(url)
     };
     if configured {
         return Err(unsupported(
@@ -3272,6 +3295,42 @@ mod tests {
             ]
         );
         assert!(!settings.use_agent);
+    }
+
+    macro_rules! reads_the_remote_proxy_setting {
+        ($($name:ident: $value:literal => $expected:expr,)+) => {$(
+            #[test]
+            fn $name() {
+                let directory = tempfile::tempdir().unwrap();
+                let mut config = git2::Config::open(&directory.path().join("config")).unwrap();
+                config.set_str("remote.origin.proxy", $value).unwrap();
+                let snapshot = config.snapshot().unwrap();
+
+                let proxy = super::RemoteProxy::of(&snapshot, "origin");
+
+                assert_eq!(proxy, $expected);
+            }
+        )+};
+    }
+
+    reads_the_remote_proxy_setting! {
+        a_remote_proxy_url_routes_the_remote_through_that_proxy:
+            "http://proxy.invalid:3128" => super::RemoteProxy::Through("http://proxy.invalid:3128"),
+        an_empty_remote_proxy_disables_proxying_for_the_remote: "" => super::RemoteProxy::Disabled,
+    }
+
+    #[test]
+    fn a_remote_with_no_proxy_of_its_own_leaves_the_choice_to_http_proxy_and_the_environment() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut config = git2::Config::open(&directory.path().join("config")).unwrap();
+        config
+            .set_str("remote.upstream.proxy", "http://proxy.invalid:3128")
+            .unwrap();
+        let snapshot = config.snapshot().unwrap();
+
+        let proxy = super::RemoteProxy::of(&snapshot, "origin");
+
+        assert_eq!(proxy, super::RemoteProxy::Unset);
     }
 
     macro_rules! refuses_a_configured_ssh_program {
