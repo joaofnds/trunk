@@ -5,6 +5,50 @@ The vocabulary is Tailwind's and the tooling is Biome's; nothing else is
 installed for this. The migration onto these tokens kept every pixel but the type
 merges that `docs/decisions/2026-10-03-design-system-migration-pixels.md` lists.
 
+## Principles
+
+`.claude/rules/ui.md` repeats these for a session with a Svelte or CSS file open,
+so a change here is a change there.
+
+- Before you draw a control or a surface the app does not have yet, look at how
+  Apple's Human Interface Guidelines, Linear, Raycast, Vercel's Geist, Radix and
+  GitHub's Primer draw it, and start from what they agree on. Where `AGENTS.md`
+  sends an undecided UX detail to GitKraken, that settles how a control behaves,
+  and these settle how it is drawn. Write each departure with its reason into the
+  primitive's row under Primitives, or into the commit body where no primitive
+  holds it, so the next reader can tell a choice from drift.
+- Judge a visual change from a screenshot of each state it draws, at rest,
+  hovered, focused from the keyboard, pressed, disabled and busy, since markup and
+  unit tests show the classes and never the result. Serve the catalog as The
+  catalog says and drive each sample through its states, and screenshot a screen
+  the catalog does not hold in the app `just dev-app` builds. The capture `just
+  visual` writes masks the text and shows each primitive at rest, so it cannot
+  stand in for those screenshots.
+- Ring the keyboard focus with a 2px solid accent outline. Draw it 1px outside a
+  control that stands alone, framed or not, as `Button` and `Tag` do, 2px inside
+  one that runs to its container's edges, as a list row and a tab do, and 1px in
+  over a text field's own frame. A list that keeps the focus while the arrow keys
+  move its selection marks the selected entry with a 2px inset accent bar
+  instead, as `SectionList` and the palette do, and a dialog draws none while it
+  holds the focus itself. The keyboard walk under The catalog fails a catalog
+  control that draws the browser's ring or no accent mark at all.
+- Draw an icon from lucide. A fold leads with a 12px chevron that points right
+  while folded and down while open, as the file tree and `Disclosure` draw it.
+  `src/markup-classes.test.ts` fails a symbol a component types, a ▶, a ● or a ✓
+  among them, because a typed symbol draws in the font's weight and size beside
+  lucide's strokes.
+- Give a status mark one shape and size in every resting tone and change only its
+  hue, with words beside it that name the state, as `StatusDot`'s dots do. Work
+  under way is the one mark that changes shape and moves, the spinning
+  `LoaderCircle` that `StatusDot` draws in the accent, because a pulse or a blink
+  pulls the eye to a state that asks nothing of the user. A control whose change
+  is under way keeps showing its state beside that mark.
+- Raise a group one surface step above what it sits on, because a dark theme
+  shows height as light and a darker well reads as a hole. Rule between its rows
+  inside its padding, so a rule starts where the rows' text does and the group's
+  outline stays whole, and title it stronger than its rows, as `SettingsGroup`
+  draws it.
+
 ## Tokens
 
 `src/tokens.css` is the one stylesheet that gives a color, a radius, a shadow or
@@ -145,9 +189,9 @@ ring in from the text color, and a primitive's focus classes switch the ring on.
 
 ### Adding a primitive
 
-1. Write its test first in `src/lib/ui/<Name>.test.ts`: one case per variant and size, from the DOM it renders, with `@testing-library/svelte`.
+1. Write its test first in `src/lib/ui/<Name>.test.ts`: one case per variant, size and state, from the DOM it renders, with `@testing-library/svelte`.
 2. Build it from utilities. Keep each class string in a `const` in its script, as `Button` does: `src/markup-classes.test.ts` reads those bindings, so a class the theme cannot generate fails there.
-3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant and size, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs; the one accepting it is the user, with `just visual-accept "<reason>"`.
+3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant, size and state, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs; the one accepting it is the user, with `just visual-accept "<reason>"`.
 
 ## Guards
 
@@ -225,11 +269,11 @@ in a stylesheet rule where the token plugins read it; a `style:--name` directive
 is the runtime hand-off and passes. The same test fails a control drawn in a
 component outside `src/lib/ui/`: a raw `<button>`, an element whose `role` can be
 `button` or `tab`, a `<svelte:element>` whose `this` can be `button`, a
-`<textarea>`, and an `<input>` of any type but `hidden`, `checkbox`, `radio` and
-`range`, one with no `type`, an empty one and one whose `type` the parser cannot
-enumerate included, so a type the list has not met fails until someone decides
-it. A `<svelte:element>` whose `this` can be a `textarea` or such an `input`
-fails the same way. A `role`
+`<summary>`, a `<textarea>`, and an `<input>` of any type but `hidden`,
+`checkbox`, `radio` and `range`, one with no `type`, an empty one and one whose
+`type` the parser cannot enumerate included, so a type the list has not met
+fails until someone decides it. A `<svelte:element>` whose `this` can be a
+`summary`, a `textarea` or such an `input` fails the same way. A `role`
 or a `this` written as an expression is enumerated the way a class word is, and
 one the parser cannot enumerate, a prop or a `$derived` value among them, fails
 too, since it can be either. A `role` handed to a component is that component's

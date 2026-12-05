@@ -7,9 +7,37 @@ paths:
 # UI rules
 
 `docs/design-system.md` owns these rules and the guards behind them. This file
-repeats its Tokens and Primitives sections for a session with a Svelte or CSS file
-open, so a change there is a change here.
+repeats its Principles, Tokens and Primitives sections for a session with a
+Svelte or CSS file open, so a change there is a change here.
 
+- Before drawing a control or a surface the app does not have yet, look at how
+  Apple's Human Interface Guidelines, Linear, Raycast, Vercel's Geist, Radix and
+  GitHub's Primer draw it, and start from what they agree on. GitKraken settles
+  how a control behaves, and these settle how it is drawn. Write each departure
+  with its reason into the primitive's row in the design system, or into the
+  commit body where no primitive holds it.
+- Judge a visual change from a screenshot of each state it draws, at rest,
+  hovered, focused from the keyboard, pressed, disabled and busy, since markup and
+  unit tests show the classes and never the result. Drive the served catalog or
+  the app `just dev-app` builds through those states, because the capture `just
+  visual` writes masks the text and shows each primitive at rest.
+- Ring the keyboard focus with a 2px solid accent outline, 1px outside a control
+  that stands alone, framed or not, 2px inside one that runs to its container's
+  edges, and 1px in over a text field's own frame. A list that keeps the focus
+  while the arrow keys move its selection marks the selected entry with a 2px
+  inset accent bar instead, and a dialog draws none while it holds the focus
+  itself.
+- Draw icons from lucide, and lead a fold with a 12px chevron that points right
+  while folded and down while open, because a typed symbol such as ▶ or ✓ draws
+  in another weight and size. `src/markup-classes.test.ts` fails one.
+- Give a status mark one shape and size in every resting tone, change only its
+  hue, and name the state in words beside it. Only work under way changes shape
+  and moves, as a spinning `LoaderCircle`, because a pulse pulls the eye to a
+  state that asks nothing of the user, and a control whose change is under way
+  keeps showing its state beside it.
+- Raise a group one surface step above what it sits on, because a dark theme
+  shows height as light, with rules inside its padding and a title stronger than
+  its rows. Put a run of settings in `SettingsGroup`, which draws all three.
 - Write markup with the theme's utilities. Where no utility says a static value,
   write a `<style>` rule that reads a token through `var()`, and where no token
   holds the value, declare it in `src/tokens.css` and map it in `src/theme.css`,
@@ -17,8 +45,12 @@ open, so a change there is a change here.
 - Set a value computed at runtime with a `style:` directive. Hand one to another
   stylesheet as a `style:--name` directive, or as a rule in the component's own
   `<style>`, and register the name in `src/properties.css`.
-- Before writing a `<button>`, a link styled as one, or a `<dialog>` outside
-  `src/lib/ui`, use the primitive there, and extend it and its entry in
-  `src/lib/ui/Catalog.svelte` when a variant is missing, because no check sees
-  every shape a control can take, and one drawn without a primitive drifts from
-  its frame, size and focus ring and is what the next session copies.
+- Before writing a `<button>`, a link styled as one, a `<dialog>`, a `<summary>`,
+  a `<textarea>`, or an `<input>` of any type but `hidden`, `checkbox`, `radio`
+  and `range` outside `src/lib/ui`, use the primitive there, and extend it and
+  its entry in `src/lib/ui/Catalog.svelte` when a variant is missing, because no
+  check sees every shape a control can take, and one drawn without a primitive
+  drifts from its frame, size and focus ring and is what the next session
+  copies. A caller places, sizes and insets a primitive's element
+  and leaves how it looks to the primitive, so a site that needs another look
+  adds a variant.

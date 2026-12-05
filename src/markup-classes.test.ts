@@ -331,6 +331,10 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 		marks.push("<textarea>");
 	}
 
+	if (element.type === "RegularElement" && element.name === "summary") {
+		marks.push("<summary>");
+	}
+
 	if (element.type === "RegularElement" && element.name === "input") {
 		const mark = inputMark(element, bindings);
 		if (mark) marks.push(mark);
@@ -341,7 +345,7 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 		if (tags.some((tag) => tag.includes(OPAQUE))) {
 			marks.push(`<svelte:element this=${UNREAD}>`);
 		}
-		for (const tag of ["button", "textarea"]) {
+		for (const tag of ["button", "textarea", "summary"]) {
 			if (tags.includes(tag)) marks.push(`<svelte:element this="${tag}">`);
 		}
 		if (tags.includes("input") && inputMark(element, bindings)) {
@@ -384,6 +388,27 @@ function rawControls(source: string): string[] {
 		return controlMarks(element, bindings).map(
 			(mark) => `${mark} at line ${line}`,
 		);
+	});
+}
+
+/** Unicode's Geometric Shapes, Miscellaneous Symbols and Dingbats blocks, the
+ *  triangles, circles, warning signs and check marks a component might type in
+ *  place of an icon. */
+const SYMBOL = /[\u25A0-\u27BF]/gu;
+const COMMENT = /<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<![:"'`\w])\/\/[^\n]*/g;
+
+/** The symbols a component draws as text, in its markup, its script or its
+ *  stylesheet, each with its line. A comment draws nothing. A symbol drawn as
+ *  text takes the font's weight and size, where the app's icons are lucide's
+ *  strokes at the sizes the design system names. */
+function typedSymbols(source: string): string[] {
+	const blanked = source.replace(COMMENT, (comment) =>
+		comment.replace(/[^\n]/g, " "),
+	);
+
+	return [...blanked.matchAll(SYMBOL)].map((match) => {
+		const line = blanked.slice(0, match.index).split("\n").length;
+		return `"${match[0]}" at line ${line}`;
 	});
 }
 
@@ -824,6 +849,11 @@ describe("markup classes", () => {
 			"<svelte:element this={href ? 'a' : 'button'}>Go</svelte:element>",
 			'<svelte:element this="button"> at line 1',
 		],
+		["<details><summary>More</summary></details>", "<summary> at line 1"],
+		[
+			'<svelte:element this="summary">More</svelte:element>',
+			'<svelte:element this="summary"> at line 1',
+		],
 	])("finds %s, a control drawn outside a primitive", (markup, offence) => {
 		expect(rawControls(markup)).toEqual([offence]);
 	});
@@ -1103,6 +1133,37 @@ describe("markup classes", () => {
 			).toEqual([]);
 		});
 	});
+
+	it.each([
+		['<span>{open ? "▼" : "▶"}</span>', ['"▼" at line 1', '"▶" at line 1']],
+		["<span>●</span>", ['"●" at line 1']],
+		["<span>✓ Saved</span>", ['"✓" at line 1']],
+		["<span>⚠</span>", ['"⚠" at line 1']],
+		['<script>\nconst CARET = "◆";\n</script>', ['"◆" at line 2']],
+		[
+			'<style>\n.mark::before {\n\tcontent: "▸";\n}\n</style>',
+			['"▸" at line 3'],
+		],
+	])("finds the symbol a component types in %s", (source, offences) => {
+		expect(typedSymbols(source)).toEqual(offences);
+	});
+
+	it.each([
+		"<!-- the ▶ the header drew -->",
+		"<script>\n// the ▶ the header drew\n</script>",
+		"<style>\n/* the ▶ the header drew */\n</style>",
+		'<span aria-label="old → new">→</span>',
+		"<span>{width} × {height} pixels</span>",
+	])("leaves %s, which types no symbol", (source) => {
+		expect(typedSymbols(source)).toEqual([]);
+	});
+
+	it.each(components)(
+		"%s draws an icon from lucide, never a symbol typed as text (docs/design-system.md, Principles)",
+		(file) => {
+			expect(typedSymbols(readFileSync(join(root, file), "utf8"))).toEqual([]);
+		},
+	);
 
 	it.each(components)(
 		"%s draws nothing inside a foreignObject that WebKit paints in a layer of its own, which a page zoom moves off its box (TRUNK-421)",
