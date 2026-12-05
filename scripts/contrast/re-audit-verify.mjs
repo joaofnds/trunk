@@ -332,6 +332,15 @@ check("thumb on the off track", "var(--color-text-strong)", "var(--color-border-
 check("on track on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 check("focus ring on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 
+// The dot carries the state beside the sentence, which says it in words, so the
+// dot is held to the 3:1 a graphic needs and the words to text contrast.
+section("StatusLine (in a SettingsGroup, on --color-surface)");
+check("the sentence", "var(--color-text)", "var(--color-surface)");
+check("the reasons and the raw cause", "var(--color-text-muted)", "var(--color-surface)");
+check("on dot", "var(--color-success)", "var(--color-surface)", { target: 3 });
+check("attention dot", "var(--color-warning)", "var(--color-surface)", { target: 3 });
+check("busy dot", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+
 section("SectionList (the Settings sidebar)");
 check("keyboard's inset accent on the section on show", "var(--color-accent)", "var(--color-selected-row)", { target: 3 });
 

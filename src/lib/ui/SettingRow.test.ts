@@ -31,6 +31,20 @@ describe("SettingRow", () => {
 		expect(container).toHaveTextContent(/Share\s*Switch/);
 	});
 
+	it("reads its status after its label and its control", () => {
+		const status = createRawSnippet(() => ({
+			render: () => "<span>Sharing is on.</span>",
+		}));
+
+		const { container } = render(SettingRow, {
+			props: { label: "Share", detail, control, status },
+		});
+
+		expect(container).toHaveTextContent(
+			/Share\s*What it does\s*Switch\s*Sharing is on\./,
+		);
+	});
+
 	it("reads a leading glyph before its label", () => {
 		const { container } = render(SettingRow, {
 			props: { label: "Share", leading },
