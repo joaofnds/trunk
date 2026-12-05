@@ -22,6 +22,8 @@ interface Props {
 import { untrack } from "svelte";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 
 let {
 	title,
@@ -98,45 +100,22 @@ registerUpdateBlocker(
 				{/if}
 			</label>
 			{#if field.multiline}
-				{#if i === 0}
-					<textarea
-						id="input-dialog-{field.key}"
-						class="w-full rounded text-body leading-normal bg-bg border border-border text-text p-2 resize-y field-textarea"
-						placeholder={field.placeholder ?? ""}
-						bind:value={values[field.key]}
-						onkeydown={handleKeydown}
-						use:autofocus
-					></textarea>
-				{:else}
-					<textarea
-						id="input-dialog-{field.key}"
-						class="w-full rounded text-body leading-normal bg-bg border border-border text-text p-2 resize-y field-textarea"
-						placeholder={field.placeholder ?? ""}
-						bind:value={values[field.key]}
-						onkeydown={handleKeydown}
-					></textarea>
-				{/if}
+				<TextArea
+					id="input-dialog-{field.key}"
+					rows={3}
+					placeholder={field.placeholder ?? ""}
+					bind:value={values[field.key]}
+					onkeydown={handleKeydown}
+					{@attach i === 0 ? autofocus : undefined}
+				/>
 			{:else}
-				{#if i === 0}
-					<input
-						id="input-dialog-{field.key}"
-						type="text"
-						class="w-full rounded text-body bg-bg border border-border text-text p-2"
-						placeholder={field.placeholder ?? ""}
-						bind:value={values[field.key]}
-						onkeydown={handleKeydown}
-						use:autofocus
-					>
-				{:else}
-					<input
-						id="input-dialog-{field.key}"
-						type="text"
-						class="w-full rounded text-body bg-bg border border-border text-text p-2"
-						placeholder={field.placeholder ?? ""}
-						bind:value={values[field.key]}
-						onkeydown={handleKeydown}
-					>
-				{/if}
+				<TextField
+					id="input-dialog-{field.key}"
+					placeholder={field.placeholder ?? ""}
+					bind:value={values[field.key]}
+					onkeydown={handleKeydown}
+					{@attach i === 0 ? autofocus : undefined}
+				/>
 			{/if}
 		</div>
 	{/each}
@@ -148,9 +127,3 @@ registerUpdateBlocker(
 		</Button>
 	</div>
 </Dialog>
-
-<style>
-.field-textarea {
-	min-height: calc(15 * var(--u));
-}
-</style>

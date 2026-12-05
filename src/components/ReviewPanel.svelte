@@ -84,6 +84,7 @@ import Dialog from "../lib/ui/Dialog.svelte";
 import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Radio from "../lib/ui/Radio.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import { isUnread, unseenAgentReplies } from "../lib/unread.js";
 import BranchChip from "./BranchChip.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
@@ -990,14 +991,16 @@ registerUpdateBlocker(() =>
 			<div class="review-title-row flex items-center gap-2 min-w-0">
 				{#if shownReview}
 					{#if renaming === shownReview.id}
-						<input
-							bind:value={renameText}
-							onblur={commitRename}
-							onkeydown={renameKeys}
-							aria-label="Review title"
-							use:selectOnOpen
-							class="review-title-field bg-bg text-text-strong shadow-field rounded outline-none h-control py-0 px-1 text-title font-semibold"
-						>
+						<div class="review-title-field">
+							<TextField
+								variant="title"
+								bind:value={renameText}
+								onblur={commitRename}
+								onkeydown={renameKeys}
+								aria-label="Review title"
+								{@attach selectOnOpen}
+							/>
+						</div>
 					{:else}
 						<h1
 							class="m-0 min-w-0 truncate text-title font-semibold text-text-strong"

@@ -6,6 +6,7 @@ import X from "@lucide/svelte/icons/x";
 import { slide } from "svelte/transition";
 import { motionDuration } from "../lib/motion-duration.js";
 import Button from "../lib/ui/Button.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 
 interface Props {
 	placeholder?: string;
@@ -107,19 +108,22 @@ function autofocus(node: HTMLElement) {
 		"search-bar flex items-center pl-3 pr-1 py-1 gap-1",
 	]}
 >
-	<label class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text">
+	<label
+		class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text text-body text-text-strong caret-accent"
+	>
 		<Search size={14} aria-hidden="true" class="shrink-0 text-text-muted" />
-		<input
-			class="search-bar-input flex-1 border-none bg-transparent text-body text-text-strong caret-accent focus:outline-hidden min-w-0"
-			type="text"
+		<TextField
+			variant="bare"
 			{placeholder}
 			aria-label={placeholder}
-			bind:this={input}
+			{@attach (el: HTMLInputElement) => {
+				input = el;
+			}}
+			{@attach autofocus}
 			bind:value={inputValue}
 			oninput={handleInput}
 			onkeydown={handleKeydown}
-			use:autofocus
-		>
+		/>
 	</label>
 
 	<div class="ml-auto flex items-center gap-1">

@@ -47,6 +47,8 @@ import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 import BranchChip from "./BranchChip.svelte";
 import CommitChip from "./CommitChip.svelte";
@@ -1461,17 +1463,17 @@ registerUpdateBlocker(() => {
 				<div class="text-small leading-normal text-text-muted mb-1">
 					Rebasing commit {rebaseProgressNum} out of {rebaseProgressTotal}
 				</div>
-				<input
-					type="text"
+				<TextField
 					bind:value={rebaseMsgSummary}
 					placeholder="Commit message summary"
-					class="w-full box-border border border-border bg-surface text-text rounded h-control py-1 px-2 text-callout"
-				>
-				<textarea
-					bind:value={rebaseMsgBody}
-					placeholder="Description (optional)"
-					class="w-full flex-1 min-h-0 box-border border border-border bg-surface text-text rounded py-1 px-2 text-callout leading-normal resize-none"
-				></textarea>
+				/>
+				<div class="flex-1 min-h-0">
+					<TextArea
+						fill
+						bind:value={rebaseMsgBody}
+						placeholder="Description (optional)"
+					/>
+				</div>
 				<div class="grid">
 					<Button
 						size="lg"

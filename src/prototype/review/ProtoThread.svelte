@@ -19,6 +19,7 @@ import Button from "../../lib/ui/Button.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import RowAction from "../../lib/ui/RowAction.svelte";
 import Tag from "../../lib/ui/Tag.svelte";
+import TextArea from "../../lib/ui/TextArea.svelte";
 import Excerpt from "./Excerpt.svelte";
 import FoldBar from "./FoldBar.svelte";
 import {
@@ -306,13 +307,12 @@ function submitOnChord(event: KeyboardEvent, submit: () => void) {
 							{/snippet}
 							{#if editingId === message.id}
 								<div class="flex flex-col gap-2">
-									<textarea
-										class="proto-field"
+									<TextArea
 										aria-label="Edit"
-										rows="3"
+										rows={3}
 										bind:value={editText}
 										onkeydown={(e) => submitOnChord(e, saveEdit)}
-									></textarea>
+									/>
 									<div class="flex justify-end gap-2">
 										<Button
 											size="xs"
@@ -343,14 +343,15 @@ function submitOnChord(event: KeyboardEvent, submit: () => void) {
 		</ol>
 
 		<div class="proto-reply flex items-center gap-2 px-1 py-2">
-			<textarea
-				class="proto-field proto-reply-field flex-1"
-				aria-label="Reply"
-				placeholder="Reply…"
-				rows="1"
-				bind:value={reply}
-				onkeydown={(e) => submitOnChord(e, sendReply)}
-			></textarea>
+			<div class="flex-1 min-w-0">
+				<TextArea
+					aria-label="Reply"
+					placeholder="Reply…"
+					rows={1}
+					bind:value={reply}
+					onkeydown={(e) => submitOnChord(e, sendReply)}
+				/>
+			</div>
 			{#if reply.trim() !== ""}
 				<Button size="xs" variant="primary" onclick={sendReply}>Reply</Button>
 			{/if}
@@ -397,32 +398,5 @@ function submitOnChord(event: KeyboardEvent, submit: () => void) {
 }
 .proto-reply {
 	box-shadow: inset 0 1px 0 var(--color-border);
-}
-/* Framed by a ring rather than a border, so a field of n lines stands
-   a whole number of units tall. */
-.proto-field {
-	min-width: 0;
-	resize: vertical;
-	padding: var(--space-1) var(--space-2);
-	border: 0;
-	border-radius: var(--radius);
-	box-shadow: inset 0 0 0 1px var(--color-border);
-	background: var(--color-bg);
-	color: var(--color-text);
-	font-family: var(--font-sans);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
-	outline: none;
-}
-.proto-reply-field {
-	background: transparent;
-	box-shadow: none;
-	resize: none;
-}
-.proto-reply-field:hover {
-	box-shadow: inset 0 0 0 1px var(--color-border);
-}
-.proto-field:focus {
-	box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 </style>

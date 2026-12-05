@@ -3,6 +3,7 @@ import FilterIcon from "@lucide/svelte/icons/list-filter";
 import X from "@lucide/svelte/icons/x";
 import { tick } from "svelte";
 import Button from "../lib/ui/Button.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 
 let {
 	label,
@@ -61,15 +62,16 @@ export function handleKeydown(event: KeyboardEvent) {
 		: "inline-flex shrink-0"}
 >
 	{#if open}
-		<input
-			type="text"
-			class="h-control-sm flex-1 min-w-0 rounded border border-border bg-surface px-2 text-callout text-text focus:outline-hidden"
-			bind:this={input}
+		<TextField
+			size="sm"
+			{@attach (el: HTMLInputElement) => {
+				input = el;
+			}}
 			bind:value={query}
 			aria-label={label}
 			placeholder={`${label}…`}
 			onkeydown={handleKeydown}
-		>
+		/>
 		<Button
 			icon
 			variant="ghost"

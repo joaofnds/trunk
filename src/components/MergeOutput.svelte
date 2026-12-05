@@ -30,6 +30,7 @@ import { mergeLineHeight } from "../lib/merge-side-rows.js";
 import { availableCharsFor, measureRowMetrics } from "../lib/row-metrics.js";
 import { getScheduler } from "../lib/scheduler.js";
 import type { MergedSpan } from "../lib/types.js";
+import TextArea from "../lib/ui/TextArea.svelte";
 import MergeText from "./MergeText.svelte";
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,
@@ -334,10 +335,17 @@ $effect(() => {
 			class="pointer-events-none select-none overflow-hidden py-1 px-2"
 		>{#if large}<MergeText text={textareaText} showInvisibles={true} />{:else if current || markers}{@render paintedLines()}{:else}{displayText}{/if}{"\u200b"}</pre>
 	{/if}
-	<textarea
+	<TextArea
+		variant="code"
+		fill
 		aria-label="Merge output"
 		{readonly}
-		bind:this={element}
+		{@attach (el: HTMLTextAreaElement) => {
+			element = el;
+			return () => {
+				element = undefined;
+			};
+		}}
 		value={textareaText}
 		wrap={wordWrap ? "soft" : "off"}
 		spellcheck="false"
@@ -352,9 +360,8 @@ $effect(() => {
 			syncMirror();
 			onscroll();
 		}}
-		class="relative w-full h-full resize-none border-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-accent text-text bg-transparent py-1 px-2"
-		class:painted={useMirror}
-	></textarea>
+		data-painted={useMirror ? "" : undefined}
+	/>
 	{#if chooser && chooserTop !== null}
 		<div
 			class="output-chooser"
@@ -377,19 +384,23 @@ $effect(() => {
 .merge-output.with-gutter {
 	grid-template-columns: var(--output-gutter) minmax(0, 1fr);
 }
-.merge-output > * {
+.merge-output > :global(*) {
 	grid-row: 1;
 	grid-column: 1 / -1;
 	font: inherit;
 	tab-size: inherit;
 	white-space: pre;
 }
-.merge-output.wrapped > * {
+.merge-output.wrapped > :global(*) {
 	white-space: break-spaces;
 	word-break: break-all;
 }
+/* Positioned, so it paints over the line tints, which are positioned too. */
+.merge-output > :global(textarea) {
+	position: relative;
+}
 .merge-output.with-gutter > pre,
-.merge-output.with-gutter > textarea {
+.merge-output.with-gutter > :global(textarea) {
 	grid-column: 2;
 }
 /* The layer under the text: each line's tint and gutter, at the text's own
@@ -455,16 +466,16 @@ $effect(() => {
 	white-space: normal;
 }
 @media (forced-colors: none) {
-	textarea.painted {
+	.merge-output > :global(textarea[data-painted]) {
 		color: transparent;
 		caret-color: var(--color-text);
 	}
 }
 @media (forced-colors: active) {
-	textarea.painted {
+	.merge-output > :global(textarea[data-painted]) {
 		-webkit-text-fill-color: transparent;
 	}
-	textarea.painted::selection {
+	.merge-output > :global(textarea[data-painted])::selection {
 		-webkit-text-fill-color: currentColor;
 	}
 }

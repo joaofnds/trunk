@@ -135,6 +135,15 @@ describe("InputDialog", () => {
 		expect(onsubmit).toHaveBeenCalledWith({ name: "my-branch" });
 	});
 
+	it("names each field by its label", () => {
+		render(InputDialog, { props: defaultProps });
+
+		expect(screen.getByLabelText(/Branch name/)).toHaveAttribute(
+			"placeholder",
+			"feature/...",
+		);
+	});
+
 	it("renders custom confirmLabel and cancelLabel", () => {
 		render(InputDialog, {
 			props: {

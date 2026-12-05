@@ -10,8 +10,9 @@ import { onMount } from "svelte";
 import { createFileFinder } from "../lib/file-finder.js";
 import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
 import type { ReviewTally, TrackedFile } from "../lib/types.js";
-import Dialog, { paletteInputClass } from "../lib/ui/Dialog.svelte";
+import Dialog from "../lib/ui/Dialog.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import CommentBadge from "./CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 
@@ -221,10 +222,13 @@ function rowLabel(file: TrackedFile): string {
 </script>
 
 <Dialog variant="palette" title="Comment on a file" oncancel={cancel}>
-	<input
-		bind:this={inputEl}
-		type="text"
+	<TextField
+		variant="palette"
+		{@attach (el: HTMLInputElement) => {
+			inputEl = el;
+		}}
 		role="combobox"
+		tabindex={0}
 		aria-expanded={matches.length > 0}
 		aria-controls={listId}
 		aria-autocomplete="list"
@@ -235,8 +239,7 @@ function rowLabel(file: TrackedFile): string {
 		value={query}
 		oninput={handleInput}
 		onkeydown={handleKeydown}
-		class={paletteInputClass}
-	>
+	/>
 
 	<div
 		bind:this={rowProbe}

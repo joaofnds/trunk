@@ -65,6 +65,7 @@ import type {
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 import BranchRow from "./BranchRow.svelte";
 import BranchSection from "./BranchSection.svelte";
@@ -541,7 +542,6 @@ async function handleCreateBranch() {
 
 function autoFocus(node: HTMLElement) {
 	node.focus();
-	return {};
 }
 
 async function handleStashSave() {
@@ -814,27 +814,27 @@ registerUpdateBlocker(() =>
 >
 	<!-- Search input (sticky at top) -->
 	<div class="p-2 shadow-hairline">
-		<div
-			class="flex items-center gap-1 h-control-lg py-0 px-2 bg-bg border border-border rounded"
+		<TextField
+			size="lg"
+			placeholder="Filter"
+			aria-label="Filter branches, tags, stashes"
+			aria-keyshortcuts="/"
+			{@attach (el: HTMLInputElement) => {
+				searchInput = el;
+			}}
+			onkeydown={(event) => {
+				if (event.key === "Escape" && search && !event.isComposing) {
+					event.preventDefault();
+					event.stopPropagation();
+					search = "";
+				}
+			}}
+			bind:value={search}
 		>
-			<Search size={12} color="var(--color-text-subtle)" class="shrink-0" />
-			<input
-				type="text"
-				placeholder="Filter"
-				aria-label="Filter branches, tags, stashes"
-				aria-keyshortcuts="/"
-				bind:this={searchInput}
-				onkeydown={(event) => {
-					if (event.key === "Escape" && search && !event.isComposing) {
-						event.preventDefault();
-						event.stopPropagation();
-						search = "";
-					}
-				}}
-				bind:value={search}
-				class="flex-1 min-w-0 h-full bg-transparent border-none text-text-muted text-callout focus:outline-hidden"
-			>
-		</div>
+			{#snippet leading()}
+				<Search size={12} />
+			{/snippet}
+		</TextField>
 	</div>
 
 	<!-- Sections (scrollable) -->
@@ -861,14 +861,15 @@ registerUpdateBlocker(() =>
 			>
 				{#if showCreateInput}
 					<div class="py-1 px-2">
-						<input
+						<TextField
 							data-testid="branch-create-input"
-							type="text"
+							size="lg"
 							placeholder="New branch name"
 							bind:value={newBranchName}
-							bind:this={createInput}
-							use:autoFocus
-							class="w-full box-border bg-bg border border-accent create-input-ring text-text-strong text-callout py-1 px-2 h-control-lg rounded outline-none"
+							{@attach (el: HTMLInputElement) => {
+								createInput = el;
+							}}
+							{@attach autoFocus}
 							onkeydown={(e) => {
 								if (e.key === "Enter") handleCreateBranch();
 								if (e.key === "Escape") {
@@ -876,7 +877,7 @@ registerUpdateBlocker(() =>
 									newBranchName = "";
 								}
 							}}
-						>
+						/>
 					</div>
 				{/if}
 				{#each filteredLocal as branch (branch.name)}
@@ -1006,14 +1007,13 @@ registerUpdateBlocker(() =>
 			<!-- Inline create form -->
 			{#if showStashForm}
 				<div class="stash-form">
-					<input
-						type="text"
+					<TextField
+						size="sm"
 						placeholder="Stash name (optional)"
 						bind:value={stashName}
 						onkeydown={(e) => e.key === "Enter" && handleStashSave()}
 						disabled={isStashing(repoPath)}
-						class="stash-name-input"
-					>
+					/>
 					<Button
 						size="sm"
 						variant="primary"
@@ -1085,16 +1085,6 @@ registerUpdateBlocker(() =>
 	padding: var(--space-1) var(--space-2);
 }
 
-.stash-name-input {
-	flex: 1;
-	font-size: var(--text-callout);
-	padding: var(--space-1) var(--space-2);
-	background: var(--color-bg);
-	border: 1px solid var(--color-border);
-	color: var(--color-text);
-	border-radius: var(--radius);
-}
-
 .stash-index {
 	color: var(--color-text-muted);
 	font-family: var(--font-mono);
@@ -1106,10 +1096,5 @@ registerUpdateBlocker(() =>
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--color-text-muted);
-}
-
-.create-input-ring {
-	box-shadow: 0 0 0 3px
-		color-mix(in oklch, var(--color-accent) 18%, transparent);
 }
 </style>

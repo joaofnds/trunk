@@ -1837,10 +1837,10 @@ describe("header", () => {
 			]);
 		});
 
-		it("opens a plain field framed by a ring, since the caret shows where typing goes", async () => {
+		it("opens a framed field that rings its focus in the accent", async () => {
 			const field = await openTitleEditor();
 
-			expect(field).toHaveClass("shadow-field", "outline-none");
+			expect(field).toHaveClass("shadow-field", "focus-visible:outline-accent");
 			expect(field).not.toHaveClass("border-accent");
 		});
 

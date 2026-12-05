@@ -9,8 +9,9 @@ import {
 } from "../lib/recent-picker-keys.js";
 import { getRecentRepos, type RecentRepo } from "../lib/store.js";
 import Button from "../lib/ui/Button.svelte";
-import Dialog, { paletteInputClass } from "../lib/ui/Dialog.svelte";
+import Dialog from "../lib/ui/Dialog.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 
 interface Props {
 	open: boolean;
@@ -108,14 +109,16 @@ function handleKeydown(e: KeyboardEvent) {
 
 {#if visible}
 	<Dialog variant="palette" title="Open a recent repository" oncancel={onclose}>
-		<input
-			bind:this={inputEl}
+		<TextField
+			variant="palette"
+			{@attach (el: HTMLInputElement) => {
+				inputEl = el;
+			}}
 			bind:value={query}
 			onkeydown={handleKeydown}
 			aria-label="Search recent repositories"
 			placeholder="Search recent repositories"
-			class={paletteInputClass}
-		>
+		/>
 		<div role="status" class="text-callout text-text-subtle">
 			{#if openingName}
 				<p class="truncate px-3 py-2">Opening {openingName}…</p>

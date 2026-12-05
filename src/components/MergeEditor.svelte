@@ -70,6 +70,7 @@ import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusPill from "../lib/ui/StatusPill.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 import { windowFor } from "../lib/virtual-window.js";
 import DiffTextControls from "./diff/DiffTextControls.svelte";
@@ -1272,12 +1273,15 @@ registerUpdateBlocker(
 			<p class="text-body text-text"
 				>{draft.reason} Your previous Output is available to copy.</p
 			>
-			<textarea
-				readonly
-				aria-label="Previous merge draft"
-				class="flex-1 min-h-0 w-full resize-none bg-bg text-text p-2 font-mono text-callout leading-code"
-				value={draft.text}
-			></textarea>
+			<div class="flex-1 min-h-0 bg-bg">
+				<TextArea
+					variant="code"
+					fill
+					readonly
+					aria-label="Previous merge draft"
+					value={draft.text}
+				/>
+			</div>
 			<div class="flex flex-wrap justify-end gap-2">
 				{#if draft.retryable}
 					<Button
@@ -1561,17 +1565,19 @@ registerUpdateBlocker(
 				>
 			{:else if baseView.content}
 				{#if baseView.content.scope === "conflict" || baseView.content.text}
-					<textarea
-						readonly
-						wrap={diffPreferences.wordWrap ? "soft" : "off"}
-						class="merge-base-code w-full resize-none bg-bg p-2 text-callout leading-code font-mono text-text"
-						rows={Math.min(
-							24,
-							Math.max(2, baseView.content.text.split("\n", 24).length),
-						)}
-						aria-label="Merge base text"
-						value={baseView.content.text}
-					></textarea>
+					<div class="merge-base-code bg-bg">
+						<TextArea
+							variant="code"
+							readonly
+							wrap={diffPreferences.wordWrap ? "soft" : "off"}
+							rows={Math.min(
+								24,
+								Math.max(2, baseView.content.text.split("\n", 24).length),
+							)}
+							aria-label="Merge base text"
+							value={baseView.content.text}
+						/>
+					</div>
 				{:else}
 					<p class="text-callout text-text-muted"
 						>{baseView.content.scope === "file"
@@ -1592,7 +1598,7 @@ registerUpdateBlocker(
 {/if}
 
 <style>
-.merge-base-code {
+.merge-base-code > :global(textarea) {
 	max-height: 60vh;
 }
 

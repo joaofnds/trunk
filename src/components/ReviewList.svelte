@@ -29,6 +29,7 @@ import Button from "../lib/ui/Button.svelte";
 import Radio from "../lib/ui/Radio.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import ReviewTitle from "./review/ReviewTitle.svelte";
 import StatePill from "./review/StatePill.svelte";
 
@@ -123,14 +124,13 @@ registerUpdateBlocker(() =>
 		</span>
 		{#if renamingId === review.id}
 			<div class="py-1 pr-2">
-				<input
+				<TextField
 					bind:value={renameText}
 					onblur={commitRename}
 					onkeydown={renameKeys}
 					aria-label="Review title"
-					use:selectOnOpen
-					class="w-full bg-bg text-text shadow-field rounded outline-none h-control py-0 px-2 text-callout"
-				>
+					{@attach selectOnOpen}
+				/>
 			</div>
 		{:else}
 			<Row

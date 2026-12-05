@@ -1040,9 +1040,7 @@ describe("CommitGraph", () => {
 			first.component.openFind();
 			await flush();
 
-			expect(first.container.querySelectorAll(".search-bar-input").length).toBe(
-				0,
-			);
+			expect(first.container.querySelectorAll("search input").length).toBe(0);
 		});
 
 		it("centers the row in its own viewport", async () => {

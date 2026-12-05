@@ -13,6 +13,8 @@ import type { HeadCommitMessage } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import TabStrip from "../lib/ui/TabStrip.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 
 interface Props {
 	repoPath: string;
@@ -302,6 +304,20 @@ function submitOnClick(e: MouseEvent) {
 }
 </script>
 
+{#snippet subjectCounter()}
+	{#if counterVisible}
+		<span
+			data-testid="subject-counter"
+			data-over={subjectOverLimit}
+			class="pointer-events-none font-mono text-caption"
+			style:color={subjectOverLimit
+				? "var(--color-danger)"
+				: "var(--color-text-subtle)"}
+			>{getSubject().length}/72</span
+		>
+	{/if}
+{/snippet}
+
 <div class="flex flex-col shrink-0">
 	<TabStrip aria-label="Commit mode">
 		{#each [
@@ -320,45 +336,32 @@ function submitOnClick(e: MouseEvent) {
 	</TabStrip>
 
 	<div class="p-2 flex flex-col gap-2">
-		<!-- Subject field -->
-		<div class="relative">
-			<input
-				data-testid="commit-form-subject"
-				type="text"
-				bind:this={subjectInput}
-				bind:value={getSubject, setSubject}
-				onfocus={() => (subjectFocused = true)}
-				onblur={() => (subjectFocused = false)}
-				onkeydown={submitOnModEnter}
-				placeholder={session.mode === "stash"
-					? "Stash name (optional)"
-					: "Summary (required)"}
-				class="w-full box-border border border-border bg-bg text-text rounded h-control-lg py-0 pl-3 pr-counter text-callout"
-			>
-			{#if counterVisible}
-				<span
-					data-testid="subject-counter"
-					data-over={subjectOverLimit}
-					class="absolute top-1/2 right-2 -translate-y-1/2 pointer-events-none font-mono text-caption"
-					style:color={subjectOverLimit
-						? "var(--color-danger)"
-						: "var(--color-text-subtle)"}
-					>{getSubject().length}/72</span
-				>
-			{/if}
-		</div>
+		<TextField
+			data-testid="commit-form-subject"
+			size="lg"
+			{@attach (el: HTMLInputElement) => {
+				subjectInput = el;
+			}}
+			bind:value={getSubject, setSubject}
+			onfocus={() => (subjectFocused = true)}
+			onblur={() => (subjectFocused = false)}
+			onkeydown={submitOnModEnter}
+			placeholder={session.mode === "stash"
+				? "Stash name (optional)"
+				: "Summary (required)"}
+			trailing={subjectCounter}
+		/>
 		{#if subjectError}
 			<span class="error-text text-small leading-normal">{subjectError}</span>
 		{/if}
 
 		{#if session.mode !== "stash"}
-			<textarea
+			<TextArea
 				bind:value={getBody, setBody}
 				onkeydown={submitOnModEnter}
 				rows={3}
 				placeholder="Description (optional)"
-				class="w-full box-border border border-border bg-bg text-text rounded py-2 px-3 text-callout leading-normal resize-y"
-			></textarea>
+			/>
 		{/if}
 
 		<!-- Staged error -->
@@ -384,9 +387,5 @@ function submitOnClick(e: MouseEvent) {
 <style>
 .error-text {
 	color: var(--color-danger);
-}
-
-.pr-counter {
-	padding-right: var(--counter-gutter);
 }
 </style>

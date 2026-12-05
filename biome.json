@@ -126,7 +126,13 @@
 						"noUnusedImports": "off"
 					},
 					"a11y": {
-						"noNoninteractiveElementInteractions": "error"
+						"noNoninteractiveElementInteractions": "error",
+						"noLabelWithoutControl": {
+							"level": "error",
+							"options": {
+								"inputComponents": ["TextField", "TextArea"]
+							}
+						}
 					}
 				}
 			}

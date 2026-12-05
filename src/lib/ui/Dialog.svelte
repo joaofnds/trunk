@@ -1,9 +1,6 @@
 <script lang="ts" module>
 export type DialogSize = "sm" | "md";
 export type DialogVariant = "modal" | "anchored" | "palette" | "window";
-
-export const paletteInputClass =
-	"shrink-0 w-full px-3 py-2 bg-surface-raised border-b border-border text-body text-text focus:outline-hidden";
 </script>
 
 <script lang="ts">

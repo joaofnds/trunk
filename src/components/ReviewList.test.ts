@@ -494,7 +494,7 @@ describe("ReviewList", () => {
 		]);
 	});
 
-	it("opens the title editor as a plain field framed by a ring, since the caret shows where typing goes", async () => {
+	it("opens the title editor as a framed field that rings its focus in the accent", async () => {
 		seedReviews([aReview()]);
 		await renderList();
 
@@ -504,7 +504,11 @@ describe("ReviewList", () => {
 		await tick();
 
 		const field = screen.getByLabelText("Review title");
-		expect(field).toHaveClass("shadow-field", "outline-none", "h-control");
+		expect(field).toHaveClass(
+			"shadow-field",
+			"h-control",
+			"focus-visible:outline-accent",
+		);
 		expect(field).not.toHaveClass("border-accent");
 	});
 

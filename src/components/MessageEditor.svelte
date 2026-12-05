@@ -1,6 +1,7 @@
 <script lang="ts">
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 
 interface Props {
@@ -67,12 +68,13 @@ registerUpdateBlocker(() =>
 		data-testid="message-editor"
 		oncancel={handleCancel}
 	>
-		<textarea
-			class="w-full rounded text-body leading-normal bg-bg border border-border text-text p-2 resize-y message-textarea"
+		<TextArea
+			aria-label={title}
+			rows={10}
 			bind:value={text}
 			onkeydown={handleKeydown}
-			use:autofocus
-		></textarea>
+			{@attach autofocus}
+		/>
 
 		<div class="flex justify-end gap-2 mt-4">
 			<Button onclick={handleCancel}>Cancel</Button>
@@ -80,9 +82,3 @@ registerUpdateBlocker(() =>
 		</div>
 	</Dialog>
 {/if}
-
-<style>
-.message-textarea {
-	min-height: calc(50 * var(--u));
-}
-</style>

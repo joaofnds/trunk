@@ -17,6 +17,7 @@ import {
 import { type Markup, markup } from "../../lib/markup.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
+import TextArea from "../../lib/ui/TextArea.svelte";
 
 interface Props {
 	text: string;
@@ -262,18 +263,21 @@ function onpaste(event: ClipboardEvent) {
 		</section>
 	{/if}
 	<div class="comment-editor-grow" data-value={text} hidden={preview !== null}>
-		<textarea
-			bind:this={field}
+		<TextArea
+			variant="bare"
+			{@attach (el: HTMLTextAreaElement) => {
+				field = el;
+			}}
 			bind:value={text}
 			aria-label={label}
 			{...fieldHint}
 			{placeholder}
 			disabled={busy}
-			rows="1"
+			rows={1}
 			{oninput}
 			{onkeydown}
 			{onpaste}
-		></textarea>
+		/>
 	</div>
 	{#if open}
 		<footer class="comment-editor-actions">
@@ -386,7 +390,7 @@ function onpaste(event: ClipboardEvent) {
 	overflow: hidden;
 }
 
-.comment-editor-grow > textarea,
+.comment-editor-grow > :global(textarea),
 .comment-editor-grow::after {
 	grid-area: 1 / 1;
 	box-sizing: border-box;
@@ -399,20 +403,13 @@ function onpaste(event: ClipboardEvent) {
 	line-height: var(--leading-prose);
 }
 
-.comment-editor-grow > textarea {
-	resize: none;
+.comment-editor-grow > :global(textarea) {
 	overflow-y: auto;
 	color: var(--color-text-strong);
-	background: transparent;
 }
 
-.comment-editor-grow > textarea::placeholder {
+.comment-editor-grow > :global(textarea)::placeholder {
 	color: var(--color-text-subtle);
-}
-
-/* The caret shows where the typing goes, so the field draws no ring. */
-.comment-editor-grow > textarea:focus {
-	outline: none;
 }
 
 .comment-editor-fill .comment-editor-grow {
@@ -425,14 +422,14 @@ function onpaste(event: ClipboardEvent) {
 	display: none;
 }
 
-.comment-editor-fill .comment-editor-grow > textarea {
+.comment-editor-fill .comment-editor-grow > :global(textarea) {
 	height: 100%;
 	min-height: 0;
 	max-height: none;
 }
 
 .comment-editor-footer .comment-editor-preview,
-.comment-editor-footer .comment-editor-grow > textarea {
+.comment-editor-footer .comment-editor-grow > :global(textarea) {
 	height: calc(16 * var(--u));
 	min-height: 0;
 }
@@ -461,7 +458,7 @@ function onpaste(event: ClipboardEvent) {
 /* A framed editor sits 4px in from what holds it, so its text and hint start
    8px inside the ring, where an unframed one starts 12px in, as a card does. */
 .comment-editor-framed .comment-editor-preview,
-.comment-editor-framed .comment-editor-grow > textarea,
+.comment-editor-framed .comment-editor-grow > :global(textarea),
 .comment-editor-framed .comment-editor-grow::after {
 	padding: var(--space-1) var(--space-2);
 }
@@ -489,7 +486,9 @@ function onpaste(event: ClipboardEvent) {
 	min-height: 0;
 	overflow: hidden;
 }
-.comment-editor:not(.comment-editor-open) .comment-editor-grow > textarea,
+.comment-editor:not(.comment-editor-open)
+	.comment-editor-grow
+	> :global(textarea),
 .comment-editor:not(.comment-editor-open) .comment-editor-grow::after {
 	min-height: 0;
 }

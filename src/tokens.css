@@ -42,10 +42,6 @@
 		11 *
 		var(--u)
 	); /* the room a text field keeps for a mark after its text */
-	--counter-gutter: calc(
-		11 *
-		var(--u)
-	); /* the commit summary's character counter */
 	--dialog-drop: calc(
 		20 *
 		var(--u)

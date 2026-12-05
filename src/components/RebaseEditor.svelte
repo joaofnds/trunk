@@ -31,6 +31,8 @@ import Dialog from "../lib/ui/Dialog.svelte";
 import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
+import TextArea from "../lib/ui/TextArea.svelte";
+import TextField from "../lib/ui/TextField.svelte";
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 import BranchChip from "./BranchChip.svelte";
 import CommitChip from "./CommitChip.svelte";
@@ -863,21 +865,18 @@ registerUpdateBlocker(
 									? "Edit squash message"
 									: "Reword commit message"}
 							>
-								<input
-									class="rebase-msg-editor-summary"
-									type="text"
-									tabindex="0"
+								<TextField
+									tabindex={0}
 									placeholder="Summary (required)"
 									bind:value={editingSummary}
-									use:selectAll
-								>
-								<textarea
-									class="rebase-msg-editor-body"
+									{@attach selectAll}
+								/>
+								<TextArea
 									placeholder="Body (optional)"
-									tabindex="0"
-									rows="4"
+									tabindex={0}
+									rows={4}
 									bind:value={editingBody}
-								></textarea>
+								/>
 								<div class="rebase-msg-editor-buttons">
 									<Button
 										size="sm"
@@ -1157,37 +1156,6 @@ registerUpdateBlocker(
 	left: calc(12 * var(--u));
 	right: calc(12 * var(--u));
 	z-index: 10;
-}
-
-.rebase-msg-editor-summary {
-	background: var(--color-bg);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	color: var(--color-text);
-	font-size: var(--text-body);
-	font-family: var(--font-sans);
-	padding: var(--space-2);
-	outline: none;
-}
-
-.rebase-msg-editor-summary:focus {
-	border-color: var(--color-accent);
-}
-
-.rebase-msg-editor-body {
-	background: var(--color-bg);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	color: var(--color-text);
-	font-size: var(--text-body);
-	font-family: var(--font-sans);
-	padding: var(--space-2);
-	resize: vertical;
-	outline: none;
-}
-
-.rebase-msg-editor-body:focus {
-	border-color: var(--color-accent);
 }
 
 .rebase-msg-editor-buttons {

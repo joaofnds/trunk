@@ -1,7 +1,7 @@
 import { waitFor } from "../harness/wait.js";
 import { firstMatching } from "./dom.js";
 
-const INPUT = ".search-bar-input";
+const INPUT = "search input";
 const COUNT = /^(\d+ of \d+|0 matches)$/;
 
 /** The search bar the native Find command opens. */
