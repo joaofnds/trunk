@@ -1,25 +1,29 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
-import { type SharingState, UNMAP_COMMAND } from "../lib/sharing.js";
+import {
+	type SharingState,
+	type Trouble,
+	UNMAP_COMMAND,
+} from "../lib/sharing.js";
 import SharingSection from "./SharingSection.svelte";
 
 const ON = { kind: "on", canTurnOn: false, canTurnOff: true } as const;
 const PARTLY = { kind: "partly-on", canTurnOff: true } as const;
 
-/** The section over `current`, which keeps every step and copy it asks for,
- *  and can be shown over another state as the dialog would. */
+/** The section over `current`, which keeps every step and copy it asks for. */
 function shown(
 	current: SharingState | null,
-	{ problems = [] as string[], busy = false, turningOn = false } = {},
+	{ trouble = null as Trouble | null, busy = false, turningOn = false } = {},
 ) {
 	const asked: string[] = [];
-	const section = render(SharingSection, {
+	render(SharingSection, {
 		props: {
 			current,
 			turningOn,
 			busy,
-			problems,
+			trouble,
+			onread: () => asked.push("read"),
 			onturnon: () => asked.push("turn on"),
 			onturnoff: () => asked.push("turn off"),
 			onopenloginitems: () => asked.push("open login items"),
@@ -27,29 +31,22 @@ function shown(
 		},
 	});
 
-	return {
-		asked,
-		over: (props: { current?: SharingState; busy?: boolean }) =>
-			section.rerender(props),
-	};
-}
-
-function question(): HTMLElement | null {
-	return screen.queryByText("Turn off sharing?");
+	return { asked };
 }
 
 function theSwitch(): HTMLElement {
 	return screen.getByRole("switch", { name: "Share this Mac's repositories" });
 }
 
+/** The text a Details disclosure keeps folded, and whether it is folded. */
+function details(): HTMLElement {
+	const summary = screen.getByText("Details");
+	const folded = summary.closest("details");
+	if (folded === null) throw new Error("Details is not a disclosure");
+	return folded;
+}
+
 describe("SharingSection", () => {
-	it("names this Mac as its other machines reach it", () => {
-		shown(aSharingState());
-
-		const thisMac = screen.getByRole("group", { name: "This Mac" });
-		expect(thisMac).toHaveTextContent(/delta\s*delta\.tail1234\.ts\.net/);
-	});
-
 	it("turns sharing on from the switch", async () => {
 		const { asked } = shown(aSharingState());
 
@@ -58,53 +55,44 @@ describe("SharingSection", () => {
 		expect(asked).toEqual(["turn on"]);
 	});
 
-	it("shows no status while sharing is off", () => {
-		shown(aSharingState());
-
-		expect(screen.queryByText("Status")).toBeNull();
-	});
-
-	it("says where other machines open a Mac that shares", () => {
-		shown(aSharingState(ON));
-
-		expect(screen.getByRole("status")).toHaveTextContent(
-			"open this Mac's repositories at delta.tail1234.ts.net",
-		);
-	});
-
-	it("asks before turning sharing off, and says how long a push has", async () => {
-		const { asked } = shown(aSharingState({ ...ON, cutAfterSeconds: 45 }));
-
-		await fireEvent.click(theSwitch());
-
-		expect(screen.getByText(/after 45 seconds is cut/)).toBeVisible();
-		expect(asked).toEqual([]);
-	});
-
-	it("turns sharing off once the user confirms", async () => {
+	it("turns sharing off from the switch without asking", async () => {
 		const { asked } = shown(aSharingState(ON));
-		await fireEvent.click(theSwitch());
 
-		await fireEvent.click(screen.getByRole("button", { name: "Turn Off" }));
+		await fireEvent.click(theSwitch());
 
 		expect(asked).toEqual(["turn off"]);
 	});
 
-	it("keeps sharing on when the user changes their mind", async () => {
-		const { asked } = shown(aSharingState(ON));
-		await fireEvent.click(theSwitch());
-
-		await fireEvent.click(screen.getByRole("button", { name: "Keep Sharing" }));
-
-		expect(question()).toBeNull();
-		expect(asked).toEqual([]);
-	});
-
-	it("keeps the fine print behind About sharing", () => {
+	it("says what sharing does while it is off, and shows no status", () => {
 		shown(aSharingState());
 
 		expect(
-			screen.getByText(/public certificate log/).closest("details"),
+			screen.getByText(
+				"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.",
+			),
+		).toBeVisible();
+		expect(screen.queryByRole("status")).toBeNull();
+	});
+
+	it("names this Mac as the other Macs see it while it shares", () => {
+		shown(aSharingState(ON));
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Your other Macs see this Mac as delta.",
+		);
+	});
+
+	it("says what sharing does only while it is off", () => {
+		shown(aSharingState(ON));
+
+		expect(screen.queryByText(/Trunk doesn't need to be open/)).toBeNull();
+	});
+
+	it("keeps behind About sharing how long a push has once sharing turns off", () => {
+		shown(aSharingState({ ...ON, cutAfterSeconds: 45 }));
+
+		expect(
+			screen.getByText(/after 45 seconds/).closest("details"),
 		).not.toHaveAttribute("open");
 	});
 
@@ -117,48 +105,10 @@ describe("SharingSection", () => {
 			"unavailable",
 			"blocked-by-mapping",
 			"blocked-by-squatter",
-		] as const)(
-			"shows the switch on in %s, and asks before turning it off",
-			async (kind) => {
-				shown(aSharingState({ kind, canTurnOn: false, canTurnOff: true }));
+		] as const)("shows the switch on in %s", (kind) => {
+			shown(aSharingState({ kind, canTurnOn: false, canTurnOff: true }));
 
-				await fireEvent.click(theSwitch());
-
-				expect(theSwitch()).toBeChecked();
-				expect(question()).toBeVisible();
-			},
-		);
-	});
-
-	describe("when the Turn Off question is open", () => {
-		it("closes it when another step starts", async () => {
-			shown(aSharingState(PARTLY));
-			await fireEvent.click(theSwitch());
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Finish Turning On" }),
-			);
-
-			expect(question()).toBeNull();
-		});
-
-		it("hides it while a step runs", async () => {
-			const section = shown(aSharingState(ON));
-			await fireEvent.click(theSwitch());
-
-			await section.over({ busy: true });
-
-			expect(question()).toBeNull();
-		});
-
-		it("does not ask it again once sharing stood otherwise", async () => {
-			const section = shown(aSharingState(ON));
-			await fireEvent.click(theSwitch());
-
-			await section.over({ current: aSharingState() });
-			await section.over({ current: aSharingState(ON) });
-
-			expect(question()).toBeNull();
+			expect(theSwitch()).toBeChecked();
 		});
 	});
 
@@ -168,24 +118,16 @@ describe("SharingSection", () => {
 
 			expect(theSwitch()).toBeChecked();
 			expect(theSwitch()).toHaveAttribute("aria-busy", "true");
-		});
-
-		it("says what the step does", () => {
-			shown(aSharingState(), { busy: true, turningOn: true });
-
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"Starting the listener",
-			);
+			expect(screen.getByRole("status")).toHaveTextContent("Turning on…");
 		});
 	});
 
 	describe("while a step runs", () => {
 		it.each([
-			["Restart Sharing", { kind: "on-not-answering", canTurnOff: true }],
-			["Finish Turning On", PARTLY],
-			["Turn Off", PARTLY],
+			["Restart", { kind: "on-not-answering", canTurnOff: true }],
+			["Finish Setup", PARTLY],
 			[
-				"Open Login Items",
+				"Open Login Items…",
 				{ kind: "turned-off-in-login-items", canTurnOff: true },
 			],
 		] as const)("holds %s", (name, state) => {
@@ -227,23 +169,6 @@ describe("SharingSection", () => {
 				"MagicDNS is off for this tailnet.",
 			]);
 		});
-
-		it("shows a reason and a problem given twice, once each time", () => {
-			shown(
-				aSharingState({
-					kind: "unavailable",
-					reasons: ["Tailscale is not installed", "Tailscale is not installed"],
-					canTurnOn: false,
-				}),
-				{ problems: ["the plist: busy", "the plist: busy"] },
-			);
-
-			const reasons = screen.getByRole("list", {
-				name: "Why this Mac cannot share",
-			});
-			expect(within(reasons).getAllByRole("listitem")).toHaveLength(2);
-			expect(screen.getAllByRole("alert")).toHaveLength(2);
-		});
 	});
 
 	describe("when another Serve mapping holds the sharing port", () => {
@@ -253,22 +178,23 @@ describe("SharingSection", () => {
 			canTurnOn: false,
 		} as const;
 
-		it("names the mapping", () => {
-			shown(aSharingState(blocked));
-
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"mapped by Tailscale Serve to http://127.0.0.1:3773",
-			);
-		});
-
 		it("copies the command that removes it", async () => {
 			const { asked } = shown(aSharingState(blocked));
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Copy command" }),
+				screen.getByRole("button", { name: "Copy Command" }),
 			);
 
 			expect(asked).toEqual([`copy ${UNMAP_COMMAND}`]);
+		});
+
+		it("keeps the mapping and the command behind Details", () => {
+			shown(aSharingState(blocked));
+
+			expect(details()).not.toHaveAttribute("open");
+			expect(details()).toHaveTextContent(
+				`Tailscale Serve maps port 47801 to http://127.0.0.1:3773. ${UNMAP_COMMAND}`,
+			);
 		});
 	});
 
@@ -283,7 +209,7 @@ describe("SharingSection", () => {
 			);
 
 			expect(screen.getByRole("status")).toHaveTextContent(
-				"/usr/bin/nc holds the port sharing listens on. Quit it to share.",
+				"Another program is using the port sharing needs: /usr/bin/nc.",
 			);
 		});
 	});
@@ -299,7 +225,7 @@ describe("SharingSection", () => {
 			);
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Open Login Items" }),
+				screen.getByRole("button", { name: "Open Login Items…" }),
 			);
 
 			expect(asked).toEqual(["open login items"]);
@@ -307,66 +233,70 @@ describe("SharingSection", () => {
 	});
 
 	describe("when sharing is on and nothing answers", () => {
-		it("says why the listener stopped", () => {
-			shown(
-				aSharingState({
-					kind: "on-not-answering",
-					stopped: "the sharing secret could not be read",
-					canTurnOff: true,
-				}),
-			);
-
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"nothing answers: the sharing secret could not be read.",
-			);
-		});
+		const stopped = {
+			kind: "on-not-answering",
+			stopped: "the sharing secret could not be read",
+			canTurnOff: true,
+		} as const;
 
 		it("restarts the listener", async () => {
-			const { asked } = shown(
-				aSharingState({
-					kind: "on-not-answering",
-					stopped: "x",
-					canTurnOff: true,
-				}),
-			);
+			const { asked } = shown(aSharingState(stopped));
 
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Restart Sharing" }),
-			);
+			await fireEvent.click(screen.getByRole("button", { name: "Restart" }));
 
 			expect(asked).toEqual(["turn on"]);
+		});
+
+		it("keeps why the listener stopped behind Details", () => {
+			shown(aSharingState(stopped));
+
+			expect(details()).not.toHaveAttribute("open");
+			expect(details()).toHaveTextContent(
+				"The sharing secret could not be read.",
+			);
 		});
 	});
 
 	describe("when sharing is partly on", () => {
-		it("finishes turning it on", async () => {
+		it("finishes setting it up", async () => {
 			const { asked } = shown(aSharingState(PARTLY));
 
 			await fireEvent.click(
-				screen.getByRole("button", { name: "Finish Turning On" }),
+				screen.getByRole("button", { name: "Finish Setup" }),
 			);
 
 			expect(asked).toEqual(["turn on"]);
 		});
-
-		it("clears what is left without asking", async () => {
-			const { asked } = shown(aSharingState(PARTLY));
-
-			await fireEvent.click(screen.getByRole("button", { name: "Turn Off" }));
-
-			expect(asked).toEqual(["turn off"]);
-		});
 	});
 
-	describe("when Tailscale does not say this Mac's name", () => {
-		it("names it by its host name, and says Tailscale is not connected", () => {
-			shown(
-				aSharingState({ machine: { name: "ada-studio", tailnetName: null } }),
-			);
+	describe("when a step failed", () => {
+		const trouble: Trouble = {
+			step: "turn-off",
+			causes: ["the Serve mapping: Tailscale is not running"],
+		};
 
-			expect(screen.getByRole("group", { name: "This Mac" })).toHaveTextContent(
-				/ada-studio\s*Not connected to Tailscale/,
+		it("says which, in place of how sharing stands", () => {
+			shown(aSharingState(PARTLY), { trouble });
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Sharing couldn't turn off completely.",
 			);
+		});
+
+		it("keeps what failed behind Details", () => {
+			shown(aSharingState(PARTLY), { trouble });
+
+			expect(details()).toHaveTextContent(
+				"the Serve mapping: Tailscale is not running",
+			);
+		});
+
+		it("tries the step again", async () => {
+			const { asked } = shown(aSharingState(PARTLY), { trouble });
+
+			await fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
+
+			expect(asked).toEqual(["turn off"]);
 		});
 	});
 
@@ -390,18 +320,6 @@ describe("SharingSection", () => {
 		});
 	});
 
-	describe("when the last step could not do everything", () => {
-		it("says what was left", () => {
-			shown(aSharingState(PARTLY), {
-				problems: ["the Serve mapping: Tailscale is not running"],
-			});
-
-			expect(screen.getByRole("alert")).toHaveTextContent(
-				"the Serve mapping: Tailscale is not running",
-			);
-		});
-	});
-
 	describe("before the state arrives", () => {
 		it("says it is reading, and offers nothing", () => {
 			shown(null);
@@ -411,6 +329,28 @@ describe("SharingSection", () => {
 			);
 			expect(screen.queryByRole("button")).toBeNull();
 			expect(screen.queryByRole("switch")).toBeNull();
+		});
+
+		describe("when the first read failed", () => {
+			const trouble: Trouble = { step: "read", causes: ["HOME is not set"] };
+
+			it("says so", () => {
+				shown(null, { trouble });
+
+				expect(screen.getByRole("status")).toHaveTextContent(
+					"Couldn't read how sharing stands.",
+				);
+			});
+
+			it("reads it again", async () => {
+				const { asked } = shown(null, { trouble });
+
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Try Again" }),
+				);
+
+				expect(asked).toEqual(["read"]);
+			});
 		});
 	});
 });

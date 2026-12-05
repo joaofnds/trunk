@@ -3,7 +3,12 @@ import Share2 from "@lucide/svelte/icons/share-2";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
 import { errorMessage } from "../lib/error-report.js";
-import { type SharingState, sharing, type TurnedOff } from "../lib/sharing.js";
+import {
+	type SharingState,
+	sharing,
+	type Trouble,
+	type TurnedOff,
+} from "../lib/sharing.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
 import SharingSection from "./SharingSection.svelte";
@@ -22,7 +27,7 @@ const SECTIONS = [
 	{
 		id: "sharing",
 		name: "Sharing",
-		line: "Open this Mac's repositories from your other machines.",
+		line: "Open this Mac's repositories from your other Macs.",
 		icon: Share2,
 	},
 ] as const;
@@ -32,7 +37,7 @@ let shown: (typeof SECTIONS)[number] = $state(SECTIONS[0]);
 let sharingState: SharingState | null = $state(null);
 let busy = $state(false);
 let turningOn = $state(false);
-let problems: readonly string[] = $state([]);
+let trouble: Trouble | null = $state.raw(null);
 /** How many steps have started, so a read the window's return began yields to
  *  a step started after it. */
 let started = 0;
@@ -44,17 +49,21 @@ async function standingAfter(read: Promise<SharingState>): Promise<TurnedOff> {
 	return { state: await read, left: [] };
 }
 
-/** Run `step`, holding every control until it answers, and show what it says. */
-async function run(step: () => Promise<TurnedOff>, failure: string) {
+/** What a failure says when it carries no message of its own. */
+const NO_CAUSE = "No reason was given.";
+
+/** Run `doing` as `step`, holding every control until it answers, and show what
+ *  it says, or what failed in it. */
+async function run(step: Trouble["step"], doing: () => Promise<TurnedOff>) {
 	started += 1;
 	busy = true;
-	problems = [];
+	trouble = null;
 	try {
-		const done = await step();
+		const done = await doing();
 		sharingState = done.state;
-		problems = done.left;
+		trouble = done.left.length > 0 ? { step, causes: done.left } : null;
 	} catch (error) {
-		problems = [errorMessage(error, failure)];
+		trouble = { step, causes: [errorMessage(error, NO_CAUSE)] };
 		sharingState = await sharing.state().catch(() => sharingState);
 	} finally {
 		busy = false;
@@ -64,10 +73,11 @@ async function run(step: () => Promise<TurnedOff>, failure: string) {
 
 function turnOn() {
 	turningOn = true;
-	void run(
-		() => standingAfter(sharing.turnOn()),
-		"Sharing could not be turned on",
-	);
+	void run("turn-on", () => standingAfter(sharing.turnOn()));
+}
+
+function read() {
+	void run("read", () => standingAfter(sharing.state()));
 }
 
 /** Read how sharing stands again, unless a step runs or starts meanwhile, whose
@@ -77,11 +87,13 @@ async function reread() {
 	if (busy) return;
 	const before = started;
 	try {
-		const read = await sharing.state();
-		if (before === started) sharingState = read;
+		const latest = await sharing.state();
+		if (before !== started) return;
+		sharingState = latest;
+		if (trouble?.step === "read") trouble = null;
 	} catch (error) {
 		if (before === started)
-			problems = [errorMessage(error, "How sharing stands could not be read")];
+			trouble = { step: "read", causes: [errorMessage(error, NO_CAUSE)] };
 	}
 }
 
@@ -94,12 +106,7 @@ $effect(() => {
 	}
 });
 
-onMount(() => {
-	void run(
-		() => standingAfter(sharing.state()),
-		"How sharing stands could not be read",
-	);
-});
+onMount(read);
 </script>
 
 <Dialog variant="window" title="Settings" {onclose}>
@@ -130,14 +137,15 @@ onMount(() => {
 			current={sharingState}
 			{turningOn}
 			{busy}
-			{problems}
+			{trouble}
+			onread={read}
 			onturnon={turnOn}
-			onturnoff={() => run(sharing.turnOff, "Sharing could not be turned off")}
+			onturnoff={() => run("turn-off", sharing.turnOff)}
 			onopenloginitems={() =>
-				run(async () => {
+				run("open-login-items", async () => {
 					await sharing.openLoginItems();
 					return standingAfter(sharing.state());
-				}, "System Settings could not be opened")}
+				})}
 			oncopy={(command) => void copyText(command)}
 		/>
 	</section>

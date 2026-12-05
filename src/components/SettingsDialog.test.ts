@@ -66,13 +66,17 @@ describe("SettingsDialog", () => {
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
-		expect(await screen.findByText("Off in Login Items")).toBeVisible();
+		expect(
+			await screen.findByText("Trunk isn't allowed to run in the background."),
+		).toBeVisible();
 		now = sharingAs("on");
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
 
-		expect(await screen.findByText("On")).toBeVisible();
+		expect(
+			await screen.findByText("Your other Macs see this Mac as delta."),
+		).toBeVisible();
 	});
 
 	it("says why sharing could not be read again when the window gets the focus back", async () => {
@@ -81,15 +85,17 @@ describe("SettingsDialog", () => {
 		const dialog = render(SettingsDialog, {
 			props: { focused: true, onclose: vi.fn() },
 		});
-		expect(await screen.findByText("On")).toBeVisible();
+		expect(
+			await screen.findByText("Your other Macs see this Mac as delta."),
+		).toBeVisible();
 		read = failing("Tailscale did not answer in time");
 
 		await dialog.rerender({ focused: false });
 		await dialog.rerender({ focused: true });
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"Tailscale did not answer in time",
-		);
+		expect(
+			await screen.findByText("Tailscale did not answer in time"),
+		).toBeInTheDocument();
 	});
 
 	it("says why sharing could not be read when its first read fails", async () => {
@@ -97,10 +103,29 @@ describe("SettingsDialog", () => {
 
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"HOME is not set",
-		);
-		expect(screen.queryByText("Reading how sharing stands…")).toBeNull();
+		expect(
+			await screen.findByText("Couldn't read how sharing stands."),
+		).toBeVisible();
+		expect(screen.getByText("HOME is not set")).toBeInTheDocument();
+	});
+
+	it("shows how sharing stands once a read succeeds after a failed one", async () => {
+		let read: () => SharingState = failing("HOME is not set");
+		backend({ state: () => read() });
+		const dialog = render(SettingsDialog, {
+			props: { focused: true, onclose: vi.fn() },
+		});
+		expect(
+			await screen.findByText("Couldn't read how sharing stands."),
+		).toBeVisible();
+		read = () => sharingAs("on");
+
+		await dialog.rerender({ focused: false });
+		await dialog.rerender({ focused: true });
+
+		expect(
+			await screen.findByText("Your other Macs see this Mac as delta."),
+		).toBeVisible();
 	});
 
 	it("shows why Turn On failed", async () => {
@@ -114,9 +139,11 @@ describe("SettingsDialog", () => {
 
 		await fireEvent.click(await sharingSwitch());
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"The listener is not answering: it did not start in time",
-		);
+		expect(
+			await screen.findByText(
+				"The listener is not answering: it did not start in time",
+			),
+		).toBeInTheDocument();
 	});
 
 	it("shows each piece Turn Off could not remove", async () => {
@@ -130,11 +157,10 @@ describe("SettingsDialog", () => {
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
 		await fireEvent.click(await sharingSwitch());
-		await fireEvent.click(screen.getByRole("button", { name: "Turn Off" }));
 
-		expect(await screen.findByRole("alert")).toHaveTextContent(
-			"the Serve mapping: serve config denied",
-		);
+		expect(
+			await screen.findByText("the Serve mapping: serve config denied"),
+		).toBeInTheDocument();
 	});
 
 	it("lists Sharing as the section on show", async () => {
@@ -185,7 +211,7 @@ describe("SettingsDialog", () => {
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 
 		await fireEvent.click(
-			await screen.findByRole("button", { name: "Copy command" }),
+			await screen.findByRole("button", { name: "Copy Command" }),
 		);
 
 		expect(vi.mocked(writeText)).toHaveBeenCalledWith(UNMAP_COMMAND);

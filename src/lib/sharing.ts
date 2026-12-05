@@ -63,153 +63,171 @@ export const sharing = {
 /** Whether a state works, rests, needs the user, or is on its way. */
 export type SharingTone = "on" | "off" | "attention" | "busy";
 
-/** The step the Sharing section offers to bring a state that went wrong back:
- *  starting the listener again, or putting in the pieces that are missing. */
-export type SharingFix = "restart" | "finish";
+/** What a fix the Sharing section offers runs. */
+export type SharingRun =
+	| "read"
+	| "turn-on"
+	| "turn-off"
+	| "open-login-items"
+	| "copy-command";
+
+/** The one step the Sharing section offers beside its status. */
+export interface SharingFix {
+	readonly label: string;
+	readonly runs: SharingRun;
+}
 
 /** What the Sharing section says about how sharing stands. */
 export interface Standing {
 	readonly tone: SharingTone;
-	/** One or two words, for a status. */
-	readonly short: string;
 	/** One sentence saying what the state means for the user. */
 	readonly sentence: string;
 	/** Why this Mac cannot share, a sentence each. */
-	readonly blockers: readonly string[];
-	/** The command the user runs to clear the block, where one does. */
-	readonly command: string | null;
-	/** Whether the fix is in Login Items. */
-	readonly loginItems: boolean;
+	readonly reasons: readonly string[];
 	/** The step that brings the state back, where one does. */
 	readonly fix: SharingFix | null;
+	/** The raw cause, for the user who asks for it. */
+	readonly details: readonly string[];
+	/** The command the user runs to clear the block, where one does. */
+	readonly command: string | null;
 }
 
-/** What sharing does, as the switch that turns it on says. */
+/** A step of the Sharing section's that failed, and what failed in it. */
+export interface Trouble {
+	readonly step: Exclude<SharingRun, "copy-command">;
+	readonly causes: readonly string[];
+}
+
+/** What sharing does, under its switch while it is off. */
 export const WHAT_SHARING_DOES =
-	"Your other machines signed in to Tailscale as you can open this Mac's repositories, with no Trunk window open here.";
+	"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.";
 
 /** What turning sharing on costs, which the section keeps behind About. */
-export const FINE_PRINT = [
+const FINE_PRINT = [
 	"Sharing needs HTTPS certificates on your tailnet, which publishes its machine names in a public certificate log.",
 	"macOS asks before Trunk reads Documents, Desktop, Downloads or iCloud Drive. With nobody at this Mac to answer, opening a repository there waits or fails.",
 ] as const;
 
-/** What turning sharing off does to the machines viewing this Mac. */
-export function turnOffWarning(state: SharingState): string {
-	return `Machines viewing this Mac's repositories disconnect, and a push still running after ${state.cutAfterSeconds} seconds is cut.`;
+/** What the section keeps behind About sharing for `state`. */
+export function aboutSharing(state: SharingState): string[] {
+	return [
+		...FINE_PRINT,
+		`Turning sharing off disconnects the Macs viewing this one, and cuts a push still running after ${state.cutAfterSeconds} seconds.`,
+	];
+}
+
+const RESTART: SharingFix = { label: "Restart", runs: "turn-on" };
+const FINISH: SharingFix = { label: "Finish Setup", runs: "turn-on" };
+const OPEN_LOGIN_ITEMS: SharingFix = {
+	label: "Open Login Items…",
+	runs: "open-login-items",
+};
+const COPY_COMMAND: SharingFix = {
+	label: "Copy Command",
+	runs: "copy-command",
+};
+
+const FAILED: Record<Trouble["step"], string> = {
+	read: "Couldn't read how sharing stands.",
+	"turn-on": "Sharing couldn't turn on.",
+	"turn-off": "Sharing couldn't turn off completely.",
+	"open-login-items": "System Settings didn't open.",
+};
+
+/** How a failed step reads to the user: what failed, a step to try it again,
+ *  and its causes behind Details. */
+export function failed(trouble: Trouble): Standing {
+	return {
+		tone: "attention",
+		sentence: FAILED[trouble.step],
+		reasons: [],
+		fix: { label: "Try Again", runs: trouble.step },
+		details: trouble.causes,
+		command: null,
+	};
 }
 
 /** How `state` reads to the user, or how a Turn On under way reads while
  *  `turningOn`. */
 export function standing(state: SharingState, turningOn: boolean): Standing {
-	const plain = {
-		blockers: blockers(state),
-		command: null,
-		loginItems: false,
-		fix: null,
-	};
-	if (turningOn) {
-		return {
-			...plain,
-			tone: "busy",
-			short: "Turning on…",
-			sentence: "Starting the listener and asking Tailscale to publish it.",
-		};
-	}
+	const plain = { reasons: [], fix: null, details: [], command: null };
+	if (turningOn) return { ...plain, tone: "busy", sentence: "Turning on…" };
 
 	switch (state.kind) {
 		case "on":
 			return {
 				...plain,
 				tone: "on",
-				short: "On",
-				sentence: whereOthersOpen(state.machine?.tailnetName ?? null),
+				sentence:
+					state.machine === null
+						? "Your other Macs can open this Mac's repositories."
+						: `Your other Macs see this Mac as ${state.machine.name}.`,
 			};
 		case "off":
-			return {
-				...plain,
-				tone: "off",
-				short: "Off",
-				sentence: WHAT_SHARING_DOES,
-			};
+			return { ...plain, tone: "off", sentence: "Sharing is off." };
 		case "on-not-answering":
 			return {
 				...plain,
-				fix: "restart",
 				tone: "attention",
-				short: "Not answering",
 				sentence:
-					state.stopped === null
-						? "Sharing is on, but nothing answers."
-						: `Sharing is on, but nothing answers: ${state.stopped}.`,
+					"Trunk's background service stopped. Restarting it usually fixes this.",
+				fix: RESTART,
+				details: state.stopped === null ? [] : [asSentence(state.stopped)],
 			};
 		case "partly-on":
 			return {
 				...plain,
-				fix: "finish",
 				tone: "attention",
-				short: "Partly on",
 				sentence:
-					"Part of sharing is set up and part is missing, so other machines cannot reach this Mac. Turn it on to finish, or off to clear what is left.",
+					"Setup stopped partway. Finish it, or turn sharing off to clear it.",
+				fix: FINISH,
 			};
 		case "turned-off-in-login-items":
 			return {
 				...plain,
-				loginItems: true,
 				tone: "attention",
-				short: "Off in Login Items",
-				sentence:
-					"Trunk's background item is turned off in System Settings, so nothing answers. Turn it back on there.",
+				sentence: "Trunk isn't allowed to run in the background.",
+				fix: OPEN_LOGIN_ITEMS,
 			};
 		case "blocked-by-mapping":
 			return {
 				...plain,
-				command: UNMAP_COMMAND,
-				tone: "off",
-				short: "Port in use",
-				sentence:
+				tone: "attention",
+				sentence: "Another Tailscale Serve setup uses the port sharing needs.",
+				fix: COPY_COMMAND,
+				details: [
 					state.mapping === null
-						? `Port ${SHARING_PORT} is already mapped by Tailscale Serve. Remove that mapping to share.`
-						: `Port ${SHARING_PORT} is already mapped by Tailscale Serve to ${state.mapping}. Remove that mapping to share.`,
+						? `Tailscale Serve already maps port ${SHARING_PORT}.`
+						: `Tailscale Serve maps port ${SHARING_PORT} to ${state.mapping}.`,
+				],
+				command: UNMAP_COMMAND,
 			};
 		case "blocked-by-squatter":
 			return {
 				...plain,
-				tone: "off",
-				short: "Port in use",
-				sentence: `${state.squatter ?? "Another program"} holds the port sharing listens on. Quit it to share.`,
+				tone: "attention",
+				sentence:
+					state.squatter === null
+						? "Another program is using the port sharing needs."
+						: `Another program is using the port sharing needs: ${state.squatter}.`,
 			};
 		case "unavailable":
 			return {
 				...plain,
-				tone: "off",
-				short: "Unavailable",
-				sentence:
-					state.reasons.length === 1
-						? "This Mac cannot share yet."
-						: `This Mac cannot share yet, for ${state.reasons.length} reasons.`,
+				tone: "attention",
+				sentence: "Can't share",
+				reasons: state.reasons.map(asSentence),
 			};
 		case "other-system":
 			return {
 				...plain,
 				tone: "off",
-				short: "macOS only",
 				sentence: "Sharing is available on macOS.",
 			};
 	}
 }
 
-/** Where a sharing Mac's other machines open it, at `tailnetName` when
- *  Tailscale gave it. */
-function whereOthersOpen(tailnetName: string | null): string {
-	return tailnetName === null
-		? "Your other machines can open this Mac's repositories."
-		: `Your other machines open this Mac's repositories at ${tailnetName}.`;
-}
-
-/** Why `state` keeps this Mac from sharing, a sentence each. */
-function blockers(state: SharingState): string[] {
-	return state.reasons.map(
-		(reason) => `${reason.charAt(0).toUpperCase()}${reason.slice(1)}.`,
-	);
+/** `clause` as a sentence of its own. */
+function asSentence(clause: string): string {
+	return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
 }

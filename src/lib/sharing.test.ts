@@ -3,9 +3,10 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { aSharingState as aState } from "../__tests__/helpers/sharing-fixture.js";
 import {
+	aboutSharing,
+	failed,
 	SHARING_PORT,
 	standing,
-	turnOffWarning,
 	UNMAP_COMMAND,
 } from "./sharing.js";
 
@@ -38,35 +39,32 @@ describe("UNMAP_COMMAND", () => {
 
 describe("standing", () => {
 	it.each([
-		["off", "off", "Off"],
-		["on", "on", "On"],
-		["on-not-answering", "attention", "Not answering"],
-		["partly-on", "attention", "Partly on"],
-		["turned-off-in-login-items", "attention", "Off in Login Items"],
-		["blocked-by-mapping", "off", "Port in use"],
-		["blocked-by-squatter", "off", "Port in use"],
-		["unavailable", "off", "Unavailable"],
-		["other-system", "off", "macOS only"],
-	] as const)("reads %s as %s, in the word %s", (kind, tone, short) => {
-		const read = standing(aState({ kind }), false);
-
-		expect([read.tone, read.short]).toEqual([tone, short]);
+		["off", "off"],
+		["on", "on"],
+		["on-not-answering", "attention"],
+		["partly-on", "attention"],
+		["turned-off-in-login-items", "attention"],
+		["blocked-by-mapping", "attention"],
+		["blocked-by-squatter", "attention"],
+		["unavailable", "attention"],
+		["other-system", "off"],
+	] as const)("reads %s in the %s tone", (kind, tone) => {
+		expect(standing(aState({ kind }), false).tone).toBe(tone);
 	});
 
-	it("says where other machines open a sharing Mac", () => {
+	it("names a sharing Mac as its other Macs see it", () => {
 		expect(standing(aState({ kind: "on" }), false).sentence).toBe(
-			"Your other machines open this Mac's repositories at delta.tail1234.ts.net.",
+			"Your other Macs see this Mac as delta.",
 		);
 	});
 
 	it.each(["off", "on-not-answering", "partly-on"] as const)(
-		"says what a Turn On under way from %s does",
+		"says a Turn On from %s is under way, and offers nothing",
 		(kind) => {
 			expect(standing(aState({ kind }), true)).toEqual(
 				expect.objectContaining({
 					tone: "busy",
-					short: "Turning on…",
-					sentence: "Starting the listener and asking Tailscale to publish it.",
+					sentence: "Turning on…",
 					fix: null,
 				}),
 			);
@@ -74,14 +72,20 @@ describe("standing", () => {
 	);
 
 	it.each([
-		["on-not-answering", "restart"],
-		["partly-on", "finish"],
-		["on", null],
-		["off", null],
-		["unavailable", null],
-	] as const)("offers to fix %s by %s", (kind, fix) => {
-		expect(standing(aState({ kind }), false).fix).toBe(fix);
+		["on-not-answering", "Restart", "turn-on"],
+		["partly-on", "Finish Setup", "turn-on"],
+		["turned-off-in-login-items", "Open Login Items…", "open-login-items"],
+		["blocked-by-mapping", "Copy Command", "copy-command"],
+	] as const)("offers to fix %s with %s", (kind, label, runs) => {
+		expect(standing(aState({ kind }), false).fix).toEqual({ label, runs });
 	});
+
+	it.each(["on", "off", "unavailable", "blocked-by-squatter"] as const)(
+		"offers no fix for %s",
+		(kind) => {
+			expect(standing(aState({ kind }), false).fix).toBeNull();
+		},
+	);
 
 	it("writes each reason a Mac cannot share as a sentence", () => {
 		const read = standing(
@@ -95,38 +99,36 @@ describe("standing", () => {
 			false,
 		);
 
-		expect(read.blockers).toEqual([
+		expect(read.reasons).toEqual([
 			"More than one account can sign in to this Mac: ada, eve.",
 			"MagicDNS is off for this tailnet.",
 		]);
 	});
 
-	it("says a Mac with one reason cannot share yet", () => {
+	it("says the user's words for a stopped listener, and keeps its cause for Details", () => {
 		const read = standing(
-			aState({ kind: "unavailable", reasons: ["one"] }),
+			aState({
+				kind: "on-not-answering",
+				stopped: "the sharing secret could not be read",
+			}),
 			false,
 		);
 
-		expect(read.sentence).toBe("This Mac cannot share yet.");
+		expect([read.sentence, read.details]).toEqual([
+			"Trunk's background service stopped. Restarting it usually fixes this.",
+			["The sharing secret could not be read."],
+		]);
 	});
 
-	it("counts the reasons a Mac cannot share when there are several", () => {
-		const read = standing(
-			aState({ kind: "unavailable", reasons: ["one", "two"] }),
-			false,
-		);
-
-		expect(read.sentence).toBe("This Mac cannot share yet, for 2 reasons.");
-	});
-
-	it("gives the command that frees the sharing port from another mapping", () => {
+	it("keeps the mapping in the sharing port's way for Details, with its command", () => {
 		const read = standing(
 			aState({ kind: "blocked-by-mapping", mapping: "http://127.0.0.1:3000" }),
 			false,
 		);
 
-		expect([read.sentence, read.command]).toEqual([
-			"Port 47801 is already mapped by Tailscale Serve to http://127.0.0.1:3000. Remove that mapping to share.",
+		expect([read.sentence, read.details, read.command]).toEqual([
+			"Another Tailscale Serve setup uses the port sharing needs.",
+			["Tailscale Serve maps port 47801 to http://127.0.0.1:3000."],
 			UNMAP_COMMAND,
 		]);
 	});
@@ -138,7 +140,7 @@ describe("standing", () => {
 		);
 
 		expect(read.sentence).toBe(
-			"/usr/local/bin/web holds the port sharing listens on. Quit it to share.",
+			"Another program is using the port sharing needs: /usr/local/bin/web.",
 		);
 	});
 
@@ -147,46 +149,61 @@ describe("standing", () => {
 			[
 				"on",
 				{ machine: null },
-				"Your other machines can open this Mac's repositories.",
-			],
-			[
-				"on",
-				{ machine: { name: "delta", tailnetName: null } },
-				"Your other machines can open this Mac's repositories.",
-			],
-			[
-				"on-not-answering",
-				{ stopped: null },
-				"Sharing is on, but nothing answers.",
-			],
-			[
-				"blocked-by-mapping",
-				{ mapping: null },
-				"Port 47801 is already mapped by Tailscale Serve. Remove that mapping to share.",
+				"Your other Macs can open this Mac's repositories.",
 			],
 			[
 				"blocked-by-squatter",
 				{ squatter: null },
-				"Another program holds the port sharing listens on. Quit it to share.",
+				"Another program is using the port sharing needs.",
 			],
 		] as const)("says %s without it", (kind, missing, sentence) => {
 			expect(standing(aState({ kind, ...missing }), false).sentence).toBe(
 				sentence,
 			);
 		});
-	});
 
-	it("sends the user to Login Items when the listener is turned off there", () => {
-		expect(
-			standing(aState({ kind: "turned-off-in-login-items" }), false).loginItems,
-		).toBe(true);
+		it.each([
+			["on-not-answering", { stopped: null }, []],
+			[
+				"blocked-by-mapping",
+				{ mapping: null },
+				["Tailscale Serve already maps port 47801."],
+			],
+		] as const)("keeps for %s only what it knows", (kind, missing, details) => {
+			expect(standing(aState({ kind, ...missing }), false).details).toEqual(
+				details,
+			);
+		});
 	});
 });
 
-describe("turnOffWarning", () => {
+describe("failed", () => {
+	it.each([
+		["read", "Couldn't read how sharing stands."],
+		["turn-on", "Sharing couldn't turn on."],
+		["turn-off", "Sharing couldn't turn off completely."],
+		["open-login-items", "System Settings didn't open."],
+	] as const)(
+		"says the %s step failed, and offers to try it again",
+		(step, sentence) => {
+			const read = failed({ step, causes: ["the plist: busy"] });
+
+			expect(read).toEqual(
+				expect.objectContaining({
+					tone: "attention",
+					sentence,
+					fix: { label: "Try Again", runs: step },
+					details: ["the plist: busy"],
+				}),
+			);
+		},
+	);
+});
+
+describe("aboutSharing", () => {
 	it("says how long a push still running has once sharing turns off", () => {
-		expect(turnOffWarning(aState({ cutAfterSeconds: 45 }))).toBe(
-			"Machines viewing this Mac's repositories disconnect, and a push still running after 45 seconds is cut.",
+		expect(aboutSharing(aState({ cutAfterSeconds: 45 }))).toContain(
+			"Turning sharing off disconnects the Macs viewing this one, and cuts a push still running after 45 seconds.",
 		);
 	});
 });
