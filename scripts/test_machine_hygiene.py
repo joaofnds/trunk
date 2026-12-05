@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 import tomllib
 import unittest
@@ -12,6 +13,9 @@ SYSTEM_SETTING = 'a system setting a tool changes stays changed after the tool e
 GLOBAL_GIT = 'git configuration outside the repository changes git for every repository the user has'
 DEBUG_INFO = ('on macOS rustc keeps a build\'s object files for their debug info, under new names at every build, '
               'and deletes none, so the target grows without bound')
+SPLIT_FEATURES = ('cargo resolves features across the packages one command selects, and the terminal app turns on '
+                  'features the application leaves off, so a build that selects fewer packages than the workspace '
+                  'compiles a second copy of every crate the two resolve differently, beside the copy the gate built')
 
 LASTING_STATE = {
     'CGVirtualDisplay': 'WindowServer keeps every virtual display it is shown until it restarts, with a backstop window '
@@ -68,6 +72,17 @@ def lasting_users(call, sources, directed):
             users.append(name)
 
     return users
+
+
+CARGO_BUILD = re.compile(r'\bcargo (?:build|test|nextest run|clippy|check)\b')
+
+
+def builds_of_part_of_the_workspace(justfile):
+    """The justfile's cargo builds into the gate's target directory that select fewer packages than the workspace.
+    `cargo run` takes one package and has no other way to run, so it is not among them."""
+    return [line.strip() for line in justfile.splitlines()
+            if not line.lstrip().startswith('#') and CARGO_BUILD.search(line)
+            and not any(selects in line for selects in ('--workspace', '{{workspace}}', '--target-dir'))]
 
 
 def debug_settings(profiles):
@@ -131,6 +146,23 @@ class MachineHygiene(unittest.TestCase):
 
         self.assertEqual(settings, {'dev': False, 'dev.package.git': True, 'test': 1,
                                     'test.build-override': 'line-tables-only'})
+
+    def test_every_build_into_the_gates_target_selects_the_workspace(self):
+        justfile = (ROOT / 'justfile').read_text()
+
+        self.assertEqual(builds_of_part_of_the_workspace(justfile), [], SPLIT_FEATURES)
+
+    def test_builds_of_part_of_the_workspace_skips_runs_comments_and_their_own_target(self):
+        justfile = ('# `cargo test` runs them serially\n'
+                    'part:\n    cargo build --manifest-path {{manifest}} --example app_host\n'
+                    'named:\n    cargo build {{workspace}} --example app_host\n'
+                    'flag:\n    cargo nextest run --workspace\n'
+                    'own:\n    cargo build --target-dir "{{target}}/drive-build" --bin trunk\n'
+                    'run:\n    cargo run -p trunk-tui\n')
+
+        builds = builds_of_part_of_the_workspace(justfile)
+
+        self.assertEqual(builds, ['cargo build --manifest-path {{manifest}} --example app_host'])
 
 
 if __name__ == '__main__':

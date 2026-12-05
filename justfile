@@ -7,6 +7,11 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 unexport RUSTUP_TOOLCHAIN
 
 manifest := "src-tauri/Cargo.toml"
+# Cargo resolves features across the packages one command selects, and the terminal app
+# turns on rustix and mio features the application leaves off. A recipe that builds
+# what the gate builds selects the whole workspace and picks its targets by name, so it
+# reuses the gate's build instead of compiling a second copy beside it.
+workspace := "--workspace --manifest-path " + manifest
 # Cargo's output root, honouring CARGO_TARGET_DIR the way cargo itself does.
 target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 
@@ -346,12 +351,12 @@ vitest-cov:
 
 # Drive the assembled app headlessly: the real Svelte tree against a real Rust backend
 app-test:
-    cargo build --manifest-path {{manifest}} --example app_host --bin trunk
+    cargo build {{workspace}} --example app_host --bin trunk
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app
 
 # Screenshot the graph column of the graph, stash and kitchen-sink fixtures in the real app and compare with the committed baselines (needs: bunx playwright install webkit; docs/visual-regression.md)
 visual:
-    cargo build --manifest-path {{manifest}} -p trunk --example app_host -p trunk-fixtures --bin fixtures
+    cargo build {{workspace}} --example app_host --bin fixtures
     TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_FIXTURES="{{target}}/debug/fixtures" bun run test:visual
 
 # Accept changed visual baselines, recording why (refuses without a reason; only at the user's direction)
@@ -362,7 +367,7 @@ visual-accept reason="":
 flake-hunt runs="10":
     #!/usr/bin/env bash
     set -uo pipefail
-    cargo build --manifest-path {{manifest}} --example app_host --bin trunk
+    cargo build {{workspace}} --example app_host --bin trunk
     failures=0
     for i in $(seq {{runs}}); do
         if ! TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app >/tmp/flake-app-$i.log 2>&1; then
@@ -388,7 +393,7 @@ flake-hunt runs="10":
 measure:
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo build --manifest-path {{manifest}} --example app_host
+    cargo build {{workspace}} --example app_host
     # The bridge seeds a repository before it writes the token, which takes ten
     # seconds or so, while vite is ready in under one. The page imports the
     # token with ?raw at module load and vite caches that, so a browser opening
@@ -429,7 +434,7 @@ graph-capture:
 
 # Prove every captured rule input still equals a fresh capture of its repository (slow)
 graph-fidelity:
-    {{scrubbed_env}} GIT_CONFIG_SYSTEM=/dev/null cargo test {{tests_without_home}} --manifest-path {{manifest}} --test test_graph_capture -- --ignored
+    {{scrubbed_env}} GIT_CONFIG_SYSTEM=/dev/null cargo test {{tests_without_home}} {{workspace}} --test test_graph_capture -- --ignored
 
 # Verify every recorded mutation anchor still matches its source exactly once (milliseconds)
 graph-sweep-check:
@@ -468,4 +473,4 @@ bench:
 # already built the crate: in CI, only after `just cargo-test`. Next to a
 # check-only job it rebuilds the dependency tree from source (187s vs 37s).
 bench-check:
-    cargo test --benches --no-run --manifest-path {{manifest}}
+    cargo test {{workspace}} --benches --no-run
