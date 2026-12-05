@@ -5,12 +5,12 @@ things: Tailscale Serve is the one route and ssh goes, sharing is a per-machine
 setting that answers with no window open, a machine lists the repositories its recent
 picker lists, and only the user's own tailnet login is served. He then ruled that a Mac
 with more than one account does not share, that the system's service accounts do not
-count toward it, and that a machine's folders can be browsed for a repository its Trunk
-never opened. The rest of this record was chosen without his direction and stays
-unsettled until he rules. Named where they appear: the WebSocket, discovery by probing,
-what happens to the `ssh://` name, which accounts a person signs in to the account rule
-counts, the secret that guards the loopback port, and whether to accept that every
-device with the owner's login is let in.
+count toward it, that a machine's folders can be browsed for a repository its Trunk
+never opened, and that every device with the owner's login is let in with no pairing.
+The rest of this record was chosen without his direction and stays unsettled until he
+rules. Named where they appear: the WebSocket, discovery by probing, what happens to the
+`ssh://` name, which accounts a person signs in to the account rule counts, and the
+secret that guards the loopback port.
 
 It replaces two parts of
 `2026-12-02-a-repository-on-another-machine-is-served-by-trunk-beside-it.md`: the
@@ -159,9 +159,8 @@ These routes stay open whatever the checks:
 - **Every device with the owner's login.** Any process on any device signed in with
   the user's login, a container on the viewing machine included, is admitted, since
   Tailscale names the device's login and not the program. Closing this needs pairing
-  each viewer with the sharing machine. Whether to accept it waits on João (escalated
-  on TRUNK-546.6, 2026-12-04, with the recommendation to accept it until pairing is
-  wanted for another reason).
+  each viewer with the sharing machine, and João ruled that sharing needs none: the
+  devices on his tailnet are the ones that may connect (2026-12-05).
 - **A port squatter.** While Trunk's listener is not on 47811, after a crash or before
   the user logs in, any local process can bind that port, and Serve then forwards
   viewers' connections to it with the owner's login and the secret. The Settings
