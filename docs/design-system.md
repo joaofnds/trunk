@@ -215,7 +215,9 @@ test fails a `style:` directive whose value is a literal, because a constant bel
 in a stylesheet rule where the token plugins read it; a `style:--name` directive
 is the runtime hand-off and passes. The same test fails a control drawn in a
 component outside `src/lib/ui/`: a raw `<button>`, an element whose `role` can be
-`button` or `tab`, and a `<svelte:element>` whose `this` can be `button`. A `role`
+`button` or `tab`, a `<svelte:element>` whose `this` can be `button`, a
+`<textarea>`, and an `<input>` that takes typed text, one with no `type`, a
+text-like one, or one the parser cannot enumerate. A `role`
 or a `this` written as an expression is enumerated the way a class word is, and
 one the parser cannot enumerate, a prop or a `$derived` value among them, fails
 too, since it can be either. A `role` handed to a component is that component's

@@ -296,7 +296,26 @@ const components = files(root, ".svelte").map((file) => relative(root, file));
 const PRIMITIVES = "lib/ui/";
 
 const CONTROL_ROLES = ["button", "tab"];
+const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password"];
 const UNREAD = "{…}";
+
+/** An `<input>` that takes typed text: one with no type, a text-like type, or
+ *  a type the scope cannot enumerate, which can be text. */
+function textInputMark(
+	element: AST.RegularElement,
+	bindings: Scope,
+): string | null {
+	const type = element.attributes.find(
+		(a): a is AST.Attribute => a.type === "Attribute" && a.name === "type",
+	);
+	if (!type) return "<input>";
+
+	const types = type.value === true ? [""] : words(type.value, bindings);
+	if (types.some((t) => t.includes(OPAQUE))) return `<input type=${UNREAD}>`;
+
+	const text = types.find((t) => TEXT_TYPES.includes(t));
+	return text ? `<input type="${text}">` : null;
+}
 
 /** What makes one element a control, as the tag would be written: a `role` or
  *  a `this` that can be a control's, or that the scope cannot enumerate. */
@@ -304,6 +323,15 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	const marks: string[] = [];
 	if (element.type === "RegularElement" && element.name === "button") {
 		marks.push("<button>");
+	}
+
+	if (element.type === "RegularElement" && element.name === "textarea") {
+		marks.push("<textarea>");
+	}
+
+	if (element.type === "RegularElement" && element.name === "input") {
+		const mark = textInputMark(element, bindings);
+		if (mark) marks.push(mark);
 	}
 
 	if (element.type === "SvelteElement") {
@@ -696,9 +724,25 @@ describe("markup classes", () => {
 	});
 
 	it.each([
+		["<textarea></textarea>", "<textarea> at line 1"],
+		["<input>", "<input> at line 1"],
+		['<input type="text">', '<input type="text"> at line 1'],
+		['<input type="search">', '<input type="search"> at line 1'],
+		[
+			"<input type={masked ? 'password' : 'text'}>",
+			'<input type="password"> at line 1',
+		],
+		["<input type={kind}>", "<input type={…}> at line 1"],
+	])("finds %s, a text field drawn outside a primitive", (markup, offence) => {
+		expect(rawControls(markup)).toEqual([offence]);
+	});
+
+	it.each([
 		'<div role="menu"></div>',
 		'<svelte:element this="div"></svelte:element>',
 		"<Row role={role} />",
+		'<input type="checkbox">',
+		"<TextField />",
 	])("leaves %s, which is no control", (markup) => {
 		expect(rawControls(markup)).toEqual([]);
 	});
@@ -715,7 +759,7 @@ describe("markup classes", () => {
 	});
 
 	it.each(components.filter((file) => !file.startsWith(PRIMITIVES)))(
-		"%s draws a control through a primitive from src/lib/ui, not a raw <button>, a role or a <svelte:element> (docs/design-system.md, Primitives)",
+		"%s draws a control through a primitive from src/lib/ui, not a raw <button>, text field, role or <svelte:element> (docs/design-system.md, Primitives)",
 		(file) => {
 			expect(rawControls(readFileSync(join(root, file), "utf8"))).toEqual([]);
 		},
