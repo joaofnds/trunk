@@ -274,7 +274,7 @@ MUTATIONS = [
 # ~4 minutes, and no other suite asserts a placement.
 TEST_CMD = [
     "env", "-u", "GIT_EDITOR", "-u", "EDITOR", "-u", "VISUAL", "GIT_CONFIG_GLOBAL=/dev/null",
-    "cargo", "test", "--quiet", "--no-fail-fast",
+    "cargo", "test", "--quiet", "--no-fail-fast", "--workspace",
     "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml"),
     "--test", "test_graph",
     "--test", "test_graph_goldens",

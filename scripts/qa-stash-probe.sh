@@ -31,7 +31,7 @@ if [ ! -d "$FIXTURES" ]; then
 	exit 1
 fi
 
-cargo build --quiet --manifest-path "$MANIFEST" --example graph_probe
+cargo build --quiet --workspace --manifest-path "$MANIFEST" --example graph_probe
 EMPTY_HOME="$(mktemp -d)"
 trap 'rm -rf "$EMPTY_HOME"' EXIT
 

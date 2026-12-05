@@ -51,7 +51,7 @@ BEFORE="$(fingerprint)"
 
 TRUNK_ACCEPT_GRAPH_GOLDENS=1 \
 	env -u GIT_EDITOR -u EDITOR -u VISUAL GIT_CONFIG_GLOBAL=/dev/null \
-	cargo test --quiet --manifest-path "$ROOT/src-tauri/Cargo.toml" \
+	cargo test --quiet --workspace --manifest-path "$ROOT/src-tauri/Cargo.toml" \
 	--test test_graph_goldens matches_its_committed
 
 # After the exports, never before: the render goldens are taken from them.

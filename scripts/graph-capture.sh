@@ -55,7 +55,7 @@ trap 'rm -rf "$CORPUS" "$EMPTY_HOME"' EXIT
 "${SCRUB[@]}" cargo run --quiet --manifest-path "$MANIFEST" -p trunk-fixtures -- \
 	build 04-graph-lanes 05-graph-merges 06-stash-lanes --out "$CORPUS" >/dev/null
 
-"${SCRUB[@]}" cargo build --quiet --manifest-path "$MANIFEST" --example graph_capture
+"${SCRUB[@]}" cargo build --quiet --workspace --manifest-path "$MANIFEST" --example graph_capture
 
 mkdir -p "$OUT"
 written=0
@@ -87,6 +87,6 @@ printf 'captured %d fixture inputs into %s\n' "$written" "${OUT#"$ROOT"/}"
 # case, so a test binary writes them: `tests/common` is not part of the library an example
 # links against.
 "${SCRUB[@]}" TRUNK_CAPTURE_GRAPH_INPUTS=1 cargo test --quiet \
-	--manifest-path "$MANIFEST" --test test_graph_capture -- --ignored >/dev/null
+	--workspace --manifest-path "$MANIFEST" --test test_graph_capture -- --ignored >/dev/null
 
 printf 'captured the named-rule inputs into %s\n' "src-tauri/tests/rule-inputs"
