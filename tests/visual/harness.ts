@@ -435,11 +435,12 @@ export class CatalogHarness {
 		return catalog.evaluate(textOutside, MASKED_TEXT);
 	}
 
-	/** Each place the catalog's focus draws something other than the app's one
-	 *  ring: the browser's own ring wherever the page puts the focus on load,
+	/** Each place the catalog's focus draws something other than the app's
+	 *  marks: the browser's own ring wherever the page puts the focus on load,
 	 *  and at every stop the keyboard reaches, a mark that is missing or not the
-	 *  accent. Option-Tab walks the stops, since WebKit's plain Tab skips
-	 *  buttons unless the system's keyboard navigation is on. */
+	 *  accent, or on a field the user types into, any accent ring or a frame
+	 *  that stays as it rests. Option-Tab walks the stops, since WebKit's plain
+	 *  Tab skips buttons unless the system's keyboard navigation is on. */
 	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
 		const catalog = await this.loaded(test.signal);
 		const misdrawn = await catalog.evaluate(browserRings);
@@ -1412,7 +1413,9 @@ function unreached(root: Element, reached: Set<Element>): string[] {
 /** Runs in the page, after a Tab: null once Tab comes back to a stop it reached
  *  before, else what is wrong with the mark the focus draws in its section, or
  *  nothing. The mark is what changed from rest: a 2px solid accent outline, or
- *  an accent shadow where a list marks its focused entry. */
+ *  an accent shadow where a list marks its focused entry. A field the user
+ *  types into shows its caret instead, and a field with a frame of its own
+ *  steps the frame up to the edge a control draws. */
 function focusMark(
 	root: Element,
 	[rest, reached]: readonly [Map<Element, string>, Set<Element>],
@@ -1422,10 +1425,14 @@ function focusMark(
 		return null;
 	reached.add(focused);
 
-	const probe = root.appendChild(document.createElement("span"));
-	probe.style.color = "var(--color-accent)";
-	const accent = getComputedStyle(probe).color;
-	probe.remove();
+	const tone = (role: string): string => {
+		const probe = root.appendChild(document.createElement("span"));
+		probe.style.color = `var(${role})`;
+		const color = getComputedStyle(probe).color;
+		probe.remove();
+		return color;
+	};
+	const accent = tone("--color-accent");
 
 	const scope = focused.closest("section") ?? root;
 	const drawn = [scope, ...scope.querySelectorAll("*")]
@@ -1449,6 +1456,17 @@ function focusMark(
 				style.outlineColor === accent) ||
 			style.boxShadow.includes(accent),
 	);
+	if (focused.matches(":read-write")) {
+		if (ringed)
+			return `${stop} rings a field the user types into, which shows the focus by its caret`;
+		const framed = rest.get(focused)?.includes(tone("--color-field-border"));
+		const stepped = getComputedStyle(focused).boxShadow.includes(
+			tone("--color-border-control"),
+		);
+		if (framed && !stepped)
+			return `${stop} keeps its resting frame while it has the focus`;
+		return "";
+	}
 	if (ringed) return "";
 
 	const others = drawn.map(

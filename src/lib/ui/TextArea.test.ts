@@ -38,13 +38,26 @@ describe("TextArea", () => {
 		expect(screen.getByRole("textbox")).toHaveClass("resize-y");
 	});
 
-	it("rings its focus in the accent over its frame", () => {
+	it("steps its frame up while it has the focus, and draws no ring", () => {
 		render(TextArea, { props: { "aria-label": "Body" } });
 
+		const field = screen.getByRole("textbox");
+		expect(field).toHaveClass(
+			"focus:shadow-field-focus",
+			"not-read-only:focus:outline-hidden",
+		);
+		expect(field.className).not.toMatch(
+			/(^|\s)focus(-visible)?:outline-accent/,
+		);
+	});
+
+	it("rings its focus in the accent while read-only, since it has no caret", () => {
+		render(TextArea, { props: { "aria-label": "Body", readonly: true } });
+
 		expect(screen.getByRole("textbox")).toHaveClass(
-			"focus-visible:outline-2",
-			"focus-visible:-outline-offset-1",
-			"focus-visible:outline-accent",
+			"read-only:focus-visible:outline-2",
+			"read-only:focus-visible:-outline-offset-1",
+			"read-only:focus-visible:outline-accent",
 		);
 	});
 
@@ -204,13 +217,25 @@ describe("TextArea", () => {
 			);
 		});
 
-		it("rings its focus inside its edges, since it runs to them", () => {
+		it("leaves its focus to its caret while it can be typed into", () => {
 			render(TextArea, { props: { "aria-label": "Output", variant: "code" } });
 
+			const field = screen.getByRole("textbox");
+			expect(field).toHaveClass("not-read-only:focus:outline-hidden");
+			expect(field.className).not.toMatch(
+				/(^|\s)focus(-visible)?:outline-accent/,
+			);
+		});
+
+		it("rings its focus inside its edges while read-only, since it has no caret", () => {
+			render(TextArea, {
+				props: { "aria-label": "Output", variant: "code", readonly: true },
+			});
+
 			expect(screen.getByRole("textbox")).toHaveClass(
-				"focus-visible:outline-2",
-				"focus-visible:-outline-offset-2",
-				"focus-visible:outline-accent",
+				"read-only:focus-visible:outline-2",
+				"read-only:focus-visible:-outline-offset-2",
+				"read-only:focus-visible:outline-accent",
 			);
 		});
 	});

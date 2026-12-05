@@ -22,11 +22,18 @@ Svelte or CSS file open, so a change there is a change here.
   the app `just dev-app` builds through those states, because the capture `just
   visual` writes masks the text and shows each primitive at rest.
 - Ring the keyboard focus with a 2px solid accent outline, 1px outside a control
-  that stands alone, framed or not, 2px inside one that runs to its container's
-  edges, and 1px in over a text field's own frame. A list that keeps the focus
-  while the arrow keys move its selection marks the selected entry with a 2px
-  inset accent bar instead, and a dialog draws none while it holds the focus
-  itself.
+  that stands alone, framed or not, and 2px inside one that runs to its
+  container's edges. A list that keeps the focus while the arrow keys move its
+  selection marks the selected entry with a 2px inset accent bar instead, and a
+  dialog draws none while it holds the focus itself.
+- Draw no ring on a field the user types into, because the browser rings a text
+  field on a click too and keeps the ring while the user types. Its caret, in
+  the text color, marks the focus, and its frame steps up to
+  `--color-border-control`, its own through `--shadow-field-focus` and a frame a
+  caller draws around a `bare` field from a `:has(:focus)` rule on that frame. A
+  read-only field has no caret, so it takes the accent ring, 1px in over its
+  frame or 2px inside a `code` area. Leave a field's caret in the text color, as
+  `src/markup-classes.test.ts` fails any other caret color.
 - Draw icons from lucide, and lead a fold with a 12px chevron that points right
   while folded and down while open, because a typed symbol such as ▶ or ✓ draws
   in another weight and size. `src/markup-classes.test.ts` fails one.

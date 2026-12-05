@@ -365,7 +365,7 @@ check("a title's text in its field", "var(--color-text-strong)", "var(--color-bg
 check("placeholder in a field", "var(--color-text-muted)", "var(--color-bg)");
 check("text in a palette's field", "var(--color-text)", "var(--color-surface-raised)");
 check("placeholder in a palette's field", "var(--color-text-muted)", "var(--color-surface-raised)");
-check("focus ring over a field", "var(--color-accent)", "var(--color-bg)", { target: 3 });
+check("focus ring over a read-only field", "var(--color-accent)", "var(--color-bg)", { target: 3 });
 
 section("Rebase DROP row (--opacity-dimmed 0.6 -> 0.8): message AAA, date AA (transient)");
 check("message --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });

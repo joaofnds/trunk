@@ -59,13 +59,26 @@ describe("TextField", () => {
 		expect(screen.getByRole("textbox")).toHaveClass("h-control");
 	});
 
-	it("rings its focus in the accent over its frame", () => {
+	it("steps its frame up while it has the focus, and draws no ring", () => {
 		render(TextField, { props: { "aria-label": "Branch" } });
 
+		const field = screen.getByRole("textbox");
+		expect(field).toHaveClass(
+			"focus:shadow-field-focus",
+			"not-read-only:focus:outline-hidden",
+		);
+		expect(field.className).not.toMatch(
+			/(^|\s)focus(-visible)?:outline-accent/,
+		);
+	});
+
+	it("rings its focus in the accent while read-only, since it has no caret", () => {
+		render(TextField, { props: { "aria-label": "Branch", readonly: true } });
+
 		expect(screen.getByRole("textbox")).toHaveClass(
-			"focus-visible:outline-2",
-			"focus-visible:-outline-offset-1",
-			"focus-visible:outline-accent",
+			"read-only:focus-visible:outline-2",
+			"read-only:focus-visible:-outline-offset-1",
+			"read-only:focus-visible:outline-accent",
 		);
 	});
 
@@ -160,7 +173,7 @@ describe("TextField", () => {
 				"font-semibold",
 				"text-text-strong",
 				"shadow-field",
-				"focus-visible:outline-accent",
+				"focus:shadow-field-focus",
 			);
 		});
 	});
@@ -205,13 +218,12 @@ describe("TextField", () => {
 			expect(over).toHaveAttribute("aria-hidden", "true");
 		});
 
-		it("rings the field itself while it has the focus", () => {
+		it("steps the field's own frame up while it has the focus", () => {
 			render(TextField, { props: { "aria-label": "Filter", leading: glyph } });
 
 			expect(screen.getByRole("textbox")).toHaveClass(
-				"focus-visible:outline-2",
-				"focus-visible:-outline-offset-1",
-				"focus-visible:outline-accent",
+				"focus:shadow-field-focus",
+				"not-read-only:focus:outline-hidden",
 			);
 		});
 	});

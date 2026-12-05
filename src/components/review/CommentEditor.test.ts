@@ -397,35 +397,36 @@ describe("CommentEditor", () => {
 	});
 
 	describe("framed", () => {
+		const FOCUSED = "rgb(4, 5, 6) 0px 0px 0px 1px inset";
+
 		beforeEach(() => {
 			document.documentElement.style.setProperty(
-				"--color-accent",
-				"rgb(4, 5, 6)",
+				"--shadow-field-focus",
+				FOCUSED,
 			);
 		});
 
 		afterEach(() => {
-			document.documentElement.style.removeProperty("--color-accent");
+			document.documentElement.style.removeProperty("--shadow-field-focus");
 		});
 
-		it("rings its frame in the accent while its field has the focus", () => {
+		it("steps its frame up to a field's focused frame while its field has the focus, and draws no ring", () => {
 			const { field } = renderEditor();
 
 			field.focus();
 
 			const frame = getComputedStyle(frameOf(field));
-			expect(frame.outlineStyle).toBe("solid");
-			expect(frame.outlineColor).toBe("rgb(4, 5, 6)");
+			expect(frame.boxShadow).toBe(FOCUSED);
+			expect(frame.outlineStyle).not.toBe("solid");
 		});
 
-		it("drops the ring once the focus leaves", () => {
+		it("rests its frame once the focus leaves", () => {
 			const { field } = renderEditor();
 			field.focus();
 
 			field.blur();
 
-			const frame = getComputedStyle(frameOf(field));
-			expect(frame.outlineStyle).not.toBe("solid");
+			expect(getComputedStyle(frameOf(field)).boxShadow).not.toBe(FOCUSED);
 		});
 	});
 });

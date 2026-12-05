@@ -122,34 +122,36 @@ describe("SearchBar", () => {
 	describe("as the frame of its field", () => {
 		beforeEach(() => {
 			document.documentElement.style.setProperty(
-				"--color-accent",
+				"--color-border-control",
 				"rgb(4, 5, 6)",
 			);
 		});
 
 		afterEach(() => {
-			document.documentElement.style.removeProperty("--color-accent");
+			document.documentElement.style.removeProperty("--color-border-control");
 		});
 
-		it("rings itself in the accent while its field has the focus", () => {
+		it("steps its edge up to a control's while its field has the focus, and draws no ring", () => {
 			render(SearchBar, { props: defaultProps });
 
 			const field = screen.getByPlaceholderText(/Search commits/);
 			field.focus();
 
 			const bar = getComputedStyle(barOf(field));
-			expect(bar.outlineStyle).toBe("solid");
-			expect(bar.outlineColor).toBe("rgb(4, 5, 6)");
+			expect(bar.borderColor).toBe("rgb(4, 5, 6)");
+			expect(bar.outlineStyle).not.toBe("solid");
 		});
 
-		it("drops the ring once the focus leaves", () => {
+		it("rests its edge once the focus leaves", () => {
 			render(SearchBar, { props: defaultProps });
 			const field = screen.getByPlaceholderText(/Search commits/);
 			field.focus();
 
 			field.blur();
 
-			expect(getComputedStyle(barOf(field)).outlineStyle).not.toBe("solid");
+			expect(getComputedStyle(barOf(field)).borderColor).not.toBe(
+				"rgb(4, 5, 6)",
+			);
 		});
 	});
 });

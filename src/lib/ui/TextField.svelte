@@ -61,11 +61,11 @@ let {
 }: Props = $props();
 
 const FRAME = "bg-bg shadow-field rounded";
-const RING =
-	"focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent";
+const FOCUS =
+	"focus:shadow-field-focus not-read-only:focus:outline-hidden read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent";
 const DISABLED =
 	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
-const FIELD = `w-full min-w-0 text-callout text-text ${FRAME} ${RING}`;
+const FIELD = `w-full min-w-0 text-callout text-text ${FRAME} ${FOCUS}`;
 
 const HEIGHTS: Record<TextFieldSize, string> = {
 	sm: "h-control-sm",
@@ -75,7 +75,7 @@ const HEIGHTS: Record<TextFieldSize, string> = {
 
 const VARIANTS: Record<TextFieldVariant, string> = {
 	field: `${FIELD} px-2`,
-	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FRAME} ${RING}`,
+	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FRAME} ${FOCUS}`,
 	palette:
 		"shrink-0 w-full px-3 py-2 bg-surface-raised border-b border-border text-body text-text focus:outline-hidden",
 	bare: "w-full min-w-0 bg-transparent focus:outline-hidden",

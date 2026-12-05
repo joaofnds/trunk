@@ -280,6 +280,39 @@ function classOffences(file: string): string[] {
 	return [...offences];
 }
 
+/** Every caret color a component sets other than the text color, in a class,
+ *  a style directive or its own `<style>`, since a field inherits its caret
+ *  color from any element around it. */
+function caretColors(file: string): string[] {
+	const source = readFileSync(file, "utf8");
+	const ast = parse(source, { modern: true });
+	const { attributes, bindings } = component(file);
+	const found: string[] = [];
+	for (const attribute of attributes) {
+		if (
+			attribute.type === "StyleDirective" &&
+			attribute.name === "caret-color"
+		) {
+			found.push("style:caret-color");
+		}
+		if (attribute.type !== "Attribute" || attribute.name !== "class") continue;
+		found.push(
+			...words(attribute.value, bindings).filter(
+				(word) =>
+					/(?:^|:)caret-/.test(word) && !/(?:^|:)caret-text$/.test(word),
+			),
+		);
+	}
+	const styles = ast.css
+		? source.slice(ast.css.content.start, ast.css.content.end)
+		: "";
+	for (const [, value] of styles.matchAll(/caret-color\s*:\s*([^;}]+)/g)) {
+		if (value.trim() !== "var(--color-text)")
+			found.push(`caret-color: ${value.trim()}`);
+	}
+	return found;
+}
+
 function staticStyleDirectives(file: string): string[] {
 	return component(file)
 		.attributes.filter((attribute) => attribute.type === "StyleDirective")
@@ -1162,6 +1195,13 @@ describe("markup classes", () => {
 		"%s draws an icon from lucide, never a symbol typed as text (docs/design-system.md, Principles)",
 		(file) => {
 			expect(typedSymbols(readFileSync(join(root, file), "utf8"))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s leaves a field's caret in its text color, which marks the focus without the accent (docs/design-system.md, Principles)",
+		(file) => {
+			expect(caretColors(join(root, file))).toEqual([]);
 		},
 	);
 

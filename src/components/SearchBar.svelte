@@ -109,7 +109,7 @@ function autofocus(node: HTMLElement) {
 	]}
 >
 	<label
-		class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text text-body text-text-strong caret-accent"
+		class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text text-body text-text-strong"
 	>
 		<Search size={14} aria-hidden="true" class="shrink-0 text-text-muted" />
 		<TextField
@@ -181,11 +181,10 @@ function autofocus(node: HTMLElement) {
 </search>
 
 <style>
-/* The bar is its field's frame, so it wears the field's ring while the field
-   has the focus. */
-.search-bar:has(:global(input:focus-visible)) {
-	outline: 2px solid var(--color-accent);
-	outline-offset: -1px;
+/* The bar is its field's frame, so its edge steps up while the field has the
+   focus, as a field's own frame does. */
+.search-bar:has(:global(input:focus)) {
+	border-color: var(--color-border-control);
 }
 
 .inline-finder .query-field {

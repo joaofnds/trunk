@@ -29,7 +29,7 @@ describe("design catalog", () => {
 		expect(unmasked).toEqual([]);
 	});
 
-	test("rings every control the keyboard reaches with the accent, and nothing with the browser's ring", async (context) => {
+	test("frames a field the keyboard reaches one step brighter, rings every other control with the accent, and nothing with the browser's ring", async (context) => {
 		const misdrawn = await harness.misdrawnFocus(context);
 
 		expect(misdrawn).toEqual([]);

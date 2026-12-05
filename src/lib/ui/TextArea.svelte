@@ -47,11 +47,12 @@ const DISABLED =
 const VARIANTS: Record<TextAreaVariant, string> = {
 	field:
 		"block w-full min-w-0 px-2 py-1 text-callout leading-prose text-text bg-bg shadow-field rounded " +
-		"focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent",
+		"focus:shadow-field-focus not-read-only:focus:outline-hidden " +
+		"read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent",
 	bare: "block w-full min-w-0 bg-transparent focus:outline-hidden",
 	code:
-		`block w-full min-w-0 ${CODE_INSET} text-text bg-transparent ` +
-		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+		`block w-full min-w-0 ${CODE_INSET} text-text bg-transparent not-read-only:focus:outline-hidden ` +
+		"read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-2 read-only:focus-visible:outline-accent",
 };
 
 const RESIZES: Record<TextAreaVariant, string> = {

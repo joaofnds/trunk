@@ -74,6 +74,7 @@
 	--shadow-lg: var(--shadow-lg);
 	--shadow-hairline: var(--shadow-hairline);
 	--shadow-field: var(--shadow-field);
+	--shadow-field-focus: var(--shadow-field-focus);
 
 	/* ── Motion ── */
 	--default-transition-duration: var(--duration-fast);

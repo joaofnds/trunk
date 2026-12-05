@@ -342,11 +342,10 @@ function onpaste(event: ClipboardEvent) {
 	overflow: hidden;
 }
 
-/* The frame is its field's, so it wears the field's ring while the field has
-   the focus. */
-.comment-editor-framed:has(:global(textarea:focus-visible)) {
-	outline: 2px solid var(--color-accent);
-	outline-offset: -1px;
+/* The frame is its field's, so it steps up while the field has the focus, as
+   a field's own frame does. */
+.comment-editor-framed:has(:global(textarea:focus)) {
+	box-shadow: var(--shadow-field-focus);
 }
 
 .comment-editor-fill {
