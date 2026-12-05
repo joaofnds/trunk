@@ -57,8 +57,10 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Circle from "@lucide/svelte/icons/circle";
 import Eye from "@lucide/svelte/icons/eye";
 import GitBranch from "@lucide/svelte/icons/git-branch";
+import Laptop from "@lucide/svelte/icons/laptop";
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
+import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { treeIndent } from "../chrome-heights";
 import Badge from "./Badge.svelte";
@@ -66,6 +68,7 @@ import Button from "./Button.svelte";
 import ButtonGroup from "./ButtonGroup.svelte";
 import Chip from "./Chip.svelte";
 import Dialog from "./Dialog.svelte";
+import Disclosure from "./Disclosure.svelte";
 import GutterGrip from "./GutterGrip.svelte";
 import HitArea from "./HitArea.svelte";
 import Keycap from "./Keycap.svelte";
@@ -74,12 +77,25 @@ import ListOption from "./ListOption.svelte";
 import Radio from "./Radio.svelte";
 import Row from "./Row.svelte";
 import RowAction from "./RowAction.svelte";
+import SectionList from "./SectionList.svelte";
+import SettingRow from "./SettingRow.svelte";
+import SettingsGroup from "./SettingsGroup.svelte";
 import Splitter from "./Splitter.svelte";
+import StatusDot from "./StatusDot.svelte";
+import StatusLine from "./StatusLine.svelte";
 import StatusPill from "./StatusPill.svelte";
+import Switch from "./Switch.svelte";
 import Tab from "./Tab.svelte";
 import TabStrip from "./TabStrip.svelte";
 import Tag from "./Tag.svelte";
+import TextArea from "./TextArea.svelte";
+import TextField from "./TextField.svelte";
 import ToastCard from "./ToastCard.svelte";
+
+const SECTIONS = [
+	{ id: "sharing", name: "Sharing", icon: GitBranch },
+	{ id: "mac", name: "This Mac", icon: Laptop },
+];
 </script>
 
 <!--
@@ -682,6 +698,184 @@ import ToastCard from "./ToastCard.svelte";
 				<div class="flex-1"></div>
 				<Splitter variant="bar" fixed />
 				<div class="flex-1"></div>
+			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>TextField</h2
+		>
+		<div class="grid grid-cols-3 gap-4">
+			{#each ["sm", "md", "lg"] as const as size (size)}
+				<div class="flex flex-col gap-1">
+					<span data-catalog-text class="text-small text-text-muted"
+						>field {size}</span
+					>
+					<TextField aria-label="Field {size}" {size} />
+				</div>
+			{/each}
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>disabled</span
+				>
+				<TextField aria-label="Disabled field" disabled />
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted">title</span>
+				<TextField aria-label="Title field" variant="title" />
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>leading glyph</span
+				>
+				<TextField aria-label="Field with a glyph" size="lg">
+					{#snippet leading()}
+						<Search size={12} />
+					{/snippet}
+				</TextField>
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>trailing mark</span
+				>
+				<TextField aria-label="Field with a count" size="lg">
+					{#snippet trailing()}
+						<span
+							data-catalog-text
+							class="font-mono text-caption text-text-subtle"
+							>64/72</span
+						>
+					{/snippet}
+				</TextField>
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>palette</span
+				>
+				<div class="bg-surface-raised" inert>
+					<TextField aria-label="Palette field" variant="palette" />
+				</div>
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted">bare</span>
+				<div
+					class="flex items-center h-control px-3 bg-surface-chip border border-border-strong rounded"
+					inert
+				>
+					<TextField aria-label="Bare field" variant="bare" />
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>TextArea</h2
+		>
+		<div class="grid grid-cols-3 gap-4">
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>field, one row</span
+				>
+				<TextArea aria-label="One row" rows={1} />
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>field, three rows</span
+				>
+				<TextArea aria-label="Three rows" rows={3} />
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted"
+					>disabled</span
+				>
+				<TextArea aria-label="Disabled area" rows={3} disabled />
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted">fill</span>
+				<div class="h-banded-lg">
+					<TextArea aria-label="Filling area" fill />
+				</div>
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted">code</span>
+				<div
+					class="overflow-hidden rounded border border-border bg-bg font-mono text-callout leading-code"
+				>
+					<TextArea aria-label="Code area" variant="code" rows={3} />
+				</div>
+			</div>
+			<div class="flex flex-col gap-1">
+				<span data-catalog-text class="text-small text-text-muted">bare</span>
+				<div class="bg-bg shadow-field rounded px-2 py-1" inert>
+					<TextArea aria-label="Bare area" variant="bare" rows={2} />
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="flex flex-col gap-3">
+		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
+			>Settings</h2
+		>
+		<div class="flex items-center gap-4">
+			<Switch label="Off" checked={false} />
+			<Switch label="On" checked />
+			<Switch label="Disabled off" checked={false} disabled />
+			<Switch label="Disabled on" checked disabled />
+			<Switch label="Turning off" checked={false} busy />
+			<Switch label="Turning on" checked busy />
+			<StatusDot tone="on" />
+			<StatusDot tone="off" />
+			<StatusDot tone="attention" />
+			<StatusDot tone="busy" />
+		</div>
+		<div data-catalog-labels class="grid grid-cols-3 gap-4">
+			<SectionList
+				label="Sections"
+				sections={SECTIONS}
+				selected={SECTIONS[0]}
+				onselect={stay}
+			/>
+			<div class="col-span-2 flex flex-col gap-3 rounded bg-surface-raised p-4">
+				<SettingsGroup title="Group">
+					<SettingRow label="Setting">
+						{#snippet leading()}
+							<Laptop size={16} />
+						{/snippet}
+						{#snippet detail()}
+							<span data-catalog-text>What it does</span>
+						{/snippet}
+						{#snippet control()}
+							<Switch label="Setting" checked />
+						{/snippet}
+					</SettingRow>
+					<SettingRow label="With a status">
+						{#snippet control()}
+							<Switch label="With a status" checked />
+						{/snippet}
+						{#snippet status()}
+							<StatusLine tone="attention">
+								<span data-catalog-text>Needs a step</span>
+								{#snippet action()}
+									<Button size="sm"><span data-catalog-text>Act</span></Button>
+								{/snippet}
+								{#snippet more()}
+									<span data-catalog-text>Why</span>
+								{/snippet}
+							</StatusLine>
+						{/snippet}
+					</SettingRow>
+				</SettingsGroup>
+				<StatusLine tone="on"><span data-catalog-text>On</span></StatusLine>
+				<StatusLine tone="off"><span data-catalog-text>Off</span></StatusLine>
+				<StatusLine tone="busy"
+					><span data-catalog-text>Under way</span></StatusLine
+				>
+				<Disclosure label="About">
+					<span data-catalog-text>Folded</span>
+				</Disclosure>
 			</div>
 		</div>
 	</section>

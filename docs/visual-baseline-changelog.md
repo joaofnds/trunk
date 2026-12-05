@@ -433,3 +433,11 @@ StatusPill joins the catalog for the merge editor's per-side conflict status, a 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-05
+
+the catalog gains its TextField, TextArea and Settings sections, the color grid takes the four roles the settings restyle added (surface-group, border-control, field-border, accent-deep), the sample dialog draws no focus ring while it holds the focus itself, and three chip arrows anti-alias differently from the taller page alone (with the new sections removed the chip row matches the old baseline within tolerance), at João's direction 2026-12-05
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
