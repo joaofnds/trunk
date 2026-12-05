@@ -58,7 +58,8 @@ here before any screen that uses it does, and a reader can see the system whole.
 `CatalogHarness`: one WebKit page on the run's Vite server, with no `app_host` and no fixture
 repository, since the catalog binds to nothing. vitest runs it in parallel with the graph
 file, so it adds well under a second to the suite. Its page takes one capture of the catalog
-and discards it before the test, as each graph page does below.
+and discards it before the test, as each graph page does below. The same file walks the
+catalog's focus rings from the keyboard, as `docs/design-system.md` (The catalog) says.
 
 The capture masks every element carrying `data-catalog-text` with Playwright's mask color,
 solid magenta. A primitive that draws a label from a prop, such as a dialog's title or a

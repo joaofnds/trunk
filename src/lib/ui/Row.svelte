@@ -132,7 +132,8 @@ const WEIGHTS: Record<RowVariant, string> = {
 const SELECTED = "bg-selected-row";
 
 const PRIMARY =
-	"col-start-1 col-span-2 row-start-1 grid grid-cols-subgrid text-left";
+	"col-start-1 col-span-2 row-start-1 grid grid-cols-subgrid text-left " +
+	"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
 /* With a detail the primary button takes both lines, so the detail can run
    under the actions' column while the label keeps the first line beside them. */
@@ -321,8 +322,7 @@ const REVEALS: Record<RowReveal, string> = {
 		inset 0 -1px 0 var(--color-border);
 }
 .row-current {
-	background: color-mix(in oklch, var(--color-accent) 10%, transparent);
-	box-shadow: inset 0 0 0 1px
-		color-mix(in oklch, var(--color-accent) 28%, transparent);
+	background: var(--color-accent-bg);
+	box-shadow: inset 0 0 0 1px var(--color-accent-border);
 }
 </style>

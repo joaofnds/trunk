@@ -48,6 +48,10 @@ const CLEAR_TEXT =
 const MASKED_TEXT =
 	"[data-catalog-text], [data-catalog-labels] :is(h3, h4, summary, span:not(:has(*)):not(:empty))";
 
+/** Stops the focus test walks before it calls Tab's cycle endless, well past
+ *  the controls the catalog draws. */
+const MAX_TAB_STOPS = 1000;
+
 /** Captures that differ this many times running mean the page never settled. */
 const SETTLE_ATTEMPTS = 5;
 
@@ -429,6 +433,29 @@ export class CatalogHarness {
 		const catalog = await this.loaded(test.signal);
 
 		return catalog.evaluate(textOutside, MASKED_TEXT);
+	}
+
+	/** Each place the catalog's focus draws something other than the app's one
+	 *  ring: the browser's own ring wherever the page puts the focus on load,
+	 *  and at every stop the keyboard reaches, a mark that is missing or not the
+	 *  accent. Option-Tab walks the stops, since WebKit's plain Tab skips
+	 *  buttons unless the system's keyboard navigation is on. */
+	async misdrawnFocus(test: CaptureTest): Promise<string[]> {
+		const catalog = await this.loaded(test.signal);
+		const misdrawn = await catalog.evaluate(browserRings);
+
+		const rest = await catalog.evaluateHandle(restingMarks);
+		const reached = await this.page.evaluateHandle(() => new Set<Element>());
+		for (let stop = 0; stop < MAX_TAB_STOPS; stop++) {
+			await this.page.keyboard.press("Alt+Tab");
+			const mark = await catalog.evaluate(focusMark, [rest, reached] as const);
+			if (mark === null) {
+				return [...misdrawn, ...(await catalog.evaluate(unreached, reached))];
+			}
+			if (mark !== "") misdrawn.push(mark);
+		}
+
+		return [...misdrawn, `Tab never came back round in ${MAX_TAB_STOPS} stops`];
 	}
 
 	private async loaded(abandoned: AbortSignal): Promise<Locator> {
@@ -1325,6 +1352,110 @@ function textOutside(root: Element, masked: string): string[] {
 	}
 
 	return outside;
+}
+
+/** Runs in the page: each element under `root` that draws the browser's own
+ *  focus ring, which WebKit computes as an `auto` outline. */
+function browserRings(root: Element): string[] {
+	return [root, ...root.querySelectorAll("*")]
+		.filter((element) => getComputedStyle(element).outlineStyle === "auto")
+		.map((element) => {
+			const name =
+				element.getAttribute("aria-label") ??
+				element.textContent?.trim().slice(0, 40);
+			return `<${element.localName}> "${name}" draws the browser's ring on load`;
+		});
+}
+
+/** Runs in the page: what every element under `root` draws that a focus could
+ *  change, its outline and its shadow, with nothing focused. */
+function restingMarks(root: Element): Map<Element, string> {
+	if (document.activeElement instanceof HTMLElement)
+		document.activeElement.blur();
+
+	const marks = new Map<Element, string>();
+	for (const element of [root, ...root.querySelectorAll("*")]) {
+		const style = getComputedStyle(element);
+		marks.set(
+			element,
+			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+		);
+	}
+
+	return marks;
+}
+
+/** Runs in the page: each control under `root` that takes the focus from the
+ *  keyboard and that the walk in `reached` never reached. */
+function unreached(root: Element, reached: Set<Element>): string[] {
+	return [
+		...root.querySelectorAll<HTMLElement>(
+			"button, input, textarea, select, summary, a[href], [tabindex]",
+		),
+	]
+		.filter(
+			(element) =>
+				element.tabIndex >= 0 &&
+				!element.matches(":disabled") &&
+				element.closest("[inert]") === null &&
+				element.checkVisibility() &&
+				!reached.has(element),
+		)
+		.map((element) => {
+			const name =
+				element.getAttribute("aria-label") ??
+				element.textContent?.trim().slice(0, 40);
+			return `<${element.localName}> "${name}" is never reached`;
+		});
+}
+
+/** Runs in the page, after a Tab: null once Tab comes back to a stop it reached
+ *  before, else what is wrong with the mark the focus draws in its section, or
+ *  nothing. The mark is what changed from rest: a 2px solid accent outline, or
+ *  an accent shadow where a list marks its focused entry. */
+function focusMark(
+	root: Element,
+	[rest, reached]: readonly [Map<Element, string>, Set<Element>],
+): string | null {
+	const focused = document.activeElement;
+	if (focused === null || focused === document.body || reached.has(focused))
+		return null;
+	reached.add(focused);
+
+	const probe = root.appendChild(document.createElement("span"));
+	probe.style.color = "var(--color-accent)";
+	const accent = getComputedStyle(probe).color;
+	probe.remove();
+
+	const scope = focused.closest("section") ?? root;
+	const drawn = [scope, ...scope.querySelectorAll("*")]
+		.map((element) => ({ element, style: getComputedStyle(element) }))
+		.filter(
+			({ element, style }) =>
+				rest.get(element) !==
+				`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+		);
+	const name =
+		focused.getAttribute("aria-label") ??
+		focused.textContent?.trim().slice(0, 40);
+	const stop = `<${focused.localName}${focused.hasAttribute("role") ? ` role=${focused.getAttribute("role")}` : ""}> "${name}"`;
+
+	if (drawn.some(({ style }) => style.outlineStyle === "auto"))
+		return `${stop} draws the browser's ring`;
+	const ringed = drawn.some(
+		({ style }) =>
+			(style.outlineStyle === "solid" &&
+				style.outlineWidth === "2px" &&
+				style.outlineColor === accent) ||
+			style.boxShadow.includes(accent),
+	);
+	if (ringed) return "";
+
+	const others = drawn.map(
+		({ style }) =>
+			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+	);
+	return `${stop} draws no accent ring${others.length > 0 ? `, only ${others.join("; ")}` : ""}`;
 }
 
 /** Decodes both images in the browser and counts the pixels with a channel

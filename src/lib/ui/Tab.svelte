@@ -46,7 +46,8 @@ const VARIANTS: Record<TabVariant, string> = {
 		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 	framed:
 		"col-start-1 row-start-1 flex items-center gap-1 pl-2 pr-1 " +
-		"after:w-control-xs after:shrink-0 rounded text-left cursor-pointer",
+		"after:w-control-xs after:shrink-0 rounded text-left cursor-pointer " +
+		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 };
 
 const TRAILING =

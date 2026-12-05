@@ -83,7 +83,7 @@ function asked(event: Event & { currentTarget: HTMLInputElement }) {
 	<input
 		type="checkbox"
 		role="switch"
-		class="peer sr-only"
+		class="peer sr-only outline-hidden"
 		aria-label={label}
 		aria-busy={busy}
 		aria-checked={checked}

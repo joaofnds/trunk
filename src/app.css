@@ -216,6 +216,14 @@ body {
 	}
 }
 
+/* A focus ring holds its color at rest, so focus only switches it on, and a
+   control's color transition never fades the ring in from the text color. */
+@layer base {
+	* {
+		outline-color: var(--color-accent);
+	}
+}
+
 /* Custom tooltip rendered by the `tooltip` action (src/lib/tooltip.ts). Appended
    to <body> and positioned via fixed coordinates, so the styles live here rather
    than in a component's scoped block. fg-1 on bg-2 is 13.17:1 (AAA). */

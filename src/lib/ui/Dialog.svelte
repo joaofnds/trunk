@@ -74,7 +74,11 @@ function cancelled(event: Event) {
 let el: HTMLDialogElement | undefined = $state();
 const titleId = `dialog-title-${crypto.randomUUID()}`;
 
-const FRAME = "rounded border border-border text-text shadow-lg";
+/* The box is no control. WebKit puts an open dialog in the Tab order, so its
+   tabindex takes it out, and when it holds the focus itself, with nothing in
+   it to take the focus, it draws no ring. */
+const FRAME =
+	"rounded border border-border text-text shadow-lg focus:outline-hidden";
 
 const VARIANTS: Record<DialogVariant, string> = {
 	modal:
@@ -83,7 +87,7 @@ const VARIANTS: Record<DialogVariant, string> = {
 	palette:
 		"palette fixed inset-x-0 top-0 mx-auto flex flex-col overflow-hidden h-fit w-dialog-max p-0 bg-surface-raised backdrop:bg-backdrop",
 	window:
-		"window fixed inset-0 m-auto flex flex-col overflow-hidden p-0 bg-surface-raised backdrop:bg-backdrop focus:outline-hidden",
+		"window fixed inset-0 m-auto flex flex-col overflow-hidden p-0 bg-surface-raised backdrop:bg-backdrop",
 };
 
 const TITLE_BAR =
@@ -134,7 +138,7 @@ $effect(() => {
 	aria-labelledby={variant === "palette" ? undefined : titleId}
 	aria-label={variant === "palette" ? title : undefined}
 	oncancel={variant === "window" ? cancelled : undefined}
-	tabindex={variant === "window" ? -1 : undefined}
+	tabindex={-1}
 	{...rest}
 >
 	{#if variant === "window"}

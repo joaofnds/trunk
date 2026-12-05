@@ -85,7 +85,6 @@ describe("Tab", () => {
 			"text-callout",
 			"text-text-subtle",
 			"aria-selected:text-text-strong",
-			"focus-visible:outline-2",
 		])("leaves the strip's %s to the caller's frame", (stripClass) => {
 			render(Tab, {
 				props: { variant: "framed", trailing: close, children: label },
