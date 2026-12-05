@@ -17,6 +17,14 @@ target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 # commit tests.
 scrubbed_env := "env -u GIT_EDITOR -u EDITOR -u VISUAL GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1"
 
+# libgit2 ignores both GIT_CONFIG variables above and finds the global configuration
+# through HOME and XDG_CONFIG_HOME, so an excludes file or a core.editor there changes
+# what the in-process reads see. The test processes run with no XDG_CONFIG_HOME and
+# with HOME at a path that does not exist, as Debian's nobody account has it, where
+# libgit2 finds no configuration and a test writing into its home fails rather than
+# writes into the developer's. Cargo keeps both, for its own configuration.
+tests_without_home := "--config \"target.'cfg(all())'.runner = ['env', '-u', 'XDG_CONFIG_HOME', 'HOME=/nonexistent']\""
+
 # List available recipes
 default:
     @just --list
@@ -290,12 +298,12 @@ clippy-shipped: target-sweep
 # No `--doc` line: there are no runnable doctests, and the rustdoc pass alone
 # takes about 8s. `test_doctest_guard.rs` fails if that stops being true.
 cargo-test: target-sweep
-    {{scrubbed_env}} cargo nextest run --workspace --manifest-path {{manifest}}
+    {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}}
 
 # Run Rust tests with coverage. Through nextest for the same reason as
 # `cargo-test`; coverage is identical either way.
 cargo-test-cov:
-    {{scrubbed_env}} cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
+    {{scrubbed_env}} cargo llvm-cov nextest {{tests_without_home}} --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
 
 # Repeat the Rust workspace under coverage the way CI runs it (`just flake-hunt-cov 5`)
 flake-hunt-cov runs="10":
@@ -307,7 +315,7 @@ flake-hunt-cov runs="10":
     set -uo pipefail
     failures=0
     for i in $(seq {{runs}}); do
-        if ! {{scrubbed_env}} cargo llvm-cov nextest --workspace \
+        if ! {{scrubbed_env}} cargo llvm-cov nextest {{tests_without_home}} --workspace \
             --manifest-path {{manifest}} --no-fail-fast \
             >/tmp/flake-cov-$i.log 2>&1; then
             failures=$((failures + 1))
@@ -415,7 +423,7 @@ graph-capture:
 
 # Prove every captured rule input still equals a fresh capture of its repository (slow)
 graph-fidelity:
-    {{scrubbed_env}} GIT_CONFIG_SYSTEM=/dev/null cargo test --manifest-path {{manifest}} --test test_graph_capture -- --ignored
+    {{scrubbed_env}} GIT_CONFIG_SYSTEM=/dev/null cargo test {{tests_without_home}} --manifest-path {{manifest}} --test test_graph_capture -- --ignored
 
 # Verify every recorded mutation anchor still matches its source exactly once (milliseconds)
 graph-sweep-check:
