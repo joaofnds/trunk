@@ -208,7 +208,7 @@ def rejected_commit(directory, spec):
 def native_search(directory):
     before = runtime.evaluate(directory, 'performance.now()')
     runtime.request(directory, {'op': 'menu-bar', 'path': ['Edit', 'Find']})
-    runtime.until(directory, '(()=>{const e=document.querySelector("input.search-bar-input");return e&&getComputedStyle(e).visibility!=="hidden"})()')
+    runtime.until(directory, '(()=>{const e=document.querySelector("search input");return e&&getComputedStyle(e).visibility!=="hidden"})()')
     after = runtime.evaluate(directory, 'performance.now()')
     return {'op': 'search-open-native', 'start': before, 'usable': after,
             'feedback': None, 'backgroundSettled': None,
