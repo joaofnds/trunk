@@ -23,7 +23,7 @@ function shown(
 	} = {},
 ) {
 	const asked: string[] = [];
-	render(SharingSection, {
+	const section = render(SharingSection, {
 		props: {
 			current,
 			underway,
@@ -33,7 +33,10 @@ function shown(
 		},
 	});
 
-	return { asked };
+	return {
+		asked,
+		over: (props: { underway?: SharingStep | null }) => section.rerender(props),
+	};
 }
 
 function theSwitch(): HTMLElement {
@@ -71,10 +74,20 @@ describe("SharingSection", () => {
 		expect(screen.getByText(WHAT_IT_DOES)).toBeVisible();
 	});
 
-	it("shows no status while sharing is off", () => {
+	it("says nothing in its status while sharing is off", () => {
 		shown(aSharingState());
 
-		expect(screen.queryByRole("status")).toBeNull();
+		expect(screen.getByRole("status")).toBeEmptyDOMElement();
+	});
+
+	it("says what happens next in the status region it already had", async () => {
+		const section = shown(aSharingState());
+		const region = screen.getByRole("status");
+
+		await section.over({ underway: "turn-on" });
+
+		expect(screen.getByRole("status")).toBe(region);
+		expect(region).toHaveTextContent("Turning on…");
 	});
 
 	it("names this Mac as the other Macs see it while it shares", () => {

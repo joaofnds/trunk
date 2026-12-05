@@ -20,7 +20,7 @@ describe("StatusLine", () => {
 		expect(screen.getByRole("status")).toHaveTextContent("Sharing is on.");
 	});
 
-	it("lays what it says more under its sentence", () => {
+	it("reads what it says more after its sentence", () => {
 		const { container } = render(StatusLine, {
 			props: { tone: "attention", children, more },
 		});
@@ -34,5 +34,22 @@ describe("StatusLine", () => {
 		});
 
 		expect(container).toHaveTextContent(/Sharing is on\.\s*Restart/);
+	});
+
+	it.each([
+		["on", "bg-success"],
+		["off", "bg-text-subtle"],
+		["attention", "bg-warning"],
+		["busy", "bg-accent"],
+	] as const)("paints its dot in the %s tone", (tone, paint) => {
+		const { container } = render(StatusLine, { props: { tone, children } });
+
+		expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(paint);
+	});
+
+	it("keeps its status region, empty, while it says nothing", () => {
+		render(StatusLine, { props: {} });
+
+		expect(screen.getByRole("status")).toBeEmptyDOMElement();
 	});
 });

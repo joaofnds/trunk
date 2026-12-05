@@ -37,10 +37,11 @@ const LABEL = "Share this Mac's repositories";
 const busy = $derived(underway !== null);
 /** Whether sharing is off and nothing is under way, which shows no status. */
 const off = $derived(current?.kind === "off" && underway === null);
-/** What the status says: the step that failed, or how sharing stands. */
+/** What the status says: the step that failed, or how sharing stands, or
+ *  nothing while sharing is off and nothing is under way. */
 const says: Standing | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
-	if (current === null) return null;
+	if (current === null || off) return null;
 
 	return standing(current, underway);
 });
@@ -97,17 +98,21 @@ function take(fix: SharingFix) {
 	{/if}
 {/snippet}
 
+{#snippet sentence()}
+	{says?.sentence}
+{/snippet}
+
+<!-- Mounted while the section shows sharing, so its status region is there
+     before it has anything to say. -->
 {#snippet status()}
-	{#if says}
-		<StatusLine
-			tone={says.tone}
-			more={says.reasons.length > 0 || says.details.length > 0
-				? moreLines
-				: undefined}
-			action={says.fix ? fixAction : undefined}
-			>{says.sentence}</StatusLine
-		>
-	{/if}
+	<StatusLine
+		tone={says?.tone}
+		more={says && (says.reasons.length > 0 || says.details.length > 0)
+			? moreLines
+			: undefined}
+		action={says?.fix ? fixAction : undefined}
+		children={says ? sentence : undefined}
+	/>
 {/snippet}
 
 {#snippet whatItDoes()}
@@ -130,11 +135,7 @@ function take(fix: SharingFix) {
 	{@const on = switchedOn(current)}
 	<div class="flex flex-col gap-4">
 		<SettingsGroup>
-			<SettingRow
-				label={LABEL}
-				detail={off && !trouble ? whatItDoes : undefined}
-				status={off && !trouble ? undefined : status}
-			>
+			<SettingRow label={LABEL} detail={says ? undefined : whatItDoes} {status}>
 				{#snippet control()}
 					<Switch
 						label={LABEL}
