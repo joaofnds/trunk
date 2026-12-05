@@ -1,5 +1,7 @@
 <script lang="ts" module>
-export type StatusDotTone = "on" | "off" | "attention" | "busy";
+/** A tone drawn as a flat dot of its own hue. */
+export type StatusDotPaint = "on" | "off" | "attention";
+export type StatusDotTone = StatusDotPaint | "busy";
 </script>
 
 <script lang="ts">
@@ -14,7 +16,7 @@ interface Props {
 let { tone }: Props = $props();
 
 const DOT = "inline-block size-2 shrink-0 rounded-full";
-const TONES: Record<Exclude<StatusDotTone, "busy">, string> = {
+const TONES: Record<StatusDotPaint, string> = {
 	on: "bg-success",
 	off: "bg-text-subtle",
 	attention: "bg-warning",

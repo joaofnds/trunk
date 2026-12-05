@@ -79,8 +79,9 @@
 	   fg-0/1/2/3 all carry real informational text, so each clears WCAG AAA
 	   (7:1) on the surfaces it renders on. AAA forces neutral text to L≳0.67 on
 	   these near-black surfaces, so the dim end (fg-2/fg-3) is compressed upward
-	   from its original ramp; fg-4 is the only sub-AAA tier and is used solely
-	   for genuinely disabled controls (WCAG 1.4.6 exempt). */
+	   from its original ramp; fg-4 is the only sub-AAA tier, never real text: it
+	   paints disabled controls (WCAG 1.4.6 exempt) and the rim of a control at
+	   rest, so a change to it moves both. */
 	--fg-0: oklch(0.98 0.002 260); /* primary */
 	--fg-1: oklch(0.86 0.003 260); /* body */
 	--fg-2: oklch(0.73 0.005 260); /* secondary — AAA through bg-selected */
@@ -221,8 +222,8 @@
 	--color-accent-bg: color-mix(in oklch, var(--accent) 9%, transparent);
 	--color-accent-border: color-mix(in oklch, var(--accent) 30%, transparent);
 	--color-on-accent: var(--accent-fg);
-	/* An accent fill a light mark sits on, a switch's track while it is on: the
-	   light thumb stands 5.6:1 off it, where it stands 2.0:1 off --accent. */
+	/* An accent fill a light mark sits on, a switch's track while it is on, since
+	   a light mark falls short of 3:1 on --accent. */
 	--color-accent-deep: var(--accent-lo);
 	--color-chip-accent-bg: color-mix(in oklch, var(--accent) 12%, transparent);
 	--color-chip-accent-bg-hover: color-mix(

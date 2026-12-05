@@ -4,9 +4,11 @@ interface Props {
 	checked: boolean;
 	/** Names the setting for assistive tech. */
 	label: string;
-	/** Holds it where the state does not offer the change. */
+	/** Greys it out where the state does not offer the change, even while a
+	 *  step is under way. */
 	disabled?: boolean;
-	/** Holds it while its change is under way, and says so. */
+	/** Holds it while its change is under way, still drawn where `checked`
+	 *  stands, and says so. */
 	busy?: boolean;
 	/** Asks for the setting to be turned on or off. */
 	onchange?(on: boolean): void;
@@ -21,9 +23,14 @@ let {
 }: Props = $props();
 
 const FRAME = "inline-flex items-center";
-const CURSORS = {
+
+/** How the switch takes a press: freely, not at all where the state does not
+ *  offer the change, or not while its change is under way. */
+type Stance = "free" | "disabled" | "busy";
+
+const CURSORS: Record<Stance, string> = {
 	free: "cursor-pointer",
-	held: "cursor-default",
+	disabled: "cursor-default",
 	busy: "cursor-progress",
 };
 const TRACK =
@@ -31,34 +38,32 @@ const TRACK =
 const TRACKS = {
 	on: "bg-accent-deep",
 	off: "bg-border-strong ring-1 ring-inset ring-border-control",
-	held: "bg-muted-bg ring-1 ring-inset ring-border",
+	disabled: "bg-muted-bg ring-1 ring-inset ring-border",
 };
 const THUMB = "thumb absolute rounded-full";
 const THUMBS = {
 	lit: "bg-text-strong shadow-sm",
-	held: "bg-text-disabled",
+	disabled: "bg-text-disabled",
 };
 
-type Stance = keyof typeof CURSORS;
-
-/** How the switch stands toward a press: a change under way shows where the
- *  setting is going, and a setting the state does not offer to change, grey. */
-function stanceOf(held: boolean, underway: boolean): Stance {
-	if (underway) return "busy";
-	if (held) return "held";
+/** A switch the state does not offer to change stays grey whatever is under
+ *  way, so a step that leaves it so never lights it on the way. */
+function stanceOf(asked: { disabled: boolean; busy: boolean }): Stance {
+	if (asked.disabled) return "disabled";
+	if (asked.busy) return "busy";
 
 	return "free";
 }
 
-function trackOf(stance: Stance, on: boolean): string {
-	if (stance === "held") return TRACKS.held;
+/** Which track it draws: grey where disabled, else where `checked` stands. */
+function trackOf(stance: Stance, on: boolean): keyof typeof TRACKS {
+	if (stance === "disabled") return "disabled";
 
-	return on ? TRACKS.on : TRACKS.off;
+	return on ? "on" : "off";
 }
 
-const stance = $derived(stanceOf(disabled, busy));
+const stance = $derived(stanceOf({ disabled, busy }));
 const track = $derived(trackOf(stance, checked));
-const thumb = $derived(stance === "held" ? THUMBS.held : THUMBS.lit);
 
 /** Ask for the change, and show what the caller holds until it changes it, so a
  *  change the caller asks about first or refuses never shows as made. */
@@ -86,8 +91,14 @@ function asked(event: Event & { currentTarget: HTMLInputElement }) {
 		disabled={disabled || busy}
 		onchange={asked}
 	>
-	<span class={[TRACK, track]}>
-		<span class={[THUMB, thumb, checked && "on"]}></span>
+	<span class={[TRACK, TRACKS[track]]}>
+		<span
+			class={[
+				THUMB,
+				THUMBS[stance === "disabled" ? "disabled" : "lit"],
+				checked && "on",
+			]}
+		></span>
 	</span>
 </label>
 

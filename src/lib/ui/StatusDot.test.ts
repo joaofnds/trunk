@@ -1,8 +1,8 @@
 import { render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import StatusDot from "./StatusDot.svelte";
+import StatusDot, { type StatusDotTone } from "./StatusDot.svelte";
 
-function dot(tone: "on" | "off" | "attention" | "busy"): Element {
+function dot(tone: StatusDotTone): Element {
 	const { container } = render(StatusDot, { props: { tone } });
 
 	return container.firstElementChild as Element;
@@ -23,18 +23,24 @@ describe("StatusDot", () => {
 	] as const)(
 		"paints the %s tone as one flat dot, with no ring",
 		(tone, paint) => {
-			expect(dot(tone)).toHaveClass(paint, "size-2", "rounded-full");
-			expect(dot(tone).className).not.toMatch(/\bring-/);
+			const drawn = dot(tone);
+
+			expect(drawn).toHaveClass(paint, "size-2", "rounded-full");
+			expect(drawn.className).not.toMatch(/\bring-/);
 		},
 	);
 
 	it("turns the app's spinner while a step is under way, still where reduced motion is preferred", () => {
 		const busy = dot("busy");
 
+		const glyph = busy.querySelector("svg");
+
 		expect(busy).toHaveClass("text-accent");
-		expect(busy.querySelector("svg")).toHaveClass(
+		expect(glyph).toHaveClass(
+			"lucide-loader-circle",
 			"animate-spin",
 			"motion-reduce:animate-none",
 		);
+		expect(glyph).toHaveAttribute("width", "12");
 	});
 });

@@ -93,6 +93,19 @@ describe("Switch", () => {
 				"opacity-50",
 			);
 			expect(paint(control).thumb).toHaveClass("bg-text-disabled");
+			expect(control.closest("label")).toHaveClass("cursor-default");
+		});
+
+		it("stays grey where the setting cannot change, even while a change is under way", () => {
+			const { control } = aSwitch({
+				checked: false,
+				disabled: true,
+				busy: true,
+			});
+
+			expect(paint(control).track).toHaveClass("bg-muted-bg");
+			expect(paint(control).thumb).toHaveClass("bg-text-disabled");
+			expect(control.closest("label")).toHaveClass("cursor-default");
 		});
 
 		it("keeps the look of where it stands while its change is under way", () => {
@@ -100,6 +113,7 @@ describe("Switch", () => {
 
 			expect(paint(control).track).toHaveClass("bg-accent-deep");
 			expect(paint(control).track).not.toHaveClass("opacity-50");
+			expect(paint(control).thumb).toHaveClass("bg-text-strong");
 			expect(control.closest("label")).toHaveClass("cursor-progress");
 		});
 	});

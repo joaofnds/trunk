@@ -43,6 +43,13 @@ function theSwitch(): HTMLElement {
 	return screen.getByRole("switch", { name: "Share this Mac's repositories" });
 }
 
+/** Whether the switch is drawn grey, as one the state does not offer to change. */
+function greyed(): boolean {
+	return (
+		theSwitch().nextElementSibling?.classList.contains("bg-muted-bg") ?? false
+	);
+}
+
 /** The text a Details disclosure keeps folded, and whether it is folded. */
 function details(): HTMLElement {
 	const summary = screen.getByText("Details");
@@ -151,6 +158,12 @@ describe("SharingSection", () => {
 			expect(theSwitch()).toHaveAttribute("aria-busy", "true");
 		});
 
+		it("draws the switch off rather than grey, since sharing could turn off when it began", () => {
+			shown(aSharingState(ON), { underway: "turn-off" });
+
+			expect(greyed()).toBe(false);
+		});
+
 		it("says it is turning off", () => {
 			shown(aSharingState(ON), { underway: "turn-off" });
 
@@ -170,6 +183,19 @@ describe("SharingSection", () => {
 			shown(aSharingState(state), { underway: "read" });
 
 			expect(screen.getByRole("button", { name })).toBeDisabled();
+		});
+
+		it("keeps the switch grey through a read while this Mac cannot share", () => {
+			shown(
+				aSharingState({
+					kind: "unavailable",
+					canTurnOn: false,
+					canTurnOff: false,
+				}),
+				{ underway: "read" },
+			);
+
+			expect(greyed()).toBe(true);
 		});
 
 		it("leaves Copy Command to be pressed, since copying takes no step", () => {

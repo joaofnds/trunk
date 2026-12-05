@@ -15,7 +15,7 @@ interface Props {
 
 let { label, detail, leading, control, status }: Props = $props();
 
-const ROW = "flex flex-col gap-2 mx-3 py-3";
+const ROW = "flex flex-col gap-2 py-3";
 const LINE = "flex items-start gap-3";
 const LEAD = "flex shrink-0 items-center h-control-sm text-text-muted";
 const LABEL = "text-body font-medium text-text-strong wrap-anywhere";
@@ -25,9 +25,7 @@ const CONTROL = "flex shrink-0 items-center gap-2";
 
 <!-- One row of a SettingsGroup: the label and its detail wrap on the left, the
      control stands on the right at the label's line, and the status runs under
-     both, a step clear of the control so an action of its own does not crowd it.
-     It stands in from the group's edges by a margin rather than a padding, so the
-     rule the group draws between rows stops where the text does. -->
+     both, a step clear of the control so an action of its own does not crowd it. -->
 <div class={ROW}>
 	<div class={LINE}>
 		{#if leading}

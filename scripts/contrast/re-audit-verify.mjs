@@ -335,7 +335,7 @@ check("thumb on the on track", "var(--color-text-strong)", "var(--color-accent-d
 check("on track on the group", "var(--color-accent-deep)", GROUP, { target: 3 });
 check("focus ring on the group", "var(--color-accent)", GROUP, { target: 3 });
 
-section("SettingsGroup (on the window's --color-surface-raised)");
+section("SettingsGroup (its title on the window's --color-surface-raised, its rows on --color-surface-group)");
 check("the group's title", "var(--color-text-strong)", "var(--color-surface-raised)");
 check("a row's label", "var(--color-text-strong)", GROUP);
 check("a row's detail", "var(--color-text-muted)", GROUP);
@@ -346,8 +346,15 @@ section("StatusLine (in a SettingsGroup, on --color-surface-group)");
 check("the sentence", "var(--color-text)", GROUP);
 check("the reasons and the raw cause", "var(--color-text-muted)", GROUP);
 check("on dot", "var(--color-success)", GROUP, { target: 3 });
+check("off dot", "var(--color-text-subtle)", GROUP, { target: 3 });
 check("attention dot", "var(--color-warning)", GROUP, { target: 3 });
 check("busy spinner", "var(--color-accent)", GROUP, { target: 3 });
+
+// The chevron is the mark that says whether the fold is open, so it is held to
+// the 3:1 a graphic needs wherever a Disclosure sits.
+section("Disclosure (the chevron in the muted label's color)");
+check("chevron on the window's raised surface", "var(--color-text-muted)", "var(--color-surface-raised)", { target: 3 });
+check("chevron in a SettingsGroup", "var(--color-text-muted)", GROUP, { target: 3 });
 
 section("SectionList (the Settings sidebar)");
 check("keyboard's inset accent on the section on show", "var(--color-accent)", "var(--color-selected-row)", { target: 3 });

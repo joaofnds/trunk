@@ -141,7 +141,7 @@ function take(fix: SharingFix) {
 						label={LABEL}
 						checked={on}
 						{busy}
-						disabled={!on && !current.canTurnOn}
+						disabled={!current.canTurnOn && !current.canTurnOff}
 						onchange={(asked) => onstep(asked ? "turn-on" : "turn-off")}
 					/>
 				{/snippet}

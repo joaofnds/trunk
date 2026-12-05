@@ -53,10 +53,10 @@ describe("SettingRow", () => {
 		expect(container).toHaveTextContent(/Glyph\s*Share/);
 	});
 
-	it("stands its box in from the group's edges, so a rule between rows stops where its text does", () => {
+	it("pads only above and below, leaving its inset from the edges to the group", () => {
 		const { container } = render(SettingRow, { props: { label: "Share" } });
 
-		expect(container.firstElementChild).toHaveClass("mx-3", "py-3");
-		expect(container.firstElementChild).not.toHaveClass("px-3");
+		expect(container.firstElementChild).toHaveClass("py-3");
+		expect(container.firstElementChild?.className).not.toMatch(/\b(?:mx|px)-/);
 	});
 });

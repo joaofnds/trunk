@@ -2,31 +2,31 @@
 import type { Snippet } from "svelte";
 
 interface Props {
-	/** The caption over the group, which names it. */
+	/** The heading over the group, which names it. */
 	title?: string;
 	children: Snippet;
 }
 
 let { title, children }: Props = $props();
 
-const captionId = `settings-group-${crypto.randomUUID()}`;
+const headingId = `settings-group-${crypto.randomUUID()}`;
 
-const CAPTION = "px-1 text-body font-semibold text-text-strong";
+const HEADING = "px-1 text-body font-semibold text-text-strong";
 const WELL =
-	"flex flex-col divide-y divide-border rounded border border-border bg-surface-group";
+	"flex flex-col divide-y divide-border rounded border border-border bg-surface-group px-3";
 </script>
 
 <!-- Settings rows on a group raised a step above the surface around it, ruled
-     between rows, as macOS System Settings groups them. Each SettingRow stands in
-     from the group's edges, so a rule stops where the rows' text does. A fieldset
-     is a group to assistive tech, named by its caption; it would keep its
-     content's width, so it is let shrink. -->
+     between rows, as macOS System Settings groups them. The rows stand in from
+     the group's edges, so a rule stops where their text does. A fieldset is a
+     group to assistive tech, named by its heading; it would keep its content's
+     width, so it is let shrink. -->
 <fieldset
-	aria-labelledby={title ? captionId : undefined}
+	aria-labelledby={title ? headingId : undefined}
 	class="flex min-w-0 flex-col gap-2"
 >
 	{#if title}
-		<h4 id={captionId} class={CAPTION}>{title}</h4>
+		<h4 id={headingId} class={HEADING}>{title}</h4>
 	{/if}
 	<div class={WELL}>{@render children()}</div>
 </fieldset>

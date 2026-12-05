@@ -16,7 +16,7 @@ describe("SettingsGroup", () => {
 		);
 	});
 
-	it("draws no caption without a title", () => {
+	it("draws no heading without a title", () => {
 		render(SettingsGroup, { props: { children: rows } });
 
 		expect(screen.queryByRole("heading")).toBeNull();
@@ -40,6 +40,14 @@ describe("SettingsGroup", () => {
 			"divide-y",
 			"border-border",
 			"rounded",
+		);
+	});
+
+	it("stands its rows in from its edges, so a rule between them stops where their text does", () => {
+		render(SettingsGroup, { props: { children: rows } });
+
+		expect(screen.getByText("First").parentElement?.parentElement).toHaveClass(
+			"px-3",
 		);
 	});
 });
