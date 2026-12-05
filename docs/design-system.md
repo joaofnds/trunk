@@ -12,11 +12,11 @@ so a change here is a change there.
 
 - Before you draw a control or a surface the app does not have yet, look at how
   Apple's Human Interface Guidelines, Linear, Raycast, Vercel's Geist, Radix and
-  GitHub's Primer draw it, and start from what they agree on. Where `AGENTS.md`
-  sends an undecided UX detail to GitKraken, that settles how a control behaves,
-  and these settle how it is drawn. Write each departure with its reason into the
-  primitive's row under Primitives, or into the commit body where no primitive
-  holds it, so the next reader can tell a choice from drift.
+  GitHub's Primer draw it, and start from what they agree on. The Git clients and
+  editors that `AGENTS.md` names settle how a control behaves, and these settle
+  how it is drawn. Write each departure with its reason into the primitive's row
+  under Primitives, or into the commit body where no primitive holds it, so the
+  next reader can tell a choice from drift.
 - Judge a visual change from a screenshot of each state it draws, at rest,
   hovered, focused from the keyboard, pressed, disabled and busy, since markup and
   unit tests show the classes and never the result. Serve the catalog as The
