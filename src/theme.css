@@ -91,6 +91,7 @@
 	--color-border: var(--color-border);
 	--color-border-strong: var(--color-border-strong);
 	--color-border-control: var(--color-border-control);
+	--color-field-border: var(--color-field-border);
 	--color-comment-card-bg: var(--color-comment-card-bg);
 	--color-comment-card-header-bg: var(--color-comment-card-header-bg);
 	--color-text: var(--color-text);

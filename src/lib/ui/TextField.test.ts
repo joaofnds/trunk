@@ -1,0 +1,185 @@
+import { fireEvent, render, screen } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
+import { createAttachmentKey } from "svelte/attachments";
+import { describe, expect, it } from "vitest";
+import TextField from "./TextField.svelte";
+
+const glyph = createRawSnippet(() => ({
+	render: () => '<svg data-testid="glyph"></svg>',
+}));
+const counter = createRawSnippet(() => ({
+	render: () => '<span data-testid="counter">3/72</span>',
+}));
+
+describe("TextField", () => {
+	it("is a text box holding its value", () => {
+		render(TextField, { props: { "aria-label": "Branch", value: "main" } });
+
+		expect(screen.getByRole("textbox", { name: "Branch" })).toHaveValue("main");
+	});
+
+	it("takes text unless told another type", () => {
+		render(TextField, { props: { "aria-label": "Branch" } });
+
+		expect(screen.getByRole("textbox")).toHaveAttribute("type", "text");
+	});
+
+	it("frames the field inside its box on the page color", () => {
+		render(TextField, { props: { "aria-label": "Branch" } });
+
+		expect(screen.getByRole("textbox")).toHaveClass(
+			"shadow-field",
+			"bg-bg",
+			"rounded",
+			"text-callout",
+		);
+	});
+
+	it.each([
+		["sm", "h-control-sm"],
+		["md", "h-control"],
+		["lg", "h-control-lg"],
+	] as const)("stands %s at its control height", (size, height) => {
+		render(TextField, { props: { "aria-label": "Branch", size } });
+
+		expect(screen.getByRole("textbox")).toHaveClass(height);
+	});
+
+	it("stands at the medium control height unless a size is named", () => {
+		render(TextField, { props: { "aria-label": "Branch" } });
+
+		expect(screen.getByRole("textbox")).toHaveClass("h-control");
+	});
+
+	it("rings its focus in the accent over its frame", () => {
+		render(TextField, { props: { "aria-label": "Branch" } });
+
+		expect(screen.getByRole("textbox")).toHaveClass(
+			"focus-visible:outline-2",
+			"focus-visible:-outline-offset-1",
+			"focus-visible:outline-accent",
+		);
+	});
+
+	it("greys its text while disabled rather than fading", () => {
+		render(TextField, { props: { "aria-label": "Branch", disabled: true } });
+
+		const field = screen.getByRole("textbox");
+		expect(field).toBeDisabled();
+		expect(field).toHaveClass("disabled:text-text-disabled");
+		expect(field.className).not.toMatch(/opacity/);
+	});
+
+	it("hands its other attributes and events to the input", () => {
+		const keys: string[] = [];
+		render(TextField, {
+			props: {
+				id: "branch-name",
+				"aria-label": "Branch",
+				placeholder: "feature/name",
+				onkeydown: (event: KeyboardEvent) => keys.push(event.key),
+			},
+		});
+
+		const field = screen.getByRole("textbox");
+		fireEvent.keyDown(field, { key: "Enter" });
+
+		expect(field).toHaveAttribute("id", "branch-name");
+		expect(field).toHaveAttribute("placeholder", "feature/name");
+		expect(keys).toEqual(["Enter"]);
+	});
+
+	it("hands the input to an attachment", () => {
+		const attached: HTMLElement[] = [];
+		render(TextField, {
+			props: {
+				"aria-label": "Branch",
+				[createAttachmentKey()]: (node: HTMLElement) => {
+					attached.push(node);
+				},
+			},
+		});
+
+		expect(attached).toEqual([screen.getByRole("textbox")]);
+	});
+
+	describe("as a title", () => {
+		it("sets its text in the title step, strong, inside the field frame", () => {
+			render(TextField, { props: { "aria-label": "Title", variant: "title" } });
+
+			expect(screen.getByRole("textbox")).toHaveClass(
+				"text-title",
+				"font-semibold",
+				"text-text-strong",
+				"shadow-field",
+				"focus-visible:outline-accent",
+			);
+		});
+	});
+
+	describe("in a palette", () => {
+		it("runs edge to edge on the raised surface, ruled under", () => {
+			render(TextField, {
+				props: { "aria-label": "Search", variant: "palette" },
+			});
+
+			const field = screen.getByRole("textbox");
+			expect(field).toHaveClass(
+				"bg-surface-raised",
+				"border-b",
+				"border-border",
+				"text-body",
+				"focus:outline-hidden",
+			);
+			expect(field).not.toHaveClass("shadow-field");
+		});
+	});
+
+	describe("bare", () => {
+		it("draws no frame, fill or ring of its own", () => {
+			render(TextField, { props: { "aria-label": "Find", variant: "bare" } });
+
+			const field = screen.getByRole("textbox");
+			expect(field).toHaveClass("bg-transparent", "focus:outline-hidden");
+			expect(field).not.toHaveClass("shadow-field");
+			expect(field).not.toHaveClass("text-callout");
+		});
+	});
+
+	describe("with a leading glyph", () => {
+		it("lays the glyph over the start of the field, clear of the text", () => {
+			render(TextField, { props: { "aria-label": "Filter", leading: glyph } });
+
+			const field = screen.getByRole("textbox");
+			const over = field.nextElementSibling as HTMLElement;
+			expect(field).toHaveClass("shadow-field", "bg-bg", "h-control", "pl-6");
+			expect(over).toContainElement(screen.getByTestId("glyph"));
+			expect(over).toHaveClass("justify-self-start", "pointer-events-none");
+			expect(over).toHaveAttribute("aria-hidden", "true");
+		});
+
+		it("rings the field itself while it has the focus", () => {
+			render(TextField, { props: { "aria-label": "Filter", leading: glyph } });
+
+			expect(screen.getByRole("textbox")).toHaveClass(
+				"focus-visible:outline-2",
+				"focus-visible:-outline-offset-1",
+				"focus-visible:outline-accent",
+			);
+		});
+	});
+
+	describe("with a trailing mark", () => {
+		it("lays the mark over the end of the field, clear of the text", () => {
+			render(TextField, {
+				props: { "aria-label": "Summary", trailing: counter },
+			});
+
+			const field = screen.getByRole("textbox");
+			const over = field.nextElementSibling as HTMLElement;
+			expect(field).toHaveClass("marked");
+			expect(over).toContainElement(screen.getByTestId("counter"));
+			expect(over).toHaveClass("justify-self-end", "pointer-events-none");
+		});
+	});
+});
