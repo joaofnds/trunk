@@ -5,9 +5,9 @@ import { copyText } from "../lib/clipboard.js";
 import { errorMessage } from "../lib/error-report.js";
 import {
 	type SharingState,
+	type SharingStep,
 	sharing,
 	type Trouble,
-	type TurnedOff,
 } from "../lib/sharing.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
@@ -44,22 +44,59 @@ let started = 0;
 /** Whether the window lost the focus since the dialog last read sharing. */
 let away = false;
 
+/** How sharing stands after a step, and each piece of it the step could not
+ *  change. */
+interface StepOutcome {
+	readonly state: SharingState;
+	readonly left: readonly string[];
+}
+
 /** How sharing stands, as a step that left nothing behind reports it. */
-async function standingAfter(read: Promise<SharingState>): Promise<TurnedOff> {
+async function standingAfter(
+	read: Promise<SharingState>,
+): Promise<StepOutcome> {
 	return { state: await read, left: [] };
+}
+
+async function openLoginItems(): Promise<StepOutcome> {
+	await sharing.openLoginItems();
+
+	return standingAfter(sharing.state());
+}
+
+/** The backend's work for `step`. */
+function work(step: SharingStep): Promise<StepOutcome> {
+	switch (step) {
+		case "read":
+			return standingAfter(sharing.state());
+		case "turn-on":
+			return standingAfter(sharing.turnOn());
+		case "turn-off":
+			return sharing.turnOff();
+		case "open-login-items":
+			return openLoginItems();
+		default:
+			return unknown(step);
+	}
+}
+
+/** A step `work` has no case for, which the compiler refuses before it runs. */
+function unknown(step: never): never {
+	throw new Error(`No work for the step ${String(step)}`);
 }
 
 /** What a failure says when it carries no message of its own. */
 const NO_CAUSE = "No reason was given.";
 
-/** Run `doing` as `step`, holding every control until it answers, and show what
- *  it says, or what failed in it. */
-async function run(step: Trouble["step"], doing: () => Promise<TurnedOff>) {
+/** Take `step`, holding every control until it answers, and show what it says,
+ *  or what failed in it. */
+async function take(step: SharingStep) {
 	started += 1;
 	busy = true;
+	turningOn = step === "turn-on";
 	trouble = null;
 	try {
-		const done = await doing();
+		const done = await work(step);
 		sharingState = done.state;
 		trouble = done.left.length > 0 ? { step, causes: done.left } : null;
 	} catch (error) {
@@ -69,15 +106,6 @@ async function run(step: Trouble["step"], doing: () => Promise<TurnedOff>) {
 		busy = false;
 		turningOn = false;
 	}
-}
-
-function turnOn() {
-	turningOn = true;
-	void run("turn-on", () => standingAfter(sharing.turnOn()));
-}
-
-function read() {
-	void run("read", () => standingAfter(sharing.state()));
 }
 
 /** Read how sharing stands again, unless a step runs or starts meanwhile, whose
@@ -106,7 +134,7 @@ $effect(() => {
 	}
 });
 
-onMount(read);
+onMount(() => void take("read"));
 </script>
 
 <Dialog variant="window" title="Settings" {onclose}>
@@ -138,14 +166,7 @@ onMount(read);
 			{turningOn}
 			{busy}
 			{trouble}
-			onread={read}
-			onturnon={turnOn}
-			onturnoff={() => run("turn-off", sharing.turnOff)}
-			onopenloginitems={() =>
-				run("open-login-items", async () => {
-					await sharing.openLoginItems();
-					return standingAfter(sharing.state());
-				})}
+			onstep={(step) => void take(step)}
 			oncopy={(command) => void copyText(command)}
 		/>
 	</section>

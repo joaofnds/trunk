@@ -2,8 +2,9 @@
 import {
 	aboutSharing,
 	failed,
-	type SharingRun,
+	type SharingFix,
 	type SharingState,
+	type SharingStep,
 	type Standing,
 	standing,
 	type Trouble,
@@ -26,53 +27,30 @@ interface Props {
 	busy: boolean;
 	/** The last step, when it failed. */
 	trouble: Trouble | null;
-	onread(): void;
-	onturnon(): void;
-	onturnoff(): void;
-	onopenloginitems(): void;
+	/** Asks for `step` to be taken. */
+	onstep(step: SharingStep): void;
 	/** Asks for `command` to be copied. */
 	oncopy(command: string): void;
 }
 
-let {
-	current,
-	turningOn,
-	busy,
-	trouble,
-	onread,
-	onturnon,
-	onturnoff,
-	onopenloginitems,
-	oncopy,
-}: Props = $props();
+let { current, turningOn, busy, trouble, onstep, oncopy }: Props = $props();
 
 const LABEL = "Share this Mac's repositories";
 
 /** Whether sharing is off and nothing is under way, which shows no status. */
 const off = $derived(current?.kind === "off" && !turningOn);
 /** What the status says: the step that failed, or how sharing stands. */
-const says: Standing | null = $derived(
-	trouble
-		? failed(trouble)
-		: current === null
-			? null
-			: standing(current, turningOn),
-);
+const says: Standing | null = $derived.by(() => {
+	if (trouble) return failed(trouble);
+	if (current === null) return null;
 
-/** Run what the status's fix offers. */
-function run(runs: SharingRun) {
-	switch (runs) {
-		case "read":
-			return onread();
-		case "turn-on":
-			return onturnon();
-		case "turn-off":
-			return onturnoff();
-		case "open-login-items":
-			return onopenloginitems();
-		case "copy-command":
-			if (says?.command) oncopy(says.command);
-	}
+	return standing(current, turningOn);
+});
+
+/** Take what `fix` offers. */
+function take(fix: SharingFix) {
+	if (fix.runs === "copy-command") oncopy(fix.command);
+	else onstep(fix.runs);
 }
 </script>
 
@@ -82,7 +60,7 @@ function run(runs: SharingRun) {
 		<Button
 			size="sm"
 			disabled={busy && fix.runs !== "copy-command"}
-			onclick={() => run(fix.runs)}
+			onclick={() => take(fix)}
 			>{fix.label}</Button
 		>
 	{/if}
@@ -102,8 +80,8 @@ function run(runs: SharingRun) {
 				{#each says.details as detail}
 					<p class="wrap-anywhere">{detail}</p>
 				{/each}
-				{#if says.command}
-					<CommandField command={says.command} {oncopy} />
+				{#if says.fix?.runs === "copy-command"}
+					<CommandField command={says.fix.command} {oncopy} />
 				{/if}
 			</div>
 		</Disclosure>
@@ -154,7 +132,7 @@ function run(runs: SharingRun) {
 						checked={on}
 						{busy}
 						disabled={!on && !current.canTurnOn}
-						onchange={(asked) => (asked ? onturnon() : onturnoff())}
+						onchange={(asked) => onstep(asked ? "turn-on" : "turn-off")}
 					/>
 				{/snippet}
 			</SettingRow>

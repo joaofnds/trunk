@@ -63,19 +63,18 @@ export const sharing = {
 /** Whether a state works, rests, needs the user, or is on its way. */
 export type SharingTone = "on" | "off" | "attention" | "busy";
 
-/** What a fix the Sharing section offers runs. */
-export type SharingRun =
-	| "read"
-	| "turn-on"
-	| "turn-off"
-	| "open-login-items"
-	| "copy-command";
+/** A step the Sharing section asks to be taken. */
+export type SharingStep = "read" | "turn-on" | "turn-off" | "open-login-items";
 
-/** The one step the Sharing section offers beside its status. */
-export interface SharingFix {
-	readonly label: string;
-	readonly runs: SharingRun;
-}
+/** The one fix the Sharing section offers beside its status: a step to take, or
+ *  a command for the user to copy and run. */
+export type SharingFix =
+	| { readonly label: string; readonly runs: SharingStep }
+	| {
+			readonly label: string;
+			readonly runs: "copy-command";
+			readonly command: string;
+	  };
 
 /** What the Sharing section says about how sharing stands. */
 export interface Standing {
@@ -88,13 +87,11 @@ export interface Standing {
 	readonly fix: SharingFix | null;
 	/** The raw cause, for the user who asks for it. */
 	readonly details: readonly string[];
-	/** The command the user runs to clear the block, where one does. */
-	readonly command: string | null;
 }
 
 /** A step of the Sharing section's that failed, and what failed in it. */
 export interface Trouble {
-	readonly step: Exclude<SharingRun, "copy-command">;
+	readonly step: SharingStep;
 	readonly causes: readonly string[];
 }
 
@@ -125,6 +122,7 @@ const OPEN_LOGIN_ITEMS: SharingFix = {
 const COPY_COMMAND: SharingFix = {
 	label: "Copy Command",
 	runs: "copy-command",
+	command: UNMAP_COMMAND,
 };
 
 const FAILED: Record<Trouble["step"], string> = {
@@ -143,14 +141,13 @@ export function failed(trouble: Trouble): Standing {
 		reasons: [],
 		fix: { label: "Try Again", runs: trouble.step },
 		details: trouble.causes,
-		command: null,
 	};
 }
 
 /** How `state` reads to the user, or how a Turn On under way reads while
  *  `turningOn`. */
 export function standing(state: SharingState, turningOn: boolean): Standing {
-	const plain = { reasons: [], fix: null, details: [], command: null };
+	const plain = { reasons: [], fix: null, details: [] };
 	if (turningOn) return { ...plain, tone: "busy", sentence: "Turning on…" };
 
 	switch (state.kind) {
@@ -200,7 +197,6 @@ export function standing(state: SharingState, turningOn: boolean): Standing {
 						? `Tailscale Serve already maps port ${SHARING_PORT}.`
 						: `Tailscale Serve maps port ${SHARING_PORT} to ${state.mapping}.`,
 				],
-				command: UNMAP_COMMAND,
 			};
 		case "blocked-by-squatter":
 			return {

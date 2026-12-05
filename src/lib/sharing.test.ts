@@ -75,9 +75,18 @@ describe("standing", () => {
 		["on-not-answering", "Restart", "turn-on"],
 		["partly-on", "Finish Setup", "turn-on"],
 		["turned-off-in-login-items", "Open Login Items…", "open-login-items"],
-		["blocked-by-mapping", "Copy Command", "copy-command"],
 	] as const)("offers to fix %s with %s", (kind, label, runs) => {
 		expect(standing(aState({ kind }), false).fix).toEqual({ label, runs });
+	});
+
+	it("offers to copy the command that frees the sharing port", () => {
+		expect(standing(aState({ kind: "blocked-by-mapping" }), false).fix).toEqual(
+			{
+				label: "Copy Command",
+				runs: "copy-command",
+				command: UNMAP_COMMAND,
+			},
+		);
 	});
 
 	it.each(["on", "off", "unavailable", "blocked-by-squatter"] as const)(
@@ -120,16 +129,15 @@ describe("standing", () => {
 		]);
 	});
 
-	it("keeps the mapping in the sharing port's way for Details, with its command", () => {
+	it("keeps the mapping in the sharing port's way for Details", () => {
 		const read = standing(
 			aState({ kind: "blocked-by-mapping", mapping: "http://127.0.0.1:3000" }),
 			false,
 		);
 
-		expect([read.sentence, read.details, read.command]).toEqual([
+		expect([read.sentence, read.details]).toEqual([
 			"Another Tailscale Serve setup uses the port sharing needs.",
 			["Tailscale Serve maps port 47801 to http://127.0.0.1:3000."],
-			UNMAP_COMMAND,
 		]);
 	});
 

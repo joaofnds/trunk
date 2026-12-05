@@ -23,10 +23,7 @@ function shown(
 			turningOn,
 			busy,
 			trouble,
-			onread: () => asked.push("read"),
-			onturnon: () => asked.push("turn on"),
-			onturnoff: () => asked.push("turn off"),
-			onopenloginitems: () => asked.push("open login items"),
+			onstep: (step) => asked.push(step),
 			oncopy: (command) => asked.push(`copy ${command}`),
 		},
 	});
@@ -52,7 +49,7 @@ describe("SharingSection", () => {
 
 		await fireEvent.click(theSwitch());
 
-		expect(asked).toEqual(["turn on"]);
+		expect(asked).toEqual(["turn-on"]);
 	});
 
 	it("turns sharing off from the switch without asking", async () => {
@@ -60,7 +57,7 @@ describe("SharingSection", () => {
 
 		await fireEvent.click(theSwitch());
 
-		expect(asked).toEqual(["turn off"]);
+		expect(asked).toEqual(["turn-off"]);
 	});
 
 	it("says what sharing does while it is off, and shows no status", () => {
@@ -228,7 +225,7 @@ describe("SharingSection", () => {
 				screen.getByRole("button", { name: "Open Login Items…" }),
 			);
 
-			expect(asked).toEqual(["open login items"]);
+			expect(asked).toEqual(["open-login-items"]);
 		});
 	});
 
@@ -244,7 +241,7 @@ describe("SharingSection", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: "Restart" }));
 
-			expect(asked).toEqual(["turn on"]);
+			expect(asked).toEqual(["turn-on"]);
 		});
 
 		it("keeps why the listener stopped behind Details", () => {
@@ -265,7 +262,7 @@ describe("SharingSection", () => {
 				screen.getByRole("button", { name: "Finish Setup" }),
 			);
 
-			expect(asked).toEqual(["turn on"]);
+			expect(asked).toEqual(["turn-on"]);
 		});
 	});
 
@@ -296,7 +293,7 @@ describe("SharingSection", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: "Try Again" }));
 
-			expect(asked).toEqual(["turn off"]);
+			expect(asked).toEqual(["turn-off"]);
 		});
 	});
 
