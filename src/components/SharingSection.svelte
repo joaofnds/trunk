@@ -89,7 +89,7 @@ function take(fix: SharingFix) {
 					<p class="wrap-anywhere">{detail}</p>
 				{/each}
 				{#if says.fix?.runs === "copy-command"}
-					<code class="font-mono text-text wrap-anywhere"
+					<code class="font-mono text-small text-text wrap-anywhere"
 						>{says.fix.command}</code
 					>
 				{/if}

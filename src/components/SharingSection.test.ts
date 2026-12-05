@@ -256,6 +256,15 @@ describe("SharingSection", () => {
 
 			expect(screen.getAllByRole("button", { name: /copy/i })).toHaveLength(1);
 		});
+
+		it("sets the command in the small mono step, under the sentence's weight", () => {
+			shown(aSharingState(blocked));
+
+			expect(screen.getByText(UNMAP_COMMAND)).toHaveClass(
+				"font-mono",
+				"text-small",
+			);
+		});
 	});
 
 	describe("when another program holds the listener's port", () => {
