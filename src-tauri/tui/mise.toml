@@ -1,0 +1,17 @@
+[tools]
+rust = "1.99.1"
+
+[tasks.one-trunk-revision]
+description = "Refuses trunk-git and trunk-watch pinned at different Trunk revisions, which would build two trunk-git, each with a write gate of its own"
+run = "cargo tree --locked --invert trunk-git --depth 0"
+
+[tasks.check]
+description = "Formatting, lints and tests, everything a commit needs to pass"
+depends = ["one-trunk-revision"]
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets -- --deny warnings",
+  # The tests run without HOME or XDG_CONFIG_HOME, so libgit2 finds no global git
+  # configuration and the developer's own settings cannot change what a test sees.
+  "cargo test --config \"target.'cfg(all())'.runner = ['env', '-u', 'HOME', '-u', 'XDG_CONFIG_HOME']\"",
+]

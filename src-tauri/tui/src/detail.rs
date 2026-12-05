@@ -1,0 +1,480 @@
+//! What the detail pane shows for the selected row.
+//!
+//! It reads them as the GUI does (`get_commit_detail_inner`, `commit_diff` and `file_metadata_list` in
+//! `src-tauri/src/commands/diff.rs`, and `src/lib/file-status.ts`, in the trunk repository
+//! at 259699f).
+
+use std::ffi::OsStr;
+use std::fmt;
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+
+use git2::{Delta, Diff, DiffDelta, Oid, Repository};
+use trunk_git::commit::Commit;
+use trunk_git::diff::{commit_diff, new_diff_options};
+use trunk_git::error::TrunkError;
+use trunk_git::status::{self, Change, working_tree};
+
+/// The graph row the pane describes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Selection {
+    Wip,
+    /// A commit, by its full hash.
+    Commit(String),
+}
+
+/// What the pane shows for a [`Selection`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Detail {
+    Uncommitted(Uncommitted),
+    Commit(Box<Commit>, Changes),
+}
+
+impl Detail {
+    /// The detail of `commit`, which made `changes`.
+    #[must_use]
+    pub fn of_commit(commit: Commit, changes: Changes) -> Self {
+        Self::Commit(Box::new(commit), changes)
+    }
+
+    /// Every file the pane lists, in the order it lists them, each with the changes its
+    /// diff shows.
+    #[must_use]
+    pub fn files(&self) -> Vec<Listed<'_>> {
+        match self {
+            Self::Commit(commit, changes) => changes
+                .files
+                .iter()
+                .map(|file| Listed {
+                    changeset: Changeset::Commit(commit.oid),
+                    file,
+                })
+                .collect(),
+            Self::Uncommitted(uncommitted) => uncommitted
+                .groups()
+                .into_iter()
+                .flat_map(|(group, files)| {
+                    files.iter().map(move |file| Listed {
+                        changeset: group.changeset(),
+                        file,
+                    })
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Which changes a file's diff shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Changeset {
+    /// A commit's, against its first parent.
+    Commit(Oid),
+    /// A conflicted file's, as the working tree holds it against HEAD, its conflict
+    /// markers among them.
+    Conflicted,
+    /// The working tree's that the index does not hold.
+    Unstaged,
+    /// The index's that HEAD does not hold.
+    Staged,
+}
+
+/// A file a detail lists, and the changes its diff shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed<'d> {
+    pub changeset: Changeset,
+    pub file: &'d ChangedFile,
+}
+
+/// The working tree's changes, each on the side it is on, as the GUI's staging panel
+/// lists them. A file changed on both sides is on both.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Uncommitted {
+    /// Files the index holds a conflict for, which are on neither side until resolved.
+    pub conflicted: Vec<ChangedFile>,
+    /// Changes the working tree holds that the index does not, untracked files among
+    /// them.
+    pub unstaged: Vec<ChangedFile>,
+    /// Changes the index holds that HEAD does not.
+    pub staged: Vec<ChangedFile>,
+}
+
+impl Uncommitted {
+    /// Each group of files, in the order the pane lists them: a conflict first, then
+    /// what is unstaged, then what is staged, as the GUI's staging panel orders them.
+    #[must_use]
+    pub fn groups(&self) -> [(Group, &[ChangedFile]); 3] {
+        [
+            (Group::Conflicted, &self.conflicted),
+            (Group::Unstaged, &self.unstaged),
+            (Group::Staged, &self.staged),
+        ]
+    }
+}
+
+/// Which of the uncommitted changes' lists a file is in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Group {
+    Conflicted,
+    Unstaged,
+    Staged,
+}
+
+impl Group {
+    /// The changes a diff of a file in this group shows.
+    #[must_use]
+    pub const fn changeset(self) -> Changeset {
+        match self {
+            Self::Conflicted => Changeset::Conflicted,
+            Self::Unstaged => Changeset::Unstaged,
+            Self::Staged => Changeset::Staged,
+        }
+    }
+}
+
+/// The detail of `selection`.
+///
+/// # Errors
+///
+/// Returns the git error when the hash does not parse or [`commit`] or [`uncommitted`]
+/// fails.
+pub fn read(repo: &Repository, selection: &Selection) -> Result<Detail, TrunkError> {
+    match selection {
+        Selection::Wip => Ok(Detail::Uncommitted(uncommitted(repo)?)),
+        Selection::Commit(oid) => {
+            let (commit, changes) = commit(repo, Oid::from_str(oid)?)?;
+            Ok(Detail::of_commit(commit, changes))
+        }
+    }
+}
+
+/// The files a change touched and the lines it added and removed.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Changes {
+    pub files: Vec<ChangedFile>,
+    pub insertions: usize,
+    pub deletions: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangedFile {
+    pub path: RepoPath,
+    /// Where a renamed file's content came from.
+    pub old_path: Option<RepoPath>,
+    pub status: Status,
+}
+
+/// A path from the repository's root as git holds it, bytes that need not be UTF-8, so
+/// git and the file system find the file a lossy name would miss.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoPath(Vec<u8>);
+
+impl RepoPath {
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    #[must_use]
+    pub fn as_path(&self) -> &Path {
+        Path::new(OsStr::from_bytes(&self.0))
+    }
+}
+
+impl From<&[u8]> for RepoPath {
+    fn from(bytes: &[u8]) -> Self {
+        Self(bytes.to_vec())
+    }
+}
+
+impl From<&str> for RepoPath {
+    fn from(path: &str) -> Self {
+        path.as_bytes().into()
+    }
+}
+
+/// The path to read, with each byte sequence that is not UTF-8 drawn as U+FFFD.
+impl fmt::Display for RepoPath {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&String::from_utf8_lossy(&self.0))
+    }
+}
+
+/// A file's change in the GUI's file lists, which fold git's other kinds into these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Status {
+    Added,
+    Modified,
+    Deleted,
+    Renamed,
+    Typechange,
+    Conflicted,
+}
+
+/// The commit `oid` and its changes against its first parent, or against nothing for a
+/// root commit.
+///
+/// # Errors
+///
+/// Returns the git error when the commit, its trees or its diff will not read.
+pub fn commit(repo: &Repository, oid: Oid) -> Result<(Commit, Changes), TrunkError> {
+    let commit = repo.find_commit(oid)?;
+    let diff = commit_diff(repo, &commit, &mut new_diff_options())?;
+
+    Ok((Commit::of(&commit), changes(&diff)?))
+}
+
+/// The working tree's changes, as trunk-git reads them for the GUI's staging list.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD, the index or the working tree will not read.
+pub fn uncommitted(repo: &Repository) -> Result<Uncommitted, TrunkError> {
+    let tree = working_tree(repo)?;
+    let listed =
+        |files: Vec<status::ChangedFile>| files.into_iter().map(ChangedFile::from).collect();
+
+    Ok(Uncommitted {
+        conflicted: listed(tree.conflicted),
+        unstaged: listed(tree.unstaged),
+        staged: listed(tree.staged),
+    })
+}
+
+impl From<status::ChangedFile> for ChangedFile {
+    fn from(file: status::ChangedFile) -> Self {
+        Self {
+            path: RepoPath(file.path),
+            old_path: file.old_path.map(RepoPath),
+            status: match file.change {
+                Change::New => Status::Added,
+                Change::Modified => Status::Modified,
+                Change::Deleted => Status::Deleted,
+                Change::Renamed => Status::Renamed,
+                Change::Typechange => Status::Typechange,
+                Change::Conflicted => Status::Conflicted,
+            },
+        }
+    }
+}
+
+/// The diff's files and the lines it added and removed.
+fn changes(diff: &Diff<'_>) -> Result<Changes, git2::Error> {
+    let totals = diff.stats()?;
+
+    Ok(Changes {
+        files: diff.deltas().map(|delta| changed_file(&delta)).collect(),
+        insertions: totals.insertions(),
+        deletions: totals.deletions(),
+    })
+}
+
+/// The file a diff's `delta` changed, in the one mapping every file list shares.
+fn changed_file(delta: &DiffDelta<'_>) -> ChangedFile {
+    let status = match delta.status() {
+        Delta::Added | Delta::Untracked => Status::Added,
+        Delta::Deleted => Status::Deleted,
+        Delta::Renamed => Status::Renamed,
+        Delta::Typechange => Status::Typechange,
+        _ => Status::Modified,
+    };
+    let path = |file: git2::DiffFile<'_>| RepoPath::from(file.path_bytes().unwrap_or_default());
+
+    ChangedFile {
+        path: path(delta.new_file()),
+        old_path: (status == Status::Renamed).then(|| path(delta.old_file())),
+        status,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use trunk_git::test_repo::{conflict, fixture, stage, stage_move};
+
+    use super::{
+        ChangedFile, Changes, Detail, RepoPath, Selection, Status, Uncommitted, commit, read,
+        uncommitted,
+    };
+    use crate::fixture::commit_files;
+
+    fn file(path: &str, status: Status) -> ChangedFile {
+        ChangedFile {
+            path: path.into(),
+            old_path: None,
+            status,
+        }
+    }
+
+    #[test]
+    fn a_path_that_is_not_utf_8_reads_with_a_replacement_character() {
+        assert_eq!(RepoPath::from(&b"caf\xe9"[..]).to_string(), "caf\u{fffd}");
+    }
+
+    #[test]
+    fn a_commit_lists_the_files_it_changed_against_its_first_parent_with_line_counts() {
+        let (_dir, repo) = fixture();
+        commit_files(
+            &repo,
+            &[("kept", Some("1\n")), ("gone", Some("x\n"))],
+            "first",
+        );
+        let second = commit_files(
+            &repo,
+            &[
+                ("kept", Some("1\n2\n3\n")),
+                ("new", Some("n\n")),
+                ("gone", None),
+            ],
+            "second",
+        );
+
+        let (_, changes) = commit(&repo, second).unwrap();
+
+        assert_eq!(
+            changes,
+            Changes {
+                files: vec![
+                    file("gone", Status::Deleted),
+                    file("kept", Status::Modified),
+                    file("new", Status::Added),
+                ],
+                insertions: 3,
+                deletions: 1,
+            }
+        );
+    }
+
+    #[test]
+    fn a_root_commit_lists_its_files_as_added() {
+        let (_dir, repo) = fixture();
+        let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
+
+        let (_, changes) = commit(&repo, root).unwrap();
+
+        assert_eq!(changes.files, [file("a", Status::Added)]);
+    }
+
+    #[test]
+    fn a_renamed_file_is_listed_once_naming_both_paths() {
+        let (_dir, repo) = fixture();
+        let contents = "the same lines\n".repeat(20);
+        commit_files(&repo, &[("old", Some(&contents))], "first");
+        let moved = commit_files(&repo, &[("old", None), ("new", Some(&contents))], "move");
+
+        let (_, changes) = commit(&repo, moved).unwrap();
+
+        assert_eq!(
+            changes.files,
+            [ChangedFile {
+                path: "new".into(),
+                old_path: Some("old".into()),
+                status: Status::Renamed,
+            }]
+        );
+    }
+
+    #[test]
+    fn uncommitted_changes_list_each_file_on_the_side_it_changed_on() {
+        let (dir, repo) = fixture();
+        commit_files(
+            &repo,
+            &[
+                ("both", Some("1\n")),
+                ("edited", Some("1\n")),
+                ("staged", Some("1\n")),
+            ],
+            "first",
+        );
+        stage(&repo, &[("both", "2\n"), ("staged", "2\n")]);
+        fs::write(dir.path().join("both"), "3\n").unwrap();
+        fs::write(dir.path().join("edited"), "2\n").unwrap();
+        fs::write(dir.path().join("untracked"), "u\n").unwrap();
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(
+            uncommitted,
+            Uncommitted {
+                conflicted: Vec::new(),
+                unstaged: vec![
+                    file("both", Status::Modified),
+                    file("edited", Status::Modified),
+                    file("untracked", Status::Added),
+                ],
+                staged: vec![
+                    file("both", Status::Modified),
+                    file("staged", Status::Modified)
+                ],
+            }
+        );
+    }
+
+    #[test]
+    fn a_file_replaced_by_a_link_is_listed_as_a_typechange() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("a", Some("1\n"))], "first");
+        fs::remove_file(dir.path().join("a")).unwrap();
+        std::os::unix::fs::symlink("elsewhere", dir.path().join("a")).unwrap();
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(uncommitted.unstaged, [file("a", Status::Typechange)]);
+    }
+
+    #[test]
+    fn a_staged_rename_is_listed_once_among_the_staged_files_naming_both_paths() {
+        let (_dir, repo) = fixture();
+        let contents = "the same lines\n".repeat(20);
+        commit_files(&repo, &[("old", Some(&contents))], "first");
+        stage_move(&repo, "old", "new");
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(
+            uncommitted.staged,
+            [ChangedFile {
+                path: "new".into(),
+                old_path: Some("old".into()),
+                status: Status::Renamed,
+            }]
+        );
+    }
+
+    #[test]
+    fn a_conflicted_file_is_listed_only_among_the_conflicts() {
+        let (_dir, repo) = fixture();
+        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+        let uncommitted = uncommitted(&repo).unwrap();
+
+        assert_eq!(
+            uncommitted,
+            Uncommitted {
+                conflicted: vec![file("a", Status::Conflicted)],
+                ..Uncommitted::default()
+            }
+        );
+    }
+
+    #[test]
+    fn reading_the_wip_row_reads_the_uncommitted_changes() {
+        let (dir, repo) = fixture();
+        fs::write(dir.path().join("draft"), "d\n").unwrap();
+
+        let detail = read(&repo, &Selection::Wip).unwrap();
+
+        assert_eq!(detail, Detail::Uncommitted(uncommitted(&repo).unwrap()));
+    }
+
+    #[test]
+    fn reading_a_commit_row_reads_that_commit() {
+        let (_dir, repo) = fixture();
+        let root = commit_files(&repo, &[("a", Some("1\n"))], "root");
+
+        let detail = read(&repo, &Selection::Commit(root.to_string())).unwrap();
+
+        let (commit, changes) = commit(&repo, root).unwrap();
+        assert_eq!(detail, Detail::of_commit(commit, changes));
+    }
+}
