@@ -481,6 +481,7 @@ pub fn run(arguments: &[String]) -> i32 {
         return 1;
     };
     if let Mode::Listen(port) = mode {
+        let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED);
         let Some(tailscale) = crate::tailscale::Tailscale::from_environment(
             |name| std::env::var(name).ok(),
             std::path::Path::is_file,
@@ -488,13 +489,13 @@ pub fn run(arguments: &[String]) -> i32 {
             let reason =
                 "Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client";
             eprintln!("trunk serve: {reason}");
-            last_exit::record(&last_exit::path(), reason);
+            last_exit::record(&last_exit::within(&data), reason);
             // 0, as for every stop the listener means, so launchd does not start it
             // again every ten seconds until Tailscale is installed.
             return 0;
         };
         let variable = |name: &str| std::env::var(name).ok();
-        let secret = secret::Secret::read(&secret::path());
+        let secret = secret::Secret::read(&secret::within(&data));
         if secret.is_none() {
             eprintln!(
                 "trunk serve: sharing's secret could not be read, so every request is refused"
@@ -507,7 +508,7 @@ pub fn run(arguments: &[String]) -> i32 {
             sessions_at_once: listen::sessions_at_once(variable),
             secret,
         };
-        return listen::run(port, admission, &last_exit::path());
+        return listen::run(port, admission, &last_exit::within(&data));
     }
 
     match serve_standard_streams(&home) {

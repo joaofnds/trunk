@@ -12,14 +12,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// turns sharing on or off reads, since only the released build shares.
 const NAME: &str = "sharing-last-exit";
 
-/// Where the line is kept.
-#[must_use]
-pub fn path() -> PathBuf {
-    within(&trunk_review::reviewdb::data_dir_for(
-        crate::app_identity::RELEASED,
-    ))
-}
-
 /// Where the line is kept in the data folder `data`.
 #[must_use]
 pub fn within(data: &Path) -> PathBuf {

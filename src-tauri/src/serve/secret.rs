@@ -23,14 +23,6 @@ const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 /// The fewest characters a secret read back may have: 128 bits in hex.
 const SHORTEST: usize = 32;
 
-/// Where the secret is kept.
-#[must_use]
-pub fn path() -> PathBuf {
-    within(&trunk_review::reviewdb::data_dir_for(
-        crate::app_identity::RELEASED,
-    ))
-}
-
 /// Where the secret is kept in the data folder `data`.
 #[must_use]
 pub fn within(data: &Path) -> PathBuf {
