@@ -181,7 +181,7 @@
 
 ### Primary Request Path: Open Repository
 
-1. User picks repo path via `tauri-plugin-dialog` → `WelcomeScreen.svelte` calls its `onopen`, and `App.svelte` calls `safeInvoke("open_repo", { path })` (`safeInvoke` in `src/lib/invoke.ts`)
+1. `WelcomeScreen.svelte` calls its `onopen` → `App.svelte`'s `openRepository` asks for a folder through `tauri-plugin-dialog`, or takes the path of the recent repository the user clicked, and opens it with `safeInvoke("open_repo", { path })` (`safeInvoke` in `src/lib/invoke.ts`)
 2. Rust `open_repo` (`src-tauri/src/commands/repo.rs`) captures the graph through `GraphRebuild::rebuild`, whose closure runs `repository::validate_and_open()` and `OpenRepo::read_graph()` on a blocking thread through `Activity::spawn_blocking`
 3. Graph result cached in `CommitCache`, repo path registered in `RepoState`, then `watch_in_background()` starts the watch on a thread of its own and `open_repo` returns without waiting for it, because registering an FSEvents stream waits on fseventsd and has taken 20 to 36 s while it was busy. It starts under the lock that registers the repository, and `close_repo` stops it under the same lock, so a watch is recorded only if no close or later open of that path came after its start. It registers the worktree and any Git directory outside it with one stream start, reports the whole repository as changed once it is live (it misses anything earlier), and emits `"watch-unavailable"` if it cannot register, which `App.svelte` shows as an error toast while the repository stays open
 4. Frontend receives `Ok(())`, updates `tabs` state in `App.svelte`, renders `RepoView.svelte`
