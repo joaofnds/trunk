@@ -21,10 +21,8 @@ import Switch from "../lib/ui/Switch.svelte";
 interface Props {
 	/** How sharing stands, or null until it is first read. */
 	current: SharingState | null;
-	/** Whether a Turn On is under way. */
-	turningOn: boolean;
-	/** Whether any step is under way, which holds every control. */
-	busy: boolean;
+	/** The step under way, which holds every control, or null. */
+	underway: SharingStep | null;
 	/** The last step, when it failed. */
 	trouble: Trouble | null;
 	/** Asks for `step` to be taken. */
@@ -33,19 +31,29 @@ interface Props {
 	oncopy(command: string): void;
 }
 
-let { current, turningOn, busy, trouble, onstep, oncopy }: Props = $props();
+let { current, underway, trouble, onstep, oncopy }: Props = $props();
 
 const LABEL = "Share this Mac's repositories";
 
+const busy = $derived(underway !== null);
 /** Whether sharing is off and nothing is under way, which shows no status. */
-const off = $derived(current?.kind === "off" && !turningOn);
+const off = $derived(current?.kind === "off" && underway === null);
 /** What the status says: the step that failed, or how sharing stands. */
 const says: Standing | null = $derived.by(() => {
 	if (trouble) return failed(trouble);
 	if (current === null) return null;
 
-	return standing(current, turningOn);
+	return standing(current, underway);
 });
+
+/** Whether the switch shows sharing on: where a Turn On or a Turn Off under way
+ *  is taking it, or else whether any of it is in place. */
+function switchedOn(state: SharingState): boolean {
+	if (underway === "turn-on") return true;
+	if (underway === "turn-off") return false;
+
+	return state.canTurnOff;
+}
 
 /** Take what `fix` offers. */
 function take(fix: SharingFix) {
@@ -115,10 +123,10 @@ function take(fix: SharingFix) {
 	{/if}
 {:else if current.kind === "other-system"}
 	<p role="status" class="text-callout text-text-muted"
-		>{standing(current, false).sentence}</p
+		>{standing(current, null).sentence}</p
 	>
 {:else}
-	{@const on = turningOn || current.canTurnOff}
+	{@const on = switchedOn(current)}
 	<div class="flex flex-col gap-4">
 		<SettingsGroup>
 			<SettingRow

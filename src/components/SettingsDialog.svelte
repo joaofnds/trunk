@@ -35,8 +35,8 @@ const SECTIONS = [
 let shown: (typeof SECTIONS)[number] = $state(SECTIONS[0]);
 
 let sharingState: SharingState | null = $state(null);
-let busy = $state(false);
-let turningOn = $state(false);
+/** The step under way, or null. */
+let underway: SharingStep | null = $state(null);
 let trouble: Trouble | null = $state.raw(null);
 /** How many steps have started, so a read the window's return began yields to
  *  a step started after it. */
@@ -92,8 +92,7 @@ const NO_CAUSE = "No reason was given.";
  *  or what failed in it. */
 async function take(step: SharingStep) {
 	started += 1;
-	busy = true;
-	turningOn = step === "turn-on";
+	underway = step;
 	trouble = null;
 	try {
 		const done = await work(step);
@@ -104,8 +103,7 @@ async function take(step: SharingStep) {
 		if (step !== "read")
 			sharingState = await sharing.state().catch(() => sharingState);
 	} finally {
-		busy = false;
-		turningOn = false;
+		underway = null;
 	}
 }
 
@@ -113,7 +111,7 @@ async function take(step: SharingStep) {
  *  own answer is the newer. A read that succeeds says how sharing stands now, so
  *  it replaces any failure shown; one that fails says the read failed. */
 async function reread() {
-	if (busy) return;
+	if (underway !== null) return;
 	const before = started;
 	try {
 		const latest = await sharing.state();
@@ -164,8 +162,7 @@ onMount(() => void take("read"));
 		</div>
 		<SharingSection
 			current={sharingState}
-			{turningOn}
-			{busy}
+			{underway}
 			{trouble}
 			onstep={(step) => void take(step)}
 			oncopy={(command) => void copyText(command)}

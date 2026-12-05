@@ -36,7 +36,7 @@ function sharingAs(kind: SharingState["kind"]): SharingState {
 function backend(answers: {
 	state: () => SharingState;
 	turnOn?: () => SharingState;
-	turnOff?: () => TurnedOff;
+	turnOff?: () => TurnedOff | Promise<TurnedOff>;
 	openLoginItems?: () => void;
 }) {
 	vi.mocked(safeInvoke).mockImplementation(async (command) => {
@@ -167,6 +167,18 @@ describe("SettingsDialog", () => {
 		expect(
 			await screen.findByText("Your other Macs see this Mac as delta."),
 		).toBeVisible();
+	});
+
+	it("says sharing is turning off while Turn Off runs", async () => {
+		backend({
+			state: () => sharingAs("on"),
+			turnOff: () => new Promise<TurnedOff>(() => undefined),
+		});
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		await fireEvent.click(await sharingSwitch());
+
+		expect(await screen.findByText("Turning off…")).toBeVisible();
 	});
 
 	it("says Turn On failed, and why", async () => {

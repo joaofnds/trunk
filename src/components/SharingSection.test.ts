@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
 import {
 	type SharingState,
+	type SharingStep,
 	type Trouble,
 	UNMAP_COMMAND,
 } from "../lib/sharing.js";
@@ -14,14 +15,16 @@ const PARTLY = { kind: "partly-on", canTurnOff: true } as const;
 /** The section over `current`, which keeps every step and copy it asks for. */
 function shown(
 	current: SharingState | null,
-	{ trouble = null as Trouble | null, busy = false, turningOn = false } = {},
+	{
+		trouble = null as Trouble | null,
+		underway = null as SharingStep | null,
+	} = {},
 ) {
 	const asked: string[] = [];
 	render(SharingSection, {
 		props: {
 			current,
-			turningOn,
-			busy,
+			underway,
 			trouble,
 			onstep: (step) => asked.push(step),
 			oncopy: (command) => asked.push(`copy ${command}`),
@@ -111,11 +114,26 @@ describe("SharingSection", () => {
 
 	describe("when a Turn On is under way", () => {
 		it("holds the switch on, and says so", () => {
-			shown(aSharingState(), { busy: true, turningOn: true });
+			shown(aSharingState(), { underway: "turn-on" });
 
 			expect(theSwitch()).toBeChecked();
 			expect(theSwitch()).toHaveAttribute("aria-busy", "true");
 			expect(screen.getByRole("status")).toHaveTextContent("Turning on…");
+		});
+	});
+
+	describe("when a Turn Off is under way", () => {
+		it("shows the switch off, and holds it", () => {
+			shown(aSharingState(ON), { underway: "turn-off" });
+
+			expect(theSwitch()).not.toBeChecked();
+			expect(theSwitch()).toHaveAttribute("aria-busy", "true");
+		});
+
+		it("says it is turning off", () => {
+			shown(aSharingState(ON), { underway: "turn-off" });
+
+			expect(screen.getByRole("status")).toHaveTextContent("Turning off…");
 		});
 	});
 
@@ -128,7 +146,7 @@ describe("SharingSection", () => {
 				{ kind: "turned-off-in-login-items", canTurnOff: true },
 			],
 		] as const)("holds %s", (name, state) => {
-			shown(aSharingState(state), { busy: true });
+			shown(aSharingState(state), { underway: "read" });
 
 			expect(screen.getByRole("button", { name })).toBeDisabled();
 		});

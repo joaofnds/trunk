@@ -144,11 +144,17 @@ export function failed(trouble: Trouble): Standing {
 	};
 }
 
-/** How `state` reads to the user, or how a Turn On under way reads while
- *  `turningOn`. */
-export function standing(state: SharingState, turningOn: boolean): Standing {
+/** How `state` reads to the user, or how a Turn On or a Turn Off reads while it
+ *  is `underway`. */
+export function standing(
+	state: SharingState,
+	underway: SharingStep | null,
+): Standing {
 	const plain = { reasons: [], fix: null, details: [] };
-	if (turningOn) return { ...plain, tone: "busy", sentence: "Turning on…" };
+	if (underway === "turn-on")
+		return { ...plain, tone: "busy", sentence: "Turning on…" };
+	if (underway === "turn-off")
+		return { ...plain, tone: "busy", sentence: "Turning off…" };
 
 	switch (state.kind) {
 		case "on":

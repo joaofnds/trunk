@@ -49,11 +49,11 @@ describe("standing", () => {
 		["unavailable", "attention"],
 		["other-system", "off"],
 	] as const)("reads %s in the %s tone", (kind, tone) => {
-		expect(standing(aState({ kind }), false).tone).toBe(tone);
+		expect(standing(aState({ kind }), null).tone).toBe(tone);
 	});
 
 	it("names a sharing Mac as its other Macs see it", () => {
-		expect(standing(aState({ kind: "on" }), false).sentence).toBe(
+		expect(standing(aState({ kind: "on" }), null).sentence).toBe(
 			"Your other Macs see this Mac as delta.",
 		);
 	});
@@ -61,13 +61,26 @@ describe("standing", () => {
 	it.each(["off", "on-not-answering", "partly-on"] as const)(
 		"says a Turn On from %s is under way, and offers nothing",
 		(kind) => {
-			expect(standing(aState({ kind }), true)).toEqual(
-				expect.objectContaining({
-					tone: "busy",
-					sentence: "Turning on…",
-					fix: null,
-				}),
-			);
+			expect(standing(aState({ kind }), "turn-on")).toEqual({
+				tone: "busy",
+				sentence: "Turning on…",
+				reasons: [],
+				fix: null,
+				details: [],
+			});
+		},
+	);
+
+	it.each(["on", "on-not-answering", "partly-on"] as const)(
+		"says a Turn Off from %s is under way, and offers nothing",
+		(kind) => {
+			expect(standing(aState({ kind }), "turn-off")).toEqual({
+				tone: "busy",
+				sentence: "Turning off…",
+				reasons: [],
+				fix: null,
+				details: [],
+			});
 		},
 	);
 
@@ -76,23 +89,21 @@ describe("standing", () => {
 		["partly-on", "Finish Setup", "turn-on"],
 		["turned-off-in-login-items", "Open Login Items…", "open-login-items"],
 	] as const)("offers to fix %s with %s", (kind, label, runs) => {
-		expect(standing(aState({ kind }), false).fix).toEqual({ label, runs });
+		expect(standing(aState({ kind }), null).fix).toEqual({ label, runs });
 	});
 
 	it("offers to copy the command that frees the sharing port", () => {
-		expect(standing(aState({ kind: "blocked-by-mapping" }), false).fix).toEqual(
-			{
-				label: "Copy Command",
-				runs: "copy-command",
-				command: UNMAP_COMMAND,
-			},
-		);
+		expect(standing(aState({ kind: "blocked-by-mapping" }), null).fix).toEqual({
+			label: "Copy Command",
+			runs: "copy-command",
+			command: UNMAP_COMMAND,
+		});
 	});
 
 	it.each(["on", "off", "unavailable", "blocked-by-squatter"] as const)(
 		"offers no fix for %s",
 		(kind) => {
-			expect(standing(aState({ kind }), false).fix).toBeNull();
+			expect(standing(aState({ kind }), null).fix).toBeNull();
 		},
 	);
 
@@ -105,7 +116,7 @@ describe("standing", () => {
 					"MagicDNS is off for this tailnet",
 				],
 			}),
-			false,
+			null,
 		);
 
 		expect(read.reasons).toEqual([
@@ -120,7 +131,7 @@ describe("standing", () => {
 				kind: "on-not-answering",
 				stopped: "the sharing secret could not be read",
 			}),
-			false,
+			null,
 		);
 
 		expect([read.sentence, read.details]).toEqual([
@@ -132,7 +143,7 @@ describe("standing", () => {
 	it("keeps the mapping in the sharing port's way for Details", () => {
 		const read = standing(
 			aState({ kind: "blocked-by-mapping", mapping: "http://127.0.0.1:3000" }),
-			false,
+			null,
 		);
 
 		expect([read.sentence, read.details]).toEqual([
@@ -144,7 +155,7 @@ describe("standing", () => {
 	it("names the program that holds the listener's port", () => {
 		const read = standing(
 			aState({ kind: "blocked-by-squatter", squatter: "/usr/local/bin/web" }),
-			false,
+			null,
 		);
 
 		expect(read.sentence).toBe(
@@ -165,7 +176,7 @@ describe("standing", () => {
 				"Another program is using the port sharing needs.",
 			],
 		] as const)("says %s without it", (kind, missing, sentence) => {
-			expect(standing(aState({ kind, ...missing }), false).sentence).toBe(
+			expect(standing(aState({ kind, ...missing }), null).sentence).toBe(
 				sentence,
 			);
 		});
@@ -178,7 +189,7 @@ describe("standing", () => {
 				["Tailscale Serve already maps port 47801."],
 			],
 		] as const)("keeps for %s only what it knows", (kind, missing, details) => {
-			expect(standing(aState({ kind, ...missing }), false).details).toEqual(
+			expect(standing(aState({ kind, ...missing }), null).details).toEqual(
 				details,
 			);
 		});
