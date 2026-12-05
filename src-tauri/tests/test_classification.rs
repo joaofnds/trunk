@@ -5,6 +5,8 @@
 //!
 //! The scans read tokens, because a syntax visitor does not enter a macro's body.
 
+#[path = "common/calls.rs"]
+mod calls;
 #[path = "common/sources.rs"]
 mod sources;
 
@@ -15,7 +17,6 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
-use tauri::ipc::InvokeBody;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::commands::registry;
 use trunk_lib::events;
@@ -503,15 +504,8 @@ fn repository_application_answer(command: &str, arguments: Value) -> Answer {
         .manage(ActivityState::default())
         .invoke_handler(registry::repository::handle);
     let host = Headless::boot(builder).expect("boot the application on the mock runtime");
-    let (answered, answers) = std::sync::mpsc::sync_channel(1);
 
-    host.invoke(command, InvokeBody::Json(arguments), move |answer| {
-        answered
-            .send(answer)
-            .expect("the test waits for the answer");
-    });
-
-    answers.recv().expect("the application answers the command")
+    calls::answer(host.caller(), command, arguments)
 }
 
 fn not_found(command: &str) -> Value {

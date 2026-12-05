@@ -3,75 +3,29 @@
 
 mod common;
 
+use common::application::{ApplicationHarness, invoke};
 use common::context::TestContext;
 use serde_json::{Value, json};
-use tauri::ipc::{CallbackFn, InvokeBody};
-use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
-use tauri::webview::InvokeRequest;
-use tauri::{App, Listener, Manager, WebviewWindow};
-use trunk_lib::state::{CommitCache, RepoState, TrafficLights};
+use tauri::{App, Listener, Manager};
+use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::state::{CommitCache, RepoState};
 use trunk_lib::watcher::WatcherState;
 
-/// Invariant 2: `http://tauri.localhost` is refused by the real capability set, and
-/// the refusal reads like a missing plugin.
-const WEBVIEW_URL: &str = "tauri://localhost";
-
-fn request(cmd: &str, args: Value) -> InvokeRequest {
-    InvokeRequest {
-        cmd: cmd.into(),
-        callback: CallbackFn(0),
-        error: CallbackFn(1),
-        url: WEBVIEW_URL.parse().unwrap(),
-        body: InvokeBody::Json(args),
-        headers: tauri::http::HeaderMap::default(),
-        invoke_key: INVOKE_KEY.to_string(),
-    }
-}
-
-fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
-    get_ipc_response(webview, request(cmd, args)).map(|body| {
-        body.deserialize::<Value>()
-            .expect("deserialize the response")
-    })
-}
-
 struct CloseRepoOnDrop<'a> {
-    webview: &'a WebviewWindow<MockRuntime>,
+    caller: &'a Caller,
     path: &'a str,
 }
 
 impl Drop for CloseRepoOnDrop<'_> {
     fn drop(&mut self) {
-        let _ = invoke(self.webview, "close_repo", json!({ "path": self.path }));
+        let _ = invoke(self.caller, "close_repo", json!({ "path": self.path }));
     }
 }
 
-/// The real application on `MockRuntime`, with the real capability set: the host
-/// builds what `run()` builds, minus the runtime and the two plugins `configure`
-/// leaves to `run()`.
-fn boot(watcher: WatcherState) -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    boot_with_releases(watcher, trunk_lib::ReleaseSource::default())
-}
-
-fn boot_with_releases(
-    watcher: WatcherState,
-    releases: trunk_lib::ReleaseSource,
-) -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    let app = trunk_lib::configure_with_fetch_worker(
-        mock_builder(),
-        watcher,
-        TrafficLights::disabled(),
-        trunk_lib::background_fetch::BackgroundFetch::new(std::path::PathBuf::from(env!(
-            "CARGO_BIN_EXE_trunk"
-        ))),
-        releases,
-        trunk_lib::machines::Deadline::told_by(drop),
-    )
-    .build(trunk_lib::context())
-    .expect("build the app on MockRuntime");
-    let webview = trunk_lib::headless::main_webview(&app).expect("create the main webview");
-
-    (app, webview)
+fn boot(watcher: WatcherState) -> Headless {
+    ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+        .with_watcher(watcher)
+        .boot()
 }
 
 #[test]
@@ -82,16 +36,19 @@ fn a_manual_installation_checks_the_injected_release_through_real_ipc() {
                 .to_vec(),
         )
     });
-    let (_app, webview) = boot_with_releases(WatcherState::disabled(), releases);
+    let host = ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+        .with_releases(releases)
+        .boot();
+    let caller = host.caller();
 
-    let checked = invoke(&webview, "updates_check", json!({})).unwrap();
+    let checked = invoke(caller, "updates_check", json!({})).unwrap();
 
     assert_eq!(checked["phase"], "available");
     assert_eq!(checked["version"], "999.0.0");
     assert_eq!(checked["notes"], "A new release");
     assert_eq!(checked["eligible"], false);
     assert_eq!(
-        invoke(&webview, "updates_status", json!({})).unwrap(),
+        invoke(caller, "updates_status", json!({})).unwrap(),
         checked
     );
 }
@@ -103,9 +60,10 @@ fn the_real_handler_list_registers_on_a_mock_runtime() {
         .with_commit("Initial commit")
         .build();
 
-    let (app, webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
 
-    let response = invoke(&webview, "open_repo", json!({ "path": ctx.path() }));
+    let response = invoke(caller, "open_repo", json!({ "path": ctx.path() }));
 
     assert_eq!(response, Ok(Value::Null));
     assert!(
@@ -135,7 +93,8 @@ fn an_unchanged_background_fetch_preserves_the_cached_capture() {
     let clone_dir = tempfile::tempdir().unwrap();
     git2::Repository::clone(remote_dir.path().to_str().unwrap(), clone_dir.path()).unwrap();
     let path = clone_dir.path().to_str().unwrap();
-    let (app, webview) = boot(WatcherState::default());
+    let host = boot(WatcherState::default());
+    let (app, caller) = (host.app(), host.caller());
     let (watching, live) = std::sync::mpsc::channel();
     let watching = std::sync::Mutex::new(Some(watching));
     let (sentinel, drained) = std::sync::mpsc::channel();
@@ -160,22 +119,19 @@ fn an_unchanged_background_fetch_preserves_the_cached_capture() {
             sentinel.send(()).unwrap();
         }
     });
-    invoke(&webview, "open_repo", json!({ "path": path })).unwrap();
-    let _close = CloseRepoOnDrop {
-        webview: &webview,
-        path,
-    };
+    invoke(caller, "open_repo", json!({ "path": path })).unwrap();
+    let _close = CloseRepoOnDrop { caller, path };
     // Registering the watch waits on fseventsd, which takes tens of seconds while it is
     // busy. The timeout only bounds a stalled test.
     live.recv_timeout(std::time::Duration::from_secs(90))
         .expect("the watch reports the whole repository once it is live");
     // That report clears the capture's ref inputs, and the first fetch afterwards
     // recaptures. Only a fetch after that one can show that an unchanged fetch keeps it.
-    invoke(&webview, "git_fetch_background", json!({ "path": path })).unwrap();
+    invoke(caller, "git_fetch_background", json!({ "path": path })).unwrap();
     changes.lock().unwrap().clear();
     let before = app.state::<CommitCache>().snapshot(path).unwrap();
 
-    let outcome = invoke(&webview, "git_fetch_background", json!({ "path": path })).unwrap();
+    let outcome = invoke(caller, "git_fetch_background", json!({ "path": path })).unwrap();
     assert_eq!(outcome["outcome"], "unchanged");
     assert!(outcome["remotes"][0]["last_success_ms"].is_u64());
     // Observe the watcher's delivery after the fetch writes, rather than sleeping
@@ -219,11 +175,12 @@ fn get_rebase_todo_returns_the_wrapper_shape_over_ipc() {
     ctx.repo()
         .reference("refs/heads/base", root.parse().unwrap(), false, "")
         .unwrap();
-    let (_app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
 
     let todo = invoke(
-        &webview,
+        caller,
         "get_rebase_todo",
         json!({ "path": ctx.path(), "target": { "kind": "branch", "refName": "refs/heads/base" } }),
     )
@@ -258,10 +215,11 @@ fn oldest_commit_oid(ctx: &TestContext) -> String {
 /// which costs 9-17 s per process. `run()` adds it; `configure` must not.
 #[test]
 fn the_host_carries_no_clipboard_plugin() {
-    let (app, _webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let app = host.app();
 
     assert!(
-        app.try_state::<tauri_plugin_clipboard_manager::Clipboard<MockRuntime>>()
+        app.try_state::<tauri_plugin_clipboard_manager::Clipboard<headless::Runtime>>()
             .is_none(),
         "configure should leave the clipboard plugin to run()"
     );
@@ -274,9 +232,10 @@ fn the_host_carries_no_clipboard_plugin() {
 /// repositions the traffic lights segfaults on the boot path.
 #[test]
 fn set_traffic_light_zoom_survives_a_window_with_no_native_chrome() {
-    let (_app, webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
 
-    let response = invoke(&webview, "set_traffic_light_zoom", json!({ "zoom": 1.25 }));
+    let response = invoke(caller, "set_traffic_light_zoom", json!({ "zoom": 1.25 }));
 
     assert_eq!(response, Ok(Value::Null));
 }
@@ -293,19 +252,20 @@ fn create_commit_puts_its_own_commit_in_the_graph_cache() {
         .with_commit_at("First", 1_700_000_000)
         .build();
     std::fs::write(ctx.repo_path().join("b.txt"), "b").expect("write an untracked file");
-    let (_app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
-    invoke(&webview, "stage_all", json!({ "path": ctx.path() })).expect("stage everything");
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    invoke(caller, "stage_all", json!({ "path": ctx.path() })).expect("stage everything");
 
     invoke(
-        &webview,
+        caller,
         "create_commit",
         json!({ "path": ctx.path(), "subject": "Add b", "body": null }),
     )
     .expect("commit the staged change");
 
     let graph = invoke(
-        &webview,
+        caller,
         "get_commit_graph",
         json!({ "path": ctx.path(), "offset": 0 }),
     )
@@ -332,10 +292,11 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
         .build();
     let topic = ctx.repo().refname_to_id("refs/heads/topic").unwrap();
     let root = ctx.repo().refname_to_id("refs/heads/main").unwrap();
-    let (app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
     let filtered = invoke(
-        &webview,
+        caller,
         "set_ref_visibility",
         json!({
             "path": ctx.path(),
@@ -348,7 +309,7 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
     assert!(capture.captured_commits().contains_key(&topic));
 
     let targeted = invoke(
-        &webview,
+        caller,
         "get_commit_graph",
         json!({
             "path": ctx.path(),
@@ -358,7 +319,7 @@ fn paging_through_a_hidden_branch_tip_returns_null() {
         }),
     );
     let ordinary = invoke(
-        &webview,
+        caller,
         "get_commit_graph",
         json!({ "path": ctx.path(), "offset": 0, "revision": filtered["revision"] }),
     );
@@ -382,17 +343,18 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
         .with_commit("exclusive change")
         .checkout("main")
         .build();
-    let (_app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
     let shown = invoke(
-        &webview,
+        caller,
         "get_commit_graph",
         json!({ "path": ctx.path(), "offset": 0 }),
     )
     .unwrap();
     let search = |revision: &Value| {
         invoke(
-            &webview,
+            caller,
             "search_commits",
             json!({ "path": ctx.path(), "query": "exclusive", "revision": revision }),
         )
@@ -407,7 +369,7 @@ fn search_rejects_the_revision_from_before_a_branch_was_hidden() {
     );
 
     let replacement = invoke(
-        &webview,
+        caller,
         "set_ref_visibility",
         json!({
             "path": ctx.path(),
@@ -453,11 +415,12 @@ fn compare_commands_answer_over_ipc() {
         };
         (tip("main"), tip("feature"))
     };
-    let (_app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
 
     let files = invoke(
-        &webview,
+        caller,
         "list_compare_files",
         json!({ "path": ctx.path(), "baseOid": main_tip, "targetOid": feature_tip }),
     )
@@ -472,7 +435,7 @@ fn compare_commands_answer_over_ipc() {
     assert_eq!(paths, vec!["a.txt", "f.txt"]);
 
     let diff = invoke(
-        &webview,
+        caller,
         "diff_compare_file",
         json!({
             "path": ctx.path(),
@@ -501,14 +464,15 @@ fn compare_commands_answer_over_ipc() {
 
 #[test]
 fn update_preparation_rejects_ordinary_ipc_even_with_a_flush_permit() {
-    let (app, webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
     let token = app
         .state::<trunk_lib::activity::ActivityState>()
         .begin_prepare()
         .unwrap();
 
     let response = invoke(
-        &webview,
+        caller,
         "render_comment_preview",
         json!({ "text": "hello", "__updatePermit": token }),
     );
@@ -518,17 +482,18 @@ fn update_preparation_rejects_ordinary_ipc_even_with_a_flush_permit() {
 
 #[test]
 fn update_preparation_admits_only_the_matching_flush_permit_through_ipc() {
-    let (app, webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
     let state = app.state::<trunk_lib::activity::ActivityState>();
     let token = state.begin_prepare().unwrap();
 
     let blocked = invoke(
-        &webview,
+        caller,
         "get_draft",
         json!({ "path": "/closed", "__updatePermit": "stale" }),
     );
     let admitted = invoke(
-        &webview,
+        caller,
         "get_draft",
         json!({ "path": "/closed", "__updatePermit": token }),
     );
@@ -543,10 +508,11 @@ fn update_preparation_admits_only_the_matching_flush_permit_through_ipc() {
 #[cfg(not(feature = "drive"))]
 #[test]
 fn the_webview_cannot_bypass_preparation_through_window_state_persistence() {
-    let (_app, webview) = boot(WatcherState::disabled());
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
 
     let response = invoke(
-        &webview,
+        caller,
         "plugin:window-state|save_window_state",
         json!({ "flags": "invalid flags prevent a write if authorization regresses" }),
     );
@@ -566,13 +532,14 @@ fn reopening_after_preparation_invalidates_graphs_and_refreshes_reviews() {
         .with_file("README.md", "hello")
         .with_commit("Initial commit")
         .build();
-    let (app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
     let activity = app.state::<trunk_lib::activity::ActivityState>();
     // The open leaves the other worktree state's layout running, and preparation
     // waits for it.
     let token = activity.begin_drain().unwrap();
-    invoke(&webview, "updates_drained", json!({ "token": token })).unwrap();
+    invoke(caller, "updates_drained", json!({ "token": token })).unwrap();
     let cache = app.state::<CommitCache>();
     assert!(
         trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache)
@@ -643,13 +610,14 @@ fn closed_while_running(
     close: &str,
 ) -> Result<Value, Value> {
     let hook = common::hooks::PausedHook::install(ctx, hook);
-    let (_app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
+    let host = boot(WatcherState::disabled());
+    let caller = host.caller();
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).expect("open the repository");
 
     std::thread::scope(|scope| {
-        let running = scope.spawn(|| invoke(&webview, command, json!({ "path": ctx.path() })));
+        let running = scope.spawn(|| invoke(caller, command, json!({ "path": ctx.path() })));
         hook.wait_until_started();
-        invoke(&webview, close, json!({ "path": ctx.path() })).expect("close it");
+        invoke(caller, close, json!({ "path": ctx.path() })).expect("close it");
         hook.let_go_if_still_running();
         running.join().unwrap()
     })
@@ -731,7 +699,7 @@ fn force_closing_a_repository_stops_the_push_it_started() {
     assert_eq!(error["code"], "cancelled");
 }
 
-fn graph_revision(app: &App<MockRuntime>, ctx: &TestContext) -> Option<u64> {
+fn graph_revision(app: &App<headless::Runtime>, ctx: &TestContext) -> Option<u64> {
     let cache = app.state::<CommitCache>();
     trunk_lib::watcher::RepoChanged::completed(ctx.path(), &cache).graph_revision
 }
@@ -756,26 +724,27 @@ fn diverged_on_one_line() -> (TestContext, String) {
 #[test]
 fn continuing_a_resolved_pick_asks_for_its_message_without_rebuilding_the_graph() {
     let (ctx, side) = diverged_on_one_line();
-    let (app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
     invoke(
-        &webview,
+        caller,
         "cherry_pick",
         json!({ "path": ctx.path(), "oid": side }),
     )
     .unwrap_err();
     std::fs::write(ctx.repo_path().join("f.txt"), "resolved\n").unwrap();
     ctx.mark_resolved("f.txt").unwrap();
-    let before = graph_revision(&app, &ctx);
+    let before = graph_revision(app, &ctx);
 
     let conclusion = invoke(
-        &webview,
+        caller,
         "cherry_pick_continue",
         json!({ "path": ctx.path(), "message": null }),
     );
 
     assert_eq!(conclusion, Ok(json!("needs_message")));
-    assert_eq!(graph_revision(&app, &ctx), before);
+    assert_eq!(graph_revision(app, &ctx), before);
 }
 
 #[test]
@@ -787,22 +756,23 @@ fn continuing_a_staged_revert_asks_for_its_message_without_rebuilding_the_graph(
         .with_commit("Second")
         .build();
     let second = ctx.resolve_ref("HEAD").unwrap();
-    let (app, webview) = boot(WatcherState::disabled());
-    invoke(&webview, "open_repo", json!({ "path": ctx.path() })).unwrap();
+    let host = boot(WatcherState::disabled());
+    let (app, caller) = (host.app(), host.caller());
+    invoke(caller, "open_repo", json!({ "path": ctx.path() })).unwrap();
     invoke(
-        &webview,
+        caller,
         "revert_commit_begin",
         json!({ "path": ctx.path(), "oid": second }),
     )
     .unwrap();
-    let before = graph_revision(&app, &ctx);
+    let before = graph_revision(app, &ctx);
 
     let conclusion = invoke(
-        &webview,
+        caller,
         "revert_continue",
         json!({ "path": ctx.path(), "message": null }),
     );
 
     assert_eq!(conclusion, Ok(json!("needs_message")));
-    assert_eq!(graph_revision(&app, &ctx), before);
+    assert_eq!(graph_revision(app, &ctx), before);
 }

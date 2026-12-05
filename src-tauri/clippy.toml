@@ -1,3 +1,7 @@
 disallowed-methods = [
     { path = "git2::Config::get_string", reason = "libgit2 1.9.7 faults reading a live configuration whose file stopped parsing after it loaded; read a snapshot with get_str, which refuses a live configuration every time" },
+    { path = "tauri::webview::Webview::on_message", reason = "deliver a command through headless::Caller, so a change to how Tauri takes a request is met in headless.rs alone" },
+    { path = "tauri::webview::WebviewWindow::on_message", reason = "deliver a command through headless::Caller, so a change to how Tauri takes a request is met in headless.rs alone" },
+    { path = "tauri::test::get_ipc_response", reason = "deliver a command through headless::Caller, so a change to how Tauri takes a request is met in headless.rs alone" },
+    { path = "tauri::test::assert_ipc_response", reason = "deliver a command through headless::Caller, so a change to how Tauri takes a request is met in headless.rs alone" },
 ]

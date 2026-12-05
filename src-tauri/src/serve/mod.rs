@@ -295,7 +295,9 @@ impl<R: Read> Reader<R> {
             }) => {
                 return self.start(application, id, |headless, pending| {
                     let arguments = InvokeBody::Json(Value::Object(arguments));
-                    headless.invoke(&name, arguments, move |answer| pending.answer(answer));
+                    headless
+                        .caller()
+                        .invoke(&name, arguments, move |answer| pending.answer(answer));
                 });
             }
             Ok(Request::Asset { id, url }) => {
@@ -469,7 +471,7 @@ pub fn run(arguments: &[String]) -> i32 {
         eprintln!("usage: trunk serve [--port <port>]");
         return 2;
     };
-    let context = crate::context::<tauri::test::MockRuntime>();
+    let context = crate::context::<headless::Runtime>();
     if let Err(refusal) = crate::app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");
         return 1;

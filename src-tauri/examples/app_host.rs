@@ -22,7 +22,6 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::ipc::InvokeBody;
 use tauri::{Emitter, Listener, Manager};
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::state::TrafficLights;
@@ -374,7 +373,7 @@ fn serve(
             if cmd == LISTEN_COMMAND {
                 forward_event(host, output, forwarded_events, &args)?;
             }
-            Ok(invoke(host, &cmd, args))
+            Ok(common::application::invoke(host.caller(), &cmd, args))
         }
 
         Request::Emit { event, payload, .. } => {
@@ -501,24 +500,6 @@ fn seed(spec: RepoSpec) -> TestContext {
         }
     }
     ctx
-}
-
-fn invoke(host: &Headless, cmd: &str, args: Value) -> Result<Value, Value> {
-    let (answered, answers) = std::sync::mpsc::sync_channel(1);
-
-    host.invoke(cmd, InvokeBody::Json(args), move |answer| {
-        answered
-            .send(answer)
-            .expect("the host waits for the answer");
-    });
-
-    answers
-        .recv()
-        .expect("the application answers the command")
-        .map(|body| {
-            body.deserialize::<Value>()
-                .expect("deserialize the response")
-        })
 }
 
 /// Tauri delivers an event to a webview by evaluating a script the harness

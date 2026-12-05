@@ -2,8 +2,10 @@
 // some test crates shows up as dead_code in the others. This is shared by design.
 #![allow(dead_code)]
 
+pub mod application;
 pub mod assertions;
 pub mod builder;
+pub mod calls;
 pub mod context;
 pub mod deadlines;
 pub mod drivers;

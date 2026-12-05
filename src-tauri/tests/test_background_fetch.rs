@@ -5,22 +5,20 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use common::application::{ApplicationHarness, invoke};
 use common::context::TestContext;
 use common::graph_shapes::{raw_commit, sig_at};
 use git2::{Oid, Repository};
 use serde_json::{Value, json};
-use tauri::ipc::{CallbackFn, InvokeBody};
-use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
-use tauri::webview::InvokeRequest;
-use tauri::{App, Listener, Manager, WebviewWindow};
+use tauri::{App, Listener, Manager};
 use trunk_lib::background_fetch::BackgroundFetch;
-use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState, TrafficLights};
+use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::state::{CommitCache, GraphRebuild, RefVisibilityState};
 use trunk_lib::watcher::{RepoChanged, WatcherState};
 use trunk_watch::changes::Paths;
 
 struct Harness {
-    app: App<MockRuntime>,
-    webview: WebviewWindow<MockRuntime>,
+    host: Headless,
     changes: Arc<Mutex<Vec<RepoChanged>>>,
     opened: Vec<String>,
 }
@@ -31,39 +29,45 @@ impl Harness {
     }
 
     fn with_watcher(watcher: WatcherState) -> Self {
-        Self::with_worker(watcher, PathBuf::from(env!("CARGO_BIN_EXE_trunk")))
+        Self::boot(ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk")).with_watcher(watcher))
     }
 
     fn with_worker(watcher: WatcherState, worker: PathBuf) -> Self {
-        let app = trunk_lib::configure_with_fetch_worker(
-            mock_builder(),
-            watcher,
-            TrafficLights::disabled(),
-            BackgroundFetch::new(worker),
-            trunk_lib::ReleaseSource::default(),
-            trunk_lib::machines::Deadline::told_by(drop),
+        Self::boot(
+            ApplicationHarness::setup(env!("CARGO_BIN_EXE_trunk"))
+                .with_watcher(watcher)
+                .with_fetch_worker(worker),
         )
-        .build(trunk_lib::context())
-        .unwrap();
-        let webview = trunk_lib::headless::main_webview(&app).unwrap();
+    }
+
+    fn boot(application: ApplicationHarness) -> Self {
+        let host = application.boot();
         let changes = Arc::new(Mutex::new(Vec::new()));
         let recorded = Arc::clone(&changes);
-        app.listen_any("repo-changed", move |event| {
+        host.app().listen_any("repo-changed", move |event| {
             recorded
                 .lock()
                 .unwrap()
                 .push(serde_json::from_str(event.payload()).unwrap());
         });
         Self {
-            app,
-            webview,
+            host,
             changes,
             opened: Vec::new(),
         }
     }
 
+    const fn app(&self) -> &App<headless::Runtime> {
+        self.host.app()
+    }
+
+    /// A caller another thread can take, to call while this one waits.
+    fn caller(&self) -> Caller {
+        self.host.caller().clone()
+    }
+
     fn invoke(&self, command: &str, args: Value) -> Result<Value, Value> {
-        invoke(&self.webview, command, args)
+        invoke(self.host.caller(), command, args)
     }
 
     fn open(&mut self, path: &Path) {
@@ -76,7 +80,7 @@ impl Harness {
     fn open_watched(&mut self, path: &Path) {
         let (watching, live) = std::sync::mpsc::channel();
         let watched = path.to_str().unwrap().to_owned();
-        let listener = self.app.listen_any("repo-changed", move |event| {
+        let listener = self.app().listen_any("repo-changed", move |event| {
             let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
             if change == RepoChanged::whole_repo(watched.clone()) {
                 let _ = watching.send(());
@@ -88,7 +92,7 @@ impl Harness {
         // is busy. The timeout only bounds a stalled test.
         live.recv_timeout(std::time::Duration::from_secs(90))
             .expect("the watch reports the whole repository once it is live");
-        self.app.unlisten(listener);
+        self.app().unlisten(listener);
     }
 
     fn fetch(&self, path: &Path) -> Value {
@@ -108,15 +112,15 @@ impl Harness {
     }
 
     fn snapshot(&self, path: &Path) -> trunk_git::graph_input::GraphSnapshot {
-        self.app
+        self.app()
             .state::<CommitCache>()
             .snapshot(path.to_str().unwrap())
             .unwrap()
     }
 
     fn reconcile(&self, path: &Path) -> Option<trunk_lib::state::ReconciledGraph> {
-        let cache = self.app.state::<CommitCache>();
-        let visibility = self.app.state::<RefVisibilityState>();
+        let cache = self.app().state::<CommitCache>();
+        let visibility = self.app().state::<RefVisibilityState>();
         tauri::async_runtime::block_on(
             GraphRebuild::new(
                 trunk_lib::activity::ActivityState::default()
@@ -146,26 +150,6 @@ impl Drop for Harness {
     }
 }
 
-fn invoke(
-    webview: &WebviewWindow<MockRuntime>,
-    command: &str,
-    args: Value,
-) -> Result<Value, Value> {
-    get_ipc_response(
-        webview,
-        InvokeRequest {
-            cmd: command.into(),
-            callback: CallbackFn(0),
-            error: CallbackFn(1),
-            url: "tauri://localhost".parse().unwrap(),
-            body: InvokeBody::Json(args),
-            headers: tauri::http::HeaderMap::default(),
-            invoke_key: INVOKE_KEY.to_string(),
-        },
-    )
-    .map(|body| body.deserialize::<Value>().unwrap())
-}
-
 #[test]
 fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     let fixture = RemoteFixture::new();
@@ -175,11 +159,11 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     let observed_root = fixture.clone.path().canonicalize().unwrap();
 
     let fetched = harness.fetch(fixture.clone.path());
-    let watcher = harness.app.state::<WatcherState>();
+    let watcher = harness.app().state::<WatcherState>();
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
         Paths::of([observed_root.join(".git/refs/remotes/origin/main")]).unwrap(),
-        harness.app.handle(),
+        harness.app().handle(),
     ))
     .unwrap();
 
@@ -198,7 +182,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
         Paths::of([observed_root.join(".git/refs/heads/terminal")]).unwrap(),
-        harness.app.handle(),
+        harness.app().handle(),
     ))
     .unwrap();
     let projected = harness.graph(fixture.clone.path());
@@ -217,7 +201,7 @@ fn completed_fetch_and_drained_watcher_delivery_publish_each_ref_change_once() {
     tauri::async_runtime::block_on(watcher.deliver_changes(
         fixture.clone.path(),
         Paths::of([observed_root.join(".git/refs/remotes/origin/main")]).unwrap(),
-        harness.app.handle(),
+        harness.app().handle(),
     ))
     .unwrap();
 
@@ -239,7 +223,7 @@ fn terminal_ref_changes_publish_while_a_foreground_owner_is_held() {
         .unwrap()
         .to_string_lossy()
         .into_owned();
-    let running = harness.app.state::<trunk_lib::state::RunningOp>();
+    let running = harness.app().state::<trunk_lib::state::RunningOp>();
     let owner = tauri::async_runtime::block_on(
         trunk_lib::remote_ops::RemoteReservation::acquire_foreground_when_free(
             &running.0,
@@ -262,14 +246,14 @@ fn terminal_ref_changes_publish_while_a_foreground_owner_is_held() {
     )
     .unwrap();
     let observed_root = fixture.clone.path().canonicalize().unwrap();
-    let watcher = harness.app.state::<WatcherState>();
+    let watcher = harness.app().state::<WatcherState>();
     tauri::async_runtime::block_on(async {
         tokio::time::timeout(
             std::time::Duration::from_secs(10),
             watcher.deliver_changes(
                 fixture.clone.path(),
                 Paths::of([observed_root.join(".git/refs/heads/terminal")]).unwrap(),
-                harness.app.handle(),
+                harness.app().handle(),
             ),
         )
         .await
@@ -716,7 +700,7 @@ fn uncached_visibility_capture_is_stamped_for_the_next_unchanged_fetch() {
 
     // Keep the repository registered while forcing the visibility command down
     // its uncached capture path, as when the first graph has not landed yet.
-    harness.app.state::<CommitCache>().open_session(path);
+    harness.app().state::<CommitCache>().open_session(path);
     let visible = harness
         .invoke(
             "set_ref_visibility",
@@ -831,7 +815,7 @@ fn a_failed_remote_backs_off_while_healthy_updates_are_published() {
         .unwrap();
     let mut harness = Harness::setup();
     harness.open(fixture.clone.path());
-    let clock = harness.app.state::<BackgroundFetch>();
+    let clock = harness.app().state::<BackgroundFetch>();
     clock.set_time_ms(10_000);
     let oid = fixture.advance_main();
 
@@ -1007,7 +991,7 @@ fn a_successful_manual_fetch_clears_failure_and_suppresses_an_immediate_backgrou
     .unwrap();
     let mut harness = Harness::setup();
     harness.open(fixture.clone.path());
-    let clock = harness.app.state::<BackgroundFetch>();
+    let clock = harness.app().state::<BackgroundFetch>();
     clock.set_time_ms(10_000);
     let failed = harness.fetch(fixture.clone.path());
     assert_eq!(remote_outcome(&failed, "origin")["outcome"], "failed");
@@ -1083,7 +1067,7 @@ fn a_successful_manual_pull_resets_only_its_healthy_upstream_remote() {
         .unwrap();
     let mut harness = Harness::setup();
     harness.open(fixture.clone.path());
-    let clock = harness.app.state::<BackgroundFetch>();
+    let clock = harness.app().state::<BackgroundFetch>();
     clock.set_time_ms(10_000);
     let previous = harness.fetch(fixture.clone.path());
     assert_eq!(remote_outcome(&previous, "origin")["outcome"], "unchanged");
@@ -1400,11 +1384,11 @@ mod cancellation {
         let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
         harness.open(fixture.clone.path());
         let path = fixture.clone.path().to_str().unwrap().to_owned();
-        let webview = harness.webview.clone();
+        let caller = harness.caller();
         let worker_path = path.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &webview,
+                &caller,
                 "git_fetch_background",
                 json!({"path": worker_path}),
             )
@@ -1413,7 +1397,7 @@ mod cancellation {
             report
         });
         BlockedWorker::wait_for_request(&observations);
-        let activity = harness.app.state::<trunk_lib::activity::ActivityState>();
+        let activity = harness.app().state::<trunk_lib::activity::ActivityState>();
         assert_eq!(activity.begin_prepare().unwrap_err().code, "update_busy");
 
         harness
@@ -1428,7 +1412,7 @@ mod cancellation {
         assert_eq!(report["outcome"], "cancelled");
         assert!(
             !harness
-                .app
+                .app()
                 .state::<RunningOp>()
                 .0
                 .lock()
@@ -1449,15 +1433,15 @@ mod cancellation {
         harness.open(fixture.clone.path());
         let path = fixture.clone.path().to_str().unwrap().to_owned();
         let old_session = harness
-            .app
+            .app()
             .state::<CommitCache>()
             .session_id(&path)
             .unwrap();
-        let webview = harness.webview.clone();
+        let caller = harness.caller();
         let worker_path = path.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &webview,
+                &caller,
                 "git_fetch_background",
                 json!({"path": worker_path}),
             )
@@ -1471,7 +1455,7 @@ mod cancellation {
         harness.open(fixture.clone.path());
         let reopened = harness.snapshot(fixture.clone.path());
         let reopened_session = harness
-            .app
+            .app()
             .state::<CommitCache>()
             .session_id(&path)
             .unwrap();
@@ -1514,11 +1498,11 @@ mod cancellation {
         let mut harness = Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
         harness.open(fixture.clone.path());
         let path = fixture.clone.path().to_str().unwrap().to_owned();
-        let webview = harness.webview.clone();
+        let caller = harness.caller();
         let worker_path = path.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &webview,
+                &caller,
                 "git_fetch_background",
                 json!({ "path": worker_path }),
             )
@@ -1551,7 +1535,7 @@ mod cancellation {
         assert!(remotes[1]["metadata_error_message"].is_string());
         assert!(
             !harness
-                .app
+                .app()
                 .state::<RunningOp>()
                 .0
                 .lock()
@@ -1573,11 +1557,11 @@ mod cancellation {
         harness.open(fixture.clone.path());
         harness.open(other.clone.path());
         let path = fixture.clone.path().to_str().unwrap().to_owned();
-        let worker_webview = harness.webview.clone();
+        let worker_caller = harness.caller();
         let worker_path = path.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &worker_webview,
+                &worker_caller,
                 "git_fetch_background",
                 json!({ "path": worker_path }),
             )
@@ -1588,7 +1572,7 @@ mod cancellation {
         BlockedWorker::wait_for_request(&observations);
         assert!(
             harness
-                .app
+                .app()
                 .state::<RunningOp>()
                 .0
                 .lock()
@@ -1612,7 +1596,7 @@ mod cancellation {
         assert_eq!(cancelled["remotes"][0]["outcome"], "cancelled");
         assert!(
             !harness
-                .app
+                .app()
                 .state::<RunningOp>()
                 .0
                 .lock()
@@ -1652,22 +1636,22 @@ mod cancellation {
                 Harness::with_worker(WatcherState::disabled(), worker.executable.clone());
             harness.open(fixture.clone.path());
             let path = fixture.clone.path().to_str().unwrap().to_owned();
-            let webview = harness.webview.clone();
+            let caller = harness.caller();
             let background_path = path.clone();
             let background = thread::spawn(move || {
                 invoke(
-                    &webview,
+                    &caller,
                     "git_fetch_background",
                     json!({ "path": background_path }),
                 )
                 .unwrap()
             });
             BlockedWorker::wait_for_request(&observations);
-            let webview = harness.webview.clone();
+            let caller = harness.caller();
             let user_path = path.clone();
             let user =
-                thread::spawn(move || invoke(&webview, "git_fetch", json!({ "path": user_path })));
-            let running = harness.app.state::<RunningOp>();
+                thread::spawn(move || invoke(&caller, "git_fetch", json!({ "path": user_path })));
+            let running = harness.app().state::<RunningOp>();
             tauri::async_runtime::block_on(trunk_lib::remote_ops::RemoteOps::until_waiting(
                 &running.0, &path,
             ));
@@ -1710,7 +1694,7 @@ mod cancellation {
         assert!(
             started
                 .harness
-                .app
+                .app()
                 .state::<RunningOp>()
                 .0
                 .lock()
@@ -1733,12 +1717,12 @@ mod cancellation {
         let mut harness = Harness::with_worker(WatcherState::default(), worker.executable.clone());
         harness.open_watched(fixture.clone.path());
         let path = fixture.clone.path().to_str().unwrap().to_owned();
-        let worker_webview = harness.webview.clone();
+        let worker_caller = harness.caller();
         let worker_path = path.clone();
         let worker_events = events.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &worker_webview,
+                &worker_caller,
                 "git_fetch_background",
                 json!({ "path": worker_path }),
             )
@@ -1748,7 +1732,7 @@ mod cancellation {
         });
         BlockedWorker::wait_for_request(&observations);
         let watched_path = path.clone();
-        harness.app.listen_any("repo-changed", move |event| {
+        harness.app().listen_any("repo-changed", move |event| {
             let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
             if change.repo == watched_path
                 && change
@@ -1780,7 +1764,7 @@ mod cancellation {
             .invoke("get_wip_diff_stats", json!({ "path": path }))
             .unwrap();
         let held_during_edit = harness
-            .app
+            .app()
             .state::<RunningOp>()
             .0
             .lock()
@@ -1858,12 +1842,12 @@ mod cancellation {
                 .any(|row| row["is_stash"] == true && row["oid"] == stash.to_string())
         );
         let path = fixture.clone.path().to_str().unwrap().to_owned();
-        let worker_webview = harness.webview.clone();
+        let worker_caller = harness.caller();
         let worker_path = path.clone();
         let worker_events = events.clone();
         let job = thread::spawn(move || {
             let report = invoke(
-                &worker_webview,
+                &worker_caller,
                 "git_fetch_background",
                 json!({ "path": worker_path }),
             )
@@ -1873,7 +1857,7 @@ mod cancellation {
         });
         BlockedWorker::wait_for_request(&observations);
         let watched_path = path.clone();
-        harness.app.listen_any("repo-changed", move |event| {
+        harness.app().listen_any("repo-changed", move |event| {
             let change: RepoChanged = serde_json::from_str(event.payload()).unwrap();
             if change.repo == watched_path
                 && change.paths.iter().any(|file| {
@@ -1927,7 +1911,7 @@ mod cancellation {
         )
         .unwrap();
         let held_during_changes = harness
-            .app
+            .app()
             .state::<RunningOp>()
             .0
             .lock()

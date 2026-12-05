@@ -1,0 +1,71 @@
+//! The whole application on the mock runtime, as an integration test meets it: built
+//! as `run()` builds it, minus the runtime and the two plugins `configure` leaves to
+//! `run()`, and called through its `main` webview with the real capability set.
+
+use std::path::PathBuf;
+
+use serde_json::Value;
+use trunk_lib::headless::{self, Caller, Headless};
+use trunk_lib::state::TrafficLights;
+use trunk_lib::watcher::WatcherState;
+
+/// What a test chooses about the application it boots. Everything else is as `run()`
+/// builds it.
+pub struct ApplicationHarness {
+    watcher: WatcherState,
+    releases: trunk_lib::ReleaseSource,
+    fetch_worker: PathBuf,
+}
+
+impl ApplicationHarness {
+    /// An application that watches no repository, fetches with `trunk`, the built
+    /// binary, which only a test crate can name (`env!("CARGO_BIN_EXE_trunk")`), and
+    /// finds no release when it checks for one. A test that checks names the releases it
+    /// is offered, so no test asks the network.
+    pub fn setup(trunk: &str) -> Self {
+        Self {
+            watcher: WatcherState::disabled(),
+            releases: trunk_lib::ReleaseSource::new(|| async {
+                Err("the test offers no releases".to_owned())
+            }),
+            fetch_worker: PathBuf::from(trunk),
+        }
+    }
+
+    pub fn with_watcher(mut self, watcher: WatcherState) -> Self {
+        self.watcher = watcher;
+        self
+    }
+
+    pub fn with_releases(mut self, releases: trunk_lib::ReleaseSource) -> Self {
+        self.releases = releases;
+        self
+    }
+
+    pub fn with_fetch_worker(mut self, fetch_worker: PathBuf) -> Self {
+        self.fetch_worker = fetch_worker;
+        self
+    }
+
+    pub fn boot(self) -> Headless {
+        let builder = trunk_lib::configure_with_fetch_worker(
+            headless::builder(),
+            self.watcher,
+            TrafficLights::disabled(),
+            trunk_lib::background_fetch::BackgroundFetch::new(self.fetch_worker),
+            self.releases,
+            trunk_lib::machines::Deadline::told_by(drop),
+        );
+
+        Headless::boot(builder).expect("build the application on the mock runtime")
+    }
+}
+
+/// Call `command` with `args` as the webview would, and wait for the value it answers
+/// or the error it rejects with.
+pub fn invoke(caller: &Caller, command: &str, args: Value) -> Result<Value, Value> {
+    super::calls::answer(caller, command, args).map(|body| {
+        body.deserialize::<Value>()
+            .expect("the command answers JSON")
+    })
+}
