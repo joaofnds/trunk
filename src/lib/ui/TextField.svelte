@@ -1,15 +1,30 @@
 <script lang="ts" module>
 export type TextFieldVariant = "field" | "title" | "palette" | "bare";
 export type TextFieldSize = "sm" | "md" | "lg";
+export type TextFieldType =
+	| "text"
+	| "search"
+	| "email"
+	| "url"
+	| "tel"
+	| "password";
 </script>
 
 <script lang="ts">
 import type { Snippet } from "svelte";
 import type { HTMLInputAttributes } from "svelte/elements";
 
-type Props = Omit<HTMLInputAttributes, "class" | "style" | "size" | "value"> & {
+type Shared = Omit<
+	HTMLInputAttributes,
+	"class" | "style" | "size" | "value" | "type"
+> & {
 	value?: string;
-	variant?: TextFieldVariant;
+	type?: TextFieldType;
+	ref?: HTMLInputElement | null;
+};
+
+type Field = Shared & {
+	variant?: "field";
 	size?: TextFieldSize;
 	/** A 12px glyph before the text, inside the field's frame. */
 	leading?: Snippet;
@@ -18,8 +33,25 @@ type Props = Omit<HTMLInputAttributes, "class" | "style" | "size" | "value"> & {
 	trailing?: Snippet;
 };
 
+type Title = Shared & {
+	variant: "title";
+	size?: TextFieldSize;
+	leading?: never;
+	trailing?: never;
+};
+
+type Unframed = Shared & {
+	variant: "palette" | "bare";
+	size?: never;
+	leading?: never;
+	trailing?: never;
+};
+
+type Props = Field | Title | Unframed;
+
 let {
 	value = $bindable(),
+	ref = $bindable(),
 	variant = "field",
 	size = "md",
 	type = "text",
@@ -31,7 +63,9 @@ let {
 const FRAME = "bg-bg shadow-field rounded";
 const RING =
 	"focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent";
-const DISABLED = "disabled:text-text-disabled disabled:cursor-default";
+const DISABLED =
+	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
+const FIELD = `w-full min-w-0 text-callout text-text ${FRAME} ${RING}`;
 
 const HEIGHTS: Record<TextFieldSize, string> = {
 	sm: "h-control-sm",
@@ -40,7 +74,7 @@ const HEIGHTS: Record<TextFieldSize, string> = {
 };
 
 const VARIANTS: Record<TextFieldVariant, string> = {
-	field: `w-full min-w-0 px-2 text-callout text-text ${FRAME} ${RING}`,
+	field: `${FIELD} px-2`,
 	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FRAME} ${RING}`,
 	palette:
 		"shrink-0 w-full px-3 py-2 bg-surface-raised border-b border-border text-body text-text focus:outline-hidden",
@@ -56,28 +90,26 @@ const SIZED: Record<TextFieldVariant, boolean> = {
 
 /* The input fills the frame and the glyph and the mark let a press through, so
    a press anywhere on the field lands in the text. */
-const OVERLAID = `col-start-1 row-start-1 w-full min-w-0 text-callout text-text ${FRAME} ${RING}`;
-const INSETS = {
-	leading: "pl-6 pr-2",
-	trailing: "pl-2 marked",
-	both: "pl-6 marked",
-};
+const OVERLAID = `col-start-1 row-start-1 ${FIELD}`;
 const GLYPH =
 	"col-start-1 row-start-1 flex self-center justify-self-start pl-2 pointer-events-none text-text-subtle";
 const MARK =
 	"col-start-1 row-start-1 flex self-center justify-self-end pr-2 pointer-events-none";
-
-const inset = $derived(
-	leading && trailing ? "both" : leading ? "leading" : "trailing",
-);
 </script>
 
 {#if leading || trailing}
 	<div class="grid w-full min-w-0">
 		<input
 			{type}
-			class={[OVERLAID, INSETS[inset], HEIGHTS[size], DISABLED]}
+			class={[
+				OVERLAID,
+				leading ? "pl-6" : "pl-2",
+				trailing ? "mark-room" : "pr-2",
+				HEIGHTS[size],
+				DISABLED,
+			]}
 			bind:value
+			bind:this={ref}
 			{...rest}
 		>
 		{#if leading}
@@ -92,12 +124,13 @@ const inset = $derived(
 		{type}
 		class={[VARIANTS[variant], SIZED[variant] ? HEIGHTS[size] : null, DISABLED]}
 		bind:value
+		bind:this={ref}
 		{...rest}
 	>
 {/if}
 
 <style>
-.marked {
+.mark-room {
 	padding-right: var(--field-mark-gutter);
 }
 </style>

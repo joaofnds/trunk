@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import { createAttachmentKey } from "svelte/attachments";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import TextField from "./TextField.svelte";
 
 const glyph = createRawSnippet(() => ({
@@ -12,6 +12,14 @@ const counter = createRawSnippet(() => ({
 }));
 
 describe("TextField", () => {
+	beforeEach(() => {
+		document.documentElement.style.setProperty("--field-mark-gutter", "44px");
+	});
+
+	afterEach(() => {
+		document.documentElement.style.removeProperty("--field-mark-gutter");
+	});
+
 	it("is a text box holding its value", () => {
 		render(TextField, { props: { "aria-label": "Branch", value: "main" } });
 
@@ -66,7 +74,10 @@ describe("TextField", () => {
 
 		const field = screen.getByRole("textbox");
 		expect(field).toBeDisabled();
-		expect(field).toHaveClass("disabled:text-text-disabled");
+		expect(field).toHaveClass(
+			"disabled:text-text-disabled",
+			"disabled:placeholder:text-text-disabled",
+		);
 		expect(field.className).not.toMatch(/opacity/);
 	});
 
@@ -101,6 +112,43 @@ describe("TextField", () => {
 		});
 
 		expect(attached).toEqual([screen.getByRole("textbox")]);
+	});
+
+	it("binds its input to a ref", () => {
+		let ref: HTMLInputElement | null | undefined;
+
+		render(TextField, {
+			props: {
+				"aria-label": "Branch",
+				get ref() {
+					return ref;
+				},
+				set ref(element) {
+					ref = element;
+				},
+			},
+		});
+
+		expect(ref).toBe(screen.getByRole("textbox"));
+	});
+
+	it("clears its ref once the input is gone", () => {
+		let ref: HTMLInputElement | null | undefined;
+		const { unmount } = render(TextField, {
+			props: {
+				"aria-label": "Branch",
+				get ref() {
+					return ref;
+				},
+				set ref(element) {
+					ref = element;
+				},
+			},
+		});
+
+		unmount();
+
+		expect(ref).toBeNull();
 	});
 
 	describe("as a title", () => {
@@ -151,9 +199,8 @@ describe("TextField", () => {
 			render(TextField, { props: { "aria-label": "Filter", leading: glyph } });
 
 			const field = screen.getByRole("textbox");
-			const over = field.nextElementSibling as HTMLElement;
+			const over = screen.getByTestId("glyph").parentElement;
 			expect(field).toHaveClass("shadow-field", "bg-bg", "h-control", "pl-6");
-			expect(over).toContainElement(screen.getByTestId("glyph"));
 			expect(over).toHaveClass("justify-self-start", "pointer-events-none");
 			expect(over).toHaveAttribute("aria-hidden", "true");
 		});
@@ -176,10 +223,21 @@ describe("TextField", () => {
 			});
 
 			const field = screen.getByRole("textbox");
-			const over = field.nextElementSibling as HTMLElement;
-			expect(field).toHaveClass("marked");
-			expect(over).toContainElement(screen.getByTestId("counter"));
+			const over = screen.getByTestId("counter").parentElement;
+			expect(getComputedStyle(field).paddingRight).toBe("44px");
 			expect(over).toHaveClass("justify-self-end", "pointer-events-none");
+		});
+	});
+
+	describe("with a glyph and a mark", () => {
+		it("starts the text past the glyph and stops it short of the mark", () => {
+			render(TextField, {
+				props: { "aria-label": "Summary", leading: glyph, trailing: counter },
+			});
+
+			const field = screen.getByRole("textbox");
+			expect(field).toHaveClass("pl-6");
+			expect(getComputedStyle(field).paddingRight).toBe("44px");
 		});
 	});
 });

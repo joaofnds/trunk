@@ -30,7 +30,7 @@ import { mergeLineHeight } from "../lib/merge-side-rows.js";
 import { availableCharsFor, measureRowMetrics } from "../lib/row-metrics.js";
 import { getScheduler } from "../lib/scheduler.js";
 import type { MergedSpan } from "../lib/types.js";
-import TextArea from "../lib/ui/TextArea.svelte";
+import TextArea, { CODE_INSET } from "../lib/ui/TextArea.svelte";
 import MergeText from "./MergeText.svelte";
 import MergeWhitespaceWindow, {
 	MARKER_CHUNK,
@@ -332,12 +332,13 @@ $effect(() => {
 		<pre
 			bind:this={mirror}
 			aria-hidden="true"
-			class="pointer-events-none select-none overflow-hidden py-1 px-2"
+			class={["pointer-events-none select-none overflow-hidden", CODE_INSET]}
 		>{#if large}<MergeText text={textareaText} showInvisibles={true} />{:else if current || markers}{@render paintedLines()}{:else}{displayText}{/if}{"\u200b"}</pre>
 	{/if}
 	<TextArea
 		variant="code"
 		fill
+		painted={useMirror}
 		aria-label="Merge output"
 		{readonly}
 		{@attach (el: HTMLTextAreaElement) => {
@@ -360,7 +361,6 @@ $effect(() => {
 			syncMirror();
 			onscroll();
 		}}
-		data-painted={useMirror ? "" : undefined}
 	/>
 	{#if chooser && chooserTop !== null}
 		<div
@@ -464,19 +464,5 @@ $effect(() => {
 	z-index: 1;
 	font-family: var(--font-sans);
 	white-space: normal;
-}
-@media (forced-colors: none) {
-	.merge-output > :global(textarea[data-painted]) {
-		color: transparent;
-		caret-color: var(--color-text);
-	}
-}
-@media (forced-colors: active) {
-	.merge-output > :global(textarea[data-painted]) {
-		-webkit-text-fill-color: transparent;
-	}
-	.merge-output > :global(textarea[data-painted])::selection {
-		-webkit-text-fill-color: currentColor;
-	}
 }
 </style>

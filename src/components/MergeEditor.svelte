@@ -1273,7 +1273,7 @@ registerUpdateBlocker(
 			<p class="text-body text-text"
 				>{draft.reason} Your previous Output is available to copy.</p
 			>
-			<div class="flex-1 min-h-0 bg-bg">
+			<div class="flex-1 min-h-0 bg-bg font-mono text-callout leading-code">
 				<TextArea
 					variant="code"
 					fill
@@ -1565,7 +1565,9 @@ registerUpdateBlocker(
 				>
 			{:else if baseView.content}
 				{#if baseView.content.scope === "conflict" || baseView.content.text}
-					<div class="merge-base-code bg-bg">
+					<div
+						class="merge-base-code bg-bg font-mono text-callout leading-code"
+					>
 						<TextArea
 							variant="code"
 							readonly

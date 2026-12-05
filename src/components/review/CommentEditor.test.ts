@@ -44,6 +44,12 @@ function renderEditor(
 	return { calls, field };
 }
 
+function frameOf(field: HTMLElement): Element {
+	const frame = field.closest(".comment-editor-framed");
+	if (!frame) throw new Error("the field sits in no frame");
+	return frame;
+}
+
 async function type(field: HTMLTextAreaElement, marked: string) {
 	const start = marked.indexOf("[");
 	const value = marked.replace("[", "").replace("]", "");
@@ -387,6 +393,39 @@ describe("CommentEditor", () => {
 		it("keeps its actions open while it holds text", () => {
 			renderEditor({ collapsible: true, text: "half a thought" });
 			expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+		});
+	});
+
+	describe("framed", () => {
+		beforeEach(() => {
+			document.documentElement.style.setProperty(
+				"--color-accent",
+				"rgb(4, 5, 6)",
+			);
+		});
+
+		afterEach(() => {
+			document.documentElement.style.removeProperty("--color-accent");
+		});
+
+		it("rings its frame in the accent while its field has the focus", () => {
+			const { field } = renderEditor();
+
+			field.focus();
+
+			const frame = getComputedStyle(frameOf(field));
+			expect(frame.outlineStyle).toBe("solid");
+			expect(frame.outlineColor).toBe("rgb(4, 5, 6)");
+		});
+
+		it("drops the ring once the focus leaves", () => {
+			const { field } = renderEditor();
+			field.focus();
+
+			field.blur();
+
+			const frame = getComputedStyle(frameOf(field));
+			expect(frame.outlineStyle).not.toBe("solid");
 		});
 	});
 });

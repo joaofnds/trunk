@@ -169,6 +169,25 @@ it("preserves the selected text when toggling soft wrap", async () => {
 	]).toEqual([2, 7, "backward"]);
 });
 
+it("lays its painted text at the area's inset, so the caret sits on the glyphs", () => {
+	vi.mocked(invoke).mockResolvedValue(null);
+	const view = render(MergeOutput, {
+		filePath: "notes.txt",
+		text: "a",
+		readonly: false,
+		lineHeight: 18,
+		oninput: vi.fn(),
+		onscroll: vi.fn(),
+	});
+
+	const painted = view.container.querySelector("pre");
+	const area = screen.getByRole("textbox", { name: "Merge output" });
+
+	assert.isNotNull(painted);
+	assert.isNotEmpty(insetOf(area));
+	expect(insetOf(painted)).toEqual(insetOf(area));
+});
+
 it("marks whitespace in plain text while retaining its tabs and trailing spaces", async () => {
 	vi.mocked(invoke).mockResolvedValue(null);
 	const text = "a \tb \t\r\n";
@@ -194,6 +213,12 @@ it("marks whitespace in plain text while retaining its tabs and trailing spaces"
 	expect(mirror?.querySelectorAll(".trailing-ws")).toHaveLength(2);
 	expect(screen.getByRole("textbox")).toHaveValue("a \tb \t\n");
 });
+
+function insetOf(element: Element): string[] {
+	return [...element.classList]
+		.filter((name) => /^p[xytrbl]?-/.test(name))
+		.sort();
+}
 
 function firstObserved(parent: Element): Element | undefined {
 	return Array.from(parent.querySelectorAll("span")).find((el) =>

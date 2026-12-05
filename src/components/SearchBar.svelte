@@ -65,7 +65,7 @@ function handleKeydown(e: KeyboardEvent) {
 	}
 }
 
-let input: HTMLInputElement;
+let input = $state<HTMLInputElement | null>(null);
 let bar: HTMLElement;
 let atBottom = $state(false);
 
@@ -86,8 +86,8 @@ export function avoidCovering(mark: HTMLElement, clip: Element | null) {
 }
 
 export function focusQuery() {
-	input.focus();
-	input.select();
+	input?.focus();
+	input?.select();
 }
 
 function autofocus(node: HTMLElement) {
@@ -116,9 +116,7 @@ function autofocus(node: HTMLElement) {
 			variant="bare"
 			{placeholder}
 			aria-label={placeholder}
-			{@attach (el: HTMLInputElement) => {
-				input = el;
-			}}
+			bind:ref={input}
 			{@attach autofocus}
 			bind:value={inputValue}
 			oninput={handleInput}
@@ -183,6 +181,13 @@ function autofocus(node: HTMLElement) {
 </search>
 
 <style>
+/* The bar is its field's frame, so it wears the field's ring while the field
+   has the focus. */
+.search-bar:has(:global(input:focus-visible)) {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -1px;
+}
+
 .inline-finder .query-field {
 	flex-basis: 16ch;
 }

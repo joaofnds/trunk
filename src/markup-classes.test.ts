@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
-import { type AST, parse } from "svelte/compiler";
+import { type AST, parse, parseCss } from "svelte/compiler";
 import { __unstable__loadDesignSystem } from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
@@ -296,15 +296,16 @@ const components = files(root, ".svelte").map((file) => relative(root, file));
 const PRIMITIVES = "lib/ui/";
 
 const CONTROL_ROLES = ["button", "tab"];
-const TEXT_TYPES = ["text", "search", "email", "url", "tel", "password"];
+/** The types an `<input>` may take outside the primitives: `hidden` draws
+ *  nothing, and a checkbox, a radio and a range have no primitive yet. Every
+ *  other type draws a field or a button, and a missing, empty or unknown type
+ *  draws a text field. */
+const UNGUARDED_TYPES = ["hidden", "checkbox", "radio", "range"];
 const UNREAD = "{…}";
 
-/** An `<input>` that takes typed text: one with no type, a text-like type, or
- *  a type the scope cannot enumerate, which can be text. */
-function textInputMark(
-	element: AST.RegularElement,
-	bindings: Scope,
-): string | null {
+/** An `<input>` that draws a field or a button: any type but the unguarded
+ *  ones, in any case, or a type the scope cannot enumerate. */
+function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
 	const type = element.attributes.find(
 		(a): a is AST.Attribute => a.type === "Attribute" && a.name === "type",
 	);
@@ -312,9 +313,10 @@ function textInputMark(
 
 	const types = type.value === true ? [""] : words(type.value, bindings);
 	if (types.some((t) => t.includes(OPAQUE))) return `<input type=${UNREAD}>`;
+	if (types.length === 0) return '<input type="">';
 
-	const text = types.find((t) => TEXT_TYPES.includes(t));
-	return text ? `<input type="${text}">` : null;
+	const drawn = types.find((t) => !UNGUARDED_TYPES.includes(t.toLowerCase()));
+	return drawn === undefined ? null : `<input type="${drawn}">`;
 }
 
 /** What makes one element a control, as the tag would be written: a `role` or
@@ -330,7 +332,7 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	}
 
 	if (element.type === "RegularElement" && element.name === "input") {
-		const mark = textInputMark(element, bindings);
+		const mark = inputMark(element, bindings);
 		if (mark) marks.push(mark);
 	}
 
@@ -338,8 +340,12 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 		const tags = literals(element.tag, bindings) ?? [OPAQUE];
 		if (tags.some((tag) => tag.includes(OPAQUE))) {
 			marks.push(`<svelte:element this=${UNREAD}>`);
-		} else if (tags.includes("button")) {
-			marks.push('<svelte:element this="button">');
+		}
+		for (const tag of ["button", "textarea"]) {
+			if (tags.includes(tag)) marks.push(`<svelte:element this="${tag}">`);
+		}
+		if (tags.includes("input") && inputMark(element, bindings)) {
+			marks.push('<svelte:element this="input">');
 		}
 	}
 
@@ -357,9 +363,10 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	return marks;
 }
 
-/** A control written where a primitive should be: a `<button>`, an element a
+/** A control written where a primitive should be: a `<button>`, a
+ *  `<textarea>`, an `<input>` of any type but the unguarded ones, an element a
  *  `role` turns into a button or a tab, or a `<svelte:element>` that can render
- *  a `<button>`. A `role` or a `this` the scope cannot enumerate counts, since
+ *  one of those. A `role` or a `this` the scope cannot enumerate counts, since
  *  it can be either. The primitive carries the frame, the sizes and the focus
  *  ring, and a control in scoped CSS passes every other guard while looking
  *  right (docs/design-system.md, Primitives). */
@@ -378,6 +385,122 @@ function rawControls(source: string): string[] {
 			(mark) => `${mark} at line ${line}`,
 		);
 	});
+}
+
+/** What a primitive draws on its own element: its type, its colors, its fill,
+ *  its frame and its ring. Placing, sizing and insetting the element stays
+ *  with the caller. */
+const LOOK = new Set([
+	"color",
+	"caret-color",
+	"-webkit-text-fill-color",
+	"accent-color",
+	"font",
+	"font-family",
+	"font-size",
+	"font-weight",
+	"font-style",
+	"line-height",
+	"letter-spacing",
+	"text-decoration",
+	"text-transform",
+	"background",
+	"background-color",
+	"box-shadow",
+	"outline",
+	"outline-color",
+	"outline-style",
+	"outline-width",
+	"outline-offset",
+	"border-color",
+	"border-radius",
+	"opacity",
+]);
+/** The elements only a primitive draws, since a raw one fails `rawControls`. */
+const PRIMITIVE_ELEMENT =
+	/(?:^|[\s>+~,(])(?:textarea|input|button|dialog)(?![\w-])/;
+const GLOBAL = /:global\(((?:[^()]|\([^()]*\))*)\)/g;
+/** A `:has()` picks the rule's subject and styles nothing inside it. */
+const HAS = /:has\((?:[^()]|\([^()]*\))*\)/g;
+/** A `:not()` names what the rule leaves alone. */
+const NOT = /:not\((?:[^()]|\([^()]*\))*\)/g;
+/** A part of the element the primitive draws whole. */
+const DRAWN_PART = /::(?:placeholder|selection)/;
+
+const isRule = (node: Node): node is Node & AST.CSS.Rule =>
+	node.type === "Rule";
+
+/** What `rule` sets of a primitive's look, when `reaches` finds a primitive's
+ *  element in the element it styles. */
+function restyles(
+	source: string,
+	rule: AST.CSS.Rule,
+	reaches: (subject: string) => boolean,
+): string[] {
+	const selector = source
+		.slice(rule.prelude.start, rule.prelude.end)
+		.replace(/\s+/g, " ");
+	const subject = selector.replace(HAS, "").replace(NOT, "");
+	if (!reaches(subject)) return [];
+
+	const line = source.slice(0, rule.start).split("\n").length;
+	const whole = DRAWN_PART.test(subject);
+	return rule.block.children
+		.filter((child) => child.type === "Declaration")
+		.filter((declaration) => whole || LOOK.has(declaration.property))
+		.map(
+			(declaration) =>
+				`${selector} sets ${declaration.property} at line ${line}`,
+		);
+}
+
+/** A `<style>` rule that sets how a primitive's own element looks, reached
+ *  through `:global()`. The caller's rule is unlayered and beats the
+ *  primitive's utilities, so the primitive's states stop showing: a busy field
+ *  that keeps its strong text never greys (docs/design-system.md, Primitives). */
+function restyledPrimitives(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	if (!ast.css) return [];
+
+	return descendants(ast.css, "Rule")
+		.filter(isRule)
+		.flatMap((rule) =>
+			restyles(source, rule, (subject) =>
+				[...subject.matchAll(GLOBAL)].some(([, inner]) =>
+					PRIMITIVE_ELEMENT.test(inner),
+				),
+			),
+		);
+}
+
+/** A global stylesheet's rule that sets how a primitive's element looks from
+ *  outside a layer. Tailwind layers the primitive's utilities, and an unlayered
+ *  rule beats every layered one, so a disabled field would keep its placeholder
+ *  in the enabled color. Under `@layer base` the same rule is a default the
+ *  utilities override. */
+function unlayeredRestyles(css: string): string[] {
+	const found: string[] = [];
+	const visit = (
+		nodes: (AST.CSS.Rule | AST.CSS.Atrule | AST.CSS.Declaration)[],
+	) => {
+		for (const node of nodes) {
+			if (node.type === "Rule") {
+				found.push(
+					...restyles(css, node, (subject) => PRIMITIVE_ELEMENT.test(subject)),
+				);
+				visit(node.block.children);
+			} else if (
+				node.type === "Atrule" &&
+				node.name !== "layer" &&
+				node.block
+			) {
+				visit(node.block.children);
+			}
+		}
+	};
+
+	visit(parseCss(css).children);
+	return found;
 }
 
 const STEP = /^text-(caption|small|callout|body|title|display)$/;
@@ -733,15 +856,37 @@ describe("markup classes", () => {
 			'<input type="password"> at line 1',
 		],
 		["<input type={kind}>", "<input type={…}> at line 1"],
-	])("finds %s, a text field drawn outside a primitive", (markup, offence) => {
-		expect(rawControls(markup)).toEqual([offence]);
-	});
+		["<input type>", '<input type=""> at line 1'],
+		['<input type="">', '<input type=""> at line 1'],
+		['<input type="Text">', '<input type="Text"> at line 1'],
+		['<input type="number">', '<input type="number"> at line 1'],
+		['<input type="date">', '<input type="date"> at line 1'],
+		['<input type="submit">', '<input type="submit"> at line 1'],
+		['<input type="frob">', '<input type="frob"> at line 1'],
+		[
+			'<svelte:element this="textarea"></svelte:element>',
+			'<svelte:element this="textarea"> at line 1',
+		],
+		[
+			'<svelte:element this="input"></svelte:element>',
+			'<svelte:element this="input"> at line 1',
+		],
+	])(
+		"finds %s, a field or button drawn outside a primitive",
+		(markup, offence) => {
+			expect(rawControls(markup)).toEqual([offence]);
+		},
+	);
 
 	it.each([
 		'<div role="menu"></div>',
 		'<svelte:element this="div"></svelte:element>',
 		"<Row role={role} />",
 		'<input type="checkbox">',
+		'<input type="RADIO">',
+		'<input type="range">',
+		'<input type="hidden">',
+		'<svelte:element this="input" type="checkbox"></svelte:element>',
 		"<TextField />",
 	])("leaves %s, which is no control", (markup) => {
 		expect(rawControls(markup)).toEqual([]);
@@ -762,6 +907,94 @@ describe("markup classes", () => {
 		"%s draws a control through a primitive from src/lib/ui, not a raw <button>, text field, role or <svelte:element> (docs/design-system.md, Primitives)",
 		(file) => {
 			expect(rawControls(readFileSync(join(root, file), "utf8"))).toEqual([]);
+		},
+	);
+
+	it.each([
+		[
+			"<style>\n.a > :global(textarea) { color: red; }\n</style>",
+			".a > :global(textarea) sets color at line 2",
+		],
+		[
+			"<style>\n.a :global(input) {\n\tfont-size: 1px;\n\tline-height: 2;\n}\n</style>",
+			[
+				".a :global(input) sets font-size at line 2",
+				".a :global(input) sets line-height at line 2",
+			],
+		],
+		[
+			"<style>\n.a > :global(textarea)::placeholder { opacity: 1; }\n</style>",
+			".a > :global(textarea)::placeholder sets opacity at line 2",
+		],
+		[
+			"<style>\n@media (forced-colors: none) {\n\t.a > :global(textarea[data-p]) { caret-color: red; }\n}\n</style>",
+			".a > :global(textarea[data-p]) sets caret-color at line 3",
+		],
+		[
+			"<style>\n.a > :global(button) { box-shadow: none; }\n</style>",
+			".a > :global(button) sets box-shadow at line 2",
+		],
+	])(
+		"finds %s, a rule restyling what a primitive draws",
+		(markup, offences) => {
+			expect(restyledPrimitives(markup)).toEqual([offences].flat());
+		},
+	);
+
+	it.each([
+		"<style>\n.a > :global(textarea) { max-height: 60vh; grid-area: 1 / 1; padding: 0; }\n</style>",
+		"<style>\n.a:has(:global(input)) { color: red; }\n</style>",
+		"<style>\n.a :global(p) { color: red; }\n</style>",
+		"<style>\n.a { color: red; }\n</style>",
+		"<p>No style</p>",
+	])("leaves %s, which places a box or styles its own", (markup) => {
+		expect(restyledPrimitives(markup)).toEqual([]);
+	});
+
+	it.each(components.filter((file) => !file.startsWith(PRIMITIVES)))(
+		"%s places and sizes a primitive's element but leaves how it looks to the primitive (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(
+				restyledPrimitives(readFileSync(join(root, file), "utf8")),
+			).toEqual([]);
+		},
+	);
+
+	it.each([
+		[
+			"input::placeholder,\ntextarea::placeholder {\n\topacity: 1;\n}",
+			"input::placeholder, textarea::placeholder sets opacity at line 1",
+		],
+		[
+			"@media (forced-colors: none) {\n\ttextarea { font-size: 1px; }\n}",
+			"textarea sets font-size at line 2",
+		],
+	])(
+		"finds %s, a global rule outside a layer restyling what a primitive draws",
+		(css, offence) => {
+			expect(unlayeredRestyles(css)).toEqual([offence]);
+		},
+	);
+
+	it.each([
+		"@layer base {\n\tinput::placeholder { color: red; }\n}",
+		":where(.a :not(input, textarea))::selection { color: red; }",
+		'.md li input[type="checkbox"] { margin-right: 1px; }',
+		'.md li:has(> input[type="checkbox"]) { list-style: none; }',
+		".a { color: red; }",
+	])(
+		"leaves %s, a default under the utilities or no primitive's look",
+		(css) => {
+			expect(unlayeredRestyles(css)).toEqual([]);
+		},
+	);
+
+	it.each(files(root, ".css").map((file) => relative(root, file)))(
+		"%s styles a primitive's element only from a layer, under the primitive's utilities (docs/design-system.md, Primitives)",
+		(file) => {
+			expect(unlayeredRestyles(readFileSync(join(root, file), "utf8"))).toEqual(
+				[],
+			);
 		},
 	);
 

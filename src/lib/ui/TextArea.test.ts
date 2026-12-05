@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createAttachmentKey } from "svelte/attachments";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import TextArea from "./TextArea.svelte";
 
 describe("TextArea", () => {
@@ -52,8 +52,17 @@ describe("TextArea", () => {
 		render(TextArea, { props: { "aria-label": "Body", disabled: true } });
 
 		const field = screen.getByRole("textbox");
-		expect(field).toHaveClass("disabled:text-text-disabled");
+		expect(field).toHaveClass(
+			"disabled:text-text-disabled",
+			"disabled:placeholder:text-text-disabled",
+		);
 		expect(field.className).not.toMatch(/opacity/);
+	});
+
+	it("is the box its caller lays out, with no wrapper around it", () => {
+		const { container } = render(TextArea, { props: { "aria-label": "Body" } });
+
+		expect(container.firstElementChild).toBe(screen.getByRole("textbox"));
 	});
 
 	it("hands its other attributes and events to the textarea", () => {
@@ -87,6 +96,43 @@ describe("TextArea", () => {
 		expect(attached).toEqual([screen.getByRole("textbox")]);
 	});
 
+	it("binds its textarea to a ref", () => {
+		let ref: HTMLTextAreaElement | null | undefined;
+
+		render(TextArea, {
+			props: {
+				"aria-label": "Body",
+				get ref() {
+					return ref;
+				},
+				set ref(element) {
+					ref = element;
+				},
+			},
+		});
+
+		expect(ref).toBe(screen.getByRole("textbox"));
+	});
+
+	it("clears its ref once the textarea is gone", () => {
+		let ref: HTMLTextAreaElement | null | undefined;
+		const { unmount } = render(TextArea, {
+			props: {
+				"aria-label": "Body",
+				get ref() {
+					return ref;
+				},
+				set ref(element) {
+					ref = element;
+				},
+			},
+		});
+
+		unmount();
+
+		expect(ref).toBeNull();
+	});
+
 	describe("filling its box", () => {
 		it("takes the height its caller gives it and no resize handle", () => {
 			render(TextArea, { props: { "aria-label": "Body", fill: true } });
@@ -113,18 +159,49 @@ describe("TextArea", () => {
 	});
 
 	describe("as code", () => {
-		it("sets its text in the mono face on the code leading, over its caller's surface", () => {
+		beforeEach(() => {
+			document.documentElement.style.setProperty(
+				"--color-text",
+				"rgb(1, 2, 3)",
+			);
+		});
+
+		afterEach(() => {
+			document.documentElement.style.removeProperty("--color-text");
+		});
+
+		it("runs over its caller's surface with no frame or handle", () => {
 			render(TextArea, { props: { "aria-label": "Output", variant: "code" } });
 
 			const field = screen.getByRole("textbox");
-			expect(field).toHaveClass(
-				"font-mono",
-				"text-callout",
-				"leading-code",
-				"bg-transparent",
-				"resize-none",
-			);
+			expect(field).toHaveClass("bg-transparent", "resize-none");
 			expect(field).not.toHaveClass("shadow-field");
+		});
+
+		it("takes its face, size and leading from the pane it fills", () => {
+			render(TextArea, { props: { "aria-label": "Output", variant: "code" } });
+
+			expect(screen.getByRole("textbox").className).not.toMatch(
+				/\b(font-|leading-|text-(callout|body|small|title)\b)/,
+			);
+		});
+
+		it("hides its own text and keeps its caret over text its caller paints", () => {
+			render(TextArea, {
+				props: { "aria-label": "Output", variant: "code", painted: true },
+			});
+
+			const field = getComputedStyle(screen.getByRole("textbox"));
+			expect(field.color).toBe("rgba(0, 0, 0, 0)");
+			expect(field.caretColor).toBe("rgb(1, 2, 3)");
+		});
+
+		it("shows its own text unless its caller paints it", () => {
+			render(TextArea, { props: { "aria-label": "Output", variant: "code" } });
+
+			expect(getComputedStyle(screen.getByRole("textbox")).color).not.toBe(
+				"rgba(0, 0, 0, 0)",
+			);
 		});
 
 		it("rings its focus inside its edges, since it runs to them", () => {

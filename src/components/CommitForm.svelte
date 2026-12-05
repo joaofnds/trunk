@@ -35,7 +35,7 @@ let {
 
 let subjectError = $state("");
 let stagedError = $state("");
-let subjectInput = $state<HTMLInputElement>();
+let subjectInput = $state<HTMLInputElement | null>(null);
 let subjectFocused = $state(false);
 // Commit and Stash both edit the draft, as getSubject says; Amend edits HEAD's message.
 const draftSummaryFocused = $derived(
@@ -339,9 +339,7 @@ function submitOnClick(e: MouseEvent) {
 		<TextField
 			data-testid="commit-form-subject"
 			size="lg"
-			{@attach (el: HTMLInputElement) => {
-				subjectInput = el;
-			}}
+			bind:ref={subjectInput}
 			bind:value={getSubject, setSubject}
 			onfocus={() => (subjectFocused = true)}
 			onblur={() => (subjectFocused = false)}

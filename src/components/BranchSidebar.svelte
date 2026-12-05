@@ -133,7 +133,7 @@ let refs = $state<RefsResponse | null>(null);
 let loading = $state(false);
 let loadSeq = 0;
 let search = $state("");
-let searchInput: HTMLInputElement;
+let searchInput = $state<HTMLInputElement | null>(null);
 const query = $derived(search.toLowerCase());
 let checkingOutBranch = $state<{
 	kind: "local" | "remote";
@@ -148,7 +148,7 @@ let showStashForm = $state(false);
 let stashName = $state("");
 let showCreateInput = $state(false);
 let newBranchName = $state("");
-let createInput = $state<HTMLInputElement>();
+let createInput = $state<HTMLInputElement | null>(null);
 let visibility = $state.raw<RefVisibility>(EVERYTHING_VISIBLE);
 
 /** The full ref name for a local branch the sidebar lists by short name. */
@@ -807,8 +807,8 @@ registerUpdateBlocker(() =>
 <aside
 	data-testid="branch-sidebar"
 	use:filterShortcut={() => {
-		searchInput.focus();
-		searchInput.select();
+		searchInput?.focus();
+		searchInput?.select();
 	}}
 	class="w-full min-w-0 bg-surface flex flex-col overflow-hidden"
 >
@@ -819,9 +819,7 @@ registerUpdateBlocker(() =>
 			placeholder="Filter"
 			aria-label="Filter branches, tags, stashes"
 			aria-keyshortcuts="/"
-			{@attach (el: HTMLInputElement) => {
-				searchInput = el;
-			}}
+			bind:ref={searchInput}
 			onkeydown={(event) => {
 				if (event.key === "Escape" && search && !event.isComposing) {
 					event.preventDefault();
@@ -866,9 +864,7 @@ registerUpdateBlocker(() =>
 							size="lg"
 							placeholder="New branch name"
 							bind:value={newBranchName}
-							{@attach (el: HTMLInputElement) => {
-								createInput = el;
-							}}
+							bind:ref={createInput}
 							{@attach autoFocus}
 							onkeydown={(e) => {
 								if (e.key === "Enter") handleCreateBranch();

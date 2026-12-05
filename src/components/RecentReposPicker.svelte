@@ -27,7 +27,7 @@ let recents = $state<RecentRepo[]>([]);
 let resolvedPaths = $state<Record<string, string>>({});
 let highlightedIdx = $state(0);
 let loading = $state(false);
-let inputEl: HTMLInputElement | undefined = $state();
+let inputEl = $state<HTMLInputElement | null>(null);
 let listEl: HTMLDivElement | undefined = $state();
 
 const filtered = $derived(filterRecents(recents, query));
@@ -111,9 +111,7 @@ function handleKeydown(e: KeyboardEvent) {
 	<Dialog variant="palette" title="Open a recent repository" oncancel={onclose}>
 		<TextField
 			variant="palette"
-			{@attach (el: HTMLInputElement) => {
-				inputEl = el;
-			}}
+			bind:ref={inputEl}
 			bind:value={query}
 			onkeydown={handleKeydown}
 			aria-label="Search recent repositories"

@@ -265,9 +265,7 @@ function onpaste(event: ClipboardEvent) {
 	<div class="comment-editor-grow" data-value={text} hidden={preview !== null}>
 		<TextArea
 			variant="bare"
-			{@attach (el: HTMLTextAreaElement) => {
-				field = el;
-			}}
+			bind:ref={field}
 			bind:value={text}
 			aria-label={label}
 			{...fieldHint}
@@ -344,6 +342,13 @@ function onpaste(event: ClipboardEvent) {
 	overflow: hidden;
 }
 
+/* The frame is its field's, so it wears the field's ring while the field has
+   the focus. */
+.comment-editor-framed:has(:global(textarea:focus-visible)) {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -1px;
+}
+
 .comment-editor-fill {
 	flex: 1 1 0;
 	min-height: 0;
@@ -358,6 +363,10 @@ function onpaste(event: ClipboardEvent) {
    which the field scrolls. */
 .comment-editor-grow {
 	display: grid;
+	color: var(--color-text-strong);
+	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: var(--leading-prose);
 }
 
 .comment-editor-grow[hidden] {
@@ -398,18 +407,10 @@ function onpaste(event: ClipboardEvent) {
 	max-height: calc(75 * var(--u));
 	padding: var(--space-2) var(--space-3);
 	border: none;
-	font-family: var(--font-sans);
-	font-size: var(--text-body);
-	line-height: var(--leading-prose);
 }
 
 .comment-editor-grow > :global(textarea) {
 	overflow-y: auto;
-	color: var(--color-text-strong);
-}
-
-.comment-editor-grow > :global(textarea)::placeholder {
-	color: var(--color-text-subtle);
 }
 
 .comment-editor-fill .comment-editor-grow {

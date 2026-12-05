@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchBar from "./SearchBar.svelte";
 import "../__tests__/helpers/tauri-mock";
+
+function barOf(field: HTMLElement): Element {
+	const bar = field.closest("search");
+	if (!bar) throw new Error("the field sits in no search bar");
+	return bar;
+}
 
 describe("SearchBar", () => {
 	const defaultProps = {
@@ -111,5 +117,39 @@ describe("SearchBar", () => {
 		).toBeDisabled();
 		expect(screen.getByRole("button", { name: "Next match" })).toBeDisabled();
 		expect(screen.getByRole("button", { name: "Close search" })).toBeEnabled();
+	});
+
+	describe("as the frame of its field", () => {
+		beforeEach(() => {
+			document.documentElement.style.setProperty(
+				"--color-accent",
+				"rgb(4, 5, 6)",
+			);
+		});
+
+		afterEach(() => {
+			document.documentElement.style.removeProperty("--color-accent");
+		});
+
+		it("rings itself in the accent while its field has the focus", () => {
+			render(SearchBar, { props: defaultProps });
+
+			const field = screen.getByPlaceholderText(/Search commits/);
+			field.focus();
+
+			const bar = getComputedStyle(barOf(field));
+			expect(bar.outlineStyle).toBe("solid");
+			expect(bar.outlineColor).toBe("rgb(4, 5, 6)");
+		});
+
+		it("drops the ring once the focus leaves", () => {
+			render(SearchBar, { props: defaultProps });
+			const field = screen.getByPlaceholderText(/Search commits/);
+			field.focus();
+
+			field.blur();
+
+			expect(getComputedStyle(barOf(field)).outlineStyle).not.toBe("solid");
+		});
 	});
 });

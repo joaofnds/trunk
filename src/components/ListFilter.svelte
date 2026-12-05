@@ -15,7 +15,7 @@ let {
 	open?: boolean;
 } = $props();
 
-let input = $state<HTMLInputElement>();
+let input = $state<HTMLInputElement | null>(null);
 let host: HTMLElement;
 let opener: HTMLElement | null = null;
 
@@ -64,9 +64,7 @@ export function handleKeydown(event: KeyboardEvent) {
 	{#if open}
 		<TextField
 			size="sm"
-			{@attach (el: HTMLInputElement) => {
-				input = el;
-			}}
+			bind:ref={input}
 			bind:value={query}
 			aria-label={label}
 			placeholder={`${label}…`}

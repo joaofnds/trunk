@@ -41,7 +41,7 @@ let selectedIndex = $state(0);
 let rowHeight = $state(0);
 let viewportHeight = $state(0);
 let scrollTop = $state(0);
-let inputEl: HTMLInputElement | undefined;
+let inputEl = $state<HTMLInputElement | null>(null);
 let listEl: HTMLDivElement | undefined;
 let rowProbe: HTMLDivElement | undefined;
 
@@ -222,13 +222,11 @@ function rowLabel(file: TrackedFile): string {
 </script>
 
 <Dialog variant="palette" title="Comment on a file" oncancel={cancel}>
+	<!-- biome-ignore lint/a11y/useAriaActivedescendantWithTabindex: TextField renders a native input, which is tabbable already. -->
 	<TextField
 		variant="palette"
-		{@attach (el: HTMLInputElement) => {
-			inputEl = el;
-		}}
+		bind:ref={inputEl}
 		role="combobox"
-		tabindex={0}
 		aria-expanded={matches.length > 0}
 		aria-controls={listId}
 		aria-autocomplete="list"

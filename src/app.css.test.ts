@@ -177,7 +177,7 @@ describe("tokens.css lengths", () => {
 	]);
 
 	/** Every `--token: value;` in `:root`, including the ones biome wraps across
-	 *  lines. Matching only single-line declarations left `--counter-gutter` and
+	 *  lines. Matching only single-line declarations left `--field-mark-gutter` and
 	 *  `--dialog-drop` outside every guard here — whether a token was checked came
 	 *  down to whether its line was long enough for the formatter to break it.
 	 *  Whitespace inside the value is collapsed so a wrapped calc() compares the
