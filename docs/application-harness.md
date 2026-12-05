@@ -454,8 +454,10 @@ background work: future polls do not keep an interaction unsettled. The driver
 advances through foreground deadlines, firing any background deadline reached
 along the way. No wall-clock window outlasts it, so a test advances it deliberately:
 
-- `app.elapse()` waits for foreground work to be armed and fires it. Use it after a gesture that
-  produces one `repo-changed` emit.
+- `app.elapse()` fires the foreground deadlines armed so far. Use it after a gesture that
+  produces one `repo-changed` emit. A reader that finished 200 ms or more of virtual time ago
+  starts at once and arms nothing, so there may be nothing to fire, and the assertion after it
+  waits on the state it expects.
 - `app.advanceBy(ms)` advances virtual time and fires only deadlines reached in that span.
   Use it to distinguish a fixed deadline from a trailing debounce.
 - `app.elapseUntil(description, condition)` waits for `condition`, advancing through foreground deadlines.

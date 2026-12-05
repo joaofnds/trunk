@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../../src/lib/checkout.js";
+import { REPO_CHANGE_DELAY_MS } from "../../src/lib/coalesced-task.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -120,7 +121,7 @@ describe("the application", () => {
 		await app.repo.open();
 		writeFileSync(join(app.repo.path, "b.txt"), "b");
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 		await app.staging.open();
 		await app.staging.stageEverything();
 
@@ -132,6 +133,24 @@ describe("the application", () => {
 				return rows[0] === "Add b" ? rows : null;
 			}),
 		).resolves.toEqual(["Add b", "First"]);
+	});
+
+	it("reads a change that comes after a quiet spell, which arms no deadline", async () => {
+		const app = await setup({ repo: ONE_COMMIT });
+		await app.repo.open();
+		await app.settled();
+		app.advanceBy(REPO_CHANGE_DELAY_MS);
+		writeFileSync(join(app.repo.path, "b.txt"), "b");
+
+		await app.events.externalChange(app.repo.path);
+		app.elapse();
+
+		await expect(
+			waitFor("the working-tree row", () => {
+				const rows = app.repo.commitRows();
+				return rows.length > 1 ? rows : null;
+			}),
+		).resolves.toEqual([`${WIP_PLACEHOLDER} A 1`, "First"]);
 	});
 
 	it("ignores a change to a repository it does not have open", async () => {

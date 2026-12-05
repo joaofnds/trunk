@@ -599,7 +599,7 @@ describe("the rendered markdown diff", () => {
 		await app.settled();
 
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 		flushSync();
 
 		// The refetch's reply needs a host round trip, which has not happened
@@ -623,7 +623,7 @@ describe("the rendered markdown diff", () => {
 		const before = renders(app);
 
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 		await app.settled();
 
 		// Two fixed revs: nothing written to the repo can change this diff, so
@@ -674,7 +674,7 @@ describe("the rendered markdown diff", () => {
 		const before = renders(app);
 
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 		await app.settled();
 
 		// The working tree is what changed on disk, so this diff can differ from

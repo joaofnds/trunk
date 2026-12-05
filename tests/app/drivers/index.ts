@@ -444,15 +444,14 @@ export class AppDriver {
 	}
 
 	/**
-	 * Runs the application's scheduled work: waits for a timer to be armed, then
-	 * fires it. What the callback goes on to do is still asynchronous, so the
-	 * assertion after this waits on the state it expects.
+	 * Runs the application's scheduled work: fires every foreground timer armed
+	 * so far. A `repo-changed` emit arms one only for a reader that finished less
+	 * than `REPO_CHANGE_DELAY_MS` of virtual time ago, and starts every other
+	 * reader at once, so there can be nothing to fire. What the work goes on to
+	 * do is still asynchronous, so the assertion after this waits on the state
+	 * it expects.
 	 */
-	async elapse(): Promise<void> {
-		await waitFor("a timer to be armed", () =>
-			this.scheduler.pendingForeground > 0 ? true : null,
-		);
-
+	elapse(): void {
 		this.scheduler.flushForeground();
 	}
 

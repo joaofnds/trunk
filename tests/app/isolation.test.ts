@@ -37,7 +37,7 @@ describe("each test", () => {
 		await app.repo.open();
 		writeFileSync(join(app.repo.path, "b.txt"), "b");
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 		await app.staging.open();
 		await app.staging.stageEverything();
 

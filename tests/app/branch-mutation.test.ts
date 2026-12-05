@@ -198,7 +198,7 @@ describe("branch mutation", () => {
 		await app.repo.open();
 		writeFileSync(join(app.repo.path, "c1.txt"), "edited");
 		await app.events.externalChange(app.repo.path);
-		await app.elapse();
+		app.elapse();
 
 		await app.branches.create("feature");
 
