@@ -15,7 +15,7 @@ export function aSharingState(
 		stopped: null,
 		canTurnOn: true,
 		canTurnOff: false,
-		machine: { name: "delta", tailnetName: "delta.tail1234.ts.net" },
+		machine: { name: "delta" },
 		cutAfterSeconds: 30,
 		...changes,
 	};

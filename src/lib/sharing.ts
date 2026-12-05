@@ -34,8 +34,6 @@ export interface SharingState {
 export interface SharingMachine {
 	/** The first label of its name on the tailnet, or its host name off one. */
 	readonly name: string;
-	/** The name another machine opens it by, when Tailscale says it. */
-	readonly tailnetName: string | null;
 }
 
 export interface TurnedOff {

@@ -108,9 +108,6 @@ pub enum Kind {
 pub struct Machine {
     /// The first label of its name on the tailnet, or its host name off a tailnet.
     pub name: String,
-    /// The name another machine opens it by, `delta.tail1234.ts.net`, when Tailscale
-    /// says it.
-    pub tailnet_name: Option<String>,
 }
 
 impl Machine {
@@ -127,7 +124,7 @@ impl Machine {
             .or_else(host_name)
             .filter(|name| !name.is_empty())?;
 
-        Some(Self { name, tailnet_name })
+        Some(Self { name })
     }
 }
 
@@ -1357,7 +1354,6 @@ mod tests {
             state.machine,
             Some(Machine {
                 name: "delta".into(),
-                tailnet_name: Some("delta.tail1234.ts.net".into()),
             })
         );
     }
@@ -1376,7 +1372,6 @@ mod tests {
             state.machine,
             Some(Machine {
                 name: HOST_NAME.into(),
-                tailnet_name: None,
             })
         );
     }
