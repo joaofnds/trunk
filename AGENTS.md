@@ -13,6 +13,7 @@ instead of the pinned one.
 just              # List all recipes
 just dev          # Vite dev + Tauri watch (no .app bundle, so your screen tools cannot see it)
 just dev-app      # Debug .app you can drive and screenshot (docs/build-environment.md)
+just tui          # Run the terminal app (src-tauri/tui) on a repository, the current directory when none is named
 just build        # Production build
 just quick        # Static only: fmt, biome, svelte-check (~3s)
 just fix          # Write Biome's fixes, in place of `biome check --write`, which breaks Svelte markup
