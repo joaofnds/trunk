@@ -7,7 +7,7 @@ lanes, colours and rails match the desktop app's.
 ## Run it
 
 ```bash
-mise exec -- cargo run -- /path/to/repo   # defaults to the current directory
+mise exec -- just tui /path/to/repo   # defaults to the current directory
 ```
 
 The terminal needs truecolor (24-bit) support and a font with the box-drawing characters.
@@ -44,18 +44,13 @@ A conflicted file's diff shows it against HEAD, conflict markers and all.
 To see one frame without a terminal, as text or as HTML:
 
 ```bash
-mise exec -- cargo run --example frame -- /path/to/repo 132 44 text
+mise exec -- cargo run --manifest-path src-tauri/Cargo.toml -p trunk-tui --example frame -- /path/to/repo 132 44 text
 ```
 
 ## Build
 
-`trunk-git` is a git dependency on a local clone of the trunk repository, pinned to one
-commit, so this builds only on a machine with that clone at the path in `Cargo.toml`.
-
-```bash
-mise run check   # cargo fmt --check, clippy, and the tests
-```
-
-The check runs the tests without `HOME` or `XDG_CONFIG_HOME`, so your global git
-configuration, an excludes file or a `core.editor`, cannot change what they see. A plain
-`cargo test` reads it, and can fail for that reason alone.
+The app is a member of Trunk's Cargo workspace, so Trunk's checks cover it: `just rust`
+for the Rust side, `just check` for everything. Those run the tests with `HOME` at a path
+that does not exist and no `XDG_CONFIG_HOME`, so your global git configuration, an
+excludes file or a `core.editor`, cannot change what they see. A plain `cargo test` or
+`cargo nextest run` reads it, and can fail for that reason alone.

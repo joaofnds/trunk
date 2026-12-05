@@ -5,10 +5,69 @@ conversation, code, tests, cards and docs. Read it when you start; add a term wh
 learn one. A definition a card's acceptance criteria depend on is also inlined on the
 card; this file is the shared reference, not hidden required context.
 
+## Repository
+
+**SHA**: the hash that names a commit, written as 40 hex digits. Its first few digits
+name the commit too, as long as no other commit starts with them.
+
+**Ref**: a name pointing at a commit: a local branch, a remote-tracking branch, a tag, or
+a stash entry.
+
+**HEAD**: the commit, and usually the branch, that is checked out.
+
+**Head chain**: the commits reachable from HEAD by first parents. The WIP row sits above
+the first of them.
+
+**Working tree**: the checked-out files a person edits. A repository can have more than
+one, as the Worktrees section below describes.
+
+**Git directory**: where git keeps the repository's history and bookkeeping, `.git` in
+the working tree for the main worktree. A linked worktree's is private to it, inside
+the main worktree's, and shares that **common directory** with it.
+
+**Index**: the next commit as staged so far, kept in the git directory. Git takes
+`index.lock` while it writes the index, so a lock present means a checkout, a rebase or
+a commit is halfway through.
+
+**Unstaged change**: what the working tree holds that the index does not, an untracked
+file among them. A file changed again after it was staged has a staged change and an
+unstaged one.
+
+**Stage**: copy a file as the working tree holds it into the index, so its unstaged
+change becomes a staged one. Staging a file the working tree no longer has stages its
+deletion.
+
+**Unstage**: put a file's index entry back as HEAD holds it, so its staged change becomes
+an unstaged one again. A file HEAD does not have leaves the index and stays in the
+working tree, untracked.
+
+**Conflicted file**: a file a merge, rebase or cherry-pick could not combine. The index
+holds its versions apart until it is resolved, and the working tree holds it with
+conflict markers around each conflict, so it is neither staged nor unstaged.
+
+**Ignored path**: a working-tree path a `.gitignore` rule matches and the index does not
+track. Changes to it change nothing git shows.
+
+**Stash**: a saved set of uncommitted changes, kept as a commit off to the side of the
+history it was taken from.
+
+**Merge**: a commit with more than one parent.
+
+**Fork**: the point where two lines of history part, seen from the newer side: a commit
+whose parent sits in another lane.
+
+**WIP row**: the row drawn above the head chain when the working tree has uncommitted
+changes. It stands for a commit that does not exist yet.
+
+**Editor**: the program git opens for a person to write text in, such as a commit
+message. Git takes the first one set of `GIT_EDITOR`, `core.editor`, `VISUAL` and
+`EDITOR`, and `vi` when none is (git-var(1)).
+
 ## Commit graph
 
 **Lane** — a vertical swimlane in the graph column, identified by an integer column index
-(0 = leftmost). One lane holds at most one chain at any given row.
+(0 = leftmost). One lane holds at most one chain at any given row. The terminal app draws
+a lane two cells wide.
 
 **HEAD lane** — the lane holding the checked-out commit. Trunk reserves column 0 for it.
 
@@ -24,6 +83,12 @@ is owned by that tag, which is how a line whose branch was deleted keeps a name.
 **Rail** — the drawn line connecting a commit to its parent in the graph column. A rail
 runs down a lane and curves across to another when the parent sits in a different one. The
 dot marks the commit; the rail is what joins one dot to the next.
+
+**Node**: the dot on a commit's row in its lane: filled for a commit, hollow for a merge, a
+square for a stash, a dotted circle for the WIP row.
+
+**Pill**: the label naming a commit's refs on its row, coloured by the lane of the commit it
+names.
 
 **Graph pan** — the horizontal offset that scrolls the graph column through lanes too far
 right to fit in it, so no lane is unreachable when the column is narrow. Rails move with it
@@ -268,7 +333,8 @@ full-file (TRUNK-154.3) and offers no content-mode toggle (TRUNK-201).
 **Hunk**: one run of changed lines in a file's diff, with the unchanged lines around it for
 context. A hunk action (staging, unstaging or discarding a hunk or some of its lines) acts on
 the hunk as the view showed it. When the file has changed since and no longer holds that
-hunk, the action changes nothing and the diff reloads to show the file as it is (TRUNK-458).
+hunk, the action changes nothing and the diff reloads to show the file as it is (TRUNK-458). Staging or
+unstaging a hunk moves its lines alone and leaves the file's other hunks where they were.
 
 **Old path** — where a renamed file came from, carried on every file diff as `old_path`
 and null for every other status (TRUNK-82). Rename pairing runs over the whole tree

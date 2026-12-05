@@ -35,6 +35,12 @@ default:
 dev: target-sweep
     bun run tauri dev -c tauri.dev.conf.json
 
+# Run the terminal app on a repository, the current directory when none is named (`just tui ~/code/repo`)
+[no-cd]
+[positional-arguments]
+tui *repository: target-sweep
+    cargo run --manifest-path {{justfile_directory() / manifest}} -p trunk-tui -- "$@"
+
 # Build and launch the Trunk Dev .app bundle under the dev identifier (docs/build-environment.md)
 dev-app: target-sweep
     #!/usr/bin/env bash

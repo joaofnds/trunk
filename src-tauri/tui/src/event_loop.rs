@@ -2,7 +2,7 @@
 //! again when it changed, and draw.
 //!
 //! `main` keeps only the waiting, so a test drives each wake. The decision record
-//! `docs/decisions/2026-12-04-live-refresh-and-the-event-loop.md` says why the loop waits
+//! `docs/decisions/2026-12-04-terminal-app-live-refresh-and-event-loop.md` says why the loop waits
 //! as it does.
 
 use std::io;

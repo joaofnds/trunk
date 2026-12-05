@@ -6,20 +6,20 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "e204c85f423f907f32623ff1c48ce85a0f3dee8e" }
-trunk-watch = { git = "file:///Users/joaofnds/code/trunk", rev = "e204c85f423f907f32623ff1c48ce85a0f3dee8e" }
-git2 = "0.21"
+trunk-git = { path = "../git" }
+trunk-watch = { path = "../watch" }
+git2 = { workspace = true }
 ratatui = "0.30"
 rustix = { version = "1", features = ["event", "stdio", "termios"] }
 signal-hook = { version = "0.3", default-features = false }
 unicode-segmentation = "1.13"
-notify = "8.2"
+notify = { workspace = true }
 crossterm = { version = "0.29", default-features = false, features = ["event-stream"] }
 futures-core = { version = "0.3", default-features = false }
 
 [dev-dependencies]
-trunk-git = { git = "file:///Users/joaofnds/code/trunk", rev = "e204c85f423f907f32623ff1c48ce85a0f3dee8e", features = ["test-util"] }
-tempfile = "3"
+trunk-git = { path = "../git", features = ["test-util"] }
+tempfile = { workspace = true }
 pty-process = "0.5"
 rustix = { version = "1", features = ["process", "termios"] }
 

@@ -154,7 +154,7 @@ harness = false
 workspace = true
 
 [workspace]
-members = ["fixtures", "git", "review", "update-release", "watch"]
+members = ["fixtures", "git", "review", "tui", "update-release", "watch"]
 
 [workspace.dependencies]
 git2 = { version = "0.21", features = ["vendored-libgit2", "vendored-openssl", "https", "ssh"] }
