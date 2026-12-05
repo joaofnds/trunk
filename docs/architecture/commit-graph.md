@@ -84,8 +84,8 @@ slices, and review membership hydrates only selected commits in graph order.
 When visibility is empty, the visible source shares the original capture. A nonempty
 visibility filters it before laying out. A new snapshot lays out only the plan for the worktree
 state it observed, since on a deep history one layout costs more than a recapture from memory:
-at 300,000 commits a layout took 170 to 235 ms and a recapture 100 to 120 ms (release build,
-2026-11-18). Once a snapshot is published, `GraphRebuild::publish` lays out the other plan in the
+at 300,000 commits a layout took 153.0 to 172.5 ms and a recapture with the memo held 96.8 to
+104.1 ms (release build, 2026-11-18, E13 in `docs/interaction-performance.md`). Once a snapshot is published, `GraphRebuild::publish` lays out the other plan in the
 background (`lay_out_unobserved_worktree_state`), so the first edit after a commit usually finds
 it ready.
 `with_visibility` preserves the latest worktree observation and lays out its plan without

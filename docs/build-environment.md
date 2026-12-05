@@ -130,8 +130,8 @@ drops below 13.3.
 Symptom: cargo runs sit for minutes with near-zero CPU; hour-long gates. A
 `sample` of a stalled `rustc` shows the time inside `dlopen` →
 `mapSegments` → `fcntl` (kernel code-signature registration), and `syspolicyd`
-accumulates hours of CPU time. Every freshly linked binary — proc-macro dylibs,
-the 25 test binaries, doctest executables — waits on a per-binary Gatekeeper
+accumulates hours of CPU time. Every freshly linked binary (proc-macro dylibs,
+each test binary, doctest executables) waits on a per-binary Gatekeeper
 assessment, and a build produces thousands.
 
 Check: compile and run a throwaway binary; first exec should be ~instant.

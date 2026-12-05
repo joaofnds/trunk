@@ -97,8 +97,8 @@ sleep-based-waits ban is the general form; this is its cost in this suite.)
 
 macOS scans every new executable on its first exec. Measured on this machine: a fresh
 test binary (2.4 MB) took 1.03 s on first exec at 0% CPU and 5 ms on the second; a fresh
-trivial C binary took 271 ms, then 2 ms. `cargo test` after one `src/lib.rs` edit relinks
-all 28 test binaries, so the run phase went 58.3 s on the first pass and 16.9 s on the
+trivial C binary took 271 ms, then 2 ms. `cargo test` after one `src/lib.rs` edit relinked
+all 28 test binaries the crate had then, so the run phase went 58.3 s on the first pass and 16.9 s on the
 second — about 41 s of scan per relink, and it comes back after every Rust edit.
 The fix is verified: the Privacy & Security → Developer Tools exemption removes the scan
 entirely (fresh-binary first exec 277 ms → 2 ms; post-edit `just check` 91.3 s at load ~7

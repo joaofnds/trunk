@@ -181,8 +181,8 @@
 
 ### Primary Request Path: Open Repository
 
-1. User picks repo path via `tauri-plugin-dialog` → `WelcomeScreen.svelte` calls `safeInvoke("open_repo", { path })` (`src/lib/invoke.ts:10`)
-2. Rust `open_repo` command (`src-tauri/src/commands/repo.rs:19`) runs `repository::validate_and_open()`, then calls `graph::snapshot()` in `spawn_blocking`
+1. User picks repo path via `tauri-plugin-dialog` → `WelcomeScreen.svelte` calls its `onopen`, and `App.svelte` calls `safeInvoke("open_repo", { path })` (`safeInvoke` in `src/lib/invoke.ts`)
+2. Rust `open_repo` (`src-tauri/src/commands/repo.rs`) captures the graph through `GraphRebuild::rebuild`, whose closure runs `repository::validate_and_open()` and `OpenRepo::read_graph()` on a blocking thread through `Activity::spawn_blocking`
 3. Graph result cached in `CommitCache`, repo path registered in `RepoState`, then `watch_in_background()` starts the watch on a thread of its own and `open_repo` returns without waiting for it, because registering an FSEvents stream waits on fseventsd and has taken 20 to 36 s while it was busy. It starts under the lock that registers the repository, and `close_repo` stops it under the same lock, so a watch is recorded only if no close or later open of that path came after its start. It registers the worktree and any Git directory outside it with one stream start, reports the whole repository as changed once it is live (it misses anything earlier), and emits `"watch-unavailable"` if it cannot register, which `App.svelte` shows as an error toast while the repository stays open
 4. Frontend receives `Ok(())`, updates `tabs` state in `App.svelte`, renders `RepoView.svelte`
 5. `RepoView` → `CommitGraph` calls `safeInvoke("get_commit_graph", { path, offset: 0 })` → returns first 200 `GraphCommit` rows from cache
@@ -257,7 +257,7 @@ them, and the frontend bound limits the rest. No build-time CPU target is establ
 ### Staging a File
 
 1. User clicks stage button in `StagingPanel.svelte` → calls `safeInvoke("stage_file", { path, filePath })`
-2. Rust `stage_file` (`src-tauri/src/commands/staging.rs`) opens fresh `git2::Repository`, calls `repo.index().add_path()`, writes index
+2. Rust `stage_file` (`src-tauri/src/commands/staging.rs`) takes the repository through `OpenRepos::hold_for_writing` and calls `trunk_git::staging::stage_paths`, which writes the index
 3. Returns `Ok(())` → the watcher emits `repo-changed` naming the written path (or the frontend refreshes directly)
 4. `StagingPanel` re-fetches status; `DiffPanel` re-fetches diff
 
@@ -294,8 +294,10 @@ the fetch runs is not in it.
 
 Cancellation and timeout remain the primary terminal result if restoring earlier
 FETCH_HEAD bytes fails. The report exposes that repair error separately. Cancellation
-starts no later remote. Login-shell PATH initialization runs inside the owned worker, so
-a stuck startup script remains cancellable and bounded by its deadline. Worker input,
+starts no later remote. The parent passes the login shell's PATH to the worker in
+`TRUNK_RESOLVED_PATH` (`fetch_worker::RESOLVED_PATH_VARIABLE`) once the app has resolved it.
+Before then the worker resolves it itself, so a stuck startup script remains cancellable and
+bounded by its deadline. Worker input,
 output and exit-observation failures have distinct
 codes. The deadline covers one remote, including its credential descendants; it is not a
 whole-job budget. Several stalled remotes can therefore hold the reservation for several
@@ -362,7 +364,7 @@ store revision.
 **`TrunkError` (Rust + TypeScript mirror):**
 - Purpose: Typed error transport across IPC boundary
 - Rust: `src-tauri/git/src/error.rs` — `{ code: String, message: String }`, serialized as JSON string (not Tauri's native error type)
-- TypeScript: `src/lib/invoke.ts:5` — `safeInvoke` parses the JSON string back into `TrunkError`
+- TypeScript: `safeInvoke` in `src/lib/invoke.ts` parses the JSON string back into `TrunkError`
 - Pattern: All commands return `Result<T, String>` where `Err` is `serde_json::to_string(&TrunkError{...})`
 
 **`GraphCommit` DTO:**
@@ -381,13 +383,13 @@ store revision.
 - `CommitCache`'s fields are private to `state.rs`. Commands publish through `GraphRebuild` and use named read accessors. Branch helpers build a local `GraphCache` delta through `insert_read`; `rebuild_merging` publishes their worktree under its opening session, publication generation and latest visibility. Input invalidation clears the fresh publication stamp without superseding a capture already in progress, retaining the captured reference identity for checked worktree reuse. Worktree refresh checks refs around a dirtiness observation and selects that state's layout; an epoch raced by a local write is retryable. A capture that observes concurrent input changes is retried; if it remains unstable, the publisher retains the cached graph and preserves the completed command's result. The next refresh can reuse matching history or capture changed refs. Completed commands request frontend reads immediately and reuse checked published revisions; watcher bursts retain their coalescing deadline.
 
 **`RepoState` (path registry):**
-- Purpose: Maps repo path strings to `PathBuf` — proof that a repo is "open"
-- Location: `src-tauri/src/state.rs:8`
+- Purpose: Maps repo path strings to `OpenRepo`, the repository's location and the commits its graph captures have read, as proof that a repo is "open"
+- Location: `RepoState` in `src-tauri/src/state.rs`
 - Note: NEVER stores `git2::Repository` handles (not Sync). Every command opens fresh.
 
 **`safeInvoke`:**
 - Purpose: Single IPC call site that normalizes error handling
-- Location: `src/lib/invoke.ts:10`
+- Location: `safeInvoke` in `src/lib/invoke.ts`
 - Pattern: All frontend→backend calls go through this. Do not call `invoke()` directly.
 
 ## Entry Points
@@ -446,7 +448,7 @@ answers, each in the repository set or the app set.
 - `TrunkError` has a string `code` (e.g., `"not_open"`, `"auth_failure"`, `"dirty_workdir"`) and a human-readable `message`
 - `safeInvoke` on the frontend parses the JSON string back into a typed `TrunkError` object and rethrows
 - Components `catch` the typed error and either show a toast (`showToast(e.message, "error")`) or display inline error state
-- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote.rs:15` which maps stderr substrings to error codes
+- Remote op errors are classified by `classify_git_error()` in `src-tauri/src/commands/remote.rs`, which maps stderr substrings to error codes
 
 ## Cross-Cutting Concerns
 
