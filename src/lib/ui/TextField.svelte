@@ -8,6 +8,12 @@ export type TextFieldType =
 	| "url"
 	| "tel"
 	| "password";
+
+export const FIELD_FRAME = "bg-bg shadow-field rounded";
+export const FIELD_FOCUS =
+	"focus:shadow-field-focus not-read-only:focus:outline-hidden read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent";
+export const FIELD_DISABLED =
+	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
 </script>
 
 <script lang="ts">
@@ -60,12 +66,7 @@ let {
 	...rest
 }: Props = $props();
 
-const FRAME = "bg-bg shadow-field rounded";
-const FOCUS =
-	"focus:shadow-field-focus not-read-only:focus:outline-hidden read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent";
-const DISABLED =
-	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
-const FIELD = `w-full min-w-0 text-callout text-text ${FRAME} ${FOCUS}`;
+const FIELD = `w-full min-w-0 text-callout text-text ${FIELD_FRAME} ${FIELD_FOCUS}`;
 
 const HEIGHTS: Record<TextFieldSize, string> = {
 	sm: "h-control-sm",
@@ -75,7 +76,7 @@ const HEIGHTS: Record<TextFieldSize, string> = {
 
 const VARIANTS: Record<TextFieldVariant, string> = {
 	field: `${FIELD} px-2`,
-	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FRAME} ${FOCUS}`,
+	title: `w-full min-w-0 px-1 text-title font-semibold text-text-strong ${FIELD_FRAME} ${FIELD_FOCUS}`,
 	palette:
 		"shrink-0 w-full px-3 py-2 bg-surface-raised border-b border-border text-body text-text focus:outline-hidden",
 	bare: "w-full min-w-0 bg-transparent focus:outline-hidden",
@@ -106,7 +107,7 @@ const MARK =
 				leading ? "pl-6" : "pl-2",
 				trailing ? "mark-room" : "pr-2",
 				HEIGHTS[size],
-				DISABLED,
+				FIELD_DISABLED,
 			]}
 			bind:value
 			bind:this={ref}
@@ -122,7 +123,11 @@ const MARK =
 {:else}
 	<input
 		{type}
-		class={[VARIANTS[variant], SIZED[variant] ? HEIGHTS[size] : null, DISABLED]}
+		class={[
+			VARIANTS[variant],
+			SIZED[variant] ? HEIGHTS[size] : null,
+			FIELD_DISABLED,
+		]}
 		bind:value
 		bind:this={ref}
 		{...rest}

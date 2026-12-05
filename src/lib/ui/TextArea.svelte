@@ -8,6 +8,7 @@ export const CODE_INSET = "px-2 py-1";
 
 <script lang="ts">
 import type { HTMLTextareaAttributes } from "svelte/elements";
+import { FIELD_DISABLED, FIELD_FOCUS, FIELD_FRAME } from "./TextField.svelte";
 
 type Shared = Omit<HTMLTextareaAttributes, "class" | "style" | "value"> & {
 	value?: string;
@@ -39,16 +40,10 @@ let {
 	...rest
 }: Props = $props();
 
-const DISABLED =
-	"disabled:text-text-disabled disabled:placeholder:text-text-disabled disabled:cursor-default";
-
 /* A code pane sets the face, the size and the leading for every layer it
    stacks, painted text and gutter included, so `code` inherits them. */
 const VARIANTS: Record<TextAreaVariant, string> = {
-	field:
-		"block w-full min-w-0 px-2 py-1 text-callout leading-prose text-text bg-bg shadow-field rounded " +
-		"focus:shadow-field-focus not-read-only:focus:outline-hidden " +
-		"read-only:focus-visible:outline-2 read-only:focus-visible:-outline-offset-1 read-only:focus-visible:outline-accent",
+	field: `block w-full min-w-0 px-2 py-1 text-callout leading-prose text-text ${FIELD_FRAME} ${FIELD_FOCUS}`,
 	bare: "block w-full min-w-0 bg-transparent focus:outline-hidden",
 	code:
 		`block w-full min-w-0 ${CODE_INSET} text-text bg-transparent not-read-only:focus:outline-hidden ` +
@@ -67,7 +62,7 @@ const FILL = "h-full resize-none";
 	class={[
 		VARIANTS[variant],
 		fill ? FILL : RESIZES[variant],
-		DISABLED,
+		FIELD_DISABLED,
 		painted ? "painted" : null,
 	]}
 	bind:value
