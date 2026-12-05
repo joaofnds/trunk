@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import InputDialog from "./InputDialog.svelte";
 import "../__tests__/helpers/tauri-mock";
@@ -134,6 +135,29 @@ describe("InputDialog", () => {
 		await fireEvent.keyDown(input, { key: "Enter" });
 		expect(onsubmit).toHaveBeenCalledWith({ name: "my-branch" });
 	});
+
+	it.each([
+		["a line", false],
+		["several lines", true],
+	] as const)(
+		"opens on its first field when that field takes %s",
+		async (_, multiline) => {
+			render(InputDialog, {
+				props: {
+					...defaultProps,
+					fields: [
+						{ key: "name", label: "Name", multiline },
+						{ key: "note", label: "Note" },
+					],
+				},
+			});
+
+			await tick();
+
+			expect(screen.getByLabelText("Name")).toHaveFocus();
+			expect(screen.getByLabelText("Note")).not.toHaveFocus();
+		},
+	);
 
 	it("names each field by its label", () => {
 		render(InputDialog, { props: defaultProps });

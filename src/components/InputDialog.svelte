@@ -79,16 +79,13 @@ function handleKeydown(e: KeyboardEvent) {
 	}
 }
 
-function autofocus(node: HTMLElement) {
-	node.focus();
-}
 registerUpdateBlocker(
 	() => `Finish or cancel ${title.toLowerCase()} before restarting.`,
 );
 </script>
 
 <Dialog {title} {oncancel}>
-	{#each fields as field, i}
+	{#each fields as field}
 		<div class="mb-3">
 			<label
 				for="input-dialog-{field.key}"
@@ -106,7 +103,6 @@ registerUpdateBlocker(
 					placeholder={field.placeholder ?? ""}
 					bind:value={values[field.key]}
 					onkeydown={handleKeydown}
-					{@attach i === 0 ? autofocus : undefined}
 				/>
 			{:else}
 				<TextField
@@ -114,7 +110,6 @@ registerUpdateBlocker(
 					placeholder={field.placeholder ?? ""}
 					bind:value={values[field.key]}
 					onkeydown={handleKeydown}
-					{@attach i === 0 ? autofocus : undefined}
 				/>
 			{/if}
 		</div>

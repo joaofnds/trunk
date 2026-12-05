@@ -42,6 +42,14 @@ describe("MessageEditor", () => {
 		expect(textarea.value).toBe(defaultText);
 	});
 
+	it("opens on the message, ready to type", async () => {
+		const { ref } = mount();
+
+		ref.open("x");
+
+		expect(await screen.findByRole("textbox")).toHaveFocus();
+	});
+
 	it("resolves with edited text when Save is clicked", async () => {
 		const { ref } = mount();
 

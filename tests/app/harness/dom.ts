@@ -34,12 +34,21 @@ export interface DomOptions {
 	viewportHeight?: number;
 }
 
-function installDialog(): void {
+/** What a browser focuses when a modal opens: the control marked `autofocus`,
+ *  or else the first one that takes focus. */
+const FOCUSABLE =
+	'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]';
+
+export function installDialog(): void {
 	if (typeof HTMLDialogElement === "undefined") return;
 
 	if (typeof HTMLDialogElement.prototype.showModal !== "function") {
 		HTMLDialogElement.prototype.showModal = function showModal() {
 			this.setAttribute("open", "");
+			const control =
+				this.querySelector<HTMLElement>("[autofocus]") ??
+				this.querySelector<HTMLElement>(FOCUSABLE);
+			control?.focus();
 		};
 	}
 	if (typeof HTMLDialogElement.prototype.show !== "function") {

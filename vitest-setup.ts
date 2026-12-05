@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { FakeIntersectionObserver } from "./src/__tests__/helpers/fake-intersection-observer.js";
+import { installDialog } from "./tests/app/harness/dom.js";
 
 // jsdom does not implement ResizeObserver — stub it globally for VirtualList etc.
 if (typeof globalThis.ResizeObserver === "undefined") {
@@ -15,24 +16,7 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
 	globalThis.IntersectionObserver = FakeIntersectionObserver;
 }
 
-// jsdom does not implement HTMLDialogElement.show/showModal/close: stub them so dialogs render as accessible and open.
-if (typeof HTMLDialogElement !== "undefined") {
-	if (typeof HTMLDialogElement.prototype.showModal !== "function") {
-		HTMLDialogElement.prototype.showModal = function () {
-			this.setAttribute("open", "");
-		};
-	}
-	if (typeof HTMLDialogElement.prototype.show !== "function") {
-		HTMLDialogElement.prototype.show = function () {
-			this.setAttribute("open", "");
-		};
-	}
-	if (typeof HTMLDialogElement.prototype.close !== "function") {
-		HTMLDialogElement.prototype.close = function () {
-			this.removeAttribute("open");
-		};
-	}
-}
+installDialog();
 
 // jsdom does not implement Element.prototype.animate — stub for Svelte transitions (slide, fly, etc.)
 if (typeof Element.prototype.animate === "undefined") {

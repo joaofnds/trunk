@@ -51,9 +51,6 @@ function handleKeydown(e: KeyboardEvent) {
 	}
 }
 
-function autofocus(node: HTMLElement) {
-	node.focus();
-}
 registerUpdateBlocker(() =>
 	isOpen
 		? "Finish or cancel the commit message editor before restarting."
@@ -73,7 +70,6 @@ registerUpdateBlocker(() =>
 			rows={10}
 			bind:value={text}
 			onkeydown={handleKeydown}
-			{@attach autofocus}
 		/>
 
 		<div class="flex justify-end gap-2 mt-4">
