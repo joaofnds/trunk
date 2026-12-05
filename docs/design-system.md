@@ -136,7 +136,7 @@ paint fails `just visual` before any screen that uses it does
 
 1. Write its test first in `src/lib/ui/<Name>.test.ts`: one case per variant and size, from the DOM it renders, with `@testing-library/svelte`.
 2. Build it from utilities. Keep each class string in a `const` in its script, as `Button` does: `src/markup-classes.test.ts` reads those bindings, so a class the theme cannot generate fails there.
-3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant and size, each label carrying `data-catalog-text`. The catalog baseline then differs; the one accepting it is the user, with `just visual-accept "<reason>"`.
+3. Document it in the table above, and add a section to `Catalog.svelte` showing every variant and size, each label carrying `data-catalog-text`, and any primitive that draws a label from a prop wrapped in `data-catalog-labels` (`docs/visual-regression.md`, The design catalog). The catalog baseline then differs; the one accepting it is the user, with `just visual-accept "<reason>"`.
 
 ## Guards
 

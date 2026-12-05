@@ -42,6 +42,12 @@ const CHANNEL_TOLERANCE = 24;
 const CLEAR_TEXT =
 	"* { color: transparent !important; caret-color: transparent !important; } ::placeholder { color: transparent !important; }";
 
+/** The catalog's text: each label marked `data-catalog-text`, and under
+ *  `data-catalog-labels` the ones a primitive draws from its props. An empty
+ *  span there, a switch's thumb or a status dot, is paint and stays drawn. */
+const MASKED_TEXT =
+	"[data-catalog-text], [data-catalog-labels] :is(h3, h4, summary, span:not(:has(*)):not(:empty))";
+
 /** Captures that differ this many times running mean the page never settled. */
 const SETTLE_ATTEMPTS = 5;
 
@@ -418,18 +424,29 @@ export class CatalogHarness {
 		return this.captureUntil(test.signal);
 	}
 
-	private async captureUntil(abandoned: AbortSignal): Promise<Buffer> {
+	/** Each piece of text the catalog draws where no mask covers it. */
+	async unmaskedText(test: CaptureTest): Promise<string[]> {
+		const catalog = await this.loaded(test.signal);
+
+		return catalog.evaluate(textOutside, MASKED_TEXT);
+	}
+
+	private async loaded(abandoned: AbortSignal): Promise<Locator> {
 		await this.page.goto(this.url, { signal: abandoned });
 		const catalog = this.page.locator("[data-testid=catalog]");
 		await catalog.waitFor({ signal: abandoned });
+
+		return catalog;
+	}
+
+	private async captureUntil(abandoned: AbortSignal): Promise<Buffer> {
+		const catalog = await this.loaded(abandoned);
 
 		return settled(async () => {
 			await painted(this.page);
 			return catalog.screenshot({
 				animations: "disabled",
-				mask: [
-					this.page.locator("[data-catalog-text], [data-catalog-headings] h3"),
-				],
+				mask: [this.page.locator(MASKED_TEXT)],
 				signal: abandoned,
 			});
 		});
@@ -1291,6 +1308,23 @@ function painted(page: Page): Promise<void> {
 				requestAnimationFrame(() => requestAnimationFrame(() => frame())),
 			),
 	);
+}
+
+/** Runs in the page: each piece of text drawn under `root` that no element
+ *  `masked` selects encloses. Text a visitor cannot see draws nothing. */
+function textOutside(root: Element, masked: string): string[] {
+	const outside: string[] = [];
+	const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+	for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+		const text = node.textContent?.trim() ?? "";
+		const holder = node.parentElement;
+		if (text === "" || holder === null) continue;
+		if (holder.closest(masked) !== null || !holder.checkVisibility()) continue;
+
+		outside.push(text);
+	}
+
+	return outside;
 }
 
 /** Decodes both images in the browser and counts the pixels with a channel

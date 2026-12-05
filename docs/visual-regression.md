@@ -61,7 +61,11 @@ file, so it adds well under a second to the suite. Its page takes one capture of
 and discards it before the test, as each graph page does below.
 
 The capture masks every element carrying `data-catalog-text` with Playwright's mask color,
-solid magenta. GitHub's `macos-latest` runner draws text up to 36 levels away from this Mac
+solid magenta. A primitive that draws a label from a prop, such as a dialog's title or a
+setting row's label, has no element the catalog can mark, so the catalog wraps it in
+`data-catalog-labels`. Inside one, the capture also masks each `h3`, `h4`, `summary`, and
+each span that holds text and no element. An empty span there, such as a switch's thumb
+or a status dot, is the primitive's paint and stays drawn. GitHub's `macos-latest` runner draws text up to 36 levels away from this Mac
 (the Text bullet under What it does not cover), so a baseline that held glyphs would fail on
 CI for every run. Masked, the baseline pins the tokens and the primitives' size, shape and
 color, and each masked label is sized by its layout cell rather than by its text, so a font

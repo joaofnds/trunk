@@ -562,7 +562,7 @@ import ToastCard from "./ToastCard.svelte";
 		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
 			>Dialog</h2
 		>
-		<div data-catalog-headings class="w-dialog-max">
+		<div data-catalog-labels class="w-dialog-max">
 			<Dialog variant="anchored" title="Reword commit message">
 				<span data-catalog-text class="text-body">feat: add login</span>
 				<span data-catalog-text class="text-body text-text-muted"

@@ -22,4 +22,10 @@ describe("design catalog", () => {
 		);
 		expect(reason).toBeNull();
 	});
+
+	test("masks every label it draws, since the runner draws glyphs differently", async (context) => {
+		const unmasked = await harness.unmaskedText(context);
+
+		expect(unmasked).toEqual([]);
+	});
 });
