@@ -69,9 +69,7 @@ fn boot_with_releases(
     )
     .build(trunk_lib::context())
     .expect("build the app on MockRuntime");
-    let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
-        .build()
-        .expect("create the main webview");
+    let webview = trunk_lib::headless::main_webview(&app).expect("create the main webview");
 
     (app, webview)
 }

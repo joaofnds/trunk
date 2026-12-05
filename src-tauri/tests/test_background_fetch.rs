@@ -45,9 +45,7 @@ impl Harness {
         )
         .build(trunk_lib::context())
         .unwrap();
-        let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
-            .build()
-            .unwrap();
+        let webview = trunk_lib::headless::main_webview(&app).unwrap();
         let changes = Arc::new(Mutex::new(Vec::new()));
         let recorded = Arc::clone(&changes);
         app.listen_any("repo-changed", move |event| {

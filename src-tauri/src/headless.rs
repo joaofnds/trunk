@@ -25,6 +25,22 @@ pub fn builder() -> tauri::Builder<MockRuntime> {
     tauri::test::mock_builder()
 }
 
+/// Create the `main` webview of an application built on the mock runtime.
+///
+/// # Errors
+///
+/// Returns Tauri's error when the webview cannot be built.
+pub fn main_webview(app: &App<MockRuntime>) -> tauri::Result<WebviewWindow<MockRuntime>> {
+    // On Linux and Windows, Tauri creates a webview's browsing data directory in the
+    // user's home unless one is named. The mock runtime runs no browser engine and never
+    // reads it, so the directory has to exist only while the webview is built.
+    let browsing_data = tempfile::tempdir()?;
+
+    tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
+        .data_directory(browsing_data.path().to_owned())
+        .build()
+}
+
 /// A built application and its one webview.
 pub struct Headless {
     app: App<MockRuntime>,
@@ -40,8 +56,7 @@ impl Headless {
     /// Returns Tauri's error when the application or its webview cannot be built.
     pub fn boot(builder: tauri::Builder<MockRuntime>) -> tauri::Result<Self> {
         let app = builder.build(crate::context())?;
-        let webview =
-            tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default()).build()?;
+        let webview = main_webview(&app)?;
         let origin = ORIGIN.parse().map_err(tauri::Error::InvalidUrl)?;
 
         Ok(Self {
