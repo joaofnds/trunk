@@ -40,8 +40,8 @@ describe("StatusLine", () => {
 		["on", "bg-success"],
 		["off", "bg-text-subtle"],
 		["attention", "bg-warning"],
-		["busy", "bg-accent"],
-	] as const)("paints its dot in the %s tone", (tone, paint) => {
+		["busy", "text-accent"],
+	] as const)("marks its sentence in the %s tone", (tone, paint) => {
 		const { container } = render(StatusLine, { props: { tone, children } });
 
 		expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(paint);

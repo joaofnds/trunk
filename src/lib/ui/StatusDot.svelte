@@ -3,22 +3,31 @@ export type StatusDotTone = "on" | "off" | "attention" | "busy";
 </script>
 
 <script lang="ts">
+import LoaderCircle from "@lucide/svelte/icons/loader-circle";
+
 interface Props {
 	/** `on` for a state that works, `off` for one at rest, `attention` for one
-	 *  the user clears, `busy` for a step under way, which pulses. */
+	 *  the user clears, `busy` for a step under way, which turns the spinner. */
 	tone: StatusDotTone;
 }
 
 let { tone }: Props = $props();
 
 const DOT = "inline-block size-2 shrink-0 rounded-full";
-const TONES: Record<StatusDotTone, string> = {
-	on: "bg-success ring-4 ring-success-bg",
+const TONES: Record<Exclude<StatusDotTone, "busy">, string> = {
+	on: "bg-success",
 	off: "bg-text-subtle",
-	attention: "bg-warning ring-4 ring-warning-bg",
-	busy: "bg-accent animate-pulse motion-reduce:animate-none",
+	attention: "bg-warning",
 };
+const SPINNER = "inline-flex shrink-0 text-accent";
+const TURNING = "animate-spin motion-reduce:animate-none";
 </script>
 
 <!-- Decoration: the words beside it carry the state. -->
-<span aria-hidden="true" class={[DOT, TONES[tone]]}></span>
+{#if tone === "busy"}
+	<span aria-hidden="true" class={SPINNER}
+		><LoaderCircle size={12} class={TURNING} /></span
+	>
+{:else}
+	<span aria-hidden="true" class={[DOT, TONES[tone]]}></span>
+{/if}

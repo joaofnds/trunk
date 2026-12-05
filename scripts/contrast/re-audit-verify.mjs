@@ -324,22 +324,30 @@ check("open tab label", "var(--color-text-strong)", "var(--color-surface-chip)")
 check("dirty dot on a resting tab", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 check("dirty dot on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
 
-// The off track stands 1.5:1 off the group's surface, short of the 3:1 a control's
-// mark needs, so the thumb is what marks a switch and where it rests its state.
-section("Switch (in a SettingsGroup, on --color-surface)");
-check("thumb on the group", "var(--color-text-strong)", "var(--color-surface)", { target: 3 });
+// WCAG 1.4.11: a mark that identifies a control or its state stands 3:1 off what
+// touches it. The off track stands 1.4:1 off the group, so the thumb is what
+// marks a switch and where it rests its state. A disabled switch is exempt.
+const GROUP = "var(--color-surface-group)";
+section("Switch (in a SettingsGroup, on --color-surface-group)");
+check("thumb on the group", "var(--color-text-strong)", GROUP, { target: 3 });
 check("thumb on the off track", "var(--color-text-strong)", "var(--color-border-strong)", { target: 3 });
-check("on track on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
-check("focus ring on the group", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+check("thumb on the on track", "var(--color-text-strong)", "var(--color-accent-deep)", { target: 3 });
+check("on track on the group", "var(--color-accent-deep)", GROUP, { target: 3 });
+check("focus ring on the group", "var(--color-accent)", GROUP, { target: 3 });
+
+section("SettingsGroup (on the window's --color-surface-raised)");
+check("the group's title", "var(--color-text-strong)", "var(--color-surface-raised)");
+check("a row's label", "var(--color-text-strong)", GROUP);
+check("a row's detail", "var(--color-text-muted)", GROUP);
 
 // The dot carries the state beside the sentence, which says it in words, so the
 // dot is held to the 3:1 a graphic needs and the words to text contrast.
-section("StatusLine (in a SettingsGroup, on --color-surface)");
-check("the sentence", "var(--color-text)", "var(--color-surface)");
-check("the reasons and the raw cause", "var(--color-text-muted)", "var(--color-surface)");
-check("on dot", "var(--color-success)", "var(--color-surface)", { target: 3 });
-check("attention dot", "var(--color-warning)", "var(--color-surface)", { target: 3 });
-check("busy dot", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+section("StatusLine (in a SettingsGroup, on --color-surface-group)");
+check("the sentence", "var(--color-text)", GROUP);
+check("the reasons and the raw cause", "var(--color-text-muted)", GROUP);
+check("on dot", "var(--color-success)", GROUP, { target: 3 });
+check("attention dot", "var(--color-warning)", GROUP, { target: 3 });
+check("busy spinner", "var(--color-accent)", GROUP, { target: 3 });
 
 section("SectionList (the Settings sidebar)");
 check("keyboard's inset accent on the section on show", "var(--color-accent)", "var(--color-selected-row)", { target: 3 });

@@ -52,4 +52,11 @@ describe("SettingRow", () => {
 
 		expect(container).toHaveTextContent(/Glyph\s*Share/);
 	});
+
+	it("stands its box in from the group's edges, so a rule between rows stops where its text does", () => {
+		const { container } = render(SettingRow, { props: { label: "Share" } });
+
+		expect(container.firstElementChild).toHaveClass("mx-3", "py-3");
+		expect(container.firstElementChild).not.toHaveClass("px-3");
+	});
 });

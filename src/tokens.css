@@ -191,8 +191,13 @@
 	--color-surface: var(--bg-1);
 	--color-surface-raised: var(--bg-2);
 	--color-surface-chip: var(--bg-3);
+	/* A group of settings, one step above the raised surface it sits on. */
+	--color-surface-group: var(--bg-3);
 	--color-border: var(--line);
 	--color-border-strong: var(--line-strong);
+	/* The edge of a control at rest, a switch's off track, one step lighter than
+	   the track it rims. */
+	--color-border-control: var(--fg-4);
 
 	/* Comment card — its own elevated surface so the card reads identically on
 	   every host (diff area sits on --bg-0, the review panel on --bg-1; --bg-2 is
@@ -215,6 +220,9 @@
 	--color-accent-bg: color-mix(in oklch, var(--accent) 9%, transparent);
 	--color-accent-border: color-mix(in oklch, var(--accent) 30%, transparent);
 	--color-on-accent: var(--accent-fg);
+	/* An accent fill a light mark sits on, a switch's track while it is on: the
+	   light thumb stands 5.6:1 off it, where it stands 2.0:1 off --accent. */
+	--color-accent-deep: var(--accent-lo);
 	--color-chip-accent-bg: color-mix(in oklch, var(--accent) 12%, transparent);
 	--color-chip-accent-bg-hover: color-mix(
 		in oklch,

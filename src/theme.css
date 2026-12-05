@@ -87,8 +87,10 @@
 	--color-surface: var(--color-surface);
 	--color-surface-raised: var(--color-surface-raised);
 	--color-surface-chip: var(--color-surface-chip);
+	--color-surface-group: var(--color-surface-group);
 	--color-border: var(--color-border);
 	--color-border-strong: var(--color-border-strong);
+	--color-border-control: var(--color-border-control);
 	--color-comment-card-bg: var(--color-comment-card-bg);
 	--color-comment-card-header-bg: var(--color-comment-card-header-bg);
 	--color-text: var(--color-text);
@@ -102,6 +104,7 @@
 	--color-accent-bg: var(--color-accent-bg);
 	--color-accent-border: var(--color-accent-border);
 	--color-on-accent: var(--color-on-accent);
+	--color-accent-deep: var(--color-accent-deep);
 	--color-chip-accent-bg: var(--color-chip-accent-bg);
 	--color-chip-accent-bg-hover: var(--color-chip-accent-bg-hover);
 	--color-chip-accent-border: var(--color-chip-accent-border);

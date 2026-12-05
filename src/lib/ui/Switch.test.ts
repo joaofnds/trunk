@@ -16,6 +16,13 @@ function aSwitch(props: {
 	return { asked, control: screen.getByRole("switch", { name: "Share" }) };
 }
 
+/** The track drawn beside the visually hidden checkbox, and its thumb. */
+function paint(control: HTMLElement) {
+	const track = control.nextElementSibling as HTMLElement;
+
+	return { track, thumb: track.firstElementChild as HTMLElement };
+}
+
 describe("Switch", () => {
 	it("is a switch named by its label", () => {
 		aSwitch({ checked: false });
@@ -56,5 +63,44 @@ describe("Switch", () => {
 
 		expect(control).toBeDisabled();
 		expect(control).toHaveAttribute("aria-busy", "true");
+	});
+
+	describe("paint", () => {
+		it("fills its track with the deep accent while on, which its light thumb stands clear of", () => {
+			const { control } = aSwitch({ checked: true });
+
+			expect(paint(control).track).toHaveClass("bg-accent-deep");
+			expect(paint(control).thumb).toHaveClass("bg-text-strong");
+		});
+
+		it("rims its grey track while off", () => {
+			const { control } = aSwitch({ checked: false });
+
+			expect(paint(control).track).toHaveClass(
+				"bg-border-strong",
+				"ring-1",
+				"ring-inset",
+				"ring-border-control",
+			);
+		});
+
+		it("greys out where the setting cannot change, rather than fading", () => {
+			const { control } = aSwitch({ checked: true, disabled: true });
+
+			expect(paint(control).track).toHaveClass("bg-muted-bg", "ring-border");
+			expect(paint(control).track).not.toHaveClass(
+				"bg-accent-deep",
+				"opacity-50",
+			);
+			expect(paint(control).thumb).toHaveClass("bg-text-disabled");
+		});
+
+		it("keeps the look of where it stands while its change is under way", () => {
+			const { control } = aSwitch({ checked: true, busy: true });
+
+			expect(paint(control).track).toHaveClass("bg-accent-deep");
+			expect(paint(control).track).not.toHaveClass("opacity-50");
+			expect(control.closest("label")).toHaveClass("cursor-progress");
+		});
 	});
 });
