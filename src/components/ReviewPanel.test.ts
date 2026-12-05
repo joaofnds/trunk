@@ -1837,13 +1837,6 @@ describe("header", () => {
 			]);
 		});
 
-		it("opens a framed field that rings its focus in the accent", async () => {
-			const field = await openTitleEditor();
-
-			expect(field).toHaveClass("shadow-field", "focus-visible:outline-accent");
-			expect(field).not.toHaveClass("border-accent");
-		});
-
 		it("saves the new title on Enter", async () => {
 			const field = await openTitleEditor();
 

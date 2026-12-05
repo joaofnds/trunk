@@ -43,6 +43,17 @@ describe("RecentReposPicker", () => {
 		).toHaveAttribute("open");
 	});
 
+	it("takes the focus in its search field once the recents load", async () => {
+		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		mount();
+
+		await screen.findAllByRole("option");
+
+		expect(
+			screen.getByRole("textbox", { name: "Search recent repositories" }),
+		).toHaveFocus();
+	});
+
 	it("lists each recent repository as an option", async () => {
 		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
 		vi.mocked(invoke).mockResolvedValue(true);

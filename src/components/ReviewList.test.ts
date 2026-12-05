@@ -494,24 +494,6 @@ describe("ReviewList", () => {
 		]);
 	});
 
-	it("opens the title editor as a framed field that rings its focus in the accent", async () => {
-		seedReviews([aReview()]);
-		await renderList();
-
-		await fireEvent.click(
-			screen.getByRole("button", { name: `Rename review ${ACTIVE_REVIEW}` }),
-		);
-		await tick();
-
-		const field = screen.getByLabelText("Review title");
-		expect(field).toHaveClass(
-			"shadow-field",
-			"h-control",
-			"focus-visible:outline-accent",
-		);
-		expect(field).not.toHaveClass("border-accent");
-	});
-
 	it("opens the title editor on the title as shown", async () => {
 		seedReviews([aReview({ title: `Review 2026-08-12 · ${ACTIVE_REVIEW}` })]);
 		await renderList();

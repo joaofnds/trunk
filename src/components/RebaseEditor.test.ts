@@ -987,6 +987,31 @@ describe("RebaseEditor", () => {
 		});
 	});
 
+	describe("when the message editor opens", () => {
+		beforeEach(() => {
+			vi.useFakeTimers({
+				toFake: ["requestAnimationFrame", "cancelAnimationFrame"],
+			});
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("takes the focus in the summary with all of its text selected", async () => {
+			const { container } = renderEditor();
+			await fireEvent.dblClick(planRow(container, 0));
+			const summary = within(
+				await screen.findByRole("dialog"),
+			).getByPlaceholderText("Summary (required)");
+
+			vi.advanceTimersToNextFrame();
+
+			expect(summary).toHaveFocus();
+			expect(summary).toHaveSelection("docs: readme");
+		});
+	});
+
 	describe("when the message editor closes", () => {
 		const NEWEST = TEST_ITEMS[2].oid;
 

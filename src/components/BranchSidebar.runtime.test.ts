@@ -17,6 +17,7 @@ import SidebarRefreshHarness from "../__tests__/helpers/sidebar-refresh-harness.
 import { EVERYTHING_VISIBLE } from "../lib/ref-visibility.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
+import { isStashing } from "../lib/stash-actions.js";
 import type {
 	BranchInfo,
 	GraphResponse,
@@ -117,6 +118,51 @@ describe("BranchSidebar branch creation", () => {
 		await fireEvent.click(create);
 		expect(screen.getByPlaceholderText("New branch name")).toHaveFocus();
 		expect(screen.getByPlaceholderText("New branch name")).toHaveValue("");
+	});
+});
+
+describe("BranchSidebar stash creation", () => {
+	const FIELD = "Stash name (optional)";
+	let save: ReturnType<RepositoryReadHost["holdNextReply"]>;
+
+	beforeEach(() => {
+		host.seedResponse("list_refs", refs("main"));
+		save = host.holdNextReply("stash_save");
+		render(BranchSidebar, {
+			props: { repoPath: "/repo", remoteState: createRemoteState() },
+		});
+	});
+
+	afterEach(async () => {
+		save.release(null);
+		await waitFor(() => expect(isStashing("/repo")).toBe(false));
+	});
+
+	async function nameTheStash(name: string): Promise<HTMLElement> {
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Create new stash" }),
+		);
+		const field = screen.getByPlaceholderText(FIELD);
+		await fireEvent.input(field, { target: { value: name } });
+		return field;
+	}
+
+	it("saves the stash under the typed name on Enter", async () => {
+		const field = await nameTheStash("wip");
+
+		await fireEvent.keyDown(field, { key: "Enter" });
+
+		expect(host.requests.filter(({ cmd }) => cmd === "stash_save")).toEqual([
+			{ cmd: "stash_save", args: { path: "/repo", message: "wip" } },
+		]);
+	});
+
+	it("holds the stash name still while the stash is being made", async () => {
+		const field = await nameTheStash("wip");
+
+		await fireEvent.keyDown(field, { key: "Enter" });
+
+		expect(field).toBeDisabled();
 	});
 });
 
