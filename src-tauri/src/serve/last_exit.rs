@@ -15,7 +15,15 @@ const NAME: &str = "sharing-last-exit";
 /// Where the line is kept.
 #[must_use]
 pub fn path() -> PathBuf {
-    trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED).join(NAME)
+    within(&trunk_review::reviewdb::data_dir_for(
+        crate::app_identity::RELEASED,
+    ))
+}
+
+/// Where the line is kept in the data folder `data`.
+#[must_use]
+pub fn within(data: &Path) -> PathBuf {
+    data.join(NAME)
 }
 
 /// Overwrite the line at `path` with `reason` and the time now.

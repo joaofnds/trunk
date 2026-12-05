@@ -4,7 +4,7 @@
 //! Turned on, a listener answers them over the tailnet with no Trunk window open
 //! here (`docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub mod agent;
 pub mod mac;
@@ -12,19 +12,33 @@ pub mod state;
 
 use state::{Host, Places};
 
-/// This account's home folder, or `None` when `HOME` names none, so no file of
-/// sharing's is written relative to wherever Trunk runs.
+/// The folders sharing keeps its files in.
+#[derive(Debug, Clone)]
+pub struct Folders {
+    /// This account's home, which holds the launch agent.
+    pub home: PathBuf,
+    /// The folder the released Trunk keeps its data in, which holds the listener's files.
+    pub data: PathBuf,
+}
+
+/// The folders this process's environment names, or `None` when `HOME` names no home,
+/// so no file of sharing's is written relative to wherever Trunk runs.
 #[must_use]
-pub fn home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
+pub fn folders() -> Option<Folders> {
+    let home = std::env::var_os("HOME")
         .filter(|home| !home.is_empty())
-        .map(PathBuf::from)
+        .map(PathBuf::from)?;
+
+    Some(Folders {
+        home,
+        data: trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
+    })
 }
 
 /// What the Trunk built under `identifier` shares from.
 ///
-/// A Mac (`macos`) keeps sharing's files under the account's `home`, beside this
-/// Trunk's `program`. Another system, where sharing is not built, asks for neither.
+/// A Mac (`macos`) keeps sharing's files in its `folders`, beside this Trunk's
+/// `program`. Another system, where sharing is not built, asks for neither.
 ///
 /// # Errors
 ///
@@ -33,7 +47,7 @@ pub fn home() -> Option<PathBuf> {
 pub fn host(
     identifier: &str,
     macos: bool,
-    home: impl FnOnce() -> Option<PathBuf>,
+    folders: impl FnOnce() -> Option<Folders>,
     program: impl FnOnce() -> std::io::Result<PathBuf>,
 ) -> Result<Host, String> {
     if !macos {
@@ -41,23 +55,23 @@ pub fn host(
     }
     let program =
         program().map_err(|error| format!("Trunk cannot tell where it runs from: {error}"))?;
-    let home = home().ok_or_else(|| {
+    let folders = folders().ok_or_else(|| {
         "Trunk cannot tell this account's home folder, as HOME is not set".to_owned()
     })?;
 
-    Ok(Host::Mac(places(identifier, program, &home)))
+    Ok(Host::Mac(places(identifier, program, &folders)))
 }
 
-/// Where the Trunk built under `identifier`, running as `program` for the account
-/// whose home is `home`, keeps sharing's files, and whether it may share.
+/// Where the Trunk built under `identifier`, running as `program`, keeps sharing's
+/// files in `folders`, and whether it may share.
 #[must_use]
-pub fn places(identifier: &str, program: PathBuf, home: &Path) -> Places {
+pub fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
     Places {
-        plist: agent::plist_path(home),
-        data: trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
-        last_exit: crate::serve::last_exit::path(),
-        secret: crate::serve::secret::path(),
-        cannot_share: agent::installed(&program, home, identifier).err(),
+        plist: agent::plist_path(&folders.home),
+        data: folders.data.clone(),
+        last_exit: crate::serve::last_exit::within(&folders.data),
+        secret: crate::serve::secret::within(&folders.data),
+        cannot_share: agent::installed(&program, &folders.home, identifier).err(),
         program,
     }
 }
@@ -92,6 +106,7 @@ pub fn repair(places: &Places) -> std::io::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     fn installed(home: &Path) -> Places {
         let program = home.join("Applications/Trunk.app/Contents/MacOS/trunk");
@@ -99,7 +114,34 @@ mod tests {
         std::fs::write(&program, "").unwrap();
         std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
 
-        places(crate::app_identity::RELEASED, program, home)
+        let folders = Folders {
+            home: home.to_owned(),
+            data: home.join("data"),
+        };
+
+        places(crate::app_identity::RELEASED, program, &folders)
+    }
+
+    #[test]
+    fn the_listeners_files_are_kept_in_the_data_folder_given() {
+        let home = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let folders = Folders {
+            home: home.path().to_owned(),
+            data: data.path().to_owned(),
+        };
+
+        let shared = places(
+            crate::app_identity::RELEASED,
+            home.path().join("trunk"),
+            &folders,
+        );
+
+        let elsewhere: Vec<&PathBuf> = [&shared.data, &shared.last_exit, &shared.secret]
+            .into_iter()
+            .filter(|place| !place.starts_with(data.path()))
+            .collect();
+        assert_eq!(elsewhere, Vec::<&PathBuf>::new());
     }
 
     #[test]

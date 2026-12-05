@@ -26,7 +26,15 @@ const SHORTEST: usize = 32;
 /// Where the secret is kept.
 #[must_use]
 pub fn path() -> PathBuf {
-    trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED).join(NAME)
+    within(&trunk_review::reviewdb::data_dir_for(
+        crate::app_identity::RELEASED,
+    ))
+}
+
+/// Where the secret is kept in the data folder `data`.
+#[must_use]
+pub fn within(data: &Path) -> PathBuf {
+    data.join(NAME)
 }
 
 /// A secret, which nothing prints: its `Debug` says only that it is one.

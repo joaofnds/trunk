@@ -378,10 +378,10 @@ fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;
     }
-    let (Ok(program), Some(home)) = (std::env::current_exe(), sharing::home()) else {
+    let (Ok(program), Some(folders)) = (std::env::current_exe(), sharing::folders()) else {
         return;
     };
-    let places = sharing::places(&app.config().identifier, program, &home);
+    let places = sharing::places(&app.config().identifier, program, &folders);
     if let Err(error) = sharing::repair(&places) {
         eprintln!("sharing's launch agent could not be repaired: {error}");
     }

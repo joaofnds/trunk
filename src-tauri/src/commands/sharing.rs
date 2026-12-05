@@ -22,7 +22,7 @@ fn host<R: Runtime>(app: &AppHandle<R>) -> Result<Host, String> {
     crate::sharing::host(
         &app.config().identifier,
         cfg!(target_os = "macos"),
-        crate::sharing::home,
+        crate::sharing::folders,
         std::env::current_exe,
     )
 }
