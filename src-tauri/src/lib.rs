@@ -378,7 +378,7 @@ fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;
     }
-    let (Ok(program), Some(folders)) = (std::env::current_exe(), sharing::folders()) else {
+    let (Ok(program), Ok(folders)) = (std::env::current_exe(), sharing::folders()) else {
         return;
     };
     let places = sharing::places(&app.config().identifier, program, &folders);

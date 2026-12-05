@@ -12,28 +12,55 @@ pub mod state;
 
 use state::{Host, Places};
 
-/// The folders sharing keeps its files in.
-#[derive(Debug, Clone)]
+/// The folders sharing keeps its files in, both absolute, since the plist hands the
+/// data folder to a listener launchd starts in another working folder than Trunk's.
+#[derive(Debug)]
 pub struct Folders {
     /// This account's home, which holds the launch agent.
-    pub home: PathBuf,
+    home: PathBuf,
     /// The folder the released Trunk keeps its data in, which holds the listener's files.
-    pub data: PathBuf,
+    data: PathBuf,
 }
 
-/// The folders this process's environment names, or `None` when `HOME` names no home,
-/// so no file of sharing's is written relative to wherever Trunk runs.
-#[must_use]
-pub fn folders() -> Option<Folders> {
-    let home = std::env::var_os("HOME")
-        .filter(|home| !home.is_empty())
-        .map(PathBuf::from)?;
+impl Folders {
+    /// Sharing's folders: the account's `home` and the released Trunk's `data`.
+    ///
+    /// # Errors
+    ///
+    /// Returns why, in words a user is shown, when a folder is not absolute.
+    pub fn new(home: PathBuf, data: PathBuf) -> Result<Self, String> {
+        if !home.is_absolute() {
+            return Err(NO_HOME.to_owned());
+        }
+        if !data.is_absolute() {
+            return Err(NO_DATA.to_owned());
+        }
 
-    Some(Folders {
-        home,
-        data: trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
-    })
+        Ok(Self { home, data })
+    }
 }
+
+/// The folders this process's environment names.
+///
+/// # Errors
+///
+/// Returns why, in words a user is shown, when `HOME` or the data folder names no
+/// absolute folder.
+pub fn folders() -> Result<Folders, String> {
+    // `data_dir_for` panics when HOME is not set.
+    let home = std::env::var_os("HOME").ok_or_else(|| NO_HOME.to_owned())?;
+
+    Folders::new(
+        home.into(),
+        trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
+    )
+}
+
+const NO_HOME: &str =
+    "Trunk cannot tell this account's home folder, as HOME names no absolute folder";
+
+const NO_DATA: &str =
+    "Trunk cannot tell its data folder, as TRUNK_DATA_DIR names no absolute folder";
 
 /// What the Trunk built under `identifier` shares from.
 ///
@@ -42,12 +69,12 @@ pub fn folders() -> Option<Folders> {
 ///
 /// # Errors
 ///
-/// Returns why, in words a user is shown, when a Mac's home or this Trunk's program
-/// cannot be told.
+/// Returns why, in words a user is shown, when a Mac's folders or this Trunk's
+/// program cannot be told.
 pub fn host(
     identifier: &str,
     macos: bool,
-    folders: impl FnOnce() -> Option<Folders>,
+    folders: impl FnOnce() -> Result<Folders, String>,
     program: impl FnOnce() -> std::io::Result<PathBuf>,
 ) -> Result<Host, String> {
     if !macos {
@@ -55,9 +82,7 @@ pub fn host(
     }
     let program =
         program().map_err(|error| format!("Trunk cannot tell where it runs from: {error}"))?;
-    let folders = folders().ok_or_else(|| {
-        "Trunk cannot tell this account's home folder, as HOME is not set".to_owned()
-    })?;
+    let folders = folders()?;
 
     Ok(Host::Mac(places(identifier, program, &folders)))
 }
@@ -114,10 +139,7 @@ mod tests {
         std::fs::write(&program, "").unwrap();
         std::fs::create_dir_all(agent::plist_path(home).parent().unwrap()).unwrap();
 
-        let folders = Folders {
-            home: home.to_owned(),
-            data: home.join("data"),
-        };
+        let folders = Folders::new(home.to_owned(), home.join("data")).unwrap();
 
         places(crate::app_identity::RELEASED, program, &folders)
     }
@@ -126,10 +148,7 @@ mod tests {
     fn the_listeners_files_are_kept_in_the_data_folder_given() {
         let home = tempfile::tempdir().unwrap();
         let data = tempfile::tempdir().unwrap();
-        let folders = Folders {
-            home: home.path().to_owned(),
-            data: data.path().to_owned(),
-        };
+        let folders = Folders::new(home.path().to_owned(), data.path().to_owned()).unwrap();
 
         let shared = places(
             crate::app_identity::RELEASED,
@@ -137,11 +156,34 @@ mod tests {
             &folders,
         );
 
-        let elsewhere: Vec<&PathBuf> = [&shared.data, &shared.last_exit, &shared.secret]
-            .into_iter()
-            .filter(|place| !place.starts_with(data.path()))
-            .collect();
-        assert_eq!(elsewhere, Vec::<&PathBuf>::new());
+        assert_eq!(
+            (shared.data, shared.last_exit, shared.secret),
+            (
+                data.path().to_owned(),
+                crate::serve::last_exit::within(data.path()),
+                crate::serve::secret::within(data.path()),
+            )
+        );
+    }
+
+    macro_rules! refused {
+        ($($name:ident: $home:expr, $data:expr => $why:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let refusal = Folders::new($home.into(), $data.into()).unwrap_err();
+
+                    assert_eq!(refusal, $why);
+                }
+            )*
+        };
+    }
+
+    refused! {
+        an_empty_home_is_refused: "", "/data" => NO_HOME;
+        a_relative_home_is_refused: "home", "/data" => NO_HOME;
+        an_empty_data_folder_is_refused: "/home", "" => NO_DATA;
+        a_relative_data_folder_is_refused: "/home", "data" => NO_DATA;
     }
 
     #[test]
@@ -149,7 +191,7 @@ mod tests {
         let host = host(
             crate::app_identity::RELEASED,
             false,
-            || None,
+            || Err("no folders".to_owned()),
             || Err(std::io::Error::other("no program")),
         );
 
@@ -157,18 +199,15 @@ mod tests {
     }
 
     #[test]
-    fn a_mac_whose_home_cannot_be_told_says_so() {
+    fn a_mac_whose_folders_cannot_be_told_says_why() {
         let host = host(
             crate::app_identity::RELEASED,
             true,
-            || None,
+            || Err(NO_HOME.to_owned()),
             || Ok("/Applications/Trunk.app/Contents/MacOS/trunk".into()),
         );
 
-        assert_eq!(
-            host.unwrap_err(),
-            "Trunk cannot tell this account's home folder, as HOME is not set"
-        );
+        assert_eq!(host.unwrap_err(), NO_HOME);
     }
 
     #[test]
