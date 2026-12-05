@@ -6,7 +6,9 @@ setting that answers with no window open, a machine lists the repositories its r
 picker lists, and only the user's own tailnet login is served. He then ruled that a Mac
 with more than one account does not share, that the system's service accounts do not
 count toward it, that a machine's folders can be browsed for a repository its Trunk
-never opened, and that every device with the owner's login is let in with no pairing.
+never opened, that every device with the owner's login is let in with no pairing, and
+that a tagged device and a device signed in with another person's login stay refused
+(2026-12-05).
 The rest of this record was chosen without his direction and stays unsettled until he
 rules. Named where they appear: the WebSocket, discovery by probing, what happens to the
 `ssh://` name, which accounts a person signs in to the account rule counts, and the
