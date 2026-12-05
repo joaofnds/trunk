@@ -107,7 +107,7 @@ describe("standing", () => {
 		},
 	);
 
-	it("writes each reason a Mac cannot share as a sentence", () => {
+	it("says this Mac can't share, with each reason as a sentence", () => {
 		const read = standing(
 			aState({
 				kind: "unavailable",
@@ -119,10 +119,16 @@ describe("standing", () => {
 			null,
 		);
 
-		expect(read.reasons).toEqual([
-			"More than one account can sign in to this Mac: ada, eve.",
-			"MagicDNS is off for this tailnet.",
-		]);
+		expect(read).toEqual({
+			tone: "attention",
+			sentence: "This Mac can't share.",
+			reasons: [
+				"More than one account can sign in to this Mac: ada, eve.",
+				"MagicDNS is off for this tailnet.",
+			],
+			fix: null,
+			details: [],
+		});
 	});
 
 	it("says the user's words for a stopped listener, and keeps its cause for Details", () => {
@@ -134,10 +140,14 @@ describe("standing", () => {
 			null,
 		);
 
-		expect([read.sentence, read.details]).toEqual([
-			"Trunk's background service stopped. Restarting it usually fixes this.",
-			["The sharing secret could not be read."],
-		]);
+		expect(read).toEqual({
+			tone: "attention",
+			sentence:
+				"Trunk's background service stopped. Restarting it usually fixes this.",
+			reasons: [],
+			fix: { label: "Restart", runs: "turn-on" },
+			details: ["The sharing secret could not be read."],
+		});
 	});
 
 	it("keeps the mapping in the sharing port's way for Details", () => {
@@ -146,21 +156,44 @@ describe("standing", () => {
 			null,
 		);
 
-		expect([read.sentence, read.details]).toEqual([
-			"Another Tailscale Serve setup uses the port sharing needs.",
-			["Tailscale Serve maps port 47801 to http://127.0.0.1:3000."],
-		]);
+		expect(read).toEqual({
+			tone: "attention",
+			sentence: "Another Tailscale Serve setup uses the port sharing needs.",
+			reasons: [],
+			fix: {
+				label: "Copy Command",
+				runs: "copy-command",
+				command: UNMAP_COMMAND,
+			},
+			details: ["Tailscale Serve maps port 47801 to http://127.0.0.1:3000."],
+		});
 	});
 
-	it("names the program that holds the listener's port", () => {
+	it("names the program that holds the listener's port, and keeps where it runs from for Details", () => {
 		const read = standing(
 			aState({ kind: "blocked-by-squatter", squatter: "/usr/local/bin/web" }),
 			null,
 		);
 
-		expect(read.sentence).toBe(
-			"Another program is using the port sharing needs: /usr/local/bin/web.",
+		expect(read).toEqual({
+			tone: "attention",
+			sentence: "Another program is using the port sharing needs: web.",
+			reasons: [],
+			fix: null,
+			details: ["It runs from /usr/local/bin/web."],
+		});
+	});
+
+	it("names a program given by its name alone, with nothing more for Details", () => {
+		const read = standing(
+			aState({ kind: "blocked-by-squatter", squatter: "node" }),
+			null,
 		);
+
+		expect([read.sentence, read.details]).toEqual([
+			"Another program is using the port sharing needs: node.",
+			[],
+		]);
 	});
 
 	describe("when the backend leaves out what a sentence names", () => {
@@ -207,14 +240,13 @@ describe("failed", () => {
 		(step, sentence) => {
 			const read = failed({ step, causes: ["the plist: busy"] });
 
-			expect(read).toEqual(
-				expect.objectContaining({
-					tone: "attention",
-					sentence,
-					fix: { label: "Try Again", runs: step },
-					details: ["the plist: busy"],
-				}),
-			);
+			expect(read).toEqual({
+				tone: "attention",
+				sentence,
+				reasons: [],
+				fix: { label: "Try Again", runs: step },
+				details: ["the plist: busy"],
+			});
 		},
 	);
 });

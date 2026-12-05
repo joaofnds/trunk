@@ -10,6 +10,8 @@ import {
 import SharingSection from "./SharingSection.svelte";
 
 const ON = { kind: "on", canTurnOn: false, canTurnOff: true } as const;
+const WHAT_IT_DOES =
+	"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.";
 const PARTLY = { kind: "partly-on", canTurnOff: true } as const;
 
 /** The section over `current`, which keeps every step and copy it asks for. */
@@ -63,14 +65,15 @@ describe("SharingSection", () => {
 		expect(asked).toEqual(["turn-off"]);
 	});
 
-	it("says what sharing does while it is off, and shows no status", () => {
+	it("says what sharing does while it is off", () => {
 		shown(aSharingState());
 
-		expect(
-			screen.getByText(
-				"For Macs signed in to Tailscale as you. Trunk doesn't need to be open here.",
-			),
-		).toBeVisible();
+		expect(screen.getByText(WHAT_IT_DOES)).toBeVisible();
+	});
+
+	it("shows no status while sharing is off", () => {
+		shown(aSharingState());
+
 		expect(screen.queryByRole("status")).toBeNull();
 	});
 
@@ -85,7 +88,7 @@ describe("SharingSection", () => {
 	it("says what sharing does only while it is off", () => {
 		shown(aSharingState(ON));
 
-		expect(screen.queryByText(/Trunk doesn't need to be open/)).toBeNull();
+		expect(screen.queryByText(WHAT_IT_DOES)).toBeNull();
 	});
 
 	it("keeps behind About sharing how long a push has once sharing turns off", () => {
@@ -113,11 +116,16 @@ describe("SharingSection", () => {
 	});
 
 	describe("when a Turn On is under way", () => {
-		it("holds the switch on, and says so", () => {
+		it("shows the switch on, and holds it", () => {
 			shown(aSharingState(), { underway: "turn-on" });
 
 			expect(theSwitch()).toBeChecked();
 			expect(theSwitch()).toHaveAttribute("aria-busy", "true");
+		});
+
+		it("says it is turning on", () => {
+			shown(aSharingState(), { underway: "turn-on" });
+
 			expect(screen.getByRole("status")).toHaveTextContent("Turning on…");
 		});
 	});
@@ -150,6 +158,16 @@ describe("SharingSection", () => {
 
 			expect(screen.getByRole("button", { name })).toBeDisabled();
 		});
+
+		it("leaves Copy Command to be pressed, since copying takes no step", () => {
+			shown(aSharingState({ kind: "blocked-by-mapping", canTurnOn: false }), {
+				underway: "read",
+			});
+
+			expect(
+				screen.getByRole("button", { name: "Copy Command" }),
+			).toBeEnabled();
+		});
 	});
 
 	describe("when this Mac cannot share", () => {
@@ -161,6 +179,14 @@ describe("SharingSection", () => {
 			],
 			canTurnOn: false,
 		} as const;
+
+		it("says so", () => {
+			shown(aSharingState(unavailable));
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"This Mac can't share.",
+			);
+		});
 
 		it("holds the switch off", () => {
 			shown(aSharingState(unavailable));
@@ -211,21 +237,33 @@ describe("SharingSection", () => {
 				`Tailscale Serve maps port 47801 to http://127.0.0.1:3773. ${UNMAP_COMMAND}`,
 			);
 		});
+
+		it("offers one control that copies the command", () => {
+			shown(aSharingState(blocked));
+
+			expect(screen.getAllByRole("button", { name: /copy/i })).toHaveLength(1);
+		});
 	});
 
 	describe("when another program holds the listener's port", () => {
+		const held = {
+			kind: "blocked-by-squatter",
+			squatter: "/usr/bin/nc",
+			canTurnOn: false,
+		} as const;
+
 		it("names the program", () => {
-			shown(
-				aSharingState({
-					kind: "blocked-by-squatter",
-					squatter: "/usr/bin/nc",
-					canTurnOn: false,
-				}),
-			);
+			shown(aSharingState(held));
 
 			expect(screen.getByRole("status")).toHaveTextContent(
-				"Another program is using the port sharing needs: /usr/bin/nc.",
+				"Another program is using the port sharing needs: nc.",
 			);
+		});
+
+		it("keeps where the program runs from behind Details", () => {
+			shown(aSharingState(held));
+
+			expect(details()).toHaveTextContent("It runs from /usr/bin/nc.");
 		});
 	});
 
@@ -304,6 +342,14 @@ describe("SharingSection", () => {
 			expect(details()).toHaveTextContent(
 				"the Serve mapping: Tailscale is not running",
 			);
+		});
+
+		it("says nothing of what sharing does beside it while sharing is off", () => {
+			shown(aSharingState(), {
+				trouble: { step: "turn-on", causes: ["Tailscale is not running"] },
+			});
+
+			expect(screen.queryByText(WHAT_IT_DOES)).toBeNull();
 		});
 
 		it("tries the step again", async () => {

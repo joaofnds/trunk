@@ -11,7 +11,6 @@ import {
 	WHAT_SHARING_DOES,
 } from "../lib/sharing.js";
 import Button from "../lib/ui/Button.svelte";
-import CommandField from "../lib/ui/CommandField.svelte";
 import Disclosure from "../lib/ui/Disclosure.svelte";
 import SettingRow from "../lib/ui/SettingRow.svelte";
 import SettingsGroup from "../lib/ui/SettingsGroup.svelte";
@@ -89,7 +88,9 @@ function take(fix: SharingFix) {
 					<p class="wrap-anywhere">{detail}</p>
 				{/each}
 				{#if says.fix?.runs === "copy-command"}
-					<CommandField command={says.fix.command} {oncopy} />
+					<code class="font-mono text-text wrap-anywhere"
+						>{says.fix.command}</code
+					>
 				{/if}
 			</div>
 		</Disclosure>
@@ -131,7 +132,7 @@ function take(fix: SharingFix) {
 		<SettingsGroup>
 			<SettingRow
 				label={LABEL}
-				detail={off ? whatItDoes : undefined}
+				detail={off && !trouble ? whatItDoes : undefined}
 				status={off && !trouble ? undefined : status}
 			>
 				{#snippet control()}

@@ -205,19 +205,17 @@ export function standing(
 				],
 			};
 		case "blocked-by-squatter":
+			if (state.squatter !== null) return held(state.squatter);
 			return {
 				...plain,
 				tone: "attention",
-				sentence:
-					state.squatter === null
-						? "Another program is using the port sharing needs."
-						: `Another program is using the port sharing needs: ${state.squatter}.`,
+				sentence: "Another program is using the port sharing needs.",
 			};
 		case "unavailable":
 			return {
 				...plain,
 				tone: "attention",
-				sentence: "Can't share",
+				sentence: "This Mac can't share.",
 				reasons: state.reasons.map(asSentence),
 			};
 		case "other-system":
@@ -227,6 +225,20 @@ export function standing(
 				sentence: "Sharing is available on macOS.",
 			};
 	}
+}
+
+/** How the port reads while the program at `path` holds it: its name in the
+ *  sentence, and where it runs from behind Details when the path says more. */
+function held(path: string): Standing {
+	const name = path.split("/").at(-1) || path;
+
+	return {
+		tone: "attention",
+		sentence: `Another program is using the port sharing needs: ${name}.`,
+		reasons: [],
+		fix: null,
+		details: name === path ? [] : [`It runs from ${path}.`],
+	};
 }
 
 /** `clause` as a sentence of its own. */
