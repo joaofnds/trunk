@@ -37,6 +37,7 @@ function backend(answers: {
 	state: () => SharingState;
 	turnOn?: () => SharingState;
 	turnOff?: () => TurnedOff;
+	openLoginItems?: () => void;
 }) {
 	vi.mocked(safeInvoke).mockImplementation(async (command) => {
 		if (command === "sharing_state") return answers.state();
@@ -44,6 +45,8 @@ function backend(answers: {
 			return answers.turnOn();
 		if (command === "sharing_turn_off" && answers.turnOff)
 			return answers.turnOff();
+		if (command === "sharing_open_login_items" && answers.openLoginItems)
+			return answers.openLoginItems();
 		throw new Error(`${command} is not answered here`);
 	});
 }
@@ -79,7 +82,7 @@ describe("SettingsDialog", () => {
 		).toBeVisible();
 	});
 
-	it("says why sharing could not be read again when the window gets the focus back", async () => {
+	it("says the read failed when reading again on the window's return fails", async () => {
 		let read: () => SharingState = () => sharingAs("on");
 		backend({ state: () => read() });
 		const dialog = render(SettingsDialog, {
@@ -94,8 +97,8 @@ describe("SettingsDialog", () => {
 		await dialog.rerender({ focused: true });
 
 		expect(
-			await screen.findByText("Tailscale did not answer in time"),
-		).toBeInTheDocument();
+			await screen.findByText("Couldn't read how sharing stands."),
+		).toBeVisible();
 	});
 
 	it("says why sharing could not be read when its first read fails", async () => {
@@ -107,6 +110,23 @@ describe("SettingsDialog", () => {
 			await screen.findByText("Couldn't read how sharing stands."),
 		).toBeVisible();
 		expect(screen.getByText("HOME is not set")).toBeInTheDocument();
+	});
+
+	it("reads sharing once when its first read fails", async () => {
+		let reads = 0;
+		backend({
+			state: () => {
+				reads += 1;
+				throw new Error("HOME is not set");
+			},
+		});
+
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		expect(
+			await screen.findByText("Couldn't read how sharing stands."),
+		).toBeVisible();
+		expect(reads).toBe(1);
 	});
 
 	it("shows how sharing stands once a read succeeds after a failed one", async () => {
@@ -128,7 +148,28 @@ describe("SettingsDialog", () => {
 		).toBeVisible();
 	});
 
-	it("shows why Turn On failed", async () => {
+	it("shows how sharing stands once a read succeeds after a failed step", async () => {
+		backend({
+			state: () => sharingAs("on"),
+			turnOff: failing("the plist could not be removed: Input/output error"),
+		});
+		const dialog = render(SettingsDialog, {
+			props: { focused: true, onclose: vi.fn() },
+		});
+		await fireEvent.click(await sharingSwitch());
+		expect(
+			await screen.findByText("Sharing couldn't turn off completely."),
+		).toBeVisible();
+
+		await dialog.rerender({ focused: false });
+		await dialog.rerender({ focused: true });
+
+		expect(
+			await screen.findByText("Your other Macs see this Mac as delta."),
+		).toBeVisible();
+	});
+
+	it("says Turn On failed, and why", async () => {
 		backend({
 			state: () => sharingAs("off"),
 			turnOn: failing(
@@ -139,14 +180,15 @@ describe("SettingsDialog", () => {
 
 		await fireEvent.click(await sharingSwitch());
 
+		expect(await screen.findByText("Sharing couldn't turn on.")).toBeVisible();
 		expect(
-			await screen.findByText(
+			screen.getByText(
 				"The listener is not answering: it did not start in time",
 			),
 		).toBeInTheDocument();
 	});
 
-	it("shows each piece Turn Off could not remove", async () => {
+	it("says Turn Off left pieces in place, and which", async () => {
 		backend({
 			state: () => sharingAs("on"),
 			turnOff: () => ({
@@ -159,7 +201,29 @@ describe("SettingsDialog", () => {
 		await fireEvent.click(await sharingSwitch());
 
 		expect(
-			await screen.findByText("the Serve mapping: serve config denied"),
+			await screen.findByText("Sharing couldn't turn off completely."),
+		).toBeVisible();
+		expect(
+			screen.getByText("the Serve mapping: serve config denied"),
+		).toBeInTheDocument();
+	});
+
+	it("says System Settings did not open, and why", async () => {
+		backend({
+			state: () => sharingAs("turned-off-in-login-items"),
+			openLoginItems: failing("System Settings is not installed"),
+		});
+		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Open Login Items…" }),
+		);
+
+		expect(
+			await screen.findByText("System Settings didn't open."),
+		).toBeVisible();
+		expect(
+			screen.getByText("System Settings is not installed"),
 		).toBeInTheDocument();
 	});
 

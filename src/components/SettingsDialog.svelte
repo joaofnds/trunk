@@ -101,7 +101,8 @@ async function take(step: SharingStep) {
 		trouble = done.left.length > 0 ? { step, causes: done.left } : null;
 	} catch (error) {
 		trouble = { step, causes: [errorMessage(error, NO_CAUSE)] };
-		sharingState = await sharing.state().catch(() => sharingState);
+		if (step !== "read")
+			sharingState = await sharing.state().catch(() => sharingState);
 	} finally {
 		busy = false;
 		turningOn = false;
@@ -109,8 +110,8 @@ async function take(step: SharingStep) {
 }
 
 /** Read how sharing stands again, unless a step runs or starts meanwhile, whose
- *  own answer is the newer. A failed read keeps what the section shows and says
- *  why it may be out of date. */
+ *  own answer is the newer. A read that succeeds says how sharing stands now, so
+ *  it replaces any failure shown; one that fails says the read failed. */
 async function reread() {
 	if (busy) return;
 	const before = started;
@@ -118,7 +119,7 @@ async function reread() {
 		const latest = await sharing.state();
 		if (before !== started) return;
 		sharingState = latest;
-		if (trouble?.step === "read") trouble = null;
+		trouble = null;
 	} catch (error) {
 		if (before === started)
 			trouble = { step: "read", causes: [errorMessage(error, NO_CAUSE)] };
