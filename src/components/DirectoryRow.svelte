@@ -1,6 +1,4 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Minus from "@lucide/svelte/icons/minus";
 import Plus from "@lucide/svelte/icons/plus";
 import type { DirectoryNode } from "../lib/build-tree.js";
@@ -13,6 +11,7 @@ import { treeIndent } from "../lib/chrome-heights.js";
 import { displayPath } from "../lib/file-status.js";
 import { singleClick } from "../lib/single-click.js";
 import type { ReviewTally } from "../lib/types.js";
+import FoldChevron from "../lib/ui/FoldChevron.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
 import CommentBadge from "./CommentBadge.svelte";
@@ -105,11 +104,7 @@ function openMenu(e: MouseEvent) {
 	reveal="pointer"
 >
 	<span class="inline-flex items-center text-text-muted w-3 min-w-3">
-		{#if expanded}
-			<ChevronDown size={12} />
-		{:else}
-			<ChevronRight size={12} />
-		{/if}
+		<FoldChevron open={expanded} />
 	</span>
 	<span
 		class="overflow-hidden text-ellipsis whitespace-nowrap"

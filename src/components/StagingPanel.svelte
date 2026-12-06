@@ -1,7 +1,5 @@
 <script lang="ts">
 import AlertTriangle from "@lucide/svelte/icons/alert-triangle";
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { onDestroy } from "svelte";
 import { buildTree, type TreeNode } from "../lib/build-tree.js";
@@ -45,6 +43,7 @@ import type {
 } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
+import FoldChevron from "../lib/ui/FoldChevron.svelte";
 import Row from "../lib/ui/Row.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
 import TextArea from "../lib/ui/TextArea.svelte";
@@ -1241,11 +1240,7 @@ registerUpdateBlocker(() => {
 						onclick={() => (conflicted_expanded = !conflicted_expanded)}
 					>
 						<span class="text-text-muted inline-flex items-center mr-1">
-							{#if conflicted_expanded}
-								<ChevronDown size={12} />
-							{:else}
-								<ChevronRight size={12} />
-							{/if}
+							<FoldChevron open={conflicted_expanded} />
 						</span>
 						{#if compactHeader}
 							{@const count = status?.conflicted.length ?? 0}
@@ -1309,11 +1304,7 @@ registerUpdateBlocker(() => {
 						onclick={() => (unstaged_expanded = !unstaged_expanded)}
 					>
 						<span class="text-text-muted inline-flex items-center mr-1">
-							{#if unstaged_expanded}
-								<ChevronDown size={12} />
-							{:else}
-								<ChevronRight size={12} />
-							{/if}
+							<FoldChevron open={unstaged_expanded} />
 						</span>
 						{@render sectionTitle(
 							"Unstaged files",
@@ -1388,11 +1379,7 @@ registerUpdateBlocker(() => {
 					onclick={() => (staged_expanded = !staged_expanded)}
 				>
 					<span class="text-text-muted inline-flex items-center mr-1">
-						{#if staged_expanded}
-							<ChevronDown size={12} />
-						{:else}
-							<ChevronRight size={12} />
-						{/if}
+						<FoldChevron open={staged_expanded} />
 					</span>
 					{@render sectionTitle(
 						isOperation ? "Resolved files" : "Staged files",

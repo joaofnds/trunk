@@ -223,7 +223,7 @@ function words(value: Chunks, bindings: Scope): string[] {
 }
 
 /** The line of the source an element starts on, as a guard's message names it. */
-const lineOf = (source: string, element: AST.ElementLike) =>
+const lineOf = (source: string, element: { start: number }) =>
 	source.slice(0, element.start).split("\n").length;
 
 const isStatic = (value: AST.StyleDirective["value"]): value is AST.Text[] =>
@@ -497,6 +497,54 @@ function offScaleGlyphs(source: string): string[] {
 		}
 	}
 	return found;
+}
+
+const FOLD_GLYPHS = new Set([
+	"@lucide/svelte/icons/chevron-down",
+	"@lucide/svelte/icons/chevron-right",
+]);
+
+/** The names a component imports lucide's fold chevrons under. */
+function foldGlyphNames(ast: AST.Root): Map<string, string> {
+	const names = new Map<string, string>();
+	for (const script of [ast.module, ast.instance]) {
+		for (const statement of script?.content.body ?? []) {
+			if (statement.type !== "ImportDeclaration") continue;
+			const from = String(statement.source.value);
+			if (!FOLD_GLYPHS.has(from)) continue;
+			for (const specifier of statement.specifiers) {
+				names.set(specifier.local.name, from);
+			}
+		}
+	}
+	return names;
+}
+
+/** Every `{#if}` that swaps lucide's down and right chevrons, each with its
+ *  line. A fold leads with `FoldChevron`, so every fold turns the same way at
+ *  the same size. */
+function handDrawnFolds(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	const names = foldGlyphNames(ast);
+	const glyphsIn = (fragment: AST.Fragment | null) =>
+		new Set(
+			(fragment?.nodes ?? []).flatMap((node) =>
+				node.type === "Component" && names.has(node.name)
+					? [names.get(node.name)]
+					: [],
+			),
+		);
+
+	return descendants(ast.fragment, "IfBlock")
+		.map((node) => node as Node & AST.IfBlock)
+		.filter((block) => {
+			const drawn = glyphsIn(block.consequent);
+			const otherwise = glyphsIn(block.alternate);
+			return [...drawn].some(
+				(glyph) => otherwise.size > 0 && !otherwise.has(glyph),
+			);
+		})
+		.map((block) => `{#if} at line ${lineOf(source, block)}`);
 }
 
 const KEYFRAMES = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
@@ -1474,6 +1522,31 @@ describe("markup classes", () => {
 		expect(offScaleGlyphs(source)).toEqual([]);
 	});
 
+	const CHEVRONS =
+		'<script>\nimport ChevronDown from "@lucide/svelte/icons/chevron-down";\nimport ChevronRight from "@lucide/svelte/icons/chevron-right";\n</script>\n';
+
+	it.each([
+		[
+			`${CHEVRONS}{#if open}\n\t<ChevronDown size={12} />\n{:else}\n\t<ChevronRight size={12} />\n{/if}`,
+			["{#if} at line 5"],
+		],
+		[
+			`${CHEVRONS}<span>\n{#if folded}<ChevronRight size={12} />{:else}<ChevronDown size={12} />{/if}\n</span>`,
+			["{#if} at line 6"],
+		],
+	])("finds the fold drawn by hand in %s", (source, offences) => {
+		expect(handDrawnFolds(source)).toEqual(offences);
+	});
+
+	it.each([
+		`${CHEVRONS}<FoldChevron {open} />`,
+		`${CHEVRONS}{#if open}<ChevronDown size={12} />{/if}`,
+		`${CHEVRONS}{#if ours}<ChevronLeft size={12} />{:else}<ChevronRight size={12} />{/if}`,
+		"{#if open}<Down size={12} />{:else}<Right size={12} />{/if}",
+	])("leaves %s, which draws no fold by hand", (source) => {
+		expect(handDrawnFolds(source)).toEqual([]);
+	});
+
 	it.each([
 		[
 			"<style>\n@keyframes turn {\n\tto {\n\t\ttransform: rotate(360deg);\n\t}\n}\n</style>",
@@ -1718,6 +1791,15 @@ describe("markup classes", () => {
 			).filter((offence) => !allowed.some((role) => offence.startsWith(role)));
 
 			expect(offences).toEqual([]);
+		},
+	);
+
+	it.each(components.filter((file) => file !== "lib/ui/FoldChevron.svelte"))(
+		"%s leads a fold with FoldChevron rather than swapping chevrons itself (docs/design-system.md, Principles)",
+		(file) => {
+			expect(handDrawnFolds(readFileSync(join(root, file), "utf8"))).toEqual(
+				[],
+			);
 		},
 	);
 

@@ -9,10 +9,9 @@ export type FoldInset = "thread" | "group" | "file";
 // through to the background unless it is a control itself, which takes
 // `pointer-events-auto`.
 
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import type { Snippet } from "svelte";
 import Button from "../../lib/ui/Button.svelte";
+import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import HitArea from "../../lib/ui/HitArea.svelte";
 
 interface Props {
@@ -56,11 +55,7 @@ const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 				aria-label={label}
 				onclick={ontoggle}
 			>
-				{#if collapsed}
-					<ChevronRight size={12} aria-hidden="true" />
-				{:else}
-					<ChevronDown size={12} aria-hidden="true" />
-				{/if}
+				<FoldChevron open={!collapsed} />
 			</Button>
 		</span>
 		{@render children()}

@@ -6,8 +6,6 @@ import { registerUpdateBlocker } from "../lib/updates-context.js";
 // heading at the foot.
 
 import Archive from "@lucide/svelte/icons/archive";
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Plus from "@lucide/svelte/icons/plus";
 import Trash2 from "@lucide/svelte/icons/trash-2";
@@ -26,6 +24,7 @@ import { showToast } from "../lib/toast.svelte.js";
 import type { Review } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
+import FoldChevron from "../lib/ui/FoldChevron.svelte";
 import Radio from "../lib/ui/Radio.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
@@ -261,11 +260,7 @@ registerUpdateBlocker(() =>
 						archivedOpen = !archivedOpen;
 					}}
 				>
-					{#if archivedOpen}
-						<ChevronDown size={12} aria-hidden="true" />
-					{:else}
-						<ChevronRight size={12} aria-hidden="true" />
-					{/if}
+					<FoldChevron open={archivedOpen} />
 					<span class="text-callout font-semibold text-text">Archived</span>
 					<Badge variant="label" tone="muted">{archivedReviews.length}</Badge>
 				</Row>

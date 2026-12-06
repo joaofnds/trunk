@@ -1,9 +1,8 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Plus from "@lucide/svelte/icons/plus";
 import type { Snippet } from "svelte";
 import { type GroupState, visibilityVerb } from "../lib/ref-visibility.js";
+import FoldChevron from "../lib/ui/FoldChevron.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
 import VisibilityIcon from "./VisibilityIcon.svelte";
@@ -92,11 +91,7 @@ let allHidden = $derived(groupState === "all");
 		{actions}
 	>
 		<span class="text-text-muted inline-flex items-center mr-1">
-			{#if open}
-				<ChevronDown size={12} />
-			{:else}
-				<ChevronRight size={12} />
-			{/if}
+			<FoldChevron {open} />
 		</span>
 		<span class="text-callout font-semibold text-text min-w-0 wrap-anywhere">
 			{label} ({count}{filteredFrom === undefined ? "" : ` of ${filteredFrom}`})

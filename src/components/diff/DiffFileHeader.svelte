@@ -1,7 +1,6 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import type { DiffRow } from "../../lib/diff-rows.js";
+import FoldChevron from "../../lib/ui/FoldChevron.svelte";
 import Row from "../../lib/ui/Row.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
 
@@ -24,11 +23,7 @@ let { item, ontoggle }: Props = $props();
 			class="inline-flex w-3 shrink-0 items-center text-text-muted"
 			aria-hidden="true"
 		>
-			{#if item.collapsed}
-				<ChevronRight size={12} />
-			{:else}
-				<ChevronDown size={12} />
-			{/if}
+			<FoldChevron open={!item.collapsed} />
 		</span>
 		<FilePathLabel path={item.path} oldPath={item.oldPath} />
 	</Row>
