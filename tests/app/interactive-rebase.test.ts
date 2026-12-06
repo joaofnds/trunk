@@ -156,7 +156,7 @@ describe("an interactive rebase", () => {
 		await app.repo.contextMenu("G-two");
 		app.contextMenu.choose("Interactive Rebase...");
 
-		await app.rebaseEditor.setAction(1, "drop");
+		await app.rebaseEditor.setAction(1, "Drop");
 		await app.rebaseEditor.start();
 
 		await expect(

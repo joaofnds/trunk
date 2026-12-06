@@ -4459,9 +4459,9 @@ describe("RepoView", () => {
 					: base(cmd, args),
 			);
 			await openTheEditorOnTheClickedCommit();
-			await fireEvent.change(screen.getAllByRole("combobox")[0], {
-				target: { value: "drop" },
-			});
+			const firstRow = document.querySelector("[data-rebase-row]") as Element;
+			await fireEvent.click(firstRow);
+			await fireEvent.keyDown(firstRow, { key: "d" });
 
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Start Rebase" }),
@@ -4470,9 +4470,9 @@ describe("RepoView", () => {
 
 			expect(
 				screen
-					.getAllByRole("combobox")
-					.map((select) => (select as HTMLSelectElement).value),
-			).toEqual(["drop", "pick"]);
+					.getAllByRole("button", { name: /^Action for / })
+					.map((action) => action.textContent?.trim()),
+			).toEqual(["Drop", "Pick"]);
 			expect(
 				screen.getByRole("button", { name: "Start Rebase" }),
 			).toBeEnabled();

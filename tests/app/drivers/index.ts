@@ -93,7 +93,7 @@ export class AppDriver {
 		this.staging = new StagingDriver(fakes.menu);
 		this.remote = new RemoteDriver();
 		this.review = new ReviewDriver();
-		this.rebaseEditor = new RebaseEditorDriver();
+		this.rebaseEditor = new RebaseEditorDriver(fakes.menu);
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
 		this.diffPane = new DiffPaneDriver();

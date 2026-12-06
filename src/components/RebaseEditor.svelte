@@ -1,5 +1,6 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Search from "@lucide/svelte/icons/search";
 import Sortable from "sortablejs";
 import { copySha } from "../lib/clipboard.js";
@@ -342,6 +343,40 @@ async function showHeaderContextMenu(e: MouseEvent) {
 	await menu.popup();
 }
 
+// --- A row's action ---
+
+const ACTIONS: { action: RebaseAction; label: string }[] = [
+	{ action: "pick", label: "Pick" },
+	{ action: "reword", label: "Reword" },
+	{ action: "squash", label: "Squash" },
+	{ action: "drop", label: "Drop" },
+];
+
+function actionLabel(action: RebaseAction): string {
+	return ACTIONS.find((choice) => choice.action === action)?.label ?? action;
+}
+
+function chooseAction(idx: number, action: RebaseAction) {
+	items[idx].action = action;
+
+	if (action === "reword" || action === "squash") openMessageEditor(idx);
+}
+
+async function showActionMenu(idx: number) {
+	const { CheckMenuItem, Menu } = await nativeMenu();
+	const menuItems = await Promise.all(
+		ACTIONS.map(({ action, label }) =>
+			CheckMenuItem.new({
+				text: label,
+				checked: items[idx].action === action,
+				action: () => chooseAction(idx, action),
+			}),
+		),
+	);
+	const menu = await Menu.new({ items: menuItems });
+	await menu.popup();
+}
+
 // --- Drag-and-drop (SortableJS) ---
 
 $effect(() => {
@@ -353,7 +388,7 @@ $effect(() => {
 		chosenClass: "rebase-row-chosen",
 		dragClass: "rebase-row-drag",
 		fallbackClass: "rebase-row-fallback",
-		filter: "select, option",
+		filter: "[data-rebase-action]",
 		preventOnFilter: false,
 		disabled: starting,
 		onStart: (e) => {
@@ -390,7 +425,7 @@ function handleEditorKeydown(e: KeyboardEvent) {
 		return;
 	}
 
-	if (e.target.closest("input, textarea, select, search")) return;
+	if (e.target.closest("input, textarea, search")) return;
 
 	switch (e.key) {
 		case "p":
@@ -735,6 +770,7 @@ registerUpdateBlocker(
 						data-rebase-row={idx}
 						onclick={() => (focusedIndex = idx)}
 						onkeydown={(e) => {
+							if (e.target !== e.currentTarget) return;
 							if (e.key === "Enter") {
 								e.preventDefault();
 								if (item.action !== "drop") openMessageEditor(idx);
@@ -759,22 +795,19 @@ registerUpdateBlocker(
 								class="rebase-action-dot"
 								style:background={actionColor(item.action)}
 							></span>
-							<select
-								class="rebase-select"
+							<Button
+								variant="ghost"
+								size="sm"
 								aria-label="Action for {item.summary}"
+								aria-haspopup="menu"
+								data-rebase-action
 								disabled={starting}
-								bind:value={item.action}
-								onclick={(e) => e.stopPropagation()}
-								onchange={() => {
-									if (item.action === "reword" || item.action === "squash")
-										openMessageEditor(idx);
+								onclick={(e) => {
+									e.stopPropagation();
+									void showActionMenu(idx);
 								}}
+								>{actionLabel(item.action)}<ChevronDown size={12} /></Button
 							>
-								<option value="pick">Pick</option>
-								<option value="reword">Reword</option>
-								<option value="squash">Squash</option>
-								<option value="drop">Drop</option>
-							</select>
 						</div>
 
 						<!-- Message column -->
@@ -1116,17 +1149,6 @@ registerUpdateBlocker(
 	border-radius: 50%;
 	vertical-align: middle;
 	flex-shrink: 0;
-}
-
-.rebase-select {
-	background: var(--color-bg);
-	border: 1px solid var(--color-border);
-	color: var(--color-text);
-	font-size: var(--text-small);
-	padding: var(--space-1);
-	border-radius: var(--radius);
-	cursor: pointer;
-	font-family: var(--font-sans);
 }
 
 .rebase-cell {

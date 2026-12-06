@@ -26,7 +26,7 @@ async function openConflict() {
 	await app.repo.open();
 	await app.repo.contextMenu("G-two");
 	app.contextMenu.choose("Interactive Rebase...");
-	await app.rebaseEditor.setAction(1, "drop");
+	await app.rebaseEditor.setAction(1, "Drop");
 	await app.rebaseEditor.start();
 	await waitFor("the rebase banner", () => app.staging.banner());
 	await app.staging.openConflictedFile("g.txt");

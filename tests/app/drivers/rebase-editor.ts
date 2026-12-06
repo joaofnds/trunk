@@ -1,8 +1,10 @@
+import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { enabledButton, fileRowAt } from "./dom.js";
 
 const EDITOR = ".rebase-editor";
 const ROW = "[data-rebase-row]";
+const ACTION = 'button[aria-label^="Action for "]';
 const MESSAGE = ".rebase-cell-message";
 const TOOLBAR = ".rebase-toolbar-meta";
 const START = "Start Rebase";
@@ -16,6 +18,8 @@ const CLOSE_DIFF = '[aria-label="Close diff"]';
 /** The interactive-rebase plan, in the gestures the editor offers: rows read
  *  newest first, the way the graph shows them. */
 export class RebaseEditorDriver {
+	constructor(private readonly menu: FakeMenu) {}
+
 	/** Every commit summary the plan lists, newest first. */
 	async rows(): Promise<string[]> {
 		const rows = await this.openRows();
@@ -57,17 +61,22 @@ export class RebaseEditorDriver {
 		const rows = await this.openRows();
 
 		return rows.map(
-			(row) => row.querySelector("select")?.getAttribute("aria-label") ?? "",
+			(row) => row.querySelector(ACTION)?.getAttribute("aria-label") ?? "",
 		);
 	}
 
-	async setAction(row: number, action: string): Promise<void> {
+	/** Chooses a row's action from the menu its action button opens, by the
+	 *  label the menu shows: Pick, Reword, Squash or Drop. */
+	async setAction(row: number, label: string): Promise<void> {
 		const rows = await this.openRows();
-		const select = rows[row].querySelector<HTMLSelectElement>("select");
-		if (!select) throw new Error(`row ${row} offers no action to set`);
+		const button = rows[row].querySelector<HTMLButtonElement>(ACTION);
+		if (!button) throw new Error(`row ${row} offers no action to set`);
 
-		select.value = action;
-		select.dispatchEvent(new Event("change", { bubbles: true }));
+		button.click();
+		await waitFor(`the action menu on row ${row}`, () =>
+			this.menu.items().length > 0 ? true : null,
+		);
+		this.menu.choose(label);
 	}
 
 	/** Focuses the commit whose detail and files the rebase takeover owns. */

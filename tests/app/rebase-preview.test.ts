@@ -128,7 +128,7 @@ describe("interactive rebase preview", () => {
 		await app.repo.open();
 		await app.repo.contextMenu("Fork");
 		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.setAction(0, "drop");
+		await app.rebaseEditor.setAction(0, "Drop");
 		const git = (...args: string[]) =>
 			execFileSync("git", ["-C", app.repo.path, ...args], {
 				encoding: "utf8",

@@ -28,7 +28,7 @@ describe("a stopped rebase", () => {
 		const before = app.repo.commitShas();
 		await app.repo.contextMenu("G-two");
 		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.setAction(1, "drop");
+		await app.rebaseEditor.setAction(1, "Drop");
 		await app.rebaseEditor.start();
 		await waitFor("the rebase banner", () => app.staging.banner());
 		await app.staging.switchToTreeView();
@@ -55,7 +55,7 @@ describe("a stopped rebase", () => {
 		await app.settled();
 		await app.repo.contextMenu("G-two");
 		app.contextMenu.choose("Interactive Rebase...");
-		await app.rebaseEditor.setAction(1, "drop");
+		await app.rebaseEditor.setAction(1, "Drop");
 		await app.rebaseEditor.start();
 		await waitFor("the rebase banner", () => app.staging.banner());
 

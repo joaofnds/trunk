@@ -350,7 +350,14 @@ const CONTROL_ROLES = ["button", "tab"];
 const UNGUARDED_TYPES = ["hidden"];
 /** The elements that draw a control or a part of one in the platform's own
  *  look, each of which a primitive in `src/lib/ui` draws instead. */
-const RAW_TAGS = ["button", "textarea", "summary", "progress", "details"];
+const RAW_TAGS = [
+	"button",
+	"textarea",
+	"summary",
+	"progress",
+	"details",
+	"select",
+];
 const UNREAD = "{…}";
 
 /** An `<input>` that draws a field or a button: any type but the unguarded
@@ -1244,6 +1251,7 @@ describe("markup classes", () => {
 		],
 		['<progress value="40" max="100"></progress>', "<progress> at line 1"],
 		["<details><p>More</p></details>", "<details> at line 1"],
+		["<select><option>Pick</option></select>", "<select> at line 1"],
 		[
 			'<svelte:element this="progress"></svelte:element>',
 			'<svelte:element this="progress"> at line 1',

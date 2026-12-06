@@ -317,10 +317,10 @@ in a stylesheet rule where the token plugins read it; a `style:--name` directive
 is the runtime hand-off and passes. The same test fails a control drawn in a
 component outside `src/lib/ui/`: a raw `<button>`, an element whose `role` can be
 `button` or `tab`, a `<svelte:element>` whose `this` can be `button`, a
-`<summary>`, a `<details>`, a `<progress>`, a `<textarea>`, and an `<input>` of
-any type but `hidden`, one with no `type`, an empty one and one whose `type` the
-parser cannot enumerate included, so a type the list has not met fails until
-someone decides it. A `<svelte:element>` whose `this` can be one of those
+`<summary>`, a `<details>`, a `<progress>`, a `<select>`, a `<textarea>`, and
+an `<input>` of any type but `hidden`, one with no `type`, an empty one and one
+whose `type` the parser cannot enumerate included, so a type the list has not
+met fails until someone decides it. A `<svelte:element>` whose `this` can be one of those
 elements or such an `input` fails the same way. A `role`
 or a `this` written as an expression is enumerated the way a class word is, and
 one the parser cannot enumerate, a prop or a `$derived` value among them, fails

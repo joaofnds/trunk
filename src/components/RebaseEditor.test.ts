@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { CheckMenuItem } from "@tauri-apps/api/menu";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import {
 	fireEvent,
@@ -200,7 +201,7 @@ describe("RebaseEditor", () => {
 		const { container } = renderEditor();
 		const plan = screen.getByRole("listbox", { name: "Commits to rebase" });
 		const original = within(plan)
-			.getAllByRole("combobox")
+			.getAllByRole("button", { name: /^Action for / })
 			.map((box) => box.getAttribute("aria-label"));
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Find in rebase plan" }),
@@ -235,16 +236,14 @@ describe("RebaseEditor", () => {
 		expect(selected).toHaveFocus();
 		expect(
 			within(plan)
-				.getAllByRole("combobox")
+				.getAllByRole("button", { name: /^Action for / })
 				.map((box) => box.getAttribute("aria-label")),
 		).toEqual(original);
 		expect(actions(container)).toEqual(["pick", "pick", "pick"]);
 	});
 
 	function actions(container: HTMLElement) {
-		return [...container.querySelectorAll("select")].map(
-			(select) => select.value,
-		);
+		return [...container.querySelectorAll("[data-rebase-row]")].map(actionOf);
 	}
 
 	async function settled() {
@@ -392,6 +391,40 @@ describe("RebaseEditor", () => {
 		if (!row) throw new Error(`the plan has no row ${index}`);
 
 		return row;
+	}
+
+	/** The action a row takes, as its action button names it. */
+	function actionOf(row: Element): string {
+		const button = within(row as HTMLElement).getByRole("button", {
+			name: /^Action for /,
+		});
+
+		return button.textContent?.trim().toLowerCase() ?? "";
+	}
+
+	/** Chooses an action for a row the way a user does: a press on its action
+	 *  button, then the item of the native menu it opens. */
+	async function chooseAction(
+		container: HTMLElement,
+		index: number,
+		label: string,
+	) {
+		vi.mocked(CheckMenuItem.new).mockClear();
+		const shown = menusShown.length;
+		const button = within(planRow(container, index) as HTMLElement).getByRole(
+			"button",
+			{ name: /^Action for / },
+		);
+
+		await fireEvent.click(button);
+		await waitFor(() => expect(menusShown.length).toBe(shown + 1));
+
+		const item = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.find(([options]) => options.text === label);
+		if (!item) throw new Error(`the action menu offers no ${label}`);
+		item[0].action?.(label);
+		await tick();
 	}
 
 	it("renders without crashing", () => {
@@ -669,7 +702,6 @@ describe("RebaseEditor", () => {
 				onstart: vi.fn(),
 			},
 		});
-		// Each commit has an action select. Default is "pick"
 		const pickOptions = screen.getAllByText("Pick");
 		expect(pickOptions.length).toBeGreaterThanOrEqual(3);
 	});
@@ -877,6 +909,70 @@ describe("RebaseEditor", () => {
 		});
 	});
 
+	describe("a row's action button", () => {
+		function actionButton(container: HTMLElement, index: number) {
+			return within(planRow(container, index) as HTMLElement).getByRole(
+				"button",
+				{ name: /^Action for / },
+			);
+		}
+
+		function offered(): { text: string; checked: boolean | undefined }[] {
+			return vi.mocked(CheckMenuItem.new).mock.calls.map(([options]) => ({
+				text: options.text,
+				checked: options.checked,
+			}));
+		}
+
+		it("shows the action the row takes", () => {
+			const { container } = renderEditor();
+
+			expect(actionButton(container, 0)).toHaveTextContent("Pick");
+		});
+
+		it("offers every action in the native menu with the row's own checked", async () => {
+			const { container } = renderEditor();
+			vi.mocked(CheckMenuItem.new).mockClear();
+
+			await fireEvent.click(actionButton(container, 0));
+
+			await waitFor(() => expect(menusShown).toEqual([true]));
+			expect(offered()).toEqual([
+				{ text: "Pick", checked: true },
+				{ text: "Reword", checked: false },
+				{ text: "Squash", checked: false },
+				{ text: "Drop", checked: false },
+			]);
+		});
+
+		it("takes the action chosen in the menu", async () => {
+			const { container } = renderEditor();
+			await chooseAction(container, 0, "Drop");
+
+			expect(actionButton(container, 0)).toHaveTextContent("Drop");
+		});
+
+		it("opens the message editor when Reword is chosen", async () => {
+			const { container } = renderEditor();
+
+			await chooseAction(container, 0, "Reword");
+
+			expect(
+				await screen.findByRole("button", { name: "Update Message" }),
+			).toBeVisible();
+		});
+
+		it("leaves Enter on it to press the button rather than open the row's message editor", async () => {
+			const { container } = renderEditor();
+
+			const unhandled = await fireEvent.keyDown(actionButton(container, 0), {
+				key: "Enter",
+			});
+
+			expect(unhandled).toBe(true);
+		});
+	});
+
 	describe("with the focus on the message editor's Update button", () => {
 		const REWORDING_THE_NEWEST = [
 			["reword", "docs: readme"],
@@ -900,7 +996,7 @@ describe("RebaseEditor", () => {
 
 		function plan(container: HTMLElement) {
 			return [...container.querySelectorAll("[data-rebase-row]")].map((row) => [
-				row.querySelector("select")?.value,
+				actionOf(row),
 				row.querySelector(".rebase-cell-message")?.textContent?.trim(),
 			]);
 		}
@@ -1087,12 +1183,7 @@ describe("RebaseEditor", () => {
 		it("keeps the message git has for a reword whose editor changed nothing", async () => {
 			answerDetails();
 			const { container, newest } = renderStarting();
-			await fireEvent.change(
-				planRow(container, 0).querySelector("select") as HTMLSelectElement,
-				{
-					target: { value: "reword" },
-				},
-			);
+			await chooseAction(container, 0, "Reword");
 			await editTheNewest(container);
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Update Message" }),
@@ -1106,12 +1197,7 @@ describe("RebaseEditor", () => {
 		it("keeps the message git combines for a squash whose editor changed nothing", async () => {
 			answerDetails();
 			const { container, newest } = renderStarting();
-			await fireEvent.change(
-				planRow(container, 0).querySelector("select") as HTMLSelectElement,
-				{
-					target: { value: "squash" },
-				},
-			);
+			await chooseAction(container, 0, "Squash");
 			await editTheNewest(container);
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Update Message" }),
@@ -1196,8 +1282,10 @@ describe("RebaseEditor", () => {
 				screen.getByRole("button", { name: "Start Rebase" }),
 			);
 
-			for (const select of container.querySelectorAll("select")) {
-				expect(select).toBeDisabled();
+			for (const action of screen.getAllByRole("button", {
+				name: /^Action for /,
+			})) {
+				expect(action).toBeDisabled();
 			}
 			expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
 		});
