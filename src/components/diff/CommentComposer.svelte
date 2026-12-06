@@ -14,6 +14,7 @@ import {
 	saveDraft,
 } from "../../lib/review-comment-actions.js";
 import {
+	type CommentAction,
 	createReviewComposerSession,
 	type ReviewComposerSession,
 } from "../../lib/review-editors.svelte.js";
@@ -197,7 +198,7 @@ async function discardDraft(session: ReviewComposerSession, path: string) {
 	}
 }
 
-async function handleSubmit(delivery: Delivery) {
+async function handleSubmit(delivery: Delivery, action: CommentAction) {
 	const submittedDraft = composerDraft;
 	const submittedText = composerDraft.text;
 	const submittedRevision = submittedDraft.revision;
@@ -211,7 +212,7 @@ async function handleSubmit(delivery: Delivery) {
 	const submittedOnClose = onclose;
 	if (submitDisabled) return;
 
-	submittedComposerSession.setSubmitting(true);
+	submittedComposerSession.setBusy(action);
 	await settleDraftSave(submittedComposerSession);
 	try {
 		if (submittedReviewId !== activeReviewId) return;
@@ -249,7 +250,7 @@ async function handleSubmit(delivery: Delivery) {
 		reportErrorToast(e, "Add comment failed");
 		return;
 	} finally {
-		submittedComposerSession.setSubmitting(false);
+		submittedComposerSession.setBusy(null);
 	}
 	if (submittedDraft.revision === submittedRevision) {
 		submittedDraft.close();
@@ -266,14 +267,14 @@ async function handleCancel() {
 	const revision = draft.revision;
 	const close = onclose;
 	const path = repoPath;
-	session.setSubmitting(true);
+	session.setBusy("cancel");
 	try {
 		await discardDraft(session, path);
 		if (draft.revision !== revision) return;
 		draft.close();
 		close();
 	} finally {
-		session.setSubmitting(false);
+		session.setBusy(null);
 	}
 }
 
@@ -319,11 +320,11 @@ registerUpdateBlocker(() =>
 	editorVariant={placement === "row" ? "fill" : "footer"}
 	extendHint={placement === "row" && extendable}
 	bind:text={composerDraft.text}
-	busy={submitting}
+	busy={activeSession.busy}
 	submitLabel={batchHeld ? "Add to batch" : "Add comment"}
 	{submitDisabled}
-	onsubmit={() => void handleSubmit(batchHeld ? "hold" : "send")}
-	onhold={batchHeld ? undefined : () => void handleSubmit("hold")}
+	onsubmit={() => void handleSubmit(batchHeld ? "hold" : "send", "submit")}
+	onhold={batchHeld ? undefined : () => void handleSubmit("hold", "hold")}
 	oncancel={handleCancel}
 	oninput={scheduleDraftSave}
 >

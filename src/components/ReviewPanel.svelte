@@ -38,6 +38,7 @@ import {
 import { editThread, setThreadState } from "../lib/review-comment-actions.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import {
+	type CommentAction,
 	createReviewEditorStore,
 	type ReviewNoteEditorSession,
 	type ThreadEditorSession,
@@ -806,7 +807,11 @@ function cancelComposer() {
 	noteSession.close();
 }
 
-async function saveAddNote(oid: string, delivery: Delivery) {
+async function saveAddNote(
+	oid: string,
+	delivery: Delivery,
+	action: CommentAction,
+) {
 	const submittedSession = noteSession;
 	const submittedTarget = submittedSession.target;
 	const submittedDraft = submittedSession.draft;
@@ -819,7 +824,7 @@ async function saveAddNote(oid: string, delivery: Delivery) {
 
 	const text = submittedDraft.text;
 	const submittedRevision = submittedDraft.revision;
-	submittedSession.setSaving(true);
+	submittedSession.setBusy(action);
 	try {
 		await safeInvoke("add_commit_thread", {
 			path: repoPath,
@@ -836,7 +841,7 @@ async function saveAddNote(oid: string, delivery: Delivery) {
 	} catch (e) {
 		showToast(errorMessage(e, "Failed to add note"), "error");
 	} finally {
-		submittedSession.setSaving(false);
+		submittedSession.setBusy(null);
 	}
 }
 
@@ -1421,17 +1426,18 @@ registerUpdateBlocker(() =>
 											oncopyreviewid={copyText}
 											placeholder="Whole-commit note… Markdown supported"
 											bind:text={noteDraft.text}
-											busy={noteSaving}
+											busy={noteSession.busy}
 											submitLabel={noteBatchHeld ? "Add to batch" : "Add note"}
 											submitDisabled={!noteDraft.valid || noteSaving}
 											onsubmit={() =>
 												void saveAddNote(
 													commit.oid,
 													noteBatchHeld ? "hold" : "send",
+													"submit",
 												)}
 											onhold={noteBatchHeld
 												? undefined
-												: () => void saveAddNote(commit.oid, "hold")}
+												: () => void saveAddNote(commit.oid, "hold", "hold")}
 											oncancel={cancelComposer}
 											onescape={cancelComposer}
 										>

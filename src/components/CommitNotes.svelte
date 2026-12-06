@@ -9,7 +9,10 @@ import {
 	deleteThread,
 	editThread,
 } from "../lib/review-comment-actions.js";
-import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
+import type {
+	CommentAction,
+	ThreadEditorSession,
+} from "../lib/review-editors.svelte.js";
 import { filterThreads, threadMatchesFilter } from "../lib/review-filter.js";
 import type { Delivery, ReviewFilter, Thread } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
@@ -53,7 +56,7 @@ $effect(() => {
 	draft =
 		editorDraftFor?.(activeReviewId, "commit-note", commitOid) ?? localDraft;
 });
-let noteSaving = $state(false);
+let noteBusy = $state<CommentAction | null>(null);
 
 function openAddNote() {
 	if (!draft.editing) draft.open();
@@ -63,14 +66,14 @@ function cancelAddNote() {
 	draft.close();
 }
 
-async function saveNote(delivery: Delivery) {
+async function saveNote(delivery: Delivery, action: CommentAction) {
 	const submittedDraft = draft;
 	const submittedCommitOid = commitOid;
-	if (!submittedDraft.valid || noteSaving) return;
+	if (!submittedDraft.valid || noteBusy !== null) return;
 
 	const text = submittedDraft.text.trim();
 	const submittedRevision = submittedDraft.revision;
-	noteSaving = true;
+	noteBusy = action;
 	try {
 		await addCommitThread(repoPath, submittedCommitOid, text, delivery);
 		if (submittedDraft.revision === submittedRevision) {
@@ -79,7 +82,7 @@ async function saveNote(delivery: Delivery) {
 	} catch (e) {
 		reportErrorToast(e, "Failed to add note");
 	} finally {
-		noteSaving = false;
+		noteBusy = null;
 	}
 }
 </script>
@@ -114,11 +117,11 @@ async function saveNote(delivery: Delivery) {
 				oncopyreviewid={copyText}
 				placeholder="Leave a note on this commit…"
 				bind:text={draft.text}
-				busy={noteSaving}
+				busy={noteBusy}
 				submitLabel={batchHeld ? "Add to batch" : "Add note"}
-				submitDisabled={!draft.valid || noteSaving}
-				onsubmit={() => void saveNote(batchHeld ? "hold" : "send")}
-				onhold={batchHeld ? undefined : () => void saveNote("hold")}
+				submitDisabled={!draft.valid || noteBusy !== null}
+				onsubmit={() => void saveNote(batchHeld ? "hold" : "send", "submit")}
+				onhold={batchHeld ? undefined : () => void saveNote("hold", "hold")}
 				oncancel={cancelAddNote}
 				onescape={cancelAddNote}
 			>

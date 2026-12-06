@@ -15,6 +15,7 @@ import {
 	wrapSelection,
 } from "../../lib/markdown-editing.js";
 import { type Markup, markup } from "../../lib/markup.js";
+import type { CommentAction } from "../../lib/review-editors.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";
@@ -27,9 +28,9 @@ interface Props {
 	placeholder: string;
 	submitLabel: string;
 	submitDisabled: boolean;
-	/** The comment is being saved: the action that was pressed, submit when
-	 *  none was, turns its spinner and the text holds still. */
-	busy?: boolean;
+	/** The action under way, absent while none is: that action turns its
+	 *  spinner, the others are unavailable, and the text holds still. */
+	busy?: CommentAction | null;
 	onsubmit: () => void;
 	/** Holds the comment in a new batch rather than sending it, offered beside
 	 *  submit while the review holds no batch. */
@@ -58,7 +59,7 @@ let {
 	placeholder,
 	submitLabel,
 	submitDisabled,
-	busy = false,
+	busy = null,
 	onsubmit,
 	onhold,
 	oncancel,
@@ -71,9 +72,7 @@ let {
 }: Props = $props();
 
 let field = $state<HTMLTextAreaElement | null>(null);
-let pressed = $state<"submit" | "hold">("submit");
-const submitRunning = $derived(busy && pressed === "submit");
-const holdRunning = $derived(busy && pressed === "hold");
+const underway = $derived(busy !== null);
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
 let preview = $state.raw<{ text: string; html: Markup | null } | null>(null);
@@ -102,16 +101,6 @@ export function focusForWriting() {
 			preview = null;
 		});
 	focus();
-}
-
-function submit() {
-	pressed = "submit";
-	onsubmit();
-}
-
-function hold() {
-	pressed = "hold";
-	onhold?.();
 }
 
 function cancel() {
@@ -200,6 +189,7 @@ function onkeydown(event: KeyboardEvent) {
 
 	if (event.key === "Escape") {
 		event.preventDefault();
+		if (underway) return;
 		if (onescape) onescape();
 		else node.blur();
 		return;
@@ -207,9 +197,11 @@ function onkeydown(event: KeyboardEvent) {
 
 	if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 		event.preventDefault();
-		if (!submitDisabled && !busy) submit();
+		if (!submitDisabled && !underway) onsubmit();
 		return;
 	}
+
+	if (underway) return;
 
 	if (event.key === "Enter") {
 		if (event.shiftKey || event.altKey) return;
@@ -241,6 +233,7 @@ function onfocusout(event: FocusEvent) {
 }
 
 function onpaste(event: ClipboardEvent) {
+	if (underway) return;
 	const node = event.currentTarget as HTMLTextAreaElement;
 	const pasted = event.clipboardData?.getData("text/plain") ?? "";
 	const edit = pasteAsLink(fieldState(node), pasted);
@@ -285,7 +278,7 @@ function onpaste(event: ClipboardEvent) {
 			aria-label={label}
 			{...fieldHint}
 			{placeholder}
-			readonly={busy}
+			readonly={underway}
 			rows={1}
 			{oninput}
 			{onkeydown}
@@ -314,7 +307,8 @@ function onpaste(event: ClipboardEvent) {
 					variant="ghost"
 					wrap={inFooter}
 					tabindex={footerTabIndex}
-					disabled={busy}
+					busy={busy === "cancel"}
+					disabled={underway && busy !== "cancel"}
 					onclick={cancel}
 					>Cancel</Button
 				>
@@ -323,9 +317,9 @@ function onpaste(event: ClipboardEvent) {
 						size="sm"
 						wrap={inFooter}
 						tabindex={footerTabIndex}
-						busy={holdRunning}
-						disabled={!holdRunning && (submitDisabled || busy)}
-						onclick={hold}
+						busy={busy === "hold"}
+						disabled={underway ? busy !== "hold" : submitDisabled}
+						onclick={onhold}
 						>Start a batch</Button
 					>
 				{/if}
@@ -335,9 +329,9 @@ function onpaste(event: ClipboardEvent) {
 					wrap={inFooter}
 					tabindex={footerTabIndex}
 					data-testid="comment-submit"
-					busy={submitRunning}
-					disabled={!submitRunning && (submitDisabled || busy)}
-					onclick={submit}
+					busy={busy === "submit"}
+					disabled={underway ? busy !== "submit" : submitDisabled}
+					onclick={onsubmit}
 					>{submitLabel}</Button
 				>
 			</span>

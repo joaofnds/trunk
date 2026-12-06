@@ -522,6 +522,31 @@ describe("ReviewPanel", () => {
 			settleSave();
 			await flush();
 		});
+
+		it("holds Start a batch busy, not submit, while a held note saves", async () => {
+			installReads({ commits, comments: [], resolutions: [] });
+			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+				cmd === "add_commit_thread"
+					? new Promise<void>(() => {})
+					: Promise.resolve(undefined),
+			);
+			render(ReviewPanel, { props: panelProps() });
+			await flush();
+			await fireEvent.click(screen.getAllByText("Add note")[0]);
+			await fireEvent.input(screen.getByRole("textbox"), {
+				target: { value: "one note" },
+			});
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Start a batch" }),
+			);
+			await tick();
+
+			expect(
+				screen.getByRole("button", { name: "Start a batch" }),
+			).toHaveAttribute("aria-busy", "true");
+			expect(noteSubmit()).toBeDisabled();
+		});
 	});
 
 	describe("inline edit", () => {

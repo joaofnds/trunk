@@ -1468,6 +1468,28 @@ describe("ThreadCard", () => {
 		});
 	});
 
+	it("holds Start a batch busy, not Reply, while a held reply saves", async () => {
+		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			cmd === "add_reply"
+				? new Promise<void>(() => {})
+				: Promise.resolve(undefined),
+		);
+		renderCard();
+		await fireEvent.input(screen.getByLabelText("Reply"), {
+			target: { value: "on it" },
+		});
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Start a batch" }),
+		);
+		await tick();
+
+		expect(
+			screen.getByRole("button", { name: "Start a batch" }),
+		).toHaveAttribute("aria-busy", "true");
+		expect(screen.getByRole("button", { name: "Reply" })).toBeDisabled();
+	});
+
 	describe("when its review holds a batch", () => {
 		const batched = { ...comment, batch_held: true };
 

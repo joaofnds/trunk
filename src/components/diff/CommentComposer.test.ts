@@ -678,6 +678,70 @@ describe("CommentComposer", () => {
 		view.unmount();
 	});
 
+	it("keeps a pending batch busy on Start a batch when the composer remounts", async () => {
+		mockedInvoke.mockImplementation((command: string) =>
+			command === "add_thread"
+				? new Promise<void>(() => {})
+				: Promise.resolve(undefined),
+		);
+		const session = createReviewComposerSession();
+		const props = {
+			file: modifiedFile,
+			hunkIdx: 0,
+			selectedLineIndices: new Set([1, 2]),
+			commitOid: "abc123",
+			repoPath: "/repo",
+			onclose: () => {},
+			composerSession: session,
+		};
+		const view = render(CommentComposer, { props });
+		await fireEvent.input(screen.getByRole("textbox"), {
+			target: { value: "one held comment" },
+		});
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Start a batch" }),
+		);
+		await tick();
+
+		view.unmount();
+		render(CommentComposer, { props });
+
+		expect(
+			screen.getByRole("button", { name: "Start a batch" }),
+		).toHaveAttribute("aria-busy", "true");
+		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
+	});
+
+	it("holds Cancel busy, not submit, while the draft is discarded", async () => {
+		mockedInvoke.mockImplementation((command: string) =>
+			command === "delete_draft"
+				? new Promise<void>(() => {})
+				: Promise.resolve(undefined),
+		);
+		render(CommentComposer, {
+			props: {
+				file: modifiedFile,
+				hunkIdx: 0,
+				selectedLineIndices: new Set([1]),
+				commitOid: "abc123",
+				repoPath: "/repo",
+				onclose: () => {},
+			},
+		});
+		await fireEvent.input(screen.getByRole("textbox"), {
+			target: { value: "never mind" },
+		});
+
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await flush();
+
+		expect(screen.getByRole("button", { name: "Cancel" })).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
+		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
+	});
+
 	describe("confirmDiscardIfDirty", () => {
 		function renderComposer() {
 			return render(CommentComposer, {

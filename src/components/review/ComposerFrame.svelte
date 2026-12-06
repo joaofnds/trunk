@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { CommentAction } from "../../lib/review-editors.svelte.js";
 import { reviewTitle } from "../../lib/review-title.js";
 import type { Review } from "../../lib/types.js";
 import Badge from "../../lib/ui/Badge.svelte";
@@ -17,7 +18,8 @@ interface Props {
 	newReviewName?: string;
 	placeholder: string;
 	text: string;
-	busy: boolean;
+	/** The action under way, absent while none is. */
+	busy?: CommentAction | null;
 	submitLabel: string;
 	submitDisabled: boolean;
 	onsubmit: () => void;

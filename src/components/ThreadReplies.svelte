@@ -291,7 +291,7 @@ async function saveReplyEdit() {
 								placeholder="Leave a reply"
 								submitLabel="Save"
 								submitDisabled={!replyEditDraft.valid || replyEditSaving}
-								busy={replyEditSaving}
+								busy={replyEditSaving ? "submit" : null}
 								onsubmit={() => void saveReplyEdit()}
 								oncancel={cancelReplyEdit}
 								onescape={cancelReplyEdit}

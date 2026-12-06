@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { Markup } from "../../lib/markup.js";
+import type { CommentAction } from "../../lib/review-editors.svelte.js";
 import CommentEditor from "./CommentEditor.svelte";
 
 vi.mock("../../lib/invoke.js", async () => {
@@ -21,23 +22,25 @@ function renderEditor(
 	overrides: Partial<{
 		text: string;
 		submitDisabled: boolean;
+		busy: CommentAction;
 		onescape: () => void;
 		collapsible: boolean;
 	}> = {},
 ) {
 	const calls: string[] = [];
-	render(CommentEditor, {
-		props: {
-			text: "",
-			label: "Comment",
-			placeholder: "Leave a comment",
-			submitLabel: "Comment",
-			submitDisabled: false,
-			onsubmit: () => calls.push("submit"),
-			oncancel: () => calls.push("cancel"),
-			...overrides,
-		},
-	});
+	const props = {
+		text: "",
+		label: "Comment",
+		placeholder: "Leave a comment",
+		submitLabel: "Comment",
+		submitDisabled: false,
+		onsubmit: () => calls.push("submit"),
+		onhold: () => calls.push("hold"),
+		oncancel: () => calls.push("cancel"),
+		oninput: () => calls.push("input"),
+		...overrides,
+	};
+	render(CommentEditor, { props });
 	const field = screen.getByRole("textbox", {
 		name: "Comment",
 	}) as HTMLTextAreaElement;
@@ -351,29 +354,8 @@ describe("CommentEditor", () => {
 	});
 
 	describe("while its comment is being saved", () => {
-		function renderSaving() {
-			const props = {
-				text: "looks good",
-				label: "Comment",
-				placeholder: "Leave a comment",
-				submitLabel: "Comment",
-				submitDisabled: false,
-				busy: false,
-				onsubmit: () => {},
-				onhold: () => {},
-				oncancel: () => {},
-			};
-			const { rerender } = render(CommentEditor, { props });
-			const saving = () =>
-				rerender({ ...props, submitDisabled: true, busy: true });
-			return { saving };
-		}
-
-		it("shows the pressed submit as busy and the batch as unavailable", async () => {
-			const { saving } = renderSaving();
-
-			await fireEvent.click(screen.getByRole("button", { name: "Comment" }));
-			await saving();
+		it("holds submit busy and the others unavailable while submit runs", () => {
+			renderEditor({ text: "looks good", busy: "submit" });
 
 			const submit = screen.getByRole("button", { name: "Comment" });
 			expect(submit).toHaveAttribute("aria-busy", "true");
@@ -381,43 +363,98 @@ describe("CommentEditor", () => {
 			expect(
 				screen.getByRole("button", { name: "Start a batch" }),
 			).toBeDisabled();
+			expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
 		});
 
-		it("shows the pressed batch as busy and submit as unavailable", async () => {
-			const { saving } = renderSaving();
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Start a batch" }),
-			);
-			await saving();
+		it("holds the batch busy and the others unavailable while the batch runs", () => {
+			renderEditor({ text: "looks good", busy: "hold" });
 
 			const batch = screen.getByRole("button", { name: "Start a batch" });
 			expect(batch).toHaveAttribute("aria-busy", "true");
 			expect(batch).toBeEnabled();
 			expect(screen.getByRole("button", { name: "Comment" })).toBeDisabled();
+			expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
 		});
 
-		it("shows submit as busy when the save began before it was shown", async () => {
-			const { saving } = renderSaving();
+		it("holds cancel busy and the others unavailable while cancel runs", () => {
+			renderEditor({ text: "looks good", busy: "cancel" });
 
-			await saving();
-
-			expect(screen.getByRole("button", { name: "Comment" })).toHaveAttribute(
-				"aria-busy",
-				"true",
-			);
+			const cancel = screen.getByRole("button", { name: "Cancel" });
+			expect(cancel).toHaveAttribute("aria-busy", "true");
+			expect(cancel).toBeEnabled();
+			expect(screen.getByRole("button", { name: "Comment" })).toBeDisabled();
+			expect(
+				screen.getByRole("button", { name: "Start a batch" }),
+			).toBeDisabled();
 		});
 
-		it("holds the text still and keeps it readable", async () => {
-			const { saving } = renderSaving();
+		it("ignores Cmd+Enter", async () => {
+			const { calls, field } = renderEditor({
+				text: "looks good",
+				busy: "submit",
+			});
 
-			await saving();
+			await fireEvent.keyDown(field, { key: "Enter", metaKey: true });
 
-			const field = screen.getByRole("textbox", { name: "Comment" });
+			expect(calls).toEqual([]);
+		});
+
+		it("keeps the editor open on Escape", async () => {
+			const escaped: string[] = [];
+			const { field } = renderEditor({
+				text: "looks good",
+				busy: "submit",
+				onescape: () => escaped.push("escape"),
+			});
+
+			await fireEvent.keyDown(field, { key: "Escape" });
+
+			expect(escaped).toEqual([]);
+		});
+
+		it("keeps the text readable", () => {
+			const { field } = renderEditor({ text: "looks good", busy: "submit" });
+
 			expect(field).toHaveAttribute("readonly");
 			expect(field).toBeEnabled();
-			expect(field).toHaveValue("looks good");
 		});
+
+		it.each([
+			[
+				"Enter continues a list",
+				"- one",
+				[5, 5],
+				(field: HTMLTextAreaElement) =>
+					fireEvent.keyDown(field, { key: "Enter" }),
+			],
+			[
+				"Cmd+B wraps the selection",
+				"a word",
+				[2, 6],
+				(field: HTMLTextAreaElement) =>
+					fireEvent.keyDown(field, { key: "b", metaKey: true }),
+			],
+			[
+				"a pasted url links the selection",
+				"see this",
+				[4, 8],
+				(field: HTMLTextAreaElement) =>
+					fireEvent.paste(field, {
+						clipboardData: { getData: () => "https://example.com" },
+					}),
+			],
+		] as const)(
+			"leaves the text as it was when %s",
+			async (_, text, [start, end], edit) => {
+				const { calls, field } = renderEditor({ text, busy: "submit" });
+				field.setSelectionRange(start, end);
+
+				await edit(field);
+
+				expect(field.value).toBe(text);
+				expect(calls).toEqual([]);
+			},
+		);
 	});
 
 	describe("when Escape is pressed", () => {

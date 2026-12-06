@@ -78,6 +78,26 @@ describe("review editor store", () => {
 		expect(remounted.draft.editing).toBe(true);
 	});
 
+	it("keeps the action an add-note has under way across panel remounts", () => {
+		const store = createReviewEditorStore();
+		store.note("review-a", "review-note").setBusy("hold");
+
+		const remounted = store.note("review-a", "review-note");
+
+		expect(remounted.busy).toBe("hold");
+		expect(remounted.saving).toBe(true);
+	});
+
+	it("keeps the action a reply has under way across remounts", () => {
+		const store = createReviewEditorStore();
+		store.thread("review-a", "review-panel", "thread-1").setReplyBusy("hold");
+
+		const remounted = store.thread("review-a", "review-panel", "thread-1");
+
+		expect(remounted.replyBusy).toBe("hold");
+		expect(remounted.replySaving).toBe(true);
+	});
+
 	it("drops sessions for threads removed from the raw review data", () => {
 		const store = createReviewEditorStore();
 		const session = store.thread("review-a", "review-panel", "thread-1");
@@ -234,11 +254,11 @@ describe("review editor store", () => {
 	});
 
 	it.each([
-		{ action: "cancel", submitting: false },
-		{ action: "successful submission", submitting: true },
-	])(
+		{ action: "cancel", busy: "cancel" },
+		{ action: "successful submission", busy: "submit" },
+	] as const)(
 		"keeps a reopened draft after $action and navigation",
-		({ submitting }) => {
+		({ busy }) => {
 			const store = createReviewEditorStore();
 			const first = store.composer(diffTarget);
 			const capture = {
@@ -254,9 +274,9 @@ describe("review editor store", () => {
 			};
 			first.openDiff(capture, "review-a", diffTarget);
 			first.draft.text = "original comment";
-			first.setSubmitting(submitting);
+			first.setBusy(busy);
 			first.close();
-			first.setSubmitting(false);
+			first.setBusy(null);
 
 			first.openDiff(capture, "review-a", diffTarget);
 			first.draft.text = "reopened comment";
@@ -269,14 +289,16 @@ describe("review editor store", () => {
 		},
 	);
 
-	it("keeps a composer submission latch across remounts", () => {
+	it("keeps the action a composer has under way across remounts", () => {
 		const store = createReviewEditorStore();
 		const first = store.composer(diffTarget);
-		first.setSubmitting(true);
+		first.setBusy("hold");
 
+		expect(store.composer(diffTarget).busy).toBe("hold");
 		expect(store.composer(diffTarget).submitting).toBe(true);
 
-		first.setSubmitting(false);
+		first.setBusy(null);
+		expect(store.composer(diffTarget).busy).toBeNull();
 		expect(store.composer(diffTarget).submitting).toBe(false);
 	});
 
@@ -392,13 +414,21 @@ describe("review update capture", () => {
 		expect(editors.captureUpdate().blocker).toContain("reply");
 	});
 
-	it.each([
-		"setRootEditSaving",
-		"setReplySaving",
-		"setReplyEditSaving",
-	] as const)("waits for a thread save in flight through %s", (setSaving) => {
+	it.each(["setRootEditSaving", "setReplyEditSaving"] as const)(
+		"waits for a thread save in flight through %s",
+		(setSaving) => {
+			const editors = createReviewEditorStore();
+			editors.thread("review-a", "review-panel", "thread-1")[setSaving](true);
+
+			expect(editors.captureUpdate().blocker).toContain(
+				"Wait for the review save",
+			);
+		},
+	);
+
+	it("waits for a reply in flight", () => {
 		const editors = createReviewEditorStore();
-		editors.thread("review-a", "review-panel", "thread-1")[setSaving](true);
+		editors.thread("review-a", "review-panel", "thread-1").setReplyBusy("hold");
 
 		expect(editors.captureUpdate().blocker).toContain(
 			"Wait for the review save",

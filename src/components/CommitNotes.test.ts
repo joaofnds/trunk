@@ -138,6 +138,30 @@ describe("CommitNotes", () => {
 		});
 	});
 
+	it("holds Start a batch busy, not Add note, while a held note saves", async () => {
+		vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+			cmd === "add_commit_thread"
+				? new Promise<void>(() => {})
+				: Promise.resolve(undefined),
+		);
+		renderNotes();
+		await fireEvent.click(screen.getByText("Add note"));
+		await fireEvent.input(
+			screen.getByPlaceholderText("Leave a note on this commit…"),
+			{ target: { value: "a new note" } },
+		);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Start a batch" }),
+		);
+		await tick();
+
+		expect(
+			screen.getByRole("button", { name: "Start a batch" }),
+		).toHaveAttribute("aria-busy", "true");
+		expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+	});
+
 	it("adds a composed note to the batch the review holds", async () => {
 		renderNotes([], { batchHeld: true });
 		await fireEvent.click(screen.getByText("Add note"));

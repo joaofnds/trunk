@@ -2,6 +2,10 @@ import type { PanelDiffKind } from "./comment-matching.js";
 import { createDraft, type Draft } from "./draft.svelte.js";
 import type { Anchor, Thread } from "./types.js";
 
+/** What a comment editor's host has under way: sending or holding the
+ *  comment from submit or Start a batch, or discarding it from Cancel. */
+export type CommentAction = "submit" | "hold" | "cancel";
+
 /** The transient editors and reply disclosure for a thread on one surface. */
 export interface ThreadEditorSession {
 	rootEdit: Draft;
@@ -10,11 +14,12 @@ export interface ThreadEditorSession {
 	readonly editingReplyId: string | null;
 	readonly rootEditSaving: boolean;
 	readonly replySaving: boolean;
+	readonly replyBusy: CommentAction | null;
 	readonly replyEditSaving: boolean;
 	readonly repliesExpanded: boolean;
 	setEditingReply(id: string | null): void;
 	setRootEditSaving(saving: boolean): void;
-	setReplySaving(saving: boolean): void;
+	setReplyBusy(action: CommentAction | null): void;
 	setReplyEditSaving(saving: boolean): void;
 	setRepliesExpanded(expanded: boolean): void;
 }
@@ -27,9 +32,10 @@ export interface ReviewNoteEditorSession {
 	readonly draft: Draft;
 	readonly target: string | null;
 	readonly saving: boolean;
+	readonly busy: CommentAction | null;
 	open(target: string): void;
 	close(): void;
-	setSaving(saving: boolean): void;
+	setBusy(action: CommentAction | null): void;
 }
 
 export type ReviewComposerMode = "diff" | "full-file";
@@ -89,6 +95,7 @@ export interface ReviewComposerCapture {
 export interface ReviewComposerSession {
 	readonly draft: Draft;
 	readonly submitting: boolean;
+	readonly busy: CommentAction | null;
 	readonly restoreSettled: boolean;
 	readonly autosavePending: boolean;
 	readonly mode: ReviewComposerMode | null;
@@ -112,7 +119,7 @@ export interface ReviewComposerSession {
 		reviewId: string | null,
 		target: ReviewComposerTarget,
 	): boolean;
-	setSubmitting(submitting: boolean): void;
+	setBusy(action: CommentAction | null): void;
 	close(): void;
 }
 
@@ -164,7 +171,7 @@ export function createThreadEditorSession(): ThreadEditorSession {
 	const state = $state({
 		editingReplyId: null as string | null,
 		rootEditSaving: false,
-		replySaving: false,
+		replyBusy: null as CommentAction | null,
 		replyEditSaving: false,
 		repliesExpanded: false,
 	});
@@ -180,7 +187,10 @@ export function createThreadEditorSession(): ThreadEditorSession {
 			return state.rootEditSaving;
 		},
 		get replySaving() {
-			return state.replySaving;
+			return state.replyBusy !== null;
+		},
+		get replyBusy() {
+			return state.replyBusy;
 		},
 		get replyEditSaving() {
 			return state.replyEditSaving;
@@ -194,8 +204,8 @@ export function createThreadEditorSession(): ThreadEditorSession {
 		setRootEditSaving(saving: boolean) {
 			state.rootEditSaving = saving;
 		},
-		setReplySaving(saving: boolean) {
-			state.replySaving = saving;
+		setReplyBusy(action: CommentAction | null) {
+			state.replyBusy = action;
 		},
 		setReplyEditSaving(saving: boolean) {
 			state.replyEditSaving = saving;
@@ -209,7 +219,10 @@ export function createThreadEditorSession(): ThreadEditorSession {
 export function createReviewNoteEditorSession(
 	getDraft: (target: string) => Draft,
 ): ReviewNoteEditorSession {
-	const state = $state({ target: null as string | null, saving: false });
+	const state = $state({
+		target: null as string | null,
+		busy: null as CommentAction | null,
+	});
 	const idleDraft = createDraft();
 
 	return {
@@ -220,7 +233,10 @@ export function createReviewNoteEditorSession(
 			return state.target;
 		},
 		get saving() {
-			return state.saving;
+			return state.busy !== null;
+		},
+		get busy() {
+			return state.busy;
 		},
 		open(target: string) {
 			const draft = getDraft(target);
@@ -230,11 +246,11 @@ export function createReviewNoteEditorSession(
 		close() {
 			if (state.target !== null) getDraft(state.target).close();
 			state.target = null;
-			state.saving = false;
+			state.busy = null;
 			idleDraft.close();
 		},
-		setSaving(saving: boolean) {
-			state.saving = saving;
+		setBusy(action: CommentAction | null) {
+			state.busy = action;
 		},
 	};
 }
@@ -246,7 +262,7 @@ export function createReviewComposerSession(): ReviewComposerSession {
 		captured: null as ReviewComposerCapture | null,
 		originatingReviewId: null as string | null,
 		target: null as ReviewComposerTarget | null,
-		submitting: false,
+		busy: null as CommentAction | null,
 		restoreSettled: false,
 	});
 	const draft = createDraft();
@@ -295,7 +311,10 @@ export function createReviewComposerSession(): ReviewComposerSession {
 			return state.restoreSettled;
 		},
 		get submitting() {
-			return state.submitting;
+			return state.busy !== null;
+		},
+		get busy() {
+			return state.busy;
 		},
 		get mode() {
 			return state.mode;
@@ -351,8 +370,8 @@ export function createReviewComposerSession(): ReviewComposerSession {
 		openFullFile(filePath, captured, reviewId, target) {
 			return open("full-file", filePath, captured, reviewId, target);
 		},
-		setSubmitting(submitting) {
-			state.submitting = submitting;
+		setBusy(action) {
+			state.busy = action;
 		},
 		close() {
 			autosavePending = false;
@@ -401,7 +420,7 @@ export function createReviewEditorStore(): ReviewEditorStore {
 		session.replyEdit.close();
 		session.setEditingReply(null);
 		session.setRootEditSaving(false);
-		session.setReplySaving(false);
+		session.setReplyBusy(null);
 		session.setReplyEditSaving(false);
 		session.setRepliesExpanded(false);
 	}

@@ -26,6 +26,7 @@ import {
 	reviewCommitLinks,
 } from "../lib/review-commit-links.svelte.js";
 import {
+	type CommentAction,
 	createThreadEditorSession,
 	type ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
@@ -139,6 +140,7 @@ const draft = $derived(editor.rootEdit);
 const replyDraft = $derived(editor.reply);
 const rootEditSaving = $derived(editor.rootEditSaving);
 const replySaving = $derived(editor.replySaving);
+const replyBusy = $derived(editor.replyBusy);
 let rootEditor: ReturnType<typeof CommentEditor> | undefined = $state();
 
 let replyEditor: ReturnType<typeof CommentEditor> | undefined = $state();
@@ -426,14 +428,14 @@ async function saveEdit() {
 	}
 }
 
-async function submitReply(delivery: Delivery) {
+async function submitReply(delivery: Delivery, action: CommentAction) {
 	const submittedEditor = editor;
 	const submittedDraft = replyDraft;
 	if (!submittedDraft.valid || replySaving) return;
 
 	const text = submittedDraft.text;
 	const submittedRevision = submittedDraft.revision;
-	submittedEditor.setReplySaving(true);
+	submittedEditor.setReplyBusy(action);
 	// addReply reports its own refusal (review-comment-actions.ts) rather than
 	// rethrowing, but this still awaits it before clearing the draft so a
 	// refused reply keeps the typed text on screen until the write settles.
@@ -443,7 +445,7 @@ async function submitReply(delivery: Delivery) {
 			submittedDraft.close();
 		}
 	} finally {
-		submittedEditor.setReplySaving(false);
+		submittedEditor.setReplyBusy(null);
 	}
 }
 
@@ -632,7 +634,7 @@ async function requestDeleteReply(replyId: string) {
 					placeholder="Leave a comment"
 					submitLabel="Save"
 					submitDisabled={!draft.valid || rootEditSaving}
-					busy={rootEditSaving}
+					busy={rootEditSaving ? "submit" : null}
 					onsubmit={saveEdit}
 					oncancel={cancelEdit}
 					onescape={cancelEdit}
@@ -684,12 +686,12 @@ async function requestDeleteReply(replyId: string) {
 						placeholder="Reply…"
 						submitLabel={thread.batch_held ? "Add to batch" : "Reply"}
 						submitDisabled={!replyDraft.valid || replySaving}
-						busy={replySaving}
+						busy={replyBusy}
 						onsubmit={() =>
-							void submitReply(thread.batch_held ? "hold" : "send")}
+							void submitReply(thread.batch_held ? "hold" : "send", "submit")}
 						onhold={thread.batch_held
 							? undefined
-							: () => void submitReply("hold")}
+							: () => void submitReply("hold", "hold")}
 						oncancel={() => replyDraft.close()}
 						focusOnMount={!virtualized}
 						collapsible

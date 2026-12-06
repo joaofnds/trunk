@@ -278,7 +278,6 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 						activeReviewId="R-12"
 						placeholder="Leave a comment"
 						bind:text
-						busy={false}
 						submitLabel="Comment"
 						submitDisabled={text.trim() === ""}
 						onsubmit={reset}
