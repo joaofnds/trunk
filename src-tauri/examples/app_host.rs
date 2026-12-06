@@ -58,6 +58,12 @@ enum Request {
         id: u64,
         url: String,
     },
+    /// Update preparation begins, as `updates_prepare` begins it for an update
+    /// that has been downloaded: ordinary work is no longer admitted. Answered
+    /// with the preparation's token.
+    PrepareUpdate {
+        id: u64,
+    },
     /// The application quits: it does what it does as it exits, and the host ends.
     Shutdown {
         id: u64,
@@ -107,6 +113,7 @@ impl Request {
             | Self::WorktreeChange { id, .. }
             | Self::WatcherCount { id }
             | Self::Asset { id, .. }
+            | Self::PrepareUpdate { id }
             | Self::Shutdown { id } => *id,
         }
     }
@@ -406,6 +413,13 @@ fn serve(
         }
 
         Request::Asset { url, .. } => Ok(Ok(asset(host, &url))),
+
+        Request::PrepareUpdate { .. } => Ok(host
+            .app()
+            .state::<trunk_lib::activity::ActivityState>()
+            .begin_drain()
+            .map(Value::from)
+            .map_err(|refused| json!(refused))),
 
         Request::Shutdown { .. } => Ok(Ok(Value::Null)),
     }

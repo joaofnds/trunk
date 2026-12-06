@@ -362,6 +362,12 @@ export class HostClient {
 		return this.tailnet?.stillWaiting() ?? [];
 	}
 
+	/** Begins update preparation the way a downloaded update does, which closes
+	 *  admission to ordinary work, and returns the preparation's token. */
+	async prepareUpdate(): Promise<string> {
+		return (await this.request({ verb: "prepareUpdate" })) as string;
+	}
+
 	/** Has every try at connecting the host is making now go on for longer than
 	 *  goes unsaid. Returns how many tries were told so, the ones over by now
 	 *  included, so none means no try was being made. */

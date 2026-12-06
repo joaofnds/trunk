@@ -14,6 +14,7 @@
 use tauri::ipc::Invoke;
 use tauri::{Manager, Runtime};
 
+use crate::activity::Activity;
 use crate::machines::{self, Request};
 
 /// The name the frontend calls a command by: the last segment of its path.
@@ -241,9 +242,12 @@ command_set! {
     commands::prefs::prefs_set_tabs,
 }
 
-/// Answer a command from the set that names it. A repository command whose path names
-/// a repository on another machine is answered by that machine. A name in neither set
-/// is rejected as not found.
+/// Answer a command from the set that names it. A name in neither set is rejected as
+/// not found.
+///
+/// A repository command whose path names a repository on another machine is answered
+/// by that machine, once it is admitted as a command answered here is, so none reaches
+/// a machine during update preparation.
 pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     if !repository::NAMES.contains(&invoke.message.command()) {
         return app::handle(invoke);
@@ -255,6 +259,16 @@ pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     let Invoke {
         message, resolver, ..
     } = invoke;
-    machines::forward(message.webview().app_handle().clone(), request, resolver);
+    match Activity::for_invoke(&message, message.command()) {
+        Ok(activity) => {
+            machines::forward(
+                message.webview().app_handle().clone(),
+                request,
+                activity,
+                resolver,
+            );
+        }
+        Err(refused) => resolver.invoke_error(refused),
+    }
     true
 }

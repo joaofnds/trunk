@@ -397,6 +397,23 @@ export class AppDriver {
 			.length;
 	}
 
+	/** Has Trunk begin preparing for an update, as it does once one has been
+	 *  downloaded and the user installs it. */
+	async updatePreparationBegins(): Promise<void> {
+		await this.host.prepareUpdate();
+	}
+
+	/** Asks the repository on delta for a branch named `name` at its head, the
+	 *  command the window sends for it, and resolves or rejects as it is
+	 *  answered. */
+	createBranchOnDelta(name: string): Promise<void> {
+		return this.host.invoke("create_branch", {
+			path: `tailnet://delta${this.repo.path}`,
+			name,
+			fromOid: null,
+		});
+	}
+
 	updateStatus(): Promise<UpdateStatus> {
 		return this.host.invoke("updates_status");
 	}
