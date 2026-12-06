@@ -40,7 +40,7 @@ describe("a push to a remote that has moved", () => {
 			app.remote.recovery(),
 		);
 		expect(refusal).toEqual({
-			text: "Push to origin rejected — main has diverged from the remote.",
+			text: "Push to origin rejected because main has diverged from the remote.",
 			actions: ["Pull", "Force Push", "Cancel"],
 		});
 

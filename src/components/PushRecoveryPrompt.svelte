@@ -213,7 +213,7 @@ async function handleForcePush(target: Target) {
 			{#if display.kind === "recovery"}
 				{@const target = { remote: display.remote, branch: display.branch }}
 				<span class="recovery-text">
-					Push to <strong>{target.remote}</strong> rejected &mdash;
+					Push to <strong>{target.remote}</strong> rejected because
 					<strong>{target.branch}</strong>
 					has diverged from the remote.
 				</span>
@@ -256,7 +256,7 @@ async function handleForcePush(target: Target) {
 				</div>
 			{:else if display.kind === "force_refused"}
 				<span class="recovery-text">
-					Force push to <strong>{display.remote}</strong> refused &mdash;
+					Force push to <strong>{display.remote}</strong> refused because
 					<strong>{display.branch}</strong>
 					has remote commits you haven&rsquo;t integrated. Pull to include them,
 					then push.

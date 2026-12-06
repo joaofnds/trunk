@@ -117,9 +117,9 @@ describe("PushRecoveryPrompt", () => {
 			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
 		).toEqual(["Pull", "Force Push", "Cancel"]);
 
-		const surface = screen.getByRole("alert");
-		expect(surface.textContent).toContain("feature");
-		expect(surface.textContent).toContain("origin");
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Push to origin rejected because feature has diverged from the remote.",
+		);
 	});
 
 	it("paints Force Push in the danger tone beside a plain Cancel", async () => {
@@ -145,7 +145,9 @@ describe("PushRecoveryPrompt", () => {
 		expect(
 			screen.getAllByRole("button").map((button) => button.textContent?.trim()),
 		).toEqual(["Pull", "Cancel"]);
-		expect(screen.getByRole("alert").textContent).toContain("refused");
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Force push to origin refused because feature has remote commits you haven’t integrated. Pull to include them, then push.",
+		);
 	});
 
 	it.each(["non_fast_forward", "push_lease_refused"])(
