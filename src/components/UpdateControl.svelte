@@ -5,6 +5,7 @@ import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import RotateCw from "@lucide/svelte/icons/rotate-cw";
 import { type Snippet, tick } from "svelte";
 import Button from "../lib/ui/Button.svelte";
+import Progress from "../lib/ui/Progress.svelte";
 import type { UpdateStatus } from "../lib/updates.js";
 
 interface Props {
@@ -193,29 +194,10 @@ $effect(() => {
 			class="flex items-center"
 			class:text-accent={available || ready || downloading}
 		>
-			{#if downloading}
-				<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-opacity="0.25"
-					/>
-					<circle
-						cx="12"
-						cy="12"
-						r="9"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						pathLength="100"
-						stroke-dasharray={`${percent ?? 25} 100`}
-						transform="rotate(-90 12 12)"
-					/>
-				</svg>
+			{#if downloading && percent !== null}
+				<Progress shape="ring" value={percent} label="Update download" />
+			{:else if downloading}
+				<LoaderCircle size={14} class="animate-spin" />
 			{:else if available}
 				<Download size={14} />
 			{:else if ready}

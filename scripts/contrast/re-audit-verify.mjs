@@ -417,6 +417,12 @@ check("row sub-text --fg-2 / bg-1", "var(--fg-2)", PANEL, { opacity: 0.75, targe
 check("row sub-text --fg-2 / bg-selected", "var(--fg-2)", "var(--bg-selected)", { opacity: 0.75, target: 4.5 });
 check("graph ref pill (worst lane-2) non-match", "var(--lane-2)", PANEL, { layers: [t("var(--lane-2)", 14)], opacity: 0.75, target: 4.5 });
 
+section("Progress: the accent fill is the mark, its track is decoration");
+check("a bar's fill on its track in the updates panel", "var(--color-accent)", "var(--color-surface)", { layers: ["var(--color-muted-bg)"], target: 3 });
+for (const surface of ["bg", "surface", "surface-raised"]) {
+	check(`a ring's arc on --color-${surface}`, "var(--color-accent)", `var(--color-${surface})`, { target: 3 });
+}
+
 console.log(rows.join("\n"));
 console.log(`\n${fails === 0 ? "ALL TARGETS MET" : `${fails} TARGET(S) MISSED`}`);
 process.exit(fails === 0 ? 0 : 1);

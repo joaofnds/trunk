@@ -246,6 +246,31 @@ describe("update control", () => {
 				.querySelector(".lucide-loader-circle"),
 		).toHaveClass("animate-spin");
 	});
+	it("sweeps a ring as far as the download has come", () => {
+		mount({ ...idle, phase: "downloading", downloaded: 40, total: 100 });
+
+		const button = screen.getByRole("button", {
+			name: "Downloading update: 40%",
+		});
+
+		expect(button.querySelector('[role="progressbar"]')).toHaveAttribute(
+			"aria-valuenow",
+			"40",
+		);
+	});
+
+	it("turns the app's spinner while the download's size is unknown", () => {
+		mount({ ...idle, phase: "downloading", downloaded: 40, total: null });
+
+		const button = screen.getByRole("button", {
+			name: "Downloading update…",
+		});
+
+		expect(button.querySelector(".lucide-loader-circle")).toHaveClass(
+			"animate-spin",
+		);
+	});
+
 	it("opens cancellation controls during download", async () => {
 		const { rerender, actions } = mount({
 			...idle,

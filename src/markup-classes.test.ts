@@ -343,11 +343,14 @@ const components = files(root, ".svelte").map((file) => relative(root, file));
 const PRIMITIVES = "lib/ui/";
 
 const CONTROL_ROLES = ["button", "tab"];
-/** The types an `<input>` may take outside the primitives: `hidden` draws
- *  nothing, and a checkbox, a radio and a range have no primitive yet. Every
- *  other type draws a field or a button, and a missing, empty or unknown type
+/** The one type an `<input>` may take outside the primitives, since it draws
+ *  nothing. Every other type draws a field, a button, a box to check or a
+ *  slider in the platform's own look, and a missing, empty or unknown type
  *  draws a text field. */
-const UNGUARDED_TYPES = ["hidden", "checkbox", "radio", "range"];
+const UNGUARDED_TYPES = ["hidden"];
+/** The elements that draw a control or a part of one in the platform's own
+ *  look, each of which a primitive in `src/lib/ui` draws instead. */
+const RAW_TAGS = ["button", "textarea", "summary", "progress", "details"];
 const UNREAD = "{…}";
 
 /** An `<input>` that draws a field or a button: any type but the unguarded
@@ -370,16 +373,8 @@ function inputMark(element: AST.ElementLike, bindings: Scope): string | null {
  *  a `this` that can be a control's, or that the scope cannot enumerate. */
 function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	const marks: string[] = [];
-	if (element.type === "RegularElement" && element.name === "button") {
-		marks.push("<button>");
-	}
-
-	if (element.type === "RegularElement" && element.name === "textarea") {
-		marks.push("<textarea>");
-	}
-
-	if (element.type === "RegularElement" && element.name === "summary") {
-		marks.push("<summary>");
+	if (element.type === "RegularElement" && RAW_TAGS.includes(element.name)) {
+		marks.push(`<${element.name}>`);
 	}
 
 	if (element.type === "RegularElement" && element.name === "input") {
@@ -392,7 +387,7 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 		if (tags.some((tag) => tag.includes(OPAQUE))) {
 			marks.push(`<svelte:element this=${UNREAD}>`);
 		}
-		for (const tag of ["button", "textarea", "summary"]) {
+		for (const tag of RAW_TAGS) {
 			if (tags.includes(tag)) marks.push(`<svelte:element this="${tag}">`);
 		}
 		if (tags.includes("input") && inputMark(element, bindings)) {
@@ -414,8 +409,8 @@ function controlMarks(element: AST.ElementLike, bindings: Scope): string[] {
 	return marks;
 }
 
-/** A control written where a primitive should be: a `<button>`, a
- *  `<textarea>`, an `<input>` of any type but the unguarded ones, an element a
+/** A control written where a primitive should be: one of the raw tags, an
+ *  `<input>` of any type but the unguarded ones, an element a
  *  `role` turns into a button or a tab, or a `<svelte:element>` that can render
  *  one of those. A `role` or a `this` the scope cannot enumerate counts, since
  *  it can be either. The primitive carries the frame, the sizes and the focus
@@ -1188,7 +1183,7 @@ describe("markup classes", () => {
 			"<svelte:element this={href ? 'a' : 'button'}>Go</svelte:element>",
 			'<svelte:element this="button"> at line 1',
 		],
-		["<details><summary>More</summary></details>", "<summary> at line 1"],
+		["<summary>More</summary>", "<summary> at line 1"],
 		[
 			'<svelte:element this="summary">More</svelte:element>',
 			'<svelte:element this="summary"> at line 1',
@@ -1240,6 +1235,19 @@ describe("markup classes", () => {
 			'<svelte:element this="input"></svelte:element>',
 			'<svelte:element this="input"> at line 1',
 		],
+		['<input type="checkbox">', '<input type="checkbox"> at line 1'],
+		['<input type="RADIO">', '<input type="RADIO"> at line 1'],
+		['<input type="range">', '<input type="range"> at line 1'],
+		[
+			'<svelte:element this="input" type="checkbox"></svelte:element>',
+			'<svelte:element this="input"> at line 1',
+		],
+		['<progress value="40" max="100"></progress>', "<progress> at line 1"],
+		["<details><p>More</p></details>", "<details> at line 1"],
+		[
+			'<svelte:element this="progress"></svelte:element>',
+			'<svelte:element this="progress"> at line 1',
+		],
 	])(
 		"finds %s, a field or button drawn outside a primitive",
 		(markup, offence) => {
@@ -1251,12 +1259,10 @@ describe("markup classes", () => {
 		'<div role="menu"></div>',
 		'<svelte:element this="div"></svelte:element>',
 		"<Row role={role} />",
-		'<input type="checkbox">',
-		'<input type="RADIO">',
-		'<input type="range">',
 		'<input type="hidden">',
-		'<svelte:element this="input" type="checkbox"></svelte:element>',
 		"<TextField />",
+		'<Progress value={40} label="Update download" />',
+		'<Disclosure label="More" />',
 	])("leaves %s, which is no control", (markup) => {
 		expect(rawControls(markup)).toEqual([]);
 	});

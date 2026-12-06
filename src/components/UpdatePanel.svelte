@@ -1,5 +1,7 @@
 <script lang="ts">
 import Button from "../lib/ui/Button.svelte";
+import Progress from "../lib/ui/Progress.svelte";
+import StatusDot from "../lib/ui/StatusDot.svelte";
 import { releaseUrl, type UpdateStatus } from "../lib/updates.js";
 
 interface Props {
@@ -137,13 +139,15 @@ $effect(() => {
 			>
 		{/if}
 	{:else if downloading}
-		<p role="status">Downloading{percent === null ? "…" : `: ${percent}%`}</p>
-		<progress
-			class="w-full"
-			max="100"
-			value={percent ?? undefined}
-			aria-label="Update download"
-		></progress>
+		<p role="status" class="flex items-center gap-2">
+			{#if percent === null}
+				<StatusDot tone="busy" />
+			{/if}
+			Downloading{percent === null ? "…" : `: ${percent}%`}
+		</p>
+		{#if percent !== null}
+			<Progress value={percent} label="Update download" />
+		{/if}
 		<Button size="sm" onclick={oncancel}>Cancel download</Button>
 	{:else if status.phase === "ready" && status.version}
 		<p class="text-text-muted">Update ready. Restart Trunk to install it.</p>

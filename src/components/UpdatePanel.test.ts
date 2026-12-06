@@ -134,8 +134,15 @@ describe("update panel", () => {
 
 		expect(
 			screen.getByRole("progressbar", { name: "Update download" }),
-		).toHaveAttribute("value", "50");
+		).toHaveAttribute("aria-valuenow", "50");
 		expect(calls).toEqual(["cancel"]);
+	});
+
+	it("draws no bar while the download's size is unknown", () => {
+		mount({ ...ready, phase: "downloading", downloaded: 50, total: null });
+
+		expect(screen.getByRole("status")).toHaveTextContent("Downloading…");
+		expect(screen.queryByRole("progressbar")).toBeNull();
 	});
 
 	it("keeps managed or disabled installations on the manual route", () => {
