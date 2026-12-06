@@ -50,6 +50,39 @@ const percent = $derived(
 		? Math.min(100, Math.round((status.downloaded / status.total) * 100))
 		: null,
 );
+/** An action whose work runs through `busy`. */
+type Action = "retry" | "confirm" | "download" | "check" | "enable";
+/** The action pressed last, whose work `busy` holds until it ends. Work the
+ *  panel did not start, such as a check the app runs itself, has none. */
+let pressed = $state<Action | null>(null);
+$effect(() => {
+	if (!busy) pressed = null;
+});
+const running = $derived(busy ? pressed : null);
+
+function retryNow() {
+	retry?.run();
+}
+
+function confirm() {
+	if (confirmVersion) onconfirm(confirmVersion);
+}
+
+function download() {
+	if (status?.version) ondownload(status.version);
+}
+
+function press(action: Action, run: () => void) {
+	pressed = action;
+	run();
+	if (!busy) pressed = null;
+}
+
+/** Whether `action` waits on work another action started. */
+function held(action: Action): boolean {
+	return busy && running !== action;
+}
+
 let panel: HTMLElement;
 $effect(() => {
 	if (frozen) panel.focus({ preventScroll: true });
@@ -71,7 +104,10 @@ $effect(() => {
 			<p role="alert" class="text-danger break-words">{error}</p>
 		{/if}
 		{#if retry}
-			<Button disabled={busy || frozen} onclick={retry.run}
+			<Button
+				busy={running === "retry"}
+				disabled={frozen || held("retry")}
+				onclick={() => press("retry", retryNow)}
 				>{retry.label}</Button
 			>
 		{/if}
@@ -105,8 +141,9 @@ $effect(() => {
 				<Button
 					size="sm"
 					variant="primary"
-					disabled={busy}
-					onclick={() => confirmVersion && onconfirm(confirmVersion)}
+					busy={running === "confirm"}
+					disabled={held("confirm")}
+					onclick={() => press("confirm", confirm)}
 					>Restart and install {confirmVersion}</Button
 				>
 			</div>
@@ -119,8 +156,9 @@ $effect(() => {
 				<p class="text-text-muted">Version {status.version} is available.</p>
 				<Button
 					size="sm"
-					disabled={busy}
-					onclick={() => status?.version && ondownload(status.version)}
+					busy={running === "download"}
+					disabled={held("download")}
+					onclick={() => press("download", download)}
 					>Download update</Button
 				>
 			{:else}
@@ -132,7 +170,11 @@ $effect(() => {
 				>Install the release from GitHub, or use Homebrew or the package manager
 				that installed this copy.</p
 			>
-			<Button size="sm" disabled={busy} onclick={oncheck}
+			<Button
+				size="sm"
+				busy={running === "check"}
+				disabled={held("check")}
+				onclick={() => press("check", oncheck)}
 				>Check for updates</Button
 			>
 			{#if status.eligible}
@@ -140,7 +182,11 @@ $effect(() => {
 					>Enable in-app installation only for a copy installed directly,
 					outside Homebrew, your organization, or another package manager.</p
 				>
-				<Button size="sm" disabled={busy} onclick={onenable}
+				<Button
+					size="sm"
+					busy={running === "enable"}
+					disabled={held("enable")}
+					onclick={() => press("enable", onenable)}
 					>Enable updates for this copy</Button
 				>
 			{/if}
@@ -167,13 +213,18 @@ $effect(() => {
 			<p class="text-text-muted">An update is available.</p>
 			<Button
 				size="sm"
-				disabled={busy}
-				onclick={() => status?.version && ondownload(status.version)}
+				busy={running === "download"}
+				disabled={held("download")}
+				onclick={() => press("download", download)}
 				>Download {status.version}</Button
 			>
 		{:else}
 			<p class="text-text-muted">Installed version {status.current_version}</p>
-			<Button size="sm" disabled={busy} onclick={oncheck}
+			<Button
+				size="sm"
+				busy={running === "check"}
+				disabled={held("check")}
+				onclick={() => press("check", oncheck)}
 				>Check for updates</Button
 			>
 		{/if}

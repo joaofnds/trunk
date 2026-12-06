@@ -174,6 +174,61 @@ describe("update panel", () => {
 		expect(screen.queryByRole("button", { name: /Restart Trunk/ })).toBeNull();
 	});
 
+	describe("while an update action runs", () => {
+		const unadopted = { ...ready, adopted: false };
+
+		/** The panel over an unadopted copy, whose Check for updates starts its
+		 *  work at once, as the app's does. */
+		function mountStartingWork() {
+			const view = mount(unadopted);
+			view.rerender({ oncheck: () => view.rerender({ busy: true }) });
+			return view;
+		}
+
+		function action(name: string): HTMLElement {
+			return screen.getByRole("button", { name });
+		}
+
+		it("shows the pressed action as busy under its own label and holds the others", async () => {
+			mountStartingWork();
+
+			await fireEvent.click(action("Check for updates"));
+
+			expect(action("Check for updates")).toHaveAttribute("aria-busy", "true");
+			expect(action("Check for updates")).toBeEnabled();
+			expect(action("Enable updates for this copy")).toBeDisabled();
+		});
+
+		it("holds every action while work it did not start runs", () => {
+			const view = mount(unadopted);
+
+			view.rerender({ busy: true });
+
+			expect(action("Check for updates")).toBeDisabled();
+			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
+			expect(action("Enable updates for this copy")).toBeDisabled();
+		});
+
+		it("lets go of a pressed action whose work never started", async () => {
+			const view = mount(unadopted);
+			await fireEvent.click(action("Check for updates"));
+
+			view.rerender({ busy: true });
+
+			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
+		});
+
+		it("lets go of the pressed action once its work ends", async () => {
+			const view = mountStartingWork();
+			await fireEvent.click(action("Check for updates"));
+			view.rerender({ busy: false });
+
+			view.rerender({ busy: true });
+
+			expect(action("Check for updates")).not.toHaveAttribute("aria-busy");
+		});
+	});
+
 	it("offers no close or restart action during preparation", () => {
 		const { calls } = mount(ready, true);
 

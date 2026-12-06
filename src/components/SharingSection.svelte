@@ -67,7 +67,8 @@ function take(fix: SharingFix) {
 		{@const fix = says.fix}
 		<Button
 			size="sm"
-			disabled={busy && fix.runs !== "copy-command"}
+			busy={underway === fix.runs}
+			disabled={busy && underway !== fix.runs && fix.runs !== "copy-command"}
 			onclick={() => take(fix)}
 			>{fix.label}</Button
 		>

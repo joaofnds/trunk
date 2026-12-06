@@ -185,6 +185,17 @@ describe("SharingSection", () => {
 			expect(screen.getByRole("button", { name })).toBeDisabled();
 		});
 
+		it("shows the fix whose step runs as busy under its own label", () => {
+			shown(
+				aSharingState({ kind: "turned-off-in-login-items", canTurnOff: true }),
+				{ underway: "open-login-items" },
+			);
+
+			const fix = screen.getByRole("button", { name: "Open Login Items…" });
+			expect(fix).toHaveAttribute("aria-busy", "true");
+			expect(fix).toBeEnabled();
+		});
+
 		it("keeps the switch grey through a read while this Mac cannot share", () => {
 			shown(
 				aSharingState({

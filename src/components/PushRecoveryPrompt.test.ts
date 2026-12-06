@@ -211,6 +211,19 @@ describe("PushRecoveryPrompt force push", () => {
 		).toHaveLength(1);
 	});
 
+	it("closes as soon as its own pull starts, so no action of its waits on it", async () => {
+		const pull = deferred<null>();
+		respondWith({ git_pull: () => pull.promise });
+		render(PushRecoveryPrompt, {
+			props: propsFor(stateWith(err("non_fast_forward"))),
+		});
+
+		await fireEvent.click(await screen.findByRole("button", { name: "Pull" }));
+
+		expect(screen.queryByRole("alert")).toBeNull();
+		pull.resolve(null);
+	});
+
 	it("reports a successful force push and releases the surface", async () => {
 		const rs = stateWith(err("non_fast_forward"));
 
