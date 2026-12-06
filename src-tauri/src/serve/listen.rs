@@ -681,14 +681,13 @@ impl Sessions {
             return Ok(None);
         }
 
-        let mut command = tokio::process::Command::new(std::env::current_exe()?);
+        let mut command =
+            tokio::process::Command::from(trunk_git::child::command(std::env::current_exe()?));
         command
             .arg("serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit());
-        #[cfg(target_os = "macos")]
-        crate::child::inherit_only_stdio(command.as_std_mut());
         let session = command.spawn()?;
         let id = session
             .id()

@@ -410,16 +410,14 @@ impl Drop for Carrying {
 /// argument and ended when the stream is let go of.
 #[cfg(feature = "test-util")]
 fn run(program: &std::path::Path, machine: &str) -> io::Result<Carrier> {
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
 
-    let mut command = Command::new(program);
+    let mut command = trunk_git::child::command(program);
     command
         .arg(machine)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    #[cfg(target_os = "macos")]
-    crate::child::inherit_only_stdio(&mut command);
     let mut child = command.spawn()?;
     let output = child.stdout.take().expect("the child's output is piped");
     let input = child.stdin.take().expect("the child's input is piped");

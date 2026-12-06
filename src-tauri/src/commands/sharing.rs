@@ -96,7 +96,7 @@ pub async fn sharing_turn_off<R: Runtime>(
 /// Returns why System Settings could not be opened.
 #[tauri::command]
 pub async fn sharing_open_login_items(_activity: crate::activity::Activity) -> Result<(), String> {
-    tokio::process::Command::new("/usr/bin/open")
+    tokio::process::Command::from(trunk_git::child::command("/usr/bin/open"))
         .arg("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
         .status()
         .await

@@ -1,7 +1,43 @@
 //! How a program Trunk starts is set apart from Trunk itself.
+//!
+//! Every program Trunk starts is made with [`command`], and the
+//! machine-hygiene check refuses a `Command::new` anywhere else in the
+//! application's shipped code.
 
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::process::Command;
+
+/// A command for `program` whose child holds no descriptor of Trunk's beyond
+/// its standard input, output and error once it runs its program.
+///
+/// On macOS the standard library makes a pipe and only then marks it
+/// close-on-exec, so a child started by another thread between the two is born
+/// holding it. A child that outlives what the pipe served, such as what a
+/// commit hook leaves running, then keeps its reader from ever seeing its end.
+#[cfg(target_os = "macos")]
+#[must_use]
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    let table = unsafe { libc::getdtablesize() };
+    // SAFETY: the closure makes only system calls that are async-signal-safe,
+    // and its one buffer is on its own stack.
+    unsafe {
+        command.pre_exec(move || {
+            close_on_exec_beyond_stdio(table);
+            Ok(())
+        });
+    }
+    command
+}
+
+/// A command for `program`. Elsewhere than macOS the standard library makes
+/// each pipe close-on-exec as it makes it, so a child is born holding none.
+#[cfg(not(target_os = "macos"))]
+#[must_use]
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    Command::new(program)
+}
 
 /// Start `command`'s child in a session of its own, which it leads, so it has
 /// no terminal and its process group is the one that ends it with what it
@@ -13,6 +49,7 @@ use std::process::Command;
 /// then waits, stopped, until whoever waits on it gives up. In a session of its
 /// own it finds no terminal at all, as it does when Trunk is opened from the
 /// Finder.
+#[cfg(unix)]
 pub fn lead_own_session(command: &mut Command) {
     // SAFETY: setsid is async-signal-safe and the closure allocates nothing.
     unsafe {
@@ -20,27 +57,6 @@ pub fn lead_own_session(command: &mut Command) {
             if libc::setsid() == -1 {
                 return Err(std::io::Error::last_os_error());
             }
-            Ok(())
-        });
-    }
-}
-
-/// Have `command`'s child hold no descriptor of Trunk's beyond its standard
-/// input, output and error once it runs its program.
-///
-/// On macOS the standard library makes a pipe and only then marks it
-/// close-on-exec, so a child
-/// started by another thread between the two is born holding it. A child that
-/// outlives what the pipe served, such as what a commit hook leaves running,
-/// then keeps its reader from ever seeing its end.
-#[cfg(target_os = "macos")]
-pub fn inherit_only_stdio(command: &mut Command) {
-    let table = unsafe { libc::getdtablesize() };
-    // SAFETY: the closure makes only system calls that are async-signal-safe,
-    // and its one buffer is on its own stack.
-    unsafe {
-        command.pre_exec(move || {
-            close_on_exec_beyond_stdio(table);
             Ok(())
         });
     }
@@ -87,7 +103,7 @@ fn close_on_exec(fd: libc::c_int) {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use std::io::Read;
     use std::process::{Command, Stdio};
@@ -120,9 +136,8 @@ mod tests {
 #[cfg(all(test, target_os = "macos"))]
 mod descriptor_tests {
     use std::os::fd::{AsRawFd, OwnedFd};
-    use std::process::Command;
 
-    use super::inherit_only_stdio;
+    use super::command;
 
     fn pipe_without_close_on_exec() -> (OwnedFd, OwnedFd) {
         let mut ends = [0; 2];
@@ -138,7 +153,7 @@ mod descriptor_tests {
     #[test]
     fn a_child_holds_no_descriptor_trunk_left_open_across_exec() {
         let (_read, write) = pipe_without_close_on_exec();
-        let mut child = Command::new("/bin/sh");
+        let mut child = command("/bin/sh");
         child.args([
             "-c",
             &format!(
@@ -147,7 +162,6 @@ mod descriptor_tests {
             ),
         ]);
 
-        inherit_only_stdio(&mut child);
         let said = child.output().expect("the shell runs");
 
         assert_eq!(String::from_utf8_lossy(&said.stdout), "free\n");
@@ -167,7 +181,7 @@ mod descriptor_tests {
         );
         let pipes: Vec<_> = (0..1100).map(|_| pipe_without_close_on_exec()).collect();
         let (_, last) = pipes.last().expect("the pipes are made");
-        let mut child = Command::new("/bin/sh");
+        let mut child = command("/bin/sh");
         child.args([
             "-c",
             &format!(
@@ -176,7 +190,6 @@ mod descriptor_tests {
             ),
         ]);
 
-        inherit_only_stdio(&mut child);
         let said = child.output().expect("the shell runs");
 
         assert_eq!(String::from_utf8_lossy(&said.stdout), "free\n");

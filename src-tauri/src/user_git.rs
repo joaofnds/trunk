@@ -15,11 +15,9 @@ pub struct UserGit(Command);
 impl UserGit {
     #[must_use]
     pub fn in_dir(dir: impl AsRef<Path>) -> Self {
-        let mut git = Command::new("git");
+        let mut git = trunk_git::child::command("git");
         git.current_dir(dir)
             .env("PATH", crate::shell_env::system_path());
-        #[cfg(target_os = "macos")]
-        crate::child::inherit_only_stdio(&mut git);
 
         Self(git)
     }
@@ -101,7 +99,7 @@ impl UserGit {
         let stdout = tempfile::tempfile()?;
         let stderr = tempfile::tempfile()?;
         #[cfg(unix)]
-        crate::child::lead_own_session(&mut self.0);
+        trunk_git::child::lead_own_session(&mut self.0);
         let mut git = tokio::process::Command::from(self.0);
         git.stdout(stdout.try_clone()?)
             .stderr(stderr.try_clone()?)

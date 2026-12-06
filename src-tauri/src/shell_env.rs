@@ -1,5 +1,5 @@
 use std::io::Read;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread::JoinHandle;
@@ -120,19 +120,15 @@ fn ask_login_shell(
     wait: impl FnOnce(&Receiver<Option<String>>) -> Option<Option<String>>,
 ) -> Option<String> {
     let script = format!("printf '%s%s%s' '{PATH_BEGIN}' \"$PATH\" '{PATH_END}'");
-    let mut command = Command::new(shell);
+    let mut command = trunk_git::child::command(shell);
     command
         .args(["-l", "-i", "-c", &script])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     #[cfg(unix)]
-    {
-        if matches!(stopper, Stopper::Deadline) {
-            crate::child::lead_own_session(&mut command);
-        }
-        #[cfg(target_os = "macos")]
-        crate::child::inherit_only_stdio(&mut command);
+    if matches!(stopper, Stopper::Deadline) {
+        trunk_git::child::lead_own_session(&mut command);
     }
     let mut child = command.spawn().ok()?;
 
@@ -201,7 +197,7 @@ fn parse_marked_path(stdout: &str) -> Option<String> {
 
 #[cfg(target_os = "macos")]
 fn from_path_helper() -> Option<String> {
-    let output = std::process::Command::new("/usr/libexec/path_helper")
+    let output = trunk_git::child::command("/usr/libexec/path_helper")
         .arg("-s")
         .stdin(std::process::Stdio::null())
         .output()

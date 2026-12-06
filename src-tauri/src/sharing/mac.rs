@@ -314,7 +314,7 @@ async fn answered(
     arguments: &[&str],
     expired: impl Future<Output = ()>,
 ) -> Result<std::process::Output, String> {
-    let mut command = tokio::process::Command::new(program);
+    let mut command = tokio::process::Command::from(trunk_git::child::command(program));
     command
         .args(arguments)
         .stdin(Stdio::null())

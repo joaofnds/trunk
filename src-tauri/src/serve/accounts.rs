@@ -167,7 +167,7 @@ const THIS_MACS_NODE: &str = "/Local/Default";
 
 /// What dscl prints when asked `arguments`.
 async fn dscl(arguments: &[&str]) -> io::Result<Vec<u8>> {
-    let output = tokio::process::Command::new(DSCL)
+    let output = tokio::process::Command::from(trunk_git::child::command(DSCL))
         .args(arguments)
         .stdin(Stdio::null())
         .stderr(Stdio::null())

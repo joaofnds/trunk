@@ -328,7 +328,7 @@ impl BackgroundFetch {
             .executable
             .as_ref()
             .ok_or_else(|| TrunkError::new("worker_unavailable", "Fetch worker is unavailable"))?;
-        let mut command = Command::new(executable);
+        let mut command = Command::from(trunk_git::child::command(executable));
         command
             .arg("--background-fetch-worker")
             .env("GIT_TERMINAL_PROMPT", "0")
@@ -340,11 +340,7 @@ impl BackgroundFetch {
             command.env(crate::fetch_worker::RESOLVED_PATH_VARIABLE, path);
         }
         #[cfg(unix)]
-        {
-            crate::child::lead_own_session(command.as_std_mut());
-            #[cfg(target_os = "macos")]
-            crate::child::inherit_only_stdio(command.as_std_mut());
-        }
+        trunk_git::child::lead_own_session(command.as_std_mut());
         let mut child = command
             .spawn()
             .map_err(|_| TrunkError::new("worker_unavailable", "Fetch worker could not start"))?;

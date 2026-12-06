@@ -100,7 +100,7 @@ impl Tailscale {
     /// told to answer as its command line.
     #[must_use]
     pub fn command(&self, arguments: &[&str]) -> tokio::process::Command {
-        let mut command = tokio::process::Command::new(&self.program);
+        let mut command = tokio::process::Command::from(trunk_git::child::command(&self.program));
         command
             .args(arguments)
             .env("TAILSCALE_BE_CLI", "1")

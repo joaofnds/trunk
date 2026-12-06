@@ -51,7 +51,7 @@ impl RemoteProcess {
         }
         #[cfg(windows)]
         {
-            let _ = std::process::Command::new("taskkill")
+            let _ = trunk_git::child::command("taskkill")
                 .args(["/PID", &self.pid.to_string(), "/T", "/F"])
                 .output();
         }
