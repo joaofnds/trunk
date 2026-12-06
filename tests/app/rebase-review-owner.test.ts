@@ -99,7 +99,7 @@ describe("an interactive-rebase diff comment", () => {
 			() => app.clipboard.text,
 		);
 		expect(app.review.threads()).toEqual([ANCHOR]);
-		expect(doc).toContain(`${ANCHOR} (${commit}, after) — open`);
+		expect(doc).toContain(`${ANCHOR} (${commit}, after): open`);
 		expect(doc).toContain(DRAFT);
 	});
 
@@ -189,7 +189,7 @@ describe("an interactive-rebase diff comment", () => {
 			"the copied rebase editor document",
 			() => app.clipboard.text,
 		);
-		expect(doc).toContain(`${ANCHOR} (${commit}, after) — dismissed`);
+		expect(doc).toContain(`${ANCHOR} (${commit}, after): dismissed`);
 		expect(doc).toContain(ROOT_EDIT);
 		expect(doc).toContain(REPLY_EDIT);
 		expect(doc).toContain(REPLY_DRAFT);

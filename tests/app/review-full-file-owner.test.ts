@@ -70,7 +70,7 @@ describe("a full-file comment on a commit", () => {
 			"the copied full-file review",
 			() => app.clipboard.text,
 		);
-		expect(doc).toContain(`${FILE}:L8-L8 (${commit}, after) — open`);
+		expect(doc).toContain(`${FILE}:L8-L8 (${commit}, after): open`);
 		expect(doc).toContain("keep this full-file target");
 	});
 });

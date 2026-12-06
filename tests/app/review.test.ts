@@ -154,7 +154,7 @@ describe("a comment left on a commit's diff", () => {
 			"the copied review doc",
 			() => app.clipboard.text,
 		);
-		expect(doc).toContain(`${ANCHOR} (${commit}, after) — open`);
+		expect(doc).toContain(`${ANCHOR} (${commit}, after): open`);
 		expect(doc).toContain("keep this unsaved comment");
 	});
 

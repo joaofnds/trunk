@@ -57,7 +57,7 @@ pub(crate) fn render_threads(threads: &[trunk_review::reviewdb::threads::Thread]
     threads.iter().fold(String::new(), |mut out, t| {
         let _ = writeln!(
             out,
-            "- {id} {state}{stale} {location} — {summary}",
+            "- {id} {state}{stale} {location}: {summary}",
             id = t.id,
             state = t.state.as_str(),
             stale = trunk_review::doc::stale_marker(t.stale),

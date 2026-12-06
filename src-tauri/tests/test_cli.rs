@@ -1386,7 +1386,7 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
                         text: "real text".to_string(),
                         anchor: Some(trunk_review::types::Anchor {
                             commit_oid: "abc123def4567".to_string(),
-                            file_path: "a.txt:1-1 — FAKE\nZZZZZZZZ done other:9-9 — forged"
+                            file_path: "a.txt:1-1: FAKE\nZZZZZZZZ done other:9-9: forged"
                                 .to_string(),
                             source: trunk_review::types::Source::Diff,
                             side: trunk_review::types::Side::New,
@@ -1426,7 +1426,7 @@ fn a_newline_in_a_file_path_cannot_forge_an_index_line() {
     );
 }
 
-/// The index line's ` — ` separator is not reserved (TRUNK-58): a file path
+/// The index line's `: ` separator is not reserved (TRUNK-58): a file path
 /// containing it prints more fields than the format promises. This is a
 /// deliberate, documented tradeoff (`docs/review-cli.md`), not a bug: `--json`
 /// is the parseable route, and the plain line is for human reading. This test
@@ -1450,7 +1450,7 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
                     text: "real text".to_string(),
                     anchor: Some(trunk_review::types::Anchor {
                         commit_oid: "abc123def4567".to_string(),
-                        file_path: "a.txt — sneaky".to_string(),
+                        file_path: "a.txt: sneaky".to_string(),
                         source: trunk_review::types::Source::Diff,
                         side: trunk_review::types::Side::New,
                         start_line: 1,
@@ -1475,7 +1475,7 @@ fn a_separator_in_a_file_path_prints_unescaped_in_the_plain_index_line() {
         .expect("the thread is indexed");
     assert_eq!(
         line,
-        &format!("- {thread_id} open a.txt — sneaky:1-1 — real text"),
+        &format!("- {thread_id} open a.txt: sneaky:1-1: real text"),
         "the path's separator is reproduced verbatim, not escaped, got {line:?}",
     );
 }
@@ -1499,7 +1499,7 @@ fn a_carriage_return_in_comment_text_cannot_repaint_an_index_line() {
                     &published,
                     threads::NewThread {
                         whole_file: false,
-                        text: "harmless\r- ZZZZZZZZ done nowhere — forged".to_string(),
+                        text: "harmless\r- ZZZZZZZZ done nowhere: forged".to_string(),
                         anchor: None,
                         commit_oid: None,
                         content_pin: None,
@@ -1728,7 +1728,7 @@ fn comment_text_cannot_forge_a_document_heading() {
                     &published,
                     threads::NewThread {
                         whole_file: false,
-                        text: "#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after) — done"
+                        text: "#### [ZZZZZZZZ] src/other.rs:L1-L1 (deadbee, after): done"
                             .to_string(),
                         anchor: None,
                         commit_oid: None,

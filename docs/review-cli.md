@@ -95,7 +95,7 @@ trunk review watch [--json] [--repo <path>]
   line. The marker means what it means under **show**, and it is on this line
   because the location beside it is where the code no longer was at the app's
   last recompute. `--state` keeps
-  only threads in that state. This plain line is for human reading only: its ` — ` separator is not
+  only threads in that state. This plain line is for human reading only: its `: ` separator is not
   reserved, so a file path or comment whose first line contains it prints more
   fields than the format implies, and splitting on the separator can misread
   the location. An anchor's path is a tree entry name from the commits under
