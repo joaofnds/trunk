@@ -1,5 +1,9 @@
 # A test that stops making progress must fail, not hang a CI runner. The 120s
 # termination ceiling was set above the measured ~28s honest-test ceiling;
 # watcher tests stay below one 30s slow period.
+#
+# Run every test after a failure. nextest stops at the first one by default, so
+# a change that breaks three tests reports one per run, locally and in CI.
 [profile.default]
 slow-timeout = { period = "30s", terminate-after = 4 }
+fail-fast = false
