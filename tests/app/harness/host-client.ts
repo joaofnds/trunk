@@ -343,6 +343,19 @@ export class HostClient {
 		await this.endServers();
 	}
 
+	/** Has `machine` hold every request sent to it from now on until it answers
+	 *  again, and ends the sessions running. */
+	async holdUntilAnswering(machine: string): Promise<void> {
+		this.requireTailnet().sign(machine, "late");
+
+		await this.endServers();
+	}
+
+	/** How many requests the other machines hold now. */
+	holding(): number {
+		return this.tailnet?.holding() ?? 0;
+	}
+
 	/** Has no connection to `machine` be made from now on, and ends the sessions
 	 *  running. Each try still waits, until the host closes its connection. */
 	async neverConnect(machine: string): Promise<void> {

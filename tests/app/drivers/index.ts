@@ -397,6 +397,25 @@ export class AppDriver {
 			.length;
 	}
 
+	/** Takes delta off the network the way that delivers late: the link to it
+	 *  dies, and what a connection sends it from then on is held until it
+	 *  answers again, then delivered. Returns once a try at connecting again is
+	 *  held and has gone on for longer than goes unsaid, with the window
+	 *  settled. */
+	async deltaFallsBehind(): Promise<void> {
+		await this.host.holdUntilAnswering("delta");
+		await waitFor("a try at connecting to delta held", () =>
+			this.host.holding() > 0 ? true : null,
+		);
+
+		const told = await this.host.connectGracePasses();
+		if (told === 0)
+			throw new Error(
+				"the grace of a try at connecting ran out and no try had begun",
+			);
+		await this.settled();
+	}
+
 	/** Has Trunk begin preparing for an update, as it does once one has been
 	 *  downloaded and the user installs it. */
 	async updatePreparationBegins(): Promise<void> {

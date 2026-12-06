@@ -19,7 +19,12 @@ export type ReachedAs = "the owner" | "another login" | "a tagged device";
 
 /** What a machine is made to do with the connections that reach it, from the sign
  *  it is given until it answers again. */
-export type Sign = "not-answering" | "hanging" | "connecting" | "quiet";
+export type Sign =
+	| "not-answering"
+	| "hanging"
+	| "connecting"
+	| "quiet"
+	| "late";
 
 /** A connection Serve forwarded to a machine's Trunk, and whether it was made to
  *  carry nothing. */
@@ -77,7 +82,9 @@ const THIS_MACHINES_ADDRESS = "100.64.0.1";
  * `not-answering`. One signed `connecting` never finishes the handshake, as when
  * what it is sent is dropped on the way, and one signed `hanging` finishes it and
  * never answers the request. A connection either of those two takes is left open
- * until the application closes it.
+ * until the application closes it. One signed `late` finishes the handshake and
+ * holds the request until the machine answers again, then forwards it, as a
+ * network delivers what it retransmits once the machine is back.
  */
 export class Tailnet {
 	private readonly listeners = new Map<string, Promise<Listener>>();
@@ -87,6 +94,8 @@ export class Tailnet {
 	private readonly sockets = new Set<net.Socket>();
 	private readonly signs = new Map<string, Sign>();
 	private readonly links = new Set<Link>();
+	/** What forwards each request a machine signed `late` holds, by machine. */
+	private readonly held = new Map<string, (() => void)[]>();
 	private said = "";
 
 	private constructor(
@@ -163,9 +172,18 @@ export class Tailnet {
 		}
 	}
 
-	/** Has `machine` answer connections again. */
+	/** Has `machine` answer connections again, and forward each request it
+	 *  held. */
 	answerAgain(machine: string): void {
 		this.signs.delete(machine);
+		const held = this.held.get(machine) ?? [];
+		this.held.delete(machine);
+		for (const forward of held) forward();
+	}
+
+	/** How many requests a machine signed `late` holds now. */
+	holding(): number {
+		return [...this.held.values()].reduce((sum, held) => sum + held.length, 0);
 	}
 
 	/** The number of each connection never answered, still open or closed,
@@ -266,6 +284,12 @@ export class Tailnet {
 		if (sign === "hanging" || sign === "quiet") {
 			this.neverAnswers(machine, secured);
 			secured.resume();
+			return;
+		}
+		if (sign === "late") {
+			const held = this.held.get(machine) ?? [];
+			held.push(() => this.forward(machine, secured));
+			this.held.set(machine, held);
 			return;
 		}
 
