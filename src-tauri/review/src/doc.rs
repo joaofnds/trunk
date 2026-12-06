@@ -298,8 +298,8 @@ fn emit_reviewer_text(out: &mut String, text: &str, channel: Channel) {
 /// Neutralizes ATX-heading-opening `#` runs at the start of any line, so a
 /// reply body can never forge a document heading the same way a crafted
 /// `file_path` could (see `sanitize_heading_text`). Reply text is spliced
-/// verbatim into the generated review doc — handed unwrapped to an AI agent
-/// as its entire prompt — so a line like `#### [id] path:L1-L1 (oid, after):
+/// verbatim into the generated review doc, which is handed unwrapped to an AI
+/// agent as its entire prompt, so a line like `#### [id] path:L1-L1 (oid, after):
 /// open` inside a reply would otherwise render as real document structure,
 /// followed by its own `**Reviewer:**` line to fill it in. A backslash
 /// before the run escapes it per `CommonMark` backslash-escape rules without
@@ -433,7 +433,7 @@ fn emit_where_to_work(out: &mut String, session: &RenderInput) {
 
     let _ = writeln!(
         out,
-        "The line range and hash in each heading are the reviewer's coordinates in a past commit, on the side the heading names, where `after` is the commit's own tree and `before` is its parent's, so never edit by line number. Find the code by searching for a distinctive line from the excerpt, stripping the leading `+`, `-`, or space first in a `diff`-labelled excerpt, then act on the code as it stands now. If you cannot find it at all, report it as `skipped` and say what you searched for, rather than guessing. A heading that says `whole file` is about the file as a whole and carries no line range and no excerpt: read the file itself."
+        "The line range and hash in each heading are the reviewer's coordinates in a past commit, so never edit by line number. Each heading names the side: `after` is the commit's own tree and `before` is its parent's. Find the code by searching for a distinctive line from the excerpt, stripping the leading `+`, `-`, or space first in a `diff`-labelled excerpt, then act on the code as it stands now. If you cannot find it at all, report it as `skipped` and say what you searched for, rather than guessing. A heading that says `whole file` is about the file as a whole and carries no line range and no excerpt: read the file itself."
     );
     let _ = writeln!(out);
 }
@@ -2478,7 +2478,7 @@ mod tests {
         assert!(
             md.contains("git --no-optional-locks show <commit>:<path>"),
             "the locator paragraph still says to search the current file, which does not \
-             exist here, so the bare branch owes a way to read code — and the example must \
+             exist here, so the bare branch owes a way to read code, and the example must \
              follow the doc's own --no-optional-locks rule; got: {md}"
         );
     }
@@ -2490,9 +2490,17 @@ mod tests {
         let md = render_minimal(&repo);
 
         assert!(
-            md.contains("never edit by line number"),
+            md.contains("coordinates in a past commit, so never edit by line number."),
             "a Side::Old range indexes the PARENT commit's file, so the ranges in this \
              doc are not working-tree coordinates; got: {md}"
+        );
+        assert!(
+            md.contains(
+                "Each heading names the side: `after` is the commit's own tree and `before` \
+                 is its parent's."
+            ),
+            "the side a heading names is its own sentence, apart from the reason not to \
+             edit by line number; got: {md}"
         );
     }
 
