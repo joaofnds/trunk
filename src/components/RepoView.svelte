@@ -2995,7 +2995,7 @@ async function handleRebaseStart(
 		setStagingSelection(null);
 		clearCommit();
 		if (result.kind === "stopped") {
-			showToast("Rebase stopped — resolve it in the staging panel", "error");
+			showToast("Rebase stopped. Resolve it in the staging panel", "error");
 		}
 	} catch (e) {
 		if (!isCurrent()) return;

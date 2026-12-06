@@ -1220,7 +1220,7 @@ describe("CommitForm", () => {
 			await fireEvent.click(submit());
 
 			expect(
-				await screen.findByText("Nothing to stash — stage changes first."),
+				await screen.findByText("Nothing to stash. Stage changes first."),
 			).toBeInTheDocument();
 			expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
 				"stash_save",
@@ -1249,12 +1249,12 @@ describe("CommitForm", () => {
 			});
 			await fireEvent.click(stashTab());
 			await fireEvent.click(submit());
-			await screen.findByText("Nothing to stash — stage changes first.");
+			await screen.findByText("Nothing to stash. Stage changes first.");
 
 			await rerender({ stagedCount: 1 });
 
 			expect(
-				screen.queryByText("Nothing to stash — stage changes first."),
+				screen.queryByText("Nothing to stash. Stage changes first."),
 			).not.toBeInTheDocument();
 		});
 
@@ -1262,12 +1262,12 @@ describe("CommitForm", () => {
 			render(CommitForm, { props: { ...defaultProps, stagedCount: 0 } });
 			await fireEvent.click(stashTab());
 			await fireEvent.click(submit());
-			await screen.findByText("Nothing to stash — stage changes first.");
+			await screen.findByText("Nothing to stash. Stage changes first.");
 
 			await fireEvent.click(screen.getByRole("tab", { name: "Commit" }));
 
 			expect(
-				screen.queryByText("Nothing to stash — stage changes first."),
+				screen.queryByText("Nothing to stash. Stage changes first."),
 			).not.toBeInTheDocument();
 		});
 	});

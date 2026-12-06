@@ -61,7 +61,7 @@ fn stash_save_on_clean_workdir_returns_error() {
 
     let err = ctx.stash_save("test").unwrap_err();
     assert_eq!(err.code, "nothing_to_stash");
-    assert_eq!(err.message, "Nothing to stash — stage changes first.");
+    assert_eq!(err.message, "Nothing to stash. Stage changes first.");
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn stash_save_with_unstaged_changes_only_returns_nothing_to_stash_and_preserves_
 
     let err = ctx.stash_save("test").unwrap_err();
     assert_eq!(err.code, "nothing_to_stash");
-    assert_eq!(err.message, "Nothing to stash — stage changes first.");
+    assert_eq!(err.message, "Nothing to stash. Stage changes first.");
     assert_eq!(ctx.list_stashes().unwrap().len(), 0);
 
     ctx.assert_file_content("README.md", "hello edited");

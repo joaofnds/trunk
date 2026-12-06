@@ -718,7 +718,7 @@ describe("RenderedDiff", () => {
 		await screen.findByText(/one two three four/);
 
 		expect(container.querySelector(".rendered-fold")?.textContent).toBe(
-			"Reflowed — renders identically",
+			"Reflowed but renders identically",
 		);
 	});
 
@@ -1286,7 +1286,7 @@ describe("RenderedDiff", () => {
 
 		expect(
 			screen.getByText(
-				"Whitespace-only changes — not visible in rendered view",
+				"Only whitespace changed, which the rendered view does not show",
 			),
 		).toBeInTheDocument();
 		expect(screen.queryByText("No changes")).toBeNull();

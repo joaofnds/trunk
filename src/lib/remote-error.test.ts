@@ -10,20 +10,20 @@ describe("remoteErrorMessage", () => {
 	it.each([
 		[
 			"auth_failure",
-			"Authentication failed — check your SSH key or credential helper",
+			"Authentication failed. Check your SSH key or credential helper",
 		],
 		[
 			"non_fast_forward",
-			"Push rejected — the remote has commits you don’t have locally",
+			"Push rejected because the remote has commits you don’t have locally",
 		],
 		["no_upstream", "This branch has no upstream on the remote"],
 		[
 			"push_declined",
-			"The remote refused this push — a branch protection rule or a server-side hook rejected it",
+			"The remote refused this push because a branch protection rule or a server-side hook rejected it",
 		],
 		[
 			"push_lease_refused",
-			"Push rejected — the remote has commits you don’t have locally",
+			"Push rejected because the remote has commits you don’t have locally",
 		],
 	])("describes %s", (code, expected) => {
 		expect(remoteErrorMessage(err(code), "push")).toBe(expected);
@@ -41,7 +41,7 @@ describe("remoteErrorMessage", () => {
 		);
 
 		expect(message).toBe(
-			"Pulled with rebase and stopped on a conflict — resolve the conflicted files, then continue the rebase",
+			"Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase",
 		);
 		expect(message).not.toContain("hint:");
 	});
@@ -71,7 +71,7 @@ describe("remoteErrorMessage", () => {
 		);
 
 		expect(remoteErrorMessage(declined, "push")).toBe(
-			"The remote refused this push — a branch protection rule or a server-side hook rejected it\nerror: pushing to a protected branch is not allowed",
+			"The remote refused this push because a branch protection rule or a server-side hook rejected it\nerror: pushing to a protected branch is not allowed",
 		);
 	});
 
@@ -82,7 +82,7 @@ describe("remoteErrorMessage", () => {
 		);
 
 		expect(remoteErrorMessage(declined, "push")).toBe(
-			"The remote refused this push — a branch protection rule or a server-side hook rejected it\nchecking 2 of 2\nerror: refused",
+			"The remote refused this push because a branch protection rule or a server-side hook rejected it\nchecking 2 of 2\nerror: refused",
 		);
 	});
 

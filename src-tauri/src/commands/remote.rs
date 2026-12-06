@@ -661,7 +661,7 @@ async fn finish_pull<R: Runtime>(
     if conflicted {
         return Err(TrunkError::new(
             "autostash_conflict",
-            "Pull finished, but restoring your local changes conflicted — resolve the conflicts before continuing. Your changes are also saved in the stash.",
+            "Pull finished, but restoring your local changes conflicted. Resolve the conflicts before continuing. Your changes are also saved in the stash.",
         ));
     }
     Ok(())

@@ -483,7 +483,7 @@ describe("the rendered markdown diff", () => {
 				const notes = app.diffPane.renderedBlockNotes();
 				return notes.length > 0 ? notes : null;
 			}),
-		).resolves.toEqual(["Reflowed — renders identically"]);
+		).resolves.toEqual(["Reflowed but renders identically"]);
 	});
 
 	it("shows one merged copy per changed list, with no style to choose", async () => {

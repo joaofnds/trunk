@@ -340,7 +340,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<div
 				class="flex-1 flex items-center justify-center text-text-muted text-body"
 			>
-				Empty commit — no changes
+				This commit has no changes
 			</div>
 		{:else if pane === "rendered" && selectedPath && selectedFileDiff}
 			<RenderedDiff

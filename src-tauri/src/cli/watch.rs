@@ -39,7 +39,7 @@ pub fn watch(
             reviewdb::events::StoreEvent::Refused => {
                 return Err(TrunkError::new(
                     "store_newer",
-                    "the store was migrated by a newer Trunk — restart this watch with that binary",
+                    "the store was migrated by a newer Trunk, so restart this watch with that binary",
                 ));
             }
             reviewdb::events::StoreEvent::Changed { .. } => {

@@ -19,11 +19,11 @@ function describeFailure(
 ): string {
 	switch (error.code) {
 		case "auth_failure":
-			return "Authentication failed — check your SSH key or credential helper";
+			return "Authentication failed. Check your SSH key or credential helper";
 		case "non_fast_forward":
 		case "push_lease_refused":
 			return lastOp === "push"
-				? "Push rejected — the remote has commits you don’t have locally"
+				? "Push rejected because the remote has commits you don’t have locally"
 				: "The remote has commits you don’t have locally";
 		case "tag_exists":
 			return "The remote already has a different tag of this name. Delete it from the remote first to replace it";
@@ -31,11 +31,11 @@ function describeFailure(
 			return "This branch has no upstream on the remote";
 		case "push_declined":
 			return [
-				"The remote refused this push — a branch protection rule or a server-side hook rejected it",
+				"The remote refused this push because a branch protection rule or a server-side hook rejected it",
 				...whatTheServerSaid(error.message),
 			].join("\n");
 		case "rebase_conflict":
-			return "Pulled with rebase and stopped on a conflict — resolve the conflicted files, then continue the rebase";
+			return "Pulled with rebase and stopped on a conflict. Resolve the conflicted files, then continue the rebase";
 		case "merge_conflict":
 			return "Pulled with a merge and stopped on a conflict. Resolve the conflicted files, then commit the merge";
 		default:

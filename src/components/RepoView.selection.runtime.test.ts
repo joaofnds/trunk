@@ -1379,7 +1379,7 @@ describe("RepoView commit selection", () => {
 				seedCommit("second");
 				host.seedResponse("list_commit_files", []);
 				await fireEvent.keyDown(window, { key: "j" });
-				await screen.findByText("Empty commit — no changes");
+				await screen.findByText("This commit has no changes");
 				const detail = host.holdNextReply("get_commit_detail");
 				seedCommit("third");
 				await fireEvent.keyDown(window, { key: "j" });

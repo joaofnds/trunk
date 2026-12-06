@@ -10,9 +10,9 @@ use trunk_git::commit::summary;
 use trunk_git::error::TrunkError;
 
 /// Kept apart: only pop can leave an entry behind, so only pop's message may say so.
-const POP_CONFLICT_MESSAGE: &str = "Stash applied with conflicts — resolve conflicts before continuing. Note: stash was NOT removed.";
+const POP_CONFLICT_MESSAGE: &str = "Stash applied with conflicts. Resolve conflicts before continuing. Note: stash was NOT removed.";
 const APPLY_CONFLICT_MESSAGE: &str =
-    "Stash applied with conflicts — resolve conflicts before continuing";
+    "Stash applied with conflicts. Resolve conflicts before continuing";
 
 /// The stash entry is written before the worktree is cleaned, so a failure while
 /// cleaning leaves the staged work in the entry as well as in the index. Writing the
@@ -52,7 +52,7 @@ fn stash_index_of(repo: &mut git2::Repository, oid: &str) -> Result<usize, Trunk
     trunk_git::repository::stash_position(repo, wanted)?.ok_or_else(|| {
         TrunkError::new(
             "stash_not_found",
-            "That stash is no longer in this repository — it was applied or dropped elsewhere.",
+            "That stash is no longer in this repository. It was applied or dropped elsewhere.",
         )
     })
 }
@@ -147,7 +147,7 @@ fn stash_staged_changes(repo: &git2::Repository, message: &str) -> Result<(), Tr
     if index_tree_oid == head_tree.id() {
         return Err(TrunkError::new(
             "nothing_to_stash",
-            "Nothing to stash — stage changes first.",
+            "Nothing to stash. Stage changes first.",
         ));
     }
 

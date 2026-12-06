@@ -32,7 +32,7 @@ const ONE_REWRITTEN_FILE: RepoSpec = {
 	],
 };
 
-const REBASE_STOPPED = "Rebase stopped — resolve it in the staging panel";
+const REBASE_STOPPED = "Rebase stopped. Resolve it in the staging panel";
 
 /** A side commit merged back into main between the oldest commit and HEAD. */
 const MERGE_ABOVE_THE_BASE: RepoSpec = {

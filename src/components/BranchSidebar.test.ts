@@ -1260,7 +1260,7 @@ describe("BranchSidebar stash creation", () => {
 				return Promise.reject(
 					JSON.stringify({
 						code: "nothing_to_stash",
-						message: "Nothing to stash — stage changes first.",
+						message: "Nothing to stash. Stage changes first.",
 					}),
 				);
 			return base ? base(cmd, args) : Promise.resolve(undefined);
@@ -1276,7 +1276,7 @@ describe("BranchSidebar stash creation", () => {
 			expect(
 				toasts.items.map(({ message, kind }) => ({ message, kind })),
 			).toEqual([
-				{ message: "Nothing to stash — stage changes first.", kind: "error" },
+				{ message: "Nothing to stash. Stage changes first.", kind: "error" },
 			]),
 		);
 	});

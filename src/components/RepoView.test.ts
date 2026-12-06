@@ -3674,12 +3674,14 @@ describe("RepoView", () => {
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await flush();
-			expect(screen.queryByText(/empty commit/i)).toBeFalsy();
+			expect(screen.queryByText("This commit has no changes")).toBeFalsy();
 
 			resolveFiles?.([]);
 			await flush();
 
-			expect(await screen.findByText(/empty commit/i)).toBeTruthy();
+			expect(
+				await screen.findByText("This commit has no changes"),
+			).toBeTruthy();
 			expect(graphIsCovered()).toBe(true);
 		});
 
@@ -3708,7 +3710,9 @@ describe("RepoView", () => {
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await flush();
-			expect(await screen.findByText(/empty commit/i)).toBeTruthy();
+			expect(
+				await screen.findByText("This commit has no changes"),
+			).toBeTruthy();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await flush();
@@ -4438,7 +4442,7 @@ describe("RepoView", () => {
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
-					message: "Rebase stopped — resolve it in the staging panel",
+					message: "Rebase stopped. Resolve it in the staging panel",
 					kind: "error",
 				}),
 			);

@@ -800,7 +800,7 @@ describe("Toolbar stash", () => {
 			cmd === "stash_save"
 				? Promise.reject({
 						code: "nothing_to_stash",
-						message: "Nothing to stash — stage changes first.",
+						message: "Nothing to stash. Stage changes first.",
 					})
 				: Promise.resolve(false),
 		);
@@ -817,7 +817,7 @@ describe("Toolbar stash", () => {
 
 		await waitFor(() =>
 			expect(toasted()).toContainEqual({
-				message: "Nothing to stash — stage changes first.",
+				message: "Nothing to stash. Stage changes first.",
 				kind: "error",
 			}),
 		);

@@ -289,7 +289,7 @@ the words are struck and inserted and no tint appears.
 
 The rewrapped paragraph moved no rendered word, so the word merge declines
 and the before/after PAIR renders, both copies washed, with the note
-'Reflowed — renders identically' under them. Two identical-looking copies
+'Reflowed but renders identically' under them. Two identical-looking copies
 plus that note is CORRECT: the note is what tells the reader why they read
 the same. What would be wrong is a del/ins mark on a word, or the note
 missing so the two copies say nothing."##,
@@ -515,8 +515,8 @@ unchanged image used to render struck through and duplicated.
 | `docs: edit one item of a quoted list` | The quoted list folded, changed item marked | All twenty quoted items rendered |
 | `docs: append a paragraph to a quoted list` | Both sides on screen | The after side blank |
 | `docs: edit one item of a task list` | The added word marked, checkboxes on every item | No mark anywhere, or the item rendered without its checkbox |
-| `docs: edit quoted prose and rewrap a paragraph` | Quoted prose word-marked; the rewrap renders as two washed copies under the note 'Reflowed — renders identically' | A del/ins mark on a rewrapped word, or the note missing so two identical copies say nothing |
-| `docs: edit prose inside a raw-HTML block` | The block's source on screen, both sides, as a code block | An empty tinted block, or an empty one under the note 'Reflowed — renders identically' |
+| `docs: edit quoted prose and rewrap a paragraph` | Quoted prose word-marked; the rewrap renders as two washed copies under the note 'Reflowed but renders identically' | A del/ins mark on a rewrapped word, or the note missing so two identical copies say nothing |
+| `docs: edit prose inside a raw-HTML block` | The block's source on screen, both sides, as a code block | An empty tinted block, or an empty one under the note 'Reflowed but renders identically' |
 | `docs: edit a list item far from an unrelated paragraph` | The paragraph hidden in hunk mode, same as source | The paragraph on screen in hunk mode (TRUNK-144, the row-level fix) |
 | `docs: edit one item of a list far below a heading` | The heading on screen as context; every filler sentence between it and the list gone | A filler sentence surviving, or the heading itself gone |
 | `docs: edit two list items far enough apart to leave a gap between them` | Three visible runs, two separate fold notes | One run, or one note covering both changes |
@@ -542,7 +542,7 @@ change (TRUNK-144):
 - **A rewrap that moves no rendered word.** Source's changed-line set comes
   from the line diff, so a paragraph whose wrapping changed sits inside
   source's context window and source shows the lines around it. Preview
-  treats a rewrap as no visible change (the 'Reflowed — renders identically'
+  treats a rewrap as no visible change (the 'Reflowed but renders identically'
   case above) and shows nothing extra for it. This is by design: the
   rendered view exists to hide exactly this kind of source-only churn.
 - **A markup-only edit, or a leaf an insertion or deletion anchors between.**

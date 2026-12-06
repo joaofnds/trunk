@@ -307,7 +307,7 @@ export class DiffPaneDriver {
 	}
 
 	/** The reflow/reasoning note the frontend draws under a block whose two
-	 *  sides render the same visible text ("Reflowed — renders identically"). */
+	 *  sides render the same visible text ("Reflowed but renders identically"). */
 	renderedBlockNotes(): string[] {
 		return textsOf(".rendered-diff .rendered-fold");
 	}

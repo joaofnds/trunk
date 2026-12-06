@@ -245,7 +245,7 @@ const showNoChange = $derived(
 );
 const noChangeLabel = $derived(
 	diff?.whitespaceOnly
-		? "Whitespace-only changes — not visible in rendered view"
+		? "Only whitespace changed, which the rendered view does not show"
 		: "No changes",
 );
 
@@ -482,7 +482,7 @@ type InlineItem =
 // is nothing to tint and the block would otherwise look unchanged for no
 // stated reason.
 function reflowNote(r: DiffRow & { kind: "changed" }): string | null {
-	return r.rendersIdentically ? "Reflowed — renders identically" : null;
+	return r.rendersIdentically ? "Reflowed but renders identically" : null;
 }
 
 function mergedCopy(r: DiffRow & { kind: "changed" }): Markup | undefined {

@@ -197,7 +197,7 @@ async function handleSubmit() {
 	if (session.mode !== "amend" && stagedCount === 0) {
 		stagedError =
 			session.mode === "stash"
-				? "Nothing to stash — stage changes first."
+				? "Nothing to stash. Stage changes first."
 				: "No files staged";
 		return;
 	}

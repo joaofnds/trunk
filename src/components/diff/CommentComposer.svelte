@@ -131,7 +131,7 @@ function deriveDiffCapture(): { anchor: Anchor; cachedExcerpt: string } {
 		selectedLineIndices === undefined
 	) {
 		throw new Error(
-			"CommentComposer: diff-path props missing — caller contract violated",
+			"CommentComposer: diff-path props missing, so the caller broke its contract",
 		);
 	}
 	return buildDiffAnchor(commitOid, file, hunkIdx, selectedLineIndices);
