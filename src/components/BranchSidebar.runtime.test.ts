@@ -157,12 +157,25 @@ describe("BranchSidebar stash creation", () => {
 		]);
 	});
 
-	it("holds the stash name still while the stash is being made", async () => {
-		const field = await nameTheStash("wip");
+	describe("while the stash is being made", () => {
+		it("holds the stash name still and keeps it readable", async () => {
+			const field = await nameTheStash("wip");
 
-		await fireEvent.keyDown(field, { key: "Enter" });
+			await fireEvent.keyDown(field, { key: "Enter" });
 
-		expect(field).toBeDisabled();
+			expect(field).toHaveAttribute("readonly");
+			expect(field).toBeEnabled();
+		});
+
+		it("shows the Stash button as busy rather than unavailable", async () => {
+			const field = await nameTheStash("wip");
+
+			await fireEvent.keyDown(field, { key: "Enter" });
+
+			const stash = screen.getByRole("button", { name: "Stash" });
+			expect(stash).toHaveAttribute("aria-busy", "true");
+			expect(stash).toBeEnabled();
+		});
 	});
 });
 

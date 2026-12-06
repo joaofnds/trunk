@@ -1008,15 +1008,15 @@ registerUpdateBlocker(() =>
 						placeholder="Stash name (optional)"
 						bind:value={stashName}
 						onkeydown={(e) => e.key === "Enter" && handleStashSave()}
-						disabled={isStashing(repoPath)}
+						readonly={isStashing(repoPath)}
 					/>
 					<Button
 						size="sm"
 						variant="primary"
 						onclick={handleStashSave}
-						disabled={isStashing(repoPath)}
+						busy={isStashing(repoPath)}
 					>
-						{isStashing(repoPath) ? "Stashing…" : "Stash"}
+						Stash
 					</Button>
 				</div>
 			{/if}
