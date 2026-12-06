@@ -146,11 +146,23 @@ mod tests {
     }
 
     #[test]
-    fn a_line_over_the_limit_is_discarded_as_it_arrives() {
+    fn a_line_that_passes_the_limit_across_reads_is_oversized() {
         let (mut lines, _) = lines(4, &[b"12345", b"67890", b"12345", b"\nnext\n"]);
 
         assert_eq!(lines.next(), Some(Line::Oversized));
         assert_eq!(lines.next(), Some(whole(b"next")));
+    }
+
+    #[test]
+    fn a_line_over_the_limit_is_not_held_past_one_read() {
+        let (mut lines, _) = lines(4, &[b"12345", b"67890", b"12345"]);
+
+        assert_eq!(lines.next(), None);
+        assert!(
+            lines.unread.len() <= 4 + 5,
+            "held {} bytes of a line already over the limit",
+            lines.unread.len()
+        );
     }
 
     #[test]
