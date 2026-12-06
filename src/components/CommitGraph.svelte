@@ -120,6 +120,7 @@ import type {
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import HitArea from "../lib/ui/HitArea.svelte";
+import Popover from "../lib/ui/Popover.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
 import { isSideways } from "../lib/wheel.js";
 import { withWipRow } from "../lib/wip-row.js";
@@ -3092,43 +3093,51 @@ $effect(() => {
 					{#if hoveredPill.overflowCount > 0}
 						<!-- Multi-ref expansion: shows all refs vertically -->
 						<div
-							role="menu"
-							tabindex="-1"
-							aria-label="Refs on this commit"
-							class="absolute rounded shadow-lg bg-surface-raised border border-border py-1 px-2 z-50 pointer-events-auto"
+							class="absolute z-50 pointer-events-auto"
 							style:left="{hoveredPill.x}px"
 							style:top="{hoveredPill.y - PILL_HEIGHT / 2}px"
-							onfocusin={keepFocusOnList}
-							onmouseenter={overlayMouseEnter}
-							onmouseleave={overlayMouseLeave}
 						>
-							{#each hoveredPill.allRefs as ref}
-								{@const ri = refFromLabel(ref)}
-								{@const refIsBranch = checksOutOnDoubleClick(ri.refType)}
-								<div
-									class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
-									style:color="var(--lane-{ref.color_index % 8})"
-								>
-									<HitArea
-										role="menuitem"
-										aria-label={ref.short_name}
-										shape="row"
-										cursor={refIsBranch ? "pointer" : "context-menu"}
-										oncontextmenu={(e) => showRefContextMenu(e, ri)}
-										ondblclick={refIsBranch
-											? (e: MouseEvent) => handleRefCheckout(e, ri)
-											: undefined}
-									>
-										<span class="flex items-center gap-1 px-1">
-											{#if PILL_ICONS[ref.ref_type]}
-												{@const RefIcon = PILL_ICONS[ref.ref_type]}
-												<RefIcon size={10} class="flex-shrink-0 opacity-85" />
-											{/if}
-											{ref.short_name}
-										</span>
-									</HitArea>
+							<Popover
+								role="menu"
+								tabindex={-1}
+								aria-label="Refs on this commit"
+								onfocusin={keepFocusOnList}
+								onmouseenter={overlayMouseEnter}
+								onmouseleave={overlayMouseLeave}
+							>
+								<div class="px-2">
+									{#each hoveredPill.allRefs as ref}
+										{@const ri = refFromLabel(ref)}
+										{@const refIsBranch = checksOutOnDoubleClick(ri.refType)}
+										<div
+											class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
+											style:color="var(--lane-{ref.color_index % 8})"
+										>
+											<HitArea
+												role="menuitem"
+												aria-label={ref.short_name}
+												shape="row"
+												cursor={refIsBranch ? "pointer" : "context-menu"}
+												oncontextmenu={(e) => showRefContextMenu(e, ri)}
+												ondblclick={refIsBranch
+													? (e: MouseEvent) => handleRefCheckout(e, ri)
+													: undefined}
+											>
+												<span class="flex items-center gap-1 px-1">
+													{#if PILL_ICONS[ref.ref_type]}
+														{@const RefIcon = PILL_ICONS[ref.ref_type]}
+														<RefIcon
+															size={10}
+															class="flex-shrink-0 opacity-85"
+														/>
+													{/if}
+													{ref.short_name}
+												</span>
+											</HitArea>
+										</div>
+									{/each}
 								</div>
-							{/each}
+							</Popover>
 						</div>
 					{:else}
 						{@const pill = hoveredPill}

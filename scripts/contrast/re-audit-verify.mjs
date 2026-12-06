@@ -417,8 +417,13 @@ check("row sub-text --fg-2 / bg-1", "var(--fg-2)", PANEL, { opacity: 0.75, targe
 check("row sub-text --fg-2 / bg-selected", "var(--fg-2)", "var(--bg-selected)", { opacity: 0.75, target: 4.5 });
 check("graph ref pill (worst lane-2) non-match", "var(--lane-2)", PANEL, { layers: [t("var(--lane-2)", 14)], opacity: 0.75, target: 4.5 });
 
+section("Popover, the raised surface a menu or panel opens on");
+check("a panel's text", "var(--color-text)", "var(--color-surface-raised)");
+check("a panel's muted text", "var(--color-text-muted)", "var(--color-surface-raised)", { target: 4.5 });
+check("a panel's error", "var(--color-danger)", "var(--color-surface-raised)", { target: 4.5 });
+
 section("Progress: the accent fill is the mark, its track is decoration");
-check("a bar's fill on its track in the updates panel", "var(--color-accent)", "var(--color-surface)", { layers: ["var(--color-muted-bg)"], target: 3 });
+check("a bar's fill on its track in the updates panel", "var(--color-accent)", "var(--color-surface-raised)", { layers: ["var(--color-muted-bg)"], target: 3 });
 for (const surface of ["bg", "surface", "surface-raised"]) {
 	check(`a ring's arc on --color-${surface}`, "var(--color-accent)", `var(--color-${surface})`, { target: 3 });
 }

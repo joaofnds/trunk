@@ -8,6 +8,7 @@ import type { RemoteState } from "../lib/remote-state.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
+import Popover from "../lib/ui/Popover.svelte";
 
 interface Props {
 	repoPath: string;
@@ -126,12 +127,7 @@ $effect(() => {
 	left: 0;
 	z-index: 100;
 	margin-top: var(--space-1);
-	background: var(--color-surface-raised);
-	border: 1px solid var(--color-border);
-	border-radius: var(--radius);
-	box-shadow: var(--shadow-md);
 	min-width: calc(45 * var(--u));
-	padding: var(--space-1) 0;
 	font-size: var(--text-callout);
 }
 </style>
@@ -174,17 +170,14 @@ $effect(() => {
 	{/if}
 
 	{#if open}
-		<div
-			class="dropdown-panel"
-			role="menu"
-			aria-label="Pull options"
-			bind:this={menu}
-		>
-			{#each options as opt}
-				<ListOption role="menuitem" onclick={() => handleOptionClick(opt)}>
-					{opt.label}
-				</ListOption>
-			{/each}
+		<div class="dropdown-panel" bind:this={menu}>
+			<Popover role="menu" aria-label="Pull options">
+				{#each options as opt}
+					<ListOption role="menuitem" onclick={() => handleOptionClick(opt)}>
+						{opt.label}
+					</ListOption>
+				{/each}
+			</Popover>
 		</div>
 	{/if}
 </div>

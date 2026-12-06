@@ -549,6 +549,25 @@ function handDrawnFolds(source: string): string[] {
 		.map((block) => `{#if} at line ${lineOf(source, block)}`);
 }
 
+/** The shadows that raise a surface over the app: the utilities and the
+ *  tokens behind them. */
+const RAISED_SHADOW =
+	/(?<![\w-])shadow-(?:md|lg)(?![\w-])|var\(--shadow-(?:md|lg|1|2)\)/g;
+
+/** Every raised shadow a component draws itself, each with its line. A menu
+ *  or a panel that opens over the app takes its surface from `Popover`, so
+ *  every one floats at the same height with the same frame. */
+function raisedShadows(source: string): string[] {
+	const blanked = source.replace(COMMENT, (comment) =>
+		comment.replace(/[^\n]/g, " "),
+	);
+
+	return [...blanked.matchAll(RAISED_SHADOW)].map((match) => {
+		const line = blanked.slice(0, match.index).split("\n").length;
+		return `${match[0]} at line ${line}`;
+	});
+}
+
 const KEYFRAMES = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 const TURNS = /\brotate\b/;
 
@@ -1536,6 +1555,33 @@ describe("markup classes", () => {
 		expect(offScaleGlyphs(source)).toEqual([]);
 	});
 
+	it.each([
+		['<div class="rounded shadow-lg">', ["shadow-lg at line 1"]],
+		[
+			'<script>\nconst PANEL = "border shadow-md";\n</script>',
+			["shadow-md at line 2"],
+		],
+		[
+			"<style>\n.menu {\n\tbox-shadow: var(--shadow-md);\n}\n</style>",
+			["var(--shadow-md) at line 3"],
+		],
+		[
+			"<style>\n.panel {\n\tbox-shadow: var(--shadow-2);\n}\n</style>",
+			["var(--shadow-2) at line 3"],
+		],
+	])("finds the raised shadow drawn by hand in %s", (source, offences) => {
+		expect(raisedShadows(source)).toEqual(offences);
+	});
+
+	it.each([
+		'<Popover role="menu" />',
+		'<div class="shadow-sm shadow-hairline shadow-field">',
+		"<!-- a shadow-lg once drew this -->",
+		"<style>\n/* var(--shadow-md) */\n.bar { box-shadow: var(--shadow-sm); }\n</style>",
+	])("leaves %s, which raises nothing over the app", (source) => {
+		expect(raisedShadows(source)).toEqual([]);
+	});
+
 	const CHEVRONS =
 		'<script>\nimport ChevronDown from "@lucide/svelte/icons/chevron-down";\nimport ChevronRight from "@lucide/svelte/icons/chevron-right";\n</script>\n';
 
@@ -1803,6 +1849,33 @@ describe("markup classes", () => {
 			const offences = offScaleGlyphs(
 				readFileSync(join(root, file), "utf8"),
 			).filter((offence) => !allowed.some((role) => offence.startsWith(role)));
+
+			expect(offences).toEqual([]);
+		},
+	);
+
+	/** Bars that float on the content they act on rather than over the app,
+	 *  each framed its own way, by file. One look for them is undecided, so
+	 *  each keeps the lower shadow until a primitive draws it. */
+	const FLOATING_BARS: Record<string, readonly string[]> = {
+		"components/diff/SelectionComment.svelte": ["var(--shadow-md)"],
+		"components/MergeEditor.svelte": ["shadow-md"],
+		"components/SearchBar.svelte": ["shadow-md"],
+		"prototype/comment-affordance/CommentAffordancePrototype.svelte": [
+			"var(--shadow-md)",
+		],
+	};
+
+	it.each(components.filter((file) => !file.startsWith(PRIMITIVES)))(
+		"%s takes a surface that opens over the app from Popover rather than raising one itself (docs/design-system.md, Primitives)",
+		(file) => {
+			const allowed = FLOATING_BARS[file] ?? [];
+
+			const offences = raisedShadows(
+				readFileSync(join(root, file), "utf8"),
+			).filter(
+				(offence) => !allowed.some((bar) => offence.startsWith(`${bar} `)),
+			);
 
 			expect(offences).toEqual([]);
 		},
