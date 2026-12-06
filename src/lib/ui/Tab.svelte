@@ -43,6 +43,7 @@ const VARIANTS: Record<TabVariant, string> = {
 	strip:
 		"flex-1 p-0 text-callout cursor-pointer border-b-2 border-transparent text-text-subtle " +
 		"aria-selected:border-accent aria-selected:text-text-strong disabled:cursor-default " +
+		"enabled:not-aria-selected:hover:text-text transition-colors motion-reduce:transition-none " +
 		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 	framed:
 		"col-start-1 row-start-1 flex items-center gap-1 pl-2 pr-1 " +

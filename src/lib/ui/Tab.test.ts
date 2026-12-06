@@ -59,6 +59,14 @@ describe("Tab", () => {
 		);
 	});
 
+	it("brightens a resting tab's label under the pointer, unless it is selected or frozen", () => {
+		render(Tab, { props: { children: label } });
+
+		expect(screen.getByRole("tab")).toHaveClass(
+			"enabled:not-aria-selected:hover:text-text",
+		);
+	});
+
 	it("leaves a strip tab's place in the Tab order to its caller", () => {
 		render(Tab, { props: { children: label } });
 
