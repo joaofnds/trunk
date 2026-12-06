@@ -25,7 +25,6 @@ const VARIANTS: Record<PopoverVariant, string> = {
 };
 </script>
 
-<!-- The surface of what opens over the app. Its caller places it. -->
 <div class={[SURFACE, VARIANTS[variant]]} {...rest}>{@render children()}</div>
 
 <style>
