@@ -918,6 +918,14 @@ const SECTIONS = [
 					</div>
 				</div>
 			{/each}
+			<div class="flex flex-col items-start gap-2">
+				<span data-catalog-text class="text-small text-text-muted">bar</span>
+				<Popover variant="bar">
+					<Button size="sm" variant="ghost"
+						><span data-catalog-text>Comment</span></Button
+					>
+				</Popover>
+			</div>
 		</div>
 	</section>
 </div>

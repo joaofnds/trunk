@@ -457,3 +457,11 @@ Read-only TextField sample joins the field samples; new Progress, folds and popo
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-06
+
+The Progress, folds and popovers section gains a sample of Popover's bar variant, the floating bar's look. Accepted by João 2026-12-06.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
