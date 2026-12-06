@@ -31,8 +31,8 @@ const RANGE = "border-solid font-mono text-text-strong";
 const WHOLE = "border-dashed font-sans text-text";
 
 const BUTTON =
-	"cursor-pointer hover:border-accent-border hover:text-accent-strong " +
-	"disabled:cursor-not-allowed disabled:text-text-subtle disabled:hover:border-border " +
+	"cursor-pointer hover:border-border-strong hover:text-text-strong " +
+	"disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:border-border " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 </script>
 

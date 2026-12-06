@@ -25,7 +25,7 @@ let { label, sections, selected, onselect }: Props = $props();
 
 let list: HTMLDivElement | undefined = $state();
 
-const LIST = "sections flex flex-col gap-1 focus-visible:outline-hidden";
+const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
 const ENTRY = "flex min-w-0 items-center gap-2";
 
 /** Ask for the section the arrow key moves to, staying put at either end. */
@@ -43,8 +43,8 @@ function stepped(event: KeyboardEvent) {
 <!--
 	The sections of a window as a source list, as macOS System Settings lists
 	its panes. The list holds the focus and the arrow keys; a press on a row
-	shows its section. While the keyboard has the list, an inset accent marks
-	the section on show, as it marks the cursor in the app's other lists.
+	shows its section. While the focus is in the list, the section on show
+	lifts one neutral step, as the app's other keyed lists lift theirs.
 -->
 <div
 	bind:this={list}
@@ -69,9 +69,3 @@ function stepped(event: KeyboardEvent) {
 		>
 	{/each}
 </div>
-
-<style>
-.sections:focus-visible :global([aria-selected="true"]) {
-	box-shadow: inset 2px 0 var(--color-accent);
-}
-</style>

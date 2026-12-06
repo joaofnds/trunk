@@ -44,7 +44,7 @@ interface Props extends Omit<HTMLButtonAttributes, "class" | "style" | "role"> {
 	/** Where an `item` or a `parent` starts its label, as a length. */
 	indent?: string;
 	/** `muted` dims the text; `current` marks the one row that is checked out
-	 *  with the accent tint, which the pointer does not change. */
+	 *  with a strong frame and strong text, which the pointer does not change. */
 	tone?: RowTone;
 	/** The controls drawn at the row's trailing edge, beside the primary button. */
 	actions?: Snippet;
@@ -322,7 +322,6 @@ const REVEALS: Record<RowReveal, string> = {
 		inset 0 -1px 0 var(--color-border);
 }
 .row-current {
-	background: var(--color-accent-bg);
-	box-shadow: inset 0 0 0 1px var(--color-accent-border);
+	box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 </style>

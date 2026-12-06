@@ -988,18 +988,18 @@ registerUpdateBlocker(
 			>
 			{#if taken === true}
 				<StatusPill tone="done"
-					><StateGlyph state="done" size={11} />Taken</StatusPill
+					><StateGlyph state="done" size={12} />Taken</StatusPill
 				>
 			{:else if taken === "mixed"}
 				<StatusPill tone="lane"
-					><StateGlyph state="addressed" size={11} />{progress.taken} of
+					><StateGlyph state="addressed" size={12} />{progress.taken} of
 					{progress.total}
 					lines</StatusPill
 				>
 			{:else if isUnresolved(row.regionIdx, regions, takenLines)}
-				<StatusPill><StateGlyph state="open" size={11} />Unresolved</StatusPill>
+				<StatusPill><StateGlyph state="open" size={12} />Unresolved</StatusPill>
 			{:else}
-				<StatusPill><StateGlyph state="open" size={11} />Not taken</StatusPill>
+				<StatusPill><StateGlyph state="open" size={12} />Not taken</StatusPill>
 			{/if}
 		</Row>
 	</div>
@@ -1012,7 +1012,7 @@ registerUpdateBlocker(
 		class="flex items-center gap-2 p-1 rounded bg-surface-raised border border-border shadow-md"
 	>
 		<StatusPill
-			><StateGlyph state="open" size={11} />Conflict {number}</StatusPill
+			><StateGlyph state="open" size={12} />Conflict {number}</StatusPill
 		>
 		<ButtonGroup size="sm">
 			<Button
@@ -1441,7 +1441,7 @@ registerUpdateBlocker(
 					{:else if hasConflicts && !manualEdit}
 						<span
 							class="flex items-center gap-1 text-caption text-success whitespace-nowrap"
-							><StateGlyph state="done" size={11} />All resolved</span
+							><StateGlyph state="done" size={12} />All resolved</span
 						>
 					{:else if manualEdit}
 						<span class="text-caption text-text-muted whitespace-nowrap"

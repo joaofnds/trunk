@@ -127,25 +127,8 @@ const wipFileBadges = $derived.by(() => {
 	});
 });
 
-// D-04 in-session + D-01 pending-base markers: theme-variable inset accents on
-// distinct edges so they compose with the background ternaries (and each other)
-// without fighting them. Never an inline literal color, never the SVG pipeline.
-const reviewMarker = $derived(
-	[
-		inSession ? "inset 3px 0 0 var(--color-accent)" : "",
-		isPendingBase ? "inset 0 -3px 0 var(--color-warning)" : "",
-	]
-		.filter(Boolean)
-		.join(", "),
-);
-
-// Selected rows get the design's left accent bar; it layers ahead of the review
-// markers so an in-session selection still shows its 3px review edge on top.
-const rowShadow = $derived(
-	[selected ? "inset 2px 0 0 var(--color-accent)" : "", reviewMarker]
-		.filter(Boolean)
-		.join(", "),
-);
+/** No selection or search match fills the row, so a review tint or the hover may. */
+const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 </script>
 
 <!-- Sized cells read their widths from the properties CommitGraph declares on the list
@@ -156,13 +139,17 @@ const rowShadow = $derived(
 	aria-selected={selected}
 	tabindex="-1"
 	class="group relative flex items-center cursor-pointer text-body text-text"
-	class:hover:bg-hover={!selected && !isCurrentMatch && !isSearchMatch}
+	class:hover:bg-hover={unfilled}
 	class:bg-search-current={isCurrentMatch}
 	class:bg-search-match={isSearchMatch && !isCurrentMatch}
 	class:bg-selected-row={selected && !isSearchMatch && !isCurrentMatch}
+	class:bg-warning-bg={unfilled && isPendingBase}
+	class:bg-review-session={unfilled && inSession && !isPendingBase}
+	class:ring-1={isPendingBase}
+	class:ring-inset={isPendingBase}
+	class:ring-warning={isPendingBase}
 	class:search-dim={isSearchActive && !isSearchMatch && !isCurrentMatch}
 	style:height="{rowHeight}px"
-	style:box-shadow={rowShadow}
 	onclick={(e) =>
 		onselect?.(commit.oid, {
 			compare: e.metaKey || e.ctrlKey,

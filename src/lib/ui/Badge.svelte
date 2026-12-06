@@ -36,7 +36,7 @@ const TONES: Record<Tone, string> = {
 };
 
 const BUTTON =
-	"cursor-pointer hover:text-accent-strong " +
+	"cursor-pointer hover:text-text-strong " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 </script>
 

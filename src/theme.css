@@ -75,6 +75,7 @@
 	--shadow-hairline: var(--shadow-hairline);
 	--shadow-field: var(--shadow-field);
 	--shadow-field-focus: var(--shadow-field-focus);
+	--shadow-segment: var(--shadow-segment);
 
 	/* ── Motion ── */
 	--default-transition-duration: var(--duration-fast);
@@ -111,8 +112,12 @@
 	--color-chip-accent-bg-hover: var(--color-chip-accent-bg-hover);
 	--color-chip-accent-border: var(--color-chip-accent-border);
 	--color-selected-row: var(--color-selected-row);
+	--color-selected-row-key: var(--color-selected-row-key);
+	--color-selected-lines: var(--color-selected-lines);
+	--color-selected-segment: var(--color-selected-segment);
 	--color-hover: var(--color-hover);
 	--color-backdrop: var(--color-backdrop);
+	--color-review-session: var(--color-review-session);
 	--color-thread-open: var(--color-thread-open);
 	--color-thread-addressed: var(--color-thread-addressed);
 	--color-thread-done: var(--color-thread-done);

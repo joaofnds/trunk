@@ -17,11 +17,11 @@ describe("LinkButton", () => {
 		expect(button).not.toHaveClass("border", "rounded");
 	});
 
-	it("takes the accent and an underline under the pointer and the focus ring", () => {
+	it("brightens and underlines under the pointer and the focus ring", () => {
 		render(LinkButton, { props: { children: label } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"hover:text-accent",
+			"hover:text-text-strong",
 			"hover:underline",
 			"focus-visible:underline",
 		);
@@ -44,6 +44,17 @@ describe("LinkButton", () => {
 			const button = screen.getByRole("button");
 			expect(button).toHaveClass(paint, "hover:underline");
 			expect(button).not.toHaveClass("hover:text-accent");
+		},
+	);
+
+	it.each(["inherit", "muted", "accent", "danger"] as const)(
+		"greys the %s tone while disabled, with no fade",
+		(tone) => {
+			render(LinkButton, { props: { tone, disabled: true, children: label } });
+
+			const link = screen.getByRole("button");
+			expect(link).toHaveClass("disabled:text-text-disabled");
+			expect(link.className).not.toMatch(/opacity/);
 		},
 	);
 

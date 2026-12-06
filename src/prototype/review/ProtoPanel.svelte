@@ -171,7 +171,7 @@ function removeThread(group: Group, thread: Thread) {
 			class:text-text-disabled={!on}
 		>
 			<span class="inline-flex {tone}" aria-hidden="true">
-				<StateGlyph state={glyph} size={11} />
+				<StateGlyph state={glyph} size={12} />
 			</span>
 			{count}
 		</span>

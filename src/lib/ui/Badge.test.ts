@@ -34,10 +34,10 @@ describe("Badge", () => {
 		);
 	});
 
-	it("takes the accent under the pointer", () => {
+	it("brightens its text under the pointer", () => {
 		render(Badge, { props: { children: sha } });
 
-		expect(screen.getByRole("button")).toHaveClass("hover:text-accent-strong");
+		expect(screen.getByRole("button")).toHaveClass("hover:text-text-strong");
 	});
 
 	it("reports a click to its caller", async () => {

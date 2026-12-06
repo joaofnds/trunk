@@ -850,10 +850,10 @@ async function requestDeleteReply(replyId: string) {
 		class:font-mono={location !== null && !wholeFile}
 	>
 		{#if location === null}
-			<GitCommitHorizontal size={11} aria-hidden="true" />Whole commit
+			<GitCommitHorizontal size={12} aria-hidden="true" />Whole commit
 		{:else}
 			{#if wholeFile}
-				<FileText size={11} aria-hidden="true" />
+				<FileText size={12} aria-hidden="true" />
 			{/if}
 			{scopeLabel}
 		{/if}
@@ -880,7 +880,7 @@ async function requestDeleteReply(replyId: string) {
 	outline: none;
 }
 .comment-card-cursor {
-	border-color: color-mix(in oklch, var(--color-accent) 55%, transparent);
+	border-color: var(--color-border-strong);
 }
 .comment-card-range {
 	flex-shrink: 0;
@@ -996,6 +996,6 @@ async function requestDeleteReply(replyId: string) {
 
 .thread-delete-bar {
 	background: var(--color-danger-bg);
-	box-shadow: inset 0 1px 0 var(--color-danger-border);
+	box-shadow: inset 0 1px 0 var(--color-border);
 }
 </style>

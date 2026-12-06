@@ -239,10 +239,21 @@
 
 	/* Rows & overlays */
 	--color-selected-row: var(--bg-selected);
+	/* The selected entry of the list that holds the focus, one neutral step
+	   above the grey every other list's selection keeps. */
+	--color-selected-row-key: color-mix(in oklch, var(--fg-0) 16%, transparent);
+	/* The run of diff lines a comment will be about, washed light enough that
+	   text the user selects inside them keeps its contrast. */
+	--color-selected-lines: color-mix(in oklch, var(--fg-0) 5%, transparent);
+	/* The selected segment of a segmented strip, raised on its sunken track. */
+	--color-selected-segment: color-mix(in oklch, var(--fg-0) 14%, transparent);
 	--color-hover: var(--bg-hover);
 	--color-backdrop: rgba(0, 0, 0, 0.5);
 
-	/* Code-review commit markers (Phase 66) */
+	/* Code-review commit markers (Phase 66). A commit in the review session
+	   washes its whole row in the accent, since a bar along one edge reads as
+	   cheap; the pending base takes the warning tint and a full warning ring. */
+	--color-review-session: color-mix(in oklch, var(--accent) 8%, transparent);
 
 	/* Thread state chip — aliases onto the already-audited ramp, so no new
 	   contrast audit is owed. */
@@ -373,11 +384,12 @@
 	--color-danger-border: color-mix(in oklch, var(--err) 30%, transparent);
 	--color-danger-bg-subtle: color-mix(in oklch, var(--err) 8%, transparent);
 	/* Toasts float over arbitrary content, so the danger tint is composited onto the
-	   solid surface here; left translucent it shows the diff through the toast. */
+	   raised surface everything floating sits on; left translucent it shows the diff
+	   through the toast. */
 	--color-toast-error-bg: color-mix(
 		in oklch,
 		var(--err) 9%,
-		var(--color-surface)
+		var(--color-surface-raised)
 	);
 	--color-warning: var(--warn);
 	--color-warning-bg: color-mix(in oklch, var(--warn) 15%, transparent);
@@ -439,6 +451,9 @@
 	--shadow-field: inset 0 0 0 1px var(--color-field-border);
 	/* The same frame while the field holds the focus, in the edge a control draws */
 	--shadow-field-focus: inset 0 0 0 1px var(--color-border-control);
+	/* The selected segment's edge and the small lift that raises it off its track */
+	--shadow-segment:
+		inset 0 0 0 1px var(--color-border-strong), 0 1px 2px var(--color-backdrop);
 
 	/* De-emphasis opacity for rebase "drop" rows. Raised to 0.8 so the dimmed
 	   primary text (commit message / author, --fg-1) clears AAA (7.65) on the

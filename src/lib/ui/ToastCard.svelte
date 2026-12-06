@@ -17,7 +17,7 @@ const BASE =
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 const TONES: Record<ToastTone, string> = {
-	neutral: "bg-surface border-border text-text",
+	neutral: "bg-surface-raised border-border text-text",
 	danger: "bg-toast-error-bg border-danger-border text-danger",
 };
 </script>

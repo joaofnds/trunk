@@ -109,12 +109,12 @@ function openMenu(e: MouseEvent) {
 			>
 				{#if ahead > 0}
 					<span class="inline-flex items-center text-success"
-						><ArrowUp size={11} />{ahead}</span
+						><ArrowUp size={12} />{ahead}</span
 					>
 				{/if}
 				{#if behind > 0}
 					<span class="inline-flex items-center ml-1 text-warning"
-						><ArrowDown size={11} />{behind}</span
+						><ArrowDown size={12} />{behind}</span
 					>
 				{/if}
 			</span>

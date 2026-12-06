@@ -36,7 +36,7 @@ const label = $derived.by(() => {
 		{#each pills as pill, index (pill.tone)}
 			<span class="comment-badge-pill tone-{pill.tone}"
 				>{#if index === 0}
-					<MessageSquare size={10} strokeWidth={2.5} aria-hidden="true" />
+					<MessageSquare size={12} aria-hidden="true" />
 				{/if}
 				{pill.count}</span
 			>

@@ -113,7 +113,7 @@ let {
 			class="flex items-center gap-2 my-2 mx-0 text-text-muted"
 		>
 			<span class="flex-1 border-t border-border"></span>
-			<ArrowDown size={13} />
+			<ArrowDown size={16} />
 			<span class="flex-1 border-t border-border"></span>
 		</div>
 		{@render commitCard(target)}

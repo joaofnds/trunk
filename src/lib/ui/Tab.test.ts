@@ -47,16 +47,23 @@ describe("Tab", () => {
 		);
 	});
 
-	it("underlines the selected tab with the accent and strengthens its label", () => {
+	it("raises the selected tab on the strip's track and strengthens its label", () => {
 		render(Tab, { props: { children: label } });
 
 		expect(screen.getByRole("tab")).toHaveClass(
-			"border-b-2",
-			"border-transparent",
+			"rounded",
 			"text-text-subtle",
-			"aria-selected:border-accent",
+			"aria-selected:bg-selected-segment",
+			"aria-selected:shadow-segment",
+			"aria-selected:font-medium",
 			"aria-selected:text-text-strong",
 		);
+	});
+
+	it("draws no rule along an edge of the selected tab", () => {
+		render(Tab, { props: { children: label } });
+
+		expect(screen.getByRole("tab").className).not.toMatch(/border-b/);
 	});
 
 	it("brightens a resting tab's label under the pointer, unless it is selected or frozen", () => {

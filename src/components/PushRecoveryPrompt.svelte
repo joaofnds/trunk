@@ -191,9 +191,7 @@ async function handleForcePush(target: Target) {
        are still paint, so they cost it no space of its own. */
 	min-height: var(--banded-lg-h);
 	padding: var(--space-1) var(--space-3);
-	box-shadow:
-		inset 0 -1px 0 var(--color-border),
-		inset 3px 0 0 var(--color-banner-warning-border);
+	box-shadow: var(--shadow-hairline);
 	background: var(--color-banner-warning-bg);
 }
 .recovery-body {

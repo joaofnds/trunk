@@ -38,13 +38,4 @@ describe("ButtonGroup", () => {
 			expect(screen.getByRole("group")).toHaveClass(height);
 		},
 	);
-
-	it("paints the accent tone as the soft sleeve", () => {
-		render(ButtonGroup, { props: { tone: "accent", children: buttons } });
-
-		expect(screen.getByRole("group")).toHaveClass(
-			"bg-accent-bg",
-			"ring-accent-border",
-		);
-	});
 });

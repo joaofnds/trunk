@@ -85,7 +85,7 @@ const VARIANTS: Record<DialogVariant, string> = {
 		"fixed inset-0 m-auto h-fit w-fit p-4 bg-surface-raised backdrop:bg-backdrop",
 	anchored: "static m-0 h-auto w-auto flex flex-col gap-3 p-4 bg-surface",
 	palette:
-		"palette fixed inset-x-0 top-0 mx-auto flex flex-col overflow-hidden h-fit w-dialog-max p-0 bg-surface-raised backdrop:bg-backdrop",
+		"palette keyed-list fixed inset-x-0 top-0 mx-auto flex flex-col overflow-hidden h-fit w-dialog-max p-0 bg-surface-raised backdrop:bg-backdrop",
 	window:
 		"window fixed inset-0 m-auto flex flex-col overflow-hidden p-0 bg-surface-raised backdrop:bg-backdrop",
 };
@@ -183,9 +183,5 @@ $effect(() => {
 
 .sidebar {
 	width: var(--window-sidebar-width);
-}
-
-.palette :global([role="option"][aria-selected="true"]) {
-	box-shadow: inset 2px 0 var(--color-accent);
 }
 </style>

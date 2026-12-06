@@ -24,8 +24,37 @@ Svelte or CSS file open, so a change there is a change here.
 - Ring the keyboard focus with a 2px solid accent outline, 1px outside a control
   that stands alone, framed or not, and 2px inside one that runs to its
   container's edges. A list that keeps the focus while the arrow keys move its
-  selection marks the selected entry with a 2px inset accent bar instead, and a
-  dialog draws none while it holds the focus itself.
+  selection takes the `keyed-list` class instead. It fills the selected entry
+  with `--color-selected-row-key` and strong text while the list holds the keys
+  and leaves the grey `--color-selected-row` while they are elsewhere, so the
+  fill shows which list the keys move. A dialog draws no mark while it holds the
+  focus itself.
+- Draw hover in `--color-hover`, a selected entry in `--color-selected-row` and
+  a pressed toggle in `--color-selected-segment` with strong text, never in the
+  accent, because color on every state a pointer or a key can reach makes the
+  screen loud. Spend the accent on what an element is or holds, never on where
+  the pointer, the keys or the selection are. That leaves the one primary action
+  and any control that is accent at rest, which deepens its own fill on hover,
+  the keyboard focus ring, a status, a link at rest, a chosen radio, a switch
+  that is on, the text selection, and a mark such as a commit in the review.
+  `src/markup-classes.test.ts` fails an accent utility under a hover, selected,
+  pressed, current or highlighted variant, and an accent `var()` in a `:hover`
+  or ARIA-state rule.
+- Mark a selected, pressed or highlighted element across its whole box, with a
+  fill or a full ring. Never mark such a state with a colored bar along one
+  edge, at the left of a row or under a tab, because a one-sided bar is the
+  stock mark of generated interfaces and reads as cheap. A rail that marks
+  content, such as a diff's added and deleted lines, is not a state and keeps
+  its edge. `src/markup-classes.test.ts` fails a one-sided inset shadow or
+  border in a state color outside the rails it names.
+- Grey a disabled control's text with the disabled text color and keep its
+  frame plain, and give one that is filled at rest the muted fill, as `Button`,
+  `Tag` and `TextField` do. A disabled `Tab` keeps its look and drops only the
+  pointer cursor, so the strip holds still. Never fade a control with opacity,
+  because a faded control keeps its hue and still reads as one to press.
+  `src/markup-classes.test.ts` fails a `disabled:` opacity class. Hold a control
+  whose work is under way with `busy`, never `disabled`, since `Button`'s
+  `busy` keeps its full color and its focus while it turns the spinner.
 - Draw no ring on a field the user types into, because the browser rings a text
   field on a click too and keeps the ring while the user types. Its caret, in
   the text color, marks the focus, and its frame steps up to
@@ -36,7 +65,10 @@ Svelte or CSS file open, so a change there is a change here.
   `src/markup-classes.test.ts` fails any other caret color.
 - Draw icons from lucide, and lead a fold with a 12px chevron that points right
   while folded and down while open, because a typed symbol such as ▶ or ✓ draws
-  in another weight and size. `src/markup-classes.test.ts` fails one.
+  in another weight and size. Size a glyph 12 inside text, a chip, a tag or a
+  pill, 14 on a control or a row, and 16 standing alone, with lucide's own
+  stroke. A fold's chevron stays 12 on a row. `src/markup-classes.test.ts` fails
+  a typed symbol, another numeric size and any `strokeWidth`.
 - Give a status mark one shape and size in every resting tone, change only its
   hue, and name the state in words beside it. Only work under way changes shape
   and moves, as a spinning `LoaderCircle`, because a pulse pulls the eye to a

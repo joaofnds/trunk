@@ -1167,7 +1167,7 @@ registerUpdateBlocker(() =>
 											class:text-text-disabled={!on}
 										>
 											<span class="inline-flex {tally.tone}" aria-hidden="true">
-												<StateGlyph state={tally.value} size={11} />
+												<StateGlyph state={tally.value} size={12} />
 											</span>
 											{count}
 										</span>
@@ -1231,7 +1231,7 @@ registerUpdateBlocker(() =>
 		{:else if reviews.length === 0}
 			<ReviewEmpty title="No reviews in this repository">
 				{#snippet icon()}
-					<ClipboardCheck size={18} />
+					<ClipboardCheck size={16} />
 				{/snippet}
 				<p>
 					A review collects comment threads on commits and uncommitted work. An
@@ -1247,14 +1247,14 @@ registerUpdateBlocker(() =>
 						onclick={(e) =>
 							singleClick(e, () => startNewReview(repoPath, reviewComments))}
 					>
-						<Plus size={13} aria-hidden="true" />New review
+						<Plus size={14} aria-hidden="true" />New review
 					</Button>
 				{/snippet}
 			</ReviewEmpty>
 		{:else if !shownReview}
 			<ReviewEmpty title="No review is active">
 				{#snippet icon()}
-					<MessageSquare size={18} />
+					<MessageSquare size={16} />
 				{/snippet}
 				<p>
 					Your next comment starts a new review. Pick one from the list to read
@@ -1269,7 +1269,7 @@ registerUpdateBlocker(() =>
 					: "No comments in this review"}
 			>
 				{#snippet icon()}
-					<MessageSquare size={18} />
+					<MessageSquare size={16} />
 				{/snippet}
 				<p>
 					{shownIsActive
@@ -1437,7 +1437,7 @@ registerUpdateBlocker(() =>
 										>
 											{#snippet heading()}
 												<GitCommitHorizontal
-													size={13}
+													size={12}
 													class="shrink-0 text-accent"
 													aria-hidden="true"
 												/>

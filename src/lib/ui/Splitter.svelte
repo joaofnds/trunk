@@ -185,7 +185,10 @@ function answerKey(event: KeyboardEvent) {
 }
 .splitter-pane[role="slider"]:hover,
 .splitter-column[role="slider"]:hover {
-	background-image: linear-gradient(var(--color-accent), var(--color-accent));
+	background-image: linear-gradient(
+		var(--color-text-muted),
+		var(--color-text-muted)
+	);
 	background-size: 2px 100%;
 }
 .splitter-bar {

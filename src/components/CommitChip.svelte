@@ -11,5 +11,5 @@ let { oid }: Props = $props();
 </script>
 
 <Chip title="Copy SHA" onclick={() => copySha(oid)}
-	><GitCommitHorizontal size={11} />{oid.slice(0, 7)}</Chip
+	><GitCommitHorizontal size={12} />{oid.slice(0, 7)}</Chip
 >

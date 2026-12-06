@@ -97,8 +97,8 @@ for (const state of ["active", "inactive"]) {
 	}
 	for (const [line, base, tints] of [
 		...Object.entries(LINE_TINTS).map(([line, tints]) => [line, PANEL, tints]),
-		["gutter-selected add", PANEL, ["var(--color-diff-add-bg)", "var(--color-accent-bg)"]],
-		["gutter-selected del", PANEL, ["var(--color-diff-delete-bg)", "var(--color-accent-bg)"]],
+		["gutter-selected add", PANEL, ["var(--color-diff-add-bg)", "var(--color-selected-lines)"]],
+		["gutter-selected del", PANEL, ["var(--color-diff-delete-bg)", "var(--color-selected-lines)"]],
 		["merge current", PAGE, ["var(--color-merge-current-line)"]],
 		["merge incoming", PAGE, ["var(--color-merge-incoming-line)"]],
 		["code fence", PAGE, ["var(--color-muted-bg)"]],
@@ -356,8 +356,41 @@ section("Disclosure (the chevron in the muted label's color)");
 check("chevron on the window's raised surface", "var(--color-text-muted)", "var(--color-surface-raised)", { target: 3 });
 check("chevron in a SettingsGroup", "var(--color-text-muted)", GROUP, { target: 3 });
 
-section("SectionList (the Settings sidebar)");
-check("keyboard's inset accent on the section on show", "var(--color-accent)", "var(--color-selected-row)", { target: 3 });
+section("A keyed list's selected entry while it holds the focus (src/app.css lifts it one neutral step and draws its text strong)");
+const KEY = ["var(--color-selected-row-key)"];
+for (const [list, base] of [["a list on the surface", PANEL], ["the palette on the raised surface", "var(--color-surface-raised)"]]) {
+	check(`label on ${list}`, "var(--color-text-strong)", base, { layers: KEY });
+	check(`secondary text on ${list}`, "var(--color-text-muted)", base, { layers: KEY, target: 4.5 });
+	check(`subtle text on ${list}`, "var(--color-text-subtle)", base, { layers: KEY, target: 4.5 });
+	check(`focus ring on ${list}`, "var(--color-accent)", base, { layers: KEY, target: 3 });
+}
+for (const role of ["new", "modified", "deleted", "renamed", "typechange", "conflicted"]) {
+	check(`${role} file status on the lifted row`, `var(--color-status-${role})`, PANEL, { layers: KEY, target: 4.5 });
+}
+check("file filter match on the lifted row", "var(--color-accent-strong)", PANEL, { layers: KEY, target: 4.5 });
+checkSurfaces("the lifted row against the grey a list without the keys keeps (measured, not gated)", PANEL, KEY, ["var(--color-selected-row)"], 1);
+
+section("Hover and pressed states, drawn in neutral steps");
+check("a menu item's label under the pointer", "var(--color-text-strong)", "var(--color-hover)");
+check("a pressed toggle's label on the selected segment's fill", "var(--color-text-strong)", PANEL, { layers: ["var(--color-selected-segment)"] });
+checkSurfaces("a pressed toggle's fill against the toolbar (measured, not gated)", PANEL, ["var(--color-selected-segment)"], [], 1);
+check("a pressed toggle's frame against the toolbar (measured, not gated)", "var(--color-border-strong)", PANEL, { target: 1 });
+checkSurfaces("selected diff lines against an unselected context line (measured, not gated)", PANEL, ["var(--color-selected-lines)"], [], 1);
+check("selected diff lines' frame against a context line (measured, not gated)", "var(--color-border-strong)", PANEL, { target: 1 });
+
+section("Segmented TabStrip (the commit form's mode, on --color-surface)");
+const TRACK = [t("var(--fg-3)", 10)];
+check("resting label", "var(--color-text-subtle)", PANEL, { layers: TRACK, target: 4.5 });
+check("resting label under the pointer", "var(--color-text)", PANEL, { layers: TRACK });
+check("selected label on its raised segment", "var(--color-text-strong)", PANEL, { layers: [...TRACK, "var(--color-selected-segment)"] });
+
+section("Review marks on a commit row (on the graph's --color-surface)");
+check("message in the review session", "var(--color-text)", PANEL, { layers: ["var(--color-review-session)"] });
+check("author and date in the review session", "var(--color-text-muted)", PANEL, { layers: ["var(--color-review-session)"] });
+check("message on the pending base", "var(--color-text)", PANEL, { layers: ["var(--color-warning-bg)"] });
+check("author and date on the pending base (transient, while a range is picked)", "var(--color-text-muted)", PANEL, { layers: ["var(--color-warning-bg)"], target: 4.5 });
+check("the pending base's ring against its tint", "var(--color-warning)", PANEL, { layers: ["var(--color-warning-bg)"], target: 3 });
+check("the pending base's ring on a grey selection", "var(--color-warning)", "var(--color-selected-row)", { target: 3 });
 
 section("TextField and TextArea (a field on --color-bg, a palette's on --color-surface-raised)");
 check("text in a field", "var(--color-text)", "var(--color-bg)");
@@ -371,6 +404,10 @@ section("Rebase DROP row (--opacity-dimmed 0.6 -> 0.8): message AAA, date AA (tr
 check("message --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });
 check("author --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });
 check("date --fg-2 (transient)", "var(--fg-2)", "var(--color-selected-row)", { opacity: 0.8, target: 4.5 });
+
+section("Toast, on the raised surface everything floating sits on");
+check("a notice's message", "var(--color-text)", "var(--color-surface-raised)");
+check("a failure's message on its tint", "var(--color-danger)", "var(--color-toast-error-bg)", { target: 4.5 });
 
 section("Floating finder");
 check("placeholder and match count", "var(--color-text-muted)", "var(--color-surface-chip)");

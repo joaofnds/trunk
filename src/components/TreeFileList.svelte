@@ -308,7 +308,7 @@ function revealRow(index: number) {
 	measureView();
 }
 
-const LIST = "flex-1 overflow-y-auto min-h-0 outline-none";
+const LIST = "keyed-list flex-1 overflow-y-auto min-h-0 outline-none";
 
 function focusRow(index: number, path: string) {
 	focusIndex = index;
@@ -484,7 +484,6 @@ function handleKeydown(e: KeyboardEvent) {
 		onfocusin={trackTreeFocus}
 		onfocusout={trackFocusLeaving}
 		class={LIST}
-		class:cursor-active={listFocused}
 	>
 		{@render rows()}
 	</div>
@@ -497,14 +496,7 @@ function handleKeydown(e: KeyboardEvent) {
 		onfocusin={() => (listFocused = true)}
 		onfocusout={trackFocusLeaving}
 		class={LIST}
-		class:cursor-active={listFocused}
 	>
 		{@render rows()}
 	</div>
 {/if}
-
-<style>
-.cursor-active :global([aria-selected="true"]) {
-	box-shadow: inset 2px 0 0 var(--color-accent);
-}
-</style>

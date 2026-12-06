@@ -1369,7 +1369,7 @@ function browserRings(root: Element): string[] {
 }
 
 /** Runs in the page: what every element under `root` draws that a focus could
- *  change, its outline and its shadow, with nothing focused. */
+ *  change, its outline, its shadow and its fill, with nothing focused. */
 function restingMarks(root: Element): Map<Element, string> {
 	if (document.activeElement instanceof HTMLElement)
 		document.activeElement.blur();
@@ -1379,7 +1379,7 @@ function restingMarks(root: Element): Map<Element, string> {
 		const style = getComputedStyle(element);
 		marks.set(
 			element,
-			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
 		);
 	}
 
@@ -1412,8 +1412,9 @@ function unreached(root: Element, reached: Set<Element>): string[] {
 
 /** Runs in the page, after a Tab: null once Tab comes back to a stop it reached
  *  before, else what is wrong with the mark the focus draws in its section, or
- *  nothing. The mark is what changed from rest: a 2px solid accent outline, or
- *  an accent shadow where a list marks its focused entry. A field the user
+ *  nothing. The mark is what changed from rest: a 2px solid accent outline, an
+ *  accent shadow, or the neutral key fill a keyed list lifts its selected
+ *  entry to while it holds the focus. A field the user
  *  types into shows its caret instead, and a field with a frame of its own
  *  steps the frame up to the edge a control draws. */
 function focusMark(
@@ -1433,6 +1434,7 @@ function focusMark(
 		return color;
 	};
 	const accent = tone("--color-accent");
+	const key = tone("--color-selected-row-key");
 
 	const scope = focused.closest("section") ?? root;
 	const drawn = [scope, ...scope.querySelectorAll("*")]
@@ -1440,7 +1442,7 @@ function focusMark(
 		.filter(
 			({ element, style }) =>
 				rest.get(element) !==
-				`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+				`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
 		);
 	const name =
 		focused.getAttribute("aria-label") ??
@@ -1454,7 +1456,8 @@ function focusMark(
 			(style.outlineStyle === "solid" &&
 				style.outlineWidth === "2px" &&
 				style.outlineColor === accent) ||
-			style.boxShadow.includes(accent),
+			style.boxShadow.includes(accent) ||
+			style.backgroundColor === key,
 	);
 	if (focused.matches(":read-write")) {
 		if (ringed)
@@ -1471,7 +1474,7 @@ function focusMark(
 
 	const others = drawn.map(
 		({ style }) =>
-			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow}`,
+			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
 	);
 	return `${stop} draws no accent ring${others.length > 0 ? `, only ${others.join("; ")}` : ""}`;
 }

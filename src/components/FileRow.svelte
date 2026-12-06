@@ -69,9 +69,9 @@ function openMenu(e: MouseEvent) {
 		aria-label={actionLabel === "+" ? "Stage file" : "Unstage file"}
 	>
 		{#if actionLabel === "+"}
-			<Plus size={11} />
+			<Plus size={12} />
 		{:else}
-			<Minus size={11} />
+			<Minus size={12} />
 		{/if}
 	</RowAction>
 {/snippet}

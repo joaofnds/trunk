@@ -412,8 +412,8 @@ async function handleBranchCreate(values: Record<string, string>) {
 	align-items: center;
 	justify-content: center;
 	border-radius: var(--radius-pill);
-	/* A ring of the bar's own color parts the badge from a pressed button,
-	   which is painted in the same accent. */
+	/* A ring of the bar's own color parts the badge from the button it sits
+	   on, pressed or not. */
 	box-shadow: 0 0 0 2px var(--color-surface);
 	background: var(--color-accent);
 	color: var(--color-on-accent);
@@ -513,7 +513,7 @@ async function handleBranchCreate(values: Record<string, string>) {
 	<div class="toolbar-divider"></div>
 
 	<div class="toolbar-group">
-		<ButtonGroup tone={reviewThreadsHidden ? "neutral" : "accent"}>
+		<ButtonGroup>
 			<Button
 				icon
 				joined

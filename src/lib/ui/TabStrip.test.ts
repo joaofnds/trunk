@@ -16,14 +16,20 @@ describe("TabStrip", () => {
 		expect(screen.getAllByRole("tab")).toHaveLength(2);
 	});
 
-	it("lays its tabs across one bar that paints its own bottom rule", () => {
+	it("lays its tabs on a sunken track a control tall, framed and inset by its border", () => {
 		render(TabStrip, { props: { children: tabs } });
 
 		expect(screen.getByRole("tablist")).toHaveClass(
 			"flex",
-			"h-bar",
+			"h-control",
 			"shrink-0",
-			"shadow-hairline",
+			"rounded",
+			"border-2",
+			"border-transparent",
+			"bg-muted-bg",
+			"outline-1",
+			"-outline-offset-1",
+			"outline-border",
 		);
 	});
 });

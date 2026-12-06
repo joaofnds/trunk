@@ -124,7 +124,7 @@ async function saveNote(delivery: Delivery) {
 			>
 				{#snippet heading()}
 					<GitCommitHorizontal
-						size={13}
+						size={12}
 						class="shrink-0 text-accent"
 						aria-hidden="true"
 					/>

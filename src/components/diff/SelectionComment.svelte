@@ -36,7 +36,7 @@ let { oncomment }: Props = $props();
 			aria-label="Comment on selected lines"
 			aria-keyshortcuts="C"
 			onclick={oncomment}
-			><MessageSquarePlus size={13} aria-hidden="true" />Comment<Keycap
+			><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
 				>C</Keycap
 			></Button
 		></span

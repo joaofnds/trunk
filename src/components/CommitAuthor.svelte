@@ -54,7 +54,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(childOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, childOid)}
-							><ArrowUp size={11} />{childOid.slice(0, 7)}</Chip
+							><ArrowUp size={12} />{childOid.slice(0, 7)}</Chip
 						>
 					{/each}
 				</div>
@@ -73,7 +73,7 @@ let authorDate = $derived(dateTimeLabel(authorTimestamp));
 							)} (right-click to copy SHA)"
 							onclick={() => onnavigate?.(parentOid)}
 							oncontextmenu={(e) => showCopyShaMenu(e, parentOid)}
-							><ArrowDown size={11} />{parentOid.slice(0, 7)}</Chip
+							><ArrowDown size={12} />{parentOid.slice(0, 7)}</Chip
 						>
 					{/each}
 				</div>

@@ -59,9 +59,11 @@ const BUTTON =
 	border: 1px solid var(--color-text-subtle);
 	background: transparent;
 }
-.radio[data-checked],
-button.radio:hover {
+.radio[data-checked] {
 	border-color: var(--color-accent);
+}
+button.radio:not([data-checked]):hover {
+	border-color: var(--color-text);
 }
 .radio[data-checked]::after {
 	content: "";

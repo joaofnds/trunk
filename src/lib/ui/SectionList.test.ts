@@ -44,6 +44,12 @@ describe("SectionList", () => {
 		);
 	});
 
+	it("is a keyed list, which lifts the section on show in the neutral key fill while it holds the focus", () => {
+		const { list } = sections(GENERAL);
+
+		expect(list).toHaveClass("keyed-list");
+	});
+
 	it("asks to show a section when it is pressed", async () => {
 		const { shown } = sections(GENERAL);
 

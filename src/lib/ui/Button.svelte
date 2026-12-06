@@ -53,13 +53,16 @@ let {
 const BASE =
 	"relative inline-flex shrink-0 select-none items-center justify-center " +
 	"transition-colors motion-reduce:transition-none " +
-	"disabled:pointer-events-none disabled:opacity-50 " +
+	"disabled:pointer-events-none disabled:text-text-disabled " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
-	"aria-pressed:border-accent-border aria-pressed:bg-accent-bg aria-pressed:text-accent " +
-	"aria-pressed:hover:text-accent-strong";
+	"enabled:aria-pressed:bg-selected-segment enabled:aria-pressed:text-text-strong";
 
+const GREYED = "disabled:bg-muted-bg disabled:border-border";
+
+/* A joined button's border is the seam its group divides with, so a pressed
+   one keeps that seam and steps up only its fill. */
 const FRAMES = {
-	standalone: "rounded border",
+	standalone: "rounded border enabled:aria-pressed:border-border-strong",
 	joined: "rounded-none first:rounded-l last:rounded-r",
 };
 
@@ -126,6 +129,7 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 		BASE,
 		joined ? FRAMES.joined : FRAMES.standalone,
 		VARIANTS[variant],
+		variant === "ghost" ? null : GREYED,
 		joined ? null : HEIGHTS[size][wrapsText ? "wrapping" : "fixed"],
 		wrapsText
 			? "max-w-full whitespace-normal wrap-anywhere"

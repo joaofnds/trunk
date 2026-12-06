@@ -37,12 +37,12 @@ describe("Tag", () => {
 		);
 	});
 
-	it("takes the accent under the pointer", () => {
+	it("brightens its frame and text under the pointer", () => {
 		render(Tag, { props: { children: lines } });
 
 		expect(screen.getByRole("button")).toHaveClass(
-			"hover:border-accent-border",
-			"hover:text-accent-strong",
+			"hover:border-border-strong",
+			"hover:text-text-strong",
 		);
 	});
 
@@ -62,14 +62,14 @@ describe("Tag", () => {
 		expect(clicks).toBe(1);
 	});
 
-	it("dims and refuses the press while disabled", () => {
+	it("greys its label and refuses the press while disabled", () => {
 		render(Tag, { props: { children: lines, disabled: true } });
 
 		const tag = screen.getByRole("button");
 		expect(tag).toBeDisabled();
 		expect(tag).toHaveClass(
 			"disabled:cursor-not-allowed",
-			"disabled:text-text-subtle",
+			"disabled:text-text-disabled",
 		);
 	});
 

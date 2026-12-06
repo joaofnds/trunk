@@ -79,7 +79,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				disabled={!navigationNav?.newerOid}
 				onclick={() =>
 					navigationNav?.newerOid && onnavigate?.(navigationNav.newerOid)}
-				><ChevronUp size={13} /></Button
+				><ChevronUp size={14} /></Button
 			>
 			<span class="pager-pos"
 				>{`${nav.index} / ${nav.total}${nav.hasMore ? "+" : ""}`}</span
@@ -93,7 +93,7 @@ function handlePaneKeydown(e: KeyboardEvent) {
 				disabled={!navigationNav?.olderOid}
 				onclick={() =>
 					navigationNav?.olderOid && onnavigate?.(navigationNav.olderOid)}
-				><ChevronDown size={13} /></Button
+				><ChevronDown size={14} /></Button
 			>
 		</span>
 	{/if}

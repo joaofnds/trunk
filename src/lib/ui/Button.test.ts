@@ -143,6 +143,63 @@ describe("Button", () => {
 		expect(screen.getByRole("button")).toBeDisabled();
 	});
 
+	it.each([
+		"primary",
+		"secondary",
+		"accent",
+		"danger",
+		"success",
+		"warning",
+		"incoming",
+	] as const)(
+		"greys the %s variant while disabled, with no fade",
+		(variant) => {
+			render(Button, { props: { variant, disabled: true, children: label } });
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveClass(
+				"disabled:bg-muted-bg",
+				"disabled:border-border",
+				"disabled:text-text-disabled",
+			);
+			expect(button.className).not.toMatch(/opacity/);
+		},
+	);
+
+	it("greys only the label of a disabled ghost, which keeps no fill or frame", () => {
+		render(Button, {
+			props: { variant: "ghost", disabled: true, children: label },
+		});
+
+		const button = screen.getByRole("button");
+		expect(button).toHaveClass("disabled:text-text-disabled");
+		expect(button).not.toHaveClass("disabled:bg-muted-bg");
+	});
+
+	describe("when pressed", () => {
+		it("raises a toggle that is on in the selected segment's fill and a strong frame", () => {
+			render(Button, { props: { "aria-pressed": "true", children: label } });
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveClass(
+				"enabled:aria-pressed:bg-selected-segment",
+				"enabled:aria-pressed:text-text-strong",
+				"enabled:aria-pressed:border-border-strong",
+			);
+			expect(button.className).not.toMatch(/aria-pressed:\S*accent/);
+		});
+
+		it("keeps a joined toggle's seam as its group draws it", () => {
+			render(Button, {
+				props: { joined: true, "aria-pressed": "true", children: label },
+			});
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveClass("enabled:aria-pressed:bg-selected-segment");
+			expect(button.className).not.toMatch(/aria-pressed:border-/);
+		});
+	});
+
 	describe("when busy", () => {
 		it("says it is busy and unavailable while its element stays enabled", () => {
 			render(Button, { props: { busy: true, children: label } });

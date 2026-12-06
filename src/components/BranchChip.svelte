@@ -16,6 +16,6 @@ const Glyph = $derived(tone === "lane" ? Laptop : GitBranch);
 </script>
 
 <Chip {tone} truncate title="Copy {name}" onclick={() => copyText(name)}
-	><Glyph size={11} />
+	><Glyph size={12} />
 	<span>{name}</span></Chip
 >

@@ -186,6 +186,16 @@ describe("RebaseEditor", () => {
 		},
 	);
 
+	it("holds its plan in a keyed list, which lifts the focused step in the neutral key fill while the editor has the focus", () => {
+		renderEditor();
+
+		expect(
+			screen
+				.getByRole("listbox", { name: "Commits to rebase" })
+				.closest(".keyed-list"),
+		).not.toBeNull();
+	});
+
 	it("jumps to a matching subject or full SHA without hiding or editing plan steps", async () => {
 		const { container } = renderEditor();
 		const plan = screen.getByRole("listbox", { name: "Commits to rebase" });

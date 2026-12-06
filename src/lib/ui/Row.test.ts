@@ -111,7 +111,7 @@ describe("Row", () => {
 		);
 	});
 
-	it("keeps the current tone's tint under the pointer", () => {
+	it("keeps the current tone's frame under the pointer", () => {
 		const { container } = render(Row, {
 			props: { tone: "current", "aria-label": "topic", children: name },
 		});

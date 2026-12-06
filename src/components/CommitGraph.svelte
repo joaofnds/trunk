@@ -2542,7 +2542,7 @@ $effect(() => {
 </script>
 
 <div
-	class="h-full overflow-hidden flex flex-col bg-surface outline-none"
+	class="keyed-list h-full overflow-hidden flex flex-col bg-surface outline-none"
 	class:author-avatar-only={!authorShowsName(
 		columnWidths.author,
 		measureTextWidth,

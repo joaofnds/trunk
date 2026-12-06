@@ -243,7 +243,7 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 							aria-label="Comment on line {lineNo(line)}"
 							tabindex={-1}
 							onmousedown={(e) => pressPlus(i, e)}
-							><Plus size={10} aria-hidden="true" /></Button
+							><Plus size={12} aria-hidden="true" /></Button
 						>
 					{/if}</span
 				><GutterGrip
@@ -259,7 +259,7 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 							variant="ghost"
 							aria-keyshortcuts="C"
 							onclick={openComposer}
-							><MessageSquarePlus size={13} aria-hidden="true" />Comment<Keycap
+							><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
 								>C</Keycap
 							></Button
 						></span
@@ -351,26 +351,26 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
-	background: var(--color-accent-bg);
+	background: var(--color-selected-lines);
 	box-shadow:
-		inset 1px 0 0 var(--color-accent-border),
-		inset -1px 0 0 var(--color-accent-border);
+		inset 1px 0 0 var(--color-border-strong),
+		inset -1px 0 0 var(--color-border-strong);
 	pointer-events: none;
 }
 .selection-first::before {
 	box-shadow:
-		inset 1px 0 0 var(--color-accent-border),
-		inset -1px 0 0 var(--color-accent-border),
-		inset 0 1px 0 var(--color-accent-border);
+		inset 1px 0 0 var(--color-border-strong),
+		inset -1px 0 0 var(--color-border-strong),
+		inset 0 1px 0 var(--color-border-strong);
 }
 .selection-last::before {
 	box-shadow:
-		inset 1px 0 0 var(--color-accent-border),
-		inset -1px 0 0 var(--color-accent-border),
-		inset 0 -1px 0 var(--color-accent-border);
+		inset 1px 0 0 var(--color-border-strong),
+		inset -1px 0 0 var(--color-border-strong),
+		inset 0 -1px 0 var(--color-border-strong);
 }
 .selection-first.selection-last::before {
-	box-shadow: inset 0 0 0 1px var(--color-accent-border);
+	box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 /* The line that carries the action paints over the line under it, which the
    action straddles. */

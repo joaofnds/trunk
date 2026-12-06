@@ -51,11 +51,11 @@ describe("ToastCard", () => {
 		);
 	});
 
-	it("paints as news unless a tone is named", () => {
+	it("paints as news on the raised surface unless a tone is named", () => {
 		render(ToastCard, { props: { children: message } });
 
 		const card = screen.getByRole("button");
-		expect(card).toHaveClass("bg-surface", "border-border", "text-text");
+		expect(card).toHaveClass("bg-surface-raised", "border-border", "text-text");
 		expect(card).not.toHaveClass("bg-toast-error-bg");
 	});
 

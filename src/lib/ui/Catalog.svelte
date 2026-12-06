@@ -222,6 +222,10 @@ const SECTIONS = [
 					<Button {variant} aria-pressed="true"
 						><span data-catalog-text>pressed</span></Button
 					>
+					<Button {variant} busy><span data-catalog-text>busy</span></Button>
+					<Button {variant} icon busy aria-label="Pushing"
+						><Check size={14} /></Button
+					>
 				</li>
 			{/each}
 		</ul>
@@ -238,7 +242,7 @@ const SECTIONS = [
 					><ChevronDown size={12} /></Button
 				>
 			</ButtonGroup>
-			<ButtonGroup tone="accent">
+			<ButtonGroup>
 				<Button joined variant="ghost"
 					><span data-catalog-text>All threads</span></Button
 				>
@@ -303,7 +307,7 @@ const SECTIONS = [
 						><Eye size={12} /></RowAction
 					>
 					<RowAction {tone} size="compact" aria-label="Stage {tone}"
-						><Plus size={11} /></RowAction
+						><Plus size={12} /></RowAction
 					>
 					<span data-catalog-text class="text-caption text-text-muted"
 						>{tone}</span
@@ -423,28 +427,28 @@ const SECTIONS = [
 			>Chip</h2
 		>
 		<div class="flex items-center gap-2">
-			<Chip><ArrowUp size={11} /><span data-catalog-text>c7d8e9f</span></Chip>
+			<Chip><ArrowUp size={12} /><span data-catalog-text>c7d8e9f</span></Chip>
 			{#each PARENTS as parent, i (parent)}
 				<Chip tone={i === 0 ? "accent" : "neutral"}
-					><ArrowDown size={11} /><span data-catalog-text>{parent}</span></Chip
+					><ArrowDown size={12} /><span data-catalog-text>{parent}</span></Chip
 				>
 			{/each}
 			<Chip variant="label"><span data-catalog-text>main</span></Chip>
 			<span class="catalog-lane flex"
 				><Chip tone="lane"
-					><GitBranch size={11} /><span data-catalog-text>feature</span></Chip
+					><GitBranch size={12} /><span data-catalog-text>feature</span></Chip
 				></span
 			>
 		</div>
 		<div class="flex w-dialog-min items-center gap-1">
 			<Chip truncate
-				><GitBranch size={11} />
+				><GitBranch size={12} />
 				<span data-catalog-text
 					>feature/a-branch-name-far-too-long-for-its-row</span
 				></Chip
 			>
 			<Chip truncate
-				><GitBranch size={11} /><span data-catalog-text>main</span></Chip
+				><GitBranch size={12} /><span data-catalog-text>main</span></Chip
 			>
 			<span class="catalog-lane flex min-w-0"
 				><Chip variant="label" tone="lane" truncate
@@ -462,16 +466,16 @@ const SECTIONS = [
 		>
 		<div class="flex items-center gap-2">
 			<StatusPill tone="done"
-				><Check size={11} /><span data-catalog-text>Taken</span></StatusPill
+				><Check size={12} /><span data-catalog-text>Taken</span></StatusPill
 			>
 			<span class="catalog-lane flex"
 				><StatusPill tone="lane"
-					><Minus size={11} />
+					><Minus size={12} />
 					<span data-catalog-text>1 of 2 lines</span></StatusPill
 				></span
 			>
 			<StatusPill
-				><Circle size={11} />
+				><Circle size={12} />
 				<span data-catalog-text>Unresolved</span></StatusPill
 			>
 		</div>

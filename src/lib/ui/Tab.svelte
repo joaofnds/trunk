@@ -8,8 +8,8 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Framing =
 	| {
-			/** One tab of a TabStrip, an equal share of it with the accent rule
-			 *  under the selected one. */
+			/** One segment of a TabStrip, an equal share of its track, the
+			 *  selected one raised on it. */
 			variant?: "strip";
 			trailing?: never;
 	  }
@@ -41,8 +41,9 @@ let {
 
 const VARIANTS: Record<TabVariant, string> = {
 	strip:
-		"flex-1 p-0 text-callout cursor-pointer border-b-2 border-transparent text-text-subtle " +
-		"aria-selected:border-accent aria-selected:text-text-strong disabled:cursor-default " +
+		"flex-1 p-0 rounded text-callout cursor-pointer text-text-subtle " +
+		"aria-selected:bg-selected-segment aria-selected:shadow-segment " +
+		"aria-selected:font-medium aria-selected:text-text-strong disabled:cursor-default " +
 		"enabled:not-aria-selected:hover:text-text transition-colors motion-reduce:transition-none " +
 		"focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 	framed:
@@ -61,8 +62,9 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 </script>
 
 <!--
-	One tab of a tablist. In a TabStrip it takes an equal share of the strip,
-	and the selected one carries the accent rule along its bottom edge. Framed,
+	One tab of a tablist. In a TabStrip it takes an equal share of the track,
+	and the selected one is raised on it with a lighter fill, its own edge and
+	a small lift. Framed,
 	it is the whole target of a tab its caller draws, with the trailing control
 	over its trailing edge as a sibling.
 -->

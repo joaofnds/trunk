@@ -67,6 +67,16 @@ describe("Dialog", () => {
 		expect(screen.queryByRole("heading")).toBeNull();
 	});
 
+	it("opens the palette as a keyed list, which lifts the option its field's arrow keys select in the neutral key fill", () => {
+		render(Dialog, {
+			props: { title: "Search files", variant: "palette", children: body },
+		});
+
+		expect(screen.getByRole("dialog", { name: "Search files" })).toHaveClass(
+			"keyed-list",
+		);
+	});
+
 	it("reports the element's cancel to its caller", async () => {
 		const cancels: Event[] = [];
 		render(Dialog, {

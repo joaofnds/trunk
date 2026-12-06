@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import Search from "@lucide/svelte/icons/search";
 import Sortable from "sortablejs";
 import { copySha } from "../lib/clipboard.js";
@@ -624,7 +625,7 @@ registerUpdateBlocker(
 {/snippet}
 
 <div
-	class="rebase-editor"
+	class="rebase-editor keyed-list"
 	style:--rebase-columns={tableTracks}
 	tabindex="-1"
 	aria-owns={editingIdx === null ? undefined : messageEditorId}
@@ -747,7 +748,7 @@ registerUpdateBlocker(
 						}}
 					>
 						{#if item.action === "squash"}
-							<span class="rebase-squash-arrow">↓</span>
+							<span class="rebase-squash-arrow"><ArrowDown size={12} /></span>
 						{/if}
 						<!-- Action column -->
 						<div
@@ -1049,7 +1050,6 @@ registerUpdateBlocker(
 }
 
 .rebase-row-focused {
-	border-left: 2px solid var(--color-accent);
 	background: var(--color-selected-row);
 }
 
@@ -1065,19 +1065,14 @@ registerUpdateBlocker(
 
 .rebase-row-squash {
 	padding-left: var(--space-4);
-	border-left: 2px solid var(--color-accent-alt);
-}
-
-.rebase-row-squash.rebase-row-focused {
-	border-left: 2px solid var(--color-accent-alt);
 }
 
 .rebase-squash-arrow {
 	position: absolute;
 	left: calc(3 * var(--u) / 4);
 	top: 50%;
+	display: flex;
 	transform: translateY(-50%);
-	font-size: var(--text-callout);
 	color: var(--color-accent-alt);
 	z-index: 1;
 	pointer-events: none;

@@ -659,7 +659,7 @@ describe("Toolbar", () => {
 		).toBeInTheDocument();
 	});
 
-	it("paints the toggle in the accent sleeve while threads show", () => {
+	it("presses the toggle on inside the group's neutral frame while threads show", () => {
 		render(Toolbar, {
 			props: {
 				repoPath: "/test/repo",
@@ -672,10 +672,8 @@ describe("Toolbar", () => {
 			name: "Hide review threads",
 		});
 
-		expect(threadsButton.parentElement).toHaveClass(
-			"bg-accent-bg",
-			"ring-accent-border",
-		);
+		expect(threadsButton.parentElement).toHaveClass("ring-border");
+		expect(threadsButton.parentElement).not.toHaveClass("bg-accent-bg");
 		expect(threadsButton).toHaveAttribute("aria-pressed", "true");
 	});
 

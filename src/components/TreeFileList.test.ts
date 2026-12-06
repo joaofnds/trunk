@@ -223,6 +223,25 @@ describe("TreeFileList", () => {
 		expect(screen.getByRole("listbox")).toHaveFocus();
 	});
 
+	it.each([
+		[false, "listbox"],
+		[true, "tree"],
+	] as const)(
+		"is a keyed list with treeMode %s, which lifts its cursor's row in the neutral key fill while it holds the focus",
+		(treeMode, role) => {
+			render(TreeFileList, {
+				props: {
+					files: [makeFile("src/a.ts")],
+					treeMode,
+					actionLabel: "Stage",
+					onfileaction: () => {},
+				},
+			});
+
+			expect(screen.getByRole(role)).toHaveClass("keyed-list");
+		},
+	);
+
 	it("is a listbox of options when flat and a tree of items otherwise", async () => {
 		const props = {
 			files: [makeFile("src/a.ts"), makeFile("README.md")],

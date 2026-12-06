@@ -2,7 +2,8 @@
 // A thread's state as a shape that survives without its color: a ring while it
 // is open, half filled once the agent addressed it, filled with a check once
 // done, struck through once dismissed. The stale, orphaned and pending flags
-// take their icons, since they qualify a state rather than being one.
+// take their icons, since they qualify a state rather than being one. Its
+// strokes are 1 unit of its 12, lucide's 2 of 24, so it draws in their weight.
 
 import Clock from "@lucide/svelte/icons/clock";
 import History from "@lucide/svelte/icons/history";
@@ -50,12 +51,12 @@ let { state, size = 12 }: Props = $props();
 .state-glyph-ring {
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.5;
+	stroke-width: 1;
 }
 .state-glyph-check {
 	fill: none;
 	stroke: var(--color-surface);
-	stroke-width: 1.5;
+	stroke-width: 1;
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }

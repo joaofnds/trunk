@@ -67,7 +67,7 @@ describe("Toast", () => {
 	);
 
 	it.each([
-		["success", "bg-surface"],
+		["success", "bg-surface-raised"],
 		["error", "bg-toast-error-bg"],
 	] as const)("paints the %s kind in its own tone", (kind, surface) => {
 		showToast("Toned", kind);

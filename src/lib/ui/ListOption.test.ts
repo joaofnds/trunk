@@ -84,11 +84,11 @@ describe("ListOption", () => {
 		expect(option).not.toHaveClass("aria-selected:bg-selected-row");
 	});
 
-	it("fills with the accent under the pointer as a menu item", () => {
+	it("lifts in a neutral fill under the pointer as a menu item", () => {
 		render(ListOption, { props: { role: "menuitem", children: label } });
 
 		const item = screen.getByRole("menuitem");
-		expect(item).toHaveClass("hover:bg-accent", "hover:text-on-accent");
+		expect(item).toHaveClass("hover:bg-hover", "hover:text-text-strong");
 		expect(item).not.toHaveClass("aria-selected:bg-selected-row");
 	});
 

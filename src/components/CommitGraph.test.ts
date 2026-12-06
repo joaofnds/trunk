@@ -413,6 +413,19 @@ describe("CommitGraph", () => {
 		);
 	});
 
+	it("is a keyed list, which lifts its selected commits in the neutral key fill while it holds the focus", () => {
+		render(CommitGraph, {
+			props: {
+				...noReviewCounts(),
+				repoPath: "/test/repo",
+				remoteState: createRemoteState(),
+				tabActive: true,
+			},
+		});
+
+		expect(screen.getByRole("listbox")).toHaveClass("keyed-list");
+	});
+
 	describe("arrow keys", () => {
 		it("selects the first commit on ArrowDown", async () => {
 			const oncommitselect = vi.fn();

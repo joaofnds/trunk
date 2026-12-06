@@ -59,7 +59,7 @@ const PILL =
 	class:pl-2={glyph === null}
 >
 	{#if glyph !== null}
-		<StateGlyph state={glyph} size={11} />
+		<StateGlyph state={glyph} size={12} />
 	{/if}
 	<span>{label}</span>
 </span>

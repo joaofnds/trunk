@@ -486,77 +486,69 @@ describe("CommitRow", () => {
 		});
 	});
 
-	it("applies a theme-variable marker when inSession is true", () => {
-		const commit = makeCommit({ oid: "abc1234567" });
+	function row(
+		props: Partial<{
+			inSession: boolean;
+			isPendingBase: boolean;
+			selected: boolean;
+		}>,
+	) {
 		render(CommitRow, {
 			props: {
-				commit,
+				commit: makeCommit({ oid: "abc1234567" }),
 				columnVisibility: allVisible,
-				inSession: true,
+				...props,
 			},
 		});
-		const row = screen.getByTestId("commit-row");
-		const style = row.getAttribute("style") ?? "";
-		expect(style).toContain("var(--color-accent)");
-		// The marker must not hardcode a literal color.
-		expect(style).not.toMatch(/inset[^;]*(rgb|#[0-9a-fA-F])/);
+		return screen.getByTestId("commit-row");
+	}
+
+	it("washes a commit in the review session with the accent", () => {
+		expect(row({ inSession: true })).toHaveClass("bg-review-session");
 	});
 
-	it("does not apply the in-session marker when inSession is false", () => {
-		const commit = makeCommit({ oid: "abc1234567" });
-		render(CommitRow, {
-			props: {
-				commit,
-				columnVisibility: allVisible,
-				inSession: false,
-			},
-		});
-		const style = screen.getByTestId("commit-row").getAttribute("style") ?? "";
-		expect(style).not.toContain("var(--color-accent)");
+	it("leaves a commit outside the review session unwashed", () => {
+		expect(row({ inSession: false })).not.toHaveClass("bg-review-session");
 	});
 
-	it("applies a distinct theme-variable marker when isPendingBase is true", () => {
-		const commit = makeCommit({ oid: "abc1234567" });
-		render(CommitRow, {
-			props: {
-				commit,
-				columnVisibility: allVisible,
-				isPendingBase: true,
-			},
-		});
-		const row = screen.getByTestId("commit-row");
-		const style = row.getAttribute("style") ?? "";
-		expect(style).toContain("var(--color-warning)");
-		expect(style).not.toContain("var(--color-accent)");
-		expect(style).not.toMatch(/inset[^;]*(rgb|#[0-9a-fA-F])/);
+	it("tints the pending base in the warning color and rings its whole box", () => {
+		expect(row({ isPendingBase: true })).toHaveClass(
+			"bg-warning-bg",
+			"ring-1",
+			"ring-inset",
+			"ring-warning",
+		);
 	});
 
-	it("does not apply the pending-base marker when isPendingBase is false", () => {
-		const commit = makeCommit({ oid: "abc1234567" });
-		render(CommitRow, {
-			props: {
-				commit,
-				columnVisibility: allVisible,
-				isPendingBase: false,
-			},
-		});
-		const style = screen.getByTestId("commit-row").getAttribute("style") ?? "";
-		expect(style).not.toContain("var(--color-warning)");
+	it("leaves a commit that is not the pending base untinted", () => {
+		const commit = row({ isPendingBase: false });
+
+		expect(commit).not.toHaveClass("bg-warning-bg");
+		expect(commit).not.toHaveClass("ring-warning");
 	});
 
-	it("combines both markers when inSession and isPendingBase are both true", () => {
-		const commit = makeCommit({ oid: "abc1234567" });
-		render(CommitRow, {
-			props: {
-				commit,
-				columnVisibility: allVisible,
-				inSession: true,
-				isPendingBase: true,
-			},
+	it("fills a selected commit in the review session as selected", () => {
+		const commit = row({ inSession: true, selected: true });
+
+		expect(commit).toHaveClass("bg-selected-row");
+		expect(commit).not.toHaveClass("bg-review-session");
+	});
+
+	it("keeps the pending base's ring while it is selected", () => {
+		const commit = row({ isPendingBase: true, selected: true });
+
+		expect(commit).toHaveClass("bg-selected-row", "ring-warning");
+		expect(commit).not.toHaveClass("bg-warning-bg");
+	});
+
+	it("draws no bar along an edge of a selected commit in the review session", () => {
+		const commit = row({
+			inSession: true,
+			isPendingBase: true,
+			selected: true,
 		});
-		const style = screen.getByTestId("commit-row").getAttribute("style") ?? "";
-		expect(style).toContain("var(--color-accent)");
-		expect(style).toContain("var(--color-warning)");
+
+		expect(commit.style.boxShadow).toBe("");
 	});
 
 	function hover(cell: HTMLElement) {

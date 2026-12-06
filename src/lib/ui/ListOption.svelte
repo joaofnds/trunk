@@ -25,7 +25,7 @@ interface Option extends Shared {
 }
 
 /** A row in a menu of actions. A menu has no cursor, so it takes no selected
- *  state and fills with the accent under the pointer instead. */
+ *  state and lifts in the hover fill under the pointer instead. */
 interface MenuItem extends Shared {
 	role: "menuitem";
 	selected?: never;
@@ -58,7 +58,7 @@ const HIGHLIGHTS: Record<ListOptionHighlight, string> = {
 	hover: "aria-selected:bg-hover",
 };
 
-const MENU_ITEM = "hover:bg-accent hover:text-on-accent";
+const MENU_ITEM = "hover:bg-hover hover:text-text-strong";
 </script>
 
 <!--

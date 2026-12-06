@@ -196,7 +196,7 @@ function submitOnChord(event: KeyboardEvent, submit: () => void) {
 			<StatePill state={thread.state} />
 			{#if thread.scope.kind === "commit"}
 				<Tag variant="label" dashed
-					><GitCommitHorizontal size={11} aria-hidden="true" />Whole commit</Tag
+					><GitCommitHorizontal size={12} aria-hidden="true" />Whole commit</Tag
 				>
 			{:else if thread.scope.kind === "file" && !wholeFileAsRange}
 				{#if variant === "note"}

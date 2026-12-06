@@ -146,10 +146,7 @@ async function handleRevertAbort() {
 </script>
 
 <div
-	class="shrink-0 min-h-banded-lg py-1 px-3 flex items-center gap-2"
-	style:box-shadow="inset 0 -1px 0 var(--color-border), inset 3px 0 0 {isMerge
-		? "var(--color-banner-warning-border)"
-		: "var(--color-banner-info-border)"}"
+	class="shrink-0 min-h-banded-lg py-1 px-3 flex items-center gap-2 shadow-hairline"
 	style:background={isMerge
 		? "var(--color-banner-warning-bg)"
 		: "var(--color-banner-info-bg)"}

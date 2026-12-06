@@ -313,6 +313,20 @@ function caretColors(file: string): string[] {
 	return found;
 }
 
+/** Every class a component writes that fades a disabled control. A control
+ *  the state does not offer greys, as `Button`, `TextField` and `Switch` do,
+ *  because a faded accent reads as another color rather than as unavailable. */
+function disabledFades(file: string): string[] {
+	const { attributes, bindings } = component(file);
+	return attributes
+		.filter((attribute) => attribute.type === "Attribute")
+		.filter((attribute) => attribute.name === "class")
+		.flatMap((attribute) => words(attribute.value, bindings))
+		.filter((word) =>
+			/(?:^|:)(?:[a-z-]*-)?disabled:(?:.*:)?opacity-/.test(word),
+		);
+}
+
 function staticStyleDirectives(file: string): string[] {
 	return component(file)
 		.attributes.filter((attribute) => attribute.type === "StyleDirective")
@@ -445,6 +459,46 @@ function typedSymbols(source: string): string[] {
 	});
 }
 
+/** The icon scale: 12 inside small or callout text, a chip and a pill, 14 on
+ *  a control or a row, 16 standing alone. */
+const ICON_SIZES = new Set([12, 14, 16]);
+
+/** Components that take a numeric `size` and draw no glyph. */
+const NOT_GLYPHS = new Set(["Avatar"]);
+
+function numberIn(value: AST.Attribute["value"]): number | null {
+	const tag = Array.isArray(value) ? value[0] : value;
+	if (typeof tag !== "object" || tag.type !== "ExpressionTag") return null;
+	const { expression } = tag;
+	return expression.type === "Literal" && typeof expression.value === "number"
+		? expression.value
+		: null;
+}
+
+/** Every glyph a component draws at a size off the icon scale, or with a
+ *  stroke of its own, each with its line. Lucide draws every icon at one
+ *  stroke, so one set of sizes keeps rows that should match matching. */
+function offScaleGlyphs(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	const found: string[] = [];
+	for (const element of descendants(ast.fragment, "Component")) {
+		if (!isElement(element) || NOT_GLYPHS.has(element.name)) continue;
+		for (const attribute of element.attributes) {
+			if (attribute.type !== "Attribute") continue;
+			const at = `at line ${lineOf(source, element)}`;
+			if (attribute.name === "strokeWidth") {
+				found.push(`<${element.name} strokeWidth> ${at}`);
+			}
+			if (attribute.name !== "size") continue;
+			const size = numberIn(attribute.value);
+			if (size !== null && !ICON_SIZES.has(size)) {
+				found.push(`<${element.name} size={${size}}> ${at}`);
+			}
+		}
+	}
+	return found;
+}
+
 const KEYFRAMES = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
 const TURNS = /\brotate\b/;
 
@@ -455,6 +509,198 @@ function spinningKeyframes(css: string): string[] {
 	return [...css.matchAll(KEYFRAMES)]
 		.filter(([, , body]) => TURNS.test(body))
 		.map(([, name]) => name);
+}
+
+/** A color that marks a state: the accent and its kin, the status hues, a
+ *  diff's add and delete, a graph lane. */
+const STATE_HUE =
+	/var\(--(?:[\w-]*-)?(?:accent|warning|warn|danger|err|success|ok|info|diff-add|diff-delete|lane)(?:-[\w-]*)?\)/;
+const OFFSET = String.raw`-?[\d.]+(?:px)?`;
+/** One inset shadow layer: its two offsets, any blur and spread, and its
+ *  color, a `var()` or a Svelte expression that picks one. */
+const INSET_LAYER = new RegExp(
+	String.raw`inset\s+(${OFFSET})\s+(${OFFSET})((?:\s+${OFFSET})*)\s+(\{[^}]*\}|var\([^)]*\))`,
+	"g",
+);
+const SIDE_BORDER =
+	/border-(?:left|right|top|bottom|inline-start|inline-end|block-start|block-end)(?:-color)?\s*:\s*([^;}]*)/g;
+const SIDE_WIDTH = /^border-[lrtbse](?:-\d+)?$/;
+const STATE_BORDER =
+	/^border(?:-[lrtbsexy])?-(?:accent|warning|danger|success|info|diff-add|diff-delete|lane)(?:-[\w-]+)?$/;
+
+const isZero = (offset: string) => Number.parseFloat(offset) === 0;
+
+/** The edge an inset layer offset on one axis draws along. */
+function edgeOf([, x, y]: RegExpMatchArray): string {
+	if (!isZero(x)) return Number.parseFloat(x) > 0 ? "left" : "right";
+	return Number.parseFloat(y) > 0 ? "top" : "bottom";
+}
+
+const OPPOSITE: Record<string, string> = {
+	left: "right",
+	right: "left",
+	top: "bottom",
+	bottom: "top",
+};
+
+/** Whether `bar` is one layer of a shadow whose layers, listed together,
+ *  draw two opposite edges of the box, which frames it rather than barring
+ *  one edge, as a comment's range frames its lines. */
+function framed(
+	bar: RegExpMatchArray,
+	bars: RegExpMatchArray[],
+	text: string,
+): boolean {
+	const listed = (from: RegExpMatchArray, to: RegExpMatchArray) =>
+		/^\s*,\s*$/.test(text.slice((from.index ?? 0) + from[0].length, to.index));
+	const at = bars.indexOf(bar);
+	let first = at;
+	while (first > 0 && listed(bars[first - 1], bars[first])) first -= 1;
+	let last = at;
+	while (last < bars.length - 1 && listed(bars[last], bars[last + 1]))
+		last += 1;
+
+	const edges = new Set(bars.slice(first, last + 1).map(edgeOf));
+	return [...edges].some((edge) => edges.has(OPPOSITE[edge]));
+}
+
+/** Every rule or shadow in a stylesheet or a component's text that marks a
+ *  state with a bar along one edge, each with its line: an inset shadow
+ *  offset on one axis in a state color, or one side's border in one. */
+function oneEdgeRules(text: string): string[] {
+	const blanked = text.replace(COMMENT, (comment) =>
+		comment.replace(/[^\n]/g, " "),
+	);
+	const at = (index: number) => blanked.slice(0, index).split("\n").length;
+
+	const bars = [...blanked.matchAll(INSET_LAYER)].filter(
+		([, x, y, spread, color]) =>
+			[x, y].filter((offset) => !isZero(offset)).length === 1 &&
+			spread.trim().split(/\s+/).filter(Boolean).every(isZero) &&
+			STATE_HUE.test(color),
+	);
+	const shadows = bars
+		.filter((bar) => !framed(bar, bars, blanked))
+		.map(
+			(match) =>
+				`inset ${match[1]} ${match[2]} ${match[4].replace(/\s+/g, " ")} at line ${at(match.index)}`,
+		);
+	const borders = [...blanked.matchAll(SIDE_BORDER)]
+		.filter(([, value]) => STATE_HUE.test(value))
+		.map(
+			(match) =>
+				`${match[0].split(":")[0]} ${match[1].match(STATE_HUE)?.[0]} at line ${at(match.index)}`,
+		);
+
+	return [...shadows, ...borders];
+}
+
+/** Every element a component's markup draws with one side's border in a state
+ *  color, from the words its class attributes and class directives can
+ *  render, each with its line. */
+function oneEdgeClasses(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	const bindings = scope(ast.module, ast.instance);
+	const elements = [
+		...descendants(ast.fragment, "RegularElement"),
+		...descendants(ast.fragment, "Component"),
+		...descendants(ast.fragment, "SvelteElement"),
+	].filter(isElement);
+
+	return elements.flatMap((element) => {
+		const drawn = element.attributes.flatMap((attribute) => {
+			if (attribute.type === "ClassDirective") return [attribute.name];
+			if (attribute.type === "Attribute" && attribute.name === "class")
+				return words(attribute.value, bindings);
+			return [];
+		});
+		const bare = drawn.map((word) => word.slice(word.lastIndexOf(":") + 1));
+		const side = bare.find((word) => SIDE_WIDTH.test(word));
+		const hue = bare.find((word) => STATE_BORDER.test(word));
+		return side && hue
+			? [`<${element.name}> ${side} ${hue} at line ${lineOf(source, element)}`]
+			: [];
+	});
+}
+
+/** A variant that paints a hover or a selection: the pointer over it, the
+ *  list's selection, a pressed toggle, the current entry, a highlighted item. */
+const STATE_VARIANT =
+	/^(?:(?:group|peer)-)?(?:hover|aria-selected|aria-pressed|aria-current|data-highlighted|data-selected)$/;
+/** A utility that paints in the accent or its kin. */
+const ACCENT_UTILITY =
+	/^(?:bg|text|border(?:-[lrtbxyse])?|ring|outline|divide|fill|stroke|decoration|shadow)-(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]+)?$/;
+
+/** Every class a component's markup writes that paints a hover or a
+ *  selection in the accent, each with its element and line. */
+function accentStateClasses(source: string): string[] {
+	const ast = parse(source, { modern: true });
+	const bindings = scope(ast.module, ast.instance);
+	const elements = [
+		...descendants(ast.fragment, "RegularElement"),
+		...descendants(ast.fragment, "Component"),
+		...descendants(ast.fragment, "SvelteElement"),
+	].filter(isElement);
+
+	return elements.flatMap((element) =>
+		element.attributes
+			.filter((attribute) => attribute.type === "Attribute")
+			.filter((attribute) => attribute.name === "class")
+			.flatMap((attribute) => words(attribute.value, bindings))
+			.filter((word) => {
+				const variants = word.split(":");
+				const utility = variants.pop() ?? "";
+				return (
+					ACCENT_UTILITY.test(utility) &&
+					variants.some((variant) => STATE_VARIANT.test(variant))
+				);
+			})
+			.map(
+				(word) =>
+					`<${element.name}> ${word} at line ${lineOf(source, element)}`,
+			),
+	);
+}
+
+/** A selector for a hover or a selection: the pointer, an ARIA state, or a
+ *  class named for the selection, the cursor or the current entry. */
+const STATE_SELECTOR =
+	/:hover|\[aria-(?:selected|pressed|current)|\[data-(?:highlighted|selected)|\.(?:[\w-]*-)?(?:selected|selection|cursor|current|highlighted|pressed)(?![\w])/;
+const ACCENT_VAR = /var\(--(?:color-)?(?:[\w-]*-)?(?:on-)?accent(?:-[\w-]*)?\)/;
+const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
+
+/** Every declaration a stylesheet, or a component's `<style>`, paints a hover
+ *  or a selection with in the accent, each with its selector and line. An
+ *  outline is the focus ring's, which keeps the accent. */
+function accentStateRules(text: string): string[] {
+	const styles = text.includes("<style")
+		? text.replace(/[^\n]/g, " ").split("")
+		: null;
+	if (styles !== null) {
+		for (const block of text.matchAll(STYLE_BLOCK)) {
+			const start = (block.index ?? 0) + block[0].indexOf(block[1]);
+			for (let i = 0; i < block[1].length; i++) styles[start + i] = block[1][i];
+		}
+	}
+	const css = (styles?.join("") ?? text).replace(COMMENT, (comment) =>
+		comment.replace(/[^\n]/g, " "),
+	);
+	const at = (index: number) => css.slice(0, index).split("\n").length;
+
+	return [...css.matchAll(RULE)].flatMap((rule) => {
+		const selector = rule[1].replace(/\s+/g, " ").trim();
+		if (!STATE_SELECTOR.test(selector)) return [];
+		const body = (rule.index ?? 0) + rule[0].indexOf("{") + 1;
+		return [...rule[2].matchAll(DECLARATION)]
+			.filter(
+				([, property, value]) =>
+					!property.startsWith("outline") && ACCENT_VAR.test(value),
+			)
+			.map(
+				(declaration) =>
+					`${selector} ${declaration[2].match(ACCENT_VAR)?.[0]} at line ${at(body + (declaration.index ?? 0))}`,
+			);
+	});
 }
 
 /** What a primitive draws on its own element: its type, its colors, its fill,
@@ -1204,6 +1450,31 @@ describe("markup classes", () => {
 	});
 
 	it.each([
+		["<ArrowUp size={11} />", ["<ArrowUp size={11}> at line 1"]],
+		[
+			'<div>\n\t<GitCommitHorizontal\n\t\tsize={13}\n\t\tclass="shrink-0"\n\t/>\n</div>',
+			["<GitCommitHorizontal size={13}> at line 2"],
+		],
+		[
+			"<MessageSquare size={12} strokeWidth={2.5} />",
+			["<MessageSquare strokeWidth> at line 1"],
+		],
+	])("finds the glyph off the icon scale in %s", (source, offences) => {
+		expect(offScaleGlyphs(source)).toEqual(offences);
+	});
+
+	it.each([
+		"<X size={12} />",
+		"<Check size={14} />",
+		"<Settings2 size={16} />",
+		'<Button size="sm">Save</Button>',
+		"<StateGlyph {size} />",
+		"<Avatar name={author} size={22} />",
+	])("leaves %s, which keeps to the icon scale", (source) => {
+		expect(offScaleGlyphs(source)).toEqual([]);
+	});
+
+	it.each([
 		[
 			"<style>\n@keyframes turn {\n\tto {\n\t\ttransform: rotate(360deg);\n\t}\n}\n</style>",
 			["turn"],
@@ -1223,10 +1494,230 @@ describe("markup classes", () => {
 		expect(spinningKeyframes(flash)).toEqual([]);
 	});
 
+	it.each([
+		[
+			".row { box-shadow: inset 2px 0 0 var(--color-accent); }",
+			["inset 2px 0 var(--color-accent) at line 1"],
+		],
+		[
+			".tab {\n\tbox-shadow:\n\t\tinset 0 -1px 0 var(--color-border),\n\t\tinset 0 -2px 0 var(--color-warning);\n}",
+			["inset 0 -2px var(--color-warning) at line 4"],
+		],
+		[
+			".list { box-shadow: inset 2px 0 var(--color-accent); }",
+			["inset 2px 0 var(--color-accent) at line 1"],
+		],
+		[
+			'<div style:box-shadow="inset 3px 0 0 {isMerge ? "var(--color-banner-warning-border)" : "var(--color-banner-info-border)"}"></div>',
+			[
+				'inset 3px 0 {isMerge ? "var(--color-banner-warning-border)" : "var(--color-banner-info-border)"} at line 1',
+			],
+		],
+		[
+			".row-focused {\n\tborder-left: 2px solid var(--color-accent-alt);\n}",
+			["border-left var(--color-accent-alt) at line 2"],
+		],
+		[
+			".added { border-inline-start-color: var(--color-success); }",
+			["border-inline-start-color var(--color-success) at line 1"],
+		],
+	])("finds the one-edge bar a stylesheet draws in %s", (source, offences) => {
+		expect(oneEdgeRules(source)).toEqual(offences);
+	});
+
+	it.each([
+		".field { box-shadow: inset 0 0 0 1px var(--color-accent); }",
+		".bar { box-shadow: inset 0 -1px 0 var(--color-border); }",
+		".card { box-shadow: 0 1px 2px var(--color-backdrop); }",
+		".row { outline: 2px solid var(--color-accent); }",
+		".pill { border: 1px solid var(--color-accent-border); }",
+		".cell { border-left: 1px solid var(--color-border); }",
+		".range {\n\tbox-shadow:\n\t\tinset 1px 0 0 var(--color-accent-border),\n\t\tinset -1px 0 0 var(--color-accent-border);\n}",
+		".range-first {\n\tbox-shadow:\n\t\tinset 1px 0 0 var(--color-accent-border),\n\t\tinset -1px 0 0 var(--color-accent-border),\n\t\tinset 0 1px 0 var(--color-accent-border);\n}",
+	])("leaves %s, which marks no state along one edge", (source) => {
+		expect(oneEdgeRules(source)).toEqual([]);
+	});
+
+	it.each([
+		[
+			'<button class="border-b-2 border-transparent aria-selected:border-accent">Tab</button>',
+			["<button> border-b-2 border-accent at line 1"],
+		],
+		[
+			'<script>\nconst ROW = "border-l-2 border-warning";\n</script>\n\n<div class={ROW}></div>',
+			["<div> border-l-2 border-warning at line 5"],
+		],
+		[
+			'<div class="border-l" class:border-accent={on}></div>',
+			["<div> border-l border-accent at line 1"],
+		],
+	])("finds the one-edge bar markup draws in %s", (source, offences) => {
+		expect(oneEdgeClasses(source)).toEqual(offences);
+	});
+
+	it.each([
+		'<div class="border border-accent"></div>',
+		'<div class="border-b border-border"></div>',
+		'<div class="ring-1 ring-inset ring-warning"></div>',
+	])("leaves %s, which marks no state along one edge", (source) => {
+		expect(oneEdgeClasses(source)).toEqual([]);
+	});
+
+	/** One-edge marks that are not a state drawn along a box's edge. A diff
+	 *  line's gutter rails its add or delete beside its tint, so the change
+	 *  survives grayscale where the tint alone would not, the convention every
+	 *  diff view keeps, and a rendered-markdown block a diff added or removed
+	 *  rails the same way. */
+	const DIFF_RAILS = [
+		"inset 3px 0 var(--color-diff-add)",
+		"inset 3px 0 var(--color-diff-delete)",
+		"border-left-color var(--color-diff-add)",
+		"border-left-color var(--color-diff-delete)",
+	];
+	/** A one-edge mark that is the whole of a mark, by file. */
+	const LINES: Record<string, readonly string[]> = {
+		// The merge output's seam is an element as thin as its rule, drawn
+		// between two lines where a conflict with nothing taken sits.
+		"components/MergeOutput.svelte": ["border-top var(--color-warning)"],
+	};
+
+	it.each([
+		...components,
+		...files(root, ".css").map((file) => relative(root, file)),
+	])(
+		"%s marks a state across the whole box, never with a bar along one edge (docs/design-system.md, Principles)",
+		(file) => {
+			const source = readFileSync(join(root, file), "utf8");
+			const allowed = [...DIFF_RAILS, ...(LINES[file] ?? [])];
+
+			const offences = [
+				...oneEdgeRules(source),
+				...(file.endsWith(".svelte") ? oneEdgeClasses(source) : []),
+			].filter((offence) => !allowed.some((rail) => offence.startsWith(rail)));
+
+			expect(offences).toEqual([]);
+		},
+	);
+
+	it.each([
+		[
+			'<button class="hover:bg-accent hover:text-on-accent">Item</button>',
+			[
+				"<button> hover:bg-accent at line 1",
+				"<button> hover:text-on-accent at line 1",
+			],
+		],
+		[
+			'<script>\nconst PRESSED = "enabled:aria-pressed:bg-accent-bg";\n</script>\n\n<button class={PRESSED}></button>',
+			["<button> enabled:aria-pressed:bg-accent-bg at line 5"],
+		],
+		[
+			'<div role="option" class="aria-selected:border-accent-border"></div>',
+			["<div> aria-selected:border-accent-border at line 1"],
+		],
+	])(
+		"finds the accent markup paints a hover or a selection in %s",
+		(source, offences) => {
+			expect(accentStateClasses(source)).toEqual(offences);
+		},
+	);
+
+	it.each([
+		'<button class="focus-visible:outline-accent hover:bg-hover"></button>',
+		'<span class="text-accent"></span>',
+		'<button class="hover:text-text-strong aria-selected:bg-selected-row"></button>',
+	])("leaves %s, which keeps the accent off hover and selection", (source) => {
+		expect(accentStateClasses(source)).toEqual([]);
+	});
+
+	it.each([
+		[
+			".item:hover { background: var(--color-accent); }",
+			[".item:hover var(--color-accent) at line 1"],
+		],
+		[
+			'.row[aria-selected="true"] {\n\tcolor: var(--color-accent-strong);\n}',
+			['.row[aria-selected="true"] var(--color-accent-strong) at line 2'],
+		],
+		[
+			".diff-line.in-selection::before { background: var(--color-accent-bg); }",
+			[".diff-line.in-selection::before var(--color-accent-bg) at line 1"],
+		],
+		[
+			"<style>\n.card-cursor {\n\tborder-color: var(--color-accent);\n}\n</style>",
+			[".card-cursor var(--color-accent) at line 3"],
+		],
+	])(
+		"finds the accent a stylesheet paints a hover or a selection in %s",
+		(source, offences) => {
+			expect(accentStateRules(source)).toEqual(offences);
+		},
+	);
+
+	it.each([
+		".item:focus-visible { outline: 2px solid var(--color-accent); }",
+		".radio[data-checked] { border-color: var(--color-accent); }",
+		".find-match { background-color: var(--color-accent); }",
+		"<script>\nif (row.selected) { tone = 'var(--color-accent)'; }\n</script>",
+	])("leaves %s, which keeps the accent off hover and selection", (source) => {
+		expect(accentStateRules(source)).toEqual([]);
+	});
+
+	/** A control the accent fills at rest, which deepens its own fill under the
+	 *  pointer rather than taking the accent on, by file. */
+	const ACCENT_AT_REST: Record<string, readonly string[]> = {
+		// The primary button is the one solid accent action of its surface.
+		"lib/ui/Button.svelte": ["<button> hover:bg-accent-strong"],
+		// The accent chip names a commit's first parent in its tint.
+		"lib/ui/Chip.svelte": ["<button> hover:bg-chip-accent-bg-hover"],
+	};
+
+	it.each([
+		...components,
+		...files(root, ".css").map((file) => relative(root, file)),
+	])(
+		"%s paints hover and selection in neutral steps, never in the accent (docs/design-system.md, Principles)",
+		(file) => {
+			const source = readFileSync(join(root, file), "utf8");
+			const allowed = ACCENT_AT_REST[file] ?? [];
+
+			const offences = [
+				...accentStateRules(source),
+				...(file.endsWith(".svelte") ? accentStateClasses(source) : []),
+			].filter((offence) => !allowed.some((own) => offence.startsWith(own)));
+
+			expect(offences).toEqual([]);
+		},
+	);
+
 	it.each(components)(
 		"%s draws an icon from lucide, never a symbol typed as text (docs/design-system.md, Principles)",
 		(file) => {
 			expect(typedSymbols(readFileSync(join(root, file), "utf8"))).toEqual([]);
+		},
+	);
+
+	/** Glyphs off the icon scale that hold another role, by file. */
+	const OFF_SCALE_ROLES: Record<string, readonly string[]> = {
+		// The graph's ref pill sets its label at the caption step and lays out
+		// its width from ICON_WIDTH in src/lib/graph-constants.ts, so its glyph
+		// moves with that layout, not with the scale.
+		"components/CommitGraph.svelte": [
+			"<RefIcon size={10}>",
+			"<HoverIcon size={10}>",
+		],
+	};
+
+	it.each(components)(
+		"%s draws its glyphs at 12, 14 or 16 with lucide's own stroke (docs/design-system.md, Principles)",
+		(file) => {
+			const allowed = OFF_SCALE_ROLES[file] ?? [];
+
+			const offences = offScaleGlyphs(
+				readFileSync(join(root, file), "utf8"),
+			).filter((offence) => !allowed.some((role) => offence.startsWith(role)));
+
+			expect(offences).toEqual([]);
 		},
 	);
 
@@ -1239,6 +1730,13 @@ describe("markup classes", () => {
 		"%s turns the app's spinner rather than keying a spin of its own (docs/design-system.md, Principles)",
 		(file) => {
 			expect(spinningKeyframes(stripped(join(root, file)))).toEqual([]);
+		},
+	);
+
+	it.each(components)(
+		"%s greys a disabled control rather than fading it (docs/design-system.md, Principles)",
+		(file) => {
+			expect(disabledFades(join(root, file))).toEqual([]);
 		},
 	);
 

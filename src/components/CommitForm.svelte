@@ -318,7 +318,7 @@ function submitOnClick(e: MouseEvent) {
 	{/if}
 {/snippet}
 
-<div class="flex flex-col shrink-0">
+<div class="flex flex-col shrink-0 gap-2 p-2">
 	<TabStrip aria-label="Commit mode">
 		{#each [
 			["commit", "Commit"],
@@ -335,7 +335,7 @@ function submitOnClick(e: MouseEvent) {
 		{/each}
 	</TabStrip>
 
-	<div class="p-2 flex flex-col gap-2">
+	<div class="flex flex-col gap-2">
 		<TextField
 			data-testid="commit-form-subject"
 			size="lg"

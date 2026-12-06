@@ -441,3 +441,11 @@ the catalog gains its TextField, TextArea and Settings sections, the color grid 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-06
+
+Hover, selection and pressed draw in neutral greys with the accent kept off them; strip tabs are segmented; disabled controls grey instead of fading; busy buttons keep full color; the toast is raised; icons follow the 12/14/16 scale; no one-edge state bars. Accepted by João 2026-12-06.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
