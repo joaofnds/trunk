@@ -398,7 +398,12 @@ check("a title's text in its field", "var(--color-text-strong)", "var(--color-bg
 check("placeholder in a field", "var(--color-text-muted)", "var(--color-bg)");
 check("text in a palette's field", "var(--color-text)", "var(--color-surface-raised)");
 check("placeholder in a palette's field", "var(--color-text-muted)", "var(--color-surface-raised)");
-check("focus ring over a read-only field", "var(--color-accent)", "var(--color-bg)", { target: 3 });
+// A field nobody can type in fills with --color-muted-bg, which lets the surface
+// under it through, so its text is checked on each surface a field sits on.
+for (const surface of ["bg", "surface", "surface-raised"]) {
+	check(`text in a read-only field on ${surface}`, "var(--color-text)", `var(--color-${surface})`, { layers: ["var(--color-muted-bg)"] });
+	check(`focus ring over a read-only field on ${surface}`, "var(--color-accent)", `var(--color-${surface})`, { layers: ["var(--color-muted-bg)"], target: 3 });
+}
 
 section("Rebase DROP row (--opacity-dimmed 0.6 -> 0.8): message AAA, date AA (transient)");
 check("message --fg-1", "var(--fg-1)", "var(--color-selected-row)", { opacity: 0.8 });

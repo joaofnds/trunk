@@ -94,6 +94,19 @@ describe("TextField", () => {
 		expect(field.className).not.toMatch(/opacity/);
 	});
 
+	it.each([
+		["field", {}],
+		["title", { variant: "title" }],
+		["field with a glyph", { leading: glyph }],
+	] as const)(
+		"fills its frame with the muted grey as a %s nobody can type in, disabled or read-only",
+		(_, shape) => {
+			render(TextField, { props: { "aria-label": "Branch", ...shape } });
+
+			expect(screen.getByRole("textbox")).toHaveClass("read-only:bg-muted-bg");
+		},
+	);
+
 	it("hands its other attributes and events to the input", () => {
 		const keys: string[] = [];
 		render(TextField, {
@@ -203,6 +216,7 @@ describe("TextField", () => {
 			const field = screen.getByRole("textbox");
 			expect(field).toHaveClass("bg-transparent", "focus:outline-hidden");
 			expect(field).not.toHaveClass("shadow-field");
+			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 			expect(field).not.toHaveClass("text-callout");
 		});
 	});

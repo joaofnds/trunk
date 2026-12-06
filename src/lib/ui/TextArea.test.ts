@@ -72,6 +72,12 @@ describe("TextArea", () => {
 		expect(field.className).not.toMatch(/opacity/);
 	});
 
+	it("fills its frame with the muted grey when nobody can type in it, disabled or read-only", () => {
+		render(TextArea, { props: { "aria-label": "Body" } });
+
+		expect(screen.getByRole("textbox")).toHaveClass("read-only:bg-muted-bg");
+	});
+
 	it("is the box its caller lays out, with no wrapper around it", () => {
 		const { container } = render(TextArea, { props: { "aria-label": "Body" } });
 
@@ -167,6 +173,7 @@ describe("TextArea", () => {
 				"focus:outline-hidden",
 			);
 			expect(field).not.toHaveClass("shadow-field");
+			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 			expect(field).not.toHaveClass("text-callout");
 		});
 	});
@@ -189,6 +196,7 @@ describe("TextArea", () => {
 			const field = screen.getByRole("textbox");
 			expect(field).toHaveClass("bg-transparent", "resize-none");
 			expect(field).not.toHaveClass("shadow-field");
+			expect(field).not.toHaveClass("read-only:bg-muted-bg");
 		});
 
 		it("takes its face, size and leading from the pane it fills", () => {

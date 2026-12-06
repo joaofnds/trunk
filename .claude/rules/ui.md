@@ -48,13 +48,18 @@ Svelte or CSS file open, so a change there is a change here.
   its edge. `src/markup-classes.test.ts` fails a one-sided inset shadow or
   border in a state color outside the rails it names.
 - Grey a disabled control's text with the disabled text color and keep its
-  frame plain, and give one that is filled at rest the muted fill, as `Button`,
-  `Tag` and `TextField` do. A disabled `Tab` keeps its look and drops only the
-  pointer cursor, so the strip holds still. Never fade a control with opacity,
-  because a faded control keeps its hue and still reads as one to press.
-  `src/markup-classes.test.ts` fails a `disabled:` opacity class. Hold a control
-  whose work is under way with `busy`, never `disabled`, since `Button`'s
-  `busy` keeps its full color and its focus while it turns the spinner.
+  frame plain, and give one that is filled at rest the muted fill, as `Button`
+  and `Tag` do. Give a framed text field nobody can type in, disabled or
+  read-only, the muted fill in place of the page color inside the same frame,
+  as the framed variants of `TextField` and `TextArea` do, because a frame of
+  the page color is what says a field takes typing. A read-only field keeps its
+  text color, since its text is there to read and copy. A disabled `Tab` keeps
+  its look and drops only the pointer cursor, so the strip holds still. Never
+  fade a control with opacity, because a faded control keeps its hue and still
+  reads as one to press. `src/markup-classes.test.ts` fails a `disabled:`
+  opacity class. Hold a control whose work is under way with `busy`, never
+  `disabled`, since `Button`'s `busy` keeps its full color and its focus while
+  it turns the spinner.
 - Draw no ring on a field the user types into, because the browser rings a text
   field on a click too and keeps the ring while the user types. Its caret, in
   the text color, marks the focus, and its frame steps up to
