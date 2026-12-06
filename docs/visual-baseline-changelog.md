@@ -449,3 +449,11 @@ Hover, selection and pressed draw in neutral greys with the accent kept off them
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-06
+
+Read-only TextField sample joins the field samples; new Progress, folds and popovers section; the pull menu sample is drawn with the shared Popover. Accepted by João 2026-12-06.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
