@@ -350,6 +350,76 @@ describe("CommentEditor", () => {
 		});
 	});
 
+	describe("while its comment is being saved", () => {
+		function renderSaving() {
+			const props = {
+				text: "looks good",
+				label: "Comment",
+				placeholder: "Leave a comment",
+				submitLabel: "Comment",
+				submitDisabled: false,
+				busy: false,
+				onsubmit: () => {},
+				onhold: () => {},
+				oncancel: () => {},
+			};
+			const { rerender } = render(CommentEditor, { props });
+			const saving = () =>
+				rerender({ ...props, submitDisabled: true, busy: true });
+			return { saving };
+		}
+
+		it("shows the pressed submit as busy and the batch as unavailable", async () => {
+			const { saving } = renderSaving();
+
+			await fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+			await saving();
+
+			const submit = screen.getByRole("button", { name: "Comment" });
+			expect(submit).toHaveAttribute("aria-busy", "true");
+			expect(submit).toBeEnabled();
+			expect(
+				screen.getByRole("button", { name: "Start a batch" }),
+			).toBeDisabled();
+		});
+
+		it("shows the pressed batch as busy and submit as unavailable", async () => {
+			const { saving } = renderSaving();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Start a batch" }),
+			);
+			await saving();
+
+			const batch = screen.getByRole("button", { name: "Start a batch" });
+			expect(batch).toHaveAttribute("aria-busy", "true");
+			expect(batch).toBeEnabled();
+			expect(screen.getByRole("button", { name: "Comment" })).toBeDisabled();
+		});
+
+		it("shows submit as busy when the save began before it was shown", async () => {
+			const { saving } = renderSaving();
+
+			await saving();
+
+			expect(screen.getByRole("button", { name: "Comment" })).toHaveAttribute(
+				"aria-busy",
+				"true",
+			);
+		});
+
+		it("holds the text still and keeps it readable", async () => {
+			const { saving } = renderSaving();
+
+			await saving();
+
+			const field = screen.getByRole("textbox", { name: "Comment" });
+			expect(field).toHaveAttribute("readonly");
+			expect(field).toBeEnabled();
+			expect(field).toHaveValue("looks good");
+		});
+	});
+
 	describe("when Escape is pressed", () => {
 		it("hands it to the host", async () => {
 			const escaped: string[] = [];

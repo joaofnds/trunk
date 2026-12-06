@@ -513,7 +513,7 @@ describe("ReviewPanel", () => {
 			await fireEvent.click(saveButton);
 			await tick();
 
-			expect(saveButton).toBeDisabled();
+			expect(saveButton).toHaveAttribute("aria-busy", "true");
 			await fireEvent.click(saveButton);
 			expect(
 				calledCommands().filter((command) => command === "add_commit_thread"),

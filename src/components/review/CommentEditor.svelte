@@ -27,6 +27,8 @@ interface Props {
 	placeholder: string;
 	submitLabel: string;
 	submitDisabled: boolean;
+	/** The comment is being saved: the action that was pressed, submit when
+	 *  none was, turns its spinner and the text holds still. */
 	busy?: boolean;
 	onsubmit: () => void;
 	/** Holds the comment in a new batch rather than sending it, offered beside
@@ -69,6 +71,9 @@ let {
 }: Props = $props();
 
 let field = $state<HTMLTextAreaElement | null>(null);
+let pressed = $state<"submit" | "hold">("submit");
+const submitRunning = $derived(busy && pressed === "submit");
+const holdRunning = $derived(busy && pressed === "hold");
 let previewPane = $state<HTMLElement | null>(null);
 let focused = $state(false);
 let preview = $state.raw<{ text: string; html: Markup | null } | null>(null);
@@ -97,6 +102,16 @@ export function focusForWriting() {
 			preview = null;
 		});
 	focus();
+}
+
+function submit() {
+	pressed = "submit";
+	onsubmit();
+}
+
+function hold() {
+	pressed = "hold";
+	onhold?.();
 }
 
 function cancel() {
@@ -192,7 +207,7 @@ function onkeydown(event: KeyboardEvent) {
 
 	if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
 		event.preventDefault();
-		if (!submitDisabled) onsubmit();
+		if (!submitDisabled && !busy) submit();
 		return;
 	}
 
@@ -270,7 +285,7 @@ function onpaste(event: ClipboardEvent) {
 			aria-label={label}
 			{...fieldHint}
 			{placeholder}
-			disabled={busy}
+			readonly={busy}
 			rows={1}
 			{oninput}
 			{onkeydown}
@@ -308,8 +323,9 @@ function onpaste(event: ClipboardEvent) {
 						size="sm"
 						wrap={inFooter}
 						tabindex={footerTabIndex}
-						disabled={submitDisabled}
-						onclick={onhold}
+						busy={holdRunning}
+						disabled={!holdRunning && (submitDisabled || busy)}
+						onclick={hold}
 						>Start a batch</Button
 					>
 				{/if}
@@ -319,8 +335,9 @@ function onpaste(event: ClipboardEvent) {
 					wrap={inFooter}
 					tabindex={footerTabIndex}
 					data-testid="comment-submit"
-					disabled={submitDisabled}
-					onclick={onsubmit}
+					busy={submitRunning}
+					disabled={!submitRunning && (submitDisabled || busy)}
+					onclick={submit}
 					>{submitLabel}</Button
 				>
 			</span>

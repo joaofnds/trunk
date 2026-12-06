@@ -632,7 +632,7 @@ describe("CommentComposer", () => {
 		expect(onclose).toHaveBeenCalledTimes(1);
 	});
 
-	it("keeps a pending submit disabled when the composer remounts", async () => {
+	it("keeps a pending submit busy when the composer remounts", async () => {
 		let releaseSubmit!: () => void;
 		mockedInvoke.mockImplementation((command: string) =>
 			command === "add_thread"
@@ -662,7 +662,10 @@ describe("CommentComposer", () => {
 		expect(session.submitting).toBe(true);
 		view.unmount();
 		view = render(CommentComposer, { props });
-		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Add comment" })).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
 
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
 		expect(
