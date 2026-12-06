@@ -278,18 +278,23 @@ fn spawn_with(
 /// What the loop compares each cycle's observation against.
 struct Baseline {
     data_version: i64,
-    /// `None` until the store is migrated far enough to carry `store_meta`;
-    /// comparing Options means the table's first appearance counts as change.
-    revision: Option<i64>,
+    revision: i64,
 }
 
 impl Baseline {
     fn read(conn: &Connection) -> Self {
         Self {
             data_version: data_version(conn).unwrap_or(0),
-            revision: super::revision(conn).ok(),
+            revision: revision(conn),
         }
     }
+}
+
+/// The store's revision. A store not yet migrated far enough to carry `store_meta`
+/// has had no revision-bumping write, so it reads as the revision a new store starts
+/// at, and a store created empty announces nothing.
+fn revision(conn: &Connection) -> i64 {
+    super::revision(conn).unwrap_or(0)
 }
 
 fn run(conn: &Connection, baseline: &Baseline, ticker: &impl Ticker, on_change: impl Fn()) {
@@ -319,7 +324,7 @@ fn run(conn: &Connection, baseline: &Baseline, ticker: &impl Ticker, on_change: 
         if current != last_data_version {
             last_data_version = current;
 
-            let revision = super::revision(conn).ok();
+            let revision = revision(conn);
             if revision != last_revision {
                 last_revision = revision;
                 on_change();

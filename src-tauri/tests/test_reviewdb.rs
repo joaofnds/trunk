@@ -1791,6 +1791,29 @@ fn poll_started_before_the_stores_directory_exists_announces_the_first_commit() 
         .expect("the first commit to a store must be announced");
 }
 
+#[test]
+fn poll_stays_silent_when_another_connection_only_creates_the_store() {
+    let ctx = TestContext::builder()
+        .with_file("a.txt", "one")
+        .with_commit("c1")
+        .build();
+    let never_opened = ctx.data_dir().join("on-a-machine-trunk-never-ran-on");
+    let (emitted, changes) = std::sync::mpsc::channel();
+    let (ticker, driver) = reviewdb::poll::ManualTicker::new();
+    let _poll = reviewdb::poll::spawn_ticked(&never_opened, ticker, move || {
+        let _ = emitted.send(());
+    });
+
+    reviewdb::open(&never_opened).unwrap();
+
+    assert!(driver.run_cycle(), "the poll must keep running");
+    assert_eq!(
+        changes.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty),
+        "an empty store holds nothing to read again"
+    );
+}
+
 /// Pins the defect c625d134 fixed: the baseline must be read on the calling
 /// thread, not the spawned one, or a foreign write landing before the spawned
 /// thread is first scheduled is silently never announced. Asserts thread
