@@ -237,6 +237,15 @@ describe("update control", () => {
 
 		expect(screen.queryByRole("region", { name: "Trunk updates" })).toBeNull();
 	});
+	it("turns the app's spinner while it checks", () => {
+		mount({ ...idle, phase: "checking" });
+
+		expect(
+			screen
+				.getByRole("button", { name: "Checking for updates…" })
+				.querySelector(".lucide-loader-circle"),
+		).toHaveClass("animate-spin");
+	});
 	it("opens cancellation controls during download", async () => {
 		const { rerender, actions } = mount({
 			...idle,

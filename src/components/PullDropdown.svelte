@@ -1,7 +1,6 @@
 <script lang="ts">
 import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import { autofetchSummary } from "../lib/autofetch-status.js";
 import { focusInEditable } from "../lib/keyboard.js";
 import { runRemoteOp } from "../lib/remote-op.js";
@@ -142,18 +141,14 @@ $effect(() => {
 		<Button
 			icon
 			joined
-			{disabled}
+			busy={pulling}
+			disabled={disabled && !pulling}
 			onclick={onpull}
 			aria-label="Pull"
-			aria-busy={pulling || undefined}
 			aria-describedby={remoteState.autofetch ? statusId : undefined}
 			tooltip={pullTooltip}
 		>
-			{#if pulling}
-				<LoaderCircle size={14} class="animate-spin" />
-			{:else}
-				<ArrowDown size={14} />
-			{/if}
+			<ArrowDown size={14} />
 		</Button>
 		<!-- Narrower than the button it hangs off: this is that button's menu,
 		     not a peer of it. -->

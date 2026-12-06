@@ -467,7 +467,9 @@ describe("App", () => {
 		const pull = await waitFor(() => getByLabelText("Pull"));
 		await waitFor(() => expect(pull).not.toBeDisabled());
 		pull.click();
-		await waitFor(() => expect(getByLabelText("Pull")).toBeDisabled());
+		await waitFor(() =>
+			expect(getByLabelText("Pull")).toHaveAttribute("aria-busy", "true"),
+		);
 
 		window.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "r", metaKey: true }),
@@ -476,7 +478,10 @@ describe("App", () => {
 		entry.click();
 
 		await waitFor(() => expect(graphPathsRequested()).toContain(REPO_B));
-		await waitFor(() => expect(getByLabelText("Pull")).not.toBeDisabled());
+		await waitFor(() =>
+			expect(getByLabelText("Pull")).not.toHaveAttribute("aria-busy"),
+		);
+		expect(getByLabelText("Pull")).not.toBeDisabled();
 		expect(getByLabelText("Push")).not.toBeDisabled();
 	});
 });

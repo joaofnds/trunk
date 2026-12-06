@@ -4,7 +4,6 @@ import ArchiveRestore from "@lucide/svelte/icons/archive-restore";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
 import GitBranch from "@lucide/svelte/icons/git-branch";
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import Redo2 from "@lucide/svelte/icons/redo-2";
 import Undo2 from "@lucide/svelte/icons/undo-2";
@@ -475,17 +474,13 @@ async function handleBranchCreate(values: Record<string, string>) {
 		/>
 		<Button
 			icon
-			disabled={remoteState.isRunning}
+			busy={pushing}
+			disabled={remoteState.isRunning && !pushing}
 			onclick={handlePush}
 			aria-label="Push"
-			aria-busy={pushing || undefined}
 			tooltip={pushing ? "Pushing…" : "Push"}
 		>
-			{#if pushing}
-				<LoaderCircle size={14} class="animate-spin" />
-			{:else}
-				<ArrowUp size={14} />
-			{/if}
+			<ArrowUp size={14} />
 		</Button>
 	</div>
 

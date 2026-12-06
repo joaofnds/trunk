@@ -143,6 +143,67 @@ describe("Button", () => {
 		expect(screen.getByRole("button")).toBeDisabled();
 	});
 
+	describe("when busy", () => {
+		it("says it is busy and unavailable while its element stays enabled", () => {
+			render(Button, { props: { busy: true, children: label } });
+
+			const button = screen.getByRole("button");
+			expect(button).toHaveAttribute("aria-busy", "true");
+			expect(button).toHaveAttribute("aria-disabled", "true");
+			expect(button).toBeEnabled();
+		});
+
+		it("ignores a press", async () => {
+			const clicks: MouseEvent[] = [];
+			render(Button, {
+				props: {
+					busy: true,
+					onclick: (event) => clicks.push(event),
+					children: label,
+				},
+			});
+
+			await fireEvent.click(screen.getByRole("button"));
+
+			expect(clicks).toEqual([]);
+		});
+
+		it("turns the app's spinner in place of an icon button's glyph", () => {
+			render(Button, {
+				props: {
+					busy: true,
+					icon: true,
+					"aria-label": "Push",
+					children: label,
+				},
+			});
+
+			const button = screen.getByRole("button", { name: "Push" });
+			expect(button.querySelector(".lucide-loader-circle")).toHaveClass(
+				"animate-spin",
+			);
+			expect(button).not.toHaveTextContent("Save");
+		});
+
+		it("leads a text button's label with the spinner", () => {
+			render(Button, { props: { busy: true, children: label } });
+
+			const button = screen.getByRole("button", { name: "Save" });
+			expect(button.firstElementChild).toHaveClass("lucide-loader-circle");
+		});
+
+		it("keeps its variant's paint, with the progress cursor", () => {
+			render(Button, {
+				props: { busy: true, variant: "primary", children: label },
+			});
+
+			expect(screen.getByRole("button")).toHaveClass(
+				"bg-accent",
+				"cursor-progress",
+			);
+		});
+	});
+
 	it("shows its tooltip after the hover delay", async () => {
 		vi.useFakeTimers();
 		render(Button, { props: { tooltip: "Undo", children: label } });

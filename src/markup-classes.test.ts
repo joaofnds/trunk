@@ -445,6 +445,18 @@ function typedSymbols(source: string): string[] {
 	});
 }
 
+const KEYFRAMES = /@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g;
+const TURNS = /\brotate\b/;
+
+/** The keyframes a stylesheet declares that turn something. Work under way
+ *  turns the app's one spinner, `animate-spin` from `src/app.css`, so a second
+ *  spin is a second look for the same state. */
+function spinningKeyframes(css: string): string[] {
+	return [...css.matchAll(KEYFRAMES)]
+		.filter(([, , body]) => TURNS.test(body))
+		.map(([, name]) => name);
+}
+
 /** What a primitive draws on its own element: its type, its colors, its fill,
  *  its frame and its ring. Placing, sizing and insetting the element stays
  *  with the caller. */
@@ -1191,10 +1203,42 @@ describe("markup classes", () => {
 		expect(typedSymbols(source)).toEqual([]);
 	});
 
+	it.each([
+		[
+			"<style>\n@keyframes turn {\n\tto {\n\t\ttransform: rotate(360deg);\n\t}\n}\n</style>",
+			["turn"],
+		],
+		[
+			"@keyframes whirl { from { rotate: 0deg; } to { rotate: 1turn; } }",
+			["whirl"],
+		],
+	])("finds the spin a stylesheet keys in %s", (source, offences) => {
+		expect(spinningKeyframes(source)).toEqual(offences);
+	});
+
+	it("leaves keyframes that fade rather than turn", () => {
+		const flash =
+			"@keyframes flash {\n\t0% {\n\t\tbackground-color: var(--color-hunk-flash);\n\t}\n}";
+
+		expect(spinningKeyframes(flash)).toEqual([]);
+	});
+
 	it.each(components)(
 		"%s draws an icon from lucide, never a symbol typed as text (docs/design-system.md, Principles)",
 		(file) => {
 			expect(typedSymbols(readFileSync(join(root, file), "utf8"))).toEqual([]);
+		},
+	);
+
+	it.each([
+		...components,
+		...files(root, ".css")
+			.map((file) => relative(root, file))
+			.filter((file) => file !== "app.css"),
+	])(
+		"%s turns the app's spinner rather than keying a spin of its own (docs/design-system.md, Principles)",
+		(file) => {
+			expect(spinningKeyframes(stripped(join(root, file)))).toEqual([]);
 		},
 	);
 

@@ -110,7 +110,7 @@ describe("Toolbar", () => {
 		["pull", "Pull", "Push"],
 		["fetch", "Pull", "Push"],
 	] as const)(
-		"marks the button of a running %s busy, and only that one",
+		"marks the button of a running %s busy and holds the other one disabled",
 		(op, busy, idle) => {
 			const remoteState = makeRemoteState();
 			remoteState.isRunning = true;
@@ -132,6 +132,7 @@ describe("Toolbar", () => {
 			expect(screen.getByRole("button", { name: idle })).not.toHaveAttribute(
 				"aria-busy",
 			);
+			expect(screen.getByRole("button", { name: idle })).toBeDisabled();
 		},
 	);
 
@@ -266,25 +267,6 @@ describe("Toolbar", () => {
 		await waitFor(() => expect(scheduler.pending).toBe(1));
 		scheduler.advanceBy(200);
 		await waitFor(() => expect(undoReads).toBe(2));
-	});
-
-	it("disables Pull and Push when remote operation is running", () => {
-		const remoteState = makeRemoteState();
-		remoteState.isRunning = true;
-
-		render(Toolbar, {
-			props: {
-				repoPath: "/test/repo",
-				remoteState,
-				shownHeadOid: null,
-				reviewActive: false,
-			},
-		});
-
-		const pullBtn = screen.getByRole("button", { name: "Pull" });
-		const pushBtn = screen.getByRole("button", { name: "Push" });
-		expect(pullBtn).toBeDisabled();
-		expect(pushBtn).toBeDisabled();
 	});
 
 	it("disables Redo when redo stack is empty", () => {

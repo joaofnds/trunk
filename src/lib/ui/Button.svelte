@@ -14,6 +14,7 @@ export type ButtonSize = "xs" | "sm" | "base" | "md" | "lg";
 </script>
 
 <script lang="ts">
+import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import type { HTMLButtonAttributes } from "svelte/elements";
 import { tooltip as attachTooltip } from "../tooltip.js";
 
@@ -30,6 +31,9 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	wrap?: boolean;
 	/** The visual tooltip from `$lib/tooltip`, under the trigger after its delay. */
 	tooltip?: string;
+	/** Its action is under way: it keeps its look, turns the app's spinner in
+	 *  place of its glyph, or before its label, and ignores presses. */
+	busy?: boolean;
 };
 
 let {
@@ -39,13 +43,15 @@ let {
 	joined = false,
 	wrap = false,
 	tooltip,
+	busy = false,
 	type = "button",
+	onclick,
 	children,
 	...rest
 }: Props = $props();
 
 const BASE =
-	"relative inline-flex shrink-0 select-none items-center justify-center cursor-pointer " +
+	"relative inline-flex shrink-0 select-none items-center justify-center " +
 	"transition-colors motion-reduce:transition-none " +
 	"disabled:pointer-events-none disabled:opacity-50 " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
@@ -97,6 +103,17 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 
 const wrapsText = $derived(wrap && !icon && !joined);
 
+/* A busy button stays enabled so it keeps its look and its focus, and a press
+   on it, a form's submit included, does nothing. */
+function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+	if (busy) {
+		event.preventDefault();
+		return;
+	}
+
+	onclick?.(event);
+}
+
 function optionalTooltip(node: HTMLElement, text: string | undefined) {
 	if (text === undefined) return;
 	return attachTooltip(node, text);
@@ -114,9 +131,18 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 			? "max-w-full whitespace-normal wrap-anywhere"
 			: "whitespace-nowrap",
 		icon ? ICON_WIDTHS[size] : SIZES[size],
+		busy ? "cursor-progress" : "cursor-pointer",
 	]}
 	use:optionalTooltip={tooltip}
+	aria-busy={busy || undefined}
+	aria-disabled={busy || undefined}
 	{...rest}
+	onclick={press}
 >
-	{@render children?.()}
+	{#if busy}
+		<LoaderCircle size={14} class="shrink-0 animate-spin" />
+	{/if}
+	{#if !(busy && icon)}
+		{@render children?.()}
+	{/if}
 </button>

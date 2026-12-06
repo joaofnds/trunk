@@ -1,5 +1,6 @@
 <script lang="ts">
 import Download from "@lucide/svelte/icons/download";
+import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import RotateCw from "@lucide/svelte/icons/rotate-cw";
 import { type Snippet, tick } from "svelte";
@@ -219,8 +220,10 @@ $effect(() => {
 				<Download size={14} />
 			{:else if ready}
 				<RotateCw size={14} />
+			{:else if checking}
+				<LoaderCircle size={14} class="animate-spin" />
 			{:else}
-				<span class:checking><RefreshCw size={14} /></span>
+				<RefreshCw size={14} />
 			{/if}
 		</span>
 	</Button>
@@ -230,18 +233,3 @@ $effect(() => {
 		{@render children(close)}
 	</div>
 {/if}
-<style>
-.checking {
-	animation: update-check-spin 1s linear infinite;
-}
-@keyframes update-check-spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.checking {
-		animation: none;
-	}
-}
-</style>
