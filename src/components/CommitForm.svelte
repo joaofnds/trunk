@@ -80,13 +80,6 @@ let counterVisible = $derived(getSubject().length >= 60);
 let subjectOverLimit = $derived(getSubject().length > 72);
 
 let buttonLabel = $derived.by(() => {
-	if (session.committing) {
-		return session.mode === "commit"
-			? "Committing..."
-			: session.mode === "amend"
-				? "Amending..."
-				: "Stashing...";
-	}
 	if (showStagedCount && session.mode === "commit") {
 		return `Commit ${stagedCount} staged ${stagedCount === 1 ? "file" : "files"}`;
 	}
@@ -373,7 +366,7 @@ function submitOnClick(e: MouseEvent) {
 				variant="primary"
 				data-testid="commit-form-submit"
 				onclick={submitOnClick}
-				disabled={session.committing ||
+				busy={session.committing ||
 					(session.mode === "stash" && isStashing(repoPath))}
 			>
 				{buttonLabel}

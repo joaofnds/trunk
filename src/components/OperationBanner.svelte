@@ -26,7 +26,7 @@ interface Props {
 
 let { info, repoPath, resolved, onaction, onopenmessageeditor }: Props =
 	$props();
-let loading = $state(false);
+let running = $state<"continue" | "abort" | null>(null);
 
 let isMerge = $derived(info.op_type === "Merge");
 let isRevert = $derived(info.op_type === "Revert");
@@ -52,7 +52,7 @@ interface Continuation {
 // commit and leaves the operation recoverable (D-02).
 async function continueOperation(continuation: Continuation) {
 	const { command, noun, completed, editorTitle } = continuation;
-	loading = true;
+	running = "continue";
 	try {
 		let conclusion = await safeInvoke<Conclusion>(command, {
 			path: repoPath,
@@ -81,7 +81,7 @@ async function continueOperation(continuation: Continuation) {
 		if (isTrunkError(e) && e.code === "conflict_state") return;
 		reportErrorToast(e, "Continue failed");
 	} finally {
-		loading = false;
+		running = null;
 		onaction?.();
 	}
 }
@@ -114,14 +114,14 @@ async function handleCherryPickAbort() {
 		},
 	);
 	if (!confirmed) return;
-	loading = true;
+	running = "abort";
 	try {
 		await safeInvoke("cherry_pick_abort", { path: repoPath });
 		showToast("Cherry-pick aborted", "success");
 	} catch (e) {
 		reportErrorToast(e, "Abort failed");
 	} finally {
-		loading = false;
+		running = null;
 		onaction?.();
 	}
 }
@@ -132,14 +132,14 @@ async function handleRevertAbort() {
 		{ title: "Abort Revert", kind: "warning", okLabel: "Abort Revert" },
 	);
 	if (!confirmed) return;
-	loading = true;
+	running = "abort";
 	try {
 		await safeInvoke("revert_abort", { path: repoPath });
 		showToast("Revert aborted", "success");
 	} catch (e) {
 		reportErrorToast(e, "Abort failed");
 	} finally {
-		loading = false;
+		running = null;
 		onaction?.();
 	}
 }
@@ -189,14 +189,16 @@ async function handleRevertAbort() {
 				size="sm"
 				variant="success"
 				onclick={handleCherryPickContinue}
-				disabled={loading || !resolved}
+				busy={running === "continue"}
+				disabled={!resolved || running === "abort"}
 				>Continue</Button
 			>
 			<Button
 				size="sm"
 				variant="danger"
 				onclick={handleCherryPickAbort}
-				disabled={loading}
+				busy={running === "abort"}
+				disabled={running === "continue"}
 				>Abort</Button
 			>
 		</div>
@@ -207,14 +209,16 @@ async function handleRevertAbort() {
 				size="sm"
 				variant="success"
 				onclick={handleRevertContinue}
-				disabled={loading || !resolved}
+				busy={running === "continue"}
+				disabled={!resolved || running === "abort"}
 				>Continue</Button
 			>
 			<Button
 				size="sm"
 				variant="danger"
 				onclick={handleRevertAbort}
-				disabled={loading}
+				busy={running === "abort"}
+				disabled={running === "continue"}
 				>Abort</Button
 			>
 		</div>

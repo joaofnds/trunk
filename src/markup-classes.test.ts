@@ -549,6 +549,27 @@ function handDrawnFolds(source: string): string[] {
 		.map((block) => `{#if} at line ${lineOf(source, block)}`);
 }
 
+/** A label that says its work is under way, as "Committing..." or "Pulling…". */
+const UNDER_WAY = /\b[A-Z][a-z]*ing(?:\.\.\.|…)/;
+
+/** Every `Button` whose label says its work is under way, each with its line.
+ *  A button holds its running work with `busy`, which keeps its own label,
+ *  color and focus and turns the spinner, where a swapped label is the sign of
+ *  a button disabled while it works. */
+function underWayLabels(source: string): string[] {
+	const ast = parse(source, { modern: true });
+
+	return descendants(ast.fragment, "Component")
+		.map((node) => node as Node & AST.Component)
+		.filter((button) => button.name === "Button")
+		.filter((button) =>
+			button.fragment.nodes.some((child) =>
+				UNDER_WAY.test(source.slice(child.start, child.end)),
+			),
+		)
+		.map((button) => `Button at line ${lineOf(source, button)}`);
+}
+
 /** The shadows that raise a surface over the app: the utilities and the
  *  tokens behind them. */
 const RAISED_SHADOW =
@@ -1879,6 +1900,27 @@ describe("markup classes", () => {
 		"%s turns the app's spinner rather than keying a spin of its own (docs/design-system.md, Principles)",
 		(file) => {
 			expect(spinningKeyframes(stripped(join(root, file)))).toEqual([]);
+		},
+	);
+
+	it("finds a Button whose label says its work is under way", () => {
+		expect(
+			underWayLabels('<Button>\n{saving ? "Saving…" : "Save"}\n</Button>'),
+		).toEqual(["Button at line 1"]);
+	});
+
+	it("leaves a Button whose label names a dialog it opens", () => {
+		expect(
+			underWayLabels('<Button>{review ? "Review and Save…" : "Save"}</Button>'),
+		).toEqual([]);
+	});
+
+	it.each(components)(
+		"%s holds a running button with busy rather than swapping its label (docs/design-system.md, Principles)",
+		(file) => {
+			expect(underWayLabels(readFileSync(join(root, file), "utf8"))).toEqual(
+				[],
+			);
 		},
 	);
 

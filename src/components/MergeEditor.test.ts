@@ -591,6 +591,36 @@ describe("MergeEditor", () => {
 		expect(reset).toBeEnabled();
 	});
 
+	it("shows Save and Mark Resolved as busy under its own label while it stages", async () => {
+		const pending = Promise.withResolvers<void>();
+		mockInvoke.mockImplementation((cmd) =>
+			cmd === "get_merge_sides"
+				? Promise.resolve(MERGE_SIDES)
+				: pending.promise,
+		);
+		render(MergeEditor, {
+			props: {
+				repoPath: "/r",
+				filePath: "a",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+		await screen.findByRole("textbox", { name: "Merge output" });
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Take All Current" }),
+		);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Save and Mark Resolved" }),
+		);
+
+		const save = screen.getByRole("button", { name: "Save and Mark Resolved" });
+		expect(save).toHaveAttribute("aria-busy", "true");
+		expect(save).toBeEnabled();
+		pending.resolve();
+	});
+
 	it("reopens and stages the edited draft after the working write succeeded alone", async () => {
 		let firstSave = true;
 		mockInvoke.mockImplementation((cmd, args) => {

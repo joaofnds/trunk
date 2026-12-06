@@ -359,7 +359,8 @@ let chooserRegion = $derived.by(() => {
 	const focused = conflictIndices[focusedConflictIdx];
 	return (seams.find((seam) => seam.region === focused) ?? seams[0])?.region;
 });
-let canSave = $derived(!saving && (manualEdit || unresolved === 0));
+let resolvedOutput = $derived(manualEdit || unresolved === 0);
+let canSave = $derived(!saving && resolvedOutput);
 let editorRoot = $state<HTMLElement>();
 
 let aligned = $derived.by(() => {
@@ -1496,7 +1497,8 @@ registerUpdateBlocker(
 						size="sm"
 						variant="success"
 						onclick={handleSaveAndResolve}
-						disabled={!canSave}
+						busy={saving}
+						disabled={!resolvedOutput}
 						aria-keyshortcuts={onMac() ? "Meta+Enter" : "Control+Enter"}
 						>{needsReview
 							? "Review and Save…"

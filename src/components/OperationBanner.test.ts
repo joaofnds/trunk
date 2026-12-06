@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { Conclusion, OperationInfo } from "../lib/types";
 import OperationBanner from "./OperationBanner.svelte";
@@ -493,5 +493,58 @@ describe("OperationBanner cherry-pick recovery", () => {
 			]);
 		});
 		expect(onopenmessageeditor).not.toHaveBeenCalled();
+	});
+});
+
+describe("OperationBanner while an action runs", () => {
+	const mockInvoke = vi.mocked(invoke);
+	let release = () => {};
+
+	beforeEach(() => {
+		mockInvoke.mockReset();
+		vi.mocked(ask).mockReset();
+		vi.mocked(ask).mockResolvedValue(true);
+	});
+
+	afterEach(() => {
+		release();
+	});
+
+	describe.each([
+		{ op_type: "CherryPick", command: "cherry_pick" },
+		{ op_type: "Revert", command: "revert" },
+	] as const)("for a $op_type", ({ op_type, command }) => {
+		it.each([
+			{ running: "Continue", held: "Abort", cmd: `${command}_continue` },
+			{ running: "Abort", held: "Continue", cmd: `${command}_abort` },
+		])(
+			"shows $running as busy under its own label and holds $held",
+			async ({ running, held, cmd }) => {
+				mockInvoke.mockImplementation((name: string) =>
+					name === cmd
+						? new Promise((resolve) => {
+								release = () => resolve("committed");
+							})
+						: Promise.resolve(undefined),
+				);
+				render(OperationBanner, {
+					props: {
+						info: makeInfo({ op_type }),
+						repoPath: "/repo",
+						resolved: true,
+					},
+				});
+
+				await fireEvent.click(screen.getByRole("button", { name: running }));
+				await waitFor(() =>
+					expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
+				);
+
+				const pressed = screen.getByRole("button", { name: running });
+				expect(pressed).toHaveAttribute("aria-busy", "true");
+				expect(pressed).toBeEnabled();
+				expect(screen.getByRole("button", { name: held })).toBeDisabled();
+			},
+		);
 	});
 });

@@ -964,7 +964,7 @@ async function resolveFiles(filePaths: string[]) {
 	});
 }
 
-let mergeLoading = $state(false);
+let mergeRunning = $state<"continue" | "abort" | null>(null);
 
 // Route the merge-continue commit through the single host-owned MessageEditor.
 // The default comes verbatim from git's MERGE_MSG (MSG-04 — never constructed in
@@ -972,7 +972,7 @@ let mergeLoading = $state(false);
 // in-progress merge stays visible and recoverable, so this button is also the
 // clean-merge retry affordance).
 async function runMergeContinue() {
-	mergeLoading = true;
+	mergeRunning = "continue";
 	try {
 		const def = await safeInvoke<string | null>("get_merge_message", {
 			path: repoPath,
@@ -984,7 +984,7 @@ async function runMergeContinue() {
 	} catch (e) {
 		reportErrorToast(e, "Merge commit failed");
 	} finally {
-		mergeLoading = false;
+		mergeRunning = null;
 		await loadStatus();
 	}
 }
@@ -995,23 +995,23 @@ async function abortMerge() {
 		{ title: "Abort Merge", kind: "warning", okLabel: "Abort Merge" },
 	);
 	if (!confirmed) return;
-	mergeLoading = true;
+	mergeRunning = "abort";
 	try {
 		await safeInvoke("merge_abort", { path: repoPath });
 		showToast("Merge aborted", "success");
 	} catch (e) {
 		reportErrorToast(e, "Abort failed");
 	} finally {
-		mergeLoading = false;
+		mergeRunning = null;
 		await loadStatus();
 	}
 }
 
 // ---------- Rebase-mode actions ----------
-let rebaseLoading = $state(false);
+let rebaseRunning = $state<"continue" | "skip" | "abort" | null>(null);
 
 async function continueRebase() {
-	rebaseLoading = true;
+	rebaseRunning = "continue";
 	try {
 		const msg = rebaseMsgBody.trim()
 			? `${rebaseMsgSummary.trim()}\n\n${rebaseMsgBody.trim()}`
@@ -1031,7 +1031,7 @@ async function continueRebase() {
 			showToast(msg || "Rebase continue failed", "error");
 		}
 	} finally {
-		rebaseLoading = false;
+		rebaseRunning = null;
 		await loadStatus();
 	}
 }
@@ -1046,26 +1046,26 @@ async function abortRebase() {
 		},
 	);
 	if (!confirmed) return;
-	rebaseLoading = true;
+	rebaseRunning = "abort";
 	try {
 		await safeInvoke("rebase_abort", { path: repoPath });
 		showToast("Rebase aborted", "success");
 	} catch (e) {
 		reportErrorToast(e, "Abort failed");
 	} finally {
-		rebaseLoading = false;
+		rebaseRunning = null;
 		await loadStatus();
 	}
 }
 
 async function skipRebase() {
-	rebaseLoading = true;
+	rebaseRunning = "skip";
 	try {
 		await safeInvoke("rebase_skip", { path: repoPath });
 	} catch (e) {
 		reportErrorToast(e, "Skip failed");
 	} finally {
-		rebaseLoading = false;
+		rebaseRunning = null;
 		await loadStatus();
 	}
 }
@@ -1466,7 +1466,9 @@ registerUpdateBlocker(() => {
 						size="lg"
 						variant="success"
 						onclick={continueRebase}
-						disabled={rebaseLoading || !allResolved}
+						busy={rebaseRunning === "continue"}
+						disabled={!allResolved ||
+							(rebaseRunning !== null && rebaseRunning !== "continue")}
 					>
 						Continue Rebase
 					</Button>
@@ -1477,7 +1479,8 @@ registerUpdateBlocker(() => {
 							size="lg"
 							variant="warning"
 							onclick={skipRebase}
-							disabled={rebaseLoading}
+							busy={rebaseRunning === "skip"}
+							disabled={rebaseRunning !== null && rebaseRunning !== "skip"}
 						>
 							Skip
 						</Button>
@@ -1487,7 +1490,8 @@ registerUpdateBlocker(() => {
 							size="lg"
 							variant="danger"
 							onclick={abortRebase}
-							disabled={rebaseLoading}
+							busy={rebaseRunning === "abort"}
+							disabled={rebaseRunning !== null && rebaseRunning !== "abort"}
 						>
 							Abort
 						</Button>
@@ -1504,9 +1508,10 @@ registerUpdateBlocker(() => {
 						size="lg"
 						variant="success"
 						onclick={runMergeContinue}
-						disabled={!allResolved || mergeLoading}
+						busy={mergeRunning === "continue"}
+						disabled={!allResolved || mergeRunning === "abort"}
 					>
-						{mergeLoading ? "Committing..." : "Commit merge"}
+						Commit merge
 					</Button>
 				</div>
 				<div class="grid grow">
@@ -1514,7 +1519,8 @@ registerUpdateBlocker(() => {
 						size="lg"
 						variant="danger"
 						onclick={abortMerge}
-						disabled={mergeLoading}
+						busy={mergeRunning === "abort"}
+						disabled={mergeRunning === "continue"}
 					>
 						Abort Merge
 					</Button>

@@ -1290,6 +1290,18 @@ describe("RebaseEditor", () => {
 			expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
 		});
 
+		it("shows Start Rebase as busy under its own label", async () => {
+			startHeld();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Start Rebase" }),
+			);
+
+			const start = screen.getByRole("button", { name: "Start Rebase" });
+			expect(start).toHaveAttribute("aria-busy", "true");
+			expect(start).toBeEnabled();
+		});
+
 		it("opens no message editor on a row's Enter", async () => {
 			const { container } = startHeld();
 			await fireEvent.click(

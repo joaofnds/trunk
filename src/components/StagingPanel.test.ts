@@ -958,6 +958,52 @@ describe("StagingPanel merge-continue", () => {
 		expect(await screen.findByText("Abort Merge")).toBeInTheDocument();
 	});
 
+	describe.each([
+		{ running: "Commit merge", held: "Abort Merge", cmd: "merge_continue" },
+		{ running: "Abort Merge", held: "Commit merge", cmd: "merge_abort" },
+	])("while $running runs", ({ running, held, cmd }) => {
+		let release = () => {};
+
+		beforeEach(() => {
+			const answer = mockInvoke.getMockImplementation();
+			mockInvoke.mockImplementation((command: string, args) =>
+				command === cmd
+					? new Promise((resolve) => {
+							release = () => resolve(undefined);
+						})
+					: (answer?.(command, args) ?? Promise.resolve(undefined)),
+			);
+			if (cmd.endsWith("_abort")) vi.mocked(ask).mockResolvedValueOnce(true);
+		});
+
+		afterEach(async () => {
+			release();
+			await tick();
+		});
+
+		it(`shows ${running} as busy under its own label and holds ${held}`, async () => {
+			render(StagingPanel, {
+				props: {
+					...noReviewCounts(),
+					repoPath: "/repo",
+					onopenmessageeditor: async () => "edited message",
+				},
+			});
+
+			await fireEvent.click(
+				await screen.findByRole("button", { name: running }),
+			);
+			await waitFor(() =>
+				expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
+			);
+
+			const pressed = screen.getByRole("button", { name: running });
+			expect(pressed).toHaveAttribute("aria-busy", "true");
+			expect(pressed).toBeEnabled();
+			expect(screen.getByRole("button", { name: held })).toBeDisabled();
+		});
+	});
+
 	it("identifies marking conflicts resolved in a narrow pane", async () => {
 		stubLayout({ width: 200, height: 700, replace: true });
 		mockMergeState([
@@ -2127,6 +2173,49 @@ describe("StagingPanel rebase form", () => {
 		await renderRebaseForm();
 
 		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
+	});
+
+	describe.each([
+		{ running: "Continue Rebase", cmd: "rebase_continue" },
+		{ running: "Skip", cmd: "rebase_skip" },
+		{ running: "Abort", cmd: "rebase_abort" },
+	])("while $running runs", ({ running, cmd }) => {
+		let release = () => {};
+
+		beforeEach(() => {
+			const answer = mockInvoke.getMockImplementation();
+			mockInvoke.mockImplementation((command: string, args) =>
+				command === cmd
+					? new Promise((resolve) => {
+							release = () => resolve(undefined);
+						})
+					: (answer?.(command, args) ?? Promise.resolve(undefined)),
+			);
+			if (cmd.endsWith("_abort")) vi.mocked(ask).mockResolvedValueOnce(true);
+		});
+
+		afterEach(async () => {
+			release();
+			await tick();
+		});
+
+		it(`shows ${running} as busy under its own label and holds the others`, async () => {
+			await renderRebaseForm();
+
+			await fireEvent.click(screen.getByRole("button", { name: running }));
+			await waitFor(() =>
+				expect(mockInvoke).toHaveBeenCalledWith(cmd, expect.anything()),
+			);
+
+			const pressed = screen.getByRole("button", { name: running });
+			expect(pressed).toHaveAttribute("aria-busy", "true");
+			expect(pressed).toBeEnabled();
+			for (const other of ["Continue Rebase", "Skip", "Abort"].filter(
+				(name) => name !== running,
+			)) {
+				expect(screen.getByRole("button", { name: other })).toBeDisabled();
+			}
+		});
 	});
 
 	describe("when no branch points at the commit it rebases onto", () => {

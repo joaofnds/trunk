@@ -957,9 +957,10 @@ registerUpdateBlocker(
 			<Button
 				size="sm"
 				variant="success"
-				disabled={!canStart || starting}
+				disabled={!canStart}
+				busy={starting}
 				onclick={handleStartRebase}
-				>{starting ? "Rebasing..." : "Start Rebase"}</Button
+				>Start Rebase</Button
 			>
 		</div>
 	</div>

@@ -558,13 +558,13 @@ describe("CommitForm", () => {
 
 			const elsewhere = saveStash("/repo", "");
 			await tick();
-			const held = submitButton().hasAttribute("disabled");
+			const held = submitButton().getAttribute("aria-busy");
 			finishStash();
 			await elsewhere;
 			await tick();
 
-			expect(held).toBe(true);
-			expect(submitButton()).not.toBeDisabled();
+			expect(held).toBe("true");
+			expect(submitButton()).not.toHaveAttribute("aria-busy");
 		});
 
 		it("keeps body text typed during an in-flight HEAD fetch over the stale prefill", async () => {
@@ -994,9 +994,13 @@ describe("CommitForm", () => {
 				render(CommitForm, { props: { ...defaultProps, session } });
 
 				expect(screen.getByTestId("commit-form-submit")).toHaveTextContent(
-					"Amending...",
+					"Amend",
 				);
-				expect(screen.getByTestId("commit-form-submit")).toBeDisabled();
+				expect(screen.getByTestId("commit-form-submit")).toHaveAttribute(
+					"aria-busy",
+					"true",
+				);
+				expect(screen.getByTestId("commit-form-submit")).toBeEnabled();
 				finishAmend();
 				await waitFor(() =>
 					expect(screen.getByTestId("commit-form-submit")).toHaveTextContent(
