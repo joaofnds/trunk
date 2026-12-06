@@ -9,6 +9,11 @@ static SHELL_PATH: OnceLock<String> = OnceLock::new();
 
 static RESOLVING: Mutex<Option<JoinHandle<&'static str>>> = Mutex::new(None);
 
+/// The login shell a lookup stopped at its deadline is still waiting on. It is taken
+/// before that lookup stops or reaps the shell, so a shell held here has not been
+/// reaped and its process group cannot belong to anything else.
+static ASKED: Mutex<Option<u32>> = Mutex::new(None);
+
 const PATH_BEGIN: &str = "__TRUNK_PATH_BEGIN__";
 const PATH_END: &str = "__TRUNK_PATH_END__";
 
@@ -61,6 +66,23 @@ pub fn wait_for_background() {
     if let Some(resolving) = resolving {
         drop(resolving.join());
     }
+}
+
+/// Stop the login shell a lookup is still waiting on, with everything it started, for
+/// a process that exits at once and so would leave it running.
+pub fn stop_background() {
+    // Held while stopping, so the lookup cannot reap the shell in between.
+    let asking = asked();
+    if let Some(pid) = *asking {
+        crate::remote_ops::RemoteProcess::background(pid).stop();
+    }
+    drop(asking);
+}
+
+fn asked() -> MutexGuard<'static, Option<u32>> {
+    ASKED
+        .lock()
+        .expect("no thread panics while it holds the shell being asked")
 }
 
 fn resolving_in_background() -> MutexGuard<'static, Option<JoinHandle<&'static str>>> {
@@ -130,7 +152,13 @@ fn ask_login_shell(
     if matches!(stopper, Stopper::Deadline) {
         trunk_git::child::lead_own_session(&mut command);
     }
+    // Held across the start, so a stop asked for once the shell is running finds it.
+    let mut asking = asked();
     let mut child = command.spawn().ok()?;
+    if matches!(stopper, Stopper::Deadline) {
+        *asking = Some(child.id());
+    }
+    drop(asking);
 
     let stdout = child.stdout.take().expect("the shell's stdout is piped");
     let (sender, answer) = channel();
@@ -139,9 +167,12 @@ fn ask_login_shell(
         .spawn(move || drop(sender.send(read_marked_path(stdout))));
     let path = reading.ok().and_then(|_| wait(&answer)).flatten();
 
+    let mut asking = asked();
+    asking.take();
     if path.is_none() {
         stop(&mut child, stopper);
     }
+    drop(asking);
     reap(child);
     path
 }
@@ -290,6 +321,31 @@ mod tests {
         let mut rest = Vec::new();
         std::io::Read::read_to_end(&mut held.unwrap(), &mut rest).unwrap();
         assert_eq!(rest, b"");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_login_shell_still_being_asked_is_stopped_with_everything_it_started() {
+        let (_directory, shell) =
+            shell("exec 3>\"$0.alive\"\nsleep 86400 &\necho started >&3\nwait");
+        let alive = format!("{shell}.alive");
+        let fifo = std::ffi::CString::new(alive.as_str()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
+        let opening = std::thread::spawn(move || std::fs::File::open(alive).unwrap());
+        let asking = std::thread::spawn(move || {
+            ask_login_shell(&shell, Stopper::Deadline, |answer| answer.recv().ok())
+        });
+        let mut alive = std::io::BufReader::new(opening.join().unwrap());
+        std::io::BufRead::read_line(&mut alive, &mut String::new()).unwrap();
+
+        stop_background();
+
+        // The shell and its sleep both hold the fifo open, so it reads to its end
+        // only once both have exited.
+        let mut rest = Vec::new();
+        std::io::Read::read_to_end(&mut alive, &mut rest).unwrap();
+        assert_eq!(rest, b"");
+        assert_eq!(asking.join().unwrap(), None);
     }
 
     #[test]

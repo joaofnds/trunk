@@ -26,12 +26,15 @@ impl Signals {
     }
 
     /// End `session` on the first signal, as the end of its input does, and exit at
-    /// once on the second, whatever is still running.
+    /// once on the second, whatever command is still running. The login shell asked
+    /// for the terminal's `PATH` is stopped first, since it leads a session of its
+    /// own and would outlive the server.
     pub fn end(mut self, session: Arc<Session>) {
         tauri::async_runtime::spawn(async move {
             self.next().await;
             session.end();
             self.next().await;
+            crate::shell_env::stop_background();
             std::process::exit(1);
         });
     }

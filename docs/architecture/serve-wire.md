@@ -344,7 +344,7 @@ A second signal exits at once with status 1, for the command that will never fin
 Nothing else bounds the wait: a hook that hangs keeps the server alive.
 
 Before it exits the server waits for the login shell it asked for the terminal's
-`PATH`, so that shell is never left running.
+`PATH`, and a second signal stops that shell instead, so it is never left running.
 
 Exit status 1 otherwise means the server could not start or could not build its
 application, with the reason on standard error.
