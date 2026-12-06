@@ -1854,30 +1854,10 @@ describe("markup classes", () => {
 		},
 	);
 
-	/** Bars that float on the content they act on rather than over the app,
-	 *  each framed its own way, by file. One look for them is undecided, so
-	 *  each keeps the lower shadow until a primitive draws it. */
-	const FLOATING_BARS: Record<string, readonly string[]> = {
-		"components/diff/SelectionComment.svelte": ["var(--shadow-md)"],
-		"components/MergeEditor.svelte": ["shadow-md"],
-		"components/SearchBar.svelte": ["shadow-md"],
-		"prototype/comment-affordance/CommentAffordancePrototype.svelte": [
-			"var(--shadow-md)",
-		],
-	};
-
 	it.each(components.filter((file) => !file.startsWith(PRIMITIVES)))(
-		"%s takes a surface that opens over the app from Popover rather than raising one itself (docs/design-system.md, Primitives)",
+		"%s takes a surface that floats from Popover rather than raising one itself (docs/design-system.md, Primitives)",
 		(file) => {
-			const allowed = FLOATING_BARS[file] ?? [];
-
-			const offences = raisedShadows(
-				readFileSync(join(root, file), "utf8"),
-			).filter(
-				(offence) => !allowed.some((bar) => offence.startsWith(`${bar} `)),
-			);
-
-			expect(offences).toEqual([]);
+			expect(raisedShadows(readFileSync(join(root, file), "utf8"))).toEqual([]);
 		},
 	);
 

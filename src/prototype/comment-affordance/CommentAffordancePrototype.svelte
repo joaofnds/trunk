@@ -17,6 +17,7 @@ import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import Button from "../../lib/ui/Button.svelte";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
+import Popover from "../../lib/ui/Popover.svelte";
 import Tab from "../../lib/ui/Tab.svelte";
 import TabStrip from "../../lib/ui/TabStrip.svelte";
 import { type MockLine, mockLines } from "./mock.js";
@@ -254,14 +255,17 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 				><span class="flex-1 select-text cursor-text">{line.text}</span>
 				{#if variant === "selection" && selectionEnd === i}
 					<span class="selection-action"
-						><Button
-							size="sm"
-							variant="ghost"
-							aria-keyshortcuts="C"
-							onclick={openComposer}
-							><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
-								>C</Keycap
-							></Button
+						><Popover variant="bar"
+							><Button
+								size="sm"
+								variant="ghost"
+								aria-keyshortcuts="C"
+								onclick={openComposer}
+								><MessageSquarePlus
+									size={14}
+									aria-hidden="true"
+								/>Comment<Keycap>C</Keycap></Button
+							></Popover
 						></span
 					>
 				{/if}
@@ -386,10 +390,6 @@ const tracksPointer: Attachment<HTMLElement> = (node) => {
 	bottom: 0;
 	transform: translateY(50%);
 	display: inline-flex;
-	border-radius: var(--radius);
-	background: var(--color-surface-raised);
-	border: 1px solid var(--color-border);
-	box-shadow: var(--shadow-md);
 	font-family: var(--font-sans);
 	user-select: none;
 }

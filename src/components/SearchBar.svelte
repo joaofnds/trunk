@@ -6,6 +6,7 @@ import X from "@lucide/svelte/icons/x";
 import { slide } from "svelte/transition";
 import { motionDuration } from "../lib/motion-duration.js";
 import Button from "../lib/ui/Button.svelte";
+import Popover from "../lib/ui/Popover.svelte";
 import TextField from "../lib/ui/TextField.svelte";
 
 interface Props {
@@ -66,10 +67,12 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 let input = $state<HTMLInputElement | null>(null);
-let bar: HTMLElement;
+// The inline and the floating finder each bind it, so it follows the one shown.
+let bar = $state<HTMLElement>();
 let atBottom = $state(false);
 
 export function avoidCovering(mark: HTMLElement, clip: Element | null) {
+	if (!bar) return;
 	const bounds = bar.getBoundingClientRect();
 	const visible = clip?.getBoundingClientRect() ?? bounds;
 	if (
@@ -95,19 +98,7 @@ function autofocus(node: HTMLElement) {
 }
 </script>
 
-<search
-	bind:this={bar}
-	transition:slide={{ duration: animate ? motionDuration(150) : 0, axis: "y" }}
-	class={[
-		inline
-			? "inline-finder flex-wrap border-b border-border bg-surface"
-			: [
-					atBottom ? "bottom-2" : "top-2",
-					"floating absolute right-2 z-10 bg-surface-chip border border-border-strong rounded shadow-md",
-				],
-		"search-bar flex items-center pl-3 pr-1 py-1 gap-1",
-	]}
->
+{#snippet finder()}
 	<label
 		class="query-field min-w-0 flex-1 flex items-center gap-2 cursor-text text-body text-text-strong"
 	>
@@ -178,12 +169,41 @@ function autofocus(node: HTMLElement) {
 			<X size={14} />
 		</Button>
 	</div>
-</search>
+{/snippet}
+
+{#if inline}
+	<search
+		bind:this={bar}
+		transition:slide={{
+			duration: animate ? motionDuration(150) : 0,
+			axis: "y",
+		}}
+		class="inline-finder flex flex-wrap items-center gap-1 border-b border-border bg-surface py-1 pl-3 pr-1"
+	>
+		{@render finder()}
+	</search>
+{:else}
+	<search
+		bind:this={bar}
+		transition:slide={{
+			duration: animate ? motionDuration(150) : 0,
+			axis: "y",
+		}}
+		class={["floating absolute right-2 z-10", atBottom ? "bottom-2" : "top-2"]}
+	>
+		<Popover variant="bar">
+			<div class="flex min-w-0 flex-1 items-center gap-1 py-1 pl-3 pr-1">
+				{@render finder()}
+			</div>
+		</Popover>
+	</search>
+{/if}
 
 <style>
-/* The bar is its field's frame, so its edge steps up while the field has the
-   focus, as a field's own frame does. */
-.search-bar:has(:global(input:focus)) {
+/* The inline finder's edge is its field's frame, so it steps up while the
+   field has the focus, as a field's own frame does. The floating finder's
+   Popover bar does the same. */
+.inline-finder:has(:global(input:focus)) {
 	border-color: var(--color-border-control);
 }
 
@@ -191,7 +211,7 @@ function autofocus(node: HTMLElement) {
 	flex-basis: 16ch;
 }
 
-.search-bar.floating {
+.floating {
 	width: calc(84 * var(--u));
 	max-width: calc(100% - 2 * var(--space-2));
 }

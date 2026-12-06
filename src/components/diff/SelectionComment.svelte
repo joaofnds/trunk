@@ -20,6 +20,7 @@ export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
+import Popover from "../../lib/ui/Popover.svelte";
 
 interface Props {
 	oncomment: () => void;
@@ -30,15 +31,17 @@ let { oncomment }: Props = $props();
 
 <span class="selection-comment-track"
 	><span class="selection-comment"
-		><Button
-			size="sm"
-			variant="ghost"
-			aria-label="Comment on selected lines"
-			aria-keyshortcuts="C"
-			onclick={oncomment}
-			><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
-				>C</Keycap
-			></Button
+		><Popover variant="bar"
+			><Button
+				size="sm"
+				variant="ghost"
+				aria-label="Comment on selected lines"
+				aria-keyshortcuts="C"
+				onclick={oncomment}
+				><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
+					>C</Keycap
+				></Button
+			></Popover
 		></span
 	></span
 >
@@ -64,10 +67,6 @@ let { oncomment }: Props = $props();
 	bottom: 0;
 	transform: translateY(50%);
 	display: inline-flex;
-	border-radius: var(--radius);
-	background: var(--color-surface-raised);
-	border: 1px solid var(--color-border);
-	box-shadow: var(--shadow-md);
 	font-family: var(--font-sans);
 	white-space: nowrap;
 	user-select: none;

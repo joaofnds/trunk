@@ -119,7 +119,17 @@ describe("SearchBar", () => {
 		expect(screen.getByRole("button", { name: "Close search" })).toBeEnabled();
 	});
 
-	describe("as the frame of its field", () => {
+	it("floats on a Popover bar, the frame of its field", () => {
+		render(SearchBar, { props: defaultProps });
+
+		const frame = barOf(
+			screen.getByPlaceholderText(/Search commits/),
+		).firstElementChild;
+
+		expect(frame).toHaveClass("popover-bar");
+	});
+
+	describe("inline, as the frame of its field", () => {
 		beforeEach(() => {
 			document.documentElement.style.setProperty(
 				"--color-border-control",
@@ -132,7 +142,7 @@ describe("SearchBar", () => {
 		});
 
 		it("steps its edge up to a control's while its field has the focus, and draws no ring", () => {
-			render(SearchBar, { props: defaultProps });
+			render(SearchBar, { props: { ...defaultProps, inline: true } });
 
 			const field = screen.getByPlaceholderText(/Search commits/);
 			field.focus();
@@ -143,7 +153,7 @@ describe("SearchBar", () => {
 		});
 
 		it("rests its edge once the focus leaves", () => {
-			render(SearchBar, { props: defaultProps });
+			render(SearchBar, { props: { ...defaultProps, inline: true } });
 			const field = screen.getByPlaceholderText(/Search commits/);
 			field.focus();
 

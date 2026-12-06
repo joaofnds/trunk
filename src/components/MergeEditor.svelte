@@ -68,6 +68,7 @@ import Dialog from "../lib/ui/Dialog.svelte";
 import GutterGrip from "../lib/ui/GutterGrip.svelte";
 import Keycap from "../lib/ui/Keycap.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
+import Popover from "../lib/ui/Popover.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusPill from "../lib/ui/StatusPill.svelte";
 import TextArea from "../lib/ui/TextArea.svelte";
@@ -1007,39 +1008,41 @@ registerUpdateBlocker(
 
 {#snippet outputChooser(region: number)}
 	{@const number = conflictIndices.indexOf(region) + 1}
-	<fieldset
-		aria-label="Resolve conflict {number}"
-		class="flex items-center gap-2 p-1 rounded bg-surface-raised border border-border shadow-md"
-	>
-		<StatusPill
-			><StateGlyph state="open" size={12} />Conflict {number}</StatusPill
+	<Popover variant="bar">
+		<fieldset
+			aria-label="Resolve conflict {number}"
+			class="flex items-center gap-2 p-1"
 		>
-		<ButtonGroup size="sm">
-			<Button
-				joined
-				size="sm"
-				variant="accent"
-				disabled={saving}
-				onclick={() => handleToggleHunk("ours", region)}
-				>Take Current</Button
+			<StatusPill
+				><StateGlyph state="open" size={12} />Conflict {number}</StatusPill
 			>
-			<Button
-				joined
-				size="sm"
-				disabled={saving}
-				onclick={() => handleTakeBoth(region)}
-				>Take Both</Button
-			>
-			<Button
-				joined
-				size="sm"
-				variant="incoming"
-				disabled={saving}
-				onclick={() => handleToggleHunk("theirs", region)}
-				>Take Incoming</Button
-			>
-		</ButtonGroup>
-	</fieldset>
+			<ButtonGroup size="sm">
+				<Button
+					joined
+					size="sm"
+					variant="accent"
+					disabled={saving}
+					onclick={() => handleToggleHunk("ours", region)}
+					>Take Current</Button
+				>
+				<Button
+					joined
+					size="sm"
+					disabled={saving}
+					onclick={() => handleTakeBoth(region)}
+					>Take Both</Button
+				>
+				<Button
+					joined
+					size="sm"
+					variant="incoming"
+					disabled={saving}
+					onclick={() => handleToggleHunk("theirs", region)}
+					>Take Incoming</Button
+				>
+			</ButtonGroup>
+		</fieldset>
+	</Popover>
 {/snippet}
 
 {#snippet sourceText(line: SideLine, spans: readonly MergedSpan[] | undefined)}
