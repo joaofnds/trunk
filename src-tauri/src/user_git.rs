@@ -95,12 +95,12 @@ impl UserGit {
     /// # Errors
     ///
     /// Returns the error from making the files for git's output or from starting git.
-    pub fn spawn(mut self) -> io::Result<RunningGit> {
+    pub fn spawn(self) -> io::Result<RunningGit> {
         let stdout = tempfile::tempfile()?;
         let stderr = tempfile::tempfile()?;
-        #[cfg(unix)]
-        trunk_git::child::lead_own_session(&mut self.0);
         let mut git = tokio::process::Command::from(self.0);
+        #[cfg(unix)]
+        trunk_git::child::lead_own_session(git.as_std_mut());
         git.stdout(stdout.try_clone()?)
             .stderr(stderr.try_clone()?)
             .kill_on_drop(true);

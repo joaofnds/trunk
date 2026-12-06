@@ -6,6 +6,7 @@
 //! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
 pub mod accounts;
+#[cfg(unix)]
 mod door;
 mod gate;
 pub mod last_exit;
@@ -443,6 +444,7 @@ impl Drop for Pending {
 }
 
 /// What `trunk serve` was asked to do.
+#[cfg(unix)]
 #[derive(Debug, PartialEq, Eq)]
 enum Mode {
     /// Serve one session on standard input and output.
@@ -451,6 +453,7 @@ enum Mode {
     Listen(u16),
 }
 
+#[cfg(unix)]
 impl Mode {
     /// The mode the words after `serve` ask for, or `None` for words that ask for none.
     fn of(arguments: &[String]) -> Option<Self> {
