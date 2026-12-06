@@ -84,12 +84,16 @@ Svelte or CSS file open, so a change there is a change here.
 - Set a value computed at runtime with a `style:` directive. Hand one to another
   stylesheet as a `style:--name` directive, or as a rule in the component's own
   `<style>`, and register the name in `src/properties.css`.
-- Before writing a `<button>`, a link styled as one, a `<dialog>`, a `<summary>`,
-  a `<textarea>`, or an `<input>` of any type but `hidden`, `checkbox`, `radio`
-  and `range` outside `src/lib/ui`, use the primitive there, and extend it and
-  its entry in `src/lib/ui/Catalog.svelte` when a variant is missing, because no
-  check sees every shape a control can take, and one drawn without a primitive
-  drifts from its frame, size and focus ring and is what the next session
-  copies. A caller places, sizes and insets a primitive's element
-  and leaves how it looks to the primitive, so a site that needs another look
-  adds a variant.
+- Draw every control, and every part of one, outside `src/lib/ui` with a
+  primitive there. Add a variant to it and to its entry in
+  `src/lib/ui/Catalog.svelte` when the look you need is missing, and add a
+  primitive, as Adding a primitive in `docs/design-system.md` says, when none
+  draws the control. A control drawn without one drifts from the app's frame,
+  size and focus ring, and it is what the next session copies.
+  `src/markup-classes.test.ts` fails the native elements that draw in the
+  platform's own look, its `RAW_TAGS` and every `<input>` but `hidden`, and an
+  element whose `role` makes it a button or a tab. No check sees a link styled
+  as a button or a `<dialog>`. A choice among a few actions is a `Button` that
+  opens the native menu, as each rebase row's is. A caller places, sizes and
+  insets a primitive's element and leaves how it looks to the primitive, so a
+  site that needs another look adds a variant.
