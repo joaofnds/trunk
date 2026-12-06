@@ -79,7 +79,7 @@ def lasting_users(call, sources, directed):
 START = b'Command::new'
 START_HELPERS = 'src-tauri/git/src/child.rs'
 # The crates the application runs, which start programs on the user's machine while it is open.
-STARTING_CRATES = ('src-tauri/src/', 'src-tauri/review/src/', 'src-tauri/watch/src/')
+STARTING_CRATES = ('src-tauri/src/', 'src-tauri/git/src/', 'src-tauri/review/src/', 'src-tauri/watch/src/')
 UNSET_APART = ('on macOS the standard library makes a pipe and only then marks it close-on-exec, so a child another '
                'thread starts between the two holds it, and one that outlives its work keeps the pipe\'s reader from '
                'ever seeing its end; start the program with trunk_git::child::command, which sets every child apart '
@@ -108,7 +108,7 @@ def is_test_file(name):
 
 def unhelped_starts(sources, exempt):
     """Each line, as `source:line`, where shipped code in the application's crates starts a program other than
-    through the start helpers, less the starts `exempt` names."""
+    through the start helpers, less the starts `exempt` names and those a comment line only names."""
     found = []
     for name, content in sources:
         if (name == START_HELPERS or not name.startswith(STARTING_CRATES) or not name.endswith('.rs')
@@ -118,7 +118,8 @@ def unhelped_starts(sources, exempt):
         for text, source in exempt:
             if source == name:
                 code = code.replace(text.encode(), b'')
-        found += [f'{name}:{number}' for number, line in enumerate(code.split(b'\n'), 1) if START in line]
+        found += [f'{name}:{number}' for number, line in enumerate(code.split(b'\n'), 1)
+                  if START in line and not line.lstrip().startswith(b'//')]
 
     return found
 
@@ -281,6 +282,11 @@ class MachineHygiene(unittest.TestCase):
         source = b'#[cfg(test)]\nfn helper() {}\nfn run() { Command::new("sh"); }\n'
 
         self.assertEqual(unhelped_starts([('src-tauri/src/a.rs', source)], {}), ['src-tauri/src/a.rs:3'])
+
+    def test_a_start_named_in_a_comment_is_not_found(self):
+        source = b'//! std::process::Command::new("git")\n    /// Command::new("sh") is made here.\n// Command::new\n'
+
+        self.assertEqual(unhelped_starts([('src-tauri/src/a.rs', source)], {}), [])
 
     def test_an_exempt_start_is_not_found_but_another_in_its_source_is(self):
         exempt = {('Command::new(&self.path)', 'src-tauri/src/a.rs'): 'it execs'}

@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use crate::error::TrunkError;
 use crate::worktree::{BranchUse, branches_used};
@@ -880,7 +880,7 @@ fn ssh_configuration(
     address: &SshAddress,
     defaults: bool,
 ) -> Result<BTreeMap<String, Vec<String>>, TrunkError> {
-    let mut command = Command::new("ssh");
+    let mut command = crate::child::command("ssh");
     command
         .args(["-G", "-oBatchMode=yes"])
         .stdin(Stdio::null())
