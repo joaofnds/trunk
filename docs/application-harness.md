@@ -496,7 +496,8 @@ When the host has not printed its ready line, or has not answered a request, 4 0
 was asked, the client runs macOS's `sample` on the host process once. It writes the stacks and
 the outstanding list to `trunk-app-host-stall-<pid>.txt` in the system temp directory and
 names that file on stderr. A healthy round trip takes milliseconds, so that line appears only
-when something stalled (TRUNK-413).
+when something stalled (TRUNK-413). Each report is a few hundred kilobytes and nothing else
+removes it, so writing one first removes the reports older than a day.
 
 `app.events.externalChange()` waits for the application's in-flight `listen` calls before it
 emits, because registering a listener costs a host round trip. In the pre-TRUNK-130 harness,

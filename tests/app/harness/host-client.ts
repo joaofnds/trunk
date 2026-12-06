@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { writeAccounts } from "./accounts.js";
 import { descendantsOf } from "./processes.js";
+import { removeStaleStallReports, stallReportPath } from "./stall-reports.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
 import { waitFor } from "./wait.js";
 
@@ -548,7 +549,8 @@ export class HostClient {
 			return;
 		this.sampled = true;
 
-		const path = join(tmpdir(), `trunk-app-host-stall-${pid}.txt`);
+		removeStaleStallReports(tmpdir(), Date.now());
+		const path = stallReportPath(tmpdir(), pid);
 		const table = ["-A", "-o", "pid=,ppid=,etime=,time=,command="];
 		execFile("ps", table, (_, processes) => {
 			const children = descendantsOf(processes ?? "", pid);
