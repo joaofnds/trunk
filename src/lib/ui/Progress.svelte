@@ -38,18 +38,21 @@ const RING_ARC = "stroke-accent";
 				fill="none"
 				stroke-width="2"
 			/>
-			<circle
-				class={RING_ARC}
-				cx="12"
-				cy="12"
-				r="9"
-				fill="none"
-				stroke-width="2"
-				stroke-linecap="round"
-				pathLength="100"
-				stroke-dasharray={`${value} 100`}
-				transform="rotate(-90 12 12)"
-			/>
+			<!-- A round end on an empty arc would draw a dot, a start the work has not made. -->
+			{#if value > 0}
+				<circle
+					class={RING_ARC}
+					cx="12"
+					cy="12"
+					r="9"
+					fill="none"
+					stroke-width="2"
+					stroke-linecap="round"
+					pathLength="100"
+					stroke-dasharray={`${value} 100`}
+					transform="rotate(-90 12 12)"
+				/>
+			{/if}
 		</svg>
 	</span>
 {:else}

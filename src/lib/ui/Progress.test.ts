@@ -58,6 +58,14 @@ describe("Progress", () => {
 			expect(arc()).toHaveAttribute("stroke-dasharray", "40 100");
 		});
 
+		it("draws only its track before the work has started", () => {
+			render(Progress, {
+				props: { value: 0, label: "Update download", shape: "ring" },
+			});
+
+			expect(meter().querySelectorAll("circle")).toHaveLength(1);
+		});
+
 		it("sweeps in the accent over a muted track", () => {
 			render(Progress, {
 				props: { value: 40, label: "Update download", shape: "ring" },
