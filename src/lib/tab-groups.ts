@@ -12,9 +12,21 @@ interface Identified {
 	readonly id: string;
 }
 
+/** A group whose tabs were closed together, kept in the strip as a chip that
+ *  opens them again. */
+export interface ClosedGroup<T extends Identified> {
+	readonly id: string;
+	readonly name: string;
+	readonly color: LaneColor;
+	/** The tab or closed group its chip follows, null at the strip's start. */
+	readonly after: string | null;
+	readonly tabs: readonly T[];
+}
+
 export interface TabStrip<T extends Identified> {
 	readonly tabs: readonly T[];
 	readonly groups: readonly TabGroup[];
+	readonly closed: readonly ClosedGroup<T>[];
 }
 
 const LANE_COLORS: readonly LaneColor[] = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -33,16 +45,16 @@ export function addToNewGroup<T extends Identified>(
 	tabId: string,
 	groupId: string,
 ): TabStrip<T> {
-	const { tabs, groups } = withdraw(strip, tabId);
+	const withdrawn = withdraw(strip, tabId);
 	const group: TabGroup = {
 		id: groupId,
 		name: "",
-		color: unusedColor(groups),
+		color: unusedColor(withdrawn.groups),
 		folded: false,
 		members: [tabId],
 	};
 
-	return { tabs, groups: [...groups, group] };
+	return { ...withdrawn, groups: [...withdrawn.groups, group] };
 }
 
 export function addToGroup<T extends Identified>(
@@ -50,13 +62,16 @@ export function addToGroup<T extends Identified>(
 	tabId: string,
 	groupId: string,
 ): TabStrip<T> {
-	const { tabs, groups } = withdraw(strip, tabId);
-	const group = groups.find(({ id }) => id === groupId);
+	const withdrawn = withdraw(strip, tabId);
+	const group = withdrawn.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return strip;
 
 	return {
-		tabs: moveAfter(tabs, tabId, lastMember(group)),
-		groups: replace(groups, { ...group, members: [...group.members, tabId] }),
+		...moveAfter(withdrawn, tabId, lastMember(group)),
+		groups: replace(withdrawn.groups, {
+			...group,
+			members: [...group.members, tabId],
+		}),
 	};
 }
 
@@ -65,7 +80,7 @@ export function ungroup<T extends Identified>(
 	groupId: string,
 ): TabStrip<T> {
 	return {
-		tabs: strip.tabs,
+		...strip,
 		groups: strip.groups.filter(({ id }) => id !== groupId),
 	};
 }
@@ -110,14 +125,15 @@ function withdraw<T extends Identified>(
 	const members = group.members.filter((id) => id !== tabId);
 	const position = group.members.indexOf(tabId);
 	const inside = position > 0 && position < group.members.length - 1;
-	const tabs = inside
-		? moveAfter(strip.tabs, tabId, lastMember(group))
-		: strip.tabs;
+	const moved = inside ? moveAfter(strip, tabId, lastMember(group)) : strip;
 
 	if (members.length === 0) {
-		return { tabs, groups: strip.groups.filter(({ id }) => id !== group.id) };
+		return {
+			...moved,
+			groups: strip.groups.filter(({ id }) => id !== group.id),
+		};
 	}
-	return { tabs, groups: replace(strip.groups, { ...group, members }) };
+	return { ...moved, groups: replace(strip.groups, { ...group, members }) };
 }
 
 function edit<T extends Identified>(
@@ -126,7 +142,7 @@ function edit<T extends Identified>(
 	change: (group: TabGroup) => TabGroup,
 ): TabStrip<T> {
 	return {
-		tabs: strip.tabs,
+		...strip,
 		groups: strip.groups.map((group) =>
 			group.id === groupId ? change(group) : group,
 		),
@@ -145,17 +161,89 @@ function lastMember(group: TabGroup): string {
 }
 
 function moveAfter<T extends Identified>(
-	tabs: readonly T[],
+	strip: TabStrip<T>,
 	tabId: string,
 	anchorId: string,
-): readonly T[] {
-	const moved = tabs.find(({ id }) => id === tabId);
-	if (moved === undefined) return tabs;
+): TabStrip<T> {
+	const moved = strip.tabs.find(({ id }) => id === tabId);
+	if (moved === undefined) return strip;
 
-	const rest = tabs.filter(({ id }) => id !== tabId);
-	const anchor = indexOf(rest, anchorId);
+	return place(lift(strip, tabId), moved, anchorId);
+}
 
-	return [...rest.slice(0, anchor + 1), moved, ...rest.slice(anchor + 1)];
+function moveBefore<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+	anchorId: string,
+): TabStrip<T> {
+	const moved = strip.tabs.find(({ id }) => id === tabId);
+	if (moved === undefined) return strip;
+
+	const lifted = lift(strip, tabId);
+	return place(lifted, moved, itemBefore(lifted, anchorId));
+}
+
+/** Takes a tab out of the strip. A closed chip that followed it stays where it
+ *  stood, after whatever stood before the tab. */
+function lift<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+): TabStrip<T> {
+	const before = itemBefore(strip, tabId);
+
+	return {
+		tabs: strip.tabs.filter(({ id }) => id !== tabId),
+		groups: strip.groups,
+		closed: strip.closed.map((group) =>
+			group.after === tabId ? { ...group, after: before } : group,
+		),
+	};
+}
+
+/** Puts a tab right after a tab or a closed chip, or at the strip's start for
+ *  null. A closed chip that followed that place now follows the tab. */
+function place<T extends Identified>(
+	strip: TabStrip<T>,
+	tab: T,
+	after: string | null,
+): TabStrip<T> {
+	const at = indexOf(strip.tabs, tabBehind(strip.closed, after) ?? "") + 1;
+
+	return {
+		tabs: [...strip.tabs.slice(0, at), tab, ...strip.tabs.slice(at)],
+		groups: strip.groups,
+		closed: strip.closed.map((group) =>
+			group.after === after ? { ...group, after: tab.id } : group,
+		),
+	};
+}
+
+/** The tab a strip item stands behind: the item itself for a tab, and for a
+ *  closed chip the tab its chain of closed chips follows, or null for none. */
+function tabBehind<T extends Identified>(
+	closed: readonly ClosedGroup<T>[],
+	itemId: string | null,
+): string | null {
+	let current = itemId;
+	for (;;) {
+		const group = closed.find(({ id }) => id === current);
+		if (group === undefined) return current;
+		current = group.after;
+	}
+}
+
+/** The tab or closed chip right before a tab, null at the strip's start. */
+function itemBefore<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+): string | null {
+	const index = indexOf(strip.tabs, tabId);
+	let current = index > 0 ? strip.tabs[index - 1].id : null;
+	for (;;) {
+		const next = strip.closed.find(({ after }) => after === current);
+		if (next === undefined) return current;
+		current = next.id;
+	}
 }
 
 function unusedColor(groups: readonly TabGroup[]): LaneColor {
@@ -272,7 +360,7 @@ export function moveTab<T extends Identified>(
 	if (own !== undefined && target?.id === own.id) {
 		const at = own.members.indexOf(tabId);
 		return {
-			tabs: swapAt(strip.tabs, index, index + step),
+			...stepPast(strip, tabId, neighbor.id, step),
 			groups: replace(strip.groups, {
 				...own,
 				members: swapAt(own.members, at, at + step),
@@ -280,26 +368,16 @@ export function moveTab<T extends Identified>(
 		};
 	}
 	if (own !== undefined) return withdraw(strip, tabId);
-	if (target === undefined) {
-		return {
-			tabs: swapAt(strip.tabs, index, index + step),
-			groups: strip.groups,
-		};
-	}
+	if (target === undefined) return stepPast(strip, tabId, neighbor.id, step);
 	if (target.folded) {
-		const tabs =
-			step === 1
-				? moveAfter(strip.tabs, tabId, lastMember(target))
-				: moveBefore(strip.tabs, tabId, target.members[0]);
-		return { tabs, groups: strip.groups };
+		return step === 1
+			? moveAfter(strip, tabId, lastMember(target))
+			: moveBefore(strip, tabId, target.members[0]);
 	}
 
 	const members =
 		step === 1 ? [tabId, ...target.members] : [...target.members, tabId];
-	return {
-		tabs: strip.tabs,
-		groups: replace(strip.groups, { ...target, members }),
-	};
+	return { ...strip, groups: replace(strip.groups, { ...target, members }) };
 }
 
 function swapAt<E>(items: readonly E[], one: number, other: number): E[] {
@@ -309,18 +387,15 @@ function swapAt<E>(items: readonly E[], one: number, other: number): E[] {
 	return swapped;
 }
 
-function moveBefore<T extends Identified>(
-	tabs: readonly T[],
+function stepPast<T extends Identified>(
+	strip: TabStrip<T>,
 	tabId: string,
-	anchorId: string,
-): readonly T[] {
-	const moved = tabs.find(({ id }) => id === tabId);
-	if (moved === undefined) return tabs;
-
-	const rest = tabs.filter(({ id }) => id !== tabId);
-	const anchor = indexOf(rest, anchorId);
-
-	return [...rest.slice(0, anchor), moved, ...rest.slice(anchor)];
+	neighborId: string,
+	step: TabStep,
+): TabStrip<T> {
+	return step === 1
+		? moveAfter(strip, tabId, neighborId)
+		: moveBefore(strip, tabId, neighborId);
 }
 
 export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
@@ -352,7 +427,7 @@ export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
 		}))
 		.filter(({ members }) => members.length > 0);
 
-	return { tabs, groups };
+	return { tabs, groups, closed: strip.closed };
 }
 
 export interface StripItem {
@@ -395,24 +470,26 @@ export function dropTab<T extends Identified>(
 		return strip;
 	}
 
-	const rest = strip.tabs.filter(({ id }) => id !== tabId);
 	const groups = strip.groups.map((group) => ({
 		...group,
 		members: group.members.filter((id) => id !== tabId),
 	}));
+	const rest = { ...lift(strip, tabId), groups };
 	const target = previous && landingGroup(groups, previous, next, own?.id);
-	const at = tabLanding(rest, groups, previous);
-	const tabs = [...rest.slice(0, at), moved, ...rest.slice(at)];
+	const placed = place(rest, moved, tabLanding(rest, previous));
 
 	const regrouped = groups
 		.map((group) =>
 			group.id === target?.id
-				? { ...group, members: inRunOrder(tabs, [...group.members, tabId]) }
+				? {
+						...group,
+						members: inRunOrder(placed.tabs, [...group.members, tabId]),
+					}
 				: group,
 		)
 		.filter(({ members }) => members.length > 0);
 
-	return { tabs, groups: regrouped };
+	return { ...placed, groups: regrouped };
 }
 
 function landingGroup(
@@ -433,18 +510,18 @@ function landingGroup(
 	return inside || group.id === ownId ? group : undefined;
 }
 
+/** The item a dropped tab lands right after, null for the strip's start. */
 function tabLanding<T extends Identified>(
-	rest: readonly T[],
-	groups: readonly TabGroup[],
+	rest: TabStrip<T>,
 	previous: StripItem | null,
-): number {
-	if (previous === null) return 0;
-	if (previous.kind === "tab") return indexOf(rest, previous.id) + 1;
+): string | null {
+	if (previous === null) return null;
+	if (previous.kind !== "chip") return previous.id;
 
-	const group = groups.find(({ id }) => id === previous.id);
-	if (group === undefined || group.members.length === 0) return 0;
-	if (group.folded) return indexOf(rest, lastMember(group)) + 1;
-	return indexOf(rest, group.members[0]);
+	const group = rest.groups.find(({ id }) => id === previous.id);
+	if (group === undefined || group.members.length === 0) return null;
+	if (group.folded) return lastMember(group);
+	return itemBefore(rest, group.members[0]);
 }
 
 export function dropGroup<T extends Identified>(
@@ -460,22 +537,24 @@ export function dropGroup<T extends Identified>(
 	}
 
 	const block = strip.tabs.filter(({ id }) => group.members.includes(id));
-	const rest = strip.tabs.filter(({ id }) => !group.members.includes(id));
-	const at = groupLanding(rest, strip.groups, previous, next);
+	const rest = block.reduce((lifted, { id }) => lift(lifted, id), strip);
+	let after = groupLanding(strip.groups, previous, next);
+	let placed = rest;
+	for (const tab of block) {
+		placed = place(placed, tab, after);
+		after = tab.id;
+	}
 
-	return {
-		tabs: [...rest.slice(0, at), ...block, ...rest.slice(at)],
-		groups: strip.groups,
-	};
+	return placed;
 }
 
-function groupLanding<T extends Identified>(
-	rest: readonly T[],
+/** The item a dropped group lands right after, null for the strip's start. */
+function groupLanding(
 	groups: readonly TabGroup[],
 	previous: StripItem | null,
 	next: StripItem | null,
-): number {
-	if (previous === null) return 0;
+): string | null {
+	if (previous === null) return null;
 
 	const other =
 		previous.kind === "chip"
@@ -485,9 +564,8 @@ function groupLanding<T extends Identified>(
 		other !== undefined &&
 		(previous.kind === "chip" ||
 			(next?.kind === "tab" && other.members.includes(next.id)));
-	const anchor = inside ? lastMember(other) : previous.id;
 
-	return indexOf(rest, anchor) + 1;
+	return inside ? lastMember(other) : previous.id;
 }
 
 function inRunOrder<T extends Identified>(

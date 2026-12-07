@@ -26,6 +26,7 @@ function props(tabs: TabInfo[], onarrange = (_strip: TabStrip<TabInfo>) => {}) {
 		oncontextmenu: (_id: string, _event: MouseEvent) => {},
 		onauxclose: (_id: string) => {},
 		groups: [],
+		closed: [],
 		onarrange,
 		onfold: (_id: string) => {},
 	};
@@ -204,6 +205,7 @@ describe("TabBar", () => {
 				{
 					tabs: [first, second, fourth, third],
 					groups: [{ ...work, members: [second.id, fourth.id, third.id] }],
+					closed: [],
 				},
 			]);
 		});
@@ -217,6 +219,7 @@ describe("TabBar", () => {
 				{
 					tabs: [second, first, third, fourth],
 					groups: [{ ...work, members: [third.id] }],
+					closed: [],
 				},
 			]);
 		});

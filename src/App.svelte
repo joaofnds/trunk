@@ -84,6 +84,7 @@ import {
 	activeAfterFold,
 	addToGroup,
 	addToNewGroup,
+	type ClosedGroup,
 	canMoveTab,
 	firstShownBesides,
 	groupName,
@@ -437,6 +438,7 @@ const tabViews = $derived(
 	[...tabs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
 let tabGroups = $state.raw<readonly TabGroup[]>([]);
+let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 let activeTabId = $state<string>("");
 let initialActiveId: string | null = null;
 const scheduler = getScheduler();
@@ -711,7 +713,9 @@ function closeOtherTabs(keepTabId: string) {
 
 /** The tabs in their order and the groups over them, the groups kept true to
  *  the tabs: a closed tab leaves its group, and a group no tab is left in goes. */
-const strip: TabStrip<TabInfo> = $derived(repair({ tabs, groups: tabGroups }));
+const strip: TabStrip<TabInfo> = $derived(
+	repair({ tabs, groups: tabGroups, closed: closedGroups }),
+);
 
 let editingGroup = $state<string | null>(null);
 
@@ -719,6 +723,7 @@ function arrangeTabs(next: TabStrip<TabInfo>) {
 	if (updateFrozen) return;
 	tabs = [...next.tabs];
 	tabGroups = next.groups;
+	closedGroups = next.closed;
 	persistTabs();
 }
 
@@ -1167,6 +1172,7 @@ async function restoreTabs() {
 		const restoredStrip = repair({
 			tabs: restoredTabs,
 			groups: session.groups,
+			closed: [],
 		});
 		repositories.restore(restoredStrip.tabs);
 		tabs = [...restoredStrip.tabs];
@@ -1581,6 +1587,7 @@ $effect(() => {
 		<TabBar
 			tabs={strip.tabs}
 			groups={strip.groups}
+			closed={strip.closed}
 			{activeTabId}
 			onactivate={activateTab}
 			onclose={(id, force) => {

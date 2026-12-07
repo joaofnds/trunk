@@ -93,6 +93,7 @@ describe("TabBar", () => {
 		oncontextmenu: () => {},
 		onauxclose: () => {},
 		groups: [],
+		closed: [],
 		onarrange: () => {},
 		onfold: () => {},
 	};

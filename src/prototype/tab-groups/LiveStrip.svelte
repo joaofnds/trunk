@@ -28,7 +28,11 @@ function tab(name: string): TabInfo {
 }
 
 // svelte-ignore state_referenced_locally
-let strip = $state<TabStrip<TabInfo>>({ tabs: names.map(tab), groups });
+let strip = $state<TabStrip<TabInfo>>({
+	tabs: names.map(tab),
+	groups,
+	closed: [],
+});
 // svelte-ignore state_referenced_locally
 let activeTabId = $state(active);
 // svelte-ignore state_referenced_locally
@@ -74,6 +78,7 @@ function openNew() {
 	<TabBar
 		tabs={strip.tabs}
 		groups={strip.groups}
+		closed={strip.closed}
 		{activeTabId}
 		bind:editing={edited}
 		onactivate={activate}

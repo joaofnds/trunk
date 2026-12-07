@@ -16,6 +16,7 @@ import {
 	repositorySeparator,
 } from "../lib/path.js";
 import {
+	type ClosedGroup,
 	canMoveTab,
 	dropGroup,
 	dropTab,
@@ -43,6 +44,7 @@ import TabGroupEditor from "./TabGroupEditor.svelte";
 interface Props {
 	tabs: readonly TabInfo[];
 	groups: readonly TabGroup[];
+	closed: readonly ClosedGroup<TabInfo>[];
 	activeTabId: string;
 	onactivate: (tabId: string) => void;
 	onclose: (tabId: string, force: boolean) => void;
@@ -60,6 +62,7 @@ interface Props {
 let {
 	tabs,
 	groups,
+	closed,
 	activeTabId,
 	onactivate,
 	onclose,
@@ -73,7 +76,7 @@ let {
 
 const connections = machineConnections();
 
-const strip: TabStrip<TabInfo> = $derived({ tabs, groups });
+const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
 
 /** One place in the strip: a tab, or the chip at the head of a group. `endsRun`
  *  marks the place that ends its group's run, where the group's band ends. */

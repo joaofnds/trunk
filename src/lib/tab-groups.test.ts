@@ -26,7 +26,7 @@ interface Tab {
 }
 
 function stripOf(...ids: string[]): TabStrip<Tab> {
-	return { tabs: ids.map((id) => ({ id })), groups: [] };
+	return { tabs: ids.map((id) => ({ id })), groups: [], closed: [] };
 }
 
 function order(strip: TabStrip<Tab>): string[] {
@@ -56,6 +56,7 @@ function grouped(
 			folded: false,
 			members,
 		})),
+		closed: [],
 	};
 }
 
@@ -156,7 +157,7 @@ describe("ungroup", () => {
 
 		const ungrouped = ungroup(strip, "work");
 
-		expect(ungrouped).toEqual({ tabs: strip.tabs, groups: [] });
+		expect(ungrouped).toEqual({ tabs: strip.tabs, groups: [], closed: [] });
 	});
 });
 
@@ -694,8 +695,8 @@ describe("a group's run", () => {
  *  takes it out of its group. */
 function closed(strip: TabStrip<Tab>, tabId: string): TabStrip<Tab> {
 	return repair({
+		...strip,
 		tabs: strip.tabs.filter(({ id }) => id !== tabId),
-		groups: strip.groups,
 	});
 }
 

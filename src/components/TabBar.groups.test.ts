@@ -37,6 +37,7 @@ function renderStrip(
 		props: {
 			tabs: [trunk, atlas, web, dotfiles],
 			groups,
+			closed: [],
 			activeTabId,
 			editing,
 			onactivate: () => {},
