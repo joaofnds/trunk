@@ -31,6 +31,14 @@ const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
 
+/** What the band over the shown repository says: its sentence, the lines under
+ *  it, and the buttons it offers. */
+export interface Band {
+	says: string;
+	lines: string[];
+	offers: string[];
+}
+
 /** What the band over the shown repository says of the machine it is on, while
  *  that machine cannot be reached. */
 export interface NotConnected {
@@ -246,9 +254,9 @@ export class AppDriver {
 		return this.host.endServers();
 	}
 
-	/** What the tab says about a machine it is not connected to, or null while
-	 *  it says nothing. */
-	notConnected(): NotConnected | null {
+	/** What the band over the shown repository says, or null while it says
+	 *  nothing. */
+	band(): Band | null {
 		const band = shownBand();
 		const says =
 			band?.querySelector('[role="status"]')?.textContent?.trim() ?? "";
@@ -257,10 +265,21 @@ export class AppDriver {
 		const lines = [...band.querySelectorAll("p")].map(
 			(line) => line.textContent?.trim() ?? "",
 		);
-		const [reason, next] = lines.length > 1 ? lines : [null, lines[0]];
 		const offers = [...band.querySelectorAll("button")].map(
 			(button) => button.textContent?.trim() ?? "",
 		);
+
+		return { says, lines, offers };
+	}
+
+	/** What the tab says about a machine it is not connected to, or null while
+	 *  it says nothing. */
+	notConnected(): NotConnected | null {
+		const band = this.band();
+		if (!band) return null;
+
+		const { says, lines, offers } = band;
+		const [reason, next] = lines.length > 1 ? lines : [null, lines[0]];
 
 		return { says, reason: reason ?? null, next: next ?? null, offers };
 	}
@@ -408,16 +427,21 @@ export class AppDriver {
 	}
 
 	/** Presses Retry on what the tab says of the machine it is not connected to. */
-	async retryConnection(): Promise<void> {
-		const retry = await waitFor(
-			"the Retry button",
+	retryConnection(): Promise<void> {
+		return this.pressInBand("Retry");
+	}
+
+	/** Presses the button the band over the shown repository offers as `label`. */
+	async pressInBand(label: string): Promise<void> {
+		const button = await waitFor(
+			`the band's ${label} button`,
 			() =>
 				[...(shownBand()?.querySelectorAll("button") ?? [])].find(
-					(button) => button.textContent?.trim() === "Retry",
+					(button) => button.textContent?.trim() === label,
 				) ?? null,
 		);
 
-		retry.click();
+		button.click();
 	}
 
 	/** How many times the window has asked for one more try at a machine it is

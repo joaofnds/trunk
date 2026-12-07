@@ -7,6 +7,12 @@ import {
 import { reportErrorToast } from "../lib/error-report.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "../lib/invoke.js";
 import { shortcutModifier } from "../lib/keyboard.js";
+import {
+	AMEND,
+	COMMIT,
+	machineConnections,
+	reportWriteFailure,
+} from "../lib/machine-connections.svelte.js";
 import { isStashing, saveStash } from "../lib/stash-actions.js";
 import { clearErrorToasts } from "../lib/toast.svelte.js";
 import type { HeadCommitMessage } from "../lib/types.js";
@@ -32,6 +38,7 @@ let {
 	session = new CommitFormSession(),
 	ondraftsummaryfocuschange,
 }: Props = $props();
+const connections = machineConnections();
 
 let subjectError = $state("");
 let stagedError = $state("");
@@ -241,8 +248,14 @@ async function handleSubmit() {
 		if (isTrunkError(e) && e.code === "amend_stale") {
 			await retargetAmend(e);
 		} else {
-			const action = session.mode === "commit" ? "Commit" : "Amend";
-			reportErrorToast(e, `${action} failed`);
+			const amending = session.mode === "amend";
+			reportWriteFailure(
+				connections,
+				repoPath,
+				amending ? AMEND : COMMIT,
+				e,
+				amending ? "Amend failed" : "Commit failed",
+			);
 		}
 	} finally {
 		session.committing = false;

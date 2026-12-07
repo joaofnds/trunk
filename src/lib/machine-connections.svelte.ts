@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
 import { clearErrorsSaying } from "./toast.svelte.js";
@@ -60,6 +61,78 @@ export function standing(machine: string, lost: NotConnected): Standing {
 	};
 }
 
+/** A change sent to a repository on another machine, as the band over the
+ *  repository names it when the connection that carried it ends before it is
+ *  answered. */
+export interface Write {
+	/** What was sent, as in "before your commit was confirmed". */
+	readonly name: string;
+	/** Where the user sees whether it was made, as in "The history shows
+	 *  which". */
+	readonly shownIn: string;
+}
+
+export const COMMIT: Write = { name: "your commit", shownIn: "The history" };
+export const AMEND: Write = { name: "your amend", shownIn: "The history" };
+export const STAGING: Write = {
+	name: "staging",
+	shownIn: "The staging panel",
+};
+export const UNSTAGING: Write = {
+	name: "unstaging",
+	shownIn: "The staging panel",
+};
+export const DISCARD: Write = {
+	name: "the discard",
+	shownIn: "The staging panel",
+};
+
+/** What the band over a repository says of a write whose connection ended
+ *  before it was answered: the machine may have made it, and Trunk will not send
+ *  it again, since a commit sent twice is two commits. */
+export interface Unconfirmed {
+	readonly says: string;
+	readonly next: string;
+}
+
+export function unconfirmed(
+	machine: string,
+	write: Write,
+	connected: boolean,
+): Unconfirmed {
+	const maybe = "It may or may not have been made.";
+
+	return {
+		says: `The connection to ${machine} ended before ${write.name} was confirmed.`,
+		next: connected
+			? `${maybe} ${write.shownIn} shows which; Trunk did not send it again.`
+			: `${maybe} ${write.shownIn} shows which once ${machine} answers; Trunk will not send it again by itself.`,
+	};
+}
+
+/**
+ * Reports `write` to the repository at `repoPath`, which failed with
+ * `rejection`. One whose connection ended before it was answered is held over
+ * the repository as unconfirmed, since the machine may have made it and a toast
+ * saying it failed would be wrong; any other failure is a toast.
+ */
+export function reportWriteFailure(
+	connections: MachineConnections | undefined,
+	repoPath: string,
+	write: Write,
+	rejection: unknown,
+	fallback: string,
+): void {
+	const ended =
+		isTrunkError(rejection) && rejection.code === "connection_ended";
+	if (connections && ended) {
+		connections.heldUnconfirmed(repoPath, write);
+		return;
+	}
+
+	reportErrorToast(rejection, fallback);
+}
+
 const NO_CONNECTION = new Set(["machine_not_connected", "connection_ended"]);
 
 /** Whether a command was rejected because no connection reaches its machine, or
@@ -97,6 +170,9 @@ export class MachineConnections {
 	readonly #tries = new Map<string, Tries>();
 	readonly #beingTried = new Set<string>();
 	readonly #asked = new SvelteSet<string>();
+	/** The write each repository sent whose connection ended before it was
+	 *  answered, until the user dismisses it. */
+	readonly #unconfirmed = new SvelteMap<string, Write>();
 	readonly #scheduler: Scheduler;
 	readonly #reconnect: (machine: string) => Promise<void>;
 
@@ -142,11 +218,26 @@ export class MachineConnections {
 		this.#try(machine);
 	}
 
+	/** The write to the repository at `repoPath` whose connection ended before
+	 *  it was answered, which the user has not dismissed. */
+	unconfirmedWrite(repoPath: string): Write | null {
+		return this.#unconfirmed.get(repoPath) ?? null;
+	}
+
+	heldUnconfirmed(repoPath: string, write: Write): void {
+		this.#unconfirmed.set(repoPath, write);
+	}
+
+	dismissUnconfirmed(repoPath: string): void {
+		this.#unconfirmed.delete(repoPath);
+	}
+
 	dispose(): void {
 		for (const tries of this.#tries.values()) this.#cancel(tries);
 
 		this.#tries.clear();
 		this.#lost.clear();
+		this.#unconfirmed.clear();
 	}
 
 	#connected(machine: string): void {

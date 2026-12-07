@@ -3,8 +3,10 @@ import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
+	COMMIT,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
+	reportWriteFailure,
 } from "../lib/machine-connections.svelte.js";
 import MachineBand from "./MachineBand.svelte";
 
@@ -33,7 +35,21 @@ function band(repoPath = ON_DELTA) {
 		flushSync();
 	}
 
-	return { scheduler, tries, loseDelta };
+	function commitEnded(onRepository = repoPath) {
+		reportWriteFailure(
+			connections,
+			onRepository,
+			COMMIT,
+			{
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			},
+			"Commit failed",
+		);
+		flushSync();
+	}
+
+	return { scheduler, tries, loseDelta, commitEnded };
 }
 
 function region(): HTMLElement | null {
@@ -42,6 +58,12 @@ function region(): HTMLElement | null {
 
 function dot(): Element | null | undefined {
 	return region()?.querySelector('[aria-hidden="true"]');
+}
+
+function lines(): string[] {
+	return [...(region()?.querySelectorAll("p") ?? [])].map(
+		(line) => line.textContent ?? "",
+	);
 }
 
 describe("MachineBand", () => {
@@ -149,5 +171,55 @@ describe("MachineBand", () => {
 		expect(screen.getByRole("button", { name: "Retry" })).not.toHaveAttribute(
 			"aria-busy",
 		);
+	});
+	describe("when a commit's connection ended before it was answered", () => {
+		it("says the commit may have been made and Trunk will not send it again, while delta is not connected", () => {
+			const { loseDelta, commitEnded } = band();
+			loseDelta("it could not be reached");
+
+			commitEnded();
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"The connection to delta ended before your commit was confirmed.",
+			);
+			expect(lines()).toEqual([
+				"It may or may not have been made. The history shows which once delta answers; Trunk will not send it again by itself.",
+			]);
+			expect(dot()).toHaveClass("bg-warning");
+			expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+		});
+
+		it("says the history now shows whether it was made, and offers Dismiss, once delta is connected", () => {
+			const { commitEnded } = band();
+
+			commitEnded();
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"The connection to delta ended before your commit was confirmed.",
+			);
+			expect(lines()).toEqual([
+				"It may or may not have been made. The history shows which; Trunk did not send it again.",
+			]);
+			expect(dot()).toHaveClass("bg-warning");
+			expect(screen.getByRole("button", { name: "Dismiss" })).toBeVisible();
+		});
+
+		it("says nothing once dismissed", async () => {
+			const { commitEnded } = band();
+			commitEnded();
+
+			await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+			expect(screen.getByRole("status")).toHaveTextContent("");
+			expect(screen.queryByRole("button")).toBeNull();
+		});
+
+		it("says nothing of a commit to another repository on delta", () => {
+			const { commitEnded } = band();
+
+			commitEnded("tailnet://delta/home/me/beacon");
+
+			expect(screen.getByRole("status")).toHaveTextContent("");
+		});
 	});
 });

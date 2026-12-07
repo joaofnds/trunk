@@ -30,6 +30,13 @@ import {
 } from "../lib/full-file-anchor.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
+import {
+	DISCARD,
+	machineConnections,
+	reportWriteFailure,
+	STAGING,
+	UNSTAGING,
+} from "../lib/machine-connections.svelte.js";
 import { isMarkdownPath } from "../lib/markdown.js";
 import {
 	askToDiscardComment,
@@ -149,6 +156,10 @@ let {
 	keysActive = true,
 	emptyCommit = false,
 }: Props = $props();
+const connections = machineConnections();
+/** The write each staging action sends, as the band names it when its
+ *  connection ends before it is answered. */
+const WRITES = { stage: STAGING, unstage: UNSTAGING, discard: DISCARD };
 
 let hunkOperationInFlight = $state(false);
 
@@ -1023,7 +1034,13 @@ async function changeStaging(
 			await completion?.complete();
 		} else {
 			const verb = action.charAt(0).toUpperCase() + action.slice(1);
-			reportErrorToast(error, `${verb} ${unit} failed`);
+			reportWriteFailure(
+				connections,
+				repoPath,
+				WRITES[action],
+				error,
+				`${verb} ${unit} failed`,
+			);
 			if (isTrunkError(error) && error.code === "file_conflicted")
 				await completion?.complete();
 		}

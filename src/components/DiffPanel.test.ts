@@ -15,6 +15,7 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
@@ -27,6 +28,12 @@ import {
 } from "../lib/diff-utils.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
+import {
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+	STAGING,
+	UNSTAGING,
+} from "../lib/machine-connections.svelte.js";
 import type { DiffRow as MarkdownRow } from "../lib/markdown.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
@@ -3526,6 +3533,65 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 						command,
 					),
 				);
+			},
+		);
+
+		it.each([
+			{
+				diffKind: "unstaged",
+				action: "Stage Hunk",
+				command: "stage_hunk",
+				write: STAGING,
+			},
+			{
+				diffKind: "staged",
+				action: "Unstage Hunk",
+				command: "unstage_hunk",
+				write: UNSTAGING,
+			},
+		] as const)(
+			"holds $command as unconfirmed over its repository, with no toast, when its connection ended",
+			async ({ diffKind, action, command, write }) => {
+				const { showToast } = await import("../lib/toast.svelte.js");
+				vi.mocked(showToast).mockClear();
+				const onDelta = "tailnet://delta/home/me/atlas";
+				const connections = new MachineConnections(
+					new FakeScheduler(),
+					() => new Promise(() => {}),
+				);
+				vi.mocked(safeInvoke).mockImplementation((sent: string) =>
+					sent === command
+						? Promise.reject({
+								code: "connection_ended",
+								message: "The connection to delta ended before it answered.",
+							})
+						: backendReply(sent),
+				);
+				onTestFinished(() => {
+					vi.mocked(safeInvoke).mockImplementation(backendReply);
+				});
+				render(DiffPanel, {
+					props: {
+						...commentingDiff,
+						fileDiffs: [testDiff],
+						commitDetail: null,
+						onclose: vi.fn(),
+						diffKind,
+						repoPath: onDelta,
+					},
+					context: new Map<symbol, unknown>([
+						[MACHINE_CONNECTIONS, connections],
+					]),
+				});
+				await flushPrefs();
+				await selectLines("export { x };", "export { x };");
+
+				await fireEvent.click(screen.getByRole("button", { name: action }));
+
+				await waitFor(() =>
+					expect(connections.unconfirmedWrite(onDelta)).toBe(write),
+				);
+				expect(showToast).not.toHaveBeenCalled();
 			},
 		);
 

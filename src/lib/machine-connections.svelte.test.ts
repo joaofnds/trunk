@@ -1,10 +1,13 @@
 import { flushSync } from "svelte";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
+	COMMIT,
 	failedForNoConnection,
 	MachineConnections,
+	reportWriteFailure,
 } from "./machine-connections.svelte.js";
+import { _resetToasts, toasts } from "./toast.svelte.js";
 
 const COULD_NOT_BE_REACHED = "it could not be reached";
 
@@ -306,5 +309,77 @@ describe("failedForNoConnection", () => {
 
 	it("is false of a rejection that carries no code", () => {
 		expect(failedForNoConnection("Not connected to delta.")).toBe(false);
+	});
+});
+
+describe("reportWriteFailure", () => {
+	const ATLAS = "tailnet://delta/home/me/atlas";
+	const ENDED = {
+		code: "connection_ended",
+		message: "The connection to delta ended before it answered.",
+	};
+
+	beforeEach(_resetToasts);
+
+	it("holds a write whose connection ended as unconfirmed in its repository, with no toast", () => {
+		const { connections } = fixture();
+
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
+		expect(toasts.items).toEqual([]);
+	});
+
+	it("holds it for that repository alone", () => {
+		const { connections } = fixture();
+
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		expect(
+			connections.unconfirmedWrite("tailnet://delta/home/me/beacon"),
+		).toBeNull();
+	});
+
+	it("keeps it once the machine is connected again", () => {
+		const { connections } = fixture();
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		connections.heard({
+			machine: "delta",
+			connected: true,
+			reason: null,
+			needs_a_change: false,
+		});
+
+		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
+	});
+
+	it("lets it go once dismissed", () => {
+		const { connections } = fixture();
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		connections.dismissUnconfirmed(ATLAS);
+
+		expect(connections.unconfirmedWrite(ATLAS)).toBeNull();
+	});
+
+	it("shows any other failure as a toast", () => {
+		const { connections } = fixture();
+		const refused = { code: "git_error", message: "nothing to commit" };
+
+		reportWriteFailure(connections, ATLAS, COMMIT, refused, "Commit failed");
+
+		expect(toasts.items.map(({ message }) => message)).toEqual([
+			"nothing to commit",
+		]);
+		expect(connections.unconfirmedWrite(ATLAS)).toBeNull();
+	});
+
+	it("shows the toast where no connections are provided", () => {
+		reportWriteFailure(undefined, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		expect(toasts.items.map(({ message }) => message)).toEqual([
+			"The connection to delta ended before it answered.",
+		]);
 	});
 });

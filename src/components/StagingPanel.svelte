@@ -20,7 +20,15 @@ import {
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { collectDirPaths } from "../lib/flatten-tree.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
-import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
+import {
+	DISCARD,
+	failedForNoConnection,
+	machineConnections,
+	reportWriteFailure,
+	STAGING,
+	UNSTAGING,
+	type Write,
+} from "../lib/machine-connections.svelte.js";
 import {
 	computeOutput,
 	takeAllCurrent,
@@ -107,6 +115,7 @@ let {
 	commentCounts,
 	commentTallies,
 }: Props = $props();
+const connections = machineConnections();
 const scheduler = getScheduler();
 
 let panelWidth = $state(0);
@@ -385,6 +394,7 @@ function stopLoading(paths: readonly string[]) {
  *  read back, so the click shows it was taken and no row action races it. */
 async function changeFiles(
 	paths: readonly string[],
+	write: Write,
 	failure: string,
 	change: () => Promise<unknown>,
 ) {
@@ -392,7 +402,7 @@ async function changeFiles(
 	try {
 		await change();
 	} catch (e) {
-		reportErrorToast(e, failure);
+		reportWriteFailure(connections, repoPath, write, e, failure);
 	}
 	await refreshStatusOrReport();
 	stopLoading(paths);
@@ -484,7 +494,7 @@ async function stageFile(filePath: string, from: "unstaged" | "conflicted") {
 		onfileadvance?.(filePath, from);
 		optimisticMove(filePath, from, "stage");
 	} catch (e) {
-		reportErrorToast(e, "Stage failed");
+		reportWriteFailure(connections, repoPath, STAGING, e, "Stage failed");
 	}
 	await refreshStatusOrReport();
 	stopLoading([filePath]);
@@ -500,7 +510,7 @@ async function unstageFile(filePath: string) {
 		onfileadvance?.(filePath, "staged");
 		optimisticMove(filePath, "staged", "unstage");
 	} catch (e) {
-		reportErrorToast(e, "Unstage failed");
+		reportWriteFailure(connections, repoPath, UNSTAGING, e, "Unstage failed");
 	}
 	await refreshStatusOrReport();
 	stopLoading([filePath]);
@@ -508,7 +518,7 @@ async function unstageFile(filePath: string) {
 
 async function stageFiles(files: readonly FileStatus[]) {
 	const filePaths = files.map(fileKey);
-	await changeFiles(filePaths, "Stage failed", () =>
+	await changeFiles(filePaths, STAGING, "Stage failed", () =>
 		safeInvoke("stage_files", {
 			path: repoPath,
 			filePaths: filePaths.map(gitPathArgument),
@@ -518,7 +528,7 @@ async function stageFiles(files: readonly FileStatus[]) {
 
 async function unstageFiles(files: readonly FileStatus[]) {
 	const filePaths = files.map(fileKey);
-	await changeFiles(filePaths, "Unstage failed", () =>
+	await changeFiles(filePaths, UNSTAGING, "Unstage failed", () =>
 		safeInvoke("unstage_files", {
 			path: repoPath,
 			filePaths: filePaths.map(gitPathArgument),
@@ -530,7 +540,7 @@ async function stageAll() {
 	if (query) return stageFiles(unstagedMatches);
 
 	const paths = unstagedMatches.map(fileKey);
-	await changeFiles(paths, "Stage all failed", () =>
+	await changeFiles(paths, STAGING, "Stage all failed", () =>
 		safeInvoke("stage_all", { path: repoPath }),
 	);
 }
@@ -539,7 +549,7 @@ async function unstageAll() {
 	if (query) return unstageFiles(stagedMatches);
 
 	const paths = stagedMatches.map(fileKey);
-	await changeFiles(paths, "Unstage all failed", () =>
+	await changeFiles(paths, UNSTAGING, "Unstage all failed", () =>
 		safeInvoke("unstage_all", { path: repoPath }),
 	);
 }
@@ -555,7 +565,7 @@ async function handleDiscardFile(filePath: string, fileStatus: FileStatusType) {
 		okLabel: isUntracked ? "Delete" : "Discard",
 	});
 	if (!confirmed) return;
-	await changeFiles([filePath], "Discard failed", async () => {
+	await changeFiles([filePath], DISCARD, "Discard failed", async () => {
 		await safeInvoke("discard_file", {
 			path: repoPath,
 			filePath: gitPathArgument(filePath),
@@ -588,7 +598,7 @@ async function handleDiscardDirectory(dirPath: string, files: FileStatus[]) {
 	if (!confirmed) return;
 
 	const filePaths = files.map(fileKey);
-	await changeFiles(filePaths, "Discard failed", async () => {
+	await changeFiles(filePaths, DISCARD, "Discard failed", async () => {
 		await safeInvoke("discard_files", {
 			path: repo,
 			filePaths: filePaths.map(gitPathArgument),
@@ -939,7 +949,7 @@ async function handleDiscardAll() {
 	);
 	if (!confirmed) return;
 
-	await changeFiles(paths, "Discard all failed", async () => {
+	await changeFiles(paths, DISCARD, "Discard all failed", async () => {
 		await safeInvoke("discard_all", {
 			path: repo,
 			filePaths: paths.map(gitPathArgument),
@@ -959,7 +969,7 @@ async function markAllResolved() {
 }
 
 async function resolveFiles(filePaths: string[]) {
-	await changeFiles(filePaths, "Resolution failed", async () => {
+	await changeFiles(filePaths, STAGING, "Resolution failed", async () => {
 		await stageWorkingResolution(filePaths);
 	});
 }

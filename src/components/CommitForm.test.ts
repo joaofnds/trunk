@@ -2,8 +2,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../__tests__/helpers/tauri-mock";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
+import {
+	AMEND,
+	COMMIT,
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+} from "../lib/machine-connections.svelte.js";
 import { saveStash } from "../lib/stash-actions.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type { HeadCommitMessage } from "../lib/types.js";
@@ -1196,6 +1203,73 @@ describe("CommitForm", () => {
 
 			await waitFor(() => expect(errorsShown()).toEqual([hookOutput]));
 			expect(subjectInput().value).toBe("fixed subject");
+		});
+	});
+
+	describe("when the connection that carried the commit to its machine ended", () => {
+		const ON_DELTA = "tailnet://delta/home/me/atlas";
+
+		beforeEach(() => {
+			_resetToasts();
+			vi.mocked(safeInvoke).mockReset();
+			vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
+				if (cmd === "get_head_commit_message") {
+					return Promise.resolve({
+						oid: "head-1",
+						subject: "Prev subject",
+						body: null,
+					});
+				}
+				if (cmd === "create_commit" || cmd === "amend_commit") {
+					return Promise.reject({
+						code: "connection_ended",
+						message: "The connection to delta ended before it answered.",
+					});
+				}
+				return Promise.resolve(undefined);
+			});
+		});
+
+		function onDelta(): MachineConnections {
+			const connections = new MachineConnections(
+				new FakeScheduler(),
+				() => new Promise(() => {}),
+			);
+			render(CommitForm, {
+				props: { ...defaultProps, repoPath: ON_DELTA },
+				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
+			});
+			return connections;
+		}
+
+		function subjectInput(): HTMLInputElement {
+			return screen.getByTestId("commit-form-subject") as HTMLInputElement;
+		}
+
+		it("holds the commit as unconfirmed over its repository, with no toast, and keeps the message", async () => {
+			const connections = onDelta();
+			await fireEvent.input(subjectInput(), { target: { value: "wip draft" } });
+
+			await fireEvent.click(screen.getByTestId("commit-form-submit"));
+
+			await waitFor(() =>
+				expect(connections.unconfirmedWrite(ON_DELTA)).toBe(COMMIT),
+			);
+			expect(errorsShown()).toEqual([]);
+			expect(subjectInput().value).toBe("wip draft");
+		});
+
+		it("holds an amend as unconfirmed under its own name", async () => {
+			const connections = onDelta();
+			await fireEvent.click(screen.getByRole("tab", { name: "Amend" }));
+			await waitFor(() => expect(subjectInput().value).toBe("Prev subject"));
+
+			await fireEvent.click(screen.getByTestId("commit-form-submit"));
+
+			await waitFor(() =>
+				expect(connections.unconfirmedWrite(ON_DELTA)).toBe(AMEND),
+			);
+			expect(errorsShown()).toEqual([]);
 		});
 	});
 

@@ -28,6 +28,13 @@ import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comme
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
 import { safeInvoke } from "../lib/invoke.js";
+import {
+	DISCARD,
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+	STAGING,
+	UNSTAGING,
+} from "../lib/machine-connections.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
@@ -2362,4 +2369,83 @@ describe("StagingPanel with no rebase form", () => {
 			expect(container.querySelectorAll(".splitter-bar")).toHaveLength(1);
 		},
 	);
+});
+
+describe("StagingPanel when the connection that carried a change ended", () => {
+	const ON_DELTA = "tailnet://delta/home/me/atlas";
+
+	beforeEach(() => {
+		_resetToasts();
+		mockInvoke.mockReset();
+		mockInvoke.mockImplementation((cmd: string) => {
+			if (cmd === "get_status")
+				return Promise.resolve({
+					unstaged: [
+						{ path: "README.md", status: "Modified", is_binary: false },
+					],
+					staged: [{ path: "src/a.ts", status: "Modified", is_binary: false }],
+					conflicted: [],
+				});
+			if (cmd === "get_operation_state")
+				return Promise.resolve({ op_type: "None" });
+			if (["stage_file", "unstage_file", "discard_all"].includes(cmd))
+				return Promise.reject({
+					code: "connection_ended",
+					message: "The connection to delta ended before it answered.",
+				});
+			return Promise.resolve(undefined);
+		});
+	});
+
+	function onDelta(): MachineConnections {
+		const connections = new MachineConnections(
+			new FakeScheduler(),
+			() => new Promise(() => {}),
+		);
+		render(StagingPanel, {
+			props: { ...noReviewCounts(), repoPath: ON_DELTA },
+			context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
+		});
+		return connections;
+	}
+
+	it("holds a stage as unconfirmed over its repository, with no toast", async () => {
+		const connections = onDelta();
+		await fireEvent.mouseEnter(
+			stagingRowFor(await screen.findByText("README.md")),
+		);
+
+		await fireEvent.click(screen.getByLabelText("Stage file"));
+
+		await waitFor(() =>
+			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(STAGING),
+		);
+		expect(toasts.items).toEqual([]);
+	});
+
+	it("holds an unstage as unconfirmed under its own name", async () => {
+		const connections = onDelta();
+		await fireEvent.mouseEnter(stagingRowFor(await screen.findByText("a.ts")));
+
+		await fireEvent.click(screen.getByLabelText("Unstage file"));
+
+		await waitFor(() =>
+			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(UNSTAGING),
+		);
+		expect(toasts.items).toEqual([]);
+	});
+
+	it("holds a discard as unconfirmed under its own name", async () => {
+		vi.mocked(ask).mockReset().mockResolvedValueOnce(true);
+		const connections = onDelta();
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Discard all changes" }),
+		);
+
+		await waitFor(() =>
+			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(DISCARD),
+		);
+		expect(toasts.items).toEqual([]);
+	});
 });

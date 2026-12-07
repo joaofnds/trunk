@@ -628,6 +628,16 @@ on screen what it showed, since the band says the machine is not connected and t
 `repo-changed` and `reviews-changed` of the next connection load it again
 (`failedForNoConnection` in `src/lib/machine-connections.svelte.ts`).
 
+A commit, an amend, a stage, an unstage or a discard rejected with `connection_ended`
+is not reported as failed, since the server may have made it before its output ended. The
+band over its repository says the connection ended before the write was confirmed, that
+the history or the staging panel shows whether it was made, and that Trunk will not send
+it again. It keeps saying so after the machine is connected again, because the viewing
+side remakes a connection that ended at once and a note cleared by that would be gone
+before it was read, and it offers Retry while the machine is not connected and Dismiss
+once it is (`reportWriteFailure` in `src/lib/machine-connections.svelte.ts`). Every other
+write rejected that way is still a toast.
+
 When the window closes its last repository on a machine that is not connected, the
 viewing side forgets the machine and emits `connected: true`, which here says that
 nothing the window has open is out of reach. The window stops trying, and the next

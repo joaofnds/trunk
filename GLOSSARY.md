@@ -602,6 +602,11 @@ and not macOS's Sharing settings.
 **Sharing machine**: the machine whose repositories another machine's window shows,
 with sharing turned on; the other side of the viewing machine.
 
+**Unconfirmed write**: a change sent to a repository on another machine, a commit or a
+stage for instance, whose connection ended before the machine answered. The machine may
+or may not have made it, so Trunk neither calls it failed nor sends it again, and says so
+over the repository until the user dismisses it.
+
 ## Remote operations
 
 **Push recovery prompt** — the persistent in-app surface Trunk shows when a push fails
