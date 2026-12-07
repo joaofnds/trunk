@@ -1,10 +1,13 @@
 <script lang="ts">
+import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import type Sortable from "sortablejs";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	displayPath,
+	folderName,
+	machineOf,
 	repositoryParts,
 	repositorySeparator,
 } from "../lib/path.js";
@@ -353,6 +356,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	>
 		{#each tabs as tab (tab.id)}
 			{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
+			{@const machine = tab.repoPath && machineOf(tab.repoPath)}
 			{@const title = tab.repoPath
 				? (resolvedPaths[tab.repoPath] ?? tab.repoPath)
 				: tab.repoName || "New Tab"}
@@ -366,7 +370,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			>
 				<Tab
 					variant="framed"
-					aria-label={parent ? `${tab.repoName}, ${tab.repoPath}` : undefined}
+					aria-label={parent
+						? `${tab.repoName}, ${tab.repoPath}`
+						: machine
+							? tab.repoName
+							: undefined}
 					selected={tab.id === activeTabId}
 					{title}
 					onmousedown={(e) => activateOnPrimary(e, tab.id)}
@@ -375,7 +383,17 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					onauxclick={(e) => closeOnMiddle(e, tab.id)}
 				>
 					<span class="tab-label flex-1 min-w-0 flex items-baseline gap-1">
-						<span class="tab-text cut">{tab.repoName || "New Tab"}</span>
+						<span class="tab-text cut"
+							>{machine && tab.repoPath
+								? folderName(tab.repoPath)
+								: tab.repoName || "New Tab"}</span
+						>{#if machine}
+							{" "}<span
+								class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
+							>
+								<Monitor size={12} aria-hidden="true" />{machine}
+							</span>
+						{/if}
 						{#if parent}
 							<span
 								class="tab-parent inline-flex text-small font-regular text-text-muted"

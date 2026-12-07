@@ -176,7 +176,7 @@ describe("TabBar", () => {
 		const labels = screen
 			.getAllByRole("tab")
 			.map((tab) => tab.textContent?.trim().replace(/\s+/g, " "));
-		expect(labels).toEqual(["atlas on delta /", "atlas on delta charts"]);
+		expect(labels).toEqual(["atlas delta /", "atlas delta charts"]);
 	});
 
 	it("keeps an uninterrupted checkout ancestor compact with its distinguishing letter visible", () => {
@@ -902,6 +902,37 @@ describe("TabBar", () => {
 			await view.rerender({ ...defaultProps, tabs: moves[0] });
 
 			expect(scrollIntoView.mock.contexts).toContain(itemOf("other"));
+		});
+	});
+
+	describe("on a repository on another machine", () => {
+		const remote: TabInfo = {
+			id: "remote",
+			repoPath: "tailnet://delta/home/me/atlas",
+			repoName: "atlas on delta",
+			dirty: false,
+		};
+
+		it("shows the folder's name, then its machine as the qualifier", () => {
+			render(TabBar, { props: { ...defaultProps, tabs: [remote] } });
+
+			const tab = screen.getByRole("tab");
+			expect(tab.textContent?.trim().replace(/\s+/g, " ")).toBe("atlas delta");
+			expect(within(tab).getByText("delta")).toHaveClass("text-text-muted");
+		});
+
+		it("is named for its folder on its machine", () => {
+			render(TabBar, { props: { ...defaultProps, tabs: [remote] } });
+
+			expect(screen.getByRole("tab")).toHaveAccessibleName("atlas on delta");
+		});
+
+		it("leads the machine with the Monitor glyph, hidden from assistive tech", () => {
+			render(TabBar, { props: { ...defaultProps, tabs: [remote] } });
+
+			const machine = within(screen.getByRole("tab")).getByText("delta");
+			const glyph = machine.parentElement?.querySelector("svg.lucide-monitor");
+			expect(glyph).toHaveAttribute("aria-hidden", "true");
 		});
 	});
 });

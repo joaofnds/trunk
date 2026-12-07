@@ -84,6 +84,7 @@ export function repositoryName(path: string): string {
 	return `${folderName(pathThere)} on ${machine}`;
 }
 
-function folderName(path: string): string {
+/** The name of a repository's folder, on the machine it lives on. */
+export function folderName(path: string): string {
 	return repositoryParts(path).at(-1) || path;
 }
