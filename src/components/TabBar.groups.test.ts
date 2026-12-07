@@ -207,6 +207,32 @@ describe("TabBar", () => {
 			});
 		});
 
+		it.each([
+			{ edge: "first", name: "atlas", key: "ArrowLeft", stays: "web" },
+			{ edge: "last", name: "web", key: "ArrowRight", stays: "atlas" },
+		])(
+			"takes the group's $edge tab out of it in place on Cmd+Shift+$key",
+			async ({ name, key, stays }) => {
+				const calls = renderStrip([work]);
+				const tab = screen.getByRole("tab", { name });
+				tab.focus();
+
+				await fireEvent.keyDown(tab, { key, metaKey: true, shiftKey: true });
+
+				expect(
+					calls.arranged.map(({ tabs, groups }) => ({
+						tabs: tabs.map(({ id }) => id),
+						groups,
+					})),
+				).toEqual([
+					{
+						tabs: ["trunk", "atlas", "web", "dotfiles"],
+						groups: [{ ...work, members: [stays] }],
+					},
+				]);
+			},
+		);
+
 		describe("when the group is folded", () => {
 			const folded = { ...work, folded: true };
 
