@@ -28,6 +28,14 @@ interface Props {
 
 let { onopen, opening = null, error = null }: Props = $props();
 
+let openRow: HTMLDivElement;
+
+// Cancel goes with the open it stops, so the keys go to where another open starts.
+function cancelOpening() {
+	opening?.cancel();
+	openRow.querySelector("button")?.focus();
+}
+
 let recentRepos = $state<RecentRepo[]>([]);
 let resolvedPaths: Record<string, string> = $state({});
 
@@ -79,7 +87,7 @@ async function handleRemoveRecent(path: string) {
 				</div>
 			{/if}
 
-			<div class="grid w-full">
+			<div class="grid w-full" bind:this={openRow}>
 				<Button variant="primary" size="lg" onclick={() => onopen()}>
 					Open Repository
 				</Button>
@@ -89,9 +97,7 @@ async function handleRemoveRecent(path: string) {
 					<StatusLine tone="busy">
 						Connecting to {opening.machine}…
 						{#snippet action()}
-							<Button size="sm" onclick={() => opening?.cancel()}
-								>Cancel</Button
-							>
+							<Button size="sm" onclick={cancelOpening}>Cancel</Button>
 						{/snippet}
 					</StatusLine>
 				</div>

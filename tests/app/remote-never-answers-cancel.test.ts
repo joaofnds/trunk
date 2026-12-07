@@ -12,7 +12,7 @@ const ONE_COMMIT: RepoSpec = {
 describe("an open cancelled while its machine never answers", () => {
 	afterEach(teardown);
 
-	it("stops connecting at once and says nothing when the try fails later", async () => {
+	it("stops waiting at once and says nothing when the try fails later", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		await app.goesSilent("gamma");
 		await app.openByName(`tailnet://gamma${app.repo.path}`);

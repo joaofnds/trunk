@@ -7,14 +7,15 @@ const activeTab = { id: "active", repoPath: "/active", repoName: "active" };
 const otherTab = { id: "other", repoPath: "/other", repoName: "other" };
 const slow = { path: "/slow", name: "slow" };
 const fast = { path: "/fast", name: "fast" };
+const remote = { path: "tailnet://delta/home/me/far", name: "far on delta" };
 const other = { path: otherTab.repoPath, name: otherTab.repoName };
 const openError = { code: "not_a_git_repo", message: "missing repository" };
 
 let app: StartupHarness;
 
-async function start(tabs = [activeTab]) {
+async function start(tabs = [activeTab], recents = [slow, fast]) {
 	app = new StartupHarness(tabs, activeTab.id);
-	app.host.preferences.set("recent_repos", [slow, fast]);
+	app.host.preferences.set("recent_repos", recents);
 	app.start();
 	await screen.findByText("restored history");
 	await app.settle();
@@ -227,6 +228,24 @@ describe("repository opening at the initiating gesture", () => {
 				kind: "error",
 			}),
 		);
+	});
+
+	it("closes a repository on another machine that opens after its open was cancelled", async () => {
+		await start([activeTab], [remote]);
+		await fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+		const welcome = await screen.findByRole("list");
+		const opening = app.host.holdNextReply("open_repo");
+		await fireEvent.click(await within(welcome).findByText(remote.name));
+		await opening.entered;
+
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		opening.release(null);
+		await app.settle();
+
+		expect(screen.queryByRole("tab", { name: remote.name })).toBeNull();
+		expect(screen.queryByText("Connecting to delta…")).toBeNull();
+		expect(app.paths("close_repo")).toEqual([remote.path]);
+		expect(toasts.items).toEqual([]);
 	});
 
 	it("reports a current Welcome open failure and leaves its tab selected", async () => {

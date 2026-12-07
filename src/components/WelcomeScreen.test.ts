@@ -170,5 +170,33 @@ describe("WelcomeScreen", () => {
 
 			expect(cancelled).toBe(1);
 		});
+
+		it("hands the keys to Open Repository once cancelled", async () => {
+			render(WelcomeScreen, {
+				props: {
+					onopen: () => {},
+					opening: { machine: "delta", cancel: () => {} },
+				},
+			});
+			const cancel = screen.getByRole("button", { name: "Cancel" });
+			cancel.focus();
+
+			await fireEvent.click(cancel);
+
+			expect(
+				screen.getByRole("button", { name: "Open Repository" }),
+			).toHaveFocus();
+		});
+
+		it("offers no Cancel for a repository on this machine", () => {
+			render(WelcomeScreen, {
+				props: {
+					onopen: () => {},
+					opening: { machine: null, cancel: () => {} },
+				},
+			});
+
+			expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+		});
 	});
 });
