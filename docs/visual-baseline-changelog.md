@@ -481,3 +481,11 @@ the swatch and folded group chip samples added to the catalog
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-07
+
+The catalog gains a hollow lane chip sample, the look of a closed tab group (docs/decisions/2026-12-07-a-closed-tab-group-keeps-its-place-in-the-strip.md). João accepted the new baseline.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

@@ -448,6 +448,14 @@ const SECTIONS = [
 					></Chip
 				></span
 			>
+			<span class="catalog-lane flex"
+				><Chip tone="lane-hollow"
+					><span data-catalog-text>work</span
+					><span class="font-regular text-text-muted" data-catalog-text
+						>2</span
+					></Chip
+				></span
+			>
 		</div>
 		<div class="flex w-dialog-min items-center gap-1">
 			<Chip truncate
