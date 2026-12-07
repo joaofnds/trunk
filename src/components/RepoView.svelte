@@ -56,7 +56,6 @@ import {
 import {
 	failedForNoConnection,
 	machineConnections,
-	rejectedAsNotConnected,
 } from "../lib/machine-connections.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
@@ -745,9 +744,9 @@ let commitRead: {
 	generation: number;
 	landed: Promise<void>;
 } | null = null;
-// The machine the pressed commit's read waits for, once that read was refused
-// because the machine could not be reached. The press stands, and the read is
-// made again as soon as the machine is connected.
+// The machine the pressed commit's read waits for, once that read failed
+// because the machine could not be reached or its connection ended first. The
+// press stands, and the read is made again as soon as the machine is connected.
 let commitReadAwaits = $state<string | null>(null);
 const connections = machineConnections();
 let navigationIntent = 0;
@@ -1870,7 +1869,7 @@ async function readCommit({
 		if (!repoViewActive || path !== repoPath || gen !== commitSelectGeneration)
 			return;
 
-		if (rejectedAsNotConnected(error)) {
+		if (failedForNoConnection(error)) {
 			commitReadAwaits = machineOf(path);
 			return;
 		}

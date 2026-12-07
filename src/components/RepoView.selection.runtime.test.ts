@@ -1209,8 +1209,10 @@ describe("RepoView commit selection", () => {
 		});
 
 		describe("because the connection to its machine ended before it answered", () => {
-			it("says so", async () => {
-				await openRepository();
+			it("keeps the commit selected and says it opens once the machine answers", async () => {
+				await openRepository({ repoPath: "tailnet://delta/repo" });
+				await selectCommit("first");
+				await screen.findByText("first.txt");
 				const detail = host.holdNextReply("get_commit_detail");
 				await selectCommit("second");
 				await detail.entered;
@@ -1221,9 +1223,11 @@ describe("RepoView commit selection", () => {
 				});
 				await drainReplies();
 
-				expect(toasts.items.map(({ message }) => message)).toEqual([
-					"The connection to delta ended before it answered.",
-				]);
+				expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
+				expect(screen.getByRole("status")).toHaveTextContent(
+					"Commit second opens once delta answers.",
+				);
+				expect(toasts.items).toEqual([]);
 			});
 		});
 	});
@@ -2228,7 +2232,9 @@ describe("RepoView commit selection", () => {
 	});
 });
 
-async function openRepository(panes: { rightPaneCollapsed?: boolean } = {}) {
+async function openRepository(
+	options: { rightPaneCollapsed?: boolean; repoPath?: string } = {},
+) {
 	const rightPaneChanges: boolean[] = [];
 	const scheduler = new FakeScheduler();
 	host.seedGraph({
@@ -2244,13 +2250,13 @@ async function openRepository(panes: { rightPaneCollapsed?: boolean } = {}) {
 	});
 	const view = render(RepoView, {
 		props: {
-			repoPath: "/repo",
+			repoPath: options.repoPath ?? "/repo",
 			diffPreferences: DiffPreferences.defaults(),
 			remoteState: createRemoteState(),
 			leftPaneWidth: 200,
 			leftPaneCollapsed: false,
 			rightPaneWidth: 300,
-			rightPaneCollapsed: panes.rightPaneCollapsed ?? false,
+			rightPaneCollapsed: options.rightPaneCollapsed ?? false,
 			tabActive: true,
 			windowFocused: false,
 			reviewActive: false,
