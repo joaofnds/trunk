@@ -307,6 +307,8 @@ check("why it is not connected, and what Trunk does next", "var(--color-text-mut
 check("attention dot, retrying by itself", "var(--color-warning)", "var(--color-bg)", { target: 3 });
 check("fault dot, needs a change", "var(--color-danger)", "var(--color-bg)", { target: 3 });
 check("spinner, a try asked for", "var(--color-accent)", "var(--color-bg)", { target: 3 });
+check("attention dot before a commit that waits on the machine, on the detail pane", "var(--color-warning)", "var(--color-surface)", { target: 3 });
+check("fault dot before a commit that waits on the machine, on the detail pane", "var(--color-danger)", "var(--color-surface)", { target: 3 });
 
 section("Chip (lineage pills and branch chips, on --color-surface, the merge banner and the staging header)");
 check("accent chip label", "var(--color-accent-strong)", "var(--color-surface)", { layers: ["var(--color-chip-accent-bg)"] });

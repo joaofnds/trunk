@@ -1,5 +1,10 @@
 <script lang="ts">
+import {
+	machineConnections,
+	standing,
+} from "../lib/machine-connections.svelte.js";
 import type { CommitNav } from "../lib/types.js";
+import StatusDot from "../lib/ui/StatusDot.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
 
 interface Props {
@@ -22,6 +27,13 @@ let {
 }: Props = $props();
 
 const shortOid = $derived(oid.slice(0, 7));
+const connections = machineConnections();
+/** How the machine stands, so the sentence carries the band's mark. */
+const stands = $derived.by(() => {
+	const lost = awaiting && connections?.notConnected(awaiting);
+
+	return awaiting && lost ? standing(awaiting, lost) : null;
+});
 </script>
 
 <div
@@ -38,12 +50,15 @@ const shortOid = $derived(oid.slice(0, 7));
 	/>
 	<div
 		role="status"
-		class="flex-1 min-h-0 flex items-center justify-center text-text-subtle text-body"
+		class="flex-1 min-h-0 flex items-center justify-center gap-2 text-text-subtle text-body"
 	>
 		{#if awaiting === null}
 			Loading commit {shortOid}…
 		{:else}
-			Commit {shortOid} opens once {awaiting} answers.
+			{#if stands}
+				<StatusDot tone={stands.tone} />
+			{/if}
+			<span>Commit {shortOid} opens once {awaiting} answers.</span>
 		{/if}
 	</div>
 </div>
