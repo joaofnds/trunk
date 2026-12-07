@@ -348,6 +348,7 @@ check("the reasons and the raw cause", "var(--color-text-muted)", GROUP);
 check("on dot", "var(--color-success)", GROUP, { target: 3 });
 check("off dot", "var(--color-text-subtle)", GROUP, { target: 3 });
 check("attention dot", "var(--color-warning)", GROUP, { target: 3 });
+check("fault dot", "var(--color-danger)", GROUP, { target: 3 });
 check("busy spinner", "var(--color-accent)", GROUP, { target: 3 });
 
 // The chevron is the mark that says whether the fold is open, so it is held to

@@ -1,6 +1,6 @@
 <script lang="ts" module>
 /** A tone drawn as a flat dot of its own hue. */
-export type StatusDotPaint = "on" | "off" | "attention";
+export type StatusDotPaint = "on" | "off" | "attention" | "fault";
 export type StatusDotTone = StatusDotPaint | "busy";
 </script>
 
@@ -9,7 +9,8 @@ import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 
 interface Props {
 	/** `on` for a state that works, `off` for one at rest, `attention` for one
-	 *  the user clears, `busy` for a step under way, which turns the spinner. */
+	 *  that is not right yet, `fault` for one that stays wrong until the user
+	 *  changes something, `busy` for a step under way, which turns the spinner. */
 	tone: StatusDotTone;
 }
 
@@ -20,6 +21,7 @@ const TONES: Record<StatusDotPaint, string> = {
 	on: "bg-success",
 	off: "bg-text-subtle",
 	attention: "bg-warning",
+	fault: "bg-danger",
 };
 const SPINNER = "inline-flex shrink-0 text-accent";
 const TURNING = "animate-spin motion-reduce:animate-none";

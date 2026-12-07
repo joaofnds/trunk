@@ -9,7 +9,7 @@ function dot(tone: StatusDotTone): Element {
 }
 
 describe("StatusDot", () => {
-	it.each(["on", "off", "attention", "busy"] as const)(
+	it.each(["on", "off", "attention", "fault", "busy"] as const)(
 		"is decoration in the %s tone, which the words beside it carry for assistive tech",
 		(tone) => {
 			expect(dot(tone)).toHaveAttribute("aria-hidden", "true");
@@ -20,6 +20,7 @@ describe("StatusDot", () => {
 		["on", "bg-success"],
 		["off", "bg-text-subtle"],
 		["attention", "bg-warning"],
+		["fault", "bg-danger"],
 	] as const)(
 		"paints the %s tone as one flat dot, with no ring",
 		(tone, paint) => {
