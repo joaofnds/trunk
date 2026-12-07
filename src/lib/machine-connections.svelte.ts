@@ -171,7 +171,7 @@ export class MachineConnections {
 	}
 }
 
-const MACHINE_CONNECTIONS = Symbol("machine-connections");
+export const MACHINE_CONNECTIONS = Symbol("machine-connections");
 
 /**
  * Gives the components under the one that calls this the window's connections

@@ -27,6 +27,10 @@ import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js
 import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import {
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+} from "../lib/machine-connections.svelte.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { getCommitDraft } from "../lib/store.js";
@@ -1209,18 +1213,23 @@ describe("RepoView commit selection", () => {
 		});
 
 		describe("because the connection to its machine ended before it answered", () => {
+			const ended = {
+				code: "connection_ended",
+				message: "The connection to delta ended before it answered.",
+			};
+
 			it("keeps the commit selected and says it opens once the machine answers", async () => {
-				await openRepository({ repoPath: "tailnet://delta/repo" });
+				const { connections } = await openRepository({
+					repoPath: "tailnet://delta/repo",
+				});
 				await selectCommit("first");
 				await screen.findByText("first.txt");
 				const detail = host.holdNextReply("get_commit_detail");
 				await selectCommit("second");
 				await detail.entered;
 
-				detail.reject({
-					code: "connection_ended",
-					message: "The connection to delta ended before it answered.",
-				});
+				connections.heard({ machine: "delta", connected: false, reason: null });
+				detail.reject(ended);
 				await drainReplies();
 
 				expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
@@ -1228,6 +1237,43 @@ describe("RepoView commit selection", () => {
 					"Commit second opens once delta answers.",
 				);
 				expect(toasts.items).toEqual([]);
+			});
+
+			it("reads it again at once while the machine is still connected", async () => {
+				await openRepository({ repoPath: "tailnet://delta/repo" });
+				await selectCommit("first");
+				await screen.findByText("first.txt");
+				const detail = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await detail.entered;
+
+				detail.reject(ended);
+				await drainReplies();
+
+				expect(screen.getByTestId("commit-detail")).toHaveTextContent(
+					"second change",
+				);
+				expect(toasts.items).toEqual([]);
+			});
+
+			it("says the commit could not be read when the read made again ends too", async () => {
+				await openRepository({ repoPath: "tailnet://delta/repo" });
+				await selectCommit("first");
+				await screen.findByText("first.txt");
+				const detail = host.holdNextReply("get_commit_detail");
+				const again = host.holdNextReply("get_commit_detail");
+				await selectCommit("second");
+				await detail.entered;
+				detail.reject(ended);
+				await again.entered;
+
+				again.reject(ended);
+				await drainReplies();
+
+				expect(commitRow("first")).toHaveAttribute("aria-selected", "true");
+				expect(toasts.items.map((toast) => toast.message)).toEqual([
+					ended.message,
+				]);
 			});
 		});
 	});
@@ -2237,6 +2283,7 @@ async function openRepository(
 ) {
 	const rightPaneChanges: boolean[] = [];
 	const scheduler = new FakeScheduler();
+	const connections = new MachineConnections(scheduler, async () => {});
 	host.seedGraph({
 		commits: [
 			makeCommit({ oid: "first", summary: "first change" }),
@@ -2272,11 +2319,14 @@ async function openRepository(
 			onrightpanewidthchange: () => {},
 			onleavereview: () => {},
 		},
-		context: new Map([[SCHEDULER, scheduler]]),
+		context: new Map<symbol, unknown>([
+			[SCHEDULER, scheduler],
+			[MACHINE_CONNECTIONS, connections],
+		]),
 	});
 
 	await screen.findAllByTestId("commit-row");
-	return { ...view, rightPaneChanges, scheduler };
+	return { ...view, rightPaneChanges, scheduler, connections };
 }
 
 function seedBranch(): void {

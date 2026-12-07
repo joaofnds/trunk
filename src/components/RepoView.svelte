@@ -1782,16 +1782,24 @@ function commitDetailView() {
 	return import("./CommitDetail.svelte").catch(() => Promise.reject());
 }
 
+// A press whose read lost its connection is read once more, at once while the
+// machine is still connected. A server that ends on that read would otherwise be
+// connected to and asked again without end, so a second end is reported.
+let commitReadEndedOnce = false;
+
 async function readCommit({
 	path,
 	oid,
 	gen,
+	again = false,
 }: {
 	path: string;
 	oid: string;
 	gen: number;
+	again?: boolean;
 }) {
 	commitReadAwaits = null;
+	if (!again) commitReadEndedOnce = false;
 	// Statistics supplement usable details and files; failure only omits totals.
 	const statistics = safeInvoke<DiffStat>("commit_stat", {
 		path,
@@ -1869,7 +1877,9 @@ async function readCommit({
 		if (!repoViewActive || path !== repoPath || gen !== commitSelectGeneration)
 			return;
 
-		if (failedForNoConnection(error)) {
+		const ended = isTrunkError(error) && error.code === "connection_ended";
+		if (failedForNoConnection(error) && !(ended && commitReadEndedOnce)) {
+			commitReadEndedOnce ||= ended;
 			commitReadAwaits = machineOf(path);
 			return;
 		}
@@ -1885,7 +1895,7 @@ function readPressedCommitAgain() {
 	if (oid === null || !repoPath) return;
 
 	const gen = ++commitSelectGeneration;
-	const landed = readCommit({ path: repoPath, oid, gen });
+	const landed = readCommit({ path: repoPath, oid, gen, again: true });
 	commitRead = { oid, generation: gen, landed };
 }
 
