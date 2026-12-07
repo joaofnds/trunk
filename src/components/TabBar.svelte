@@ -144,7 +144,22 @@ function underChip(groupId: string) {
 function closeEditor(groupId: string) {
 	const returning = editorEl?.contains(document.activeElement) ?? false;
 	editing = null;
+
 	if (returning) chipOf(groupId)?.focus();
+}
+
+/** Ungroup takes away the chip the focus would go back to, so it goes to the
+ *  selected tab, the strip's own keyboard stop. */
+function ungroupEdited(groupId: string) {
+	const returning = editorEl?.contains(document.activeElement) ?? false;
+	onarrange(ungroup(strip, groupId));
+	editing = null;
+
+	if (returning) selectedTab()?.focus();
+}
+
+function selectedTab(): HTMLElement | null | undefined {
+	return itemFor(activeTabId)?.querySelector<HTMLElement>('[role="tab"]');
 }
 
 let editorEl: HTMLDivElement | undefined = $state();
@@ -660,10 +675,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				group={edited}
 				onrename={(name) => onarrange(renameGroup(strip, groupId, name))}
 				onrecolor={(color) => onarrange(recolorGroup(strip, groupId, color))}
-				onungroup={() => {
-					onarrange(ungroup(strip, groupId));
-					editing = null;
-				}}
+				onungroup={() => ungroupEdited(groupId)}
 				onclose={() => closeEditor(groupId)}
 			/>
 		</div>

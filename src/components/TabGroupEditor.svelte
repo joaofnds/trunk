@@ -45,7 +45,7 @@ function closeOnOutsidePress(event: PointerEvent) {
 }
 
 function closeOnEscape(event: KeyboardEvent) {
-	if (event.key !== "Escape") return;
+	if (event.key !== "Escape" || event.isComposing) return;
 
 	event.preventDefault();
 	event.stopPropagation();
@@ -53,7 +53,7 @@ function closeOnEscape(event: KeyboardEvent) {
 }
 
 function closeOnEnter(event: KeyboardEvent) {
-	if (event.key === "Enter") onclose();
+	if (event.key === "Enter" && !event.isComposing) onclose();
 }
 </script>
 

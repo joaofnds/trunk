@@ -172,15 +172,30 @@ describe("TabBar", () => {
 				]);
 			});
 
-			it("ungroups the tabs and shuts", async () => {
+			it("ungroups the tabs", async () => {
 				const calls = renderStrip([work], trunk.id, "work");
 
 				await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 
-				expect({
-					arranged: calls.arranged.map(({ groups }) => groups),
-					open: editor() !== null,
-				}).toEqual({ arranged: [[]], open: false });
+				expect(calls.arranged.map(({ groups }) => groups)).toEqual([[]]);
+			});
+
+			it("shuts on Ungroup", async () => {
+				renderStrip([work], trunk.id, "work");
+
+				await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+
+				expect(editor()).toBeNull();
+			});
+
+			it("hands the focus to the selected tab on Ungroup", async () => {
+				renderStrip([work], trunk.id, "work");
+
+				await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+
+				expect(document.activeElement).toBe(
+					screen.getByRole("tab", { name: "trunk" }),
+				);
 			});
 
 			it("shuts on Escape", async () => {

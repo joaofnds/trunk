@@ -147,4 +147,17 @@ describe("TabGroupEditor", () => {
 
 		expect(edits.closed).toBe(0);
 	});
+
+	describe("while an input method composes the name", () => {
+		it.each(["Enter", "Escape"])(
+			"leaves %s to the input method",
+			async (key) => {
+				const { edits } = renderEditor();
+
+				await fireEvent.keyDown(nameField(), { key, isComposing: true });
+
+				expect(edits.closed).toBe(0);
+			},
+		);
+	});
 });
