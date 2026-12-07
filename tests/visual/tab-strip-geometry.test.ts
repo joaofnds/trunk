@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
+import type { TabGroup } from "../../src/lib/tab-groups.js";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import {
 	RESTORED_TAB_ID,
@@ -21,7 +22,7 @@ beforeAll(async () => {
 afterAll(() => suite.teardown());
 
 test("leaves no room beside a short group chip before the group's first tab", async (context) => {
-	const unnamed = {
+	const unnamed: TabGroup = {
 		id: "unnamed",
 		name: "",
 		color: 0,

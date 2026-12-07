@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TabGroup } from "../../src/lib/tab-groups.js";
 import { openContextMenu } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
+import type { RepoSpec } from "./harness/host-client.js";
 import { remount, setup, teardown } from "./harness/index.js";
 
 const work: TabGroup = {
@@ -11,6 +12,13 @@ const work: TabGroup = {
 	color: 2,
 	folded: false,
 	members: ["second", "third"],
+};
+
+const ONE_COMMIT: RepoSpec = {
+	steps: [
+		{ step: "file", path: "README.md", content: "hello\n" },
+		{ step: "commit", message: "Add readme" },
+	],
 };
 
 /** Restores saved tabs named for their ids, and the groups saved with them. */
@@ -54,6 +62,21 @@ function strip(): string[] {
 			? (item.textContent?.trim() ?? "")
 			: `[${item.getAttribute("aria-label")}]`,
 	);
+}
+
+/** The lane color a chip's group is drawn in. */
+function laneOf(element: HTMLElement): string | undefined {
+	return element
+		.closest<HTMLElement>("[data-kind]")
+		?.style.getPropertyValue("--lane");
+}
+
+/** The commands that opened or closed a repository, in order. */
+function repositoryCommands(app: AppDriver): string[] {
+	return app
+		.invokes()
+		.map(({ cmd }) => cmd)
+		.filter((cmd) => /^(open|close|force_close)_repo$/.test(cmd));
 }
 
 function selectedTab(): string | undefined {
@@ -147,22 +170,26 @@ describe("tab groups", () => {
 		});
 
 		it.each([
-			{ gesture: "Move Left", name: "Second" },
-			{ gesture: "Move Right", name: "Third" },
+			{
+				gesture: "Move Left",
+				name: "Second",
+				after: ["First", "Second", "[work, 1 tab]", "Third"],
+			},
+			{
+				gesture: "Move Right",
+				name: "Third",
+				after: ["First", "[work, 1 tab]", "Second", "Third"],
+			},
 		])(
 			"takes the $name tab out of its group in place on $gesture",
-			async ({ gesture, name }) => {
+			async ({ gesture, name, after }) => {
 				const app = await restore(["First", "Second", "Third"], [work]);
 
 				await openTabMenu(app, name);
 				app.contextMenu.choose(gesture);
 				await app.settled();
 
-				expect(strip()).toEqual(
-					name === "Second"
-						? ["First", "Second", "[work, 1 tab]", "Third"]
-						: ["First", "[work, 1 tab]", "Second", "Third"],
-				);
+				expect(strip()).toEqual(after);
 			},
 		);
 	});
@@ -192,9 +219,10 @@ describe("tab groups", () => {
 
 			await relaunch(app);
 
-			expect(await app.readPref("tab_groups")).toEqual({
-				groups: [{ ...work, name: "web", color: 4 }],
-			});
+			expect({
+				chip: chip("web").getAttribute("aria-label"),
+				lane: laneOf(chip("web")),
+			}).toEqual({ chip: "web, 2 tabs", lane: "var(--lane-4)" });
 		});
 
 		it("leaves every tab open where it was on Ungroup", async () => {
@@ -222,15 +250,28 @@ describe("tab groups", () => {
 
 	describe("folding", () => {
 		it("keeps every folded tab's repository open", async () => {
-			const app = await restore(["First", "Second", "Third"], [work]);
+			const app = await setup({ repo: ONE_COMMIT });
+			await app.settled();
+			await app.seedPref("open_tabs", [
+				{ id: "first", repoPath: null, repoName: "First" },
+				{ id: "second", repoPath: app.repo.path, repoName: "Second" },
+				{ id: "third", repoPath: null, repoName: "Third" },
+			]);
+			await app.seedPref("tab_groups", { groups: [work] });
+			await app.seedPref("active_tab_id", "second");
+			await remount();
+			await app.settled();
 
 			await fireEvent.click(chip("work"));
 			await app.settled();
 
 			expect({
 				strip: strip(),
-				closed: app.invokes().filter(({ cmd }) => cmd === "close_repo"),
-			}).toEqual({ strip: ["First", "[work, 2 tabs]"], closed: [] });
+				commands: repositoryCommands(app),
+			}).toEqual({
+				strip: ["First", "[work, 2 tabs]"],
+				commands: ["open_repo"],
+			});
 		});
 
 		it("selects the nearest tab to the right outside the folded group", async () => {
@@ -310,19 +351,27 @@ describe("tab groups", () => {
 	});
 
 	describe("across a relaunch", () => {
-		it("brings back each group's name, color, fold and tabs", async () => {
+		it("brings back each group's name, color and fold", async () => {
 			const folded = { ...work, folded: true };
 			const app = await restore(["First", "Second", "Third"], [folded]);
 
 			await relaunch(app);
 
-			expect({
-				strip: strip(),
-				saved: await app.readPref("tab_groups"),
-			}).toEqual({
+			expect({ strip: strip(), lane: laneOf(chip("work")) }).toEqual({
 				strip: ["First", "[work, 2 tabs]"],
-				saved: { groups: [folded] },
+				lane: "var(--lane-2)",
 			});
+		});
+
+		it("brings back a folded group's tabs in their order", async () => {
+			const folded = { ...work, folded: true, members: ["third", "second"] };
+			const app = await restore(["First", "Third", "Second"], [folded]);
+			await relaunch(app);
+
+			await fireEvent.click(chip("work"));
+			await app.settled();
+
+			expect(strip()).toEqual(["First", "[work, 2 tabs]", "Third", "Second"]);
 		});
 
 		it("keeps a group made from the tab menu", async () => {

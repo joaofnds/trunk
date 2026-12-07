@@ -49,8 +49,9 @@ describe("TabGroupEditor", () => {
 
 		expect({
 			value: nameField().value,
+			selected: [nameField().selectionStart, nameField().selectionEnd],
 			focused: document.activeElement,
-		}).toEqual({ value: "work", focused: nameField() });
+		}).toEqual({ value: "work", selected: [0, 4], focused: nameField() });
 	});
 
 	it("renames the group as the name is typed", async () => {

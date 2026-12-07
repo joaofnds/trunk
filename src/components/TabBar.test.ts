@@ -87,14 +87,14 @@ describe("TabBar", () => {
 	const defaultProps = {
 		tabs,
 		activeTabId: "1",
-		onactivate: vi.fn(),
-		onclose: vi.fn(),
-		onnew: vi.fn(),
-		oncontextmenu: vi.fn(),
-		onauxclose: vi.fn(),
+		onactivate: () => {},
+		onclose: () => {},
+		onnew: () => {},
+		oncontextmenu: () => {},
+		onauxclose: () => {},
 		groups: [],
-		onarrange: vi.fn(),
-		onfold: vi.fn(),
+		onarrange: () => {},
+		onfold: () => {},
 	};
 
 	it("renders tab names", () => {

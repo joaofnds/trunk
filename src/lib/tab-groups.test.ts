@@ -78,6 +78,18 @@ describe("addToNewGroup", () => {
 		expect(result.groups[1].color).toBe(1);
 	});
 
+	it("takes the first lane color no group holds", () => {
+		const strip = recolorGroup(
+			grouped(["a", "b", "c"], { work: ["a"], play: ["b"] }),
+			"work",
+			2,
+		);
+
+		const result = addToNewGroup(strip, "c", "home");
+
+		expect(result.groups[2].color).toBe(0);
+	});
+
 	it("takes the first lane color again when all eight are in use", () => {
 		const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i"];
 		const strip = grouped(
@@ -689,11 +701,14 @@ function closed(strip: TabStrip<Tab>, tabId: string): TabStrip<Tab> {
 
 function brokenRuns(strip: TabStrip<Tab>): string[] {
 	const positions = strip.tabs.map(({ id }) => id);
+	const held = strip.groups.flatMap(({ members }) => members);
 	return strip.groups
 		.filter(({ members }) => {
 			const at = members.map((id) => positions.indexOf(id));
 			return (
 				members.length === 0 ||
+				at.includes(-1) ||
+				members.some((id) => held.indexOf(id) !== held.lastIndexOf(id)) ||
 				at.some((position, index) => position !== at[0] + index)
 			);
 		})

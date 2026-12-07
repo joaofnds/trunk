@@ -10,6 +10,7 @@ import {
 	webkit,
 } from "playwright";
 import { inject, type TestContext } from "vitest";
+import type { TabGroup } from "../../src/lib/tab-groups.js";
 import type { Thread } from "../../src/lib/types.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
@@ -269,7 +270,7 @@ export class VisualHarness {
 	 *  page. */
 	inspectTabStrip<T>(
 		repo: RepoSpec,
-		groups: readonly unknown[],
+		groups: readonly TabGroup[],
 		test: CaptureTest,
 		read: (page: Page) => Promise<T>,
 	): Promise<T> {
@@ -715,7 +716,7 @@ class AppPage {
 
 	async openTabStrip(
 		repo: RepoSpec,
-		groups: readonly unknown[],
+		groups: readonly TabGroup[],
 		abandoned: AbortSignal,
 	): Promise<Page> {
 		await this.openRepository(repo, { tab_groups: { groups } }, abandoned);
