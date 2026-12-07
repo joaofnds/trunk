@@ -35,7 +35,7 @@ const FRAME =
 	"inline-flex items-center gap-1 h-control-sm rounded-full border text-small";
 
 const BUTTON =
-	"pl-1 pr-2 cursor-pointer " +
+	"chip-button px-2 cursor-pointer " +
 	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 const LABEL = "px-2";
@@ -89,6 +89,11 @@ const HOVERS: Record<ChipTone, string> = {
 {/if}
 
 <style>
+/* A glyph leading the name stands in for some of the padding before it. */
+.chip-button:has(> :global(svg:first-child)) {
+	padding-inline-start: var(--space-1);
+}
+
 .chip-lane {
 	color: var(--lane);
 	border-color: color-mix(in oklch, var(--lane) 45%, transparent);

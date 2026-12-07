@@ -440,6 +440,14 @@ const SECTIONS = [
 					><GitBranch size={12} /><span data-catalog-text>feature</span></Chip
 				></span
 			>
+			<span class="catalog-lane flex"
+				><Chip tone="lane" aria-expanded="false"
+					><span data-catalog-text>work</span
+					><span class="font-regular text-text-muted" data-catalog-text
+						>2</span
+					></Chip
+				></span
+			>
 		</div>
 		<div class="flex w-dialog-min items-center gap-1">
 			<Chip truncate
@@ -490,6 +498,12 @@ const SECTIONS = [
 			<Radio checked aria-label="Active review" />
 			<Radio checked={false} aria-label="Make active" />
 			<Radio variant="mark" checked />
+			<span class="flex" style:--lane="var(--lane-3)">
+				<Radio variant="swatch" checked aria-label="Purple" />
+			</span>
+			<span class="flex" style:--lane="var(--lane-4)">
+				<Radio variant="swatch" checked={false} aria-label="Green" />
+			</span>
 		</div>
 	</section>
 

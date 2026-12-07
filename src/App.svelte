@@ -710,6 +710,8 @@ function closeOtherTabs(keepTabId: string) {
  *  the tabs: a closed tab leaves its group, and a group no tab is left in goes. */
 const strip: TabStrip<TabInfo> = $derived(repair({ tabs, groups: tabGroups }));
 
+let editingGroup = $state<string | null>(null);
+
 function arrangeTabs(next: TabStrip<TabInfo>) {
 	if (updateFrozen) return;
 	tabs = [...next.tabs];
@@ -756,7 +758,11 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 		items: [
 			await MenuItem.new({
 				text: "Add to New Group",
-				action: () => arrangeTabs(addToNewGroup(strip, tabId, createTabId())),
+				action: () => {
+					const groupId = createTabId();
+					arrangeTabs(addToNewGroup(strip, tabId, groupId));
+					editingGroup = groupId;
+				},
 			}),
 			...(await Promise.all(
 				otherGroups.map((group) =>
@@ -1564,6 +1570,7 @@ $effect(() => {
 			onauxclose={(id) => closeTab(id)}
 			onarrange={arrangeTabs}
 			onfold={foldGroup}
+			bind:editing={editingGroup}
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
 		{#if activeTab?.repoPath && repositories.isReady(activeTab)}

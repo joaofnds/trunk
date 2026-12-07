@@ -145,6 +145,47 @@ describe("tab groups", () => {
 		);
 	});
 
+	describe("in its editor", () => {
+		function nameField(): HTMLInputElement {
+			return screen.getByRole<HTMLInputElement>("textbox", {
+				name: "Group name",
+			});
+		}
+
+		it("opens on a new group with its name ready to type", async () => {
+			const app = await restore(["First", "Second"]);
+
+			await openTabMenu(app, "Second");
+			app.contextMenu.choose("Add to New Group");
+			await app.settled();
+
+			expect(document.activeElement).toBe(nameField());
+		});
+
+		it("keeps the name and color it gives the group across a relaunch", async () => {
+			const app = await restore(["First", "Second", "Third"], [work]);
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.input(nameField(), { target: { value: "web" } });
+			await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+
+			await relaunch(app);
+
+			expect(await app.readPref("tab_groups")).toEqual({
+				groups: [{ ...work, name: "web", color: 4 }],
+			});
+		});
+
+		it("leaves every tab open where it was on Ungroup", async () => {
+			const app = await restore(["First", "Second", "Third"], [work]);
+			await fireEvent.contextMenu(chip("work"));
+
+			await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+			await app.settled();
+
+			expect(strip()).toEqual(["First", "Second", "Third"]);
+		});
+	});
+
 	describe("folding", () => {
 		it("keeps every folded tab's repository open", async () => {
 			const app = await restore(["First", "Second", "Third"], [work]);

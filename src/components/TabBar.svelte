@@ -21,11 +21,14 @@ import {
 	dropTab,
 	groupOf,
 	moveTab,
+	recolorGroup,
+	renameGroup,
 	type StripItem,
 	stripItems,
 	type TabGroup,
 	type TabStep,
 	type TabStrip,
+	ungroup,
 } from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import { showToast } from "../lib/toast.svelte.js";
@@ -34,6 +37,7 @@ import Chip from "../lib/ui/Chip.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import { isSideways } from "../lib/wheel.js";
+import TabGroupEditor from "./TabGroupEditor.svelte";
 
 interface Props {
 	tabs: readonly TabInfo[];
@@ -48,6 +52,8 @@ interface Props {
 	onarrange: (strip: TabStrip<TabInfo>) => void;
 	/** Asks to fold an open group to its chip, or to open a folded one. */
 	onfold: (groupId: string) => void;
+	/** The group whose editor is open, which a right-click on its chip opens. */
+	editing?: string | null;
 }
 
 let {
@@ -61,6 +67,7 @@ let {
 	onauxclose,
 	onarrange,
 	onfold,
+	editing = $bindable(null),
 }: Props = $props();
 
 const connections = machineConnections();
@@ -109,6 +116,37 @@ const slots: Slot[] = $derived.by(() => {
 function chipKey(groupId: string): string {
 	return `chip:${groupId}`;
 }
+
+function chipOf(groupId: string): HTMLElement | null {
+	return tabBarEl.querySelector(`[data-shown="${chipKey(groupId)}"]`);
+}
+
+const edited = $derived(groups.find(({ id }) => id === editing));
+
+function editGroup(event: MouseEvent, groupId: string) {
+	event.preventDefault();
+	editing = groupId;
+}
+
+/** Hangs the editor under its group's chip, inside the window. */
+function underChip(groupId: string) {
+	return (node: HTMLElement) => {
+		const rect = chipOf(groupId)?.getBoundingClientRect();
+		if (rect === undefined) return;
+
+		const widest = window.innerWidth - node.offsetWidth;
+		node.style.left = `${Math.max(0, Math.min(rect.left, widest))}px`;
+		node.style.top = `${rect.bottom}px`;
+	};
+}
+
+function closeEditor(groupId: string) {
+	const returning = editorEl?.contains(document.activeElement) ?? false;
+	editing = null;
+	if (returning) chipOf(groupId)?.focus();
+}
+
+let editorEl: HTMLDivElement | undefined = $state();
 
 function chipName(group: TabGroup): string {
 	const count = group.members.length;
@@ -493,6 +531,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 						aria-expanded={!group.folded}
 						data-shown={slot.key}
 						onclick={() => onfold(group.id)}
+						oncontextmenu={(event) => editGroup(event, group.id)}
 						>{#if group.name}
 							<span>{group.name}</span>
 						{/if}{#if group.folded || !group.name}
@@ -608,6 +647,25 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			<Plus size={14} />
 		</Button>
 	</span>
+	{#if edited}
+		{@const groupId = edited.id}
+		<div
+			class="fixed z-1000 pt-1"
+			bind:this={editorEl}
+			{@attach underChip(groupId)}
+		>
+			<TabGroupEditor
+				group={edited}
+				onrename={(name) => onarrange(renameGroup(strip, groupId, name))}
+				onrecolor={(color) => onarrange(recolorGroup(strip, groupId, color))}
+				onungroup={() => {
+					onarrange(ungroup(strip, groupId));
+					editing = null;
+				}}
+				onclose={() => closeEditor(groupId)}
+			/>
+		</div>
+	{/if}
 </div>
 
 <style>

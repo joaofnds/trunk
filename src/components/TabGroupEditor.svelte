@@ -1,0 +1,91 @@
+<script lang="ts" module>
+import type { LaneColor } from "../lib/tab-groups.js";
+
+const SWATCHES: readonly { color: LaneColor; name: string }[] = [
+	{ color: 0, name: "Blue" },
+	{ color: 1, name: "Orange" },
+	{ color: 2, name: "Pink" },
+	{ color: 3, name: "Purple" },
+	{ color: 4, name: "Green" },
+	{ color: 5, name: "Cyan" },
+	{ color: 6, name: "Teal" },
+	{ color: 7, name: "Grey" },
+];
+</script>
+
+<script lang="ts">
+import type { TabGroup } from "../lib/tab-groups.js";
+import Button from "../lib/ui/Button.svelte";
+import Popover from "../lib/ui/Popover.svelte";
+import Radio from "../lib/ui/Radio.svelte";
+import TextField from "../lib/ui/TextField.svelte";
+
+interface Props {
+	group: TabGroup;
+	onrename: (name: string) => void;
+	onrecolor: (color: LaneColor) => void;
+	onungroup: () => void;
+	onclose: () => void;
+}
+
+let { group, onrename, onrecolor, onungroup, onclose }: Props = $props();
+
+let editor: HTMLElement | undefined = $state();
+let nameField: HTMLInputElement | null = $state(null);
+
+$effect(() => {
+	nameField?.focus();
+	nameField?.select();
+});
+
+function closeOnOutsidePress(event: PointerEvent) {
+	if (event.target instanceof Node && editor?.contains(event.target)) return;
+
+	onclose();
+}
+
+function closeOnEscape(event: KeyboardEvent) {
+	if (event.key !== "Escape") return;
+
+	event.preventDefault();
+	event.stopPropagation();
+	onclose();
+}
+
+function closeOnEnter(event: KeyboardEvent) {
+	if (event.key === "Enter") onclose();
+}
+</script>
+
+<svelte:window
+	onpointerdowncapture={closeOnOutsidePress}
+	onkeydowncapture={closeOnEscape}
+/>
+
+<!-- Opens from a tab group's chip, to name the group, color it and ungroup it. -->
+<div class="contents" bind:this={editor}>
+	<Popover variant="panel" role="dialog" aria-label="Edit group">
+		<TextField
+			size="sm"
+			aria-label="Group name"
+			placeholder="Name this group"
+			value={group.name}
+			bind:ref={nameField}
+			oninput={(event) => onrename(event.currentTarget.value)}
+			onkeydown={closeOnEnter}
+		/>
+		<fieldset class="flex gap-2 m-0 p-0 border-0" aria-label="Color">
+			{#each SWATCHES as swatch (swatch.color)}
+				<span class="flex" style:--lane="var(--lane-{swatch.color})">
+					<Radio
+						variant="swatch"
+						checked={group.color === swatch.color}
+						aria-label={swatch.name}
+						onclick={() => onrecolor(swatch.color)}
+					/>
+				</span>
+			{/each}
+		</fieldset>
+		<Button size="sm" onclick={onungroup}>Ungroup</Button>
+	</Popover>
+</div>

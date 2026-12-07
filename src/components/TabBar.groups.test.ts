@@ -27,13 +27,18 @@ interface Calls {
 	arranged: TabStrip<TabInfo>[];
 }
 
-function renderStrip(groups: readonly TabGroup[], activeTabId = trunk.id) {
+function renderStrip(
+	groups: readonly TabGroup[],
+	activeTabId = trunk.id,
+	editing: string | null = null,
+) {
 	const calls: Calls = { folded: [], arranged: [] };
 	render(TabBar, {
 		props: {
 			tabs: [trunk, atlas, web, dotfiles],
 			groups,
 			activeTabId,
+			editing,
 			onactivate: () => {},
 			onclose: () => {},
 			onnew: () => {},
@@ -117,6 +122,74 @@ describe("TabBar", () => {
 				.closest<HTMLElement>(".strip-slot");
 
 			expect(slot?.style.getPropertyValue("--lane")).toBe("");
+		});
+
+		describe("its editor", () => {
+			function editor(): HTMLElement | null {
+				return screen.queryByRole("dialog", { name: "Edit group" });
+			}
+
+			it("opens on a right-click of the chip", async () => {
+				renderStrip([work]);
+
+				await fireEvent.contextMenu(chipOf(/^work/));
+
+				expect(editor()).not.toBeNull();
+			});
+
+			it("opens for the group the strip is told to edit", () => {
+				renderStrip([work], trunk.id, "work");
+
+				expect(editor()).not.toBeNull();
+			});
+
+			it("stays shut until asked", () => {
+				renderStrip([work]);
+
+				expect(editor()).toBeNull();
+			});
+
+			it("renames the group", async () => {
+				const calls = renderStrip([work], trunk.id, "work");
+
+				await fireEvent.input(
+					screen.getByRole("textbox", { name: "Group name" }),
+					{ target: { value: "web" } },
+				);
+
+				expect(calls.arranged.map(({ groups }) => groups)).toEqual([
+					[{ ...work, name: "web" }],
+				]);
+			});
+
+			it("recolors the group", async () => {
+				const calls = renderStrip([work], trunk.id, "work");
+
+				await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+
+				expect(calls.arranged.map(({ groups }) => groups)).toEqual([
+					[{ ...work, color: 4 }],
+				]);
+			});
+
+			it("ungroups the tabs and shuts", async () => {
+				const calls = renderStrip([work], trunk.id, "work");
+
+				await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+
+				expect({
+					arranged: calls.arranged.map(({ groups }) => groups),
+					open: editor() !== null,
+				}).toEqual({ arranged: [[]], open: false });
+			});
+
+			it("shuts on Escape", async () => {
+				renderStrip([work], trunk.id, "work");
+
+				await fireEvent.keyDown(window, { key: "Escape" });
+
+				expect(editor()).toBeNull();
+			});
 		});
 
 		describe("when the group is folded", () => {
