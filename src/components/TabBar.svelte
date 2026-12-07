@@ -362,7 +362,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				: tab.repoName || "New Tab"}
 			<div
 				class="tab-item"
-				class:qualified={!!parent}
+				class:qualified={!!parent || !!machine}
 				class:active={tab.id === activeTabId}
 				role="presentation"
 				data-tab-id={tab.id}
