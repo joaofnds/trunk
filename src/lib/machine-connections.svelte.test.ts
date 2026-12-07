@@ -175,7 +175,12 @@ describe("MachineConnections", () => {
 			const { connections, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 
-			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
+			connections.heard({
+				machine: "delta",
+				connected: true,
+				reason: null,
+				needs_a_change: false,
+			});
 			await advance(60_000);
 
 			expect(connections.notConnected("delta")).toBeNull();
@@ -185,7 +190,12 @@ describe("MachineConnections", () => {
 		it("makes no try when asked to", () => {
 			const { connections, triedAt, loseDelta } = fixture();
 			loseDelta();
-			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
+			connections.heard({
+				machine: "delta",
+				connected: true,
+				reason: null,
+				needs_a_change: false,
+			});
 
 			connections.retry("delta");
 
@@ -197,7 +207,12 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
+			connections.heard({
+				machine: "delta",
+				connected: true,
+				reason: null,
+				needs_a_change: false,
+			});
 			await advance(29_999);
 			const lostAgainAt = clock.time;
 
@@ -211,7 +226,12 @@ describe("MachineConnections", () => {
 			const { connections, clock, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 			await advance(1000);
-			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
+			connections.heard({
+				machine: "delta",
+				connected: true,
+				reason: null,
+				needs_a_change: false,
+			});
 			const lostAgainAt = clock.time;
 			loseDelta();
 
@@ -227,7 +247,12 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
+			connections.heard({
+				machine: "delta",
+				connected: true,
+				reason: null,
+				needs_a_change: false,
+			});
 			await advance(30_000);
 			const lostAgainAt = clock.time;
 
