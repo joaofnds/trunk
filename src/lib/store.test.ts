@@ -903,6 +903,21 @@ describe("openTabSession", () => {
 		expect(session.groups).toEqual([work]);
 	});
 
+	describe("when a newer version saved more beside the groups", () => {
+		it("keeps it through a save", async () => {
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [work], byMachine: true });
+
+			const session = await openTabSession();
+			await session.save({ tabs: [atlas], groups: [], activeTabId: "atlas" });
+
+			expect(backingStore.get("tab_groups")).toEqual({
+				groups: [],
+				byMachine: true,
+			});
+		});
+	});
+
 	describe("when the file was written before groups", () => {
 		it("restores every tab ungrouped", async () => {
 			backingStore.set("open_tabs", [atlas]);
@@ -926,6 +941,16 @@ describe("openTabSession", () => {
 			const session = await openTabSession();
 
 			expect(session.groups).toEqual([]);
+		});
+
+		it("drops a group whose id an earlier group took", async () => {
+			const copy = { ...work, name: "Copy", members: ["other"] };
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [work, copy] });
+
+			const session = await openTabSession();
+
+			expect(session.groups).toEqual([work]);
 		});
 	});
 });

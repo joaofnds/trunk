@@ -9,7 +9,7 @@ import {
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
-import type { LaneColor, TabGroup } from "./tab-groups.js";
+import { isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
 import type { ContentMode, LayoutMode, RenderMode } from "./types.js";
 import { readReviewUpdateSnapshot } from "./updates-review.js";
@@ -446,12 +446,6 @@ function readSavedTabs(value: unknown): PersistedTab[] {
 	});
 }
 
-const LANES: readonly unknown[] = [0, 1, 2, 3, 4, 5, 6, 7];
-
-function isLaneColor(color: unknown): color is LaneColor {
-	return LANES.includes(color);
-}
-
 function isSavedGroup(group: unknown): group is TabGroup {
 	return (
 		group !== null &&
@@ -477,7 +471,22 @@ function readSavedGroups(value: unknown): TabGroup[] {
 	}
 	if (!Array.isArray(value.groups)) return [];
 
-	return value.groups.filter(isSavedGroup);
+	const ids = new Set<string>();
+	return value.groups.filter((group: unknown): group is TabGroup => {
+		if (!isSavedGroup(group) || ids.has(group.id)) return false;
+		ids.add(group.id);
+		return true;
+	});
+}
+
+/** What a newer version saved beside the groups, kept so that a save from
+ *  this one does not drop it. */
+function readBesideGroups(value: unknown): Record<string, unknown> {
+	if (value === null || typeof value !== "object") return {};
+
+	return Object.fromEntries(
+		Object.entries(value).filter(([key]) => key !== "groups"),
+	);
 }
 
 export async function openTabSession(): Promise<TabSession> {
@@ -489,6 +498,7 @@ export async function openTabSession(): Promise<TabSession> {
 		tabGroups: unknown;
 		activeTabId: unknown;
 	}>("prefs_open_tabs");
+	const besideGroups = readBesideGroups(tabGroups);
 	let revision = 0;
 	return {
 		tabs: readSavedTabs(tabs),
@@ -499,7 +509,7 @@ export async function openTabSession(): Promise<TabSession> {
 				writer,
 				revision: ++revision,
 				tabs,
-				tabGroups: { groups },
+				tabGroups: { ...besideGroups, groups },
 				activeTabId,
 				...(permit === undefined ? {} : { __updatePermit: permit }),
 			});
