@@ -58,7 +58,7 @@ const FACES: Record<ChipTone, string> = {
 const HOVERS: Record<ChipTone, string> = {
 	accent: "hover:bg-chip-accent-bg-hover",
 	neutral: "hover:bg-muted-bg-hover",
-	lane: "",
+	lane: "chip-lane-hover",
 };
 </script>
 
@@ -98,6 +98,12 @@ const HOVERS: Record<ChipTone, string> = {
 	color: var(--lane);
 	border-color: color-mix(in oklch, var(--lane) 45%, transparent);
 	background: color-mix(in oklch, var(--lane) 14%, transparent);
+}
+
+/* A lane chip deepens its own tint under the pointer, as the accent chip does,
+   since its color is what it is. */
+.chip-lane-hover:hover {
+	background: color-mix(in oklch, var(--lane) 22%, transparent);
 }
 
 .chip-truncate > :global(svg) {

@@ -71,6 +71,12 @@ describe("Chip", () => {
 		expect(chip).not.toHaveClass("bg-chip-accent-bg");
 	});
 
+	it("deepens its lane tint under the pointer under the lane tone", () => {
+		render(Chip, { props: { tone: "lane", children: refName } });
+
+		expect(screen.getByRole("button")).toHaveClass("chip-lane-hover");
+	});
+
 	it("is set like the graph's ref pill under the lane tone, in semibold sans", () => {
 		render(Chip, { props: { tone: "lane", children: refName } });
 
