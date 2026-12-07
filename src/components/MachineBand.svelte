@@ -72,6 +72,27 @@ function asSentence(reason: string): string {
 	return /[.!?…]$/.test(opened) ? opened : `${opened}.`;
 }
 
+const CONTROLS =
+	'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+let region = $state<HTMLElement>();
+
+/** Lets the note go, and hands the keys to the first control after the band
+ *  when Dismiss had them, since the button leaves with the note. */
+function dismiss() {
+	const hadKeys = region?.contains(document.activeElement) ?? false;
+	connections?.dismissUnconfirmed(repoPath);
+	if (!hadKeys || !region) return;
+
+	const band = region;
+	const next = [...document.querySelectorAll<HTMLElement>(CONTROLS)].find(
+		(control) =>
+			!band.contains(control) &&
+			band.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING,
+	);
+	next?.focus();
+}
+
 const BAND = "shrink-0 px-3 py-2 shadow-hairline";
 </script>
 
@@ -88,9 +109,7 @@ const BAND = "shrink-0 px-3 py-2 shadow-hairline";
 
 {#snippet step()}
 	{#if said?.offers === "dismiss"}
-		<Button size="sm" onclick={() => connections?.dismissUnconfirmed(repoPath)}
-			>Dismiss</Button
-		>
+		<Button size="sm" onclick={dismiss}>Dismiss</Button>
 	{:else}
 		<Button
 			size="sm"
@@ -104,7 +123,11 @@ const BAND = "shrink-0 px-3 py-2 shadow-hairline";
 <!-- Mounted for a repository on another machine while it is connected too, so
      the status region is in place before the band first says something. -->
 {#if machine !== null}
-	<section aria-label="Connection to {machine}" class={[said && BAND]}>
+	<section
+		bind:this={region}
+		aria-label="Connection to {machine}"
+		class={[said && BAND]}
+	>
 		<StatusLine
 			tone={said?.tone}
 			children={said ? sentence : undefined}

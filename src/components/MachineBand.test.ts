@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { flushSync } from "svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
 	COMMIT,
@@ -50,6 +50,17 @@ function band(repoPath = ON_DELTA) {
 	}
 
 	return { scheduler, tries, loseDelta, commitEnded };
+}
+
+/** A button placed after the band in the document, as the repository pane's
+ *  controls are in the window. */
+function controlAfterTheBand(name: string): HTMLButtonElement {
+	const control = document.createElement("button");
+	control.textContent = name;
+	document.body.append(control);
+	onTestFinished(() => control.remove());
+
+	return control;
 }
 
 function region(): HTMLElement | null {
@@ -229,6 +240,30 @@ describe("MachineBand", () => {
 			]);
 			expect(dot()).toHaveClass("bg-warning");
 			expect(screen.getByRole("button", { name: "Dismiss" })).toBeVisible();
+		});
+
+		it("hands the keys to the control after the band when Dismiss had them", async () => {
+			const { commitEnded } = band();
+			const history = controlAfterTheBand("History");
+			commitEnded();
+			const dismiss = screen.getByRole("button", { name: "Dismiss" });
+			dismiss.focus();
+
+			await fireEvent.click(dismiss);
+
+			expect(history).toHaveFocus();
+		});
+
+		it("leaves the keys where they were when Dismiss did not have them", async () => {
+			const { commitEnded } = band();
+			controlAfterTheBand("History");
+			const elsewhere = controlAfterTheBand("Elsewhere");
+			commitEnded();
+			elsewhere.focus();
+
+			await fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+
+			expect(elsewhere).toHaveFocus();
 		});
 
 		it("says nothing once dismissed", async () => {
