@@ -96,7 +96,7 @@ import {
 	type TabStrip,
 	toggleFold,
 } from "./lib/tab-groups.js";
-import type { TabInfo } from "./lib/tab-types.js";
+import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
 import { installTextSelection } from "./lib/text-selection.js";
 import { showToast } from "./lib/toast.svelte.js";
@@ -1064,14 +1064,18 @@ let tabSession: TabSession | undefined;
 let tabRestoreError = $state<string | null>(null);
 let newTabRequested = false;
 
+function persistedTab({ id, repoPath, repoName }: TabInfo): PersistedTab {
+	return { id, repoPath, repoName };
+}
+
 function tabSnapshot(): TabSnapshot {
 	return {
-		tabs: tabs.map(({ id, repoPath, repoName }) => ({
-			id,
-			repoPath,
-			repoName,
-		})),
+		tabs: tabs.map(persistedTab),
 		groups: strip.groups,
+		closed: strip.closed.map((group) => ({
+			...group,
+			tabs: group.tabs.map(persistedTab),
+		})),
 		activeTabId,
 	};
 }
@@ -1137,7 +1141,12 @@ async function restoreTabs() {
 				savedActive = id;
 				if (repositoryTabsDisposed) return;
 				try {
-					await session.save({ tabs: restored, groups: [], activeTabId: id });
+					await session.save({
+						tabs: restored,
+						groups: [],
+						closed: [],
+						activeTabId: id,
+					});
 					await setOpenRepo(null);
 				} catch (error) {
 					if (!repositoryTabsDisposed) reportTabSaveFailure(error);
@@ -1172,11 +1181,15 @@ async function restoreTabs() {
 		const restoredStrip = repair({
 			tabs: restoredTabs,
 			groups: session.groups,
-			closed: [],
+			closed: session.closed.map((group) => ({
+				...group,
+				tabs: group.tabs.map((tab) => ({ ...tab, dirty: false })),
+			})),
 		});
 		repositories.restore(restoredStrip.tabs);
 		tabs = [...restoredStrip.tabs];
 		tabGroups = restoredStrip.groups;
+		closedGroups = restoredStrip.closed;
 		initialActiveId =
 			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
 		activeTabId = initialActiveId ?? "";

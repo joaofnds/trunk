@@ -9,7 +9,7 @@ import {
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
-import { isLaneColor, type TabGroup } from "./tab-groups.js";
+import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
 import type { ContentMode, LayoutMode, RenderMode } from "./types.js";
 import { readReviewUpdateSnapshot } from "./updates-review.js";
@@ -410,12 +410,14 @@ export async function setRebaseColumnVisibility(
 export interface TabSnapshot {
 	readonly tabs: PersistedTab[];
 	readonly groups: readonly TabGroup[];
+	readonly closed: readonly ClosedGroup<PersistedTab>[];
 	readonly activeTabId: string;
 }
 
 export interface TabSession {
 	readonly tabs: PersistedTab[];
 	readonly groups: readonly TabGroup[];
+	readonly closed: readonly ClosedGroup<PersistedTab>[];
 	readonly activeTabId: string | null;
 	save(snapshot: TabSnapshot, permit?: string): Promise<void>;
 }
@@ -465,17 +467,61 @@ function isSavedGroup(group: unknown): group is TabGroup {
 	);
 }
 
-function readSavedGroups(value: unknown): TabGroup[] {
-	if (value === null || typeof value !== "object" || !("groups" in value)) {
-		return [];
-	}
-	if (!Array.isArray(value.groups)) return [];
+/** One list under the `tab_groups` key, or none when the key holds no list. */
+function savedList(value: unknown, key: "groups" | "closed"): unknown[] {
+	if (value === null || typeof value !== "object") return [];
 
+	const list: unknown = Reflect.get(value, key);
+	return Array.isArray(list) ? list : [];
+}
+
+function readSavedGroups(value: unknown): TabGroup[] {
 	const ids = new Set<string>();
-	return value.groups.filter((group: unknown): group is TabGroup => {
+	return savedList(value, "groups").filter((group): group is TabGroup => {
 		if (!isSavedGroup(group) || ids.has(group.id)) return false;
 		ids.add(group.id);
 		return true;
+	});
+}
+
+type SavedClosedGroup = Omit<ClosedGroup<PersistedTab>, "tabs"> & {
+	readonly tabs: unknown[];
+};
+
+function isSavedClosedGroup(group: unknown): group is SavedClosedGroup {
+	return (
+		group !== null &&
+		typeof group === "object" &&
+		"id" in group &&
+		typeof group.id === "string" &&
+		group.id !== "" &&
+		"name" in group &&
+		typeof group.name === "string" &&
+		"color" in group &&
+		isLaneColor(group.color) &&
+		"after" in group &&
+		(group.after === null || typeof group.after === "string") &&
+		"tabs" in group &&
+		Array.isArray(group.tabs)
+	);
+}
+
+/** The closed groups, each without the tabs that will not read. A closed group
+ *  left with no tab, or whose id an open group or an earlier closed group
+ *  holds, is dropped. */
+function readSavedClosedGroups(
+	value: unknown,
+	groups: readonly TabGroup[],
+): ClosedGroup<PersistedTab>[] {
+	const ids = new Set(groups.map(({ id }) => id));
+	return savedList(value, "closed").flatMap((group) => {
+		if (!isSavedClosedGroup(group) || ids.has(group.id)) return [];
+		const tabs = readSavedTabs(group.tabs);
+		if (tabs.length === 0) return [];
+
+		ids.add(group.id);
+		const { id, name, color, after } = group;
+		return [{ id, name, color, after, tabs }];
 	});
 }
 
@@ -485,7 +531,9 @@ function readBesideGroups(value: unknown): Record<string, unknown> {
 	if (value === null || typeof value !== "object") return {};
 
 	return Object.fromEntries(
-		Object.entries(value).filter(([key]) => key !== "groups"),
+		Object.entries(value).filter(
+			([key]) => key !== "groups" && key !== "closed",
+		),
 	);
 }
 
@@ -499,17 +547,19 @@ export async function openTabSession(): Promise<TabSession> {
 		activeTabId: unknown;
 	}>("prefs_open_tabs");
 	const besideGroups = readBesideGroups(tabGroups);
+	const groups = readSavedGroups(tabGroups);
 	let revision = 0;
 	return {
 		tabs: readSavedTabs(tabs),
-		groups: readSavedGroups(tabGroups),
+		groups,
+		closed: readSavedClosedGroups(tabGroups, groups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
-		async save({ tabs, groups, activeTabId }, permit) {
+		async save({ tabs, groups, closed, activeTabId }, permit) {
 			const write = safeInvoke<void>("prefs_set_tabs", {
 				writer,
 				revision: ++revision,
 				tabs,
-				tabGroups: { ...besideGroups, groups },
+				tabGroups: { ...besideGroups, groups, closed },
 				activeTabId,
 				...(permit === undefined ? {} : { __updatePermit: permit }),
 			});

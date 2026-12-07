@@ -6,7 +6,7 @@ import {
 	toggleRef,
 	toggleStash,
 } from "./ref-visibility.js";
-import type { TabGroup } from "./tab-groups.js";
+import type { ClosedGroup, TabGroup } from "./tab-groups.js";
 import type { PersistedTab, TabInfo } from "./tab-types.js";
 import { createTabId } from "./tab-types.js";
 
@@ -894,13 +894,27 @@ describe("openTabSession", () => {
 		backingStore.clear();
 	});
 
+	const beta = { id: "beta", repoPath: "/beta", repoName: "beta" };
+	const done: ClosedGroup<PersistedTab> = {
+		id: "done",
+		name: "Done",
+		color: 5,
+		after: "atlas",
+		tabs: [beta],
+	};
+
 	it("restores the groups saved with the tabs", async () => {
 		const saved = await openTabSession();
-		await saved.save({ tabs: [atlas], groups: [work], activeTabId: "atlas" });
+		await saved.save({
+			tabs: [atlas],
+			groups: [work],
+			closed: [done],
+			activeTabId: "atlas",
+		});
 
 		const session = await openTabSession();
 
-		expect(session.groups).toEqual([work]);
+		expect(session).toMatchObject({ groups: [work], closed: [done] });
 	});
 
 	describe("when a newer version saved more beside the groups", () => {
@@ -909,13 +923,34 @@ describe("openTabSession", () => {
 			backingStore.set("tab_groups", { groups: [work], byMachine: true });
 
 			const session = await openTabSession();
-			await session.save({ tabs: [atlas], groups: [], activeTabId: "atlas" });
+			await session.save({
+				tabs: [atlas],
+				groups: [],
+				closed: [],
+				activeTabId: "atlas",
+			});
 
 			expect(backingStore.get("tab_groups")).toEqual({
 				groups: [],
+				closed: [],
 				byMachine: true,
 			});
 		});
+	});
+
+	it("saves the closed groups it is given over the ones it read", async () => {
+		backingStore.set("open_tabs", [atlas]);
+		backingStore.set("tab_groups", { groups: [], closed: [done] });
+
+		const session = await openTabSession();
+		await session.save({
+			tabs: [atlas],
+			groups: [],
+			closed: [],
+			activeTabId: "atlas",
+		});
+
+		expect(backingStore.get("tab_groups")).toEqual({ groups: [], closed: [] });
 	});
 
 	describe("when the file was written before groups", () => {
@@ -924,7 +959,7 @@ describe("openTabSession", () => {
 
 			const session = await openTabSession();
 
-			expect(session).toMatchObject({ tabs: [atlas], groups: [] });
+			expect(session).toMatchObject({ tabs: [atlas], groups: [], closed: [] });
 		});
 	});
 
@@ -951,6 +986,46 @@ describe("openTabSession", () => {
 			const session = await openTabSession();
 
 			expect(session.groups).toEqual([work]);
+		});
+	});
+
+	describe("when a saved closed group will not read", () => {
+		it.each([
+			{ flaw: "a color past the eight lanes", group: { ...done, color: 8 } },
+			{ flaw: "no name", group: { ...done, name: undefined } },
+			{ flaw: "an anchor that is not an id", group: { ...done, after: 1 } },
+			{ flaw: "no anchor", group: { ...done, after: undefined } },
+			{ flaw: "tabs that are not a list", group: { ...done, tabs: beta } },
+			{ flaw: "no tab that reads", group: { ...done, tabs: [{ id: 1 }] } },
+			{ flaw: "an empty id", group: { ...done, id: "" } },
+			{ flaw: "the id of an open group", group: { ...done, id: "work" } },
+		])("drops the closed group with $flaw", async ({ group }) => {
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [work], closed: [group] });
+
+			const session = await openTabSession();
+
+			expect(session.closed).toEqual([]);
+		});
+
+		it("drops a closed group whose id an earlier closed group took", async () => {
+			const copy = { ...done, name: "Copy" };
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [], closed: [done, copy] });
+
+			const session = await openTabSession();
+
+			expect(session.closed).toEqual([done]);
+		});
+
+		it("keeps the group without a tab that will not read", async () => {
+			const flawed = { ...done, tabs: [{ id: "gone" }, beta] };
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [], closed: [flawed] });
+
+			const session = await openTabSession();
+
+			expect(session.closed).toEqual([done]);
 		});
 	});
 });
