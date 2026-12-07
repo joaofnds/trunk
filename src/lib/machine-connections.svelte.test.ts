@@ -6,6 +6,7 @@ import {
 	failedForNoConnection,
 	MachineConnections,
 	reportWriteFailure,
+	STAGING,
 } from "./machine-connections.svelte.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
@@ -93,6 +94,16 @@ describe("MachineConnections", () => {
 		await advance(1000);
 
 		expect(connections.notConnected("delta")?.trying).toBe(false);
+	});
+
+	it("says a try is under way when asked for one while it makes one by itself", async () => {
+		const { connections, advance, loseDelta } = fixture("never end");
+		loseDelta();
+		await advance(1000);
+
+		connections.retry("delta");
+
+		expect(connections.notConnected("delta")?.trying).toBe(true);
 	});
 
 	it("says no try is under way once the one asked for has failed", async () => {
@@ -350,6 +361,24 @@ describe("reportWriteFailure", () => {
 			reason: null,
 			needs_a_change: false,
 		});
+
+		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
+	});
+
+	it("keeps a commit's note when a later stage's connection ends too", () => {
+		const { connections } = fixture();
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
+
+		reportWriteFailure(connections, ATLAS, STAGING, ENDED, "Stage failed");
+
+		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
+	});
+
+	it("names the commit over a stage's earlier note", () => {
+		const { connections } = fixture();
+		reportWriteFailure(connections, ATLAS, STAGING, ENDED, "Stage failed");
+
+		reportWriteFailure(connections, ATLAS, COMMIT, ENDED, "Commit failed");
 
 		expect(connections.unconfirmedWrite(ATLAS)).toBe(COMMIT);
 	});

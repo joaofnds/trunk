@@ -60,10 +60,10 @@ function git(repoPath: string, ...args: string[]): string {
 describe("a commit whose connection to its machine ends before it is answered", () => {
 	let held: HeldCommit | undefined;
 
-	afterEach(async () => {
+	afterEach(async (context) => {
 		held?.dispose();
 		held = undefined;
-		await teardown();
+		await teardown(context);
 	});
 
 	it("is reported over the repository as maybe made, with no toast, until it is dismissed", async () => {
@@ -106,5 +106,6 @@ describe("a commit whose connection to its machine ends before it is answered", 
 		await app.elapseUntil("the band cleared", () =>
 			app.band() === null ? true : null,
 		);
+		expect(app.toasts()).toEqual([]);
 	});
 });

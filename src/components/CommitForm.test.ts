@@ -1271,6 +1271,32 @@ describe("CommitForm", () => {
 			);
 			expect(errorsShown()).toEqual([]);
 		});
+
+		it("toasts an amend whose commit could not be read first, since it sent nothing", async () => {
+			vi.mocked(safeInvoke).mockImplementation((cmd: string) =>
+				cmd === "get_head_commit_message"
+					? Promise.reject({
+							code: "connection_ended",
+							message: "The connection to delta ended before it answered.",
+						})
+					: Promise.resolve(undefined),
+			);
+			const connections = onDelta();
+			await fireEvent.click(screen.getByRole("tab", { name: "Amend" }));
+			await fireEvent.input(subjectInput(), { target: { value: "Reworded" } });
+
+			await fireEvent.click(screen.getByTestId("commit-form-submit"));
+
+			await waitFor(() =>
+				expect(errorsShown()).toEqual([
+					"The connection to delta ended before it answered.",
+				]),
+			);
+			expect(connections.unconfirmedWrite(ON_DELTA)).toBeNull();
+			expect(
+				vi.mocked(safeInvoke).mock.calls.map(([cmd]) => cmd),
+			).not.toContain("amend_commit");
+		});
 	});
 
 	describe("submitting with nothing staged", () => {

@@ -1,8 +1,5 @@
 <script lang="ts">
-import {
-	machineConnections,
-	standing,
-} from "../lib/machine-connections.svelte.js";
+import { machineConnections } from "../lib/machine-connections.svelte.js";
 import type { CommitNav } from "../lib/types.js";
 import StatusDot from "../lib/ui/StatusDot.svelte";
 import CommitDetailToolbar from "./CommitDetailToolbar.svelte";
@@ -29,11 +26,9 @@ let {
 const shortOid = $derived(oid.slice(0, 7));
 const connections = machineConnections();
 /** How the machine stands, so the sentence carries the band's mark. */
-const stands = $derived.by(() => {
-	const lost = awaiting && connections?.notConnected(awaiting);
-
-	return awaiting && lost ? standing(awaiting, lost) : null;
-});
+const stands = $derived(
+	awaiting ? (connections?.standingOf(awaiting) ?? null) : null,
+);
 </script>
 
 <div

@@ -218,6 +218,7 @@ async function handleSubmit() {
 				? null
 				: { subject: subject.trim(), body: body.trim() || null };
 			const expectedHeadOid = await amendTarget();
+			if (expectedHeadOid === null) return;
 			await safeInvoke("amend_commit", {
 				path: repoPath,
 				message,
@@ -263,12 +264,20 @@ async function handleSubmit() {
 }
 
 // A buffer whose HEAD read failed names no commit, and its amend goes to HEAD.
-async function amendTarget(): Promise<string> {
+// Null when HEAD cannot be read now either, which it toasts: no amend was sent,
+// so nothing says over the repository that one may have been made.
+async function amendTarget(): Promise<string | null> {
 	if (session.amendHeadOid !== null) return session.amendHeadOid;
-	const head = await safeInvoke<HeadCommitMessage>("get_head_commit_message", {
-		path: repoPath,
-	});
-	return head.oid;
+	try {
+		const head = await safeInvoke<HeadCommitMessage>(
+			"get_head_commit_message",
+			{ path: repoPath },
+		);
+		return head.oid;
+	} catch (e) {
+		reportErrorToast(e, "Amend failed");
+		return null;
+	}
 }
 
 // HEAD is not the commit the amend was aimed at. The next Amend goes to the commit

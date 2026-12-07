@@ -2388,7 +2388,15 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 				});
 			if (cmd === "get_operation_state")
 				return Promise.resolve({ op_type: "None" });
-			if (["stage_file", "unstage_file", "discard_all"].includes(cmd))
+			if (
+				[
+					"stage_file",
+					"unstage_file",
+					"stage_all",
+					"unstage_all",
+					"discard_all",
+				].includes(cmd)
+			)
 				return Promise.reject({
 					code: "connection_ended",
 					message: "The connection to delta ended before it answered.",
@@ -2447,5 +2455,62 @@ describe("StagingPanel when the connection that carried a change ended", () => {
 			expect(connections.unconfirmedWrite(ON_DELTA)).toBe(DISCARD),
 		);
 		expect(toasts.items).toEqual([]);
+	});
+
+	it.each([
+		{ action: "Stage all changes", write: STAGING },
+		{ action: "Unstage all", write: UNSTAGING },
+	])(
+		"holds what $action sends under its own name",
+		async ({ action, write }) => {
+			const connections = onDelta();
+
+			await fireEvent.click(
+				await screen.findByRole("button", { name: action }),
+			);
+
+			await waitFor(() =>
+				expect(connections.unconfirmedWrite(ON_DELTA)).toBe(write),
+			);
+			expect(toasts.items).toEqual([]);
+		},
+	);
+
+	it("toasts a resolution whose files could not be read first, since it sent nothing", async () => {
+		mockInvoke.mockImplementation((cmd: string) => {
+			if (cmd === "get_status")
+				return Promise.resolve({
+					unstaged: [],
+					staged: [],
+					conflicted: [
+						{
+							path: "src/a.ts",
+							status: "Conflicted",
+							is_binary: false,
+							can_take_sides: true,
+						},
+					],
+				});
+			if (cmd === "get_operation_state")
+				return Promise.resolve({ op_type: "None" });
+			if (cmd === "prepare_mark_resolved")
+				return Promise.reject({
+					code: "connection_ended",
+					message: "The connection to delta ended before it answered.",
+				});
+			return Promise.resolve(undefined);
+		});
+		const connections = onDelta();
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Mark All Resolved" }),
+		);
+
+		await waitFor(() =>
+			expect(toasts.items.map((toast) => toast.message)).toEqual([
+				"The connection to delta ended before it answered.",
+			]),
+		);
+		expect(connections.unconfirmedWrite(ON_DELTA)).toBeNull();
 	});
 });

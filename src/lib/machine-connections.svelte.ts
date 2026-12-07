@@ -70,21 +70,35 @@ export interface Write {
 	/** Where the user sees whether it was made, as in "The history shows
 	 *  which". */
 	readonly shownIn: string;
+	/** Made twice, it leaves the repository as made once does. A commit made
+	 *  twice is two commits, so its note outranks a repeatable one's. */
+	readonly repeatable: boolean;
 }
 
-export const COMMIT: Write = { name: "your commit", shownIn: "The history" };
-export const AMEND: Write = { name: "your amend", shownIn: "The history" };
+export const COMMIT: Write = {
+	name: "your commit",
+	shownIn: "The history",
+	repeatable: false,
+};
+export const AMEND: Write = {
+	name: "your amend",
+	shownIn: "The history",
+	repeatable: false,
+};
 export const STAGING: Write = {
 	name: "staging",
 	shownIn: "The staging panel",
+	repeatable: true,
 };
 export const UNSTAGING: Write = {
 	name: "unstaging",
 	shownIn: "The staging panel",
+	repeatable: true,
 };
 export const DISCARD: Write = {
 	name: "the discard",
 	shownIn: "The staging panel",
+	repeatable: true,
 };
 
 /** What the band over a repository says of a write whose connection ended
@@ -126,7 +140,7 @@ export function reportWriteFailure(
 	const ended =
 		isTrunkError(rejection) && rejection.code === "connection_ended";
 	if (connections && ended) {
-		connections.heldUnconfirmed(repoPath, write);
+		connections.holdUnconfirmed(repoPath, write);
 		return;
 	}
 
@@ -193,6 +207,14 @@ export class MachineConnections {
 		return { ...lost, trying: this.#asked.has(machine) };
 	}
 
+	/** How `machine` stands while the window cannot reach it, as the band and
+	 *  the tab say it. */
+	standingOf(machine: string): Standing | null {
+		const lost = this.notConnected(machine);
+
+		return lost && standing(machine, lost);
+	}
+
 	heard(link: MachineLink): void {
 		if (link.connected) {
 			this.#connected(link.machine);
@@ -211,10 +233,11 @@ export class MachineConnections {
 	retry(machine: string): void {
 		const tries = this.#tries.get(machine);
 		if (!tries || !this.#lost.has(machine)) return;
+
+		this.#asked.add(machine);
 		if (this.#beingTried.has(machine)) return;
 
 		this.#cancel(tries);
-		this.#asked.add(machine);
 		this.#try(machine);
 	}
 
@@ -224,7 +247,13 @@ export class MachineConnections {
 		return this.#unconfirmed.get(repoPath) ?? null;
 	}
 
-	heldUnconfirmed(repoPath: string, write: Write): void {
+	/** Holds `write` over the repository at `repoPath` until it is dismissed,
+	 *  in place of a note held there already unless that one is a write that
+	 *  is not repeatable and this one is. */
+	holdUnconfirmed(repoPath: string, write: Write): void {
+		const held = this.#unconfirmed.get(repoPath);
+		if (held && !held.repeatable && write.repeatable) return;
+
 		this.#unconfirmed.set(repoPath, write);
 	}
 

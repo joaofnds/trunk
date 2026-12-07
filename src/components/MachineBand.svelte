@@ -1,7 +1,6 @@
 <script lang="ts">
 import {
 	machineConnections,
-	standing,
 	unconfirmed,
 } from "../lib/machine-connections.svelte.js";
 import { machineOf } from "../lib/path.js";
@@ -22,7 +21,9 @@ const connections = machineConnections();
 interface Said {
 	tone: StatusDotTone;
 	says: string;
-	/** Why the last try at connecting failed, as a sentence, when it says. */
+	/** What it says before what comes next: why the last try at connecting
+	 *  failed, as a sentence, when it says, or under a note, that a try asked
+	 *  for is under way. */
 	reason: string | null;
 	next: string;
 	offers: "retry" | "dismiss";
@@ -32,19 +33,22 @@ const machine = $derived(machineOf(repoPath));
 const lost = $derived(
 	machine === null ? null : (connections?.notConnected(machine) ?? null),
 );
+const stands = $derived(
+	machine === null ? null : (connections?.standingOf(machine) ?? null),
+);
 const unconfirmedWrite = $derived(
 	connections?.unconfirmedWrite(repoPath) ?? null,
 );
 const said = $derived.by((): Said | null => {
 	if (machine === null) return null;
-	const stands = lost === null ? null : standing(machine, lost);
+	const why = lost?.reason ? asSentence(lost.reason) : null;
 
 	if (unconfirmedWrite !== null) {
 		const note = unconfirmed(machine, unconfirmedWrite, stands === null);
 		return {
 			tone: stands?.tone ?? "attention",
 			says: note.says,
-			reason: null,
+			reason: stands?.tone === "busy" ? stands.says : why,
 			next: note.next,
 			offers: stands === null ? "dismiss" : "retry",
 		};
@@ -54,7 +58,7 @@ const said = $derived.by((): Said | null => {
 	return {
 		tone: stands.tone,
 		says: stands.says,
-		reason: lost?.reason ? asSentence(lost.reason) : null,
+		reason: why,
 		next: stands.next,
 		offers: "retry",
 	};

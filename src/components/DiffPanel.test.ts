@@ -29,6 +29,7 @@ import {
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
+	DISCARD,
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 	STAGING,
@@ -3594,6 +3595,48 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 				expect(showToast).not.toHaveBeenCalled();
 			},
 		);
+
+		it("holds a discarded hunk as unconfirmed under its own name when its connection ended", async () => {
+			const { showToast } = await import("../lib/toast.svelte.js");
+			const { ask } = await import("@tauri-apps/plugin-dialog");
+			vi.mocked(showToast).mockClear();
+			vi.mocked(ask).mockResolvedValueOnce(true);
+			const onDelta = "tailnet://delta/home/me/atlas";
+			const connections = new MachineConnections(
+				new FakeScheduler(),
+				() => new Promise(() => {}),
+			);
+			vi.mocked(safeInvoke).mockImplementation((sent: string) =>
+				sent === "discard_hunk"
+					? Promise.reject({
+							code: "connection_ended",
+							message: "The connection to delta ended before it answered.",
+						})
+					: backendReply(sent),
+			);
+			onTestFinished(() => {
+				vi.mocked(safeInvoke).mockImplementation(backendReply);
+			});
+			render(DiffPanel, {
+				props: {
+					...commentingDiff,
+					fileDiffs: [testDiff],
+					commitDetail: null,
+					onclose: vi.fn(),
+					diffKind: "unstaged",
+					repoPath: onDelta,
+				},
+				context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
+			});
+			await flushPrefs();
+
+			await fireEvent.click(screen.getByText("Discard Hunk"));
+
+			await waitFor(() =>
+				expect(connections.unconfirmedWrite(onDelta)).toBe(DISCARD),
+			);
+			expect(showToast).not.toHaveBeenCalled();
+		});
 
 		it("draws no line number control on a context line where comments are not taken", async () => {
 			await renderWorkingDiff("unstaged", false);

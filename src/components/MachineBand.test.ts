@@ -137,7 +137,8 @@ describe("MachineBand", () => {
 			expect(screen.getByRole("status")).toHaveTextContent(
 				"Connecting to delta…",
 			);
-			expect(region()?.querySelector("svg")).toHaveClass("animate-spin");
+			expect(dot()).toHaveClass("text-accent");
+			expect(dot()?.querySelector("svg")).toHaveClass("animate-spin");
 			expect(region()).toHaveTextContent(
 				"It could not be reached. Trunk tries again by itself.",
 			);
@@ -172,6 +173,7 @@ describe("MachineBand", () => {
 			"aria-busy",
 		);
 	});
+
 	describe("when a commit's connection ended before it was answered", () => {
 		it("says the commit may have been made and Trunk will not send it again, while delta is not connected", () => {
 			const { loseDelta, commitEnded } = band();
@@ -183,10 +185,35 @@ describe("MachineBand", () => {
 				"The connection to delta ended before your commit was confirmed.",
 			);
 			expect(lines()).toEqual([
+				"It could not be reached.",
 				"It may or may not have been made. The history shows which once delta answers; Trunk will not send it again by itself.",
 			]);
 			expect(dot()).toHaveClass("bg-warning");
 			expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+		});
+
+		it("marks the note red, and says why, while delta needs a change first", () => {
+			const { loseDelta, commitEnded } = band();
+			loseDelta("Trunk is not serving there", true);
+
+			commitEnded();
+
+			expect(dot()).toHaveClass("bg-danger");
+			expect(lines()[0]).toBe("Trunk is not serving there.");
+		});
+
+		it("says delta is connecting, under the note, while a try asked for runs", async () => {
+			const { loseDelta, commitEnded } = band();
+			loseDelta("it could not be reached");
+			commitEnded();
+
+			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"The connection to delta ended before your commit was confirmed.",
+			);
+			expect(lines()[0]).toBe("Connecting to delta…");
+			expect(dot()?.querySelector("svg")).toHaveClass("animate-spin");
 		});
 
 		it("says the history now shows whether it was made, and offers Dismiss, once delta is connected", () => {

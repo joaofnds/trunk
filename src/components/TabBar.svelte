@@ -1,5 +1,4 @@
 <script lang="ts">
-import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
@@ -8,7 +7,6 @@ import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
 	type Standing,
-	standing,
 } from "../lib/machine-connections.svelte.js";
 import {
 	displayPath,
@@ -26,6 +24,7 @@ import {
 import type { TabInfo } from "../lib/tab-types.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
+import StatusDot from "../lib/ui/StatusDot.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import { isSideways } from "../lib/wheel.js";
 
@@ -55,18 +54,12 @@ const connections = machineConnections();
 
 /** The glyph's color while its machine cannot be reached. A connected
  *  machine's glyph keeps the qualifier's muted color, so only a tab that needs
- *  a look carries color. */
-const GLYPH_TONES: Record<Standing["tone"], string> = {
+ *  a look carries color, and a try asked for turns the status spinner in its
+ *  place. */
+const GLYPH_TONES: Record<Exclude<Standing["tone"], "busy">, string> = {
 	attention: "text-warning",
 	fault: "text-danger",
-	busy: "text-accent",
 };
-
-function standingOf(machine: string): Standing | null {
-	const lost = connections?.notConnected(machine) ?? null;
-
-	return lost && standing(machine, lost);
-}
 
 let tabBarEl: HTMLDivElement;
 let resolvedPaths: Record<string, string> = $state({});
@@ -380,11 +373,18 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		{#each tabs as tab (tab.id)}
 			{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
 			{@const machine = tab.repoPath && machineOf(tab.repoPath)}
-			{@const stands = machine ? standingOf(machine) : null}
+			{@const stands = machine
+				? (connections?.standingOf(machine) ?? null)
+				: null}
 			{@const path = tab.repoPath
 				? (resolvedPaths[tab.repoPath] ?? tab.repoPath)
 				: tab.repoName || "New Tab"}
 			{@const title = stands ? `${path}\n${stands.says} ${stands.next}` : path}
+			{@const named = parent
+				? `${tab.repoName}, ${tab.repoPath}`
+				: machine
+					? tab.repoName
+					: undefined}
 			<div
 				class="tab-item"
 				class:qualified={!!parent || !!machine}
@@ -395,13 +395,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			>
 				<Tab
 					variant="framed"
-					aria-label={parent
-						? `${tab.repoName}, ${tab.repoPath}`
-						: machine
-							? stands
-								? `${tab.repoName}, ${stands.says}`
-								: tab.repoName
-							: undefined}
+					aria-label={named && stands ? `${named}, ${stands.says}` : named}
 					selected={tab.id === activeTabId}
 					{title}
 					onmousedown={(e) => activateOnPrimary(e, tab.id)}
@@ -418,18 +412,14 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							{" "}<span
 								class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
 							>
-								<span
-									class={["inline-flex", stands && GLYPH_TONES[stands.tone]]}
-									>{#if stands?.tone === "busy"}
-										<LoaderCircle
-											size={12}
-											class="animate-spin motion-reduce:animate-none"
-											aria-hidden="true"
-										/>
-									{:else}
-										<Monitor size={12} aria-hidden="true" />
-									{/if}</span
-								>{machine}
+								{#if stands?.tone === "busy"}
+									<StatusDot tone="busy" />
+								{:else}
+									<span
+										class={["inline-flex", stands && GLYPH_TONES[stands.tone]]}
+										><Monitor size={12} aria-hidden="true" /></span
+									>
+								{/if}{machine}
 							</span>
 						{/if}
 						{#if parent}

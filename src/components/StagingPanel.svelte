@@ -429,9 +429,38 @@ async function confirmResolved(marked: string[]): Promise<boolean> {
 	);
 }
 
+/** What marking conflicted files resolved stages, and which of them still
+ *  hold conflict markers. */
+interface Resolution {
+	files: { path: string; revision: string }[];
+	marked: string[];
+}
+
+/** Reads the resolution of `filePaths` before anything is sent. Null when it
+ *  cannot be read, which it toasts as `failure`: nothing was sent, so nothing
+ *  says over the repository that the resolution may have been made. */
+async function readResolution(
+	repo: string,
+	filePaths: string[],
+	failure: string,
+): Promise<Resolution | null> {
+	try {
+		return await safeInvoke<Resolution>("prepare_mark_resolved", {
+			path: repo,
+			filePaths,
+		});
+	} catch (e) {
+		reportErrorToast(e, failure);
+		return null;
+	}
+}
+
 /** Staging the working file bypasses the draft in Output. Keep that draft
  * until the user agrees and Git has accepted this exact resolution action. */
-async function stageWorkingResolution(filePaths: string[]): Promise<boolean> {
+async function stageWorkingResolution(
+	filePaths: string[],
+	failure: string,
+): Promise<boolean> {
 	if (filePaths.some((path) => displayPath(path) !== path)) {
 		showToast(
 			"Resolve filenames containing non-UTF-8 bytes with Git in the terminal.",
@@ -443,11 +472,9 @@ async function stageWorkingResolution(filePaths: string[]): Promise<boolean> {
 	if (filePaths.some((path) => mergePicks.isSaving(repo, path))) return false;
 	const finish = filePaths.map((path) => mergePicks.startSave(repo, path));
 	try {
-		const { files, marked } = await safeInvoke<{
-			files: { path: string; revision: string }[];
-			marked: string[];
-		}>("prepare_mark_resolved", { path: repo, filePaths });
-		if (repo !== repoPath) return false;
+		const resolution = await readResolution(repo, filePaths, failure);
+		if (resolution === null || repo !== repoPath) return false;
+		const { files, marked } = resolution;
 		const drafts = filePaths.filter(
 			(path) => mergePicks.draftText(repo, path) !== undefined,
 		);
@@ -481,7 +508,7 @@ async function stageFile(filePath: string, from: "unstaged" | "conflicted") {
 	loadingFiles = new Set([...loadingFiles, filePath]);
 	try {
 		if (from === "conflicted") {
-			if (!(await stageWorkingResolution([filePath]))) {
+			if (!(await stageWorkingResolution([filePath], "Stage failed"))) {
 				stopLoading([filePath]);
 				return;
 			}
@@ -970,7 +997,7 @@ async function markAllResolved() {
 
 async function resolveFiles(filePaths: string[]) {
 	await changeFiles(filePaths, STAGING, "Resolution failed", async () => {
-		await stageWorkingResolution(filePaths);
+		await stageWorkingResolution(filePaths, "Resolution failed");
 	});
 }
 

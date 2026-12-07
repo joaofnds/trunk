@@ -944,13 +944,13 @@ describe("TabBar", () => {
 		describe("as its connection stands", () => {
 			/** The tab of atlas on delta, in a window whose every try at
 			 *  reaching delta never ends. */
-			function onDelta() {
+			function onDelta(tabs = [remote]) {
 				const connections = new MachineConnections(
 					new FakeScheduler(),
 					() => new Promise(() => {}),
 				);
 				render(TabBar, {
-					props: { ...defaultProps, tabs: [remote] },
+					props: { ...defaultProps, tabs },
 					context: new Map<symbol, unknown>([
 						[MACHINE_CONNECTIONS, connections],
 					]),
@@ -972,19 +972,25 @@ describe("TabBar", () => {
 				return screen.getByRole("tab").closest(".tab-item") as HTMLElement;
 			}
 
-			function glyph(): Element | null {
-				return within(screen.getByRole("tab")).getByText("delta").firstChild
-					?.firstChild as Element | null;
+			/** The glyph before the machine's name. */
+			function glyph(): SVGElement | null {
+				return within(screen.getByRole("tab"))
+					.getByText("delta")
+					.querySelector("svg");
+			}
+
+			/** What colors the glyph: the span nearest around it. */
+			function glyphTone(): Element | null | undefined {
+				return glyph()?.closest("span");
 			}
 
 			it("leaves the glyph in the machine's muted color while connected", () => {
 				onDelta();
 
 				expect(glyph()).toHaveClass("lucide-monitor");
-				expect(glyph()?.parentElement).not.toHaveClass(
-					"text-warning",
-					"text-danger",
-				);
+				expect(glyphTone()).not.toHaveClass("text-warning");
+				expect(glyphTone()).not.toHaveClass("text-danger");
+				expect(glyphTone()).not.toHaveClass("text-accent");
 			});
 
 			it("paints the glyph yellow, and says so, while Trunk tries again by itself", () => {
@@ -993,7 +999,7 @@ describe("TabBar", () => {
 				loseDelta();
 
 				expect(glyph()).toHaveClass("lucide-monitor");
-				expect(glyph()?.parentElement).toHaveClass("text-warning");
+				expect(glyphTone()).toHaveClass("text-warning");
 				expect(screen.getByRole("tab")).toHaveAccessibleName(
 					"atlas on delta, Not connected to delta.",
 				);
@@ -1007,7 +1013,7 @@ describe("TabBar", () => {
 
 				loseDelta(true);
 
-				expect(glyph()?.parentElement).toHaveClass("text-danger");
+				expect(glyphTone()).toHaveClass("text-danger");
 				expect(item().title).toBe(
 					"tailnet://delta/home/me/atlas\nNot connected to delta. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
 				);
@@ -1021,8 +1027,22 @@ describe("TabBar", () => {
 				flushSync();
 
 				expect(glyph()).toHaveClass("lucide-loader-circle", "animate-spin");
+				expect(glyphTone()).toHaveClass("text-accent");
 				expect(screen.getByRole("tab")).toHaveAccessibleName(
 					"atlas on delta, Connecting to delta…",
+				);
+			});
+
+			it("says so in the name of a tab its folder on delta shares with another", () => {
+				const { loseDelta } = onDelta([
+					remote,
+					{ ...remote, id: "other", repoPath: "tailnet://delta/srv/atlas" },
+				]);
+
+				loseDelta();
+
+				expect(screen.getAllByRole("tab")[0]).toHaveAccessibleName(
+					"atlas on delta, tailnet://delta/home/me/atlas, Not connected to delta.",
 				);
 			});
 		});
