@@ -465,3 +465,11 @@ The Progress, folds and popovers section gains a sample of Popover's bar variant
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-07
+
+StatusDot gains the fault tone (bg-danger) for a machine that needs a change, accepted by João 2026-12-07 (TRUNK-546.4)
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

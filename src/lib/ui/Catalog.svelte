@@ -840,6 +840,7 @@ const SECTIONS = [
 			<StatusDot tone="on" />
 			<StatusDot tone="off" />
 			<StatusDot tone="attention" />
+			<StatusDot tone="fault" />
 			<StatusDot tone="busy" />
 		</div>
 		<div data-catalog-labels class="grid grid-cols-3 gap-4">
