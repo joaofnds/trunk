@@ -1228,7 +1228,12 @@ describe("RepoView commit selection", () => {
 				await selectCommit("second");
 				await detail.entered;
 
-				connections.heard({ machine: "delta", connected: false, reason: null });
+				connections.heard({
+					machine: "delta",
+					connected: false,
+					reason: null,
+					needs_a_change: false,
+				});
 				detail.reject(ended);
 				await drainReplies();
 

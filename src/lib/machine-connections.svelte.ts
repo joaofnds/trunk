@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { getContext, onDestroy, setContext } from "svelte";
-import { SvelteMap } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
 import { clearErrorsSaying } from "./toast.svelte.js";
@@ -13,13 +13,24 @@ export interface MachineLink {
 	readonly connected: boolean;
 	/** Why the last try at connecting failed. Null when none was made. */
 	readonly reason: string | null;
+	/** The last try failed for something a later try alone does not mend,
+	 *  such as Tailscale off on this machine or Trunk not serving on that one. */
+	readonly needs_a_change: boolean;
 }
 
 /** A machine the window has repositories open on and cannot reach. */
 export interface NotConnected {
 	/** Why the last try at connecting failed. Null when none was made. */
 	readonly reason: string | null;
+	/** The last try failed for something only a change on either machine, or
+	 *  in Tailscale, mends. The tries go on all the same. */
+	readonly needsAChange: boolean;
+	/** A try at reaching it is under way. */
+	readonly trying: boolean;
 }
+
+/** What the app last said of a machine it cannot reach. */
+type Lost = Omit<NotConnected, "trying">;
 
 /** What the tab of a repository on `machine` says while it cannot be reached,
  *  which is also what the app answers a command for a repository there. */
@@ -60,9 +71,9 @@ interface Tries {
  * it is reached is not tried every second for as long as the window is open.
  */
 export class MachineConnections {
-	readonly #lost = new SvelteMap<string, NotConnected>();
+	readonly #lost = new SvelteMap<string, Lost>();
 	readonly #tries = new Map<string, Tries>();
-	readonly #beingTried = new Set<string>();
+	readonly #beingTried = new SvelteSet<string>();
 	readonly #scheduler: Scheduler;
 	readonly #reconnect: (machine: string) => Promise<void>;
 
@@ -77,7 +88,10 @@ export class MachineConnections {
 	}
 
 	notConnected(machine: string): NotConnected | null {
-		return this.#lost.get(machine) ?? null;
+		const lost = this.#lost.get(machine);
+		if (!lost) return null;
+
+		return { ...lost, trying: this.#beingTried.has(machine) };
 	}
 
 	heard(link: MachineLink): void {
@@ -86,7 +100,10 @@ export class MachineConnections {
 			return;
 		}
 
-		this.#lost.set(link.machine, { reason: link.reason });
+		this.#lost.set(link.machine, {
+			reason: link.reason,
+			needsAChange: link.needs_a_change,
+		});
 		this.#tryLater(link.machine);
 	}
 

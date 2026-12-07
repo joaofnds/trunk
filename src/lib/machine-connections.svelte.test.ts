@@ -1,3 +1,4 @@
+import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import {
@@ -21,6 +22,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 			machine,
 			connected: false,
 			reason: COULD_NOT_BE_REACHED,
+			needs_a_change: false,
 		});
 	});
 	async function advance(ms: number) {
@@ -33,6 +35,7 @@ function fixture(tries: "fail" | "cannot be made" | "never end" = "fail") {
 			machine: "delta",
 			connected: false,
 			reason: COULD_NOT_BE_REACHED,
+			needs_a_change: false,
 		});
 	}
 
@@ -53,7 +56,58 @@ describe("MachineConnections", () => {
 
 		expect(connections.notConnected("delta")).toEqual({
 			reason: COULD_NOT_BE_REACHED,
+			needsAChange: false,
+			trying: false,
 		});
+	});
+
+	it("says a machine needs a change when its try failed for one no later try mends", () => {
+		const { connections } = fixture();
+
+		connections.heard({
+			machine: "delta",
+			connected: false,
+			reason: "Trunk is not serving there",
+			needs_a_change: true,
+		});
+
+		expect(connections.notConnected("delta")?.needsAChange).toBe(true);
+	});
+
+	it("says a try is under way while one is being made", async () => {
+		const { connections, advance, loseDelta } = fixture("never end");
+		loseDelta();
+
+		await advance(1000);
+
+		expect(connections.notConnected("delta")?.trying).toBe(true);
+	});
+
+	it("says no try is under way once the one being made has failed", async () => {
+		const { connections, advance, loseDelta } = fixture();
+		loseDelta();
+
+		await advance(1000);
+
+		expect(connections.notConnected("delta")?.trying).toBe(false);
+	});
+
+	it("tells what reads it when a try starts", async () => {
+		const { connections, advance, loseDelta } = fixture("never end");
+		loseDelta();
+		let trying: boolean | undefined;
+		const stop = $effect.root(() => {
+			$effect(() => {
+				trying = connections.notConnected("delta")?.trying;
+			});
+		});
+		flushSync();
+
+		await advance(1000);
+		flushSync();
+
+		expect(trying).toBe(true);
+		stop();
 	});
 
 	it("tries again after a second, then waits twice as long each time, up to five seconds", async () => {
@@ -121,7 +175,7 @@ describe("MachineConnections", () => {
 			const { connections, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 
-			connections.heard({ machine: "delta", connected: true, reason: null });
+			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
 			await advance(60_000);
 
 			expect(connections.notConnected("delta")).toBeNull();
@@ -131,7 +185,7 @@ describe("MachineConnections", () => {
 		it("makes no try when asked to", () => {
 			const { connections, triedAt, loseDelta } = fixture();
 			loseDelta();
-			connections.heard({ machine: "delta", connected: true, reason: null });
+			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
 
 			connections.retry("delta");
 
@@ -143,7 +197,7 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, reason: null });
+			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
 			await advance(29_999);
 			const lostAgainAt = clock.time;
 
@@ -157,7 +211,7 @@ describe("MachineConnections", () => {
 			const { connections, clock, triedAt, advance, loseDelta } = fixture();
 			loseDelta();
 			await advance(1000);
-			connections.heard({ machine: "delta", connected: true, reason: null });
+			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
 			const lostAgainAt = clock.time;
 			loseDelta();
 
@@ -173,7 +227,7 @@ describe("MachineConnections", () => {
 			loseDelta();
 			await advance(1000);
 			await advance(2000);
-			connections.heard({ machine: "delta", connected: true, reason: null });
+			connections.heard({ machine: "delta", connected: true, reason: null, needs_a_change: false });
 			await advance(30_000);
 			const lostAgainAt = clock.time;
 
