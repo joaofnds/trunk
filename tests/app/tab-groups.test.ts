@@ -374,6 +374,17 @@ describe("tab groups", () => {
 			expect(strip()).toEqual(["First", "[work, 2 tabs]", "Third", "Second"]);
 		});
 
+		it("unfolds a group saved folded over the selected tab", async () => {
+			const folded = { ...work, folded: true };
+
+			await restore(["First", "Second", "Third"], [folded], "Second");
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["First", "[work, 2 tabs]", "Second", "Third"],
+				selected: "Second",
+			});
+		});
+
 		it("keeps a group made from the tab menu", async () => {
 			const app = await restore(["First", "Second"]);
 			await openTabMenu(app, "Second");
