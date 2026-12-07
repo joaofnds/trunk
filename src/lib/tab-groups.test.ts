@@ -5,13 +5,19 @@ import {
 	addToGroup,
 	addToNewGroup,
 	canMoveTab,
+	closeFailed,
+	closeGroup,
+	closeTabs,
 	dropGroup,
 	dropTab,
 	firstShownBesides,
+	forgetGroup,
 	type LaneColor,
 	moveTab,
 	recolorGroup,
+	removeTab,
 	renameGroup,
+	reopenGroup,
 	repair,
 	reveal,
 	type StripItem,
@@ -101,6 +107,14 @@ describe("addToNewGroup", () => {
 		const regrouped = addToNewGroup(strip, "i", "ninth");
 
 		expect(regrouped.groups[8].color).toBe(0);
+	});
+
+	it("skips the colors closed groups keep", () => {
+		const strip = closeGroup(grouped(["a", "b"], { work: ["a"] }), "work");
+
+		const added = addToNewGroup(strip, "b", "new");
+
+		expect(added.groups.map(({ color }) => color)).toEqual([1]);
 	});
 
 	describe("when the tab sits inside another group's run", () => {
@@ -458,10 +472,334 @@ describe("repair", () => {
 
 		expect(repair(strip)).toEqual(strip);
 	});
+
+	describe("with closed groups", () => {
+		function shut(after: string | null, id = "shut") {
+			return { id, name: id, color: 5 as const, after, tabs: [{ id: "x" }] };
+		}
+
+		it("moves a closed chip saved inside a run to the run's end", () => {
+			const strip = {
+				...grouped(["a", "b", "c"], { work: ["a", "b"] }),
+				closed: [shut("a")],
+			};
+
+			expect(stripItems(repair(strip))).toEqual([
+				chip("work"),
+				tab("a"),
+				tab("b"),
+				closedChip("shut"),
+				tab("c"),
+			]);
+		});
+
+		it("puts a closed chip whose item is gone at the strip's end", () => {
+			const strip = { ...stripOf("a", "b"), closed: [shut("gone")] };
+
+			expect(stripItems(repair(strip))).toEqual([
+				tab("a"),
+				tab("b"),
+				closedChip("shut"),
+			]);
+		});
+
+		it("shows closed chips saved after one item one after another", () => {
+			const strip = {
+				...stripOf("a", "b"),
+				closed: [shut("a", "one"), shut("a", "two")],
+			};
+
+			expect(stripItems(repair(strip))).toEqual([
+				tab("a"),
+				closedChip("one"),
+				closedChip("two"),
+				tab("b"),
+			]);
+		});
+
+		it("drops a closed group that holds no tabs", () => {
+			const strip = {
+				...stripOf("a"),
+				closed: [{ ...shut("a"), tabs: [] }],
+			};
+
+			expect(repair(strip).closed).toEqual([]);
+		});
+
+		it("leaves sound closed groups as they are", () => {
+			const strip = { ...stripOf("a", "b"), closed: [shut("a")] };
+
+			expect(repair(strip)).toEqual(strip);
+		});
+	});
+});
+
+describe("closeGroup", () => {
+	it("keeps the group, holding its tabs, where its chip stood", () => {
+		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
+
+		const closed = closeGroup(strip, "work");
+
+		expect(closed).toEqual({
+			tabs: [{ id: "a" }, { id: "d" }],
+			groups: [],
+			closed: [
+				{
+					id: "work",
+					name: "work",
+					color: 0,
+					after: "a",
+					tabs: [{ id: "b" }, { id: "c" }],
+				},
+			],
+		});
+	});
+
+	it("puts the closed group at the strip's start when the group led it", () => {
+		const strip = grouped(["a", "b", "c"], { work: ["a", "b"] });
+
+		expect(closeGroup(strip, "work").closed[0].after).toBeNull();
+	});
+});
+
+describe("removeTab", () => {
+	it("takes the tab out of its group", () => {
+		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
+
+		const removed = removeTab(strip, "b");
+
+		expect({ order: order(removed), groups: membersOf(removed) }).toEqual({
+			order: ["a", "c"],
+			groups: { work: ["c"] },
+		});
+	});
+
+	it("deletes the group whose last tab it takes", () => {
+		const strip = grouped(["a", "b"], { work: ["b"] });
+
+		expect(removeTab(strip, "b").groups).toEqual([]);
+	});
+
+	it("leaves a closed chip where it stood when the tab before it goes", () => {
+		const strip = closeGroup(grouped(["a", "b", "c"], { work: ["b"] }), "work");
+
+		expect(stripItems(removeTab(strip, "a"))).toEqual([
+			closedChip("work"),
+			tab("c"),
+		]);
+	});
+});
+
+describe("closeTabs", () => {
+	it("keeps each group it empties as a closed group", () => {
+		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
+
+		const closed = closeTabs(strip, ["a", "b", "c"]);
+
+		expect({
+			items: stripItems(closed),
+			tabs: closed.closed.map(({ tabs }) => tabs.map(({ id }) => id)),
+		}).toEqual({
+			items: [closedChip("work"), tab("d")],
+			tabs: [["b", "c"]],
+		});
+	});
+
+	it("leaves a group it only thins open", () => {
+		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
+
+		const closed = closeTabs(strip, ["a", "b"]);
+
+		expect({ groups: membersOf(closed), closed: closed.closed }).toEqual({
+			groups: { work: ["c"] },
+			closed: [],
+		});
+	});
+});
+
+describe("beside a closed chip", () => {
+	/** a, [work], c, d */
+	const strip = closeGroup(
+		grouped(["a", "b", "c", "d"], { work: ["b"] }),
+		"work",
+	);
+
+	it("lands a tab dropped just before the chip before it", () => {
+		const dropped = dropTab(strip, "d", tab("a"), closedChip("work"));
+
+		expect(stripItems(dropped)).toEqual([
+			tab("a"),
+			tab("d"),
+			closedChip("work"),
+			tab("c"),
+		]);
+	});
+
+	it("lands a tab dropped just after the chip after it", () => {
+		const dropped = dropTab(strip, "d", closedChip("work"), tab("c"));
+
+		expect(stripItems(dropped)).toEqual([
+			tab("a"),
+			closedChip("work"),
+			tab("d"),
+			tab("c"),
+		]);
+	});
+
+	it("keeps the chip in place when the tab before it is dragged away", () => {
+		const dropped = dropTab(strip, "a", tab("c"), tab("d"));
+
+		expect(stripItems(dropped)).toEqual([
+			closedChip("work"),
+			tab("c"),
+			tab("a"),
+			tab("d"),
+		]);
+	});
+
+	it.each([
+		{ side: "before", previous: tab("a"), next: closedChip("work") },
+		{ side: "after", previous: closedChip("work"), next: tab("c") },
+	])(
+		"lands a group dropped just $side the chip on that side",
+		({ side, previous, next }) => {
+			const twoGroups = closeGroup(
+				grouped(["a", "b", "c", "d"], { work: ["b"], play: ["d"] }),
+				"work",
+			);
+
+			const dropped = dropGroup(twoGroups, "play", previous, next);
+
+			const play = [chip("play"), tab("d")];
+			expect(stripItems(dropped)).toEqual(
+				side === "before"
+					? [tab("a"), ...play, closedChip("work"), tab("c")]
+					: [tab("a"), closedChip("work"), ...play, tab("c")],
+			);
+		},
+	);
+
+	it.each([
+		{
+			name: "c",
+			step: -1 as const,
+			after: [tab("a"), tab("c"), closedChip("work"), tab("d")],
+		},
+		{
+			name: "a",
+			step: 1 as const,
+			after: [closedChip("work"), tab("a"), tab("c"), tab("d")],
+		},
+	])(
+		"steps $name over the chip on a move by $step",
+		({ name, step, after }) => {
+			expect(stripItems(moveTab(strip, name, step))).toEqual(after);
+		},
+	);
+
+	it("lets a tab step left over a chip at the strip's start", () => {
+		const leading = removeTab(strip, "a");
+
+		expect(canMoveTab(leading, "c", -1)).toBe(true);
+	});
+
+	it("keeps the chip after a group's run when a tab joins the group", () => {
+		const behind = closeGroup(
+			grouped(["a", "b", "c", "d"], { play: ["b"], work: ["c"] }),
+			"work",
+		);
+
+		expect(stripItems(addToGroup(behind, "d", "play"))).toEqual([
+			tab("a"),
+			chip("play"),
+			tab("b"),
+			tab("d"),
+			closedChip("work"),
+		]);
+	});
+});
+
+describe("reopenGroup", () => {
+	/** a, [work: b c], d, with work closed */
+	const strip = closeGroup(
+		grouped(["a", "b", "c", "d"], { work: ["b", "c"] }),
+		"work",
+	);
+
+	it("opens the group's tabs where its chip stood, under its name and color", () => {
+		const reopened = reopenGroup(strip, "work", [{ id: "b" }, { id: "c" }]);
+
+		expect(reopened).toEqual(
+			grouped(["a", "b", "c", "d"], { work: ["b", "c"] }),
+		);
+	});
+
+	it("moves a tab already open into the group", () => {
+		const reopened = reopenGroup(strip, "work", [{ id: "b" }, { id: "d" }]);
+
+		expect({ order: order(reopened), groups: membersOf(reopened) }).toEqual({
+			order: ["a", "b", "d"],
+			groups: { work: ["b", "d"] },
+		});
+	});
+
+	it("takes a tab it moves in out of the group it was in", () => {
+		const elsewhere = { ...strip, groups: grouped([], { play: ["d"] }).groups };
+
+		const reopened = reopenGroup(elsewhere, "work", [{ id: "d" }]);
+
+		expect(membersOf(reopened)).toEqual({ work: ["d"] });
+	});
+});
+
+describe("closeFailed", () => {
+	it("takes a tab that failed to open out of a group that keeps others", () => {
+		const strip = grouped(["a", "b", "c"], { work: ["b", "c"] });
+
+		const failed = closeFailed(strip, "b", [{ id: "b" }]);
+
+		expect({ order: order(failed), groups: membersOf(failed) }).toEqual({
+			order: ["a", "c"],
+			groups: { work: ["c"] },
+		});
+	});
+
+	it("closes the group when its last tab fails, holding every tab that failed", () => {
+		const strip = grouped(["a", "c"], { work: ["c"] });
+
+		const failed = closeFailed(strip, "c", [{ id: "b" }, { id: "c" }]);
+
+		expect({
+			items: stripItems(failed),
+			tabs: failed.closed[0]?.tabs,
+		}).toEqual({
+			items: [tab("a"), closedChip("work")],
+			tabs: [{ id: "b" }, { id: "c" }],
+		});
+	});
+});
+
+describe("forgetGroup", () => {
+	it("removes a closed group, leaving the chips after it in place", () => {
+		const strip = closeGroup(
+			closeGroup(
+				grouped(["a", "b", "c", "d"], { work: ["b"], play: ["c"] }),
+				"play",
+			),
+			"work",
+		);
+
+		expect(stripItems(forgetGroup(strip, "work"))).toEqual([
+			tab("a"),
+			closedChip("play"),
+			tab("d"),
+		]);
+	});
 });
 
 const tab = (id: string) => ({ kind: "tab" as const, id });
 const chip = (id: string) => ({ kind: "chip" as const, id });
+const closedChip = (id: string) => ({ kind: "closed" as const, id });
 
 describe("stripItems", () => {
 	it("leads each group's tabs with its chip", () => {
@@ -472,6 +810,25 @@ describe("stripItems", () => {
 			chip("work"),
 			tab("b"),
 			tab("c"),
+		]);
+	});
+
+	it("shows a closed group's chip after the item before it", () => {
+		const strip = closeGroup(grouped(["a", "b", "c"], { work: ["b"] }), "work");
+
+		expect(stripItems(strip)).toEqual([tab("a"), closedChip("work"), tab("c")]);
+	});
+
+	it("keeps a closed chip after a group that closes after it", () => {
+		const strip = grouped(["a", "b", "c", "d"], { work: ["b"], play: ["c"] });
+
+		const closed = closeGroup(closeGroup(strip, "play"), "work");
+
+		expect(stripItems(closed)).toEqual([
+			tab("a"),
+			closedChip("work"),
+			closedChip("play"),
+			tab("d"),
 		]);
 	});
 
@@ -624,6 +981,7 @@ describe("a group's run", () => {
 		open: grouped(ids, runs),
 		folded: folded(grouped(ids, runs), "play"),
 		lone: grouped(ids, { work: ["b"], play: ["f", "g"] }),
+		closed: withClosedChips(ids, runs),
 	};
 
 	function slots(strip: TabStrip<Tab>, moving: StripItem) {
@@ -640,7 +998,7 @@ describe("a group's run", () => {
 		...ids.flatMap((id) => [
 			{ name: `${state}: move ${id} left`, run: () => moveTab(strip, id, -1) },
 			{ name: `${state}: move ${id} right`, run: () => moveTab(strip, id, 1) },
-			{ name: `${state}: close ${id}`, run: () => closed(strip, id) },
+			{ name: `${state}: close ${id}`, run: () => removeTab(strip, id) },
 			{
 				name: `${state}: add ${id} to a new group`,
 				run: () => addToNewGroup(strip, id, "new"),
@@ -654,12 +1012,20 @@ describe("a group's run", () => {
 				run: () => dropTab(strip, id, previous, next),
 			})),
 		]),
-		...strip.groups.flatMap((group) =>
-			slots(strip, chip(group.id)).map(({ previous, next }) => ({
+		...strip.groups.flatMap((group) => [
+			...slots(strip, chip(group.id)).map(({ previous, next }) => ({
 				name: `${state}: drop ${group.id} after ${previous?.id ?? "the start"}`,
 				run: () => dropGroup(strip, group.id, previous, next),
 			})),
-		),
+			{
+				name: `${state}: close ${group.id}`,
+				run: () => closeGroup(strip, group.id),
+			},
+		]),
+		...strip.closed.map((group) => ({
+			name: `${state}: forget ${group.id}`,
+			run: () => forgetGroup(strip, group.id),
+		})),
 	]);
 
 	it.each(operations)("stays whole after $name", ({ run }) => {
@@ -668,14 +1034,25 @@ describe("a group's run", () => {
 		expect(brokenRuns(result)).toEqual([]);
 	});
 
+	it.each(operations)(
+		"shows each closed chip once, outside every run, after $name",
+		({ run }) => {
+			const result = run();
+
+			expect(strayClosedChips(result)).toEqual([]);
+		},
+	);
+
 	const dropsInPlace = Object.entries(strips).flatMap(([state, strip]) => {
 		const items = stripItems(strip);
-		return items.map((item, index) => ({
+		const dragged = items.filter(({ kind }) => kind !== "closed");
+		return dragged.map((item) => ({
 			name: `${state}: ${item.kind} ${item.id}`,
 			strip,
 			run: () => {
-				const previous = items[index - 1] ?? null;
-				const next = items[index + 1] ?? null;
+				const at = items.indexOf(item);
+				const previous = items[at - 1] ?? null;
+				const next = items[at + 1] ?? null;
 				return item.kind === "chip"
 					? dropGroup(strip, item.id, previous, next)
 					: dropTab(strip, item.id, previous, next);
@@ -691,13 +1068,60 @@ describe("a group's run", () => {
 	);
 });
 
-/** What closing a tab does to the strip: the tab goes, and the strip's repair
- *  takes it out of its group. */
-function closed(strip: TabStrip<Tab>, tabId: string): TabStrip<Tab> {
-	return repair({
-		...strip,
-		tabs: strip.tabs.filter(({ id }) => id !== tabId),
-	});
+/** The tabs `ids` with the runs over them, and closed chips at the strip's
+ *  start, between two tabs, right after a run and two in a row. */
+function withClosedChips(
+	ids: readonly string[],
+	runs: Record<string, readonly string[]>,
+): TabStrip<Tab> {
+	const [first, ...rest] = ids;
+	const lastRun = Object.values(runs).at(-1) ?? [];
+	const withShut = [
+		"lead",
+		first,
+		"shut",
+		...rest.filter((id) => !lastRun.includes(id)),
+		"lost",
+		"also",
+		...lastRun,
+	];
+	const shut = {
+		lead: ["lead"],
+		shut: ["shut"],
+		lost: ["lost"],
+		also: ["also"],
+	};
+	const strip = grouped(withShut, { ...runs, ...shut });
+
+	return Object.keys(shut).reduce(
+		(closed, groupId) => closeGroup(closed, groupId),
+		strip,
+	);
+}
+
+/** The closed groups the strip does not show exactly once, or shows inside
+ *  an open group's run. */
+function strayClosedChips(strip: TabStrip<Tab>): string[] {
+	const items = stripItems(strip);
+	const shown = items.filter(({ kind }) => kind === "closed");
+	const inside = items.filter(
+		(item, index) =>
+			item.kind === "closed" &&
+			strip.groups.some(
+				({ members, folded }) =>
+					!folded &&
+					members.includes(items[index - 1]?.id ?? "") &&
+					members.includes(items[index + 1]?.id ?? ""),
+			),
+	);
+
+	return strip.closed
+		.filter(
+			({ id }) =>
+				shown.filter((item) => item.id === id).length !== 1 ||
+				inside.some((item) => item.id === id),
+		)
+		.map(({ id }) => id);
 }
 
 function brokenRuns(strip: TabStrip<Tab>): string[] {

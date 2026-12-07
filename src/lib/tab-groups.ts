@@ -49,7 +49,7 @@ export function addToNewGroup<T extends Identified>(
 	const group: TabGroup = {
 		id: groupId,
 		name: "",
-		color: unusedColor(withdrawn.groups),
+		color: unusedColor([...withdrawn.groups, ...withdrawn.closed]),
 		folded: false,
 		members: [tabId],
 	};
@@ -82,6 +82,135 @@ export function ungroup<T extends Identified>(
 	return {
 		...strip,
 		groups: strip.groups.filter(({ id }) => id !== groupId),
+	};
+}
+
+/** Closes a group's tabs and keeps the group where its chip stood, to open
+ *  them again. */
+export function closeGroup<T extends Identified>(
+	strip: TabStrip<T>,
+	groupId: string,
+): TabStrip<T> {
+	const group = strip.groups.find(({ id }) => id === groupId);
+	if (group === undefined) return strip;
+
+	const members = strip.tabs.filter(({ id }) => group.members.includes(id));
+	const after = itemBefore(strip, group.members[0]);
+	const lifted = members.reduce((rest, { id }) => lift(rest, id), strip);
+	const closed: ClosedGroup<T> = {
+		id: group.id,
+		name: group.name,
+		color: group.color,
+		after,
+		tabs: members,
+	};
+
+	return {
+		...placeClosed(lifted, closed),
+		groups: lifted.groups.filter(({ id }) => id !== groupId),
+	};
+}
+
+/** Closes one tab. A group it was the last tab of goes with it. */
+export function removeTab<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+): TabStrip<T> {
+	const lifted = lift(strip, tabId);
+	const groups = strip.groups
+		.map((group) => ({
+			...group,
+			members: group.members.filter((id) => id !== tabId),
+		}))
+		.filter(({ members }) => members.length > 0);
+
+	return { ...lifted, groups };
+}
+
+/** Closes many tabs at once. A group they empty is kept as a closed group,
+ *  since the user closed its tabs and not the group. */
+export function closeTabs<T extends Identified>(
+	strip: TabStrip<T>,
+	tabIds: readonly string[],
+): TabStrip<T> {
+	const emptied = strip.groups.filter(({ members }) =>
+		members.every((id) => tabIds.includes(id)),
+	);
+	const closed = emptied.reduce(
+		(rest, group) => closeGroup(rest, group.id),
+		strip,
+	);
+
+	return tabIds.reduce((rest, tabId) => removeTab(rest, tabId), closed);
+}
+
+/** Opens a closed group's tabs again where its chip stood. A tab already
+ *  open elsewhere in the strip moves into the group. */
+export function reopenGroup<T extends Identified>(
+	strip: TabStrip<T>,
+	groupId: string,
+	tabs: readonly T[],
+): TabStrip<T> {
+	const moved = tabs.filter(({ id }) => indexOf(strip.tabs, id) !== -1);
+	const rest = moved.reduce((left, { id }) => removeTab(left, id), strip);
+	const closed = rest.closed.find(({ id }) => id === groupId);
+	if (closed === undefined) return strip;
+
+	let placed = forgetGroup(rest, groupId);
+	let after = closed.after;
+	for (const tab of tabs) {
+		placed = place(placed, tab, after);
+		after = tab.id;
+	}
+	const group: TabGroup = {
+		id: closed.id,
+		name: closed.name,
+		color: closed.color,
+		folded: false,
+		members: tabs.map(({ id }) => id),
+	};
+
+	return { ...placed, groups: [...placed.groups, group] };
+}
+
+/** Closes a tab whose repository could not be opened. It leaves its group,
+ *  except that the group's last such tab closes the group, which keeps every
+ *  tab of it that failed, so a group none of whose repositories opens stays
+ *  whole. */
+export function closeFailed<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+	failed: readonly T[],
+): TabStrip<T> {
+	const group = groupOf(strip.groups, tabId);
+	if (group === undefined || group.members.length > 1) {
+		return removeTab(strip, tabId);
+	}
+
+	const closed = closeGroup(strip, group.id);
+	return {
+		...closed,
+		closed: closed.closed.map((kept) =>
+			kept.id === group.id ? { ...kept, tabs: failed } : kept,
+		),
+	};
+}
+
+/** Removes a closed group for good. The chips after it keep their place. */
+export function forgetGroup<T extends Identified>(
+	strip: TabStrip<T>,
+	groupId: string,
+): TabStrip<T> {
+	const forgotten = strip.closed.find(({ id }) => id === groupId);
+	if (forgotten === undefined) return strip;
+
+	return {
+		...strip,
+		closed: strip.closed
+			.filter(({ id }) => id !== groupId)
+			.map((group) =>
+				group.after === groupId ? { ...group, after: forgotten.after } : group,
+			),
 	};
 }
 
@@ -218,6 +347,23 @@ function place<T extends Identified>(
 	};
 }
 
+/** Puts a closed chip right after the item it names. A closed chip that
+ *  followed that item now follows it. */
+function placeClosed<T extends Identified>(
+	strip: TabStrip<T>,
+	placed: ClosedGroup<T>,
+): TabStrip<T> {
+	return {
+		...strip,
+		closed: [
+			...strip.closed.map((group) =>
+				group.after === placed.after ? { ...group, after: placed.id } : group,
+			),
+			placed,
+		],
+	};
+}
+
 /** The tab a strip item stands behind: the item itself for a tab, and for a
  *  closed chip the tab its chain of closed chips follows, or null for none. */
 function tabBehind<T extends Identified>(
@@ -238,15 +384,12 @@ function itemBefore<T extends Identified>(
 	tabId: string,
 ): string | null {
 	const index = indexOf(strip.tabs, tabId);
-	let current = index > 0 ? strip.tabs[index - 1].id : null;
-	for (;;) {
-		const next = strip.closed.find(({ after }) => after === current);
-		if (next === undefined) return current;
-		current = next.id;
-	}
+	const previous = index > 0 ? strip.tabs[index - 1].id : null;
+
+	return closedAfter(strip.closed, previous).at(-1)?.id ?? previous;
 }
 
-function unusedColor(groups: readonly TabGroup[]): LaneColor {
+function unusedColor(groups: readonly { color: LaneColor }[]): LaneColor {
 	const used = new Set(groups.map(({ color }) => color));
 	return LANE_COLORS.find((color) => !used.has(color)) ?? 0;
 }
@@ -339,9 +482,22 @@ export function canMoveTab<T extends Identified>(
 	const index = indexOf(strip.tabs, tabId);
 	if (index === -1) return false;
 	if (groupOf(strip.groups, tabId) !== undefined) return true;
+	if (closedBeside(strip, tabId, step) !== undefined) return true;
 
 	const to = index + step;
 	return to >= 0 && to < strip.tabs.length;
+}
+
+/** The closed chip right beside a tab on the side it steps to. */
+function closedBeside<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+	step: TabStep,
+): ClosedGroup<T> | undefined {
+	if (step === 1) return strip.closed.find(({ after }) => after === tabId);
+
+	const before = itemBefore(strip, tabId);
+	return strip.closed.find(({ id }) => id === before);
 }
 
 export function moveTab<T extends Identified>(
@@ -354,6 +510,13 @@ export function moveTab<T extends Identified>(
 	const index = indexOf(strip.tabs, tabId);
 	const neighbor = strip.tabs[index + step];
 	const own = groupOf(strip.groups, tabId);
+	const hop = own === undefined ? closedBeside(strip, tabId, step) : undefined;
+	if (hop !== undefined) {
+		const moved = strip.tabs[index];
+		const lifted = lift(strip, tabId);
+		return place(lifted, moved, step === 1 ? hop.id : hop.after);
+	}
+
 	const target =
 		neighbor === undefined ? undefined : groupOf(strip.groups, neighbor.id);
 
@@ -427,30 +590,94 @@ export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
 		}))
 		.filter(({ members }) => members.length > 0);
 
-	return { tabs, groups, closed: strip.closed };
+	return { tabs, groups, closed: settleClosed(tabs, groups, strip.closed) };
 }
 
+/** Gives each closed group with tabs a place: after a run's last tab rather
+ *  than inside the run, one after another where several follow one item, and
+ *  at the strip's end where the item it followed is gone. */
+function settleClosed<T extends Identified>(
+	tabs: readonly T[],
+	groups: readonly TabGroup[],
+	closed: readonly ClosedGroup<T>[],
+): readonly ClosedGroup<T>[] {
+	const kept = closed.filter((group) => group.tabs.length > 0);
+	const pending = kept.map((group) => ({
+		id: group.id,
+		after: runEnd(groups, group.after),
+	}));
+	const settled = new Map<string, string | null>();
+	const chain = (item: string | null): string | null => {
+		let last = item;
+		for (const next of pending.filter(({ after }) => after === item)) {
+			if (settled.has(next.id)) continue;
+
+			settled.set(next.id, last);
+			last = chain(next.id);
+		}
+		return last;
+	};
+
+	let end = chain(null);
+	for (const { id } of tabs) end = chain(id);
+	for (const { id } of pending) {
+		if (settled.has(id)) continue;
+
+		settled.set(id, end);
+		end = chain(id);
+	}
+
+	return kept.map((group) => {
+		const after = settled.get(group.id) ?? null;
+		return after === group.after ? group : { ...group, after };
+	});
+}
+
+/** The tab a closed chip saved after an item follows: the item itself, or the
+ *  last tab of the run it sits inside. */
+function runEnd(
+	groups: readonly TabGroup[],
+	item: string | null,
+): string | null {
+	const group = item === null ? undefined : groupOf(groups, item);
+	return group === undefined ? item : lastMember(group);
+}
+
+/** A place in the strip: a tab, the chip heading an open group, or the chip
+ *  of a closed one. */
 export interface StripItem {
-	readonly kind: "tab" | "chip";
+	readonly kind: "tab" | "chip" | "closed";
 	readonly id: string;
 }
 
 export function stripItems<T extends Identified>(
 	strip: TabStrip<T>,
 ): StripItem[] {
-	const items: StripItem[] = [];
+	const items: StripItem[] = closedAfter(strip.closed, null);
 	for (const { id } of strip.tabs) {
 		const group = groupOf(strip.groups, id);
-		if (group === undefined) {
-			items.push({ kind: "tab", id });
-			continue;
-		}
-
-		if (group.members[0] === id) items.push({ kind: "chip", id: group.id });
-		if (!group.folded) items.push({ kind: "tab", id });
+		if (group?.members[0] === id) items.push({ kind: "chip", id: group.id });
+		if (!group?.folded) items.push({ kind: "tab", id });
+		items.push(...closedAfter(strip.closed, id));
 	}
 
 	return items;
+}
+
+/** The closed chips that follow an item, one after another. */
+function closedAfter<T extends Identified>(
+	closed: readonly ClosedGroup<T>[],
+	itemId: string | null,
+): StripItem[] {
+	const items: StripItem[] = [];
+	let current = itemId;
+	for (;;) {
+		const next = closed.find(({ after }) => after === current);
+		if (next === undefined) return items;
+
+		items.push({ kind: "closed", id: next.id });
+		current = next.id;
+	}
 }
 
 /** Places a dragged tab by the items it was dropped between, never by an
