@@ -354,8 +354,8 @@ application work while longer interaction timers keep their ordering. Use `app.a
 when the deadline itself is the assertion; the condition is checked before `waitFor` advances
 anything.
 
-`backlog/docs/doc-26` ranks what still has no end-to-end test and is the queue new scenarios
-come off; its §2 table carries the driven-command count and how to re-derive it.
+doc-26 on the maintainer's board ranks what still has no end-to-end test and is the queue new
+scenarios come off. Its §2 table carries the driven-command count and how to re-derive it.
 
 ## What it does not cover
 
