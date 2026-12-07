@@ -98,7 +98,7 @@ gesture, and what lets a test read an item's `enabled` flag by its label.
 ## What it covers today
 
 The five interactive-rebase workflows that forced TRUNK-32's manual QA round
-(`backlog/docs/doc-17`), in `tests/app/interactive-rebase.test.ts`: a reordered base commit,
+(doc-17 on the maintainer's board), in `tests/app/interactive-rebase.test.ts`: a reordered base commit,
 a no-edit rebase that must not rewrite a hash, a rebase from the repository's root, a rebase
 that stops with the toast it owes the user, and the fork-point entry point. Case 6 of that
 document, the greyed-out menu item, stays deliberately outside: it is a predicate over
