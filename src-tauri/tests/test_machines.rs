@@ -898,13 +898,13 @@ fn a_connection_is_sent_beats_at_the_pace_its_servers_first_message_names() {
 }
 
 fn connected() -> Value {
-    json!({ "machine": "delta", "connected": true, "reason": null })
+    json!({ "machine": "delta", "connected": true, "reason": null, "needs_a_change": false })
 }
 
 /// What the window is told while delta is not connected, with `why` the last try at
 /// it failed, when one was made.
 fn not_connected(why: Option<&str>) -> Value {
-    json!({ "machine": "delta", "connected": false, "reason": why })
+    json!({ "machine": "delta", "connected": false, "reason": why, "needs_a_change": false })
 }
 
 /// What the window is told when the repository at `path` has a new server: that its

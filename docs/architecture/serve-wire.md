@@ -554,9 +554,15 @@ there until it is over and the tab that waits for it says it is loading. A try
 `reconnect_machine` makes has none either, since the window was told already.
 
 When the try makes no connection, the machine is not connected. The viewing side emits
-`machine-connection-changed` to the window with `{ machine, connected: false, reason }`,
-where `reason` says why the try failed, in the words `machine_unreachable` gives a first
-command, listed above. From then on a
+`machine-connection-changed` to the window with
+`{ machine, connected: false, reason, needs_a_change }`, where `reason` says why the try
+failed, in the words `machine_unreachable` gives a first command, listed above.
+`needs_a_change` is true when a later try alone does not mend that failure, because
+something has to change first on this machine, in Tailscale, or on the machine itself:
+Tailscale is not connected here, the name is no machine this one may dial, Serve there
+refused the WebSocket, or its certificate is not trusted. A machine that could not be
+reached, a Tailscale client slow to answer, and a server that never answered may answer a
+later try, so they leave it false, as every other notice does. From then on a
 repository command for that machine is rejected with
 `machine_not_connected` where it is made, so it waits for no connection, and so is the
 command whose own try found the machine not connected. The two commands that close a

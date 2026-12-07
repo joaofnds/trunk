@@ -241,7 +241,13 @@ async fn dial(
     if !is_a_machine_name(machine) {
         return Err(unreached("it is no name a machine can have"));
     }
-    let status = tailscale.status().await?;
+    let status = tailscale.status().await.map_err(|failure| {
+        if failure.kind() == io::ErrorKind::TimedOut {
+            failure
+        } else {
+            unreached(&failure.to_string())
+        }
+    })?;
     let name = format!("{machine}.{}", status.suffix);
     if name.eq_ignore_ascii_case(&status.name) {
         return Err(unreached(
@@ -348,13 +354,39 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
     }
 }
 
-fn could_not_be_reached() -> io::Error {
-    unreached("it could not be reached")
+/// Whether `failure` to reach a machine stays until something changes on this
+/// machine, in Tailscale, or on the machine itself, so a later try alone does not
+/// mend it.
+pub fn needs_a_change(failure: &io::Error) -> bool {
+    let Some(inner) = failure.get_ref() else {
+        return false;
+    };
+
+    inner.is::<NeedsAChange>()
 }
 
-/// A failure to reach a machine, in words a user is shown.
-fn unreached(why: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::NotConnected, why)
+/// A failure to reach a machine, in words a user is shown, that a later try alone
+/// does not mend.
+#[derive(Debug)]
+struct NeedsAChange(String);
+
+impl std::fmt::Display for NeedsAChange {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for NeedsAChange {}
+
+/// A failure to reach a machine that a later try may not meet.
+fn could_not_be_reached() -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, "it could not be reached")
+}
+
+/// A failure to reach a machine, in words a user is shown, that a later try alone
+/// does not mend.
+pub(super) fn unreached(why: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, NeedsAChange(why.into()))
 }
 
 /// What the Trunk there wrote, as a stream: the bytes of each message in turn, then
@@ -539,9 +571,36 @@ mod tests {
         assert_eq!(failure, "it could not be reached");
     }
 
-    /// Why the stream to `machine` failed, through a Tailscale client that prints
-    /// `status`, when it fails before any connection is made.
+    #[test]
+    fn a_machine_that_could_not_be_reached_may_be_reached_by_trying_again() {
+        let failure = refused(&tungstenite::Error::ConnectionClosed);
+
+        assert!(!needs_a_change(&failure));
+    }
+
+    #[test]
+    fn a_machine_that_answers_where_trunk_cannot_be_reached_needs_a_change_first() {
+        for status in [403, 429, 502, 503, 404] {
+            let response = tungstenite::http::Response::builder()
+                .status(status)
+                .body(None)
+                .unwrap();
+
+            let failure = refused(&tungstenite::Error::Http(Box::new(response)));
+
+            assert!(needs_a_change(&failure), "{status}");
+        }
+    }
+
+    /// Why the stream to `machine` failed, in words, through a Tailscale client that
+    /// prints `status`, when it fails before any connection is made.
     fn reached_through(status: &serde_json::Value, machine: &str) -> String {
+        failed_through(status, machine).to_string()
+    }
+
+    /// How the stream to `machine` failed, through a Tailscale client that prints
+    /// `status`, when it fails before any connection is made.
+    fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
         let client = tempfile::tempdir().unwrap();
         let printed = client.path().join("status.json");
         std::fs::write(&printed, status.to_string()).unwrap();
@@ -560,9 +619,8 @@ mod tests {
             Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
 
         let mut carrier = settings.reach(machine).unwrap();
-        let failure = carrier.output.read(&mut [0; 8]).unwrap_err();
 
-        failure.to_string()
+        carrier.output.read(&mut [0; 8]).unwrap_err()
     }
 
     fn signed_in(self_user: u64, self_tags: &[&str]) -> serde_json::Value {
@@ -609,6 +667,34 @@ mod tests {
             reached_through(&signed_in(7, &[]), "nowhere"),
             "the tailnet has no machine by that name"
         );
+    }
+
+    #[test]
+    fn a_machine_this_one_may_not_dial_needs_a_change_first() {
+        for (status, machine) in [
+            (signed_in(7, &[]), "eve-laptop"),
+            (signed_in(7, &[]), "here"),
+            (signed_in(7, &[]), "nowhere"),
+            (signed_in(9, &["tag:ci"]), "delta"),
+        ] {
+            let failure = failed_through(&status, machine);
+
+            assert!(needs_a_change(&failure), "{machine}: {failure}");
+        }
+    }
+
+    #[test]
+    fn tailscale_not_connected_on_this_machine_needs_a_change_first() {
+        let mut stopped = signed_in(7, &[]);
+        stopped["BackendState"] = serde_json::json!("Stopped");
+
+        let failure = failed_through(&stopped, "delta");
+
+        assert_eq!(
+            failure.to_string(),
+            "Tailscale is not connected on this machine"
+        );
+        assert!(needs_a_change(&failure));
     }
 
     #[test]

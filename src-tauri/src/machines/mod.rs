@@ -71,6 +71,9 @@ pub struct Link {
     /// Why the last try at connecting failed, in the words the user is shown.
     /// `None` when the machine is not connected with no try made.
     reason: Option<String>,
+    /// The last try failed for something a later try alone does not mend, such as
+    /// Tailscale off on this machine or Trunk not serving on that one.
+    needs_a_change: bool,
 }
 
 /// A change in a repository on another machine, in the shape of the window's own
@@ -106,11 +109,12 @@ impl Notice {
 
     /// The window has repositories open on `machine` and no connection to them,
     /// with `why` the try at making one failed, when one was made.
-    fn not_connected(machine: &str, why: Option<String>) -> Self {
+    fn not_connected(machine: &str, why: Option<&std::io::Error>) -> Self {
         Self::Machine(Link {
             machine: machine.into(),
             connected: false,
-            reason: why,
+            reason: why.map(ToString::to_string),
+            needs_a_change: why.is_some_and(reach::needs_a_change),
         })
     }
 
@@ -121,6 +125,7 @@ impl Notice {
             machine: machine.into(),
             connected: true,
             reason: None,
+            needs_a_change: false,
         })
     }
 }
@@ -738,10 +743,7 @@ impl Shared {
             }
             Err(unreachable) => {
                 known.lost = true;
-                tell(Notice::not_connected(
-                    &machine,
-                    Some(unreachable.to_string()),
-                ));
+                tell(Notice::not_connected(&machine, Some(&unreachable)));
             }
         }
     }
@@ -1287,7 +1289,19 @@ mod tests {
     }
 
     fn told_not_connected() -> Value {
-        json!({ "machine": "delta", "connected": false, "reason": NEVER_ANSWERED })
+        json!({ "machine": "delta", "connected": false, "reason": NEVER_ANSWERED, "needs_a_change": false })
+    }
+
+    #[test]
+    fn a_machine_a_change_must_mend_is_told_as_one() {
+        let failure = reach::unreached("Trunk is not serving there");
+
+        let told = serde_json::to_value(Notice::not_connected("delta", Some(&failure))).unwrap();
+
+        assert_eq!(
+            told,
+            json!({ "machine": "delta", "connected": false, "reason": "Trunk is not serving there", "needs_a_change": true })
+        );
     }
 
     #[test]
@@ -1325,7 +1339,7 @@ mod tests {
             delta.told(),
             [
                 told_not_connected(),
-                json!({ "machine": "delta", "connected": true, "reason": null })
+                json!({ "machine": "delta", "connected": true, "reason": null, "needs_a_change": false })
             ]
         );
     }

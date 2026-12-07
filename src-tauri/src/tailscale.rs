@@ -120,7 +120,10 @@ impl Tailscale {
         let asked = self.command(&["status", "--json"]).output();
         let output = tokio::select! {
             biased;
-            () = expired => return Err(unasked("Tailscale on this machine did not answer in time")),
+            () = expired => return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Tailscale on this machine did not answer in time",
+            )),
             output = asked => output,
         }
         .map_err(|error| {
