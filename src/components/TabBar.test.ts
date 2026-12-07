@@ -253,36 +253,47 @@ describe("TabBar", () => {
 		);
 	});
 
-	it("calls onactivate when tab clicked", async () => {
-		const onactivate = vi.fn();
+	it("activates a tab on a press of its primary button", async () => {
+		const activated: string[] = [];
 		render(TabBar, {
-			props: { ...defaultProps, onactivate },
+			props: { ...defaultProps, onactivate: (id) => activated.push(id) },
 		});
-		// Mousedown on the inactive tab (role="tab") — TabBar uses onmousedown, not onclick
-		const otherTab = screen.getByText("other").closest('[role="tab"]');
-		expect(otherTab).toBeTruthy();
-		await fireEvent.mouseDown(otherTab as Element, { button: 0 });
-		expect(onactivate).toHaveBeenCalledWith("2");
+
+		await fireEvent.mouseDown(screen.getByRole("tab", { name: /other/ }), {
+			button: 0,
+		});
+
+		expect(activated).toEqual(["2"]);
 	});
 
-	it("calls onclose when tab close button clicked", async () => {
-		const onclose = vi.fn();
+	it("closes a tab from its close button", async () => {
+		const closed: [string, boolean][] = [];
 		render(TabBar, {
-			props: { ...defaultProps, onclose },
+			props: {
+				...defaultProps,
+				onclose: (id, force) => closed.push([id, force]),
+			},
 		});
-		// Close buttons have aria-label "Close tab"
-		const closeBtns = screen.getAllByLabelText("Close tab");
-		await fireEvent.click(closeBtns[0]);
-		expect(onclose).toHaveBeenCalledWith("1", false);
+
+		await fireEvent.click(screen.getAllByLabelText("Close tab")[0]);
+
+		expect(closed).toEqual([["1", false]]);
 	});
 
-	it("calls onnew when new tab button clicked", async () => {
-		const onnew = vi.fn();
+	it("opens a new tab from the new tab button", async () => {
+		let opened = 0;
 		render(TabBar, {
-			props: { ...defaultProps, onnew },
+			props: {
+				...defaultProps,
+				onnew: () => {
+					opened += 1;
+				},
+			},
 		});
+
 		await fireEvent.click(screen.getByLabelText("New tab"));
-		expect(onnew).toHaveBeenCalledOnce();
+
+		expect(opened).toBe(1);
 	});
 
 	it("renders dirty dot for dirty tabs", () => {
