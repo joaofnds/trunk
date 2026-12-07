@@ -473,3 +473,11 @@ StatusDot gains the fault tone (bg-danger) for a machine that needs a change, ac
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-07
+
+the swatch and folded group chip samples added to the catalog
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
