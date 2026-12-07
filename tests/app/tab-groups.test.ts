@@ -234,6 +234,23 @@ describe("tab groups", () => {
 			});
 		});
 
+		it("stays folded when the selected tab beside it closes", async () => {
+			const folded = { ...work, folded: true, members: ["third", "fourth"] };
+			const app = await restore(
+				["First", "Second", "Third", "Fourth"],
+				[folded],
+				"Second",
+			);
+
+			await fireEvent.keyDown(window, { key: "w", metaKey: true });
+			await app.settled();
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["First", "[work, 2 tabs]"],
+				selected: "First",
+			});
+		});
+
 		it("unfolds the group of a tab the keys select", async () => {
 			const folded = { ...work, folded: true };
 			const app = await restore(["First", "Second", "Third"], [folded]);

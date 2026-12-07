@@ -80,10 +80,12 @@ import {
 	type TabSnapshot,
 } from "./lib/store.js";
 import {
+	activeAfterClose,
 	activeAfterFold,
 	addToGroup,
 	addToNewGroup,
 	canMoveTab,
+	firstShownBesides,
 	groupOf,
 	moveTab,
 	repair,
@@ -968,7 +970,7 @@ function closeFailedRestore(id: string, path: string, error: unknown) {
 		"error",
 	);
 	if (activeTabId === id && initialActiveId === id)
-		activeTabId = tabs.find((tab) => tab.id !== id)?.id ?? "";
+		activeTabId = firstShownBesides(strip, id) ?? "";
 	closeTab(id);
 }
 
@@ -986,6 +988,8 @@ function closeTab(tabId: string) {
 	if (idx === -1) return;
 	const tab = tabs[idx];
 	const repoPath = tab.repoPath;
+	const nextActive =
+		activeTabId === tabId ? activeAfterClose(strip, tabId) : null;
 
 	// Remove tab from array
 	tabs = tabs.filter((t) => t.id !== tabId);
@@ -995,9 +999,8 @@ function closeTab(tabId: string) {
 	// If last tab closed, add empty tab
 	if (tabs.length === 0) {
 		addNewTab();
-	} else if (activeTabId === tabId) {
-		const newIdx = Math.min(idx, tabs.length - 1);
-		activeTabId = tabs[newIdx].id;
+	} else if (nextActive !== null) {
+		activeTabId = nextActive;
 	}
 
 	// Close repo on backend (after removing from DOM to prevent stale effects)
@@ -1014,8 +1017,10 @@ function forceCloseTab(tabId: string) {
 	if (!tab) return;
 	const repoPath = tab.repoPath;
 
+	const nextActive =
+		activeTabId === tabId ? activeAfterClose(strip, tabId) : null;
+
 	// Remove tab from array first
-	const idx = tabs.findIndex((t) => t.id === tabId);
 	tabs = tabs.filter((t) => t.id !== tabId);
 
 	// Clean up per-tab state
@@ -1023,9 +1028,8 @@ function forceCloseTab(tabId: string) {
 
 	if (tabs.length === 0) {
 		addNewTab();
-	} else if (activeTabId === tabId) {
-		const newIdx = Math.min(idx, tabs.length - 1);
-		activeTabId = tabs[newIdx].id;
+	} else if (nextActive !== null) {
+		activeTabId = nextActive;
 	}
 
 	// Force close on backend (D-11)

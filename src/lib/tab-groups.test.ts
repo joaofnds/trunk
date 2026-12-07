@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+	activeAfterClose,
 	activeAfterFold,
 	addToGroup,
 	addToNewGroup,
 	canMoveTab,
 	dropGroup,
 	dropTab,
+	firstShownBesides,
 	type LaneColor,
 	moveTab,
 	recolorGroup,
-	removeTab,
 	renameGroup,
 	repair,
 	reveal,
@@ -241,21 +242,70 @@ describe("reveal", () => {
 	});
 });
 
-describe("removeTab", () => {
-	it("takes the tab out of the strip and its group", () => {
-		const strip = grouped(["a", "b", "c"], { work: ["a", "b"] });
+describe("activeAfterClose", () => {
+	it("activates the tab to the right of the closing tab", () => {
+		const strip = stripOf("a", "b", "c");
 
-		const removed = removeTab(strip, "a");
-
-		expect(order(removed)).toEqual(["b", "c"]);
-		expect(membersOf(removed)).toEqual({ work: ["b"] });
+		expect(activeAfterClose(strip, "b")).toBe("c");
 	});
 
-	describe("when it was the last tab of its group", () => {
-		it("deletes the group", () => {
-			const strip = grouped(["a", "b"], { work: ["a"] });
+	it("passes over the tabs of a folded group", () => {
+		const strip = folded(
+			grouped(["a", "b", "c", "d", "e"], { work: ["c", "d"] }),
+			"work",
+		);
 
-			expect(removeTab(strip, "a").groups).toEqual([]);
+		expect(activeAfterClose(strip, "b")).toBe("e");
+	});
+
+	it("activates the nearest tab to the left when none shows to the right", () => {
+		const strip = folded(grouped(["a", "b", "c"], { work: ["c"] }), "work");
+
+		expect(activeAfterClose(strip, "b")).toBe("a");
+	});
+
+	it("keeps to the closing tab's own group before leaving it", () => {
+		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
+
+		expect(activeAfterClose(strip, "c")).toBe("b");
+	});
+
+	describe("when every other tab sits in a folded group", () => {
+		it("activates the tab that takes the closing tab's place", () => {
+			const strip = folded(
+				grouped(["a", "b", "c"], { work: ["b", "c"] }),
+				"work",
+			);
+
+			expect(activeAfterClose(strip, "a")).toBe("b");
+		});
+	});
+
+	describe("when it is the only tab", () => {
+		it("has no tab to activate", () => {
+			expect(activeAfterClose(stripOf("a"), "a")).toBeNull();
+		});
+	});
+});
+
+describe("firstShownBesides", () => {
+	it("picks the first tab no folded group hides", () => {
+		const strip = folded(
+			grouped(["a", "b", "c", "d"], { work: ["a", "b"] }),
+			"work",
+		);
+
+		expect(firstShownBesides(strip, "d")).toBe("c");
+	});
+
+	describe("when every other tab sits in a folded group", () => {
+		it("picks the tab that takes the closing tab's place", () => {
+			const strip = folded(
+				grouped(["a", "b", "c"], { work: ["b", "c"] }),
+				"work",
+			);
+
+			expect(firstShownBesides(strip, "a")).toBe("b");
 		});
 	});
 });
@@ -577,7 +627,7 @@ describe("a group's run", () => {
 		...ids.flatMap((id) => [
 			{ name: `${state}: move ${id} left`, run: () => moveTab(strip, id, -1) },
 			{ name: `${state}: move ${id} right`, run: () => moveTab(strip, id, 1) },
-			{ name: `${state}: remove ${id}`, run: () => removeTab(strip, id) },
+			{ name: `${state}: close ${id}`, run: () => closed(strip, id) },
 			{
 				name: `${state}: add ${id} to a new group`,
 				run: () => addToNewGroup(strip, id, "new"),
@@ -627,6 +677,15 @@ describe("a group's run", () => {
 		},
 	);
 });
+
+/** What closing a tab does to the strip: the tab goes, and the strip's repair
+ *  takes it out of its group. */
+function closed(strip: TabStrip<Tab>, tabId: string): TabStrip<Tab> {
+	return repair({
+		tabs: strip.tabs.filter(({ id }) => id !== tabId),
+		groups: strip.groups,
+	});
+}
 
 function brokenRuns(strip: TabStrip<Tab>): string[] {
 	const positions = strip.tabs.map(({ id }) => id);

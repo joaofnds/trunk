@@ -185,12 +185,49 @@ export function reveal<T extends Identified>(
 	return edit(strip, group.id, (found) => ({ ...found, folded: false }));
 }
 
-export function removeTab<T extends Identified>(
+/** The tab to activate when the active tab closes, as Chromium picks it: a
+ *  neighbour in its own group first, then the nearest tab no folded group
+ *  hides, and only when every other tab is folded away the one that takes
+ *  its place. */
+export function activeAfterClose<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
-): TabStrip<T> {
-	const { tabs, groups } = withdraw(strip, tabId);
-	return { tabs: tabs.filter(({ id }) => id !== tabId), groups };
+): string | null {
+	const index = strip.tabs.findIndex(({ id }) => id === tabId);
+	const rest = strip.tabs.filter(({ id }) => id !== tabId);
+	if (index === -1 || rest.length === 0) return null;
+
+	const own = groupOf(strip.groups, tabId);
+	const right = strip.tabs.slice(index + 1);
+	const left = strip.tabs.slice(0, index).reverse();
+	const sibling = [right[0], left[0]].find(
+		(tab) => tab !== undefined && own?.members.includes(tab.id),
+	);
+	if (sibling !== undefined) return sibling.id;
+
+	const hidden = hiddenTabs(strip.groups);
+	const shown = [...right, ...left].find(({ id }) => !hidden.has(id));
+
+	return (shown ?? rest[Math.min(index, rest.length - 1)]).id;
+}
+
+/** The tab to show in place of one that closes before the user has picked any:
+ *  the first tab no folded group hides, or, when every other tab is folded away,
+ *  the one {@link activeAfterClose} picks. */
+export function firstShownBesides<T extends Identified>(
+	strip: TabStrip<T>,
+	tabId: string,
+): string | null {
+	const hidden = hiddenTabs(strip.groups);
+	const shown = strip.tabs.find(({ id }) => id !== tabId && !hidden.has(id));
+
+	return shown?.id ?? activeAfterClose(strip, tabId);
+}
+
+function hiddenTabs(groups: readonly TabGroup[]): Set<string> {
+	return new Set(
+		groups.filter(({ folded }) => folded).flatMap(({ members }) => members),
+	);
 }
 
 export type TabStep = -1 | 1;
