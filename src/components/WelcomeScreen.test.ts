@@ -131,7 +131,9 @@ describe("WelcomeScreen", () => {
 
 	it("offers to choose another folder while opening a repository", async () => {
 		const onopen = vi.fn();
-		render(WelcomeScreen, { props: { onopen, opening: true } });
+		render(WelcomeScreen, {
+			props: { onopen, opening: { machine: null, cancel: () => {} } },
+		});
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Open Repository" }),
@@ -139,5 +141,34 @@ describe("WelcomeScreen", () => {
 
 		expect(onopen).toHaveBeenCalledWith();
 		expect(screen.getByRole("status")).toHaveTextContent("Opening repository…");
+	});
+
+	describe("while opening a repository on another machine", () => {
+		it("says it is connecting to that machine", () => {
+			render(WelcomeScreen, {
+				props: {
+					onopen: () => {},
+					opening: { machine: "delta", cancel: () => {} },
+				},
+			});
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Connecting to delta…",
+			);
+		});
+
+		it("cancels the open at Cancel", async () => {
+			let cancelled = 0;
+			render(WelcomeScreen, {
+				props: {
+					onopen: () => {},
+					opening: { machine: "delta", cancel: () => cancelled++ },
+				},
+			});
+
+			await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+			expect(cancelled).toBe(1);
+		});
 	});
 });

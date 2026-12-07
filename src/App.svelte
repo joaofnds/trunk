@@ -14,7 +14,7 @@ import Toast from "./components/Toast.svelte";
 import Toolbar from "./components/Toolbar.svelte";
 import UpdateControl from "./components/UpdateControl.svelte";
 import UpdatePanel from "./components/UpdatePanel.svelte";
-import WelcomeScreen from "./components/WelcomeScreen.svelte";
+import WelcomeScreen, { type Opening } from "./components/WelcomeScreen.svelte";
 import { AutofetchScheduler } from "./lib/autofetch.js";
 import type { FetchReport } from "./lib/autofetch-status.js";
 import { copyText } from "./lib/clipboard.js";
@@ -31,7 +31,7 @@ import { focusInEditable, keyChord, onMac } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
 import { nativeMenu } from "./lib/native-menu.js";
 import { createOwnedTimer } from "./lib/owned-timer.js";
-import { repositoryName } from "./lib/path.js";
+import { machineOf, repositoryName } from "./lib/path.js";
 import { perfEnabled, record } from "./lib/perf.js";
 import { visibilityJobsSettled } from "./lib/ref-visibility-jobs.js";
 import {
@@ -432,6 +432,8 @@ const closingRepositories = new Map<string, Promise<void>>();
 interface PendingOpen {
 	readonly name: string;
 	readonly fromPicker?: RepositoryPicker;
+	/** The machine the open connects to, once the repository chosen is on another one. */
+	readonly machine: string | null;
 	// The tab can still recover if this choice replaces the failed repository.
 	restoreFailure?: { path: string; error: unknown };
 	cancel(): void;
@@ -817,9 +819,13 @@ async function openRepository(
 	const result = new Promise<RecentRepo | null>((resolve) => {
 		remember = resolve;
 	});
+	let machine = $state<string | null>(null);
 	const request: PendingOpen = {
 		name,
 		fromPicker,
+		get machine() {
+			return machine;
+		},
 		restoreFailure: previous?.restoreFailure,
 		cancel: () => remember(null),
 	};
@@ -842,6 +848,8 @@ async function openRepository(
 			const folder = await open({ directory: true, multiple: false });
 			if (typeof folder !== "string" || !isCurrent()) return;
 			name = repositoryName(folder);
+			// Finding the repository the folder lies in already asks its machine.
+			machine = machineOf(folder);
 			const resolved = await repositoryToOpen(folder, isCurrent);
 			if (resolved === null || !isCurrent()) return;
 			path = resolved;
@@ -849,6 +857,7 @@ async function openRepository(
 			closeAfterChoice = true;
 		}
 
+		machine = machineOf(path);
 		const target = repositoryTab(path);
 		if (target && repositories.isReady(target)) {
 			if (target.id !== tabId) attach(target.repoPath ?? path);
@@ -880,6 +889,17 @@ function finishOpen(
 	if (closeAfterChoice && picker === request.fromPicker) picker = null;
 	const failed = request.restoreFailure;
 	if (failed) closeFailedRestore(tabId, failed.path, failed.error);
+}
+
+/** What a tab's welcome screen shows of its open under way, with the step that
+ *  stops it the way closing the picker does. */
+function openingIn(tabId: string): Opening | null {
+	const request = pendingOpens.get(tabId);
+	if (!request) return null;
+	return {
+		machine: request.machine,
+		cancel: () => finishOpen(tabId, request, false),
+	};
 }
 
 function closeFailedRestore(id: string, path: string, error: unknown) {
@@ -1680,7 +1700,7 @@ $effect(() => {
 					{/if}
 				{:else}
 					<WelcomeScreen
-						opening={pendingOpens.has(tab.id)}
+						opening={openingIn(tab.id)}
 						error={getTabState(tab.id).welcome.error}
 						onopen={(choice) => openRepository(tab.id, choice)}
 					/>

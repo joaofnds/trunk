@@ -1,3 +1,12 @@
+<script lang="ts" module>
+/** An open under way: the machine it connects to, when the repository is on
+ *  another one, and the step that stops it. */
+export interface Opening {
+	readonly machine: string | null;
+	cancel(): void;
+}
+</script>
+
 <script lang="ts">
 import X from "@lucide/svelte/icons/x";
 import { displayPath, repositoryName, repositoryParent } from "../lib/path.js";
@@ -8,15 +17,16 @@ import {
 } from "../lib/store.js";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
+import StatusLine from "../lib/ui/StatusLine.svelte";
 
 interface Props {
 	/** A missing choice opens the native folder chooser. */
 	onopen: (choice?: RecentRepo) => void;
-	opening?: boolean;
+	opening?: Opening | null;
 	error?: string | null;
 }
 
-let { onopen, opening = false, error = null }: Props = $props();
+let { onopen, opening = null, error = null }: Props = $props();
 
 let recentRepos = $state<RecentRepo[]>([]);
 let resolvedPaths: Record<string, string> = $state({});
@@ -48,7 +58,7 @@ async function handleRemoveRecent(path: string) {
 }
 </script>
 
-<div class="h-full min-h-0 overflow-y-auto bg-bg">
+<div data-testid="welcome-screen" class="h-full min-h-0 overflow-y-auto bg-bg">
 	<div
 		class="flex h-full min-h-min flex-col items-center justify-center gap-4 py-4"
 	>
@@ -74,7 +84,18 @@ async function handleRemoveRecent(path: string) {
 					Open Repository
 				</Button>
 			</div>
-			{#if opening}
+			{#if opening?.machine}
+				<div class="w-full">
+					<StatusLine tone="busy">
+						Connecting to {opening.machine}…
+						{#snippet action()}
+							<Button size="sm" onclick={() => opening?.cancel()}
+								>Cancel</Button
+							>
+						{/snippet}
+					</StatusLine>
+				</div>
+			{:else if opening}
 				<p role="status" class="text-callout text-text-muted"
 					>Opening repository…</p
 				>

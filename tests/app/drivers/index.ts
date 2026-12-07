@@ -28,6 +28,7 @@ import { ToolbarDriver } from "./toolbar.js";
 
 const TOAST = '.toast-stack [role="status"]';
 const FAILED_OPEN = '[role="alert"]';
+const OPENING = '[data-testid="welcome-screen"] [role="status"]';
 const NOT_CONNECTED = 'header section[aria-label^="Connection to "]';
 
 /** What the window's top bar says of the machine the shown repository is on,
@@ -198,6 +199,22 @@ export class AppDriver {
 		const banner = document.querySelector<HTMLElement>(FAILED_OPEN);
 
 		return banner?.textContent?.trim() ?? null;
+	}
+
+	/** What the welcome screen says of an open under way, or null when none is. */
+	opening(): string | null {
+		const status = document.querySelector<HTMLElement>(OPENING);
+
+		return status?.textContent?.trim() || null;
+	}
+
+	/** Cancels the open under way once the welcome screen says `says` of it. */
+	async cancelOpen(says: string): Promise<void> {
+		await waitFor(`the welcome screen to say ${says}`, () =>
+			this.opening() === says ? true : null,
+		);
+
+		await pressButton("Cancel");
 	}
 
 	/** Every command the harness routed, in the order it saw them. */
