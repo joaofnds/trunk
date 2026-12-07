@@ -70,6 +70,9 @@ const PAGES = pageCount(process.env.TRUNK_VISUAL_PAGES ?? "5");
 
 const GRAPH_SHAPE: HarnessShape = { cases: GRAPH_CASES, pages: PAGES };
 
+/** The id of the one tab a page restores, for prefs that name it. */
+export const RESTORED_TAB_ID = "visual";
+
 /** The test a capture is taken for: the signal vitest aborts when it abandons
  *  the test, and the note that then reaches the test's failure. */
 export type CaptureTest = Pick<TestContext, "signal" | "annotate">;
@@ -259,6 +262,19 @@ export class VisualHarness {
 	): Promise<T> {
 		return this.onPage(test, (page) =>
 			page.inspectFileTrees(repo, width, test.signal, read),
+		);
+	}
+
+	/** Opens `repo` as the one restored tab, inside `groups`, and reads the
+	 *  page. */
+	inspectTabStrip<T>(
+		repo: RepoSpec,
+		groups: readonly unknown[],
+		test: CaptureTest,
+		read: (page: Page) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openTabStrip(repo, groups, test.signal)),
 		);
 	}
 
@@ -697,6 +713,15 @@ class AppPage {
 		}
 	}
 
+	async openTabStrip(
+		repo: RepoSpec,
+		groups: readonly unknown[],
+		abandoned: AbortSignal,
+	): Promise<Page> {
+		await this.openRepository(repo, { tab_groups: { groups } }, abandoned);
+		return this.page;
+	}
+
 	async dragDiffText(
 		repo: RepoSpec,
 		file: string,
@@ -1017,8 +1042,8 @@ class AppPage {
 		const host = this.currentHost();
 		const name = basename(path);
 		const stored: Record<string, unknown> = {
-			open_tabs: [{ id: "visual", repoPath: path, repoName: name }],
-			active_tab_id: "visual",
+			open_tabs: [{ id: RESTORED_TAB_ID, repoPath: path, repoName: name }],
+			active_tab_id: RESTORED_TAB_ID,
 			recent_repos: [{ name, path }],
 			...prefs,
 		};

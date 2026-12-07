@@ -719,6 +719,12 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: none;
 }
 
+/* A chip is as wide as what it shows. The floor above is a tab's, and it would
+   leave a short chip, such as an unnamed group's count, adrift in its slot. */
+.strip-slot.head {
+	min-width: 0;
+}
+
 .strip-slot.grouped {
 	background: color-mix(in oklch, var(--lane) 12%, transparent);
 }
