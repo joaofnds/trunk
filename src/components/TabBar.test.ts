@@ -96,6 +96,9 @@ describe("TabBar", () => {
 		closed: [],
 		onarrange: () => {},
 		onfold: () => {},
+		onclosegroup: () => {},
+		onreopen: () => {},
+		onclosedmenu: () => {},
 	};
 
 	it("renders tab names", () => {

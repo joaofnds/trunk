@@ -29,6 +29,9 @@ function props(tabs: TabInfo[], onarrange = (_strip: TabStrip<TabInfo>) => {}) {
 		closed: [],
 		onarrange,
 		onfold: (_id: string) => {},
+		onclosegroup: (_id: string) => {},
+		onreopen: (_id: string) => {},
+		onclosedmenu: (_id: string, _event: MouseEvent) => {},
 	};
 }
 

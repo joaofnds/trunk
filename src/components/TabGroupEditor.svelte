@@ -25,10 +25,13 @@ interface Props {
 	onrename: (name: string) => void;
 	onrecolor: (color: LaneColor) => void;
 	onungroup: () => void;
+	/** Closes the group's tabs and keeps the group to reopen. */
+	onclosegroup: () => void;
 	onclose: () => void;
 }
 
-let { group, onrename, onrecolor, onungroup, onclose }: Props = $props();
+let { group, onrename, onrecolor, onungroup, onclosegroup, onclose }: Props =
+	$props();
 
 let editor: HTMLElement | undefined = $state();
 let nameField: HTMLInputElement | null = $state(null);
@@ -62,7 +65,8 @@ function closeOnEnter(event: KeyboardEvent) {
 	onkeydowncapture={closeOnEscape}
 />
 
-<!-- Opens from a tab group's chip, to name the group, color it and ungroup it. -->
+<!-- Opens from a tab group's chip, to name the group, color it, ungroup it and
+	close it. -->
 <div class="contents" bind:this={editor}>
 	<Popover variant="panel" role="dialog" aria-label="Edit group">
 		<TextField
@@ -86,6 +90,9 @@ function closeOnEnter(event: KeyboardEvent) {
 				</span>
 			{/each}
 		</fieldset>
-		<Button size="sm" onclick={onungroup}>Ungroup</Button>
+		<div class="flex gap-2">
+			<Button size="sm" onclick={onungroup}>Ungroup</Button>
+			<Button size="sm" onclick={onclosegroup}>Close Group</Button>
+		</div>
 	</Popover>
 </div>

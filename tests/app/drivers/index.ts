@@ -8,7 +8,11 @@ import type { FakePath } from "../fakes/path.js";
 import type { FakeScheduler } from "../fakes/scheduler.js";
 import type { FakeWebview } from "../fakes/webview.js";
 import type { FakeWindow } from "../fakes/window.js";
-import type { AssetResponse, HostClient } from "../harness/host-client.js";
+import type {
+	AssetResponse,
+	HostClient,
+	RepoSpec,
+} from "../harness/host-client.js";
 import type { InvokeRecord, TauriInternals } from "../harness/internals.js";
 import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
@@ -489,6 +493,12 @@ export class AppDriver {
 
 	updateStatus(): Promise<UpdateStatus> {
 		return this.host.invoke("updates_status");
+	}
+
+	/** Seeds one more repository on the host and returns its path, for a test
+	 *  that needs several real repositories open at once. */
+	seedRepo(spec: RepoSpec): Promise<string> {
+		return this.host.seedRepo(spec);
 	}
 
 	/** Writes a pref directly to the host, the way the application's own

@@ -1,6 +1,7 @@
-import { fireEvent, screen } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TabGroup } from "../../src/lib/tab-groups.js";
+import type { ClosedGroup, TabGroup } from "../../src/lib/tab-groups.js";
+import type { PersistedTab } from "../../src/lib/tab-types.js";
 import { openContextMenu } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
 import type { RepoSpec } from "./harness/host-client.js";
@@ -44,18 +45,55 @@ async function restore(
 	return app;
 }
 
+interface Session {
+	readonly open: readonly PersistedTab[];
+	readonly groups?: readonly TabGroup[];
+	readonly closed?: readonly ClosedGroup<PersistedTab>[];
+	readonly active?: string;
+}
+
+/** Seeds a repository for each name and returns the saved tab of each, by
+ *  name, its id the name in lowercase. */
+async function seedRepositories(app: AppDriver, names: readonly string[]) {
+	const tabs = new Map<string, PersistedTab>();
+	for (const repoName of names) {
+		const repoPath = await app.seedRepo(ONE_COMMIT);
+		tabs.set(repoName, { id: repoName.toLowerCase(), repoPath, repoName });
+	}
+	return (name: string): PersistedTab => {
+		const tab = tabs.get(name);
+		if (tab === undefined) throw new Error(`no repository named ${name}`);
+		return tab;
+	};
+}
+
+/** Saves the tabs and groups of a session and launches the app on them. */
+async function launch(app: AppDriver, session: Session) {
+	await app.seedPref("open_tabs", session.open);
+	await app.seedPref("tab_groups", {
+		groups: session.groups ?? [],
+		closed: session.closed ?? [],
+	});
+	await app.seedPref("active_tab_id", session.active ?? session.open[0]?.id);
+	await relaunch(app);
+}
+
 async function relaunch(app: AppDriver) {
 	await app.settled();
 	await remount();
 	await app.settled();
 }
 
+function tabStrip(): HTMLElement {
+	return screen.getByRole("tablist", { name: "Repository tabs" });
+}
+
 /** The strip's tabs and chips as it draws them, a chip by its name. */
 function strip(): string[] {
-	const list = screen.getByRole("tablist", { name: "Repository tabs" });
+	const list = tabStrip();
 	return [
 		...list.querySelectorAll<HTMLElement>(
-			'[role="tab"], button[aria-expanded]',
+			'[role="tab"], [data-kind="chip"] > button, [data-kind="closed"] > button',
 		),
 	].map((item) =>
 		item.role === "tab"
@@ -79,8 +117,12 @@ function repositoryCommands(app: AppDriver): string[] {
 		.filter((cmd) => /^(open|close|force_close)_repo$/.test(cmd));
 }
 
+/** The selected tab in the strip, which an open repository's own tabs, such
+ *  as the commit form's, do not count toward. */
 function selectedTab(): string | undefined {
-	return screen.getByRole("tab", { selected: true }).textContent?.trim();
+	return within(tabStrip())
+		.getByRole("tab", { selected: true })
+		.textContent?.trim();
 }
 
 function chip(name: string): HTMLElement {
@@ -400,6 +442,206 @@ describe("tab groups", () => {
 			await restore(["First", "Second", "Third"], [scattered]);
 
 			expect(strip()).toEqual(["[work, 2 tabs]", "First", "Third", "Second"]);
+		});
+	});
+
+	describe("closed", () => {
+		const closedWork = (
+			...tabs: PersistedTab[]
+		): ClosedGroup<PersistedTab> => ({
+			id: "work",
+			name: "work",
+			color: 2,
+			after: "first",
+			tabs,
+		});
+
+		async function threeRepositories() {
+			const app = await setup();
+			await app.settled();
+			const tab = await seedRepositories(app, ["First", "Second", "Third"]);
+			return { app, tab };
+		}
+
+		it("closes every repository in the group on Close Group and keeps its chip in place", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First"), tab("Second"), tab("Third")],
+				groups: [work],
+				active: "second",
+			});
+			const before = repositoryCommands(app).length;
+			await fireEvent.contextMenu(chip("work"));
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+			await app.settled();
+
+			expect({
+				strip: strip(),
+				selected: selectedTab(),
+				closes: repositoryCommands(app)
+					.slice(before)
+					.filter((cmd) => cmd === "close_repo"),
+			}).toEqual({
+				strip: ["First", "[work, 2 tabs, closed]"],
+				selected: "First",
+				closes: ["close_repo", "close_repo"],
+			});
+		});
+
+		function closedChip(name: string): HTMLElement {
+			return screen.getByRole("button", {
+				name: new RegExp(`^${name}, .*, closed$`),
+			});
+		}
+
+		/** A saved tab on a repository that is not there. */
+		function missing(app: AppDriver, repoName: string): PersistedTab {
+			return {
+				id: repoName.toLowerCase(),
+				repoPath: `${app.home}/${repoName}`,
+				repoName,
+			};
+		}
+
+		it("stays closed across a relaunch after Close Group", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First"), tab("Second"), tab("Third")],
+				groups: [work],
+			});
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+
+			await relaunch(app);
+
+			expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
+		});
+
+		it("reopens on a click with its tabs in their order, the first selected", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First")],
+				closed: [closedWork(tab("Second"), tab("Third"))],
+			});
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["First", "[work, 2 tabs]", "Second", "Third"],
+				selected: "Second",
+			});
+		});
+
+		it("moves a repository open in another tab into the group as it reopens", async () => {
+			const { app, tab } = await threeRepositories();
+			const closedSecond = { ...tab("Second"), id: "second-before" };
+			await launch(app, {
+				open: [tab("First"), tab("Third"), tab("Second")],
+				closed: [closedWork(closedSecond, tab("Third"))],
+			});
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect(strip()).toEqual(["First", "[work, 2 tabs]", "Second", "Third"]);
+		});
+
+		it("is gone for good on Forget Group", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First")],
+				closed: [closedWork(tab("Second"))],
+			});
+			await openContextMenu(
+				closedChip("work"),
+				app.contextMenu,
+				"the closed work chip",
+			);
+			app.contextMenu.choose("Forget Group");
+
+			await relaunch(app);
+
+			expect(strip()).toEqual(["First"]);
+		});
+
+		it.each([
+			{ gesture: "Close All", after: ["[work, 2 tabs, closed]", "New Tab"] },
+			{ gesture: "Close Others", after: ["First", "[work, 2 tabs, closed]"] },
+		])(
+			"keeps each group $gesture empties closed",
+			async ({ gesture, after }) => {
+				const { app, tab } = await threeRepositories();
+				await launch(app, {
+					open: [tab("First"), tab("Second"), tab("Third")],
+					groups: [{ ...work, folded: true }],
+				});
+				await openTabMenu(app, "First");
+
+				app.contextMenu.choose(gesture);
+				await app.settled();
+
+				expect(strip()).toEqual(after);
+			},
+		);
+
+		it("closes a repository that fails to reopen and leaves it out of the group", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First")],
+				closed: [closedWork(missing(app, "Gone"), tab("Second"))],
+			});
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect({
+				strip: strip(),
+				toast: app.toasts().some((text) => text.includes("Gone")),
+			}).toEqual({ strip: ["First", "[work, 1 tab]", "Second"], toast: true });
+		});
+
+		it("stays closed with every repository when none of them reopens", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First")],
+				closed: [closedWork(missing(app, "Gone"), missing(app, "Lost"))],
+			});
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+			await relaunch(app);
+
+			expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
+		});
+
+		it("closes a group at launch when none of its repositories opens", async () => {
+			const { app, tab } = await threeRepositories();
+			const gone = missing(app, "Gone");
+
+			await launch(app, {
+				open: [tab("First"), gone],
+				groups: [{ ...work, members: [gone.id] }],
+			});
+
+			expect(strip()).toEqual(["First", "[work, 1 tab, closed]"]);
+		});
+
+		it("comes back after a relaunch", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("First")],
+				closed: [closedWork(tab("Second"), tab("Third"))],
+			});
+
+			await relaunch(app);
+
+			expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
 		});
 	});
 });

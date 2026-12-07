@@ -36,7 +36,7 @@ export function isLaneColor(color: unknown): color is LaneColor {
 }
 
 /** The name a group shows, blank when the user gave it none or only spaces. */
-export function groupName(group: TabGroup): string {
+export function groupName(group: { readonly name: string }): string {
 	return group.name.trim();
 }
 

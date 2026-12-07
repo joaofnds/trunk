@@ -47,6 +47,9 @@ function renderStrip(
 			onauxclose: () => {},
 			onarrange: (strip) => calls.arranged.push(strip),
 			onfold: (id) => calls.folded.push(id),
+			onclosegroup: () => {},
+			onreopen: () => {},
+			onclosedmenu: () => {},
 		},
 	});
 	return calls;

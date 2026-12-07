@@ -3,6 +3,7 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import type Sortable from "sortablejs";
+import { tick } from "svelte";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
@@ -55,6 +56,12 @@ interface Props {
 	onarrange: (strip: TabStrip<TabInfo>) => void;
 	/** Asks to fold an open group to its chip, or to open a folded one. */
 	onfold: (groupId: string) => void;
+	/** Asks to close a group's tabs and keep the group to reopen. */
+	onclosegroup: (groupId: string) => void;
+	/** Asks to reopen a closed group, which a click on its chip does. */
+	onreopen: (groupId: string) => void;
+	/** Asks for a closed group's menu, which a right-click on its chip opens. */
+	onclosedmenu: (groupId: string, event: MouseEvent) => void;
 	/** The group whose editor is open, which a right-click on its chip opens. */
 	editing?: string | null;
 }
@@ -71,6 +78,9 @@ let {
 	onauxclose,
 	onarrange,
 	onfold,
+	onclosegroup,
+	onreopen,
+	onclosedmenu,
 	editing = $bindable(null),
 }: Props = $props();
 
@@ -78,10 +88,18 @@ const connections = machineConnections();
 
 const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
 
-/** One place in the strip: a tab, or the chip at the head of a group. `endsRun`
- *  marks the place that ends its group's run, where the group's band ends. */
+/** One place in the strip: a tab, the chip at the head of a group, or a closed
+ *  group's chip. `endsRun` marks the place that ends its group's run, where the
+ *  group's band ends. */
 type Slot =
 	| { kind: "chip"; key: string; group: TabGroup; endsRun: boolean }
+	| {
+			kind: "closed";
+			key: string;
+			closed: ClosedGroup<TabInfo>;
+			group: undefined;
+			endsRun: boolean;
+	  }
 	| {
 			kind: "tab";
 			key: string;
@@ -93,8 +111,21 @@ type Slot =
 const slots: Slot[] = $derived.by(() => {
 	const tabsById = new Map(tabs.map((tab) => [tab.id, tab]));
 	const groupsById = new Map(groups.map((group) => [group.id, group]));
+	const closedById = new Map(closed.map((group) => [group.id, group]));
 	const items = stripItems(strip);
 	const slotOf = (item: (typeof items)[number]): Slot | null => {
+		if (item.kind === "closed") {
+			const group = closedById.get(item.id);
+			if (group === undefined) return null;
+
+			return {
+				kind: "closed",
+				key: chipKey(group.id),
+				closed: group,
+				group: undefined,
+				endsRun: false,
+			};
+		}
 		if (item.kind === "chip") {
 			const group = groupsById.get(item.id);
 			if (group === undefined) return null;
@@ -162,6 +193,17 @@ function ungroupEdited(groupId: string) {
 	if (returning) selectedTab()?.focus();
 }
 
+/** Close Group takes away the group's tabs, the selected one among them, so
+ *  the focus goes to the tab selected once they are gone. */
+async function closeEdited(groupId: string) {
+	const returning = editorEl?.contains(document.activeElement) ?? false;
+	editing = null;
+	onclosegroup(groupId);
+
+	await tick();
+	if (returning) selectedTab()?.focus();
+}
+
 function selectedTab(): HTMLElement | null | undefined {
 	return itemFor(activeTabId)?.querySelector<HTMLElement>('[role="tab"]');
 }
@@ -169,7 +211,14 @@ function selectedTab(): HTMLElement | null | undefined {
 let editorEl: HTMLDivElement | undefined = $state();
 
 function chipName(group: TabGroup): string {
-	const count = group.members.length;
+	return groupLabel(group, group.members.length);
+}
+
+function closedName(group: ClosedGroup<TabInfo>): string {
+	return `${groupLabel(group, group.tabs.length)}, closed`;
+}
+
+function groupLabel(group: { readonly name: string }, count: number): string {
 	const name = groupName(group) || "Unnamed group";
 
 	return `${name}, ${count} ${count === 1 ? "tab" : "tabs"}`;
@@ -392,7 +441,8 @@ $effect(() => {
 				ghostClass: "tab-ghost",
 				chosenClass: "tab-chosen",
 				dragClass: "tab-drag",
-				draggable: ".strip-slot",
+				// A closed group's chip holds its place, so only open things move.
+				draggable: ".strip-slot:not(.closed)",
 				scroll: true,
 				scrollSensitivity: 50,
 				onEnd: (e) => {
@@ -427,7 +477,8 @@ function placeOf(element: Element): StripItem | null {
 	if (!(element instanceof HTMLElement)) return null;
 
 	const { kind, id } = element.dataset;
-	if (id === undefined || (kind !== "tab" && kind !== "chip")) return null;
+	if (id === undefined) return null;
+	if (kind !== "tab" && kind !== "chip" && kind !== "closed") return null;
 	return { kind, id };
 }
 
@@ -529,19 +580,45 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class="strip-slot"
 				class:grouped={slot.group !== undefined}
 				class:head={slot.kind === "chip"}
+				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:qualified={slot.kind === "tab" &&
 					!!slot.tab.repoPath &&
 					(parentLabels.has(slot.tab.repoPath) ||
 						!!machineOf(slot.tab.repoPath))}
-				style:--lane={slot.group
-					? `var(--lane-${slot.group.color})`
-					: undefined}
+				style:--lane={slot.kind === "closed"
+					? `var(--lane-${slot.closed.color})`
+					: slot.group
+						? `var(--lane-${slot.group.color})`
+						: undefined}
 				role="presentation"
 				data-kind={slot.kind}
-				data-id={slot.kind === "chip" ? slot.group.id : slot.tab.id}
+				data-id={slot.kind === "chip"
+					? slot.group.id
+					: slot.kind === "closed"
+						? slot.closed.id
+						: slot.tab.id}
 			>
-				{#if slot.kind === "chip"}
+				{#if slot.kind === "closed"}
+					{@const group = slot.closed}
+					{@const name = groupName(group)}
+					<Chip
+						tone="lane-hollow"
+						aria-label={closedName(group)}
+						title="Reopen {name || "group"}"
+						data-shown={slot.key}
+						onclick={() => onreopen(group.id)}
+						oncontextmenu={(event) => {
+							event.preventDefault();
+							onclosedmenu(group.id, event);
+						}}
+						>{#if name}
+							<span>{name}</span>
+						{/if}<span class="font-regular text-text-muted"
+							>{group.tabs.length}</span
+						></Chip
+					>
+				{:else if slot.kind === "chip"}
 					{@const group = slot.group}
 					{@const name = groupName(group)}
 					<Chip
@@ -678,6 +755,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				onrename={(name) => onarrange(renameGroup(strip, groupId, name))}
 				onrecolor={(color) => onarrange(recolorGroup(strip, groupId, color))}
 				onungroup={() => ungroupEdited(groupId)}
+				onclosegroup={() => closeEdited(groupId)}
 				onclose={() => closeEditor(groupId)}
 			/>
 		</div>
@@ -747,6 +825,12 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	padding-inline-start: var(--space-1);
 	border-start-start-radius: var(--radius);
 	border-end-start-radius: var(--radius);
+}
+
+/* A closed group's chip stands alone, as wide as what it shows. */
+.strip-slot.closed {
+	flex: none;
+	min-width: 0;
 }
 
 .strip-slot.ends-run {

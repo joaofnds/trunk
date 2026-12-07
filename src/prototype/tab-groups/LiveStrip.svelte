@@ -6,7 +6,11 @@ import TabBar from "../../components/TabBar.svelte";
 import {
 	activeAfterClose,
 	activeAfterFold,
-	repair,
+	type ClosedGroup,
+	closeGroup,
+	forgetGroup,
+	removeTab,
+	reopenGroup,
 	reveal,
 	type TabGroup,
 	type TabStrip,
@@ -14,14 +18,21 @@ import {
 } from "../../lib/tab-groups.js";
 import type { TabInfo } from "../../lib/tab-types.js";
 
+type ClosedByName = Omit<ClosedGroup<TabInfo>, "tabs"> & {
+	readonly tabs: readonly string[];
+};
+
 interface Props {
 	names: readonly string[];
 	groups: readonly TabGroup[];
+	/** Closed groups, each by its tabs' names, its chip after the tab or
+	 *  closed group `after` names. */
+	closed?: readonly ClosedByName[];
 	active: string;
 	editing?: string | null;
 }
 
-let { names, groups, active, editing = null }: Props = $props();
+let { names, groups, closed = [], active, editing = null }: Props = $props();
 
 function tab(name: string): TabInfo {
 	return { id: name, repoPath: null, repoName: name, dirty: false };
@@ -31,7 +42,7 @@ function tab(name: string): TabInfo {
 let strip = $state<TabStrip<TabInfo>>({
 	tabs: names.map(tab),
 	groups,
-	closed: [],
+	closed: closed.map((group) => ({ ...group, tabs: group.tabs.map(tab) })),
 });
 // svelte-ignore state_referenced_locally
 let activeTabId = $state(active);
@@ -54,11 +65,23 @@ function fold(groupId: string) {
 
 function close(tabId: string) {
 	const next = activeAfterClose(strip, tabId);
-	strip = repair({
-		...strip,
-		tabs: strip.tabs.filter(({ id }) => id !== tabId),
-	});
+	strip = removeTab(strip, tabId);
 	if (tabId === activeTabId && next !== null) activeTabId = next;
+}
+
+function closeGroupTabs(groupId: string) {
+	const next = activeAfterFold(strip, groupId, activeTabId);
+	strip = closeGroup(strip, groupId);
+	if (next !== null) activeTabId = next;
+	else openNew();
+}
+
+function reopen(groupId: string) {
+	const group = strip.closed.find(({ id }) => id === groupId);
+	if (group === undefined) return;
+
+	strip = reopenGroup(strip, groupId, group.tabs);
+	if (group.tabs[0]) activeTabId = group.tabs[0].id;
 }
 
 function activate(tabId: string) {
@@ -90,5 +113,10 @@ function openNew() {
 			strip = arranged;
 		}}
 		onfold={fold}
+		onclosegroup={closeGroupTabs}
+		onreopen={reopen}
+		onclosedmenu={(groupId) => {
+			strip = forgetGroup(strip, groupId);
+		}}
 	/>
 </div>

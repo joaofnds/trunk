@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type ChipTone = "accent" | "neutral" | "lane";
+export type ChipTone = "accent" | "neutral" | "lane" | "lane-hollow";
 </script>
 
 <script lang="ts">
@@ -9,7 +9,8 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 interface ButtonChip extends Omit<HTMLButtonAttributes, "class" | "style"> {
 	variant?: "button";
 	/** `accent` for the chip a row leads with; `neutral` for the ones beside it;
-	 *  `lane` for a ref drawn in its graph lane's colour, read from `--lane`. */
+	 *  `lane` for a ref drawn in its graph lane's colour, read from `--lane`;
+	 *  `lane-hollow` for the same chip with no fill, for a thing kept aside. */
 	tone?: ChipTone;
 	truncate?: boolean;
 }
@@ -46,6 +47,7 @@ const TONES: Record<ChipTone, string> = {
 	accent: "border-chip-accent-border bg-chip-accent-bg text-accent-strong",
 	neutral: "border-border bg-muted-bg text-text",
 	lane: "chip-lane",
+	"lane-hollow": "chip-lane chip-hollow",
 };
 
 /* A lane chip stands for the graph's ref pill, so it takes that pill's face. */
@@ -53,12 +55,14 @@ const FACES: Record<ChipTone, string> = {
 	accent: "font-mono",
 	neutral: "font-mono",
 	lane: "font-sans font-semibold",
+	"lane-hollow": "font-sans font-semibold",
 };
 
 const HOVERS: Record<ChipTone, string> = {
 	accent: "hover:bg-chip-accent-bg-hover",
 	neutral: "hover:bg-muted-bg-hover",
 	lane: "chip-lane-hover",
+	"lane-hollow": "chip-hollow-hover",
 };
 </script>
 
@@ -104,6 +108,17 @@ const HOVERS: Record<ChipTone, string> = {
    since its color is what it is. */
 .chip-lane-hover:hover {
 	background: color-mix(in oklch, var(--lane) 22%, transparent);
+}
+
+/* A hollow lane chip keeps the lane's ring and drops its fill, so it reads as
+   the same group set aside. It takes a fainter tint under the pointer than
+   the filled chip rests in, so a hovered hollow chip still reads as hollow. */
+.chip-hollow {
+	background: transparent;
+}
+
+.chip-hollow-hover:hover {
+	background: color-mix(in oklch, var(--lane) 8%, transparent);
 }
 
 .chip-truncate > :global(svg) {

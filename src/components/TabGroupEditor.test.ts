@@ -15,11 +15,18 @@ interface Edits {
 	names: string[];
 	colors: LaneColor[];
 	ungrouped: number;
+	groupsClosed: number;
 	closed: number;
 }
 
 function renderEditor(group: TabGroup = work) {
-	const edits: Edits = { names: [], colors: [], ungrouped: 0, closed: 0 };
+	const edits: Edits = {
+		names: [],
+		colors: [],
+		ungrouped: 0,
+		groupsClosed: 0,
+		closed: 0,
+	};
 	const outside = document.createElement("button");
 	document.body.append(outside);
 	onTestFinished(() => outside.remove());
@@ -30,6 +37,9 @@ function renderEditor(group: TabGroup = work) {
 			onrecolor: (color) => edits.colors.push(color),
 			onungroup: () => {
 				edits.ungrouped += 1;
+			},
+			onclosegroup: () => {
+				edits.groupsClosed += 1;
 			},
 			onclose: () => {
 				edits.closed += 1;
@@ -115,6 +125,14 @@ describe("TabGroupEditor", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 
 		expect(edits.ungrouped).toBe(1);
+	});
+
+	it("closes the group on Close Group", async () => {
+		const { edits } = renderEditor();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Close Group" }));
+
+		expect(edits.groupsClosed).toBe(1);
 	});
 
 	it("closes on Enter in the name field", async () => {

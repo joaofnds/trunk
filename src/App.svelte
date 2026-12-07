@@ -86,10 +86,16 @@ import {
 	addToNewGroup,
 	type ClosedGroup,
 	canMoveTab,
+	closeFailed,
+	closeGroup,
+	closeTabs,
 	firstShownBesides,
+	forgetGroup,
 	groupName,
 	groupOf,
 	moveTab,
+	removeTab,
+	reopenGroup,
 	repair,
 	reveal,
 	type TabGroup,
@@ -439,6 +445,12 @@ const tabViews = $derived(
 );
 let tabGroups = $state.raw<readonly TabGroup[]>([]);
 let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
+/** The tabs of each group that failed to open, kept until the group's last
+ *  one fails and the group closes with them, in the order the group had. */
+const failedInGroups = new Map<
+	string,
+	{ readonly order: readonly string[]; readonly tabs: readonly TabInfo[] }
+>();
 let activeTabId = $state<string>("");
 let initialActiveId: string | null = null;
 const scheduler = getScheduler();
@@ -699,16 +711,123 @@ function openBlankTab() {
 
 function closeOtherTabs(keepTabId: string) {
 	if (updateFrozen) return;
-	const toClose = tabs.filter((t) => t.id !== keepTabId);
-	tabs = tabs.filter((t) => t.id === keepTabId);
-	for (const t of toClose) {
-		if (t.repoPath) {
-			void repositories.closeUnused(t.repoPath);
-		}
-		dropTabState(t);
-	}
-	activeTabId = keepTabId;
+	const others = tabs.filter(({ id }) => id !== keepTabId);
+	finishClose(closeAsGroups(others), keepTabId, releaseTab);
+}
+
+/** The strip with `closing` gone, each group they empty kept closed. A blank
+ *  tab holds no repository to reopen, so it leaves before the groups close
+ *  and no closed group keeps one. */
+function closeAsGroups(closing: readonly TabInfo[]): TabStrip<TabInfo> {
+	const blank = closing.filter(({ repoPath }) => repoPath === null);
+	const opened = closing.filter(({ repoPath }) => repoPath !== null);
+	const withoutBlank = blank.reduce(
+		(next, { id }) => removeTab(next, id),
+		strip,
+	);
+	return closeTabs(
+		withoutBlank,
+		opened.map(({ id }) => id),
+	);
+}
+
+/** Puts in place the strip a close leaves and releases each tab it took away.
+ *  The tab `nextActive` names is selected, and when the selected tab is gone
+ *  with nothing named in its place, a new tab opens. */
+function finishClose(
+	next: TabStrip<TabInfo>,
+	nextActive: string | null,
+	release: (tab: TabInfo) => void,
+) {
+	const kept = new Set(next.tabs.map(({ id }) => id));
+	const closing = tabs.filter(({ id }) => !kept.has(id));
+	showStrip(next);
+	for (const tab of closing) release(tab);
+	if (nextActive !== null) activeTabId = nextActive;
+	if (!tabs.some(({ id }) => id === activeTabId)) addNewTab();
 	persistTabs();
+}
+
+/** Drops a closed tab's state and closes its repository once no tab uses it,
+ *  after the tab has left the DOM so no effect of its view runs on it. */
+function releaseTab(tab: TabInfo) {
+	dropTabState(tab);
+	if (tab.repoPath) void repositories.closeUnused(tab.repoPath);
+}
+
+function closeGroupTabs(groupId: string) {
+	if (updateFrozen) return;
+	const group = strip.groups.find(({ id }) => id === groupId);
+	if (group === undefined) return;
+
+	const members = tabs.filter(({ id }) => group.members.includes(id));
+	const blank = members.filter(({ repoPath }) => repoPath === null);
+	const withoutBlank = blank.reduce(
+		(next, { id }) => removeTab(next, id),
+		strip,
+	);
+	const next = withoutBlank.groups.some(({ id }) => id === groupId)
+		? closeGroup(withoutBlank, groupId)
+		: withoutBlank;
+	failedInGroups.delete(groupId);
+	finishClose(next, activeAfterFold(strip, groupId, activeTabId), releaseTab);
+}
+
+/** Reopens a closed group's repositories under its name and color. A
+ *  repository open in another tab moves that tab into the group, since a
+ *  repository has one tab. */
+function reopenClosedGroup(groupId: string) {
+	if (updateFrozen) return;
+	const group = strip.closed.find(({ id }) => id === groupId);
+	if (group === undefined) return;
+
+	const reopened: TabInfo[] = [];
+	const fresh: TabInfo[] = [];
+	for (const saved of group.tabs) {
+		const key = repositoryPathKey(saved.repoPath);
+		if (reopened.some(({ repoPath }) => repositoryPathKey(repoPath) === key))
+			continue;
+		const open = saved.repoPath ? repositoryTab(saved.repoPath) : undefined;
+		if (open) {
+			reopened.push(open);
+			continue;
+		}
+		const tab: TabInfo = {
+			id: createTabId(),
+			repoPath: saved.repoPath,
+			repoName: saved.repoName,
+			dirty: false,
+		};
+		createTabState(tab.id, tab.repoPath);
+		fresh.push(tab);
+		reopened.push(tab);
+	}
+	failedInGroups.delete(groupId);
+	repositories.restore(fresh);
+	arrangeTabs(reopenGroup(strip, groupId, reopened));
+	if (reopened[0]) activateTab(reopened[0].id);
+}
+
+function forgetClosedGroup(groupId: string) {
+	failedInGroups.delete(groupId);
+	arrangeTabs(forgetGroup(strip, groupId));
+}
+
+async function showClosedGroupMenu(groupId: string, _event: MouseEvent) {
+	const { Menu, MenuItem } = await nativeMenu();
+	const menu = await Menu.new({
+		items: [
+			await MenuItem.new({
+				text: "Reopen Group",
+				action: () => reopenClosedGroup(groupId),
+			}),
+			await MenuItem.new({
+				text: "Forget Group",
+				action: () => forgetClosedGroup(groupId),
+			}),
+		],
+	});
+	await menu.popup();
 }
 
 /** The tabs in their order and the groups over them, the groups kept true to
@@ -721,10 +840,14 @@ let editingGroup = $state<string | null>(null);
 
 function arrangeTabs(next: TabStrip<TabInfo>) {
 	if (updateFrozen) return;
+	showStrip(next);
+	persistTabs();
+}
+
+function showStrip(next: TabStrip<TabInfo>) {
 	tabs = [...next.tabs];
 	tabGroups = next.groups;
 	closedGroups = next.closed;
-	persistTabs();
 }
 
 /** A group's name in quotes, or for a group without one, as Chromium titles
@@ -758,15 +881,7 @@ $effect(() => {
 
 function closeAllTabs() {
 	if (updateFrozen) return;
-	const toClose = tabs;
-	tabs = [];
-	for (const t of toClose) {
-		if (t.repoPath) {
-			void repositories.closeUnused(t.repoPath);
-		}
-		dropTabState(t);
-	}
-	addNewTab();
+	finishClose(closeAsGroups(tabs), null, releaseTab);
 }
 
 async function showTabContextMenu(tabId: string, _event: MouseEvent) {
@@ -845,7 +960,7 @@ function openRepoInTab(tab: TabInfo, path: string, name: string) {
 		if (activeTabId === tab.id) activeTabId = existing.id;
 		// Close the transient empty tab that triggered the open
 		if (!tab.repoPath) {
-			tabs = tabs.filter((t) => t.id !== tab.id);
+			showStrip(removeTab(strip, tab.id));
 			tabStates.delete(tab.id);
 		}
 		persistTabs();
@@ -991,7 +1106,33 @@ function closeFailedRestore(id: string, path: string, error: unknown) {
 	);
 	if (activeTabId === id && initialActiveId === id)
 		activeTabId = firstShownBesides(strip, id) ?? "";
-	closeTab(id);
+	const group = groupOf(strip.groups, id);
+	if (group === undefined) {
+		closeTab(id);
+		return;
+	}
+
+	// The group closes with every tab that failed when its last one does, so
+	// a group none of whose repositories open stays closed with all of them.
+	const failing = failedInGroups.get(group.id) ?? {
+		order: group.members,
+		tabs: [],
+	};
+	const failed = [...failing.tabs, tab].sort(
+		(a, b) => orderIn(failing.order, a.id) - orderIn(failing.order, b.id),
+	);
+	failedInGroups.set(group.id, { order: failing.order, tabs: failed });
+	const next = closeFailed(strip, id, failed);
+	if (next.closed.some(({ id: closedId }) => closedId === group.id))
+		failedInGroups.delete(group.id);
+	closeTabInto(id, next);
+}
+
+/** A tab's place in the order its group had when its first tab failed, past
+ *  the end for a tab that joined later. */
+function orderIn(order: readonly string[], tabId: string): number {
+	const index = order.indexOf(tabId);
+	return index === -1 ? order.length : index;
 }
 
 function closePicker(current: RepositoryPicker) {
@@ -1003,61 +1144,31 @@ function closePicker(current: RepositoryPicker) {
 }
 
 function closeTab(tabId: string) {
+	closeTabInto(tabId, removeTab(strip, tabId));
+}
+
+/** Closes one tab into the strip `next` leaves, selecting the tab Chromium
+ *  would when it was the selected one. */
+function closeTabInto(
+	tabId: string,
+	next: TabStrip<TabInfo>,
+	release: (tab: TabInfo) => void = releaseTab,
+) {
 	if (updateFrozen) return;
-	const idx = tabs.findIndex((t) => t.id === tabId);
-	if (idx === -1) return;
-	const tab = tabs[idx];
-	const repoPath = tab.repoPath;
+	if (!tabs.some(({ id }) => id === tabId)) return;
+
 	const nextActive =
 		activeTabId === tabId ? activeAfterClose(strip, tabId) : null;
-
-	// Remove tab from array
-	tabs = tabs.filter((t) => t.id !== tabId);
-
-	dropTabState(tab);
-
-	// If last tab closed, add empty tab
-	if (tabs.length === 0) {
-		addNewTab();
-	} else if (nextActive !== null) {
-		activeTabId = nextActive;
-	}
-
-	// Close repo on backend (after removing from DOM to prevent stale effects)
-	if (repoPath) {
-		void repositories.closeUnused(repoPath);
-	}
-
-	persistTabs();
+	finishClose(next, nextActive, release);
 }
 
 function forceCloseTab(tabId: string) {
-	if (updateFrozen) return;
-	const tab = tabs.find((t) => t.id === tabId);
-	if (!tab) return;
-	const repoPath = tab.repoPath;
-
-	const nextActive =
-		activeTabId === tabId ? activeAfterClose(strip, tabId) : null;
-
-	// Remove tab from array first
-	tabs = tabs.filter((t) => t.id !== tabId);
-
-	// Clean up per-tab state
-	tabStates.delete(tabId);
-
-	if (tabs.length === 0) {
-		addNewTab();
-	} else if (nextActive !== null) {
-		activeTabId = nextActive;
-	}
-
-	// Force close on backend (D-11)
-	if (repoPath) {
-		void closeRepositoryBackend(repoPath, "force_close_repo");
-	}
-
-	persistTabs();
+	closeTabInto(tabId, removeTab(strip, tabId), (tab) => {
+		tabStates.delete(tab.id);
+		// Force close on backend (D-11)
+		if (tab.repoPath)
+			void closeRepositoryBackend(tab.repoPath, "force_close_repo");
+	});
 }
 
 let tabSession: TabSession | undefined;
@@ -1612,6 +1723,9 @@ $effect(() => {
 			onauxclose={(id) => closeTab(id)}
 			onarrange={arrangeTabs}
 			onfold={foldGroup}
+			onclosegroup={closeGroupTabs}
+			onreopen={reopenClosedGroup}
+			onclosedmenu={showClosedGroupMenu}
 			bind:editing={editingGroup}
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>

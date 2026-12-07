@@ -1,7 +1,9 @@
 <script lang="ts">
-// Slice 1 of tab groups as built, one live strip per state, so each can be
-// hovered, pressed, focused from the keyboard, folded, dragged and edited
-// exactly as in the app. Each scene names what to judge in it.
+// Slice 2 of tab groups as built: closed groups, one live strip per state, so
+// each can be hovered, pressed, focused from the keyboard, reopened, dragged
+// around and edited exactly as in the app. Each scene names what to judge in
+// it. In the app a right-click on a closed chip opens a menu with Reopen Group
+// and Forget Group; this page has no native menus, so there it forgets.
 
 import type { LaneColor, TabGroup } from "../../lib/tab-groups.js";
 import LiveStrip from "./LiveStrip.svelte";
@@ -15,12 +17,30 @@ function group(
 	return { id, name: id, color, folded: false, members, ...extra };
 }
 
+interface Closed {
+	readonly id: string;
+	readonly name: string;
+	readonly color: LaneColor;
+	readonly after: string | null;
+	readonly tabs: readonly string[];
+}
+
+function closed(
+	id: string,
+	tabs: readonly string[],
+	color: LaneColor,
+	after: string | null,
+): Closed {
+	return { id, name: id, color, after, tabs };
+}
+
 interface Scene {
 	key: string;
 	title: string;
 	judge: string;
 	names: readonly string[];
 	groups: readonly TabGroup[];
+	closed: readonly Closed[];
 	active: string;
 	editing?: string;
 }
@@ -40,67 +60,72 @@ const COLOR_NAMES = [
 const SCENES: readonly Scene[] = [
 	{
 		key: "1",
-		title: "A group among loose tabs",
+		title: "A closed group between open tabs",
 		judge:
-			"The band runs level from the chip to its last tab. Hover the chip: its tint deepens. Click it to fold, again to open.",
-		names: ["trunk", "atlas", "atlas-web", "dotfiles"],
-		groups: [group("atlas-suite", ["atlas", "atlas-web"], 0)],
+			"The closed chip keeps its group's color as a ring with no fill and no band, beside an open group drawn as before. Hover it: a faint tint, fainter than the open chip at rest. Click it to reopen its tabs after it, the first one selected.",
+		names: ["trunk", "web", "docs", "dotfiles"],
+		groups: [group("site", ["web", "docs"], 0)],
+		closed: [closed("atlas-suite", ["atlas", "atlas-web"], 4, "trunk")],
 		active: "trunk",
 	},
 	{
 		key: "2",
-		title: "The selected tab inside a group",
-		judge: "The selected tab's frame sits inside the band.",
+		title: "Close Group in the editor",
+		judge:
+			"Close Group sits beside Ungroup. Press it: the group's tabs go, a hollow chip stays where the group stood, and the tab to its right is selected.",
 		names: ["trunk", "atlas", "atlas-web", "dotfiles"],
-		groups: [group("atlas-suite", ["atlas", "atlas-web"], 4)],
+		groups: [group("atlas-suite", ["atlas", "atlas-web"], 2)],
+		closed: [],
 		active: "atlas",
+		editing: "atlas-suite",
 	},
 	{
 		key: "3",
-		title: "A folded group",
-		judge: "Only the chip is left, with how many tabs it holds.",
-		names: ["trunk", "atlas", "atlas-web", "dotfiles"],
-		groups: [group("atlas-suite", ["atlas", "atlas-web"], 1, { folded: true })],
+		title: "The chip holds its place",
+		judge:
+			"Drag atlas away, or close it: the chip stays where it is. Drag a tab to just before the chip: it lands before it. The chip itself does not drag.",
+		names: ["trunk", "atlas", "dotfiles", "notes"],
+		groups: [],
+		closed: [closed("billing", ["ledger", "invoices", "payouts"], 1, "atlas")],
 		active: "trunk",
 	},
 	{
 		key: "4",
-		title: "A group without a name",
-		judge: "The chip shows only the count.",
-		names: ["trunk", "atlas", "dotfiles"],
-		groups: [group("unnamed", ["atlas"], 5, { name: "" })],
-		active: "dotfiles",
+		title: "Closed groups at the start and side by side",
+		judge:
+			"Two closed chips in a row keep a gap between them, and one at the strip's start lines up with the strip's edge as a tab would.",
+		names: ["trunk", "dotfiles"],
+		groups: [],
+		closed: [
+			closed("work", ["atlas"], 3, null),
+			closed("play", ["games", "music"], 5, "work"),
+		],
+		active: "trunk",
 	},
 	{
 		key: "5",
-		title: "Two groups that meet",
-		judge: "A gap parts the two bands.",
-		names: ["atlas", "billing", "web", "docs"],
-		groups: [
-			group("work", ["atlas", "billing"], 4),
-			group("site", ["web", "docs"], 0),
-		],
-		active: "web",
+		title: "A closed group without a name",
+		judge: "The chip shows only the count, in its ring.",
+		names: ["trunk", "dotfiles"],
+		groups: [],
+		closed: [{ ...closed("unnamed", ["atlas", "web"], 6, "trunk"), name: "" }],
+		active: "trunk",
 	},
 	{
 		key: "6",
-		title: "The eight colors, folded",
-		judge: "Each chip's name reads against its own tint.",
-		names: COLORS.map((color) => `t${color}`),
-		groups: COLORS.map((color) =>
-			group(COLOR_NAMES[color], [`t${color}`], color, { folded: true }),
+		title: "The eight colors, closed",
+		judge: "Each ring and name reads against the strip.",
+		names: ["trunk"],
+		groups: [],
+		closed: COLORS.map((color) =>
+			closed(
+				COLOR_NAMES[color],
+				[`t${color}`],
+				color,
+				color === 0 ? "trunk" : COLOR_NAMES[color - 1],
+			),
 		),
-		active: "t0",
-	},
-	{
-		key: "7",
-		title: "The editor, open on a new group",
-		judge:
-			"Opens under the chip with the name ready to type. Right-click any chip on this page to open it there.",
-		names: ["trunk", "atlas", "dotfiles"],
-		groups: [group("work", ["atlas"], 2)],
 		active: "trunk",
-		editing: "work",
 	},
 ];
 </script>
@@ -115,6 +140,7 @@ const SCENES: readonly Scene[] = [
 			<LiveStrip
 				names={scene.names}
 				groups={scene.groups}
+				closed={scene.closed}
 				active={scene.active}
 				editing={scene.editing ?? null}
 			/>
