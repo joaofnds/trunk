@@ -173,7 +173,7 @@ interface Tries {
 /**
  * The machines the window cannot reach, and the tries at reaching each again.
  * A try is made a second after the machine is lost, and after each try that
- * leaves it lost the wait doubles, up to thirty seconds. They go on until the
+ * leaves it lost the wait doubles, up to five seconds. They go on until the
  * app says the machine is connected, which it also says once the window has
  * nothing open there. The wait starts at a second again only once a machine
  * has stayed connected for thirty seconds, so one whose server ends as soon as
