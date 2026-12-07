@@ -9,6 +9,7 @@ import {
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
+import type { LaneColor, TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
 import type { ContentMode, LayoutMode, RenderMode } from "./types.js";
 import { readReviewUpdateSnapshot } from "./updates-review.js";
@@ -408,11 +409,13 @@ export async function setRebaseColumnVisibility(
 
 export interface TabSnapshot {
 	readonly tabs: PersistedTab[];
+	readonly groups: readonly TabGroup[];
 	readonly activeTabId: string;
 }
 
 export interface TabSession {
 	readonly tabs: PersistedTab[];
+	readonly groups: readonly TabGroup[];
 	readonly activeTabId: string | null;
 	save(snapshot: TabSnapshot, permit?: string): Promise<void>;
 }
@@ -443,23 +446,60 @@ function readSavedTabs(value: unknown): PersistedTab[] {
 	});
 }
 
+const LANES: readonly unknown[] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+function isLaneColor(color: unknown): color is LaneColor {
+	return LANES.includes(color);
+}
+
+function isSavedGroup(group: unknown): group is TabGroup {
+	return (
+		group !== null &&
+		typeof group === "object" &&
+		"id" in group &&
+		typeof group.id === "string" &&
+		group.id !== "" &&
+		"name" in group &&
+		typeof group.name === "string" &&
+		"color" in group &&
+		isLaneColor(group.color) &&
+		"folded" in group &&
+		typeof group.folded === "boolean" &&
+		"members" in group &&
+		Array.isArray(group.members) &&
+		group.members.every((member: unknown) => typeof member === "string")
+	);
+}
+
+function readSavedGroups(value: unknown): TabGroup[] {
+	if (value === null || typeof value !== "object" || !("groups" in value)) {
+		return [];
+	}
+	if (!Array.isArray(value.groups)) return [];
+
+	return value.groups.filter(isSavedGroup);
+}
+
 export async function openTabSession(): Promise<TabSession> {
 	// A remount can start while the previous App still has a save crossing IPC.
 	if (pendingTabSaves.size > 0) await Promise.allSettled(pendingTabSaves);
-	const { writer, tabs, activeTabId } = await safeInvoke<{
+	const { writer, tabs, tabGroups, activeTabId } = await safeInvoke<{
 		writer: number;
 		tabs: unknown;
+		tabGroups: unknown;
 		activeTabId: unknown;
 	}>("prefs_open_tabs");
 	let revision = 0;
 	return {
 		tabs: readSavedTabs(tabs),
+		groups: readSavedGroups(tabGroups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
-		async save({ tabs, activeTabId }, permit) {
+		async save({ tabs, groups, activeTabId }, permit) {
 			const write = safeInvoke<void>("prefs_set_tabs", {
 				writer,
 				revision: ++revision,
 				tabs,
+				tabGroups: { groups },
 				activeTabId,
 				...(permit === undefined ? {} : { __updatePermit: permit }),
 			});

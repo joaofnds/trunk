@@ -79,6 +79,7 @@ import {
 	type TabSession,
 	type TabSnapshot,
 } from "./lib/store.js";
+import { repair, type TabGroup } from "./lib/tab-groups.js";
 import { canMoveTab, moveTab } from "./lib/tab-order.js";
 import type { TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
@@ -421,6 +422,7 @@ let tabs = $state<TabInfo[]>([]);
 const tabViews = $derived(
 	[...tabs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
+let tabGroups = $state.raw<readonly TabGroup[]>([]);
 let activeTabId = $state<string>("");
 let initialActiveId: string | null = null;
 const scheduler = getScheduler();
@@ -988,6 +990,7 @@ function tabSnapshot(): TabSnapshot {
 			repoPath,
 			repoName,
 		})),
+		groups: tabGroups,
 		activeTabId,
 	};
 }
@@ -1053,7 +1056,7 @@ async function restoreTabs() {
 				savedActive = id;
 				if (repositoryTabsDisposed) return;
 				try {
-					await session.save({ tabs: restored, activeTabId: id });
+					await session.save({ tabs: restored, groups: [], activeTabId: id });
 					await setOpenRepo(null);
 				} catch (error) {
 					if (!repositoryTabsDisposed) reportTabSaveFailure(error);
@@ -1085,12 +1088,12 @@ async function restoreTabs() {
 				dirty: false,
 			};
 		});
-		repositories.restore(restoredTabs);
-		tabs = restoredTabs;
+		const strip = repair({ tabs: restoredTabs, groups: session.groups });
+		repositories.restore(strip.tabs);
+		tabs = [...strip.tabs];
+		tabGroups = strip.groups;
 		initialActiveId =
-			restoredTabs.find((t) => t.id === savedActive)?.id ??
-			restoredTabs[0]?.id ??
-			null;
+			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
 		activeTabId = initialActiveId ?? "";
 		tabsRestored = true;
 		if (newTabRequested || tabs.length === 0) addNewTab();

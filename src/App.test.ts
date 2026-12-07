@@ -146,14 +146,17 @@ describe("App", () => {
 				return Promise.resolve({
 					writer: 1,
 					tabs: prefs.open_tabs ?? null,
+					tabGroups: prefs.tab_groups ?? null,
 					activeTabId: prefs.active_tab_id ?? null,
 				});
 			case "prefs_set_tabs": {
-				const { tabs, activeTabId } = args as {
+				const { tabs, tabGroups, activeTabId } = args as {
 					tabs: unknown;
+					tabGroups: unknown;
 					activeTabId: unknown;
 				};
 				prefs.open_tabs = tabs;
+				prefs.tab_groups = tabGroups;
 				prefs.active_tab_id = activeTabId;
 				return Promise.resolve(undefined);
 			}

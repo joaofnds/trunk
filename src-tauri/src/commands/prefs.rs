@@ -39,6 +39,7 @@ use trunk_git::error::TrunkError;
 const PREFS_FILE: &str = "trunk-prefs.json";
 const OPEN_TABS: &str = "open_tabs";
 const ACTIVE_TAB_ID: &str = "active_tab_id";
+const TAB_GROUPS: &str = "tab_groups";
 
 #[derive(Default)]
 pub struct PrefsState(Mutex<Preferences>);
@@ -55,6 +56,7 @@ struct Preferences {
 pub struct TabSession {
     writer: u64,
     tabs: Option<Value>,
+    tab_groups: Option<Value>,
     active_tab_id: Option<Value>,
 }
 
@@ -143,6 +145,7 @@ fn prefs_open_tabs_inner(data_dir: &Path, state: &PrefsState) -> Result<TabSessi
     let mut cache = state.0.lock().unwrap();
     let map = ensure_loaded(data_dir, &mut cache.values)?;
     let tabs = map.get(OPEN_TABS).cloned();
+    let tab_groups = map.get(TAB_GROUPS).cloned();
     let active_tab_id = map.get(ACTIVE_TAB_ID).cloned();
     cache.issued_tab_writer += 1;
     let writer = cache.issued_tab_writer;
@@ -150,6 +153,7 @@ fn prefs_open_tabs_inner(data_dir: &Path, state: &PrefsState) -> Result<TabSessi
     Ok(TabSession {
         writer,
         tabs,
+        tab_groups,
         active_tab_id,
     })
 }
@@ -157,11 +161,15 @@ fn prefs_open_tabs_inner(data_dir: &Path, state: &PrefsState) -> Result<TabSessi
 fn prefs_set_tabs_inner(
     data_dir: &Path,
     state: &PrefsState,
-    writer: u64,
-    revision: u64,
-    tabs: Value,
-    active_tab_id: String,
+    save: TabSave,
 ) -> Result<(), TrunkError> {
+    let TabSave {
+        writer,
+        revision,
+        tabs,
+        tab_groups,
+        active_tab_id,
+    } = save;
     let mut cache = state.0.lock().unwrap();
     // Reads can finish from a disposed mount. Only a newer writer's first
     // save makes an older writer stale.
@@ -183,6 +191,7 @@ fn prefs_set_tabs_inner(
         map,
         [
             (OPEN_TABS.to_owned(), tabs),
+            (TAB_GROUPS.to_owned(), tab_groups),
             (ACTIVE_TAB_ID.to_owned(), Value::String(active_tab_id)),
         ],
     );
@@ -257,7 +266,8 @@ pub async fn prefs_set<R: Runtime>(
         .map_err(join_error)?
 }
 
-/// Restore both tab preferences and give the mounting frontend a new writer ID.
+/// Restore the saved tabs, their groups and the active tab, and give the
+/// mounting frontend a new writer ID.
 ///
 /// # Errors
 /// Returns the preferences read error as JSON, or `join` on task failure.
@@ -282,6 +292,7 @@ struct TabSave {
     writer: u64,
     revision: u64,
     tabs: Value,
+    tab_groups: Value,
     active_tab_id: String,
 }
 
@@ -306,15 +317,8 @@ pub(crate) fn prefs_set_tabs<R: Runtime>(invoke: Invoke<R>) -> bool {
             let app = invoke.message.webview_ref().app_handle().clone();
             let worker = activity.spawn_blocking(move || {
                 let data_dir = resolve_data_dir(&app)?;
-                prefs_set_tabs_inner(
-                    &data_dir,
-                    &app.state::<PrefsState>(),
-                    request.writer,
-                    request.revision,
-                    request.tabs,
-                    request.active_tab_id,
-                )
-                .map_err(|error| error.to_json())
+                prefs_set_tabs_inner(&data_dir, &app.state::<PrefsState>(), request)
+                    .map_err(|error| error.to_json())
             });
             invoke.resolver.respond_async(async move {
                 worker.await.map_err(join_error)?.map_err(InvokeError::from)
@@ -461,6 +465,16 @@ mod tests {
         assert_eq!(got, Some(json!(1.0)));
     }
 
+    fn save(writer: u64, revision: u64, tabs: Value, active_tab_id: String) -> TabSave {
+        TabSave {
+            writer,
+            revision,
+            tabs,
+            tab_groups: json!({ "groups": [] }),
+            active_tab_id,
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_failed_tab_save_leaves_the_last_good_snapshot_and_allows_a_retry() {
@@ -469,13 +483,26 @@ mod tests {
         let writer = prefs_open_tabs_inner(dir.path(), &state).unwrap().writer;
         let saved = json!([{ "id": "stay", "repoPath": null, "repoName": "Stay" }]);
         let closed = json!([{ "id": "new", "repoPath": null, "repoName": "New Tab" }]);
-        prefs_set_tabs_inner(dir.path(), &state, writer, 1, saved.clone(), "stay".into()).unwrap();
+        prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(writer, 1, saved.clone(), "stay".into()),
+        )
+        .unwrap();
         set_dir_mode(dir.path(), 0o555);
 
-        let failed =
-            prefs_set_tabs_inner(dir.path(), &state, writer, 3, closed.clone(), "new".into());
+        let failed = prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(writer, 3, closed.clone(), "new".into()),
+        );
         set_dir_mode(dir.path(), 0o755);
-        prefs_set_tabs_inner(dir.path(), &state, writer, 2, json!([]), "earlier".into()).unwrap();
+        prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(writer, 2, json!([]), "earlier".into()),
+        )
+        .unwrap();
 
         assert!(failed.is_err());
         assert_eq!(
@@ -490,7 +517,12 @@ mod tests {
         assert_eq!(on_disk.get(OPEN_TABS), Some(&saved));
         assert_eq!(on_disk.get(ACTIVE_TAB_ID), Some(&json!("stay")));
 
-        prefs_set_tabs_inner(dir.path(), &state, writer, 4, closed.clone(), "new".into()).unwrap();
+        prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(writer, 4, closed.clone(), "new".into()),
+        )
+        .unwrap();
 
         let restarted = prefs_open_tabs_inner(dir.path(), &PrefsState::default()).unwrap();
         assert_eq!(restarted.tabs, Some(closed));
@@ -506,19 +538,25 @@ mod tests {
             { "id": "first", "repoPath": "/repo", "repoName": "First" },
             { "id": "second", "repoPath": null, "repoName": "Second" },
         ]);
-        prefs_set_tabs_inner(dir.path(), &state, before, 5, tabs.clone(), "first".into()).unwrap();
+        prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(before, 5, tabs.clone(), "first".into()),
+        )
+        .unwrap();
         let after = prefs_open_tabs_inner(dir.path(), &state).unwrap();
 
         prefs_set_tabs_inner(
             dir.path(),
             &state,
-            after.writer,
-            1,
-            tabs.clone(),
-            "second".into(),
+            save(after.writer, 1, tabs.clone(), "second".into()),
         )
         .unwrap();
-        let old = prefs_set_tabs_inner(dir.path(), &state, before, 6, tabs.clone(), "first".into());
+        let old = prefs_set_tabs_inner(
+            dir.path(),
+            &state,
+            save(before, 6, tabs.clone(), "first".into()),
+        );
 
         assert_eq!(after.tabs, Some(tabs));
         assert_eq!(after.active_tab_id, Some(json!("first")));
@@ -527,6 +565,26 @@ mod tests {
             load_from_disk(dir.path()).unwrap().get(ACTIVE_TAB_ID),
             Some(&json!("second"))
         );
+    }
+
+    #[test]
+    fn the_tab_groups_come_back_with_the_tabs_they_were_saved_with() {
+        let dir = TempDir::new().unwrap();
+        let state = PrefsState::default();
+        let writer = prefs_open_tabs_inner(dir.path(), &state).unwrap().writer;
+        let tabs = json!([{ "id": "first", "repoPath": "/repo", "repoName": "First" }]);
+        let groups = json!({
+            "groups": [{
+                "id": "work", "name": "Work", "color": 2, "folded": true, "members": ["first"],
+            }],
+        });
+        let mut snapshot = save(writer, 1, tabs, "first".into());
+        snapshot.tab_groups = groups.clone();
+
+        prefs_set_tabs_inner(dir.path(), &state, snapshot).unwrap();
+
+        let restarted = prefs_open_tabs_inner(dir.path(), &PrefsState::default()).unwrap();
+        assert_eq!(restarted.tab_groups, Some(groups));
     }
 
     #[test]

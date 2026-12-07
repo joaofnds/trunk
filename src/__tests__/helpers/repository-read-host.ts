@@ -217,10 +217,12 @@ export class RepositoryReadHost implements HostChannel {
 				return {
 					writer: 1,
 					tabs: this.preferences.get("open_tabs") ?? null,
+					tabGroups: this.preferences.get("tab_groups") ?? null,
 					activeTabId: this.preferences.get("active_tab_id") ?? null,
 				};
 			case "prefs_set_tabs":
 				this.preferences.set("open_tabs", args.tabs);
+				this.preferences.set("tab_groups", args.tabGroups);
 				this.preferences.set("active_tab_id", args.activeTabId);
 				return null;
 			case "canonical_repo_path":

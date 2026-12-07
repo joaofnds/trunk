@@ -6,6 +6,7 @@ import {
 	toggleRef,
 	toggleStash,
 } from "./ref-visibility.js";
+import type { TabGroup } from "./tab-groups.js";
 import type { PersistedTab, TabInfo } from "./tab-types.js";
 import { createTabId } from "./tab-types.js";
 
@@ -20,6 +21,20 @@ vi.mock("./invoke.js", () => ({
 		}
 		if (cmd === "prefs_set") {
 			backingStore.set(args?.key as string, args?.value);
+			return Promise.resolve(undefined);
+		}
+		if (cmd === "prefs_open_tabs") {
+			return Promise.resolve({
+				writer: 1,
+				tabs: backingStore.get("open_tabs") ?? null,
+				tabGroups: backingStore.get("tab_groups") ?? null,
+				activeTabId: backingStore.get("active_tab_id") ?? null,
+			});
+		}
+		if (cmd === "prefs_set_tabs") {
+			backingStore.set("open_tabs", args?.tabs);
+			backingStore.set("tab_groups", args?.tabGroups);
+			backingStore.set("active_tab_id", args?.activeTabId);
 			return Promise.resolve(undefined);
 		}
 		return Promise.reject({
@@ -58,6 +73,7 @@ const {
 	setColumnVisibility,
 	getRefVisibility,
 	setRefVisibility,
+	openTabSession,
 } = await import("./store.js");
 
 describe("tab types and helpers", () => {
@@ -861,5 +877,55 @@ describe("ref visibility", () => {
 		await setRefVisibility("/one", hidden);
 
 		expect(await getRefVisibility("/one")).toEqual(hidden);
+	});
+});
+
+describe("openTabSession", () => {
+	const atlas = { id: "atlas", repoPath: "/atlas", repoName: "atlas" };
+	const work: TabGroup = {
+		id: "work",
+		name: "Work",
+		color: 3,
+		folded: true,
+		members: ["atlas"],
+	};
+
+	beforeEach(() => {
+		backingStore.clear();
+	});
+
+	it("restores the groups saved with the tabs", async () => {
+		const saved = await openTabSession();
+		await saved.save({ tabs: [atlas], groups: [work], activeTabId: "atlas" });
+
+		const session = await openTabSession();
+
+		expect(session.groups).toEqual([work]);
+	});
+
+	describe("when the file was written before groups", () => {
+		it("restores every tab ungrouped", async () => {
+			backingStore.set("open_tabs", [atlas]);
+
+			const session = await openTabSession();
+
+			expect(session).toMatchObject({ tabs: [atlas], groups: [] });
+		});
+	});
+
+	describe("when a saved group will not read", () => {
+		it.each([
+			{ flaw: "a color past the eight lanes", group: { ...work, color: 8 } },
+			{ flaw: "no name", group: { ...work, name: undefined } },
+			{ flaw: "a member that is not an id", group: { ...work, members: [1] } },
+			{ flaw: "an empty id", group: { ...work, id: "" } },
+		])("drops the group with $flaw", async ({ group }) => {
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [group] });
+
+			const session = await openTabSession();
+
+			expect(session.groups).toEqual([]);
+		});
 	});
 });
