@@ -58,8 +58,8 @@ describe.concurrent("inline review history", () => {
 						const before = await review.paragraphPosition(paragraph);
 						expect(Math.abs(before.offset - offset)).toBeLessThan(1);
 						await showImage();
+						await review.scrollLimitGrows(paragraph, before.scrollLimit);
 						const afterImage = await review.paragraphPosition(paragraph);
-						expect(afterImage.scrollLimit).toBeGreaterThan(before.scrollLimit);
 						expect(Math.abs(afterImage.offset - before.offset)).toBeLessThan(1);
 
 						await review.switchToUnified();

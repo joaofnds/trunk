@@ -1140,6 +1140,27 @@ class InlineReviewDriver {
 		};
 	}
 
+	/** Resolves once the viewport holding `text` scrolls further than `limit`,
+	 *  which it does when the rows above it have grown and been measured. The
+	 *  measure reaches the viewport through the row's resize observer, so the
+	 *  frame it lands in is the browser's to choose. */
+	async scrollLimitGrows(text: string, limit: number): Promise<void> {
+		const paragraph = await this.viewport
+			.getByText(text, { exact: true })
+			.elementHandle({ timeout: 0 });
+		await this.page.waitForFunction(
+			({ paragraph, limit }) => {
+				const viewport = paragraph?.closest(".exact-virtual-viewport");
+				if (!viewport)
+					throw new Error("the paragraph is outside the diff viewport");
+
+				return viewport.scrollHeight - viewport.clientHeight > limit;
+			},
+			{ paragraph, limit },
+			{ signal: this.signal },
+		);
+	}
+
 	paragraphPosition(text: string) {
 		return this.viewport
 			.getByText(text, { exact: true })
