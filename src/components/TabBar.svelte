@@ -725,6 +725,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: 1 1 0;
 	min-width: calc(31 * var(--u) / 2 + var(--space-1));
 	max-width: max-content;
+	block-size: calc(var(--control-h) + var(--u));
 	padding: calc(var(--u) / 2) calc(var(--space-1) / 2);
 }
 
@@ -746,6 +747,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .strip-slot.ends-run {
+	margin-inline-end: var(--space-1);
 	border-start-end-radius: var(--radius);
 	border-end-end-radius: var(--radius);
 }

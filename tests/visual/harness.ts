@@ -74,6 +74,13 @@ const GRAPH_SHAPE: HarnessShape = { cases: GRAPH_CASES, pages: PAGES };
 /** The id of the one tab a page restores, for prefs that name it. */
 export const RESTORED_TAB_ID = "visual";
 
+/** The groups a tab strip opens with, and the ids of the empty tabs that
+ *  follow the restored one. */
+export interface TabStripView {
+	groups: readonly TabGroup[];
+	blanks?: readonly string[];
+}
+
 /** The test a capture is taken for: the signal vitest aborts when it abandons
  *  the test, and the note that then reaches the test's failure. */
 export type CaptureTest = Pick<TestContext, "signal" | "annotate">;
@@ -266,16 +273,16 @@ export class VisualHarness {
 		);
 	}
 
-	/** Opens `repo` as the one restored tab, inside `groups`, and reads the
-	 *  page. */
+	/** Opens `repo` as the restored tab, followed by an empty tab for each of
+	 *  `strip.blanks`, inside `strip.groups`, and reads the page. */
 	inspectTabStrip<T>(
 		repo: RepoSpec,
-		groups: readonly TabGroup[],
+		strip: TabStripView,
 		test: CaptureTest,
 		read: (page: Page) => Promise<T>,
 	): Promise<T> {
 		return this.onPage(test, async (page) =>
-			read(await page.openTabStrip(repo, groups, test.signal)),
+			read(await page.openTabStrip(repo, strip, test.signal)),
 		);
 	}
 
@@ -716,10 +723,12 @@ class AppPage {
 
 	async openTabStrip(
 		repo: RepoSpec,
-		groups: readonly TabGroup[],
+		{ groups, blanks = [] }: TabStripView,
 		abandoned: AbortSignal,
 	): Promise<Page> {
-		await this.openRepository(repo, { tab_groups: { groups } }, abandoned);
+		await this.openRepository(repo, { tab_groups: { groups } }, abandoned, {
+			blanks,
+		});
 		return this.page;
 	}
 
@@ -1021,12 +1030,13 @@ class AppPage {
 		repo: string | RepoSpec,
 		prefs: Record<string, unknown>,
 		abandoned: AbortSignal,
+		{ blanks = [] }: { blanks?: readonly string[] } = {},
 	): Promise<string> {
 		await this.retireHost(abandoned);
 		await this.attachHost();
 		const path =
 			typeof repo === "string" ? repo : await this.currentHost().seedRepo(repo);
-		await this.storeTab(path, prefs);
+		await this.storeTab(path, prefs, blanks);
 
 		await this.page.goto(this.url, { signal: abandoned });
 		await this.page
@@ -1039,11 +1049,15 @@ class AppPage {
 	private async storeTab(
 		path: string,
 		prefs: Record<string, unknown>,
+		blanks: readonly string[],
 	): Promise<void> {
 		const host = this.currentHost();
 		const name = basename(path);
 		const stored: Record<string, unknown> = {
-			open_tabs: [{ id: RESTORED_TAB_ID, repoPath: path, repoName: name }],
+			open_tabs: [
+				{ id: RESTORED_TAB_ID, repoPath: path, repoName: name },
+				...blanks.map((id) => ({ id, repoPath: null, repoName: "" })),
+			],
 			active_tab_id: RESTORED_TAB_ID,
 			recent_repos: [{ name, path }],
 			...prefs,
