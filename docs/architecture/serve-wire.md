@@ -395,8 +395,8 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   output, or how it exited when it printed nothing;
 - `Trunk is not sharing there`, when the machine refused the connection, as a machine
   does when nothing serves Trunk's port there, such as one whose sharing is off;
-- `it could not be reached`, when no other connection or TLS handshake was made with
-  Serve on that name;
+- `it could not be reached`, when the connection or the TLS handshake with Serve on that
+  name failed in any other way, such as a machine that is asleep or offline not answering;
 - `it answered with a certificate this machine does not trust`;
 - `it lets in only devices signed in to Tailscale with its own login`, for a `403`, which
   is how the listener refuses another login, a tagged device, another name or a web page;
@@ -404,8 +404,9 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   `429`;
 - `Tailscale there did not say who may come in, or Trunk there is stopping`, for a
   `503`;
-- `Trunk is not serving there`, for a `502`, which is what Serve answers when nothing
-  listens behind its mapping;
+- `Trunk's background service there stopped`, for a `502`, which is what Serve answers
+  when nothing listens behind its mapping, the state that machine's own Sharing section
+  shows as its background service having stopped;
 - `it answered <status> where Trunk was expected`, for any other answer;
 - `the connection ended before its server answered`, when the WebSocket closed before
   the first message.
@@ -565,8 +566,7 @@ something has to change first on this machine, in Tailscale, or on the machine i
 Tailscale is not connected here or its client fails, the name is no machine this one may
 dial, the machine refused the connection, Serve there refused the WebSocket with a `403`,
 `429` or `502`, or its certificate is not trusted. A machine that could not be reached
-otherwise, a Tailscale client slow to answer or
-still starting (`NoState` or `Starting`), a `503` or any status not listed above, and a
+otherwise, a Tailscale client slow to answer or still starting (`NoState` or `Starting`), a `503` or any status not listed above, and a
 server that never answered may answer a later try, so they leave it false, as every other
 notice does. A `503` is among them although some of its causes last, such as a Mac that
 stopped sharing because more than one account counts, since the same answer also means a

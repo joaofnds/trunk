@@ -129,10 +129,10 @@ describe("MachineBand", () => {
 	it("says delta needs a change first when no later try alone mends it", () => {
 		const { loseDelta } = band();
 
-		loseDelta("Trunk is not serving there", true);
+		loseDelta("Trunk's background service there stopped", true);
 
 		expect(region()).toHaveTextContent(
-			"Trunk is not serving there. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
+			"Trunk's background service there stopped. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
 		);
 		expect(dot()).toHaveClass("bg-danger");
 		expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
@@ -205,12 +205,12 @@ describe("MachineBand", () => {
 
 		it("marks the note red, and says why, while delta needs a change first", () => {
 			const { loseDelta, commitEnded } = band();
-			loseDelta("Trunk is not serving there", true);
+			loseDelta("Trunk's background service there stopped", true);
 
 			commitEnded();
 
 			expect(dot()).toHaveClass("bg-danger");
-			expect(lines()[0]).toBe("Trunk is not serving there.");
+			expect(lines()[0]).toBe("Trunk's background service there stopped.");
 		});
 
 		it("says delta is connecting, under the note, while a try asked for runs", async () => {

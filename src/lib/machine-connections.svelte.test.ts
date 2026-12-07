@@ -71,7 +71,7 @@ describe("MachineConnections", () => {
 		connections.heard({
 			machine: "delta",
 			connected: false,
-			reason: "Trunk is not serving there",
+			reason: "Trunk's background service there stopped",
 			needs_a_change: true,
 		});
 

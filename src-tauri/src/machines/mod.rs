@@ -1294,13 +1294,13 @@ mod tests {
 
     #[test]
     fn a_machine_a_change_must_mend_is_told_as_one() {
-        let failure = reach::needing_a_change("Trunk is not serving there");
+        let failure = reach::needing_a_change("Trunk's background service there stopped");
 
         let told = serde_json::to_value(Notice::not_connected("delta", Some(&failure))).unwrap();
 
         assert_eq!(
             told,
-            json!({ "machine": "delta", "connected": false, "reason": "Trunk is not serving there", "needs_a_change": true })
+            json!({ "machine": "delta", "connected": false, "reason": "Trunk's background service there stopped", "needs_a_change": true })
         );
     }
 

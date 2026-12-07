@@ -351,7 +351,7 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
         403 => {
             needing_a_change("it lets in only devices signed in to Tailscale with its own login")
         }
-        502 => needing_a_change("Trunk is not serving there"),
+        502 => needing_a_change("Trunk's background service there stopped"),
         429 => needing_a_change(
             "Trunk there serves as many windows as it can at once, so close one of them",
         ),
@@ -567,8 +567,8 @@ mod tests {
     }
 
     #[test]
-    fn a_machine_with_nothing_behind_its_serve_mapping_is_not_serving() {
-        assert_eq!(answered(502), "Trunk is not serving there");
+    fn a_machine_with_nothing_behind_its_serve_mapping_has_its_background_service_stopped() {
+        assert_eq!(answered(502), "Trunk's background service there stopped");
     }
 
     #[test]
@@ -772,6 +772,14 @@ mod tests {
 
         assert_eq!(failure.to_string(), "Trunk is not sharing there");
         assert!(needs_a_change(&failure));
+    }
+
+    #[test]
+    fn a_machine_that_cannot_be_connected_to_otherwise_may_answer_a_later_try() {
+        let failure = failed_dialing("255.255.255.255:47801");
+
+        assert_eq!(failure.to_string(), "it could not be reached");
+        assert!(!needs_a_change(&failure));
     }
 
     #[test]
