@@ -393,8 +393,10 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   `Tailscale on this machine is still starting` or
   `Tailscale on this machine failed: ` followed by what the client printed on its error
   output, or how it exited when it printed nothing;
-- `it could not be reached`, when no connection or TLS handshake was made with Serve on
-  that name;
+- `Trunk is not sharing there`, when the machine refused the connection, as a machine
+  does when nothing serves Trunk's port there, such as one whose sharing is off;
+- `it could not be reached`, when no other connection or TLS handshake was made with
+  Serve on that name;
 - `it answered with a certificate this machine does not trust`;
 - `it lets in only devices signed in to Tailscale with its own login`, for a `403`, which
   is how the listener refuses another login, a tagged device, another name or a web page;
@@ -561,8 +563,9 @@ failed, in the words `machine_unreachable` gives a first command, listed above.
 `needs_a_change` is true when a later try alone does not mend that failure, because
 something has to change first on this machine, in Tailscale, or on the machine itself:
 Tailscale is not connected here or its client fails, the name is no machine this one may
-dial, Serve there refused the WebSocket with a `403`, `429` or `502`, or its certificate
-is not trusted. A machine that could not be reached, a Tailscale client slow to answer or
+dial, the machine refused the connection, Serve there refused the WebSocket with a `403`,
+`429` or `502`, or its certificate is not trusted. A machine that could not be reached
+otherwise, a Tailscale client slow to answer or
 still starting (`NoState` or `Starting`), a `503` or any status not listed above, and a
 server that never answered may answer a later try, so they leave it false, as every other
 notice does. A `503` is among them although some of its causes last, such as a Mac that

@@ -273,9 +273,13 @@ async fn dial(
     let (address, roots) = (stand_in.address(&name), stand_in.roots()?);
     #[cfg(not(feature = "test-util"))]
     let (address, roots) = (format!("{name}:{SERVE_PORT}"), Vec::new());
-    let tcp = TcpStream::connect(address)
-        .await
-        .map_err(|_| could_not_be_reached())?;
+    let tcp = TcpStream::connect(address).await.map_err(|failure| {
+        if failure.kind() == io::ErrorKind::ConnectionRefused {
+            needing_a_change("Trunk is not sharing there")
+        } else {
+            could_not_be_reached()
+        }
+    })?;
 
     upgrade(tcp, &name, trusting(roots)?).await
 }
@@ -612,15 +616,9 @@ mod tests {
         a_machine_that_answers_as_trunk_does_not_may_be_reached_by_trying_again: 404 => false;
     }
 
-    /// Why the stream to `machine` failed, in words, through a Tailscale client that
-    /// prints `status`, when it fails before any connection is made.
-    fn reached_through(status: &serde_json::Value, machine: &str) -> String {
-        failed_through(status, machine).to_string()
-    }
-
-    /// How the stream to `machine` failed, through a Tailscale client that prints
-    /// `status`, when it fails before any connection is made.
-    fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
+    /// A Tailscale client that prints `status`, in a folder that lasts as long as
+    /// the first value does.
+    fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::path::PathBuf) {
         let client = tempfile::tempdir().unwrap();
         let printed = client.path().join("status.json");
         std::fs::write(&printed, status.to_string()).unwrap();
@@ -635,12 +633,53 @@ mod tests {
             std::os::unix::fs::PermissionsExt::from_mode(0o755),
         )
         .unwrap();
+
+        (client, program)
+    }
+
+    /// Why the stream to `machine` failed, in words, through a Tailscale client that
+    /// prints `status`, when it fails before any connection is made.
+    fn reached_through(status: &serde_json::Value, machine: &str) -> String {
+        failed_through(status, machine).to_string()
+    }
+
+    /// How the stream to `machine` failed, through a Tailscale client that prints
+    /// `status`, when it fails before any connection is made.
+    fn failed_through(status: &serde_json::Value, machine: &str) -> io::Error {
+        let (_client, program) = tailscale_printing(status);
         let settings =
             Settings::from_environment(|_| Some(program.display().to_string()), |_| false).unwrap();
 
         let mut carrier = settings.reach(machine).unwrap();
 
         carrier.output.read(&mut [0; 8]).unwrap_err()
+    }
+
+    /// How the stream to delta failed, through a Tailscale client that says delta
+    /// is this login's, when Serve on delta is reached at `at`.
+    fn failed_dialing(at: &str) -> io::Error {
+        let (_client, program) = tailscale_printing(&signed_in(7, &[]));
+        let settings = Settings::from_environment(
+            |variable| match variable {
+                "TRUNK_TAILNET_AT" => Some(at.to_owned()),
+                "TRUNK_TAILNET_ROOT" => None,
+                _ => Some(program.display().to_string()),
+            },
+            |_| false,
+        )
+        .unwrap();
+
+        let mut carrier = settings.reach("delta").unwrap();
+
+        carrier.output.read(&mut [0; 8]).unwrap_err()
+    }
+
+    /// An address on this machine where nothing listens, so a connection to it is
+    /// refused.
+    fn where_nothing_listens() -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+
+        listener.local_addr().unwrap().to_string()
     }
 
     fn signed_in(self_user: u64, self_tags: &[&str]) -> serde_json::Value {
@@ -724,6 +763,14 @@ mod tests {
             failure.to_string(),
             "Tailscale is not connected on this machine"
         );
+        assert!(needs_a_change(&failure));
+    }
+
+    #[test]
+    fn a_machine_that_refuses_the_connection_needs_a_change_first() {
+        let failure = failed_dialing(&where_nothing_listens());
+
+        assert_eq!(failure.to_string(), "Trunk is not sharing there");
         assert!(needs_a_change(&failure));
     }
 
