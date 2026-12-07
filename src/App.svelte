@@ -79,8 +79,19 @@ import {
 	type TabSession,
 	type TabSnapshot,
 } from "./lib/store.js";
-import { repair, type TabGroup } from "./lib/tab-groups.js";
-import { canMoveTab, moveTab } from "./lib/tab-order.js";
+import {
+	activeAfterFold,
+	addToGroup,
+	addToNewGroup,
+	canMoveTab,
+	groupOf,
+	moveTab,
+	repair,
+	reveal,
+	type TabGroup,
+	type TabStrip,
+	toggleFold,
+} from "./lib/tab-groups.js";
 import type { TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
 import { installTextSelection } from "./lib/text-selection.js";
@@ -666,6 +677,10 @@ function addNewTab() {
 		activateTab(existing.id);
 		return;
 	}
+	openBlankTab();
+}
+
+function openBlankTab() {
 	const tab: TabInfo = {
 		id: createTabId(),
 		repoPath: null,
@@ -691,11 +706,31 @@ function closeOtherTabs(keepTabId: string) {
 	persistTabs();
 }
 
-function reorderTabs(order: TabInfo[]) {
+/** The tabs in their order and the groups over them, the groups kept true to
+ *  the tabs: a closed tab leaves its group, and a group no tab is left in goes. */
+const strip: TabStrip<TabInfo> = $derived(repair({ tabs, groups: tabGroups }));
+
+function arrangeTabs(next: TabStrip<TabInfo>) {
 	if (updateFrozen) return;
-	tabs = order;
+	tabs = [...next.tabs];
+	tabGroups = next.groups;
 	persistTabs();
 }
+
+function foldGroup(groupId: string) {
+	if (updateFrozen) return;
+	const next = activeAfterFold(strip, groupId, activeTabId);
+	arrangeTabs(toggleFold(strip, groupId));
+	if (next === null) openBlankTab();
+	else activateTab(next);
+}
+
+// Whatever route activates a tab in a folded group unfolds the group, so the
+// active tab is never hidden.
+$effect(() => {
+	const shown = reveal(strip, activeTabId);
+	if (shown !== strip) untrack(() => arrangeTabs(shown));
+});
 
 function closeAllTabs() {
 	if (updateFrozen) return;
@@ -714,8 +749,24 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const tab = tabs.find((t) => t.id === tabId);
 
+	const own = groupOf(strip.groups, tabId);
+	const otherGroups = strip.groups.filter((group) => group !== own);
+
 	const menu = await Menu.new({
 		items: [
+			await MenuItem.new({
+				text: "Add to New Group",
+				action: () => arrangeTabs(addToNewGroup(strip, tabId, createTabId())),
+			}),
+			...(await Promise.all(
+				otherGroups.map((group) =>
+					MenuItem.new({
+						text: `Add to Group "${group.name || "Unnamed group"}"`,
+						action: () => arrangeTabs(addToGroup(strip, tabId, group.id)),
+					}),
+				),
+			)),
+			await PredefinedMenuItem.new({ item: "Separator" }),
 			await MenuItem.new({
 				text: "Close Others",
 				enabled: tabs.length > 1,
@@ -740,13 +791,13 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 			await PredefinedMenuItem.new({ item: "Separator" }),
 			await MenuItem.new({
 				text: "Move Left",
-				enabled: canMoveTab(tabs, tabId, -1),
-				action: () => reorderTabs(moveTab(tabs, tabId, -1)),
+				enabled: canMoveTab(strip, tabId, -1),
+				action: () => arrangeTabs(moveTab(strip, tabId, -1)),
 			}),
 			await MenuItem.new({
 				text: "Move Right",
-				enabled: canMoveTab(tabs, tabId, 1),
-				action: () => reorderTabs(moveTab(tabs, tabId, 1)),
+				enabled: canMoveTab(strip, tabId, 1),
+				action: () => arrangeTabs(moveTab(strip, tabId, 1)),
 			}),
 		],
 	});
@@ -990,7 +1041,7 @@ function tabSnapshot(): TabSnapshot {
 			repoPath,
 			repoName,
 		})),
-		groups: tabGroups,
+		groups: strip.groups,
 		activeTabId,
 	};
 }
@@ -1500,7 +1551,8 @@ $effect(() => {
 		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel}px"
 	>
 		<TabBar
-			{tabs}
+			tabs={strip.tabs}
+			groups={strip.groups}
 			{activeTabId}
 			onactivate={activateTab}
 			onclose={(id, force) => {
@@ -1510,7 +1562,8 @@ $effect(() => {
 			onnew={addNewTab}
 			oncontextmenu={showTabContextMenu}
 			onauxclose={(id) => closeTab(id)}
-			onreorder={reorderTabs}
+			onarrange={arrangeTabs}
+			onfold={foldGroup}
 		/>
 		<div data-tauri-drag-region class="flex-1 min-w-6 h-full"></div>
 		{#if activeTab?.repoPath && repositories.isReady(activeTab)}

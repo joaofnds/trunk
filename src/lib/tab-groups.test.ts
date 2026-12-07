@@ -534,6 +534,12 @@ describe("dropGroup", () => {
 		expect(order(dropped)).toEqual(["b", "c", "d", "a"]);
 	});
 
+	it("leaves a group in place when its chip is dropped among its own tabs", () => {
+		const strip = grouped(["a", "b", "c", "d"], { work: ["b", "c"] });
+
+		expect(dropGroup(strip, "work", tab("b"), tab("c"))).toEqual(strip);
+	});
+
 	it("moves a group dropped after a folded chip past that group", () => {
 		const strip = folded(
 			grouped(["a", "b", "c"], { work: ["a"], play: ["b", "c"] }),
@@ -598,6 +604,28 @@ describe("a group's run", () => {
 
 		expect(brokenRuns(result)).toEqual([]);
 	});
+
+	const dropsInPlace = Object.entries(strips).flatMap(([state, strip]) => {
+		const items = stripItems(strip);
+		return items.map((item, index) => ({
+			name: `${state}: ${item.kind} ${item.id}`,
+			strip,
+			run: () => {
+				const previous = items[index - 1] ?? null;
+				const next = items[index + 1] ?? null;
+				return item.kind === "chip"
+					? dropGroup(strip, item.id, previous, next)
+					: dropTab(strip, item.id, previous, next);
+			},
+		}));
+	});
+
+	it.each(dropsInPlace)(
+		"stays as it was when the $name is dropped where it stood",
+		({ strip, run }) => {
+			expect(run()).toEqual(strip);
+		},
+	);
 });
 
 function brokenRuns(strip: TabStrip<Tab>): string[] {

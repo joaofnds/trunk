@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/svelte";
 import Sortable, { type SortableEvent } from "sortablejs";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import type { TabGroup, TabStrip } from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import TabBar from "./TabBar.svelte";
@@ -15,7 +16,7 @@ const first: TabInfo = {
 };
 const second: TabInfo = { ...first, id: "second", repoName: "second" };
 
-function props(tabs: TabInfo[], onreorder = (_tabs: TabInfo[]) => {}) {
+function props(tabs: TabInfo[], onarrange = (_strip: TabStrip<TabInfo>) => {}) {
 	return {
 		tabs,
 		activeTabId: first.id,
@@ -24,7 +25,9 @@ function props(tabs: TabInfo[], onreorder = (_tabs: TabInfo[]) => {}) {
 		onnew: () => {},
 		oncontextmenu: (_id: string, _event: MouseEvent) => {},
 		onauxclose: (_id: string) => {},
-		onreorder,
+		groups: [],
+		onarrange,
+		onfold: (_id: string) => {},
 	};
 }
 
@@ -38,6 +41,70 @@ async function dragInstance(list: HTMLElement): Promise<Sortable> {
 		if (!instance) throw new Error("tab dragging is not enabled");
 		return instance;
 	});
+}
+
+function slotOf(name: string): HTMLElement {
+	const slot = screen
+		.getByRole("tab", { name })
+		.closest<HTMLElement>(".strip-slot");
+	if (!slot) throw new Error(`no place in the strip holds the tab ${name}`);
+
+	return slot;
+}
+
+function chipSlot(name: string): HTMLElement {
+	const slot = screen
+		.getByRole("button", { name: new RegExp(`^${name},`) })
+		.closest<HTMLElement>(".strip-slot");
+	if (!slot) throw new Error(`no place in the strip holds the chip ${name}`);
+
+	return slot;
+}
+
+/** What each place in the strip holds, by its tab's or its group's id. */
+function slotOrder(): (string | undefined)[] {
+	return [...tabList().querySelectorAll<HTMLElement>(".strip-slot")].map(
+		(slot) => slot.dataset.id,
+	);
+}
+
+/** Moves a place in the strip before another, or to the end, as SortableJS
+ *  leaves the page when a drag ends, and hands SortableJS's end event to the
+ *  strip. Its indexes count every place, the chips included. */
+function drop(
+	instance: Sortable,
+	item: HTMLElement,
+	before: HTMLElement | null,
+) {
+	const list = tabList();
+	const places = () => [...list.children];
+	const oldIndex = places().indexOf(item);
+	list.insertBefore(item, before);
+	const newIndex = places().indexOf(item);
+
+	const event: SortableEvent = Object.assign(
+		Object.defineProperty(new Event("end"), "target", {
+			value: item,
+			writable: true,
+		}),
+		{
+			target: item,
+			from: list,
+			to: list,
+			item,
+			clone: item,
+			items: [],
+			oldIndex,
+			newIndex,
+			oldDraggableIndex: oldIndex,
+			newDraggableIndex: newIndex,
+			pullMode: undefined,
+			oldIndicies: [],
+			newIndicies: [],
+			swapItem: null,
+		},
+	);
+	instance.option("onEnd")?.(event);
 }
 
 beforeEach(() => {
@@ -91,39 +158,93 @@ describe("TabBar", () => {
 	});
 
 	it("reorders the tabs as they stand when the drag ends", async () => {
-		const orders: TabInfo[][] = [];
-		const onreorder = (tabs: TabInfo[]) => orders.push(tabs);
-		const view = render(TabBar, { props: props([first, second], onreorder) });
+		const arranged: TabStrip<TabInfo>[] = [];
+		const onarrange = (strip: TabStrip<TabInfo>) => arranged.push(strip);
+		const view = render(TabBar, { props: props([first, second], onarrange) });
 		const instance = await dragInstance(tabList());
 		const third = { ...first, id: "third", repoName: "third" };
-		await view.rerender(props([first, third, second], onreorder));
+		await view.rerender(props([first, third, second], onarrange));
 
-		const item = screen.getByRole("tab", { name: "second" });
-		const event: SortableEvent = Object.assign(
-			Object.defineProperty(new Event("end"), "target", {
-				value: item,
-				writable: true,
-			}),
-			{
-				target: item,
-				from: tabList(),
-				to: tabList(),
-				item,
-				clone: item,
-				items: [],
-				oldIndex: 2,
-				newIndex: 0,
-				oldDraggableIndex: 2,
-				newDraggableIndex: 0,
-				pullMode: undefined,
-				oldIndicies: [],
-				newIndicies: [],
-				swapItem: null,
-			},
-		);
-		instance.option("onEnd")?.(event);
+		drop(instance, slotOf("second"), slotOf("first"));
 
-		expect(orders).toEqual([[second, first, third]]);
+		expect(arranged.map(({ tabs }) => tabs)).toEqual([[second, first, third]]);
+	});
+
+	describe("with a tab group in the strip", () => {
+		const third = { ...first, id: "third", repoName: "third" };
+		const fourth = { ...first, id: "fourth", repoName: "fourth" };
+		const work: TabGroup = {
+			id: "work",
+			name: "work",
+			color: 0,
+			folded: false,
+			members: [second.id, third.id],
+		};
+
+		async function renderGroup() {
+			const arranged: TabStrip<TabInfo>[] = [];
+			const view = render(TabBar, {
+				props: {
+					...props([first, second, third, fourth], (strip) =>
+						arranged.push(strip),
+					),
+					groups: [work],
+				},
+			});
+			const instance = await dragInstance(tabList());
+			return { arranged, instance, view };
+		}
+
+		it("puts a tab dropped inside the group's run into the group", async () => {
+			const { arranged, instance } = await renderGroup();
+
+			drop(instance, slotOf("fourth"), slotOf("third"));
+
+			expect(arranged).toEqual([
+				{
+					tabs: [first, second, fourth, third],
+					groups: [{ ...work, members: [second.id, fourth.id, third.id] }],
+				},
+			]);
+		});
+
+		it("takes a tab dropped outside the group's run out of the group", async () => {
+			const { arranged, instance } = await renderGroup();
+
+			drop(instance, slotOf("second"), slotOf("first"));
+
+			expect(arranged).toEqual([
+				{
+					tabs: [second, first, third, fourth],
+					groups: [{ ...work, members: [third.id] }],
+				},
+			]);
+		});
+
+		it("moves the whole group when its chip is dropped", async () => {
+			const { arranged, instance } = await renderGroup();
+
+			drop(instance, chipSlot("work"), null);
+
+			expect(arranged.map(({ tabs }) => tabs)).toEqual([
+				[first, fourth, second, third],
+			]);
+		});
+
+		it("draws the strip as it stood when a drop changes nothing", async () => {
+			const { instance } = await renderGroup();
+
+			drop(instance, chipSlot("work"), slotOf("third"));
+			await tick();
+
+			expect(slotOrder()).toEqual([
+				"first",
+				"work",
+				"second",
+				"third",
+				"fourth",
+			]);
+		});
 	});
 
 	it("removes dragging when only one tab remains", async () => {

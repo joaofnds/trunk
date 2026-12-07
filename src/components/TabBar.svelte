@@ -17,40 +17,104 @@ import {
 } from "../lib/path.js";
 import {
 	canMoveTab,
+	dropGroup,
+	dropTab,
+	groupOf,
 	moveTab,
-	moveTabTo,
+	type StripItem,
+	stripItems,
+	type TabGroup,
 	type TabStep,
-} from "../lib/tab-order.js";
+	type TabStrip,
+} from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
+import Chip from "../lib/ui/Chip.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import { isSideways } from "../lib/wheel.js";
 
 interface Props {
-	tabs: TabInfo[];
+	tabs: readonly TabInfo[];
+	groups: readonly TabGroup[];
 	activeTabId: string;
 	onactivate: (tabId: string) => void;
 	onclose: (tabId: string, force: boolean) => void;
 	onnew: () => void;
 	oncontextmenu: (tabId: string, event: MouseEvent) => void;
 	onauxclose: (tabId: string) => void;
-	onreorder: (newTabs: TabInfo[]) => void;
+	/** Asks for the strip as a move of a tab or a group leaves it. */
+	onarrange: (strip: TabStrip<TabInfo>) => void;
+	/** Asks to fold an open group to its chip, or to open a folded one. */
+	onfold: (groupId: string) => void;
 }
 
 let {
 	tabs,
+	groups,
 	activeTabId,
 	onactivate,
 	onclose,
 	onnew,
 	oncontextmenu,
 	onauxclose,
-	onreorder,
+	onarrange,
+	onfold,
 }: Props = $props();
 
 const connections = machineConnections();
+
+const strip: TabStrip<TabInfo> = $derived({ tabs, groups });
+
+/** One place in the strip: a tab, or the chip at the head of a group. `last`
+ *  marks the place that ends its group's run, where the group's band ends. */
+type Slot =
+	| { kind: "chip"; key: string; group: TabGroup; last: boolean }
+	| {
+			kind: "tab";
+			key: string;
+			tab: TabInfo;
+			group: TabGroup | undefined;
+			last: boolean;
+	  };
+
+const slots: Slot[] = $derived.by(() => {
+	const tabsById = new Map(tabs.map((tab) => [tab.id, tab]));
+	const groupsById = new Map(groups.map((group) => [group.id, group]));
+	const items = stripItems(strip);
+	const slotOf = (item: (typeof items)[number]): Slot | null => {
+		if (item.kind === "chip") {
+			const group = groupsById.get(item.id);
+			if (group === undefined) return null;
+
+			return { kind: "chip", key: chipKey(group.id), group, last: false };
+		}
+		const tab = tabsById.get(item.id);
+		if (tab === undefined) return null;
+
+		const group = groupOf(groups, tab.id);
+		return { kind: "tab", key: tab.id, tab, group, last: false };
+	};
+	const placed = items.map(slotOf).filter((slot) => slot !== null);
+	return placed.map((slot, index) => {
+		const next = placed[index + 1];
+		const nextGroup = next?.kind === "tab" ? next.group : undefined;
+		const last = slot.group !== undefined && nextGroup?.id !== slot.group.id;
+		return { ...slot, last };
+	});
+});
+
+/** The key the strip observes a chip by, beside its tabs' ids. */
+function chipKey(groupId: string): string {
+	return `chip:${groupId}`;
+}
+
+function chipName(group: TabGroup): string {
+	const count = group.members.length;
+	const name = group.name || "Unnamed group";
+	return `${name}, ${count} ${count === 1 ? "tab" : "tabs"}`;
+}
 
 /** The glyph's color while its machine cannot be reached. A connected
  *  machine's glyph keeps the qualifier's muted color, so only a tab that needs
@@ -198,24 +262,24 @@ $effect(() => {
 		// fraction of a pixel whole.
 		{ root: tabBarEl, rootMargin: "0px 1px", threshold: [0, 1] },
 	);
-	for (const tab of tabs) {
-		const item = tabBarEl.querySelector(`[data-tab-id="${tab.id}"]`);
+	for (const slot of slots) {
+		const item = tabBarEl.querySelector(`[data-shown="${slot.key}"]`);
 		if (!item) continue;
 
-		ids.set(item, tab.id);
+		ids.set(item, slot.key);
 		observer.observe(item);
 	}
 
 	return () => observer.disconnect();
 });
 
-function isWhole(tab: TabInfo | undefined): boolean {
-	return tab === undefined || (shown[tab.id] ?? "whole") === "whole";
+function isWhole(slot: Slot | undefined): boolean {
+	return slot === undefined || (shown[slot.key] ?? "whole") === "whole";
 }
 
 const fades = $derived({
-	start: !isWhole(tabs[0]),
-	end: !isWhole(tabs.at(-1)),
+	start: !isWhole(slots[0]),
+	end: !isWhole(slots.at(-1)),
 });
 
 function scrollSideways(e: WheelEvent) {
@@ -229,7 +293,7 @@ function scrollSideways(e: WheelEvent) {
 let focusedInStrip: HTMLElement | null = null;
 
 $effect.pre(() => {
-	void tabs;
+	void slots;
 	const focused = document.activeElement;
 	focusedInStrip =
 		focused instanceof HTMLElement && tabBarEl?.contains(focused)
@@ -241,7 +305,7 @@ $effect.pre(() => {
 let movedByKey: string | null = null;
 
 $effect(() => {
-	void tabs;
+	void slots;
 	if (focusedInStrip?.isConnected && document.activeElement === document.body)
 		focusedInStrip.focus({ preventScroll: true });
 
@@ -250,7 +314,7 @@ $effect(() => {
 	if (moved) reveal(moved);
 });
 
-const canReorder = $derived(tabs.length > 1);
+const canReorder = $derived(slots.length > 1);
 
 $effect(() => {
 	if (!tabBarEl || !canReorder) return;
@@ -269,18 +333,21 @@ $effect(() => {
 				ghostClass: "tab-ghost",
 				chosenClass: "tab-chosen",
 				dragClass: "tab-drag",
-				draggable: ".tab-item",
+				draggable: ".strip-slot",
 				scroll: true,
 				scrollSensitivity: 50,
 				onEnd: (e) => {
-					if (
-						e.oldIndex == null ||
-						e.newIndex == null ||
-						e.oldIndex === e.newIndex
-					)
-						return;
+					const moved = placeOf(e.item);
+					const previous = neighbourOf(e.item, "previousElementSibling");
+					const next = neighbourOf(e.item, "nextElementSibling");
+					putBack(e);
+					if (moved === null || e.oldIndex === e.newIndex) return;
 
-					onreorder(moveTabTo(tabs, e.oldIndex, e.newIndex));
+					onarrange(
+						moved.kind === "chip"
+							? dropGroup(strip, moved.id, previous, next)
+							: dropTab(strip, moved.id, previous, next),
+					);
 				},
 			});
 		})
@@ -296,6 +363,37 @@ $effect(() => {
 		sortable?.destroy();
 	};
 });
+
+function placeOf(element: Element): StripItem | null {
+	if (!(element instanceof HTMLElement)) return null;
+
+	const { kind, id } = element.dataset;
+	if (id === undefined || (kind !== "tab" && kind !== "chip")) return null;
+	return { kind, id };
+}
+
+/** The place beside a dropped one, passing over anything in the strip that is
+ *  not a place, such as the copy SortableJS drags. */
+function neighbourOf(
+	element: Element,
+	side: "previousElementSibling" | "nextElementSibling",
+): StripItem | null {
+	for (let at = element[side]; at !== null; at = at[side]) {
+		const place = placeOf(at);
+		if (place !== null) return place;
+	}
+	return null;
+}
+
+/** SortableJS moves the dropped element itself. Putting it back leaves the
+ *  strip's order to the arrangement the drop asks for, even when that
+ *  arrangement is the one the strip already had. */
+function putBack({ from, item, oldIndex }: Sortable.SortableEvent) {
+	if (oldIndex === undefined) return;
+
+	const rest = [...from.children].filter((child) => child !== item);
+	from.insertBefore(item, rest[oldIndex] ?? null);
+}
 
 const MOVE_CHORDS = new Map<string, TabStep>([
 	["Meta+Shift+ArrowLeft", -1],
@@ -314,10 +412,10 @@ function activateOrMoveOnKey(e: KeyboardEvent, tabId: string) {
 	if (step === undefined) return;
 
 	e.preventDefault();
-	if (!canMoveTab(tabs, tabId, step)) return;
+	if (!canMoveTab(strip, tabId, step)) return;
 
 	movedByKey = tabId;
-	onreorder(moveTab(tabs, tabId, step));
+	onarrange(moveTab(strip, tabId, step));
 }
 
 function activateOnPrimary(e: MouseEvent, tabId: string) {
@@ -370,94 +468,136 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		bind:this={tabBarEl}
 		onwheel={scrollSideways}
 	>
-		{#each tabs as tab (tab.id)}
-			{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
-			{@const machine = tab.repoPath && machineOf(tab.repoPath)}
-			{@const stands = machine
-				? (connections?.standingOf(machine) ?? null)
-				: null}
-			{@const path = tab.repoPath
-				? (resolvedPaths[tab.repoPath] ?? tab.repoPath)
-				: tab.repoName || "New Tab"}
-			{@const title = stands ? `${path}\n${stands.says} ${stands.next}` : path}
-			{@const named = parent
-				? `${tab.repoName}, ${tab.repoPath}`
-				: machine
-					? tab.repoName
-					: undefined}
+		{#each slots as slot (slot.key)}
 			<div
-				class="tab-item"
-				class:qualified={!!parent || !!machine}
-				class:active={tab.id === activeTabId}
+				class="strip-slot"
+				class:grouped={slot.group !== undefined}
+				class:head={slot.kind === "chip"}
+				class:last={slot.last}
+				class:qualified={slot.kind === "tab" &&
+					!!slot.tab.repoPath &&
+					(parentLabels.has(slot.tab.repoPath) ||
+						!!machineOf(slot.tab.repoPath))}
+				style:--lane={slot.group
+					? `var(--lane-${slot.group.color})`
+					: undefined}
 				role="presentation"
-				data-tab-id={tab.id}
-				{title}
+				data-kind={slot.kind}
+				data-id={slot.kind === "chip" ? slot.group.id : slot.tab.id}
 			>
-				<Tab
-					variant="framed"
-					aria-label={named && stands ? `${named}, ${stands.says}` : named}
-					selected={tab.id === activeTabId}
-					{title}
-					onmousedown={(e) => activateOnPrimary(e, tab.id)}
-					onkeydown={(e) => activateOrMoveOnKey(e, tab.id)}
-					oncontextmenu={(e) => openMenu(e, tab.id)}
-					onauxclick={(e) => closeOnMiddle(e, tab.id)}
-				>
-					<span class="tab-label flex-1 min-w-0 flex items-baseline gap-1">
-						<span class="tab-text cut"
-							>{machine && tab.repoPath
-								? folderName(tab.repoPath)
-								: tab.repoName || "New Tab"}</span
-						>{#if machine}
-							{" "}<span
-								class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
+				{#if slot.kind === "chip"}
+					{@const group = slot.group}
+					<Chip
+						tone="lane"
+						aria-label={chipName(group)}
+						aria-expanded={!group.folded}
+						data-shown={slot.key}
+						onclick={() => onfold(group.id)}
+						>{#if group.name}
+							<span>{group.name}</span>
+						{/if}{#if group.folded || !group.name}
+							<span class="font-regular text-text-muted"
+								>{group.members.length}</span
 							>
-								{#if stands?.tone === "busy"}
-									<StatusDot tone="busy" />
-								{:else}
+						{/if}</Chip
+					>
+				{:else}
+					{@const tab = slot.tab}
+					{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
+					{@const machine = tab.repoPath && machineOf(tab.repoPath)}
+					{@const stands = machine
+						? (connections?.standingOf(machine) ?? null)
+						: null}
+					{@const path = tab.repoPath
+						? (resolvedPaths[tab.repoPath] ?? tab.repoPath)
+						: tab.repoName || "New Tab"}
+					{@const title = stands
+						? `${path}\n${stands.says} ${stands.next}`
+						: path}
+					{@const named = parent
+						? `${tab.repoName}, ${tab.repoPath}`
+						: machine
+							? tab.repoName
+							: undefined}
+					<div
+						class="tab-item"
+						class:qualified={!!parent || !!machine}
+						class:active={tab.id === activeTabId}
+						role="presentation"
+						data-tab-id={tab.id}
+						data-shown={tab.id}
+						{title}
+					>
+						<Tab
+							variant="framed"
+							aria-label={named && stands ? `${named}, ${stands.says}` : named}
+							selected={tab.id === activeTabId}
+							{title}
+							onmousedown={(e) => activateOnPrimary(e, tab.id)}
+							onkeydown={(e) => activateOrMoveOnKey(e, tab.id)}
+							oncontextmenu={(e) => openMenu(e, tab.id)}
+							onauxclick={(e) => closeOnMiddle(e, tab.id)}
+						>
+							<span class="tab-label flex-1 min-w-0 flex items-baseline gap-1">
+								<span class="tab-text cut"
+									>{machine && tab.repoPath
+										? folderName(tab.repoPath)
+										: tab.repoName || "New Tab"}</span
+								>{#if machine}
+									{" "}<span
+										class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
+									>
+										{#if stands?.tone === "busy"}
+											<StatusDot tone="busy" />
+										{:else}
+											<span
+												class={[
+													"inline-flex",
+													stands && GLYPH_TONES[stands.tone],
+												]}
+												><Monitor size={12} aria-hidden="true" /></span
+											>
+										{/if}{machine}
+									</span>
+								{/if}
+								{#if parent}
 									<span
-										class={["inline-flex", stands && GLYPH_TONES[stands.tone]]}
-										><Monitor size={12} aria-hidden="true" /></span
+										class="tab-parent inline-flex text-small font-regular text-text-muted"
 									>
-								{/if}{machine}
+										<span>{parent.ancestor}</span
+										><span class="tab-text cut">{parent.tail}</span>
+									</span>
+								{/if}
 							</span>
-						{/if}
-						{#if parent}
-							<span
-								class="tab-parent inline-flex text-small font-regular text-text-muted"
-							>
-								<span>{parent.ancestor}</span
-								><span class="tab-text cut">{parent.tail}</span>
-							</span>
-						{/if}
-					</span>
-					{#snippet trailing()}
-						<span class="tab-slot">
-							{#if tab.dirty}
-								<span class="dirty-dot"></span>
-							{/if}
-							{#if shown[tab.id] !== "cut"}
-								<span class="tab-close inline-flex">
-									<Button
-										icon
-										size="xs"
-										variant="ghost"
-										aria-label="Close tab"
-										onmousedown={(e) => pressClose(e, tab.id)}
-										oncontextmenu={(e) => openMenu(e, tab.id)}
-										onauxclick={(e) => closeOnMiddle(e, tab.id)}
-										onclick={(e) => {
-											e.stopPropagation();
-											onclose(tab.id, e.shiftKey);
-										}}
-									>
-										<X size={12} />
-									</Button>
+							{#snippet trailing()}
+								<span class="tab-slot">
+									{#if tab.dirty}
+										<span class="dirty-dot"></span>
+									{/if}
+									{#if shown[tab.id] !== "cut"}
+										<span class="tab-close inline-flex">
+											<Button
+												icon
+												size="xs"
+												variant="ghost"
+												aria-label="Close tab"
+												onmousedown={(e) => pressClose(e, tab.id)}
+												oncontextmenu={(e) => openMenu(e, tab.id)}
+												onauxclick={(e) => closeOnMiddle(e, tab.id)}
+												onclick={(e) => {
+													e.stopPropagation();
+													onclose(tab.id, e.shiftKey);
+												}}
+											>
+												<X size={12} />
+											</Button>
+										</span>
+									{/if}
 								</span>
-							{/if}
-						</span>
-					{/snippet}
-				</Tab>
+							{/snippet}
+						</Tab>
+					</div>
+				{/if}
 			</div>
 		{/each}
 	</div>
@@ -471,12 +611,13 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 </div>
 
 <style>
+/* The strip leaves the space between its places to each place's own padding,
+   so a group's color runs unbroken behind its chip and its tabs. */
 .tab-bar {
 	display: flex;
 	align-items: center;
-	gap: var(--space-1);
 	height: 100%;
-	padding: 0 var(--space-1);
+	padding: 0 calc(var(--space-1) / 2);
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
@@ -507,11 +648,38 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
    floor is the tab of a five-letter name such as "trunk": about 30px of name
    in the callout step, beside the 32px the framed Tab gives its padding, gap
    and close. A shorter name is padded up to it. */
+.strip-slot {
+	display: flex;
+	align-items: center;
+	flex: 1 1 0;
+	min-width: calc(31 * var(--u) / 2 + var(--space-1));
+	max-width: max-content;
+	padding: calc(var(--u) / 2) calc(var(--space-1) / 2);
+}
+
+.strip-slot:is(.qualified, .head) {
+	flex: none;
+}
+
+.strip-slot.grouped {
+	background: color-mix(in oklch, var(--lane) 12%, transparent);
+}
+
+.strip-slot.head {
+	padding-inline-start: var(--space-1);
+	border-start-start-radius: var(--radius);
+	border-end-start-radius: var(--radius);
+}
+
+.strip-slot.last {
+	border-start-end-radius: var(--radius);
+	border-end-end-radius: var(--radius);
+}
+
 .tab-item {
 	display: grid;
-	flex: 1 1 0;
-	min-width: calc(31 * var(--u) / 2);
-	max-width: max-content;
+	flex: 1 1 auto;
+	min-width: 0;
 	height: var(--control-h);
 	border-radius: var(--radius);
 	font-size: var(--text-callout);
@@ -530,10 +698,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	min-width: 0;
 	overflow: clip;
 	text-overflow: ellipsis;
-}
-
-.tab-item.qualified {
-	flex: none;
 }
 
 .tab-item.qualified .tab-label {
@@ -608,8 +772,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	opacity: 0.4;
 }
 
-.tab-item:global(.tab-chosen),
-.tab-item:global(.tab-chosen):hover {
+.strip-slot:global(.tab-chosen) > .tab-item,
+.strip-slot:global(.tab-chosen) > .tab-item:hover {
 	background: var(--color-selected-row);
 }
 

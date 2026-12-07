@@ -403,6 +403,9 @@ export function dropGroup<T extends Identified>(
 ): TabStrip<T> {
 	const group = strip.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return strip;
+	if (previous?.kind === "tab" && group.members.includes(previous.id)) {
+		return strip;
+	}
 
 	const block = strip.tabs.filter(({ id }) => group.members.includes(id));
 	const rest = strip.tabs.filter(({ id }) => !group.members.includes(id));

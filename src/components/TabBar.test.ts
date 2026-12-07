@@ -92,7 +92,9 @@ describe("TabBar", () => {
 		onnew: vi.fn(),
 		oncontextmenu: vi.fn(),
 		onauxclose: vi.fn(),
-		onreorder: vi.fn(),
+		groups: [],
+		onarrange: vi.fn(),
+		onfold: vi.fn(),
 	};
 
 	it("renders tab names", () => {
@@ -790,7 +792,7 @@ describe("TabBar", () => {
 					...defaultProps,
 					tabs: strip,
 					onactivate: (id) => activated.push(id),
-					onreorder: (order) =>
+					onarrange: ({ tabs: order }) =>
 						orders.push(order.map(({ repoName }) => repoName ?? "")),
 				},
 			});
@@ -891,7 +893,7 @@ describe("TabBar", () => {
 				props: {
 					...defaultProps,
 					tabs: strip,
-					onreorder: (order) => moves.push(order),
+					onarrange: ({ tabs: order }) => moves.push([...order]),
 				},
 			});
 			const tab = screen.getByRole("tab", { name: "other" });

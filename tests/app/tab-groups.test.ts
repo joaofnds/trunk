@@ -1,0 +1,253 @@
+import { fireEvent, screen } from "@testing-library/svelte";
+import { afterEach, describe, expect, it } from "vitest";
+import type { TabGroup } from "../../src/lib/tab-groups.js";
+import { openContextMenu } from "./drivers/dom.js";
+import type { AppDriver } from "./drivers/index.js";
+import { remount, setup, teardown } from "./harness/index.js";
+
+const work: TabGroup = {
+	id: "work",
+	name: "work",
+	color: 2,
+	folded: false,
+	members: ["second", "third"],
+};
+
+/** Restores saved tabs named for their ids, and the groups saved with them. */
+async function restore(
+	names: string[],
+	groups: readonly TabGroup[] = [],
+	active = names[0],
+) {
+	const app = await setup();
+	await app.settled();
+	await app.seedPref(
+		"open_tabs",
+		names.map((repoName) => ({
+			id: repoName.toLowerCase(),
+			repoPath: null,
+			repoName,
+		})),
+	);
+	await app.seedPref("tab_groups", { groups });
+	await app.seedPref("active_tab_id", active.toLowerCase());
+	await remount();
+	await app.settled();
+	return app;
+}
+
+async function relaunch(app: AppDriver) {
+	await app.settled();
+	await remount();
+	await app.settled();
+}
+
+/** The strip's tabs and chips as it draws them, a chip by its name. */
+function strip(): string[] {
+	const list = screen.getByRole("tablist", { name: "Repository tabs" });
+	return [
+		...list.querySelectorAll<HTMLElement>(
+			'[role="tab"], button[aria-expanded]',
+		),
+	].map((item) =>
+		item.role === "tab"
+			? (item.textContent?.trim() ?? "")
+			: `[${item.getAttribute("aria-label")}]`,
+	);
+}
+
+function selectedTab(): string | undefined {
+	return screen.getByRole("tab", { selected: true }).textContent?.trim();
+}
+
+function chip(name: string): HTMLElement {
+	return screen.getByRole("button", { name: new RegExp(`^${name},`) });
+}
+
+async function openTabMenu(app: AppDriver, name: string) {
+	await openContextMenu(
+		screen.getByRole("tab", { name }),
+		app.contextMenu,
+		`the ${name} tab`,
+	);
+}
+
+describe("tab groups", () => {
+	afterEach(teardown);
+
+	describe("from a tab's menu", () => {
+		it("puts the tab under a new chip on Add to New Group", async () => {
+			const app = await restore(["First", "Second", "Third"]);
+
+			await openTabMenu(app, "Second");
+			app.contextMenu.choose("Add to New Group");
+			await app.settled();
+
+			expect(strip()).toEqual([
+				"First",
+				"[Unnamed group, 1 tab]",
+				"Second",
+				"Third",
+			]);
+		});
+
+		it("offers each open group but the tab's own", async () => {
+			const play = { ...work, id: "play", name: "play", members: ["fourth"] };
+			const app = await restore(
+				["First", "Second", "Third", "Fourth"],
+				[work, play],
+			);
+
+			await openTabMenu(app, "Second");
+
+			expect(
+				app.contextMenu
+					.items()
+					.map(({ label }) => label)
+					.filter((label) => label.startsWith("Add to")),
+			).toEqual(["Add to New Group", 'Add to Group "play"']);
+		});
+
+		it("moves the tab to the end of the group it is added to", async () => {
+			const app = await restore(["First", "Second", "Third", "Fourth"], [work]);
+
+			await openTabMenu(app, "First");
+			app.contextMenu.choose('Add to Group "work"');
+			await app.settled();
+
+			expect(strip()).toEqual([
+				"[work, 3 tabs]",
+				"Second",
+				"Third",
+				"First",
+				"Fourth",
+			]);
+		});
+
+		it.each([
+			{ gesture: "Move Left", name: "Second" },
+			{ gesture: "Move Right", name: "Third" },
+		])(
+			"takes the $name tab out of its group in place on $gesture",
+			async ({ gesture, name }) => {
+				const app = await restore(["First", "Second", "Third"], [work]);
+
+				await openTabMenu(app, name);
+				app.contextMenu.choose(gesture);
+				await app.settled();
+
+				expect(strip()).toEqual(
+					name === "Second"
+						? ["First", "Second", "[work, 1 tab]", "Third"]
+						: ["First", "[work, 1 tab]", "Second", "Third"],
+				);
+			},
+		);
+	});
+
+	describe("folding", () => {
+		it("keeps every folded tab's repository open", async () => {
+			const app = await restore(["First", "Second", "Third"], [work]);
+
+			await fireEvent.click(chip("work"));
+			await app.settled();
+
+			expect({
+				strip: strip(),
+				closed: app.invokes().filter(({ cmd }) => cmd === "close_repo"),
+			}).toEqual({ strip: ["First", "[work, 2 tabs]"], closed: [] });
+		});
+
+		it("selects the nearest tab to the right outside the folded group", async () => {
+			const app = await restore(
+				["First", "Second", "Third", "Fourth"],
+				[work],
+				"Second",
+			);
+
+			await fireEvent.click(chip("work"));
+			await app.settled();
+
+			expect(selectedTab()).toBe("Fourth");
+		});
+
+		it("selects the nearest tab to the left when none is to the right", async () => {
+			const app = await restore(["First", "Second", "Third"], [work], "Third");
+
+			await fireEvent.click(chip("work"));
+			await app.settled();
+
+			expect(selectedTab()).toBe("First");
+		});
+
+		it("opens a new tab when every tab is folded away", async () => {
+			const all = { ...work, members: ["first", "second"] };
+			const app = await restore(["First", "Second"], [all]);
+
+			await fireEvent.click(chip("work"));
+			await app.settled();
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["[work, 2 tabs]", "New Tab"],
+				selected: "New Tab",
+			});
+		});
+
+		it("unfolds the group of a tab the keys select", async () => {
+			const folded = { ...work, folded: true };
+			const app = await restore(["First", "Second", "Third"], [folded]);
+
+			await fireEvent.keyDown(window, { key: "2", metaKey: true });
+			await app.settled();
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["First", "[work, 2 tabs]", "Second", "Third"],
+				selected: "Second",
+			});
+		});
+	});
+
+	it("removes the group whose last tab closes", async () => {
+		const lone = { ...work, members: ["second"] };
+		const app = await restore(["First", "Second", "Third"], [lone], "Second");
+
+		await fireEvent.keyDown(window, { key: "w", metaKey: true });
+		await app.settled();
+
+		expect(strip()).toEqual(["First", "Third"]);
+	});
+
+	describe("across a relaunch", () => {
+		it("brings back each group's name, color, fold and tabs", async () => {
+			const folded = { ...work, folded: true };
+			const app = await restore(["First", "Second", "Third"], [folded]);
+
+			await relaunch(app);
+
+			expect({
+				strip: strip(),
+				saved: await app.readPref("tab_groups"),
+			}).toEqual({
+				strip: ["First", "[work, 2 tabs]"],
+				saved: { groups: [folded] },
+			});
+		});
+
+		it("keeps a group made from the tab menu", async () => {
+			const app = await restore(["First", "Second"]);
+			await openTabMenu(app, "Second");
+			app.contextMenu.choose("Add to New Group");
+
+			await relaunch(app);
+
+			expect(strip()).toEqual(["First", "[Unnamed group, 1 tab]", "Second"]);
+		});
+
+		it("gathers a group whose tabs were saved apart, without the ones gone", async () => {
+			const scattered = { ...work, members: ["first", "gone", "third"] };
+			await restore(["First", "Second", "Third"], [scattered]);
+
+			expect(strip()).toEqual(["[work, 2 tabs]", "First", "Third", "Second"]);
+		});
+	});
+});
