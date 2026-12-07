@@ -33,8 +33,9 @@ describe("a try at connecting again that goes on for longer than goes unsaid", (
 		);
 
 		expect(said).toEqual({
-			says: "Not connected to delta. Reconnecting…",
+			says: "Not connected to delta.",
 			reason: null,
+			next: "Trunk tries again by itself.",
 			offers: ["Retry"],
 		});
 		expect(pending).toBe(

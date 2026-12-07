@@ -29,15 +29,27 @@ import { ToolbarDriver } from "./toolbar.js";
 const TOAST = '.toast-stack [role="status"]';
 const FAILED_OPEN = '[role="alert"]';
 const OPENING = '[data-testid="welcome-screen"] [role="status"]';
-const NOT_CONNECTED = 'header section[aria-label^="Connection to "]';
+const NOT_CONNECTED = 'section[aria-label^="Connection to "]';
 
-/** What the window's top bar says of the machine the shown repository is on,
- *  while that machine cannot be reached. */
+/** What the band over the shown repository says of the machine it is on, while
+ *  that machine cannot be reached. */
 export interface NotConnected {
 	says: string;
 	/** Why the last try at connecting failed, when one was made. */
 	reason: string | null;
+	/** What Trunk does next. */
+	next: string | null;
 	offers: string[];
+}
+
+/** The connection band of the repository the window shows. Every tab keeps its
+ *  repository mounted, and an inactive tab's is inert. */
+function shownBand(): HTMLElement | null {
+	return (
+		[...document.querySelectorAll<HTMLElement>(NOT_CONNECTED)].find(
+			(band) => band.closest("[inert]") === null,
+		) ?? null
+	);
 }
 
 export interface Fakes {
@@ -237,17 +249,20 @@ export class AppDriver {
 	/** What the tab says about a machine it is not connected to, or null while
 	 *  it says nothing. */
 	notConnected(): NotConnected | null {
-		const band = document.querySelector<HTMLElement>(NOT_CONNECTED);
-		if (!band) return null;
+		const band = shownBand();
+		const says =
+			band?.querySelector('[role="status"]')?.textContent?.trim() ?? "";
+		if (!band || says === "") return null;
 
-		const [says, reason] = [...band.querySelectorAll('[role="status"] p')].map(
+		const lines = [...band.querySelectorAll("p")].map(
 			(line) => line.textContent?.trim() ?? "",
 		);
+		const [reason, next] = lines.length > 1 ? lines : [null, lines[0]];
 		const offers = [...band.querySelectorAll("button")].map(
 			(button) => button.textContent?.trim() ?? "",
 		);
 
-		return { says, reason: reason ?? null, offers };
+		return { says, reason: reason ?? null, next: next ?? null, offers };
 	}
 
 	/** Takes delta off the network: the link to it dies and it refuses every
@@ -397,11 +412,9 @@ export class AppDriver {
 		const retry = await waitFor(
 			"the Retry button",
 			() =>
-				[
-					...document.querySelectorAll<HTMLButtonElement>(
-						`${NOT_CONNECTED} button`,
-					),
-				].find((button) => button.textContent?.trim() === "Retry") ?? null,
+				[...(shownBand()?.querySelectorAll("button") ?? [])].find(
+					(button) => button.textContent?.trim() === "Retry",
+				) ?? null,
 		);
 
 		retry.click();

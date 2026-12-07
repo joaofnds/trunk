@@ -1,0 +1,153 @@
+import { fireEvent, render, screen } from "@testing-library/svelte";
+import { flushSync } from "svelte";
+import { describe, expect, it } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import {
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+} from "../lib/machine-connections.svelte.js";
+import MachineBand from "./MachineBand.svelte";
+
+const ON_DELTA = "tailnet://delta/home/me/atlas";
+
+/** The band of a repository at `repoPath`, in a window whose every try at
+ *  reaching a machine never ends. */
+function band(repoPath = ON_DELTA) {
+	const scheduler = new FakeScheduler();
+	const tries: string[] = [];
+	const connections = new MachineConnections(scheduler, (machine) => {
+		tries.push(machine);
+		return new Promise(() => {});
+	});
+	render(MachineBand, {
+		props: { repoPath },
+		context: new Map<symbol, unknown>([[MACHINE_CONNECTIONS, connections]]),
+	});
+	function loseDelta(reason: string | null, needsAChange = false) {
+		connections.heard({
+			machine: "delta",
+			connected: false,
+			reason,
+			needs_a_change: needsAChange,
+		});
+		flushSync();
+	}
+
+	return { scheduler, tries, loseDelta };
+}
+
+function region(): HTMLElement | null {
+	return screen.queryByRole("region", { name: "Connection to delta" });
+}
+
+function dot(): Element | null | undefined {
+	return region()?.querySelector('[aria-hidden="true"]');
+}
+
+describe("MachineBand", () => {
+	it("says nothing of a repository on this machine", () => {
+		render(MachineBand, { props: { repoPath: "/home/me/atlas" } });
+
+		expect(screen.queryByRole("region")).toBeNull();
+	});
+
+	it("says nothing while delta is connected", () => {
+		band();
+
+		expect(screen.getByRole("status")).toHaveTextContent("");
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
+	describe("while delta may answer a later try", () => {
+		it("says it is not connected, why, and that Trunk tries again by itself", () => {
+			const { loseDelta } = band();
+
+			loseDelta("it could not be reached");
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Not connected to delta.",
+			);
+			expect(region()).toHaveTextContent(
+				"It could not be reached. Trunk tries again by itself.",
+			);
+			expect(dot()).toHaveClass("bg-warning");
+		});
+
+		it("says Trunk tries again by itself when it heard no reason", () => {
+			const { loseDelta } = band();
+
+			loseDelta(null);
+
+			expect(region()?.querySelector("p")).toHaveTextContent(
+				/^Trunk tries again by itself\.$/,
+			);
+		});
+
+		it("tries delta at once when Retry is pressed", async () => {
+			const { tries, loseDelta } = band();
+			loseDelta("it could not be reached");
+
+			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+			expect(tries).toEqual(["delta"]);
+		});
+	});
+
+	it("says delta needs a change first when no later try alone mends it", () => {
+		const { loseDelta } = band();
+
+		loseDelta("Trunk is not serving there", true);
+
+		expect(region()).toHaveTextContent(
+			"Trunk is not serving there. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
+		);
+		expect(dot()).toHaveClass("bg-danger");
+		expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+	});
+
+	describe("while a try asked for is under way", () => {
+		it("says it is connecting, over why the last try failed", async () => {
+			const { loseDelta } = band();
+			loseDelta("it could not be reached");
+
+			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Connecting to delta…",
+			);
+			expect(region()?.querySelector("svg")).toHaveClass("animate-spin");
+			expect(region()).toHaveTextContent(
+				"It could not be reached. Trunk tries again by itself.",
+			);
+		});
+
+		it("holds Retry busy where it was, so the keys stay on it", async () => {
+			const { loseDelta } = band();
+			loseDelta("it could not be reached");
+			const retry = screen.getByRole("button", { name: "Retry" });
+			retry.focus();
+
+			await fireEvent.click(retry);
+
+			expect(retry).toHaveAttribute("aria-busy", "true");
+			expect(retry).toHaveFocus();
+		});
+	});
+
+	it("says nothing of a try Trunk makes by itself", async () => {
+		const { scheduler, tries, loseDelta } = band();
+		loseDelta("it could not be reached");
+
+		scheduler.advanceBy(1000);
+		await Promise.resolve();
+		flushSync();
+
+		expect(tries).toEqual(["delta"]);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Not connected to delta.",
+		);
+		expect(screen.getByRole("button", { name: "Retry" })).not.toHaveAttribute(
+			"aria-busy",
+		);
+	});
+});

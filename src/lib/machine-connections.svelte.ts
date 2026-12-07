@@ -25,7 +25,9 @@ export interface NotConnected {
 	/** The last try failed for something only a change on either machine, or
 	 *  in Tailscale, mends. The tries go on all the same. */
 	readonly needsAChange: boolean;
-	/** A try at reaching it is under way. */
+	/** A try the user asked for is under way. The tries made by themselves go
+	 *  unsaid, since one is made every few seconds at most and saying each would
+	 *  have what shows the machine flicker. */
 	readonly trying: boolean;
 }
 
@@ -73,7 +75,8 @@ interface Tries {
 export class MachineConnections {
 	readonly #lost = new SvelteMap<string, Lost>();
 	readonly #tries = new Map<string, Tries>();
-	readonly #beingTried = new SvelteSet<string>();
+	readonly #beingTried = new Set<string>();
+	readonly #asked = new SvelteSet<string>();
 	readonly #scheduler: Scheduler;
 	readonly #reconnect: (machine: string) => Promise<void>;
 
@@ -91,7 +94,7 @@ export class MachineConnections {
 		const lost = this.#lost.get(machine);
 		if (!lost) return null;
 
-		return { ...lost, trying: this.#beingTried.has(machine) };
+		return { ...lost, trying: this.#asked.has(machine) };
 	}
 
 	heard(link: MachineLink): void {
@@ -115,6 +118,7 @@ export class MachineConnections {
 		if (this.#beingTried.has(machine)) return;
 
 		this.#cancel(tries);
+		this.#asked.add(machine);
 		this.#try(machine);
 	}
 
@@ -184,7 +188,10 @@ export class MachineConnections {
 			.catch(() => {
 				if (this.#lost.has(machine)) this.#tryLater(machine);
 			})
-			.finally(() => this.#beingTried.delete(machine));
+			.finally(() => {
+				this.#beingTried.delete(machine);
+				this.#asked.delete(machine);
+			});
 	}
 }
 

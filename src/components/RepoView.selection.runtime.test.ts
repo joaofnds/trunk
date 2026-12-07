@@ -1238,9 +1238,9 @@ describe("RepoView commit selection", () => {
 				await drainReplies();
 
 				expect(commitRow("second")).toHaveAttribute("aria-selected", "true");
-				expect(screen.getByRole("status")).toHaveTextContent(
-					"Commit second opens once delta answers.",
-				);
+				expect(
+					screen.getByText("Commit second opens once delta answers."),
+				).toHaveAttribute("role", "status");
 				expect(toasts.items).toEqual([]);
 			});
 

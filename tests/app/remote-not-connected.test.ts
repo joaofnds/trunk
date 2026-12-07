@@ -23,8 +23,9 @@ describe("a repository on a machine that stops answering", () => {
 		await expect(
 			app.elapseUntil("what the tab says of delta", () => app.notConnected()),
 		).resolves.toEqual({
-			says: "Not connected to delta. Reconnecting…",
-			reason: "it could not be reached",
+			says: "Not connected to delta.",
+			reason: "It could not be reached.",
+			next: "Trunk tries again by itself.",
 			offers: ["Retry"],
 		});
 		expect(app.repo.commitRows()).toEqual(["Second", "First"]);

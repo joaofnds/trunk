@@ -301,9 +301,12 @@ for (const surface of ["bg", "surface", "surface-raised", "hover", "selected-row
 	checkSurfaces(`matched space on ${surface}`, `var(--color-${surface})`, [], [t("var(--color-accent-strong)", 45)], 3);
 }
 
-section("MachineBand (a machine that is not connected, the warning banner tint over --color-bg)");
-check("the sentence", "var(--color-text)", "var(--color-bg)", { layers: ["var(--color-banner-warning-bg)"] });
-check("why it is not connected", "var(--color-text-muted)", "var(--color-bg)", { layers: ["var(--color-banner-warning-bg)"] });
+section("MachineBand (a machine that is not connected, a StatusLine over the repository pane's --color-bg)");
+check("the sentence", "var(--color-text)", "var(--color-bg)");
+check("why it is not connected, and what Trunk does next", "var(--color-text-muted)", "var(--color-bg)");
+check("attention dot, retrying by itself", "var(--color-warning)", "var(--color-bg)", { target: 3 });
+check("fault dot, needs a change", "var(--color-danger)", "var(--color-bg)", { target: 3 });
+check("spinner, a try asked for", "var(--color-accent)", "var(--color-bg)", { target: 3 });
 
 section("Chip (lineage pills and branch chips, on --color-surface, the merge banner and the staging header)");
 check("accent chip label", "var(--color-accent-strong)", "var(--color-surface)", { layers: ["var(--color-chip-accent-bg)"] });

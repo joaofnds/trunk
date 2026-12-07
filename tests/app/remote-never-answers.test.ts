@@ -22,8 +22,9 @@ describe("a repository on a machine that goes silent", () => {
 		await app.connectingTakesTooLong();
 
 		await expect(app.saysWhyNotConnected()).resolves.toEqual({
-			says: "Not connected to delta. Reconnecting…",
-			reason: "it did not answer in time",
+			says: "Not connected to delta.",
+			reason: "It did not answer in time.",
+			next: "Trunk tries again by itself.",
 			offers: ["Retry"],
 		});
 		expect(app.repo.commitRows()).toEqual(["Second", "First"]);

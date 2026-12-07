@@ -74,17 +74,17 @@ describe("MachineConnections", () => {
 		expect(connections.notConnected("delta")?.needsAChange).toBe(true);
 	});
 
-	it("says a try is under way while one is being made", async () => {
-		const { connections, advance, loseDelta } = fixture("never end");
+	it("says a try is under way while one asked for is being made", () => {
+		const { connections, loseDelta } = fixture("never end");
 		loseDelta();
 
-		await advance(1000);
+		connections.retry("delta");
 
 		expect(connections.notConnected("delta")?.trying).toBe(true);
 	});
 
-	it("says no try is under way once the one being made has failed", async () => {
-		const { connections, advance, loseDelta } = fixture();
+	it("says nothing of a try it makes by itself, which the band would flicker with", async () => {
+		const { connections, advance, loseDelta } = fixture("never end");
 		loseDelta();
 
 		await advance(1000);
@@ -92,8 +92,18 @@ describe("MachineConnections", () => {
 		expect(connections.notConnected("delta")?.trying).toBe(false);
 	});
 
-	it("tells what reads it when a try starts", async () => {
-		const { connections, advance, loseDelta } = fixture("never end");
+	it("says no try is under way once the one asked for has failed", async () => {
+		const { connections, advance, loseDelta } = fixture();
+		loseDelta();
+
+		connections.retry("delta");
+		await advance(0);
+
+		expect(connections.notConnected("delta")?.trying).toBe(false);
+	});
+
+	it("tells what reads it when a try starts", () => {
+		const { connections, loseDelta } = fixture("never end");
 		loseDelta();
 		let trying: boolean | undefined;
 		const stop = $effect.root(() => {
@@ -103,7 +113,7 @@ describe("MachineConnections", () => {
 		});
 		flushSync();
 
-		await advance(1000);
+		connections.retry("delta");
 		flushSync();
 
 		expect(trying).toBe(true);
