@@ -1294,7 +1294,7 @@ mod tests {
 
     #[test]
     fn a_machine_a_change_must_mend_is_told_as_one() {
-        let failure = reach::unreached("Trunk is not serving there");
+        let failure = reach::needing_a_change("Trunk is not serving there");
 
         let told = serde_json::to_value(Notice::not_connected("delta", Some(&failure))).unwrap();
 

@@ -122,7 +122,7 @@ impl Tailscale {
             biased;
             () = expired => return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "Tailscale on this machine did not answer in time",
+                Passing("Tailscale on this machine did not answer in time"),
             )),
             output = asked => output,
         }
@@ -161,6 +161,12 @@ impl Status {
             printed.this_machine,
             printed.tailnet,
         ) else {
+            if STARTING.contains(&printed.backend_state.as_str()) {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotConnected,
+                    Passing("Tailscale on this machine is still starting"),
+                ));
+            }
             return Err(unasked("Tailscale is not connected on this machine"));
         };
 
@@ -194,10 +200,41 @@ impl Status {
     }
 }
 
+/// The states Tailscale passes through on its way to `Running` with no one
+/// acting, as `ipn.State` names them in `ipn/backend.go`.
+const STARTING: [&str; 2] = ["NoState", "Starting"];
+
 /// The capability a tailnet gives a machine that may have HTTPS certificates, which
 /// `tailscale serve` checks for itself (`enableFeatureInteractive` in
 /// `cmd/tailscale/cli/serve_legacy.go`).
 const HTTPS: &str = "https";
+
+/// Whether `failure`, from `status`, may pass with no change made anywhere.
+///
+/// It may when the client did not answer in time or Tailscale is still starting.
+/// Any other failure stays until something changes on this machine or in
+/// Tailscale.
+#[must_use]
+pub fn may_pass(failure: &io::Error) -> bool {
+    let Some(inner) = failure.get_ref() else {
+        return false;
+    };
+
+    inner.is::<Passing>()
+}
+
+/// A failure to learn this machine's status, in words a user is shown, that may
+/// pass by itself.
+#[derive(Debug)]
+struct Passing(&'static str);
+
+impl std::fmt::Display for Passing {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.0)
+    }
+}
+
+impl std::error::Error for Passing {}
 
 /// A failure to learn this machine's status, in words a user is shown.
 fn unasked(why: &str) -> io::Error {
@@ -404,6 +441,70 @@ mod tests {
             failure.to_string(),
             "Tailscale is not connected on this machine"
         );
+    }
+
+    macro_rules! state_may_pass {
+        ($($name:ident: $state:expr => $passes:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let mut printed =
+                        status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
+                    printed["BackendState"] = json!($state);
+
+                    let failure = read(&printed).unwrap_err();
+
+                    assert_eq!(may_pass(&failure), $passes);
+                }
+            )*
+        };
+    }
+
+    state_may_pass! {
+        tailscale_with_no_state_yet_may_pass: "NoState" => true;
+        tailscale_starting_may_pass: "Starting" => true;
+        tailscale_stopped_needs_a_change: "Stopped" => false;
+        tailscale_signed_out_needs_a_change: "NeedsLogin" => false;
+        tailscale_waiting_for_an_admin_needs_a_change: "NeedsMachineAuth" => false;
+        tailscale_in_use_by_another_account_needs_a_change: "InUseOtherUser" => false;
+    }
+
+    #[test]
+    fn tailscale_still_starting_says_so() {
+        let mut printed = status(&json!({ "UserID": 7, "DNSName": "delta.tail1234.ts.net." }));
+        printed["BackendState"] = json!("Starting");
+
+        let failure = read(&printed).unwrap_err();
+
+        assert_eq!(
+            failure.to_string(),
+            "Tailscale on this machine is still starting"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_client_that_does_not_answer_in_time_may_pass() {
+        let client = Tailscale {
+            program: "/usr/bin/true".into(),
+        };
+
+        let failure = client
+            .status_before(std::future::ready(()))
+            .await
+            .unwrap_err();
+
+        assert!(may_pass(&failure), "{failure}");
+    }
+
+    #[tokio::test]
+    async fn a_client_that_fails_needs_a_change() {
+        let failing = Tailscale {
+            program: "/usr/bin/false".into(),
+        };
+
+        let failure = failing.status().await.unwrap_err();
+
+        assert!(!may_pass(&failure));
     }
 
     #[tokio::test]

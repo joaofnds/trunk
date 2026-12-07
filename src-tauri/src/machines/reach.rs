@@ -239,34 +239,34 @@ async fn dial(
     machine: &str,
 ) -> io::Result<Socket> {
     if !is_a_machine_name(machine) {
-        return Err(unreached("it is no name a machine can have"));
+        return Err(needing_a_change("it is no name a machine can have"));
     }
     let status = tailscale.status().await.map_err(|failure| {
-        if failure.kind() == io::ErrorKind::TimedOut {
+        if crate::tailscale::may_pass(&failure) {
             failure
         } else {
-            unreached(&failure.to_string())
+            needing_a_change(&failure.to_string())
         }
     })?;
     let name = format!("{machine}.{}", status.suffix);
     if name.eq_ignore_ascii_case(&status.name) {
-        return Err(unreached(
+        return Err(needing_a_change(
             "it is this machine, whose repositories open here without the tailnet",
         ));
     }
     match status.is_own(machine) {
         Some(true) => {}
         Some(false) if status.login.is_none() => {
-            return Err(unreached(
+            return Err(needing_a_change(
                 "this machine is tagged in Tailscale, so no machine is its own",
             ));
         }
         Some(false) => {
-            return Err(unreached(
+            return Err(needing_a_change(
                 "it is not signed in to Tailscale with this machine's login",
             ));
         }
-        None => return Err(unreached("the tailnet has no machine by that name")),
+        None => return Err(needing_a_change("the tailnet has no machine by that name")),
     }
 
     #[cfg(feature = "test-util")]
@@ -284,7 +284,7 @@ async fn dial(
 /// certificate is one `trusted` trusts.
 async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Result<Socket> {
     let server = ServerName::try_from(name.to_owned())
-        .map_err(|_| unreached(&format!("{name} is no name a machine can have")))?;
+        .map_err(|_| needing_a_change(&format!("{name} is no name a machine can have")))?;
     let tls = TlsConnector::from(Arc::new(trusted))
         .connect(server, tcp)
         .await
@@ -294,7 +294,7 @@ async fn upgrade(tcp: TcpStream, name: &str, trusted: ClientConfig) -> io::Resul
                 .and_then(|inner| inner.downcast_ref::<rustls::Error>())
                 .is_some_and(|tls| matches!(tls, rustls::Error::InvalidCertificate(_)));
             if untrusted {
-                unreached("it answered with a certificate this machine does not trust")
+                needing_a_change("it answered with a certificate this machine does not trust")
             } else {
                 could_not_be_reached()
             }
@@ -344,13 +344,15 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
     };
 
     match response.status().as_u16() {
-        403 => unreached("it lets in only devices signed in to Tailscale with its own login"),
-        502 => unreached("Trunk is not serving there"),
-        429 => {
-            unreached("Trunk there serves as many windows as it can at once, so close one of them")
+        403 => {
+            needing_a_change("it lets in only devices signed in to Tailscale with its own login")
         }
-        503 => unreached("Tailscale there did not say who may come in, or Trunk there is stopping"),
-        status => unreached(&format!("it answered {status} where Trunk was expected")),
+        502 => needing_a_change("Trunk is not serving there"),
+        429 => needing_a_change(
+            "Trunk there serves as many windows as it can at once, so close one of them",
+        ),
+        503 => passing("Tailscale there did not say who may come in, or Trunk there is stopping"),
+        status => passing(&format!("it answered {status} where Trunk was expected")),
     }
 }
 
@@ -378,14 +380,20 @@ impl std::fmt::Display for NeedsAChange {
 
 impl std::error::Error for NeedsAChange {}
 
-/// A failure to reach a machine that a later try may not meet.
+/// A failure to reach a machine that a later try may mend.
 fn could_not_be_reached() -> io::Error {
-    io::Error::new(io::ErrorKind::NotConnected, "it could not be reached")
+    passing("it could not be reached")
+}
+
+/// A failure to reach a machine, in words a user is shown, that a later try may
+/// mend.
+fn passing(why: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, why)
 }
 
 /// A failure to reach a machine, in words a user is shown, that a later try alone
 /// does not mend.
-pub(super) fn unreached(why: &str) -> io::Error {
+pub(super) fn needing_a_change(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::NotConnected, NeedsAChange(why.into()))
 }
 
@@ -578,18 +586,30 @@ mod tests {
         assert!(!needs_a_change(&failure));
     }
 
-    #[test]
-    fn a_machine_that_answers_where_trunk_cannot_be_reached_needs_a_change_first() {
-        for status in [403, 429, 502, 503, 404] {
-            let response = tungstenite::http::Response::builder()
-                .status(status)
-                .body(None)
-                .unwrap();
+    macro_rules! answered_needing_a_change {
+        ($($name:ident: $status:expr => $needs:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let response = tungstenite::http::Response::builder()
+                        .status($status)
+                        .body(None)
+                        .unwrap();
 
-            let failure = refused(&tungstenite::Error::Http(Box::new(response)));
+                    let failure = refused(&tungstenite::Error::Http(Box::new(response)));
 
-            assert!(needs_a_change(&failure), "{status}");
-        }
+                    assert_eq!(needs_a_change(&failure), $needs);
+                }
+            )*
+        };
+    }
+
+    answered_needing_a_change! {
+        a_machine_that_lets_only_its_owner_in_needs_a_change_first: 403 => true;
+        a_machine_serving_as_many_windows_as_it_can_needs_a_change_first: 429 => true;
+        a_machine_with_nothing_behind_its_serve_mapping_needs_a_change_first: 502 => true;
+        a_machine_whose_trunk_may_be_stopping_may_be_reached_by_trying_again: 503 => false;
+        a_machine_that_answers_as_trunk_does_not_may_be_reached_by_trying_again: 404 => false;
     }
 
     /// Why the stream to `machine` failed, in words, through a Tailscale client that
@@ -667,6 +687,16 @@ mod tests {
             reached_through(&signed_in(7, &[]), "nowhere"),
             "the tailnet has no machine by that name"
         );
+    }
+
+    #[test]
+    fn tailscale_still_starting_on_this_machine_may_be_reached_by_trying_again() {
+        let mut starting = signed_in(7, &[]);
+        starting["BackendState"] = serde_json::json!("Starting");
+
+        let failure = failed_through(&starting, "delta");
+
+        assert!(!needs_a_change(&failure), "{failure}");
     }
 
     #[test]

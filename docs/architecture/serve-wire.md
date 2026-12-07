@@ -389,7 +389,8 @@ A Trunk that finds no Tailscale client reaches no machine and fails the command 
   `this machine is tagged in Tailscale, so no machine is its own`, before anything is
   dialed;
 - what kept this machine's Tailscale client from saying where the tailnet is, such as
-  `Tailscale is not connected on this machine` or
+  `Tailscale is not connected on this machine`,
+  `Tailscale on this machine is still starting` or
   `Tailscale on this machine failed: ` followed by what the client printed on its error
   output, or how it exited when it printed nothing;
 - `it could not be reached`, when no connection or TLS handshake was made with Serve on
@@ -559,10 +560,15 @@ When the try makes no connection, the machine is not connected. The viewing side
 failed, in the words `machine_unreachable` gives a first command, listed above.
 `needs_a_change` is true when a later try alone does not mend that failure, because
 something has to change first on this machine, in Tailscale, or on the machine itself:
-Tailscale is not connected here, the name is no machine this one may dial, Serve there
-refused the WebSocket, or its certificate is not trusted. A machine that could not be
-reached, a Tailscale client slow to answer, and a server that never answered may answer a
-later try, so they leave it false, as every other notice does. From then on a
+Tailscale is not connected here or its client fails, the name is no machine this one may
+dial, Serve there refused the WebSocket with a `403`, `429` or `502`, or its certificate
+is not trusted. A machine that could not be reached, a Tailscale client slow to answer or
+still starting (`NoState` or `Starting`), a `503` or any status not listed above, and a
+server that never answered may answer a later try, so they leave it false, as every other
+notice does. A `503` is among them although some of its causes last, such as a Mac that
+stopped sharing because more than one account counts, since the same answer also means a
+listener ending to restart after an update, and the band calls for a change only where
+it is sure one is needed. From then on a
 repository command for that machine is rejected with
 `machine_not_connected` where it is made, so it waits for no connection, and so is the
 command whose own try found the machine not connected. The two commands that close a
