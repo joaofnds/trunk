@@ -607,6 +607,16 @@ stage for instance, whose connection ended before the machine answered. The mach
 or may not have made it, so Trunk neither calls it failed nor sends it again, and says so
 over the repository until the user dismisses it.
 
+**Machine group**: the tab group Trunk makes for a machine's repositories when the first
+one opens, named after the machine. The user's arrangement wins over it: a tab moved out
+stays out, and ungrouping it stops Trunk making one for that machine (João, 2026-12-07).
+
+## Tabs (TRUNK-552, 2026-12-07, being built)
+
+**Tab group**: tabs gathered in the tab bar under one name and color. A group is open,
+folded to its chip (its tabs stay open, only hidden), or closed and kept until the user
+forgets it, so all its repositories reopen together. Not a Git concept (João, 2026-12-07).
+
 ## Remote operations
 
 **Push recovery prompt** — the persistent in-app surface Trunk shows when a push fails
