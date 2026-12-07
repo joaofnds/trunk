@@ -1164,10 +1164,13 @@ async function restoreTabs() {
 				dirty: false,
 			};
 		});
-		const strip = repair({ tabs: restoredTabs, groups: session.groups });
-		repositories.restore(strip.tabs);
-		tabs = [...strip.tabs];
-		tabGroups = strip.groups;
+		const restoredStrip = repair({
+			tabs: restoredTabs,
+			groups: session.groups,
+		});
+		repositories.restore(restoredStrip.tabs);
+		tabs = [...restoredStrip.tabs];
+		tabGroups = restoredStrip.groups;
 		initialActiveId =
 			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
 		activeTabId = initialActiveId ?? "";

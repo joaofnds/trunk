@@ -153,7 +153,8 @@ function moveAfter<T extends Identified>(
 	if (moved === undefined) return tabs;
 
 	const rest = tabs.filter(({ id }) => id !== tabId);
-	const anchor = rest.findIndex(({ id }) => id === anchorId);
+	const anchor = indexOf(rest, anchorId);
+
 	return [...rest.slice(0, anchor + 1), moved, ...rest.slice(anchor + 1)];
 }
 
@@ -177,10 +178,11 @@ export function activeAfterFold<T extends Identified>(
 			.filter((group) => group.folded || group.id === groupId)
 			.flatMap(({ members }) => members),
 	);
-	const index = strip.tabs.findIndex(({ id }) => id === activeId);
+	const index = indexOf(strip.tabs, activeId);
 	const right = strip.tabs.slice(index + 1);
 	const left = strip.tabs.slice(0, index).reverse();
 	const next = [...right, ...left].find(({ id }) => !hidden.has(id));
+
 	return next?.id ?? null;
 }
 
@@ -202,7 +204,7 @@ export function activeAfterClose<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
 ): string | null {
-	const index = strip.tabs.findIndex(({ id }) => id === tabId);
+	const index = indexOf(strip.tabs, tabId);
 	const rest = strip.tabs.filter(({ id }) => id !== tabId);
 	if (index === -1 || rest.length === 0) return null;
 
@@ -246,7 +248,7 @@ export function canMoveTab<T extends Identified>(
 	tabId: string,
 	step: TabStep,
 ): boolean {
-	const index = strip.tabs.findIndex(({ id }) => id === tabId);
+	const index = indexOf(strip.tabs, tabId);
 	if (index === -1) return false;
 	if (groupOf(strip.groups, tabId) !== undefined) return true;
 
@@ -261,7 +263,7 @@ export function moveTab<T extends Identified>(
 ): TabStrip<T> {
 	if (!canMoveTab(strip, tabId, step)) return strip;
 
-	const index = strip.tabs.findIndex(({ id }) => id === tabId);
+	const index = indexOf(strip.tabs, tabId);
 	const neighbor = strip.tabs[index + step];
 	const own = groupOf(strip.groups, tabId);
 	const target =
@@ -316,7 +318,8 @@ function moveBefore<T extends Identified>(
 	if (moved === undefined) return tabs;
 
 	const rest = tabs.filter(({ id }) => id !== tabId);
-	const anchor = rest.findIndex(({ id }) => id === anchorId);
+	const anchor = indexOf(rest, anchorId);
+
 	return [...rest.slice(0, anchor), moved, ...rest.slice(anchor)];
 }
 
@@ -348,6 +351,7 @@ export function repair<T extends Identified>(strip: TabStrip<T>): TabStrip<T> {
 				.map(({ id }) => id),
 		}))
 		.filter(({ members }) => members.length > 0);
+
 	return { tabs, groups };
 }
 
@@ -370,6 +374,7 @@ export function stripItems<T extends Identified>(
 		if (group.members[0] === id) items.push({ kind: "chip", id: group.id });
 		if (!group.folded) items.push({ kind: "tab", id });
 	}
+
 	return items;
 }
 
@@ -406,6 +411,7 @@ export function dropTab<T extends Identified>(
 				: group,
 		)
 		.filter(({ members }) => members.length > 0);
+
 	return { tabs, groups: regrouped };
 }
 
@@ -456,6 +462,7 @@ export function dropGroup<T extends Identified>(
 	const block = strip.tabs.filter(({ id }) => group.members.includes(id));
 	const rest = strip.tabs.filter(({ id }) => !group.members.includes(id));
 	const at = groupLanding(rest, strip.groups, previous, next);
+
 	return {
 		tabs: [...rest.slice(0, at), ...block, ...rest.slice(at)],
 		groups: strip.groups,
@@ -479,6 +486,7 @@ function groupLanding<T extends Identified>(
 		(previous.kind === "chip" ||
 			(next?.kind === "tab" && other.members.includes(next.id)));
 	const anchor = inside ? lastMember(other) : previous.id;
+
 	return indexOf(rest, anchor) + 1;
 }
 

@@ -75,16 +75,16 @@ const connections = machineConnections();
 
 const strip: TabStrip<TabInfo> = $derived({ tabs, groups });
 
-/** One place in the strip: a tab, or the chip at the head of a group. `last`
+/** One place in the strip: a tab, or the chip at the head of a group. `endsRun`
  *  marks the place that ends its group's run, where the group's band ends. */
 type Slot =
-	| { kind: "chip"; key: string; group: TabGroup; last: boolean }
+	| { kind: "chip"; key: string; group: TabGroup; endsRun: boolean }
 	| {
 			kind: "tab";
 			key: string;
 			tab: TabInfo;
 			group: TabGroup | undefined;
-			last: boolean;
+			endsRun: boolean;
 	  };
 
 const slots: Slot[] = $derived.by(() => {
@@ -96,20 +96,21 @@ const slots: Slot[] = $derived.by(() => {
 			const group = groupsById.get(item.id);
 			if (group === undefined) return null;
 
-			return { kind: "chip", key: chipKey(group.id), group, last: false };
+			return { kind: "chip", key: chipKey(group.id), group, endsRun: false };
 		}
 		const tab = tabsById.get(item.id);
 		if (tab === undefined) return null;
 
 		const group = groupOf(groups, tab.id);
-		return { kind: "tab", key: tab.id, tab, group, last: false };
+		return { kind: "tab", key: tab.id, tab, group, endsRun: false };
 	};
 	const placed = items.map(slotOf).filter((slot) => slot !== null);
 	return placed.map((slot, index) => {
 		const next = placed[index + 1];
 		const nextGroup = next?.kind === "tab" ? next.group : undefined;
-		const last = slot.group !== undefined && nextGroup?.id !== slot.group.id;
-		return { ...slot, last };
+		const endsRun = slot.group !== undefined && nextGroup?.id !== slot.group.id;
+
+		return { ...slot, endsRun };
 	});
 });
 
@@ -167,6 +168,7 @@ let editorEl: HTMLDivElement | undefined = $state();
 function chipName(group: TabGroup): string {
 	const count = group.members.length;
 	const name = groupName(group) || "Unnamed group";
+
 	return `${name}, ${count} ${count === 1 ? "tab" : "tabs"}`;
 }
 
@@ -230,18 +232,18 @@ function compactAncestor(name: string, peers: string[]): string {
 // The first different ancestor identifies the checkout. A leading slash
 // distinguishes /services/api from /work/services/api at the root.
 const parentLabels = $derived.by(() => {
-	const groups = new Map<string, Map<string, string[]>>();
+	const byName = new Map<string, Map<string, string[]>>();
 	for (const { repoName, repoPath } of tabs) {
 		if (!repoPath) continue;
-		let paths = groups.get(repoName);
+		let paths = byName.get(repoName);
 		if (!paths) {
 			paths = new Map();
-			groups.set(repoName, paths);
+			byName.set(repoName, paths);
 		}
 		paths.set(repoPath, repositoryParts(repoPath).slice(0, -1));
 	}
 	const labels = new Map<string, { ancestor: string; tail: string }>();
-	for (const paths of groups.values()) {
+	for (const paths of byName.values()) {
 		if (paths.size < 2) continue;
 		for (const [path, parents] of paths) {
 			const separator = repositorySeparator(path);
@@ -426,17 +428,14 @@ function placeOf(element: Element): StripItem | null {
 	return { kind, id };
 }
 
-/** The place beside a dropped one, passing over anything in the strip that is
- *  not a place, such as the copy SortableJS drags. */
+/** The place beside a dropped one, or null at either end of the strip. */
 function neighbourOf(
 	element: Element,
 	side: "previousElementSibling" | "nextElementSibling",
 ): StripItem | null {
-	for (let at = element[side]; at !== null; at = at[side]) {
-		const place = placeOf(at);
-		if (place !== null) return place;
-	}
-	return null;
+	const beside = element[side];
+
+	return beside === null ? null : placeOf(beside);
 }
 
 /** SortableJS moves the dropped element itself. Putting it back leaves the
@@ -527,7 +526,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class="strip-slot"
 				class:grouped={slot.group !== undefined}
 				class:head={slot.kind === "chip"}
-				class:last={slot.last}
+				class:ends-run={slot.endsRun}
 				class:qualified={slot.kind === "tab" &&
 					!!slot.tab.repoPath &&
 					(parentLabels.has(slot.tab.repoPath) ||
@@ -733,23 +732,20 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: none;
 }
 
-/* A chip is as wide as what it shows. The floor above is a tab's, and it would
-   leave a short chip, such as an unnamed group's count, adrift in its slot. */
-.strip-slot.head {
-	min-width: 0;
-}
-
 .strip-slot.grouped {
 	background: color-mix(in oklch, var(--lane) 12%, transparent);
 }
 
+/* A chip is as wide as what it shows. The floor above is a tab's, and it would
+   leave a short chip, such as an unnamed group's count, adrift in its slot. */
 .strip-slot.head {
+	min-width: 0;
 	padding-inline-start: var(--space-1);
 	border-start-start-radius: var(--radius);
 	border-end-start-radius: var(--radius);
 }
 
-.strip-slot.last {
+.strip-slot.ends-run {
 	border-start-end-radius: var(--radius);
 	border-end-end-radius: var(--radius);
 }
