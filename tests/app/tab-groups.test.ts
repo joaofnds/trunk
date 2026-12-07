@@ -108,6 +108,28 @@ describe("tab groups", () => {
 			).toEqual(["Add to New Group", 'Add to Group "play"']);
 		});
 
+		it("names a group without a name by its first tab and how many follow", async () => {
+			const unnamed = { ...work, id: "unnamed", name: "" };
+			const blank = { ...work, id: "blank", name: "   ", members: ["fourth"] };
+			const app = await restore(
+				["First", "Second", "Third", "Fourth"],
+				[unnamed, blank],
+			);
+
+			await openTabMenu(app, "First");
+
+			expect(
+				app.contextMenu
+					.items()
+					.map(({ label }) => label)
+					.filter((label) => label.startsWith("Add to")),
+			).toEqual([
+				"Add to New Group",
+				'Add to Group "Second" and 1 Other Tab',
+				'Add to Group "Fourth"',
+			]);
+		});
+
 		it("moves the tab to the end of the group it is added to", async () => {
 			const app = await restore(["First", "Second", "Third", "Fourth"], [work]);
 
@@ -183,6 +205,18 @@ describe("tab groups", () => {
 			await app.settled();
 
 			expect(strip()).toEqual(["First", "Second", "Third"]);
+		});
+	});
+
+	it("draws a group named only in spaces as unnamed", async () => {
+		await restore(["First", "Second", "Third"], [{ ...work, name: "   " }]);
+
+		expect({
+			strip: strip(),
+			chip: chip("Unnamed group").textContent?.trim(),
+		}).toEqual({
+			strip: ["First", "[Unnamed group, 2 tabs]", "Second", "Third"],
+			chip: "2",
 		});
 	});
 

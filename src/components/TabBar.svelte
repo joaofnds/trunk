@@ -19,6 +19,7 @@ import {
 	canMoveTab,
 	dropGroup,
 	dropTab,
+	groupName,
 	groupOf,
 	moveTab,
 	recolorGroup,
@@ -150,7 +151,7 @@ let editorEl: HTMLDivElement | undefined = $state();
 
 function chipName(group: TabGroup): string {
 	const count = group.members.length;
-	const name = group.name || "Unnamed group";
+	const name = groupName(group) || "Unnamed group";
 	return `${name}, ${count} ${count === 1 ? "tab" : "tabs"}`;
 }
 
@@ -525,6 +526,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			>
 				{#if slot.kind === "chip"}
 					{@const group = slot.group}
+					{@const name = groupName(group)}
 					<Chip
 						tone="lane"
 						aria-label={chipName(group)}
@@ -532,9 +534,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 						data-shown={slot.key}
 						onclick={() => onfold(group.id)}
 						oncontextmenu={(event) => editGroup(event, group.id)}
-						>{#if group.name}
-							<span>{group.name}</span>
-						{/if}{#if group.folded || !group.name}
+						>{#if name}
+							<span>{name}</span>
+						{/if}{#if group.folded || !name}
 							<span class="font-regular text-text-muted"
 								>{group.members.length}</span
 							>

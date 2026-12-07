@@ -86,6 +86,7 @@ import {
 	addToNewGroup,
 	canMoveTab,
 	firstShownBesides,
+	groupName,
 	groupOf,
 	moveTab,
 	repair,
@@ -721,6 +722,20 @@ function arrangeTabs(next: TabStrip<TabInfo>) {
 	persistTabs();
 }
 
+/** A group's name in quotes, or for a group without one, as Chromium titles
+ *  it: its first tab's name and how many tabs follow it. */
+function groupTitle(group: TabGroup): string {
+	const name = groupName(group);
+	if (name) return `"${name}"`;
+
+	const first = tabs.find(({ id }) => id === group.members[0]);
+	const others = group.members.length - 1;
+	const title = `"${first?.repoName ?? ""}"`;
+	if (others === 0) return title;
+
+	return `${title} and ${others} Other ${others === 1 ? "Tab" : "Tabs"}`;
+}
+
 function foldGroup(groupId: string) {
 	if (updateFrozen) return;
 	const next = activeAfterFold(strip, groupId, activeTabId);
@@ -769,7 +784,7 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 			...(await Promise.all(
 				otherGroups.map((group) =>
 					MenuItem.new({
-						text: `Add to Group "${group.name || "Unnamed group"}"`,
+						text: `Add to Group ${groupTitle(group)}`,
 						action: () => arrangeTabs(addToGroup(strip, tabId, group.id)),
 					}),
 				),

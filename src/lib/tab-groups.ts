@@ -19,6 +19,11 @@ export interface TabStrip<T extends Identified> {
 
 const LANE_COLORS: readonly LaneColor[] = [0, 1, 2, 3, 4, 5, 6, 7];
 
+/** The name a group shows, blank when the user gave it none or only spaces. */
+export function groupName(group: TabGroup): string {
+	return group.name.trim();
+}
+
 export function addToNewGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
