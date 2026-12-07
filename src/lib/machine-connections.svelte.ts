@@ -40,6 +40,26 @@ export function notConnectedTo(machine: string): string {
 	return `Not connected to ${machine}.`;
 }
 
+/** How a machine the window cannot reach stands, in the words and the tone
+ *  of the band over its repository and of its tab. */
+export interface Standing {
+	readonly tone: "attention" | "fault" | "busy";
+	/** The sentence: not connected, or connecting while a try asked for runs. */
+	readonly says: string;
+	/** What Trunk does next, and whether it needs the user first. */
+	readonly next: string;
+}
+
+export function standing(machine: string, lost: NotConnected): Standing {
+	return {
+		tone: lost.trying ? "busy" : lost.needsAChange ? "fault" : "attention",
+		says: lost.trying ? `Connecting to ${machine}…` : notConnectedTo(machine),
+		next: lost.needsAChange
+			? `Trunk keeps trying, but this needs a change on ${machine} or in Tailscale first.`
+			: "Trunk tries again by itself.",
+	};
+}
+
 const NO_CONNECTION = new Set(["machine_not_connected", "connection_ended"]);
 
 /** Whether a command was rejected because no connection reaches its machine, or

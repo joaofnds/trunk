@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import {
 	afterEach,
 	beforeEach,
@@ -9,8 +9,13 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
+import {
+	MACHINE_CONNECTIONS,
+	MachineConnections,
+} from "../lib/machine-connections.svelte.js";
 import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import TabBar from "./TabBar.svelte";
@@ -931,9 +936,95 @@ describe("TabBar", () => {
 			render(TabBar, { props: { ...defaultProps, tabs: [remote] } });
 
 			const machine = within(screen.getByRole("tab")).getByText("delta");
-			const glyph = machine.firstChild;
+			const glyph = machine.firstChild?.firstChild;
 			expect(glyph).toHaveClass("lucide-monitor");
 			expect(glyph).toHaveAttribute("aria-hidden", "true");
+		});
+
+		describe("as its connection stands", () => {
+			/** The tab of atlas on delta, in a window whose every try at
+			 *  reaching delta never ends. */
+			function onDelta() {
+				const connections = new MachineConnections(
+					new FakeScheduler(),
+					() => new Promise(() => {}),
+				);
+				render(TabBar, {
+					props: { ...defaultProps, tabs: [remote] },
+					context: new Map<symbol, unknown>([
+						[MACHINE_CONNECTIONS, connections],
+					]),
+				});
+				function loseDelta(needsAChange = false) {
+					connections.heard({
+						machine: "delta",
+						connected: false,
+						reason: "it could not be reached",
+						needs_a_change: needsAChange,
+					});
+					flushSync();
+				}
+
+				return { connections, loseDelta };
+			}
+
+			function item(): HTMLElement {
+				return screen.getByRole("tab").closest(".tab-item") as HTMLElement;
+			}
+
+			function glyph(): Element | null {
+				return within(screen.getByRole("tab")).getByText("delta").firstChild
+					?.firstChild as Element | null;
+			}
+
+			it("leaves the glyph in the machine's muted color while connected", () => {
+				onDelta();
+
+				expect(glyph()).toHaveClass("lucide-monitor");
+				expect(glyph()?.parentElement).not.toHaveClass(
+					"text-warning",
+					"text-danger",
+				);
+			});
+
+			it("paints the glyph yellow, and says so, while Trunk tries again by itself", () => {
+				const { loseDelta } = onDelta();
+
+				loseDelta();
+
+				expect(glyph()).toHaveClass("lucide-monitor");
+				expect(glyph()?.parentElement).toHaveClass("text-warning");
+				expect(screen.getByRole("tab")).toHaveAccessibleName(
+					"atlas on delta, Not connected to delta.",
+				);
+				expect(item().title).toBe(
+					"tailnet://delta/home/me/atlas\nNot connected to delta. Trunk tries again by itself.",
+				);
+			});
+
+			it("paints the glyph red, and says so, while it needs a change first", () => {
+				const { loseDelta } = onDelta();
+
+				loseDelta(true);
+
+				expect(glyph()?.parentElement).toHaveClass("text-danger");
+				expect(item().title).toBe(
+					"tailnet://delta/home/me/atlas\nNot connected to delta. Trunk keeps trying, but this needs a change on delta or in Tailscale first.",
+				);
+			});
+
+			it("turns the spinner in the glyph's place while a try asked for runs", () => {
+				const { connections, loseDelta } = onDelta();
+				loseDelta();
+
+				connections.retry("delta");
+				flushSync();
+
+				expect(glyph()).toHaveClass("lucide-loader-circle", "animate-spin");
+				expect(screen.getByRole("tab")).toHaveAccessibleName(
+					"atlas on delta, Connecting to delta…",
+				);
+			});
 		});
 	});
 });

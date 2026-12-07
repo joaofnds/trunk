@@ -326,6 +326,12 @@ check("tab label under the pointer", "var(--color-text)", "var(--color-surface)"
 check("open tab label", "var(--color-text-strong)", "var(--color-surface-chip)");
 check("dirty dot on a resting tab", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 check("dirty dot on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
+check("yellow machine glyph, retrying by itself on a resting tab", "var(--color-warning)", "var(--color-surface)", { target: 3 });
+check("yellow machine glyph, retrying by itself on the open tab", "var(--color-warning)", "var(--color-surface-chip)", { target: 3 });
+check("red machine glyph, needs a change on a resting tab", "var(--color-danger)", "var(--color-surface)", { target: 3 });
+check("red machine glyph, needs a change on the open tab", "var(--color-danger)", "var(--color-surface-chip)", { target: 3 });
+check("machine glyph's spinner, a try asked for on a resting tab", "var(--color-accent)", "var(--color-surface)", { target: 3 });
+check("machine glyph's spinner, a try asked for on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
 
 // WCAG 1.4.11: a mark that identifies a control or its state stands 3:1 off what
 // touches it. The off track stands 1.4:1 off the group, so the thumb is what
