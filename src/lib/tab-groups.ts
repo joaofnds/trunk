@@ -694,6 +694,8 @@ function closedAfter<T extends Identified>(
 	}
 }
 
+export type TrailingTabDrop = "keep-member" | "join-group" | "outside";
+
 /** Places a dragged tab by the items it was dropped between, never by an
  *  index, since the strip's elements count chips as well as tabs. */
 export function dropTab<T extends Identified>(
@@ -701,6 +703,7 @@ export function dropTab<T extends Identified>(
 	tabId: string,
 	previous: StripItem | null,
 	next: StripItem | null,
+	trailing: TrailingTabDrop = "keep-member",
 ): TabStrip<T> {
 	const moved = strip.tabs.find(({ id }) => id === tabId);
 	if (moved === undefined) return strip;
@@ -716,7 +719,12 @@ export function dropTab<T extends Identified>(
 		members: group.members.filter((id) => id !== tabId),
 	}));
 	const rest = { ...lift(strip, tabId), groups };
-	const target = previous && landingGroup(groups, previous, next, own?.id);
+	const target = groupForTabDrop(
+		strip.groups,
+		tabId,
+		{ previous, next },
+		trailing,
+	);
 	const placed = place(rest, moved, tabLanding(rest, previous));
 
 	const regrouped = groups
@@ -733,12 +741,14 @@ export function dropTab<T extends Identified>(
 	return { ...placed, groups: regrouped };
 }
 
-function landingGroup(
+export function groupForTabDrop(
 	groups: readonly TabGroup[],
-	previous: StripItem,
-	next: StripItem | null,
-	ownId: string | undefined,
+	tabId: string,
+	{ previous, next }: { previous: StripItem | null; next: StripItem | null },
+	trailing: TrailingTabDrop,
 ): TabGroup | undefined {
+	if (previous === null || previous.kind === "closed") return undefined;
+
 	if (previous.kind === "chip") {
 		const group = groups.find(({ id }) => id === previous.id);
 		return group?.folded ? undefined : group;
@@ -748,7 +758,10 @@ function landingGroup(
 	if (group === undefined) return undefined;
 
 	const inside = next?.kind === "tab" && group.members.includes(next.id);
-	return inside || group.id === ownId ? group : undefined;
+	const joinsAtEnd =
+		trailing === "join-group" ||
+		(trailing === "keep-member" && group.members.includes(tabId));
+	return inside || joinsAtEnd ? group : undefined;
 }
 
 /** The item a dropped tab lands right after, null for the strip's start. */

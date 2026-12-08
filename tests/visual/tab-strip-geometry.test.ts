@@ -625,6 +625,243 @@ test.for([
 	},
 );
 
+test.for([
+	{
+		position: "head",
+		sourceId: "outside",
+		member: "first",
+		grabFraction: 0.5,
+		fraction: 0.1,
+		order: ["outside", "first", "second"],
+	},
+	{
+		position: "middle",
+		sourceId: "outside",
+		member: "second",
+		grabFraction: 0.5,
+		fraction: 0.1,
+		order: ["first", "outside", "second"],
+	},
+	{
+		position: "tail",
+		sourceId: "outside",
+		member: "second",
+		grabFraction: 0.1,
+		fraction: 0.9,
+		order: ["first", "second", "outside"],
+	},
+	{
+		position: "tail when approaching from the left",
+		sourceId: RESTORED_TAB_ID,
+		member: "second",
+		grabFraction: 0.5,
+		fraction: 0.9,
+		order: ["first", "second", RESTORED_TAB_ID],
+	},
+])(
+	"extends the group rail under a tab held at the $position",
+	async ({ sourceId, member, grabFraction, fraction, order }, context) => {
+		const members = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, members: ["first", "second"] }],
+				blanks: ["first", "second", "outside", "after"],
+			},
+			context,
+			async (page) => {
+				const strip = page.getByRole("tablist", { name: "Repository tabs" });
+				const source = strip.locator(`[data-id="${sourceId}"]`);
+				const chip = strip.locator('[data-id="work"]');
+				const groupRail = (await chip.evaluate(paintedSlot)).rail;
+				const from = await source.boundingBox();
+				const to = await strip.locator(`[data-id="${member}"]`).boundingBox();
+				if (!from || !to) throw new Error("The tabs must be visible to drag.");
+
+				const grab = from.width * grabFraction;
+				const chipLeft = (await chip.evaluate(extent)).left;
+				const approach =
+					sourceId === RESTORED_TAB_ID ? from.x + grab - chipLeft : 0;
+				await whilePressed(
+					page,
+					from.x + grab,
+					from.y + from.height / 2,
+					async () => {
+						await page.mouse.move(
+							to.x + to.width * fraction + approach,
+							to.y + to.height / 2,
+						);
+						const preview = page.locator(".group-rail-preview");
+						await expect
+							.poll(async () => {
+								const rail = await preview.boundingBox();
+								const spans = await strip
+									.locator(`.grouped, [data-id="${sourceId}"]`)
+									.evaluateAll((slots) =>
+										slots.map((slot) => {
+											const { left, right, bottom } =
+												slot.getBoundingClientRect();
+											return { left, right, bottom };
+										}),
+									);
+								const left = Math.min(...spans.map((span) => span.left));
+								const right = Math.max(...spans.map((span) => span.right));
+								return (
+									rail !== null &&
+									Math.abs(rail.x - left) < 2 &&
+									Math.abs(rail.x + rail.width - right) < 2 &&
+									Math.abs(rail.y + rail.height - spans[0].bottom) < 1
+								);
+							})
+							.toBe(true);
+						expect((await preview.evaluate(paintedSlot)).rail).toBe(groupRail);
+						expect(
+							await strip
+								.locator('.grouped[data-kind="tab"]')
+								.evaluateAll(visibleOrder),
+						).not.toContain(sourceId);
+					},
+				);
+
+				return strip
+					.locator('.grouped[data-kind="tab"]')
+					.evaluateAll(visibleOrder);
+			},
+		);
+
+		expect(members).toEqual(order);
+	},
+);
+
+test("reaches the head of a group with a wide tab dragged across an ungrouped tab", async (context) => {
+	const members = await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, members: ["member"] }],
+			blanks: ["before", "member", "after"],
+		},
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const source = strip.locator(`[data-id="${RESTORED_TAB_ID}"]`);
+			await page.addStyleTag({
+				content: `[data-id="${RESTORED_TAB_ID}"] { min-width: 200px; }`,
+			});
+			const from = await source.boundingBox();
+			if (!from) throw new Error("The tab must be visible to drag.");
+
+			const before = await strip.locator('[data-id="before"]').evaluate(extent);
+			const member = await strip.locator('[data-id="member"]').evaluate(extent);
+			const grabX = from.x + 10;
+			const y = from.y + from.height / 2;
+			await whilePressed(page, grabX, y, async () => {
+				await page.mouse.move(member.left + grabX - before.left, y);
+				await strip.locator(".group-rail-preview").waitFor();
+			});
+
+			return strip
+				.locator('.grouped[data-kind="tab"]')
+				.evaluateAll(visibleOrder);
+		},
+	);
+
+	expect(members).toEqual([RESTORED_TAB_ID, "member"]);
+});
+
+test.for([
+	{
+		gesture: "a tab dragged from the right moves past the group",
+		sourceId: "outside",
+		retreat: (page: Page, x: number, y: number) => page.mouse.move(x, y),
+	},
+	{
+		gesture: "a tab dragged from the left moves past the group",
+		sourceId: RESTORED_TAB_ID,
+		retreat: (page: Page, x: number, y: number) => page.mouse.move(x, y),
+	},
+	{
+		gesture: "Escape cancels the drag",
+		sourceId: "outside",
+		retreat: (page: Page) => page.keyboard.press("Escape"),
+	},
+])(
+	"retracts the group rail when $gesture",
+	async ({ sourceId, retreat }, context) => {
+		const members = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, members: ["member"] }],
+				blanks: ["member", "outside", "after"],
+			},
+			context,
+			async (page) => {
+				const strip = page.getByRole("tablist", { name: "Repository tabs" });
+				const from = await strip
+					.locator(`[data-id="${sourceId}"]`)
+					.boundingBox();
+				const member = await strip.locator('[data-id="member"]').boundingBox();
+				const chip = await strip.locator('[data-id="work"]').evaluate(extent);
+				if (!from || !member)
+					throw new Error("The tabs must be visible to drag.");
+
+				const approach =
+					sourceId === RESTORED_TAB_ID
+						? from.x + from.width / 2 - chip.left
+						: 0;
+				const edge = member.x + member.width + approach;
+				await whilePressed(
+					page,
+					from.x + from.width / 2,
+					from.y + from.height / 2,
+					async () => {
+						const y = from.y + from.height / 2;
+						await page.mouse.move(edge - member.width * 0.1, y);
+						const preview = page.locator(".group-rail-preview");
+						await preview.waitFor();
+						await retreat(page, edge + 18, y);
+						await preview.waitFor({ state: "detached" });
+					},
+				);
+
+				return strip
+					.locator('.grouped[data-kind="tab"]')
+					.evaluateAll(visibleOrder);
+			},
+		);
+
+		expect(members).toEqual(["member"]);
+	},
+);
+
+test("keeps a group member in place after a small drag at the trailing edge", async (context) => {
+	const members = await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, members: ["first", "last"] }],
+			blanks: ["first", "last", "after"],
+		},
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const source = strip.locator('[data-id="last"]');
+			const from = await source.boundingBox();
+			if (!from) throw new Error("The tab must be visible to drag.");
+
+			const x = from.x + from.width / 2;
+			const y = from.y + from.height / 2;
+			await whilePressed(page, x, y, async () => {
+				await page.mouse.move(x + 6, y);
+				await page.locator(".group-rail-preview").waitFor();
+			});
+
+			return strip
+				.locator('.grouped[data-kind="tab"]')
+				.evaluateAll(visibleOrder);
+		},
+	);
+
+	expect(members).toEqual(["first", "last"]);
+});
+
 test("cancels a group drag on Escape and accepts the next click", async (context) => {
 	const group = { ...work, folded: true, members: ["member"] };
 
