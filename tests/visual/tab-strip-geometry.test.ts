@@ -31,6 +31,11 @@ function extent(slot: Element) {
 	return { top, bottom, left, right };
 }
 
+function paintedSlot(slot: Element) {
+	const { left, right } = slot.getBoundingClientRect();
+	return { left, right, fill: getComputedStyle(slot).backgroundColor };
+}
+
 function wholeInStrip(item: Element) {
 	const strip = item.closest('[role="tablist"]')?.getBoundingClientRect();
 	const rect = item.getBoundingClientRect();
@@ -110,6 +115,86 @@ test("keeps the selected tab in view when a group before it expands", async (con
 
 	expect(result).toEqual({ expanded: "true", selected: "true", visible: true });
 });
+
+test("expands a group to the right of its chip after dragging it in place", async (context) => {
+	const group = { ...work, folded: true, members: ["member"] };
+
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group], blanks: ["outside", "member"] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			const bounds = await chip.boundingBox();
+			if (!bounds) throw new Error("The group chip must be visible to drag.");
+			const x = bounds.x + bounds.width / 2;
+			const y = bounds.y + bounds.height / 2;
+
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			try {
+				await page.mouse.move(x + 8, y);
+				await strip.locator(".sortable-fallback").waitFor({ state: "visible" });
+				await page.mouse.move(x, y);
+			} finally {
+				await page.mouse.up();
+			}
+			await chip.click();
+
+			const header = await strip
+				.locator(".strip-slot.head")
+				.evaluate(paintedSlot);
+			const member = await strip
+				.locator('[data-id="member"]')
+				.evaluate(paintedSlot);
+			return {
+				gap: member.left - header.right,
+				continuousFill:
+					header.fill === member.fill && header.fill !== "rgba(0, 0, 0, 0)",
+			};
+		},
+	);
+
+	expect(result.gap).toBeCloseTo(0, 0);
+	expect(result.continuousFill).toBe(true);
+});
+
+test.for([
+	{ action: "expands", folded: true },
+	{ action: "collapses", folded: false },
+])(
+	"$action a group when the mouse moves slightly during a click",
+	async ({ folded }, context) => {
+		const group = { ...work, folded, members: ["member"] };
+
+		const expanded = await harness.inspectTabStrip(
+			REPO,
+			{ groups: [group], blanks: ["member"] },
+			context,
+			async (page) => {
+				const chip = page.getByRole("button", { name: /^work,/ });
+				const bounds = await chip.boundingBox();
+				if (!bounds)
+					throw new Error("The group chip must be visible to click.");
+				const x = bounds.x + bounds.width / 2;
+				const y = bounds.y + bounds.height / 2;
+
+				await page.mouse.move(x, y);
+				await page.mouse.down();
+				try {
+					await page.mouse.move(x + 4, y);
+				} finally {
+					await page.mouse.up();
+				}
+
+				return chip.getAttribute("aria-expanded");
+			},
+		);
+
+		expect(expanded).toBe(String(folded));
+	},
+);
 
 test("keeps the selected tab and the group editor in place while renaming", async (context) => {
 	const leading = Array.from({ length: 20 }, (_, index) => `tab-${index}`);
@@ -310,4 +395,31 @@ test("deepens a group chip's tint under the pointer", async (context) => {
 	);
 
 	expect(tints.hovered).not.toBe(tints.rest);
+});
+
+test("uses the group color for the selected tab's outline", async (context) => {
+	const group = { ...work, color: 1 } satisfies TabGroup;
+
+	const { labelColor, selectedOutline } = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			const selected = strip.getByRole("tab", { selected: true });
+			return {
+				labelColor: await chip.evaluate(
+					(element) => getComputedStyle(element).color,
+				),
+				selectedOutline: await selected.evaluate((element) => {
+					const tab = element.closest(".tab-item");
+					if (!tab) throw new Error("The selected tab must have a frame.");
+					return getComputedStyle(tab).boxShadow;
+				}),
+			};
+		},
+	);
+
+	expect(selectedOutline).toContain(labelColor);
 });

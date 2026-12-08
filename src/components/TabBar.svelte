@@ -537,6 +537,7 @@ $effect(() => {
 				animation: 150,
 				direction: "horizontal",
 				forceFallback: true,
+				fallbackTolerance: 5,
 				ghostClass: "tab-ghost",
 				chosenClass: "tab-chosen",
 				dragClass: "tab-drag",
@@ -546,10 +547,16 @@ $effect(() => {
 				scrollSensitivity: 50,
 				onEnd: (e) => {
 					const moved = placeOf(e.item);
+					if (moved === null || e.item.parentNode !== e.from) return;
+
+					const key = moved.kind === "tab" ? moved.id : chipKey(moved.id);
+					const index = slots.findIndex((slot) => slot.key === key);
+					if (index < 0) return;
+
 					const previous = neighbourOf(e.item, "previousElementSibling");
 					const next = neighbourOf(e.item, "nextElementSibling");
-					putBack(e);
-					if (moved === null || e.oldIndex === e.newIndex) return;
+					putBack(e.from, e.item, index);
+					if (index === e.newIndex) return;
 
 					onarrange(
 						moved.kind === "chip"
@@ -591,14 +598,14 @@ function neighbourOf(
 	return beside === null ? null : placeOf(beside);
 }
 
-/** SortableJS moves the dropped element itself. Putting it back leaves the
- *  strip's order to the arrangement the drop asks for, even when that
- *  arrangement is the one the strip already had. */
-function putBack({ from, item, oldIndex }: Sortable.SortableEvent) {
-	if (oldIndex === undefined) return;
-
+/** Restore the slot before Svelte reconciles the drop. Inserting right after
+ *  the preceding slot keeps the last slot inside Svelte's insertion anchor. */
+function putBack(from: HTMLElement, item: HTMLElement, index: number) {
 	const rest = [...from.children].filter((child) => child !== item);
-	from.insertBefore(item, rest[oldIndex] ?? null);
+	const preceding = rest[index - 1];
+	const before = preceding ? preceding.nextSibling : (rest[0] ?? item);
+	if (before !== item && before !== item.nextSibling)
+		from.insertBefore(item, before);
 }
 
 const MOVE_CHORDS = new Map<string, TabStep>([
@@ -1026,8 +1033,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .grouped .tab-item.active {
 	background: color-mix(in oklch, var(--lane) 8%, var(--color-surface-chip));
-	box-shadow: inset 0 0 0 1px
-		color-mix(in oklch, var(--lane) 75%, var(--color-surface-chip));
+	box-shadow: inset 0 0 0 1px var(--lane);
 }
 
 .dirty-dot {

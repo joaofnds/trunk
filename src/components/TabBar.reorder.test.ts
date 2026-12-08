@@ -74,43 +74,52 @@ function slotOrder(): (string | undefined)[] {
 	);
 }
 
-/** Moves a place in the strip before another, or to the end, as SortableJS
- *  leaves the page when a drag ends, and hands SortableJS's end event to the
- *  strip. Its indexes count every place, the chips included. */
+/** Replays SortableJS's events around moving a slot. Its indexes count every
+ *  place, the chips included. */
+function beginDrag(instance: Sortable, item: HTMLElement) {
+	const list = tabList();
+	const places = () => [...list.children];
+	const oldIndex = places().indexOf(item);
+	const dragEvent = (
+		type: "choose" | "end",
+		newIndex?: number,
+	): SortableEvent =>
+		Object.assign(
+			Object.defineProperty(new Event(type), "target", {
+				value: list,
+				writable: true,
+			}),
+			{
+				target: list,
+				from: list,
+				to: list,
+				item,
+				clone: item,
+				items: [],
+				oldIndex,
+				newIndex,
+				oldDraggableIndex: oldIndex,
+				newDraggableIndex: newIndex,
+				pullMode: undefined,
+				oldIndicies: [],
+				newIndicies: [],
+				swapItem: null,
+			},
+		);
+
+	instance.option("onChoose")?.(dragEvent("choose"));
+	return (before?: HTMLElement | null) => {
+		if (before !== undefined) list.insertBefore(item, before);
+		instance.option("onEnd")?.(dragEvent("end", places().indexOf(item)));
+	};
+}
+
 function drop(
 	instance: Sortable,
 	item: HTMLElement,
 	before: HTMLElement | null,
 ) {
-	const list = tabList();
-	const places = () => [...list.children];
-	const oldIndex = places().indexOf(item);
-	list.insertBefore(item, before);
-	const newIndex = places().indexOf(item);
-
-	const event: SortableEvent = Object.assign(
-		Object.defineProperty(new Event("end"), "target", {
-			value: item,
-			writable: true,
-		}),
-		{
-			target: item,
-			from: list,
-			to: list,
-			item,
-			clone: item,
-			items: [],
-			oldIndex,
-			newIndex,
-			oldDraggableIndex: oldIndex,
-			newDraggableIndex: newIndex,
-			pullMode: undefined,
-			oldIndicies: [],
-			newIndicies: [],
-			swapItem: null,
-		},
-	);
-	instance.option("onEnd")?.(event);
+	beginDrag(instance, item)(before);
 }
 
 beforeEach(() => {
@@ -169,11 +178,12 @@ describe("TabBar", () => {
 		const view = render(TabBar, { props: props([first, second], onarrange) });
 		const instance = await dragInstance(tabList());
 		const third = { ...first, id: "third", repoName: "third" };
-		await view.rerender(props([first, third, second], onarrange));
+		const release = beginDrag(instance, slotOf("second"));
 
-		drop(instance, slotOf("second"), slotOf("first"));
+		await view.rerender(props([third, first, second], onarrange));
+		release(slotOf("first"));
 
-		expect(arranged.map(({ tabs }) => tabs)).toEqual([[second, first, third]]);
+		expect(arranged.map(({ tabs }) => tabs)).toEqual([[third, second, first]]);
 	});
 
 	describe("with a tab group in the strip", () => {
@@ -252,6 +262,22 @@ describe("TabBar", () => {
 				"third",
 				"fourth",
 			]);
+		});
+
+		it("keeps a group ahead of a tab added during its drag", async () => {
+			const view = render(TabBar, {
+				props: {
+					...props([first, second, third]),
+					groups: [{ ...work, folded: true }],
+				},
+			});
+			const instance = await dragInstance(tabList());
+			const release = beginDrag(instance, chipSlot("work"));
+
+			await view.rerender({ tabs: [first, second, third, fourth] });
+			release();
+
+			expect(slotOrder()).toEqual(["first", "work", "fourth"]);
 		});
 	});
 
