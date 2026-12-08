@@ -897,7 +897,7 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 				text: "Add to New Group",
 				action: () => {
 					const groupId = createTabId();
-					arrangeTabs(addToNewGroup(strip, tabId, groupId));
+					arrangeTabs(addToNewGroup(strip, tabId, groupId, []));
 					editingGroup = groupId;
 				},
 			}),

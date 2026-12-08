@@ -70,7 +70,7 @@ describe("addToNewGroup", () => {
 	it("gathers the tab into an unnamed group in the first lane color", () => {
 		const strip = stripOf("atlas", "zephyr");
 
-		const result = addToNewGroup(strip, "atlas", "work");
+		const result = addToNewGroup(strip, "atlas", "work", []);
 
 		expect(result.groups).toEqual([
 			{ id: "work", name: "", color: 0, folded: false, members: ["atlas"] },
@@ -78,9 +78,14 @@ describe("addToNewGroup", () => {
 	});
 
 	it("gives the next new group the next lane color", () => {
-		const strip = addToNewGroup(stripOf("atlas", "zephyr"), "atlas", "work");
+		const strip = addToNewGroup(
+			stripOf("atlas", "zephyr"),
+			"atlas",
+			"work",
+			[],
+		);
 
-		const result = addToNewGroup(strip, "zephyr", "play");
+		const result = addToNewGroup(strip, "zephyr", "play", []);
 
 		expect(result.groups[1].color).toBe(1);
 	});
@@ -92,9 +97,17 @@ describe("addToNewGroup", () => {
 			2,
 		);
 
-		const result = addToNewGroup(strip, "c", "home");
+		const result = addToNewGroup(strip, "c", "home", []);
 
 		expect(result.groups[2].color).toBe(0);
+	});
+
+	it("skips the colors machines keep", () => {
+		const strip = grouped(["a", "b"], { work: ["a"] });
+
+		const result = addToNewGroup(strip, "b", "home", [1, 2]);
+
+		expect(result.groups[1].color).toBe(3);
 	});
 
 	it("takes the first lane color again when all eight are in use", () => {
@@ -104,7 +117,7 @@ describe("addToNewGroup", () => {
 			Object.fromEntries(ids.slice(0, 8).map((id) => [`group-${id}`, [id]])),
 		);
 
-		const regrouped = addToNewGroup(strip, "i", "ninth");
+		const regrouped = addToNewGroup(strip, "i", "ninth", []);
 
 		expect(regrouped.groups[8].color).toBe(0);
 	});
@@ -112,7 +125,7 @@ describe("addToNewGroup", () => {
 	it("skips the colors closed groups keep", () => {
 		const strip = closeGroup(grouped(["a", "b"], { work: ["a"] }), "work");
 
-		const added = addToNewGroup(strip, "b", "new");
+		const added = addToNewGroup(strip, "b", "new", []);
 
 		expect(added.groups.map(({ color }) => color)).toEqual([1]);
 	});
@@ -121,7 +134,7 @@ describe("addToNewGroup", () => {
 		const strip = grouped(["a", "b", "c", "d"], { work: ["a", "b", "c"] });
 
 		it("moves the tab out past the end of that run", () => {
-			const regrouped = addToNewGroup(strip, "b", "play");
+			const regrouped = addToNewGroup(strip, "b", "play", []);
 
 			expect(order(regrouped)).toEqual(["a", "c", "b", "d"]);
 			expect(membersOf(regrouped)).toEqual({ work: ["a", "c"], play: ["b"] });
@@ -132,7 +145,7 @@ describe("addToNewGroup", () => {
 		it("deletes the group it left", () => {
 			const strip = grouped(["a", "b"], { work: ["a"] });
 
-			const regrouped = addToNewGroup(strip, "a", "play");
+			const regrouped = addToNewGroup(strip, "a", "play", []);
 
 			expect(membersOf(regrouped)).toEqual({ play: ["a"] });
 		});
@@ -1001,7 +1014,7 @@ describe("a group's run", () => {
 			{ name: `${state}: close ${id}`, run: () => removeTab(strip, id) },
 			{
 				name: `${state}: add ${id} to a new group`,
-				run: () => addToNewGroup(strip, id, "new"),
+				run: () => addToNewGroup(strip, id, "new", []),
 			},
 			...strip.groups.map((group) => ({
 				name: `${state}: add ${id} to ${group.id}`,

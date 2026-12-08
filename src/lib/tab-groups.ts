@@ -40,16 +40,19 @@ export function groupName(group: { readonly name: string }): string {
 	return group.name.trim();
 }
 
+/** Gathers a tab into a new group, in the first color no group, closed group
+ *  or `remembered` color holds. */
 export function addToNewGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
 	groupId: string,
+	remembered: readonly LaneColor[],
 ): TabStrip<T> {
-	const withdrawn = withdraw(strip, tabId);
+	const withdrawn = removeFromGroup(strip, tabId);
 	const group: TabGroup = {
 		id: groupId,
 		name: "",
-		color: unusedColor([...withdrawn.groups, ...withdrawn.closed]),
+		color: newGroupColor(withdrawn, remembered),
 		folded: false,
 		members: [tabId],
 	};
@@ -62,7 +65,7 @@ export function addToGroup<T extends Identified>(
 	tabId: string,
 	groupId: string,
 ): TabStrip<T> {
-	const withdrawn = withdraw(strip, tabId);
+	const withdrawn = removeFromGroup(strip, tabId);
 	const group = withdrawn.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return strip;
 
@@ -244,7 +247,9 @@ export function groupOf(
 	return groups.find(({ members }) => members.includes(tabId));
 }
 
-function withdraw<T extends Identified>(
+/** Takes a tab out of its group, to just after the group's run when it stood
+ *  inside it. */
+export function removeFromGroup<T extends Identified>(
 	strip: TabStrip<T>,
 	tabId: string,
 ): TabStrip<T> {
@@ -389,8 +394,17 @@ function itemBefore<T extends Identified>(
 	return closedAfter(strip.closed, previous).at(-1)?.id ?? previous;
 }
 
-function unusedColor(groups: readonly { color: LaneColor }[]): LaneColor {
-	const used = new Set(groups.map(({ color }) => color));
+/** The first color no group, closed group or `remembered` color holds, or
+ *  the first color again when all eight are taken. */
+export function newGroupColor<T extends Identified>(
+	strip: TabStrip<T>,
+	remembered: readonly LaneColor[],
+): LaneColor {
+	const used = new Set([
+		...strip.groups.map(({ color }) => color),
+		...strip.closed.map(({ color }) => color),
+		...remembered,
+	]);
 	return LANE_COLORS.find((color) => !used.has(color)) ?? 0;
 }
 
@@ -530,7 +544,7 @@ export function moveTab<T extends Identified>(
 			}),
 		};
 	}
-	if (own !== undefined) return withdraw(strip, tabId);
+	if (own !== undefined) return removeFromGroup(strip, tabId);
 	if (target === undefined) return stepPast(strip, tabId, neighbor.id, step);
 	if (target.folded) {
 		return step === 1
