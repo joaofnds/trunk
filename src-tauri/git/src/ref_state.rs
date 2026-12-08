@@ -57,8 +57,14 @@ impl RefState {
                     .push(entry.value().unwrap_or_default().to_owned());
             }
         })?;
-        let stashes = match repo.reflog("refs/stash") {
-            Ok(log) => log.iter().map(|entry| entry.id_new()).collect(),
+        // libgit2 creates the reflog it is asked to read when none exists, so the log
+        // is read only behind the ref that keeps it, and reading writes nothing.
+        let stashes = match repo.find_reference("refs/stash") {
+            Ok(_) => repo
+                .reflog("refs/stash")?
+                .iter()
+                .map(|entry| entry.id_new())
+                .collect(),
             Err(error) if error.code() == git2::ErrorCode::NotFound => Vec::new(),
             Err(error) => return Err(error.into()),
         };
@@ -254,5 +260,15 @@ mod tests {
 
         assert_ne!(previous_upstream, current_upstream);
         assert_ne!(before, after, "the capture stamp lost fetch-spec ordering");
+    }
+
+    #[test]
+    fn reading_a_repository_without_a_stash_writes_no_stash_log_into_it() {
+        let (_directory, repo) = crate::test_repo::fixture();
+        crate::test_repo::commit_files(&repo, &[("a.txt", Some("a\n"))]);
+
+        RefState::read(&repo).unwrap();
+
+        assert!(!repo.path().join("logs/refs/stash").exists());
     }
 }
