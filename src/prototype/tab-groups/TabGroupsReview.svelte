@@ -89,7 +89,7 @@ const SCENES: readonly Scene[] = [
 		key: "3",
 		title: "A machine's group, folded",
 		judge:
-			"The folded chip keeps the glyph and adds the count. Set delta to each state: the glyph follows it. Click the chip to open the group.",
+			"Folded, the chip keeps its glyph beside the count. Set delta to each state: the glyph follows it. Click the chip to open the group.",
 		names: ["trunk", "atlas@delta", "notes@delta", "dotfiles"],
 		groups: [foldedDelta.group],
 		machines: [foldedDelta.machine],
