@@ -124,11 +124,14 @@ async function settleTabStripMotion(strip: Element) {
 async function measureGroupToggle(neighbor: Element) {
 	const strip = neighbor.closest('[role="tablist"]');
 	const chip = strip?.querySelector<HTMLButtonElement>("button[aria-expanded]");
-	if (!strip || !chip)
+	const head = chip?.closest(".strip-slot");
+	if (!strip || !chip || !head)
 		throw new Error("The group and following tab must be visible.");
 
 	const left = () => neighbor.getBoundingClientRect().left;
 	const start = left();
+	const anchor = () => head.getBoundingClientRect().left;
+	const initialAnchor = anchor();
 	const expanding = chip.getAttribute("aria-expanded") === "false";
 	const labels = () =>
 		Array.from(
@@ -178,22 +181,28 @@ async function measureGroupToggle(neighbor: Element) {
 	listening.abort();
 	const midway = left();
 	const animated = strip.getAnimations({ subtree: true }).length > 0;
-	const head = chip.closest(".strip-slot");
 	const first = strip.querySelector('[data-kind="tab"].grouped');
 	const railConnected =
-		head !== null &&
 		first !== null &&
 		getComputedStyle(head).backgroundImage !== "none" &&
 		Math.abs(
 			head.getBoundingClientRect().right - first.getBoundingClientRect().left,
 		) < 1;
 	const samples = [];
-	for (const progress of [0.5, 0.625, 0.75, 0.825, 0.9, 0.95]) {
+	for (const progress of [0.125, 0.25, 0.5, 0.625, 0.75, 0.825, 0.9, 0.95]) {
 		for (const [animation, duration] of held) {
 			animation.currentTime = duration * (expanding ? progress : 1 - progress);
 		}
 		await nextPaint();
-		samples.push({ labels: labels(), position: left() });
+		const rail = getComputedStyle(head);
+		samples.push({
+			labels: labels(),
+			position: left(),
+			anchor: anchor(),
+			railStartsAtChip:
+				rail.backgroundImage !== "none" &&
+				rail.backgroundSize.startsWith("100%"),
+		});
 	}
 	for (const animation of held.keys()) animation.finish();
 	await nextPaint();
@@ -204,6 +213,8 @@ async function measureGroupToggle(neighbor: Element) {
 		animated,
 		railConnected,
 		samples,
+		initialAnchor,
+		finalAnchor: anchor(),
 		openLabels: expanding ? labels() : before,
 		duration: Math.max(0, ...held.values()),
 	};
@@ -312,6 +323,96 @@ test.for([
 		}
 	},
 );
+
+test.for([
+	{ action: "expanding", folded: true, width: 1400 },
+	{ action: "expanding", folded: true, width: 900 },
+	{ action: "collapsing", folded: false, width: 1400 },
+	{ action: "collapsing", folded: false, width: 900 },
+])(
+	"anchors the chip when $action a group in a $width px window",
+	async ({ folded, width }, context) => {
+		const members = ["first", "second", "third", "fourth"];
+		const result = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, folded, members }],
+				blanks: ["before", ...members, "after"],
+			},
+			context,
+			async (page) => {
+				const viewport = page.viewportSize();
+				if (!viewport) throw new Error("The strip needs a viewport.");
+				await page.setViewportSize({ ...viewport, width });
+				try {
+					return await page
+						.locator('[data-id="after"]')
+						.evaluate(measureGroupToggle);
+				} finally {
+					await page.setViewportSize(viewport);
+				}
+			},
+		);
+
+		const { initialAnchor, finalAnchor, start, end, samples } = result;
+		const direction = folded ? 1 : -1;
+		expect((end - start) * direction).toBeGreaterThan(0);
+		expect(
+			samples.some(
+				({ position }) =>
+					(position - start) * direction > 1 &&
+					(end - position) * direction > 1,
+			),
+		).toBe(true);
+		let previous = start;
+		const frames = folded ? samples : samples.toReversed();
+		for (const frame of frames) {
+			expect(frame.anchor).toBeCloseTo(initialAnchor, 0);
+			expect(frame.railStartsAtChip).toBe(true);
+			expect((frame.position - previous) * direction).toBeGreaterThanOrEqual(
+				-0.5,
+			);
+			previous = frame.position;
+		}
+		expect(finalAnchor).toBeCloseTo(initialAnchor, 0);
+		expect((end - previous) * direction).toBeGreaterThanOrEqual(-0.5);
+	},
+);
+
+test("keeps the viewed group still when the selected tab is scrolled out of view", async (context) => {
+	const before = Array.from({ length: 10 }, (_, index) => `before-${index}`);
+	const after = Array.from({ length: 10 }, (_, index) => `after-${index}`);
+	const members = ["first", "second", "third"];
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, folded: true, members }],
+			blanks: [...before, ...members, ...after],
+		},
+		context,
+		async (page) => {
+			const chip = page.getByRole("button", { name: /^work,/ });
+			await chip.evaluate((element) => {
+				const strip = element.closest('[role="tablist"]');
+				if (!strip) throw new Error("The group needs a tab strip.");
+				const { left } = strip.getBoundingClientRect();
+				strip.scrollLeft += element.getBoundingClientRect().left - left - 48;
+				const selected = strip.querySelector('[aria-selected="true"]');
+				if (!selected || selected.getBoundingClientRect().right > left) {
+					throw new Error("The selected tab must be scrolled out of view.");
+				}
+			});
+			return await page
+				.locator('[data-id="after-0"]')
+				.evaluate(measureGroupToggle);
+		},
+	);
+
+	for (const { anchor } of result.samples) {
+		expect(anchor).toBeCloseTo(result.initialAnchor, 0);
+	}
+	expect(result.finalAnchor).toBeCloseTo(result.initialAnchor, 0);
+});
 
 test("clears the group chip when its only tab closes during expansion", async (context) => {
 	await harness.inspectTabStrip(

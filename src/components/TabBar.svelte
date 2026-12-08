@@ -169,14 +169,44 @@ function chipOf(groupId: string): HTMLElement | null {
 }
 
 let requestedFold: { id: string } | null = null;
-const foldingTabs = new WeakSet<Element>();
+const foldingTabs = new Set<Element>();
+let foldAnchor = $state.raw<{
+	widths: ReadonlyMap<string, string>;
+	viewportWidth: number;
+	selectedTab: string;
+	selectionWasVisible: boolean;
+} | null>(null);
 
 async function toggleGroup(id: string) {
+	const widths = new Map<string, string>();
+	for (const slot of slotElements()) {
+		const key = slot.dataset.slotKey;
+		if (key === chipKey(id)) break;
+		if (key && slot.dataset.kind === "tab") {
+			widths.set(key, getComputedStyle(slot).width);
+		}
+	}
+	const selected = itemFor(activeTabId)?.getBoundingClientRect();
+	const viewport = tabBarEl.getBoundingClientRect();
+	foldAnchor = {
+		widths,
+		viewportWidth: window.innerWidth,
+		selectedTab: activeTabId,
+		selectionWasVisible:
+			groupOf(groups, activeTabId)?.id === id ||
+			(selected !== undefined &&
+				selected.left < viewport.right &&
+				selected.right > viewport.left),
+	};
+
 	const request = { id };
 	requestedFold = request;
 	onfold(id);
 	await tick();
-	if (requestedFold === request) requestedFold = null;
+	if (requestedFold === request) {
+		requestedFold = null;
+		revealFoldSelection();
+	}
 }
 
 function foldDuration(groupId: string | undefined): number {
@@ -217,13 +247,13 @@ function foldTab(
 	// A synchronous outro in a batch with a running outro can strand its slot.
 	if (group === undefined || duration === 0) return () => ({ duration: 0 });
 
-	const animation = slide(node, { axis: "x", duration, easing: linear });
-	const { width, minWidth, maxWidth, marginInlineEnd } = getComputedStyle(node);
+	const { width, maxWidth, paddingInlineEnd, marginInlineEnd } =
+		getComputedStyle(node);
 	const fullWidth = Number.parseFloat(width);
+	const endPadding = Number.parseFloat(paddingInlineEnd);
 	foldingTabs.add(node);
 	return {
-		...animation,
-		tick: slot.id === group.members[0] ? revealFoldSelection : undefined,
+		duration,
 		css: (t) => {
 			// Leave the label transparent until it has its resting layout. On the
 			// way out it fades before the shrinking tab can cut the name again.
@@ -236,9 +266,9 @@ function foldTab(
 			// settles. Return those tabs to normal flex sizing before they fade in.
 			const sizing =
 				t >= FOLD_WIDTH_END
-					? `width:auto;min-width:${minWidth};max-width:${maxWidth}`
-					: `max-width:${fullWidth * widthProgress}px`;
-			return `${animation.css?.(widthProgress, 1 - widthProgress)};${sizing};margin-inline-end:${marginInlineEnd};--tab-fold-contents-opacity:${contentsOpacity}`;
+					? `width:auto;max-width:${maxWidth}`
+					: `width:${fullWidth * widthProgress}px;max-width:${fullWidth * widthProgress}px`;
+			return `overflow:hidden;${sizing};padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-contents-opacity:${contentsOpacity}`;
 		},
 	};
 }
@@ -481,8 +511,15 @@ function itemFor(tabId: string): Element | null {
 	return tabBarEl.querySelector(`[data-tab-id="${tabId}"]`);
 }
 
+function canRevealSelection() {
+	return (
+		foldingTabs.size === 0 &&
+		(foldAnchor?.selectedTab !== activeTabId || foldAnchor.selectionWasVisible)
+	);
+}
+
 function revealFoldSelection() {
-	if (dragging || tabBarEl.scrollWidth <= tabBarEl.clientWidth) return;
+	if (dragging || !canRevealSelection()) return;
 
 	const active = itemFor(activeTabId);
 	if (active) reveal(active);
@@ -509,9 +546,16 @@ $effect(() => {
 	const active = itemFor(activeTabId);
 	if (!active) return;
 
-	reveal(active);
+	if (foldingTabs.size === 0) {
+		const anchor = untrack(() => foldAnchor);
+		if (requestedFold === null && anchor?.selectedTab !== activeTabId)
+			foldAnchor = null;
+		reveal(active);
+	}
 
-	const observer = new ResizeObserver(() => reveal(active));
+	const observer = new ResizeObserver(() => {
+		if (canRevealSelection()) reveal(active);
+	});
 	observer.observe(tabBarEl);
 	observer.observe(active);
 
@@ -595,13 +639,15 @@ const stripLayout = $derived(
 					slot.group.folded,
 					slot.group.members.length,
 				];
-			return slot.key;
+			return [slot.key, slot.tab.repoName, slot.tab.repoPath];
 		}),
 	),
 );
 
 $effect(() => {
 	void stripLayout;
+	if (requestedFold !== null || foldingTabs.size > 0) return;
+	foldAnchor = null;
 	if (movedByKey !== null) return;
 
 	const active = untrack(() => itemFor(activeTabId));
@@ -1126,6 +1172,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 </script>
 
 <svelte:window
+	onresize={() => {
+		if (foldAnchor?.viewportWidth !== window.innerWidth) foldAnchor = null;
+	}}
 	onpointermove={moveDrag}
 	onpointerup={finishDrag}
 	onpointercancel={cancelPointer}
@@ -1150,6 +1199,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	>
 		{#each slots as slot (slot.key)}
 			{@const offset = dragPreview?.offsets.get(slot.key)}
+			{@const anchoredWidth = foldAnchor?.widths.get(slot.key)}
 			<div
 				transition:foldTab={slot}
 				onintrostart={(event) => {
@@ -1162,6 +1212,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class:group-rail={slot.group !== undefined &&
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
 				class:head={slot.kind === "chip"}
+				class:fold-anchor={anchoredWidth !== undefined}
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
@@ -1169,6 +1220,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				style:transform={offset === undefined
 					? undefined
 					: `translateX(${offset}px)`}
+				style:--tab-fold-anchor-width={anchoredWidth}
 				class:qualified={slot.kind === "tab" &&
 					((!!slot.tab.repoPath && parentLabels.has(slot.tab.repoPath)) ||
 						labelMachine(slot.tab, slot.group) !== null)}
@@ -1452,13 +1504,18 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: none;
 }
 
+/* A fold keeps the widths already on screen before its chip. */
+.strip-slot.fold-anchor {
+	flex: 0 0 var(--tab-fold-anchor-width);
+}
+
 .group-rail {
 	--color-group-rail: color-mix(in oklch, var(--lane) 71%, transparent);
 	background-image: linear-gradient(
 		var(--color-group-rail),
 		var(--color-group-rail)
 	);
-	background-position: right bottom;
+	background-position: left bottom;
 	background-repeat: no-repeat;
 	background-size: 100% var(--tab-rail-height);
 }
@@ -1473,13 +1530,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	background-image: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.tab-bar:not(.dragging) .group-rail.head {
-		transition: background-size calc(var(--duration-fast) / 2)
-			var(--ease-standard);
-	}
-}
-
 .group-rail-preview {
 	position: absolute;
 	z-index: 2;
@@ -1490,7 +1540,10 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .strip-slot.grouped:not(.head) {
-	min-width: var(--tab-min-content-width);
+	min-width: calc(
+		var(--tab-min-content-width) *
+		var(--tab-fold-width-progress)
+	);
 	padding-inline: 0;
 }
 

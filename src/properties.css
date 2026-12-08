@@ -15,7 +15,19 @@
 	initial-value: 0s;
 }
 
-/* ── Tab groups: when the tabs' contents fade during a fold ── */
+/* ── Tab groups: how far the tab slots and their labels are open ── */
+@property --tab-fold-anchor-width {
+	syntax: "*";
+	inherits: false;
+	initial-value: auto;
+}
+
+@property --tab-fold-width-progress {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+
 @property --tab-fold-contents-opacity {
 	syntax: "<number>";
 	inherits: true;
