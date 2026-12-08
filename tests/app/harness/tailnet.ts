@@ -459,7 +459,8 @@ function cliBinary(): string {
 /**
  * A root made for this tailnet alone, written to `root.pem` in `directory`, and
  * the certificate it signs for every machine name on the tailnet, as Serve holds
- * one for its own. Both last a day, well inside the longest a Mac trusts.
+ * one for its own. Use SHA-256 explicitly because macOS rejects the weaker
+ * digest some versions of LibreSSL choose for these certificates.
  */
 function certified(directory: string): tls.SecureContext {
 	const at = (name: string) => join(directory, name);
@@ -503,6 +504,7 @@ function certified(directory: string): tls.SecureContext {
 		at("root.csr"),
 		"-signkey",
 		at("root.key"),
+		"-sha256",
 		"-days",
 		"1",
 		"-extfile",
@@ -532,6 +534,7 @@ function certified(directory: string): tls.SecureContext {
 		at("root.key"),
 		"-set_serial",
 		"2",
+		"-sha256",
 		"-days",
 		"1",
 		"-extfile",
