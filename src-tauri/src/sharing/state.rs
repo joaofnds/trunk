@@ -62,6 +62,8 @@ pub struct Places {
     /// The folder the listener keeps its files and store in.
     pub data: PathBuf,
     pub last_exit: PathBuf,
+    /// The log of why the listener refused each connection.
+    pub refusals: PathBuf,
     /// The secret the listener admits requests by.
     pub secret: PathBuf,
     /// This Trunk's program, which the plist names when it turns sharing on.
@@ -500,6 +502,7 @@ where
         for (piece, path) in [
             ("the launch agent", &places.plist),
             ("the listener's last exit", &places.last_exit),
+            ("the listener's refusals", &places.refusals),
             ("the listener's secret", &places.secret),
         ] {
             if let Err(error) = removed(path) {
@@ -887,6 +890,7 @@ mod tests {
             plist: agent::plist_path(directory.path()),
             data: directory.path().join("data"),
             last_exit: directory.path().join("data/sharing-last-exit"),
+            refusals: directory.path().join("data/sharing-refusals"),
             secret: directory.path().join("data/sharing-secret"),
             program: PROGRAM.into(),
             cannot_share: None,
@@ -1683,6 +1687,7 @@ mod tests {
     async fn turning_off_removes_the_mapping_before_stopping_the_listener_and_then_its_files() {
         let home = home().with_plist();
         last_exit::write(&home.places.last_exit, "ended when told to").unwrap();
+        std::fs::write(&home.places.refusals, "0 it was no WebSocket upgrade\n").unwrap();
         secret().write(&home.places.secret).unwrap();
         let fake = Fake::of(on());
 
@@ -1693,6 +1698,7 @@ mod tests {
         assert!(turned.left.is_empty(), "{:?}", turned.left);
         assert!(!home.places.plist.exists());
         assert!(!home.places.last_exit.exists());
+        assert!(!home.places.refusals.exists());
         assert!(!home.places.secret.exists());
     }
 

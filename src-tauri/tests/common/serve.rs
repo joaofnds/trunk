@@ -877,6 +877,22 @@ impl ServeHarness {
         Some(reason.to_owned())
     }
 
+    /// Why the listener refused each connection it kept a reason for, oldest first,
+    /// as its refusal log says after each line's time.
+    pub fn refusals(&self) -> Vec<String> {
+        let data_dir = self
+            .data_dir
+            .as_ref()
+            .expect("the store is the harness's own");
+        let log =
+            std::fs::read_to_string(data_dir.path().join("sharing-refusals")).unwrap_or_default();
+
+        log.lines()
+            .filter_map(|line| line.split_once(' '))
+            .map(|(_at, reason)| reason.to_owned())
+            .collect()
+    }
+
     fn start_listener(&self, deadlines: Deadlines, accounts: &[&str]) -> (Child, TailscaleStandIn) {
         let client = TailscaleStandIn::install(self.home.path());
         let tailscale = client.program();

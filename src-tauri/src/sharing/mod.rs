@@ -95,6 +95,7 @@ pub fn places(identifier: &str, program: PathBuf, folders: &Folders) -> Places {
         plist: agent::plist_path(&folders.home),
         data: folders.data.clone(),
         last_exit: crate::serve::last_exit::within(&folders.data),
+        refusals: crate::serve::refusals::within(&folders.data),
         secret: crate::serve::secret::within(&folders.data),
         cannot_share: agent::installed(&program, &folders.home, identifier).err(),
         program,
@@ -157,10 +158,16 @@ mod tests {
         );
 
         assert_eq!(
-            (shared.data, shared.last_exit, shared.secret),
+            (
+                shared.data,
+                shared.last_exit,
+                shared.refusals,
+                shared.secret
+            ),
             (
                 data.path().to_owned(),
                 crate::serve::last_exit::within(data.path()),
+                crate::serve::refusals::within(data.path()),
                 crate::serve::secret::within(data.path()),
             )
         );

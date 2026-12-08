@@ -40,6 +40,14 @@ signal, `told again to end while its sessions ended` after a second one,
 can, and otherwise what it also wrote on standard error. It never writes the secret
 there.
 
+Beside it, `sharing-refusals` keeps why the listener refused each connection, one line
+per reason after the Unix time, oldest first, and only the latest hundred lines. A
+refusal is `refused a connection, as ` followed by the reason the response stands for,
+and when Tailscale's status or this Mac's accounts could not be read, the error
+that says why comes on the line before it. launchd sends the listener's standard
+error to `/dev/null`, so this file is where the sharing Mac keeps why another Mac was
+turned away, a `503` among them. Turn Off removes it with sharing's other files.
+
 The Tailscale client, on either side, is the program `TRUNK_TAILSCALE` names, or else
 the first installed of `/Applications/Tailscale.app/Contents/MacOS/tailscale`, where
 Tailscale's Standalone and App Store apps keep it, `/usr/local/bin/tailscale` and

@@ -14,6 +14,7 @@ mod lines;
 #[cfg(unix)]
 mod listen;
 mod output;
+pub mod refusals;
 pub mod secret;
 #[cfg(unix)]
 mod signals;
@@ -510,6 +511,7 @@ pub fn run(arguments: &[String]) -> i32 {
             directory: std::sync::Arc::new(accounts::Directory::from_environment(variable)),
             sessions_at_once: listen::sessions_at_once(variable),
             secret,
+            refusals: std::sync::Arc::new(refusals::Refusals::at(refusals::within(&data))),
         };
         return listen::run(port, admission, &last_exit::within(&data));
     }

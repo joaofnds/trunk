@@ -699,6 +699,25 @@ fn a_listener_whose_tailscale_fails_refuses_an_upgrade_as_unable_to_say_who_may_
 }
 
 #[test]
+fn a_listener_keeps_why_its_tailscale_failed_with_the_refusal_in_its_refusal_log() {
+    let harness = harness();
+    let listening = harness.listen();
+    listening.tailscale.fail();
+
+    let refused = listening.upgrade(OWNER);
+
+    assert_eq!(refused.err(), Some(503));
+    assert_eq!(
+        harness.refusals(),
+        vec![
+            "Tailscale on this machine failed: exit status: 1".to_owned(),
+            "refused a connection, as Tailscale on this machine could not say how it stands"
+                .to_owned(),
+        ]
+    );
+}
+
+#[test]
 fn a_listener_whose_tailscale_does_not_answer_in_time_refuses_an_upgrade() {
     let mut listening = harness().listen_with(Deadlines::Told);
     listening.tailscale.hold();

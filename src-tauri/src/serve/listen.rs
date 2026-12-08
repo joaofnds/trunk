@@ -28,6 +28,7 @@ use super::TIME_FOR_SESSIONS;
 use super::accounts::{Directory, OthersSignIn};
 use super::door::{self, Refused};
 use super::last_exit;
+use super::refusals::Refusals;
 use super::secret::Secret;
 use super::wire::{self, MESSAGE_BYTES};
 use crate::tailscale::Tailscale;
@@ -197,6 +198,8 @@ pub struct Admission {
     /// What every request's path starts with when Serve forwarded it, or `None`
     /// when it could not be read, which lets nothing in.
     pub secret: Option<Secret>,
+    /// Where it keeps why it refused each connection.
+    pub refusals: Arc<Refusals>,
 }
 
 /// How many sessions a listener runs at once. Each costs a process of about 26 MB
@@ -421,7 +424,9 @@ async fn admit(
     let (accepted, room) = match answer(&head, &admission, &executable, &sessions).await {
         Ok(accepted) => accepted,
         Err(refused) => {
-            eprintln!("trunk serve: refused a connection, as {refused}");
+            admission
+                .refusals
+                .record(&format!("refused a connection, as {refused}"));
             let _ = connection.write_all(refused.response().as_bytes()).await;
             // The listener ends once told, so it is told only after the refusal
             // is written, or the viewer sees the connection close unanswered.
@@ -464,7 +469,7 @@ async fn answer(
         .tailscale
         .status_before(admission.deadlines.passed(Deadline::Tailscale));
     let own = asked.await.map_err(|error| {
-        eprintln!("trunk serve: {error}");
+        admission.refusals.record(&error.to_string());
         Refused::NoStatus
     })?;
     let accepted = upgrade.answer(&own)?;
@@ -476,7 +481,7 @@ async fn answer(
         Ok(None) => {}
         Ok(Some(others)) => return Err(Refused::OthersSignIn(others)),
         Err(error) => {
-            eprintln!("trunk serve: {error}");
+            admission.refusals.record(&error.to_string());
             return Err(Refused::NoAccounts);
         }
     }
