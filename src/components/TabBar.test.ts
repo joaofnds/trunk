@@ -95,6 +95,7 @@ describe("TabBar", () => {
 		groups: [],
 		closed: [],
 		onarrange: () => {},
+		machines: [],
 		onungroup: () => {},
 		onfold: () => {},
 		onclosegroup: () => {},

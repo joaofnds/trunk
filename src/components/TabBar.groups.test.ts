@@ -47,6 +47,7 @@ function renderStrip(
 			oncontextmenu: () => {},
 			onauxclose: () => {},
 			onarrange: (strip) => calls.arranged.push(strip),
+			machines: [],
 			onungroup: (id) => calls.ungrouped.push(id),
 			onfold: (id) => calls.folded.push(id),
 			onclosegroup: () => {},

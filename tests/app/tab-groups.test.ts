@@ -654,8 +654,10 @@ describe("tab groups", () => {
 	});
 	describe("a machine's group", () => {
 		/** Seeds a repository for each name, the first on this machine and the
-		 *  rest on delta. Returns the saved tab of each by name, and the label
-		 *  the strip draws a remote one with: its folder and its machine. */
+		 *  rest on delta. Returns the saved tab of each by name, and the labels
+		 *  the strip draws a remote one with: its folder alone inside delta's
+		 *  group, whose chip names the machine, and its folder and its machine
+		 *  outside it. */
 		async function onDelta(names: readonly string[]) {
 			const app = await setup({ otherMachines: true });
 			await app.settled();
@@ -668,9 +670,9 @@ describe("tab groups", () => {
 				tabs.set(name, { ...tab, repoPath });
 			}
 			const tab = (name: string) => tabs.get(name) ?? seeded(name);
-			const label = (name: string) =>
-				`${basename(seeded(name).repoPath ?? "")} delta`;
-			return { app, tab, label };
+			const folder = (name: string) => basename(seeded(name).repoPath ?? "");
+			const alone = (name: string) => `${folder(name)} delta`;
+			return { app, tab, folder, alone };
 		}
 
 		const deltaTabs: TabGroup = {
@@ -727,16 +729,16 @@ describe("tab groups", () => {
 		}
 
 		it("makes the group of a machine for the first repository opened on it", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second"]);
+			const { app, tab, folder } = await onDelta(["First", "Second"]);
 			await launch(app, { open: [tab("First")], machines: NO_MACHINES });
 
-			await openInNewTab(app, tab("Second"), label("Second"));
+			await openInNewTab(app, tab("Second"), folder("Second"));
 
-			expect(strip()).toEqual(["First", "[delta, 1 tab]", label("Second")]);
+			expect(strip()).toEqual(["First", "[delta, 1 tab]", folder("Second")]);
 		});
 
 		it("puts a repository at the end of its machine's group and unfolds it", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder } = await onDelta(["First", "Second", "Third"]);
 			await launch(app, {
 				open: [tab("Second"), tab("First")],
 				groups: [{ ...deltaTabs, folded: true }],
@@ -744,18 +746,18 @@ describe("tab groups", () => {
 				active: "first",
 			});
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), folder("Third"));
 
 			expect(strip()).toEqual([
 				"[delta, 2 tabs]",
-				label("Second"),
-				label("Third"),
+				folder("Second"),
+				folder("Third"),
 				"First",
 			]);
 		});
 
 		it("reopens a machine's closed group whole with the repository at its end", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder } = await onDelta(["First", "Second", "Third"]);
 			const { members: _, folded: __, ...closed } = deltaTabs;
 			await launch(app, {
 				open: [tab("First")],
@@ -763,16 +765,16 @@ describe("tab groups", () => {
 				machines: remembered,
 			});
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), folder("Third"));
 
 			expect({ strip: strip(), selected: selectedTab() }).toEqual({
-				strip: ["First", "[delta, 2 tabs]", label("Second"), label("Third")],
-				selected: label("Third"),
+				strip: ["First", "[delta, 2 tabs]", folder("Second"), folder("Third")],
+				selected: folder("Third"),
 			});
 		});
 
 		it("makes a machine's group again in the color the user gave it", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder } = await onDelta(["First", "Second", "Third"]);
 			await launch(app, {
 				open: [tab("First"), tab("Second")],
 				groups: [deltaTabs],
@@ -792,59 +794,67 @@ describe("tab groups", () => {
 			app.contextMenu.choose("Forget Group");
 			await app.settled();
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), folder("Third"));
 
 			expect(laneOf(chip("delta"))).toBe("var(--lane-4)");
 		});
 
 		it("opens a repository moved out of its machine's group outside it again", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder, alone } = await onDelta([
+				"First",
+				"Second",
+				"Third",
+			]);
 			await launch(app, {
 				open: [tab("Second"), tab("Third"), tab("First")],
 				groups: [{ ...deltaTabs, members: ["second", "third"] }],
 				machines: remembered,
 				active: "first",
 			});
-			await openShownTabMenu(app, label("Third"));
+			await openShownTabMenu(app, folder("Third"));
 			app.contextMenu.choose("Move Right");
 			await app.settled();
-			await closeTab(app, label("Third"));
+			await closeTab(app, alone("Third"));
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), alone("Third"));
 
 			expect(strip()).toEqual([
 				"[delta, 1 tab]",
-				label("Second"),
+				folder("Second"),
 				"First",
-				label("Third"),
+				alone("Third"),
 			]);
 		});
 
 		it("opens a repository moved back into its machine's group inside it again", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder, alone } = await onDelta([
+				"First",
+				"Second",
+				"Third",
+			]);
 			await launch(app, {
 				open: [tab("Second"), tab("First"), tab("Third")],
 				groups: [deltaTabs],
 				machines: { ...remembered, placed: [tab("Third").repoPath ?? ""] },
 				active: "first",
 			});
-			await openShownTabMenu(app, label("Third"));
+			await openShownTabMenu(app, alone("Third"));
 			app.contextMenu.choose('Add to Group "delta"');
 			await app.settled();
-			await closeTab(app, label("Third"));
+			await closeTab(app, folder("Third"));
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), folder("Third"));
 
 			expect(strip()).toEqual([
 				"[delta, 2 tabs]",
-				label("Second"),
-				label("Third"),
+				folder("Second"),
+				folder("Third"),
 				"First",
 			]);
 		});
 
 		it("makes no group again for a machine whose group the user ungrouped", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, alone } = await onDelta(["First", "Second", "Third"]);
 			await launch(app, {
 				open: [tab("Second"), tab("First")],
 				groups: [deltaTabs],
@@ -855,9 +865,9 @@ describe("tab groups", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 			await app.settled();
 
-			await openInNewTab(app, tab("Third"), label("Third"));
+			await openInNewTab(app, tab("Third"), alone("Third"));
 
-			expect(strip()).toEqual([label("Second"), "First", label("Third")]);
+			expect(strip()).toEqual([alone("Second"), "First", alone("Third")]);
 		});
 
 		it("gives a new group a color no machine keeps", async () => {
@@ -896,7 +906,11 @@ describe("tab groups", () => {
 			}
 
 			it("makes no group and leaves the machines' groups as they are", async () => {
-				const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+				const { app, tab, folder, alone } = await onDelta([
+					"First",
+					"Second",
+					"Third",
+				]);
 				await launch(app, {
 					open: [tab("Second"), tab("First")],
 					groups: [deltaTabs],
@@ -905,13 +919,13 @@ describe("tab groups", () => {
 				});
 				await turnOffGrouping(app);
 
-				await openInNewTab(app, tab("Third"), label("Third"));
+				await openInNewTab(app, tab("Third"), alone("Third"));
 
 				expect(strip()).toEqual([
 					"[delta, 1 tab]",
-					label("Second"),
+					folder("Second"),
 					"First",
-					label("Third"),
+					alone("Third"),
 				]);
 			});
 
@@ -935,37 +949,37 @@ describe("tab groups", () => {
 			});
 
 			it("gathers nothing at the first launch", async () => {
-				const { app, tab, label } = await onDelta(["First", "Second"]);
+				const { app, tab, alone } = await onDelta(["First", "Second"]);
 				await app.seedPref("group_machine_tabs", false);
 
 				await launch(app, { open: [tab("First"), tab("Second")] });
 
-				expect(strip()).toEqual(["First", label("Second")]);
+				expect(strip()).toEqual(["First", alone("Second")]);
 			});
 		});
 
 		it("gathers the tabs saved before machines had groups at the first launch", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { app, tab, folder } = await onDelta(["First", "Second", "Third"]);
 
 			await launch(app, { open: [tab("First"), tab("Second"), tab("Third")] });
 
 			expect(strip()).toEqual([
 				"First",
 				"[delta, 2 tabs]",
-				label("Second"),
-				label("Third"),
+				folder("Second"),
+				folder("Third"),
 			]);
 		});
 
 		it("leaves the tabs where they are once the machines' groups were saved", async () => {
-			const { app, tab, label } = await onDelta(["First", "Second"]);
+			const { app, tab, alone } = await onDelta(["First", "Second"]);
 
 			await launch(app, {
 				open: [tab("First"), tab("Second")],
 				machines: NO_MACHINES,
 			});
 
-			expect(strip()).toEqual(["First", label("Second")]);
+			expect(strip()).toEqual(["First", alone("Second")]);
 		});
 	});
 });

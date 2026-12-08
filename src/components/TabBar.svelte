@@ -9,6 +9,7 @@ import {
 	machineConnections,
 	type Standing,
 } from "../lib/machine-connections.svelte.js";
+import type { MachineGroup } from "../lib/machine-groups.js";
 import {
 	displayPath,
 	folderName,
@@ -45,6 +46,8 @@ interface Props {
 	tabs: readonly TabInfo[];
 	groups: readonly TabGroup[];
 	closed: readonly ClosedGroup<TabInfo>[];
+	/** The groups Trunk made for machines, whose chips stand for a machine. */
+	machines: readonly MachineGroup[];
 	activeTabId: string;
 	onactivate: (tabId: string) => void;
 	onclose: (tabId: string, force: boolean) => void;
@@ -71,6 +74,7 @@ let {
 	tabs,
 	groups,
 	closed,
+	machines,
 	activeTabId,
 	onactivate,
 	onclose,
@@ -110,8 +114,9 @@ type Slot =
 			endsRun: boolean;
 	  };
 
+const tabsById = $derived(new Map(tabs.map((tab) => [tab.id, tab])));
+
 const slots: Slot[] = $derived.by(() => {
-	const tabsById = new Map(tabs.map((tab) => [tab.id, tab]));
 	const groupsById = new Map(groups.map((group) => [group.id, group]));
 	const closedById = new Map(closed.map((group) => [group.id, group]));
 	const items = stripItems(strip);
@@ -234,6 +239,53 @@ const GLYPH_TONES: Record<Exclude<Standing["tone"], "busy">, string> = {
 	attention: "text-warning",
 	fault: "text-danger",
 };
+
+/** The machine each of the machines' groups stands for. */
+const machineOfGroup = $derived(
+	new Map(machines.map(({ group, machine }) => [group, machine])),
+);
+
+/** Worst first: a try under way turns the spinner over any tone. */
+const SEVERITY: Record<Standing["tone"], number> = {
+	busy: 0,
+	fault: 1,
+	attention: 2,
+};
+
+/** The standings a chip carries, worst first. A machine's group carries its
+ *  machine's, and a folded group carries every machine of its tabs', since
+ *  its tabs no longer show their own. */
+function chipStandings(group: TabGroup): Standing[] {
+	const names = new Set<string>();
+	const own = machineOfGroup.get(group.id);
+	if (own !== undefined) names.add(own);
+	if (group.folded) {
+		for (const id of group.members) {
+			const path = tabsById.get(id)?.repoPath;
+			const machine = path ? machineOf(path) : null;
+			if (machine !== null) names.add(machine);
+		}
+	}
+
+	return [...names]
+		.map((machine) => connections?.standingOf(machine) ?? null)
+		.filter((standing) => standing !== null)
+		.sort((a, b) => SEVERITY[a.tone] - SEVERITY[b.tone]);
+}
+
+/** The machine a tab's label names: its own, except inside that machine's
+ *  group, whose chip names it already. */
+function labelMachine(
+	tab: TabInfo,
+	group: TabGroup | undefined,
+): string | null {
+	const machine = tab.repoPath ? machineOf(tab.repoPath) : null;
+	if (machine === null) return null;
+
+	return group !== undefined && machineOfGroup.get(group.id) === machine
+		? null
+		: machine;
+}
 
 let tabBarEl: HTMLDivElement;
 let resolvedPaths: Record<string, string> = $state({});
@@ -585,9 +637,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:qualified={slot.kind === "tab" &&
-					!!slot.tab.repoPath &&
-					(parentLabels.has(slot.tab.repoPath) ||
-						!!machineOf(slot.tab.repoPath))}
+					((!!slot.tab.repoPath && parentLabels.has(slot.tab.repoPath)) ||
+						labelMachine(slot.tab, slot.group) !== null)}
 				style:--lane={slot.kind === "closed"
 					? `var(--lane-${slot.closed.color})`
 					: slot.group
@@ -623,14 +674,31 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				{:else if slot.kind === "chip"}
 					{@const group = slot.group}
 					{@const name = groupName(group)}
+					{@const standings = chipStandings(group)}
+					{@const worst = standings[0]}
 					<Chip
 						tone="lane"
-						aria-label={chipName(group)}
+						aria-label={worst
+							? `${chipName(group)}, ${standings.map(({ says }) => says).join(" ")}`
+							: chipName(group)}
 						aria-expanded={!group.folded}
+						title={worst
+							? standings.map(({ says, next }) => `${says} ${next}`).join("\n")
+							: undefined}
 						data-shown={slot.key}
 						onclick={() => onfold(group.id)}
 						oncontextmenu={(event) => editGroup(event, group.id)}
-						>{#if name}
+						>{#if worst?.tone === "busy"}
+							<StatusDot tone="busy" />
+						{:else if worst || machineOfGroup.has(group.id)}
+							<span
+								class={[
+									"inline-flex",
+									worst ? GLYPH_TONES[worst.tone] : "text-text-muted",
+								]}
+								><Monitor size={12} aria-hidden="true" /></span
+							>
+						{/if}{#if name}
 							<span>{name}</span>
 						{/if}{#if group.folded || !name}
 							<span class="font-regular text-text-muted"
@@ -642,6 +710,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					{@const tab = slot.tab}
 					{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
 					{@const machine = tab.repoPath && machineOf(tab.repoPath)}
+					{@const shownMachine = labelMachine(tab, slot.group)}
 					{@const stands = machine
 						? (connections?.standingOf(machine) ?? null)
 						: null}
@@ -658,7 +727,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							: undefined}
 					<div
 						class="tab-item"
-						class:qualified={!!parent || !!machine}
+						class:qualified={!!parent || shownMachine !== null}
 						class:active={tab.id === activeTabId}
 						role="presentation"
 						data-tab-id={tab.id}
@@ -680,7 +749,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 									>{machine && tab.repoPath
 										? folderName(tab.repoPath)
 										: tab.repoName || "New Tab"}</span
-								>{#if machine}
+								>{#if shownMachine}
 									{" "}<span
 										class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
 									>
@@ -694,7 +763,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 												]}
 												><Monitor size={12} aria-hidden="true" /></span
 											>
-										{/if}{machine}
+										{/if}{shownMachine}
 									</span>
 								{/if}
 								{#if parent}

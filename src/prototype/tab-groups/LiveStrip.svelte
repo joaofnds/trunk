@@ -103,6 +103,7 @@ function openNew() {
 		tabs={strip.tabs}
 		groups={strip.groups}
 		closed={strip.closed}
+		machines={[]}
 		{activeTabId}
 		bind:editing={edited}
 		onactivate={activate}

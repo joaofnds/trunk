@@ -28,6 +28,7 @@ function props(tabs: TabInfo[], onarrange = (_strip: TabStrip<TabInfo>) => {}) {
 		groups: [],
 		closed: [],
 		onarrange,
+		machines: [],
 		onungroup: () => {},
 		onfold: (_id: string) => {},
 		onclosegroup: (_id: string) => {},

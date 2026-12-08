@@ -795,15 +795,15 @@ function closeGroupTabs(groupId: string) {
 	finishClose(next, activeAfterFold(strip, groupId, activeTabId), releaseTab);
 }
 
-/** Reopens a closed group's repositories under its name and color. A
- *  repository open in another tab moves that tab into the group, since a
- *  repository has one tab. */
+/** Reopens a closed group and selects its first tab. */
 function reopenClosedGroup(groupId: string) {
 	const reopened = reopenGroupTabs(groupId);
 	if (reopened[0]) activateTab(reopened[0].id);
 }
 
-/** Reopens a closed group's repositories in its tabs and returns the tabs. */
+/** Reopens a closed group's repositories under its name and color and returns
+ *  its tabs, selecting none. A repository open in another tab moves that tab
+ *  into the group, since a repository has one tab. */
 function reopenGroupTabs(groupId: string): TabInfo[] {
 	if (updateFrozen) return [];
 	const group = strip.closed.find(({ id }) => id === groupId);
@@ -1791,6 +1791,7 @@ $effect(() => {
 			tabs={strip.tabs}
 			groups={strip.groups}
 			closed={strip.closed}
+			machines={machineMemory.groups}
 			{activeTabId}
 			onactivate={activateTab}
 			onclose={(id, force) => {

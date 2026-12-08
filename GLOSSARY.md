@@ -581,7 +581,8 @@ directory is missing, as when it sits on an unmounted drive, until `git worktree
 
 **Machine**: the computer a repository lives on when it is not the one the window runs
 on. It is the word the UI uses for it, and it goes by its name on the user's tailnet,
-the first label of its Tailscale name, as in the tab "atlas on delta" (João, 2026-12-03). Not a host, which here is a
+the first label of its Tailscale name, as in the tab "atlas on delta" (João, 2026-12-03). Inside its machine group,
+whose chip names the machine, the tab shows "atlas". Not a host, which here is a
 service that keeps repositories and takes pushes.
 
 **Repository on another machine**: a repository Trunk shows from a machine other than the
