@@ -121,7 +121,7 @@ async function settleTabStripMotion(strip: Element) {
 	);
 }
 
-async function measureGroupToggle(neighbor: Element) {
+async function measureGroupToggle(neighbor: Element, memberCount: number) {
 	const strip = neighbor.closest('[role="tablist"]');
 	const chip = strip?.querySelector<HTMLButtonElement>("button[aria-expanded]");
 	const head = chip?.closest(".strip-slot");
@@ -135,6 +135,7 @@ async function measureGroupToggle(neighbor: Element) {
 	const anchor = () => head.getBoundingClientRect().left;
 	const initialAnchor = anchor();
 	const expanding = chip.getAttribute("aria-expanded") === "false";
+	const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const labels = () =>
 		Array.from(
 			strip.querySelectorAll(".grouped .tab-label > .tab-text"),
@@ -168,9 +169,18 @@ async function measureGroupToggle(neighbor: Element) {
 	const before = labels();
 	const held = new Map<Animation, number>();
 	const listening = new AbortController();
-	const holdMidpoint = () => {
+	const started = Promise.withResolvers<void>();
+	let membersStarted = 0;
+	const holdMidpoint = (event: Event) => {
+		const slot = event.target;
+		if (
+			!(slot instanceof Element) ||
+			!slot.matches('[data-kind="tab"].grouped')
+		)
+			return;
+
 		queueMicrotask(() => {
-			for (const animation of strip.getAnimations({ subtree: true })) {
+			for (const animation of slot.getAnimations()) {
 				const duration = animation.effect?.getTiming().duration;
 				if (
 					held.has(animation) ||
@@ -183,19 +193,38 @@ async function measureGroupToggle(neighbor: Element) {
 				animation.currentTime = duration / 2;
 				held.set(animation, duration);
 			}
+			membersStarted++;
+			if (membersStarted === memberCount) started.resolve();
 		});
 	};
 	const options = { capture: true, signal: listening.signal };
-	strip.addEventListener("introstart", holdMidpoint, options);
-	strip.addEventListener("outrostart", holdMidpoint, options);
-	chip.click();
-
+	strip.addEventListener(
+		expanding ? "introstart" : "outrostart",
+		holdMidpoint,
+		options,
+	);
 	const nextPaint = () =>
 		new Promise<void>((resolve) =>
 			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
 		);
-	await nextPaint();
-	listening.abort();
+	chip.click();
+	const deadline = reducedMotion
+		? undefined
+		: setTimeout(() => {
+				started.reject(
+					new Error(
+						`Started ${membersStarted} of ${memberCount} group tab animations.`,
+					),
+				);
+			}, 5000);
+	try {
+		if (!reducedMotion) await started.promise;
+		await nextPaint();
+	} finally {
+		clearTimeout(deadline);
+		listening.abort();
+	}
+
 	const midway = left();
 	const animated = strip.getAnimations({ subtree: true }).length > 0;
 	const first = strip.querySelector('[data-kind="tab"].grouped');
@@ -308,7 +337,7 @@ test.for([
 					if (folded)
 						await page.getByRole("button", { name: /^work,/ }).click();
 					await page.emulateMedia({ reducedMotion: motion });
-					return await after.evaluate(measureGroupToggle);
+					return await after.evaluate(measureGroupToggle, 2);
 				} finally {
 					await page.emulateMedia({ reducedMotion: null });
 				}
@@ -380,10 +409,12 @@ test.for([
 				if (!viewport) throw new Error("The strip needs a viewport.");
 				await page.setViewportSize({ ...viewport, width });
 				try {
+					await page.emulateMedia({ reducedMotion: "no-preference" });
 					return await page
 						.locator('[data-id="after"]')
-						.evaluate(measureGroupToggle);
+						.evaluate(measureGroupToggle, members.length);
 				} finally {
+					await page.emulateMedia({ reducedMotion: null });
 					await page.setViewportSize(viewport);
 				}
 			},
@@ -439,7 +470,7 @@ test("keeps the viewed group still when the selected tab is scrolled out of view
 			});
 			return await page
 				.locator('[data-id="after-0"]')
-				.evaluate(measureGroupToggle);
+				.evaluate(measureGroupToggle, members.length);
 		},
 	);
 
@@ -954,15 +985,17 @@ test("drops the group without restoring a tab closed during the drag", async (co
 						chip.x + chip.width / 2 + 8,
 						chip.y + chip.height / 2,
 					);
+					await strip.locator(".drag-source").waitFor({ state: "visible" });
 					await page.keyboard.press("Meta+w");
 					await strip
 						.locator(`[data-id="${RESTORED_TAB_ID}"]`)
 						.waitFor({ state: "detached" });
-					const after = await strip.locator('[data-id="after"]').boundingBox();
-					if (!after) throw new Error("The drop destination must be visible.");
+					const destination = await strip.boundingBox();
+					if (!destination)
+						throw new Error("The strip must be visible to drop.");
 					await page.mouse.move(
-						after.x + after.width - 2,
-						after.y + after.height / 2,
+						destination.x + destination.width - 2,
+						chip.y + chip.height / 2,
 					);
 				},
 			);
