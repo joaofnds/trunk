@@ -523,23 +523,16 @@ type Drag = {
 	grabOffset: number;
 	at: Point | null;
 };
-type DropHint = { x: number; top: number; height: number };
-type SlotBounds = { left: number; right: number; top: number; height: number };
+type SlotBounds = { left: number; right: number };
 type Landing = {
 	index: number;
 	previous: StripItem | null;
 	next: StripItem | null;
 };
-type DragPreview = {
-	offsets: ReadonlyMap<string, number>;
-	hint: DropHint | null;
-};
-
 const DRAG_DISTANCE = 5;
 const SCROLL_EDGE = 36;
 let drag = $state.raw<Drag | null>(null);
-let dragPreview = $state.raw<DragPreview | null>(null);
-const dropHint = $derived(dragPreview?.hint ?? null);
+let dragOffsets = $state.raw<ReadonlyMap<string, number> | null>(null);
 let dragFades = $state.raw<{ start: boolean; end: boolean } | null>(null);
 const fades = $derived(
 	dragFades ?? {
@@ -584,7 +577,7 @@ function beginPress(event: PointerEvent) {
 
 function clearDrag() {
 	drag = null;
-	dragPreview = null;
+	dragOffsets = null;
 	dragFades = null;
 	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
 	previewFrame = null;
@@ -708,18 +701,16 @@ function updateDragPreview(now: number) {
 		scrolled === 0
 			? places
 			: places.map((place) => ({
-					...place,
 					left: place.left - scrolled,
 					right: place.right - scrolled,
 				}));
 	const landing = landingAt(dragged, drag.at, bounds, visiblePlaces);
 	const pointerX = Math.max(bounds.left, Math.min(drag.at.x, bounds.right));
-	dragPreview = previewAt(
+	dragOffsets = previewOffsets(
 		dragged,
 		pointerX - drag.grabOffset,
 		landing,
 		visiblePlaces,
-		bounds,
 		trailingMargin,
 	);
 	dragFades = {
@@ -767,11 +758,11 @@ function slotBounds(bounds: DOMRect): SlotBounds[] {
 	return Array.from(
 		tabBarEl.querySelectorAll<HTMLElement>(":scope > [data-slot-key]"),
 		(slot) => {
-			const { top, height, width } = slot.getBoundingClientRect();
+			const { width } = slot.getBoundingClientRect();
 			// offsetLeft tracks the flex position even while the slot slides.
 			const left = origin + slot.offsetLeft;
 
-			return { left, right: left + width, top, height };
+			return { left, right: left + width };
 		},
 	);
 }
@@ -818,21 +809,20 @@ function landingAt(
 	return { index, previous: previous ?? null, next: next ?? null };
 }
 
-function previewAt(
+function previewOffsets(
 	source: Slot,
 	left: number,
 	landing: Landing | null,
 	places: readonly SlotBounds[],
-	bounds: DOMRect,
 	trailingMargin: number,
-): DragPreview {
+): ReadonlyMap<string, number> {
 	const { start, end } = sourceRange(source);
 	const from = places[start].left;
 	const offsets = new Map<string, number>();
 	for (let index = start; index <= end; index++)
 		offsets.set(slots[index].key, left - from);
 
-	if (landing === null) return { offsets, hint: null };
+	if (landing === null) return offsets;
 
 	const width =
 		(places[end + 1]?.left ?? places[end].right + trailingMargin) - from;
@@ -844,19 +834,7 @@ function previewAt(
 			offsets.set(slots[index].key, -width);
 	}
 
-	const adjacent = landing.next === null ? landing.index - 1 : landing.index;
-	const place = places[adjacent];
-	const edge = landing.next === null ? place.right : place.left;
-	const shiftedEdge = edge + (offsets.get(slots[adjacent].key) ?? 0);
-
-	return {
-		offsets,
-		hint: {
-			x: Math.min(bounds.right, Math.max(bounds.left, shiftedEdge)),
-			top: place.top,
-			height: place.height,
-		},
-	};
+	return offsets;
 }
 
 const MOVE_CHORDS = new Map<string, TabStep>([
@@ -936,7 +914,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		onwheel={scrollSideways}
 	>
 		{#each slots as slot (slot.key)}
-			{@const offset = dragPreview?.offsets.get(slot.key)}
+			{@const offset = dragOffsets?.get(slot.key)}
 			<div
 				class="strip-slot"
 				class:grouped={slot.group !== undefined}
@@ -944,6 +922,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
+				class:dragged-tab={dragged?.kind === "tab" && slot.key === dragged.key}
 				style:transform={offset === undefined
 					? undefined
 					: `translateX(${offset}px)`}
@@ -1119,15 +1098,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			</div>
 		{/each}
 	</div>
-	{#if dropHint}
-		<span
-			class="tab-drop-marker"
-			aria-hidden="true"
-			style:left="{dropHint.x}px"
-			style:top="{dropHint.top}px"
-			style:height="{dropHint.height}px"
-		></span>
-	{/if}
 	<span
 		class="mx-1 inline-flex shrink-0 rounded outline-1 outline-dashed -outline-offset-1 outline-border"
 	>
@@ -1377,13 +1347,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	);
 }
 
-.tab-drop-marker {
-	position: fixed;
-	z-index: 2;
-	transform: translateX(-50%);
-	inline-size: calc(var(--space-1) / 2);
-	border-radius: var(--radius);
-	background: var(--color-accent);
-	pointer-events: none;
+.strip-slot.drag-source.grouped.dragged-tab {
+	background: none;
+}
+
+.strip-slot.dragged-tab .tab-item {
+	background-color: var(--color-surface-chip);
 }
 </style>

@@ -358,6 +358,53 @@ test("moves a held tab with the pointer as its neighbor slides aside", async (co
 	expect(result).toEqual(["neighbor", RESTORED_TAB_ID, "after"]);
 });
 
+test("lifts a tab by its edge and leaves the group rail on the strip", async (context) => {
+	const preview = await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, members: ["member"] }],
+			blanks: ["member", "neighbor", "after"],
+		},
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.locator('[data-id="work"]');
+			const tab = strip.locator('[data-id="member"]');
+			const neighbor = strip.locator('[data-id="neighbor"]');
+			const active = strip.locator(`[data-id="${RESTORED_TAB_ID}"] .tab-item`);
+			const activeFill = (await active.evaluate(paintedSlot)).fill;
+			const from = await tab.boundingBox();
+			const next = await neighbor.boundingBox();
+			if (!from || !next) throw new Error("The tabs must be visible to drag.");
+
+			return whilePressed(
+				page,
+				from.x + from.width / 2,
+				from.y + 1,
+				async () => {
+					await page.mouse.move(next.x + next.width * 0.6, next.y + 1);
+					await expect
+						.poll(async () => (await neighbor.evaluate(extent)).left)
+						.toBeLessThan(next.x - 1);
+					return {
+						groupRail: (await chip.evaluate(paintedSlot)).rail !== "none",
+						heldRail: (await tab.evaluate(paintedSlot)).rail !== "none",
+						heldFill:
+							(await tab.locator(".tab-item").evaluate(paintedSlot)).fill ===
+							activeFill,
+					};
+				},
+			);
+		},
+	);
+
+	expect(preview).toEqual({
+		groupRail: true,
+		heldRail: false,
+		heldFill: true,
+	});
+});
+
 test("keeps groups contiguous when another group opens during a drag", async (context) => {
 	const run = {
 		...work,
@@ -399,22 +446,10 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 						after.x + after.width / 2 + 2,
 						after.y + after.height / 2,
 					);
-					const marker = page.locator(".tab-drop-marker");
 					await expect
-						.poll(async () => {
-							const line = await marker.boundingBox();
-							const neighbor = await afterSlot.boundingBox();
-							return (
-								line !== null &&
-								neighbor !== null &&
-								Math.abs(
-									line.x + line.width / 2 - neighbor.x - neighbor.width,
-								) < 1
-							);
-						})
-						.toBe(true);
+						.poll(async () => (await afterSlot.evaluate(extent)).left)
+						.toBeLessThan(after.x - 1);
 					await page.keyboard.press("Meta+2");
-					await marker.waitFor({ state: "detached" });
 					await expect.poll(order).toEqual(expected);
 					const x = after.x + after.width / 2 - 8;
 					await page.mouse.move(x, after.y + after.height / 2);
@@ -610,8 +645,11 @@ test("cancels a group drag on Escape and accepts the next click", async (context
 				from.x + from.width / 2,
 				from.y + from.height / 2,
 				async () => {
-					await page.mouse.move(to.x + 2, to.y + to.height / 2);
-					await page.locator(".tab-drop-marker").waitFor();
+					const x = to.x + 2;
+					await page.mouse.move(x, to.y + to.height / 2);
+					await expect
+						.poll(() => chip.evaluate(distanceFromCenter, x))
+						.toBeLessThan(2);
 					await page.keyboard.press("Escape");
 				},
 			);
@@ -785,6 +823,7 @@ test("keeps space between group rails while the groups trade places", async (con
 							return Math.abs(head.left - tail.right - 4);
 						})
 						.toBeLessThan(1.5);
+					expect((await siteTab.evaluate(paintedSlot)).rail).not.toBe("none");
 				},
 			);
 
