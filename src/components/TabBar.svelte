@@ -4,8 +4,7 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick, untrack } from "svelte";
-import { linear, quadOut } from "svelte/easing";
-import { slide, type TransitionConfig } from "svelte/transition";
+import type { TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
@@ -168,74 +167,69 @@ function chipOf(groupId: string): HTMLElement | null {
 	return tabBarEl.querySelector(`[data-shown="${chipKey(groupId)}"]`);
 }
 
-let requestedFold: { id: string } | null = null;
+let requestedFold: { id: string; duration: number } | null = null;
 const foldingTabs = new Set<Element>();
 let foldAnchor = $state.raw<{
 	widths: ReadonlyMap<string, string>;
+	settledWidths: ReadonlyMap<string, string>;
 	viewportWidth: number;
 	selectedTab: string;
 	selectionWasVisible: boolean;
 } | null>(null);
 
 async function toggleGroup(id: string) {
+	const group = groups.find((candidate) => candidate.id === id);
+	if (group === undefined) return;
+	const members = new Set(group.members);
 	const widths = new Map<string, string>();
+	const beforeGroup = new Map<string, string>();
+	let passedChip = false;
 	for (const slot of slotElements()) {
 		const key = slot.dataset.slotKey;
-		if (key === chipKey(id)) break;
-		if (key && slot.dataset.kind === "tab") {
-			widths.set(key, getComputedStyle(slot).width);
+		if (key === chipKey(id)) passedChip = true;
+		if (
+			key &&
+			slot.dataset.kind === "tab" &&
+			!members.has(key) &&
+			!foldingTabs.has(slot)
+		) {
+			const width = getComputedStyle(slot).width;
+			widths.set(key, width);
+			if (!passedChip) beforeGroup.set(key, width);
 		}
 	}
 	const selected = itemFor(activeTabId)?.getBoundingClientRect();
 	const viewport = tabBarEl.getBoundingClientRect();
 	foldAnchor = {
 		widths,
+		settledWidths: beforeGroup,
 		viewportWidth: window.innerWidth,
 		selectedTab: activeTabId,
 		selectionWasVisible:
-			groupOf(groups, activeTabId)?.id === id ||
+			members.has(activeTabId) ||
 			(selected !== undefined &&
 				selected.left < viewport.right &&
 				selected.right > viewport.left),
 	};
 
-	const request = { id };
+	const request = { id, duration: motionDuration(group.folded ? 190 : 175) };
 	requestedFold = request;
 	onfold(id);
 	await tick();
 	if (requestedFold === request) {
 		requestedFold = null;
-		revealFoldSelection();
+		await settleFold();
 	}
 }
 
 function foldDuration(groupId: string | undefined): number {
 	return requestedFold !== null && groupId === requestedFold.id && !dragging
-		? motionDuration(130)
+		? requestedFold.duration
 		: 0;
 }
 
-const FOLD_WIDTH_END = 2 / 3;
-// Leave a keyframe between resizing and fading, including on quick reversals.
-const FOLD_FADE_START = 0.8;
-
-function foldWidth(t: number): number {
-	return quadOut(Math.min(t / FOLD_WIDTH_END, 1));
-}
-
-function foldChipDetail(node: Element, groupId: string): TransitionConfig {
-	const animation = slide(node, {
-		axis: "x",
-		duration: foldDuration(groupId),
-		easing: linear,
-	});
-	return {
-		...animation,
-		css: (t) => {
-			const width = 1 - foldWidth(1 - t);
-			return animation.css?.(width, 1 - width) ?? "";
-		},
-	};
+function foldWidthProgress(t: number): number {
+	return t * t * (3 - 2 * t);
 }
 
 function foldTab(
@@ -247,28 +241,16 @@ function foldTab(
 	// A synchronous outro in a batch with a running outro can strand its slot.
 	if (group === undefined || duration === 0) return () => ({ duration: 0 });
 
-	const { width, maxWidth, paddingInlineEnd, marginInlineEnd } =
-		getComputedStyle(node);
+	const { width, paddingInlineEnd, marginInlineEnd } = getComputedStyle(node);
 	const fullWidth = Number.parseFloat(width);
 	const endPadding = Number.parseFloat(paddingInlineEnd);
 	foldingTabs.add(node);
 	return {
 		duration,
 		css: (t) => {
-			// Leave the label transparent until it has its resting layout. On the
-			// way out it fades before the shrinking tab can cut the name again.
-			const widthProgress = foldWidth(t);
-			const contentsOpacity = Math.max(
-				0,
-				(t - FOLD_FADE_START) / (1 - FOLD_FADE_START),
-			);
-			// The open chip is narrower, so crowded tabs can gain room once it
-			// settles. Return those tabs to normal flex sizing before they fade in.
-			const sizing =
-				t >= FOLD_WIDTH_END
-					? `width:auto;max-width:${maxWidth}`
-					: `width:${fullWidth * widthProgress}px;max-width:${fullWidth * widthProgress}px`;
-			return `overflow:hidden;${sizing};padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-contents-opacity:${contentsOpacity}`;
+			const widthProgress = foldWidthProgress(t);
+			const currentWidth = fullWidth * widthProgress;
+			return `overflow:hidden;width:${currentWidth}px;max-width:${currentWidth}px;padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-text-overflow:clip`;
 		},
 	};
 }
@@ -378,25 +360,36 @@ const SEVERITY: Record<Standing["tone"], number> = {
 	attention: 2,
 };
 
-/** The standings a chip carries, worst first. A machine's group carries its
- *  machine's, and a folded group carries every machine of its tabs', since
- *  its tabs no longer show their own. */
-function chipStandings(group: TabGroup): Standing[] {
+/** A machine's group shows its status. A folded group also summarizes its
+ *  hidden tabs. Reserve the space in either state to anchor the label. */
+function chipStatus(group: TabGroup) {
 	const names = new Set<string>();
 	const own = machineOfGroup.get(group.id);
 	if (own !== undefined) names.add(own);
-	if (group.folded) {
-		for (const id of group.members) {
-			const path = tabsById.get(id)?.repoPath;
-			const machine = path ? machineOf(path) : null;
-			if (machine !== null) names.add(machine);
-		}
+	for (const id of group.members) {
+		const path = tabsById.get(id)?.repoPath;
+		const machine = path ? machineOf(path) : null;
+		if (machine !== null) names.add(machine);
 	}
 
-	return [...names]
-		.map((machine) => connections?.standingOf(machine) ?? null)
-		.filter((standing) => standing !== null)
-		.sort((a, b) => SEVERITY[a.tone] - SEVERITY[b.tone]);
+	const byMachine = new Map<string, Standing>();
+	for (const name of names) {
+		const standing = connections?.standingOf(name);
+		if (standing) byMachine.set(name, standing);
+	}
+	const ownStanding = own === undefined ? undefined : byMachine.get(own);
+	const standings = group.folded
+		? [...byMachine.values()].sort(
+				(a, b) => SEVERITY[a.tone] - SEVERITY[b.tone],
+			)
+		: ownStanding
+			? [ownStanding]
+			: [];
+	return {
+		standings,
+		hasStatusSlot: own !== undefined || byMachine.size > 0,
+		machineGroup: own !== undefined,
+	};
 }
 
 /** The machine a tab's label names: its own, except inside that machine's
@@ -525,6 +518,19 @@ function revealFoldSelection() {
 	if (active) reveal(active);
 }
 
+async function settleFold() {
+	if (foldingTabs.size > 0) return;
+	const anchor = foldAnchor;
+	if (anchor && anchor.widths !== anchor.settledWidths) {
+		foldAnchor = {
+			...anchor,
+			widths: anchor.settledWidths,
+		};
+		await tick();
+	}
+	revealFoldSelection();
+}
+
 let foldRevealFrame: number | null = null;
 
 function finishFoldMotion(event: Event) {
@@ -534,7 +540,7 @@ function finishFoldMotion(event: Event) {
 
 	foldRevealFrame = requestAnimationFrame(() => {
 		foldRevealFrame = null;
-		revealFoldSelection();
+		void settleFold();
 	});
 }
 
@@ -1256,7 +1262,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					{@const group = slot.group}
 					{@const name = groupName(group)}
 					{@const action = `${group.folded ? "Expand" : "Collapse"} ${name || "group"}`}
-					{@const standings = chipStandings(group)}
+					{@const { standings, hasStatusSlot, machineGroup } =
+						chipStatus(group)}
 					{@const worst = standings[0]}
 					<Chip
 						tone="lane"
@@ -1278,14 +1285,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 						oncontextmenu={(event) => editGroup(event, group.id)}
 					>
 						<span class="inline-flex min-w-0 items-center">
-							{#if worst || machineOfGroup.has(group.id)}
-								<span
-									class="inline-flex shrink-0 pr-1"
-									transition:foldChipDetail={group.id}
-								>
+							{#if hasStatusSlot}
+								<span class="inline-flex w-4 shrink-0 pr-1">
 									{#if worst?.tone === "busy"}
 										<StatusDot tone="busy" />
-									{:else}
+									{:else if worst || machineGroup}
 										<span
 											class={[
 												"inline-flex",
@@ -1297,14 +1301,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								</span>
 							{/if}{#if name}
 								<span class="group-name truncate">{name}</span>
-							{/if}{#if group.folded || !name}
-								<span
-									class="font-regular"
-									class:pl-1={!!name}
-									transition:foldChipDetail={group.id}
-									>{group.members.length}</span
-								>
-							{/if}
+							{/if}<span class="font-regular" class:pl-1={!!name}
+								>{group.members.length}</span
+							>
 						</span>
 					</Chip>
 				{:else}
@@ -1504,7 +1503,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: none;
 }
 
-/* A fold keeps the widths already on screen before its chip. */
+/* A fold keeps the widths of the neighboring tabs. */
 .strip-slot.fold-anchor {
 	flex: 0 0 var(--tab-fold-anchor-width);
 }
@@ -1602,15 +1601,29 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	max-width: calc(50 * var(--u));
 }
 
-.tab-label,
-.dirty-dot {
-	opacity: var(--tab-fold-contents-opacity);
-}
-
 .tab-text.cut {
 	min-width: 0;
 	overflow: clip;
 	text-overflow: ellipsis;
+}
+
+/* Move a soft viewport across the fixed text. Taper the feather as the slot
+   reaches its normal width so a short title stays fully legible at rest. */
+.grouped .tab-label > .tab-text.cut {
+	--tab-label-feather: min(
+		var(--space-4),
+		calc(var(--space-4) * 6 * (1 - var(--tab-fold-width-progress)))
+	);
+	text-overflow: var(--tab-fold-text-overflow);
+	mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--tab-label-feather)),
+		transparent
+	);
+}
+
+.grouped .tab-label > :not(.tab-text) {
+	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.6) * 2.5), 1);
 }
 
 .tab-item.qualified .tab-label {
@@ -1642,6 +1655,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	height: calc(3 * var(--u) / 2);
 	border-radius: 50%;
 	background: var(--color-accent);
+	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.45) * 2.5), 1);
 }
 
 /* A dirty tab shows its dot where the close sits, and the close takes that

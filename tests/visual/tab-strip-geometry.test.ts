@@ -130,6 +130,8 @@ async function measureGroupToggle(neighbor: Element) {
 
 	const left = () => neighbor.getBoundingClientRect().left;
 	const start = left();
+	const initialNeighborWidth = neighbor.getBoundingClientRect().width;
+	const initialChipWidth = chip.getBoundingClientRect().width;
 	const anchor = () => head.getBoundingClientRect().left;
 	const initialAnchor = anchor();
 	const expanding = chip.getAttribute("aria-expanded") === "false";
@@ -145,7 +147,22 @@ async function measureGroupToggle(neighbor: Element) {
 				) {
 					opacity *= Number(getComputedStyle(node).opacity);
 				}
-				return { width: text.getBoundingClientRect().width, opacity };
+				const viewport = text.getBoundingClientRect();
+				const range = document.createRange();
+				range.selectNodeContents(text);
+				const glyphs = range.getBoundingClientRect();
+				const style = getComputedStyle(text);
+				return {
+					width: viewport.width,
+					start: glyphs.left - viewport.left,
+					textOverflow: style.textOverflow,
+					partial: viewport.width > 0 && viewport.right < glyphs.right - 1,
+					softEdge:
+						style.maskImage.startsWith("linear-gradient(") &&
+						/transparent|rgba\([^)]*,\s*0\)/.test(style.maskImage) &&
+						style.textOverflow === "clip",
+					opacity,
+				};
 			},
 		);
 	const before = labels();
@@ -198,6 +215,8 @@ async function measureGroupToggle(neighbor: Element) {
 		samples.push({
 			labels: labels(),
 			position: left(),
+			neighborWidth: neighbor.getBoundingClientRect().width,
+			chipWidth: chip.getBoundingClientRect().width,
 			anchor: anchor(),
 			railStartsAtChip:
 				rail.backgroundImage !== "none" &&
@@ -210,10 +229,13 @@ async function measureGroupToggle(neighbor: Element) {
 		start,
 		midway,
 		end: left(),
+		settledNeighborWidth: neighbor.getBoundingClientRect().width,
 		animated,
 		railConnected,
 		samples,
 		initialAnchor,
+		initialNeighborWidth,
+		initialChipWidth,
 		finalAnchor: anchor(),
 		openLabels: expanding ? labels() : before,
 		duration: Math.max(0, ...held.values()),
@@ -257,7 +279,7 @@ test.for([
 		intermediates: false,
 	},
 ] as const)(
-	"moves neighboring tabs and keeps labels whole when $action a group",
+	"reveals repository names through a soft edge when $action a group",
 	async ({ folded, direction, motion, intermediates }, context) => {
 		const {
 			start,
@@ -267,6 +289,9 @@ test.for([
 			railConnected,
 			samples,
 			openLabels,
+			initialNeighborWidth,
+			settledNeighborWidth,
+			initialChipWidth,
 			duration,
 		} = await harness.inspectTabStrip(
 			REPO,
@@ -304,23 +329,33 @@ test.for([
 			finishedOnFirstPaint: !intermediates,
 			connectedWhileMoving: true,
 		});
-		expect(openLabels).toEqual([
-			{ width: expect.any(Number), opacity: 1 },
-			{ width: expect.any(Number), opacity: 1 },
-		]);
-		const fades = samples.some(({ labels }) =>
-			labels.some(({ opacity }) => opacity > 0 && opacity < 1),
+		expect(openLabels).toHaveLength(2);
+		expect(
+			openLabels.every(
+				({ width, opacity, textOverflow }) =>
+					width > 0 && opacity === 1 && textOverflow === "ellipsis",
+			),
+		).toBe(true);
+		const showsPartialNames = samples.some(({ labels }) =>
+			labels.some(({ partial, softEdge }) => partial && softEdge),
 		);
-		expect(fades).toBe(intermediates);
-		expect(duration).toBeLessThanOrEqual(150);
-		for (const { labels, position } of samples) {
-			const widths = labels.map(({ width, opacity }, index) =>
-				opacity === 0 ? 0 : Math.abs(width - openLabels[index].width),
-			);
-			expect(Math.max(0, ...widths)).toBeLessThan(0.5);
+		expect(showsPartialNames).toBe(intermediates);
+		expect(duration).toBeLessThanOrEqual(200);
+		for (const { labels, position, chipWidth, neighborWidth } of samples) {
+			expect(labels.every(({ opacity }) => opacity === 1)).toBe(true);
+			expect(
+				labels.every(
+					({ start }, index) => Math.abs(start - openLabels[index].start) < 0.5,
+				),
+			).toBe(true);
+			expect(chipWidth).toBeCloseTo(initialChipWidth, 0);
+			expect(neighborWidth).toBeCloseTo(initialNeighborWidth, 0);
 			const opening = folded ? end : start;
 			expect(position).toBeLessThan(opening + 0.5);
 		}
+		expect(settledNeighborWidth).toBeGreaterThanOrEqual(
+			initialNeighborWidth - 0.5,
+		);
 	},
 );
 

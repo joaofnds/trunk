@@ -91,10 +91,10 @@ describe("TabBar", () => {
 			]);
 		});
 
-		it("shows the group's name on its chip", () => {
+		it("shows the name and tab count when the group is open", () => {
 			renderStrip([work]);
 
-			expect(chipOf(/^work/)).toHaveTextContent(/^work$/);
+			expect(chipOf(/^work/)).toHaveTextContent(/^work\s*2$/);
 		});
 
 		it("says the chip's group is open", () => {

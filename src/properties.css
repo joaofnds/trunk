@@ -15,7 +15,7 @@
 	initial-value: 0s;
 }
 
-/* ── Tab groups: how far the tab slots and their labels are open ── */
+/* ── Tab groups: neighboring widths and member slot progress ── */
 @property --tab-fold-anchor-width {
 	syntax: "*";
 	inherits: false;
@@ -24,14 +24,14 @@
 
 @property --tab-fold-width-progress {
 	syntax: "<number>";
-	inherits: false;
+	inherits: true;
 	initial-value: 1;
 }
 
-@property --tab-fold-contents-opacity {
-	syntax: "<number>";
+@property --tab-fold-text-overflow {
+	syntax: "*";
 	inherits: true;
-	initial-value: 1;
+	initial-value: ellipsis;
 }
 
 /* ── Diff rows: the fixed heights the views hand their rows (src/lib/diff-rows.ts) ── */
