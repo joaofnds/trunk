@@ -253,7 +253,7 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		});
 	}
 	for (const animation of held.keys()) animation.finish();
-	await nextPaint();
+	while (strip.getAnimations({ subtree: true }).length > 0) await nextPaint();
 	return {
 		start,
 		midway,
@@ -358,13 +358,14 @@ test.for([
 			finishedOnFirstPaint: !intermediates,
 			connectedWhileMoving: true,
 		});
-		expect(openLabels).toHaveLength(2);
+		const atRest = { visible: true, opacity: 1, textOverflow: "ellipsis" };
 		expect(
-			openLabels.every(
-				({ width, opacity, textOverflow }) =>
-					width > 0 && opacity === 1 && textOverflow === "ellipsis",
-			),
-		).toBe(true);
+			openLabels.map(({ width, opacity, textOverflow }) => ({
+				visible: width > 0,
+				opacity,
+				textOverflow,
+			})),
+		).toEqual([atRest, atRest]);
 		const showsPartialNames = samples.some(({ labels }) =>
 			labels.some(({ partial, softEdge }) => partial && softEdge),
 		);
