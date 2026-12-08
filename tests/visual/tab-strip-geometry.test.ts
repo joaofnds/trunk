@@ -32,6 +32,11 @@ function extent(slot: Element) {
 	return { top, bottom, left, right };
 }
 
+function distanceFromCenter(element: Element, x: number) {
+	const { left, width } = element.getBoundingClientRect();
+	return Math.abs(left + width / 2 - x);
+}
+
 function paintedSlot(slot: Element) {
 	const { left, right } = slot.getBoundingClientRect();
 	const {
@@ -309,6 +314,50 @@ test.for([
 	},
 );
 
+test("moves a held tab with the pointer as its neighbor slides aside", async (context) => {
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [], blanks: ["neighbor", "after"] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const source = strip.locator(`[data-id="${RESTORED_TAB_ID}"]`);
+			const neighbor = strip.locator('[data-id="neighbor"]');
+			const from = await source.boundingBox();
+			const next = await neighbor.boundingBox();
+			if (!from || !next) throw new Error("The tabs must be visible to drag.");
+
+			const grabX = from.x + from.width * 0.3;
+			const grabY = from.y + from.height / 2;
+			const targetX = next.x + next.width * 0.6;
+			await whilePressed(page, grabX, grabY, async () => {
+				await page.mouse.move(grabX - 10, grabY);
+				await expect
+					.poll(async () => (await source.boundingBox())?.x)
+					.toBeCloseTo(from.x - 10, 0);
+
+				await page.mouse.move(targetX, grabY);
+				await expect
+					.poll(async () => ({
+						underPointer: await source.evaluate(
+							(slot, x) => Math.abs(slot.getBoundingClientRect().left - x) < 1,
+							from.x + targetX - grabX,
+						),
+						madeRoom: await neighbor.evaluate(
+							(slot, x) => Math.abs(slot.getBoundingClientRect().left - x) < 1,
+							from.x,
+						),
+					}))
+					.toEqual({ underPointer: true, madeRoom: true });
+			});
+
+			return strip.locator(".strip-slot").evaluateAll(visibleOrder);
+		},
+	);
+
+	expect(result).toEqual(["neighbor", RESTORED_TAB_ID, "after"]);
+});
+
 test("keeps groups contiguous when another group opens during a drag", async (context) => {
 	const run = {
 		...work,
@@ -324,6 +373,7 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 		folded: true,
 		members: ["api"],
 	};
+	const expected = [RESTORED_TAB_ID, "run", "runner", "live", "after"];
 
 	const result = await harness.inspectTabStrip(
 		REPO,
@@ -331,10 +381,10 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 		context,
 		async (page) => {
 			const strip = page.getByRole("tablist", { name: "Repository tabs" });
-			const chip = await strip
-				.getByRole("button", { name: /^LiveFire,/ })
-				.boundingBox();
-			const after = await strip.locator('[data-id="after"]').boundingBox();
+			const draggedChip = strip.getByRole("button", { name: /^LiveFire,/ });
+			const chip = await draggedChip.boundingBox();
+			const afterSlot = strip.locator('[data-id="after"]');
+			const after = await afterSlot.boundingBox();
 			if (!chip || !after)
 				throw new Error("The group and destination must be visible.");
 			const order = () =>
@@ -350,12 +400,27 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 						after.y + after.height / 2,
 					);
 					const marker = page.locator(".tab-drop-marker");
-					await marker.waitFor();
-					const line = await marker.boundingBox();
-					if (!line) throw new Error("The drop marker must be visible.");
-					expect(line.x + line.width / 2).toBeCloseTo(after.x + after.width, 0);
+					await expect
+						.poll(async () => {
+							const line = await marker.boundingBox();
+							const neighbor = await afterSlot.boundingBox();
+							return (
+								line !== null &&
+								neighbor !== null &&
+								Math.abs(
+									line.x + line.width / 2 - neighbor.x - neighbor.width,
+								) < 1
+							);
+						})
+						.toBe(true);
 					await page.keyboard.press("Meta+2");
 					await marker.waitFor({ state: "detached" });
+					await expect.poll(order).toEqual(expected);
+					const x = after.x + after.width / 2 - 8;
+					await page.mouse.move(x, after.y + after.height / 2);
+					await expect
+						.poll(() => draggedChip.evaluate(distanceFromCenter, x))
+						.toBeLessThan(2);
 					return order();
 				},
 			);
@@ -363,7 +428,6 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 		},
 	);
 
-	const expected = [RESTORED_TAB_ID, "run", "runner", "live", "after"];
 	expect(result).toEqual({ preview: expected, released: expected });
 });
 
@@ -559,9 +623,9 @@ test("cancels a group drag on Escape and accepts the next click", async (context
 	expect(result).toEqual([RESTORED_TAB_ID, "work", "member"]);
 });
 
-test("scrolls to hidden drop positions when a group is dragged to a strip edge", async (context) => {
+test("keeps a held group under the pointer while scrolling to the last drop position", async (context) => {
 	const group = { ...work, folded: true, members: ["member"] };
-	const following = Array.from({ length: 40 }, (_, index) => `tab-${index}`);
+	const following = Array.from({ length: 16 }, (_, index) => `tab-${index}`);
 
 	const result = await harness.inspectTabStrip(
 		REPO,
@@ -570,37 +634,37 @@ test("scrolls to hidden drop positions when a group is dragged to a strip edge",
 		async (page) => {
 			const strip = page.getByRole("tablist", { name: "Repository tabs" });
 			const track = await strip.boundingBox();
-			const chip = await strip
-				.getByRole("button", { name: /^work,/ })
-				.boundingBox();
+			const draggedChip = strip.getByRole("button", { name: /^work,/ });
+			const chip = await draggedChip.boundingBox();
 			if (!track || !chip)
 				throw new Error("The strip and chip must be visible.");
-			const before = await strip.evaluate((element) => element.scrollLeft);
+			const limit = await strip.evaluate(
+				(element) => element.scrollWidth - element.clientWidth,
+			);
+			expect(limit).toBeGreaterThan(0);
+			const edge = track.x + track.width - 2;
 
-			const scrolled = await whilePressed(
+			await whilePressed(
 				page,
 				chip.x + chip.width / 2,
 				chip.y + chip.height / 2,
 				async () => {
-					await page.mouse.move(
-						track.x + track.width - 2,
-						chip.y + chip.height / 2,
-					);
+					await page.mouse.move(edge, chip.y + chip.height / 2);
 					await expect
-						.poll(() => strip.evaluate((element) => element.scrollLeft))
-						.toBeGreaterThan(before);
-					return strip.evaluate((element) => element.scrollLeft);
+						.poll(() => strip.evaluate((element) => element.scrollLeft), {
+							timeout: 3000,
+						})
+						.toBeCloseTo(limit, 0);
+					await expect
+						.poll(() => draggedChip.evaluate(distanceFromCenter, edge))
+						.toBeLessThan(2);
 				},
 			);
-			const order = await strip
-				.locator(".strip-slot")
-				.evaluateAll(visibleOrder);
-			return { scrolled, position: order.indexOf("work") };
+			return strip.locator(".strip-slot").evaluateAll(visibleOrder);
 		},
 	);
 
-	expect(result.scrolled).toBeGreaterThan(0);
-	expect(result.position).toBeGreaterThan(1);
+	expect(result).toEqual([RESTORED_TAB_ID, ...following, "work"]);
 });
 
 test("truncates the group's long name without clipping the group control", async (context) => {
@@ -680,7 +744,7 @@ test("keeps a group chip's slot level with its tabs", async (context) => {
 	expect(slots.chip).toEqual(slots.tab);
 });
 
-test("leaves space between the rails of adjacent groups", async (context) => {
+test("keeps space between group rails while the groups trade places", async (context) => {
 	const site: TabGroup = {
 		...work,
 		id: "site",
@@ -689,22 +753,46 @@ test("leaves space between the rails of adjacent groups", async (context) => {
 		members: ["blank"],
 	};
 
-	const gap = await harness.inspectTabStrip(
+	const restingGap = await harness.inspectTabStrip(
 		REPO,
 		{ groups: [work, site], blanks: ["blank"] },
 		context,
 		async (page) => {
-			const [ends, starts] = await Promise.all(
-				[
-					`.strip-slot[data-id="${RESTORED_TAB_ID}"]`,
-					'.strip-slot[data-id="site"]',
-				].map((slot) => page.locator(slot).evaluate(extent)),
+			const workChip = page.locator('.strip-slot[data-id="work"]');
+			const workTab = page.locator(`.strip-slot[data-id="${RESTORED_TAB_ID}"]`);
+			const siteChip = page.getByRole("button", { name: /^site,/ });
+			const siteSlot = page.locator('.strip-slot[data-id="site"]');
+			const siteTab = page.locator('.strip-slot[data-id="blank"]');
+			const from = await siteChip.boundingBox();
+			const start = await workChip.evaluate(extent);
+			const siteStart = await siteSlot.evaluate(extent);
+			const workEnd = await workTab.evaluate(extent);
+			if (!from) throw new Error("The group must be visible to drag.");
+
+			await whilePressed(
+				page,
+				from.x + from.width / 2,
+				from.y + from.height / 2,
+				async () => {
+					const x = start.left + from.x - siteStart.left + from.width / 2;
+					await page.mouse.move(x, from.y + from.height / 2);
+					await expect
+						.poll(async () => {
+							const [head, tail] = await Promise.all([
+								workChip.evaluate(extent),
+								siteTab.evaluate(extent),
+							]);
+							return Math.abs(head.left - tail.right - 4);
+						})
+						.toBeLessThan(1.5);
+				},
 			);
-			return starts.left - ends.right;
+
+			return siteStart.left - workEnd.right;
 		},
 	);
 
-	expect(gap).toBe(4);
+	expect(restingGap).toBe(4);
 });
 
 test("deepens a group chip's tint under the pointer", async (context) => {

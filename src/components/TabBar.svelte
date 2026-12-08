@@ -456,11 +456,6 @@ function isWhole(slot: Slot | undefined): boolean {
 	return slot === undefined || (shown[slot.key] ?? "whole") === "whole";
 }
 
-const fades = $derived({
-	start: !isWhole(slots[0]),
-	end: !isWhole(slots.at(-1)),
-});
-
 function scrollSideways(e: WheelEvent) {
 	if (isSideways(e)) return;
 
@@ -521,18 +516,37 @@ $effect(() => {
 });
 
 type Point = { x: number; y: number };
-type Drag = { pointerId: number; key: string; start: Point; at: Point | null };
+type Drag = {
+	pointerId: number;
+	key: string;
+	start: Point;
+	grabOffset: number;
+	at: Point | null;
+};
 type DropHint = { x: number; top: number; height: number };
+type SlotBounds = { left: number; right: number; top: number; height: number };
 type Landing = {
+	index: number;
 	previous: StripItem | null;
 	next: StripItem | null;
-	hint: DropHint;
+};
+type DragPreview = {
+	offsets: ReadonlyMap<string, number>;
+	hint: DropHint | null;
 };
 
 const DRAG_DISTANCE = 5;
 const SCROLL_EDGE = 36;
 let drag = $state.raw<Drag | null>(null);
-let dropHint = $state.raw<DropHint | null>(null);
+let dragPreview = $state.raw<DragPreview | null>(null);
+const dropHint = $derived(dragPreview?.hint ?? null);
+let dragFades = $state.raw<{ start: boolean; end: boolean } | null>(null);
+const fades = $derived(
+	dragFades ?? {
+		start: !isWhole(slots[0]),
+		end: !isWhole(slots.at(-1)),
+	},
+);
 let previewFrame: number | null = null;
 let lastScrollFrame: number | null = null;
 
@@ -563,13 +577,15 @@ function beginPress(event: PointerEvent) {
 		pointerId: event.pointerId,
 		key,
 		start: pointerPoint(event),
+		grabOffset: event.clientX - slot.getBoundingClientRect().left,
 		at: null,
 	};
 }
 
 function clearDrag() {
 	drag = null;
-	dropHint = null;
+	dragPreview = null;
+	dragFades = null;
 	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
 	previewFrame = null;
 	lastScrollFrame = null;
@@ -623,7 +639,8 @@ function finishDrag(event: PointerEvent) {
 	clearDrag();
 	if (source === undefined || event.button !== 0) return;
 
-	const landing = landingAt(source, at);
+	const bounds = tabBarEl.getBoundingClientRect();
+	const landing = landingAt(source, at, bounds, slotBounds(bounds));
 	if (landing === null) return;
 
 	const { previous, next } = landing;
@@ -659,16 +676,58 @@ function updateDragPreview(now: number) {
 	const bounds = tabBarEl.getBoundingClientRect();
 	const scroll = scrollAt(drag.at, bounds);
 	const before = tabBarEl.scrollLeft;
+	const places = slotBounds(bounds);
+	const last = places.length - 1;
+	const trailingMargin = Number.parseFloat(
+		getComputedStyle(tabBarEl.children[last]).marginRight,
+	);
+	const padding = Number.parseFloat(getComputedStyle(tabBarEl).paddingRight);
+	// A translated tab may extend scrollWidth beyond the end of the layout.
+	const scrollLimit = Math.max(
+		0,
+		Math.round(
+			before + places[last].right + trailingMargin + padding - bounds.right,
+		),
+	);
+
 	if (scroll !== 0) {
 		const elapsed =
 			lastScrollFrame === null
 				? 1000 / 60
 				: Math.min(now - lastScrollFrame, 32);
-		tabBarEl.scrollLeft += scroll * (elapsed / 1000);
+		tabBarEl.scrollLeft = Math.min(
+			before + scroll * (elapsed / 1000),
+			scrollLimit,
+		);
+	} else if (before > scrollLimit) {
+		tabBarEl.scrollLeft = scrollLimit;
 	}
 
-	dropHint = landingAt(dragged, drag.at, bounds)?.hint ?? null;
-	if (tabBarEl.scrollLeft !== before) {
+	const scrolled = tabBarEl.scrollLeft - before;
+	const visiblePlaces =
+		scrolled === 0
+			? places
+			: places.map((place) => ({
+					...place,
+					left: place.left - scrolled,
+					right: place.right - scrolled,
+				}));
+	const landing = landingAt(dragged, drag.at, bounds, visiblePlaces);
+	const pointerX = Math.max(bounds.left, Math.min(drag.at.x, bounds.right));
+	dragPreview = previewAt(
+		dragged,
+		pointerX - drag.grabOffset,
+		landing,
+		visiblePlaces,
+		bounds,
+		trailingMargin,
+	);
+	dragFades = {
+		start: tabBarEl.scrollLeft > 0,
+		end: tabBarEl.scrollLeft < scrollLimit,
+	};
+
+	if (scrolled !== 0) {
 		lastScrollFrame = now;
 		scheduleDragPreview();
 	} else {
@@ -702,55 +761,100 @@ function partOfDrag(slot: Slot, source: Slot): boolean {
 	);
 }
 
-// Measure the rendered strip. Only the landing marker changes until release.
-function landingAt(
-	source: Slot,
-	at: Point,
-	bounds = tabBarEl.getBoundingClientRect(),
-): Landing | null {
-	if (!inStrip(at, bounds)) return null;
+function slotBounds(bounds: DOMRect): SlotBounds[] {
+	const origin = bounds.left + tabBarEl.clientLeft - tabBarEl.scrollLeft;
 
-	const { left, right } = bounds;
+	return Array.from(
+		tabBarEl.querySelectorAll<HTMLElement>(":scope > [data-slot-key]"),
+		(slot) => {
+			const { top, height, width } = slot.getBoundingClientRect();
+			// offsetLeft tracks the flex position even while the slot slides.
+			const left = origin + slot.offsetLeft;
 
-	let previous: Slot | undefined;
-	let next: Slot | undefined;
-	for (let index = 0; index < slots.length; index++) {
-		const slot = slots[index];
-		if (partOfDrag(slot, source)) continue;
+			return { left, right: left + width, top, height };
+		},
+	);
+}
 
-		let last = index;
-		if (source.kind === "chip" && slot.kind === "chip") {
-			while (!slots[last].endsRun && last + 1 < slots.length) last++;
-		}
-		const start = tabBarEl.children[index].getBoundingClientRect().left;
-		const end = tabBarEl.children[last].getBoundingClientRect().right;
-		if (at.x < (start + end) / 2) {
-			next = slot;
-			break;
-		}
-		previous = slots[last];
-		index = last;
-	}
-
+function sourceRange(source: Slot) {
 	const start = slots.indexOf(source);
 	let end = start;
 	while (end + 1 < slots.length && partOfDrag(slots[end + 1], source)) end++;
+
+	return { start, end };
+}
+
+function landingAt(
+	source: Slot,
+	at: Point,
+	bounds: DOMRect,
+	places: readonly SlotBounds[],
+): Landing | null {
+	if (!inStrip(at, bounds)) return null;
+
+	let index = slots.length;
+	let previous: Slot | undefined;
+	let next: Slot | undefined;
+	for (let first = 0; first < slots.length; first++) {
+		const slot = slots[first];
+		if (partOfDrag(slot, source)) continue;
+
+		let last = first;
+		if (source.kind === "chip" && slot.kind === "chip") {
+			while (!slots[last].endsRun && last + 1 < slots.length) last++;
+		}
+		if (at.x < (places[first].left + places[last].right) / 2) {
+			next = slot;
+			index = first;
+			break;
+		}
+		previous = slots[last];
+		first = last;
+	}
+
+	const { start, end } = sourceRange(source);
 	if (previous === slots[start - 1] && next === slots[end + 1]) return null;
 
-	const adjacent = next ?? previous;
-	if (adjacent === undefined) return null;
+	return { index, previous: previous ?? null, next: next ?? null };
+}
 
-	const rect =
-		tabBarEl.children[slots.indexOf(adjacent)].getBoundingClientRect();
-	const edge = next ? rect.left : rect.right;
+function previewAt(
+	source: Slot,
+	left: number,
+	landing: Landing | null,
+	places: readonly SlotBounds[],
+	bounds: DOMRect,
+	trailingMargin: number,
+): DragPreview {
+	const { start, end } = sourceRange(source);
+	const from = places[start].left;
+	const offsets = new Map<string, number>();
+	for (let index = start; index <= end; index++)
+		offsets.set(slots[index].key, left - from);
+
+	if (landing === null) return { offsets, hint: null };
+
+	const width =
+		(places[end + 1]?.left ?? places[end].right + trailingMargin) - from;
+	if (landing.index < start) {
+		for (let index = landing.index; index < start; index++)
+			offsets.set(slots[index].key, width);
+	} else {
+		for (let index = end + 1; index < landing.index; index++)
+			offsets.set(slots[index].key, -width);
+	}
+
+	const adjacent = landing.next === null ? landing.index - 1 : landing.index;
+	const place = places[adjacent];
+	const edge = landing.next === null ? place.right : place.left;
+	const shiftedEdge = edge + (offsets.get(slots[adjacent].key) ?? 0);
 
 	return {
-		previous: previous ?? null,
-		next: next ?? null,
+		offsets,
 		hint: {
-			x: Math.min(right, Math.max(left, edge)),
-			top: rect.top,
-			height: rect.height,
+			x: Math.min(bounds.right, Math.max(bounds.left, shiftedEdge)),
+			top: place.top,
+			height: place.height,
 		},
 	};
 }
@@ -832,6 +936,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		onwheel={scrollSideways}
 	>
 		{#each slots as slot (slot.key)}
+			{@const offset = dragPreview?.offsets.get(slot.key)}
 			<div
 				class="strip-slot"
 				class:grouped={slot.group !== undefined}
@@ -839,6 +944,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
+				style:transform={offset === undefined
+					? undefined
+					: `translateX(${offset}px)`}
 				class:qualified={slot.kind === "tab" &&
 					((!!slot.tab.repoPath && parentLabels.has(slot.tab.repoPath)) ||
 						labelMachine(slot.tab, slot.group) !== null)}
@@ -1052,6 +1160,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 .tab-bar {
 	--tab-min-content-width: calc(31 * var(--u) / 2);
 	display: flex;
+	position: relative;
 	align-items: center;
 	height: 100%;
 	padding: 0 calc(var(--space-1) / 2);
@@ -1246,16 +1355,31 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	cursor: grabbing;
 }
 
+.tab-bar.dragging .strip-slot:not(.drag-source) {
+	transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tab-bar.dragging .strip-slot:not(.drag-source) {
+		transition: none;
+	}
+}
+
 .strip-slot.drag-source {
-	background-color: var(--color-selected-row);
+	z-index: 1;
 }
 
 .strip-slot.drag-source.grouped {
-	background-color: color-mix(in oklch, var(--lane) 7%, transparent);
+	background-color: color-mix(
+		in oklch,
+		var(--lane) 7%,
+		var(--color-surface-chip)
+	);
 }
 
 .tab-drop-marker {
 	position: fixed;
+	z-index: 2;
 	transform: translateX(-50%);
 	inline-size: calc(var(--space-1) / 2);
 	border-radius: var(--radius);
