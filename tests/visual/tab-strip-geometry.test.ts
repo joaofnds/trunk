@@ -129,7 +129,24 @@ async function measureGroupToggle(neighbor: Element) {
 
 	const left = () => neighbor.getBoundingClientRect().left;
 	const start = left();
-	const held = new Set<Animation>();
+	const expanding = chip.getAttribute("aria-expanded") === "false";
+	const labels = () =>
+		Array.from(
+			strip.querySelectorAll(".grouped .tab-label > .tab-text"),
+			(text) => {
+				let opacity = 1;
+				for (
+					let node: Element | null = text;
+					node && node !== strip;
+					node = node.parentElement
+				) {
+					opacity *= Number(getComputedStyle(node).opacity);
+				}
+				return { width: text.getBoundingClientRect().width, opacity };
+			},
+		);
+	const before = labels();
+	const held = new Map<Animation, number>();
 	const listening = new AbortController();
 	const holdMidpoint = () => {
 		queueMicrotask(() => {
@@ -144,7 +161,7 @@ async function measureGroupToggle(neighbor: Element) {
 
 				animation.pause();
 				animation.currentTime = duration / 2;
-				held.add(animation);
+				held.set(animation, duration);
 			}
 		});
 	};
@@ -170,9 +187,26 @@ async function measureGroupToggle(neighbor: Element) {
 		Math.abs(
 			head.getBoundingClientRect().right - first.getBoundingClientRect().left,
 		) < 1;
-	for (const animation of held) animation.finish();
+	const samples = [];
+	for (const progress of [0.5, 0.625, 0.75, 0.825, 0.9, 0.95]) {
+		for (const [animation, duration] of held) {
+			animation.currentTime = duration * (expanding ? progress : 1 - progress);
+		}
+		await nextPaint();
+		samples.push({ labels: labels(), position: left() });
+	}
+	for (const animation of held.keys()) animation.finish();
 	await nextPaint();
-	return { start, midway, end: left(), animated, railConnected };
+	return {
+		start,
+		midway,
+		end: left(),
+		animated,
+		railConnected,
+		samples,
+		openLabels: expanding ? labels() : before,
+		duration: Math.max(0, ...held.values()),
+	};
 }
 
 const suite = new SuiteHarness();
@@ -212,27 +246,38 @@ test.for([
 		intermediates: false,
 	},
 ] as const)(
-	"moves neighboring tabs when $action a group",
+	"moves neighboring tabs and keeps labels whole when $action a group",
 	async ({ folded, direction, motion, intermediates }, context) => {
-		const { start, midway, end, animated, railConnected } =
-			await harness.inspectTabStrip(
-				REPO,
-				{
-					groups: [{ ...work, folded, members: ["first", "second"] }],
-					blanks: ["first", "second", "after"],
-				},
-				context,
-				async (page) => {
+		const {
+			start,
+			midway,
+			end,
+			animated,
+			railConnected,
+			samples,
+			openLabels,
+			duration,
+		} = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, members: [RESTORED_TAB_ID, "second"] }],
+				blanks: ["second", "after"],
+			},
+			context,
+			async (page) => {
+				const after = page.locator('[data-id="after"]');
+				await after.getByRole("tab").click();
+				await page.emulateMedia({ reducedMotion: "reduce" });
+				try {
+					if (folded)
+						await page.getByRole("button", { name: /^work,/ }).click();
 					await page.emulateMedia({ reducedMotion: motion });
-					try {
-						return await page
-							.locator('[data-id="after"]')
-							.evaluate(measureGroupToggle);
-					} finally {
-						await page.emulateMedia({ reducedMotion: null });
-					}
-				},
-			);
+					return await after.evaluate(measureGroupToggle);
+				} finally {
+					await page.emulateMedia({ reducedMotion: null });
+				}
+			},
+		);
 
 		const distance = (end - start) * direction;
 		expect(distance).toBeGreaterThan(40);
@@ -248,6 +293,23 @@ test.for([
 			finishedOnFirstPaint: !intermediates,
 			connectedWhileMoving: true,
 		});
+		expect(openLabels).toEqual([
+			{ width: expect.any(Number), opacity: 1 },
+			{ width: expect.any(Number), opacity: 1 },
+		]);
+		const fades = samples.some(({ labels }) =>
+			labels.some(({ opacity }) => opacity > 0 && opacity < 1),
+		);
+		expect(fades).toBe(intermediates);
+		expect(duration).toBeLessThanOrEqual(150);
+		for (const { labels, position } of samples) {
+			const widths = labels.map(({ width, opacity }, index) =>
+				opacity === 0 ? 0 : Math.abs(width - openLabels[index].width),
+			);
+			expect(Math.max(0, ...widths)).toBeLessThan(0.5);
+			const opening = folded ? end : start;
+			expect(position).toBeLessThan(opening + 0.5);
+		}
 	},
 );
 

@@ -15,6 +15,13 @@
 	initial-value: 0s;
 }
 
+/* ── Tab groups: when the tabs' contents fade during a fold ── */
+@property --tab-fold-contents-opacity {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+
 /* ── Diff rows: the fixed heights the views hand their rows (src/lib/diff-rows.ts) ── */
 @property --diff-file-header-height {
 	syntax: "*";

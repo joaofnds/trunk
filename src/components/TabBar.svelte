@@ -4,6 +4,7 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick, untrack } from "svelte";
+import { linear, quadOut } from "svelte/easing";
 import { slide, type TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
 import {
@@ -180,8 +181,31 @@ async function toggleGroup(id: string) {
 
 function foldDuration(groupId: string | undefined): number {
 	return requestedFold !== null && groupId === requestedFold.id && !dragging
-		? motionDuration(150)
+		? motionDuration(130)
 		: 0;
+}
+
+const FOLD_WIDTH_END = 2 / 3;
+// Leave a keyframe between resizing and fading, including on quick reversals.
+const FOLD_FADE_START = 0.8;
+
+function foldWidth(t: number): number {
+	return quadOut(Math.min(t / FOLD_WIDTH_END, 1));
+}
+
+function foldChipDetail(node: Element, groupId: string): TransitionConfig {
+	const animation = slide(node, {
+		axis: "x",
+		duration: foldDuration(groupId),
+		easing: linear,
+	});
+	return {
+		...animation,
+		css: (t) => {
+			const width = 1 - foldWidth(1 - t);
+			return animation.css?.(width, 1 - width) ?? "";
+		},
+	};
 }
 
 function foldTab(
@@ -193,15 +217,29 @@ function foldTab(
 	// A synchronous outro in a batch with a running outro can strand its slot.
 	if (group === undefined || duration === 0) return () => ({ duration: 0 });
 
-	const animation = slide(node, { axis: "x", duration });
-	const { width, marginInlineEnd } = getComputedStyle(node);
+	const animation = slide(node, { axis: "x", duration, easing: linear });
+	const { width, minWidth, maxWidth, marginInlineEnd } = getComputedStyle(node);
 	const fullWidth = Number.parseFloat(width);
 	foldingTabs.add(node);
 	return {
 		...animation,
 		tick: slot.id === group.members[0] ? revealFoldSelection : undefined,
-		css: (t, u) =>
-			`${animation.css?.(t, u)};max-width:${fullWidth * t}px;margin-inline-end:${marginInlineEnd};opacity:${Math.min(1, t * 2)}`,
+		css: (t) => {
+			// Leave the label transparent until it has its resting layout. On the
+			// way out it fades before the shrinking tab can cut the name again.
+			const widthProgress = foldWidth(t);
+			const contentsOpacity = Math.max(
+				0,
+				(t - FOLD_FADE_START) / (1 - FOLD_FADE_START),
+			);
+			// The open chip is narrower, so crowded tabs can gain room once it
+			// settles. Return those tabs to normal flex sizing before they fade in.
+			const sizing =
+				t >= FOLD_WIDTH_END
+					? `width:auto;min-width:${minWidth};max-width:${maxWidth}`
+					: `max-width:${fullWidth * widthProgress}px`;
+			return `${animation.css?.(widthProgress, 1 - widthProgress)};${sizing};margin-inline-end:${marginInlineEnd};--tab-fold-contents-opacity:${contentsOpacity}`;
+		},
 	};
 }
 
@@ -1191,10 +1229,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							{#if worst || machineOfGroup.has(group.id)}
 								<span
 									class="inline-flex shrink-0 pr-1"
-									transition:slide={{
-										axis: "x",
-										duration: foldDuration(group.id),
-									}}
+									transition:foldChipDetail={group.id}
 								>
 									{#if worst?.tone === "busy"}
 										<StatusDot tone="busy" />
@@ -1214,10 +1249,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								<span
 									class="font-regular"
 									class:pl-1={!!name}
-									transition:slide={{
-										axis: "x",
-										duration: foldDuration(group.id),
-									}}
+									transition:foldChipDetail={group.id}
 									>{group.members.length}</span
 								>
 							{/if}
@@ -1515,6 +1547,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .tab-label {
 	max-width: calc(50 * var(--u));
+}
+
+.tab-label,
+.dirty-dot {
+	opacity: var(--tab-fold-contents-opacity);
 }
 
 .tab-text.cut {
