@@ -364,23 +364,30 @@ function submitOnClick(e: MouseEvent) {
 				: "Summary (required)"}
 			trailing={subjectCounter}
 		/>
-		{#if subjectError}
-			<span class="error-text text-small leading-normal">{subjectError}</span>
-		{/if}
-
-		{#if session.mode !== "stash"}
-			<TextArea
-				bind:value={getBody, setBody}
-				onkeydown={submitOnModEnter}
-				rows={3}
-				placeholder="Description (optional)"
-			/>
-		{/if}
-
-		<!-- Staged error -->
-		{#if stagedError}
-			<span class="error-text text-small leading-normal">{stagedError}</span>
-		{/if}
+		<div
+			class="message-body grid overflow-hidden"
+			class:resize-y={session.mode !== "stash"}
+		>
+			<div>
+				{#if subjectError || stagedError}
+					<p class="text-danger text-small leading-normal pb-1">
+						{subjectError || stagedError}
+					</p>
+				{:else if session.mode === "stash"}
+					<p class="text-text-muted text-small px-1">
+						Only staged changes will be stashed.
+					</p>
+				{/if}
+			</div>
+			{#if session.mode !== "stash"}
+				<TextArea
+					fill
+					bind:value={getBody, setBody}
+					onkeydown={submitOnModEnter}
+					placeholder="Description (optional)"
+				/>
+			{/if}
+		</div>
 
 		<div class="grid">
 			<Button
@@ -398,7 +405,10 @@ function submitOnClick(e: MouseEvent) {
 </div>
 
 <style>
-.error-text {
-	color: var(--color-danger);
+.message-body {
+	--message-height: calc(3 * var(--leading-prose) + 2 * var(--u));
+	height: var(--message-height);
+	min-height: var(--message-height);
+	grid-template-rows: auto minmax(0, 1fr);
 }
 </style>

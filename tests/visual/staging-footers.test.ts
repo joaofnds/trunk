@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import type { RepoSpec } from "../app/harness/host-client.js";
 import { mismatch } from "./baseline.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
@@ -19,6 +20,34 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 	});
 
 	afterAll(() => suite.teardown());
+
+	test.for([DETAIL_PANE_FLOOR, 320])(
+		"keeps the commit mode targets fixed at %i pixels",
+		async (width, context) => {
+			const repo: RepoSpec = {
+				steps: [
+					{ step: "file", path: "base.txt", content: "base" },
+					{ step: "commit", message: "base" },
+					{ step: "file", path: "base.txt", content: "change" },
+				],
+			};
+
+			const {
+				committing,
+				invalid,
+				stashing,
+				amending,
+				paneWidth,
+				aboveSummary,
+			} = await harness.commitModeTargets(repo, width, context);
+
+			expect(paneWidth).toBe(width);
+			expect(aboveSummary).toBe(true);
+			expect(invalid).toEqual(committing);
+			expect(stashing).toEqual(committing);
+			expect(amending).toEqual(committing);
+		},
+	);
 
 	test("keeps a collapsed section's filtered action visible under a full unstaged list", async (context) => {
 		const files = Array.from({ length: 24 }, (_, i) => ({

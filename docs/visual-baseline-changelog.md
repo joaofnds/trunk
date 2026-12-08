@@ -489,3 +489,11 @@ The catalog gains a hollow lane chip sample, the look of a closed tab group (doc
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-08
+
+Quiet the Commit / Amend / Stash selector with a darker track and a lighter selected fill.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

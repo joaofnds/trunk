@@ -6,7 +6,7 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "class" | "style" | "role">;
 let { children, ...rest }: Props = $props();
 
 const BASE =
-	"flex h-control shrink-0 rounded border-2 border-transparent bg-muted-bg " +
+	"flex h-control shrink-0 rounded border-2 border-transparent bg-bg " +
 	"outline-1 -outline-offset-1 outline-border";
 </script>
 
@@ -17,3 +17,14 @@ const BASE =
 	touches it.
 -->
 <div role="tablist" class={BASE} {...rest}> {@render children?.()} </div>
+
+<style>
+[role="tablist"] {
+	--color-selected-segment: color-mix(
+		in oklch,
+		var(--color-text-strong) 7%,
+		transparent
+	);
+	--shadow-segment: var(--shadow-field-focus);
+}
+</style>

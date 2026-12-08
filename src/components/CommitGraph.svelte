@@ -454,7 +454,9 @@ function columnPan(column: {
 		extent(viewport) {
 			const { start, width } = column.band();
 			const tableLeft =
-				viewport.getBoundingClientRect().left - viewport.scrollLeft;
+				viewport.getBoundingClientRect().left +
+				TABLE_INSET_X -
+				viewport.scrollLeft;
 
 			return {
 				trackStart: tableLeft + start,
@@ -2543,7 +2545,7 @@ $effect(() => {
 </script>
 
 <div
-	class="keyed-list h-full overflow-hidden flex flex-col bg-surface outline-none"
+	class="keyed-list repo-rows h-full overflow-hidden flex flex-col bg-surface outline-none"
 	class:author-avatar-only={!authorShowsName(
 		columnWidths.author,
 		measureTextWidth,
@@ -2561,8 +2563,8 @@ $effect(() => {
 	onkeydown={handleKeydown}
 	oncontextmenu={openMenuIfOnHeader}
 >
-	<!-- Header row (always visible). Its cells sit in a scroller of their own inside
-       the padding, as the list's rows do, so the two scroll the same distance. -->
+	<!-- The header's inset surrounds its scroller. The rows carry their inset
+       inside their scrollable surface so their fills reach the pane edges. -->
 	<div
 		class="flex-shrink-0 h-bar bg-surface shadow-hairline text-callout font-semibold text-text"
 		style:padding="0 {TABLE_INSET_X}px"
@@ -2618,11 +2620,7 @@ $effect(() => {
 	</div>
 
 	<!-- Content area (grows to fill remaining space) -->
-	<div
-		class="flex-1 overflow-hidden relative"
-		style:padding="0 {TABLE_INSET_X}px"
-		onwheel={panColumn}
-	>
+	<div class="flex-1 overflow-hidden relative" onwheel={panColumn}>
 		{#if searchOpen}
 			<SearchBar
 				bind:this={searchBar}
@@ -2641,7 +2639,7 @@ $effect(() => {
 			<!-- Initial skeleton loading -->
 			{#each { length: SKELETON_COUNT } as _}
 				<div
-					class="flex items-center gap-2 px-2 animate-pulse"
+					class="flex items-center gap-2 px-3 animate-pulse"
 					style:height="{displaySettings.rowHeight}px"
 				>
 					<div
@@ -3187,6 +3185,19 @@ $effect(() => {
 				{/if}
 			{/snippet}
 
+			{#snippet insetGraphOverlay(
+				contentHeight: number,
+				visibleStart: number,
+				visibleEnd: number,
+			)}
+				<div
+					class="absolute inset-y-0 pointer-events-none"
+					style:inset-inline="{TABLE_INSET_X}px"
+				>
+					{@render graphOverlay(contentHeight, visibleStart, visibleEnd)}
+				</div>
+			{/snippet}
+
 			{#key displaySettings.rowHeight}
 				<VirtualList
 					bind:this={listRef}
@@ -3200,8 +3211,9 @@ $effect(() => {
 					}}
 					loadMoreThreshold={50}
 					{hasMore}
-					overlaySnippet={graphOverlay}
-					minContentWidth={tableMinWidth(columnWidths, columnVisibility)}
+					overlaySnippet={insetGraphOverlay}
+					minContentWidth={tableMinWidth(columnWidths, columnVisibility) +
+						2 * TABLE_INSET_X}
 				>
 					{#snippet renderItem(commit, index)}
 						<CommitRow

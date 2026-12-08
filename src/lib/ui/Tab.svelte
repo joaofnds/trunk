@@ -8,8 +8,8 @@ import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Framing =
 	| {
-			/** One segment of a TabStrip, an equal share of its track, the
-			 *  selected one raised on it. */
+			/** One segment of a TabStrip, an equal share of its track, with
+			 *  a fill and frame while selected. */
 			variant?: "strip";
 			trailing?: never;
 	  }
@@ -63,8 +63,7 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 
 <!--
 	One tab of a tablist. In a TabStrip it takes an equal share of the track,
-	and the selected one is raised on it with a lighter fill, its own edge and
-	a small lift. Framed,
+	and the selected one has a lighter fill and a full frame. Framed,
 	it is the whole target of a tab its caller draws, with the trailing control
 	over its trailing edge as a sibling.
 -->

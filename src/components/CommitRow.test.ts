@@ -534,6 +534,14 @@ describe("CommitRow", () => {
 		expect(commit).not.toHaveClass("bg-review-session");
 	});
 
+	it("marks review membership on a commit without visible review comments", () => {
+		const commit = row({ inSession: true });
+
+		expect(
+			within(commit).getByRole("img", { name: "In current review" }),
+		).toBeVisible();
+	});
+
 	it("keeps the pending base's ring while it is selected", () => {
 		const commit = row({ isPendingBase: true, selected: true });
 

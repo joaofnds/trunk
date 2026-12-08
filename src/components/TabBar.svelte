@@ -95,7 +95,7 @@ const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
 
 /** One place in the strip: a tab, the chip at the head of a group, or a closed
  *  group's chip. `endsRun` marks the place that ends its group's run, where the
- *  group's band ends. */
+ *  group's rail ends. */
 type Slot = { id: string; key: string; endsRun: boolean } & (
 	| { kind: "chip"; group: TabGroup }
 	| {
@@ -1048,7 +1048,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 <style>
 /* The strip leaves the space between its places to each place's own padding,
-   so a group's color runs unbroken behind its chip and its tabs. */
+   so a group's rail runs unbroken under its chip and its tabs. */
 .tab-bar {
 	--tab-min-content-width: calc(31 * var(--u) / 2);
 	display: flex;
@@ -1103,8 +1103,15 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: none;
 }
 
-.strip-slot.grouped {
-	background: color-mix(in oklch, var(--lane) 14%, transparent);
+.strip-slot.grouped:not(.head.ends-run) {
+	--color-group-rail: color-mix(in oklch, var(--lane) 71%, transparent);
+	background-image: linear-gradient(
+		var(--color-group-rail),
+		var(--color-group-rail)
+	);
+	background-position: bottom;
+	background-repeat: no-repeat;
+	background-size: 100% calc(var(--u) / 2);
 }
 
 .strip-slot.grouped:not(.head) {
@@ -1192,11 +1199,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		0 1px 3px var(--color-backdrop);
 }
 
-.grouped .tab-item.active {
-	background: color-mix(in oklch, var(--lane) 8%, var(--color-surface-chip));
-	box-shadow: inset 0 0 0 1px var(--lane);
-}
-
 .dirty-dot {
 	width: calc(3 * var(--u) / 2);
 	height: calc(3 * var(--u) / 2);
@@ -1245,11 +1247,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .strip-slot.drag-source {
-	background: var(--color-selected-row);
+	background-color: var(--color-selected-row);
 }
 
 .strip-slot.drag-source.grouped {
-	background: color-mix(in oklch, var(--lane) 7%, transparent);
+	background-color: color-mix(in oklch, var(--lane) 7%, transparent);
 }
 
 .tab-drop-marker {

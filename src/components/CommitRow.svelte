@@ -1,4 +1,5 @@
 <script lang="ts">
+import MessageSquare from "@lucide/svelte/icons/message-square";
 import Pencil from "@lucide/svelte/icons/pencil";
 import { copySha } from "../lib/clipboard.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
@@ -6,7 +7,11 @@ import { parseSummary, prefixToneVar } from "../lib/commit-prefix.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import { diffBarFractions } from "../lib/diff-stat.js";
 import { exactDate } from "../lib/exact-date.js";
-import { COLUMN_PADDING_X, ROW_HEIGHT } from "../lib/graph-constants.js";
+import {
+	COLUMN_PADDING_X,
+	ROW_HEIGHT,
+	TABLE_INSET_X,
+} from "../lib/graph-constants.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
 import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
@@ -148,8 +153,9 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 	class:ring-1={isPendingBase}
 	class:ring-inset={isPendingBase}
 	class:ring-warning={isPendingBase}
-	class:search-dim={isSearchActive && !isSearchMatch && !isCurrentMatch}
+	class:search-dim={isSearchActive && unfilled}
 	style:height="{rowHeight}px"
+	style:padding-inline="{TABLE_INSET_X}px"
 	onclick={(e) =>
 		onselect?.(commit.oid, {
 			compare: e.metaKey || e.ctrlKey,
@@ -266,7 +272,18 @@ const unfilled = $derived(!selected && !isSearchMatch && !isCurrentMatch);
 				></span
 			>
 		{/if}
-		<CommentBadge count={commentCount} tally={commentTally} />
+		{#if inSession && commentCount === 0}
+			<span
+				class="shrink-0 text-text-muted"
+				role="img"
+				aria-label="In current review"
+				use:tooltip={"In current review"}
+			>
+				<MessageSquare size={12} aria-hidden="true" />
+			</span>
+		{:else}
+			<CommentBadge count={commentCount} tally={commentTally} />
+		{/if}
 	</div>
 
 	<!-- Column 4: Diff size — log-scaled add/delete bar + counts. Renders for

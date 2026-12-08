@@ -26,16 +26,30 @@ function checkSurfaces(label, base, layersA, layersB, target) {
 }
 const section = (t) => rows.push(`\n== ${t} ==`);
 
+function paintOf(source, selector, property) {
+	const rule = new RegExp(`^\\s*${RegExp.escape(selector)}\\s*\\{([^}]+)\\}`, "gmu");
+	const declaration = new RegExp(`^\\s*${property}:\\s*([^;]+);`, "gmu");
+	const paint = [...source.matchAll(rule)]
+		.flatMap(([, body]) => [...body.matchAll(declaration)])
+		.at(-1)?.[1];
+	if (!paint) throw new Error(`Missing ${property} in ${selector}.`);
+	return paint.replace(/\s+/gu, " ").trim();
+}
+
 // The source diff views sit in DiffPanel's --bg-1 pane; a rendered markdown
 // block paints --bg-0 itself (.rendered-block.md-*.no-wash).
 const PANEL = "var(--bg-1)";
 const PAGE = "var(--bg-0)";
 const t = (c, p) => `color-mix(in oklch, ${c} ${p}%, transparent)`;
+const appCss = readFileSync(new URL("../../src/app.css", import.meta.url), "utf8");
+const repoRow = ".keyed-list.repo-rows";
+const REPO_SELECTION = paintOf(appCss, repoRow, "--color-selected-row");
+const REPO_SELECTION_KEY = paintOf(appCss, repoRow, "--color-selected-row-key");
 
 section('CommitRow ": " separator (--fg-4 -> --fg-2): default AAA, transient AA');
 check("resting", "var(--fg-2)", PANEL);
 check("hover", "var(--fg-2)", "var(--bg-hover)");
-check("selected", "var(--fg-2)", "var(--bg-selected)");
+check("selected", "var(--fg-2)", PANEL, { layers: [REPO_SELECTION] });
 check("current-search-match (transient)", "var(--fg-2)", PANEL, { layers: ["var(--color-search-current)"], target: 4.5 });
 
 section("Word patch (TRUNK-166): text on it is forced to --color-diff-text, so that is what must clear AAA");
@@ -63,7 +77,6 @@ for (const hue of SYN) {
 record(`worst of ${SYN.length} hues x ${Object.keys(LINE_TINTS).length} tints: ${worstSyn.label}`, worstSyn.r, 7, verdict(worstSyn.r).padEnd(4));
 
 section("Text selection retains readable syntax on diff and merge lines");
-const appCss = readFileSync(new URL("../../src/app.css", import.meta.url), "utf8");
 const markdownLinkInk = appCss.match(
 	/^(?:\.markdown-body a,\s*a\.review-commit-link|a\.review-commit-link,\s*\.markdown-body a)\s*\{[^}]*?--syntax-ink:\s*([^;]+);/m,
 )?.[1];
@@ -223,12 +236,7 @@ check("Discard (hunk-header info tint + danger-bg)", "var(--color-danger)", "col
 check("Abort (banner info tint + danger-bg)", "var(--color-danger)", PANEL, { layers: ["var(--color-banner-info-bg)", "var(--color-danger-bg)"] });
 check("plain danger label on bg-1", "var(--color-danger)", PANEL, { layers: ["var(--color-danger-bg)"] });
 
-section("FileRow status badge (tint 8% -> 6%): A/T/? selected AAA; D/R selected AA (transient)");
-check("A selected", "var(--ok)", "var(--bg-selected)", { layers: [t("var(--ok)", 6)] });
-check("T selected", "var(--color-status-typechange)", "var(--bg-selected)", { layers: [t("var(--color-status-typechange)", 6)] });
-check("? selected (muted -> --color-text)", "var(--color-text)", "var(--bg-selected)", { layers: [t("var(--color-text)", 6)] });
-check("D selected (transient)", "var(--color-status-deleted)", "var(--bg-selected)", { layers: [t("var(--color-status-deleted)", 6)], target: 4.5 });
-check("R selected (transient)", "var(--color-status-renamed)", "var(--bg-selected)", { layers: [t("var(--color-status-renamed)", 6)], target: 4.5 });
+section("FileRow status badges on resting rows");
 check("D resting (AAA)", "var(--color-status-deleted)", PANEL, { layers: [t("var(--color-status-deleted)", 6)] });
 check("R resting (AAA)", "var(--color-status-renamed)", PANEL, { layers: [t("var(--color-status-renamed)", 6)] });
 
@@ -338,44 +346,26 @@ check("machine glyph's spinner, a try asked for on the open tab", "var(--color-a
 section("Repository tab groups (on the top bar's --color-surface)");
 const tabBar = readFileSync(new URL("../../src/components/TabBar.svelte", import.meta.url), "utf8");
 const chip = readFileSync(new URL("../../src/lib/ui/Chip.svelte", import.meta.url), "utf8");
-function groupPaint(source, selector, property) {
-	const rule = new RegExp(`^\\s*${RegExp.escape(selector)}\\s*\\{([^}]+)\\}`, "gmu");
-	const declaration = new RegExp(`^\\s*${property}:\\s*([^;]+);`, "gmu");
-	const paint = [...source.matchAll(rule)]
-		.flatMap(([, body]) => [...body.matchAll(declaration)])
-		.at(-1)?.[1];
-	if (!paint) throw new Error(`Missing tab group paint ${selector} ${property}.`);
-	return paint.replace(/\s+/gu, " ").trim();
-}
-
-const bandPaint = groupPaint(tabBar, ".strip-slot.grouped", "background");
-const tabHover = groupPaint(tabBar, ".tab-item:hover", "background");
-const selectedPaint = groupPaint(tabBar, ".grouped .tab-item.active", "background");
-const edgePaint = groupPaint(tabBar, ".grouped .tab-item.active", "box-shadow");
-const selectedEdge = edgePaint.match(/(?:color-mix|var)\(.+\)$/u)?.[0];
-if (!selectedEdge) throw new Error("Missing the selected group tab's edge color.");
-const openChipHover = groupPaint(chip, ".chip-lane-hover:hover", "background");
-const closedChipHover = groupPaint(chip, ".chip-hollow-hover:hover", "background");
+const railPaint = paintOf(tabBar, ".strip-slot.grouped:not(.head.ends-run)", "--color-group-rail");
+const groupDrag = paintOf(tabBar, ".strip-slot.drag-source.grouped", "background-color");
+const tabHover = paintOf(tabBar, ".tab-item:hover", "background");
+const openChipHover = paintOf(chip, ".chip-lane-hover:hover", "background");
+const closedChipHover = paintOf(chip, ".chip-hollow-hover:hover", "background");
 for (let index = 0; index < 8; index++) {
 	const lane = `var(--lane-${index})`;
 	const inLane = (paint) => paint.replaceAll("var(--lane)", lane);
 	const surface = "var(--color-surface)";
-	const band = inLane(bandPaint);
-	const selected = inLane(selectedPaint);
-	const border = inLane(selectedEdge);
-	check(`lane ${index} grouped tab label`, "var(--color-text-muted)", surface, { layers: [band] });
-	check(`lane ${index} grouped tab label under the pointer`, "var(--color-text)", surface, { layers: [band, tabHover] });
-	check(`lane ${index} selected tab label`, "var(--color-text-strong)", selected);
-	check(`lane ${index} selected tab secondary text`, "var(--color-text-muted)", selected);
-	check(`lane ${index} selected tab edge`, border, selected, { target: 3 });
-	check(`lane ${index} selected tab edge against the band`, border, surface, { layers: [band], target: 3 });
+	const rail = inLane(railPaint);
+	const dragged = inLane(groupDrag);
+	checkSurfaces(`lane ${index} group rail`, surface, [rail], [], 3);
+	checkSurfaces(`lane ${index} group rail while dragged`, surface, [dragged, rail], [dragged], 3);
+	check(`lane ${index} grouped tab label while dragged`, "var(--color-text-muted)", surface, { layers: [dragged] });
+	check(`lane ${index} grouped tab label under the pointer while dragged`, "var(--color-text)", surface, { layers: [dragged, tabHover] });
 	for (const tone of ["accent", "warning", "danger"]) {
-		const ink = `var(--color-${tone})`;
-		check(`lane ${index} grouped tab ${tone} marker`, ink, surface, { layers: [band, tabHover], target: 3 });
-		check(`lane ${index} selected tab ${tone} marker`, ink, selected, { target: 3 });
+		check(`lane ${index} grouped tab ${tone} marker while dragged`, `var(--color-${tone})`, surface, { layers: [dragged, tabHover], target: 3 });
 	}
 	for (const [mode, layers] of [
-		["open", [band, inLane(openChipHover)]],
+		["open", [dragged, inLane(openChipHover)]],
 		["closed", [inLane(closedChipHover)]],
 	]) {
 		check(`lane ${index} ${mode} group label, count and icon`, lane, surface, { layers, target: 4.5 });
@@ -429,6 +419,26 @@ for (const role of ["new", "modified", "deleted", "renamed", "typechange", "conf
 check("file filter match on the lifted row", "var(--color-accent-strong)", PANEL, { layers: KEY, target: 4.5 });
 checkSurfaces("the lifted row against the grey a list without the keys keeps (measured, not gated)", PANEL, KEY, ["var(--color-selected-row)"], 1);
 
+section("Selected commits and files (on the graph and detail pane's --color-surface)");
+for (const [state, fill, text] of [
+	["resting", REPO_SELECTION, "var(--color-text)"],
+	["with focus", REPO_SELECTION_KEY, "var(--color-text-strong)"],
+]) {
+	check(`label on selection ${state}`, text, PANEL, { layers: [fill] });
+	check(`secondary text on selection ${state}`, "var(--color-text-muted)", PANEL, { layers: [fill], target: 4.5 });
+	check(`file filter match on selection ${state}`, "var(--color-accent-strong)", PANEL, { layers: [fill] });
+	checkSurfaces(`matched space on selection ${state}`, PANEL, [fill], [fill, t("var(--color-accent-strong)", 45)], 3);
+	for (const role of ["new", "modified", "deleted", "renamed", "typechange", "conflicted"]) {
+		const ink = `var(--color-status-${role})`;
+		check(`${role} file status on selection ${state}`, ink, PANEL, { layers: [fill, t(ink, 6)], target: 4.5 });
+	}
+	check(`unknown file status on selection ${state}`, "var(--color-text)", PANEL, { layers: [fill, t("var(--color-text)", 6)], target: 4.5 });
+	for (const [tone, ink] of THREAD_TONES) {
+		check(`${tone} comment count on selection ${state}`, ink, PANEL, { layers: [fill], target: 4.5 });
+	}
+	check(`pending base ring on selection ${state}`, "var(--color-warning)", PANEL, { layers: [fill], target: 3 });
+}
+
 section("Hover and pressed states, drawn in neutral steps");
 check("a menu item's label under the pointer", "var(--color-text-strong)", "var(--color-hover)");
 check("a pressed toggle's label on the selected segment's fill", "var(--color-text-strong)", PANEL, { layers: ["var(--color-selected-segment)"] });
@@ -438,10 +448,12 @@ checkSurfaces("selected diff lines against an unselected context line (measured,
 check("selected diff lines' frame against a context line (measured, not gated)", "var(--color-border-strong)", PANEL, { target: 1 });
 
 section("Segmented TabStrip (the commit form's mode, on --color-surface)");
-const TRACK = [t("var(--fg-3)", 10)];
-check("resting label", "var(--color-text-subtle)", PANEL, { layers: TRACK, target: 4.5 });
-check("resting label under the pointer", "var(--color-text)", PANEL, { layers: TRACK });
-check("selected label on its raised segment", "var(--color-text-strong)", PANEL, { layers: [...TRACK, "var(--color-selected-segment)"] });
+const tabStrip = readFileSync(new URL("../../src/lib/ui/TabStrip.svelte", import.meta.url), "utf8");
+const modeFill = paintOf(tabStrip, '[role="tablist"]', "--color-selected-segment");
+const modeTrack = "var(--color-bg)";
+check("resting label", "var(--color-text-subtle)", modeTrack, { target: 4.5 });
+check("resting label under the pointer", "var(--color-text)", modeTrack);
+check("selected label", "var(--color-text-strong)", modeTrack, { layers: [modeFill] });
 
 section("Review marks on a commit row (on the graph's --color-surface)");
 check("message in the review session", "var(--color-text)", PANEL, { layers: ["var(--color-review-session)"] });
@@ -449,7 +461,6 @@ check("author and date in the review session", "var(--color-text-muted)", PANEL,
 check("message on the pending base", "var(--color-text)", PANEL, { layers: ["var(--color-warning-bg)"] });
 check("author and date on the pending base (transient, while a range is picked)", "var(--color-text-muted)", PANEL, { layers: ["var(--color-warning-bg)"], target: 4.5 });
 check("the pending base's ring against its tint", "var(--color-warning)", PANEL, { layers: ["var(--color-warning-bg)"], target: 3 });
-check("the pending base's ring on a grey selection", "var(--color-warning)", "var(--color-selected-row)", { target: 3 });
 
 section("TextField and TextArea (a field on --color-bg, a palette's on --color-surface-raised)");
 check("text in a field", "var(--color-text)", "var(--color-bg)");
@@ -478,7 +489,6 @@ check("placeholder and match count", "var(--color-text-muted)", "var(--color-sur
 
 section("Search-dim (new --opacity-search-dim 0.75): non-match content AA (transient)");
 check("row sub-text --fg-2 / bg-1", "var(--fg-2)", PANEL, { opacity: 0.75, target: 4.5 });
-check("row sub-text --fg-2 / bg-selected", "var(--fg-2)", "var(--bg-selected)", { opacity: 0.75, target: 4.5 });
 check("graph ref pill (worst lane-2) non-match", "var(--lane-2)", PANEL, { layers: [t("var(--lane-2)", 14)], opacity: 0.75, target: 4.5 });
 
 section("Popover, the raised surface a menu or panel opens on");

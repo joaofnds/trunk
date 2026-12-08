@@ -308,7 +308,7 @@ function revealRow(index: number) {
 	measureView();
 }
 
-const LIST = "keyed-list flex-1 overflow-y-auto min-h-0 outline-none";
+const LIST = "keyed-list repo-rows flex-1 overflow-y-auto min-h-0 outline-none";
 
 function focusRow(index: number, path: string) {
 	focusIndex = index;

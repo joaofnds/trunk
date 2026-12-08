@@ -224,17 +224,30 @@ body {
 	}
 }
 
-/* A list whose selection the arrow keys move lifts its selected entry one
-   neutral step while the focus is in it, and leaves the grey selected-row
-   fill while the keys are elsewhere, so the brighter entry shows which list
-   the keys move. */
+/* The row fill lifts while the list holds the keys. The graph and file lists
+   use the repository tint at both levels. */
 @layer base {
-	.keyed-list:focus-within {
-		--color-selected-row: var(--color-selected-row-key);
+	.keyed-list.repo-rows {
+		--color-selected-row: color-mix(
+			in oklch,
+			var(--color-accent) 12%,
+			transparent
+		);
+		--color-selected-row-key: color-mix(
+			in oklch,
+			var(--color-accent) 17%,
+			transparent
+		);
 	}
-	.keyed-list:focus-within :is(.bg-selected-row, [aria-selected="true"]) {
-		color: var(--color-text-strong);
-		--color-text: var(--color-text-strong);
+	.keyed-list:focus-within:not(
+		.repo-rows:has(:focus:read-write, [data-column="sha"] :focus)
+	) {
+		--color-selected-row: var(--color-selected-row-key);
+
+		& :is(.bg-selected-row, [aria-selected="true"]) {
+			color: var(--color-text-strong);
+			--color-text: var(--color-text-strong);
+		}
 	}
 }
 

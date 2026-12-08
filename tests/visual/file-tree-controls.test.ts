@@ -70,6 +70,100 @@ function isFocused(locator: Locator, signal: AbortSignal) {
 	);
 }
 
+function selectedRowPaint(row: Element, percentage: number) {
+	const swatch = row.appendChild(document.createElement("span"));
+	swatch.style.color = `color-mix(in oklch, var(--color-accent) ${percentage}%, transparent)`;
+	const tint = getComputedStyle(swatch).color;
+	swatch.remove();
+
+	const style = getComputedStyle(row);
+	const pane = row.closest('[role="listbox"], [role="tree"]');
+	const bounds = row.getBoundingClientRect();
+	const paneBounds = pane?.getBoundingClientRect();
+	return {
+		tint: style.backgroundColor === tint,
+		outline: style.outlineStyle,
+		shadow: style.boxShadow,
+		border: style.borderWidth,
+		clip: style.backgroundClip,
+		fillsPane:
+			paneBounds !== undefined &&
+			bounds.width > 0 &&
+			bounds.left <= paneBounds.left &&
+			bounds.right >= paneBounds.right,
+	};
+}
+
+test("fills selected commit and file rows edge to edge in blue", async (context) => {
+	const options = { signal: context.signal };
+	const paints = await harness.inspectFileTrees(
+		STAGING_REPO,
+		PANE_WIDTH,
+		context,
+		async (page, openFind) => {
+			const commit = page
+				.getByTestId("commit-row")
+				.filter({ hasText: "Add readme" });
+			const detail = page.getByTestId("commit-detail");
+			const file = detail.getByRole("treeitem").filter({
+				has: page.getByTitle(ROOT_FILE, { exact: true }),
+			});
+
+			await commit.click(options);
+			const commitWithKeys = await commit.evaluate(
+				selectedRowPaint,
+				17,
+				options,
+			);
+			await openFind();
+			const finder = page.getByRole("textbox", { name: "Search commits…" });
+			await finder.waitFor(options);
+			const commitWhileFinding = await commit.evaluate(
+				selectedRowPaint,
+				12,
+				options,
+			);
+			await finder.press("Escape", options);
+
+			await file.click(options);
+			await detail.getByRole("tree").focus(options);
+			await file
+				.and(detail.getByRole("treeitem", { selected: true }))
+				.waitFor(options);
+
+			const fileWithKeys = await file
+				.locator("..")
+				.evaluate(selectedRowPaint, 17, options);
+			await detail.getByRole("button", { name: "Filter files" }).focus(options);
+			const fileWithoutKeys = await file
+				.locator("..")
+				.evaluate(selectedRowPaint, 12, options);
+
+			return {
+				commitWithKeys,
+				commitWhileFinding,
+				fileWithKeys,
+				fileWithoutKeys,
+			};
+		},
+	);
+
+	const approved = {
+		tint: true,
+		outline: "none",
+		shadow: "none",
+		border: "0px",
+		clip: "border-box",
+		fillsPane: true,
+	};
+	expect(paints).toEqual({
+		commitWithKeys: approved,
+		commitWhileFinding: approved,
+		fileWithKeys: approved,
+		fileWithoutKeys: approved,
+	});
+});
+
 test("fits the staging tree controls and filter at the pane minimum", async (context) => {
 	const { signal } = context;
 	const options = { signal };

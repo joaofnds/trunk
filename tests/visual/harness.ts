@@ -256,6 +256,12 @@ export class VisualHarness {
 		);
 	}
 
+	commitModeTargets(repo: RepoSpec, width: number, test: CaptureTest) {
+		return this.onPage(test, (page) =>
+			page.commitModeTargets(repo, width, test.signal),
+		);
+	}
+
 	filteredStagingHeader(repo: RepoSpec, width: number, test: CaptureTest) {
 		return this.onPage(test, (page) =>
 			page.filteredStagingHeader(repo, width, test.signal),
@@ -266,7 +272,7 @@ export class VisualHarness {
 		repo: RepoSpec,
 		width: number,
 		test: CaptureTest,
-		read: (page: Page) => Promise<T>,
+		read: (page: Page, openFind: () => Promise<void>) => Promise<T>,
 	): Promise<T> {
 		return this.onPage(test, (page) =>
 			page.inspectFileTrees(repo, width, test.signal, read),
@@ -640,6 +646,60 @@ class AppPage {
 		});
 	}
 
+	async commitModeTargets(
+		repo: RepoSpec,
+		width: number,
+		abandoned: AbortSignal,
+	) {
+		await this.openRepository(repo, { right_pane_width: width }, abandoned);
+
+		const options = { signal: abandoned };
+		const mode = this.page.getByRole("tablist", { name: "Commit mode" });
+		const submit = this.page.getByTestId("commit-form-submit");
+		const commit = mode.getByRole("tab", { name: "Commit" });
+		const amend = mode.getByRole("tab", { name: "Amend" });
+		const stash = mode.getByRole("tab", { name: "Stash" });
+		const measure = () =>
+			Promise.all(
+				[commit, amend, stash, submit].map((target) =>
+					target.boundingBox(options),
+				),
+			);
+
+		await commit
+			.and(mode.getByRole("tab", { selected: true }))
+			.waitFor(options);
+		const [track, summary, pane] = await Promise.all([
+			mode.boundingBox(options),
+			this.page.getByTestId("commit-form-subject").boundingBox(options),
+			this.page.getByTestId("staging-unstaged-section").boundingBox(options),
+		]);
+		const committing = await measure();
+		await submit.click(options);
+		await this.page
+			.getByText("Subject is required", { exact: true })
+			.waitFor(options);
+		const invalid = await measure();
+		await stash.click(options);
+		await stash.and(mode.getByRole("tab", { selected: true })).waitFor(options);
+		const stashing = await measure();
+		await amend.click(options);
+		await amend.and(mode.getByRole("tab", { selected: true })).waitFor(options);
+		const amending = await measure();
+
+		return {
+			committing,
+			invalid,
+			stashing,
+			amending,
+			paneWidth: pane?.width,
+			aboveSummary:
+				track !== null &&
+				summary !== null &&
+				track.y + track.height <= summary.y,
+		};
+	}
+
 	async filteredStagingHeader(
 		repo: RepoSpec,
 		width: number,
@@ -706,7 +766,7 @@ class AppPage {
 		repo: RepoSpec,
 		width: number,
 		abandoned: AbortSignal,
-		read: (page: Page) => Promise<T>,
+		read: (page: Page, openFind: () => Promise<void>) => Promise<T>,
 	): Promise<T> {
 		await this.page.setViewportSize({ width: VIEWPORT.width, height: 600 });
 		try {
@@ -715,7 +775,9 @@ class AppPage {
 				{ right_pane_width: width, tree_view_enabled: true },
 				abandoned,
 			);
-			return await read(this.page);
+			return await read(this.page, () =>
+				this.currentHost().emit("search-toggle", null),
+			);
 		} finally {
 			await this.page.setViewportSize(VIEWPORT);
 		}

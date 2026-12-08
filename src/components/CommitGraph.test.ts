@@ -1452,7 +1452,7 @@ describe("CommitGraph", () => {
 				expect(
 					Number.parseFloat(thumb?.style.left ?? "") +
 						Number.parseFloat(thumb?.style.width ?? ""),
-				).toBeCloseTo(60 + graphWidth);
+				).toBeCloseTo(TABLE_INSET_X + 60 + graphWidth);
 			});
 		});
 
@@ -1893,7 +1893,7 @@ describe("CommitGraph", () => {
 				expect(
 					Number.parseFloat(thumb?.style.left ?? "") +
 						Number.parseFloat(thumb?.style.width ?? ""),
-				).toBeCloseTo(ONE_LANE + MESSAGE_FLOOR);
+				).toBeCloseTo(TABLE_INSET_X + ONE_LANE + MESSAGE_FLOOR);
 			});
 		});
 	});
@@ -2668,7 +2668,7 @@ describe("CommitGraph", () => {
 				) as HTMLElement;
 
 				expect(Number.parseFloat(content.style.minWidth)).toBeCloseTo(
-					sized + MESSAGE_FLOOR,
+					sized + MESSAGE_FLOOR + 2 * TABLE_INSET_X,
 					5,
 				);
 			});

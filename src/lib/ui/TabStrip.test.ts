@@ -15,21 +15,4 @@ describe("TabStrip", () => {
 		expect(screen.getByRole("tablist", { name: "Mode" })).toBeInTheDocument();
 		expect(screen.getAllByRole("tab")).toHaveLength(2);
 	});
-
-	it("lays its tabs on a sunken track a control tall, framed and inset by its border", () => {
-		render(TabStrip, { props: { children: tabs } });
-
-		expect(screen.getByRole("tablist")).toHaveClass(
-			"flex",
-			"h-control",
-			"shrink-0",
-			"rounded",
-			"border-2",
-			"border-transparent",
-			"bg-muted-bg",
-			"outline-1",
-			"-outline-offset-1",
-			"outline-border",
-		);
-	});
 });

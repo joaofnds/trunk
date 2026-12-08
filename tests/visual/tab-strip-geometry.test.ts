@@ -34,7 +34,20 @@ function extent(slot: Element) {
 
 function paintedSlot(slot: Element) {
 	const { left, right } = slot.getBoundingClientRect();
-	return { left, right, fill: getComputedStyle(slot).backgroundColor };
+	const {
+		backgroundColor,
+		backgroundImage,
+		backgroundPosition,
+		backgroundSize,
+	} = getComputedStyle(slot);
+	return {
+		left,
+		right,
+		fill: backgroundColor,
+		rail: backgroundImage,
+		railPosition: backgroundPosition,
+		railSize: backgroundSize,
+	};
 }
 
 function visibleOrder(slots: Element[]) {
@@ -140,7 +153,7 @@ test("keeps the selected tab in view when a group before it expands", async (con
 	expect(result).toEqual({ expanded: "true", selected: "true", visible: true });
 });
 
-test("expands a group to the right of its chip after dragging it in place", async (context) => {
+test("continues the group rail to the right of its chip after dragging it in place", async (context) => {
 	const group = { ...work, folded: true, members: ["member"] };
 
 	const result = await harness.inspectTabStrip(
@@ -169,14 +182,20 @@ test("expands a group to the right of its chip after dragging it in place", asyn
 				.evaluate(paintedSlot);
 			return {
 				gap: member.left - header.right,
-				continuousFill:
-					header.fill === member.fill && header.fill !== "rgba(0, 0, 0, 0)",
+				continuousRail:
+					header.rail !== "none" &&
+					header.rail === member.rail &&
+					header.railSize === "100% 2px" &&
+					header.railSize === member.railSize &&
+					header.railPosition === member.railPosition,
+				slotFills: [header.fill, member.fill],
 			};
 		},
 	);
 
 	expect(result.gap).toBeCloseTo(0, 0);
-	expect(result.continuousFill).toBe(true);
+	expect(result.continuousRail).toBe(true);
+	expect(result.slotFills).toEqual(["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)"]);
 });
 
 test.for([
@@ -643,8 +662,8 @@ test("leaves no room beside a short group chip before the group's first tab", as
 	expect(room).toBeCloseTo(0, 0);
 });
 
-test("draws a group's band as tall behind its chip as behind its tabs", async (context) => {
-	const band = await harness.inspectTabStrip(
+test("keeps a group chip's slot level with its tabs", async (context) => {
+	const slots = await harness.inspectTabStrip(
 		REPO,
 		{ groups: [work] },
 		context,
@@ -658,10 +677,10 @@ test("draws a group's band as tall behind its chip as behind its tabs", async (c
 		},
 	);
 
-	expect(band.chip).toEqual(band.tab);
+	expect(slots.chip).toEqual(slots.tab);
 });
 
-test("parts the bands of two groups that meet", async (context) => {
+test("leaves space between the rails of adjacent groups", async (context) => {
 	const site: TabGroup = {
 		...work,
 		id: "site",
@@ -706,29 +725,31 @@ test("deepens a group chip's tint under the pointer", async (context) => {
 	expect(tints.hovered).not.toBe(tints.rest);
 });
 
-test("uses the group color for the selected tab's outline", async (context) => {
+test("draws the selected tab the same way inside and outside a group", async (context) => {
 	const group = { ...work, color: 1 } satisfies TabGroup;
 
-	const { labelColor, selectedOutline } = await harness.inspectTabStrip(
+	const paint = await harness.inspectTabStrip(
 		REPO,
-		{ groups: [group] },
+		{ groups: [group], blanks: ["blank"] },
 		context,
 		async (page) => {
 			const strip = page.getByRole("tablist", { name: "Repository tabs" });
-			const chip = strip.getByRole("button", { name: /^work,/ });
 			const selected = strip.getByRole("tab", { selected: true });
-			return {
-				labelColor: await chip.evaluate(
-					(element) => getComputedStyle(element).color,
-				),
-				selectedOutline: await selected.evaluate((element) => {
+			const selectedPaint = () =>
+				selected.evaluate((element) => {
 					const tab = element.closest(".tab-item");
 					if (!tab) throw new Error("The selected tab must have a frame.");
-					return getComputedStyle(tab).boxShadow;
-				}),
-			};
+
+					const { backgroundColor, boxShadow } = getComputedStyle(tab);
+					return { backgroundColor, boxShadow };
+				});
+			const grouped = await selectedPaint();
+
+			await strip.getByRole("tab", { name: "New Tab" }).click();
+
+			return { grouped, plain: await selectedPaint() };
 		},
 	);
 
-	expect(selectedOutline).toContain(labelColor);
+	expect(paint.grouped).toEqual(paint.plain);
 });
