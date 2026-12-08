@@ -253,7 +253,10 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		});
 	}
 	for (const animation of held.keys()) animation.finish();
-	while (strip.getAnimations({ subtree: true }).length > 0) await nextPaint();
+	// A spinner's animation never ends, so the wait is for the ones that do.
+	const ending = (animation: Animation) =>
+		animation.effect?.getComputedTiming().iterations !== Infinity;
+	while (strip.getAnimations({ subtree: true }).some(ending)) await nextPaint();
 	return {
 		start,
 		midway,
@@ -365,6 +368,7 @@ test.for([
 				opacity,
 				textOverflow,
 			})),
+			`labels measured ${JSON.stringify(openLabels)}`,
 		).toEqual([atRest, atRest]);
 		const showsPartialNames = samples.some(({ labels }) =>
 			labels.some(({ partial, softEdge }) => partial && softEdge),
