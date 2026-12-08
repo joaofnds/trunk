@@ -119,6 +119,7 @@ fn an_unchanged_background_fetch_preserves_the_cached_capture() {
             sentinel.send(()).unwrap();
         }
     });
+    trunk_watch::settled::file_events_settled();
     invoke(caller, "open_repo", json!({ "path": path })).unwrap();
     let _close = CloseRepoOnDrop { caller, path };
     // Registering the watch waits on fseventsd, which takes tens of seconds while it is

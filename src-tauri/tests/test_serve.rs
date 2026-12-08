@@ -210,6 +210,7 @@ fn answers_an_asset_request_that_fails_as_a_command_that_fails_the_same_way() {
 fn pushes_repo_changed_when_a_file_is_written_in_the_working_tree() {
     let repository = repository();
     let (_server, mut viewer) = harness().serve();
+    trunk_watch::settled::file_events_settled();
     viewer.call("open_repo", json!({ "path": repository.path() }));
     let watching = viewer.event("repo-changed");
 

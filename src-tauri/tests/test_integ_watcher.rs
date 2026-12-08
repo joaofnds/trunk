@@ -34,12 +34,14 @@ fn watcher_app() -> tauri::App<tauri::test::MockRuntime> {
 }
 
 /// Watch `path` and return once the watch is live, which it reports by publishing the
-/// whole repository as changed.
+/// whole repository as changed. The watch starts past the test's setup writes, so they
+/// never reach a report as changes made after it.
 fn watch_live(
     events: &Receiver<String>,
     path: &std::path::Path,
     handle: tauri::AppHandle<tauri::test::MockRuntime>,
 ) {
+    trunk_watch::settled::file_events_settled();
     watch_in_background(path.to_path_buf(), handle).unwrap();
     let payload = events
         .recv_timeout(WATCH_START_TIMEOUT)

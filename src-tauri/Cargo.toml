@@ -135,6 +135,7 @@ tokio = { version = "1", features = ["test-util", "rt", "macros"] }
 # and off in the shipped build.
 trunk-git = { path = "git", features = ["test-util"] }
 trunk-review = { path = "review", features = ["test-util"] }
+trunk-watch = { path = "watch", features = ["test-util"] }
 rusqlite = { workspace = true }
 criterion = { version = "0.8", features = ["html_reports"] }
 

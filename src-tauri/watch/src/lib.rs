@@ -9,4 +9,6 @@ pub mod ignores;
 pub mod pacer;
 pub mod registration;
 pub mod roots;
+#[cfg(feature = "test-util")]
+pub mod settled;
 pub mod writers;

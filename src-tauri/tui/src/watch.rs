@@ -345,7 +345,10 @@ mod tests {
         use super::ignoring_target;
 
         /// The first `wanted` reports of a watch of `root`, which it is then told to stop.
+        /// The watch starts past the test's setup writes, so none of them is reported as
+        /// a change made after it.
         fn reports_from(root: std::path::PathBuf, wanted: usize) -> mpsc::Receiver<Report> {
+            trunk_watch::settled::file_events_settled();
             let (sender, reports) = mpsc::channel();
             let mut left = wanted;
             start(root, move |report| {

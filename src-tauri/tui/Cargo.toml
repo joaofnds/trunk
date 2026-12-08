@@ -19,6 +19,7 @@ futures-core = { version = "0.3", default-features = false }
 
 [dev-dependencies]
 trunk-git = { path = "../git", features = ["test-util"] }
+trunk-watch = { path = "../watch", features = ["test-util"] }
 tempfile = { workspace = true }
 pty-process = "0.5"
 rustix = { version = "1", features = ["process", "termios"] }
