@@ -4,7 +4,7 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick, untrack } from "svelte";
-import type { TransitionConfig } from "svelte/transition";
+import { slide, type TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
@@ -230,6 +230,21 @@ function foldDuration(groupId: string | undefined): number {
 
 function foldWidthProgress(t: number): number {
 	return t * t * (3 - 2 * t);
+}
+
+function foldCount(node: Element, groupId: string): TransitionConfig {
+	const duration = foldDuration(groupId);
+	if (duration === 0) return { duration: 0 };
+
+	const { css } = slide(node, { axis: "x" });
+
+	return {
+		duration,
+		css: (t) => {
+			const progress = foldWidthProgress(t);
+			return css?.(progress, 1 - progress) ?? "";
+		},
+	};
 }
 
 function foldTab(
@@ -1301,12 +1316,14 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								</span>
 							{/if}{#if name}
 								<span class="group-name truncate">{name}</span>
-							{/if}<span
-								class="font-regular"
-								class:pl-1={!!name}
-								class:invisible={!!name && !group.folded}
-								>{group.members.length}</span
-							>
+							{/if}{#if group.folded || !name}
+								<span
+									class="font-regular"
+									class:pl-1={!!name}
+									transition:foldCount={group.id}
+									>{group.members.length}</span
+								>
+							{/if}
 						</span>
 					</Chip>
 				{:else}

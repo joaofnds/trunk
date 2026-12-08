@@ -171,6 +171,17 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 	const listening = new AbortController();
 	const started = Promise.withResolvers<void>();
 	let membersStarted = 0;
+	const pauseAtMidpoint = (animations: Animation[]) => {
+		for (const animation of animations) {
+			const duration = animation.effect?.getTiming().duration;
+			if (held.has(animation) || typeof duration !== "number" || duration <= 0)
+				continue;
+
+			animation.pause();
+			animation.currentTime = duration / 2;
+			held.set(animation, duration);
+		}
+	};
 	const holdMidpoint = (event: Event) => {
 		const slot = event.target;
 		if (
@@ -180,19 +191,7 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 			return;
 
 		queueMicrotask(() => {
-			for (const animation of slot.getAnimations()) {
-				const duration = animation.effect?.getTiming().duration;
-				if (
-					held.has(animation) ||
-					typeof duration !== "number" ||
-					duration <= 0
-				)
-					continue;
-
-				animation.pause();
-				animation.currentTime = duration / 2;
-				held.set(animation, duration);
-			}
+			pauseAtMidpoint(slot.getAnimations());
 			membersStarted++;
 			if (membersStarted === memberCount) started.resolve();
 		});
@@ -220,6 +219,10 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 	try {
 		if (!reducedMotion) await started.promise;
 		await nextPaint();
+		if (!reducedMotion) {
+			pauseAtMidpoint(chip.getAnimations({ subtree: true }));
+			await nextPaint();
+		}
 	} finally {
 		clearTimeout(deadline);
 		listening.abort();
@@ -234,14 +237,17 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		Math.abs(
 			head.getBoundingClientRect().right - first.getBoundingClientRect().left,
 		) < 1;
+	const duration = Math.max(0, ...held.values());
 	const samples = [];
 	for (const progress of [0.125, 0.25, 0.5, 0.625, 0.75, 0.825, 0.9, 0.95]) {
-		for (const [animation, duration] of held) {
-			animation.currentTime = duration * (expanding ? progress : 1 - progress);
+		const elapsed = duration * (expanding ? progress : 1 - progress);
+		for (const [animation, animationDuration] of held) {
+			animation.currentTime = Math.min(elapsed, animationDuration);
 		}
 		await nextPaint();
 		const rail = getComputedStyle(head);
 		samples.push({
+			progress,
 			labels: labels(),
 			position: left(),
 			neighborWidth: neighbor.getBoundingClientRect().width,
@@ -268,9 +274,10 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		initialAnchor,
 		initialNeighborWidth,
 		initialChipWidth,
+		settledChipWidth: chip.getBoundingClientRect().width,
 		finalAnchor: anchor(),
 		openLabels: expanding ? labels() : before,
-		duration: Math.max(0, ...held.values()),
+		duration,
 	};
 }
 
@@ -281,23 +288,46 @@ beforeAll(async () => {
 });
 afterAll(() => suite.teardown());
 
-test("shows the count on a named group only while folded", async (context) => {
-	await harness.inspectTabStrip(
-		REPO,
-		{ groups: [work], blanks: ["after"] },
-		context,
-		async (page) => {
-			const chip = page.getByRole("button", { name: "work, 1 tab" });
-			const count = chip.getByText("1", { exact: true });
+test.for(["no-preference", "reduce"] as const)(
+	"fits a named group chip to its name when expanded with motion set to %s",
+	async (reducedMotion, context) => {
+		await harness.inspectTabStrip(
+			REPO,
+			{ groups: [work], blanks: ["after"] },
+			context,
+			async (page) => {
+				await page.emulateMedia({ reducedMotion });
+				const strip = page.getByRole("tablist", { name: "Repository tabs" });
+				const chip = strip.getByRole("button", { name: "work, 1 tab" });
+				const name = chip.getByText("work", { exact: true });
+				const count = chip.getByText("1", { exact: true });
 
-			expect(await count.isVisible()).toBe(false);
-			await chip.click();
-			expect(await count.isVisible()).toBe(true);
-			await chip.click();
-			expect(await count.isVisible()).toBe(false);
-		},
-	);
-});
+				try {
+					await chip.click();
+					await strip.evaluate(settleTabStripMotion);
+					const folded = await chip.evaluate(extent);
+					expect(await count.isVisible()).toBe(true);
+
+					await chip.click();
+					await strip.evaluate(settleTabStripMotion);
+					const expanded = await chip.evaluate(extent);
+					const label = await name.evaluate(extent);
+
+					expect(await count.isVisible()).toBe(false);
+					expect(expanded.right - expanded.left).toBeLessThan(
+						folded.right - folded.left,
+					);
+					expect(expanded.right - label.right).toBeCloseTo(
+						label.left - expanded.left,
+						0,
+					);
+				} finally {
+					await page.emulateMedia({ reducedMotion: null });
+				}
+			},
+		);
+	},
+);
 
 test.for([
 	{
@@ -342,6 +372,7 @@ test.for([
 			initialNeighborWidth,
 			settledNeighborWidth,
 			initialChipWidth,
+			settledChipWidth,
 			duration,
 		} = await harness.inspectTabStrip(
 			REPO,
@@ -393,14 +424,30 @@ test.for([
 		);
 		expect(showsPartialNames).toBe(intermediates);
 		expect(duration).toBeLessThanOrEqual(200);
-		for (const { labels, position, chipWidth, neighborWidth } of samples) {
+		const foldedChipWidth = folded ? initialChipWidth : settledChipWidth;
+		const expandedChipWidth = folded ? settledChipWidth : initialChipWidth;
+		const chipWidths = samples.map(({ chipWidth }) => chipWidth);
+		expect(foldedChipWidth).toBeGreaterThan(expandedChipWidth);
+		expect(chipWidths).toEqual(chipWidths.toSorted((a, b) => b - a));
+		expect(
+			chipWidths.some(
+				(width) => width > expandedChipWidth && width < foldedChipWidth,
+			),
+		).toBe(intermediates);
+		if (intermediates) {
+			const midpoint = samples.find(({ progress }) => progress === 0.5);
+			expect(midpoint?.chipWidth).toBeCloseTo(
+				(expandedChipWidth + foldedChipWidth) / 2,
+				0,
+			);
+		}
+		for (const { labels, position, neighborWidth } of samples) {
 			expect(labels.every(({ opacity }) => opacity === 1)).toBe(true);
 			expect(
 				labels.every(
 					({ start }, index) => Math.abs(start - openLabels[index].start) < 0.5,
 				),
 			).toBe(true);
-			expect(chipWidth).toBeCloseTo(initialChipWidth, 0);
 			expect(neighborWidth).toBeCloseTo(initialNeighborWidth, 0);
 			const opening = folded ? end : start;
 			expect(position).toBeLessThan(opening + 0.5);
