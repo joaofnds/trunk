@@ -1784,7 +1784,7 @@ $effect(() => {
 	<!-- LAYOUT-02: unified title bar + toolbar -->
 	<header
 		data-tauri-drag-region
-		class="flex items-center flex-shrink-0 h-topbar bg-surface shadow-hairline"
+		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
 		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel}px"
 	>
 		<TabBar

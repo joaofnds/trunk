@@ -32,6 +32,32 @@ function extent(slot: Element) {
 	return { top, bottom, left, right };
 }
 
+async function captureColorColumn(
+	page: Page,
+	clip: { x: number; y: number; height: number },
+	signal: AbortSignal,
+): Promise<string[]> {
+	const capture = await page.screenshot({
+		clip: { ...clip, width: 1 },
+		scale: "css",
+		signal,
+	});
+
+	return page.evaluate(async (png) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${png}`;
+		await image.decode();
+
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const pixels = canvas.getContext("2d");
+		if (!pixels) throw new Error("Cannot read the colors in the tab strip.");
+		pixels.drawImage(image, 0, 0);
+		return Array.from({ length: image.height }, (_, y) =>
+			pixels.getImageData(0, y, 1, 1).data.join(","),
+		);
+	}, capture.toString("base64"));
+}
+
 function distanceFromCenter(element: Element, x: number) {
 	const { left, width } = element.getBoundingClientRect();
 	return Math.abs(left + width / 2 - x);
@@ -1129,6 +1155,60 @@ test("draws a flat selected tab inside and outside a group", async (context) => 
 	expect(paint.grouped.castsShadow).toBe(false);
 });
 
+test("centers title bar controls in the visible space above the divider", async (context) => {
+	const { colors, centerOffsets } = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [] },
+		context,
+		async (page) => {
+			const header = page.getByRole("banner");
+			const band = await header.evaluate(extent);
+			const strip = header.getByRole("tablist", { name: "Repository tabs" });
+			const selected = await strip
+				.getByRole("tab", { selected: true })
+				.evaluate(extent);
+			const controls = await Promise.all(
+				["New tab", "Branch"].map((name) =>
+					header.getByRole("button", { name, exact: true }).evaluate(extent),
+				),
+			);
+			const colors = await captureColorColumn(
+				page,
+				{
+					x: Math.floor((selected.left + selected.right) / 2),
+					y: band.top,
+					height: band.bottom - band.top,
+				},
+				context.signal,
+			);
+			return {
+				colors,
+				centerOffsets: controls.map(
+					({ top, bottom }) =>
+						(top + bottom - selected.top - selected.bottom) / 2,
+				),
+			};
+		},
+	);
+
+	const [background] = colors;
+	const content = colors.slice(0, -1);
+	const above = content.findIndex((color) => color !== background);
+	const below =
+		content.length - 1 - content.findLastIndex((color) => color !== background);
+	expect({
+		above,
+		below,
+		centerOffsets,
+		dividerVisible: colors.at(-1) !== background,
+	}).toEqual({
+		above: 8,
+		below: 8,
+		centerOffsets: [0, 0],
+		dividerVisible: true,
+	});
+});
+
 test("paints two pixels of clear space above the selected tab's group rail", async (context) => {
 	const colors = await harness.inspectTabStrip(
 		REPO,
@@ -1139,28 +1219,15 @@ test("paints two pixels of clear space above the selected tab's group rail", asy
 			const selected = await strip
 				.getByRole("tab", { selected: true })
 				.evaluate(extent);
-			const capture = await page.screenshot({
-				clip: {
+			return captureColorColumn(
+				page,
+				{
 					x: Math.floor((selected.left + selected.right) / 2),
 					y: Math.round(selected.bottom),
-					width: 1,
 					height: 5,
 				},
-				scale: "css",
-			});
-			return page.evaluate(async (png) => {
-				const image = new Image();
-				image.src = `data:image/png;base64,${png}`;
-				await image.decode();
-
-				const canvas = new OffscreenCanvas(image.width, image.height);
-				const pixels = canvas.getContext("2d");
-				if (!pixels) throw new Error("Cannot read the colors below the tab.");
-				pixels.drawImage(image, 0, 0);
-				return Array.from({ length: image.height }, (_, y) =>
-					pixels.getImageData(0, y, 1, 1).data.join(","),
-				);
-			}, capture.toString("base64"));
+				context.signal,
+			);
 		},
 	);
 
