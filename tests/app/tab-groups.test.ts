@@ -1,5 +1,10 @@
+import { basename } from "node:path";
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+	type MachineMemory,
+	NO_MACHINES,
+} from "../../src/lib/machine-groups.js";
 import type { ClosedGroup, TabGroup } from "../../src/lib/tab-groups.js";
 import type { PersistedTab } from "../../src/lib/tab-types.js";
 import { openContextMenu } from "./drivers/dom.js";
@@ -50,6 +55,8 @@ interface Session {
 	readonly groups?: readonly TabGroup[];
 	readonly closed?: readonly ClosedGroup<PersistedTab>[];
 	readonly active?: string;
+	/** Absent, as in a file written before machines had groups. */
+	readonly machines?: MachineMemory;
 }
 
 /** Seeds a repository for each name and returns the saved tab of each, by
@@ -73,6 +80,7 @@ async function launch(app: AppDriver, session: Session) {
 	await app.seedPref("tab_groups", {
 		groups: session.groups ?? [],
 		closed: session.closed ?? [],
+		...(session.machines && { machines: session.machines }),
 	});
 	await app.seedPref("active_tab_id", session.active ?? session.open[0]?.id);
 	await relaunch(app);
@@ -642,6 +650,50 @@ describe("tab groups", () => {
 			await relaunch(app);
 
 			expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
+		});
+	});
+	describe("a machine's group", () => {
+		/** Seeds a repository for each name, the first on this machine and the
+		 *  rest on delta. Returns the saved tab of each by name, and the label
+		 *  the strip draws a remote one with: its folder and its machine. */
+		async function onDelta(names: readonly string[]) {
+			const app = await setup({ otherMachines: true });
+			const seeded = await seedRepositories(app, names);
+			const tabs = new Map<string, PersistedTab>();
+			for (const [index, name] of names.entries()) {
+				const tab = seeded(name);
+				const repoPath =
+					index === 0 ? tab.repoPath : `tailnet://delta${tab.repoPath}`;
+				tabs.set(name, { ...tab, repoPath });
+			}
+			const tab = (name: string) => tabs.get(name) ?? seeded(name);
+			const label = (name: string) =>
+				`${basename(seeded(name).repoPath ?? "")} delta`;
+			return { app, tab, label };
+		}
+
+		it("gathers the tabs saved before machines had groups at the first launch", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+
+			await launch(app, { open: [tab("First"), tab("Second"), tab("Third")] });
+
+			expect(strip()).toEqual([
+				"First",
+				"[delta, 2 tabs]",
+				label("Second"),
+				label("Third"),
+			]);
+		});
+
+		it("leaves the tabs where they are once the machines' groups were saved", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second"]);
+
+			await launch(app, {
+				open: [tab("First"), tab("Second")],
+				machines: NO_MACHINES,
+			});
+
+			expect(strip()).toEqual(["First", label("Second")]);
 		});
 	});
 });

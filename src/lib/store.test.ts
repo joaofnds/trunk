@@ -1,6 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { columnFloors } from "./column-widths.js";
+import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
 import {
 	EVERYTHING_VISIBLE,
 	toggleRef,
@@ -894,6 +895,12 @@ describe("openTabSession", () => {
 		backingStore.clear();
 	});
 
+	const delta: MachineMemory = {
+		groups: [{ machine: "delta", group: "work", color: 3 }],
+		ungrouped: ["echo"],
+		placed: ["tailnet://delta/home/me/api"],
+	};
+
 	const beta = { id: "beta", repoPath: "/beta", repoName: "beta" };
 	const done: ClosedGroup<PersistedTab> = {
 		id: "done",
@@ -909,12 +916,17 @@ describe("openTabSession", () => {
 			tabs: [atlas],
 			groups: [work],
 			closed: [done],
+			machines: delta,
 			activeTabId: "atlas",
 		});
 
 		const session = await openTabSession();
 
-		expect(session).toMatchObject({ groups: [work], closed: [done] });
+		expect(session).toMatchObject({
+			groups: [work],
+			closed: [done],
+			machines: delta,
+		});
 	});
 
 	describe("when a newer version saved more beside the groups", () => {
@@ -927,12 +939,14 @@ describe("openTabSession", () => {
 				tabs: [atlas],
 				groups: [],
 				closed: [],
+				machines: NO_MACHINES,
 				activeTabId: "atlas",
 			});
 
 			expect(backingStore.get("tab_groups")).toEqual({
 				groups: [],
 				closed: [],
+				machines: NO_MACHINES,
 				byMachine: true,
 			});
 		});
@@ -947,10 +961,15 @@ describe("openTabSession", () => {
 			tabs: [atlas],
 			groups: [],
 			closed: [],
+			machines: NO_MACHINES,
 			activeTabId: "atlas",
 		});
 
-		expect(backingStore.get("tab_groups")).toEqual({ groups: [], closed: [] });
+		expect(backingStore.get("tab_groups")).toEqual({
+			groups: [],
+			closed: [],
+			machines: NO_MACHINES,
+		});
 	});
 
 	describe("when the file was written before groups", () => {
@@ -960,6 +979,69 @@ describe("openTabSession", () => {
 			const session = await openTabSession();
 
 			expect(session).toMatchObject({ tabs: [atlas], groups: [], closed: [] });
+		});
+	});
+
+	describe("when the file was written before machine groups", () => {
+		it("says no machine was remembered, so the tabs gather", async () => {
+			backingStore.set("open_tabs", [atlas]);
+			backingStore.set("tab_groups", { groups: [work], closed: [] });
+
+			const session = await openTabSession();
+
+			expect(session.machines).toBeUndefined();
+		});
+	});
+
+	describe("when a remembered machine will not read", () => {
+		const [kept] = delta.groups;
+
+		it.each([
+			{ flaw: "a color past the eight lanes", entry: { ...kept, color: 8 } },
+			{ flaw: "no machine", entry: { ...kept, machine: undefined } },
+			{ flaw: "an empty machine", entry: { ...kept, machine: "" } },
+			{ flaw: "a group that is not an id", entry: { ...kept, group: 1 } },
+		])("forgets the machine with $flaw", async ({ entry }) => {
+			backingStore.set("tab_groups", {
+				machines: { ...delta, groups: [entry] },
+			});
+
+			const session = await openTabSession();
+
+			expect(session.machines).toEqual({ ...delta, groups: [] });
+		});
+
+		it("forgets a machine an earlier entry named", async () => {
+			const again = { ...kept, group: "other", color: 6 };
+			backingStore.set("tab_groups", {
+				machines: { ...delta, groups: [kept, again] },
+			});
+
+			const session = await openTabSession();
+
+			expect(session.machines?.groups).toEqual([kept]);
+		});
+
+		it("keeps only the machines and repositories that are names", async () => {
+			backingStore.set("tab_groups", {
+				machines: { groups: [], ungrouped: ["echo", 2], placed: [null, "/a"] },
+			});
+
+			const session = await openTabSession();
+
+			expect(session.machines).toEqual({
+				groups: [],
+				ungrouped: ["echo"],
+				placed: ["/a"],
+			});
+		});
+
+		it("remembers no machine when the memory is not a record", async () => {
+			backingStore.set("tab_groups", { machines: "delta" });
+
+			const session = await openTabSession();
+
+			expect(session.machines).toEqual(NO_MACHINES);
 		});
 	});
 

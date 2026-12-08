@@ -8,6 +8,11 @@ import {
 	sanitizeUserWidths,
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
+import {
+	type MachineGroup,
+	type MachineMemory,
+	NO_MACHINES,
+} from "./machine-groups.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
 import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
@@ -411,6 +416,7 @@ export interface TabSnapshot {
 	readonly tabs: PersistedTab[];
 	readonly groups: readonly TabGroup[];
 	readonly closed: readonly ClosedGroup<PersistedTab>[];
+	readonly machines: MachineMemory;
 	readonly activeTabId: string;
 }
 
@@ -418,6 +424,9 @@ export interface TabSession {
 	readonly tabs: PersistedTab[];
 	readonly groups: readonly TabGroup[];
 	readonly closed: readonly ClosedGroup<PersistedTab>[];
+	/** What was remembered of the machines' groups, or undefined when the tabs
+	 *  were saved by a version without machine groups. */
+	readonly machines: MachineMemory | undefined;
 	readonly activeTabId: string | null;
 	save(snapshot: TabSnapshot, permit?: string): Promise<void>;
 }
@@ -467,8 +476,11 @@ function isSavedGroup(group: unknown): group is TabGroup {
 	);
 }
 
-/** One list under the `tab_groups` key, or none when the key holds no list. */
-function savedList(value: unknown, key: "groups" | "closed"): unknown[] {
+/** One list in a saved record, or none when the record holds no list there. */
+function savedList(
+	value: unknown,
+	key: "groups" | "closed" | "ungrouped" | "placed",
+): unknown[] {
 	if (value === null || typeof value !== "object") return [];
 
 	const list: unknown = Reflect.get(value, key);
@@ -525,6 +537,49 @@ function readSavedClosedGroups(
 	});
 }
 
+function isSavedMachine(entry: unknown): entry is MachineGroup {
+	return (
+		entry !== null &&
+		typeof entry === "object" &&
+		"machine" in entry &&
+		typeof entry.machine === "string" &&
+		entry.machine !== "" &&
+		"group" in entry &&
+		typeof entry.group === "string" &&
+		"color" in entry &&
+		isLaneColor(entry.color)
+	);
+}
+
+function savedNames(value: unknown, key: "ungrouped" | "placed"): string[] {
+	return savedList(value, key).filter((name) => typeof name === "string");
+}
+
+/** The machine memory under the `tab_groups` key, without the entries that
+ *  will not read, or undefined when no version with machine groups saved it. */
+function readSavedMachines(value: unknown): MachineMemory | undefined {
+	if (value === null || typeof value !== "object") return undefined;
+	if (!("machines" in value)) return undefined;
+
+	const saved = value.machines;
+	if (saved === null || typeof saved !== "object") return NO_MACHINES;
+
+	const named = new Set<string>();
+	const groups = savedList(saved, "groups").filter(
+		(entry): entry is MachineGroup => {
+			if (!isSavedMachine(entry) || named.has(entry.machine)) return false;
+			named.add(entry.machine);
+			return true;
+		},
+	);
+
+	return {
+		groups,
+		ungrouped: savedNames(saved, "ungrouped"),
+		placed: savedNames(saved, "placed"),
+	};
+}
+
 /** What a newer version saved beside the groups, kept so that a save from
  *  this one does not drop it. */
 function readBesideGroups(value: unknown): Record<string, unknown> {
@@ -532,7 +587,7 @@ function readBesideGroups(value: unknown): Record<string, unknown> {
 
 	return Object.fromEntries(
 		Object.entries(value).filter(
-			([key]) => key !== "groups" && key !== "closed",
+			([key]) => key !== "groups" && key !== "closed" && key !== "machines",
 		),
 	);
 }
@@ -553,13 +608,14 @@ export async function openTabSession(): Promise<TabSession> {
 		tabs: readSavedTabs(tabs),
 		groups,
 		closed: readSavedClosedGroups(tabGroups, groups),
+		machines: readSavedMachines(tabGroups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
-		async save({ tabs, groups, closed, activeTabId }, permit) {
+		async save({ tabs, groups, closed, machines, activeTabId }, permit) {
 			const write = safeInvoke<void>("prefs_set_tabs", {
 				writer,
 				revision: ++revision,
 				tabs,
-				tabGroups: { ...besideGroups, groups, closed },
+				tabGroups: { ...besideGroups, groups, closed, machines },
 				activeTabId,
 				...(permit === undefined ? {} : { __updatePermit: permit }),
 			});

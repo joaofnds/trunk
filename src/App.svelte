@@ -28,6 +28,12 @@ import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
 import { invokesSettled, safeInvoke, trackPending } from "./lib/invoke.js";
 import { focusInEditable, keyChord, onMac } from "./lib/keyboard.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
+import {
+	gatherMachines,
+	type MachineMemory,
+	NO_MACHINES,
+	rememberedColors,
+} from "./lib/machine-groups.js";
 import { nativeMenu } from "./lib/native-menu.js";
 import { createOwnedTimer } from "./lib/owned-timer.js";
 import { machineOf, repositoryName } from "./lib/path.js";
@@ -445,6 +451,7 @@ const tabViews = $derived(
 );
 let tabGroups = $state.raw<readonly TabGroup[]>([]);
 let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
+let machineMemory = $state.raw<MachineMemory>(NO_MACHINES);
 /** The tabs of each group that failed to open, kept until the group's last
  *  one fails and the group closes with them, in the order the group had. */
 const failedInGroups = new Map<
@@ -897,7 +904,14 @@ async function showTabContextMenu(tabId: string, _event: MouseEvent) {
 				text: "Add to New Group",
 				action: () => {
 					const groupId = createTabId();
-					arrangeTabs(addToNewGroup(strip, tabId, groupId, []));
+					arrangeTabs(
+						addToNewGroup(
+							strip,
+							tabId,
+							groupId,
+							rememberedColors(machineMemory),
+						),
+					);
 					editingGroup = groupId;
 				},
 			}),
@@ -1187,6 +1201,7 @@ function tabSnapshot(): TabSnapshot {
 			...group,
 			tabs: group.tabs.map(persistedTab),
 		})),
+		machines: machineMemory,
 		activeTabId,
 	};
 }
@@ -1256,6 +1271,7 @@ async function restoreTabs() {
 						tabs: restored,
 						groups: [],
 						closed: [],
+						machines: NO_MACHINES,
 						activeTabId: id,
 					});
 					await setOpenRepo(null);
@@ -1297,10 +1313,13 @@ async function restoreTabs() {
 				tabs: group.tabs.map((tab) => ({ ...tab, dirty: false })),
 			})),
 		});
-		repositories.restore(restoredStrip.tabs);
-		tabs = [...restoredStrip.tabs];
-		tabGroups = restoredStrip.groups;
-		closedGroups = restoredStrip.closed;
+		const arranged =
+			session.machines === undefined
+				? gatherMachines(restoredStrip, NO_MACHINES, true, createTabId)
+				: { strip: restoredStrip, memory: session.machines };
+		repositories.restore(arranged.strip.tabs);
+		showStrip(arranged.strip);
+		machineMemory = arranged.memory;
 		initialActiveId =
 			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
 		activeTabId = initialActiveId ?? "";
