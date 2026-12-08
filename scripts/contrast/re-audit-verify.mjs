@@ -335,6 +335,53 @@ check("red machine glyph, needs a change on the open tab", "var(--color-danger)"
 check("machine glyph's spinner, a try asked for on a resting tab", "var(--color-accent)", "var(--color-surface)", { target: 3 });
 check("machine glyph's spinner, a try asked for on the open tab", "var(--color-accent)", "var(--color-surface-chip)", { target: 3 });
 
+section("Repository tab groups (on the top bar's --color-surface)");
+const tabBar = readFileSync(new URL("../../src/components/TabBar.svelte", import.meta.url), "utf8");
+const chip = readFileSync(new URL("../../src/lib/ui/Chip.svelte", import.meta.url), "utf8");
+function groupPaint(source, selector, property) {
+	const rule = new RegExp(`^\\s*${RegExp.escape(selector)}\\s*\\{([^}]+)\\}`, "gmu");
+	const declaration = new RegExp(`^\\s*${property}:\\s*([^;]+);`, "gmu");
+	const paint = [...source.matchAll(rule)]
+		.flatMap(([, body]) => [...body.matchAll(declaration)])
+		.at(-1)?.[1];
+	if (!paint) throw new Error(`Missing tab group paint ${selector} ${property}.`);
+	return paint.replace(/\s+/gu, " ").trim();
+}
+
+const bandPaint = groupPaint(tabBar, ".strip-slot.grouped", "background");
+const tabHover = groupPaint(tabBar, ".tab-item:hover", "background");
+const selectedPaint = groupPaint(tabBar, ".grouped .tab-item.active", "background");
+const edgePaint = groupPaint(tabBar, ".grouped .tab-item.active", "box-shadow");
+const selectedEdge = edgePaint.match(/(?:color-mix|var)\(.+\)$/u)?.[0];
+if (!selectedEdge) throw new Error("Missing the selected group tab's edge color.");
+const openChipHover = groupPaint(chip, ".chip-lane-hover:hover", "background");
+const closedChipHover = groupPaint(chip, ".chip-hollow-hover:hover", "background");
+for (let index = 0; index < 8; index++) {
+	const lane = `var(--lane-${index})`;
+	const inLane = (paint) => paint.replaceAll("var(--lane)", lane);
+	const surface = "var(--color-surface)";
+	const band = inLane(bandPaint);
+	const selected = inLane(selectedPaint);
+	const border = inLane(selectedEdge);
+	check(`lane ${index} grouped tab label`, "var(--color-text-muted)", surface, { layers: [band] });
+	check(`lane ${index} grouped tab label under the pointer`, "var(--color-text)", surface, { layers: [band, tabHover] });
+	check(`lane ${index} selected tab label`, "var(--color-text-strong)", selected);
+	check(`lane ${index} selected tab secondary text`, "var(--color-text-muted)", selected);
+	check(`lane ${index} selected tab edge`, border, selected, { target: 3 });
+	check(`lane ${index} selected tab edge against the band`, border, surface, { layers: [band], target: 3 });
+	for (const tone of ["accent", "warning", "danger"]) {
+		const ink = `var(--color-${tone})`;
+		check(`lane ${index} grouped tab ${tone} marker`, ink, surface, { layers: [band, tabHover], target: 3 });
+		check(`lane ${index} selected tab ${tone} marker`, ink, selected, { target: 3 });
+	}
+	for (const [mode, layers] of [
+		["open", [band, inLane(openChipHover)]],
+		["closed", [inLane(closedChipHover)]],
+	]) {
+		check(`lane ${index} ${mode} group label, count and icon`, lane, surface, { layers, target: 4.5 });
+	}
+}
+
 // WCAG 1.4.11: a mark that identifies a control or its state stands 3:1 off what
 // touches it. The off track stands 1.4:1 off the group, so the thumb is what
 // marks a switch and where it rests its state. A disabled switch is exempt.

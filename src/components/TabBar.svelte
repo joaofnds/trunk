@@ -1,9 +1,10 @@
 <script lang="ts">
+import FolderOpen from "@lucide/svelte/icons/folder-open";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import type Sortable from "sortablejs";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
@@ -174,12 +175,21 @@ function editGroup(event: MouseEvent, groupId: string) {
 /** Hangs the editor under its group's chip, inside the window. */
 function underChip(groupId: string) {
 	return (node: HTMLElement) => {
-		const rect = chipOf(groupId)?.getBoundingClientRect();
-		if (rect === undefined) return;
+		void stripLayout;
+		const position = () => {
+			const rect = chipOf(groupId)?.getBoundingClientRect();
+			if (rect === undefined) return;
 
-		const widest = window.innerWidth - node.offsetWidth;
-		node.style.left = `${Math.max(0, Math.min(rect.left, widest))}px`;
-		node.style.top = `${rect.bottom}px`;
+			const widest = window.innerWidth - node.offsetWidth;
+			node.style.left = `${Math.max(0, Math.min(rect.left, widest))}px`;
+			node.style.top = `${rect.bottom}px`;
+		};
+
+		position();
+		const watching = new AbortController();
+		tabBarEl.addEventListener("scroll", position, { signal: watching.signal });
+		window.addEventListener("resize", position, { signal: watching.signal });
+		return () => watching.abort();
 	};
 }
 
@@ -187,7 +197,15 @@ function closeEditor(groupId: string) {
 	const returning = editorEl?.contains(document.activeElement) ?? false;
 	editing = null;
 
-	if (returning) chipOf(groupId)?.focus();
+	if (!returning) return;
+	const chip = chipOf(groupId);
+	const strip = tabBarEl.getBoundingClientRect();
+	const rect = chip?.getBoundingClientRect();
+	const destination =
+		rect && rect.left < strip.right && rect.right > strip.left
+			? chip
+			: selectedTab();
+	destination?.focus({ preventScroll: true });
 }
 
 /** Ungroup takes away the chip the focus would go back to, so it goes to the
@@ -466,6 +484,33 @@ $effect.pre(() => {
 // A tab the keys move can pass the edge of a strip that overflows.
 let movedByKey: string | null = null;
 
+// A group can shift the selected tab without resizing it. Keep keyboard
+// reordering's reveal focused on the tab the user moved.
+const stripLayout = $derived(
+	JSON.stringify(
+		slots.map((slot) => {
+			if (slot.kind === "closed")
+				return [slot.key, slot.closed.name, slot.closed.tabs.length];
+			if (slot.kind === "chip")
+				return [
+					slot.key,
+					slot.group.name,
+					slot.group.folded,
+					slot.group.members.length,
+				];
+			return slot.key;
+		}),
+	),
+);
+
+$effect(() => {
+	void stripLayout;
+	if (movedByKey !== null) return;
+
+	const active = untrack(() => itemFor(activeTabId));
+	if (active) reveal(active);
+});
+
 $effect(() => {
 	void slots;
 	if (focusedInStrip?.isConnected && document.activeElement === document.body)
@@ -665,15 +710,15 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							event.preventDefault();
 							onclosedmenu(group.id, event);
 						}}
-						>{#if name}
-							<span>{name}</span>
-						{/if}<span class="font-regular text-text-muted"
-							>{group.tabs.length}</span
-						></Chip
+						><FolderOpen size={12} aria-hidden="true" />
+						{#if name}
+							<span class="group-name truncate">{name}</span>
+						{/if}<span class="font-regular">{group.tabs.length}</span></Chip
 					>
 				{:else if slot.kind === "chip"}
 					{@const group = slot.group}
 					{@const name = groupName(group)}
+					{@const action = `${group.folded ? "Expand" : "Collapse"} ${name || "group"}`}
 					{@const standings = chipStandings(group)}
 					{@const worst = standings[0]}
 					<Chip
@@ -683,10 +728,16 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							: chipName(group)}
 						aria-expanded={!group.folded}
 						title={worst
-							? standings.map(({ says, next }) => `${says} ${next}`).join("\n")
-							: undefined}
+							? [
+									action,
+									...standings.map(({ says, next }) => `${says} ${next}`),
+								].join("\n")
+							: action}
 						data-shown={slot.key}
 						onclick={() => onfold(group.id)}
+						onkeydown={(event) => {
+							if (event.key === "Enter" && event.repeat) event.preventDefault();
+						}}
 						oncontextmenu={(event) => editGroup(event, group.id)}
 						>{#if worst?.tone === "busy"}
 							<StatusDot tone="busy" />
@@ -699,11 +750,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								><Monitor size={12} aria-hidden="true" /></span
 							>
 						{/if}{#if name}
-							<span>{name}</span>
+							<span class="group-name truncate">{name}</span>
 						{/if}{#if group.folded || !name}
-							<span class="font-regular text-text-muted"
-								>{group.members.length}</span
-							>
+							<span class="font-regular">{group.members.length}</span>
 						{/if}</Chip
 					>
 				{:else}
@@ -837,6 +886,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 /* The strip leaves the space between its places to each place's own padding,
    so a group's color runs unbroken behind its chip and its tabs. */
 .tab-bar {
+	--tab-min-content-width: calc(31 * var(--u) / 2);
 	display: flex;
 	align-items: center;
 	height: 100%;
@@ -875,7 +925,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	display: flex;
 	align-items: center;
 	flex: 1 1 0;
-	min-width: calc(31 * var(--u) / 2 + var(--space-1));
+	min-width: calc(var(--tab-min-content-width) + var(--space-1));
 	max-width: max-content;
 	block-size: calc(var(--control-h) + var(--u));
 	padding: calc(var(--u) / 2) calc(var(--space-1) / 2);
@@ -886,7 +936,16 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .strip-slot.grouped {
-	background: color-mix(in oklch, var(--lane) 12%, transparent);
+	background: color-mix(in oklch, var(--lane) 14%, transparent);
+}
+
+.strip-slot.grouped:not(.head) {
+	min-width: var(--tab-min-content-width);
+	padding-inline: 0;
+}
+
+.strip-slot.grouped.ends-run:not(.head) {
+	padding-inline-end: calc(var(--space-1) / 2);
 }
 
 /* A chip is as wide as what it shows. The floor above is a tab's, and it would
@@ -902,6 +961,11 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 .strip-slot.closed {
 	flex: none;
 	min-width: 0;
+	padding-inline-start: var(--space-1);
+}
+
+.group-name {
+	max-inline-size: calc(28 * var(--u));
 }
 
 .strip-slot.ends-run {
@@ -958,6 +1022,12 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	box-shadow:
 		inset 0 0 0 1px var(--color-border-strong),
 		0 1px 3px var(--color-backdrop);
+}
+
+.grouped .tab-item.active {
+	background: color-mix(in oklch, var(--lane) 8%, var(--color-surface-chip));
+	box-shadow: inset 0 0 0 1px
+		color-mix(in oklch, var(--lane) 75%, var(--color-surface-chip));
 }
 
 .dirty-dot {

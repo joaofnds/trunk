@@ -56,7 +56,10 @@ function closeOnEscape(event: KeyboardEvent) {
 }
 
 function closeOnEnter(event: KeyboardEvent) {
-	if (event.key === "Enter" && !event.isComposing) onclose();
+	if (event.key !== "Enter" || event.isComposing) return;
+
+	event.preventDefault();
+	onclose();
 }
 </script>
 

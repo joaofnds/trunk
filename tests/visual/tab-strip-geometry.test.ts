@@ -22,10 +22,21 @@ const work: TabGroup = {
 	members: [RESTORED_TAB_ID],
 };
 
+const LONG_NAME =
+	"December release and integration repositories for staging verification";
+
 /** Where a place in the strip starts and ends, in CSS pixels. */
 function extent(slot: Element) {
 	const { top, bottom, left, right } = slot.getBoundingClientRect();
 	return { top, bottom, left, right };
+}
+
+function wholeInStrip(item: Element) {
+	const strip = item.closest('[role="tablist"]')?.getBoundingClientRect();
+	const rect = item.getBoundingClientRect();
+	return (
+		strip !== undefined && rect.left >= strip.left && rect.right <= strip.right
+	);
 }
 
 const suite = new SuiteHarness();
@@ -34,6 +45,177 @@ beforeAll(async () => {
 	harness = await suite.start({ cases: [], pages: 1 });
 });
 afterAll(() => suite.teardown());
+
+test.for([
+	{ state: "open", folded: false },
+	{ state: "folded", folded: true },
+])(
+	"preserves the $state state when Enter accepts a group name",
+	async ({ folded }, context) => {
+		const group = { ...work, folded, members: ["blank"] };
+
+		const result = await harness.inspectTabStrip(
+			REPO,
+			{ groups: [group], blanks: ["blank"] },
+			context,
+			async (page) => {
+				await page
+					.getByRole("button", { name: /^work,/ })
+					.click({ button: "right" });
+				const name = page.getByRole("textbox", { name: "Group name" });
+				await name.fill("release");
+				await page.keyboard.down("Enter");
+				await page.keyboard.down("Enter");
+				await page.keyboard.up("Enter");
+				const chip = page.getByRole("button", { name: /^release,/ });
+				return {
+					expanded: await chip.getAttribute("aria-expanded"),
+					editorOpen: await name.isVisible(),
+					focused: await chip.evaluate(
+						(element) => element === document.activeElement,
+					),
+				};
+			},
+		);
+
+		expect(result).toEqual({
+			expanded: String(!folded),
+			editorOpen: false,
+			focused: true,
+		});
+	},
+);
+
+test("keeps the selected tab in view when a group before it expands", async (context) => {
+	const members = Array.from({ length: 20 }, (_, index) => `member-${index}`);
+	const group = { ...work, folded: true, members };
+
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group], blanks: [...members, "after"] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			await strip.getByRole("tab", { name: "New Tab" }).click();
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			await chip.click();
+			const after = strip.locator('[data-tab-id="after"]').getByRole("tab");
+			return {
+				expanded: await chip.getAttribute("aria-expanded"),
+				selected: await after.getAttribute("aria-selected"),
+				visible: await after.evaluate(wholeInStrip),
+			};
+		},
+	);
+
+	expect(result).toEqual({ expanded: "true", selected: "true", visible: true });
+});
+
+test("keeps the selected tab and the group editor in place while renaming", async (context) => {
+	const leading = Array.from({ length: 20 }, (_, index) => `tab-${index}`);
+	const trailing = ["first", "second", "third", "fourth"];
+	const group = { ...work, members: ["member"] };
+
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group], blanks: [...leading, "member", ...trailing, "after"] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const after = strip.locator('[data-tab-id="after"]').getByRole("tab");
+			await after.click();
+			await strip
+				.getByRole("button", { name: /^work,/ })
+				.click({ button: "right" });
+			await page.getByRole("textbox", { name: "Group name" }).fill(LONG_NAME);
+			const chip = await strip
+				.getByRole("button", { name: `${LONG_NAME}, 1 tab` })
+				.boundingBox();
+			const editor = await page
+				.getByRole("dialog", { name: "Edit group" })
+				.boundingBox();
+			return {
+				selectedVisible: await after.evaluate(wholeInStrip),
+				editorAligned:
+					chip !== null && editor !== null && Math.abs(chip.x - editor.x) < 1,
+			};
+		},
+	);
+
+	expect(result).toEqual({ selectedVisible: true, editorAligned: true });
+});
+
+test("keeps the selected tab in view when a group is dragged before it", async (context) => {
+	const members = Array.from({ length: 20 }, (_, index) => `member-${index}`);
+	const group = { ...work, members };
+
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group], blanks: members },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			const selected = strip.getByRole("tab", { selected: true });
+			const from = await chip.boundingBox();
+			const to = await selected.boundingBox();
+			if (!from || !to)
+				throw new Error("The group and selected tab must be visible to drag.");
+
+			await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+			await page.mouse.down();
+			try {
+				await page.mouse.move(to.x + 2, to.y + to.height / 2, { steps: 8 });
+				await page.waitForFunction(
+					() =>
+						document.querySelector(".tab-ghost")?.previousElementSibling ===
+						null,
+					null,
+					{ timeout: 1500 },
+				);
+			} finally {
+				await page.mouse.up();
+			}
+
+			return {
+				movedBefore: await chip.evaluate(
+					(button) =>
+						button.closest(".strip-slot")?.previousElementSibling === null,
+				),
+				selectedVisible: await selected.evaluate(wholeInStrip),
+			};
+		},
+	);
+
+	expect(result).toEqual({ movedBefore: true, selectedVisible: true });
+});
+
+test("truncates the group's long name without clipping the group control", async (context) => {
+	const group = { ...work, name: LONG_NAME };
+
+	const layout = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group] },
+		context,
+		async (page) => {
+			const chip = page.getByRole("button", { name: `${LONG_NAME}, 1 tab` });
+			return {
+				visible: await chip.evaluate(wholeInStrip),
+				title: await chip.getAttribute("title"),
+				label: await chip.getByText(LONG_NAME).evaluate((label) => ({
+					truncates: label.scrollWidth > label.clientWidth,
+					ellipsis: getComputedStyle(label).textOverflow,
+				})),
+			};
+		},
+	);
+
+	expect(layout).toEqual({
+		visible: true,
+		title: `Collapse ${LONG_NAME}`,
+		label: { truncates: true, ellipsis: "ellipsis" },
+	});
+});
 
 test("leaves no room beside a short group chip before the group's first tab", async (context) => {
 	const unnamed: TabGroup = {
