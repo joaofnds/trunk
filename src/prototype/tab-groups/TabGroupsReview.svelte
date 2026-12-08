@@ -1,11 +1,16 @@
 <script lang="ts">
-// Slice 2 of tab groups as built: closed groups, one live strip per state, so
-// each can be hovered, pressed, focused from the keyboard, reopened, dragged
-// around and edited exactly as in the app. Each scene names what to judge in
-// it. In the app a right-click on a closed chip opens a menu with Reopen Group
-// and Forget Group; this page has no native menus, so there it forgets.
+// Slice 3 of tab groups as built: machine groups, one live strip per state, so
+// each chip can be hovered, pressed, focused from the keyboard, folded and
+// edited exactly as in the app. The buttons under a strip set how each of its
+// machines stands, as the app hears it from the network. Each scene names what
+// to judge in it.
 
+import TabsSection from "../../components/TabsSection.svelte";
+import { MachineConnections } from "../../lib/machine-connections.svelte.js";
+import type { MachineGroup } from "../../lib/machine-groups.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import type { LaneColor, TabGroup } from "../../lib/tab-groups.js";
+import Button from "../../lib/ui/Button.svelte";
 import LiveStrip from "./LiveStrip.svelte";
 
 function group(
@@ -17,22 +22,26 @@ function group(
 	return { id, name: id, color, folded: false, members, ...extra };
 }
 
-interface Closed {
-	readonly id: string;
-	readonly name: string;
-	readonly color: LaneColor;
-	readonly after: string | null;
-	readonly tabs: readonly string[];
+/** The group Trunk made for `machine`, holding `members`. */
+function machineGroup(
+	machine: string,
+	members: readonly string[],
+	color: LaneColor,
+	extra: Partial<TabGroup> = {},
+): { group: TabGroup; machine: MachineGroup } {
+	return {
+		group: group(machine, members, color, extra),
+		machine: { machine, group: machine, color },
+	};
 }
 
-function closed(
-	id: string,
-	tabs: readonly string[],
-	color: LaneColor,
-	after: string | null,
-): Closed {
-	return { id, name: id, color, after, tabs };
-}
+type Stands = "connected" | "not connected" | "needs a change" | "trying";
+const STANDS: readonly Stands[] = [
+	"connected",
+	"not connected",
+	"needs a change",
+	"trying",
+];
 
 interface Scene {
 	key: string;
@@ -40,94 +49,142 @@ interface Scene {
 	judge: string;
 	names: readonly string[];
 	groups: readonly TabGroup[];
-	closed: readonly Closed[];
+	machines: readonly MachineGroup[];
 	active: string;
+	/** Each machine the buttons set, with how it stands at first. */
+	start: Readonly<Record<string, Stands>>;
 	editing?: string;
 }
 
-const COLORS: readonly LaneColor[] = [0, 1, 2, 3, 4, 5, 6, 7];
-const COLOR_NAMES = [
-	"blue",
-	"orange",
-	"pink",
-	"purple",
-	"green",
-	"cyan",
-	"teal",
-	"grey",
-];
+const delta = machineGroup("delta", ["atlas@delta", "notes@delta"], 4);
+const foldedDelta = machineGroup("delta", ["atlas@delta", "notes@delta"], 4, {
+	folded: true,
+});
+const mixedDelta = machineGroup("delta", ["atlas@delta", "web@echo"], 4);
 
 const SCENES: readonly Scene[] = [
 	{
 		key: "1",
-		title: "A closed group between open tabs",
+		title: "A machine's group, connected",
 		judge:
-			"The closed chip keeps its group's color as a ring with no fill and no band, beside an open group drawn as before. Hover it: a faint tint, fainter than the open chip at rest. Click it to reopen its tabs after it, the first one selected.",
-		names: ["trunk", "web", "docs", "dotfiles"],
-		groups: [group("site", ["web", "docs"], 0)],
-		closed: [closed("atlas-suite", ["atlas", "atlas-web"], 4, "trunk")],
+			"The chip leads with the Monitor glyph in the muted text color, then the machine's name. Its tabs show their folders alone. Hover a tab: its tooltip is the full path on the machine. Hover, press and Tab onto the chip as you would any chip.",
+		names: ["trunk", "atlas@delta", "notes@delta", "dotfiles"],
+		groups: [delta.group],
+		machines: [delta.machine],
 		active: "trunk",
+		start: { delta: "connected" },
 	},
 	{
 		key: "2",
-		title: "Close Group in the editor",
+		title: "A machine's group whose machine is not connected",
 		judge:
-			"Close Group sits beside Ungroup. Press it: the group's tabs go, a hollow chip stays where the group stood, and the tab to its right is selected.",
-		names: ["trunk", "atlas", "atlas-web", "dotfiles"],
-		groups: [group("atlas-suite", ["atlas", "atlas-web"], 2)],
-		closed: [],
-		active: "atlas",
-		editing: "atlas-suite",
+			"The glyph turns amber, red once the machine needs a change, and becomes the spinner while a try runs. The name beside it stays in the chip's color. Hover the chip: its tooltip says how the machine stands and what to do.",
+		names: ["trunk", "atlas@delta", "notes@delta", "dotfiles"],
+		groups: [delta.group],
+		machines: [delta.machine],
+		active: "trunk",
+		start: { delta: "not connected" },
 	},
 	{
 		key: "3",
-		title: "The chip holds its place",
+		title: "A machine's group, folded",
 		judge:
-			"Drag atlas away, or close it: the chip stays where it is. Drag a tab to just before the chip: it lands before it. The chip itself does not drag.",
-		names: ["trunk", "atlas", "dotfiles", "notes"],
-		groups: [],
-		closed: [closed("billing", ["ledger", "invoices", "payouts"], 1, "atlas")],
+			"The folded chip keeps the glyph and adds the count. Set delta to each state: the glyph follows it. Click the chip to open the group.",
+		names: ["trunk", "atlas@delta", "notes@delta", "dotfiles"],
+		groups: [foldedDelta.group],
+		machines: [foldedDelta.machine],
 		active: "trunk",
+		start: { delta: "needs a change" },
 	},
 	{
 		key: "4",
-		title: "Closed groups at the start and side by side",
+		title: "A folded project group with tabs on two machines",
 		judge:
-			"Two closed chips in a row keep a gap between them, and one at the strip's start lines up with the strip's edge as a tab would.",
-		names: ["trunk", "dotfiles"],
-		groups: [],
-		closed: [
-			closed("work", ["atlas"], 3, null),
-			closed("play", ["games", "music"], 5, "work"),
-		],
+			"With both machines connected the chip shows no glyph. Take one off: the Monitor glyph appears in its tone. Take both off: the worse tone wins, red over amber, and the spinner over both while a try runs. Open the group: the chip drops the glyph, and each tab shows its own machine.",
+		names: ["trunk", "atlas@delta", "web@echo", "dotfiles"],
+		groups: [group("work", ["atlas@delta", "web@echo"], 2, { folded: true })],
+		machines: [],
 		active: "trunk",
+		start: { delta: "not connected", echo: "connected" },
 	},
 	{
 		key: "5",
-		title: "A closed group without a name",
-		judge: "The chip shows only the count, in its ring.",
-		names: ["trunk", "dotfiles"],
-		groups: [],
-		closed: [{ ...closed("unnamed", ["atlas", "web"], 6, "trunk"), name: "" }],
+		title: "Another machine's tab inside a machine's group",
+		judge:
+			"atlas shows its folder alone, since the chip names delta. web is on echo, so it keeps its glyph and echo's name.",
+		names: ["trunk", "atlas@delta", "web@echo"],
+		groups: [mixedDelta.group],
+		machines: [mixedDelta.machine],
 		active: "trunk",
+		start: { delta: "connected", echo: "connected" },
 	},
 	{
 		key: "6",
-		title: "The eight colors, closed",
-		judge: "Each ring and name reads against the strip.",
-		names: ["trunk"],
-		groups: [],
-		closed: COLORS.map((color) =>
-			closed(
-				COLOR_NAMES[color],
-				[`t${color}`],
-				color,
-				color === 0 ? "trunk" : COLOR_NAMES[color - 1],
-			),
-		),
+		title: "A tab moved out of its machine's group",
+		judge:
+			"notes stands outside delta's group, so it keeps the glyph and the machine's name, and the glyph follows delta's state there too.",
+		names: ["trunk", "atlas@delta", "notes@delta"],
+		groups: [group("delta", ["atlas@delta"], 4)],
+		machines: [{ machine: "delta", group: "delta", color: 4 }],
 		active: "trunk",
+		start: { delta: "connected" },
+	},
+	{
+		key: "7",
+		title: "A machine's group in the editor",
+		judge:
+			"The editor opens under the machine's chip as under any chip. Rename it or recolor it: the chip keeps its glyph. Close Group leaves a hollow chip with no glyph.",
+		names: ["trunk", "atlas@delta", "notes@delta"],
+		groups: [delta.group],
+		machines: [delta.machine],
+		active: "atlas@delta",
+		start: { delta: "connected" },
+		editing: "delta",
 	},
 ];
+
+/** Never answers, so a try asked for stays under way until set otherwise. */
+const neverAnswers = () => new Promise<void>(() => {});
+
+const scheduler = getScheduler();
+const connectionsOf = new Map(
+	SCENES.map((scene) => {
+		const connections = new MachineConnections(scheduler, neverAnswers);
+		for (const [machine, stands] of Object.entries(scene.start))
+			set(connections, machine, stands);
+		return [scene.key, connections];
+	}),
+);
+
+let shown = $state<Record<string, Record<string, Stands>>>(
+	Object.fromEntries(SCENES.map((scene) => [scene.key, { ...scene.start }])),
+);
+
+function set(connections: MachineConnections, machine: string, stands: Stands) {
+	connections.heard({
+		machine,
+		connected: true,
+		reason: "",
+		needs_a_change: false,
+	});
+	if (stands === "connected") return;
+
+	connections.heard({
+		machine,
+		connected: false,
+		reason: "it could not be reached",
+		needs_a_change: stands === "needs a change",
+	});
+	if (stands === "trying") connections.retry(machine);
+}
+
+function choose(scene: Scene, machine: string, stands: Stands) {
+	const connections = connectionsOf.get(scene.key);
+	if (connections === undefined) return;
+
+	set(connections, machine, stands);
+	shown[scene.key] = { ...shown[scene.key], [machine]: stands };
+}
 </script>
 
 <main class="flex flex-col gap-6 text-text">
@@ -140,20 +197,47 @@ const SCENES: readonly Scene[] = [
 			<LiveStrip
 				names={scene.names}
 				groups={scene.groups}
-				closed={scene.closed}
+				machines={scene.machines}
+				connections={connectionsOf.get(scene.key)}
 				active={scene.active}
 				editing={scene.editing ?? null}
 			/>
+			{#each Object.keys(scene.start) as machine (machine)}
+				<div class="flex items-center gap-2 text-callout text-text-muted">
+					<span class="machine-name"
+						>{machine}: {shown[scene.key]?.[machine]}</span
+					>
+					{#each STANDS as stands (stands)}
+						<Button size="sm" onclick={() => choose(scene, machine, stands)}
+							>{stands}</Button
+						>
+					{/each}
+				</div>
+			{/each}
 			{#if scene.editing}
 				<div class="editor-room"></div>
 			{/if}
 		</section>
 	{/each}
+	<section class="flex flex-col gap-2">
+		<h2 class="text-body font-semibold text-text-strong">
+			8. Settings, Tabs
+		</h2>
+		<p class="text-callout text-text-muted">
+			The row as Settings draws it. This page has no app behind it, so the
+			switch cannot save here.
+		</p>
+		<TabsSection />
+	</section>
 </main>
 
 <style>
 /* The editor floats under its chip, so the page keeps room for it below. */
 .editor-room {
 	block-size: calc(60 * var(--u));
+}
+
+.machine-name {
+	min-inline-size: calc(36 * var(--u));
 }
 </style>

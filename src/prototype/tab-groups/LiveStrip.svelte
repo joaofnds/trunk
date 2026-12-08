@@ -1,8 +1,15 @@
 <script lang="ts">
 // One live tab strip, wired to the tab group model the way App.svelte wires it,
-// so every click, right-click, drag and key does what it does in the app.
+// so every click, right-click, drag and key does what it does in the app. A
+// name `folder@machine` stands for a repository on that machine.
 
+import { setContext } from "svelte";
 import TabBar from "../../components/TabBar.svelte";
+import {
+	MACHINE_CONNECTIONS,
+	type MachineConnections,
+} from "../../lib/machine-connections.svelte.js";
+import type { MachineGroup } from "../../lib/machine-groups.js";
 import {
 	activeAfterClose,
 	activeAfterFold,
@@ -31,12 +38,36 @@ interface Props {
 	closed?: readonly ClosedByName[];
 	active: string;
 	editing?: string | null;
+	/** The groups Trunk made for machines. */
+	machines?: readonly MachineGroup[];
+	/** The connections to other machines the strip reads standings from. */
+	connections?: MachineConnections;
 }
 
-let { names, groups, closed = [], active, editing = null }: Props = $props();
+let {
+	names,
+	groups,
+	closed = [],
+	active,
+	editing = null,
+	machines = [],
+	connections,
+}: Props = $props();
+
+// svelte-ignore state_referenced_locally
+if (connections) setContext(MACHINE_CONNECTIONS, connections);
 
 function tab(name: string): TabInfo {
-	return { id: name, repoPath: null, repoName: name, dirty: false };
+	const [folder, machine] = name.split("@");
+	if (machine === undefined)
+		return { id: name, repoPath: null, repoName: name, dirty: false };
+
+	return {
+		id: name,
+		repoPath: `tailnet://${machine}/home/me/${folder}`,
+		repoName: `${folder} on ${machine}`,
+		dirty: false,
+	};
 }
 
 // svelte-ignore state_referenced_locally
@@ -103,7 +134,7 @@ function openNew() {
 		tabs={strip.tabs}
 		groups={strip.groups}
 		closed={strip.closed}
-		machines={[]}
+		{machines}
 		{activeTabId}
 		bind:editing={edited}
 		onactivate={activate}
