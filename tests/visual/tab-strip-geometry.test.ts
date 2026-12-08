@@ -348,6 +348,68 @@ test("keeps groups contiguous when another group opens during a drag", async (co
 	expect(result).toEqual({ preview: expected, released: expected });
 });
 
+test("moves a folded group when the webview reports no buttons during the drag", async (context) => {
+	const group = { ...work, folded: true, members: ["member"] };
+
+	const result = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [group], blanks: ["member"] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			const from = await chip.boundingBox();
+			const to = await strip.getByRole("tab", { selected: true }).boundingBox();
+			if (!from || !to)
+				throw new Error("The group and destination must be visible.");
+			const layout = () =>
+				strip.locator(".strip-slot").evaluateAll((slots) => {
+					const positions = slots
+						.map((slot) => {
+							const { left, right } = slot.getBoundingClientRect();
+							return { id: slot.getAttribute("data-id"), left, right };
+						})
+						.sort((a, b) => a.left - b.left);
+					return {
+						order: positions.map(({ id }) => id),
+						separate: positions.every(
+							(slot, index) =>
+								index === 0 || positions[index - 1].right <= slot.left,
+						),
+					};
+				});
+			const startX = from.x + from.width / 2;
+			const startY = from.y + from.height / 2;
+
+			await whilePressed(page, startX, startY, async () => {
+				// Preserve the real pointer gesture so WebKit grants capture.
+				await strip.evaluate((element) => {
+					const dragEvents = new AbortController();
+					element.addEventListener(
+						"pointermove",
+						(event) => Object.defineProperty(event, "buttons", { value: 0 }),
+						{ capture: true, signal: dragEvents.signal },
+					);
+					element.addEventListener("pointerup", () => dragEvents.abort(), {
+						capture: true,
+						once: true,
+					});
+				});
+				await page.mouse.move(startX - 8, startY);
+				await page.mouse.move(to.x + 2, to.y + to.height / 2);
+			});
+			const dropped = await layout();
+			await chip.click();
+			return { dropped, expanded: await layout() };
+		},
+	);
+
+	expect(result).toEqual({
+		dropped: { order: ["work", RESTORED_TAB_ID], separate: true },
+		expanded: { order: ["work", "member", RESTORED_TAB_ID], separate: true },
+	});
+});
+
 test("drops the group without restoring a tab closed during the drag", async (context) => {
 	const group = { ...work, folded: true, members: ["member"] };
 
