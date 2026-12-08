@@ -31,7 +31,6 @@ import {
 	type TabGroup,
 	type TabStep,
 	type TabStrip,
-	ungroup,
 } from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
 import { showToast } from "../lib/toast.svelte.js";
@@ -54,6 +53,8 @@ interface Props {
 	onauxclose: (tabId: string) => void;
 	/** Asks for the strip as a move of a tab or a group leaves it. */
 	onarrange: (strip: TabStrip<TabInfo>) => void;
+	/** Asks to ungroup a group, which leaves each of its tabs where it is. */
+	onungroup: (groupId: string) => void;
 	/** Asks to fold an open group to its chip, or to open a folded one. */
 	onfold: (groupId: string) => void;
 	/** Asks to close a group's tabs and keep the group to reopen. */
@@ -77,6 +78,7 @@ let {
 	oncontextmenu,
 	onauxclose,
 	onarrange,
+	onungroup,
 	onfold,
 	onclosegroup,
 	onreopen,
@@ -187,7 +189,7 @@ function closeEditor(groupId: string) {
  *  selected tab, the strip's own keyboard stop. */
 function ungroupEdited(groupId: string) {
 	const returning = editorEl?.contains(document.activeElement) ?? false;
-	onarrange(ungroup(strip, groupId));
+	onungroup(groupId);
 	editing = null;
 
 	if (returning) selectedTab()?.focus();

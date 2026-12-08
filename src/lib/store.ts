@@ -629,6 +629,30 @@ export async function openTabSession(): Promise<TabSession> {
 	};
 }
 
+// Whether a repository opening on another machine joins that machine's group.
+// Only a saved false turns it off.
+const MACHINE_GROUPING_KEY = "group_machine_tabs";
+
+export async function getMachineGrouping(): Promise<boolean> {
+	return (await getPref<unknown>(MACHINE_GROUPING_KEY)) !== false;
+}
+
+async function setMachineGrouping(on: boolean): Promise<void> {
+	await setPref(MACHINE_GROUPING_KEY, on);
+}
+
+const sharedMachineGrouping = sharedPreference({
+	defaultValue: true,
+	read: getMachineGrouping,
+	write: setMachineGrouping,
+});
+
+export const machineGroupingPreference = sharedMachineGrouping.store;
+
+export function changeMachineGrouping(on: boolean): Promise<void> {
+	return sharedMachineGrouping.update(() => on);
+}
+
 // Tree view preference
 const TREE_VIEW_KEY = "tree_view_enabled";
 

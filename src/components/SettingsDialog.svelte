@@ -1,4 +1,5 @@
 <script lang="ts">
+import PanelTop from "@lucide/svelte/icons/panel-top";
 import Share2 from "@lucide/svelte/icons/share-2";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
@@ -12,6 +13,7 @@ import {
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
 import SharingSection from "./SharingSection.svelte";
+import TabsSection from "./TabsSection.svelte";
 
 interface Props {
 	/** Whether the window has the focus, so coming back to it reads sharing again,
@@ -29,6 +31,12 @@ const SECTIONS = [
 		name: "Sharing",
 		line: "Open this Mac's repositories from your other Macs.",
 		icon: Share2,
+	},
+	{
+		id: "tabs",
+		name: "Tabs",
+		line: "How the tab strip arranges your repositories.",
+		icon: PanelTop,
 	},
 ] as const;
 
@@ -156,16 +164,20 @@ onMount(() => void take("read"));
 			>
 				{shown.name}
 			</h3>
-			{#if sharingState?.kind !== "other-system"}
+			{#if shown.id !== "sharing" || sharingState?.kind !== "other-system"}
 				<p class="text-callout text-text-muted">{shown.line}</p>
 			{/if}
 		</div>
-		<SharingSection
-			current={sharingState}
-			{underway}
-			{trouble}
-			onstep={(step) => void take(step)}
-			oncopy={(command) => void copyText(command)}
-		/>
+		{#if shown.id === "sharing"}
+			<SharingSection
+				current={sharingState}
+				{underway}
+				{trouble}
+				onstep={(step) => void take(step)}
+				oncopy={(command) => void copyText(command)}
+			/>
+		{:else}
+			<TabsSection />
+		{/if}
 	</section>
 </Dialog>

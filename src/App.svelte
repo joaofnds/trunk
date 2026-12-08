@@ -31,7 +31,11 @@ import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
 import {
 	gatherMachines,
 	type MachineMemory,
+	machinePlacement,
 	NO_MACHINES,
+	noteArranged,
+	noteUngrouped,
+	placeOnMachine,
 	rememberedColors,
 } from "./lib/machine-groups.js";
 import { nativeMenu } from "./lib/native-menu.js";
@@ -64,12 +68,14 @@ import {
 	getFetchIntervalMs,
 	getLeftPaneCollapsed,
 	getLeftPaneWidth,
+	getMachineGrouping,
 	getOpenRepo,
 	getReviewLeftPaneCollapsed,
 	getReviewThreadsHidden,
 	getRightPaneCollapsed,
 	getRightPaneWidth,
 	getZoomLevel,
+	machineGroupingPreference,
 	openTabSession,
 	preferenceGeneration,
 	type RecentRepo,
@@ -107,6 +113,7 @@ import {
 	type TabGroup,
 	type TabStrip,
 	toggleFold,
+	ungroup,
 } from "./lib/tab-groups.js";
 import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
@@ -452,6 +459,14 @@ const tabViews = $derived(
 let tabGroups = $state.raw<readonly TabGroup[]>([]);
 let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);
 let machineMemory = $state.raw<MachineMemory>(NO_MACHINES);
+// Subscribed for the window's life, since a store read only at an open finds
+// no subscriber left from Settings and starts again from the default.
+let machineGrouping = $state(true);
+onMount(() =>
+	machineGroupingPreference.subscribe(({ value }) => {
+		machineGrouping = value;
+	}),
+);
 /** The tabs of each group that failed to open, kept until the group's last
  *  one fails and the group closes with them, in the order the group had. */
 const failedInGroups = new Map<
@@ -784,9 +799,15 @@ function closeGroupTabs(groupId: string) {
  *  repository open in another tab moves that tab into the group, since a
  *  repository has one tab. */
 function reopenClosedGroup(groupId: string) {
-	if (updateFrozen) return;
+	const reopened = reopenGroupTabs(groupId);
+	if (reopened[0]) activateTab(reopened[0].id);
+}
+
+/** Reopens a closed group's repositories in its tabs and returns the tabs. */
+function reopenGroupTabs(groupId: string): TabInfo[] {
+	if (updateFrozen) return [];
 	const group = strip.closed.find(({ id }) => id === groupId);
-	if (group === undefined) return;
+	if (group === undefined) return [];
 
 	const reopened: TabInfo[] = [];
 	const fresh: TabInfo[] = [];
@@ -812,7 +833,7 @@ function reopenClosedGroup(groupId: string) {
 	failedInGroups.delete(groupId);
 	repositories.restore(fresh);
 	arrangeTabs(reopenGroup(strip, groupId, reopened));
-	if (reopened[0]) activateTab(reopened[0].id);
+	return reopened;
 }
 
 function forgetClosedGroup(groupId: string) {
@@ -847,8 +868,32 @@ let editingGroup = $state<string | null>(null);
 
 function arrangeTabs(next: TabStrip<TabInfo>) {
 	if (updateFrozen) return;
+	machineMemory = noteArranged(machineMemory, strip, next);
 	showStrip(next);
 	persistTabs();
+}
+
+function ungroupTabs(groupId: string) {
+	if (updateFrozen) return;
+	machineMemory = noteUngrouped(machineMemory, groupId);
+	arrangeTabs(ungroup(strip, groupId));
+}
+
+/** Puts a tab whose repository just opened where the machines' groups say. */
+function placeTab(tabId: string, path: string) {
+	const placement = machinePlacement(strip, machineMemory, tabId, {
+		path,
+		grouping: machineGrouping,
+	});
+	const placed = placeOnMachine(
+		strip,
+		machineMemory,
+		tabId,
+		placement,
+		createTabId,
+	);
+	machineMemory = placed.memory;
+	showStrip(placed.strip);
 }
 
 function showStrip(next: TabStrip<TabInfo>) {
@@ -967,6 +1012,7 @@ function repositoryTab(path: string): TabInfo | undefined {
 }
 
 function openRepoInTab(tab: TabInfo, path: string, name: string) {
+	reopenMachineGroup(tab.id, path);
 	const existing = repositoryTab(path);
 	if (existing) {
 		if (existing.repoPath)
@@ -988,8 +1034,19 @@ function openRepoInTab(tab: TabInfo, path: string, name: string) {
 	repositories.opened({ id: tab.id, repoPath: path });
 	tab.repoPath = path;
 	tab.repoName = name;
+	placeTab(tab.id, path);
 	persistTabs();
 	if (previousPath) void repositories.closeUnused(previousPath);
+}
+
+/** Reopens the closed group of the machine a repository opens on, before the
+ *  repository takes a tab, so one the group holds opens in its own tab. */
+function reopenMachineGroup(tabId: string, path: string) {
+	const placement = machinePlacement(strip, machineMemory, tabId, {
+		path,
+		grouping: machineGrouping,
+	});
+	if (placement.kind === "reopen") reopenGroupTabs(placement.group);
 }
 
 function rememberRepositoryInOrder(result: Promise<RecentRepo | null>): void {
@@ -1253,7 +1310,10 @@ onDestroy(() => {
 async function restoreTabs() {
 	tabRestoreError = null;
 	try {
-		const session = await openTabSession();
+		const [session, grouping] = await Promise.all([
+			openTabSession(),
+			getMachineGrouping(),
+		]);
 		if (repositoryTabsDisposed) return;
 		tabSession = session;
 		let { tabs: restored, activeTabId: savedActive } = session;
@@ -1315,7 +1375,7 @@ async function restoreTabs() {
 		});
 		const arranged =
 			session.machines === undefined
-				? gatherMachines(restoredStrip, NO_MACHINES, true, createTabId)
+				? gatherMachines(restoredStrip, NO_MACHINES, grouping, createTabId)
 				: { strip: restoredStrip, memory: session.machines };
 		repositories.restore(arranged.strip.tabs);
 		showStrip(arranged.strip);
@@ -1741,6 +1801,7 @@ $effect(() => {
 			oncontextmenu={showTabContextMenu}
 			onauxclose={(id) => closeTab(id)}
 			onarrange={arrangeTabs}
+			onungroup={ungroupTabs}
 			onfold={foldGroup}
 			onclosegroup={closeGroupTabs}
 			onreopen={reopenClosedGroup}

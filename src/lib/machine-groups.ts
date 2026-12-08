@@ -141,9 +141,30 @@ function makeGroup<T extends Identified>(
 	};
 }
 
-/** Remembers where the user moved a tab: out of its machine's group, which it
- *  then stays out of, or back into it, which ends that. */
-export function noteMoved<T extends Identified>(
+/** Remembers what the user's arrangement says of the machines: a repository
+ *  moved out of its machine's group stays out of it, one moved back ends that,
+ *  and the color given a machine's group is the color the machine keeps. */
+export function noteArranged<
+	T extends Identified & { readonly repoPath: string | null },
+>(
+	memory: MachineMemory,
+	before: TabStrip<T>,
+	after: TabStrip<T>,
+): MachineMemory {
+	let noted = memory;
+	for (const { id, repoPath } of after.tabs) {
+		if (repoPath === null) continue;
+
+		noted = noteMoved(noted, before, after, id, repoPath);
+	}
+	for (const { id, color } of after.groups) {
+		noted = noteRecolored(noted, id, color);
+	}
+
+	return noted;
+}
+
+function noteMoved<T extends Identified>(
 	memory: MachineMemory,
 	before: TabStrip<T>,
 	after: TabStrip<T>,
@@ -154,6 +175,7 @@ export function noteMoved<T extends Identified>(
 	const was = groupOf(before.groups, tabId)?.id;
 	const is = groupOf(after.groups, tabId)?.id;
 	if (machine === null || was === is) return memory;
+	if (memory.ungrouped.includes(machine)) return memory;
 
 	const own = memory.groups.find((entry) => entry.machine === machine);
 	const rest = memory.placed.filter((placed) => placed !== path);
@@ -175,18 +197,18 @@ export function noteUngrouped(
 	return { ...memory, ungrouped: [...memory.ungrouped, own.machine] };
 }
 
-/** Keeps the color the user gave a machine's group for its next group. */
-export function noteRecolored(
+function noteRecolored(
 	memory: MachineMemory,
 	groupId: string,
 	color: LaneColor,
 ): MachineMemory {
-	if (!memory.groups.some(({ group }) => group === groupId)) return memory;
+	const own = memory.groups.find(({ group }) => group === groupId);
+	if (own === undefined || own.color === color) return memory;
 
 	return {
 		...memory,
 		groups: memory.groups.map((entry) =>
-			entry.group === groupId ? { ...entry, color } : entry,
+			entry === own ? { ...entry, color } : entry,
 		),
 	};
 }

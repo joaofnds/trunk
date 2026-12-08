@@ -658,6 +658,7 @@ describe("tab groups", () => {
 		 *  the strip draws a remote one with: its folder and its machine. */
 		async function onDelta(names: readonly string[]) {
 			const app = await setup({ otherMachines: true });
+			await app.settled();
 			const seeded = await seedRepositories(app, names);
 			const tabs = new Map<string, PersistedTab>();
 			for (const [index, name] of names.entries()) {
@@ -671,6 +672,277 @@ describe("tab groups", () => {
 				`${basename(seeded(name).repoPath ?? "")} delta`;
 			return { app, tab, label };
 		}
+
+		const deltaTabs: TabGroup = {
+			id: "delta-tabs",
+			name: "delta",
+			color: 3,
+			folded: false,
+			members: ["second"],
+		};
+		const remembered: MachineMemory = {
+			...NO_MACHINES,
+			groups: [{ machine: "delta", group: "delta-tabs", color: 3 }],
+		};
+
+		/** The tab the strip shows with this text. */
+		function shownTab(label: string): HTMLElement | undefined {
+			return within(tabStrip())
+				.queryAllByRole("tab")
+				.find((tab) => tab.textContent?.trim() === label);
+		}
+
+		async function openShownTabMenu(app: AppDriver, label: string) {
+			const tab = shownTab(label);
+			if (tab === undefined) throw new Error(`no tab shows ${label}`);
+			await openContextMenu(tab, app.contextMenu, `the ${label} tab`);
+		}
+
+		/** Opens a saved tab's repository in a new tab and waits for its label. */
+		async function openInNewTab(
+			app: AppDriver,
+			tab: PersistedTab,
+			label: string,
+		) {
+			await app.newTab();
+			await app.openByName(tab.repoPath ?? "");
+			await app.elapseUntil(`the tab of ${label}`, () =>
+				shownTab(label) ? true : null,
+			);
+			await app.settled();
+		}
+
+		async function closeTab(app: AppDriver, label: string) {
+			let holder: HTMLElement | null = shownTab(label) ?? null;
+			while (
+				holder &&
+				!within(holder).queryByRole("button", { name: "Close tab" })
+			)
+				holder = holder.parentElement;
+			if (holder === null) throw new Error(`no close button for ${label}`);
+			await fireEvent.click(
+				within(holder).getByRole("button", { name: "Close tab" }),
+			);
+			await app.settled();
+		}
+
+		it("makes the group of a machine for the first repository opened on it", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second"]);
+			await launch(app, { open: [tab("First")], machines: NO_MACHINES });
+
+			await openInNewTab(app, tab("Second"), label("Second"));
+
+			expect(strip()).toEqual(["First", "[delta, 1 tab]", label("Second")]);
+		});
+
+		it("puts a repository at the end of its machine's group and unfolds it", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			await launch(app, {
+				open: [tab("Second"), tab("First")],
+				groups: [{ ...deltaTabs, folded: true }],
+				machines: remembered,
+				active: "first",
+			});
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect(strip()).toEqual([
+				"[delta, 2 tabs]",
+				label("Second"),
+				label("Third"),
+				"First",
+			]);
+		});
+
+		it("reopens a machine's closed group whole with the repository at its end", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			const { members: _, folded: __, ...closed } = deltaTabs;
+			await launch(app, {
+				open: [tab("First")],
+				closed: [{ ...closed, after: "first", tabs: [tab("Second")] }],
+				machines: remembered,
+			});
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect({ strip: strip(), selected: selectedTab() }).toEqual({
+				strip: ["First", "[delta, 2 tabs]", label("Second"), label("Third")],
+				selected: label("Third"),
+			});
+		});
+
+		it("makes a machine's group again in the color the user gave it", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			await launch(app, {
+				open: [tab("First"), tab("Second")],
+				groups: [deltaTabs],
+				machines: remembered,
+			});
+			await fireEvent.contextMenu(chip("delta"));
+			await fireEvent.click(screen.getByRole("button", { name: "Green" }));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+			await app.settled();
+			await openContextMenu(
+				screen.getByRole("button", { name: /^delta, .*, closed$/ }),
+				app.contextMenu,
+				"the closed delta chip",
+			);
+			app.contextMenu.choose("Forget Group");
+			await app.settled();
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect(laneOf(chip("delta"))).toBe("var(--lane-4)");
+		});
+
+		it("opens a repository moved out of its machine's group outside it again", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			await launch(app, {
+				open: [tab("Second"), tab("Third"), tab("First")],
+				groups: [{ ...deltaTabs, members: ["second", "third"] }],
+				machines: remembered,
+				active: "first",
+			});
+			await openShownTabMenu(app, label("Third"));
+			app.contextMenu.choose("Move Right");
+			await app.settled();
+			await closeTab(app, label("Third"));
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect(strip()).toEqual([
+				"[delta, 1 tab]",
+				label("Second"),
+				"First",
+				label("Third"),
+			]);
+		});
+
+		it("opens a repository moved back into its machine's group inside it again", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			await launch(app, {
+				open: [tab("Second"), tab("First"), tab("Third")],
+				groups: [deltaTabs],
+				machines: { ...remembered, placed: [tab("Third").repoPath ?? ""] },
+				active: "first",
+			});
+			await openShownTabMenu(app, label("Third"));
+			app.contextMenu.choose('Add to Group "delta"');
+			await app.settled();
+			await closeTab(app, label("Third"));
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect(strip()).toEqual([
+				"[delta, 2 tabs]",
+				label("Second"),
+				label("Third"),
+				"First",
+			]);
+		});
+
+		it("makes no group again for a machine whose group the user ungrouped", async () => {
+			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+			await launch(app, {
+				open: [tab("Second"), tab("First")],
+				groups: [deltaTabs],
+				machines: remembered,
+				active: "first",
+			});
+			await fireEvent.contextMenu(chip("delta"));
+			await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+			await app.settled();
+
+			await openInNewTab(app, tab("Third"), label("Third"));
+
+			expect(strip()).toEqual([label("Second"), "First", label("Third")]);
+		});
+
+		it("gives a new group a color no machine keeps", async () => {
+			const { app, tab } = await onDelta(["First"]);
+			await launch(app, {
+				open: [tab("First")],
+				machines: {
+					...NO_MACHINES,
+					groups: [{ machine: "delta", group: "gone", color: 0 }],
+				},
+			});
+			await openTabMenu(app, "First");
+
+			app.contextMenu.choose("Add to New Group");
+			await app.settled();
+
+			expect(laneOf(chip("Unnamed group"))).toBe("var(--lane-1)");
+		});
+
+		describe("with Group each machine's tabs off", () => {
+			async function turnOffGrouping(app: AppDriver) {
+				await app.events.settingsChosen();
+				const dialog = await screen.findByRole("dialog", { name: "Settings" });
+				await fireEvent.click(
+					within(dialog).getByRole("option", { name: "Tabs" }),
+				);
+				await fireEvent.click(
+					within(dialog).getByRole("switch", {
+						name: "Group each machine's tabs",
+					}),
+				);
+				await fireEvent.click(
+					within(dialog).getByRole("button", { name: "Close" }),
+				);
+				await app.settled();
+			}
+
+			it("makes no group and leaves the machines' groups as they are", async () => {
+				const { app, tab, label } = await onDelta(["First", "Second", "Third"]);
+				await launch(app, {
+					open: [tab("Second"), tab("First")],
+					groups: [deltaTabs],
+					machines: remembered,
+					active: "first",
+				});
+				await turnOffGrouping(app);
+
+				await openInNewTab(app, tab("Third"), label("Third"));
+
+				expect(strip()).toEqual([
+					"[delta, 1 tab]",
+					label("Second"),
+					"First",
+					label("Third"),
+				]);
+			});
+
+			it("stays off across a relaunch", async () => {
+				const { app, tab } = await onDelta(["First"]);
+				await launch(app, { open: [tab("First")], machines: NO_MACHINES });
+				await turnOffGrouping(app);
+
+				await relaunch(app);
+				await app.events.settingsChosen();
+				const dialog = await screen.findByRole("dialog", { name: "Settings" });
+				await fireEvent.click(
+					within(dialog).getByRole("option", { name: "Tabs" }),
+				);
+
+				expect(
+					within(dialog)
+						.getByRole("switch", { name: "Group each machine's tabs" })
+						.getAttribute("aria-checked"),
+				).toBe("false");
+			});
+
+			it("gathers nothing at the first launch", async () => {
+				const { app, tab, label } = await onDelta(["First", "Second"]);
+				await app.seedPref("group_machine_tabs", false);
+
+				await launch(app, { open: [tab("First"), tab("Second")] });
+
+				expect(strip()).toEqual(["First", label("Second")]);
+			});
+		});
 
 		it("gathers the tabs saved before machines had groups at the first launch", async () => {
 			const { app, tab, label } = await onDelta(["First", "Second", "Third"]);

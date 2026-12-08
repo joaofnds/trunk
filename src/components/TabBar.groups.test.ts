@@ -25,6 +25,7 @@ const work: TabGroup = {
 interface Calls {
 	folded: string[];
 	arranged: TabStrip<TabInfo>[];
+	ungrouped: string[];
 }
 
 function renderStrip(
@@ -32,7 +33,7 @@ function renderStrip(
 	activeTabId = trunk.id,
 	editing: string | null = null,
 ) {
-	const calls: Calls = { folded: [], arranged: [] };
+	const calls: Calls = { folded: [], arranged: [], ungrouped: [] };
 	render(TabBar, {
 		props: {
 			tabs: [trunk, atlas, web, dotfiles],
@@ -46,6 +47,7 @@ function renderStrip(
 			oncontextmenu: () => {},
 			onauxclose: () => {},
 			onarrange: (strip) => calls.arranged.push(strip),
+			onungroup: (id) => calls.ungrouped.push(id),
 			onfold: (id) => calls.folded.push(id),
 			onclosegroup: () => {},
 			onreopen: () => {},
@@ -176,12 +178,12 @@ describe("TabBar", () => {
 				]);
 			});
 
-			it("ungroups the tabs", async () => {
+			it("asks to ungroup the group", async () => {
 				const calls = renderStrip([work], trunk.id, "work");
 
 				await fireEvent.click(screen.getByRole("button", { name: "Ungroup" }));
 
-				expect(calls.arranged.map(({ groups }) => groups)).toEqual([[]]);
+				expect(calls.ungrouped).toEqual(["work"]);
 			});
 
 			it("shuts on Ungroup", async () => {

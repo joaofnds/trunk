@@ -4,8 +4,7 @@ import {
 	type MachineMemory,
 	machinePlacement,
 	NO_MACHINES,
-	noteMoved,
-	noteRecolored,
+	noteArranged,
 	noteUngrouped,
 	type Placement,
 	placeOnMachine,
@@ -16,9 +15,11 @@ import {
 	closeGroup,
 	forgetGroup,
 	type LaneColor,
+	recolorGroup,
 	type TabGroup,
 	type TabStrip,
 	toggleFold,
+	ungroup,
 } from "./tab-groups.js";
 
 interface Tab {
@@ -340,43 +341,53 @@ describe("placeOnMachine", () => {
 	});
 });
 
-describe("noteMoved", () => {
+describe("noteArranged", () => {
 	const delta = remembering({ delta: { group: "delta-tabs", color: 3 } });
 	const atlas = on("delta", "atlas");
 	const inGroup = withGroups(
 		stripOf({ a: atlas, b: on("delta", "web") }),
-		group("delta-tabs", ["a", "b"]),
+		group("delta-tabs", ["a", "b"], 3),
 	);
 	const outside = withGroups(
 		stripOf({ b: on("delta", "web"), a: atlas }),
-		group("delta-tabs", ["b"]),
+		group("delta-tabs", ["b"], 3),
 	);
 
 	it("remembers a repository moved out of its machine's group", () => {
-		const memory = noteMoved(delta, inGroup, outside, "a", atlas);
+		const memory = noteArranged(delta, inGroup, outside);
 
 		expect(memory.placed).toEqual([atlas]);
 	});
 
 	it("forgets the choice once the repository moves back", () => {
-		const memory = noteMoved(
+		const memory = noteArranged(
 			{ ...delta, placed: [atlas] },
 			outside,
 			inGroup,
-			"a",
-			atlas,
 		);
 
 		expect(memory.placed).toEqual([]);
 	});
 
+	it("keeps the color the user gave a machine's group", () => {
+		const memory = noteArranged(
+			delta,
+			inGroup,
+			recolorGroup(inGroup, "delta-tabs", 6),
+		);
+
+		expect(memory.groups).toEqual([
+			{ machine: "delta", group: "delta-tabs", color: 6 },
+		]);
+	});
+
 	it("remembers nothing for a move inside one group", () => {
 		const swapped = withGroups(
 			stripOf({ b: on("delta", "web"), a: atlas }),
-			group("delta-tabs", ["b", "a"]),
+			group("delta-tabs", ["b", "a"], 3),
 		);
 
-		const memory = noteMoved(delta, inGroup, swapped, "a", atlas);
+		const memory = noteArranged(delta, inGroup, swapped);
 
 		expect(memory).toBe(delta);
 	});
@@ -385,7 +396,39 @@ describe("noteMoved", () => {
 		const before = stripOf({ a: "/home/me/a" });
 		const after = addToNewGroup(before, "a", "project", []);
 
-		const memory = noteMoved(delta, before, after, "a", "/home/me/a");
+		const memory = noteArranged(delta, before, after);
+
+		expect(memory).toBe(delta);
+	});
+
+	it("remembers nothing for a machine the user ungrouped", () => {
+		const ungrouped = { ...delta, ungrouped: ["delta"] };
+
+		const memory = noteArranged(
+			ungrouped,
+			inGroup,
+			ungroup(inGroup, "delta-tabs"),
+		);
+
+		expect(memory).toBe(ungrouped);
+	});
+
+	it("remembers nothing for the tabs of a group that closes", () => {
+		const closed = closeGroup(inGroup, "delta-tabs");
+
+		const memory = noteArranged(delta, inGroup, closed);
+
+		expect(memory).toBe(delta);
+	});
+
+	it("remembers nothing for the color of a group the user made", () => {
+		const project = withGroups(stripOf({ a: atlas }), group("project", ["a"]));
+
+		const memory = noteArranged(
+			delta,
+			project,
+			recolorGroup(project, "project", 6),
+		);
 
 		expect(memory).toBe(delta);
 	});
@@ -400,20 +443,6 @@ describe("noteUngrouped", () => {
 
 	it("remembers nothing for a group the user made", () => {
 		expect(noteUngrouped(delta, "project")).toBe(delta);
-	});
-});
-
-describe("noteRecolored", () => {
-	const delta = remembering({ delta: { group: "delta-tabs", color: 3 } });
-
-	it("keeps the color the user gave a machine's group", () => {
-		expect(noteRecolored(delta, "delta-tabs", 6).groups).toEqual([
-			{ machine: "delta", group: "delta-tabs", color: 6 },
-		]);
-	});
-
-	it("remembers nothing for a group the user made", () => {
-		expect(noteRecolored(delta, "project", 6)).toBe(delta);
 	});
 });
 

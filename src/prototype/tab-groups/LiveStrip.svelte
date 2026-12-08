@@ -15,6 +15,7 @@ import {
 	type TabGroup,
 	type TabStrip,
 	toggleFold,
+	ungroup,
 } from "../../lib/tab-groups.js";
 import type { TabInfo } from "../../lib/tab-types.js";
 
@@ -111,6 +112,9 @@ function openNew() {
 		onauxclose={close}
 		onarrange={(arranged) => {
 			strip = arranged;
+		}}
+		onungroup={(groupId) => {
+			strip = ungroup(strip, groupId);
 		}}
 		onfold={fold}
 		onclosegroup={closeGroupTabs}
