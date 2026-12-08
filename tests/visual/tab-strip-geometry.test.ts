@@ -112,12 +112,188 @@ function wholeInStrip(item: Element) {
 	);
 }
 
+async function settleTabStripMotion(strip: Element) {
+	await new Promise<void>((resolve) =>
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+	);
+	await Promise.allSettled(
+		strip.getAnimations({ subtree: true }).map(({ finished }) => finished),
+	);
+}
+
+async function measureGroupToggle(neighbor: Element) {
+	const strip = neighbor.closest('[role="tablist"]');
+	const chip = strip?.querySelector<HTMLButtonElement>("button[aria-expanded]");
+	if (!strip || !chip)
+		throw new Error("The group and following tab must be visible.");
+
+	const left = () => neighbor.getBoundingClientRect().left;
+	const start = left();
+	const held = new Set<Animation>();
+	const listening = new AbortController();
+	const holdMidpoint = () => {
+		queueMicrotask(() => {
+			for (const animation of strip.getAnimations({ subtree: true })) {
+				const duration = animation.effect?.getTiming().duration;
+				if (
+					held.has(animation) ||
+					typeof duration !== "number" ||
+					duration <= 0
+				)
+					continue;
+
+				animation.pause();
+				animation.currentTime = duration / 2;
+				held.add(animation);
+			}
+		});
+	};
+	const options = { capture: true, signal: listening.signal };
+	strip.addEventListener("introstart", holdMidpoint, options);
+	strip.addEventListener("outrostart", holdMidpoint, options);
+	chip.click();
+
+	const nextPaint = () =>
+		new Promise<void>((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+		);
+	await nextPaint();
+	listening.abort();
+	const midway = left();
+	const animated = strip.getAnimations({ subtree: true }).length > 0;
+	const head = chip.closest(".strip-slot");
+	const first = strip.querySelector('[data-kind="tab"].grouped');
+	const railConnected =
+		head !== null &&
+		first !== null &&
+		getComputedStyle(head).backgroundImage !== "none" &&
+		Math.abs(
+			head.getBoundingClientRect().right - first.getBoundingClientRect().left,
+		) < 1;
+	for (const animation of held) animation.finish();
+	await nextPaint();
+	return { start, midway, end: left(), animated, railConnected };
+}
+
 const suite = new SuiteHarness();
 let harness: VisualHarness;
 beforeAll(async () => {
 	harness = await suite.start({ cases: [], pages: 1 });
 });
 afterAll(() => suite.teardown());
+
+test.for([
+	{
+		action: "expanding",
+		folded: true,
+		direction: 1,
+		motion: "no-preference",
+		intermediates: true,
+	},
+	{
+		action: "collapsing",
+		folded: false,
+		direction: -1,
+		motion: "no-preference",
+		intermediates: true,
+	},
+	{
+		action: "expanding with reduced motion",
+		folded: true,
+		direction: 1,
+		motion: "reduce",
+		intermediates: false,
+	},
+	{
+		action: "collapsing with reduced motion",
+		folded: false,
+		direction: -1,
+		motion: "reduce",
+		intermediates: false,
+	},
+] as const)(
+	"moves neighboring tabs when $action a group",
+	async ({ folded, direction, motion, intermediates }, context) => {
+		const { start, midway, end, animated, railConnected } =
+			await harness.inspectTabStrip(
+				REPO,
+				{
+					groups: [{ ...work, folded, members: ["first", "second"] }],
+					blanks: ["first", "second", "after"],
+				},
+				context,
+				async (page) => {
+					await page.emulateMedia({ reducedMotion: motion });
+					try {
+						return await page
+							.locator('[data-id="after"]')
+							.evaluate(measureGroupToggle);
+					} finally {
+						await page.emulateMedia({ reducedMotion: null });
+					}
+				},
+			);
+
+		const distance = (end - start) * direction;
+		expect(distance).toBeGreaterThan(40);
+		const traveled = (midway - start) * direction;
+		expect({
+			animated,
+			between: traveled > 5 && traveled < distance - 5,
+			finishedOnFirstPaint: midway === end,
+			connectedWhileMoving: !animated || railConnected,
+		}).toEqual({
+			animated: intermediates,
+			between: intermediates,
+			finishedOnFirstPaint: !intermediates,
+			connectedWhileMoving: true,
+		});
+	},
+);
+
+test("clears the group chip when its only tab closes during expansion", async (context) => {
+	await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, folded: true, members: ["only"] }],
+			blanks: ["only"],
+		},
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const chip = strip.getByRole("button", { name: /^work,/ });
+			await chip.evaluate((button) => {
+				const strip = button.closest('[role="tablist"]');
+				return new Promise<void>((resolve, reject) => {
+					strip?.addEventListener(
+						"introstart",
+						() => {
+							queueMicrotask(() => {
+								const close = strip.querySelector<HTMLButtonElement>(
+									'[data-tab-id="only"] button[aria-label="Close tab"]',
+								);
+								if (!close) {
+									reject(
+										new Error("The entering tab must have a close button."),
+									);
+									return;
+								}
+								close.click();
+								resolve();
+							});
+						},
+						{ capture: true, once: true },
+					);
+					if (button instanceof HTMLButtonElement) button.click();
+				});
+			});
+
+			await expect
+				.poll(() => strip.locator('[data-id="work"], [data-id="only"]').count())
+				.toBe(0);
+		},
+	);
+});
 
 test.for([
 	{ state: "open", folded: false },
@@ -172,7 +348,9 @@ test("keeps the selected tab in view when a group before it expands", async (con
 			await strip.getByRole("tab", { name: "New Tab" }).click();
 			const chip = strip.getByRole("button", { name: /^work,/ });
 			await chip.click();
+			await strip.evaluate(settleTabStripMotion);
 			const after = strip.locator('[data-tab-id="after"]').getByRole("tab");
+			await expect.poll(() => after.evaluate(wholeInStrip)).toBe(true);
 			return {
 				expanded: await chip.getAttribute("aria-expanded"),
 				selected: await after.getAttribute("aria-selected"),
@@ -204,6 +382,7 @@ test("continues the group rail to the right of its chip after dragging it in pla
 				await page.mouse.move(x, y);
 			});
 			await chip.click();
+			await strip.evaluate(settleTabStripMotion);
 
 			const header = await strip
 				.locator(".strip-slot.head")

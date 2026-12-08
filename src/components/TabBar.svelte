@@ -4,12 +4,14 @@ import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick, untrack } from "svelte";
+import { slide, type TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
 	type Standing,
 } from "../lib/machine-connections.svelte.js";
 import type { MachineGroup } from "../lib/machine-groups.js";
+import { motionDuration } from "../lib/motion-duration.js";
 import {
 	displayPath,
 	folderName,
@@ -163,6 +165,44 @@ function chipKey(groupId: string): string {
 
 function chipOf(groupId: string): HTMLElement | null {
 	return tabBarEl.querySelector(`[data-shown="${chipKey(groupId)}"]`);
+}
+
+let requestedFold: { id: string } | null = null;
+const foldingTabs = new WeakSet<Element>();
+
+async function toggleGroup(id: string) {
+	const request = { id };
+	requestedFold = request;
+	onfold(id);
+	await tick();
+	if (requestedFold === request) requestedFold = null;
+}
+
+function foldDuration(groupId: string | undefined): number {
+	return requestedFold !== null && groupId === requestedFold.id && !dragging
+		? motionDuration(150)
+		: 0;
+}
+
+function foldTab(
+	node: Element,
+	slot: Slot,
+): TransitionConfig | (() => TransitionConfig) {
+	const group = slot.kind === "tab" ? slot.group : undefined;
+	const duration = foldDuration(group?.id);
+	// A synchronous outro in a batch with a running outro can strand its slot.
+	if (group === undefined || duration === 0) return () => ({ duration: 0 });
+
+	const animation = slide(node, { axis: "x", duration });
+	const { width, marginInlineEnd } = getComputedStyle(node);
+	const fullWidth = Number.parseFloat(width);
+	foldingTabs.add(node);
+	return {
+		...animation,
+		tick: slot.id === group.members[0] ? revealFoldSelection : undefined,
+		css: (t, u) =>
+			`${animation.css?.(t, u)};max-width:${fullWidth * t}px;margin-inline-end:${marginInlineEnd};opacity:${Math.min(1, t * 2)}`,
+	};
 }
 
 const edited = $derived(groups.find(({ id }) => id === editing));
@@ -403,6 +443,30 @@ function itemFor(tabId: string): Element | null {
 	return tabBarEl.querySelector(`[data-tab-id="${tabId}"]`);
 }
 
+function revealFoldSelection() {
+	if (dragging || tabBarEl.scrollWidth <= tabBarEl.clientWidth) return;
+
+	const active = itemFor(activeTabId);
+	if (active) reveal(active);
+}
+
+let foldRevealFrame: number | null = null;
+
+function finishFoldMotion(event: Event) {
+	const node = event.currentTarget;
+	if (!(node instanceof Element) || !foldingTabs.delete(node)) return;
+	if (foldRevealFrame !== null) return;
+
+	foldRevealFrame = requestAnimationFrame(() => {
+		foldRevealFrame = null;
+		revealFoldSelection();
+	});
+}
+
+$effect(() => () => {
+	if (foldRevealFrame !== null) cancelAnimationFrame(foldRevealFrame);
+});
+
 $effect(() => {
 	const active = itemFor(activeTabId);
 	if (!active) return;
@@ -629,6 +693,11 @@ function moveDrag(event: PointerEvent) {
 	const at = pointerPoint(event);
 	if (drag.at === null) {
 		if (!movedFarEnough(drag.start, at)) return;
+		for (const tab of tabBarEl.querySelectorAll<HTMLElement>(
+			':scope > [data-kind="tab"][inert]',
+		)) {
+			tab.hidden = true;
+		}
 		tabBarEl.setPointerCapture(event.pointerId);
 	}
 
@@ -773,7 +842,9 @@ function partOfDrag(slot: Slot, source: Slot): boolean {
 }
 
 function slotElements() {
-	return tabBarEl.querySelectorAll<HTMLElement>(":scope > [data-slot-key]");
+	return tabBarEl.querySelectorAll<HTMLElement>(
+		":scope > [data-slot-key]:not([inert])",
+	);
 }
 
 function slotBounds(bounds: DOMRect): SlotBounds[] {
@@ -790,7 +861,7 @@ function slotBounds(bounds: DOMRect): SlotBounds[] {
 
 function trailingSlotMargin(): number {
 	return Number.parseFloat(
-		getComputedStyle(tabBarEl.children[slots.length - 1]).marginRight,
+		getComputedStyle(slotElements().item(slots.length - 1)).marginRight,
 	);
 }
 
@@ -1042,10 +1113,15 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		{#each slots as slot (slot.key)}
 			{@const offset = dragPreview?.offsets.get(slot.key)}
 			<div
+				transition:foldTab={slot}
+				onintrostart={(event) => {
+					event.currentTarget.hidden = false;
+				}}
+				onintroend={finishFoldMotion}
+				onoutroend={finishFoldMotion}
 				class="strip-slot"
 				class:grouped={slot.group !== undefined}
 				class:group-rail={slot.group !== undefined &&
-					!(slot.kind === "chip" && slot.endsRun) &&
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
 				class:head={slot.kind === "chip"}
 				class:closed={slot.kind === "closed"}
@@ -1105,27 +1181,48 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								].join("\n")
 							: action}
 						data-shown={slot.key}
-						onclick={() => onfold(group.id)}
+						onclick={() => toggleGroup(group.id)}
 						onkeydown={(event) => {
 							if (event.key === "Enter" && event.repeat) event.preventDefault();
 						}}
 						oncontextmenu={(event) => editGroup(event, group.id)}
-						>{#if worst?.tone === "busy"}
-							<StatusDot tone="busy" />
-						{:else if worst || machineOfGroup.has(group.id)}
-							<span
-								class={[
-									"inline-flex",
-									worst ? GLYPH_TONES[worst.tone] : "text-text-muted",
-								]}
-								><Monitor size={12} aria-hidden="true" /></span
-							>
-						{/if}{#if name}
-							<span class="group-name truncate">{name}</span>
-						{/if}{#if group.folded || !name}
-							<span class="font-regular">{group.members.length}</span>
-						{/if}</Chip
 					>
+						<span class="inline-flex min-w-0 items-center">
+							{#if worst || machineOfGroup.has(group.id)}
+								<span
+									class="inline-flex shrink-0 pr-1"
+									transition:slide={{
+										axis: "x",
+										duration: foldDuration(group.id),
+									}}
+								>
+									{#if worst?.tone === "busy"}
+										<StatusDot tone="busy" />
+									{:else}
+										<span
+											class={[
+												"inline-flex",
+												worst ? GLYPH_TONES[worst.tone] : "text-text-muted",
+											]}
+											><Monitor size={12} aria-hidden="true" /></span
+										>
+									{/if}
+								</span>
+							{/if}{#if name}
+								<span class="group-name truncate">{name}</span>
+							{/if}{#if group.folded || !name}
+								<span
+									class="font-regular"
+									class:pl-1={!!name}
+									transition:slide={{
+										axis: "x",
+										duration: foldDuration(group.id),
+									}}
+									>{group.members.length}</span
+								>
+							{/if}
+						</span>
+					</Chip>
 				{:else}
 					{@const tab = slot.tab}
 					{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
@@ -1329,9 +1426,26 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		var(--color-group-rail),
 		var(--color-group-rail)
 	);
-	background-position: bottom;
+	background-position: right bottom;
 	background-repeat: no-repeat;
 	background-size: 100% var(--tab-rail-height);
+}
+
+.group-rail.head.ends-run:not(
+	:has(+ [data-kind="tab"].grouped:global([inert]:not([hidden])))
+) {
+	background-size: 0 var(--tab-rail-height);
+}
+
+.tab-bar.dragging .group-rail.head.ends-run {
+	background-image: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.tab-bar:not(.dragging) .group-rail.head {
+		transition: background-size calc(var(--duration-fast) / 2)
+			var(--ease-standard);
+	}
 }
 
 .group-rail-preview {
@@ -1378,6 +1492,13 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	border-end-end-radius: var(--radius);
 }
 
+.tab-bar:not(.dragging)
+	.head:has(+ [data-kind="tab"].grouped:global([inert]:not([hidden]))) {
+	margin-inline-end: 0;
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
 .tab-item {
 	display: grid;
 	flex: 1 1 auto;
@@ -1419,7 +1540,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	background: color-mix(in oklch, var(--color-hover) 35%, transparent);
 }
 
-.tab-item.active {
+.strip-slot:not(:global([inert])) .tab-item.active {
 	color: var(--color-text-strong);
 	font-weight: var(--weight-medium);
 	background: var(--color-surface-chip);
@@ -1475,6 +1596,10 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .tab-bar.dragging .strip-slot:not(.drag-source) {
 	transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.strip-slot:global([hidden]) {
+	display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
