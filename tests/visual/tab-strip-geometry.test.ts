@@ -281,6 +281,24 @@ beforeAll(async () => {
 });
 afterAll(() => suite.teardown());
 
+test("shows the count on a named group only while folded", async (context) => {
+	await harness.inspectTabStrip(
+		REPO,
+		{ groups: [work], blanks: ["after"] },
+		context,
+		async (page) => {
+			const chip = page.getByRole("button", { name: "work, 1 tab" });
+			const count = chip.getByText("1", { exact: true });
+
+			expect(await count.isVisible()).toBe(false);
+			await chip.click();
+			expect(await count.isVisible()).toBe(true);
+			await chip.click();
+			expect(await count.isVisible()).toBe(false);
+		},
+	);
+});
+
 test.for([
 	{
 		action: "expanding",

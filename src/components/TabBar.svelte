@@ -1301,7 +1301,10 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								</span>
 							{/if}{#if name}
 								<span class="group-name truncate">{name}</span>
-							{/if}<span class="font-regular" class:pl-1={!!name}
+							{/if}<span
+								class="font-regular"
+								class:pl-1={!!name}
+								class:invisible={!!name && !group.folded}
 								>{group.members.length}</span
 							>
 						</span>
@@ -1550,8 +1553,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	padding-inline-end: calc(var(--space-1) / 2);
 }
 
-/* A chip is as wide as what it shows. The floor above is a tab's, and it would
-   leave a short chip, such as an unnamed group's count, adrift in its slot. */
+/* A tab's minimum width would leave an unnamed group's chip adrift in its slot. */
 .strip-slot.head {
 	min-width: 0;
 	padding-inline-start: var(--space-1);
