@@ -41,10 +41,11 @@ can, and otherwise what it also wrote on standard error. It never writes the sec
 there.
 
 Beside it, `sharing-refusals` keeps why the listener refused each connection, one line
-per reason after the Unix time, oldest first, and only the latest hundred lines. A
-refusal is `refused a connection, as ` followed by the reason the response stands for,
-and when Tailscale's status or this Mac's accounts could not be read, the error
-that says why comes on the line before it. launchd sends the listener's standard
+per refusal after the Unix time, oldest first, and only the latest hundred lines. A
+line is `refused a connection, as ` followed by the reason the response stands for,
+and when Tailscale's status or this Mac's accounts could not be read, a colon and the
+error that says why. A line keeps at most 500 bytes of its reason, and each write
+replaces the file whole, so a listener ended mid-write leaves the log as it was. launchd sends the listener's standard
 error to `/dev/null`, so this file is where the sharing Mac keeps why another Mac was
 turned away, a `503` among them. Turn Off removes it with sharing's other files.
 

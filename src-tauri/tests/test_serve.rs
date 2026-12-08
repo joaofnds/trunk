@@ -710,8 +710,8 @@ fn a_listener_keeps_why_its_tailscale_failed_with_the_refusal_in_its_refusal_log
     assert_eq!(
         harness.refusals(),
         vec![
-            "Tailscale on this machine failed: exit status: 1".to_owned(),
-            "refused a connection, as Tailscale on this machine could not say how it stands"
+            "refused a connection, as Tailscale on this machine could not say how it stands: \
+             Tailscale on this machine failed: exit status: 1"
                 .to_owned(),
         ]
     );
@@ -739,6 +739,25 @@ fn a_listener_that_cannot_read_the_accounts_refuses_the_owners_upgrade_and_start
 
     assert_eq!(refused, Some(503));
     assert_eq!(listening.said(), Vec::<String>::new());
+}
+
+#[test]
+fn a_listener_keeps_why_it_could_not_read_the_accounts_with_the_refusal_in_its_refusal_log() {
+    let harness = harness();
+    let listening = harness.listen();
+    harness.accounts_cannot_be_read();
+
+    let refused = listening.upgrade(OWNER);
+
+    assert_eq!(refused.err(), Some(503));
+    assert_eq!(
+        harness.refusals(),
+        vec![
+            "refused a connection, as this Mac's accounts could not be read: \
+             No such file or directory (os error 2)"
+                .to_owned()
+        ]
+    );
 }
 
 #[test]

@@ -423,10 +423,11 @@ async fn admit(
 
     let (accepted, room) = match answer(&head, &admission, &executable, &sessions).await {
         Ok(accepted) => accepted,
-        Err(refused) => {
+        Err(refusal) => {
             admission
                 .refusals
-                .record(&format!("refused a connection, as {refused}"));
+                .record(&format!("refused a connection, as {refusal}"));
+            let refused = refusal.refused;
             let _ = connection.write_all(refused.response().as_bytes()).await;
             // The listener ends once told, so it is told only after the refusal
             // is written, or the viewer sees the connection close unanswered.
@@ -453,6 +454,30 @@ async fn admit(
     }
 }
 
+/// A refusal, and the error that caused it when one did.
+struct Refusal {
+    refused: Refused,
+    cause: Option<String>,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.cause {
+            Some(cause) => write!(formatter, "{}: {cause}", self.refused),
+            None => self.refused.fmt(formatter),
+        }
+    }
+}
+
+impl From<Refused> for Refusal {
+    fn from(refused: Refused) -> Self {
+        Self {
+            refused,
+            cause: None,
+        }
+    }
+}
+
 /// What the request head `head` is answered with: the response that lets it in,
 /// with the room its session takes, or the refusal. Tailscale is asked how this
 /// machine stands only for an upgrade that passed every check of the request, and
@@ -463,26 +488,28 @@ async fn answer(
     admission: &Admission,
     executable: &Executable,
     sessions: &Sessions,
-) -> Result<(String, Room), Refused> {
+) -> Result<(String, Room), Refusal> {
     let upgrade = door::Upgrade::read(head, admission.secret.as_ref())?;
     let asked = admission
         .tailscale
         .status_before(admission.deadlines.passed(Deadline::Tailscale));
-    let own = asked.await.map_err(|error| {
-        admission.refusals.record(&error.to_string());
-        Refused::NoStatus
+    let own = asked.await.map_err(|error| Refusal {
+        refused: Refused::NoStatus,
+        cause: Some(error.to_string()),
     })?;
     let accepted = upgrade.answer(&own)?;
     if executable.is_replaced() {
-        return Err(Refused::Updated);
+        return Err(Refused::Updated.into());
     }
 
     match others(admission).await {
         Ok(None) => {}
-        Ok(Some(others)) => return Err(Refused::OthersSignIn(others)),
+        Ok(Some(others)) => return Err(Refused::OthersSignIn(others).into()),
         Err(error) => {
-            admission.refusals.record(&error.to_string());
-            return Err(Refused::NoAccounts);
+            return Err(Refusal {
+                refused: Refused::NoAccounts,
+                cause: Some(error.to_string()),
+            });
         }
     }
     let room = sessions.room(admission.sessions_at_once)?;
