@@ -30,9 +30,16 @@ scrubbed_env := "env -u GIT_EDITOR -u EDITOR -u VISUAL GIT_CONFIG_GLOBAL=/dev/nu
 # writes into the developer's. Cargo keeps both, for its own configuration.
 tests_without_home := "--config \"target.'cfg(all())'.runner = ['env', '-u', 'XDG_CONFIG_HOME', 'HOME=/nonexistent']\""
 
-# The Rust tests that start a watch and wait on its file events, which `cargo-test`
-# runs before the rest.
+# The tests that start a watch and wait on its file events: the Rust ones as a
+# nextest filter, and the application harness files whose other machine runs a real
+# watch, since the harness fakes the app's own. `just check` leaves them to
+# `just file-events` and CI. On macOS the build and the rest of the suite write
+# enough files that fseventsd falls behind, and a watch started during that backlog,
+# or up to two minutes after it, can receive nothing for longer than a test waits. A
+# stream already running keeps getting events, so it is the watches a test starts
+# that go silent. A test that starts a watch belongs in one of these.
 file_event_tests := "binary(test_integ_watcher) | binary(test_integ_host) | binary(test_serve) | binary(test_background_fetch) | (package(trunk-tui) & test(/^watch::/))"
+file_event_app_tests := "tests/app/remote-changes.test.ts"
 
 # List available recipes
 default:
@@ -313,15 +320,16 @@ clippy-shipped: target-sweep
 # No `--doc` line: there are no runnable doctests, and the rustdoc pass alone
 # takes about 8s. `test_doctest_guard.rs` fails if that stops being true.
 #
-# The tests that wait on file events run first, in a pass of their own. On macOS
-# the rest of the suite writes enough files that fseventsd falls behind, and a
-# watch started during that backlog, or up to two minutes after it, can receive
-# nothing for longer than nextest lets a test run. A stream already running keeps
-# getting events, so it is the watches a test starts that go silent. A test that
-# starts a watch belongs in `file_event_tests`.
+# The tests that wait on file events are `cargo-test-file-events`, apart.
 cargo-test: target-sweep
-    {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}} -E '{{file_event_tests}}'
     {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}} -E 'not ({{file_event_tests}})'
+
+# The Rust tests that wait on file events (`file_event_tests`), which CI's macOS job runs before the rest
+cargo-test-file-events: target-sweep
+    {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}} -E '{{file_event_tests}}'
+
+# Every test that waits on file events, which `just check` leaves out. Run it with the machine otherwise quiet (about 40 s once built)
+file-events: cargo-test-file-events app-test-file-events
 
 # Run Rust tests with coverage. Through nextest for the same reason as
 # `cargo-test`; coverage is identical either way.
@@ -364,7 +372,12 @@ vitest-cov:
 # Drive the assembled app headlessly: the real Svelte tree against a real Rust backend
 app-test:
     cargo build {{workspace}} --example app_host --bin trunk
-    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app
+    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app --exclude {{file_event_app_tests}}
+
+# The application harness tests that wait on file events (`file_event_app_tests`)
+app-test-file-events:
+    cargo build {{workspace}} --example app_host --bin trunk
+    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app {{file_event_app_tests}}
 
 # Screenshot the graph column of the graph, stash and kitchen-sink fixtures in the real app and compare with the committed baselines (needs: bunx playwright install webkit; docs/visual-regression.md)
 visual:

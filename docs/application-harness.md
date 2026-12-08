@@ -10,7 +10,10 @@ just app-test
 
 The recipe builds `src-tauri/examples/app_host` and the `trunk` binary, which the agent driver
 runs as the CLI, and runs `vitest.app.config.ts` over `tests/app/`. It is part of `just check`
-and mirrored by the `Application Harness` job in CI, a required check on `main`. It is
+and mirrored by the `Application Harness` job in CI, a required check on `main`. The files
+named in the justfile's `file_event_app_tests` wait on a real watch on the other machine, and
+fseventsd falls behind on a Mac that has just built, so they run apart, in
+`just app-test-file-events`, which `just file-events` and the same CI job run. It is
 deliberately not inside the `vitest` recipe: `just front` and `just quick` are the tiers run
 most, and neither should wait on a Rust artifact.
 

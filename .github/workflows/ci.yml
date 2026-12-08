@@ -198,6 +198,9 @@ jobs:
       # The Linux jobs cfg out macos_traffic_lights and the macOS shell_env
       # branches entirely; this is the only job that compiles them.
       - run: just clippy
+      # Before cargo-test, whose writes leave fseventsd behind (justfile,
+      # file_event_tests).
+      - run: just cargo-test-file-events
       - run: just cargo-test
       # Only after cargo-test: `--no-run` links, and a check-only job leaves
       # nothing to link against.
@@ -237,6 +240,7 @@ jobs:
       # Builds a Rust example and the trunk CLI and runs vitest over them, so this
       # job needs both toolchains.
       - run: just app-test
+      - run: just app-test-file-events
 
   vitest:
     name: Vitest
