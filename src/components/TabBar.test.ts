@@ -23,17 +23,6 @@ import TabBar from "./TabBar.svelte";
 // Shared Tauri mock
 import "../__tests__/helpers/tauri-mock";
 
-// Mock sortablejs — SortableJS manipulates DOM directly, not testable in jsdom
-// TabBar imports `Sortable` as default and calls `Sortable.create()`
-vi.mock("sortablejs", () => {
-	const sortableInstance = { destroy: vi.fn() };
-	const SortableMock = Object.assign(
-		vi.fn().mockImplementation(() => sortableInstance),
-		{ create: vi.fn().mockReturnValue(sortableInstance) },
-	);
-	return { default: SortableMock };
-});
-
 // jsdom does not implement scrollIntoView — stub it globally
 beforeEach(() => {
 	Element.prototype.scrollIntoView = vi.fn();
@@ -395,14 +384,6 @@ describe("TabBar", () => {
 		});
 
 		expect(screen.getByRole("tab", { name })).toHaveAttribute("title", title);
-	});
-
-	it("turns pointer events back on for nothing inside a tab item", () => {
-		const { container } = render(TabBar, { props: defaultProps });
-
-		expect(
-			container.querySelectorAll('.tab-item [class*="pointer-events-auto"]'),
-		).toHaveLength(0);
 	});
 
 	it.each(["Enter", " "])("activates a focused tab on %j", async (key) => {

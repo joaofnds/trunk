@@ -3,7 +3,6 @@ import FolderOpen from "@lucide/svelte/icons/folder-open";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
-import type Sortable from "sortablejs";
 import { tick, untrack } from "svelte";
 import { keyChord } from "../lib/keyboard.js";
 import {
@@ -35,7 +34,6 @@ import {
 	type TabStrip,
 } from "../lib/tab-groups.js";
 import type { TabInfo } from "../lib/tab-types.js";
-import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Chip from "../lib/ui/Chip.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
@@ -98,22 +96,19 @@ const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
 /** One place in the strip: a tab, the chip at the head of a group, or a closed
  *  group's chip. `endsRun` marks the place that ends its group's run, where the
  *  group's band ends. */
-type Slot =
-	| { kind: "chip"; key: string; group: TabGroup; endsRun: boolean }
+type Slot = { id: string; key: string; endsRun: boolean } & (
+	| { kind: "chip"; group: TabGroup }
 	| {
 			kind: "closed";
-			key: string;
 			closed: ClosedGroup<TabInfo>;
 			group: undefined;
-			endsRun: boolean;
 	  }
 	| {
 			kind: "tab";
-			key: string;
 			tab: TabInfo;
 			group: TabGroup | undefined;
-			endsRun: boolean;
-	  };
+	  }
+);
 
 const tabsById = $derived(new Map(tabs.map((tab) => [tab.id, tab])));
 
@@ -122,29 +117,33 @@ const slots: Slot[] = $derived.by(() => {
 	const closedById = new Map(closed.map((group) => [group.id, group]));
 	const items = stripItems(strip);
 	const slotOf = (item: (typeof items)[number]): Slot | null => {
+		const base = {
+			id: item.id,
+			key: item.kind === "tab" ? item.id : chipKey(item.id),
+			endsRun: false,
+		};
 		if (item.kind === "closed") {
 			const group = closedById.get(item.id);
 			if (group === undefined) return null;
 
 			return {
+				...base,
 				kind: "closed",
-				key: chipKey(group.id),
 				closed: group,
 				group: undefined,
-				endsRun: false,
 			};
 		}
 		if (item.kind === "chip") {
 			const group = groupsById.get(item.id);
 			if (group === undefined) return null;
 
-			return { kind: "chip", key: chipKey(group.id), group, endsRun: false };
+			return { ...base, kind: "chip", group };
 		}
 		const tab = tabsById.get(item.id);
 		if (tab === undefined) return null;
 
 		const group = groupOf(groups, tab.id);
-		return { kind: "tab", key: tab.id, tab, group, endsRun: false };
+		return { ...base, kind: "tab", tab, group };
 	};
 	const placed = items.map(slotOf).filter((slot) => slot !== null);
 	return placed.map((slot, index) => {
@@ -521,91 +520,239 @@ $effect(() => {
 	if (moved) reveal(moved);
 });
 
-const canReorder = $derived(slots.length > 1);
+type Point = { x: number; y: number };
+type Drag = { pointerId: number; key: string; start: Point; at: Point | null };
+type DropHint = { x: number; top: number; height: number };
+type Landing = {
+	previous: StripItem | null;
+	next: StripItem | null;
+	hint: DropHint;
+};
 
-$effect(() => {
-	if (!tabBarEl || !canReorder) return;
+const DRAG_DISTANCE = 5;
+const SCROLL_EDGE = 36;
+let drag = $state.raw<Drag | null>(null);
+let dropHint = $state.raw<DropHint | null>(null);
+let previewFrame: number | null = null;
+let lastScrollFrame: number | null = null;
 
-	let disposed = false;
-	let sortable: Sortable | undefined;
+const dragging = $derived(drag !== null && drag.at !== null);
+const dragged = $derived.by(() => {
+	if (!dragging) return undefined;
 
-	void import("sortablejs")
-		.then(({ default: SortableJS }) => {
-			if (disposed) return;
-
-			sortable = SortableJS.create(tabBarEl, {
-				animation: 150,
-				direction: "horizontal",
-				forceFallback: true,
-				fallbackTolerance: 5,
-				ghostClass: "tab-ghost",
-				chosenClass: "tab-chosen",
-				dragClass: "tab-drag",
-				// A closed group's chip holds its place, so only open things move.
-				draggable: ".strip-slot:not(.closed)",
-				scroll: true,
-				scrollSensitivity: 50,
-				onEnd: (e) => {
-					const moved = placeOf(e.item);
-					if (moved === null || e.item.parentNode !== e.from) return;
-
-					const key = moved.kind === "tab" ? moved.id : chipKey(moved.id);
-					const index = slots.findIndex((slot) => slot.key === key);
-					if (index < 0) return;
-
-					const previous = neighbourOf(e.item, "previousElementSibling");
-					const next = neighbourOf(e.item, "nextElementSibling");
-					putBack(e.from, e.item, index);
-					if (index === e.newIndex) return;
-
-					onarrange(
-						moved.kind === "chip"
-							? dropGroup(strip, moved.id, previous, next)
-							: dropTab(strip, moved.id, previous, next),
-					);
-				},
-			});
-		})
-		.catch((error) => {
-			if (disposed) return;
-
-			console.error("Could not enable tab reordering", error);
-			showToast("Could not enable tab reordering", "error");
-		});
-
-	return () => {
-		disposed = true;
-		sortable?.destroy();
-	};
+	const slot = slots.find(({ key }) => key === drag?.key);
+	return slot?.kind === "closed" ? undefined : slot;
 });
 
-function placeOf(element: Element): StripItem | null {
-	if (!(element instanceof HTMLElement)) return null;
-
-	const { kind, id } = element.dataset;
-	if (id === undefined) return null;
-	if (kind !== "tab" && kind !== "chip" && kind !== "closed") return null;
-	return { kind, id };
+function pointerPoint(event: PointerEvent): Point {
+	return { x: event.clientX, y: event.clientY };
 }
 
-/** The place beside a dropped one, or null at either end of the strip. */
-function neighbourOf(
-	element: Element,
-	side: "previousElementSibling" | "nextElementSibling",
-): StripItem | null {
-	const beside = element[side];
+function beginPress(event: PointerEvent) {
+	if (drag !== null || event.button !== 0 || !event.isPrimary) return;
+	if (slots.length < 2 || !(event.target instanceof Element)) return;
+	if (event.target.closest(".tab-close")) return;
 
-	return beside === null ? null : placeOf(beside);
+	const slot = event.target.closest<HTMLElement>("[data-slot-key]");
+	if (slot?.parentElement !== tabBarEl || slot.dataset.kind === "closed")
+		return;
+	const key = slot.dataset.slotKey;
+	if (key === undefined) return;
+
+	drag = {
+		pointerId: event.pointerId,
+		key,
+		start: pointerPoint(event),
+		at: null,
+	};
 }
 
-/** Restore the slot before Svelte reconciles the drop. Inserting right after
- *  the preceding slot keeps the last slot inside Svelte's insertion anchor. */
-function putBack(from: HTMLElement, item: HTMLElement, index: number) {
-	const rest = [...from.children].filter((child) => child !== item);
-	const preceding = rest[index - 1];
-	const before = preceding ? preceding.nextSibling : (rest[0] ?? item);
-	if (before !== item && before !== item.nextSibling)
-		from.insertBefore(item, before);
+function clearDrag() {
+	drag = null;
+	dropHint = null;
+	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
+	previewFrame = null;
+	lastScrollFrame = null;
+}
+
+$effect(() => clearDrag);
+
+function cancelPointer(event: PointerEvent) {
+	if (drag?.pointerId === event.pointerId) clearDrag();
+}
+
+function lostCapture(event: PointerEvent) {
+	if (event.target === tabBarEl) cancelPointer(event);
+}
+
+function cancelOnEscape(event: KeyboardEvent) {
+	if (event.key === "Escape" && drag !== null) clearDrag();
+}
+
+function movedFarEnough(start: Point, at: Point): boolean {
+	return (
+		Math.max(Math.abs(at.x - start.x), Math.abs(at.y - start.y)) >=
+		DRAG_DISTANCE
+	);
+}
+
+function moveDrag(event: PointerEvent) {
+	if (drag === null || drag.pointerId !== event.pointerId) return;
+
+	// The native webview can report a zero mask throughout a mouse drag.
+	if (event.buttons !== 0 && (event.buttons & 1) === 0) {
+		clearDrag();
+		return;
+	}
+
+	const at = pointerPoint(event);
+	if (drag.at === null) {
+		if (!movedFarEnough(drag.start, at)) return;
+		tabBarEl.setPointerCapture(event.pointerId);
+	}
+
+	drag = { ...drag, at };
+	scheduleDragPreview();
+}
+
+function finishDrag(event: PointerEvent) {
+	if (drag === null || drag.pointerId !== event.pointerId) return;
+
+	const source = dragged;
+	const at = pointerPoint(event);
+	clearDrag();
+	if (source === undefined || event.button !== 0) return;
+
+	const landing = landingAt(source, at);
+	if (landing === null) return;
+
+	const { previous, next } = landing;
+	onarrange(
+		source.kind === "chip"
+			? dropGroup(strip, source.id, previous, next)
+			: dropTab(strip, source.id, previous, next),
+	);
+}
+
+function scheduleDragPreview() {
+	if (dragging && previewFrame === null)
+		previewFrame = requestAnimationFrame(updateDragPreview);
+}
+
+$effect(() => {
+	if (!dragging) return;
+	void slots;
+	const observer = new ResizeObserver(scheduleDragPreview);
+	observer.observe(tabBarEl);
+	for (const slot of tabBarEl.children) observer.observe(slot);
+	scheduleDragPreview();
+	return () => observer.disconnect();
+});
+
+function updateDragPreview(now: number) {
+	previewFrame = null;
+	if (!drag?.at) return;
+	if (dragged === undefined) {
+		clearDrag();
+		return;
+	}
+	const bounds = tabBarEl.getBoundingClientRect();
+	const scroll = scrollAt(drag.at, bounds);
+	const before = tabBarEl.scrollLeft;
+	if (scroll !== 0) {
+		const elapsed =
+			lastScrollFrame === null
+				? 1000 / 60
+				: Math.min(now - lastScrollFrame, 32);
+		tabBarEl.scrollLeft += scroll * (elapsed / 1000);
+	}
+
+	dropHint = landingAt(dragged, drag.at, bounds)?.hint ?? null;
+	if (tabBarEl.scrollLeft !== before) {
+		lastScrollFrame = now;
+		scheduleDragPreview();
+	} else {
+		lastScrollFrame = null;
+	}
+}
+
+function inStrip(
+	{ x, y }: Point,
+	{ left, right, top, bottom }: DOMRect,
+): boolean {
+	return x >= left && x <= right && y >= top && y <= bottom;
+}
+
+function scrollAt(at: Point, bounds: DOMRect): number {
+	if (!inStrip(at, bounds)) return 0;
+
+	const { left, right } = bounds;
+	const { x } = at;
+	const edge =
+		x < (left + right) / 2
+			? Math.min(0, x - left - SCROLL_EDGE)
+			: Math.max(0, x - right + SCROLL_EDGE);
+	return Math.sign(edge) * Math.min(Math.abs(edge) * 20, 960);
+}
+
+function partOfDrag(slot: Slot, source: Slot): boolean {
+	return (
+		slot.key === source.key ||
+		(source.kind === "chip" && slot.group?.id === source.group.id)
+	);
+}
+
+// Measure the rendered strip. Only the landing marker changes until release.
+function landingAt(
+	source: Slot,
+	at: Point,
+	bounds = tabBarEl.getBoundingClientRect(),
+): Landing | null {
+	if (!inStrip(at, bounds)) return null;
+
+	const { left, right } = bounds;
+
+	let previous: Slot | undefined;
+	let next: Slot | undefined;
+	for (let index = 0; index < slots.length; index++) {
+		const slot = slots[index];
+		if (partOfDrag(slot, source)) continue;
+
+		let last = index;
+		if (source.kind === "chip" && slot.kind === "chip") {
+			while (!slots[last].endsRun && last + 1 < slots.length) last++;
+		}
+		const start = tabBarEl.children[index].getBoundingClientRect().left;
+		const end = tabBarEl.children[last].getBoundingClientRect().right;
+		if (at.x < (start + end) / 2) {
+			next = slot;
+			break;
+		}
+		previous = slots[last];
+		index = last;
+	}
+
+	const start = slots.indexOf(source);
+	let end = start;
+	while (end + 1 < slots.length && partOfDrag(slots[end + 1], source)) end++;
+	if (previous === slots[start - 1] && next === slots[end + 1]) return null;
+
+	const adjacent = next ?? previous;
+	if (adjacent === undefined) return null;
+
+	const rect =
+		tabBarEl.children[slots.indexOf(adjacent)].getBoundingClientRect();
+	const edge = next ? rect.left : rect.right;
+
+	return {
+		previous: previous ?? null,
+		next: next ?? null,
+		hint: {
+			x: Math.min(right, Math.max(left, edge)),
+			top: rect.top,
+			height: rect.height,
+		},
+	};
 }
 
 const MOVE_CHORDS = new Map<string, TabStep>([
@@ -661,24 +808,27 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 </script>
 
-<!--
-	Each tab item is the element SortableJS drags, and holds the tab's button
-	with the close over its trailing edge as a sibling. An event on the close
-	never reaches the tab, so the close is handed what a press, a right click
-	and a middle click anywhere on the item do, the focus a press gives the
-	tab included. Nothing inside an item may turn pointer events back on:
-	SortableJS switches them off on the copy it drags, and a descendant that
-	opts back in is found under the pointer as a drop target.
--->
+<svelte:window
+	onpointermove={moveDrag}
+	onpointerup={finishDrag}
+	onpointercancel={cancelPointer}
+	onkeydown={cancelOnEscape}
+	onblur={clearDrag}
+/>
+
 <div class="flex h-full min-w-0 items-center">
 	<div
 		class="tab-bar"
 		class:fades-start={fades.start}
 		class:fades-end={fades.end}
+		class:dragging={dragged !== undefined}
 		role="tablist"
 		aria-label="Repository tabs"
 		data-scroll-thumb="none"
 		bind:this={tabBarEl}
+		onpointerdowncapture={beginPress}
+		onlostpointercapture={lostCapture}
+		onscroll={scheduleDragPreview}
 		onwheel={scrollSideways}
 	>
 		{#each slots as slot (slot.key)}
@@ -688,6 +838,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				class:head={slot.kind === "chip"}
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
+				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
 				class:qualified={slot.kind === "tab" &&
 					((!!slot.tab.repoPath && parentLabels.has(slot.tab.repoPath)) ||
 						labelMachine(slot.tab, slot.group) !== null)}
@@ -697,12 +848,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 						? `var(--lane-${slot.group.color})`
 						: undefined}
 				role="presentation"
+				data-slot-key={slot.key}
 				data-kind={slot.kind}
-				data-id={slot.kind === "chip"
-					? slot.group.id
-					: slot.kind === "closed"
-						? slot.closed.id
-						: slot.tab.id}
+				data-id={slot.id}
 			>
 				{#if slot.kind === "closed"}
 					{@const group = slot.closed}
@@ -863,6 +1011,15 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			</div>
 		{/each}
 	</div>
+	{#if dropHint}
+		<span
+			class="tab-drop-marker"
+			aria-hidden="true"
+			style:left="{dropHint.x}px"
+			style:top="{dropHint.top}px"
+			style:height="{dropHint.height}px"
+		></span>
+	{/if}
 	<span
 		class="mx-1 inline-flex shrink-0 rounded outline-1 outline-dashed -outline-offset-1 outline-border"
 	>
@@ -936,6 +1093,10 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	max-width: max-content;
 	block-size: calc(var(--control-h) + var(--u));
 	padding: calc(var(--u) / 2) calc(var(--space-1) / 2);
+}
+
+.strip-slot:not(.closed) {
+	touch-action: pan-y;
 }
 
 .strip-slot:is(.qualified, .head) {
@@ -1078,16 +1239,25 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	opacity: 0;
 }
 
-:global(.tab-ghost) {
-	opacity: 0.4;
+.tab-bar.dragging,
+.tab-bar.dragging :global(button) {
+	cursor: grabbing;
 }
 
-.strip-slot:global(.tab-chosen) > .tab-item,
-.strip-slot:global(.tab-chosen) > .tab-item:hover {
+.strip-slot.drag-source {
 	background: var(--color-selected-row);
 }
 
-:global(.tab-drag) {
-	opacity: 0;
+.strip-slot.drag-source.grouped {
+	background: color-mix(in oklch, var(--lane) 7%, transparent);
+}
+
+.tab-drop-marker {
+	position: fixed;
+	transform: translateX(-50%);
+	inline-size: calc(var(--space-1) / 2);
+	border-radius: var(--radius);
+	background: var(--color-accent);
+	pointer-events: none;
 }
 </style>
