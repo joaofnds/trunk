@@ -714,6 +714,9 @@ test.for([
 							})
 							.toBe(true);
 						expect((await preview.evaluate(paintedSlot)).rail).toBe(groupRail);
+						const rail = await preview.evaluate(extent);
+						const held = await source.getByRole("tab").evaluate(extent);
+						expect(rail.top - held.bottom).toBeCloseTo(2, 0);
 						expect(
 							await strip
 								.locator('.grouped[data-kind="tab"]')
@@ -1089,12 +1092,12 @@ test("deepens a group chip's tint under the pointer", async (context) => {
 	expect(tints.hovered).not.toBe(tints.rest);
 });
 
-test("draws the selected tab the same way inside and outside a group", async (context) => {
+test("draws a flat selected tab inside and outside a group", async (context) => {
 	const group = { ...work, color: 1 } satisfies TabGroup;
 
 	const paint = await harness.inspectTabStrip(
 		REPO,
-		{ groups: [group], blanks: ["blank"] },
+		{ groups: [group] },
 		context,
 		async (page) => {
 			const strip = page.getByRole("tablist", { name: "Repository tabs" });
@@ -1105,15 +1108,64 @@ test("draws the selected tab the same way inside and outside a group", async (co
 					if (!tab) throw new Error("The selected tab must have a frame.");
 
 					const { backgroundColor, boxShadow } = getComputedStyle(tab);
-					return { backgroundColor, boxShadow };
+					const layers = boxShadow.replace(/\([^)]*\)/g, "").split(",");
+					const castsShadow = layers.some(
+						(layer) => layer !== "none" && !layer.includes("inset"),
+					);
+					return { backgroundColor, castsShadow };
 				});
 			const grouped = await selectedPaint();
 
-			await strip.getByRole("tab", { name: "New Tab" }).click();
+			await strip
+				.getByRole("button", { name: /^work,/ })
+				.click({ button: "right" });
+			await page.getByRole("button", { name: "Ungroup", exact: true }).click();
 
 			return { grouped, plain: await selectedPaint() };
 		},
 	);
 
 	expect(paint.grouped).toEqual(paint.plain);
+	expect(paint.grouped.castsShadow).toBe(false);
+});
+
+test("paints two pixels of clear space above the selected tab's group rail", async (context) => {
+	const colors = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [work] },
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const selected = await strip
+				.getByRole("tab", { selected: true })
+				.evaluate(extent);
+			const capture = await page.screenshot({
+				clip: {
+					x: Math.floor((selected.left + selected.right) / 2),
+					y: Math.round(selected.bottom),
+					width: 1,
+					height: 5,
+				},
+				scale: "css",
+			});
+			return page.evaluate(async (png) => {
+				const image = new Image();
+				image.src = `data:image/png;base64,${png}`;
+				await image.decode();
+
+				const canvas = new OffscreenCanvas(image.width, image.height);
+				const pixels = canvas.getContext("2d");
+				if (!pixels) throw new Error("Cannot read the colors below the tab.");
+				pixels.drawImage(image, 0, 0);
+				return Array.from({ length: image.height }, (_, y) =>
+					pixels.getImageData(0, y, 1, 1).data.join(","),
+				);
+			}, capture.toString("base64"));
+		},
+	);
+
+	const [gapTop, gapBottom, railTop, railBottom, backdrop] = colors;
+	expect([gapTop, gapBottom]).toEqual([backdrop, backdrop]);
+	expect(railTop).not.toBe(backdrop);
+	expect(railBottom).not.toBe(backdrop);
 });

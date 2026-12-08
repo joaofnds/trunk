@@ -1267,6 +1267,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
    so a group's rail runs unbroken under its chip and its tabs. */
 .tab-bar {
 	--tab-min-content-width: calc(31 * var(--u) / 2);
+	--tab-rail-height: calc(var(--u) / 2);
+	--tab-rail-gap: calc(var(--u) / 2);
+	--tab-slot-padding-block: calc(var(--tab-rail-height) + var(--tab-rail-gap));
 	display: flex;
 	position: relative;
 	align-items: center;
@@ -1308,8 +1311,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	flex: 1 1 0;
 	min-width: calc(var(--tab-min-content-width) + var(--space-1));
 	max-width: max-content;
-	block-size: calc(var(--control-h) + var(--u));
-	padding: calc(var(--u) / 2) calc(var(--space-1) / 2);
+	block-size: calc(var(--control-h) + 2 * var(--tab-slot-padding-block));
+	padding: var(--tab-slot-padding-block) calc(var(--space-1) / 2);
 }
 
 .strip-slot:not(.closed) {
@@ -1328,15 +1331,15 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	);
 	background-position: bottom;
 	background-repeat: no-repeat;
-	background-size: 100% calc(var(--u) / 2);
+	background-size: 100% var(--tab-rail-height);
 }
 
 .group-rail-preview {
 	position: absolute;
 	z-index: 2;
 	top: 50%;
-	transform: translateY(calc(var(--control-h) / 2));
-	height: calc(var(--u) / 2);
+	transform: translateY(calc(var(--control-h) / 2 + var(--tab-rail-gap)));
+	height: var(--tab-rail-height);
 	pointer-events: none;
 }
 
@@ -1420,9 +1423,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	color: var(--color-text-strong);
 	font-weight: var(--weight-medium);
 	background: var(--color-surface-chip);
-	box-shadow:
-		inset 0 0 0 1px var(--color-border-strong),
-		0 1px 3px var(--color-backdrop);
+	box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 
 .dirty-dot {
