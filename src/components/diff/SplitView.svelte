@@ -390,17 +390,21 @@ function originClass(origin: string): string {
 			{#if heldOn}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
-				<span class="split-action" class:split-action-old={heldOn === "Old"}
-					><SelectionComment oncomment={oncommentselection} /></span
-				>
+				<div class="split-action" class:split-action-old={heldOn === "Old"}>
+					<SelectionComment
+						count={selectedCount}
+						oncomment={oncommentselection}
+					/>
+				</div>
 			{/if}
 		</div>
 	{:else if item.kind === "hunk-header"}
 		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 		{@const hasSelection = selectedHunkKey === hunkKey && selectedCount > 0}
-		<div
+		<fieldset
 			class="split-hunk-header pan-pinned box-border"
 			class:hunk-highlight={vd.flashLit(index)}
+			aria-label="Actions for {item.header}"
 		>
 			<span class="split-hunk-header-text">{item.header}</span>
 			<HunkActions
@@ -422,7 +426,7 @@ function originClass(origin: string): string {
 				{oncommentlines}
 				{oncommenthunk}
 			/>
-		</div>
+		</fieldset>
 	{:else if item.kind === "comment"}
 		<div class="split-comment-row pan-pinned">
 			{#each item.threads as c (c.id)}
@@ -586,6 +590,7 @@ function originClass(origin: string): string {
 		var(--color-surface-raised)
 	);
 	display: flex;
+	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-2);
 	padding: 0 var(--space-2);
@@ -594,6 +599,10 @@ function originClass(origin: string): string {
 }
 .split-hunk-header-text {
 	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: color-mix(in oklch, var(--color-info) 70%, var(--color-text-subtle));
 	font-size: var(--text-small);
 	font-family: var(--font-mono);

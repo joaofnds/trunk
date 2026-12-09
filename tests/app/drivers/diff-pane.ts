@@ -58,9 +58,15 @@ export class DiffPaneDriver {
 	disabledActionReasons(): string[] {
 		const toolbar = document.querySelector(DIFF_PATH)?.closest(".toolbar");
 		return Array.from(
-			toolbar?.querySelectorAll<HTMLButtonElement>("button:disabled[title]") ??
-				[],
-			(button) => button.title,
+			toolbar?.querySelectorAll<HTMLButtonElement>(
+				'button:disabled[title], button[aria-disabled="true"][aria-describedby]',
+			) ?? [],
+			(button) => {
+				const description = button.getAttribute("aria-describedby");
+				return description
+					? (document.getElementById(description)?.textContent?.trim() ?? "")
+					: button.title;
+			},
 		);
 	}
 

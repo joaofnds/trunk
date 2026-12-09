@@ -180,7 +180,7 @@ class UpdateRepositoryHarness {
 		);
 		await fireEvent.click(await screen.findByText("draft.txt"));
 		await screen.findByText("review this line");
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		const composer = await screen.findByPlaceholderText(
 			"Leave a comment… Markdown supported",
 		);

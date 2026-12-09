@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import {
 	afterEach,
@@ -223,7 +223,7 @@ describe("SplitView", () => {
 	it("paints each hunk action in the tone its meaning carries", () => {
 		render(SplitView, { props: defaultProps() });
 
-		expect(screen.getByRole("button", { name: "Comment" })).toHaveClass(
+		expect(screen.getByRole("button", { name: "Comment Hunk" })).toHaveClass(
 			"bg-accent-bg",
 		);
 		expect(screen.getByRole("button", { name: "Discard Hunk" })).toHaveClass(
@@ -246,7 +246,9 @@ describe("SplitView", () => {
 		const hidden = { reviewFilter: "none" as const };
 		const view = render(SplitView, { props: defaultProps(hidden) });
 
-		expect(screen.getByRole("button", { name: "Comment" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comment Hunk" }),
+		).toBeInTheDocument();
 
 		await view.rerender(
 			defaultProps({
@@ -258,7 +260,7 @@ describe("SplitView", () => {
 		);
 
 		expect(
-			screen.getByRole("button", { name: /^Comment \(1\)/ }),
+			screen.getByRole("button", { name: "Comment Lines (1)" }),
 		).toBeInTheDocument();
 	});
 
@@ -636,19 +638,22 @@ describe("SplitView selection comment", () => {
 			.map((el) => el.closest(".split-cell") as HTMLElement);
 	}
 
-	it("draws the action on the row of the line it is placed on", () => {
+	it("shows the selection scope beside the last selected row", () => {
 		render(SplitView, {
 			props: defaultProps({
 				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([3]),
-				selectedCount: 1,
+				selectedLineIndices: new Set([0, 3]),
+				selectedCount: 2,
 				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3 },
 			}),
 		});
 
-		expect(cellsOf("added one")[0].closest(".split-row")).toContainElement(
-			screen.getByRole("button", { name: "Comment on selected lines" }),
-		);
+		const row = cellsOf("added one")[0].closest<HTMLElement>(".split-row");
+		assert(row);
+		expect(within(row).getByText("2 lines")).toBeVisible();
+		expect(
+			within(row).getByRole("button", { name: "Comment on selected lines" }),
+		).toBeVisible();
 	});
 
 	it("comments on the selection from the action", async () => {

@@ -255,7 +255,7 @@ describe("FullFileView", () => {
 		expect(selectedRows()).toHaveLength(1);
 	});
 
-	it("V6: shift-click extends a contiguous span and bubbles the flat indices", async () => {
+	it("labels a shift-extended comment with its new-side line count", async () => {
 		const oncommentfullfile = vi.fn();
 		render(FullFileView, { props: defaultProps({ oncommentfullfile }) });
 
@@ -266,6 +266,13 @@ describe("FullFileView", () => {
 		await tick();
 
 		const affordance = commentAction();
+		const scope = within(
+			screen.getByRole("group", { name: "3 lines actions" }),
+		);
+		expect(scope.getByText("3 lines")).toBeVisible();
+		expect(
+			scope.getByRole("button", { name: "Comment on selected lines" }),
+		).toBe(affordance);
 		await fireEvent.click(affordance);
 
 		expect(oncommentfullfile).toHaveBeenCalledTimes(1);

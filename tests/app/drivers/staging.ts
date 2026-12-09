@@ -233,12 +233,14 @@ export class StagingDriver {
 		movePointerOnto(content, RELEASED);
 	}
 
-	/** The line actions a hunk's toolbar offers for the selection, as written. */
+	/** The actions that change the selected lines, by accessible name. */
 	lineActions(): string[] {
 		return toolbars().flatMap((toolbar) =>
 			[...toolbar.querySelectorAll("button")]
-				.map((action) => action.textContent?.trim() ?? "")
-				.filter((label) => / Lines \(\d+\)$/.test(label)),
+				.map((action) => action.getAttribute("aria-label") ?? "")
+				.filter((label) =>
+					/^(Discard|Stage|Unstage) Lines \(\d+\)$/.test(label),
+				),
 		);
 	}
 
@@ -374,7 +376,7 @@ function enabledIn(
 	if (!toolbar) return null;
 
 	const action = [...toolbar.querySelectorAll("button")].find((button) =>
-		(button.textContent?.trim() ?? "").startsWith(label),
+		button.getAttribute("aria-label")?.startsWith(label),
 	);
 
 	return action && !action.disabled ? action : null;

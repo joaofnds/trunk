@@ -4,12 +4,8 @@ import Code2 from "@lucide/svelte/icons/code-2";
 import Columns2 from "@lucide/svelte/icons/columns-2";
 import Eye from "@lucide/svelte/icons/eye";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
-import Minus from "@lucide/svelte/icons/minus";
-import Plus from "@lucide/svelte/icons/plus";
 import Rows2 from "@lucide/svelte/icons/rows-2";
 import Space from "@lucide/svelte/icons/space";
-import Trash2 from "@lucide/svelte/icons/trash-2";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
@@ -32,6 +28,8 @@ import type {
 import Button from "../../lib/ui/Button.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
+import DiffActionButton from "./DiffActionButton.svelte";
+import DiffActionGroup from "./DiffActionGroup.svelte";
 import DiffTextControls from "./DiffTextControls.svelte";
 
 interface Props {
@@ -116,19 +114,26 @@ const badge = $derived(
 		: (STATUS_BADGES[fileStatusOf(selectedStatus)] ?? UNKNOWN_STATUS_BADGE),
 );
 
-const whitespaceHidesLines = $derived(ignoreWhitespace && showsLines);
+const stagingBlocked = $derived(
+	ignoreWhitespace && showsLines
+		? "Staging is disabled while whitespace changes are ignored"
+		: undefined,
+);
+const commentsOnFile = $derived(takesComments && diffKind !== "current_file");
+const hasFileActions = $derived(
+	commentsOnFile || diffKind === "unstaged" || diffKind === "staged",
+);
+const markdownFile = $derived(
+	selectedPath !== null && isMarkdownPath(selectedPath),
+);
 
 const commentCount = $derived(
 	Object.values(commentTally ?? {}).reduce((sum, n) => sum + n, 0),
 );
 
-const renderedActive = $derived(
-	renderMode === "rendered" &&
-		selectedPath !== null &&
-		isMarkdownPath(selectedPath),
-);
+const renderedActive = $derived(renderMode === "rendered" && markdownFile);
 
-// Unmeasured until the observer first reports, so the actions keep their words.
+// Keep the back label until the observer reports a narrow pane.
 let toolbarWidth = $state(Number.POSITIVE_INFINITY);
 
 function observeToolbarWidth(toolbar: HTMLElement) {
@@ -139,245 +144,199 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 	return () => observer.disconnect();
 }
 
-// Each is the width the toolbar's worded actions take, the markdown toggle
-// among them, plus about 96px of file name, so the words go a little early
-// rather than leave the name no room. The kinds with more of them need more.
-function widthForWords(kind: PanelDiffKind, hasWayBack: boolean): number {
-	if (kind === "unstaged") return hasWayBack ? 632 : 560;
-	if (kind === "staged") return hasWayBack ? 560 : 488;
-	return hasWayBack ? 488 : 400;
-}
-
-// Where the pane is too narrow for the worded actions beside a readable file
-// name, each is drawn as its glyph and keeps its words as its name and its
-// tooltip. Drawn with its words, it has no tooltip to repeat them.
-const compact = $derived(
-	toolbarWidth < widthForWords(diffKind, backLabel !== null),
-);
+const compactBack = $derived(toolbarWidth < 488);
 </script>
 
-<div class="toolbar" {@attach observeToolbarWidth}>
-	{#if backLabel !== null}
-		<Button
-			icon={compact}
-			size="sm"
-			variant="ghost"
-			aria-label={backLabel}
-			title={compact ? backLabel : undefined}
-			onclick={onclose}
-		>
-			{#if compact}
-				<ChevronLeft size={14} aria-hidden="true" />
-			{:else}
-				<ChevronLeft size={12} aria-hidden="true" />
-				{backLabel}
+<div class="toolbar-container">
+	<div
+		class="toolbar"
+		{@attach backLabel !== null ? observeToolbarWidth : undefined}
+	>
+		<div class="file-identity">
+			{#if backLabel !== null}
+				<Button
+					icon={compactBack}
+					size="sm"
+					variant="ghost"
+					aria-label={backLabel}
+					title={compactBack ? backLabel : undefined}
+					onclick={onclose}
+				>
+					{#if compactBack}
+						<ChevronLeft size={14} aria-hidden="true" />
+					{:else}
+						<ChevronLeft size={12} aria-hidden="true" />
+						{backLabel}
+					{/if}
+				</Button>
 			{/if}
-		</Button>
-	{/if}
-	{#if badge !== null}
-		<span
-			data-testid="diff-status-badge"
-			class="status-badge"
-			title={badge.title}
-			style:color={badge.color}
-			style:background="color-mix(in oklch, {badge.color} 6%, transparent)"
-			>{badge.letter}</span
-		>
-	{/if}
+			{#if badge !== null}
+				<span
+					data-testid="diff-status-badge"
+					class="status-badge"
+					title={badge.title}
+					style:color={badge.color}
+					style:background="color-mix(in oklch, {badge.color} 6%, transparent)"
+					>{badge.letter}</span
+				>
+			{/if}
 
-	<span class="filename">
-		{#if selectedPath !== null}
-			<span
-				class="flex min-w-0"
-				data-testid="diff-path"
-				data-path={selectedPath}
-			>
-				<FilePathLabel path={selectedPath} oldPath={selectedOldPath} />
+			<span class="filename">
+				{#if selectedPath !== null}
+					<span
+						class="flex min-w-0"
+						data-testid="diff-path"
+						data-path={selectedPath}
+					>
+						<FilePathLabel path={selectedPath} oldPath={selectedOldPath} />
+					</span>
+				{/if}
+				<CommentBadge count={commentCount} tally={commentTally} />
 			</span>
+		</div>
+		{#if markdownFile || showsLines}
+			<fieldset class="view-controls" aria-label="Diff view controls">
+				{#if markdownFile}
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						disabled={byteEscapedPath}
+						title={byteEscapedPath
+							? "Markdown previews require a UTF-8 file path"
+							: renderMode === "source"
+								? "Show rendered markdown"
+								: "Show source"}
+						onclick={() =>
+							onrendermodechange(
+								renderMode === "source" ? "rendered" : "source",
+							)}
+					>
+						{#if renderMode === "source"}
+							<Eye size={14} />
+						{:else}
+							<Code2 size={14} />
+						{/if}
+					</Button>
+				{/if}
+
+				{#if showsLines}
+					{#if diffKind !== "current_file"}
+						<Button
+							icon
+							size="sm"
+							variant="ghost"
+							title={contentMode === "hunk" ? "Show full file" : "Show hunks"}
+							onclick={() =>
+								oncontentmodechange(contentMode === "hunk" ? "full" : "hunk")}
+						>
+							{#if contentMode === "hunk"}
+								<UnfoldVertical size={14} />
+							{:else}
+								<FoldVertical size={14} />
+							{/if}
+						</Button>
+					{/if}
+
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						title={layoutMode === "inline"
+							? "Side-by-side view"
+							: "Inline view"}
+						onclick={() =>
+							onlayoutmodechange(layoutMode === "inline" ? "split" : "inline")}
+					>
+						{#if layoutMode === "inline"}
+							<Columns2 size={14} />
+						{:else}
+							<Rows2 size={14} />
+						{/if}
+					</Button>
+
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						aria-pressed={ignoreWhitespace}
+						title="Ignore whitespace changes"
+						onclick={() => onignorewhitespacechange(!ignoreWhitespace)}
+					>
+						<Space size={14} />
+					</Button>
+					<DiffTextControls
+						{showInvisibles}
+						{wordWrap}
+						{fixedPitch}
+						{renderedActive}
+						{onshowinvisibleschange}
+						{onwordwrapchange}
+					/>
+				{/if}
+			</fieldset>
 		{/if}
-		<CommentBadge count={commentCount} tally={commentTally} />
-	</span>
+		{#if hasFileActions}
+			<div class="file-actions">
+				<DiffActionGroup label="File">
+					{#if commentsOnFile}
+						<DiffActionButton
+							action="comment"
+							label="Comment File"
+							disabled={byteEscapedPath}
+							disabledReason={byteEscapedPath
+								? "Comments require a UTF-8 file path"
+								: undefined}
+							onclick={oncommentfile}
+						/>
+					{/if}
+					{#if diffKind === "unstaged"}
+						<DiffActionButton
+							action="discard"
+							label="Discard File"
+							disabled={hunkOperationInFlight}
+							onclick={ondiscardfile}
+						/>
+						<DiffActionButton
+							action="stage"
+							label="Stage File"
+							disabled={hunkOperationInFlight || stagingBlocked !== undefined}
+							disabledReason={stagingBlocked}
+							onclick={(event) => singleClick(event, onstagefile)}
+						/>
+					{:else if diffKind === "staged"}
+						<DiffActionButton
+							action="unstage"
+							label="Unstage File"
+							disabled={hunkOperationInFlight || stagingBlocked !== undefined}
+							disabledReason={stagingBlocked}
+							onclick={(event) => singleClick(event, onunstagefile)}
+						/>
+					{/if}
+				</DiffActionGroup>
+			</div>
+		{/if}
 
-	<!-- One-click whole-file Comment (260531-l02e/l02f): comments every change in the
-       file in one click. Available for every diff kind the store can anchor a thread
-       against — commit diffs as well as the dirty tree (selectedPath is always set
-       when this toolbar renders). A current-file view is excluded: commenting on
-       one is a line selection, since a whole-file pin would go stale on any edit
-       anywhere in the file. Gated on takesComments like the hunk
-       toolbar's Comment buttons, so a clean read-only diff shows no comment
-       affordances; never gated on whitespace-ignore since it never stages. It
-       sits right after the file name, which gives up the width it takes, so its
-       arrival moves no other control. -->
-	{#if takesComments && diffKind !== "current_file"}
-		<Button
-			icon={compact}
-			size="sm"
-			variant="accent"
-			aria-label="Comment File"
-			disabled={byteEscapedPath}
-			title={byteEscapedPath
-				? "Comments require a UTF-8 file path"
-				: compact
-					? "Comment File"
-					: undefined}
-			onclick={oncommentfile}
-		>
-			{#if compact}
-				<MessageSquarePlus size={14} aria-hidden="true" />
-			{:else}
-				Comment File
-			{/if}
-		</Button>
-	{/if}
-
-	{#if selectedPath && isMarkdownPath(selectedPath)}
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			disabled={byteEscapedPath}
-			title={byteEscapedPath
-				? "Markdown previews require a UTF-8 file path"
-				: renderMode === "source"
-					? "Show rendered markdown"
-					: "Show source"}
-			onclick={() =>
-				onrendermodechange(renderMode === "source" ? "rendered" : "source")}
-		>
-			{#if renderMode === "source"}
-				<Eye size={14} />
-			{:else}
-				<Code2 size={14} />
-			{/if}
-		</Button>
-	{/if}
-
-	{#if showsLines}
-		{#if diffKind !== "current_file"}
+		<div class="close">
 			<Button
 				icon
 				size="sm"
 				variant="ghost"
-				title={contentMode === "hunk" ? "Show full file" : "Show hunks"}
-				onclick={() =>
-					oncontentmodechange(contentMode === "hunk" ? "full" : "hunk")}
+				aria-label="Close diff"
+				tooltip="Close diff"
+				onclick={onclose}
 			>
-				{#if contentMode === "hunk"}
-					<UnfoldVertical size={14} />
-				{:else}
-					<FoldVertical size={14} />
-				{/if}
+				<X size={14} />
 			</Button>
-		{/if}
-
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			title={layoutMode === "inline" ? "Side-by-side view" : "Inline view"}
-			onclick={() =>
-				onlayoutmodechange(layoutMode === "inline" ? "split" : "inline")}
-		>
-			{#if layoutMode === "inline"}
-				<Columns2 size={14} />
-			{:else}
-				<Rows2 size={14} />
-			{/if}
-		</Button>
-
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-pressed={ignoreWhitespace}
-			title="Ignore whitespace changes"
-			onclick={() => onignorewhitespacechange(!ignoreWhitespace)}
-		>
-			<Space size={14} />
-		</Button>
-		<DiffTextControls
-			{showInvisibles}
-			{wordWrap}
-			{fixedPitch}
-			{renderedActive}
-			{onshowinvisibleschange}
-			{onwordwrapchange}
-		/>
-	{/if}
-	<span
-		class="font-probe"
-		bind:this={fontProbe}
-		style:font-family={DIFF_ROW_FONT.fontFamily}
-		style:font-size={DIFF_ROW_FONT.fontSize}
-		style:line-height={DIFF_ROW_FONT.lineHeight}
-	></span>
-
-	{#if diffKind === "unstaged"}
-		<Button
-			icon={compact}
-			size="sm"
-			variant="danger"
-			disabled={hunkOperationInFlight}
-			aria-label="Discard File"
-			title={compact ? "Discard File" : undefined}
-			onclick={ondiscardfile}
-		>
-			{#if compact}
-				<Trash2 size={14} aria-hidden="true" />
-			{:else}
-				Discard File
-			{/if}
-		</Button>
-		<Button
-			icon={compact}
-			size="sm"
-			variant="success"
-			disabled={hunkOperationInFlight || whitespaceHidesLines}
-			title={whitespaceHidesLines
-				? "Staging is disabled while whitespace changes are ignored"
-				: compact
-					? "Stage File"
-					: undefined}
-			aria-label="Stage File"
-			onclick={(e: MouseEvent) => singleClick(e, onstagefile)}
-		>
-			{#if compact}
-				<Plus size={14} aria-hidden="true" />
-			{:else}
-				Stage File
-			{/if}
-		</Button>
-	{:else if diffKind === "staged"}
-		<Button
-			icon={compact}
-			size="sm"
-			variant="warning"
-			disabled={hunkOperationInFlight || whitespaceHidesLines}
-			title={whitespaceHidesLines
-				? "Staging is disabled while whitespace changes are ignored"
-				: compact
-					? "Unstage File"
-					: undefined}
-			aria-label="Unstage File"
-			onclick={(e: MouseEvent) => singleClick(e, onunstagefile)}
-		>
-			{#if compact}
-				<Minus size={14} aria-hidden="true" />
-			{:else}
-				Unstage File
-			{/if}
-		</Button>
-	{/if}
-
-	<Button
-		icon
-		size="sm"
-		variant="ghost"
-		aria-label="Close diff"
-		onclick={onclose}
-	>
-		<X size={14} />
-	</Button>
+		</div>
+		<span
+			class="font-probe"
+			bind:this={fontProbe}
+			style:font-family={DIFF_ROW_FONT.fontFamily}
+			style:font-size={DIFF_ROW_FONT.fontSize}
+			style:line-height={DIFF_ROW_FONT.lineHeight}
+		></span>
+	</div>
 </div>
 
 <style>
@@ -387,14 +346,76 @@ const compact = $derived(
 	pointer-events: none;
 }
 
+.toolbar-container {
+	container: diff-toolbar / inline-size;
+	flex-shrink: 0;
+}
+
 .toolbar {
-	height: var(--bar-h);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+	grid-template-areas: "identity view actions close";
+	grid-auto-rows: minmax(var(--bar-h), auto);
+	align-items: center;
+	column-gap: var(--space-1);
+	padding-inline: var(--space-2);
 	box-shadow: inset 0 -1px 0 var(--color-border);
-	padding: 0 var(--space-2);
+}
+
+.file-identity {
+	grid-area: identity;
 	display: flex;
 	align-items: center;
-	flex-shrink: 0;
 	gap: var(--space-1);
+	min-width: 0;
+}
+
+.view-controls {
+	grid-area: view;
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	min-inline-size: 0;
+}
+
+.view-controls:has(+ .file-actions) {
+	padding-inline-end: var(--space-1);
+	border-inline-end: 1px solid var(--color-border);
+}
+
+.file-actions {
+	grid-area: actions;
+	justify-self: end;
+}
+
+.close {
+	grid-area: close;
+	justify-self: end;
+}
+
+@container diff-toolbar (min-width: 272px) and (max-width: 440px) {
+	.toolbar:has(.view-controls) {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"identity close"
+			"view actions";
+	}
+	.view-controls {
+		flex-wrap: wrap;
+	}
+	.view-controls:has(+ .file-actions) {
+		padding-inline-end: 0;
+		border-inline-end: 0;
+	}
+}
+
+/* Below two rows' usable width, scroll the controls instead of pushing the
+   diff and its comment editor out of a short pane. */
+@container diff-toolbar (max-width: 272px) {
+	.toolbar {
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
 }
 
 .filename {

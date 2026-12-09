@@ -44,6 +44,7 @@ let {
 	wrap = false,
 	tooltip,
 	busy = false,
+	"aria-disabled": ariaDisabled,
 	type = "button",
 	onclick,
 	children,
@@ -105,11 +106,16 @@ const ICON_WIDTHS: Record<ButtonSize, string> = {
 };
 
 const wrapsText = $derived(wrap && !icon && !joined);
+const unavailable = $derived(ariaDisabled === true || ariaDisabled === "true");
+const unavailablePaint = {
+	ghost: "border-transparent bg-transparent text-text-disabled",
+	framed: "border-border bg-muted-bg text-text-disabled",
+};
 
 /* A busy button stays enabled so it keeps its look and its focus, and a press
    on it, a form's submit included, does nothing. */
 function press(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
-	if (busy) {
+	if (busy || unavailable) {
 		event.preventDefault();
 		return;
 	}
@@ -128,18 +134,24 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 	class={[
 		BASE,
 		joined ? FRAMES.joined : FRAMES.standalone,
-		VARIANTS[variant],
+		unavailable
+			? unavailablePaint[variant === "ghost" ? "ghost" : "framed"]
+			: VARIANTS[variant],
 		variant === "ghost" ? null : GREYED,
 		joined ? null : HEIGHTS[size][wrapsText ? "wrapping" : "fixed"],
 		wrapsText
 			? "max-w-full whitespace-normal wrap-anywhere"
 			: "whitespace-nowrap",
 		icon ? ICON_WIDTHS[size] : SIZES[size],
-		busy ? "cursor-progress" : "cursor-pointer",
+		busy
+			? "cursor-progress"
+			: unavailable
+				? "cursor-default"
+				: "cursor-pointer",
 	]}
 	use:optionalTooltip={tooltip}
 	aria-busy={busy || undefined}
-	aria-disabled={busy || undefined}
+	aria-disabled={busy || ariaDisabled}
 	{...rest}
 	onclick={press}
 >

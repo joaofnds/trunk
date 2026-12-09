@@ -2903,7 +2903,9 @@ describe("RepoView", () => {
 					: Promise.resolve([stagingDiff("NEW FULL")]);
 			});
 
-			await fireEvent.click(screen.getByText("Comment File"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Comment File" }),
+			);
 			await vi.waitFor(() => expect(resolveComment).toBeTypeOf("function"));
 			await view.rerender({ ...props, contentMode: "full" });
 			expect(await screen.findByText("NEW FULL")).toBeTruthy();
@@ -2959,7 +2961,9 @@ describe("RepoView", () => {
 			});
 
 			_resetToasts();
-			await fireEvent.click(screen.getByText("Comment File"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Comment File" }),
+			);
 			await vi.waitFor(() => expect(rejectComment).toBeTypeOf("function"));
 			await view.rerender({ ...props, contentMode: "full" });
 			expect(await screen.findByText("NEW FULL")).toBeTruthy();
@@ -6074,7 +6078,7 @@ describe("RepoView", () => {
 			await flush();
 
 			await screen.findByLabelText("Close diff");
-			expect(screen.queryByText("Comment File")).toBeNull();
+			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
 		});
 
 		it("escape in an inactive tab leaves the compare diff alone", async () => {

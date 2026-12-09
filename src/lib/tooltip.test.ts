@@ -53,6 +53,30 @@ describe("tooltip", () => {
 		expect(popup()?.textContent).toBe("Stash");
 	});
 
+	it("follows its trigger when a pane scrolls", () => {
+		const pane = document.createElement("div");
+		node.before(pane);
+		pane.appendChild(node);
+		const bounds = vi
+			.spyOn(node, "getBoundingClientRect")
+			.mockReturnValue(new DOMRect(20, 100, 24, 24));
+		try {
+			node.dispatchEvent(new FocusEvent("focus"));
+			vi.advanceTimersByTime(SHOW_DELAY_MS);
+			const report = popup();
+			expect(report).toHaveStyle({ top: "130px" });
+
+			bounds.mockReturnValue(new DOMRect(20, 60, 24, 24));
+			pane.dispatchEvent(new Event("scroll"));
+
+			expect(popup()).toBe(report);
+			expect(report).toHaveStyle({ top: "90px" });
+		} finally {
+			bounds.mockRestore();
+			pane.remove();
+		}
+	});
+
 	it("opens above a trigger at the bottom of the window", () => {
 		const top = window.innerHeight - 28;
 		vi.spyOn(node, "getBoundingClientRect").mockReturnValue(
@@ -114,6 +138,7 @@ describe("tooltip", () => {
 			node.dispatchEvent(
 				new MouseEvent("mouseleave", { relatedTarget: report }),
 			);
+			report.dispatchEvent(new Event("scroll"));
 			expect(popup()).toBe(report);
 			report.dispatchEvent(
 				new MouseEvent("mouseleave", { relatedTarget: document.body }),

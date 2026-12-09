@@ -99,6 +99,7 @@ function attachTooltip(
 		showTimer = setTimeout(() => {
 			ready = true;
 			window.addEventListener("resize", refresh);
+			window.addEventListener("scroll", followScroll, true);
 			refresh();
 		}, SHOW_DELAY_MS);
 	}
@@ -107,7 +108,12 @@ function attachTooltip(
 		clearTimeout(showTimer);
 		ready = false;
 		window.removeEventListener("resize", refresh);
+		window.removeEventListener("scroll", followScroll, true);
 		removePopup();
+	}
+
+	function followScroll(event: Event) {
+		if (event.target instanceof Node && event.target.contains(node)) place();
 	}
 
 	function leave(event: MouseEvent) {

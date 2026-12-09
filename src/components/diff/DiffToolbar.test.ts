@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { type ComponentProps, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
+import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import DiffToolbar from "./DiffToolbar.svelte";
 
 const baseProps = {
@@ -42,16 +43,16 @@ describe("DiffToolbar review actions", () => {
 		).toBeInTheDocument();
 	});
 
-	it("places Comment File right after the file name, so its arrival moves no other control", () => {
+	it("labels the scope of the file actions", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps, selectedPath: "src/main.rs", takesComments: true },
 		});
 
-		const commentFile = screen.getByRole("button", { name: "Comment File" });
-
-		const filename = commentFile.previousElementSibling as HTMLElement;
-		expect(filename).toHaveClass("filename");
-		expect(getComputedStyle(filename).flexGrow).toBe("1");
+		const actions = screen.getByRole("group", { name: "File actions" });
+		expect(actions).toHaveTextContent("File");
+		expect(
+			within(actions).getByRole("button", { name: "Comment File" }),
+		).toBeInTheDocument();
 	});
 
 	it("offers no Comment File where the diff takes none", () => {
@@ -197,22 +198,28 @@ describe("DiffToolbar toggles", () => {
 		);
 	});
 
-	it("disables staging while whitespace changes are ignored, and says why", () => {
+	it("keeps unavailable file staging focusable and explains why", async () => {
+		const stageFile = vi.fn();
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
 				selectedPath: "src/main.rs",
 				diffKind: "unstaged",
 				ignoreWhitespace: true,
+				onstagefile: stageFile,
 			},
 		});
 
 		const stage = screen.getByRole("button", { name: /Stage File/ });
-		expect(stage).toBeDisabled();
-		expect(stage).toHaveAttribute(
-			"title",
+		stage.focus();
+		await fireEvent.click(stage);
+
+		expect(stage).toHaveFocus();
+		expect(stage).toHaveAttribute("aria-disabled", "true");
+		expect(stage).toHaveAccessibleDescription(
 			"Staging is disabled while whitespace changes are ignored",
 		);
+		expect(stageFile).not.toHaveBeenCalled();
 		expect(screen.getByRole("button", { name: "Discard File" })).toBeEnabled();
 	});
 
@@ -234,8 +241,7 @@ describe("DiffToolbar toggles", () => {
 
 			const button = screen.getByRole("button", { name });
 			expect(button).toBeEnabled();
-			expect(button).not.toHaveAttribute(
-				"title",
+			expect(button).not.toHaveAccessibleDescription(
 				"Staging is disabled while whitespace changes are ignored",
 			);
 		},
@@ -260,6 +266,30 @@ describe("DiffToolbar toggles", () => {
 });
 
 describe("DiffToolbar file staging", () => {
+	it("shows the staging tooltip again when an operation finishes", async () => {
+		vi.useFakeTimers();
+		try {
+			const props = {
+				...baseProps,
+				diffKind: "unstaged" as const,
+				selectedPath: "src/main.rs",
+				hunkOperationInFlight: true,
+			};
+			const { rerender } = render(DiffToolbar, { props });
+			const stageFile = screen.getByRole("button", { name: "Stage File" });
+
+			await rerender({ ...props, hunkOperationInFlight: false });
+			await fireEvent.mouseEnter(stageFile);
+			vi.advanceTimersByTime(SHOW_DELAY_MS);
+
+			expect(screen.getByText("Stage File")).toBeVisible();
+			await rerender(props);
+			expect(screen.queryByText("Stage File")).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it.each([
 		{ diffKind: "unstaged", name: "Stage File", handler: "onstagefile" },
 		{ diffKind: "staged", name: "Unstage File", handler: "onunstagefile" },
@@ -305,77 +335,25 @@ describe("DiffToolbar in a narrow pane", () => {
 		return toolbar;
 	}
 
-	const WORDED = [
+	const FILE_ACTIONS = [
 		{ name: "Comment File", diffKind: "commit" },
 		{ name: "Discard File", diffKind: "unstaged" },
 		{ name: "Stage File", diffKind: "unstaged" },
 		{ name: "Unstage File", diffKind: "staged" },
 	] as const;
 
-	it.each(WORDED)(
-		"draws $name as its glyph where its words do not fit",
-		async ({ name, diffKind }) => {
-			await renderAt(300, { diffKind });
+	it.each(FILE_ACTIONS)(
+		"shows $name as a labelled icon",
+		({ name, diffKind }) => {
+			render(DiffToolbar, {
+				props: { ...baseProps, selectedPath: "src/main.rs", diffKind },
+			});
 
 			const action = screen.getByRole("button", { name });
-
 			expect(action).not.toHaveTextContent(name);
 			expect(action.querySelector("svg")).not.toBeNull();
 		},
 	);
-
-	it.each(WORDED)(
-		"spells out $name where its words fit",
-		async ({ name, diffKind }) => {
-			await renderAt(1000, { diffKind });
-
-			expect(screen.getByRole("button", { name })).toHaveTextContent(name);
-		},
-	);
-
-	it.each(WORDED)(
-		"shows no tooltip that repeats the words $name already spells out",
-		async ({ name, diffKind }) => {
-			await renderAt(1000, { diffKind });
-
-			expect(screen.getByRole("button", { name })).not.toHaveAttribute("title");
-		},
-	);
-
-	it.each(WORDED)(
-		"names $name in a tooltip where it draws only its glyph",
-		async ({ name, diffKind }) => {
-			await renderAt(300, { diffKind });
-
-			expect(screen.getByRole("button", { name })).toHaveAttribute(
-				"title",
-				name,
-			);
-		},
-	);
-
-	it("spells out its actions again once the pane widens", async () => {
-		const toolbar = await renderAt(300, { diffKind: "staged" });
-
-		toolbar.resize(1000);
-		await tick();
-
-		expect(
-			screen.getByRole("button", { name: "Unstage File" }),
-		).toHaveTextContent("Unstage File");
-	});
-
-	it("drops the words of an unstaged file's actions sooner than a staged file's, since they need more room", async () => {
-		await renderAt(520, { diffKind: "unstaged" });
-		await renderAt(520, { diffKind: "staged" });
-
-		expect(
-			screen.getByRole("button", { name: "Stage File" }),
-		).not.toHaveTextContent("Stage File");
-		expect(
-			screen.getByRole("button", { name: "Unstage File" }),
-		).toHaveTextContent("Unstage File");
-	});
 
 	it("shows no tooltip on the way back where it spells out its label", async () => {
 		await renderAt(1000, { backLabel: "Review" });

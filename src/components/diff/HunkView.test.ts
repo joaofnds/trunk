@@ -129,10 +129,39 @@ function scrollTo(container: Element, top: number): void {
 }
 
 describe("HunkView", () => {
+	it("shows separate scopes when a selected context line can only be commented on", () => {
+		render(HunkView, {
+			props: defaultProps({
+				selectedHunkKey: "src/main.ts-0",
+				selectedLineIndices: new Set([0, 1]),
+				selectedCount: 2,
+				selectedChangeCount: 1,
+			}),
+		});
+
+		const review = within(
+			screen.getByRole("group", { name: "2 lines actions" }),
+		);
+		const change = within(
+			screen.getByRole("group", { name: "1 line actions" }),
+		);
+		expect(review.getByText("2 lines")).toBeVisible();
+		expect(
+			review.getByRole("button", { name: "Comment Lines (2)" }),
+		).toBeVisible();
+		expect(change.getByText("1 line")).toBeVisible();
+		expect(
+			change.getByRole("button", { name: "Discard Lines (1)" }),
+		).toBeVisible();
+		expect(
+			change.getByRole("button", { name: "Stage Lines (1)" }),
+		).toBeVisible();
+	});
+
 	it("paints each hunk action in the tone its meaning carries", () => {
 		render(HunkView, { props: defaultProps() });
 
-		expect(screen.getByRole("button", { name: "Comment" })).toHaveClass(
+		expect(screen.getByRole("button", { name: "Comment Hunk" })).toHaveClass(
 			"bg-accent-bg",
 		);
 		expect(screen.getByRole("button", { name: "Discard Hunk" })).toHaveClass(
@@ -174,7 +203,9 @@ describe("HunkView", () => {
 		const hidden = { reviewFilter: "none" as const };
 		const view = render(HunkView, { props: defaultProps(hidden) });
 
-		expect(screen.getByRole("button", { name: "Comment" })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comment Hunk" }),
+		).toBeInTheDocument();
 
 		await view.rerender(
 			defaultProps({
@@ -186,7 +217,7 @@ describe("HunkView", () => {
 		);
 
 		expect(
-			screen.getByRole("button", { name: /^Comment \(1\)/ }),
+			screen.getByRole("button", { name: "Comment Lines (1)" }),
 		).toBeInTheDocument();
 	});
 
@@ -546,7 +577,7 @@ describe("HunkView selection comment", () => {
 		};
 	}
 
-	it("draws the action on the line it is placed on", () => {
+	it("shows the selection scope beside the last selected line", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([0, 1]),
@@ -554,9 +585,11 @@ describe("HunkView selection comment", () => {
 			}),
 		});
 
-		expect(rowOf("added one")).toContainElement(
-			screen.getByRole("button", { name: "Comment on selected lines" }),
-		);
+		const row = within(rowOf("added one"));
+		expect(row.getByText("2 lines")).toBeVisible();
+		expect(
+			row.getByRole("button", { name: "Comment on selected lines" }),
+		).toBeVisible();
 	});
 
 	it("comments on the selection from the action", async () => {

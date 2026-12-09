@@ -1,12 +1,11 @@
 <script lang="ts">
-// The actions on a hunk's header. They render as siblings with no wrapper, so
-// the header's flex row lays them out.
 // Only an in-flight operation disables a staging button. Staging rebuilds the
 // diff with the view options the hunk was rendered under, so it finds the hunk
 // the view showed, even with whitespace ignored (TRUNK-73).
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import { singleClick } from "../../lib/single-click.js";
-import Button from "../../lib/ui/Button.svelte";
+import DiffActionButton from "./DiffActionButton.svelte";
+import DiffActionGroup from "./DiffActionGroup.svelte";
 
 interface Props {
 	path: string;
@@ -50,72 +49,85 @@ let {
 
 // Staging acts only on changed lines, and a comment's selection may hold none.
 const stagesLines = $derived(hasSelection && selectedChangeCount > 0);
+const canChange = $derived(diffKind === "unstaged" || diffKind === "staged");
+const canComment = $derived(
+	takesComments && (canChange || diffKind === "commit"),
+);
+const commentScope = $derived(scopeLabel(hasSelection ? selectedCount : 0));
+const changeScope = $derived(scopeLabel(stagesLines ? selectedChangeCount : 0));
+const commentDisabledReason = $derived(
+	diffKind === "commit" && isMerge
+		? "Diff comments aren't available on merge commits"
+		: undefined,
+);
+
+function scopeLabel(count: number): string {
+	if (count === 0) return "Hunk";
+	return `${count} ${count === 1 ? "line" : "lines"}`;
+}
 </script>
 
-{#if diffKind === "unstaged" || diffKind === "staged"}
-	{#if takesComments}
-		<Button
-			size="sm"
-			variant="accent"
-			onclick={() =>
-				hasSelection
-					? oncommentlines(path, hunkIdx)
-					: oncommenthunk(path, hunkIdx)}
-		>
-			{hasSelection ? `Comment (${selectedCount})` : "Comment"}
-		</Button>
-	{/if}
-	{#if diffKind === "unstaged"}
-		<Button
-			size="sm"
-			variant="danger"
-			disabled={hunkOperationInFlight}
-			onclick={() =>
-				stagesLines
-					? ondiscardlines(path, hunkIdx)
-					: ondiscardhunk(path, hunkIdx)}
-		>
-			{stagesLines ? `Discard Lines (${selectedChangeCount})` : "Discard Hunk"}
-		</Button>
-		<Button
-			size="sm"
-			variant="success"
-			disabled={hunkOperationInFlight}
-			onclick={(e: MouseEvent) =>
-				singleClick(e, () =>
-					stagesLines
-						? onstagelines(path, hunkIdx)
-						: onstagehunk(path, hunkIdx),
-				)}
-		>
-			{stagesLines ? `Stage Lines (${selectedChangeCount})` : "Stage Hunk"}
-		</Button>
-	{:else}
-		<Button
-			size="sm"
-			variant="warning"
-			disabled={hunkOperationInFlight}
-			onclick={(e: MouseEvent) =>
-				singleClick(e, () =>
-					stagesLines
-						? onunstagelines(path, hunkIdx)
-						: onunstagehunk(path, hunkIdx),
-				)}
-		>
-			{stagesLines ? `Unstage Lines (${selectedChangeCount})` : "Unstage Hunk"}
-		</Button>
-	{/if}
-{:else if diffKind === "commit" && takesComments}
-	<Button
-		size="sm"
-		variant="accent"
-		disabled={isMerge}
-		title={isMerge ? "Diff comments aren't available on merge commits" : ""}
+{#snippet comment()}
+	<DiffActionButton
+		action="comment"
+		label={hasSelection ? `Comment Lines (${selectedCount})` : "Comment Hunk"}
+		disabled={commentDisabledReason !== undefined}
+		disabledReason={commentDisabledReason}
 		onclick={() =>
 			hasSelection
 				? oncommentlines(path, hunkIdx)
 				: oncommenthunk(path, hunkIdx)}
-	>
-		{hasSelection ? `Comment (${selectedCount})` : "Comment"}
-	</Button>
+	/>
+{/snippet}
+
+{#if canComment && (!canChange || commentScope !== changeScope)}
+	<DiffActionGroup label={commentScope}> {@render comment()} </DiffActionGroup>
+{/if}
+
+{#if canChange}
+	<DiffActionGroup label={changeScope}>
+		{#if canComment && commentScope === changeScope}
+			{@render comment()}
+		{/if}
+		{#if diffKind === "unstaged"}
+			<DiffActionButton
+				action="discard"
+				label={stagesLines
+					? `Discard Lines (${selectedChangeCount})`
+					: "Discard Hunk"}
+				disabled={hunkOperationInFlight}
+				onclick={() =>
+					stagesLines
+						? ondiscardlines(path, hunkIdx)
+						: ondiscardhunk(path, hunkIdx)}
+			/>
+			<DiffActionButton
+				action="stage"
+				label={stagesLines
+					? `Stage Lines (${selectedChangeCount})`
+					: "Stage Hunk"}
+				disabled={hunkOperationInFlight}
+				onclick={(e) =>
+					singleClick(e, () =>
+						stagesLines
+							? onstagelines(path, hunkIdx)
+							: onstagehunk(path, hunkIdx),
+					)}
+			/>
+		{:else}
+			<DiffActionButton
+				action="unstage"
+				label={stagesLines
+					? `Unstage Lines (${selectedChangeCount})`
+					: "Unstage Hunk"}
+				disabled={hunkOperationInFlight}
+				onclick={(e) =>
+					singleClick(e, () =>
+						stagesLines
+							? onunstagelines(path, hunkIdx)
+							: onunstagehunk(path, hunkIdx),
+					)}
+			/>
+		{/if}
+	</DiffActionGroup>
 {/if}

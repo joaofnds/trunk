@@ -17,34 +17,31 @@ export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
 // edge of the selection's last line. It holds no width in the line, so the
 // line's code wraps and measures as it would without it, and it stays inside
 // the viewport's right edge while a wide line pans.
-import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
-import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
-import Popover from "../../lib/ui/Popover.svelte";
+import DiffActionButton from "./DiffActionButton.svelte";
+import DiffActionGroup from "./DiffActionGroup.svelte";
 
 interface Props {
 	oncomment: () => void;
+	count: number;
 }
 
-let { oncomment }: Props = $props();
+let { oncomment, count }: Props = $props();
 </script>
 
-<span class="selection-comment-track"
-	><span class="selection-comment"
-		><Popover variant="bar"
-			><Button
-				size="sm"
-				variant="ghost"
-				aria-label="Comment on selected lines"
-				aria-keyshortcuts="C"
+<div class="selection-comment-track">
+	<div class="selection-comment">
+		<DiffActionGroup label={`${count} ${count === 1 ? "line" : "lines"}`}>
+			<DiffActionButton
+				action="comment"
+				label="Comment on selected lines"
+				keyShortcut="C"
 				onclick={oncomment}
-				><MessageSquarePlus size={14} aria-hidden="true" />Comment<Keycap
-					>C</Keycap
-				></Button
-			></Popover
-		></span
-	></span
->
+			/>
+			<Keycap>C</Keycap>
+		</DiffActionGroup>
+	</div>
+</div>
 
 <style>
 /* Sticky against the scrollport's right edge, so a line wider than the view

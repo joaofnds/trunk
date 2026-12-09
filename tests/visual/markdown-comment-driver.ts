@@ -76,7 +76,7 @@ export class MarkdownCommentDriver {
 	}
 
 	async commentOnHunk(): Promise<string> {
-		await this.button("Comment").click({ signal: this.signal });
+		await this.button("Comment Hunk").click({ signal: this.signal });
 		return this.rangeLabel();
 	}
 

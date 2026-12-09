@@ -528,8 +528,12 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("Stage Hunk")).toBeInTheDocument();
-		expect(screen.getByText("Discard Hunk")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Stage Hunk" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Discard Hunk" }),
+		).toBeInTheDocument();
 	});
 
 	it("names no change for a file opened whole, which shows no change", async () => {
@@ -562,7 +566,9 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("Comment File")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comment File" }),
+		).toBeInTheDocument();
 	});
 
 	it("shows a Comment File button for staged diffs", async () => {
@@ -578,7 +584,9 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("Comment File")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comment File" }),
+		).toBeInTheDocument();
 	});
 
 	it("shows a Comment File button for commit diffs", async () => {
@@ -594,7 +602,9 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("Comment File")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Comment File" }),
+		).toBeInTheDocument();
 	});
 
 	it("counts the selected file's threads by state in its header", async () => {
@@ -685,7 +695,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
@@ -720,7 +730,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(composerThenLines().slice(0, 2)).toEqual(["composer", "line"]);
@@ -741,7 +751,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(composerThenLines().slice(0, 2)).toEqual(["composer", "line"]);
@@ -764,7 +774,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
@@ -792,7 +802,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toHaveAttribute(
@@ -816,7 +826,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 		const composer = container.querySelector(
 			".comment-composer",
@@ -846,7 +856,7 @@ describe("DiffPanel", () => {
 		await flushPrefs();
 
 		// Whole-hunk comment with NO prior line selection.
-		await fireEvent.click(screen.getByText("Comment"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
 		await flushPrefs();
 
 		// New-side lines of the hunk are new_lineno 2 and 3.
@@ -877,7 +887,7 @@ describe("DiffPanel", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 		expect(screen.getByTitle("Lines 1-4")).toBeInTheDocument();
 
@@ -905,7 +915,9 @@ describe("DiffPanel", () => {
 		await flushPrefs();
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await flushPrefs();
 
 		await fireEvent.input(screen.getByRole("textbox"), {
@@ -1006,7 +1018,7 @@ describe("DiffPanel", () => {
 		};
 		const view = render(DiffPanel, { props: baseProps });
 		await flushPrefs();
-		await fireEvent.click(screen.getByText("Comment"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
 		await flushPrefs();
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "comment for the first commit" },
@@ -1056,7 +1068,7 @@ describe("DiffPanel", () => {
 		const view = render(DiffPanel, { props: baseProps });
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
 		await flushPrefs();
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "comment for target A" },
@@ -1109,7 +1121,9 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("Unstage Hunk")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Unstage Hunk" }),
+		).toBeInTheDocument();
 	});
 
 	it("does not show hunk action buttons for commit diffs", async () => {
@@ -1123,9 +1137,9 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.queryByText("Stage Hunk")).toBeNull();
-		expect(screen.queryByText("Unstage Hunk")).toBeNull();
-		expect(screen.queryByText("Discard Hunk")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Unstage Hunk" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Discard Hunk" })).toBeNull();
 	});
 
 	it("renders word-span highlights for emphasized segments", async () => {
@@ -1546,8 +1560,8 @@ describe("VIEW-04: Full file view", () => {
 		await flushPrefs();
 		await fireEvent.click(screen.getByTitle("Show full file"));
 		await flushPrefs();
-		expect(screen.queryByText("Stage Hunk")).toBeNull();
-		expect(screen.queryByText("Discard Hunk")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Discard Hunk" })).toBeNull();
 	});
 });
 
@@ -1637,7 +1651,7 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 	it("keeps Stage Hunk usable while whitespace changes are ignored", async () => {
 		const reset = await renderWithIgnoreWhitespace();
 
-		const stageBtn = screen.getByText("Stage Hunk").closest("button");
+		const stageBtn = screen.getByRole("button", { name: "Stage Hunk" });
 		expect(stageBtn).not.toBeDisabled();
 
 		reset();
@@ -1646,7 +1660,7 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 	it("sends the view's ignore-whitespace setting with the staging request", async () => {
 		const reset = await renderWithIgnoreWhitespace();
 
-		await fireEvent.click(screen.getByText("Stage Hunk"));
+		await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
 		await flushPrefs();
 
 		const call = vi
@@ -2121,8 +2135,12 @@ describe("VIEW-05: Staging in split view", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.getByText("Stage Hunk")).toBeInTheDocument();
-		expect(screen.getByText("Discard Hunk")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Stage Hunk" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Discard Hunk" }),
+		).toBeInTheDocument();
 
 		// Reset
 		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
@@ -2151,7 +2169,9 @@ describe("VIEW-05: Staging in split view", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.getByText("Unstage Hunk")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Unstage Hunk" }),
+		).toBeInTheDocument();
 
 		// Reset
 		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
@@ -2179,9 +2199,9 @@ describe("VIEW-05: Staging in split view", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.queryByText("Stage Hunk")).toBeNull();
-		expect(screen.queryByText("Discard Hunk")).toBeNull();
-		expect(screen.queryByText("Unstage Hunk")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Discard Hunk" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Unstage Hunk" })).toBeNull();
 
 		// Reset
 		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
@@ -2216,7 +2236,7 @@ describe("VIEW-05: Staging in split view", () => {
 
 		// Staging now rebuilds the diff with the view's own options, so ignoring
 		// whitespace no longer has to block the gesture (TRUNK-73).
-		const stageBtn = screen.getByText("Stage Hunk").closest("button");
+		const stageBtn = screen.getByRole("button", { name: "Stage Hunk" });
 		expect(stageBtn).not.toBeDisabled();
 
 		// Reset
@@ -2251,7 +2271,7 @@ describe("VIEW-05: Staging in split view", () => {
 		await flushPrefs();
 
 		// Split+full mode has no hunk headers, so no staging buttons
-		expect(screen.queryByText("Stage Hunk")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
 
 		// Reset
 		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
@@ -2502,11 +2522,11 @@ describe("DiffPanel drag-to-select", () => {
 
 	// testDiff hunk lines: Context(0), Delete(1), Add "const x = 2;"(2),
 	// Add "const y = 3;"(3), Context(4). In commit mode the on-selection affordance
-	// renders "Comment (N)" with N = the live selectedCount — the observable readout
-	// these tests assert on (0 when nothing is selected: the label drops the count).
+	// names the selected lines in its accessible label. With no selection, the
+	// action is named "Comment Hunk".
 	function selectedCount(): number {
-		const btn = screen.queryByRole("button", { name: /^Comment \(/ });
-		const m = btn?.textContent?.match(/\((\d+)\)/);
+		const btn = screen.queryByRole("button", { name: /^Comment Lines \(/ });
+		const m = btn?.getAttribute("aria-label")?.match(/\((\d+)\)/);
 		return m ? Number(m[1]) : 0;
 	}
 
@@ -2811,7 +2831,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		const commentBtn = screen.getByRole("button", {
-			name: /^Comment \(/,
+			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
 		expect(commentBtn).toBeTruthy();
 		expect(commentBtn.disabled).toBe(false);
@@ -2834,10 +2854,10 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		const commentBtn = screen.getByRole("button", {
-			name: /^Comment \(/,
+			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
-		expect(commentBtn.disabled).toBe(true);
-		expect(commentBtn.getAttribute("title")).toBe(
+		expect(commentBtn).toHaveAttribute("aria-disabled", "true");
+		expect(commentBtn).toHaveAccessibleDescription(
 			"Diff comments aren't available on merge commits",
 		);
 	});
@@ -2883,7 +2903,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		const commentBtn = screen.getByRole("button", {
-			name: /^Comment \(/,
+			name: /^Comment Lines \(/,
 		}) as HTMLButtonElement;
 		expect(commentBtn.disabled).toBe(false);
 	});
@@ -2909,7 +2929,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		// Select a line, open the composer.
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await tick();
 
 		// Dirty the composer draft.
@@ -2944,7 +2966,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await flushPrefs();
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await fireEvent.mouseUp(window);
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "unsaved note" },
 		});
@@ -2971,7 +2995,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await flushPrefs();
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await fireEvent.mouseUp(window);
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "keep me" },
 		});
@@ -2996,7 +3022,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		render(DiffPanel, { props });
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment Hunk" }));
 		expect(await screen.findByRole("textbox")).toBeTruthy();
 		expect(screen.queryByText(/to extend/)).toBeNull();
 
@@ -3004,7 +3030,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await fireEvent.mouseUp(window);
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 
 		expect(await screen.findByText(/to extend/)).toBeTruthy();
 	});
@@ -3053,7 +3081,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Comment File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Comment File" }));
 		await flushPrefs();
 
 		expect(screen.getByText("Comment on this file")).toBeInTheDocument();
@@ -3630,7 +3658,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			});
 			await flushPrefs();
 
-			await fireEvent.click(screen.getByText("Discard Hunk"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Discard Hunk" }),
+			);
 
 			await waitFor(() =>
 				expect(connections.unconfirmedWrite(onDelta)).toBe(DISCARD),
@@ -3668,7 +3698,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await flushPrefs();
 		await fireEvent.mouseDown(gutterOf("const x = 1;"));
 		await fireEvent.mouseUp(window);
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "unsaved note" },
 		});
@@ -3682,8 +3714,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		const count = screen
-			.getByRole("button", { name: /^Comment \(/ })
-			.textContent?.match(/\((\d+)\)/)?.[1];
+			.getByRole("button", { name: /^Comment Lines \(/ })
+			.getAttribute("aria-label")
+			?.match(/\((\d+)\)/)?.[1];
 		expect(count).toBe("2");
 		askMock.mockResolvedValue(false);
 	});
@@ -3700,7 +3733,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	async function openComposerOnAddLine() {
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 		await tick();
-		await fireEvent.click(screen.getByRole("button", { name: /^Comment \(/ }));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
 		await tick();
 	}
 
@@ -3795,7 +3830,9 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.getByText("Discard File")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Discard File" }),
+		).toBeInTheDocument();
 	});
 
 	it("hides the Discard File button for staged diffs", async () => {
@@ -3812,7 +3849,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.queryByText("Discard File")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Discard File" })).toBeNull();
 	});
 
 	it("hides the Discard File button for commit diffs", async () => {
@@ -3829,7 +3866,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		expect(screen.queryByText("Discard File")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Discard File" })).toBeNull();
 	});
 
 	it("discards the file after the user confirms", async () => {
@@ -3852,7 +3889,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Discard File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() =>
 			expect(vi.mocked(safeInvoke)).toHaveBeenCalledWith("discard_file", {
 				path: "/test/repo",
@@ -3888,7 +3925,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Discard File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() => expect(vi.mocked(ask)).toHaveBeenCalledTimes(1));
 
 		expect(vi.mocked(safeInvoke)).not.toHaveBeenCalledWith(
@@ -3912,8 +3949,8 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		const discard = screen.getByText("Discard File");
-		const stage = screen.getByText("Stage File");
+		const discard = screen.getByRole("button", { name: "Discard File" });
+		const stage = screen.getByRole("button", { name: "Stage File" });
 
 		expect(
 			discard.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -3937,7 +3974,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Discard File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() =>
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
 				expect.stringContaining("untracked and will be permanently removed"),
@@ -3968,7 +4005,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Discard File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() =>
 			expect(vi.mocked(ask)).toHaveBeenCalledWith(
 				expect.stringContaining("Discard changes to src/main.ts"),
@@ -4009,7 +4046,7 @@ describe("Discard File button", () => {
 		});
 		await flushPrefs();
 
-		await fireEvent.click(screen.getByText("Discard File"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard File" }));
 		await waitFor(() =>
 			expect(vi.mocked(showToast)).toHaveBeenCalledWith(
 				"discard exploded",
@@ -4102,19 +4139,25 @@ describe("Discard File button", () => {
 			});
 			await flushPrefs();
 
-			await fireEvent.click(screen.getAllByText("Stage Hunk")[0]);
+			await fireEvent.click(
+				screen.getAllByRole("button", { name: "Stage Hunk" })[0],
+			);
 			await flushPrefs();
 			expect(stageHunkCalls()).toBe(1);
 			expect(reload).toHaveBeenCalledOnce();
 
-			await fireEvent.click(screen.getAllByText("Stage Hunk")[1]);
+			await fireEvent.click(
+				screen.getAllByRole("button", { name: "Stage Hunk" })[1],
+			);
 			await flushPrefs();
 			expect(stageHunkCalls()).toBe(1);
 
 			releaseRefetch();
 			await flushPrefs();
 
-			await fireEvent.click(screen.getAllByText("Stage Hunk")[1]);
+			await fireEvent.click(
+				screen.getAllByRole("button", { name: "Stage Hunk" })[1],
+			);
 			await flushPrefs();
 			expect(stageHunkCalls()).toBe(2);
 		});
@@ -4155,7 +4198,9 @@ describe("Discard File button", () => {
 				const calls = () =>
 					vi.mocked(safeInvoke).mock.calls.filter(([c]) => c === cmd);
 
-				await fireEvent.click(screen.getAllByText(label)[1]);
+				await fireEvent.click(
+					screen.getAllByRole("button", { name: label })[1],
+				);
 				await waitFor(() => expect(calls()).toHaveLength(1));
 				expect(calls()).toEqual([
 					[
@@ -4171,7 +4216,9 @@ describe("Discard File button", () => {
 					],
 				]);
 
-				await fireEvent.click(screen.getAllByText(label)[0]);
+				await fireEvent.click(
+					screen.getAllByRole("button", { name: label })[0],
+				);
 				await vi.dynamicImportSettled();
 				await flushPrefs();
 				expect(calls()).toHaveLength(1);
@@ -4310,7 +4357,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		const pending = await pendingConfirmation();
 		const { view, props } = await renderShown();
 
-		await fireEvent.click(screen.getByText("Discard Hunk"));
+		await fireEvent.click(screen.getByRole("button", { name: "Discard Hunk" }));
 		await pending.entered;
 		await view.rerender({ ...props, fileDiffs: [reloadedDiff] });
 		pending.confirm(true);
@@ -4371,7 +4418,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 		}
 
 		async function pressHunkAction(name: string) {
-			await fireEvent.click(screen.getByText(name));
+			await fireEvent.click(screen.getByRole("button", { name }));
 		}
 
 		async function pressLinesAction(name: string) {
@@ -4507,7 +4554,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 					onstagingaction: reloads.onstagingaction,
 				});
 
-				await fireEvent.click(screen.getByText(action));
+				await fireEvent.click(screen.getByRole("button", { name: action }));
 
 				expect(await reloads.reload).toBe("src/main.ts");
 				expect(vi.mocked(showToast)).toHaveBeenCalledWith(staleToast, "error");

@@ -9,6 +9,7 @@ import {
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
 import { gripLabel, lineBackground } from "../../lib/diff-utils.js";
+import { fileSelectableIndices } from "../../lib/full-file-anchor.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -101,6 +102,19 @@ let pressHeld = $state(false);
 
 // The contiguous span as flat indices into the active file's line list.
 const selectedIndices = $derived(computeSpan(anchorIndex, focusIndex));
+const selectedFile = $derived(
+	fileDiffs.find((file) => file.path === selectedPath),
+);
+const selectableIndices = $derived(
+	selectedFile ? fileSelectableIndices(selectedFile) : null,
+);
+const commentCount = $derived.by(() => {
+	let count = 0;
+	for (const index of selectedIndices) {
+		if (selectableIndices?.has(index)) count++;
+	}
+	return count;
+});
 
 const model = $derived(
 	measure("diff.buildRows", (observation) => {
@@ -348,7 +362,7 @@ export function clearSelection() {
 					activeMatch?.row === index ? activeMatch : null,
 				)}</span
 			>{#if holdsAction}
-				<SelectionComment oncomment={commentOnSelection} />
+				<SelectionComment count={commentCount} oncomment={commentOnSelection} />
 			{/if}</div
 		>
 	{:else if item.kind === "comment"}

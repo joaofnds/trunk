@@ -938,7 +938,7 @@ class AppPage {
 		await this.page.getByTitle("Side-by-side view").click(options);
 		const viewport = this.page.locator(".split-view .exact-virtual-viewport");
 		await viewport
-			.getByRole("button", { name: "Comment", exact: true })
+			.getByRole("button", { name: "Comment Hunk", exact: true })
 			.click(options);
 		await viewport
 			.getByRole("textbox", { name: "Comment", exact: true })

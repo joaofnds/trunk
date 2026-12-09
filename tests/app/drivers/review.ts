@@ -20,7 +20,7 @@ const REVIEW = '[aria-label="Review"]';
 const VIEW_BADGE = '[aria-label$="review comments in this view"]';
 const HUNK_TOOLBAR = ".hunk-toolbar";
 const COMMENT = "Comment";
-const COMMENT_FILE = "Comment File";
+const COMMENT_FILE = 'button[aria-label="Comment File"]';
 const COMPOSER_TEXT = '.comment-composer textarea[aria-label="Comment"]';
 const SUBMIT = '[data-testid="comment-submit"]';
 const CARD = ".comment-card";
@@ -169,7 +169,7 @@ export class ReviewDriver {
 	/** Comments the entire file from the diff toolbar. */
 	async commentOnFile(): Promise<void> {
 		const button = await waitFor("the Comment File affordance", () =>
-			enabledButton(COMMENT_FILE),
+			enabled(COMMENT_FILE),
 		);
 
 		button.click();

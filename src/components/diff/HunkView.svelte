@@ -281,15 +281,19 @@ export const step = vd.step;
 					activeMatch?.row === index ? activeMatch : null,
 				)}</span
 			>{#if holdsAction}
-				<SelectionComment oncomment={oncommentselection} />
+				<SelectionComment
+					count={selectedCount}
+					oncomment={oncommentselection}
+				/>
 			{/if}</div
 		>
 	{:else if item.kind === "hunk-header"}
 		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 		{@const hasSelection = selectedHunkKey === hunkKey && selectedCount > 0}
-		<div
+		<fieldset
 			class="hunk-toolbar pan-pinned"
 			class:hunk-highlight={vd.flashLit(index)}
+			aria-label="Actions for {item.header}"
 		>
 			<span class="hunk-header-text">{item.header}</span>
 			<HunkActions
@@ -311,7 +315,7 @@ export const step = vd.step;
 				{oncommentlines}
 				{oncommenthunk}
 			/>
-		</div>
+		</fieldset>
 	{:else if item.kind === "comment"}
 		<div class="inline-comment-row pan-pinned">
 			{#each item.threads as c (c.id)}
@@ -403,6 +407,7 @@ export const step = vd.step;
 		var(--color-surface-raised)
 	);
 	display: flex;
+	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-2);
 	padding: 0 var(--space-2);
@@ -413,6 +418,10 @@ export const step = vd.step;
 }
 .hunk-header-text {
 	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: color-mix(in oklch, var(--color-info) 70%, var(--color-text-subtle));
 	font-size: var(--text-small);
 	font-family: var(--font-mono);
