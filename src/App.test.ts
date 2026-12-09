@@ -212,6 +212,8 @@ describe("App", () => {
 				});
 			case "list_stashes":
 				return Promise.resolve([]);
+			case "list_macs":
+				return Promise.resolve({ kind: "no_tailscale" });
 			default:
 				return Promise.resolve(undefined);
 		}

@@ -1,0 +1,226 @@
+import { describe, expect, it } from "vitest";
+import {
+	type Mac,
+	macsNotice,
+	pickerItems,
+	type Recent,
+	standingOf,
+} from "./machines-picker.js";
+
+const NOW_MINUTE = Math.floor(Date.parse("2026-12-09T12:00:00Z") / 60_000);
+
+const m5p: Mac = { name: "m5p", online: true, last_seen: null };
+const uscca: Mac = {
+	name: "uscca",
+	online: false,
+	last_seen: "2026-11-24T02:14:57.1Z",
+};
+
+const sharing: Recent = {
+	kind: "sharing",
+	repositories: [
+		{ name: "tailnet://m5p/Users/ada/atlas", path: "/Users/ada/atlas" },
+		{ name: "tailnet://m5p/Users/ada/trunk", path: "/Users/ada/trunk" },
+	],
+	dropped: 0,
+};
+
+function unreached(reason: string, why = "why"): Recent {
+	return { kind: "unreached", reason, why } as Recent;
+}
+
+describe("how a Mac stands", () => {
+	it("is offline, with when the tailnet last saw it, and is not asked", () => {
+		expect(standingOf(uscca, undefined, NOW_MINUTE)).toEqual({
+			label: "Offline · seen 15d ago",
+			tone: "off",
+			sharing: false,
+		});
+	});
+
+	it("is being asked while an online Mac has not answered", () => {
+		expect(standingOf(m5p, undefined, NOW_MINUTE)).toMatchObject({
+			label: "Asking…",
+			tone: "busy",
+			sharing: false,
+		});
+	});
+
+	it("is sharing once it lists its repositories", () => {
+		expect(standingOf(m5p, sharing, NOW_MINUTE)).toMatchObject({
+			label: "Sharing",
+			tone: "on",
+			sharing: true,
+		});
+	});
+
+	it.each([
+		["not_sharing", "Not sharing", "Turn on Sharing in Trunk's Settings there"],
+		[
+			"no_answer",
+			"Did not answer",
+			"It may be asleep, or a firewall drops the connection",
+		],
+		["full", "Full", "It serves as many windows as it can. Close one of them"],
+		[
+			"busy",
+			"Can't take it now",
+			"Trunk there may be updating or stopping. If it lasts, Trunk's Settings there says why",
+		],
+		[
+			"not_serving",
+			"Not serving",
+			"Sharing is set up there, but its listener is not running. Trunk's Settings there says why",
+		],
+		[
+			"broken_sharing",
+			"Sharing is broken",
+			"Turn Sharing off and on again in Trunk's Settings there",
+		],
+	])("names why it could not be reached: %s", (reason, label, advice) => {
+		expect(standingOf(m5p, unreached(reason), NOW_MINUTE)).toMatchObject({
+			label,
+			advice,
+			sharing: false,
+		});
+	});
+
+	it("says in its own words which end to update when it runs another version", () => {
+		const why =
+			"it runs Trunk 0.79.1, older than this Mac's 0.79.2, so open Trunk there to update it";
+
+		expect(
+			standingOf(m5p, unreached("other_version", why), NOW_MINUTE),
+		).toMatchObject({
+			label: "Another version",
+			advice:
+				"It runs Trunk 0.79.1, older than this Mac's 0.79.2, so open Trunk there to update it",
+		});
+	});
+
+	it("says why in its words for any other reason", () => {
+		expect(
+			standingOf(
+				m5p,
+				unreached("other", "it could not be reached"),
+				NOW_MINUTE,
+			),
+		).toMatchObject({
+			label: "Can't reach",
+			advice: "It could not be reached",
+		});
+	});
+
+	it("offers to reconnect a Mac the window lost", () => {
+		expect(
+			standingOf(m5p, { kind: "not_connected" }, NOW_MINUTE),
+		).toMatchObject({
+			label: "Not connected",
+			advice: "Choose it to reconnect",
+			reconnects: true,
+		});
+	});
+
+	it("says how many of its entries were left out", () => {
+		expect(
+			standingOf(m5p, { ...sharing, dropped: 2 }, NOW_MINUTE),
+		).toMatchObject({ advice: "2 entries it listed were left out" });
+	});
+});
+
+describe("what the picker says of the Macs as a whole", () => {
+	it("says nothing where there is no Tailscale or nothing is wrong", () => {
+		expect(macsNotice({ kind: "no_tailscale" })).toBeNull();
+		expect(macsNotice({ kind: "listed", macs: [m5p], https: true })).toBeNull();
+	});
+
+	it("says why it lists no Mac", () => {
+		expect(
+			macsNotice({
+				kind: "off",
+				why: "Tailscale is not connected on this machine",
+			}),
+		).toBe("Tailscale is not connected on this machine");
+		expect(macsNotice({ kind: "tagged" })).toBe(
+			"This Mac is tagged in Tailscale, so no Mac is its own",
+		);
+		expect(macsNotice({ kind: "no_magic_dns" })).toBe(
+			"MagicDNS is off for the tailnet, so no Mac can be reached by name. Turn it on in Tailscale's admin console",
+		);
+	});
+
+	it("warns that no Mac can share without HTTPS certificates", () => {
+		expect(macsNotice({ kind: "listed", macs: [m5p], https: false })).toBe(
+			"HTTPS certificates may be off for the tailnet, and no Mac can share without them",
+		);
+	});
+});
+
+describe("what the picker lists", () => {
+	const recents = [{ name: "trunk", path: "/Users/me/trunk" }];
+
+	it("lists the recent repositories alone where there are no Macs", () => {
+		expect(
+			pickerItems({ kind: "all" }, "", recents, { kind: "no_tailscale" }, {}),
+		).toEqual([{ kind: "local", repo: recents[0] }]);
+	});
+
+	it("lists the Macs below the recent repositories", () => {
+		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
+
+		expect(pickerItems({ kind: "all" }, "", recents, macs, {})).toEqual([
+			{ kind: "section", label: "Recent" },
+			{ kind: "local", repo: recents[0] },
+			{ kind: "section", label: "Machines" },
+			{ kind: "mac", mac: m5p },
+			{ kind: "mac", mac: uscca },
+		]);
+	});
+
+	it("says why under Machines where it lists none", () => {
+		expect(
+			pickerItems({ kind: "all" }, "", recents, { kind: "tagged" }, {}),
+		).toEqual([
+			{ kind: "section", label: "Recent" },
+			{ kind: "local", repo: recents[0] },
+			{ kind: "section", label: "Machines" },
+			{
+				kind: "notice",
+				text: "This Mac is tagged in Tailscale, so no Mac is its own",
+			},
+		]);
+	});
+
+	it("filters the Macs by the search as it filters the repositories", () => {
+		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
+
+		expect(pickerItems({ kind: "all" }, "usc", recents, macs, {})).toEqual([
+			{ kind: "section", label: "Machines" },
+			{ kind: "mac", mac: uscca },
+		]);
+	});
+
+	it("lists a sharing Mac's recent repositories once it is chosen", () => {
+		expect(
+			pickerItems({ kind: "machine", machine: "m5p" }, "tru", recents, null, {
+				m5p: sharing,
+			}),
+		).toEqual([
+			{ kind: "section", label: "Recent on m5p" },
+			{ kind: "there", repo: sharing.repositories[1] },
+		]);
+	});
+
+	it("says so where a chosen Mac lists no repository", () => {
+		const none: Recent = { kind: "sharing", repositories: [], dropped: 0 };
+
+		expect(
+			pickerItems({ kind: "machine", machine: "m5p" }, "", recents, null, {
+				m5p: none,
+			}),
+		).toEqual([
+			{ kind: "section", label: "Recent on m5p" },
+			{ kind: "notice", text: "Trunk there has opened no repository yet" },
+		]);
+	});
+});
