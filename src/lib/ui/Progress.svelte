@@ -12,9 +12,8 @@ interface Props {
 
 let { value, label, shape = "bar" }: Props = $props();
 
-const TRACK =
-	"flex h-1 w-full overflow-hidden rounded-full bg-muted-bg ring-1 ring-inset ring-border";
-const FILL = "h-full rounded-full bg-accent";
+const BAR =
+	"progress block h-1 w-full appearance-none overflow-clip rounded-full border-0 bg-muted-bg ring-1 ring-inset ring-border";
 const RING = "inline-flex shrink-0";
 const RING_TRACK = "stroke-border";
 const RING_ARC = "stroke-accent";
@@ -56,14 +55,17 @@ const RING_ARC = "stroke-accent";
 		</svg>
 	</span>
 {:else}
-	<div
-		role="progressbar"
-		aria-label={label}
-		aria-valuemin={0}
-		aria-valuemax={100}
-		aria-valuenow={value}
-		class={TRACK}
-	>
-		<div class={FILL} style:width={`${value}%`}></div>
-	</div>
+	<progress aria-label={label} max={100} {value} class={BAR}></progress>
 {/if}
+
+<style>
+/* Left unstyled, WebKit paints its own grey groove over the track. */
+.progress::-webkit-progress-bar {
+	background: transparent;
+}
+
+.progress::-webkit-progress-value {
+	background: var(--color-accent);
+	border-radius: var(--radius-pill);
+}
+</style>

@@ -7,19 +7,6 @@ function meter(): HTMLElement {
 }
 
 describe("Progress", () => {
-	it.each(["bar", "ring"] as const)(
-		"reports how far the work has come as a %s",
-		(shape) => {
-			render(Progress, {
-				props: { value: 40, label: "Update download", shape },
-			});
-
-			expect(meter()).toHaveAttribute("aria-valuenow", "40");
-			expect(meter()).toHaveAttribute("aria-valuemin", "0");
-			expect(meter()).toHaveAttribute("aria-valuemax", "100");
-		},
-	);
-
 	it("draws a bar unless asked for a ring", () => {
 		render(Progress, { props: { value: 40, label: "Update download" } });
 
@@ -27,25 +14,31 @@ describe("Progress", () => {
 	});
 
 	describe("bar", () => {
-		it("fills its track as far as the work has come", () => {
+		it("reports how far the work has come, out of 100", () => {
 			render(Progress, { props: { value: 40, label: "Update download" } });
 
-			const fill = meter().firstElementChild as HTMLElement;
-
-			expect(fill.style.width).toBe("40%");
+			expect(meter()).toHaveProperty("value", 40);
+			expect(meter()).toHaveProperty("max", 100);
 		});
 
-		it("fills in the accent on a muted track", () => {
+		it("runs along a muted pill track", () => {
 			render(Progress, { props: { value: 40, label: "Update download" } });
 
-			const fill = meter().firstElementChild as HTMLElement;
-
 			expect(meter()).toHaveClass("bg-muted-bg", "rounded-full");
-			expect(fill).toHaveClass("bg-accent");
 		});
 	});
 
 	describe("ring", () => {
+		it("reports how far the work has come", () => {
+			render(Progress, {
+				props: { value: 40, label: "Update download", shape: "ring" },
+			});
+
+			expect(meter()).toHaveAttribute("aria-valuenow", "40");
+			expect(meter()).toHaveAttribute("aria-valuemin", "0");
+			expect(meter()).toHaveAttribute("aria-valuemax", "100");
+		});
+
 		function arc(): SVGCircleElement {
 			return meter().querySelectorAll("circle")[1] as SVGCircleElement;
 		}

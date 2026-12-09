@@ -125,6 +125,14 @@ describe("update panel", () => {
 		expect(calls).toEqual(["confirm-cancel"]);
 	});
 
+	it("shows how much of the download has arrived", () => {
+		mount({ ...ready, phase: "downloading", downloaded: 50 });
+
+		expect(
+			screen.getByRole("progressbar", { name: "Update download" }),
+		).toHaveProperty("value", 50);
+	});
+
 	it("cancels a download from its progress panel", async () => {
 		const { calls } = mount({ ...ready, phase: "downloading", downloaded: 50 });
 
@@ -132,9 +140,6 @@ describe("update panel", () => {
 			screen.getByRole("button", { name: "Cancel download" }),
 		);
 
-		expect(
-			screen.getByRole("progressbar", { name: "Update download" }),
-		).toHaveAttribute("aria-valuenow", "50");
 		expect(calls).toEqual(["cancel"]);
 	});
 
