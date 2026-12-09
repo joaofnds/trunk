@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
-use super::reach::Carrier;
+use super::reach::{Carrier, needing_a_change};
 use super::{Answer, Deadline, GiveUp, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::markup;
 use crate::serve::wire;
@@ -119,8 +119,9 @@ impl Connection {
     ///
     /// Returns why, in words a user is shown, when no connection was made: the
     /// failure to reach the machine, `TimedOut` when the try was given up before the
-    /// server's first message, `UnexpectedEof` when the stream ended before it, and
-    /// `InvalidData` when that message does not say how often a beat is due.
+    /// server's first message, `UnexpectedEof` when the stream ended before it,
+    /// `InvalidData` when that message does not say its version and how often a beat
+    /// is due, and a failure that needs a change when that version is not this one.
     pub fn start(
         settings: &Settings,
         machine: &str,
@@ -146,7 +147,7 @@ impl Connection {
             .name("machine-opening".into())
             .spawn(move || {
                 let mut output = BufReader::new(output);
-                let _ = opened.send(opening(&mut output).map(|beat| (beat, output)));
+                let _ = opened.send(opening(&mut output, &this_trunk()).map(|beat| (beat, output)));
             });
         let read = reading.and_then(|_| {
             opening_read
@@ -274,22 +275,40 @@ fn gives_up<Opening: Send + 'static>(opened: mpsc::Sender<std::io::Result<Openin
     })
 }
 
-/// Read the server's first message. Returns how often it says a beat is due.
-fn opening(output: &mut impl BufRead) -> std::io::Result<Duration> {
-    let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| {
+/// The version of the Trunk this window runs.
+fn this_trunk() -> semver::Version {
+    semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo writes a version")
+}
+
+/// Read the server's first message. Returns how often it says a beat is due, or
+/// why a server on another Trunk version than `ours` is not followed, since the
+/// two ends must run one version (`docs/architecture/serve-wire.md`).
+fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result<Duration> {
+    let not_understood = || {
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
             "its server's first message was not understood",
         )
-    })?;
+    };
+    let hello: Hello = serde_json::from_slice(&next_line(output)?).map_err(|_| not_understood())?;
+    let theirs = semver::Version::parse(&hello.trunk).map_err(|_| not_understood())?;
 
-    Ok(Duration::from_millis(hello.beat_ms.get()))
+    match theirs.cmp(ours) {
+        std::cmp::Ordering::Less => Err(needing_a_change(&format!(
+            "it runs Trunk {theirs}, older than this Mac's {ours}, so open Trunk there to update it"
+        ))),
+        std::cmp::Ordering::Greater => Err(needing_a_change(&format!(
+            "it runs Trunk {theirs}, newer than this Mac's {ours}, so update Trunk on this Mac"
+        ))),
+        std::cmp::Ordering::Equal => Ok(Duration::from_millis(hello.beat_ms.get())),
+    }
 }
 
 /// What this side reads of the server's first message.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Hello {
+    trunk: String,
     beat_ms: NonZeroU64,
 }
 
@@ -596,9 +615,49 @@ mod tests {
         let hello = wire::hello("/Users/ada", &Limits::SHIPPED);
         let output = format!("{hello}\n").into_bytes();
 
-        let beat = opening(&mut output.as_slice()).unwrap();
+        let beat = opening(&mut output.as_slice(), &ours(env!("CARGO_PKG_VERSION"))).unwrap();
 
         assert_eq!(beat, Limits::SHIPPED.beat);
+    }
+
+    fn ours(version: &str) -> semver::Version {
+        semver::Version::parse(version).unwrap()
+    }
+
+    fn refusal_of_a_server_on(version: &str, ours: &semver::Version) -> std::io::Error {
+        let hello = json!({ "trunk": version, "beatMs": 1000 });
+        let output = format!("{hello}\n").into_bytes();
+
+        opening(&mut output.as_slice(), ours).unwrap_err()
+    }
+
+    #[test]
+    fn a_server_on_an_older_trunk_is_refused_with_both_versions_and_how_to_update_it() {
+        let refusal = refusal_of_a_server_on("0.79.1", &ours("0.79.2"));
+
+        assert_eq!(
+            refusal.to_string(),
+            "it runs Trunk 0.79.1, older than this Mac's 0.79.2, so open Trunk there to update it"
+        );
+        assert!(super::super::reach::needs_a_change(&refusal));
+    }
+
+    #[test]
+    fn a_server_on_a_newer_trunk_is_refused_with_both_versions_and_how_to_update_this_mac() {
+        let refusal = refusal_of_a_server_on("0.80.0", &ours("0.79.2"));
+
+        assert_eq!(
+            refusal.to_string(),
+            "it runs Trunk 0.80.0, newer than this Mac's 0.79.2, so update Trunk on this Mac"
+        );
+        assert!(super::super::reach::needs_a_change(&refusal));
+    }
+
+    #[test]
+    fn a_first_message_with_a_version_that_is_none_is_not_understood() {
+        let refusal = refusal_of_a_server_on("latest", &ours("0.79.2"));
+
+        assert_eq!(refusal.kind(), std::io::ErrorKind::InvalidData);
     }
 
     #[test]

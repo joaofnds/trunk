@@ -10,11 +10,11 @@ This page is the contract between the two ends. The code is `src-tauri/src/serve
 and `wire.rs` there holds every message as text.
 
 Both ends are meant to run the same Trunk version, so the wire is not a compatibility
-promise. It changes with the code, and this page changes in the same commit. Nothing
-holds the two ends to one version yet: a sharing Mac with no window open does not
-update itself, since the updater runs in a window, and the viewing side does not
-compare versions (The viewing side, at its end). TRUNK-554 makes the viewer say which
-end is older, and it must land before the first release that contains `serve`.
+promise. It changes with the code, and this page changes in the same commit. The
+viewing side holds the two ends to one version: it reads the server's version in the
+first message and goes no further when it is not its own, telling the user which end
+is older and what to update. A sharing Mac with no window open does not update itself,
+since the updater runs in a window, so the usual fix is to open Trunk there.
 
 ## Starting it
 
@@ -78,7 +78,7 @@ followed by raw bytes, described below.
 
 | Field | Meaning |
 |-------|---------|
-| `trunk` | The server's version. A viewer is to compare it with its own and go no further when they differ, which the viewing side does not do yet. |
+| `trunk` | The server's version. A viewer compares it with its own and goes no further when they differ, saying which end is older. |
 | `home` | The home directory of the user the server runs as, which the window shortens paths with. |
 | `maxInFlight` | How many requests may be waiting for their answer at once. |
 | `maxRequestBytes` | The longest request line, without its newline. |
@@ -671,8 +671,8 @@ The viewing side does not yet do the rest of this page. The ten seconds of a try
 with the first message, so a server that writes it and then goes on beating without
 answering keeps the try waiting for the answers to the commands that open its
 repositories again, and a command sent on a connection that still beats waits for its
-answer without limit. It reads past the first message without comparing versions,
-counts nothing against the limits, and shows a refusal as a command error. It also bounds neither the length of a line it reads nor the number
+answer without limit. It counts nothing against the first
+message's limits, and shows a refusal as a command error. It also bounds neither the length of a line it reads nor the number
 of bytes in a raw reply it was waiting for, which need one limit between them, as a file
 read on the viewing machine has none either.
 
