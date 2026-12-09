@@ -410,7 +410,7 @@ export const step = vd.step;
 	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-2);
-	padding-inline: var(--space-2) var(--space-3);
+	padding-inline: var(--space-2);
 	height: var(--diff-hunk-header-height);
 	box-shadow: inset 0 -1px 0 var(--color-border);
 	box-sizing: border-box;

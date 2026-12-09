@@ -38,6 +38,7 @@ let { oncomment, count }: Props = $props();
 					<DiffActionButton
 						action="comment"
 						label="Comment on selected lines"
+						compactHeader={false}
 						keyShortcut="C"
 						onclick={oncomment}
 					/>

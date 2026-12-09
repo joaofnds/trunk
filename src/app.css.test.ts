@@ -227,7 +227,6 @@ describe("tokens.css lengths", () => {
 
 	it.each([
 		{ token: "--bar-h", constant: BAR_HEIGHT },
-		{ token: "--diff-action-bar-h", constant: FIXED_ROW_HEIGHTS.hunkHeader },
 		{ token: "--row-h", constant: ROW_HEIGHT },
 		{ token: "--control-sm-h", constant: CONTROL_SM_HEIGHT },
 	])("gives $token the height its constant assumes", ({ token, constant }) => {
@@ -241,9 +240,10 @@ describe("tokens.css lengths", () => {
 		expect(multiple("--target-min") * UNIT).toBe(24);
 	});
 
-	it("gives the diff pane's file headers that same bar height", () => {
-		expect(FIXED_ROW_HEIGHTS.fileHeader).toBe(BAR_HEIGHT);
-	});
+	it.each(["fileHeader", "hunkHeader"] as const)(
+		"uses the pane bar height for the diff's %s rows",
+		(header) => expect(FIXED_ROW_HEIGHTS[header]).toBe(BAR_HEIGHT),
+	);
 });
 
 /* The six macOS text styles Trunk's sizes cluster on, size over line height

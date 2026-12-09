@@ -22,6 +22,7 @@ interface Props {
 	action: keyof typeof icons;
 	label: string;
 	onclick: (event: MouseEvent) => void;
+	compactHeader?: boolean;
 	keyShortcut?: string;
 	disabled?: boolean;
 	disabledReason?: string;
@@ -31,6 +32,7 @@ let {
 	action,
 	label,
 	onclick,
+	compactHeader = true,
 	keyShortcut,
 	disabled = false,
 	disabledReason,
@@ -44,6 +46,7 @@ const reasonId = $props.id();
 	icon
 	size="base"
 	variant="ghost"
+	{compactHeader}
 	aria-label={label}
 	aria-describedby={explainsDisabled ? reasonId : undefined}
 	aria-keyshortcuts={keyShortcut}

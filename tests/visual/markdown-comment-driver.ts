@@ -36,42 +36,54 @@ export class MarkdownCommentDriver {
 					if (!row) throw new Error("Action group has no header row");
 
 					const rowBox = row.getBoundingClientRect();
-					const actionRow = group.closest(".file-actions") ?? row;
-					const actionRowBox = actionRow.getBoundingClientRect();
-					const groupStyle = getComputedStyle(group);
+					const background = getComputedStyle(group, "::before");
 					const buttons = [...group.querySelectorAll("button")];
 					const boxes = buttons.map((button) => button.getBoundingClientRect());
 					const last = boxes.at(-1);
 					if (!last) throw new Error("Action group has no buttons");
 
+					const close = row.querySelector('[aria-label="Close diff"]');
+					const closeBox = close?.getBoundingClientRect();
+					const nextBoxes = boxes.slice(1);
 					const transparent = "rgba(0, 0, 0, 0)";
 					const sides = ["top", "right", "bottom", "left"];
 					return {
-						flatAtRest: [
-							groupStyle,
-							...buttons.map((button) => getComputedStyle(button)),
-						].every(
-							(style) =>
-								style.backgroundColor === transparent &&
-								sides.every(
-									(side) =>
-										style.getPropertyValue(`border-${side}-width`) === "0px" ||
-										style.getPropertyValue(`border-${side}-color`) ===
-											transparent,
-								) &&
-								style.outlineStyle === "none" &&
-								style.boxShadow === "none",
-						),
-						topInset: Math.min(
-							...boxes.map((box) => box.top - actionRowBox.top),
-						),
+						sharedSurface:
+							background.height === "20px" &&
+							background.backgroundColor !== transparent &&
+							background.opacity !== "0",
+						flatButtons: buttons
+							.map((button) => getComputedStyle(button))
+							.every(
+								(style) =>
+									style.backgroundColor === transparent &&
+									sides.every(
+										(side) =>
+											style.getPropertyValue(`border-${side}-width`) ===
+												"0px" ||
+											style.getPropertyValue(`border-${side}-color`) ===
+												transparent,
+									) &&
+									style.outlineStyle === "none" &&
+									style.boxShadow === "none",
+							),
+						topInset: Math.min(...boxes.map((box) => box.top - rowBox.top)),
 						bottomInset: Math.min(
-							...boxes.map((box) => actionRowBox.bottom - box.bottom),
+							...boxes.map((box) => rowBox.bottom - box.bottom),
 						),
 						endInset: rowBox.right - last.right,
-						gaps: boxes
-							.slice(1)
-							.map((box, index) => box.left - boxes[index].right),
+						gaps: nextBoxes.map((box, index) => box.left - boxes[index].right),
+						gapsAreInactive: nextBoxes.every((box, index) => {
+							const x = (boxes[index].right + box.left) / 2;
+							const y = (box.top + box.bottom) / 2;
+
+							return !document.elementFromPoint(x, y)?.closest("button");
+						}),
+						closeBesideActions:
+							closeBox != null &&
+							closeBox.left - last.right === 12 &&
+							closeBox.top < last.bottom &&
+							closeBox.bottom > last.top,
 						targets: boxes.map(({ width, height }) => ({ width, height })),
 					};
 				},

@@ -238,22 +238,27 @@ check("plain danger label on bg-1", "var(--color-danger)", PANEL, { layers: ["va
 section("Diff action glyphs at rest and under the pointer");
 const inlineDiff = readFileSync(new URL("../../src/components/diff/HunkView.svelte", import.meta.url), "utf8");
 const splitDiff = readFileSync(new URL("../../src/components/diff/SplitView.svelte", import.meta.url), "utf8");
-const actionSurfaces = [
+const diffActionGroup = readFileSync(new URL("../../src/components/diff/DiffActionGroup.svelte", import.meta.url), "utf8");
+const button = readFileSync(new URL("../../src/lib/ui/Button.svelte", import.meta.url), "utf8");
+const actionRows = [
 	["File", PANEL],
 	["inline Hunk", paintOf(inlineDiff, ".hunk-toolbar", "background")],
 	["split Hunk", paintOf(splitDiff, ".split-hunk-header", "background")],
 ];
-for (const [scope, surface] of [...actionSurfaces, ["selected lines", "var(--color-surface-raised)"]]) {
-	check(`${scope} scope label`, "var(--color-text-muted)", surface);
-}
+const actionGroup = paintOf(diffActionGroup, ".header::before", "background");
+const actionHover = paintOf(button, ".compact-header", "--color-hover");
+check("header scope label", "var(--color-text)", actionGroup);
+check("selected lines scope label", "var(--color-text-muted)", "var(--color-surface-raised)");
 for (const [action, tone] of [["Comment", "accent"], ["Discard", "danger"], ["Stage", "success"], ["Unstage", "warning"]]) {
 	const glyph = `var(--color-${tone})`;
-	for (const [scope, surface] of actionSurfaces) {
-		check(`${action} ${scope}`, glyph, surface, { target: 3 });
+	check(`${action} on its group`, glyph, actionGroup, { target: 3 });
+	for (const [scope, surface] of [["group", actionGroup], ...actionRows]) {
+		check(`${action} ${scope} hover`, glyph, surface, { layers: [actionHover], target: 3 });
 		check(`${action} ${scope} pressed`, glyph, surface, { layers: ["var(--color-selected-segment)"], target: 3 });
 	}
-	check(`${action} hover`, glyph, "var(--color-hover)", { target: 3 });
 }
+check("selected lines Comment", "var(--color-accent)", "var(--color-surface-raised)", { target: 3 });
+check("selected lines Comment hover", "var(--color-accent)", "var(--color-hover)", { target: 3 });
 
 section("FileRow status badges on resting rows");
 check("D resting (AAA)", "var(--color-status-deleted)", PANEL, { layers: [t("var(--color-status-deleted)", 6)] });

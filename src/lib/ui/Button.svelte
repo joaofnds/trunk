@@ -24,6 +24,8 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	 *  It still needs an aria-label: the icon gives it no accessible name. */
 	icon?: boolean;
 	variant?: ButtonVariant;
+	/** Fits the focus ring and steps up the hover fill inside a compact header group. */
+	compactHeader?: boolean;
 	/** Inside a ButtonGroup, which draws the one frame around all of its
 	 *  buttons and sets their height; the button keeps only its end corners. */
 	joined?: boolean;
@@ -40,6 +42,7 @@ let {
 	variant = "secondary",
 	size = "md",
 	icon = false,
+	compactHeader = false,
 	joined = false,
 	wrap = false,
 	tooltip,
@@ -55,7 +58,7 @@ const BASE =
 	"relative inline-flex shrink-0 select-none items-center justify-center " +
 	"transition-colors motion-reduce:transition-none " +
 	"disabled:pointer-events-none disabled:text-text-disabled " +
-	"focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent " +
+	"focus-visible:outline-2 focus-visible:outline-accent " +
 	"enabled:aria-pressed:bg-selected-segment enabled:aria-pressed:text-text-strong";
 
 const GREYED = "disabled:bg-muted-bg disabled:border-border";
@@ -133,6 +136,9 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 	{type}
 	class={[
 		BASE,
+		compactHeader
+			? "compact-header focus-visible:outline-offset-0"
+			: "focus-visible:outline-offset-1",
 		joined ? FRAMES.joined : FRAMES.standalone,
 		unavailable
 			? unavailablePaint[variant === "ghost" ? "ghost" : "framed"]
@@ -162,3 +168,9 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 		{@render children?.()}
 	{/if}
 </button>
+
+<style>
+.compact-header {
+	--color-hover: var(--color-selected-row-key);
+}
+</style>

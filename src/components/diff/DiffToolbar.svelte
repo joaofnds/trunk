@@ -278,7 +278,7 @@ const compactBack = $derived(toolbarWidth < 488);
 		{/if}
 		{#if hasFileActions}
 			<div class="file-actions">
-				<DiffActionGroup label="File">
+				<DiffActionGroup label="File" header>
 					{#if commentsOnFile}
 						<DiffActionButton
 							action="comment"
@@ -388,7 +388,6 @@ const compactBack = $derived(toolbarWidth < 488);
 	justify-self: end;
 	display: flex;
 	align-items: center;
-	min-block-size: var(--diff-action-bar-h);
 }
 
 .close {

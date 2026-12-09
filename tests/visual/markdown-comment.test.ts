@@ -78,10 +78,12 @@ describe("comments on rendered Markdown", () => {
 					const layout = await diff.actionGroupLayout(scope);
 
 					expect(layout).toMatchObject({
-						flatAtRest: true,
-						topInset: 6,
-						bottomInset: 6,
+						sharedSurface: true,
+						flatButtons: true,
+						topInset: 2,
+						bottomInset: 2,
 						gaps: [4, 4],
+						gapsAreInactive: true,
 						targets: Array.from({ length: 3 }, () => ({
 							width: 24,
 							height: 24,
@@ -91,6 +93,19 @@ describe("comments on rendered Markdown", () => {
 			);
 		},
 	);
+
+	test("keeps Close beside the File actions on desktop", async (context) => {
+		await harness.readMarkdownDiff(
+			EDITED_GUIDE,
+			FILE,
+			context,
+			async (diff) => {
+				expect((await diff.actionGroupLayout("File")).closeBesideActions).toBe(
+					true,
+				);
+			},
+		);
+	});
 
 	test("keeps the actions clear of the right edge in a narrow split diff", async (context) => {
 		await harness.readMarkdownDiff(
@@ -106,8 +121,8 @@ describe("comments on rendered Markdown", () => {
 				).toBeGreaterThanOrEqual(8);
 				expect(await diff.actionGroupLayout("Hunk")).toMatchObject({
 					endInset: 12,
-					topInset: 6,
-					bottomInset: 6,
+					topInset: 2,
+					bottomInset: 2,
 				});
 			},
 		);

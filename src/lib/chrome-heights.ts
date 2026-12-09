@@ -14,9 +14,6 @@ export const UNIT = 4;
  *  `--bar-h`. */
 export const BAR_HEIGHT = 7 * UNIT;
 
-/** A diff header with room around its action targets. Mirrors `--diff-action-bar-h`. */
-export const DIFF_ACTION_BAR_HEIGHT = 9 * UNIT;
-
 /** A list row: a file, a directory, a branch, a commit. Mirrors `--row-h`. */
 export const ROW_HEIGHT = 7 * UNIT;
 

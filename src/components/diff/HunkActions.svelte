@@ -81,11 +81,13 @@ function scopeLabel(count: number): string {
 {/snippet}
 
 {#if canComment && (!canChange || commentScope !== changeScope)}
-	<DiffActionGroup label={commentScope}> {@render comment()} </DiffActionGroup>
+	<DiffActionGroup label={commentScope} header>
+		{@render comment()}
+	</DiffActionGroup>
 {/if}
 
 {#if canChange}
-	<DiffActionGroup label={changeScope}>
+	<DiffActionGroup label={changeScope} header>
 		{#if canComment && commentScope === changeScope}
 			{@render comment()}
 		{/if}
