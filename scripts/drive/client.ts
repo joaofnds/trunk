@@ -4,13 +4,13 @@
  * socket (src-tauri/src/drive/mod.rs).
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
+import type { EventEmitter } from "node:events";
 import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	openSync,
-	watch,
 	writeFileSync,
 } from "node:fs";
 import { createConnection } from "node:net";
@@ -22,6 +22,9 @@ const SOCKET = "drive.sock";
 /** The instance renames this into place once its socket accepts connections. */
 const LISTENING = "listening";
 const TAB_ID = "drive-tab";
+/** How often the launch looks for the listening file. It looks rather than
+ *  waits for a file event, which a busy fseventsd delivers late or never. */
+const LOOK_EVERY_MS = 100;
 
 /** A request the instance names a failure for, carried back to the caller. */
 export class DriveError extends Error {}
@@ -70,7 +73,7 @@ export async function launch(
 	});
 	child.unref();
 
-	await socketAppears(dir, child, deadlineMs);
+	await listeningIn(dir, child, deadlineMs);
 	return instanceAt(dir);
 }
 
@@ -190,16 +193,23 @@ export async function commitRows(
 	return rows as string[];
 }
 
-function socketAppears(
+/** What the launch waits on of the instance it started. */
+export type Started = EventEmitter & { kill(): boolean };
+
+/** Resolves once the instance started in `dir` says it accepts connections,
+ *  and stops it when it has not said so in `deadlineMs`. */
+export function listeningIn(
 	dir: string,
-	child: ChildProcess,
+	child: Started,
 	deadlineMs: number,
 ): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const watcher = watch(dir);
-		const timer = setTimeout(() => {
+		const deadline = setTimeout(() => {
 			finish(new DriveError(`no socket in ${dir} after ${deadlineMs}ms`));
 		}, deadlineMs);
+		const looking = setInterval(() => {
+			if (existsSync(join(dir, LISTENING))) finish();
+		}, LOOK_EVERY_MS);
 		const exited = (code: number | null) => {
 			finish(
 				new DriveError(`the instance exited with ${code}; see ${dir}/app.log`),
@@ -207,8 +217,8 @@ function socketAppears(
 		};
 
 		function finish(error?: Error) {
-			clearTimeout(timer);
-			watcher.close();
+			clearTimeout(deadline);
+			clearInterval(looking);
 			child.off("exit", exited);
 			child.off("error", finish);
 			if (!error) return resolve();
@@ -219,9 +229,6 @@ function socketAppears(
 
 		child.on("exit", exited);
 		child.on("error", finish);
-		watcher.on("change", (_event, name) => {
-			if (name === LISTENING) finish();
-		});
 		if (existsSync(join(dir, LISTENING))) finish();
 	});
 }
