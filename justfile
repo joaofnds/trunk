@@ -230,7 +230,7 @@ toolchain-parity:
         exit 1
     fi
 
-# Verify every mise-action step pins the same mise version (milliseconds)
+# Verify every mise-action step pins the same mise version and skips the agents-only guides CLI (milliseconds)
 mise-parity:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -245,6 +245,12 @@ mise-parity:
         echo "::error::mise-action steps disagree on the version: $(echo "$versions" | paste -sd' ' -). CI and release must install the same mise. Make them equal."
         exit 1
     fi
+    for f in $(grep -l 'uses: jdx/mise-action' .github/workflows/*.yml); do
+        if ! grep -qE 'install_args:|MISE_DISABLE_TOOLS: npm:modern-web-guidance' "$f"; then
+            echo "::error::$f runs mise-action with neither 'install_args:' nor a top-level 'MISE_DISABLE_TOOLS: npm:modern-web-guidance', so every job in it installs the guides CLI that only agents use. Add the env line the other workflows carry."
+            exit 1
+        fi
+    done
 
 # Verify the dev and drive overlays' windows equal the shipped one plus their own keys (milliseconds)
 dev-conf-parity:
