@@ -3,12 +3,6 @@ bun = "1.4.4"
 just = "1.59.0"
 node = "26.14.0"
 rust = "1.99.1"
-# The web-platform guides agents search through the modern-web-guidance skill
-# (.claude/skills/modern-web-guidance). Pinned so a new release of the guides
-# arrives as a reviewed bump to this line, not on whatever day npm serves it.
-# CI never installs it: each workflow sets MISE_DISABLE_TOOLS, and
-# `just mise-parity` fails a workflow that does not.
-"npm:modern-web-guidance" = "1.0.4"
 # The test runner, pinned here so every machine and CI run the same one. Below
 # 0.9.145 a test could inherit a sibling's capture pipe when the two were spawned
 # at once, and nextest then reported the sibling as LEAK after it had exited.

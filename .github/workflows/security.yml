@@ -20,10 +20,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # The guides CLI in mise.toml serves agents only, so CI never installs it.
-  MISE_DISABLE_TOOLS: npm:modern-web-guidance
-
 jobs:
   cargo-audit:
     name: Cargo Advisories

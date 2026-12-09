@@ -13,8 +13,8 @@ matches. When none matches, search once more with the plain name of the UI
 element, and go on without a guide if that also misses.
 
 ```sh
-mise exec -- modern-web-guidance search "light dismiss dialog"
-mise exec -- modern-web-guidance retrieve "light-dismiss-a-dialog,dialog"
+mise exec -- bun run modern-web-guidance search "light dismiss dialog"
+mise exec -- bun run modern-web-guidance retrieve "light-dismiss-a-dialog,dialog"
 ```
 
 A long retrieve is written to a file under `$TMPDIR` whose path the command
@@ -29,6 +29,10 @@ Trunk renders in WebKit on macOS, where the oldest supported release ships Safar
 current. Apply a guide's fallback for a feature outside the Baseline target in
 `.mwgrc` unless its compatibility data shows support in Safari 16.4 and Chrome.
 
-Leave the CLI's install, uninstall and update commands alone, since they fetch
-the vendor's own skill through npx without a pin. Change a setting by editing
+Run the CLI through `bun run`, which runs the copy `bun install` put in
+`node_modules`, and when it reports `Script not found`, run
+`mise exec -- bun install`. Never use `bunx` or `npx` for it, since where the
+package is missing they install an unpinned copy into a global cache. Leave the
+CLI's install, uninstall and update commands alone, since they fetch the
+vendor's own skill through npx without a pin. Change a setting by editing
 `.mwgrc`, never through the CLI's `set-allow-*` commands.
