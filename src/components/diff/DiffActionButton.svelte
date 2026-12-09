@@ -37,6 +37,7 @@ const reasonId = $props.id();
 <span class="diff-action" class:interactive={!disabled}>
 	<Button
 		icon
+		borderless
 		size="base"
 		variant={appearance.variant}
 		aria-label={label}
@@ -58,6 +59,10 @@ const reasonId = $props.id();
 .diff-action {
 	display: inline-flex;
 	border-radius: var(--radius);
+}
+
+.diff-action:focus-within {
+	z-index: 1;
 }
 
 .diff-action.interactive:hover {

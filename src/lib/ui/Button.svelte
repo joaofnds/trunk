@@ -27,6 +27,8 @@ type Props = Omit<HTMLButtonAttributes, "class" | "style"> & {
 	/** Inside a ButtonGroup, which draws the one frame around all of its
 	 *  buttons and sets their height; the button keeps only its end corners. */
 	joined?: boolean;
+	/** Omits a standalone button's border when an enclosing group draws the frame. */
+	borderless?: boolean;
 	/** Lets a standalone text label wrap and the button grow with it. */
 	wrap?: boolean;
 	/** The visual tooltip from `$lib/tooltip`, under the trigger after its delay. */
@@ -41,6 +43,7 @@ let {
 	size = "md",
 	icon = false,
 	joined = false,
+	borderless = false,
 	wrap = false,
 	tooltip,
 	busy = false,
@@ -65,6 +68,7 @@ const GREYED = "disabled:bg-muted-bg disabled:border-border";
 const FRAMES = {
 	standalone: "rounded border enabled:aria-pressed:border-border-strong",
 	joined: "rounded-none first:rounded-l last:rounded-r",
+	borderless: "rounded border-0",
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -133,7 +137,7 @@ function optionalTooltip(node: HTMLElement, text: string | undefined) {
 	{type}
 	class={[
 		BASE,
-		joined ? FRAMES.joined : FRAMES.standalone,
+		joined ? FRAMES.joined : borderless ? FRAMES.borderless : FRAMES.standalone,
 		unavailable
 			? unavailablePaint[variant === "ghost" ? "ghost" : "framed"]
 			: VARIANTS[variant],

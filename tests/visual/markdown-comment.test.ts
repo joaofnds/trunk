@@ -67,6 +67,30 @@ describe("comments on rendered Markdown", () => {
 
 	afterAll(() => suite.teardown());
 
+	test.for(["File", "Hunk"] as const)(
+		"draws one outline around the compact %s actions",
+		async (scope, context) => {
+			await harness.readMarkdownDiff(
+				EDITED_GUIDE,
+				FILE,
+				context,
+				async (diff) => {
+					const paint = await diff.actionGroupPaint(scope);
+
+					expect(paint).toEqual({
+						neutralFrame: true,
+						gaps: [2, 2],
+						buttons: Array.from({ length: 3 }, () => ({
+							hasFrame: false,
+							width: 24,
+							height: 24,
+						})),
+					});
+				},
+			);
+		},
+	);
+
 	test.for([
 		{ layout: "inline", setLayout: () => {} },
 		{
