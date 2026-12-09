@@ -107,14 +107,14 @@ type Start = Box<dyn FnOnce(&Headless) + Send>;
 /// The commands a session answers, and the application that runs them, which is
 /// built when the first request arrives.
 pub struct Application {
-    commands: &'static [&'static str],
+    commands: &'static [&'static [&'static str]],
     boot: Boot,
     start: Start,
 }
 
 impl Application {
     pub fn new(
-        commands: &'static [&'static str],
+        commands: &'static [&'static [&'static str]],
         boot: impl FnOnce() -> tauri::Result<Headless> + Send + 'static,
     ) -> Self {
         Self {
@@ -132,10 +132,11 @@ impl Application {
         self
     }
 
-    /// Trunk's repository commands, with the services a repository needs beside them.
+    /// Trunk's repository commands and the requests about this machine, with the
+    /// services a repository needs beside them.
     #[must_use]
     pub fn repository() -> Self {
-        Self::new(registry::repository::NAMES, || {
+        Self::new(registry::SERVED, || {
             let backend = crate::backend(
                 headless::builder(),
                 crate::watcher::WatcherState::default(),
@@ -144,7 +145,7 @@ impl Application {
                 crate::updates::ReleaseSource::default(),
             );
 
-            Headless::boot(backend.invoke_handler(crate::commands::registry::repository::handle))
+            Headless::boot(backend.invoke_handler(crate::commands::registry::served))
         })
         .starting(|headless| crate::start_repository_services(headless.app()))
     }
@@ -249,7 +250,7 @@ struct Reader<R> {
     output: Arc<Output>,
     gate: Arc<Gate>,
     failed: Arc<AtomicBool>,
-    commands: &'static [&'static str],
+    commands: &'static [&'static [&'static str]],
 }
 
 type Built = LazyCell<tauri::Result<Headless>, Boot>;
@@ -287,7 +288,9 @@ impl<R: Read> Reader<R> {
 
         match Request::parse(&line) {
             Ok(Request::Beat) => self.output.beat(),
-            Ok(Request::Command { id, name, .. }) if !self.commands.contains(&name.as_str()) => {
+            Ok(Request::Command { id, name, .. })
+                if !self.commands.iter().any(|set| set.contains(&name.as_str())) =>
+            {
                 self.refuse(Some(id), &Refusal::UnknownCommand(&name));
             }
             Ok(Request::Command {

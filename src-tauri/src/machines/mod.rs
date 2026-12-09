@@ -25,7 +25,7 @@ use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
 pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
-use name::Name;
+pub use name::Name;
 pub use reach::Settings;
 
 /// The argument that names the repository a command acts on.

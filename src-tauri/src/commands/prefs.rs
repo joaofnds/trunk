@@ -36,7 +36,7 @@ use tauri::ipc::{Invoke, InvokeBody, InvokeError};
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 
-const PREFS_FILE: &str = "trunk-prefs.json";
+pub(crate) const PREFS_FILE: &str = "trunk-prefs.json";
 const OPEN_TABS: &str = "open_tabs";
 const ACTIVE_TAB_ID: &str = "active_tab_id";
 const TAB_GROUPS: &str = "tab_groups";

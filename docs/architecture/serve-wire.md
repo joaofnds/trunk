@@ -124,7 +124,7 @@ A refusal is not a command error, and a viewer must not show it as one:
 
 | Code | When |
 |------|------|
-| `unknown_command` | The name is not a repository command. Every app command is refused this way. |
+| `unknown_command` | The name is neither a repository command nor a request about the machine. Every app command is refused this way. |
 | `busy` | `maxInFlight` requests are already waiting. A request stops counting when its reply's turn to be written comes, so a reply that waits behind a slow one still counts. |
 | `malformed` | The line is not JSON, or is not one of the three shapes above. It carries the `id` when the line had one. |
 | `oversized` | The line is longer than `maxRequestBytes`. The server discards it as it arrives and never holds it. It carries no `id`. |
@@ -281,8 +281,17 @@ listener before it kills it.
 
 ## Which commands and events
 
-The server answers the repository commands and no other. The two sets are named in
-`src-tauri/src/commands/registry.rs`, and the desktop app is built from both. The
+The server answers the repository commands and the requests about its machine, and no
+other. The three sets are named in `src-tauri/src/commands/registry.rs`: the server is
+built from the first two (`registry::SERVED`), and the desktop app from the repository
+and app sets.
+
+The requests about the machine take no repository. A window sends them before it opens
+any repository there:
+
+| Command | Answers |
+|---------|---------|
+| `recent_repositories` | The paths the recent picker of the Trunk the user runs there lists, in its order, less the `tailnet://` ones it opened on another machine. They are read from the preferences in the released build's data folder (`TRUNK_DATA_DIR` when set), with a parse of its own, so a missing or unreadable file answers an empty list and is left as it is. No folder is checked for existence. | The
 server pushes the repository events named in `src-tauri/src/events.rs` (`repo-changed`,
 `reviews-changed`, `watch-unavailable`) and subscribes to no other, so an app event
 cannot leave it.

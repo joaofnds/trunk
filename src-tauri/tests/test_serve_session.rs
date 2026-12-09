@@ -20,7 +20,7 @@ use trunk_lib::events;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::serve::{Application, Limits, Pace, Session};
 
-const COMMANDS: &[&str] = &["echoes", "held", "panics", "announces"];
+const COMMANDS: &[&[&str]] = &[&["echoes", "held", "panics", "announces"]];
 
 /// What `held` waits on.
 struct Hold(Mutex<Receiver<()>>);

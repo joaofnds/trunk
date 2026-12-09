@@ -23,8 +23,9 @@ use trunk_lib::events;
 use trunk_lib::headless::{self, Answer, Headless};
 use trunk_lib::machines;
 
-const COMMAND_SETS: [(&str, &[&str]); 2] = [
+const COMMAND_SETS: [(&str, &[&str]); 3] = [
     ("repository", registry::repository::NAMES),
+    ("machine", registry::machine::NAMES),
     ("app", registry::app::NAMES),
 ];
 
@@ -279,7 +280,10 @@ fn collect_given_the_invoke(stream: TokenStream, found: &mut Vec<String>) {
 }
 
 /// The registry's own dispatchers take the `Invoke` to hand it to a command.
-const DISPATCHER: (&str, &str) = ("commands/registry.rs", "handle");
+const DISPATCHERS: [(&str, &str); 2] = [
+    ("commands/registry.rs", "handle"),
+    ("commands/registry.rs", "served"),
+];
 
 /// Each function outside the registry's dispatchers that takes the whole `Invoke`, with
 /// the file that declares it.
@@ -291,7 +295,7 @@ fn commands_dispatched_by_hand() -> Vec<(String, String)> {
                 .into_iter()
                 .map(move |name| (file.clone(), name))
         })
-        .filter(|(file, name)| (file.as_str(), name.as_str()) != DISPATCHER)
+        .filter(|(file, name)| !DISPATCHERS.contains(&(file.as_str(), name.as_str())))
         .collect()
 }
 
@@ -493,9 +497,10 @@ fn collect_given(function: &str, stream: TokenStream, found: &mut Vec<String>) {
 }
 
 /// The handlers `commands/registry.rs` offers, as a call inside the crate writes them.
-const REGISTRY_HANDLERS: [&str; 2] = [
+const REGISTRY_HANDLERS: [&str; 3] = [
     "commands::registry::handle",
     "commands::registry::repository::handle",
+    "commands::registry::served",
 ];
 
 /// The answer an application built from the repository set alone gives `command`.
@@ -503,6 +508,16 @@ fn repository_application_answer(command: &str, arguments: Value) -> Answer {
     let builder = headless::builder()
         .manage(ActivityState::default())
         .invoke_handler(registry::repository::handle);
+    let host = Headless::boot(builder).expect("boot the application on the mock runtime");
+
+    calls::answer(host.caller(), command, arguments)
+}
+
+/// The answer an application built as a server builds it gives `command`.
+fn served_application_answer(command: &str, arguments: Value) -> Answer {
+    let builder = headless::builder()
+        .manage(ActivityState::default())
+        .invoke_handler(registry::served);
     let host = Headless::boot(builder).expect("boot the application on the mock runtime");
 
     calls::answer(host.caller(), command, arguments)
@@ -569,7 +584,7 @@ fn every_command_is_in_exactly_one_set() {
 
     assert!(
         misplaced.is_empty(),
-        "each command must be named in exactly one of registry::repository and registry::app: {misplaced:#?}"
+        "each command must be named in exactly one of registry::repository, registry::machine and registry::app: {misplaced:#?}"
     );
 }
 
@@ -587,7 +602,7 @@ fn every_command_dispatched_by_hand_is_in_exactly_one_set() {
 
     assert!(
         misplaced.is_empty(),
-        "each function that takes the whole Invoke must be named in exactly one of registry::repository and registry::app: {misplaced:#?}"
+        "each function that takes the whole Invoke must be named in exactly one of registry::repository, registry::machine and registry::app: {misplaced:#?}"
     );
 }
 
@@ -740,6 +755,23 @@ fn an_application_built_from_the_repository_set_answers_a_repository_command() {
         repository_application_answer("enclosing_repository", json!({ "path": folder.path() }));
 
     assert_eq!(answer.err(), None);
+}
+
+#[test]
+fn a_server_answers_the_repository_set_and_the_machine_set_and_nothing_else() {
+    let answered: Vec<&str> = registry::app::NAMES
+        .iter()
+        .copied()
+        .filter(|name| served_application_answer(name, json!({})).err() != Some(not_found(name)))
+        .collect();
+    let folder = tempfile::tempdir().unwrap();
+
+    let repository =
+        served_application_answer("enclosing_repository", json!({ "path": folder.path() }));
+    let machine = served_application_answer("recent_repositories", json!({}));
+
+    assert_eq!(answered, Vec::<&str>::new());
+    assert_eq!((repository.err(), machine.err()), (None, None));
 }
 
 #[test]

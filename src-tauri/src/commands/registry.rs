@@ -209,6 +209,26 @@ command_set! {
 }
 
 command_set! {
+    /// Requests about the machine a server runs on, which take no repository. A window
+    /// on another machine sends them before it opens any repository there.
+    machine:
+    commands::machine::recent_repositories,
+}
+
+/// The sets a server answers, and nothing else.
+pub const SERVED: &[&[&str]] = &[repository::NAMES, machine::NAMES];
+
+/// Answer a command of a set a server answers. Any other name is rejected as not
+/// found.
+pub fn served<R: Runtime>(invoke: Invoke<R>) -> bool {
+    if machine::NAMES.contains(&invoke.message.command()) {
+        return machine::handle(invoke);
+    }
+
+    repository::handle(invoke)
+}
+
+command_set! {
     /// Commands that act on the application and its window: updates, preferences, the
     /// performance log, rendering that reads no repository, its connections to other
     /// machines, and sharing this one.

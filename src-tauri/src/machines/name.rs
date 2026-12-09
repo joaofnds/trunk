@@ -12,6 +12,7 @@ pub struct Name<'a> {
 
 impl<'a> Name<'a> {
     /// The name `text` is. `None` for anything else, which is a path on this machine.
+    #[must_use]
     pub fn parse(text: &'a str) -> Option<Self> {
         let rest = text.strip_prefix(SCHEME)?;
         let path_starts = rest.find('/').filter(|at| *at > 0)?;
