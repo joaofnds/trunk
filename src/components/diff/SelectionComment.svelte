@@ -5,10 +5,11 @@ import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 export interface SelectionCommentPlace {
 	hunkKey: string;
 	lineIndex: number;
+	count: number;
 }
 
-/** The space a diff keeps after its last line so the action shows whole there:
- *  a small control's height holds the half of it that hangs below the line. */
+/** The space a diff keeps after its last line for the part of the button that
+ *  hangs below it. */
 export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
 </script>
 
@@ -17,35 +18,26 @@ export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
 // edge of the selection's last line. It holds no width in the line, so the
 // line's code wraps and measures as it would without it, and it stays inside
 // the viewport's right edge while a wide line pans.
-import Keycap from "../../lib/ui/Keycap.svelte";
-import Popover from "../../lib/ui/Popover.svelte";
-import DiffActionButton from "./DiffActionButton.svelte";
-import DiffActionGroup from "./DiffActionGroup.svelte";
+import MessageSquareText from "@lucide/svelte/icons/message-square-text";
+import Button from "../../lib/ui/Button.svelte";
 
 interface Props {
 	oncomment: () => void;
 	count: number;
+	safeEnd?: boolean;
 }
 
-let { oncomment, count }: Props = $props();
+let { oncomment, count, safeEnd = false }: Props = $props();
 </script>
 
-<div class="selection-comment-track">
-	<div class="selection-comment">
-		<Popover variant="bar">
-			<div class="flex px-1">
-				<DiffActionGroup label={`${count} ${count === 1 ? "line" : "lines"}`}>
-					<DiffActionButton
-						action="comment"
-						label="Comment on selected lines"
-						compactHeader={false}
-						keyShortcut="C"
-						onclick={oncomment}
-					/>
-					<Keycap>C</Keycap>
-				</DiffActionGroup>
-			</div>
-		</Popover>
+<div class="selection-comment-track" class:safe-end={safeEnd}>
+	<div class="selection-comment rounded bg-surface-raised">
+		<Button size="md" aria-keyshortcuts="C" onclick={oncomment}>
+			<span class="inline-flex items-center gap-2 font-medium text-text-strong">
+				<MessageSquareText size={14} class="text-accent" aria-hidden="true" />
+				Comment on {count} {count === 1 ? "line" : "lines"}
+			</span>
+		</Button>
 	</div>
 </div>
 
@@ -73,5 +65,19 @@ let { oncomment, count }: Props = $props();
 	font-family: var(--font-sans);
 	white-space: nowrap;
 	user-select: none;
+}
+
+/* The old side of a split diff can run out of room on the leading edge.
+   Keep the whole button reachable by aligning it to the start in that case. */
+.safe-end {
+	position: static;
+	display: flex;
+	justify-content: safe flex-end;
+	width: 100%;
+}
+.safe-end .selection-comment {
+	position: static;
+	flex: none;
+	align-self: flex-end;
 }
 </style>

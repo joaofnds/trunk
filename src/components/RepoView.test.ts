@@ -2831,7 +2831,7 @@ describe("RepoView", () => {
 				await fireEvent.mouseDown(grip);
 				await fireEvent.mouseUp(window);
 				expect(
-					screen.getByRole("button", { name: "Comment on selected lines" }),
+					screen.getByRole("button", { name: "Comment on 1 line" }),
 				).toBeTruthy();
 				const before = reads;
 
@@ -2840,7 +2840,7 @@ describe("RepoView", () => {
 				await vi.waitFor(() => expect(reads).toBeGreaterThan(before));
 				for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 				expect(
-					screen.getByRole("button", { name: "Comment on selected lines" }),
+					screen.getByRole("button", { name: "Comment on 1 line" }),
 				).toBeTruthy();
 			});
 

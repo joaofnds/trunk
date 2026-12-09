@@ -129,11 +129,11 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 }
 
 function commentAction(): HTMLElement {
-	return screen.getByRole("button", { name: "Comment on selected lines" });
+	return screen.getByRole("button", { name: /^Comment on \d+ lines?$/ });
 }
 
 function queryCommentAction(): HTMLElement | null {
-	return screen.queryByRole("button", { name: "Comment on selected lines" });
+	return screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ });
 }
 
 function selectedRows(): Element[] {
@@ -204,7 +204,7 @@ describe("FullFileView", () => {
 		await fireEvent.click(gutterGrip("added one"));
 		await tick();
 
-		expect(commentAction()).toBeTruthy();
+		expect(commentAction()).toHaveAccessibleName("Comment on 1 line");
 		expect(selectedRows()).toHaveLength(1);
 	});
 
@@ -265,14 +265,9 @@ describe("FullFileView", () => {
 		await fireEvent.click(gutterGrip("added three"), { shiftKey: true });
 		await tick();
 
-		const affordance = commentAction();
-		const scope = within(
-			screen.getByRole("group", { name: "3 lines actions" }),
-		);
-		expect(scope.getByText("3 lines")).toBeVisible();
-		expect(
-			scope.getByRole("button", { name: "Comment on selected lines" }),
-		).toBe(affordance);
+		const affordance = screen.getByRole("button", {
+			name: "Comment on 3 lines",
+		});
 		await fireEvent.click(affordance);
 
 		expect(oncommentfullfile).toHaveBeenCalledTimes(1);

@@ -49,7 +49,6 @@ const FINDER_INPUT = '[aria-label="Find a tracked file to comment on"]';
 const FINDER_LIST = '[aria-label="Tracked files"]';
 const FINDER_ROW = `${FINDER_LIST} [role="option"]`;
 const SELECTABLE_LINE = "[data-gutter-grip]";
-const FULL_FILE_COMMENT = '[aria-label="Comment on selected lines"]';
 const JUMP_TO_CODE = `[aria-label="Jump to code"], ${SCOPE} button`;
 const DIFF_PATH = '[data-testid="diff-path"]';
 const REPLY_TEXT = 'textarea[aria-label="Reply"]';
@@ -210,21 +209,22 @@ export class ReviewDriver {
 
 	/** Presses the Comment affordance the line selection arms. */
 	async commentOnSelection(): Promise<void> {
-		const button = await waitFor("the full-file Comment affordance", () =>
-			enabled(FULL_FILE_COMMENT),
-		);
+		const button = await waitFor("the full-file Comment affordance", () => {
+			const action = selectionCommentButton();
+			return action?.disabled === false ? action : null;
+		});
 
 		button.click();
 	}
 
 	/** Whether the current full-file line selection has armed its Comment action. */
 	canCommentOnSelection(): boolean {
-		return enabled(FULL_FILE_COMMENT) !== null;
+		return selectionCommentButton()?.disabled === false;
 	}
 
 	/** Whether the full-file Comment action is visible, including when disabled. */
 	showsCommentOnSelection(): boolean {
-		return visibleElement(FULL_FILE_COMMENT) !== null;
+		return selectionCommentButton() !== null;
 	}
 
 	/** Types into the open composer. */
@@ -826,6 +826,15 @@ function visible(element: HTMLElement): boolean {
 
 function visibleElement<T extends HTMLElement>(selector: string): T | null {
 	return [...document.querySelectorAll<T>(selector)].find(visible) ?? null;
+}
+
+function selectionCommentButton(): HTMLButtonElement | null {
+	return (
+		[...document.querySelectorAll("button")].find(
+			(button) =>
+				/^Comment on \d+ lines?$/.test(collapse(button)) && visible(button),
+		) ?? null
+	);
 }
 
 function textIn(card: HTMLElement, selector: string): string {

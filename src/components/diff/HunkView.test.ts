@@ -578,18 +578,17 @@ describe("HunkView selection comment", () => {
 		};
 	}
 
-	it("shows the selection scope beside the last selected line", () => {
+	it("names the comment action with the selected line count at the end of the range", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([0, 1]),
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1 },
+				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1, count: 2 },
 			}),
 		});
 
 		const row = within(rowOf("added one"));
-		expect(row.getByText("2 lines")).toBeVisible();
 		expect(
-			row.getByRole("button", { name: "Comment on selected lines" }),
+			row.getByRole("button", { name: "Comment on 2 lines" }),
 		).toBeVisible();
 	});
 
@@ -598,13 +597,13 @@ describe("HunkView selection comment", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([1]),
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1 },
+				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1, count: 1 },
 				oncommentselection,
 			}),
 		});
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Comment on selected lines" }),
+			screen.getByRole("button", { name: "Comment on 1 line" }),
 		);
 
 		expect(oncommentselection).toHaveBeenCalledTimes(1);
@@ -614,7 +613,7 @@ describe("HunkView selection comment", () => {
 		render(HunkView, { props: defaultProps(selecting([1])) });
 
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 

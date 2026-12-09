@@ -387,12 +387,13 @@ function originClass(origin: string): string {
 			{:else}
 				<div class="split-cell split-phantom"></div>
 			{/if}
-			{#if heldOn}
+			{#if heldOn && selectionComment}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
 					<SelectionComment
-						count={selectedCount}
+						count={selectionComment.count}
+						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
 					/>
 				</div>
@@ -542,7 +543,7 @@ function originClass(origin: string): string {
 }
 .split-action-old {
 	right: 50%;
-	padding-right: var(--space-4);
+	padding-inline: var(--space-4);
 }
 .split-window {
 	flex: 1;

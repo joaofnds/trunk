@@ -280,9 +280,9 @@ export const step = vd.step;
 					showInvisibles,
 					activeMatch?.row === index ? activeMatch : null,
 				)}</span
-			>{#if holdsAction}
+			>{#if holdsAction && selectionComment}
 				<SelectionComment
-					count={selectedCount}
+					count={selectionComment.count}
 					oncomment={oncommentselection}
 				/>
 			{/if}</div

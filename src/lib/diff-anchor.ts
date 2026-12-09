@@ -82,6 +82,13 @@ export function hunkSelectableIndices(hunk: DiffHunk): Set<number> {
 	return indices;
 }
 
+export function sourceLineRange(side: Side, lines: DiffLine[]) {
+	const numbers = lines
+		.map((line) => (side === "New" ? line.new_lineno : line.old_lineno))
+		.filter((number): number is number => number !== null);
+	return { start_line: Math.min(...numbers), end_line: Math.max(...numbers) };
+}
+
 /**
  * Build the source-coordinate anchor and diff-format excerpt for a selection
  * of line indices within `file.hunks[hunkIdx]`.
@@ -98,12 +105,6 @@ export function buildDiffAnchor(
 
 	const side = resolveSide(file.status, selected);
 
-	const lineNumbers = selected
-		.map((l) => (side === "New" ? l.new_lineno : l.old_lineno))
-		.filter((n): n is number => n !== null);
-	const start_line = Math.min(...lineNumbers);
-	const end_line = Math.max(...lineNumbers);
-
 	const spanStart = selectedIndices[0];
 	const spanEnd = selectedIndices[selectedIndices.length - 1];
 	const cachedExcerpt = hunkLines
@@ -116,8 +117,7 @@ export function buildDiffAnchor(
 		file_path: file.path,
 		source: "Diff",
 		side,
-		start_line,
-		end_line,
+		...sourceLineRange(side, selected),
 	};
 
 	return { anchor, cachedExcerpt };

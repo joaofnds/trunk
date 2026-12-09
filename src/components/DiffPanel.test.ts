@@ -2882,7 +2882,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await tick();
 
 		const commentBtn = screen.getByRole("button", {
-			name: "Comment on selected lines",
+			name: /^Comment on \d+ lines?$/,
 		}) as HTMLButtonElement;
 		expect(commentBtn.disabled).toBe(false);
 	});
@@ -3054,7 +3054,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await flushPrefs();
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Comment on selected lines" }),
+			screen.getByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		);
 		await fireEvent.input(await screen.findByRole("textbox"), {
 			target: { value: "keep me" },
@@ -3090,7 +3090,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	function selectionComment(): HTMLElement {
-		return screen.getByRole("button", { name: "Comment on selected lines" });
+		return screen.getByRole("button", { name: /^Comment on \d+ lines?$/ });
 	}
 
 	function rowOf(text: string): HTMLElement {
@@ -3125,6 +3125,24 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		expect(await screen.findByText("Comments on lines 2-3")).toBeTruthy();
 	});
 
+	it("names only the new-side line when a comment covers a replacement", async () => {
+		renderPanel();
+		await flushPrefs();
+		await selectLines("const x = 1;", "const x = 2;");
+
+		expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
+	});
+
+	it("counts the lines between separately picked endpoints", async () => {
+		renderPanel();
+		await flushPrefs();
+
+		await fireEvent.keyDown(gutterOf("const x = 2;"), { key: "Enter" });
+		await fireEvent.keyDown(gutterOf("export { x };"), { key: "Enter" });
+
+		expect(selectionComment()).toHaveAccessibleName("Comment on 3 lines");
+	});
+
 	it("puts the selection's action on its last line", async () => {
 		renderPanel();
 		await flushPrefs();
@@ -3145,7 +3163,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 
 		expect(handled).toBe(true);
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
@@ -3187,7 +3205,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await flushPrefs();
 
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
@@ -3198,7 +3216,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
@@ -3211,7 +3229,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await screen.findByRole("textbox");
 
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
@@ -3231,7 +3249,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await selectLines("const x = 2;", "const y = 3;");
 
 		expect(
-			screen.queryByRole("button", { name: "Comment on selected lines" }),
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 		).toBeNull();
 	});
 
@@ -3448,7 +3466,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			await selectLines("import { foo } from 'bar';", "const x = 1;");
 
 			expect(
-				screen.queryByRole("button", { name: "Comment on selected lines" }),
+				screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
 			).toBeNull();
 		});
 

@@ -16,6 +16,7 @@ import {
 	buildDiffAnchor,
 	hunkSelectableIndices,
 	resolveSide,
+	sourceLineRange,
 } from "../lib/diff-anchor.js";
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
@@ -597,16 +598,17 @@ const selectionComment = $derived.by(() => {
 	const hunk = selectedHunk();
 	if (!hunk) return null;
 	const indices = [...selectedLineIndices];
-	if (
-		indices.length === 0 ||
-		!takesRangeComment(
-			hunk.status,
-			indices.map((i) => hunk.lines[i]),
-		)
-	)
-		return null;
+	if (indices.length === 0) return null;
 
-	return { ...hunk, lineIndex: Math.max(...indices) };
+	const lines = indices.map((i) => hunk.lines[i]);
+	if (!takesRangeComment(hunk.status, lines)) return null;
+
+	const range = sourceLineRange(resolveSide(hunk.status, lines), lines);
+	return {
+		...hunk,
+		lineIndex: Math.max(...indices),
+		count: range.end_line - range.start_line + 1,
+	};
 });
 
 function commentOnSelection() {
@@ -1445,6 +1447,7 @@ function extendDrag(e: MouseEvent) {
 		selectionComment={selectionComment && {
 			hunkKey: `${selectionComment.path}-${selectionComment.hunkIdx}`,
 			lineIndex: selectionComment.lineIndex,
+			count: selectionComment.count,
 		}}
 		oncommentselection={commentOnSelection}
 		{commitOid}

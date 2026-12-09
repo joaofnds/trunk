@@ -20,7 +20,7 @@
  * All functions are pure: no IPC, no mutation of inputs, no Svelte.
  */
 
-import { lineText } from "./diff-anchor.js";
+import { lineText, sourceLineRange } from "./diff-anchor.js";
 import type { Anchor, DiffLine, FileDiff } from "./types.js";
 
 export interface FullFileAnchorResult {
@@ -74,10 +74,6 @@ export function buildFullFileAnchor(
 		.map((i) => allLines[i])
 		.filter((l): l is DiffLine => l.new_lineno !== null);
 
-	const lineNumbers = survivors.map((l) => l.new_lineno as number);
-	const start_line = Math.min(...lineNumbers);
-	const end_line = Math.max(...lineNumbers);
-
 	const cachedExcerpt = buildExcerpt(survivors);
 
 	const anchor: Anchor = {
@@ -85,8 +81,7 @@ export function buildFullFileAnchor(
 		file_path: file.path,
 		source: "FullFile",
 		side: "New",
-		start_line,
-		end_line,
+		...sourceLineRange("New", survivors),
 	};
 
 	return { anchor, cachedExcerpt };

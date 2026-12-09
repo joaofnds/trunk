@@ -644,15 +644,14 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([0, 3]),
 				selectedCount: 2,
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3 },
+				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3, count: 2 },
 			}),
 		});
 
 		const row = cellsOf("added one")[0].closest<HTMLElement>(".split-row");
 		assert(row);
-		expect(within(row).getByText("2 lines")).toBeVisible();
 		expect(
-			within(row).getByRole("button", { name: "Comment on selected lines" }),
+			within(row).getByRole("button", { name: "Comment on 2 lines" }),
 		).toBeVisible();
 	});
 
@@ -663,13 +662,13 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([3]),
 				selectedCount: 1,
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3 },
+				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3, count: 1 },
 				oncommentselection,
 			}),
 		});
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Comment on selected lines" }),
+			screen.getByRole("button", { name: "Comment on 1 line" }),
 		);
 
 		expect(oncommentselection).toHaveBeenCalledTimes(1);

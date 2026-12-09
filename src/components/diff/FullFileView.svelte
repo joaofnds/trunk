@@ -9,7 +9,6 @@ import {
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
 import { gripLabel, lineBackground } from "../../lib/diff-utils.js";
-import { fileSelectableIndices } from "../../lib/full-file-anchor.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -105,15 +104,15 @@ const selectedIndices = $derived(computeSpan(anchorIndex, focusIndex));
 const selectedFile = $derived(
 	fileDiffs.find((file) => file.path === selectedPath),
 );
-const selectableIndices = $derived(
-	selectedFile ? fileSelectableIndices(selectedFile) : null,
+const selectedFileLines = $derived(
+	selectedFile?.hunks.flatMap((hunk) => hunk.lines),
 );
 const commentCount = $derived.by(() => {
-	let count = 0;
-	for (const index of selectedIndices) {
-		if (selectableIndices?.has(index)) count++;
-	}
-	return count;
+	if (anchorIndex === null || focusIndex === null) return 0;
+
+	const anchor = selectedFileLines?.[anchorIndex]?.new_lineno;
+	const focus = selectedFileLines?.[focusIndex]?.new_lineno;
+	return anchor == null || focus == null ? 0 : Math.abs(focus - anchor) + 1;
 });
 
 const model = $derived(
@@ -165,7 +164,7 @@ function inSelection(path: string, index: number): boolean {
 // The line the selection's Comment action sits on, its last, once the press
 // that made it is released and while no composer is open.
 const actionIndex = $derived(
-	commentable && composer === null && !pressHeld && selectedIndices.size > 0
+	commentable && composer === null && !pressHeld && commentCount > 0
 		? Math.max(...selectedIndices)
 		: null,
 );
