@@ -286,7 +286,7 @@ async fn dial(
     let (address, roots) = (format!("{name}:{SERVE_PORT}"), Vec::new());
     let tcp = TcpStream::connect(address).await.map_err(|failure| {
         if failure.kind() == io::ErrorKind::ConnectionRefused {
-            needing_a_change("Trunk is not sharing there")
+            needing_a_change_as("Trunk is not sharing there", Unreached::NotSharing)
         } else {
             could_not_be_reached()
         }
@@ -362,11 +362,22 @@ fn refused(failure: &tungstenite::Error) -> io::Error {
         403 => {
             needing_a_change("it lets in only devices signed in to Tailscale with its own login")
         }
-        502 => needing_a_change("Trunk's background service there stopped"),
-        429 => needing_a_change(
-            "Trunk there serves as many windows as it can at once, so close one of them",
+        502 => needing_a_change_as(
+            "Trunk's background service there stopped",
+            Unreached::NotServing,
         ),
-        503 => passing("Tailscale there did not say who may come in, or Trunk there is stopping"),
+        429 => needing_a_change_as(
+            "Trunk there serves as many windows as it can at once, so close one of them",
+            Unreached::Full,
+        ),
+        503 => passing_as(
+            "Tailscale there did not say who may come in, or Trunk there is stopping",
+            Unreached::Busy,
+        ),
+        404 => passing_as(
+            "it answered 404 where Trunk was expected",
+            Unreached::BrokenSharing,
+        ),
         status => passing(&format!("it answered {status} where Trunk was expected")),
     }
 }
@@ -382,10 +393,51 @@ pub fn needs_a_change(failure: &io::Error) -> bool {
     inner.is::<NeedsAChange>()
 }
 
+/// What kept a machine from being reached, as the window tells one case from another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Unreached {
+    /// Nothing listens where Serve would, so Trunk there is not sharing.
+    NotSharing,
+    /// The try was given up before the machine answered: asleep, or a firewall
+    /// drops the connection.
+    NoAnswer,
+    /// It runs another version of Trunk than this one.
+    OtherVersion,
+    /// It serves as many windows as it can.
+    Full,
+    /// It cannot take a connection right now.
+    Busy,
+    /// Sharing is set up there, but nothing listens behind it.
+    NotServing,
+    /// Its listener cannot read what admits a window, so sharing there needs turning
+    /// off and on again.
+    BrokenSharing,
+    /// Any other reason, which its words say.
+    Other,
+}
+
+/// What kept a machine from being reached in `failure`.
+#[must_use]
+pub fn unreached(failure: &io::Error) -> Unreached {
+    if failure.kind() == io::ErrorKind::TimedOut {
+        return Unreached::NoAnswer;
+    }
+    let inner = failure.get_ref();
+    if let Some(NeedsAChange(_, reason)) = inner.and_then(|inner| inner.downcast_ref()) {
+        return *reason;
+    }
+    if let Some(Passing(_, reason)) = inner.and_then(|inner| inner.downcast_ref()) {
+        return *reason;
+    }
+
+    Unreached::Other
+}
+
 /// A failure to reach a machine, in words a user is shown, that a later try alone
 /// does not mend.
 #[derive(Debug)]
-struct NeedsAChange(String);
+struct NeedsAChange(String, Unreached);
 
 impl std::fmt::Display for NeedsAChange {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -394,6 +446,19 @@ impl std::fmt::Display for NeedsAChange {
 }
 
 impl std::error::Error for NeedsAChange {}
+
+/// A failure to reach a machine, in words a user is shown, that a later try may
+/// mend, for a reason the window tells apart.
+#[derive(Debug)]
+struct Passing(String, Unreached);
+
+impl std::fmt::Display for Passing {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Passing {}
 
 /// A failure to reach a machine that a later try may mend.
 fn could_not_be_reached() -> io::Error {
@@ -406,10 +471,25 @@ fn passing(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::NotConnected, why)
 }
 
+/// A failure to reach a machine for `reason`, in words a user is shown, that a later
+/// try may mend.
+fn passing_as(why: &str, reason: Unreached) -> io::Error {
+    io::Error::new(io::ErrorKind::NotConnected, Passing(why.into(), reason))
+}
+
 /// A failure to reach a machine, in words a user is shown, that a later try alone
 /// does not mend.
 pub(super) fn needing_a_change(why: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::NotConnected, NeedsAChange(why.into()))
+    needing_a_change_as(why, Unreached::Other)
+}
+
+/// A failure to reach a machine for `reason`, in words a user is shown, that a later
+/// try alone does not mend.
+pub(super) fn needing_a_change_as(why: &str, reason: Unreached) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::NotConnected,
+        NeedsAChange(why.into(), reason),
+    )
 }
 
 /// What the Trunk there wrote, as a stream: the bytes of each message in turn, then
@@ -627,6 +707,47 @@ mod tests {
         a_machine_that_answers_as_trunk_does_not_may_be_reached_by_trying_again: 404 => false;
     }
 
+    macro_rules! answered_as {
+        ($($name:ident: $status:expr => $reason:expr;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let response = tungstenite::http::Response::builder()
+                        .status($status)
+                        .body(None)
+                        .unwrap();
+
+                    let failure = refused(&tungstenite::Error::Http(Box::new(response)));
+
+                    assert_eq!(unreached(&failure), $reason);
+                }
+            )*
+        };
+    }
+
+    answered_as! {
+        a_machine_serving_as_many_windows_as_it_can_is_full: 429 => Unreached::Full;
+        a_machine_with_nothing_behind_its_serve_mapping_is_not_serving: 502 => Unreached::NotServing;
+        a_machine_that_cannot_take_a_connection_now_is_busy: 503 => Unreached::Busy;
+        a_machine_whose_listener_has_no_secret_has_broken_sharing: 404 => Unreached::BrokenSharing;
+        a_machine_that_lets_only_its_owner_in_is_unreached_otherwise: 403 => Unreached::Other;
+        a_machine_answering_as_nothing_trunk_says_is_unreached_otherwise: 418 => Unreached::Other;
+    }
+
+    #[test]
+    fn a_machine_whose_connection_fails_before_it_answers_is_unreached_otherwise() {
+        let failure = refused(&tungstenite::Error::ConnectionClosed);
+
+        assert_eq!(unreached(&failure), Unreached::Other);
+    }
+
+    #[test]
+    fn a_try_given_up_before_the_machine_answered_had_no_answer() {
+        let failure = io::Error::new(io::ErrorKind::TimedOut, "it did not answer in time");
+
+        assert_eq!(unreached(&failure), Unreached::NoAnswer);
+    }
+
     /// A Tailscale client that prints `status`, in a folder that lasts as long as
     /// the first value does.
     fn tailscale_printing(status: &serde_json::Value) -> (tempfile::TempDir, std::path::PathBuf) {
@@ -783,6 +904,7 @@ mod tests {
 
         assert_eq!(failure.to_string(), "Trunk is not sharing there");
         assert!(needs_a_change(&failure));
+        assert_eq!(unreached(&failure), Unreached::NotSharing);
     }
 
     #[test]

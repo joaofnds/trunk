@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use trunk_git::error::TrunkError;
 
-use super::reach::{Carrier, needing_a_change};
+use super::reach::{Carrier, Unreached, needing_a_change_as};
 use super::{Answer, Deadline, GiveUp, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::markup;
 use crate::serve::wire;
@@ -294,12 +294,18 @@ fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result
     let theirs = semver::Version::parse(&hello.trunk).map_err(|_| not_understood())?;
 
     match theirs.cmp(ours) {
-        std::cmp::Ordering::Less => Err(needing_a_change(&format!(
-            "it runs Trunk {theirs}, older than this Mac's {ours}, so open Trunk there to update it"
-        ))),
-        std::cmp::Ordering::Greater => Err(needing_a_change(&format!(
-            "it runs Trunk {theirs}, newer than this Mac's {ours}, so update Trunk on this Mac"
-        ))),
+        std::cmp::Ordering::Less => Err(needing_a_change_as(
+            &format!(
+                "it runs Trunk {theirs}, older than this Mac's {ours}, so open Trunk there to update it"
+            ),
+            Unreached::OtherVersion,
+        )),
+        std::cmp::Ordering::Greater => Err(needing_a_change_as(
+            &format!(
+                "it runs Trunk {theirs}, newer than this Mac's {ours}, so update Trunk on this Mac"
+            ),
+            Unreached::OtherVersion,
+        )),
         std::cmp::Ordering::Equal => Ok(Duration::from_millis(hello.beat_ms.get())),
     }
 }
@@ -640,6 +646,10 @@ mod tests {
             "it runs Trunk 0.79.1, older than this Mac's 0.79.2, so open Trunk there to update it"
         );
         assert!(super::super::reach::needs_a_change(&refusal));
+        assert_eq!(
+            super::super::reach::unreached(&refusal),
+            super::super::reach::Unreached::OtherVersion
+        );
     }
 
     #[test]
@@ -651,6 +661,10 @@ mod tests {
             "it runs Trunk 0.80.0, newer than this Mac's 0.79.2, so update Trunk on this Mac"
         );
         assert!(super::super::reach::needs_a_change(&refusal));
+        assert_eq!(
+            super::super::reach::unreached(&refusal),
+            super::super::reach::Unreached::OtherVersion
+        );
     }
 
     #[test]

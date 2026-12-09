@@ -24,7 +24,9 @@ use serde_json::{Value, json};
 use tauri::ipc::InvokeBody;
 use tempfile::TempDir;
 use trunk_git::error::TrunkError;
-use trunk_lib::machines::{Answer, AssetRequest, Machines, Notice, Request, Settings};
+use trunk_lib::machines::{
+    Answer, AssetRequest, Machines, Notice, Refused, Request, Settings, Unreached,
+};
 
 use deadlines::Deadlines;
 
@@ -233,6 +235,29 @@ impl Delta {
         });
 
         answers
+    }
+
+    /// What the machine answers when asked `command` about itself.
+    fn ask(&self, command: &str) -> Result<Answer, Refused> {
+        let connecting = one_connection_at_a_time();
+        let (answered, answers) = mpsc::channel();
+        let asked = self.machines.ask(
+            "delta",
+            command,
+            serde_json::Map::new(),
+            self.telling(),
+            move |answer| {
+                let _ = answered.send(answer);
+            },
+        );
+        let answer = asked.map(|()| {
+            answers
+                .recv_timeout(DEADLINE)
+                .expect("the question is answered")
+        });
+        drop(connecting);
+
+        answer
     }
 
     /// Sends `command` for the repository at `path` on the machine, which is silent,
@@ -522,11 +547,11 @@ fn said(sent: &Value) -> String {
         return format!("asset {url}");
     }
 
-    let command = format!(
-        "{} {}",
-        sent["cmd"].as_str().unwrap(),
-        sent["args"]["path"].as_str().unwrap()
-    );
+    let command = sent["cmd"].as_str().unwrap();
+    let Some(path) = sent["args"]["path"].as_str() else {
+        return command.into();
+    };
+    let command = format!("{command} {path}");
     let Some(hidden) = sent["args"]["visibility"]["hiddenRefs"].as_array() else {
         return command;
     };
@@ -1461,4 +1486,49 @@ fn the_grace_of_a_try_that_is_over_tells_the_window_nothing_of_the_try_made_afte
     delta.grace_for_its_first_try_passes();
 
     assert_eq!(delta.told(), [] as [Value; 0]);
+}
+
+#[test]
+fn a_question_about_a_machine_is_asked_on_its_connection_and_opens_no_repository() {
+    let delta = Delta::reachable();
+
+    let asked = delta.ask("recent_repositories");
+    let answered = delta.answer("get_status", "/repository");
+
+    assert_eq!((asked, answered), (Ok(Ok(Value::Null)), Ok(Value::Null)));
+    assert_eq!(
+        delta.heard(),
+        ["connected", "recent_repositories", "get_status /repository"]
+    );
+}
+
+#[test]
+fn a_question_for_a_machine_that_cannot_be_reached_is_refused_with_why() {
+    let delta = Delta::reachable();
+    delta.stops_answering();
+
+    let asked = delta.ask("recent_repositories");
+
+    assert_eq!(
+        asked,
+        Err(Refused::Unreached {
+            reason: Unreached::Other,
+            why: NEVER_ANSWERED.into(),
+        })
+    );
+}
+
+#[test]
+fn a_question_for_a_machine_that_is_lost_is_refused_as_lost_and_tries_nothing() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.stops_answering();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+    let _ = delta.told_once(1);
+    let tried = delta.heard().len();
+
+    let asked = delta.ask("recent_repositories");
+
+    assert_eq!(asked, Err(Refused::Lost));
+    assert_eq!(delta.heard().len(), tried);
 }

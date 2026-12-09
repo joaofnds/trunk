@@ -11,6 +11,7 @@ mod deadline;
 mod macs;
 mod name;
 mod reach;
+mod recent;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Deref;
@@ -28,7 +29,8 @@ use connection::{Connection, Reported, rejection};
 pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
 pub use macs::Macs;
 pub use name::Name;
-pub use reach::Settings;
+pub use reach::{Settings, Unreached};
+pub use recent::{Recent, Repository};
 
 /// The argument that names the repository a command acts on.
 const PATH: &str = "path";
@@ -218,6 +220,36 @@ impl AssetRequest {
     }
 }
 
+/// Why a request was not sent to its machine.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// This Trunk has no Tailscale client, so it reaches no machine.
+    Unavailable,
+    /// The window was told the machine is not connected, and only a reconnect tries
+    /// it again.
+    Lost,
+    /// It could not be reached, for `reason`, which `why` says in words a user is
+    /// shown.
+    Unreached { reason: Unreached, why: String },
+}
+
+impl Refused {
+    /// What a command is rejected with for this, for `machine`.
+    fn rejection(self, machine: &str) -> Value {
+        match self {
+            Self::Unavailable => rejection(
+                "machines_unavailable",
+                "Tailscale is not installed on this machine, so Trunk reaches no other machine.",
+            ),
+            Self::Lost => not_connected(machine),
+            Self::Unreached { why, .. } => rejection(
+                "machine_unreachable",
+                &format!("Could not connect to {machine}: {why}"),
+            ),
+        }
+    }
+}
+
 /// The machines this Trunk has reached, each with one connection.
 pub struct Machines {
     shared: Arc<Shared>,
@@ -366,6 +398,46 @@ impl Machines {
                 tries: AtomicU64::new(0),
             }),
         }
+    }
+
+    /// Send `command` with `arguments` to `machine`, a question about the machine
+    /// itself, which acts on no repository, and hand `answered` what comes back. It
+    /// connects as `send` does, and the connection it makes keeps no repository open.
+    ///
+    /// # Errors
+    ///
+    /// Returns why it was not sent: this Trunk reaches no machine, the window was
+    /// told the machine is not connected, or it could not be reached.
+    ///
+    /// # Panics
+    ///
+    /// Panics when a lock on the connections is poisoned.
+    pub fn ask(
+        &self,
+        machine: &str,
+        command: &str,
+        arguments: Map<String, Value>,
+        tell: impl Fn(Notice) + Send + Sync + 'static,
+        answered: impl FnOnce(Answer) + Send + 'static,
+    ) -> Result<(), Refused> {
+        let tell = Tell::new(tell);
+        let mut reached = self.shared.once_no_try_keeps_a_request(machine);
+        let connection;
+        (reached, connection) = self.shared.connection_of(reached, machine, &tell);
+        let connection = match connection {
+            Ok(connection) => {
+                with_a_connection(&mut reached, machine).unused = false;
+                drop(reached);
+                connection
+            }
+            Err(refused) => {
+                drop(reached);
+                return Err(refused);
+            }
+        };
+
+        connection.send(command, arguments, Box::new(answered));
+        Ok(())
     }
 
     /// The Tailscale client these machines are reached through, `None` when there is
@@ -609,21 +681,30 @@ impl Shared {
     /// nothing is known of it that the next request needs.
     fn connected<'a>(
         self: &'a Arc<Self>,
-        mut reached: Locked<'a>,
+        reached: Locked<'a>,
         machine: &str,
         tell: &Tell,
     ) -> (Locked<'a>, Result<Arc<Connection>, Value>) {
+        let (reached, made) = self.connection_of(reached, machine, tell);
+
+        (reached, made.map_err(|refused| refused.rejection(machine)))
+    }
+
+    /// What `connected` is, with why no connection could be had as the window tells
+    /// one case from another.
+    fn connection_of<'a>(
+        self: &'a Arc<Self>,
+        mut reached: Locked<'a>,
+        machine: &str,
+        tell: &Tell,
+    ) -> (Locked<'a>, Result<Arc<Connection>, Refused>) {
         let Some(settings) = &self.settings else {
-            let unavailable = rejection(
-                "machines_unavailable",
-                "Tailscale is not installed on this machine, so Trunk reaches no other machine.",
-            );
-            return (reached, Err(unavailable));
+            return (reached, Err(Refused::Unavailable));
         };
 
         let known = reached.entry(machine.to_owned()).or_default();
         if known.lost {
-            return (reached, Err(not_connected(machine)));
+            return (reached, Err(Refused::Lost));
         }
 
         if let Some(connection) = known.connection() {
@@ -636,11 +717,9 @@ impl Shared {
 
         let made;
         (reached, made) = self.attempt(reached, settings, machine, tell);
-        let made = made.map_err(|unreachable| {
-            rejection(
-                "machine_unreachable",
-                &format!("Could not connect to {machine}: {unreachable}"),
-            )
+        let made = made.map_err(|unreachable| Refused::Unreached {
+            reason: reach::unreached(&unreachable),
+            why: unreachable.to_string(),
         });
         if made.is_err() {
             reached.remove(machine);
@@ -661,7 +740,7 @@ impl Shared {
         settings: &Settings,
         machine: &str,
         tell: &Tell,
-    ) -> (Locked<'a>, Result<Arc<Connection>, Value>) {
+    ) -> (Locked<'a>, Result<Arc<Connection>, Refused>) {
         let trying = self.begins_a_try(&mut reached, machine);
         drop(reached);
         let (shared, settings, told) = (Arc::clone(self), settings.clone(), tell.clone());
@@ -674,7 +753,7 @@ impl Shared {
         let made = reached
             .get(machine)
             .and_then(Reached::connection)
-            .ok_or_else(|| not_connected(machine));
+            .ok_or(Refused::Lost);
 
         (reached, made)
     }
@@ -1084,6 +1163,46 @@ pub async fn list_macs<R: Runtime>(
     Ok(Macs::of(status))
 }
 
+/// The repositories `machine` lists as recent, each named as the window opens it, or
+/// why it lists none. It connects as a repository there would, and opens none.
+///
+/// It runs on the blocking pool, since it waits for the connection.
+///
+/// # Errors
+///
+/// Returns why when the question could not be run to its end.
+#[tauri::command]
+pub async fn machine_recent_repositories<R: Runtime>(
+    activity: crate::activity::Activity,
+    app: AppHandle<R>,
+    machine: String,
+) -> Result<Recent, String> {
+    activity
+        .spawn_blocking(move || {
+            let (answered, answer) = mpsc::channel();
+            let asked = app.state::<Machines>().ask(
+                &machine,
+                "recent_repositories",
+                Map::new(),
+                telling(&app),
+                move |answer| {
+                    let _ = answered.send(answer);
+                },
+            );
+            match asked {
+                Err(refused) => Recent::refused(refused),
+                Ok(()) => answer.recv().map_or_else(
+                    |_| Recent::Failed {
+                        why: "the connection ended before it answered".into(),
+                    },
+                    |answer| Recent::answered(&machine, answer),
+                ),
+            }
+        })
+        .await
+        .map_err(|_| "Asking the machine stopped unexpectedly".into())
+}
+
 /// Try once more to connect to `machine`, which the window was told is not connected.
 ///
 /// The window hears how that went as `machine-connection-changed`. It runs on the
@@ -1460,5 +1579,17 @@ mod tests {
                 "Tailscale is not installed on this machine, so Trunk reaches no other machine."
             ))
         );
+    }
+
+    #[test]
+    fn a_question_on_a_machine_without_tailscale_is_refused_as_unavailable() {
+        let machines = Machines::new(
+            Settings::from_environment(|_| None, |_| false),
+            Deadline::told_by(drop),
+        );
+
+        let asked = machines.ask("delta", "recent_repositories", Map::new(), |_| {}, |_| {});
+
+        assert_eq!(asked, Err(Refused::Unavailable));
     }
 }
