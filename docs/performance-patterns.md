@@ -260,3 +260,35 @@ state the component edits in place.
 **Review check:** for a `$state` holding backend data, ask whether anything mutates it in
 place. If nothing does, it is raw. The component test "hands on the rows the backend
 sent, not copies of them" in `CommitGraph.test.ts` pins the commit list.
+
+## Where a warm `just check` spends its time, and levers refuted (2026-12-09)
+
+Measured on an M5 Pro with 18 cores, the tree built, each recipe timed in `check`'s
+order. Other sessions were running at the same time, and load climbed from 3 to 19 during the run:
+
+| Recipe | Wall |
+|---|---|
+| cargo-test | 21 s warm, 37 s when another session's build had left 57 crates to recompile |
+| visual | 22 s |
+| vitest | 17 s |
+| app-test | 16 s |
+| clippy, then clippy-shipped | 11 s, then 4 s |
+| biome, svelte-check, fmt | 7 s, 3 s, 1 s |
+| the parity, contrast, sweep and hygiene recipes | under 1 s together |
+
+The check took 121 s in all. Refuted, so these aren't tried again:
+
+- **The first-exec scan is back.** Not so: a freshly built binary ran in 8 ms on both its
+  first and second run, so the Developer Tools exemption above still holds.
+- **cargo-test is held up by a few slow tests.** Not so: the tests sum to 324 s, which is
+  18 s over 18 cores, and the slowest single test takes 7 s. The recipe is
+  throughput-bound, so only many tests each getting faster moves it.
+- **The recipes rebuild one another's dependencies.** Not so: after clippy,
+  clippy-shipped, the target sweep, or visual's build, a test build compiled nothing.
+- **The visual suite's setup is slow because it builds its fixture repositories.** Not so: the
+  four graph cases, 4,900 files, build in 0.9 to 1.0 s at load 9, so caching them buys
+  under a second. 91% of the suite is its captures.
+- **Run the DOM-free unit tests under node instead of jsdom.** 81 of the 257 files pass
+  under node with no setup file: 1.2 s alone against 2.8 to 3.3 s under jsdom. Inside
+  the full suite, which runs files in parallel, that is at most a few seconds of 17 s,
+  and it would split the config into two projects and keep a list of files. Not adopted.
