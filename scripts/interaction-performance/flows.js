@@ -80,7 +80,7 @@
   const options = { contextLines: 3, ignoreWhitespace: false, showFullFile: false };
   const paths = kind => all(`[data-testid="staging-${kind}-section"] [data-testid="staging-file"]`)
     .map(filePath).sort();
-  const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify([...expected].sort());
+  const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected.toSorted());
   const statusReady = expected => all('[data-testid="staging-staged-section"]').length === 1 &&
     all('[data-testid="staging-unstaged-section"]').length === 1 &&
     same(paths("staged"), expected.staged) && same(paths("unstaged"), expected.unstaged);

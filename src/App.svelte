@@ -454,7 +454,7 @@ let tabs = $state<TabInfo[]>([]);
 // Keeping it fixed when the strip reorders spares each view the move that would
 // drop its scroll offsets and the focus inside it.
 const tabViews = $derived(
-	[...tabs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+	tabs.toSorted((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
 );
 let tabGroups = $state.raw<readonly TabGroup[]>([]);
 let closedGroups = $state.raw<readonly ClosedGroup<TabInfo>[]>([]);

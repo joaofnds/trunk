@@ -33,7 +33,7 @@ const TYPE_ORDER: Record<string, number> = {
  * (LocalBranch > Tag > Stash > RemoteBranch).
  */
 export function sortRefs(refs: RefLabel[]): RefLabel[] {
-	return [...refs].sort((a, b) => {
+	return refs.toSorted((a, b) => {
 		// HEAD always first
 		if (a.is_head && !b.is_head) return -1;
 		if (!a.is_head && b.is_head) return 1;

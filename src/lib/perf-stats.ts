@@ -18,7 +18,7 @@ export function summarize(samples: readonly number[]): Summary {
 		throw new Error("cannot summarize: no samples");
 	}
 
-	const sorted = [...samples].sort((a, b) => a - b);
+	const sorted = samples.toSorted((a, b) => a - b);
 	const total = sorted.reduce((sum, value) => sum + value, 0);
 
 	return {

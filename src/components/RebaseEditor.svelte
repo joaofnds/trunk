@@ -81,7 +81,7 @@ let {
 
 function toRebaseCommits(source: RebaseTodoItem[]): RebaseCommit[] {
 	// Reverse: backend sends oldest-first (for git), but we display newest-first (like the graph)
-	return [...source].reverse().map((c) => ({
+	return source.toReversed().map((c) => ({
 		oid: c.oid,
 		shortOid: c.short_oid,
 		summary: c.summary,
@@ -196,7 +196,7 @@ let columnVisibility = $state<RebaseColumnVisibility>({
 
 // Validate in git order (oldest-first = reversed display), remap indices back to display order
 let validationErrors = $derived.by(() => {
-	const gitOrder = [...items].reverse();
+	const gitOrder = items.toReversed();
 	const errors = validateRebasePlan(gitOrder);
 	const lastIdx = items.length - 1;
 	return errors.map((e) => ({ ...e, index: lastIdx - e.index }));
@@ -615,7 +615,7 @@ async function handleStartRebase() {
 	if (!canStart || starting) return;
 
 	// Reverse back to oldest-first for git's rebase todo
-	const reversed = [...items].reverse();
+	const reversed = items.toReversed();
 	starting = true;
 	try {
 		await onstart(
