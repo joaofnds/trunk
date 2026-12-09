@@ -150,6 +150,73 @@ export class AppDriver {
 		await pressButton("Open Repository");
 	}
 
+	/** Has the Trunk on the other machines list `paths` as its recent
+	 *  repositories. */
+	listRecentOnOtherMachines(paths: string[]): void {
+		this.host.listRecentOnOtherMachines(paths);
+	}
+
+	/** Opens the recent picker the way the user does, with Cmd+R. */
+	async openRecentPicker(): Promise<void> {
+		await this.settled();
+		window.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "r", metaKey: true }),
+		);
+
+		await waitFor("the recent picker", () =>
+			document.querySelector("dialog[open]"),
+		);
+	}
+
+	/** What each option the recent picker lists reads, its words joined by
+	 *  single spaces. */
+	pickerOptions(): string[] {
+		return [
+			...document.querySelectorAll<HTMLElement>('dialog[open] [role="option"]'),
+		].map((option) => option.textContent?.trim().split(/\s+/).join(" ") ?? "");
+	}
+
+	/** Chooses the recent picker's option that starts with `words`, once the
+	 *  picker lists it. */
+	async chooseInPicker(words: string): Promise<void> {
+		const option = await this.elapseUntil(
+			`the option ${words}`,
+			() =>
+				[
+					...document.querySelectorAll<HTMLElement>(
+						'dialog[open] [role="option"]',
+					),
+				].find((shown) =>
+					shown.textContent?.trim().split(/\s+/).join(" ").startsWith(words),
+				) ?? null,
+		);
+
+		option.click();
+	}
+
+	/** Goes into `machine` in the recent picker, once the picker says it
+	 *  shares, and returns once the picker lists what is recent there. */
+	async enterMachineInPicker(machine: string): Promise<void> {
+		await this.chooseInPicker(`${machine} Sharing`);
+
+		await waitFor(`the recent picker in ${machine}`, () =>
+			document.querySelector(
+				`dialog[open] input[aria-label="Search ${machine}"]`,
+			),
+		);
+	}
+
+	/** The name of each tab in the tab bar, in order, as assistive tech reads
+	 *  it: a tab on another machine is named for the machine too. */
+	tabNames(): string[] {
+		return [...document.querySelectorAll<HTMLElement>('[role="tab"]')].map(
+			(tab) =>
+				tab.getAttribute("aria-label") ??
+				tab.textContent?.trim().split(/\s+/).join(" ") ??
+				"",
+		);
+	}
+
 	/** Adds a tab with no repository in it, beside the ones open, and shows it. */
 	async newTab(): Promise<void> {
 		const add = await waitFor("the New tab button", () =>

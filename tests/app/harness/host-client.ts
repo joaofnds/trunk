@@ -1,5 +1,11 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import {
+	appendFileSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -248,6 +254,22 @@ export class HostClient {
 	 */
 	cli(args: string[], onOutput?: (chunk: string) => void): Promise<string> {
 		return this.trunk(args, { env: hostEnvironment(this.home) }, onOutput);
+	}
+
+	/** Has the Trunk on the other machines list `paths` as its recent
+	 *  repositories, as the preferences it keeps there say. */
+	listRecentOnOtherMachines(paths: string[]): void {
+		const store = String(otherMachineEnvironment(this.home).TRUNK_DATA_DIR);
+		mkdirSync(store, { recursive: true });
+		writeFileSync(
+			join(store, "trunk-prefs.json"),
+			JSON.stringify({
+				recent_repos: paths.map((path) => ({
+					name: path.split("/").at(-1),
+					path,
+				})),
+			}),
+		);
 	}
 
 	/**

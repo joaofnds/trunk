@@ -412,7 +412,8 @@ export class Tailnet {
 	}
 
 	/** Writes how `machine` stands on the tailnet, signed in as `signedIn` is, with
-	 *  every other machine signed in as the owner, and returns where. */
+	 *  every other machine a Mac signed in as the owner and online, MagicDNS on
+	 *  and HTTPS certificates allowed, and returns where. */
 	private status(machine: string, signedIn: ReachedAs): string {
 		const path = join(this.directory, `${machine}.json`);
 		const login = LOGINS[signedIn];
@@ -422,7 +423,12 @@ export class Tailnet {
 		const peers = Object.fromEntries(
 			OTHER_MACHINES.filter((other) => other !== machine).map((other) => [
 				`nodekey:${other}`,
-				{ UserID: USER_IDS["the owner"], DNSName: `${other}.${SUFFIX}.` },
+				{
+					UserID: USER_IDS["the owner"],
+					DNSName: `${other}.${SUFFIX}.`,
+					OS: "macOS",
+					Online: true,
+				},
 			]),
 		);
 		writeFileSync(
@@ -433,11 +439,12 @@ export class Tailnet {
 					UserID: USER_IDS[signedIn],
 					DNSName: `${machine}.${SUFFIX}.`,
 					TailscaleIPs: [addressOf(machine)],
+					CapMap: { https: null },
 					...tags,
 				},
 				User: user,
 				Peer: peers,
-				CurrentTailnet: { MagicDNSSuffix: SUFFIX },
+				CurrentTailnet: { MagicDNSSuffix: SUFFIX, MagicDNSEnabled: true },
 			}),
 		);
 

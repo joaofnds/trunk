@@ -1,0 +1,38 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { AppDriver } from "./drivers/index.js";
+import type { RepoSpec } from "./harness/host-client.js";
+import { setup, teardown } from "./harness/index.js";
+
+const ONE_COMMIT: RepoSpec = {
+	steps: [
+		{ step: "file", path: "a.txt", content: "a" },
+		{ step: "commit", message: "First" },
+	],
+};
+
+/** The commits of the repository a tab named `tab` shows, once it shows
+ *  them. */
+function commitsShownIn(app: AppDriver, tab: string): Promise<string[]> {
+	return app.elapseUntil(`the commits of ${tab}`, () => {
+		const rows = app.repo.commitRows();
+		return app.tabNames().includes(tab) && rows.length > 0 ? rows : null;
+	});
+}
+
+describe("the recent picker with the user's other Macs", () => {
+	afterEach(teardown);
+
+	it("opens a repository delta lists as recent in a tab, once delta is chosen", async () => {
+		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
+		const folder = app.repo.path.split("/").at(-1) ?? "";
+		app.listRecentOnOtherMachines([app.repo.path]);
+		await app.openRecentPicker();
+
+		await app.enterMachineInPicker("delta");
+		await app.chooseInPicker(folder);
+
+		await expect(commitsShownIn(app, `${folder} on delta`)).resolves.toEqual([
+			"First",
+		]);
+	});
+});
