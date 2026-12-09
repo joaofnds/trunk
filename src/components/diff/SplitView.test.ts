@@ -223,23 +223,23 @@ describe("SplitView", () => {
 	it("paints each hunk action in the tone its meaning carries", () => {
 		render(SplitView, { props: defaultProps() });
 
-		expect(screen.getByRole("button", { name: "Comment Hunk" })).toHaveClass(
-			"bg-accent-bg",
-		);
-		expect(screen.getByRole("button", { name: "Discard Hunk" })).toHaveClass(
-			"bg-danger-bg",
-		);
-		expect(screen.getByRole("button", { name: "Stage Hunk" })).toHaveClass(
-			"bg-success-bg",
-		);
+		expect(
+			screen.getByRole("button", { name: "Comment Hunk" }).querySelector("svg"),
+		).toHaveClass("text-accent");
+		expect(
+			screen.getByRole("button", { name: "Discard Hunk" }).querySelector("svg"),
+		).toHaveClass("text-danger");
+		expect(
+			screen.getByRole("button", { name: "Stage Hunk" }).querySelector("svg"),
+		).toHaveClass("text-success");
 	});
 
 	it("paints the unstage action in the warning tone", () => {
 		render(SplitView, { props: defaultProps({ diffKind: "staged" }) });
 
-		expect(screen.getByRole("button", { name: "Unstage Hunk" })).toHaveClass(
-			"bg-warning-bg",
-		);
+		expect(
+			screen.getByRole("button", { name: "Unstage Hunk" }).querySelector("svg"),
+		).toHaveClass("text-warning");
 	});
 
 	it("offers whole-hunk and selected-line comment actions while review threads are hidden", async () => {
@@ -624,12 +624,12 @@ describe("SplitView selection comment", () => {
 	it("leaves room under the last line for the action to hang into", () => {
 		const { container } = render(SplitView, { props: defaultProps() });
 
-		// The 28px hunk header and three 18px rows, the second removed line
+		// The hunk header and three 18px rows, the second removed line
 		// sharing none, then the space.
 		expect(
 			container.querySelector<HTMLElement>(".exact-virtual-content")?.style
 				.height,
-		).toBe(`${82 + CONTROL_SM_HEIGHT}px`);
+		).toBe(`${FIXED_ROW_HEIGHTS.hunkHeader + 3 * 18 + CONTROL_SM_HEIGHT}px`);
 	});
 
 	function cellsOf(text: string): HTMLElement[] {

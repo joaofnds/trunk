@@ -6,6 +6,7 @@ import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
+import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import {
 	disablePerf,
@@ -161,23 +162,23 @@ describe("HunkView", () => {
 	it("paints each hunk action in the tone its meaning carries", () => {
 		render(HunkView, { props: defaultProps() });
 
-		expect(screen.getByRole("button", { name: "Comment Hunk" })).toHaveClass(
-			"bg-accent-bg",
-		);
-		expect(screen.getByRole("button", { name: "Discard Hunk" })).toHaveClass(
-			"bg-danger-bg",
-		);
-		expect(screen.getByRole("button", { name: "Stage Hunk" })).toHaveClass(
-			"bg-success-bg",
-		);
+		expect(
+			screen.getByRole("button", { name: "Comment Hunk" }).querySelector("svg"),
+		).toHaveClass("text-accent");
+		expect(
+			screen.getByRole("button", { name: "Discard Hunk" }).querySelector("svg"),
+		).toHaveClass("text-danger");
+		expect(
+			screen.getByRole("button", { name: "Stage Hunk" }).querySelector("svg"),
+		).toHaveClass("text-success");
 	});
 
 	it("paints the unstage action in the warning tone", () => {
 		render(HunkView, { props: defaultProps({ diffKind: "staged" }) });
 
-		expect(screen.getByRole("button", { name: "Unstage Hunk" })).toHaveClass(
-			"bg-warning-bg",
-		);
+		expect(
+			screen.getByRole("button", { name: "Unstage Hunk" }).querySelector("svg"),
+		).toHaveClass("text-warning");
 	});
 
 	// Staging takes the hunk out of the list, so the next hunk's button moves under
@@ -558,11 +559,11 @@ describe("HunkView selection comment", () => {
 	it("leaves room under the last line for the action to hang into", () => {
 		const { container } = render(HunkView, { props: defaultProps() });
 
-		// The 28px hunk header and two 18px lines, then the space.
+		// The hunk header and two 18px lines, then the space.
 		expect(
 			container.querySelector<HTMLElement>(".exact-virtual-content")?.style
 				.height,
-		).toBe(`${64 + CONTROL_SM_HEIGHT}px`);
+		).toBe(`${FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18 + CONTROL_SM_HEIGHT}px`);
 	});
 
 	function rowOf(text: string): HTMLElement {

@@ -232,9 +232,28 @@ check("context + tws", "var(--color-trailing-ws-fg)", PANEL, { layers: ["var(--c
 check("selected del + tws", "var(--color-trailing-ws-fg)", PANEL, { layers: ["var(--diff-del-hi)", "var(--color-trailing-ws-bg)"] });
 
 section("Danger buttons (--err 0.72 -> 0.76 lifts --color-danger): AAA on tinted chrome");
-check("Discard (hunk-header info tint + danger-bg)", "var(--color-danger)", "color-mix(in oklch, var(--info) 6%, var(--bg-2))", { layers: ["var(--color-danger-bg)"] });
 check("Abort (banner info tint + danger-bg)", "var(--color-danger)", PANEL, { layers: ["var(--color-banner-info-bg)", "var(--color-danger-bg)"] });
 check("plain danger label on bg-1", "var(--color-danger)", PANEL, { layers: ["var(--color-danger-bg)"] });
+
+section("Diff action glyphs at rest and under the pointer");
+const inlineDiff = readFileSync(new URL("../../src/components/diff/HunkView.svelte", import.meta.url), "utf8");
+const splitDiff = readFileSync(new URL("../../src/components/diff/SplitView.svelte", import.meta.url), "utf8");
+const actionSurfaces = [
+	["File", PANEL],
+	["inline Hunk", paintOf(inlineDiff, ".hunk-toolbar", "background")],
+	["split Hunk", paintOf(splitDiff, ".split-hunk-header", "background")],
+];
+for (const [scope, surface] of [...actionSurfaces, ["selected lines", "var(--color-surface-raised)"]]) {
+	check(`${scope} scope label`, "var(--color-text-muted)", surface);
+}
+for (const [action, tone] of [["Comment", "accent"], ["Discard", "danger"], ["Stage", "success"], ["Unstage", "warning"]]) {
+	const glyph = `var(--color-${tone})`;
+	for (const [scope, surface] of actionSurfaces) {
+		check(`${action} ${scope}`, glyph, surface, { target: 3 });
+		check(`${action} ${scope} pressed`, glyph, surface, { layers: ["var(--color-selected-segment)"], target: 3 });
+	}
+	check(`${action} hover`, glyph, "var(--color-hover)", { target: 3 });
+}
 
 section("FileRow status badges on resting rows");
 check("D resting (AAA)", "var(--color-status-deleted)", PANEL, { layers: [t("var(--color-status-deleted)", 6)] });

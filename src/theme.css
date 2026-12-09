@@ -14,6 +14,7 @@
 	/* ── Chrome heights, so markup writes h-row and never h-(--row-h) ── */
 	--spacing-row: var(--row-h);
 	--spacing-bar: var(--bar-h);
+	--spacing-diff-action-bar: var(--diff-action-bar-h);
 	--spacing-topbar: var(--topbar-h);
 	--spacing-banded-lg: var(--banded-lg-h);
 	--spacing-target: var(--target-min);

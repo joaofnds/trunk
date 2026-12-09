@@ -25,42 +25,54 @@ export class MarkdownCommentDriver {
 		return this.page.getByRole("button", { name, exact: true });
 	}
 
-	actionGroupPaint(scope: "File" | "Hunk") {
+	actionGroupLayout(scope: "File" | "Hunk") {
 		return this.page
 			.getByRole("group", { name: `${scope} actions`, exact: true })
 			.evaluate(
 				(group) => {
+					const row = group.closest(
+						".toolbar, .hunk-toolbar, .split-hunk-header",
+					);
+					if (!row) throw new Error("Action group has no header row");
+
+					const rowBox = row.getBoundingClientRect();
+					const actionRow = group.closest(".file-actions") ?? row;
+					const actionRowBox = actionRow.getBoundingClientRect();
 					const groupStyle = getComputedStyle(group);
 					const buttons = [...group.querySelectorAll("button")];
 					const boxes = buttons.map((button) => button.getBoundingClientRect());
+					const last = boxes.at(-1);
+					if (!last) throw new Error("Action group has no buttons");
+
+					const transparent = "rgba(0, 0, 0, 0)";
 					const sides = ["top", "right", "bottom", "left"];
-					const neutral = groupStyle.getPropertyValue("--color-border").trim();
 					return {
-						neutralFrame: sides.every(
-							(side) =>
-								groupStyle.getPropertyValue(`border-${side}-width`) === "1px" &&
-								groupStyle.getPropertyValue(`border-${side}-color`) === neutral,
+						flatAtRest: [
+							groupStyle,
+							...buttons.map((button) => getComputedStyle(button)),
+						].every(
+							(style) =>
+								style.backgroundColor === transparent &&
+								sides.every(
+									(side) =>
+										style.getPropertyValue(`border-${side}-width`) === "0px" ||
+										style.getPropertyValue(`border-${side}-color`) ===
+											transparent,
+								) &&
+								style.outlineStyle === "none" &&
+								style.boxShadow === "none",
 						),
+						topInset: Math.min(
+							...boxes.map((box) => box.top - actionRowBox.top),
+						),
+						bottomInset: Math.min(
+							...boxes.map((box) => actionRowBox.bottom - box.bottom),
+						),
+						endInset: rowBox.right - last.right,
 						gaps: boxes
 							.slice(1)
 							.map((box, index) => box.left - boxes[index].right),
-						buttons: buttons.map((button, index) => {
-							const style = getComputedStyle(button);
-							const border = sides.some(
-								(side) =>
-									style.getPropertyValue(`border-${side}-width`) !== "0px" &&
-									style.getPropertyValue(`border-${side}-color`) !==
-										"rgba(0, 0, 0, 0)",
-							);
-							return {
-								hasFrame:
-									border ||
-									style.outlineStyle !== "none" ||
-									style.boxShadow !== "none",
-								width: boxes[index].width,
-								height: boxes[index].height,
-							};
-						}),
+						targets: boxes.map(({ width, height }) => ({ width, height })),
 					};
 				},
 				undefined,
@@ -72,6 +84,18 @@ export class MarkdownCommentDriver {
 		await this.page
 			.getByTitle("Side-by-side view")
 			.click({ signal: this.signal });
+	}
+
+	async narrowDiffPane(width: number): Promise<void> {
+		await this.page.locator(".toolbar-container").evaluate(
+			(toolbar, width) => {
+				const pane = toolbar.parentElement;
+				if (!pane) throw new Error("Toolbar has no diff pane");
+				pane.style.width = `${width}px`;
+			},
+			width,
+			{ signal: this.signal },
+		);
 	}
 
 	async resize(width: number, height: number): Promise<void> {

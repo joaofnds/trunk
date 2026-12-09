@@ -68,20 +68,21 @@ describe("comments on rendered Markdown", () => {
 	afterAll(() => suite.teardown());
 
 	test.for(["File", "Hunk"] as const)(
-		"draws one outline around the compact %s actions",
+		"leaves room around the %s actions",
 		async (scope, context) => {
 			await harness.readMarkdownDiff(
 				EDITED_GUIDE,
 				FILE,
 				context,
 				async (diff) => {
-					const paint = await diff.actionGroupPaint(scope);
+					const layout = await diff.actionGroupLayout(scope);
 
-					expect(paint).toEqual({
-						neutralFrame: true,
-						gaps: [2, 2],
-						buttons: Array.from({ length: 3 }, () => ({
-							hasFrame: false,
+					expect(layout).toMatchObject({
+						flatAtRest: true,
+						topInset: 6,
+						bottomInset: 6,
+						gaps: [4, 4],
+						targets: Array.from({ length: 3 }, () => ({
 							width: 24,
 							height: 24,
 						})),
@@ -90,6 +91,27 @@ describe("comments on rendered Markdown", () => {
 			);
 		},
 	);
+
+	test("keeps the actions clear of the right edge in a narrow split diff", async (context) => {
+		await harness.readMarkdownDiff(
+			EDITED_GUIDE,
+			FILE,
+			context,
+			async (diff) => {
+				await diff.showSplit();
+				await diff.narrowDiffPane(320);
+
+				expect(
+					(await diff.actionGroupLayout("File")).endInset,
+				).toBeGreaterThanOrEqual(8);
+				expect(await diff.actionGroupLayout("Hunk")).toMatchObject({
+					endInset: 12,
+					topInset: 6,
+					bottomInset: 6,
+				});
+			},
+		);
+	});
 
 	test.for([
 		{ layout: "inline", setLayout: () => {} },

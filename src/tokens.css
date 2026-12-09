@@ -17,6 +17,7 @@
 	/* ── Chrome heights ── */
 	--row-h: calc(7 * var(--u));
 	--bar-h: calc(7 * var(--u));
+	--diff-action-bar-h: calc(9 * var(--u));
 	--topbar-h: calc(11 * var(--u));
 
 	/* A rule paints inside its own box, so a surface that draws one is a pixel

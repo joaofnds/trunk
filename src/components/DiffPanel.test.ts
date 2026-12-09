@@ -21,6 +21,7 @@ import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import { FIXED_ROW_HEIGHTS } from "../lib/diff-rows.js";
 import {
 	pairLines,
 	splitInvisibles,
@@ -4694,9 +4695,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 // ---- Hunk navigation over a virtualized view ----
 
 describe("DiffPanel hunk navigation", () => {
-	// Rows in hunk mode, with their offsets: header(28) alpha(18) beta(18)
-	// header(28) gamma(18) delta(18) epsilon(18) — so the second hunk's header
-	// starts at 64 and its lines at 92, 110 and 128.
+	// Each hunk has a fixed-height header, then one 18px row per line.
 	const navDiff: FileDiff = {
 		path: "src/main.ts",
 		old_path: null,
@@ -4765,6 +4764,8 @@ describe("DiffPanel hunk navigation", () => {
 		],
 	};
 
+	const secondHunkTop = FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18;
+
 	function renderNav(viewComments: Thread[] = [], keysActive = true) {
 		const result = render(DiffPanel, {
 			props: {
@@ -4793,12 +4794,12 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(64);
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
 	// Split view is virtualized too, and publishes the same handle: both of hunk
 	// 0's lines are Context, so they pair one-to-one and the second hunk's header
-	// lands at the same 64px offset the inline view puts it at.
+	// lands at the same offset as in the inline view.
 	it("scrolls the split list to the next hunk's row on ]", async () => {
 		const storeMock = await import("../lib/store.js");
 		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
@@ -4811,7 +4812,7 @@ describe("DiffPanel hunk navigation", () => {
 			await fireEvent.keyDown(window, { key: "]" });
 			await tick();
 
-			expect(viewportOf(container).scrollTop).toBe(64);
+			expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 			expect(
 				screen.getByText("@@ -10,3 +10,2 @@").closest(".split-hunk-header")
 					?.className,
@@ -4868,7 +4869,7 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(64);
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
 	// The reader's own scrolling moves where the next and previous hunks are,
@@ -4878,12 +4879,12 @@ describe("DiffPanel hunk navigation", () => {
 		await ready;
 		const viewport = viewportOf(container);
 
-		viewport.scrollTop = 100;
+		viewport.scrollTop = secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 1;
 		await fireEvent.scroll(viewport);
 		await fireEvent.keyDown(window, { key: "[" });
 		await tick();
 
-		expect(viewport.scrollTop).toBe(64);
+		expect(viewport.scrollTop).toBe(secondHunkTop);
 	});
 
 	it("scrolls to the hunk below on ] after the reader scrolled back above it", async () => {
@@ -4898,7 +4899,7 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
-		expect(viewport.scrollTop).toBe(64);
+		expect(viewport.scrollTop).toBe(secondHunkTop);
 	});
 
 	it("steps from the source viewport after it scrolls away and back to a clamped jump", async () => {
@@ -4920,7 +4921,7 @@ describe("DiffPanel hunk navigation", () => {
 		clampScrollTop(viewport, contentHeight);
 		const bottom = contentHeight - viewport.clientHeight;
 		expect(bottom).toBeGreaterThan(0);
-		expect(bottom).toBeLessThan(64);
+		expect(bottom).toBeLessThan(secondHunkTop);
 
 		await fireEvent.keyDown(window, { key: "]" });
 		await fireEvent.scroll(viewport);
@@ -4939,7 +4940,7 @@ describe("DiffPanel hunk navigation", () => {
 
 	// A refetch moves the hunks under a scroll position the reader left alone,
 	// so the step goes from the rows now on screen. Two more lines in the first
-	// hunk put the second hunk's header at 100.
+	// hunk move the second header down by two rows.
 	it("scrolls to the hunk below on ] after a refetch moved the hunks", async () => {
 		const { container, ready, rerender } = renderNav();
 		await ready;
@@ -4971,7 +4972,7 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(100);
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop + 2 * 18);
 	});
 
 	// A file shown whole arrives as one hunk, so the steps are its runs of
@@ -5060,7 +5061,9 @@ describe("DiffPanel hunk navigation", () => {
 		component.scrollToLine(11, 11, "New");
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(128);
+		expect(viewportOf(container).scrollTop).toBe(
+			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
+		);
 	});
 
 	it("resolves an old-side anchor against the old line numbers", async () => {
@@ -5070,7 +5073,9 @@ describe("DiffPanel hunk navigation", () => {
 		component.scrollToLine(11, 11, "Old");
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(110);
+		expect(viewportOf(container).scrollTop).toBe(
+			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 18,
+		);
 	});
 
 	it("falls back to the hunk's own row for a line number the hunk does not carry", async () => {
@@ -5080,7 +5085,7 @@ describe("DiffPanel hunk navigation", () => {
 		component.scrollToLine(12, 12, "Old");
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(64);
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
 	it("scrolls to a thread drawn between the hunks when no hunk covers its line", async () => {
@@ -5102,7 +5107,7 @@ describe("DiffPanel hunk navigation", () => {
 		await tick();
 		await tick();
 
-		expect(viewportOf(container).scrollTop).toBe(64);
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 	});
 
 	it("scrolls the split list to a thread drawn between the hunks", async () => {
@@ -5129,7 +5134,7 @@ describe("DiffPanel hunk navigation", () => {
 			await tick();
 			await tick();
 
-			expect(viewportOf(container).scrollTop).toBe(64);
+			expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
 		} finally {
 			vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
 				Promise.resolve("inline"),
@@ -5411,7 +5416,9 @@ describe("DiffPanel hunk navigation", () => {
 		expect(screen.getByText("Loading diff…")).toBeVisible();
 		await rerender({ ...props, loading: false, payloadStale: false });
 
-		expect(viewportOf(container)?.scrollTop).toBe(128);
+		expect(viewportOf(container)?.scrollTop).toBe(
+			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 2 * 18,
+		);
 		expect(
 			screen.getByRole("button", { name: "Collapse thread" }),
 		).toBeVisible();

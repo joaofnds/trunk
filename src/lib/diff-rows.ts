@@ -7,7 +7,7 @@
 
 import type { Snippet } from "svelte";
 import { binarySummary } from "./binary-file.js";
-import { BAR_HEIGHT, UNIT } from "./chrome-heights.js";
+import { BAR_HEIGHT, DIFF_ACTION_BAR_HEIGHT, UNIT } from "./chrome-heights.js";
 import {
 	commentsForLine,
 	rangeOn,
@@ -136,7 +136,7 @@ export interface BuildOptions {
  *  a row's height has to change this number. */
 export const FIXED_ROW_HEIGHTS = {
 	fileHeader: BAR_HEIGHT,
-	hunkHeader: BAR_HEIGHT,
+	hunkHeader: DIFF_ACTION_BAR_HEIGHT,
 	binary: 8 * UNIT,
 	/** The composer card and the row's padding around it. The card fills the
 	 *  row, so its text area takes whatever the header and actions leave. */

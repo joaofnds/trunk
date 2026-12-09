@@ -593,7 +593,7 @@ function originClass(origin: string): string {
 	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-2);
-	padding: 0 var(--space-2);
+	padding-inline: var(--space-2) var(--space-3);
 	height: var(--diff-hunk-header-height);
 	z-index: 1;
 }

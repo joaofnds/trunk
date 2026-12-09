@@ -18,6 +18,7 @@ export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
 // line's code wraps and measures as it would without it, and it stays inside
 // the viewport's right edge while a wide line pans.
 import Keycap from "../../lib/ui/Keycap.svelte";
+import Popover from "../../lib/ui/Popover.svelte";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
 
@@ -31,15 +32,19 @@ let { oncomment, count }: Props = $props();
 
 <div class="selection-comment-track">
 	<div class="selection-comment">
-		<DiffActionGroup label={`${count} ${count === 1 ? "line" : "lines"}`}>
-			<DiffActionButton
-				action="comment"
-				label="Comment on selected lines"
-				keyShortcut="C"
-				onclick={oncomment}
-			/>
-			<Keycap>C</Keycap>
-		</DiffActionGroup>
+		<Popover variant="bar">
+			<div class="flex px-1">
+				<DiffActionGroup label={`${count} ${count === 1 ? "line" : "lines"}`}>
+					<DiffActionButton
+						action="comment"
+						label="Comment on selected lines"
+						keyShortcut="C"
+						onclick={oncomment}
+					/>
+					<Keycap>C</Keycap>
+				</DiffActionGroup>
+			</div>
+		</Popover>
 	</div>
 </div>
 

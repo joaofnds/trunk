@@ -227,6 +227,7 @@ describe("tokens.css lengths", () => {
 
 	it.each([
 		{ token: "--bar-h", constant: BAR_HEIGHT },
+		{ token: "--diff-action-bar-h", constant: FIXED_ROW_HEIGHTS.hunkHeader },
 		{ token: "--row-h", constant: ROW_HEIGHT },
 		{ token: "--control-sm-h", constant: CONTROL_SM_HEIGHT },
 	])("gives $token the height its constant assumes", ({ token, constant }) => {
@@ -240,9 +241,8 @@ describe("tokens.css lengths", () => {
 		expect(multiple("--target-min") * UNIT).toBe(24);
 	});
 
-	it("gives the diff pane's fixed header rows that same bar height", () => {
+	it("gives the diff pane's file headers that same bar height", () => {
 		expect(FIXED_ROW_HEIGHTS.fileHeader).toBe(BAR_HEIGHT);
-		expect(FIXED_ROW_HEIGHTS.hunkHeader).toBe(BAR_HEIGHT);
 	});
 });
 

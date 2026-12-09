@@ -357,7 +357,7 @@ const compactBack = $derived(toolbarWidth < 488);
 	grid-template-areas: "identity view actions close";
 	grid-auto-rows: minmax(var(--bar-h), auto);
 	align-items: center;
-	column-gap: var(--space-1);
+	column-gap: var(--space-2);
 	padding-inline: var(--space-2);
 	box-shadow: inset 0 -1px 0 var(--color-border);
 }
@@ -379,13 +379,16 @@ const compactBack = $derived(toolbarWidth < 488);
 }
 
 .view-controls:has(+ .file-actions) {
-	padding-inline-end: var(--space-1);
+	padding-inline-end: var(--space-2);
 	border-inline-end: 1px solid var(--color-border);
 }
 
 .file-actions {
 	grid-area: actions;
 	justify-self: end;
+	display: flex;
+	align-items: center;
+	min-block-size: var(--diff-action-bar-h);
 }
 
 .close {
