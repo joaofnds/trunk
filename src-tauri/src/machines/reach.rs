@@ -113,6 +113,17 @@ impl Settings {
         }))
     }
 
+    /// The Tailscale client this reaches machines through, `None` when it reaches
+    /// them some other way.
+    #[must_use]
+    pub const fn tailscale(&self) -> Option<&Tailscale> {
+        match &self.0 {
+            Route::Tailnet { tailscale, .. } => Some(tailscale),
+            #[cfg(feature = "test-util")]
+            Route::Program(_) => None,
+        }
+    }
+
     /// What reaches every machine by starting `program` with the machine's name, and
     /// reading and writing the stream over its output and input.
     #[cfg(feature = "test-util")]

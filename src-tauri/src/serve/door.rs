@@ -303,6 +303,7 @@ mod tests {
             ],
             magic_dns: true,
             https: true,
+            macs: Vec::new(),
         }
     }
 

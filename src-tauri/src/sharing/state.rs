@@ -652,6 +652,7 @@ mod tests {
             addresses: Vec::new(),
             magic_dns: true,
             https: true,
+            macs: Vec::new(),
         }
     }
 
@@ -1312,6 +1313,7 @@ mod tests {
                 login: None,
                 magic_dns: false,
                 https: false,
+                macs: Vec::new(),
                 ..connected()
             }),
             ..sharable()

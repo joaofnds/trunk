@@ -253,6 +253,7 @@ command_set! {
     commands::prefs::prefs_open_tabs,
     commands::markdown::render_comment_preview,
     commands::merge_editor::highlight_merge_output,
+    machines::list_macs,
     machines::reconnect_machine,
     commands::sharing::sharing_state,
     commands::sharing::sharing_turn_on,

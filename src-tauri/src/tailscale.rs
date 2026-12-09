@@ -51,6 +51,21 @@ pub struct Status {
     pub magic_dns: bool,
     /// Whether the tailnet lets this machine have HTTPS certificates.
     pub https: bool,
+    /// The other Macs signed in with this machine's login, the machines that can share
+    /// with it, by short name. None for a tagged machine, which has no login.
+    pub macs: Vec<Mac>,
+}
+
+/// A Mac signed in with this machine's login, as the tailnet last saw it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Mac {
+    /// Its short name, the one a tab and the dial use.
+    pub name: String,
+    /// Whether the tailnet holds it connected now.
+    pub online: bool,
+    /// When the tailnet last saw it connected, as Tailscale writes the time, for a Mac
+    /// that is offline.
+    pub last_seen: Option<String>,
 }
 
 impl Status {
@@ -187,6 +202,17 @@ impl Status {
             .chain([&own])
             .map(|machine| (machine.short_name(), is_own(machine)))
             .collect();
+        let mut macs: Vec<Mac> = printed
+            .peers
+            .values()
+            .filter(|machine| is_own(machine) && machine.os == MAC_OS)
+            .map(|machine| Mac {
+                name: machine.short_name(),
+                online: machine.online,
+                last_seen: machine.last_seen.clone().filter(|_| !machine.online),
+            })
+            .collect();
+        macs.sort_by(|one, other| one.name.cmp(&other.name));
 
         Ok(Self {
             name: own.dns_name.trim_end_matches('.').to_owned(),
@@ -196,9 +222,13 @@ impl Status {
             magic_dns: tailnet.magic_dns_enabled,
             https: own.capabilities.contains_key(HTTPS),
             addresses: own.addresses,
+            macs,
         })
     }
 }
+
+/// What Tailscale's status names a Mac's operating system, the only one sharing runs on.
+const MAC_OS: &str = "macOS";
 
 /// The states Tailscale passes through on its way to `Running` with no one
 /// acting, as `ipn.State` names them in `ipn/backend.go`.
@@ -272,6 +302,12 @@ struct Machine {
     addresses: Vec<IpAddr>,
     #[serde(rename = "CapMap", default)]
     capabilities: HashMap<String, serde_json::Value>,
+    #[serde(rename = "OS", default)]
+    os: String,
+    #[serde(rename = "Online", default)]
+    online: bool,
+    #[serde(rename = "LastSeen", default)]
+    last_seen: Option<String>,
 }
 
 impl Machine {
@@ -347,6 +383,7 @@ mod tests {
                 ],
                 magic_dns: false,
                 https: false,
+                macs: Vec::new(),
             }
         );
     }
@@ -629,5 +666,63 @@ mod tests {
     #[test]
     fn a_machine_with_no_client_installed_has_none() {
         assert_eq!(located(Some(""), &[]), None);
+    }
+
+    #[test]
+    fn the_macs_are_this_logins_other_macs_with_whether_they_are_online_and_when_last_seen() {
+        let mut printed = status(&json!({
+            "UserID": 7, "DNSName": "delta.tail1234.ts.net.", "OS": "macOS",
+        }));
+        printed["User"]["8"] = json!({ "LoginName": "eve@example.com" });
+        printed["Peer"] = json!({
+            "nodekey:1": {
+                "UserID": 7, "DNSName": "m5p.tail1234.ts.net.", "OS": "macOS",
+                "Online": true, "LastSeen": "0001-01-01T00:00:00Z",
+            },
+            "nodekey:2": {
+                "UserID": 7, "DNSName": "Gamma.tail1234.ts.net.", "OS": "macOS",
+                "Online": false, "LastSeen": "2026-12-08T21:14:03Z",
+            },
+            "nodekey:3": {
+                "UserID": 7, "DNSName": "phone.tail1234.ts.net.", "OS": "iOS", "Online": true,
+            },
+            "nodekey:4": {
+                "UserID": 8, "DNSName": "eve-mac.tail1234.ts.net.", "OS": "macOS", "Online": true,
+            },
+            "nodekey:5": {
+                "UserID": 7, "DNSName": "ci.tail1234.ts.net.", "OS": "macOS",
+                "Tags": ["tag:ci"], "Online": true,
+            },
+        });
+
+        let macs = read(&printed).unwrap().macs;
+
+        assert_eq!(
+            macs,
+            [
+                Mac {
+                    name: "gamma".into(),
+                    online: false,
+                    last_seen: Some("2026-12-08T21:14:03Z".into())
+                },
+                Mac {
+                    name: "m5p".into(),
+                    online: true,
+                    last_seen: None
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_tagged_machine_has_no_macs() {
+        let mut printed = status(&json!({
+            "UserID": 9, "DNSName": "ci-runner.tail1234.ts.net.", "Tags": ["tag:ci"],
+        }));
+        printed["Peer"] = json!({
+            "nodekey:1": { "UserID": 9, "DNSName": "ci-2.tail1234.ts.net.", "OS": "macOS", "Online": true },
+        });
+
+        assert_eq!(read(&printed).unwrap().macs, []);
     }
 }

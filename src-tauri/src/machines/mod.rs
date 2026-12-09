@@ -8,6 +8,7 @@
 
 mod connection;
 mod deadline;
+mod macs;
 mod name;
 mod reach;
 
@@ -25,6 +26,7 @@ use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
 pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
+pub use macs::Macs;
 pub use name::Name;
 pub use reach::Settings;
 
@@ -364,6 +366,17 @@ impl Machines {
                 tries: AtomicU64::new(0),
             }),
         }
+    }
+
+    /// The Tailscale client these machines are reached through, `None` when there is
+    /// none.
+    #[must_use]
+    pub fn tailscale(&self) -> Option<crate::tailscale::Tailscale> {
+        self.shared
+            .settings
+            .as_ref()
+            .and_then(Settings::tailscale)
+            .cloned()
     }
 
     /// Send `request` to its machine and hand `answered` what comes back. The first
@@ -1050,6 +1063,25 @@ pub fn forward<R: Runtime>(
                 }
             });
     });
+}
+
+/// The user's other Macs, as Tailscale on this Mac sees them, or why it lists none.
+///
+/// # Errors
+///
+/// Never; the reasons it lists none are answers.
+#[tauri::command]
+pub async fn list_macs<R: Runtime>(
+    _activity: crate::activity::Activity,
+    app: AppHandle<R>,
+) -> Result<Macs, String> {
+    let tailscale = app.state::<Machines>().tailscale();
+    let status = match tailscale {
+        Some(tailscale) => Some(tailscale.status().await),
+        None => None,
+    };
+
+    Ok(Macs::of(status))
 }
 
 /// Try once more to connect to `machine`, which the window was told is not connected.
