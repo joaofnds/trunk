@@ -704,7 +704,6 @@ async function requestDeleteReply(replyId: string) {
 						class="comment-card-text select-text"
 						data-thread-root-body
 						data-prose-selection
-						data-prose-block
 						{@attach linkCommitReferences(commitLinks, thread.text)}
 						>{thread.text}</span
 					>

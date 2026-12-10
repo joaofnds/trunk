@@ -311,7 +311,6 @@ function originClass(origin: string): string {
 		{@const heldOn = actionSide(hunkKey, item.row)}
 		<div
 			class="split-row pan-pinned flex"
-			data-split-code-row
 			class:holds-action={heldOn !== null}
 			class:run-flash={vd.flashLit(index)}
 		>

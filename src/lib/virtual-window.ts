@@ -104,5 +104,6 @@ export function mountedRuns(
 			last.end = Math.max(last.end, piece.end);
 		else runs.push({ ...piece });
 	}
+
 	return runs;
 }

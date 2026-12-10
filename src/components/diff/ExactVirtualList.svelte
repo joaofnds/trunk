@@ -130,6 +130,7 @@ function mounted(runs: readonly RowRun[], top: number): Mounted[] {
 			result.push({ kind: "row", key: `row:${row}`, row });
 		reached = run.end;
 	}
+
 	return result;
 }
 
