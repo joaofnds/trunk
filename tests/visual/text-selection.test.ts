@@ -262,22 +262,83 @@ describe("diff line breaks", () => {
 	);
 
 	test.for(["inline", "split"] as const)(
-		"keeps every short %s line on one line with word wrap on",
+		"ends each %s line's last line box with its break when word wrap is on",
 		async (view, context) => {
-			const counts = await harness.readDiffText(
+			const marks = await harness.readDiffText(
 				CROSSES_TEN,
 				NUMBERED,
 				view,
 				context,
 				async (diff) => {
 					await diff.wrap();
-					return diff.lineCounts();
+					return diff.marksOnTheirOwnLine();
 				},
 			);
 
-			expect(Object.values(counts).length).toBeGreaterThan(5);
-			for (const [line, count] of Object.entries(counts))
-				expect({ line, count }).toEqual({ line, count: 1 });
+			expect(marks.cells).toBeGreaterThan(5);
+			expect(marks.wrapped).toEqual([]);
 		},
 	);
+});
+
+const CONFLICTED = "src/services/auth/permissions.ts";
+const ACTION = 'export type Action = "read" | "write" | "delete" | "admin";';
+const PERMISSION = "export interface Permission {";
+
+describe("merge editor line breaks", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: ["10-nested-conflict"], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	test("carries a selection to the code's right edge on every line whose break it covers, and copies the lines", async (context) => {
+		const { reach, copied } = await harness.readMergeText(
+			"nested-conflict",
+			CONFLICTED,
+			context,
+			async (merge) => {
+				await merge.dragFromEndTo(PERMISSION, ACTION, 8);
+				return {
+					reach: await merge.selectionReach(),
+					copied: await merge.copy(),
+				};
+			},
+		);
+
+		expect(reach).toEqual([
+			{ line: ACTION, reachesEdge: true },
+			{ line: "", reachesEdge: true },
+			{ line: PERMISSION, reachesEdge: false },
+		]);
+		expect(copied).toBe(`${ACTION}\n\n${PERMISSION}`);
+	});
+
+	test("scrolls no wider than its code", async (context) => {
+		const extent = await harness.readMergeText(
+			"nested-conflict",
+			CONFLICTED,
+			context,
+			(merge) => merge.scrollExtent(),
+		);
+
+		expect(extent.scrollWidth).toBeLessThanOrEqual(extent.surfaceWidth);
+	});
+
+	test("ends each line's last line box with its break when word wrap is on", async (context) => {
+		const marks = await harness.readMergeText(
+			"nested-conflict",
+			CONFLICTED,
+			context,
+			async (merge) => {
+				await merge.wrap();
+				return merge.marksOnTheirOwnLine();
+			},
+		);
+
+		expect(marks.cells).toBeGreaterThan(5);
+		expect(marks.wrapped).toEqual([]);
+	});
 });

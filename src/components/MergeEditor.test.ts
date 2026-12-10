@@ -402,7 +402,7 @@ describe("MergeEditor", () => {
 			expect(within(pane).getByText("const")).toHaveClass("syn-keyword");
 			const mark = within(pane).getByRole("mark");
 			expect(mark.textContent).toBe(key);
-			expect(mark.parentElement?.textContent).toBe(text);
+			expect(mark.parentElement?.textContent).toBe(`${text}\t`);
 		}
 		const row = within(incoming).getByRole("button", { name: /Ctrl\+K/ });
 		await fireEvent.click(within(incoming).getByRole("mark"));

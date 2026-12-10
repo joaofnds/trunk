@@ -257,6 +257,23 @@ export class VisualHarness {
 		);
 	}
 
+	readMergeText<T>(
+		repository: string,
+		file: string,
+		test: CaptureTest,
+		read: (merge: DiffTextDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(
+				await page.openMergeText(
+					join(this.repos, repository),
+					file,
+					test.signal,
+				),
+			),
+		);
+	}
+
 	/** Opens `repository` the way a restored tab does and captures one footer
 	 *  of the staging panel. */
 	captureFooter(
@@ -1046,6 +1063,28 @@ class AppPage {
 		} finally {
 			await this.page.setViewportSize(VIEWPORT);
 		}
+	}
+
+	/** Opens the merge editor on `file` and drives the code of its Current
+	 *  side. */
+	async openMergeText(
+		path: string,
+		file: string,
+		abandoned: AbortSignal,
+	): Promise<DiffTextDriver> {
+		const options = { signal: abandoned };
+		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
+		await this.openRepository(path, {}, abandoned);
+		await this.page
+			.getByTestId("staging-file")
+			.getByTitle(file, { exact: true })
+			.click(options);
+		const current = this.page.getByRole("region", {
+			name: "Current (Ours)",
+			exact: true,
+		});
+		await current.locator("[data-code-line]").first().waitFor(options);
+		return new DiffTextDriver(this.page, current, abandoned);
 	}
 
 	describeHost(): string {

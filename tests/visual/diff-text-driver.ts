@@ -12,7 +12,7 @@ export class DiffTextDriver {
 
 	private line(text: string): Locator {
 		return this.viewport
-			.locator(".diff-line-content")
+			.locator("[data-code-line]")
 			.filter({ hasText: text })
 			.first();
 	}
@@ -48,29 +48,59 @@ export class DiffTextDriver {
 			.click({ signal: this.signal });
 		await this.viewport
 			.locator(
-				".whitespace-pre-wrap[data-code-line], .whitespace-pre-wrap [data-code-line]",
+				"[data-code-line]:is(.whitespace-pre-wrap, .whitespace-break-spaces), .whitespace-pre-wrap [data-code-line]",
 			)
 			.first()
 			.waitFor({ signal: this.signal });
 	}
 
-	/** How many lines of text each code cell lays out, by the cell's text. */
-	lineCounts(): Promise<Record<string, number>> {
+	/** How many code cells the view shows, and the text of each one whose
+	 *  line-break mark starts a line box of its own instead of ending the
+	 *  line's last one. */
+	marksOnTheirOwnLine(): Promise<{ cells: number; wrapped: string[] }> {
 		return this.viewport.evaluate(
 			(viewport) => {
-				const counts: Record<string, number> = {};
-				for (const cell of viewport.querySelectorAll("[data-code-line]")) {
-					const contents = document.createRange();
-					contents.selectNodeContents(cell);
-					const tops = new Set(
-						[...contents.getClientRects()]
-							.filter((box) => box.width)
-							.map((box) => Math.round(box.top)),
-					);
-					const text = cell.textContent?.replace(/\s+$/, "") ?? "";
-					counts[text] = tops.size;
-				}
-				return counts;
+				const cells = [...viewport.querySelectorAll("[data-code-line]")];
+				const wrapped = cells.filter((cell) => {
+					const mark = cell.querySelector(".line-end");
+					if (!mark) throw new Error("A code cell has no line-break mark.");
+					const text = document.createRange();
+					text.selectNodeContents(cell);
+					text.setEndBefore(mark);
+					const boxes = [...text.getClientRects()].filter((box) => box.width);
+					const last = boxes.at(-1);
+					if (!last) return false;
+					const markTop = mark.getClientRects()[0]?.top ?? last.top;
+					return Math.round(markTop) > Math.round(last.top);
+				});
+				return {
+					cells: cells.length,
+					wrapped: wrapped.map((cell) => cell.textContent?.trimEnd() ?? ""),
+				};
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
+	/** How wide the code's scroller lets a reader scroll, and how wide the
+	 *  code surface inside it is laid out. */
+	scrollExtent(): Promise<{ scrollWidth: number; surfaceWidth: number }> {
+		return this.viewport.evaluate(
+			(viewport) => {
+				const surface = viewport.querySelector("[data-code-selection]");
+				let scroller = surface?.parentElement;
+				while (
+					scroller &&
+					!/auto|scroll/.test(getComputedStyle(scroller).overflowX)
+				)
+					scroller = scroller.parentElement;
+				if (!surface || !scroller)
+					throw new Error("The code surface has no scroller.");
+				return {
+					scrollWidth: scroller.scrollWidth,
+					surfaceWidth: Math.ceil(surface.getBoundingClientRect().width),
+				};
 			},
 			undefined,
 			{ signal: this.signal },
@@ -103,10 +133,10 @@ export class DiffTextDriver {
 		return this.page.mouse.up();
 	}
 
-	/** Selects from past the end of `from`'s text to the start of `to`'s, the
+	/** Selects from `beyond` pixels past the end of `from`'s text to the start of `to`'s, the
 	 *  way a reader drags. */
-	async dragFromEndTo(from: string, to: string) {
-		await this.pressBeyondEnd(from, 40);
+	async dragFromEndTo(from: string, to: string, beyond = 40) {
+		await this.pressBeyondEnd(from, beyond);
 		const start = await this.line(to).evaluate(
 			(cell) => {
 				const { left, top, height } = cell.getBoundingClientRect();

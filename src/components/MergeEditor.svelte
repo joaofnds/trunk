@@ -297,13 +297,15 @@ const watched = new WeakMap<
 	{ key: string; estimate: number; cache: Map<string, number> }
 >();
 let heightObserver: ResizeObserver | undefined;
-function watchWrap(node: HTMLElement, initialKey: string) {
-	let key = $state(initialKey);
+/** Measures the wrapped height of the cell that shows `line`, against the
+ *  estimate the rows model makes from the same text. */
+function watchWrap(node: HTMLElement, initial: { key: string; text: string }) {
+	let line = $state(initial);
 	$effect(() => {
 		if (!sideColumns) return;
 		watched.set(node, {
-			key,
-			estimate: mergeLineHeight(node.textContent ?? "", sideColumns),
+			key: line.key,
+			estimate: mergeLineHeight(line.text, sideColumns),
 			cache: measured,
 		});
 		heightObserver ??= new ResizeObserver((entries) => {
@@ -326,8 +328,8 @@ function watchWrap(node: HTMLElement, initialKey: string) {
 		};
 	});
 	return {
-		update(next: string) {
-			key = next;
+		update(next: { key: string; text: string }) {
+			line = next;
 		},
 	};
 }
@@ -1064,13 +1066,13 @@ registerUpdateBlocker(
 		? trailingWhitespaceStart(text)
 		: text.length}
 	<span
-		class="select-text cursor-text pl-1 flex-1 min-w-0 text-diff-text"
+		class="select-text cursor-text pl-1 flex-1 min-w-0 overflow-x-clip text-diff-text"
 		data-code-line
 		data-row={index}
 		class:whitespace-pre={!sideWrap}
 		class:whitespace-break-spaces={sideWrap}
 		class:self-start={sideWrap}
-		use:watchWrap={line.key}
+		use:watchWrap={{ key: line.key, text: line.text }}
 		class:break-all={sideWrap}
 		>{#if spans?.length}
 			{#each spans as span}
@@ -1099,7 +1101,7 @@ registerUpdateBlocker(
 				showInvisibles={diffPreferences.showInvisibles}
 				trailingStart={trailing}
 			/>
-		{/if}</span
+		{/if}<span class="line-end" aria-hidden="true">{"\t"}</span></span
 	>
 {/snippet}
 
@@ -1629,6 +1631,18 @@ registerUpdateBlocker(
 {/if}
 
 <style>
+/* The line's break, drawn as a tab wider than any side. A selection that runs
+   on past a line paints it to the cell's clipped right edge, a blank line all
+   the way across. When the side wraps, the mark takes pre-wrap, where white
+   space that ends a line hangs past its edge, since break-spaces lets a tab
+   wrap onto a line box of its own, which would grow every row. */
+.line-end {
+	tab-size: 2000;
+}
+.whitespace-break-spaces > .line-end {
+	white-space: pre-wrap;
+}
+
 .merge-base-code > :global(textarea) {
 	max-height: 60vh;
 }
