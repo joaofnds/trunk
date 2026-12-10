@@ -60,6 +60,42 @@ describe("diff text selection", () => {
 		},
 	);
 
+	test.for(["inline", "split", "file"] as const)(
+		"lets a held press in a %s diff reach the line under the comment action",
+		async (view, context) => {
+			const action = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragOntoCommentAction("const current = 2;");
+					return diff.commentActions();
+				},
+			);
+
+			expect(action.map((name) => name.trim())).toEqual(["Comment on 2 lines"]);
+		},
+	);
+
+	test.for(["inline", "split", "file"] as const)(
+		"opens a comment from a click on the action once the press that made a %s range is released",
+		async (view, context) => {
+			const opened = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragOntoCommentAction("const current = 2;");
+					return diff.commentOnSelection();
+				},
+			);
+
+			expect(opened).toContain(`textbox "Comment"`);
+		},
+	);
+
 	test("greys the selection while the window is in the background and restores it on return, as macOS does", async (context) => {
 		const fills = await harness.readDiffText(
 			EDITED,

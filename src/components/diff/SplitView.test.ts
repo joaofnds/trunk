@@ -644,7 +644,12 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([0, 3]),
 				selectedCount: 2,
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3, count: 2 },
+				selectionComment: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 3,
+					count: 2,
+					held: false,
+				},
 			}),
 		});
 
@@ -662,7 +667,12 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([3]),
 				selectedCount: 1,
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 3, count: 1 },
+				selectionComment: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 3,
+					count: 1,
+					held: false,
+				},
 				oncommentselection,
 			}),
 		});

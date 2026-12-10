@@ -3209,15 +3209,34 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		).toBeNull();
 	});
 
-	it("hides the selection action while the press that makes it is held", async () => {
+	it("shows the selection action as soon as a press starts a range", async () => {
 		renderPanel();
 		await flushPrefs();
 
 		await fireEvent.mouseDown(gutterOf("const x = 2;"));
 
-		expect(
-			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
-		).toBeNull();
+		expect(selectionComment()).toHaveAccessibleName("Comment on 1 line");
+	});
+
+	it("counts the lines a held press has dragged across on the selection action", async () => {
+		renderPanel();
+		await flushPrefs();
+		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+
+		await fireEvent.mouseOver(screen.getByText("const y = 3;"), { buttons: 1 });
+
+		expect(selectionComment()).toHaveAccessibleName("Comment on 2 lines");
+	});
+
+	it("leaves C to the release while a press is still dragging a range", async () => {
+		renderPanel();
+		await flushPrefs();
+		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+
+		await fireEvent.keyDown(window, { key: "c" });
+		await flushPrefs();
+
+		expect(screen.queryByRole("textbox")).toBeNull();
 	});
 
 	it("hides the selection action while the composer is open", async () => {

@@ -1,11 +1,14 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 
-/** The line the selection's Comment action sits on. */
+/** The line the selection's Comment action sits on, and whether the press
+ *  that is making the selection is still held. */
 export interface SelectionCommentPlace {
 	hunkKey: string;
 	lineIndex: number;
 	count: number;
+	/** The press that is making the selection is still held. */
+	held: boolean;
 }
 
 /** The space a diff keeps after its last line for the part of the button that
@@ -24,14 +27,16 @@ import Button from "../../lib/ui/Button.svelte";
 interface Props {
 	oncomment: () => void;
 	count: number;
+	/** The press that is making the selection is still held. */
+	held: boolean;
 	safeEnd?: boolean;
 }
 
-let { oncomment, count, safeEnd = false }: Props = $props();
+let { oncomment, count, held, safeEnd = false }: Props = $props();
 </script>
 
 <div class="selection-comment-track" class:safe-end={safeEnd}>
-	<div class="selection-comment rounded bg-surface-raised">
+	<div class="selection-comment rounded bg-surface-raised" class:held>
 		<Button size="md" aria-keyshortcuts="C" onclick={oncomment}>
 			<span class="inline-flex items-center gap-2 font-medium text-text-strong">
 				<MessageSquareText size={14} class="text-accent" aria-hidden="true" />
@@ -79,5 +84,13 @@ let { oncomment, count, safeEnd = false }: Props = $props();
 	position: static;
 	flex: none;
 	align-self: flex-end;
+}
+
+/* The action shows from the press that starts a range, and it hangs over the
+   line below the range's last one. While that press is held, the pointer
+   passes through it to the line under it, so the drag can still reach that
+   line. */
+.selection-comment.held {
+	pointer-events: none;
 }
 </style>

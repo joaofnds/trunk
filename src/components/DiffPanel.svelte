@@ -224,8 +224,8 @@ let dragHunkKey: string | null = null;
 // In the split layout a drag stays on the side it started from, so a removed
 // line's drag never paints the added lines beside it.
 let dragSide: Side | null = null;
-// Reactive, so the selection's Comment action stays out of the way of the
-// press that is still making the selection.
+// Reactive, so the selection's Comment action lets the pointer through to the
+// lines under it while the press that is making the selection is held.
 let pressHeld = $state(false);
 
 let collapsedFiles = $state<Set<string>>(new Set());
@@ -589,11 +589,11 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
-// Where the selection's Comment action sits: its last line, once the press
-// that made it is released, while no composer is open and the composer would
-// take the selected lines.
+// Where the selection's Comment action sits: its last line, from the press
+// that starts the range, while no composer is open and the composer would take
+// the selected lines.
 const selectionComment = $derived.by(() => {
-	if (!linesTakeComments || composerOpen || pressHeld) return null;
+	if (!linesTakeComments || composerOpen) return null;
 
 	const hunk = selectedHunk();
 	if (!hunk) return null;
@@ -888,7 +888,8 @@ $effect(() => {
 		if (focusInEditable(document.activeElement)) return;
 
 		const chord = keyChord(e);
-		if (chord === "c" && selectionComment) {
+		// The range a held press is dragging is not final until the release.
+		if (chord === "c" && selectionComment && !pressHeld) {
 			e.preventDefault();
 			commentOnSelection();
 			return;
@@ -1458,6 +1459,7 @@ function extendDrag(e: MouseEvent) {
 			hunkKey: `${selectionComment.path}-${selectionComment.hunkIdx}`,
 			lineIndex: selectionComment.lineIndex,
 			count: selectionComment.count,
+			held: pressHeld,
 		}}
 		oncommentselection={commentOnSelection}
 		{commitOid}

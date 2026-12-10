@@ -582,7 +582,12 @@ describe("HunkView selection comment", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([0, 1]),
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1, count: 2 },
+				selectionComment: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					count: 2,
+					held: false,
+				},
 			}),
 		});
 
@@ -597,7 +602,12 @@ describe("HunkView selection comment", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([1]),
-				selectionComment: { hunkKey: "src/main.ts-0", lineIndex: 1, count: 1 },
+				selectionComment: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					count: 1,
+					held: false,
+				},
 				oncommentselection,
 			}),
 		});

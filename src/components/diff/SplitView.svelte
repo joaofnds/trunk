@@ -411,6 +411,7 @@ function originClass(origin: string): string {
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
 					<SelectionComment
 						count={selectionComment.count}
+						held={selectionComment.held}
 						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
 					/>

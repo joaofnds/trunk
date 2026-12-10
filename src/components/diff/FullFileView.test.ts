@@ -1025,12 +1025,22 @@ describe("FullFileView selection comment", () => {
 		expect(oncommentfullfile).not.toHaveBeenCalled();
 	});
 
-	it("hides the action while the press that makes the selection is held", async () => {
+	it("shows the action as soon as a press starts a range", async () => {
 		render(FullFileView, { props: defaultProps() });
 
 		await fireEvent.mouseDown(gutterGrip("added one"));
 
-		expect(queryCommentAction()).toBeNull();
+		expect(commentAction()).toHaveAccessibleName("Comment on 1 line");
+	});
+
+	it("leaves C to the release while a press is still dragging a range", async () => {
+		const oncommentfullfile = vi.fn();
+		render(FullFileView, { props: defaultProps({ oncommentfullfile }) });
+		await fireEvent.mouseDown(gutterGrip("added one"));
+
+		await fireEvent.keyDown(window, { key: "c" });
+
+		expect(oncommentfullfile).not.toHaveBeenCalled();
 	});
 
 	it("hides the action while a composer is open", async () => {

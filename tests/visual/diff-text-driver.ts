@@ -208,6 +208,59 @@ export class DiffTextDriver {
 		await this.page.mouse.down();
 	}
 
+	/** The selection's Comment action. */
+	private commentAction(): Locator {
+		return this.viewport.getByRole("button", {
+			name: /^Comment on \d+ lines?$/,
+		});
+	}
+
+	/** Presses the line number of `line`, as a reader starting a range, moves
+	 *  the held pointer onto the lower half of the selection's Comment action,
+	 *  which hangs over the next line, and releases there. */
+	async dragOntoCommentAction(line: string): Promise<void> {
+		const grip = await this.line(line).evaluate(
+			(cell) => {
+				const rect = cell
+					.closest(".diff-line")
+					?.querySelector("[data-gutter-grip]")
+					?.getBoundingClientRect();
+				if (!rect) throw new Error("The line has no line-number grip.");
+				return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+		await this.page.mouse.move(grip.x, grip.y);
+		await this.page.mouse.down();
+		try {
+			const box = await this.commentAction().boundingBox({
+				signal: this.signal,
+			});
+			if (!box) throw new Error("The held press shows no Comment action.");
+
+			const x = box.x + box.width / 2;
+			await this.page.mouse.move(x, grip.y, { steps: 4 });
+			await this.page.mouse.move(x, box.y + box.height * 0.75, { steps: 4 });
+		} finally {
+			await this.page.mouse.up();
+		}
+	}
+
+	/** The names of the selection's Comment actions the diff shows now. */
+	commentActions(): Promise<string[]> {
+		return this.commentAction().allInnerTexts();
+	}
+
+	/** Clicks the selection's Comment action where a pointer lands on it, and
+	 *  reads the field of the comment it opens, as an accessibility tree. */
+	async commentOnSelection(): Promise<string> {
+		await this.commentAction().click({ signal: this.signal });
+		return this.viewport.getByRole("textbox").ariaSnapshot({
+			signal: this.signal,
+		});
+	}
+
 	release() {
 		return this.page.mouse.up();
 	}

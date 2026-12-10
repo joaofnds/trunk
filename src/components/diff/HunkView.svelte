@@ -293,6 +293,7 @@ export const step = vd.step;
 			>{#if holdsAction && selectionComment}
 				<SelectionComment
 					count={selectionComment.count}
+					held={selectionComment.held}
 					oncomment={oncommentselection}
 				/>
 			{/if}</div

@@ -97,8 +97,8 @@ let focusIndex = $state<number | null>(null);
 
 let list = $state<DiffListHandle | null>(null);
 
-// Reactive, so the selection's Comment action stays out of the way of the
-// press that is still making the selection.
+// Reactive, so the selection's Comment action lets the pointer through to the
+// lines under it while the press that is making the selection is held.
 let pressHeld = $state(false);
 
 // The contiguous span as flat indices into the active file's line list.
@@ -173,10 +173,10 @@ function inSelection(path: string, index: number): boolean {
 	return selectedPath === path && selectedIndices.has(index);
 }
 
-// The line the selection's Comment action sits on, its last, once the press
-// that made it is released and while no composer is open.
+// The line the selection's Comment action sits on, its last, from the press
+// that starts the selection and while no composer is open.
 const actionIndex = $derived(
-	commentable && composer === null && !pressHeld && commentCount > 0
+	commentable && composer === null && commentCount > 0
 		? Math.max(...selectedIndices)
 		: null,
 );
@@ -188,7 +188,8 @@ function commentOnSelection() {
 $effect(() => {
 	function handleKeydown(e: KeyboardEvent) {
 		if (!keysActive || focusInEditable(document.activeElement)) return;
-		if (keyChord(e) !== "c" || actionIndex === null) return;
+		// The range a held press is dragging is not final until the release.
+		if (keyChord(e) !== "c" || actionIndex === null || pressHeld) return;
 
 		e.preventDefault();
 		commentOnSelection();
@@ -373,7 +374,11 @@ export function clearSelection() {
 					activeMatch?.row === index ? activeMatch : null,
 				)}</span
 			>{#if holdsAction}
-				<SelectionComment count={commentCount} oncomment={commentOnSelection} />
+				<SelectionComment
+					count={commentCount}
+					held={pressHeld}
+					oncomment={commentOnSelection}
+				/>
 			{/if}</div
 		>
 	{:else if item.kind === "comment"}
