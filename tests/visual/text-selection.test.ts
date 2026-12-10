@@ -108,6 +108,49 @@ describe("diff text selection", () => {
 		);
 	});
 
+	test.for(["inline", "split", "file"] as const)(
+		"keeps a %s selection's first line when scrolling takes it out of view, and paints and copies from it",
+		async (view, context) => {
+			const lines = Array.from(
+				{ length: 240 },
+				(_, index) =>
+					`const line${String(index + 1).padStart(3, "0")} = ${index};`,
+			);
+			const repo: RepoSpec = {
+				steps: [
+					{ step: "file", path: FILE, content: "" },
+					{ step: "commit", message: "base" },
+					{ step: "file", path: FILE, content: `${lines.join("\n")}\n` },
+				],
+			};
+
+			const { anchor, reach, copied } = await harness.readDiffText(
+				repo,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragFromEndTo("const line001", "const line005");
+					await diff.scrollToEnd("const line239");
+					await diff.extendToEnd("const line239");
+					return {
+						anchor: await diff.anchor(),
+						reach: await diff.selectionReach(),
+						copied: await diff.copy(),
+					};
+				},
+			);
+
+			expect(anchor).toEqual({ line: lines[0], column: lines[0].length });
+			expect(reach.at(0)).toEqual({ line: lines[0], reachesEdge: true });
+			expect(reach.at(-1)).toEqual({ line: lines[238], reachesEdge: false });
+			expect(reach.slice(1, -1).every(({ reachesEdge }) => reachesEdge)).toBe(
+				true,
+			);
+			expect(copied).toBe(`\n${lines.slice(1, 239).join("\n")}`);
+		},
+	);
+
 	test("carries a selection through word wrap to each line's edge", async (context) => {
 		const longLine = `const current = "${"word ".repeat(48)}";`;
 		const repo: RepoSpec = {

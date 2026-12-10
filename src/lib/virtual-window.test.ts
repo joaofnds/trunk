@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOffsets, windowFor } from "./virtual-window.js";
+import { buildOffsets, mountedRuns, windowFor } from "./virtual-window.js";
 
 const uniform = (count: number, height: number) =>
 	buildOffsets(new Array(count).fill(height));
@@ -126,5 +126,53 @@ describe("windowFor", () => {
 		it("renders the first row when the viewport has no height yet", () => {
 			expect(windowFor(uniform(100, 20), 0, 0, 0).end).toBe(1);
 		});
+	});
+});
+
+describe("mountedRuns", () => {
+	const shown = { start: 40, end: 60 };
+
+	it("mounts the window alone when no row is held", () => {
+		expect(mountedRuns(shown, [], 0, 100)).toEqual([{ start: 40, end: 60 }]);
+	});
+
+	it.each([
+		{ held: 5, runs: [{ start: 5, end: 6 }, shown] },
+		{ held: 80, runs: [shown, { start: 80, end: 81 }] },
+	])(
+		"mounts held row $held as a run of its own, in order",
+		({ held, runs }) => {
+			expect(mountedRuns(shown, [held], 0, 100)).toEqual(runs);
+		},
+	);
+
+	it("mounts rows held above and below the window around it", () => {
+		expect(mountedRuns(shown, [80, 5], 0, 100)).toEqual([
+			{ start: 5, end: 6 },
+			shown,
+			{ start: 80, end: 81 },
+		]);
+	});
+
+	it.each([45, 39, 60])(
+		"joins held row %i to the window it lies in or touches",
+		(held) => {
+			const runs = mountedRuns(shown, [held], 0, 100);
+
+			expect(runs).toEqual([
+				{ start: Math.min(40, held), end: Math.max(60, held + 1) },
+			]);
+		},
+	);
+
+	it("mounts only the rows between from and to", () => {
+		expect(mountedRuns(shown, [5, 80], 0, 50)).toEqual([
+			{ start: 5, end: 6 },
+			{ start: 40, end: 50 },
+		]);
+	});
+
+	it("mounts nothing for a span the window and held rows miss", () => {
+		expect(mountedRuns(shown, [], 70, 90)).toEqual([]);
 	});
 });

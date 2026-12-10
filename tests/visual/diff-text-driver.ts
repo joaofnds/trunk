@@ -188,6 +188,35 @@ export class DiffTextDriver {
 		return this.page.mouse.up();
 	}
 
+	/** Scrolls the code to its last row, as a reader does with the wheel, and
+	 *  waits for `line` to show. */
+	async scrollToEnd(line: string) {
+		await this.viewport.evaluate(
+			(viewport) => {
+				let scroller: Element | null = viewport;
+				while (
+					scroller &&
+					!/auto|scroll/.test(getComputedStyle(scroller).overflowY)
+				)
+					scroller = scroller.parentElement;
+				if (!scroller) throw new Error("The code has no scroller.");
+				scroller.scrollTop = scroller.scrollHeight;
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+		await this.line(line).waitFor({ signal: this.signal });
+	}
+
+	/** Extends the selection to the end of `line`'s text with a shift press, the
+	 *  way a reader carries a selection past what one drag reaches. */
+	async extendToEnd(line: string) {
+		await this.page.keyboard.down("Shift");
+		await this.pressBeyondEnd(line, 0);
+		await this.release();
+		await this.page.keyboard.up("Shift");
+	}
+
 	/** Selects from `beyond` pixels past the end of `from`'s text to the start of `to`'s, the
 	 *  way a reader drags, on `side` when one is named. */
 	async dragFromEndTo(from: string, to: string, beyond = 40, side?: string) {

@@ -74,3 +74,35 @@ export function windowFor(
 
 	return { start, end, offsetTop: offsets[start], totalHeight };
 }
+
+/** A run of consecutive rows, `start` inclusive and `end` exclusive. */
+export interface RowRun {
+	start: number;
+	end: number;
+}
+
+/** The runs of rows to mount from `from` to `to`, top to bottom: the window's,
+ *  and each `held` row outside it, joined where they meet. */
+export function mountedRuns(
+	shown: RowRun,
+	held: readonly number[],
+	from: number,
+	to: number,
+): RowRun[] {
+	const pieces = [shown, ...held.map((row) => ({ start: row, end: row + 1 }))]
+		.map((run) => ({
+			start: Math.max(from, run.start),
+			end: Math.min(to, run.end),
+		}))
+		.filter((run) => run.start < run.end)
+		.sort((a, b) => a.start - b.start);
+
+	const runs: RowRun[] = [];
+	for (const piece of pieces) {
+		const last = runs.at(-1);
+		if (last && piece.start <= last.end)
+			last.end = Math.max(last.end, piece.end);
+		else runs.push({ ...piece });
+	}
+	return runs;
+}

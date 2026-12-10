@@ -1,6 +1,7 @@
 <script lang="ts" generics="TItem">
 import { flushSync, onMount, type Snippet, tick } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
+import { CELL } from "../../lib/code-copy.js";
 import {
 	type ThreadReadingPosition,
 	threadHeader,
@@ -8,7 +9,12 @@ import {
 	threadPositionTarget,
 } from "../../lib/diff-thread-position.js";
 import { revealDiffMatch } from "../../lib/reveal-diff-match.js";
-import { buildOffsets, windowFor } from "../../lib/virtual-window.js";
+import {
+	buildOffsets,
+	mountedRuns,
+	type RowRun,
+	windowFor,
+} from "../../lib/virtual-window.js";
 
 interface Props {
 	items: TItem[];
@@ -99,7 +105,59 @@ const renderedScrollTop = $derived(
 const shown = $derived(
 	windowFor(offsets, renderedScrollTop, viewportHeight, runway),
 );
-const visible = $derived(items.slice(shown.start, shown.end));
+// The rows holding the ends of a selection in the list stay mounted while
+// the window moves, since a selection whose end leaves the page loses it.
+let held = $state.raw<number[]>([]);
+const runs = $derived(mountedRuns(shown, held, 0, items.length));
+
+type Mounted =
+	| { kind: "row"; key: string; row: number }
+	| { kind: "gap"; key: string; height: number };
+
+/** The rows of `runs` in order, each run after a gap as tall as the rows
+ *  between it and what comes before it, counted from row `top`. */
+function mounted(runs: readonly RowRun[], top: number): Mounted[] {
+	const result: Mounted[] = [];
+	let reached = top;
+	for (const run of runs) {
+		if (run.start > reached)
+			result.push({
+				kind: "gap",
+				key: `gap:${run.start}`,
+				height: offsets[run.start] - offsets[reached],
+			});
+		for (let row = run.start; row < run.end; row++)
+			result.push({ kind: "row", key: `row:${row}`, row });
+		reached = run.end;
+	}
+	return result;
+}
+
+function rowHolding(node: Node | null): number[] {
+	const element = node instanceof Element ? node : node?.parentElement;
+	const cell = element?.closest<HTMLElement>(CELL);
+	return cell && rows?.contains(cell) ? [Number(cell.dataset.row)] : [];
+}
+
+function holdSelection() {
+	const selection = document.getSelection();
+	const ends =
+		selection && !selection.isCollapsed
+			? [
+					...rowHolding(selection.anchorNode),
+					...rowHolding(selection.focusNode),
+				]
+			: [];
+	if (ends.length === held.length && ends.every((row, i) => row === held[i]))
+		return;
+
+	held = ends;
+}
+
+onMount(() => {
+	document.addEventListener("selectionchange", holdSelection);
+	return () => document.removeEventListener("selectionchange", holdSelection);
+});
 
 const measuredRows = new Map<Element, string>();
 const measuredIndexes = $derived(
@@ -481,6 +539,16 @@ async function revealFocused(target: HTMLElement) {
 }
 </script>
 
+{#snippet mountedRows(runs: readonly RowRun[], top: number)}
+	{#each mounted(runs, top) as entry (entry.key)}
+		{#if entry.kind === "gap"}
+			<div style:height="{entry.height}px"></div>
+		{:else}
+			{@render renderItem(items[entry.row], entry.row)}
+		{/if}
+	{/each}
+{/snippet}
+
 <div
 	data-testid="diff-viewport"
 	class="exact-virtual-viewport absolute inset-0 overflow-y-auto overscroll-x-none"
@@ -504,13 +572,11 @@ async function revealFocused(target: HTMLElement) {
 				class="exact-virtual-rows absolute left-0 w-full min-w-full"
 				bind:this={rows}
 				style:--pan-x="{panLeft}px"
-				style:top="{(sections.length === 0 ? shown.offsetTop : 0) -
+				style:top="{(sections.length === 0 ? offsets[runs[0]?.start ?? 0] : 0) -
 					renderedScrollTop}px"
 			>
 				{#if sections.length === 0}
-					{#each visible as item, offset (shown.start + offset)}
-						{@render renderItem(item, shown.start + offset)}
-					{/each}
+					{@render mountedRows(runs, runs[0]?.start ?? 0)}
 				{:else}
 					{#each sections as section (section.key)}
 						{#if section.kind === "measured"}
@@ -525,20 +591,15 @@ async function revealFocused(target: HTMLElement) {
 								{@render renderItem(items[section.index], section.index)}
 							</div>
 						{:else}
-							{@const first = Math.max(section.start, shown.start)}
-							{@const end = Math.min(section.end, shown.end)}
 							<div
 								class="flow-root"
 								style:height="{offsets[section.end] - offsets[section.start]}px"
 							>
-								{#if dimensions.ready && first < end}
-									<div
-										style:height="{offsets[first] - offsets[section.start]}px"
-									></div>
-									{#each items.slice(first, end) as item, offset (first +
-										offset)}
-										{@render renderItem(item, first + offset)}
-									{/each}
+								{#if dimensions.ready}
+									{@render mountedRows(
+										mountedRuns(shown, held, section.start, section.end),
+										section.start,
+									)}
 								{/if}
 							</div>
 						{/if}
