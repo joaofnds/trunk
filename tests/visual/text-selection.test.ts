@@ -45,6 +45,21 @@ describe("diff text selection", () => {
 		},
 	);
 
+	test.for(["inline", "split", "file"] as const)(
+		"gives every line of a %s diff a box its full height, so the selection meets the next line",
+		async (view, context) => {
+			const short = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				(diff) => diff.linesWithoutFullHeightBox(),
+			);
+
+			expect(short).toEqual([]);
+		},
+	);
+
 	test("greys the selection while the window is in the background and restores it on return, as macOS does", async (context) => {
 		const fills = await harness.readDiffText(
 			EDITED,

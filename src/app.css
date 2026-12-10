@@ -28,6 +28,18 @@ body {
 	display: block;
 }
 
+/* WebKit before 26d81a109e paints a line's selection only as tall as the
+   boxes on the line, and text is only as tall as its font, so each row would
+   leave its leading unpainted as a gap above the next. An empty box the
+   line's full height makes the band fill the row.
+   docs/decisions/2026-12-10-text-selection-paint.md */
+[data-code-line]::before {
+	content: "";
+	display: inline-block;
+	height: 1lh;
+	vertical-align: top;
+}
+
 /* A selection that starts in one side of a split diff stays on that side,
    since the two columns interleave row by row in the page.
    src/lib/selection-side.ts names the side. docs/decisions/2026-12-10-text-selection-paint.md */

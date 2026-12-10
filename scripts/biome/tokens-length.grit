@@ -18,7 +18,7 @@ or {
 		`block-size: $v`, `min-block-size: $v`, `max-block-size: $v`,
 		`flex-basis: $v`
 	} as $d where {
-		not $v <: r"^\s*(?:0|auto|none|fit-content|min-content|max-content|1px|[\d.]+(?:%|em|ch|vh|vw|cqi)|var\(--[\w-]+\)|calc\([\s(-]*(?:\d+%?|var\(--[\w-]+\))(?:\s*[-+*/()][-+*/()\s]*(?:\d+%?|var\(--[\w-]+\)))*[\s)]*(?:[+-]\s*1px[\s)]*)?\))\s*$",
+		not $v <: r"^\s*(?:0|auto|none|fit-content|min-content|max-content|1px|[\d.]+(?:%|em|ch|lh|vh|vw|cqi)|var\(--[\w-]+\)|calc\([\s(-]*(?:\d+%?|var\(--[\w-]+\))(?:\s*[-+*/()][-+*/()\s]*(?:\d+%?|var\(--[\w-]+\)))*[\s)]*(?:[+-]\s*1px[\s)]*)?\))\s*$",
 		register_diagnostic(span = $d, message = "A size is a token, a calc() of tokens, unitless numbers and percentages that may end in the + 1px a rule adds, a relative unit, a keyword, or 1px. See docs/design-system.md.")
 	},
 	or {

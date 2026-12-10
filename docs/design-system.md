@@ -104,8 +104,8 @@ so a change here is a change there.
 a length in pixels its value. It declares them on `:root`, grouped by role,
 and every other stylesheet, a component's `<style>` block included, reads them
 through `var(--...)`, states a length as a `calc()` of `--u`, or states it in a
-unit relative to the text, the viewport or the container (`em`, `ch`, `vh`,
-`vw`, `cqi`, a percentage). In a stylesheet, pixel counts are written in place
+unit relative to the text, the viewport or the container (`em`, `ch`, `lh`,
+`vh`, `vw`, `cqi`, a percentage). In a stylesheet, pixel counts are written in place
 only where a token would name nothing: a border's or an outline's width, a
 shadow's offsets, a gradient's stop positions, and a `1px` width or height,
 which a rule drawn as a box and a visually hidden label take. The guards below
@@ -261,7 +261,7 @@ pointing at this document.
 | | `font-weight`, `font-family` | `var(--...)`, `inherit`. |
 | | `font` | `inherit` only. The shorthand hides the scale. |
 | `tokens-length.grit` | `padding*`, `margin*`, `gap`, `row-gap`, `column-gap`, `inset`, `top`, `right`, `bottom`, `left`, `text-underline-offset` | Up to four of: `var(--...)`, a `calc()` built only from `var(--...)`, unitless numbers and operators, `0`, `auto`, a percentage, an `em`. |
-| | `width`, `height`, `inline-size`, `block-size`, the `min-` and `max-` form of each, `flex-basis` | One of: `0`, `auto`, `none`, a `*-content` keyword, `1px`, a percentage, an `em`, `ch`, `vh`, `vw` or `cqi` length, `var(--...)`, or a `calc()` built only from `var(--...)`, unitless numbers, percentages and operators, which may end in the `+ 1px` or `- 1px` a rule adds. A size off the 4px grid keeps its pixel as a fraction of the unit, `calc(3 * var(--u) / 2)` for a 6px dot, rather than moving. |
+| | `width`, `height`, `inline-size`, `block-size`, the `min-` and `max-` form of each, `flex-basis` | One of: `0`, `auto`, `none`, a `*-content` keyword, `1px`, a percentage, an `em`, `ch`, `lh`, `vh`, `vw` or `cqi` length, `var(--...)`, or a `calc()` built only from `var(--...)`, unitless numbers, percentages and operators, which may end in the `+ 1px` or `- 1px` a rule adds. A size off the 4px grid keeps its pixel as a fraction of the unit, `calc(3 * var(--u) / 2)` for a 6px dot, rather than moving. |
 | | `border`, its four sides, `border-block`, `border-inline` and their `-start` and `-end`, `outline` | `none`, `0`, or `<N>px solid|dashed <token color>`. |
 | | `border-radius` | `var(--radius)`, `var(--radius-pill)`, `50%`, `0`, up to four of them. |
 | | `box-shadow` | `none`, `var(--...)`, or layers of offsets with a token color. |

@@ -69,6 +69,17 @@ The selection is WebKit's own, and nothing paints over it.
   control press keep the side, since the first extends the selection already
   there and the other two open the context menu over it (f614dd6d). Copy reads
   only the starting side of a selection that stays in one surface.
+- Each code cell starts with an empty inline box one line tall and aligned to
+  the line's top (`[data-code-line]::before` in `src/app.css`), so a selection
+  over several rows fills each row and meets the next with no gap. The system
+  WebKit the app runs in paints a line's selection from the top of the line's
+  boxes to their bottom, and text is only as tall as its font, 14px of the
+  18px row, which left a 4px gap between selected rows. An inline box counts
+  at its full height in that measure, and the empty one draws nothing. WebKit
+  26d81a109e (https://bugs.webkit.org/show_bug.cgi?id=328653) makes adjacent
+  lines share their selection boundary, and Playwright's WebKit already has it,
+  so the visual suite cannot show the gap. Its test checks that every line has
+  the box instead.
 - Prose (comment bodies, the rendered markdown diff, commit messages) uses the
   same native selection and the same fill. The painter was the only thing that
   drew it differently.
@@ -127,6 +138,15 @@ painter forced the selected text to one color, the look this record removes.
   decision above.
 
 ## Not verified
+
+The gap fix rests on WebKit's source and on a test that checks every line has
+the box. No instrument here shows a WKWebView's selection paint: the drive
+route's snapshot leaves the selection out, and Playwright's WebKit never had the
+gap. That the box closes the gap in the built app has not been observed, nor
+whether macOS 13.3's WebKit, the oldest the app supports, measures the line the
+same way. The box sits on a row's first line only, so with word wrap on, the
+lines a long row wraps onto would still leave the gap in that WebKit. This
+follows from the same source and has not been seen.
 
 The test suite drives Playwright's WebKit and the app's own focus events, not a
 real WKWebView window losing key status. How the grey looks when the window

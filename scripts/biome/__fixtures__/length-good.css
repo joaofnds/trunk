@@ -24,6 +24,7 @@
 .good { max-width: 90vw; }
 .good { width: 100cqi; }
 .good { min-width: 2ch; }
+.good { height: 1lh; }
 .good { width: var(--welcome-col); }
 .good { text-underline-offset: calc(3 * var(--u) / 4); }
 .good { border: 1px solid var(--line); }
