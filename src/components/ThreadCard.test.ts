@@ -8,6 +8,7 @@ import {
 	aStateChange,
 	aThread,
 } from "../__tests__/helpers/thread-fixture.js";
+import { copiedCode } from "../lib/code-copy.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	createReviewEditorStore,
@@ -571,6 +572,37 @@ describe("ThreadCard", () => {
 		});
 
 		expect(excerptNumbers(container)).toEqual(["10", "", "14"]);
+	});
+
+	describe("copying an excerpt", () => {
+		afterEach(() => {
+			document.getSelection()?.removeAllRanges();
+		});
+
+		it("copies a full-file excerpt's lines without its unchanged-lines marker", () => {
+			const { container } = renderCard({
+				thread: {
+					...comment,
+					anchor: {
+						...anchor,
+						source: "FullFile",
+						start_line: 10,
+						end_line: 14,
+					},
+					cached_excerpt: "a\n\u2026 3 lines unchanged \u2026\nb",
+				},
+			});
+			const lines = container.querySelectorAll(".comment-card-diff .diff-code");
+			const first = lines[0]?.firstChild;
+			const last = lines[2]?.firstChild;
+			const selection = document.getSelection();
+			if (!first || !last || !selection)
+				throw new Error("No excerpt to select");
+
+			selection.setBaseAndExtent(first, 0, last, 1);
+
+			expect(copiedCode(selection)).toBe("a\nb");
+		});
 	});
 
 	describe("capping a long excerpt at 10 lines", () => {

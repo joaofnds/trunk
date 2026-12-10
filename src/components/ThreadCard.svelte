@@ -388,7 +388,12 @@ const excerptShown = $derived(
 	excerptOpen ? excerptLines : excerptLines.slice(0, excerptCut),
 );
 
-const excerptCode: CodeText = (row) => excerptShown[row]?.content;
+const excerptCode: CodeText = (row) => {
+	const line = excerptShown[row];
+	if (line?.kind === "gap") return;
+
+	return line?.content;
+};
 
 // An unchanged-lines marker is a row but stands for no line of the selection,
 // so the cap counts lines of code.
