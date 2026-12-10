@@ -61,7 +61,7 @@ function codeRange(selection: Selection, side: string | undefined) {
 	return range;
 }
 
-export function selectedCode(selection: Selection) {
+function selectedCode(selection: Selection) {
 	if (selection.isCollapsed) return;
 
 	const surface = closest(selection.anchorNode, CODE);
@@ -78,19 +78,7 @@ export function selectedCode(selection: Selection) {
 		)
 		.map((line) => intersect(line, range));
 
-	return {
-		surface,
-		slices,
-		text: () =>
-			slices
-				.map(({ range }, index) => {
-					const text = range.toString();
-					return index < slices.length - 1
-						? text.replace(/\r?\n$/, "")
-						: text.replace(/\r\n$/, "\n");
-				})
-				.join("\n"),
-	};
+	return { surface, slices };
 }
 
 function selectedProse(selection: Selection) {
@@ -294,35 +282,13 @@ export function installTextSelection(document: Document) {
 		root.toggleAttribute("data-selection-inactive", !document.hasFocus());
 	}
 
-	function copy(event: ClipboardEvent) {
-		if (event.defaultPrevented || !event.clipboardData) return;
-
-		const target = event.target;
-		if (
-			target instanceof HTMLInputElement ||
-			target instanceof HTMLTextAreaElement ||
-			(target instanceof HTMLElement && target.isContentEditable)
-		)
-			return;
-
-		const selection = document.getSelection();
-		const code = selection && selectedCode(selection);
-		if (!code) return;
-
-		event.preventDefault();
-		const text = code.text();
-		if (text) event.clipboardData.setData("text/plain", text);
-	}
-
 	document.addEventListener("selectionchange", schedule);
-	document.addEventListener("copy", copy);
 	view?.addEventListener("focus", syncFocus);
 	view?.addEventListener("blur", syncFocus);
 	syncFocus();
 
 	return () => {
 		document.removeEventListener("selectionchange", schedule);
-		document.removeEventListener("copy", copy);
 		view?.removeEventListener("focus", syncFocus);
 		view?.removeEventListener("blur", syncFocus);
 		root.removeAttribute("data-selection-inactive");

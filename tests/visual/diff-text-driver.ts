@@ -65,6 +65,43 @@ export class DiffTextDriver {
 		return this.page.mouse.up();
 	}
 
+	/** Selects from past the end of `from`'s text to the start of `to`'s, the
+	 *  way a reader drags. */
+	async dragFromEndTo(from: string, to: string) {
+		await this.pressBeyondEnd(from, 40);
+		const start = await this.line(to).evaluate(
+			(cell) => {
+				const { left, top, height } = cell.getBoundingClientRect();
+				return { x: left + 1, y: top + height / 2 };
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+		await this.page.mouse.move(start.x, start.y, { steps: 8 });
+		await this.release();
+	}
+
+	/** The text a copy of the current selection puts on the clipboard. */
+	copy(): Promise<string> {
+		return this.page.evaluate(() => {
+			const selection = document.getSelection();
+			const node = selection?.anchorNode;
+			const target = node instanceof Element ? node : node?.parentElement;
+			if (!selection || !target) return "";
+
+			const clipboardData = new DataTransfer();
+			const copy = new ClipboardEvent("copy", {
+				clipboardData,
+				bubbles: true,
+				cancelable: true,
+			});
+			target.dispatchEvent(copy);
+			return copy.defaultPrevented
+				? clipboardData.getData("text/plain")
+				: selection.toString();
+		});
+	}
+
 	/** The line the selection starts from and the column in it, counted in
 	 *  the characters the line shows. */
 	anchor(): Promise<{ line: string; column: number } | null> {

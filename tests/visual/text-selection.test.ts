@@ -160,4 +160,38 @@ describe("diff text layout", () => {
 			expect(anchor).toEqual({ line: "    });", column: 7 });
 		},
 	);
+
+	test.for([
+		{
+			view: "inline",
+			copied:
+				"    let app: App;\n\n    let other: App;\n    beforeEach(() => {\n        app = new App();\n    });",
+		},
+		{
+			view: "split",
+			copied:
+				"    let app: App;\n\n    beforeEach(() => {\n        app = new App();\n    });",
+		},
+		{
+			view: "file",
+			copied:
+				"    let app: App;\n    let other: App;\n    beforeEach(() => {\n        app = new App();\n    });",
+		},
+	] as const)(
+		"copies the source lines a $view drag covers, on the side it starts",
+		async ({ view, copied }, context) => {
+			const text = await harness.readDiffText(
+				CROSSES_TEN,
+				NUMBERED,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragFromEndTo("    });", "    let app: App;");
+					return diff.copy();
+				},
+			);
+
+			expect(text).toBe(copied);
+		},
+	);
 });

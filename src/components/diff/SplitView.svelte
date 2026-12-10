@@ -1,4 +1,5 @@
 <script lang="ts">
+import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -10,6 +11,7 @@ import {
 	type LineMarker,
 } from "../../lib/diff-rows.js";
 import {
+	codeLine,
 	gripLabel,
 	lineBackground,
 	type PairedRow,
@@ -186,6 +188,14 @@ const model = $derived(
 	}),
 );
 
+const codeOf: CodeText = (row, side) => {
+	const item = model.rows[row];
+	if (item?.kind !== "pair") return undefined;
+
+	const half = side === "old" ? item.row.left : item.row.right;
+	return half ? codeLine(half.line) : undefined;
+};
+
 const vd = createVirtualizedDiff({
 	layout: "split",
 	model: () => model,
@@ -236,6 +246,7 @@ function originClass(origin: string): string {
 	<span
 		class="diff-line-content select-text cursor-text"
 		data-code-line={side}
+		data-row={index}
 		class:whitespace-pre-wrap={vd.wrapActive}
 		class:whitespace-pre={!vd.wrapActive}
 		class:break-all={vd.wrapActive}
@@ -461,6 +472,7 @@ function originClass(origin: string): string {
 	style:--max-l="{vd.maxLeftPx}px"
 	style:--max-r="{vd.maxRightPx}px"
 	data-code-selection
+	{@attach codeText(codeOf)}
 	bind:this={vd.pane}
 >
 	{#if vd.ready}

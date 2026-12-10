@@ -9,6 +9,7 @@ import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { flushSync, tick } from "svelte";
+import { type CodeText, codeText } from "../lib/code-copy.js";
 import { ask } from "../lib/dialog.js";
 import { externalLinks } from "../lib/external-links.js";
 import { gapLength } from "../lib/full-file-anchor.js";
@@ -378,6 +379,8 @@ const excerptShown = $derived(
 	excerptOpen ? excerptLines : excerptLines.slice(0, excerptCut),
 );
 
+const excerptCode: CodeText = (row) => excerptShown[row]?.content;
+
 // An unchanged-lines marker is a row but stands for no line of the selection,
 // so the cap counts lines of code.
 function rowsHolding(lines: readonly ExcerptLine[], count: number): number {
@@ -564,6 +567,7 @@ async function requestDeleteReply(replyId: string) {
 			<div
 				class="comment-card-diff"
 				data-code-selection
+				{@attach codeText(excerptCode)}
 				class:comment-card-diff-dim={thread.stale || orphaned}
 			>
 				<div class="py-1">
@@ -571,7 +575,7 @@ async function requestDeleteReply(replyId: string) {
 						<div class="diff-line diff-line-{line.kind}">
 							<span class="diff-number select-none">{line.number ?? ""}</span>
 							<span class="diff-gutter select-none">{line.gutter}</span>
-							<span class="diff-content select-text" data-code-line
+							<span class="diff-content select-text" data-code-line data-row={i}
 								>{#if line.spans.length > 0}
 									{#each line.spans as span, j (j)}
 										<span class={span.syntax_class}

@@ -11,6 +11,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import X from "@lucide/svelte/icons/x";
 import { onDestroy, tick, untrack } from "svelte";
 import { copyText } from "../lib/clipboard.js";
+import { type CodeText, codeText } from "../lib/code-copy.js";
 import { ask } from "../lib/dialog.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { trailingWhitespaceStart } from "../lib/diff-utils.js";
@@ -362,6 +363,13 @@ let chooserRegion = $derived.by(() => {
 let resolvedOutput = $derived(manualEdit || unresolved === 0);
 let canSave = $derived(!saving && resolvedOutput);
 let editorRoot = $state<HTMLElement>();
+
+function sideCode(side: MergeSide): CodeText {
+	return (row) => {
+		const line = aligned.rows[row]?.[side];
+		return line?.text.replace(/\r$/, "");
+	};
+}
 
 let aligned = $derived.by(() => {
 	void measurementVersion;
@@ -1046,7 +1054,11 @@ registerUpdateBlocker(
 	</Popover>
 {/snippet}
 
-{#snippet sourceText(line: SideLine, spans: readonly MergedSpan[] | undefined)}
+{#snippet sourceText(
+	line: SideLine,
+	spans: readonly MergedSpan[] | undefined,
+	index: number,
+)}
 	{@const text = line.text.endsWith("\r") ? line.text.slice(0, -1) : line.text}
 	{@const trailing = diffPreferences.showInvisibles
 		? trailingWhitespaceStart(text)
@@ -1054,6 +1066,7 @@ registerUpdateBlocker(
 	<span
 		class="select-text cursor-text pl-1 flex-1 min-w-0 text-diff-text"
 		data-code-line
+		data-row={index}
 		class:whitespace-pre={!sideWrap}
 		class:whitespace-break-spaces={sideWrap}
 		class:self-start={sideWrap}
@@ -1094,6 +1107,7 @@ registerUpdateBlocker(
 	row: FlatRow,
 	line: SideLine,
 	spans: readonly MergedSpan[] | undefined,
+	index: number,
 )}
 	{@const taken = takenLines.has(line.key)}
 	<div
@@ -1132,7 +1146,7 @@ registerUpdateBlocker(
 				</span>
 			</GutterGrip>
 		</div>
-		{@render sourceText(line, spans)}
+		{@render sourceText(line, spans, index)}
 	</div>
 {/snippet}
 
@@ -1188,6 +1202,7 @@ registerUpdateBlocker(
 	</div>
 	<div
 		data-code-selection
+		{@attach codeText(sideCode(side))}
 		class:min-w-full={!sideWrap}
 		style:width={!sideWrap
 			? `calc(${sourceColumns}ch + 18 * var(--u))`
@@ -1197,7 +1212,7 @@ registerUpdateBlocker(
 		{#each aligned.rows.slice(
 			visible.start,
 			visible.end,
-		) as row (`${row.regionIdx}:${row.slot}`)}
+		) as row, i (`${row.regionIdx}:${row.slot}`)}
 			{@const line = row[side]}
 			{#if row.type === "conflict-header"}
 				{@render conflictHeader(side, row)}
@@ -1220,7 +1235,12 @@ registerUpdateBlocker(
 			{:else if !line}
 				<div class="shrink-0" style:height="{row.height}px"></div>
 			{:else if row.type === "conflict-line"}
-				{@render conflictLine(row, line, highlights?.[line.lineNum])}
+				{@render conflictLine(
+					row,
+					line,
+					highlights?.[line.lineNum],
+					visible.start + i,
+				)}
 			{:else}
 				<div
 					tabindex="-1"
@@ -1235,7 +1255,11 @@ registerUpdateBlocker(
 						>
 						<span class="w-5 shrink-0"></span>
 					</span>
-					{@render sourceText(line, highlights?.[line.lineNum])}
+					{@render sourceText(
+						line,
+						highlights?.[line.lineNum],
+						visible.start + i,
+					)}
 				</div>
 			{/if}
 		{/each}

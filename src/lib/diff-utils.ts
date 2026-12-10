@@ -226,3 +226,8 @@ export function splitInvisibles(
 
 	return segments;
 }
+
+/** The text a diff line shows as code, without the break that ends it. */
+export function codeLine(line: DiffLine): string {
+	return line.content.replace(/\r?\n$/, "");
+}

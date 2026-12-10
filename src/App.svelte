@@ -21,6 +21,7 @@ import {
 	type CoalescedTask,
 	createCoalescedTask,
 } from "./lib/coalesced-task.js";
+import { installCodeCopy } from "./lib/code-copy.js";
 import { open } from "./lib/dialog.js";
 import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
@@ -129,6 +130,7 @@ import { UpdateCheckScheduler } from "./lib/updates-scheduler.js";
 provideFileLabelStyle();
 provideMachineConnections();
 onMount(() => installTextSelection(document));
+onMount(() => installCodeCopy(document));
 
 let updateStatus = $state<UpdateStatus | null>(null);
 let updateOpen = $state(false);

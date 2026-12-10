@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { gripLabel, pairLines, takesNewComment } from "./diff-utils.js";
+import {
+	codeLine,
+	gripLabel,
+	pairLines,
+	takesNewComment,
+} from "./diff-utils.js";
 import type { DiffLine } from "./types.js";
 
 function line(
@@ -156,4 +161,14 @@ describe("takesNewComment", () => {
 			expect(takesNewComment(kind, given)).toBe(takes);
 		},
 	);
+});
+
+describe(codeLine, () => {
+	it.each([
+		{ ending: "LF", content: "let a = 1;\n" },
+		{ ending: "CRLF", content: "let a = 1;\r\n" },
+		{ ending: "none", content: "let a = 1;" },
+	])("leaves out the line's break ($ending)", ({ content }) => {
+		expect(codeLine(line("Context", content, 1, 1))).toBe("let a = 1;");
+	});
 });

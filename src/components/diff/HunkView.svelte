@@ -1,4 +1,5 @@
 <script lang="ts">
+import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -9,6 +10,7 @@ import {
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
 import {
+	codeLine,
 	gripLabel,
 	lineBackground,
 	takesNewComment,
@@ -160,6 +162,11 @@ const model = $derived(
 	}),
 );
 
+const codeOf: CodeText = (row) => {
+	const item = model.rows[row];
+	return item?.kind === "line" ? codeLine(item.line) : undefined;
+};
+
 const vd = createVirtualizedDiff({
 	layout: "inline",
 	model: () => model,
@@ -275,6 +282,7 @@ export const step = vd.step;
 			{/if}<span
 				class="diff-line-content select-text cursor-text"
 				data-code-line
+				data-row={index}
 				>{@render diffLineText(
 					line,
 					showInvisibles,
@@ -351,6 +359,7 @@ export const step = vd.step;
 		"--diff-composer-row-height"
 	]}
 	data-code-selection
+	{@attach codeText(codeOf)}
 	bind:this={vd.pane}
 >
 	{#if vd.ready}

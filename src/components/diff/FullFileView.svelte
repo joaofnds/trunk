@@ -1,4 +1,5 @@
 <script lang="ts">
+import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -8,7 +9,7 @@ import {
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
-import { gripLabel, lineBackground } from "../../lib/diff-utils.js";
+import { codeLine, gripLabel, lineBackground } from "../../lib/diff-utils.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -131,6 +132,11 @@ const model = $derived(
 		});
 	}),
 );
+
+const codeOf: CodeText = (row) => {
+	const item = model.rows[row];
+	return item?.kind === "line" ? codeLine(item.line) : undefined;
+};
 
 // A file shown whole holds no change, so its old and new numbers agree and one
 // column of them says it all.
@@ -355,6 +361,7 @@ export function clearSelection() {
 			{/if}<span
 				class="diff-line-content select-text cursor-text"
 				data-code-line
+				data-row={index}
 				>{@render diffLineText(
 					line,
 					showInvisibles,
@@ -391,7 +398,12 @@ export function clearSelection() {
 		"--diff-composer-row-height"
 	]}
 >
-	<div class="list-area" data-code-selection bind:this={vd.pane}>
+	<div
+		class="list-area"
+		data-code-selection
+		{@attach codeText(codeOf)}
+		bind:this={vd.pane}
+	>
 		{#if vd.ready}
 			<ExactVirtualList
 				bind:this={list}
