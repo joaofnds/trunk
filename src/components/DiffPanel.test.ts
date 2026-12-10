@@ -2382,7 +2382,7 @@ describe("VIEW-05: Staging in split view", () => {
 			await flushPrefs();
 			const line = container.querySelector(".diff-line");
 			expect(line).toBeTruthy();
-			const wrapper = line?.parentElement;
+			const wrapper = line?.closest(".exact-virtual-rows");
 			expect(wrapper).toHaveClass("min-w-full");
 		});
 	});
@@ -4814,7 +4814,7 @@ describe("DiffPanel hunk navigation", () => {
 		end_line: 2,
 	} as const;
 
-	it("switches overlapping threads from the range header and keeps the code when folded", async () => {
+	it("switches overlapping threads from the comment and keeps its range when folded", async () => {
 		const first = aThread({
 			id: "range-one",
 			anchor: overlappingAnchor,
@@ -4832,39 +4832,30 @@ describe("DiffPanel hunk navigation", () => {
 		const switcher = screen.getByRole("button", {
 			name: "Show other thread · Lines 1–2",
 		});
-		expect(screen.getByRole("article", { name: "Lines 1–2" })).toContainElement(
-			switcher,
-		);
+		expect(
+			screen.getByRole("article", { name: "Comment on lines 1–2" }),
+		).toContainElement(switcher);
 
 		await fireEvent.click(switcher);
 
 		expect(await screen.findByText("Second range note")).toBeVisible();
 		expect(screen.queryByText("First range note")).not.toBeInTheDocument();
 		await waitFor(() => {
-			expect(screen.getByRole("article", { name: "Lines 1–2" })).toHaveFocus();
-		});
-
-		const jump = screen.getByRole("button", {
-			name: "Jump to the start at line 1",
-		});
-		jump.focus();
-
-		await fireEvent.click(jump);
-
-		await waitFor(() => {
-			expect(screen.getByRole("article", { name: "Lines 1–2" })).toHaveFocus();
+			expect(
+				screen.getByRole("article", { name: "Comment on lines 1–2" }),
+			).toHaveFocus();
 		});
 
 		await fireEvent.click(
 			screen.getByRole("button", { name: "Collapse thread" }),
 		);
 
-		expect(screen.getByText("Lines 1–2")).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Comment on lines 1–2" }),
+		).toBeVisible();
 		expect(screen.getByText("alpha")).toBeVisible();
 		expect(screen.getByText("beta")).toBeVisible();
-		expect(
-			screen.queryByRole("button", { name: "Jump to the start at line 1" }),
-		).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Expand thread" })).toBeVisible();
 	});
 
 	it("distinguishes overlapping threads even when their menu previews start alike", async () => {

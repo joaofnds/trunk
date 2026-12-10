@@ -11,10 +11,11 @@ import ThreadCard from "../ThreadCard.svelte";
 interface Props {
 	thread: Thread;
 	virtualized?: boolean;
-	part?: "whole" | "header" | "body";
 	rangeLabel?: string;
+	split?: boolean;
 	rangeSwitcher?: Snippet;
 	onjumpstart?: () => void;
+	onpreviewrange?: (preview: boolean) => void;
 	repoPath: string;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
@@ -27,20 +28,22 @@ let {
 	folds,
 	editorSessionForThread,
 	virtualized = false,
-	part = "whole",
 	rangeLabel,
+	split,
 	rangeSwitcher,
 	onjumpstart,
+	onpreviewrange,
 }: Props = $props();
 </script>
 
 <ThreadCard
 	variant="inline"
 	{virtualized}
-	{part}
 	{rangeLabel}
+	{split}
 	{rangeSwitcher}
 	{onjumpstart}
+	{onpreviewrange}
 	confirmDelete={false}
 	{thread}
 	{folds}

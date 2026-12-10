@@ -62,7 +62,9 @@ export interface DiffListHandle {
 	verticalScrollRevision(): number;
 	anchorTo(index: number): void;
 	revealIndex(index: number, onsettled?: () => void): void;
-	focusRangeHeader(threadId: string): void;
+	focusRangeThread(threadId: string): void;
+	focusRangeReturn(threadId: string): void;
+	isIndexVisible(index: number): boolean;
 	revealSearchRow(
 		index: number,
 		onrevealed?: (mark: HTMLElement) => void,
@@ -113,6 +115,10 @@ export interface InlineVirtualizedDiff extends DiffNav {
 	readonly codeTabStop: number;
 	readonly gutterW: string;
 	readonly markerW: string;
+	readonly rangeReturnId: string | null;
+	readonly rangePreviewId: string | null;
+	showRangeStart(threadId: string): void;
+	previewRange(threadId: string | null): void;
 	/** Whether row `index` is lit by the flash of the last jump. */
 	flashLit(index: number): boolean;
 }
@@ -377,24 +383,62 @@ export function createVirtualizedDiff(
 		flashHeader(ordinal);
 	}
 
-	function scrollToRangeHeader(
+	let rangeReturnId = $state<string | null>(null);
+	let rangePreviewId = $state<string | null>(null);
+	const visibleRangeReturnId = $derived(
+		rangeReturnId !== null && rangeStartIndex(rangeReturnId) !== undefined
+			? rangeReturnId
+			: null,
+	);
+
+	function scrollToRangeThread(
 		threadId: string,
-		action: "jump" | "reveal" | "focus" = "jump",
+		action: "jump" | "reveal" = "jump",
 	): boolean {
 		const list = deps.list();
-		const index = model.rows.findIndex(
-			(row) => row.kind === "thread-header" && row.range.thread.id === threadId,
+		const commentIndex = model.rows.findIndex(
+			(row) =>
+				row.kind === "comment" &&
+				row.attachedRange?.range.thread.id === threadId,
 		);
-		if (!list || index === -1) return false;
+		if (!list || commentIndex === -1) return false;
 
-		const focus = () => void tick().then(() => list.focusRangeHeader(threadId));
+		function finishNavigation() {
+			rangeReturnId = null;
+			rangePreviewId = null;
+			if (action === "reveal")
+				void tick().then(() => list?.focusRangeThread(threadId));
+		}
+
 		if (action === "reveal") {
-			list.revealIndex(index, focus);
+			list.revealIndex(commentIndex, finishNavigation);
 		} else {
-			list.scrollToIndex(index, action === "focus" ? focus : undefined);
+			list.scrollToIndex(
+				rangeStartIndex(threadId) ?? commentIndex,
+				finishNavigation,
+			);
 		}
 
 		return true;
+	}
+
+	function rangeStartIndex(threadId: string): number | undefined {
+		if (!model.rangeEdges) return;
+
+		for (const [index, edge] of model.rangeEdges) {
+			if (edge.start && edge.threadId === threadId) return index;
+		}
+	}
+
+	function showRangeStart(threadId: string): void {
+		const list = deps.list();
+		const index = rangeStartIndex(threadId);
+		if (!list || index === undefined || list.isIndexVisible(index)) return;
+
+		list.scrollToIndex(index, () => {
+			rangeReturnId = threadId;
+			void tick().then(() => list.focusRangeReturn(threadId));
+		});
 	}
 
 	return {
@@ -415,7 +459,17 @@ export function createVirtualizedDiff(
 		},
 		ordinalOf,
 		scrollToHunk,
-		scrollToRangeHeader,
+		scrollToRangeThread,
+		showRangeStart,
+		get rangeReturnId() {
+			return visibleRangeReturnId;
+		},
+		get rangePreviewId() {
+			return rangePreviewId ?? visibleRangeReturnId;
+		},
+		previewRange(threadId: string | null) {
+			rangePreviewId = threadId;
+		},
 		scrollToLine(path, hunkIdx, lineIdx) {
 			const rowIndex = rowIndexForLine(model, path, hunkIdx, lineIdx);
 			if (rowIndex < 0) {

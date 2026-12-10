@@ -736,7 +736,7 @@ describe("ThreadCard", () => {
 			const header = screen.getByRole("banner");
 
 			expect(screen.getByTitle("src/foo.ts:L10-L11")).toHaveTextContent(
-				"L10-L11",
+				"Comment on lines 10–11",
 			);
 			expect(header).toHaveTextContent(comment.review_id);
 			expect(header).not.toHaveTextContent("src/foo.ts");

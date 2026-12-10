@@ -27,6 +27,98 @@ describe.concurrent("inline review history", () => {
 
 	afterAll(() => suite.teardown());
 
+	test("joins the line range directly to the comment in both layouts", async (context) => {
+		const shortRange: RepoSpec = {
+			steps: [
+				{
+					step: "file",
+					path: FILE,
+					content:
+						'apps=(\n  "/Applications/Zed.app"\n  "/System/Applications/Mail.app"\n)\n',
+				},
+				{ step: "commit", message: "base" },
+				{
+					step: "file",
+					path: FILE,
+					content: [
+						"apps=(",
+						'  "/Applications/Zed.app"',
+						'  "/Applications/Trunk.app"',
+						'  "/Applications/Claude.app"',
+						'  "/Applications/T3 Code (Beta).app"',
+						'  "/Applications/Obsidian.app"',
+						'  "/System/Applications/Mail.app"',
+						")",
+						"",
+					].join("\n"),
+				},
+			],
+		};
+
+		await harness.readInlineReview(
+			shortRange,
+			FILE,
+			[],
+			context,
+			async (review) => {
+				expect(
+					await review.rangeEdgeMeetsCard(4, "Comment on after lines 3–6"),
+				).toBe(true);
+
+				await review.switchToUnified();
+
+				expect(await review.rangeEdgeMeetsCard(4, "Comment on lines 3–6")).toBe(
+					true,
+				);
+
+				await review.foldRange();
+
+				expect(await review.rangeEdgeMeetsCard(4, "Comment on lines 3–6")).toBe(
+					true,
+				);
+
+				await review.showFullFile();
+
+				expect(await review.rangeEdgeMeetsCard(4, "Comment on lines 3–6")).toBe(
+					true,
+				);
+			},
+		);
+	});
+
+	test("returns keyboard focus to the comment after jumping to the start of its range", async (context) => {
+		const longRange: RepoSpec = {
+			steps: [
+				{ step: "file", path: FILE, content: "Before\n" },
+				{ step: "commit", message: "base" },
+				{
+					step: "file",
+					path: FILE,
+					content:
+						"Before\n" +
+						Array.from(
+							{ length: 60 },
+							(_, index) => `Added line ${index + 2}\n`,
+						).join(""),
+				},
+			],
+		};
+
+		await harness.readInlineReview(
+			longRange,
+			FILE,
+			[],
+			context,
+			async (review) => {
+				await review.followRange();
+
+				await expect.poll(() => review.rangeReturnHasFocus()).toBe(true);
+				await review.returnToRangeCard();
+				await expect.poll(() => review.rangeCardHasFocus()).toBe(true);
+			},
+		);
+	});
+
 	test.for([
 		{ length: "fits within the viewport", paragraphs: 4, scrollable: false },
 		{ length: "spans several viewports", paragraphs: 64, scrollable: true },

@@ -3,13 +3,13 @@ import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
+	attachRanges,
 	buildSplitRows,
 	countLines,
 	type DiffComposer,
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
 	type LineMarker,
-	withRangeHeaders,
 } from "../../lib/diff-rows.js";
 import {
 	codeLine,
@@ -195,9 +195,7 @@ const baseModel = $derived(
 const model = $derived(
 	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
 		? baseModel
-		: withRangeHeaders(baseModel, preferredRangeThreadIds ?? [], (thread) =>
-				folds.isCollapsed(thread),
-			),
+		: attachRanges(baseModel, preferredRangeThreadIds ?? []),
 );
 
 const codeOf: CodeText = (row, side) => {
@@ -231,7 +229,7 @@ export const ordinalOf = vd.ordinalOf;
 export const scrollToHunk = vd.scrollToHunk;
 export const scrollToLine = vd.scrollToLine;
 export const scrollToThread = vd.scrollToThread;
-export const scrollToRangeHeader = vd.scrollToRangeHeader;
+export const scrollToRangeThread = vd.scrollToRangeThread;
 
 export const step = vd.step;
 
@@ -438,11 +436,10 @@ function originClass(origin: string): string {
 				{oncommenthunk}
 			/>
 		</fieldset>
-	{:else if item.kind === "comment" || item.kind === "thread-header"}
+	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
-			class:split-comment-row={item.kind === "comment" &&
-				item.rangeThreadId === undefined}
+			class:split-comment-row={item.attachedRange === undefined}
 		>
 			<DiffThreadRow
 				{item}
@@ -451,7 +448,8 @@ function originClass(origin: string): string {
 				{editorSessionForThread}
 				split
 				{onactivaterange}
-				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
+				onjumpstart={vd.showRangeStart}
+				onpreviewrange={vd.previewRange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -493,6 +491,10 @@ function originClass(origin: string): string {
 		<ExactVirtualList
 			bind:this={list}
 			items={model.rows}
+			rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
+			rangePreviewId={vd.rangePreviewId}
+			rangeReturnId={vd.rangeReturnId}
+			onreturntothread={(id) => vd.scrollToRangeThread(id, "reveal")}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
 			trailingSpace={SELECTION_COMMENT_CLEARANCE}
@@ -513,6 +515,19 @@ function originClass(origin: string): string {
 .split-view {
 	position: absolute;
 	inset: 0;
+}
+/* Once each side has room for a readable card, keep it under its own lines.
+   A narrower pane shares its full width with both sides' threads. */
+@container (min-width: 640px) {
+	.split-view :global(.range-card) {
+		width: 50cqi;
+	}
+	.split-view :global(.range-card[data-range-side="New"]) {
+		margin-inline-start: 50cqi;
+	}
+	.split-view :global(.range-edge-pin[data-range-side="New"]) {
+		padding-inline-start: calc(50cqi + var(--space-2));
+	}
 }
 
 /* Pinned against the pan: one viewport wide and held at the scrollport's left

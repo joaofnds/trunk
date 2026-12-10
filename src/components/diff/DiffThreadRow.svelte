@@ -2,7 +2,11 @@
 import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
-import type { DiffRow, ThreadRange } from "../../lib/diff-rows.js";
+import type {
+	AttachedRange,
+	DiffRow,
+	ThreadRange,
+} from "../../lib/diff-rows.js";
 import { forDisplay } from "../../lib/display-text.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { nativeMenu } from "../../lib/native-menu.js";
@@ -13,11 +17,12 @@ import Button from "../../lib/ui/Button.svelte";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {
-	item: Extract<DiffRow, { kind: "comment" | "thread-header" }>;
+	item: Extract<DiffRow, { kind: "comment" }>;
 	repoPath: string;
 	folds: ThreadFolds;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	onjumpstart: (id: string) => void;
+	onpreviewrange: (id: string | null) => void;
 	onactivaterange?: (thread: Thread) => void;
 	split?: boolean;
 }
@@ -28,11 +33,15 @@ let {
 	folds,
 	editorSessionForThread,
 	onjumpstart,
+	onpreviewrange,
 	onactivaterange,
 	split = false,
 }: Props = $props();
 
-type RangeHeader = Extract<DiffRow, { kind: "thread-header" }>;
+const attached = $derived(item.attachedRange);
+const others = $derived(
+	item.threads.filter((thread) => thread.id !== attached?.range.thread.id),
+);
 let openingRangeMenu = false;
 
 function rangeLabel({ side, startLine, endLine }: ThreadRange): string {
@@ -49,7 +58,7 @@ function menuLabel(range: ThreadRange): string {
 }
 
 async function openRangeMenu(
-	header: RangeHeader,
+	header: AttachedRange,
 	trigger: HTMLButtonElement,
 	select: (thread: Thread) => void,
 ) {
@@ -68,11 +77,8 @@ async function openRangeMenu(
 	function currentHeader() {
 		if (!trigger.isConnected || trigger.closest("[inert]")) return;
 
-		if (
-			item.kind === "thread-header" &&
-			item.range.thread.id === header.range.thread.id
-		)
-			return item;
+		if (item.attachedRange?.range.thread.id === header.range.thread.id)
+			return item.attachedRange;
 	}
 
 	openingRangeMenu = true;
@@ -125,89 +131,89 @@ async function openRangeMenu(
 }
 </script>
 
-{#if item.kind === "thread-header"}
-	{@const header = item}
-	<InlineThread
-		virtualized
-		part="header"
-		thread={header.range.thread}
-		rangeLabel={rangeLabel(header.range)}
-		{repoPath}
-		{folds}
-	>
-		{#snippet rangeSwitcher()}
-			{@const select = onactivaterange}
-			{#if select && header.alternatives.length === 1}
-				{@const other = header.alternatives[0]}
-				{@const label = rangeLabel(other)}
-				{@const sameRange = label === rangeLabel(header.range)}
-				<span class="pointer-events-auto">
-					<Button
-						size="base"
-						variant="ghost"
-						tabindex={0}
-						aria-label={sameRange ? `Show other thread · ${label}` : undefined}
-						tooltip={menuLabel(other)}
-						onclick={() => select(other.thread)}
-					>
-						<ArrowLeftRight size={14} aria-hidden="true" />
-						{sameRange ? "Show other thread" : `Show ${label.toLowerCase()}`}
-					</Button>
-				</span>
-			{:else if select && header.alternatives.length > 1}
-				<span class="pointer-events-auto">
-					<Button
-						size="base"
-						variant="ghost"
-						tabindex={0}
-						aria-haspopup="menu"
-						aria-label="{header.alternatives.length + 1} threads · Switch range"
-						onclick={(event) =>
-							void openRangeMenu(header, event.currentTarget, select)}
-					>
-						{header.alternatives.length + 1} threads
-						<ChevronDown size={14} aria-hidden="true" />
-					</Button>
-				</span>
-			{/if}
-		{/snippet}
-	</InlineThread>
-{:else}
-	{@const range = item.threads.find(
-		(thread) => thread.id === item.rangeThreadId,
-	)}
-	{@const others = item.threads.filter(
-		(thread) => thread.id !== item.rangeThreadId,
-	)}
-	{#if range}
-		{#key range.id}
+{#if attached}
+	{#key attached.range.thread.id}
+		<div
+			class="range-card"
+			data-range-side={split ? attached.range.side : undefined}
+		>
 			<InlineThread
 				virtualized
-				thread={range}
+				thread={attached.range.thread}
+				rangeLabel={split
+					? `Comment on ${attached.range.side === "Old" ? "before" : "after"} lines ${attached.range.startLine}–${attached.range.endLine}`
+					: `Comment on lines ${attached.range.startLine}–${attached.range.endLine}`}
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
-				part="body"
-				onjumpstart={() => onjumpstart(range.id)}
-			/>
-		{/key}
-	{/if}
-	{#if others.length > 0}
-		<div class="thread-row" class:after-range={range !== undefined}>
-			{#each others as thread (thread.id)}
-				<InlineThread
-					virtualized
-					{thread}
-					{repoPath}
-					{folds}
-					{editorSessionForThread}
-				/>
-			{/each}
+				onjumpstart={() => onjumpstart(attached.range.thread.id)}
+				onpreviewrange={(preview) =>
+					onpreviewrange(preview ? attached.range.thread.id : null)}
+			>
+				{#snippet rangeSwitcher()}
+					{@const select = onactivaterange}
+					{#if select && attached.alternatives.length === 1}
+						{@const other = attached.alternatives[0]}
+						{@const label = rangeLabel(other)}
+						{@const sameRange = label === rangeLabel(attached.range)}
+						<span class="pointer-events-auto">
+							<Button
+								size="base"
+								variant="ghost"
+								tabindex={0}
+								aria-label={sameRange
+									? `Show other thread · ${label}`
+									: undefined}
+								tooltip={menuLabel(other)}
+								onclick={() => select(other.thread)}
+							>
+								<ArrowLeftRight size={14} aria-hidden="true" />
+								{sameRange
+									? "Show other thread"
+									: `Show ${label.toLowerCase()}`}
+							</Button>
+						</span>
+					{:else if select && attached.alternatives.length > 1}
+						<span class="pointer-events-auto">
+							<Button
+								size="base"
+								variant="ghost"
+								tabindex={0}
+								aria-haspopup="menu"
+								aria-label="{attached.alternatives.length +
+									1} threads · Switch range"
+								onclick={(event) =>
+									void openRangeMenu(attached, event.currentTarget, select)}
+							>
+								{attached.alternatives.length + 1} threads
+								<ChevronDown size={14} aria-hidden="true" />
+							</Button>
+						</span>
+					{/if}
+				{/snippet}
+			</InlineThread>
 		</div>
-	{/if}
+	{/key}
+{/if}
+{#if others.length > 0}
+	<div class="thread-row" class:after-range={attached !== undefined}>
+		{#each others as thread (thread.id)}
+			<InlineThread
+				virtualized
+				{thread}
+				{split}
+				{repoPath}
+				{folds}
+				{editorSessionForThread}
+			/>
+		{/each}
+	</div>
 {/if}
 
 <style>
+.range-card {
+	padding: 0 var(--space-2) var(--space-2);
+}
 .thread-row {
 	display: flex;
 	flex-direction: column;

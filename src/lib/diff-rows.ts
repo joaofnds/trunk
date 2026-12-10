@@ -42,6 +42,18 @@ export interface ThreadRange {
 	readonly endLine: number;
 }
 
+export interface AttachedRange {
+	readonly range: ThreadRange;
+	readonly alternatives: readonly ThreadRange[];
+}
+
+export interface RangeEdge {
+	readonly threadId: string;
+	readonly side: Side;
+	readonly start: boolean;
+	readonly gap?: true;
+}
+
 export type DiffRow =
 	| {
 			kind: "file-header";
@@ -51,13 +63,6 @@ export type DiffRow =
 	  }
 	| { kind: "binary"; path: string; text: string }
 	| { kind: "hunk-header"; path: string; hunkIdx: number; header: string }
-	| {
-			kind: "thread-header";
-			path: string;
-			key: string;
-			range: ThreadRange;
-			alternatives: readonly ThreadRange[];
-	  }
 	| {
 			kind: "line";
 			path: string;
@@ -88,7 +93,7 @@ export type DiffRow =
 			lineIdx: number;
 			flatIdx: number;
 			threads: Thread[];
-			rangeThreadId?: string;
+			attachedRange?: AttachedRange;
 	  }
 	| { kind: "composer"; path: string; hunkIdx: number };
 
@@ -121,6 +126,8 @@ export interface HunkNavEntry {
 
 export interface DiffRowModel {
 	rows: DiffRow[];
+	/** The rows between a visible range’s first line and its comment. */
+	rangeEdges?: ReadonlyMap<number, RangeEdge>;
 	/** Every rendered hunk, in document order. */
 	hunkNav: HunkNavEntry[];
 	/** Digits of the largest line number, plus one. */
@@ -450,11 +457,9 @@ function overlaps(left: DrawnRange, right: DrawnRange): boolean {
 	return left.start < right.body && right.start < left.body;
 }
 
-export function withRangeHeaders(
+export function attachRanges(
 	model: DiffRowModel,
 	preferredThreadIds: readonly string[],
-	isCollapsed: (thread: Thread) => boolean = (thread) =>
-		isSettled(thread.state),
 ): DiffRowModel {
 	const ranges: DrawnRange[] = [];
 	for (const [body, row] of model.rows.entries()) {
@@ -486,53 +491,59 @@ export function withRangeHeaders(
 	}
 
 	const byBody = new Map(
-		Array.from(shown.values(), (drawn) => [drawn.body, drawn.range.thread.id]),
+		Array.from(shown.values(), (drawn) => [drawn.body, drawn]),
 	);
 	const hiddenRanges = Array.from(hidden.values());
 	const rows: DiffRow[] = [];
+	const rangeEdges = new Map<number, RangeEdge>();
 	const hunkNav = [...model.hunkNav];
 	let nextHunk = 0;
+	let edge: DrawnRange | undefined;
 	for (const [index, row] of model.rows.entries()) {
 		while (hunkNav[nextHunk]?.rowIndex === index) {
 			hunkNav[nextHunk] = { ...hunkNav[nextHunk], rowIndex: rows.length };
 			nextHunk++;
 		}
 
-		const range = shown.get(index);
-		if (range) {
-			rows.push({
-				kind: "thread-header",
-				path: row.path,
-				key: `thread-header:${range.range.thread.id}`,
-				range: range.range,
-				alternatives: hiddenRanges
-					.filter((other) => overlaps(range, other))
-					.map((other) => other.range),
+		const ending = byBody.get(index);
+		if (ending) edge = undefined;
+		edge = shown.get(index) ?? edge;
+
+		// A hidden overlapping comment consumes no height in the visible range.
+		const threads =
+			row.kind === "comment"
+				? row.threads.filter((thread) => !hidden.has(thread.id))
+				: null;
+		if (threads?.length === 0) continue;
+
+		if (edge && (row.kind === "line" || row.kind === "pair")) {
+			const numbers = lineNumbersOf(row);
+			const line =
+				edge.range.side === "Old" ? numbers?.oldLine : numbers?.newLine;
+			rangeEdges.set(rows.length, {
+				threadId: edge.range.thread.id,
+				side: edge.range.side,
+				start: edge.start === index,
+				...(line == null ? { gap: true } : {}),
 			});
 		}
-
-		if (row.kind !== "comment") {
-			rows.push(row);
-			continue;
-		}
-
-		const rangeThreadId = byBody.get(index);
-		const threads = row.threads.filter(
-			(thread) =>
-				!hidden.has(thread.id) &&
-				(thread.id !== rangeThreadId || !isCollapsed(thread)),
-		);
-		if (threads.length > 0) {
-			const shownBody = threads.some((thread) => thread.id === rangeThreadId);
+		if (row.kind === "comment") {
 			rows.push({
 				...row,
-				threads,
-				rangeThreadId: shownBody ? rangeThreadId : undefined,
+				threads: threads ?? row.threads,
+				attachedRange: ending && {
+					range: ending.range,
+					alternatives: hiddenRanges
+						.filter((other) => overlaps(ending, other))
+						.map((other) => other.range),
+				},
 			});
+		} else {
+			rows.push(row);
 		}
 	}
 
-	return { ...model, rows, hunkNav };
+	return { ...model, rows, hunkNav, rangeEdges };
 }
 
 function drawnRange(
@@ -583,7 +594,7 @@ function isChange(line: DiffLine): boolean {
 }
 
 function isThreadRow(row: DiffRow | undefined): boolean {
-	return row?.kind === "thread-header" || row?.kind === "comment";
+	return row?.kind === "comment";
 }
 
 /**
@@ -636,7 +647,6 @@ export function rowIndexForLine(
 	for (let index = nav.rowIndex; index < model.rows.length; index++) {
 		const row = model.rows[index];
 		if (row.kind === "file-header" || row.kind === "binary") break;
-		if (row.kind === "thread-header") continue;
 		if (row.path !== path || row.hunkIdx !== hunkIdx) break;
 		if (row.kind === "line" && row.lineIdx === lineIdx) return index;
 		// A Context line sits on both sides under the same index, so either match
@@ -817,7 +827,7 @@ function heightOf(
 		);
 	}
 
-	if (row.kind === "comment" || row.kind === "thread-header") return row.key;
+	if (row.kind === "comment") return row.key;
 
 	if (row.kind === "composer") return FIXED_ROW_HEIGHTS.composer;
 	if (row.kind === "file-header") return FIXED_ROW_HEIGHTS.fileHeader;

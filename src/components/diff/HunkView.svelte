@@ -3,12 +3,12 @@ import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
+	attachRanges,
 	buildInlineRows,
 	countLines,
 	type DiffComposer,
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
-	withRangeHeaders,
 } from "../../lib/diff-rows.js";
 import {
 	codeLine,
@@ -169,9 +169,7 @@ const baseModel = $derived(
 const model = $derived(
 	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
 		? baseModel
-		: withRangeHeaders(baseModel, preferredRangeThreadIds ?? [], (thread) =>
-				folds.isCollapsed(thread),
-			),
+		: attachRanges(baseModel, preferredRangeThreadIds ?? []),
 );
 
 const codeOf: CodeText = (row) => {
@@ -199,7 +197,7 @@ export const ordinalOf = vd.ordinalOf;
 export const scrollToHunk = vd.scrollToHunk;
 export const scrollToLine = vd.scrollToLine;
 export const scrollToThread = vd.scrollToThread;
-export const scrollToRangeHeader = vd.scrollToRangeHeader;
+export const scrollToRangeThread = vd.scrollToRangeThread;
 
 export const step = vd.step;
 </script>
@@ -328,11 +326,10 @@ export const step = vd.step;
 				{oncommenthunk}
 			/>
 		</fieldset>
-	{:else if item.kind === "comment" || item.kind === "thread-header"}
+	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
-			class:inline-comment-row={item.kind === "comment" &&
-				item.rangeThreadId === undefined}
+			class:inline-comment-row={item.attachedRange === undefined}
 		>
 			<DiffThreadRow
 				{item}
@@ -340,7 +337,8 @@ export const step = vd.step;
 				{folds}
 				{editorSessionForThread}
 				{onactivaterange}
-				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
+				onjumpstart={vd.showRangeStart}
+				onpreviewrange={vd.previewRange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -380,6 +378,10 @@ export const step = vd.step;
 		<ExactVirtualList
 			bind:this={list}
 			items={model.rows}
+			rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
+			rangePreviewId={vd.rangePreviewId}
+			rangeReturnId={vd.rangeReturnId}
+			onreturntothread={(id) => vd.scrollToRangeThread(id, "reveal")}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
 			trailingSpace={SELECTION_COMMENT_CLEARANCE}

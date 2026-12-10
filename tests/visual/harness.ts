@@ -322,7 +322,7 @@ export class VisualHarness {
 	readInlineReview(
 		repo: RepoSpec,
 		file: string,
-		replies: readonly [string, ...string[]],
+		replies: readonly string[],
 		test: CaptureTest,
 		read: (review: InlineReviewDriver) => Promise<void>,
 	): Promise<void> {
@@ -914,7 +914,7 @@ class AppPage {
 	async openInlineReview(
 		repo: RepoSpec,
 		file: string,
-		replies: readonly [string, ...string[]],
+		replies: readonly string[],
 		abandoned: AbortSignal,
 	): Promise<InlineReviewDriver> {
 		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
@@ -1185,6 +1185,99 @@ class InlineReviewDriver {
 		private readonly signal: AbortSignal,
 	) {}
 
+	private get rangeCard(): Locator {
+		return this.viewport.getByRole("article", {
+			name: /^Comment on (?:(?:before|after) )?lines /,
+		});
+	}
+
+	async rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
+		return this.rangeCard.evaluate(
+			(card, expected) => {
+				const root = card.closest('[data-testid="diff-viewport"]');
+				const threadId = card.dataset.threadId;
+				if (
+					!root ||
+					!threadId ||
+					card.getAttribute("aria-label") !== expected.scope
+				)
+					return false;
+
+				const segments = Array.from(
+					root.querySelectorAll(`[data-range-edge="${CSS.escape(threadId)}"]`),
+				);
+				const frame = card.getBoundingClientRect();
+				const rects = segments.map((segment) =>
+					segment.getBoundingClientRect(),
+				);
+				const afterColumn = segments
+					.at(-1)
+					?.closest(".range-edge-row")
+					?.querySelector(".split-cell-right")
+					?.getBoundingClientRect();
+				const onAfterSide =
+					!afterColumn ||
+					(frame.x >= afterColumn.x && frame.right <= afterColumn.right);
+				return (
+					onAfterSide &&
+					rects.length === expected.lines &&
+					rects.every(
+						(segment, index) =>
+							segment.height > 0 &&
+							Math.abs(segment.x - frame.x) < 1 &&
+							Math.abs(segment.bottom - (rects[index + 1]?.top ?? frame.top)) <
+								1,
+					)
+				);
+			},
+			{ lines, scope },
+			{ signal: this.signal },
+		);
+	}
+
+	async foldRange(): Promise<void> {
+		await this.rangeCard
+			.getByRole("button", { name: "Collapse thread" })
+			.click({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async followRange(): Promise<void> {
+		const collapse = this.rangeCard.getByRole("button", {
+			name: "Collapse thread",
+		});
+		await collapse.focus({ signal: this.signal });
+		await this.page.keyboard.press("Tab");
+		const atRange = await this.rangeCard
+			.getByRole("button", { name: /^Comment on / })
+			.evaluate((button) => button === document.activeElement, undefined, {
+				signal: this.signal,
+			});
+		if (!atRange) throw new Error("tab did not reach the range control");
+
+		await this.page.keyboard.press("Enter");
+	}
+
+	rangeReturnHasFocus(): Promise<boolean> {
+		return this.page.evaluate(
+			() => document.activeElement?.matches("[data-range-return]") ?? false,
+		);
+	}
+
+	returnToRangeCard(): Promise<void> {
+		return this.page.keyboard.press("Enter");
+	}
+
+	rangeCardHasFocus(): Promise<boolean> {
+		return this.page.evaluate(
+			() =>
+				document.activeElement?.matches("article[data-thread-id]") === true &&
+				document.activeElement
+					?.getAttribute("aria-label")
+					?.startsWith("Comment on ") === true,
+		);
+	}
+
 	private get showEarlier(): Locator {
 		return this.viewport.getByRole("button", {
 			name: /^Show \d+ (?:more|earlier) replies$/,
@@ -1303,6 +1396,15 @@ class InlineReviewDriver {
 		await this.page.getByTitle("Inline view").click(options);
 		await this.page
 			.locator(".hunk-view .exact-virtual-viewport")
+			.waitFor(options);
+		await painted(this.page);
+	}
+
+	async showFullFile(): Promise<void> {
+		const options = { signal: this.signal };
+		await this.page.getByTitle("Show full file").click(options);
+		await this.page
+			.locator(".full-file .exact-virtual-viewport")
 			.waitFor(options);
 		await painted(this.page);
 	}

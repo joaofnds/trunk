@@ -198,7 +198,7 @@ async function switchRange(thread: Thread) {
 	activateRange(thread);
 	await tick();
 
-	nav?.scrollToRangeHeader(thread.id, "reveal");
+	nav?.scrollToRangeThread(thread.id, "reveal");
 }
 
 // A selection names lines by their index in the diff it was made on, so each part
@@ -847,7 +847,7 @@ function scrollInSource(
 	side: Side,
 	threadId?: string,
 ) {
-	if (threadId && source.scrollToRangeHeader(threadId)) return;
+	if (threadId && source.scrollToRangeThread(threadId)) return;
 
 	const target = hunkContaining(startLine, side);
 	const ordinal = target ? source.ordinalOf(target.path, target.hunkIdx) : -1;

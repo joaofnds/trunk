@@ -11,6 +11,7 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { flushSync, type Snippet, tick } from "svelte";
 import { type CodeText, codeText } from "../lib/code-copy.js";
+import { rangeOn } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import { externalLinks } from "../lib/external-links.js";
 import { gapLength } from "../lib/full-file-anchor.js";
@@ -67,10 +68,11 @@ interface Props {
 	// commit-detail hosts, the compact card with no excerpt.
 	variant?: "panel" | "inline";
 	virtualized?: boolean;
-	part?: "whole" | "header" | "body";
 	rangeLabel?: string;
+	split?: boolean;
 	rangeSwitcher?: Snippet;
 	onjumpstart?: () => void;
+	onpreviewrange?: (preview: boolean) => void;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
@@ -101,10 +103,11 @@ let {
 	confirmDelete = true,
 	variant = "panel",
 	virtualized = false,
-	part = "whole",
 	rangeLabel,
+	split = false,
 	rangeSwitcher,
 	onjumpstart,
+	onpreviewrange,
 	onjump,
 	jumpable = false,
 	orphaned = false,
@@ -196,6 +199,21 @@ const scopeLabel = $derived(
 				? `Line ${location.start}`
 				: `Lines ${location.start}–${location.end}`,
 );
+
+const inlineLocation = $derived.by(() => {
+	if (!location) return "";
+	if (wholeFile) return "Whole file";
+	if (location.start === location.end) return `L${location.start}`;
+
+	const side = !split
+		? ""
+		: rangeOn(thread, "Old")
+			? "before "
+			: rangeOn(thread, "New")
+				? "after "
+				: "";
+	return `Comment on ${side}lines ${location.start}–${location.end}`;
+});
 
 const locationRange = $derived(
 	location === null || wholeFile ? "" : `:L${location.start}-L${location.end}`,
@@ -557,17 +575,11 @@ async function requestDeleteReply(replyId: string) {
 
 <article
 	class="comment-card comment-card-{variant}"
-	data-thread-id={part === "header" ? undefined : thread.id}
-	data-thread-header-id={part === "header" ? thread.id : undefined}
+	data-thread-id={thread.id}
 	tabindex="-1"
-	aria-label={part === "header"
-		? (rangeLabel ?? scopeLabel)
-		: part === "body"
-			? `Comment on ${scopeLabel.toLowerCase()}`
-			: undefined}
+	aria-label={rangeLabel}
 	aria-current={focused ? "true" : undefined}
-	class:comment-card-split={part !== "whole"}
-	class:comment-card-range-header={part === "header"}
+	class:comment-card-attached={rangeLabel !== undefined}
 	class:comment-card-cursor={focused && cursorShown}
 	onpointerdown={onfocusrequest}
 	onfocusin={(event) => {
@@ -578,20 +590,21 @@ async function requestDeleteReply(replyId: string) {
 	class:comment-card-open={!collapsed}
 	{@attach collapsed ? undefined : visibility?.cards.watch(thread.id)}
 >
-	{#if part !== "body"}
-		<header class="comment-card-header">
-			<FoldBar
-				noun="thread"
-				inset={part === "header" ? "range" : "thread"}
-				{collapsed}
-				ontoggle={toggleFold}
-			>
-				{@render headerContent()}
-			</FoldBar>
-		</header>
-	{/if}
+	<header
+		class="comment-card-header"
+		data-thread-heading={rangeLabel !== undefined ? "" : undefined}
+	>
+		<FoldBar
+			noun="thread"
+			inset={rangeLabel ? "range" : "thread"}
+			{collapsed}
+			ontoggle={toggleFold}
+		>
+			{@render headerContent()}
+		</FoldBar>
+	</header>
 
-	{#if part !== "header" && !collapsed}
+	{#if !collapsed}
 		{#if variant === "panel" && excerptLines.length > 0}
 			<div
 				class="comment-card-diff"
@@ -642,22 +655,6 @@ async function requestDeleteReply(replyId: string) {
 			pending={thread.pending}
 		>
 			{#snippet actions()}
-				{#if onjumpstart && location}
-					<span class="shrink-0 text-small">
-						<LinkButton
-							tone="muted"
-							mono
-							tabindex={0}
-							aria-label="Jump to the start at line {location.start}"
-							onclick={onjumpstart}
-						>
-							<span class="inline-flex items-center gap-1">
-								<ArrowUp size={12} aria-hidden="true" />
-								{location.start}–{location.end}
-							</span>
-						</LinkButton>
-					</span>
-				{/if}
 				{#if !draft.editing}
 					<RowAction
 						size="compact"
@@ -773,6 +770,28 @@ async function requestDeleteReply(replyId: string) {
 </article>
 
 {#snippet headerContent()}
+	{#if rangeLabel && onjumpstart}
+		<span class="pointer-events-auto">
+			<Button
+				size="base"
+				variant="ghost"
+				tabindex={0}
+				tooltip="Show the start of this range"
+				onclick={onjumpstart}
+				onpointerenter={() => onpreviewrange?.(true)}
+				onpointerleave={(event) =>
+					onpreviewrange?.(event.currentTarget.matches(":focus-visible"))}
+				onfocus={() => onpreviewrange?.(true)}
+				onblur={(event) =>
+					onpreviewrange?.(event.currentTarget.matches(":hover"))}
+			>
+				<ArrowUp size={14} class="text-info" aria-hidden="true" />
+				<span class="font-medium text-text-strong">{rangeLabel}</span>
+			</Button>
+		</span>
+	{:else if rangeLabel}
+		<span class="comment-card-range">{rangeLabel}</span>
+	{/if}
 	<span class="thread-state-chip contents"
 		><StatePill state={thread.state} /></span
 	>
@@ -780,18 +799,12 @@ async function requestDeleteReply(replyId: string) {
 		<UnreadMark>Unread</UnreadMark>
 	{/if}
 	{#if variant === "inline"}
-		{#if location !== null}
+		{#if location !== null && !rangeLabel}
 			<span class="comment-card-range pointer-events-auto" title={locationTitle}
-				>{wholeFile
-					? "Whole file"
-					: part === "header"
-						? (rangeLabel ?? scopeLabel)
-						: location.start === location.end
-							? `L${location.start}`
-							: `L${location.start}-L${location.end}`}</span
+				>{inlineLocation}</span
 			>
 		{/if}
-		{#if part !== "header"}
+		{#if !rangeLabel}
 			<span
 				class="pointer-events-auto shrink-0 font-mono text-small text-text-subtle"
 				title="Review {thread.review_id}"
@@ -847,7 +860,7 @@ async function requestDeleteReply(replyId: string) {
 			class:line-through={thread.state === "dismissed"}
 			>{peek}</span
 		>
-	{:else if part !== "header" || lastChange}
+	{:else}
 		<span class="flex-1"></span>
 	{/if}
 	{#if lastChange}
@@ -957,25 +970,15 @@ async function requestDeleteReply(replyId: string) {
 	min-width: 0;
 	background: var(--color-comment-card-header-bg);
 }
-.comment-card-range-header {
-	min-height: var(--control-h);
-	min-width: 0;
-	background: var(--color-comment-card-header-bg);
+.comment-card-attached {
+	border-inline-start-width: 2px;
+	border-start-start-radius: 0;
 }
-.comment-card-split {
-	border-inline: 0;
-	border-radius: 0;
-	padding-inline-end: var(--space-2);
-}
-.comment-card-range-header > .comment-card-header {
-	display: block;
-}
-.comment-card-range-header:focus-visible {
+.comment-card-attached:focus-visible {
 	outline: 2px solid var(--color-accent);
 	outline-offset: -2px;
 }
-.comment-card-open:where(:not(.comment-card-range-header))
-	.comment-card-header {
+.comment-card-open .comment-card-header {
 	box-shadow: var(--shadow-hairline);
 }
 /* A settled thread recedes: its header drops the tint an open one carries. */

@@ -268,6 +268,19 @@ for (const [state, color] of THREAD_TONES.filter(([state]) => state !== "dismiss
 	check(`${state} pill label on a card`, color, "var(--color-comment-card-bg)", { layers: [t(color, 12)] });
 	check(`${state} pill label on the panel`, color, "var(--color-surface)", { layers: [t(color, 12)] });
 }
+const rangeEdge = paintOf(
+	readFileSync(new URL("../../src/components/diff/ExactVirtualList.svelte", import.meta.url), "utf8"),
+	".exact-virtual-diff",
+	"--comment-range-edge",
+);
+for (const [line, layers] of Object.entries(LINE_TINTS)) {
+	check(`comment range edge on ${line}`, rangeEdge, PANEL, { layers, target: 3 });
+	check(`comment range edge on flashing ${line}`, "var(--color-info)", PANEL, {
+		layers: [...layers, "var(--color-hunk-flash)"],
+		target: 3,
+	});
+}
+check("comment range edge on its card", rangeEdge, "var(--color-comment-card-bg)", { target: 3 });
 check("excerpt line number on an added line", "var(--color-text-muted)", "var(--color-comment-card-bg)", { layers: ["var(--color-diff-add-bg)"] });
 check("excerpt line number on a removed line", "var(--color-text-muted)", "var(--color-comment-card-bg)", { layers: ["var(--color-diff-delete-bg)"] });
 check("excerpt line number on a context line", "var(--color-text-muted)", "var(--color-comment-card-bg)");

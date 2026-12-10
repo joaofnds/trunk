@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import {
+	attachRanges,
 	type BuildOptions,
 	buildInlineRows,
 	buildSplitRows,
@@ -12,7 +13,6 @@ import {
 	rowIndexForLine,
 	rowIndexForReadingLine,
 	stepRows,
-	withRangeHeaders,
 } from "./diff-rows.js";
 import { displayColumns } from "./display-columns.js";
 import { ALL_THREADS } from "./review-filter.js";
@@ -97,7 +97,7 @@ const fullMode: BuildOptions = {
 };
 
 it.each([buildInlineRows, buildSplitRows])(
-	"shows the chosen overlapping range's header and body around its original lines",
+	"marks the chosen overlapping range down to its comment",
 	(build) => {
 		const diff = file("src/main.ts", [
 			hunk("@@", [
@@ -112,25 +112,31 @@ it.each([buildInlineRows, buildSplitRows])(
 			comments: [thread("first", "New", 1, 3), thread("chosen", "New", 2, 4)],
 		};
 
-		const model = withRangeHeaders(build([diff], options), ["chosen"]);
+		const model = attachRanges(build([diff], options), ["chosen"]);
 		const { rows } = model;
 		const content = build === buildInlineRows ? "line" : "pair";
 
 		expect(rows.map((row) => row.kind)).toEqual([
 			content,
-			"thread-header",
 			content,
 			content,
 			content,
 			"comment",
 		]);
-		expect(rows[1]).toMatchObject({
-			range: { thread: { id: "chosen" } },
-			alternatives: [
-				{ thread: { id: "first" }, side: "New", startLine: 1, endLine: 3 },
-			],
+		expect(rows[4]).toMatchObject({
+			attachedRange: {
+				range: { thread: { id: "chosen" } },
+				alternatives: [
+					{ thread: { id: "first" }, side: "New", startLine: 1, endLine: 3 },
+				],
+			},
+			threads: [{ id: "chosen" }],
 		});
-		expect(rows[5]).toMatchObject({ threads: [{ id: "chosen" }] });
+		expect([...(model.rangeEdges ?? [])]).toEqual([
+			[1, { threadId: "chosen", side: "New", start: true }],
+			[2, { threadId: "chosen", side: "New", start: false }],
+			[3, { threadId: "chosen", side: "New", start: false }],
+		]);
 		expect(
 			rows.flatMap((row) => {
 				if (row.kind === "line") return [row.line.content];
@@ -140,7 +146,7 @@ it.each([buildInlineRows, buildSplitRows])(
 			}),
 		).toEqual(["one", "two", "three", "four"]);
 		expect(stepRows(model, "full")).toEqual([0]);
-		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(4);
+		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(3);
 	},
 );
 
@@ -164,24 +170,26 @@ it("offers the hidden ranges from both sides of paired rows", () => {
 		],
 	});
 
-	const { rows } = withRangeHeaders(base, ["new"]);
+	const { rows } = attachRanges(base, ["new"]);
 
-	expect(rows[0]).toMatchObject({
-		range: { thread: { id: "new" }, side: "New" },
-		alternatives: expect.arrayContaining([
-			expect.objectContaining({
-				thread: expect.objectContaining({ id: "old" }),
-				side: "Old",
-			}),
-			expect.objectContaining({
-				thread: expect.objectContaining({ id: "tail" }),
-				side: "New",
-			}),
-		]),
+	expect(rows[2]).toMatchObject({
+		attachedRange: {
+			range: { thread: { id: "new" }, side: "New" },
+			alternatives: expect.arrayContaining([
+				expect.objectContaining({
+					thread: expect.objectContaining({ id: "old" }),
+					side: "Old",
+				}),
+				expect.objectContaining({
+					thread: expect.objectContaining({ id: "tail" }),
+					side: "New",
+				}),
+			]),
+		},
 	});
 });
 
-it("keeps a folded range's header without leaving an empty comment row", () => {
+it("attaches a before-side range to its comment", () => {
 	const diff = file("src/main.ts", [
 		hunk("@@", [
 			line("Delete", "old one", 1, null),
@@ -191,13 +199,35 @@ it("keeps a folded range's header without leaving an empty comment row", () => {
 	const comment = thread("folded", "Old", 1, 2);
 	const base = buildInlineRows([diff], { ...fullMode, comments: [comment] });
 
-	const { rows } = withRangeHeaders(base, [], (t) => t.id === comment.id);
+	const { rows } = attachRanges(base, []);
 
-	expect(rows.map((row) => row.kind)).toEqual([
-		"thread-header",
-		"line",
-		"line",
+	expect(rows.map((row) => row.kind)).toEqual(["line", "line", "comment"]);
+	expect(rows[2]).toMatchObject({
+		attachedRange: { range: { thread: comment } },
+	});
+});
+
+it("leaves an unrelated comment card outside the range edge", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@", [
+			line("Context", "one", 1, 1),
+			line("Context", "two", 2, 2),
+			line("Context", "three", 3, 3),
+		]),
 	]);
+	const base = buildSplitRows([diff], {
+		...fullMode,
+		comments: [thread("range", "New", 1, 3), thread("other", "Old", 2, 2)],
+	});
+
+	const { rows, rangeEdges } = attachRanges(base, []);
+	const unrelated = rows.findIndex(
+		(row) => row.kind === "comment" && row.threads[0]?.id === "other",
+	);
+
+	expect(unrelated).toBeGreaterThan(0);
+	expect(rangeEdges?.has(unrelated)).toBe(false);
+	expect(rangeEdges?.get(unrelated + 1)).toMatchObject({ threadId: "range" });
 });
 
 it("keeps the existing card when part of its range is outside the visible hunks", () => {
@@ -211,7 +241,7 @@ it("keeps the existing card when part of its range is outside the visible hunks"
 		comments: [thread("spans-gap", "New", 1, 9)],
 	});
 
-	const { rows } = withRangeHeaders(base, []);
+	const { rows, rangeEdges } = attachRanges(base, []);
 
 	expect(rows.map((row) => row.kind)).toEqual([
 		"hunk-header",
@@ -220,6 +250,7 @@ it("keeps the existing card when part of its range is outside the visible hunks"
 		"line",
 		"comment",
 	]);
+	expect(rangeEdges).toBeUndefined();
 });
 
 const twoHunks = file("src/main.ts", [
