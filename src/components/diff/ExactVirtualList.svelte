@@ -1,7 +1,7 @@
 <script lang="ts" generics="TItem">
 import { flushSync, onMount, type Snippet, tick } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
-import { CELL } from "../../lib/code-copy.js";
+import { CELL, rowOf } from "../../lib/code-copy.js";
 import {
 	type ThreadReadingPosition,
 	threadHeader,
@@ -137,7 +137,7 @@ function mounted(runs: readonly RowRun[], top: number): Mounted[] {
 function rowHolding(node: Node | null): number[] {
 	const element = node instanceof Element ? node : node?.parentElement;
 	const cell = element?.closest<HTMLElement>(CELL);
-	return cell && rows?.contains(cell) ? [Number(cell.dataset.row)] : [];
+	return cell && rows?.contains(cell) ? [rowOf(cell)] : [];
 }
 
 function holdSelection() {

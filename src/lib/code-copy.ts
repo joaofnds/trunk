@@ -36,7 +36,8 @@ function closest(node: Node | null, selector: string) {
 	return element?.closest<HTMLElement>(selector) ?? undefined;
 }
 
-function rowOf(cell: HTMLElement) {
+/** The row a code cell shows, which it names with `data-row`. */
+export function rowOf(cell: HTMLElement) {
 	return Number(cell.dataset.row);
 }
 
