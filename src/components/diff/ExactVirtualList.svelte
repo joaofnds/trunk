@@ -1,5 +1,4 @@
 <script lang="ts" generics="TItem">
-import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import { flushSync, onMount, type Snippet, tick } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { CELL, rowOf } from "../../lib/code-copy.js";
@@ -10,7 +9,6 @@ import {
 	threadPositionTarget,
 } from "../../lib/diff-thread-position.js";
 import { revealDiffMatch } from "../../lib/reveal-diff-match.js";
-import Button from "../../lib/ui/Button.svelte";
 import {
 	buildOffsets,
 	mountedRuns,
@@ -21,9 +19,6 @@ import {
 interface Props {
 	items: TItem[];
 	rangeEdgeAt?: (index: number) => RangeEdge | undefined;
-	rangePreviewId?: string | null;
-	rangeReturnId?: string | null;
-	onreturntothread?: (id: string) => void;
 	/** A computed height or the stable key of a row with intrinsic height. */
 	heights: (number | string)[];
 	/** CSS width of the scrollable content, computed rather than measured. */
@@ -39,9 +34,6 @@ interface Props {
 let {
 	items,
 	rangeEdgeAt,
-	rangePreviewId,
-	rangeReturnId,
-	onreturntothread,
 	heights,
 	contentWidth,
 	trailingSpace,
@@ -454,21 +446,6 @@ export function focusRangeThread(threadId: string): void {
 		?.focus({ preventScroll: true });
 }
 
-export function focusRangeReturn(threadId: string): void {
-	viewport?.parentElement
-		?.querySelector<HTMLElement>(
-			`[data-range-return="${CSS.escape(threadId)}"]`,
-		)
-		?.focus({ preventScroll: true });
-}
-
-export function isIndexVisible(index: number): boolean {
-	return (
-		offsets[index] >= scrollTop &&
-		offsets[index + 1] <= scrollTop + viewportHeight
-	);
-}
-
 export function revealSearchRow(
 	index: number,
 	onrevealed?: (mark: HTMLElement) => void,
@@ -577,7 +554,6 @@ async function revealFocused(target: HTMLElement) {
 						class="range-edge"
 						class:range-edge-start={edge.start}
 						class:range-edge-gap={edge.gap === true}
-						class:range-edge-preview={edge.threadId === rangePreviewId}
 						data-range-edge={edge.threadId}
 						aria-hidden="true"
 					></span>
@@ -599,82 +575,62 @@ async function revealFocused(target: HTMLElement) {
 	{/each}
 {/snippet}
 
-<div class="exact-virtual-diff">
-	{#if rangeReturnId && onreturntothread}
-		{@const threadId = rangeReturnId}
-		<div class="range-return-bar">
-			<Button
-				size="base"
-				variant="ghost"
-				tabindex={0}
-				data-range-return={threadId}
-				onclick={() => onreturntothread?.(threadId)}
-			>
-				<ArrowDown size={14} aria-hidden="true" />
-				Back to comment
-			</Button>
-		</div>
-	{/if}
-
+<div
+	data-testid="diff-viewport"
+	class="exact-virtual-viewport absolute inset-0 overflow-y-auto overscroll-x-none"
+	class:overflow-x-auto={horizontal}
+	class:overflow-x-hidden={!horizontal}
+	tabindex="-1"
+	bind:this={viewport}
+	{onscroll}
+	{onfocusin}
+>
 	<div
-		data-testid="diff-viewport"
-		class="exact-virtual-viewport relative overflow-y-auto overscroll-x-none"
-		class:overflow-x-auto={horizontal}
-		class:overflow-x-hidden={!horizontal}
-		tabindex="-1"
-		bind:this={viewport}
-		{onscroll}
-		{onfocusin}
+		class="exact-virtual-content relative min-w-full"
+		style:height="{contentHeight}px"
+		style:width={contentWidth}
 	>
 		<div
-			class="exact-virtual-content relative min-w-full"
-			style:height="{contentHeight}px"
-			style:width={contentWidth}
+			class="exact-virtual-surface sticky top-0 w-full min-w-full overflow-clip"
+			style:height="{Math.min(viewportHeight, contentHeight)}px"
 		>
 			<div
-				class="exact-virtual-surface sticky top-0 w-full min-w-full overflow-clip"
-				style:height="{Math.min(viewportHeight, contentHeight)}px"
+				class="exact-virtual-rows absolute left-0 w-full min-w-full"
+				bind:this={rows}
+				style:--pan-x="{panLeft}px"
+				style:top="{(sections.length === 0 ? offsets[runs[0]?.start ?? 0] : 0) -
+					renderedScrollTop}px"
 			>
-				<div
-					class="exact-virtual-rows absolute left-0 w-full min-w-full"
-					bind:this={rows}
-					style:--pan-x="{panLeft}px"
-					style:top="{(sections.length === 0
-						? offsets[runs[0]?.start ?? 0]
-						: 0) - renderedScrollTop}px"
-				>
-					{#if sections.length === 0}
-						{@render mountedRows(runs, runs[0]?.start ?? 0)}
-					{:else}
-						{#each sections as section (section.key)}
-							{#if section.kind === "measured"}
-								<div
-									class="flow-root"
-									data-measured-row={section.key}
-									inert={!dimensions.ready ||
-										section.index < shown.start ||
-										section.index >= shown.end}
-									use:measureRow={section.key}
-								>
-									{@render itemAt(section.index)}
-								</div>
-							{:else}
-								<div
-									class="flow-root"
-									style:height="{offsets[section.end] -
-										offsets[section.start]}px"
-								>
-									{#if dimensions.ready}
-										{@render mountedRows(
-											mountedRuns(shown, held, section.start, section.end),
-											section.start,
-										)}
-									{/if}
-								</div>
-							{/if}
-						{/each}
-					{/if}
-				</div>
+				{#if sections.length === 0}
+					{@render mountedRows(runs, runs[0]?.start ?? 0)}
+				{:else}
+					{#each sections as section (section.key)}
+						{#if section.kind === "measured"}
+							<div
+								class="flow-root"
+								data-measured-row={section.key}
+								inert={!dimensions.ready ||
+									section.index < shown.start ||
+									section.index >= shown.end}
+								use:measureRow={section.key}
+							>
+								{@render itemAt(section.index)}
+							</div>
+						{:else}
+							<div
+								class="flow-root"
+								style:height="{offsets[section.end] - offsets[section.start]}px"
+							>
+								{#if dimensions.ready}
+									{@render mountedRows(
+										mountedRuns(shown, held, section.start, section.end),
+										section.start,
+									)}
+								{/if}
+							</div>
+						{/if}
+					{/each}
+				{/if}
 			</div>
 		</div>
 	</div>
@@ -718,37 +674,19 @@ async function revealFocused(target: HTMLElement) {
 	margin-block-start: var(--space-1);
 	border-start-start-radius: var(--radius);
 }
-.range-edge-preview,
 .range-edge-row:has(> :global(.run-flash)) .range-edge {
 	border-color: var(--color-info);
 }
-.exact-virtual-diff {
+.exact-virtual-viewport {
 	--comment-range-edge: color-mix(
 		in oklch,
 		var(--color-info) 70%,
 		var(--color-bg)
 	);
-	position: absolute;
-	inset: 0;
-	display: grid;
-	grid-template-rows: auto minmax(0, 1fr);
-}
-.exact-virtual-diff :global(.comment-card-attached) {
-	border-inline-start-color: var(--comment-range-edge);
-}
-.exact-virtual-viewport {
-	grid-row: 2;
-}
-.range-return-bar {
-	display: flex;
-	justify-content: flex-end;
-	padding: var(--space-1) var(--space-2);
-	background: var(--color-comment-card-header-bg);
-	border-block-end: 1px solid var(--color-border);
-}
-/* The rows are positioned by arithmetic, so the browser's own anchor adjustment
-   would fight every height recompute. */
-.exact-virtual-viewport {
+	/* Native scroll anchoring would fight the virtual list's height arithmetic. */
 	overflow-anchor: none;
+}
+.exact-virtual-viewport :global(.comment-card-attached) {
+	border-inline-start-color: var(--comment-range-edge);
 }
 </style>

@@ -14,8 +14,6 @@ interface Props {
 	rangeLabel?: string;
 	split?: boolean;
 	rangeSwitcher?: Snippet;
-	onjumpstart?: () => void;
-	onpreviewrange?: (preview: boolean) => void;
 	repoPath: string;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
@@ -31,8 +29,6 @@ let {
 	rangeLabel,
 	split,
 	rangeSwitcher,
-	onjumpstart,
-	onpreviewrange,
 }: Props = $props();
 </script>
 
@@ -42,8 +38,6 @@ let {
 	{rangeLabel}
 	{split}
 	{rangeSwitcher}
-	{onjumpstart}
-	{onpreviewrange}
 	confirmDelete={false}
 	{thread}
 	{folds}

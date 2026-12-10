@@ -4850,9 +4850,10 @@ describe("DiffPanel hunk navigation", () => {
 			screen.getByRole("button", { name: "Collapse thread" }),
 		);
 
+		expect(screen.getByText("Comment on lines 1–2")).toBeVisible();
 		expect(
-			screen.getByRole("button", { name: "Comment on lines 1–2" }),
-		).toBeVisible();
+			screen.queryByRole("button", { name: "Comment on lines 1–2" }),
+		).not.toBeInTheDocument();
 		expect(screen.getByText("alpha")).toBeVisible();
 		expect(screen.getByText("beta")).toBeVisible();
 		expect(screen.getByRole("button", { name: "Expand thread" })).toBeVisible();

@@ -86,7 +86,7 @@ describe.concurrent("inline review history", () => {
 		);
 	});
 
-	test("returns keyboard focus to the comment after jumping to the start of its range", async (context) => {
+	test("shows the entire scope on a long-range comment without a jump control", async (context) => {
 		const longRange: RepoSpec = {
 			steps: [
 				{ step: "file", path: FILE, content: "Before\n" },
@@ -110,11 +110,11 @@ describe.concurrent("inline review history", () => {
 			[],
 			context,
 			async (review) => {
-				await review.followRange();
+				await review.scrollToEnd();
 
-				await expect.poll(() => review.rangeReturnHasFocus()).toBe(true);
-				await review.returnToRangeCard();
-				await expect.poll(() => review.rangeCardHasFocus()).toBe(true);
+				expect(
+					await review.rangePresentation("Comment on after lines 2–61"),
+				).toEqual({ staticScope: true, returnControl: false });
 			},
 		);
 	});

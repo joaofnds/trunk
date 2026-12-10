@@ -270,7 +270,7 @@ for (const [state, color] of THREAD_TONES.filter(([state]) => state !== "dismiss
 }
 const rangeEdge = paintOf(
 	readFileSync(new URL("../../src/components/diff/ExactVirtualList.svelte", import.meta.url), "utf8"),
-	".exact-virtual-diff",
+	".exact-virtual-viewport",
 	"--comment-range-edge",
 );
 for (const [line, layers] of Object.entries(LINE_TINTS)) {

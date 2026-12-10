@@ -1207,6 +1207,12 @@ class InlineReviewDriver {
 					root.querySelectorAll(`[data-range-edge="${CSS.escape(threadId)}"]`),
 				);
 				const frame = card.getBoundingClientRect();
+				const cardEdgeColor = getComputedStyle(card).borderInlineStartColor;
+				const attachedEdge = segments.at(-1);
+				const edgePaintMatches =
+					attachedEdge &&
+					getComputedStyle(attachedEdge).borderInlineStartColor ===
+						cardEdgeColor;
 				const rects = segments.map((segment) =>
 					segment.getBoundingClientRect(),
 				);
@@ -1220,6 +1226,7 @@ class InlineReviewDriver {
 					(frame.x >= afterColumn.x && frame.right <= afterColumn.right);
 				return (
 					onAfterSide &&
+					edgePaintMatches === true &&
 					rects.length === expected.lines &&
 					rects.every(
 						(segment, index) =>
@@ -1242,40 +1249,27 @@ class InlineReviewDriver {
 		await painted(this.page);
 	}
 
-	async followRange(): Promise<void> {
-		const collapse = this.rangeCard.getByRole("button", {
-			name: "Collapse thread",
-		});
-		await collapse.focus({ signal: this.signal });
-		await this.page.keyboard.press("Tab");
-		const atRange = await this.rangeCard
-			.getByRole("button", { name: /^Comment on / })
-			.evaluate((button) => button === document.activeElement, undefined, {
-				signal: this.signal,
-			});
-		if (!atRange) throw new Error("tab did not reach the range control");
-
-		await this.page.keyboard.press("Enter");
-	}
-
-	rangeReturnHasFocus(): Promise<boolean> {
-		return this.page.evaluate(
-			() => document.activeElement?.matches("[data-range-return]") ?? false,
-		);
-	}
-
-	returnToRangeCard(): Promise<void> {
-		return this.page.keyboard.press("Enter");
-	}
-
-	rangeCardHasFocus(): Promise<boolean> {
-		return this.page.evaluate(
-			() =>
-				document.activeElement?.matches("article[data-thread-id]") === true &&
-				document.activeElement
-					?.getAttribute("aria-label")
-					?.startsWith("Comment on ") === true,
-		);
+	async rangePresentation(
+		scope: string,
+	): Promise<{ staticScope: boolean; returnControl: boolean }> {
+		const label = this.rangeCard.getByText(scope, { exact: true });
+		const staticScope =
+			(await label.isVisible()) &&
+			(await label.evaluate(
+				(element) =>
+					!element.closest(
+						"button, a, [role=button], [tabindex]:not([tabindex='-1'])",
+					),
+				undefined,
+				{ signal: this.signal },
+			));
+		const returnControl = await this.page
+			.getByRole("button", {
+				name: "Back to comment",
+				exact: true,
+			})
+			.isVisible();
+		return { staticScope, returnControl };
 	}
 
 	private get showEarlier(): Locator {

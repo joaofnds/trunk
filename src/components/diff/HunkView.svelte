@@ -337,8 +337,6 @@ export const step = vd.step;
 				{folds}
 				{editorSessionForThread}
 				{onactivaterange}
-				onjumpstart={vd.showRangeStart}
-				onpreviewrange={vd.previewRange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -379,9 +377,6 @@ export const step = vd.step;
 			bind:this={list}
 			items={model.rows}
 			rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
-			rangePreviewId={vd.rangePreviewId}
-			rangeReturnId={vd.rangeReturnId}
-			onreturntothread={(id) => vd.scrollToRangeThread(id, "reveal")}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
 			trailingSpace={SELECTION_COMMENT_CLEARANCE}

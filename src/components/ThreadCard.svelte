@@ -3,7 +3,6 @@
 // panel-context decorations. An inline card sits under the code it is on, so
 // it names its lines and its review in place of the file and the excerpt.
 
-import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Check from "@lucide/svelte/icons/check";
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
@@ -71,8 +70,6 @@ interface Props {
 	rangeLabel?: string;
 	split?: boolean;
 	rangeSwitcher?: Snippet;
-	onjumpstart?: () => void;
-	onpreviewrange?: (preview: boolean) => void;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
@@ -106,8 +103,6 @@ let {
 	rangeLabel,
 	split = false,
 	rangeSwitcher,
-	onjumpstart,
-	onpreviewrange,
 	onjump,
 	jumpable = false,
 	orphaned = false,
@@ -770,27 +765,10 @@ async function requestDeleteReply(replyId: string) {
 </article>
 
 {#snippet headerContent()}
-	{#if rangeLabel && onjumpstart}
-		<span class="pointer-events-auto">
-			<Button
-				size="base"
-				variant="ghost"
-				tabindex={0}
-				tooltip="Show the start of this range"
-				onclick={onjumpstart}
-				onpointerenter={() => onpreviewrange?.(true)}
-				onpointerleave={(event) =>
-					onpreviewrange?.(event.currentTarget.matches(":focus-visible"))}
-				onfocus={() => onpreviewrange?.(true)}
-				onblur={(event) =>
-					onpreviewrange?.(event.currentTarget.matches(":hover"))}
-			>
-				<ArrowUp size={14} class="text-info" aria-hidden="true" />
-				<span class="font-medium text-text-strong">{rangeLabel}</span>
-			</Button>
-		</span>
-	{:else if rangeLabel}
-		<span class="comment-card-range">{rangeLabel}</span>
+	{#if rangeLabel}
+		<span class="shrink-0 font-medium text-small text-text-strong"
+			>{rangeLabel}</span
+		>
 	{/if}
 	<span class="thread-state-chip contents"
 		><StatePill state={thread.state} /></span

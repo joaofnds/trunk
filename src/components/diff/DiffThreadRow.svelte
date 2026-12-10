@@ -21,8 +21,6 @@ interface Props {
 	repoPath: string;
 	folds: ThreadFolds;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
-	onjumpstart: (id: string) => void;
-	onpreviewrange: (id: string | null) => void;
 	onactivaterange?: (thread: Thread) => void;
 	split?: boolean;
 }
@@ -32,8 +30,6 @@ let {
 	repoPath,
 	folds,
 	editorSessionForThread,
-	onjumpstart,
-	onpreviewrange,
 	onactivaterange,
 	split = false,
 }: Props = $props();
@@ -146,9 +142,6 @@ async function openRangeMenu(
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
-				onjumpstart={() => onjumpstart(attached.range.thread.id)}
-				onpreviewrange={(preview) =>
-					onpreviewrange(preview ? attached.range.thread.id : null)}
 			>
 				{#snippet rangeSwitcher()}
 					{@const select = onactivaterange}
