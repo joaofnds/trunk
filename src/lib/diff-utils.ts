@@ -122,14 +122,6 @@ function pairByPartner(deletes: Seat[], adds: Seat[], rows: PairedRow[]): void {
 	}
 }
 
-/**
- * Represents a segment of text for invisible character rendering.
- * When showInvisibles is active, space/tab characters are split into
- * separate segments. `text` is always the real characters (so it stays
- * selectable and copies faithfully); `glyph` is the presentation-only
- * substitution (·/→) the view paints via a pseudo-element. `glyph` is the
- * empty string for visible segments.
- */
 /** What a screen reader calls the control in a selectable line's gutter. The
  *  numbers it shows cannot name it: a hunk shows the same number on a removed
  *  line and on the added line that replaced it. */
@@ -161,6 +153,11 @@ export function lineBackground(origin: DiffOrigin): string {
 	return "transparent";
 }
 
+/** A run of a line's text, split so that with invisibles shown each space or
+ *  tab is a run of its own. `text` holds the real characters. `glyph` holds
+ *  what shows for them, one · or → per character, and "" for visible text.
+ *  The diff shows the glyph as its text; the merge editor keeps the real
+ *  whitespace and floats the glyph over it. */
 export interface InvisibleSegment {
 	text: string;
 	glyph: string;

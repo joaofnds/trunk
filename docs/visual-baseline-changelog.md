@@ -500,7 +500,7 @@ Changed baselines:
 
 ## 2026-12-10
 
-Two selection color roles, --color-selection and --color-selection-inactive, join the swatch grid after --color-selected-lines and move every later swatch one place (docs/decisions/2026-12-10-text-selection-paint.md)
+Two selection color roles, --color-selection and --color-selection-inactive, join the swatch grid after --color-selected-lines and move every later swatch two places (docs/decisions/2026-12-10-text-selection-paint.md)
 
 Changed baselines:
 

@@ -1,7 +1,7 @@
 # Code selections are the engine's own, drawn over each token's color
 
-Status: decided (João, 2026-12-10, card #462 on the task board). The band
-strength is a trade-off still open to João, under The trade-off below.
+Status: decided (João, 2026-12-10, card #462 on the task board), the band
+strength included, under The trade-off below.
 
 ## The problem
 
@@ -13,33 +13,48 @@ lost its syntax colors and turned white.
 
 Each came from the page not holding the text it showed, or from a script drawing
 over the engine's selection. `src/lib/text-selection.ts` hid WebKit's selection
-and painted bands of its own from a model of the range, in the accent at full
-strength, with the selected text forced to one color. The bands were laid out
+and painted bands of its own from a model of the range: the accent mixed 62%
+into the background at 99% strength, with the selected text forced to the
+strong text color and 8% of its syntax hue. When the window lost focus it
+switched to a style of its own, a 31% band with a rule under each line, which is
+the look that came and went while macOS switched Spaces. The bands were laid out
 from the script's own geometry, which did not match the engine's: the number
 columns were not the width the row model counted, a code span stopped at its
 last character, and whitespace drawn as glyphs was a pseudo-element with no
-width. The commits from 7ed29bd4 to ae38f4d3 make the page hold exactly what it
-draws. This record is about what the selection then looks like.
+width. The commits from 7ed29bd4 to ae38f4d3, and the fixes after them, make the
+page hold exactly what it draws. This record is about what the selection then
+looks like.
 
 ## The decision
 
 The selection is WebKit's own, and nothing paints over it.
 
 - The page shows exactly the drawn text, one UTF-16 unit for one, and each
-  line ends in a break mark: a tab with `tab-size: 2000`, hidden from assistive
-  tech, that the view's clip cuts at the code's right edge. A selection that
-  covers a line's break fills the rest of the row, a blank line all the way
-  across (7c40ea12, ae38f4d3).
-- Copy reads the rows' source text, not the page (`src/lib/code-copy.ts`), so
-  the glyphs, the break marks and rows the list has not mounted never reach the
-  clipboard (c70f8ca0).
+  line ends in a break mark: a tab, hidden from assistive tech, whose tab stop
+  is the larger of 2000 columns and the surface's widest line plus one
+  (`src/lib/line-end.ts`, read through `--code-tab-stop`), so that the view's
+  clip cuts it at the code's right edge. A selection that covers a line's break
+  fills the rest of the row, a blank line all the way across (7c40ea12,
+  ae38f4d3, 248dc43b).
+- A selection that starts and ends in one code surface copies the rows' source
+  text from the model, not the page (`src/lib/code-copy.ts`, c70f8ca0). The
+  glyphs and break marks stay off the clipboard, and rows the list has not
+  mounted between the two ends are copied too. Any other selection, one that
+  starts outside code or runs into prose or another surface, is the page's own
+  copy, which writes the glyphs and break marks as drawn (card #464 on the task
+  board).
+- The list keeps the rows that hold a selection's two ends mounted while it
+  scrolls, since the engine drops a selection whose end node leaves the page
+  (`mountedRuns` in `src/lib/virtual-window.ts`, ce53ced2). The merge editor's
+  rows do not do this yet (card #465 on the task board).
 - `::selection` sets a translucent fill and no color, so each token keeps its
-  own ink under it. WebKit darkens an opaque fill, which is the white-text look
-  the painter had. The fill is `--color-selection`, the `--accent-lo` ramp step
-  at 43%.
+  own ink under it. The fill is `--color-selection`, the `--accent-lo` ramp step
+  at 43%. It stays translucent because the painter's CSS recorded that WebKit
+  darkens an opaque native selection fill. This work did not re-test that.
 - While the window is in the background, the fill is `--color-selection-inactive`,
   `--fg-0` at 12%, the neutral grey a macOS text view turns to in a window that
-  is not key. App.svelte already follows the native window's focus through
+  is not key. Only the fill changes. The band keeps its shape, where the
+  painter's inactive style also drew a rule under each line. App.svelte already follows the native window's focus through
   Tauri, for the fetch pause, and sets `data-window-inactive` on the root from
   it. WebKit's own `::selection:window-inactive` would say this in one rule, but
   the CSS optimizer in the production build drops it with a warning, because
@@ -50,9 +65,10 @@ The selection is WebKit's own, and nothing paints over it.
   another also covers the new lines between them. A press in a code cell names
   its side on the surface (`src/lib/selection-side.ts`), and `user-select: none`
   takes the other side's cells out of the selection, so WebKit neither paints
-  them nor lets the drag land in them. A shift press or a secondary press keeps
-  the side, since it extends or keeps the selection already there. Copy reads
-  only the starting side whatever the page holds.
+  them nor lets the drag land in them. A shift press, a secondary press and a
+  control press keep the side, since the first extends the selection already
+  there and the other two open the context menu over it (f614dd6d). Copy reads
+  only the starting side of a selection that stays in one surface.
 - Prose (comment bodies, the rendered markdown diff, commit messages) uses the
   same native selection and the same fill. The painter was the only thing that
   drew it differently.
@@ -90,9 +106,15 @@ the prose surfaces:
 Trunk's band is fainter than VS Code's (1.96), GitHub's (1.87) and Zed's (1.57).
 A stronger band darkens the token colors under it, and at GitHub's strength
 several hues fall below 4.5:1, as VS Code's do. Trunk keeps the ink readable and
-gives up some of the band's weight. The earlier 3:1 band floor (92a12f83) came
-with the painter forcing the selected text to one color, the look this record
-removes.
+gives up some of the band's weight. João kept this band over GitHub's when shown
+both (2026-12-10).
+
+The earlier floor held the band to 3:1 against its line (92a12f83), WCAG 1.4.11's
+target for non-text contrast. The band now sits below it, at 1.44 while the
+window is key and 1.27 in the background. No translucent `--accent-lo` fill
+reaches 3:1 on these lines while the syntax hues it keeps stay at 4.5:1, so the
+floor and the token colors cannot both hold. The old floor held only because the
+painter forced the selected text to one color, the look this record removes.
 
 ## Rejected
 
@@ -110,3 +132,7 @@ The test suite drives Playwright's WebKit and the app's own focus events, not a
 real WKWebView window losing key status. How the grey looks when the window
 really goes to the background, and what a Space switch does to the window's
 focus, have not been observed in the built app.
+
+The visual suite serves the app through Vite's dev server, which does not
+minify CSS, so a selector the production build's minifier drops still passes
+every test, as `::selection:window-inactive` did. No check reads the built CSS.
