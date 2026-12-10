@@ -66,7 +66,7 @@ interface Props {
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
 	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread, keyboard: boolean) => void;
+	onactivaterange?: (thread: Thread) => void;
 }
 
 let {
@@ -350,13 +350,7 @@ export function clearSelection() {
 			data-line-path={item.path}
 			data-flat-index={item.flatIdx}
 			data-new-side={isSelectable ? "" : undefined}
-			><ThreadMarker
-				marker={item.marker}
-				width={vd.markerW}
-				rangeThreads={model.rangeThreads}
-				shownRangeThreads={model.shownRangeThreads}
-				onactivate={onactivaterange}
-			/>
+			><ThreadMarker marker={item.marker} width={vd.markerW} />
 			{#if isSelectable}
 				<GutterGrip
 					aria-label={gripLabel(line)}
@@ -392,6 +386,7 @@ export function clearSelection() {
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
+				{onactivaterange}
 				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
 			/>
 		</div>

@@ -9,7 +9,7 @@ import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import { flushSync, tick } from "svelte";
+import { flushSync, type Snippet, tick } from "svelte";
 import { type CodeText, codeText } from "../lib/code-copy.js";
 import { ask } from "../lib/dialog.js";
 import { externalLinks } from "../lib/external-links.js";
@@ -68,6 +68,8 @@ interface Props {
 	variant?: "panel" | "inline";
 	virtualized?: boolean;
 	part?: "whole" | "header" | "body";
+	rangeLabel?: string;
+	rangeSwitcher?: Snippet;
 	onjumpstart?: () => void;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
@@ -100,6 +102,8 @@ let {
 	variant = "panel",
 	virtualized = false,
 	part = "whole",
+	rangeLabel,
+	rangeSwitcher,
 	onjumpstart,
 	onjump,
 	jumpable = false,
@@ -552,7 +556,7 @@ async function requestDeleteReply(replyId: string) {
 	data-thread-header-id={part === "header" ? thread.id : undefined}
 	tabindex="-1"
 	aria-label={part === "header"
-		? scopeLabel
+		? (rangeLabel ?? scopeLabel)
 		: part === "body"
 			? `Comment on ${scopeLabel.toLowerCase()}`
 			: undefined}
@@ -775,7 +779,7 @@ async function requestDeleteReply(replyId: string) {
 				>{wholeFile
 					? "Whole file"
 					: part === "header"
-						? scopeLabel
+						? (rangeLabel ?? scopeLabel)
 						: location.start === location.end
 							? `L${location.start}`
 							: `L${location.start}-L${location.end}`}</span
@@ -830,6 +834,7 @@ async function requestDeleteReply(replyId: string) {
 			><StatePill state="orphaned" reason={orphanReason} /></span
 		>
 	{/if}
+	{@render rangeSwitcher?.()}
 	{#if collapsed}
 		<span
 			class="min-w-0 flex-1 truncate text-callout text-text-subtle"

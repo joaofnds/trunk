@@ -60,7 +60,7 @@ export interface DiffListHandle {
 	topIndex(): number;
 	verticalScrollRevision(): number;
 	anchorTo(index: number): void;
-	revealIndex(index: number): void;
+	revealIndex(index: number, onsettled?: () => void): void;
 	focusRangeHeader(threadId: string): void;
 	revealSearchRow(
 		index: number,
@@ -379,19 +379,15 @@ export function createVirtualizedDiff(
 	): boolean {
 		const list = deps.list();
 		const index = model.rows.findIndex(
-			(row) => row.kind === "thread-header" && row.thread.id === threadId,
+			(row) => row.kind === "thread-header" && row.range.thread.id === threadId,
 		);
 		if (!list || index === -1) return false;
 
+		const focus = () => void tick().then(() => list.focusRangeHeader(threadId));
 		if (action === "reveal") {
-			list.revealIndex(index);
+			list.revealIndex(index, focus);
 		} else {
-			list.scrollToIndex(
-				index,
-				action === "focus"
-					? () => void tick().then(() => list.focusRangeHeader(threadId))
-					: undefined,
-			);
+			list.scrollToIndex(index, action === "focus" ? focus : undefined);
 		}
 
 		return true;

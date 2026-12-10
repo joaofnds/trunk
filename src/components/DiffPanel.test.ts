@@ -4805,40 +4805,51 @@ describe("DiffPanel hunk navigation", () => {
 		return container.querySelector(".exact-virtual-viewport") as HTMLElement;
 	}
 
-	it("switches overlapping range threads from their gutter badge and keeps the code when folded", async () => {
-		const anchor = {
-			commit_oid: "abc123",
-			file_path: "src/main.ts",
-			source: "Diff",
-			side: "New",
-			start_line: 1,
-			end_line: 2,
-		} as const;
+	const overlappingAnchor = {
+		commit_oid: "abc123",
+		file_path: "src/main.ts",
+		source: "Diff",
+		side: "New",
+		start_line: 1,
+		end_line: 2,
+	} as const;
+
+	it("switches overlapping threads from the range header and keeps the code when folded", async () => {
 		const first = aThread({
 			id: "range-one",
-			anchor,
+			anchor: overlappingAnchor,
 			text: "First range note",
 		});
 		const second = aThread({
 			id: "range-two",
-			anchor,
+			anchor: overlappingAnchor,
 			text: "Second range note",
 		});
 		const { ready } = renderNav([first, second]);
 		await ready;
 		expect(await screen.findByText("First range note")).toBeVisible();
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Show thread on lines 1 through 2" }),
-			{ detail: 1 },
+		const switcher = screen.getByRole("button", {
+			name: "Show other thread · Lines 1–2",
+		});
+		expect(screen.getByRole("article", { name: "Lines 1–2" })).toContainElement(
+			switcher,
 		);
+
+		await fireEvent.click(switcher);
 
 		expect(await screen.findByText("Second range note")).toBeVisible();
 		expect(screen.queryByText("First range note")).not.toBeInTheDocument();
+		await waitFor(() => {
+			expect(screen.getByRole("article", { name: "Lines 1–2" })).toHaveFocus();
+		});
 
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Jump to the start at line 1" }),
-		);
+		const jump = screen.getByRole("button", {
+			name: "Jump to the start at line 1",
+		});
+		jump.focus();
+
+		await fireEvent.click(jump);
 
 		await waitFor(() => {
 			expect(screen.getByRole("article", { name: "Lines 1–2" })).toHaveFocus();
@@ -4854,6 +4865,46 @@ describe("DiffPanel hunk navigation", () => {
 		expect(
 			screen.queryByRole("button", { name: "Jump to the start at line 1" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("distinguishes overlapping threads even when their menu previews start alike", async () => {
+		const { CheckMenuItem, Menu } = await import("@tauri-apps/api/menu");
+		const prefix =
+			"Check x && y before updating the membership fixtures for this account";
+		const threads = ["first", "second", "third"].map((note, index) =>
+			aThread({
+				id: `range-${index + 1}`,
+				anchor: overlappingAnchor,
+				text: `${prefix} (${note} note)`,
+			}),
+		);
+		vi.mocked(Menu.new).mockClear();
+		vi.mocked(CheckMenuItem.new).mockClear();
+		const { ready } = renderNav(threads);
+		await ready;
+
+		const switcher = await screen.findByRole("button", {
+			name: "3 threads · Switch range",
+		});
+		await Promise.all([fireEvent.click(switcher), fireEvent.click(switcher)]);
+
+		await waitFor(() => expect(Menu.new).toHaveBeenCalledOnce());
+		const choices = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.map(([options]) => options);
+		expect(choices).toMatchObject([
+			{ checked: true, enabled: false },
+			{ checked: false, enabled: true },
+			{ checked: false, enabled: true },
+		]);
+		expect(
+			choices.every((choice) => choice.text.includes("Check x &&&& y")),
+		).toBe(true);
+		expect(new Set(choices.map((choice) => choice.text)).size).toBe(3);
+
+		choices[2].action?.("range-3");
+
+		expect(await screen.findByText(threads[2].text)).toBeVisible();
 	});
 
 	it("scrolls the list to the next hunk's row on ]", async () => {

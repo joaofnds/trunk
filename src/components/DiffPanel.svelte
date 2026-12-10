@@ -194,11 +194,11 @@ function activateRange(thread: Thread) {
 	folds.open(thread);
 }
 
-async function openRangeFromBadge(thread: Thread, keyboard: boolean) {
+async function switchRange(thread: Thread) {
 	activateRange(thread);
 	await tick();
 
-	nav?.scrollToRangeHeader(thread.id, keyboard ? "focus" : "reveal");
+	nav?.scrollToRangeHeader(thread.id, "reveal");
 }
 
 // A selection names lines by their index in the diff it was made on, so each part
@@ -1424,7 +1424,7 @@ function extendDrag(e: MouseEvent) {
 		activeMatch={find?.currentMatch()}
 		{folds}
 		{preferredRangeThreadIds}
-		onactivaterange={openRangeFromBadge}
+		onactivaterange={switchRange}
 		{keysActive}
 		contentMode={effectiveContentMode}
 		contextLines={diffPreferences.contextLines}

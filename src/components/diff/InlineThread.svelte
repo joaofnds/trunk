@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { deleteThread, editThread } from "../../lib/review-comment-actions.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
@@ -11,6 +12,8 @@ interface Props {
 	thread: Thread;
 	virtualized?: boolean;
 	part?: "whole" | "header" | "body";
+	rangeLabel?: string;
+	rangeSwitcher?: Snippet;
 	onjumpstart?: () => void;
 	repoPath: string;
 	/** Which threads are folded, shared with the views the diff switches to. */
@@ -25,6 +28,8 @@ let {
 	editorSessionForThread,
 	virtualized = false,
 	part = "whole",
+	rangeLabel,
+	rangeSwitcher,
 	onjumpstart,
 }: Props = $props();
 </script>
@@ -33,6 +38,8 @@ let {
 	variant="inline"
 	{virtualized}
 	{part}
+	{rangeLabel}
+	{rangeSwitcher}
 	{onjumpstart}
 	confirmDelete={false}
 	{thread}

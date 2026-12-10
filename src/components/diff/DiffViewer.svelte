@@ -106,7 +106,7 @@ interface Props {
 	/** Which threads are folded, in every view and under the no-changes note. */
 	folds: ThreadFolds;
 	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread, keyboard: boolean) => void;
+	onactivaterange?: (thread: Thread) => void;
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
 	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */

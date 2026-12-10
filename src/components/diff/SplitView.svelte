@@ -72,7 +72,7 @@ interface Props {
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
 	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread, keyboard: boolean) => void;
+	onactivaterange?: (thread: Thread) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
@@ -277,13 +277,7 @@ function originClass(origin: string): string {
 	lineno: number | null,
 )}
 	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
-	<ThreadMarker
-		{marker}
-		width={vd.markerW}
-		rangeThreads={model.rangeThreads}
-		shownRangeThreads={model.shownRangeThreads}
-		onactivate={onactivaterange}
-	/>
+	<ThreadMarker {marker} width={vd.markerW} />
 	{#if selectable(line)}
 		<GutterGrip
 			aria-label={gripLabel(line)}
@@ -456,6 +450,8 @@ function originClass(origin: string): string {
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
+				split
+				{onactivaterange}
 				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
 			/>
 		</div>

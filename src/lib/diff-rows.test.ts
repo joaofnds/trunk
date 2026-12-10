@@ -124,7 +124,12 @@ it.each([buildInlineRows, buildSplitRows])(
 			content,
 			"comment",
 		]);
-		expect(rows[1]).toMatchObject({ thread: { id: "chosen" } });
+		expect(rows[1]).toMatchObject({
+			range: { thread: { id: "chosen" } },
+			alternatives: [
+				{ thread: { id: "first" }, side: "New", startLine: 1, endLine: 3 },
+			],
+		});
 		expect(rows[5]).toMatchObject({ threads: [{ id: "chosen" }] });
 		expect(
 			rows.flatMap((row) => {
@@ -138,6 +143,43 @@ it.each([buildInlineRows, buildSplitRows])(
 		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(4);
 	},
 );
+
+it("offers the hidden ranges from both sides of paired rows", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@", [
+			line("Delete", "old one", 1, null),
+			line("Delete", "old two", 2, null),
+			line("Delete", "old three", 3, null),
+			line("Add", "new one", null, 1),
+			line("Add", "new two", null, 2),
+			line("Add", "new three", null, 3),
+		]),
+	]);
+	const base = buildSplitRows([diff], {
+		...fullMode,
+		comments: [
+			thread("old", "Old", 1, 2),
+			thread("new", "New", 1, 2),
+			thread("tail", "New", 2, 3),
+		],
+	});
+
+	const { rows } = withRangeHeaders(base, ["new"]);
+
+	expect(rows[0]).toMatchObject({
+		range: { thread: { id: "new" }, side: "New" },
+		alternatives: expect.arrayContaining([
+			expect.objectContaining({
+				thread: expect.objectContaining({ id: "old" }),
+				side: "Old",
+			}),
+			expect.objectContaining({
+				thread: expect.objectContaining({ id: "tail" }),
+				side: "New",
+			}),
+		]),
+	});
+});
 
 it("keeps a folded range's header without leaving an empty comment row", () => {
 	const diff = file("src/main.ts", [

@@ -375,8 +375,8 @@ export function preservePosition(update: () => void): void {
 
 /** Scrolls the least distance that shows the whole row, and not at all when it
  *  already shows. */
-export function revealIndex(index: number): void {
-	navigate(index, true);
+export function revealIndex(index: number, onsettled?: () => void): void {
+	navigate(index, true, onsettled);
 }
 
 export function focusRangeHeader(threadId: string): void {
