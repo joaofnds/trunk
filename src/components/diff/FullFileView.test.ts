@@ -18,7 +18,7 @@ import {
 	type PerfSink,
 } from "../../lib/perf.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import type { FileDiff } from "../../lib/types.js";
+import type { DiffLine, FileDiff } from "../../lib/types.js";
 import FullFileView from "./FullFileView.svelte";
 
 // Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
@@ -788,8 +788,8 @@ describe("FullFileView", () => {
 		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
 	});
 
-	it("shows whitespace as glyph text a selection covers, one glyph for each character", () => {
-		const wsFile: FileDiff = {
+	function oneAddedLine(content: string, spans: DiffLine["spans"]): FileDiff {
+		return {
 			path: "src/ws.ts",
 			old_path: null,
 			status: "Modified",
@@ -808,17 +808,23 @@ describe("FullFileView", () => {
 					lines: [
 						{
 							origin: "Add",
-							content: "\t x",
+							content,
 							old_lineno: null,
 							new_lineno: 1,
-							spans: [],
+							spans,
 						},
 					],
 				},
 			],
 		};
+	}
+
+	it("shows whitespace as glyph text, one glyph for each character", () => {
 		const { container } = render(FullFileView, {
-			props: defaultProps({ fileDiffs: [wsFile], showInvisibles: true }),
+			props: defaultProps({
+				fileDiffs: [oneAddedLine("\t x", [])],
+				showInvisibles: true,
+			}),
 		});
 
 		const invisible = container.querySelector(".invisible-char");
@@ -830,41 +836,16 @@ describe("FullFileView", () => {
 		{ highlighted: false, spans: [] },
 		{
 			highlighted: true,
-			spans: [{ start: 0, end: 4, syntax_class: "", emphasized: false }],
+			spans: [{ start: 0, end: 6, syntax_class: "", emphasized: false }],
 		},
 	])(
-		"marks the whitespace that ends a line before its break (highlighted: $highlighted)",
+		"marks only the whitespace that ends a line before its break (highlighted: $highlighted)",
 		({ spans }) => {
-			const file: FileDiff = {
-				path: "src/ws.ts",
-				old_path: null,
-				status: "Modified",
-				is_binary: false,
-				old_size: null,
-				new_size: null,
-				old_id: null,
-				new_id: null,
-				hunks: [
-					{
-						header: "@@ -1,0 +1,1 @@",
-						old_start: 1,
-						old_lines: 0,
-						new_start: 1,
-						new_lines: 1,
-						lines: [
-							{
-								origin: "Add",
-								content: "x  \n",
-								old_lineno: null,
-								new_lineno: 1,
-								spans,
-							},
-						],
-					},
-				],
-			};
 			const { container } = render(FullFileView, {
-				props: defaultProps({ fileDiffs: [file], showInvisibles: true }),
+				props: defaultProps({
+					fileDiffs: [oneAddedLine(" a b  \n", spans)],
+					showInvisibles: true,
+				}),
 			});
 
 			const trailing = container.querySelectorAll(".trailing-ws");

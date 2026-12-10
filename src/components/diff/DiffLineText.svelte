@@ -14,10 +14,14 @@ export { diffLineText };
 	text: string,
 	classes: string,
 	invisibles: boolean,
-	trailing: boolean,
+	trailFrom: number,
 )}
 	{#if invisibles}
-		{#each splitInvisibles(text, trailing) as segment}
+		{@const trail = Math.max(0, trailFrom)}
+		{#each [
+			...splitInvisibles(text.slice(0, trail), false),
+			...splitInvisibles(text.slice(trail), true),
+		] as segment}
 			<span
 				class="{classes}{segment.isInvisible
 					? " invisible-char"
@@ -55,11 +59,21 @@ export { diffLineText };
 						? " word-add"
 						: " word-delete"
 					: "")}
-			{@render spanText(text, classes, invisibles, span.end > trail)}
+			{@render spanText(
+				text,
+				classes,
+				invisibles,
+				trail - Math.max(from, span.start),
+			)}
 		{/each}
 	{:else}
 		{@const trail = trailingWhitespaceStart(codeLine(line))}
-		{@render spanText(line.content.slice(from, to), "", invisibles, to > trail)}
+		{@render spanText(
+			line.content.slice(from, to),
+			"",
+			invisibles,
+			trail - from,
+		)}
 	{/if}
 {/snippet}
 
@@ -75,7 +89,7 @@ export { diffLineText };
 				line.content.slice(match.start, match.end),
 				"",
 				invisibles,
-				false,
+				Number.POSITIVE_INFINITY,
 			)}</mark
 		><span>{@render tokens(line, invisibles, match.end)}</span>
 	{:else}
