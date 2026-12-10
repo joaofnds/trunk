@@ -339,6 +339,72 @@ describe("diff line breaks", () => {
 	);
 });
 
+describe("review excerpt line breaks", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	const LONG = `    const note = "${"long ".repeat(40)}";`;
+	const greet = (body: string) => [
+		"function greet() {",
+		'    const name = "app";',
+		body,
+		"",
+		"    return name;",
+		"}",
+	];
+	const added = (lines: string[]): RepoSpec => ({
+		steps: [
+			{ step: "file", path: FILE, content: before },
+			{ step: "commit", message: "base" },
+			{
+				step: "file",
+				path: FILE,
+				content: `${before}\n${lines.join("\n")}\n`,
+			},
+		],
+	});
+
+	test("carries a selection to the excerpt's right edge on every line whose break it covers, and copies the lines", async (context) => {
+		const lines = greet('    const greeting = "hello";');
+		const { reach, copied } = await harness.readReviewExcerpt(
+			added(lines),
+			FILE,
+			context,
+			async (excerpt) => {
+				await excerpt.dragFromEndTo("}", "function greet() {");
+				return {
+					reach: await excerpt.selectionReach(),
+					copied: await excerpt.copy(),
+				};
+			},
+		);
+
+		expect(reach).toEqual(
+			lines.map((line, index) => ({
+				line,
+				reachesEdge: index < lines.length - 1,
+			})),
+		);
+		expect(copied).toBe(lines.join("\n"));
+	});
+
+	test("cuts only a line too long for the card, with an ellipsis", async (context) => {
+		const cut = await harness.readReviewExcerpt(
+			added(greet(LONG)),
+			FILE,
+			context,
+			(excerpt) => excerpt.linesCut(),
+		);
+
+		expect(cut).toEqual([LONG]);
+	});
+});
+
 const CONFLICTED = "src/services/auth/permissions.ts";
 const ACTION = 'export type Action = "read" | "write" | "delete" | "admin";';
 const PERMISSION = "export interface Permission {";

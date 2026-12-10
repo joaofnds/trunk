@@ -241,6 +241,19 @@ export class VisualHarness {
 		);
 	}
 
+	/** Comments on the first hunk of `file` and drives the code excerpt the
+	 *  Review panel's card shows for it. */
+	readReviewExcerpt<T>(
+		repo: RepoSpec,
+		file: string,
+		test: CaptureTest,
+		read: (excerpt: DiffTextDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openReviewExcerpt(repo, file, test.signal)),
+		);
+	}
+
 	readMergeText<T>(
 		repository: string,
 		file: string,
@@ -841,6 +854,40 @@ class AppPage {
 		);
 		await viewport.locator("[data-code-line]").first().waitFor(options);
 		return new DiffTextDriver(this.page, viewport, abandoned, (event) =>
+			this.currentHost().emit(event, null),
+		);
+	}
+
+	async openReviewExcerpt(
+		repo: RepoSpec,
+		file: string,
+		abandoned: AbortSignal,
+	): Promise<DiffTextDriver> {
+		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
+		await this.openRepository(repo, {}, abandoned);
+		const options = { signal: abandoned };
+		await this.page
+			.getByTestId("staging-unstaged-section")
+			.getByTitle(file, { exact: true })
+			.click(options);
+		const diff = this.page.locator(".exact-virtual-viewport");
+		await diff
+			.getByRole("button", { name: "Comment Hunk", exact: true })
+			.click(options);
+		await diff
+			.getByRole("textbox", { name: "Comment", exact: true })
+			.fill("Root comment", options);
+		await diff
+			.getByRole("button", { name: "Add comment", exact: true })
+			.click(options);
+		await diff.getByText("Root comment", { exact: true }).waitFor(options);
+		await this.page
+			.getByRole("button", { name: "Review", exact: true })
+			.click(options);
+
+		const excerpt = this.page.locator(".comment-card-diff").first();
+		await excerpt.locator("[data-code-line]").first().waitFor(options);
+		return new DiffTextDriver(this.page, excerpt, abandoned, (event) =>
 			this.currentHost().emit(event, null),
 		);
 	}

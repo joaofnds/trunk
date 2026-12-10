@@ -120,6 +120,24 @@ export class DiffTextDriver {
 		);
 	}
 
+	/** The text of each code cell the view cuts short with an ellipsis. */
+	linesCut(): Promise<string[]> {
+		return this.viewport.evaluate(
+			(viewport) =>
+				[...viewport.querySelectorAll<HTMLElement>("[data-code-line]")]
+					.filter((cell) =>
+						[cell, ...cell.querySelectorAll<HTMLElement>("*")].some(
+							(box) =>
+								getComputedStyle(box).textOverflow === "ellipsis" &&
+								box.scrollWidth > box.clientWidth,
+						),
+					)
+					.map((cell) => cell.textContent?.trimEnd() ?? ""),
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
 	/** How wide the code's scroller lets a reader scroll, and how wide the
 	 *  code surface inside it is laid out. */
 	scrollExtent(): Promise<{ scrollWidth: number; surfaceWidth: number }> {

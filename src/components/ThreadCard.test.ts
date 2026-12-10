@@ -327,7 +327,9 @@ describe("ThreadCard", () => {
 		const { container } = renderCard();
 
 		expect(screen.getByText(comment.text)).toHaveClass("select-text");
-		expect(screen.getByText("const x = 2;")).toHaveClass("select-text");
+		expect(
+			screen.getByText("const x = 2;").closest("[data-code-line]"),
+		).toHaveClass("select-text");
 
 		const gutter = container.querySelector(".diff-gutter") as HTMLElement;
 		expect(gutter).toHaveClass("select-none");
@@ -482,7 +484,7 @@ describe("ThreadCard", () => {
 		});
 
 		const code = Array.from(
-			container.querySelectorAll(".comment-card-diff .diff-content"),
+			container.querySelectorAll(".comment-card-diff .diff-code"),
 		).map((n) => n.textContent);
 		expect(code).toEqual(["if (x) {", "\treturn;", "}"]);
 	});
@@ -586,7 +588,7 @@ describe("ThreadCard", () => {
 
 		function excerptCode(container: HTMLElement): (string | null)[] {
 			return Array.from(
-				container.querySelectorAll(".comment-card-diff .diff-content"),
+				container.querySelectorAll(".comment-card-diff .diff-code"),
 			).map((n) => n.textContent);
 		}
 

@@ -600,15 +600,17 @@ async function requestDeleteReply(replyId: string) {
 							<span class="diff-number select-none">{line.number ?? ""}</span>
 							<span class="diff-gutter select-none">{line.gutter}</span>
 							<span class="diff-content select-text" data-code-line data-row={i}
-								>{#if line.spans.length > 0}
-									{#each line.spans as span, j (j)}
-										<span class={span.syntax_class}
-											>{line.content.slice(span.start, span.end)}</span
-										>
-									{/each}
-								{:else}
-									{line.content}
-								{/if}</span
+								><span class="diff-code"
+									>{#if line.spans.length > 0}
+										{#each line.spans as span, j (j)}
+											<span class={span.syntax_class}
+												>{line.content.slice(span.start, span.end)}</span
+											>
+										{/each}
+									{:else}
+										{line.content}
+									{/if}</span
+								><span class="line-end" aria-hidden="true">{"\t"}</span></span
 							>
 						</div>
 					{/each}
@@ -1029,11 +1031,24 @@ async function requestDeleteReply(replyId: string) {
 	color: var(--color-diff-delete);
 }
 .diff-content {
+	display: flex;
 	padding-right: var(--space-3);
 	white-space: pre;
 	overflow: hidden;
-	text-overflow: ellipsis;
 	color: var(--color-diff-text);
+}
+.diff-code {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* The line's break, drawn as a tab wider than the card. A selection that runs
+   on past a line paints it to the excerpt's right edge, a blank line all the
+   way across, and the cut keeps the ellipsis on the code before it. */
+.line-end {
+	flex: 1 1 0;
+	min-width: 0;
+	tab-size: 2000;
 }
 .comment-card-diff-dim .diff-content {
 	color: var(--color-text-subtle);
