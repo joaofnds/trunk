@@ -154,14 +154,14 @@ describe("mountedRuns", () => {
 		]);
 	});
 
-	it.each([45, 39, 60])(
-		"joins held row %i to the window it lies in or touches",
-		(held) => {
-			const runs = mountedRuns(shown, [held], 0, 100);
-
-			expect(runs).toEqual([
-				{ start: Math.min(40, held), end: Math.max(60, held + 1) },
-			]);
+	it.each([
+		{ held: 45, run: { start: 40, end: 60 } },
+		{ held: 39, run: { start: 39, end: 60 } },
+		{ held: 60, run: { start: 40, end: 61 } },
+	])(
+		"joins held row $held to the window it lies in or touches",
+		({ held, run }) => {
+			expect(mountedRuns(shown, [held], 0, 100)).toEqual([run]);
 		},
 	);
 

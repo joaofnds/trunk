@@ -45,7 +45,7 @@ describe("diff text selection", () => {
 		},
 	);
 
-	test("greys the selection while the window is in the background, as macOS does", async (context) => {
+	test("greys the selection while the window is in the background and restores it on return, as macOS does", async (context) => {
 		const fills = await harness.readDiffText(
 			EDITED,
 			FILE,
@@ -60,11 +60,15 @@ describe("diff text selection", () => {
 				const background = await diff.selectionFillTurns(
 					"--color-selection-inactive",
 				);
-				return { front, background };
+
+				await diff.windowFocus(true);
+				const returned = await diff.selectionFillTurns("--color-selection");
+				return { front, background, returned };
 			},
 		);
 
 		expect(fills.background).not.toBe(fills.front);
+		expect(fills.returned).toBe(fills.front);
 	});
 
 	test("paints a split selection on the side it starts and leaves the other side unpainted", async (context) => {

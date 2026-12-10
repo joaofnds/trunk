@@ -105,14 +105,53 @@ describe(copiedCode, () => {
 		expect(text).toBe("irst\nsecond\n");
 	});
 
-	it("leaves a selection that ends in prose to native copy", () => {
+	it("stops a split selection that ends in the other column where its own column's row starts", () => {
 		const text = copy({
-			markup: `<span data-code-line data-row="0" data-start>source</span><p data-prose-selection data-end>comment</p>`,
-			rows: [{ "": "source" }],
-			start: 0,
-			end: 4,
+			markup: `<div><span data-code-line="old" data-row="0">oldFirst</span><span data-code-line="new" data-row="0" data-start>  newFirst</span></div>
+			<div><span data-code-line="old" data-row="1">oldMiddle</span><span data-code-line="new" data-row="1"></span></div>
+			<div><span data-code-line="old" data-row="2" data-end>oldLast</span><span data-code-line="new" data-row="2">newLast</span></div>`,
+			rows: [
+				{ old: "oldFirst", new: "  newFirst" },
+				{ old: "oldMiddle", new: "" },
+				{ old: "oldLast", new: "newLast" },
+			],
+			start: 1,
+			end: 3,
 		});
 
-		expect(text).toBeUndefined();
+		expect(text).toBe(" newFirst\n\n");
+	});
+
+	describe("when copy is the page's own", () => {
+		it.each([
+			{
+				name: "a selection that ends in prose",
+				markup: `<span data-code-line data-row="0" data-start>source</span><p data-prose-selection data-end>comment</p>`,
+				start: 0,
+				end: 4,
+			},
+			{
+				name: "a selection that starts outside code",
+				markup: `<p data-start>heading</p><span data-code-line data-row="0" data-end>source</span>`,
+				start: 0,
+				end: 4,
+			},
+			{
+				name: "a selection that ends in another code surface",
+				markup: `<span data-code-line data-row="0" data-start>source</span><div data-code-selection><span data-code-line data-row="0" data-end>other</span></div>`,
+				start: 0,
+				end: 4,
+			},
+			{
+				name: "a collapsed selection",
+				markup: `<span data-code-line data-row="0" data-start data-end>source</span>`,
+				start: 2,
+				end: 2,
+			},
+		])("leaves $name to native copy", ({ markup, start, end }) => {
+			const text = copy({ markup, rows: [{ "": "source" }], start, end });
+
+			expect(text).toBeUndefined();
+		});
 	});
 });
