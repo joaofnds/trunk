@@ -509,3 +509,59 @@ describe("merge editor line breaks", () => {
 		expect(marks.wrapped).toEqual([]);
 	});
 });
+
+describe("prose selection", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	const SENTENCE = "Ship it with care and just release.";
+	const README: RepoSpec = {
+		steps: [
+			{ step: "file", path: "initial.txt", content: "base\n" },
+			{ step: "commit", message: "base" },
+			{
+				step: "file",
+				path: "README.md",
+				content: "# Notes\n\nShip it with **care** and `just release`.\n",
+			},
+		],
+	};
+
+	test("selects rendered Markdown natively, keeping each element's own color under the selection fill", async (context) => {
+		const selection = await harness.readMarkdownDiff(
+			README,
+			"README.md",
+			context,
+			async (diff) => {
+				await diff.showRendered(SENTENCE);
+				return diff.selectRendered(SENTENCE);
+			},
+		);
+
+		expect(selection).toEqual({
+			selected: SENTENCE,
+			recolored: [],
+			filledWithSelection: true,
+		});
+	});
+
+	test("selects a comment's text natively, keeping its own color under the selection fill", async (context) => {
+		const selection = await harness.readReviewExcerpt(
+			EDITED,
+			FILE,
+			context,
+			(excerpt) => excerpt.selectProse("Root comment"),
+		);
+
+		expect(selection).toEqual({
+			selected: "Root comment",
+			recolored: [],
+			filledWithSelection: true,
+		});
+	});
+});

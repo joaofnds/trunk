@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import type { Thread } from "../../src/lib/types.js";
+import { type ProseSelection, selectProse } from "./prose-selection.js";
 
 const MARKDOWN = ".rendered-diff";
 const EDITOR = '.comment-composer textarea[aria-label="Comment"]';
@@ -133,6 +134,15 @@ export class MarkdownCommentDriver {
 				state: "attached",
 				signal: this.signal,
 			});
+	}
+
+	/** Drags across the rendered `text` and reads the selection it leaves. */
+	selectRendered(text: string): Promise<ProseSelection> {
+		return selectProse(
+			this.page,
+			this.markdown.getByText(text, { exact: true }).first(),
+			this.signal,
+		);
 	}
 
 	async showsSplit(): Promise<boolean> {

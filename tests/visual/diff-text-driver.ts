@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { type ProseSelection, selectProse } from "./prose-selection.js";
 
 export type DiffTextView = "inline" | "split" | "file";
 
@@ -186,6 +187,16 @@ export class DiffTextDriver {
 
 	release() {
 		return this.page.mouse.up();
+	}
+
+	/** Drags across the first `text` on the page outside the code, such as a
+	 *  comment's body, and reads the selection it leaves. */
+	selectProse(text: string): Promise<ProseSelection> {
+		return selectProse(
+			this.page,
+			this.page.getByText(text, { exact: true }).first(),
+			this.signal,
+		);
 	}
 
 	/** Scrolls the code to its last row, as a reader does with the wheel, and
