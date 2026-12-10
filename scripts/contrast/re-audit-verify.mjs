@@ -294,8 +294,8 @@ for (const [line, layers] of Object.entries(LINE_TINTS)) {
 		target: 4.5,
 	});
 }
-check("comment range edge on its card", rangeEdge, "var(--color-comment-card-bg)", { target: 3 });
-check("active comment range edge on its card", activeRangeEdge, "var(--color-comment-card-bg)", { target: 3 });
+check("comment range edge beside its card", rangeEdge, PANEL, { target: 3 });
+check("active comment range edge beside its card", activeRangeEdge, PANEL, { target: 3 });
 check("active comment scope on a card header", activeRangeEdge, "var(--color-comment-card-header-bg)", { target: 4.5 });
 check("excerpt line number on an added line", "var(--color-text-muted)", "var(--color-comment-card-bg)", { layers: ["var(--color-diff-add-bg)"] });
 check("excerpt line number on a removed line", "var(--color-text-muted)", "var(--color-comment-card-bg)", { layers: ["var(--color-diff-delete-bg)"] });

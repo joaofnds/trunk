@@ -30,12 +30,16 @@ const others = $derived(
 
 {#each item.attachedRanges?.values() ?? [] as range (range.thread.id)}
 	{@const active = range.thread.id === activeRangeThreadId}
+	{@const railed = !range.overlaps || active}
 	<div
 		class="range-card"
 		data-range-side={split ? range.side : undefined}
-		data-range-rail={!range.overlaps || active ? "" : undefined}
+		data-range-rail={railed ? "" : undefined}
 		data-range-active={active ? "" : undefined}
 	>
+		{#if railed}
+			<span class="range-rail" aria-hidden="true"></span>
+		{/if}
 		<InlineThread
 			virtualized
 			thread={range.thread}
@@ -65,6 +69,18 @@ const others = $derived(
 <style>
 .range-card {
 	padding: 0 var(--space-2) var(--space-2);
+}
+/* The range's edge goes on down beside the card as a stroke of its own, which
+   the diff list draws as it draws the edge over the code rows. A border on the
+   card would meet the card's top border in a diagonal corner join and notch
+   the stroke. */
+.range-card[data-range-rail] {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+}
+.range-card[data-range-rail] :global([data-range-card]) {
+	border-inline-start-width: 0;
+	border-end-start-radius: 0;
 }
 .thread-row {
 	display: flex;

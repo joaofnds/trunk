@@ -753,13 +753,15 @@ async function revealFocused(target: HTMLElement) {
 	/* Native scroll anchoring would fight the virtual list's height arithmetic. */
 	overflow-anchor: none;
 }
-.exact-virtual-viewport
-	:global(.range-card[data-range-rail] [data-range-card]) {
-	border-inline-start-color: var(--comment-range-edge);
+/* The edge goes on down beside a range's card (DiffThreadRow.svelte). */
+.exact-virtual-viewport :global(.range-card .range-rail) {
+	box-sizing: content-box;
+	width: 0;
+	border: 1px solid var(--comment-range-edge);
+	border-end-start-radius: var(--radius);
 }
-.exact-virtual-viewport
-	:global(.range-card[data-range-active] [data-range-card]) {
-	border-inline-start-color: var(--comment-range-active);
+.exact-virtual-viewport :global(.range-card[data-range-active] .range-rail) {
+	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport
 	:global(.range-card[data-range-active] [data-range-label]),

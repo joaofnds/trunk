@@ -1319,6 +1319,9 @@ class InlineReviewDriver {
 						);
 					});
 					const lastEdge = traced.at(-1)?.edge;
+					const rail = card
+						.closest(".range-card")
+						?.querySelector(".range-rail");
 
 					return {
 						scope,
@@ -1326,11 +1329,15 @@ class InlineReviewDriver {
 						adjacent:
 							expectedTop !== undefined && Math.abs(box.top - expectedTop) < 1,
 						tracedLines: traced.map(({ number }) => number),
-						sharesEdge: lastEdge
-							? Math.abs(lastEdge.getBoundingClientRect().x - box.x) < 1 &&
-								getComputedStyle(lastEdge).borderInlineStartColor ===
-									getComputedStyle(card).borderInlineStartColor
-							: false,
+						sharesEdge:
+							lastEdge && rail
+								? Math.abs(
+										lastEdge.getBoundingClientRect().x -
+											rail.getBoundingClientRect().x,
+									) < 1 &&
+									getComputedStyle(lastEdge).borderInlineStartColor ===
+										getComputedStyle(rail).borderInlineStartColor
+								: false,
 						folded: Boolean(card.querySelector('[aria-label="Expand thread"]')),
 					};
 				});
@@ -1340,14 +1347,20 @@ class InlineReviewDriver {
 		);
 	}
 
+	/** Whether the range's edge runs down its `lines` rows without a break and
+	 *  goes on as one rail beside the card, the same color and column, from
+	 *  the card's top to its bottom. The card draws no border on that side, so
+	 *  its top border has no corner to join the rail at. */
 	async rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
 		return this.rangeCard(scope).evaluate(
 			(card, expected) => {
 				const root = card.closest('[data-testid="diff-viewport"]');
 				const threadId = card.dataset.threadId;
+				const rail = card.closest(".range-card")?.querySelector(".range-rail");
 				if (
 					!root ||
 					!threadId ||
+					!rail ||
 					card.getAttribute("aria-label") !== expected.scope
 				)
 					return false;
@@ -1356,12 +1369,18 @@ class InlineReviewDriver {
 					root.querySelectorAll(`[data-range-edge="${CSS.escape(threadId)}"]`),
 				);
 				const frame = card.getBoundingClientRect();
-				const cardEdgeColor = getComputedStyle(card).borderInlineStartColor;
+				const stroke = rail.getBoundingClientRect();
 				const attachedEdge = segments.at(-1);
 				const edgePaintMatches =
 					attachedEdge &&
 					getComputedStyle(attachedEdge).borderInlineStartColor ===
-						cardEdgeColor;
+						getComputedStyle(rail).borderInlineStartColor;
+				const railSpansCard =
+					Math.abs(stroke.top - frame.top) < 1 &&
+					Math.abs(stroke.bottom - frame.bottom) < 1 &&
+					Math.abs(stroke.right - frame.x) < 1;
+				const cardDrawsNoSide =
+					getComputedStyle(card).borderInlineStartWidth === "0px";
 				const rects = segments.map((segment) =>
 					segment.getBoundingClientRect(),
 				);
@@ -1372,16 +1391,18 @@ class InlineReviewDriver {
 					?.getBoundingClientRect();
 				const onAfterSide =
 					!afterColumn ||
-					(frame.x >= afterColumn.x && frame.right <= afterColumn.right);
+					(stroke.x >= afterColumn.x && frame.right <= afterColumn.right);
 				return (
 					onAfterSide &&
 					edgePaintMatches === true &&
+					railSpansCard &&
+					cardDrawsNoSide &&
 					rects.length === expected.lines &&
 					rects.every(
 						(segment, index) =>
 							segment.height > 0 &&
-							Math.abs(segment.x - frame.x) < 1 &&
-							Math.abs(segment.bottom - (rects[index + 1]?.top ?? frame.top)) <
+							Math.abs(segment.x - stroke.x) < 1 &&
+							Math.abs(segment.bottom - (rects[index + 1]?.top ?? stroke.top)) <
 								1,
 					)
 				);
