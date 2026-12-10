@@ -239,8 +239,8 @@
 	/* The run of diff lines a comment will be about, washed light enough that
 	   text the user selects inside them keeps its contrast. */
 	--color-selected-lines: color-mix(in oklch, var(--fg-0) 5%, transparent);
-	--color-selection: color-mix(in srgb, var(--accent-lo) 43%, transparent);
-	--color-selection-inactive: color-mix(in srgb, var(--fg-0) 12%, transparent);
+	--color-selection: color-mix(in oklch, var(--accent-lo) 43%, transparent);
+	--color-selection-inactive: color-mix(in oklch, var(--fg-0) 12%, transparent);
 	/* The selected segment of a segmented strip, raised on its sunken track. */
 	--color-selected-segment: color-mix(in oklch, var(--fg-0) 14%, transparent);
 	--color-hover: var(--bg-hover);
