@@ -195,3 +195,89 @@ describe("diff text layout", () => {
 		},
 	);
 });
+
+describe("diff line breaks", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	const covered = (lines: string[]) =>
+		lines.map((line, index) => ({
+			line,
+			reachesEdge: index < lines.length - 1,
+		}));
+
+	test.for([
+		{
+			view: "inline",
+			lines: covered([
+				"    let app: App;",
+				"",
+				"    let other: App;",
+				"    beforeEach(() => {",
+				"        app = new App();",
+				"    });",
+			]),
+		},
+		{
+			view: "split",
+			lines: covered([
+				"    let app: App;",
+				"",
+				"    beforeEach(() => {",
+				"        app = new App();",
+				"    });",
+			]),
+		},
+		{
+			view: "file",
+			lines: covered([
+				"    let app: App;",
+				"    let other: App;",
+				"    beforeEach(() => {",
+				"        app = new App();",
+				"    });",
+			]),
+		},
+	] as const)(
+		"carries a $view selection to the code's right edge on every line whose break it covers",
+		async ({ view, lines }, context) => {
+			const reach = await harness.readDiffText(
+				CROSSES_TEN,
+				NUMBERED,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragFromEndTo("    });", "    let app: App;");
+					return diff.selectionReach();
+				},
+			);
+
+			expect(reach).toEqual(lines);
+		},
+	);
+
+	test.for(["inline", "split"] as const)(
+		"keeps every short %s line on one line with word wrap on",
+		async (view, context) => {
+			const counts = await harness.readDiffText(
+				CROSSES_TEN,
+				NUMBERED,
+				view,
+				context,
+				async (diff) => {
+					await diff.wrap();
+					return diff.lineCounts();
+				},
+			);
+
+			expect(Object.values(counts).length).toBeGreaterThan(5);
+			for (const [line, count] of Object.entries(counts))
+				expect({ line, count }).toEqual({ line, count: 1 });
+		},
+	);
+});

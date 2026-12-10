@@ -5741,7 +5741,8 @@ describe("RepoView", () => {
 				]);
 			});
 			await fireEvent.click(await screen.findByText("f.ts"));
-			const opened = (await screen.findByText(/ TO /)).textContent ?? "";
+			const opened =
+				(await screen.findByText(/ TO /)).textContent?.trimEnd() ?? "";
 			const [from, to] = opened.split(" TO ");
 
 			await fireEvent.click(

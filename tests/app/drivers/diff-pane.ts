@@ -40,7 +40,7 @@ export class DiffPaneDriver {
 			...document.querySelectorAll(
 				".diff-line.whitespace-pre-wrap .diff-line-content",
 			),
-		].some((line) => line.textContent === text);
+		].some((line) => shownText(line) === text);
 	}
 
 	/** The content of every unchanged row in the pane, topmost first. A
@@ -369,6 +369,13 @@ export class DiffPaneDriver {
 	binaryNotices(): string[] {
 		return textsOf(BINARY_ROW);
 	}
+}
+
+/** The text a code cell shows, without the mark that draws its line break. */
+function shownText(cell: Element): string {
+	const text = cell.textContent ?? "";
+	const mark = cell.querySelector(".line-end")?.textContent ?? "";
+	return text.slice(0, text.length - mark.length);
 }
 
 function textsOf(selector: string): string[] {

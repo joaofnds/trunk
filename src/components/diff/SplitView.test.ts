@@ -206,7 +206,7 @@ describe("SplitView", () => {
 
 		expect(
 			view.container.querySelector('[data-code-line="new"]')?.textContent,
-		).toBe("fn→··main");
+		).toBe("fn→··main\t");
 		const marks = view.container.querySelectorAll("[data-diff-match]");
 		expect([...marks].map((mark) => mark.textContent).join("")).toBe("n→··m");
 		expect(marks[0].closest("[data-code-line]")).toHaveAttribute(

@@ -826,6 +826,53 @@ describe("FullFileView", () => {
 		expect(invisible?.textContent).toBe("→·");
 	});
 
+	it.each([
+		{ highlighted: false, spans: [] },
+		{
+			highlighted: true,
+			spans: [{ start: 0, end: 4, syntax_class: "", emphasized: false }],
+		},
+	])(
+		"marks the whitespace that ends a line before its break (highlighted: $highlighted)",
+		({ spans }) => {
+			const file: FileDiff = {
+				path: "src/ws.ts",
+				old_path: null,
+				status: "Modified",
+				is_binary: false,
+				old_size: null,
+				new_size: null,
+				old_id: null,
+				new_id: null,
+				hunks: [
+					{
+						header: "@@ -1,0 +1,1 @@",
+						old_start: 1,
+						old_lines: 0,
+						new_start: 1,
+						new_lines: 1,
+						lines: [
+							{
+								origin: "Add",
+								content: "x  \n",
+								old_lineno: null,
+								new_lineno: 1,
+								spans,
+							},
+						],
+					},
+				],
+			};
+			const { container } = render(FullFileView, {
+				props: defaultProps({ fileDiffs: [file], showInvisibles: true }),
+			});
+
+			const trailing = container.querySelectorAll(".trailing-ws");
+
+			expect([...trailing].map((mark) => mark.textContent)).toEqual(["··"]);
+		},
+	);
+
 	describe("threaded comment actions", () => {
 		describeThreadedCommentActions(
 			FullFileView,

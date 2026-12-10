@@ -1,6 +1,7 @@
 <script lang="ts" module>
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
+	codeLine,
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../../lib/diff-utils.js";
@@ -35,16 +36,13 @@ export { diffLineText };
 	line: DiffLine,
 	invisibles: boolean,
 	from = 0,
-	to = line.content.length,
+	to = codeLine(line).length,
 )}
 	{#if line.spans.length}
-		{@const trail = invisibles
-			? trailingWhitespaceStart(line.content)
-			: line.content.length}
-		{@const spans =
-			from === 0 && to === line.content.length
-				? line.spans
-				: line.spans.filter((span) => span.start < to && from < span.end)}
+		{@const trail = trailingWhitespaceStart(codeLine(line))}
+		{@const spans = line.spans.filter(
+			(span) => span.start < to && from < span.end,
+		)}
 		{#each spans as span}
 			{@const text = line.content.slice(
 				Math.max(from, span.start),
@@ -60,7 +58,8 @@ export { diffLineText };
 			{@render spanText(text, classes, invisibles, span.end > trail)}
 		{/each}
 	{:else}
-		{@render spanText(line.content.slice(from, to), "", invisibles, false)}
+		{@const trail = trailingWhitespaceStart(codeLine(line))}
+		{@render spanText(line.content.slice(from, to), "", invisibles, to > trail)}
 	{/if}
 {/snippet}
 
@@ -78,15 +77,20 @@ export { diffLineText };
 				invisibles,
 				false,
 			)}</mark
-		><span
-			>{@render tokens(line, invisibles, match.end, line.content.length)}</span
-		>
+		><span>{@render tokens(line, invisibles, match.end)}</span>
 	{:else}
 		{@render tokens(line, invisibles)}
-	{/if}
+	{/if}<span class="line-end" aria-hidden="true">{"\t"}</span>
 {/snippet}
 
 <style>
+/* The line's break, drawn as a tab wider than any code cell. A selection that
+   runs on past a line paints it to the cell's clipped right edge, a blank line
+   all the way across, and a press beside the text still lands before it. */
+.line-end {
+	tab-size: 2000;
+}
+
 .word-add {
 	background-color: var(--color-diff-word-add-bg);
 	border-radius: var(--radius);

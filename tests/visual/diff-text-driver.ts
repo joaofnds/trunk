@@ -41,6 +41,42 @@ export class DiffTextDriver {
 		);
 	}
 
+	/** Turns word wrap on from the diff's toolbar, as a reader does. */
+	async wrap() {
+		await this.page
+			.getByTitle("Toggle word wrap")
+			.click({ signal: this.signal });
+		await this.viewport
+			.locator(
+				".whitespace-pre-wrap[data-code-line], .whitespace-pre-wrap [data-code-line]",
+			)
+			.first()
+			.waitFor({ signal: this.signal });
+	}
+
+	/** How many lines of text each code cell lays out, by the cell's text. */
+	lineCounts(): Promise<Record<string, number>> {
+		return this.viewport.evaluate(
+			(viewport) => {
+				const counts: Record<string, number> = {};
+				for (const cell of viewport.querySelectorAll("[data-code-line]")) {
+					const contents = document.createRange();
+					contents.selectNodeContents(cell);
+					const tops = new Set(
+						[...contents.getClientRects()]
+							.filter((box) => box.width)
+							.map((box) => Math.round(box.top)),
+					);
+					const text = cell.textContent?.replace(/\s+$/, "") ?? "";
+					counts[text] = tops.size;
+				}
+				return counts;
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
 	/** Holds the pointer down `beyond` pixels right of the end of `line`'s
 	 *  text, the first half of a reader starting a selection there. */
 	async pressBeyondEnd(line: string, beyond: number) {
@@ -48,6 +84,8 @@ export class DiffTextDriver {
 			(cell, beyond) => {
 				const text = document.createRange();
 				text.selectNodeContents(cell);
+				const lineEnd = cell.querySelector(".line-end");
+				if (lineEnd) text.setEndBefore(lineEnd);
 				const rects = [...text.getClientRects()].filter((rect) => rect.width);
 				const right = Math.max(...rects.map((rect) => rect.right));
 				const { top, height } = cell.getBoundingClientRect();
@@ -79,6 +117,47 @@ export class DiffTextDriver {
 		);
 		await this.page.mouse.move(start.x, start.y, { steps: 8 });
 		await this.release();
+	}
+
+	/** For each line of the side the selection started on that it covers, top
+	 *  to bottom: the line's text and whether the selection's boxes on it
+	 *  reach the right edge of its code cell. */
+	selectionReach(): Promise<{ line: string; reachesEdge: boolean }[]> {
+		return this.page.evaluate(() => {
+			const selection = document.getSelection();
+			const node = selection?.anchorNode;
+			const element = node instanceof Element ? node : node?.parentElement;
+			const anchor = element?.closest<HTMLElement>("[data-code-line]");
+			if (!selection?.rangeCount || !anchor) return [];
+
+			const range = selection.getRangeAt(0);
+			const lane = anchor.dataset.codeLine ?? "";
+			return Array.from(
+				document.querySelectorAll<HTMLElement>("[data-code-line]"),
+			)
+				.filter(
+					(cell) =>
+						(cell.dataset.codeLine ?? "") === lane &&
+						range.intersectsNode(cell),
+				)
+				.map((cell) => {
+					const covered = document.createRange();
+					covered.selectNodeContents(cell);
+					if (
+						covered.comparePoint(range.startContainer, range.startOffset) === 0
+					)
+						covered.setStart(range.startContainer, range.startOffset);
+					if (covered.comparePoint(range.endContainer, range.endOffset) === 0)
+						covered.setEnd(range.endContainer, range.endOffset);
+					const right = Math.max(
+						...[...covered.getClientRects()].map((box) => box.right),
+					);
+					return {
+						line: cell.textContent?.replace(/\s+$/, "") ?? "",
+						reachesEdge: right >= cell.getBoundingClientRect().right - 1,
+					};
+				});
+		});
 	}
 
 	/** The text a copy of the current selection puts on the clipboard. */
