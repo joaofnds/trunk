@@ -5,10 +5,11 @@ import { CELL, SURFACE } from "./code-copy.js";
  *  stylesheet reads to take the other side's cells out of the selection, so
  *  it neither paints them nor lets the drag land in them. A shift press
  *  extends the selection it already has, and a secondary press keeps it for
- *  the context menu, so both keep the lock. */
+ *  the context menu, as a control press does on macOS, so all three keep the
+ *  lock. */
 export function installSideLock(document: Document) {
 	function press(event: PointerEvent) {
-		if (event.button !== 0 || event.shiftKey) return;
+		if (event.button !== 0 || event.shiftKey || event.ctrlKey) return;
 
 		for (const locked of document.querySelectorAll<HTMLElement>(
 			"[data-selecting-side]",

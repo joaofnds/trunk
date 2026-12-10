@@ -69,6 +69,7 @@ describe(installSideLock, () => {
 		it.each([
 			{ name: "a shift press", init: { shiftKey: true } },
 			{ name: "a secondary press", init: { button: 2 } },
+			{ name: "a control press", init: { ctrlKey: true } },
 		])("keeps the lock through $name on the other side", ({ init }) => {
 			press("old");
 
