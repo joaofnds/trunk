@@ -485,6 +485,7 @@ function originClass(origin: string): string {
 	]}
 	style:--max-l="{vd.maxLeftPx}px"
 	style:--max-r="{vd.maxRightPx}px"
+	style:--code-tab-stop={vd.codeTabStop}
 	data-code-selection
 	{@attach codeText(codeOf)}
 	bind:this={vd.pane}

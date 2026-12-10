@@ -1048,7 +1048,7 @@ async function requestDeleteReply(replyId: string) {
 .line-end {
 	flex: 1 1 0;
 	min-width: 0;
-	tab-size: 2000;
+	tab-size: var(--code-tab-stop);
 }
 .comment-card-diff-dim .diff-content {
 	color: var(--color-text-subtle);

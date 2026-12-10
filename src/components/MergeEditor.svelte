@@ -26,6 +26,7 @@ import {
 	onMac,
 	shortcutModifier,
 } from "../lib/keyboard.js";
+import { lineEndTabStop } from "../lib/line-end.js";
 import {
 	countUnresolved,
 	createMergeEditHistory,
@@ -1205,6 +1206,7 @@ registerUpdateBlocker(
 	<div
 		data-code-selection
 		{@attach codeText(sideCode(side))}
+		style:--code-tab-stop={lineEndTabStop(sourceColumns)}
 		class:min-w-full={!sideWrap}
 		style:width={!sideWrap
 			? `calc(${sourceColumns}ch + 18 * var(--u))`
@@ -1637,7 +1639,7 @@ registerUpdateBlocker(
    space that ends a line hangs past its edge, since break-spaces lets a tab
    wrap onto a line box of its own, which would grow every row. */
 .line-end {
-	tab-size: 2000;
+	tab-size: var(--code-tab-stop);
 }
 .whitespace-break-spaces > .line-end {
 	white-space: pre-wrap;

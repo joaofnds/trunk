@@ -371,6 +371,7 @@ export const step = vd.step;
 	style:--diff-composer-row-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-composer-row-height"
 	]}
+	style:--code-tab-stop={vd.codeTabStop}
 	data-code-selection
 	{@attach codeText(codeOf)}
 	bind:this={vd.pane}

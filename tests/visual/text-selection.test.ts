@@ -362,6 +362,34 @@ describe("diff line breaks", () => {
 		},
 	);
 
+	const WIDE = `const wide = "${"w".repeat(3000)}";`;
+	const SHORT = "const a = 1;\nconst b = 2;\n";
+	const WIDE_ADDED: RepoSpec = {
+		steps: [
+			{ step: "file", path: FILE, content: SHORT },
+			{ step: "commit", message: "base" },
+			{ step: "file", path: FILE, content: `${SHORT}${WIDE}\n` },
+		],
+	};
+
+	test.for(["inline", "split", "file"] as const)(
+		"carries a %s selection's break to the right edge of code wider than two thousand columns",
+		async (view, context) => {
+			const reach = await harness.readDiffText(
+				WIDE_ADDED,
+				FILE,
+				view,
+				context,
+				async (diff) => {
+					await diff.dragFromEndTo("const b = 2;", "const a = 1;");
+					return diff.selectionReach();
+				},
+			);
+
+			expect(reach).toEqual(covered(["const a = 1;", "const b = 2;"]));
+		},
+	);
+
 	test.for(["inline", "split"] as const)(
 		"ends each %s line's last line box with its break when word wrap is on",
 		async (view, context) => {

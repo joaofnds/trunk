@@ -102,7 +102,7 @@ export { diffLineText };
    runs on past a line paints it to the cell's clipped right edge, a blank line
    all the way across, and a press beside the text still lands before it. */
 .line-end {
-	tab-size: 2000;
+	tab-size: var(--code-tab-stop);
 }
 
 .word-add {

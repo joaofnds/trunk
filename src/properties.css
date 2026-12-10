@@ -8,6 +8,15 @@
    page zoom to a registered length when it computes the property and again
    where the var() is used, so at 150% a 62px column width draws 93px wide. */
 
+/* ── Code surfaces: the tab stop a line's break mark reaches (src/lib/line-end.ts).
+   A surface that never sets it, such as a review card, takes the stop wider than
+   any window. ── */
+@property --code-tab-stop {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 2000;
+}
+
 /* ── Diff views: how long a jump's flash shows (src/lib/row-flash.svelte.ts) ── */
 @property --diff-flash-duration {
 	syntax: "<time>";

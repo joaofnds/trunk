@@ -415,6 +415,7 @@ export function clearSelection() {
 >
 	<div
 		class="list-area"
+		style:--code-tab-stop={vd.codeTabStop}
 		data-code-selection
 		{@attach codeText(codeOf)}
 		bind:this={vd.pane}

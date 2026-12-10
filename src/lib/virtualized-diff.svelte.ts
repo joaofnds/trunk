@@ -24,6 +24,7 @@ import {
 	stepRows,
 } from "./diff-rows.js";
 import type { ThreadReadingPosition } from "./diff-thread-position.js";
+import { lineEndTabStop } from "./line-end.js";
 import { measure } from "./perf.js";
 import { RowFlash } from "./row-flash.svelte.js";
 import {
@@ -108,6 +109,8 @@ export interface InlineVirtualizedDiff extends DiffNav {
 	readonly ready: boolean;
 	readonly heights: (number | string)[];
 	readonly contentWidth: string;
+	/** The tab stop a line's break mark reaches, past the widest line. */
+	readonly codeTabStop: number;
 	readonly gutterW: string;
 	readonly markerW: string;
 	/** Whether row `index` is lit by the flash of the last jump. */
@@ -232,6 +235,7 @@ export function createVirtualizedDiff(
 			: `${(inlineGutterChars + (model.columns[0] ?? 0)) * measured.charWidthPx + inlineChromePx}px`;
 	});
 
+	const codeTabStop = $derived(lineEndTabStop(Math.max(0, ...model.columns)));
 	const gutterW = $derived(`${model.gutterChars}ch`);
 	const markerW = $derived(`${model.markerChars}ch`);
 
@@ -497,6 +501,9 @@ export function createVirtualizedDiff(
 		},
 		get contentWidth() {
 			return contentWidth;
+		},
+		get codeTabStop() {
+			return codeTabStop;
 		},
 		get gutterW() {
 			return gutterW;
