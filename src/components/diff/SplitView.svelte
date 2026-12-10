@@ -9,6 +9,7 @@ import {
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
 	type LineMarker,
+	withRangeHeaders,
 } from "../../lib/diff-rows.js";
 import {
 	codeLine,
@@ -40,9 +41,9 @@ import {
 } from "../../lib/virtualized-diff.svelte.js";
 import DiffFileHeader from "./DiffFileHeader.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
+import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
-import InlineThread from "./InlineThread.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 	type SelectionCommentPlace,
@@ -70,6 +71,8 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
+	preferredRangeThreadIds?: readonly string[];
+	onactivaterange?: (thread: Thread, keyboard: boolean) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
@@ -137,6 +140,8 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
+	preferredRangeThreadIds,
+	onactivaterange,
 	selectionComment,
 	oncommentselection,
 }: Props = $props();
@@ -169,7 +174,7 @@ function actionSide(hunkKey: string, pair: PairedRow): Side | null {
 
 let list = $state<DiffListHandle | null>(null);
 
-const model = $derived(
+const baseModel = $derived(
 	measure("diff.buildRows", (observation) => {
 		observation.attr("lines", countLines(fileDiffs));
 
@@ -186,6 +191,13 @@ const model = $derived(
 			composer: composer?.place,
 		});
 	}),
+);
+const model = $derived(
+	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
+		? baseModel
+		: withRangeHeaders(baseModel, preferredRangeThreadIds ?? [], (thread) =>
+				folds.isCollapsed(thread),
+			),
 );
 
 const codeOf: CodeText = (row, side) => {
@@ -219,6 +231,8 @@ export const ordinalOf = vd.ordinalOf;
 export const scrollToHunk = vd.scrollToHunk;
 export const scrollToLine = vd.scrollToLine;
 export const scrollToThread = vd.scrollToThread;
+export const scrollToRangeHeader = vd.scrollToRangeHeader;
+
 export const step = vd.step;
 
 function originClass(origin: string): string {
@@ -227,16 +241,6 @@ function originClass(origin: string): string {
 	return "diff-line-context";
 }
 </script>
-
-{#snippet threadCard(c: Thread)}
-	<InlineThread
-		virtualized
-		thread={c}
-		{repoPath}
-		{folds}
-		{editorSessionForThread}
-	/>
-{/snippet}
 
 <!-- One side's code, inside the window the pan translates. `word-break` is not a
      style choice: rowHeights' ceil(columns / available) is only a height when
@@ -273,7 +277,13 @@ function originClass(origin: string): string {
 	lineno: number | null,
 )}
 	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
-	<ThreadMarker {marker} width={vd.markerW} />
+	<ThreadMarker
+		{marker}
+		width={vd.markerW}
+		rangeThreads={model.rangeThreads}
+		shownRangeThreads={model.shownRangeThreads}
+		onactivate={onactivaterange}
+	/>
 	{#if selectable(line)}
 		<GutterGrip
 			aria-label={gripLabel(line)}
@@ -435,11 +445,19 @@ function originClass(origin: string): string {
 				{oncommenthunk}
 			/>
 		</fieldset>
-	{:else if item.kind === "comment"}
-		<div class="split-comment-row pan-pinned">
-			{#each item.threads as c (c.id)}
-				<div> {@render threadCard(c)} </div>
-			{/each}
+	{:else if item.kind === "comment" || item.kind === "thread-header"}
+		<div
+			class="pan-pinned"
+			class:split-comment-row={item.kind === "comment" &&
+				item.rangeThreadId === undefined}
+		>
+			<DiffThreadRow
+				{item}
+				{repoPath}
+				{folds}
+				{editorSessionForThread}
+				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
+			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
 		<div class="split-composer-row pan-pinned"
@@ -691,11 +709,7 @@ function originClass(origin: string): string {
 	pointer-events: none;
 }
 
-/* Inline comment row: a plain full-width row spanning both halves. */
 .split-comment-row {
-	display: flex;
-	flex-direction: column;
-	gap: var(--space-2);
 	padding: var(--space-2);
 	box-sizing: border-box;
 }

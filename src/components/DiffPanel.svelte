@@ -9,7 +9,7 @@ interface StagingActionCompletion {
 </script>
 
 <script lang="ts">
-import { untrack } from "svelte";
+import { flushSync, tick, untrack } from "svelte";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -184,6 +184,22 @@ let renderedView = $state<RenderedDiff | null>(null);
 // folded, or a jump opened, stays that way across layouts, content modes and
 // files, and under the no-changes note, which has no view of its own.
 const folds = new ThreadFolds();
+let preferredRangeThreadIds = $state.raw<readonly string[]>([]);
+
+function activateRange(thread: Thread) {
+	preferredRangeThreadIds = [
+		...preferredRangeThreadIds.filter((id) => id !== thread.id),
+		thread.id,
+	];
+	folds.open(thread);
+}
+
+async function openRangeFromBadge(thread: Thread, keyboard: boolean) {
+	activateRange(thread);
+	await tick();
+
+	nav?.scrollToRangeHeader(thread.id, keyboard ? "focus" : "reveal");
+}
 
 // A selection names lines by their index in the diff it was made on, so each part
 // of it starts over the moment the diff reloads. An effect clearing it would run
@@ -338,7 +354,7 @@ const sourceSubject = $derived(
 );
 let sourceJump = $derived.by(
 	(): {
-		pending: { startLine: number; side: Side } | null;
+		pending: { startLine: number; side: Side; threadId?: string } | null;
 	} | null => {
 		void sourceSubject;
 		return null;
@@ -799,6 +815,7 @@ export function scrollToLine(
 	startLine: number,
 	_endLine: number,
 	side: Side = "New",
+	threadId?: string,
 ) {
 	if (
 		!nav?.isReady() ||
@@ -806,11 +823,11 @@ export function scrollToLine(
 			selectedPath &&
 			isMarkdownPath(selectedPath))
 	) {
-		sourceJump = { pending: { startLine, side } };
+		sourceJump = { pending: { startLine, side, threadId } };
 		return;
 	}
 
-	scrollInSource(nav, startLine, side);
+	scrollInSource(nav, startLine, side, threadId);
 }
 
 $effect(() => {
@@ -819,10 +836,19 @@ $effect(() => {
 	if (!request || !source?.isReady()) return;
 
 	sourceJump = { pending: null };
-	untrack(() => scrollInSource(source, request.startLine, request.side));
+	untrack(() =>
+		scrollInSource(source, request.startLine, request.side, request.threadId),
+	);
 });
 
-function scrollInSource(source: DiffNav, startLine: number, side: Side) {
+function scrollInSource(
+	source: DiffNav,
+	startLine: number,
+	side: Side,
+	threadId?: string,
+) {
+	if (threadId && source.scrollToRangeHeader(threadId)) return;
+
 	const target = hunkContaining(startLine, side);
 	const ordinal = target ? source.ordinalOf(target.path, target.hunkIdx) : -1;
 	if (!target || ordinal < 0) {
@@ -847,8 +873,8 @@ export function jumpToThread(
 	endLine: number,
 	side: Side,
 ) {
-	folds.open(thread);
-	scrollToLine(startLine, endLine, side);
+	flushSync(() => activateRange(thread));
+	scrollToLine(startLine, endLine, side, thread.id);
 }
 
 function toggleFileCollapsed(path: string) {
@@ -1397,6 +1423,8 @@ function extendDrag(e: MouseEvent) {
 	<DiffViewer
 		activeMatch={find?.currentMatch()}
 		{folds}
+		{preferredRangeThreadIds}
+		onactivaterange={openRangeFromBadge}
 		{keysActive}
 		contentMode={effectiveContentMode}
 		contextLines={diffPreferences.contextLines}

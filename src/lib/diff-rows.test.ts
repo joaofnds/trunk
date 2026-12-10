@@ -12,6 +12,7 @@ import {
 	rowIndexForLine,
 	rowIndexForReadingLine,
 	stepRows,
+	withRangeHeaders,
 } from "./diff-rows.js";
 import { displayColumns } from "./display-columns.js";
 import { ALL_THREADS } from "./review-filter.js";
@@ -94,6 +95,90 @@ const fullMode: BuildOptions = {
 	tabSize: 4,
 	invisibles: false,
 };
+
+it.each([buildInlineRows, buildSplitRows])(
+	"shows the chosen overlapping range's header and body around its original lines",
+	(build) => {
+		const diff = file("src/main.ts", [
+			hunk("@@", [
+				line("Add", "one", null, 1),
+				line("Add", "two", null, 2),
+				line("Add", "three", null, 3),
+				line("Add", "four", null, 4),
+			]),
+		]);
+		const options = {
+			...fullMode,
+			comments: [thread("first", "New", 1, 3), thread("chosen", "New", 2, 4)],
+		};
+
+		const model = withRangeHeaders(build([diff], options), ["chosen"]);
+		const { rows } = model;
+		const content = build === buildInlineRows ? "line" : "pair";
+
+		expect(rows.map((row) => row.kind)).toEqual([
+			content,
+			"thread-header",
+			content,
+			content,
+			content,
+			"comment",
+		]);
+		expect(rows[1]).toMatchObject({ thread: { id: "chosen" } });
+		expect(rows[5]).toMatchObject({ threads: [{ id: "chosen" }] });
+		expect(
+			rows.flatMap((row) => {
+				if (row.kind === "line") return [row.line.content];
+				if (row.kind === "pair" && row.row.right)
+					return [row.row.right.line.content];
+				return [];
+			}),
+		).toEqual(["one", "two", "three", "four"]);
+		expect(stepRows(model, "full")).toEqual([0]);
+		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(4);
+	},
+);
+
+it("keeps a folded range's header without leaving an empty comment row", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@", [
+			line("Delete", "old one", 1, null),
+			line("Delete", "old two", 2, null),
+		]),
+	]);
+	const comment = thread("folded", "Old", 1, 2);
+	const base = buildInlineRows([diff], { ...fullMode, comments: [comment] });
+
+	const { rows } = withRangeHeaders(base, [], (t) => t.id === comment.id);
+
+	expect(rows.map((row) => row.kind)).toEqual([
+		"thread-header",
+		"line",
+		"line",
+	]);
+});
+
+it("keeps the existing card when part of its range is outside the visible hunks", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@ -1 +1 @@", [line("Add", "one", null, 1)]),
+		hunk("@@ -9 +9 @@", [line("Add", "nine", null, 9)]),
+	]);
+	const base = buildInlineRows([diff], {
+		...fullMode,
+		content: "hunk",
+		comments: [thread("spans-gap", "New", 1, 9)],
+	});
+
+	const { rows } = withRangeHeaders(base, []);
+
+	expect(rows.map((row) => row.kind)).toEqual([
+		"hunk-header",
+		"line",
+		"hunk-header",
+		"line",
+		"comment",
+	]);
+});
 
 const twoHunks = file("src/main.ts", [
 	hunk("@@ -1,2 +1,2 @@", [
@@ -214,7 +299,7 @@ describe("buildInlineRows", () => {
 			.filter((row) => row.kind === "line")
 			.map((row) => row.marker);
 
-		expect(markers).toEqual([
+		expect(markers).toMatchObject([
 			{ count: 1, tone: "open" },
 			{ count: 2, tone: "done" },
 			null,
@@ -235,7 +320,7 @@ describe("buildInlineRows", () => {
 			.filter((row) => row.kind === "line")
 			.map((row) => row.marker);
 
-		expect(markers).toEqual([null, { count: 1, tone: "open" }, null]);
+		expect(markers).toMatchObject([null, { count: 1, tone: "open" }, null]);
 	});
 
 	it("writes a binary file's row with its size on each side", () => {
@@ -596,11 +681,13 @@ describe("buildSplitRows", () => {
 
 		const pairs = model.rows.filter((row) => row.kind === "pair");
 
-		expect(pairs.map((row) => [row.markerLeft, row.markerRight])).toEqual([
-			[null, null],
-			[null, { count: 1, tone: "open" }],
-			[{ count: 1, tone: "open" }, null],
-		]);
+		expect(pairs.map((row) => [row.markerLeft, row.markerRight])).toMatchObject(
+			[
+				[null, null],
+				[null, { count: 1, tone: "open" }],
+				[{ count: 1, tone: "open" }, null],
+			],
+		);
 	});
 
 	it("reports the widest old-side and new-side content as two column entries", () => {
@@ -1117,7 +1204,12 @@ describe("buildInlineRows with a content-pinned thread", () => {
 		const markers = model.rows
 			.filter((row) => row.kind === "line")
 			.map((row) => row.kind === "line" && row.marker);
-		expect(markers).toEqual([null, { count: 1, tone: "open" }, null, null]);
+		expect(markers).toMatchObject([
+			null,
+			{ count: 1, tone: "open" },
+			null,
+			null,
+		]);
 	});
 });
 
@@ -1157,7 +1249,12 @@ describe("buildSplitRows with a content-pinned thread", () => {
 		const markers = model.rows
 			.filter((row) => row.kind === "pair")
 			.map((row) => row.kind === "pair" && row.markerRight);
-		expect(markers).toEqual([null, { count: 1, tone: "open" }, null, null]);
+		expect(markers).toMatchObject([
+			null,
+			{ count: 1, tone: "open" },
+			null,
+			null,
+		]);
 	});
 });
 

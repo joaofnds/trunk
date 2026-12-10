@@ -1,5 +1,5 @@
 <script lang="ts" module>
-export type FoldInset = "thread" | "group" | "file";
+export type FoldInset = "thread" | "range" | "group" | "file";
 </script>
 
 <script lang="ts">
@@ -30,6 +30,7 @@ let { collapsed, noun, inset, ontoggle, lead, children }: Props = $props();
 
 const INSETS: Record<FoldInset, string> = {
 	thread: "min-h-control flex-wrap gap-y-0 px-1",
+	range: "min-h-control flex-wrap content-center gap-x-1 gap-y-1 px-2 py-1",
 	group: "px-4",
 	file: "",
 };
@@ -37,8 +38,9 @@ const INSETS: Record<FoldInset, string> = {
 const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 </script>
 
-<div class="fold-bar min-w-0 flex-1">
+<div class="fold-bar min-w-0 flex-1" class:range-bar={inset === "range"}>
 	<HitArea
+		data-fold-hit-area
 		cursor="pointer"
 		aria-label={label}
 		aria-hidden="true"
@@ -74,5 +76,16 @@ const label = $derived(`${collapsed ? "Expand" : "Collapse"} ${noun}`);
 }
 .fold-bar-content {
 	pointer-events: none;
+}
+.range-bar {
+	position: relative;
+	display: block;
+}
+.range-bar > :global([data-fold-hit-area]) {
+	position: absolute;
+	inset: 0;
+}
+.range-bar .fold-bar-content {
+	position: relative;
 }
 </style>

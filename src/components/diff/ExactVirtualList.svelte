@@ -3,6 +3,7 @@ import { flushSync, onMount, type Snippet, tick } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import {
 	type ThreadReadingPosition,
+	threadHeader,
 	threadPositionAt,
 	threadPositionTarget,
 } from "../../lib/diff-thread-position.js";
@@ -376,6 +377,11 @@ export function preservePosition(update: () => void): void {
  *  already shows. */
 export function revealIndex(index: number): void {
 	navigate(index, true);
+}
+
+export function focusRangeHeader(threadId: string): void {
+	if (viewport)
+		threadHeader(viewport, threadId)?.focus({ preventScroll: true });
 }
 
 export function revealSearchRow(

@@ -8,6 +8,7 @@ import {
 	type DiffComposer,
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
+	withRangeHeaders,
 } from "../../lib/diff-rows.js";
 import { codeLine, gripLabel, lineBackground } from "../../lib/diff-utils.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
@@ -30,8 +31,8 @@ import {
 	TAB_SIZE,
 } from "../../lib/virtualized-diff.svelte.js";
 import { diffLineText } from "./DiffLineText.svelte";
+import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
-import InlineThread from "./InlineThread.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 } from "./SelectionComment.svelte";
@@ -64,6 +65,8 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
+	preferredRangeThreadIds?: readonly string[];
+	onactivaterange?: (thread: Thread, keyboard: boolean) => void;
 }
 
 let {
@@ -83,6 +86,8 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
+	preferredRangeThreadIds,
+	onactivaterange,
 }: Props = $props();
 
 // Net-new contiguous selection state (D-01): a click sets a single-line anchor;
@@ -116,7 +121,7 @@ const commentCount = $derived.by(() => {
 	return anchor == null || focus == null ? 0 : Math.abs(focus - anchor) + 1;
 });
 
-const model = $derived(
+const baseModel = $derived(
 	measure("diff.buildRows", (observation) => {
 		observation.attr("lines", countLines(fileDiffs));
 
@@ -131,6 +136,13 @@ const model = $derived(
 			composer: composer?.place,
 		});
 	}),
+);
+const model = $derived(
+	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
+		? baseModel
+		: withRangeHeaders(baseModel, preferredRangeThreadIds ?? [], (thread) =>
+				folds.isCollapsed(thread),
+			),
 );
 
 const codeOf: CodeText = (row) => {
@@ -278,6 +290,8 @@ export const ordinalOf = vd.ordinalOf;
 export const scrollToHunk = vd.scrollToHunk;
 export const scrollToLine = vd.scrollToLine;
 export const scrollToThread = vd.scrollToThread;
+export const scrollToRangeHeader = vd.scrollToRangeHeader;
+
 export const step = vd.step;
 
 export function hasSelection(): boolean {
@@ -293,16 +307,6 @@ export function clearSelection() {
 	focusIndex = null;
 }
 </script>
-
-{#snippet threadCard(c: Thread)}
-	<InlineThread
-		virtualized
-		thread={c}
-		{repoPath}
-		{folds}
-		{editorSessionForThread}
-	/>
-{/snippet}
 
 {#snippet lineNumbers(line: DiffLine)}
 	{#if !showsWholeFile}
@@ -346,7 +350,13 @@ export function clearSelection() {
 			data-line-path={item.path}
 			data-flat-index={item.flatIdx}
 			data-new-side={isSelectable ? "" : undefined}
-			><ThreadMarker marker={item.marker} width={vd.markerW} />
+			><ThreadMarker
+				marker={item.marker}
+				width={vd.markerW}
+				rangeThreads={model.rangeThreads}
+				shownRangeThreads={model.shownRangeThreads}
+				onactivate={onactivaterange}
+			/>
 			{#if isSelectable}
 				<GutterGrip
 					aria-label={gripLabel(line)}
@@ -371,10 +381,20 @@ export function clearSelection() {
 				<SelectionComment count={commentCount} oncomment={commentOnSelection} />
 			{/if}</div
 		>
-	{:else if item.kind === "comment"}
-		{#each item.threads as c (c.id)}
-			<div class="comment-row pan-pinned">{@render threadCard(c)}</div>
-		{/each}
+	{:else if item.kind === "comment" || item.kind === "thread-header"}
+		<div
+			class="pan-pinned"
+			class:comment-row={item.kind === "comment" &&
+				item.rangeThreadId === undefined}
+		>
+			<DiffThreadRow
+				{item}
+				{repoPath}
+				{folds}
+				{editorSessionForThread}
+				onjumpstart={(id) => vd.scrollToRangeHeader(id, "focus")}
+			/>
+		</div>
 	{:else if item.kind === "composer" && composer}
 		<div class="composer-row pan-pinned">{@render composer.card("row")}</div>
 	{:else if item.kind === "binary"}
@@ -531,10 +551,8 @@ export function clearSelection() {
 	width: 100cqi;
 }
 
-/* The comment and composer share their inset from the change-indicator rail. */
 .comment-row {
 	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
-	width: 100cqi;
 	box-sizing: border-box;
 }
 

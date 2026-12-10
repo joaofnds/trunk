@@ -6,6 +6,7 @@ export interface ThreadReadingPosition {
 }
 
 const THREAD = "[data-thread-id]";
+const HEADER = "[data-thread-header-id]";
 const ENTRY = "[data-thread-entry]";
 const ROOT = "[data-thread-root-body]";
 const COMPOSER = "[data-thread-composer]";
@@ -24,6 +25,19 @@ function atY<T extends Element>(nodes: ArrayLike<T>, y: number): T | null {
 }
 
 export function threadPositionAt(row: Element, y: number) {
+	const header = row.querySelector<HTMLElement>(HEADER);
+	if (header?.dataset.threadHeaderId) {
+		return {
+			element: header,
+			position: {
+				threadId: header.dataset.threadHeaderId,
+				entry: "header",
+				block: -1,
+				offset: y - header.getBoundingClientRect().top,
+			},
+		};
+	}
+
 	const thread = atY(row.querySelectorAll<HTMLElement>(THREAD), y);
 	if (!thread?.dataset.threadId) return null;
 
@@ -54,6 +68,10 @@ export function threadPositionTarget(
 	const thread = root.querySelector(
 		`[data-thread-id="${CSS.escape(position.threadId)}"]`,
 	);
+	if (position.entry === "header") {
+		return threadHeader(root, position.threadId) ?? thread;
+	}
+
 	if (!thread || position.entry === null) return thread;
 
 	const entry = position.entry;
@@ -68,4 +86,8 @@ export function threadPositionTarget(
 	}
 
 	return body?.children[position.block] ?? part;
+}
+
+export function threadHeader(root: Element, id: string): HTMLElement | null {
+	return root.querySelector(`[data-thread-header-id="${CSS.escape(id)}"]`);
 }

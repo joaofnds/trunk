@@ -4805,6 +4805,57 @@ describe("DiffPanel hunk navigation", () => {
 		return container.querySelector(".exact-virtual-viewport") as HTMLElement;
 	}
 
+	it("switches overlapping range threads from their gutter badge and keeps the code when folded", async () => {
+		const anchor = {
+			commit_oid: "abc123",
+			file_path: "src/main.ts",
+			source: "Diff",
+			side: "New",
+			start_line: 1,
+			end_line: 2,
+		} as const;
+		const first = aThread({
+			id: "range-one",
+			anchor,
+			text: "First range note",
+		});
+		const second = aThread({
+			id: "range-two",
+			anchor,
+			text: "Second range note",
+		});
+		const { ready } = renderNav([first, second]);
+		await ready;
+		expect(await screen.findByText("First range note")).toBeVisible();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show thread on lines 1 through 2" }),
+			{ detail: 1 },
+		);
+
+		expect(await screen.findByText("Second range note")).toBeVisible();
+		expect(screen.queryByText("First range note")).not.toBeInTheDocument();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Jump to the start at line 1" }),
+		);
+
+		await waitFor(() => {
+			expect(screen.getByRole("article", { name: "Lines 1–2" })).toHaveFocus();
+		});
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Collapse thread" }),
+		);
+
+		expect(screen.getByText("Lines 1–2")).toBeVisible();
+		expect(screen.getByText("alpha")).toBeVisible();
+		expect(screen.getByText("beta")).toBeVisible();
+		expect(
+			screen.queryByRole("button", { name: "Jump to the start at line 1" }),
+		).not.toBeInTheDocument();
+	});
+
 	it("scrolls the list to the next hunk's row on ]", async () => {
 		const { container, ready } = renderNav();
 		await ready;

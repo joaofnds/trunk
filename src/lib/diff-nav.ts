@@ -24,6 +24,10 @@ export interface DiffNav {
 	/** Scrolls to the comment row drawing a thread that starts on `startLine`,
 	 *  reporting false when no row draws one. */
 	scrollToThread(path: string, side: Side, startLine: number): boolean;
+	scrollToRangeHeader(
+		threadId: string,
+		action?: "jump" | "reveal" | "focus",
+	): boolean;
 	/** Scrolls to the next (1) or previous (-1) step from where the reader is,
 	 *  and flashes it: a hunk while the view shows hunks, a run of changed lines
 	 *  while it shows the file whole. Stays put when there is none that way. */

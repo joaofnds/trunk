@@ -61,6 +61,7 @@ export interface DiffListHandle {
 	verticalScrollRevision(): number;
 	anchorTo(index: number): void;
 	revealIndex(index: number): void;
+	focusRangeHeader(threadId: string): void;
 	revealSearchRow(
 		index: number,
 		onrevealed?: (mark: HTMLElement) => void,
@@ -372,6 +373,30 @@ export function createVirtualizedDiff(
 		flashHeader(ordinal);
 	}
 
+	function scrollToRangeHeader(
+		threadId: string,
+		action: "jump" | "reveal" | "focus" = "jump",
+	): boolean {
+		const list = deps.list();
+		const index = model.rows.findIndex(
+			(row) => row.kind === "thread-header" && row.thread.id === threadId,
+		);
+		if (!list || index === -1) return false;
+
+		if (action === "reveal") {
+			list.revealIndex(index);
+		} else {
+			list.scrollToIndex(
+				index,
+				action === "focus"
+					? () => void tick().then(() => list.focusRangeHeader(threadId))
+					: undefined,
+			);
+		}
+
+		return true;
+	}
+
 	return {
 		searchRows() {
 			return model.rows;
@@ -390,6 +415,7 @@ export function createVirtualizedDiff(
 		},
 		ordinalOf,
 		scrollToHunk,
+		scrollToRangeHeader,
 		scrollToLine(path, hunkIdx, lineIdx) {
 			const rowIndex = rowIndexForLine(model, path, hunkIdx, lineIdx);
 			if (rowIndex < 0) {

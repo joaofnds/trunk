@@ -3,6 +3,7 @@
 // panel-context decorations. An inline card sits under the code it is on, so
 // it names its lines and its review in place of the file and the excerpt.
 
+import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import Check from "@lucide/svelte/icons/check";
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
@@ -66,6 +67,8 @@ interface Props {
 	// commit-detail hosts, the compact card with no excerpt.
 	variant?: "panel" | "inline";
 	virtualized?: boolean;
+	part?: "whole" | "header" | "body";
+	onjumpstart?: () => void;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
@@ -96,6 +99,8 @@ let {
 	confirmDelete = true,
 	variant = "panel",
 	virtualized = false,
+	part = "whole",
+	onjumpstart,
 	onjump,
 	jumpable = false,
 	orphaned = false,
@@ -543,9 +548,17 @@ async function requestDeleteReply(replyId: string) {
 
 <article
 	class="comment-card comment-card-{variant}"
-	data-thread-id={thread.id}
+	data-thread-id={part === "header" ? undefined : thread.id}
+	data-thread-header-id={part === "header" ? thread.id : undefined}
 	tabindex="-1"
+	aria-label={part === "header"
+		? scopeLabel
+		: part === "body"
+			? `Comment on ${scopeLabel.toLowerCase()}`
+			: undefined}
 	aria-current={focused ? "true" : undefined}
+	class:comment-card-split={part !== "whole"}
+	class:comment-card-range-header={part === "header"}
 	class:comment-card-cursor={focused && cursorShown}
 	onpointerdown={onfocusrequest}
 	onfocusin={(event) => {
@@ -556,13 +569,20 @@ async function requestDeleteReply(replyId: string) {
 	class:comment-card-open={!collapsed}
 	{@attach collapsed ? undefined : visibility?.cards.watch(thread.id)}
 >
-	<header class="comment-card-header">
-		<FoldBar noun="thread" inset="thread" {collapsed} ontoggle={toggleFold}>
-			{@render headerContent()}
-		</FoldBar>
-	</header>
+	{#if part !== "body"}
+		<header class="comment-card-header">
+			<FoldBar
+				noun="thread"
+				inset={part === "header" ? "range" : "thread"}
+				{collapsed}
+				ontoggle={toggleFold}
+			>
+				{@render headerContent()}
+			</FoldBar>
+		</header>
+	{/if}
 
-	{#if !collapsed}
+	{#if part !== "header" && !collapsed}
 		{#if variant === "panel" && excerptLines.length > 0}
 			<div
 				class="comment-card-diff"
@@ -604,13 +624,29 @@ async function requestDeleteReply(replyId: string) {
 		{/if}
 
 		<!-- Comment text stays strong even when orphaned (D-08), and dims only once
-		     the thread is dismissed. -->
+	     the thread is dismissed. -->
 		<ThreadMessage
 			channel={thread.channel}
 			createdAt={thread.created_at}
 			pending={thread.pending}
 		>
 			{#snippet actions()}
+				{#if onjumpstart && location}
+					<span class="shrink-0 text-small">
+						<LinkButton
+							tone="muted"
+							mono
+							tabindex={0}
+							aria-label="Jump to the start at line {location.start}"
+							onclick={onjumpstart}
+						>
+							<span class="inline-flex items-center gap-1">
+								<ArrowUp size={12} aria-hidden="true" />
+								{location.start}–{location.end}
+							</span>
+						</LinkButton>
+					</span>
+				{/if}
 				{#if !draft.editing}
 					<RowAction
 						size="compact"
@@ -738,16 +774,20 @@ async function requestDeleteReply(replyId: string) {
 			<span class="comment-card-range pointer-events-auto" title={locationTitle}
 				>{wholeFile
 					? "Whole file"
-					: location.start === location.end
-						? `L${location.start}`
-						: `L${location.start}-L${location.end}`}</span
+					: part === "header"
+						? scopeLabel
+						: location.start === location.end
+							? `L${location.start}`
+							: `L${location.start}-L${location.end}`}</span
 			>
 		{/if}
-		<span
-			class="pointer-events-auto shrink-0 font-mono text-small text-text-subtle"
-			title="Review {thread.review_id}"
-			>{thread.review_id}</span
-		>
+		{#if part !== "header"}
+			<span
+				class="pointer-events-auto shrink-0 font-mono text-small text-text-subtle"
+				title="Review {thread.review_id}"
+				>{thread.review_id}</span
+			>
+		{/if}
 	{:else if scoped}
 		<span
 			class="comment-card-scope inline-flex shrink-0 items-stretch self-stretch whitespace-nowrap text-small text-text-muted"
@@ -796,7 +836,7 @@ async function requestDeleteReply(replyId: string) {
 			class:line-through={thread.state === "dismissed"}
 			>{peek}</span
 		>
-	{:else}
+	{:else if part !== "header" || lastChange}
 		<span class="flex-1"></span>
 	{/if}
 	{#if lastChange}
@@ -906,7 +946,25 @@ async function requestDeleteReply(replyId: string) {
 	min-width: 0;
 	background: var(--color-comment-card-header-bg);
 }
-.comment-card-open .comment-card-header {
+.comment-card-range-header {
+	min-height: var(--control-h);
+	min-width: 0;
+	background: var(--color-comment-card-header-bg);
+}
+.comment-card-split {
+	border-inline: 0;
+	border-radius: 0;
+	padding-inline-end: var(--space-2);
+}
+.comment-card-range-header > .comment-card-header {
+	display: block;
+}
+.comment-card-range-header:focus-visible {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -2px;
+}
+.comment-card-open:where(:not(.comment-card-range-header))
+	.comment-card-header {
 	box-shadow: var(--shadow-hairline);
 }
 /* A settled thread recedes: its header drops the tint an open one carries. */

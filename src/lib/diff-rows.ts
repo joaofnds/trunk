@@ -17,7 +17,7 @@ import {
 } from "./comment-matching.js";
 import { type PairedRow, pairLines } from "./diff-utils.js";
 import { displayColumns } from "./display-columns.js";
-import { filterThreads, mostUrgentTone } from "./review-filter.js";
+import { filterThreads, isSettled, mostUrgentTone } from "./review-filter.js";
 import { type RowMetrics, rowHeightFor } from "./row-metrics.js";
 import type {
 	ContentMode,
@@ -33,6 +33,7 @@ import type {
 export interface LineMarker {
 	count: number;
 	tone: ReviewTone;
+	threads: Thread[];
 }
 
 export type DiffRow =
@@ -44,6 +45,7 @@ export type DiffRow =
 	  }
 	| { kind: "binary"; path: string; text: string }
 	| { kind: "hunk-header"; path: string; hunkIdx: number; header: string }
+	| { kind: "thread-header"; path: string; key: string; thread: Thread }
 	| {
 			kind: "line";
 			path: string;
@@ -74,6 +76,7 @@ export type DiffRow =
 			lineIdx: number;
 			flatIdx: number;
 			threads: Thread[];
+			rangeThreadId?: string;
 	  }
 	| { kind: "composer"; path: string; hunkIdx: number };
 
@@ -115,6 +118,8 @@ export interface DiffRowModel {
 	markerChars: number;
 	/** Widest content per column, in display columns. */
 	columns: number[];
+	rangeThreads?: ReadonlySet<string>;
+	shownRangeThreads?: ReadonlySet<string>;
 }
 
 export interface BuildOptions {
@@ -425,6 +430,130 @@ export function buildSplitRows(
 	};
 }
 
+interface DrawnRange {
+	thread: Thread;
+	start: number;
+	body: number;
+}
+
+export function withRangeHeaders(
+	model: DiffRowModel,
+	preferredThreadIds: readonly string[],
+	isCollapsed: (thread: Thread) => boolean = (thread) =>
+		isSettled(thread.state),
+): DiffRowModel {
+	const ranges = new Map<string, DrawnRange>();
+	for (const [body, row] of model.rows.entries()) {
+		if (row.kind !== "comment" || row.lineIdx < 0) continue;
+
+		for (const thread of row.threads) {
+			const start = rangeStartIndex(model.rows, body, thread);
+			if (start !== -1) ranges.set(thread.id, { thread, start, body });
+		}
+	}
+
+	if (ranges.size === 0) return model;
+
+	const preferred = new Map(preferredThreadIds.map((id, index) => [id, index]));
+	const rank = (range: DrawnRange) =>
+		preferred.get(range.thread.id) ?? (isSettled(range.thread.state) ? -2 : -1);
+	const rankedRanges = Array.from(ranges.values()).sort(
+		(left, right) => rank(right) - rank(left),
+	);
+
+	const shown = new Map<number, DrawnRange>();
+	const hidden = new Set<string>();
+	for (const range of rankedRanges) {
+		if (
+			Array.from(shown.values()).some(
+				(other) => range.start < other.body && other.start < range.body,
+			)
+		) {
+			hidden.add(range.thread.id);
+		} else {
+			shown.set(range.start, range);
+		}
+	}
+
+	const byBody = new Map(
+		Array.from(shown.values(), (range) => [range.body, range.thread.id]),
+	);
+	const rows: DiffRow[] = [];
+	const hunkNav = [...model.hunkNav];
+	let nextHunk = 0;
+	for (const [index, row] of model.rows.entries()) {
+		while (hunkNav[nextHunk]?.rowIndex === index) {
+			hunkNav[nextHunk] = { ...hunkNav[nextHunk], rowIndex: rows.length };
+			nextHunk++;
+		}
+
+		const range = shown.get(index);
+		if (range) {
+			rows.push({
+				kind: "thread-header",
+				path: row.path,
+				key: `thread-header:${range.thread.id}`,
+				thread: range.thread,
+			});
+		}
+
+		if (row.kind !== "comment") {
+			rows.push(row);
+			continue;
+		}
+
+		const rangeThreadId = byBody.get(index);
+		const threads = row.threads.filter(
+			(thread) =>
+				!hidden.has(thread.id) &&
+				(thread.id !== rangeThreadId || !isCollapsed(thread)),
+		);
+		if (threads.length > 0) {
+			const shownBody = threads.some((thread) => thread.id === rangeThreadId);
+			rows.push({
+				...row,
+				threads,
+				rangeThreadId: shownBody ? rangeThreadId : undefined,
+			});
+		}
+	}
+
+	return {
+		...model,
+		rows,
+		hunkNav,
+		rangeThreads: new Set(ranges.keys()),
+		shownRangeThreads: new Set(byBody.values()),
+	};
+}
+
+function rangeStartIndex(
+	rows: DiffRow[],
+	body: number,
+	thread: Thread,
+): number {
+	const old = rangeOn(thread, "Old");
+	const range = old ?? rangeOn(thread, "New");
+	if (thread.stale || !range || range.start >= range.end) return -1;
+
+	let expected = range.end;
+	for (let index = body - 1; index >= 0; index--) {
+		const row = rows[index];
+		if (row.path !== rows[body].path) break;
+
+		const numbers = lineNumbersOf(row);
+		const line = old ? numbers?.oldLine : numbers?.newLine;
+		if (line == null) continue;
+
+		if (line !== expected) break;
+
+		if (line === range.start) return index;
+		expected--;
+	}
+
+	return -1;
+}
+
 function isChangeRow(row: DiffRow | undefined): boolean {
 	if (row?.kind === "line") return isChange(row.line);
 	if (row?.kind !== "pair") return false;
@@ -440,6 +569,10 @@ function isChange(line: DiffLine): boolean {
 	return line.origin === "Add" || line.origin === "Delete";
 }
 
+function isThreadRow(row: DiffRow | undefined): boolean {
+	return row?.kind === "thread-header" || row?.kind === "comment";
+}
+
 /**
  * The rows `]` and `[` step between, in order: each hunk's first row when the
  * rows show hunks, and the first row of each run of changed lines when they
@@ -452,10 +585,14 @@ export function stepRows(model: DiffRowModel, content: ContentMode): number[] {
 	if (content === "hunk") return model.hunkNav.map((entry) => entry.rowIndex);
 
 	const starts: number[] = [];
+	let priorChange = false;
 	for (const [index, row] of model.rows.entries()) {
-		if (isChangeRow(row) && !isChangeRow(model.rows[index - 1])) {
-			starts.push(index);
-		}
+		if (isThreadRow(row)) continue;
+
+		const changed = isChangeRow(row);
+		if (changed && !priorChange) starts.push(index);
+
+		priorChange = changed;
 	}
 	return starts;
 }
@@ -463,7 +600,7 @@ export function stepRows(model: DiffRowModel, content: ContentMode): number[] {
 /** Where the run of changed lines starting at `start` ends, exclusive. */
 export function changeRunEnd(model: DiffRowModel, start: number): number {
 	let end = start;
-	while (isChangeRow(model.rows[end])) end++;
+	while (isChangeRow(model.rows[end]) || isThreadRow(model.rows[end])) end++;
 	return end;
 }
 
@@ -486,6 +623,7 @@ export function rowIndexForLine(
 	for (let index = nav.rowIndex; index < model.rows.length; index++) {
 		const row = model.rows[index];
 		if (row.kind === "file-header" || row.kind === "binary") break;
+		if (row.kind === "thread-header") continue;
 		if (row.path !== path || row.hunkIdx !== hunkIdx) break;
 		if (row.kind === "line" && row.lineIdx === lineIdx) return index;
 		// A Context line sits on both sides under the same index, so either match
@@ -616,7 +754,7 @@ const MARKER_CHARS = 3;
 
 function markerFor(threads: Thread[]): LineMarker | null {
 	const tone = mostUrgentTone(threads);
-	return tone === null ? null : { count: threads.length, tone };
+	return tone === null ? null : { count: threads.length, tone, threads };
 }
 
 /** One matcher's threads on either side of an inline line. */
@@ -666,7 +804,7 @@ function heightOf(
 		);
 	}
 
-	if (row.kind === "comment") return row.key;
+	if (row.kind === "comment" || row.kind === "thread-header") return row.key;
 
 	if (row.kind === "composer") return FIXED_ROW_HEIGHTS.composer;
 	if (row.kind === "file-header") return FIXED_ROW_HEIGHTS.fileHeader;
