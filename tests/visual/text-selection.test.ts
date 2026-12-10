@@ -22,45 +22,93 @@ describe("diff text selection", () => {
 	});
 	afterAll(() => suite.teardown());
 
-	test.for([
-		{
-			view: { layout: "inline" as const },
-			lines: [
-				"nst start = 1;",
-				"const previous = 2;",
-				"const current = 2;",
-				"",
-			],
-			underlinedWords: ["previous", "current"],
-		},
-		{
-			view: { layout: "split" as const, crossColumns: true },
-			lines: ["nst start = 1;", "const current = 2;", ""],
-			underlinedWords: ["current"],
-		},
-	])(
-		"draws an unbroken $view.layout selection without end marks",
-		async ({ view, lines, underlinedWords }, context) => {
-			const selection = await harness.dragDiffText(
+	test.for(["inline", "split"] as const)(
+		"keeps each token's own color over a translucent fill in a %s selection",
+		async (view, context) => {
+			const styles = await harness.readDiffText(
 				EDITED,
 				FILE,
 				view,
-				["const start", "const finish"],
 				context,
+				async (diff) => {
+					await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
+					return diff.selectionStyles();
+				},
 			);
 
-			expect(selection).toEqual({
-				copied: `${lines.join("\n")}\n`,
-				visible: true,
-				fills: lines.map(() => 1),
-				endMarks: false,
-				underlinedWords,
-				gaps: lines.slice(1).map(() => 0),
-			});
+			expect(styles.length).toBeGreaterThan(4);
+			for (const { text, ink, selectedInk, fillAlpha } of styles) {
+				expect({ text, selectedInk }).toEqual({ text, selectedInk: ink });
+				expect(fillAlpha).toBeGreaterThan(0);
+				expect(fillAlpha).toBeLessThan(1);
+			}
 		},
 	);
 
-	test("keeps the highlight continuous through word wrap", async (context) => {
+	test("greys the selection while the window is in the background, as macOS does", async (context) => {
+		const fills = await harness.readDiffText(
+			EDITED,
+			FILE,
+			"inline",
+			context,
+			async (diff) => {
+				await diff.windowFocus(true);
+				await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
+				const front = await diff.selectionFillTurns("--color-selection");
+
+				await diff.windowFocus(false);
+				const background = await diff.selectionFillTurns(
+					"--color-selection-inactive",
+				);
+				return { front, background };
+			},
+		);
+
+		expect(fills.background).not.toBe(fills.front);
+	});
+
+	test("paints a split selection on the side it starts and leaves the other side unpainted", async (context) => {
+		const ends = await harness.readDiffText(
+			CROSSES_TEN,
+			NUMBERED,
+			"split",
+			context,
+			async (diff) => {
+				const line = "        app = new App();";
+				const before = {
+					old: await diff.rowEnd(line, "old"),
+					new: await diff.rowEnd(line, "new"),
+				};
+				await diff.dragFromEndTo("    });", "    let other: App;");
+				return {
+					oldPainted: !before.old.equals(await diff.rowEnd(line, "old")),
+					newPainted: !before.new.equals(await diff.rowEnd(line, "new")),
+				};
+			},
+		);
+
+		expect(ends).toEqual({ oldPainted: true, newPainted: false });
+	});
+
+	test("starts a split selection on the other side after one on the first", async (context) => {
+		const copied = await harness.readDiffText(
+			CROSSES_TEN,
+			NUMBERED,
+			"split",
+			context,
+			async (diff) => {
+				await diff.dragFromEndTo("    });", "    let app: App;", 40, "old");
+				await diff.dragFromEndTo("    });", "    let app: App;", 40, "new");
+				return diff.copy();
+			},
+		);
+
+		expect(copied).toBe(
+			"    let app: App;\n    let other: App;\n    beforeEach(() => {\n        app = new App();\n    });",
+		);
+	});
+
+	test("carries a selection through word wrap to each line's edge", async (context) => {
 		const longLine = `const current = "${"word ".repeat(48)}";`;
 		const repo: RepoSpec = {
 			steps: [
@@ -74,20 +122,30 @@ describe("diff text selection", () => {
 			],
 		};
 
-		const selection = await harness.dragDiffText(
+		const { reach, copied } = await harness.readDiffText(
 			repo,
 			FILE,
-			{ layout: "inline", wrap: true },
-			["const start", "const finish"],
+			"inline",
 			context,
+			async (diff) => {
+				await diff.wrap();
+				await diff.dragFromEndTo("const finish = 3;", "const start = 1;");
+				return {
+					reach: await diff.selectionReach(),
+					copied: await diff.copy(),
+				};
+			},
 		);
 
-		expect(selection.visible).toBe(true);
-		expect(selection.fills.length).toBeGreaterThan(4);
-		expect(selection.fills.every((fill) => fill === 1)).toBe(true);
-		expect(selection.gaps.every((gap) => gap === 0)).toBe(true);
-		expect(selection.copied).toBe(
-			`nst start = 1;\nconst previous = 2;\n${longLine}\n\n`,
+		expect(reach.map(({ reachesEdge }) => reachesEdge)).toEqual([
+			true,
+			true,
+			true,
+			true,
+			false,
+		]);
+		expect(copied).toBe(
+			`const start = 1;\nconst previous = 2;\n${longLine}\n\nconst finish = 3;`,
 		);
 	});
 });

@@ -114,6 +114,8 @@
 	--color-selected-row: var(--color-selected-row);
 	--color-selected-row-key: var(--color-selected-row-key);
 	--color-selected-lines: var(--color-selected-lines);
+	--color-selection: var(--color-selection);
+	--color-selection-inactive: var(--color-selection-inactive);
 	--color-selected-segment: var(--color-selected-segment);
 	--color-hover: var(--color-hover);
 	--color-backdrop: var(--color-backdrop);

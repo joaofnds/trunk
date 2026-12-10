@@ -5,8 +5,11 @@ import type { Attachment } from "svelte/attachments";
  *  on that side: a header, a thread, the empty half of a split row. */
 export type CodeText = (row: number, side: string) => string | undefined;
 
-const SURFACE = "[data-code-selection]";
-const CELL = "[data-code-line]";
+/** A surface whose rows copy reads from its model. */
+export const SURFACE = "[data-code-selection]";
+/** One row's code on one side, named by `data-code-line`, "" for a surface
+ *  with one column. */
+export const CELL = "[data-code-line]";
 const PROSE = "[data-prose-selection], .markdown-body";
 
 const sources = new WeakMap<Element, CodeText>();

@@ -76,37 +76,23 @@ for (const hue of SYN) {
 }
 record(`worst of ${SYN.length} hues x ${Object.keys(LINE_TINTS).length} tints: ${worstSyn.label}`, worstSyn.r, 7, verdict(worstSyn.r).padEnd(4));
 
-section("Text selection retains readable syntax on diff and merge lines");
+section("Text selection keeps each token's own ink over a translucent band");
+// Every ink stays AA over the band, and the band takes what is left: no
+// translucent fill reaches WCAG 1.4.11's 3:1 against these lines while the
+// syntax hues it keeps stay AA. docs/decisions/2026-12-10-text-selection-paint.md
+const SELECTION_BAND = { active: 1.4, inactive: 1.25 };
 const markdownLinkInk = appCss.match(
-	/^(?:\.markdown-body a,\s*a\.review-commit-link|a\.review-commit-link,\s*\.markdown-body a)\s*\{[^}]*?--syntax-ink:\s*([^;]+);/m,
+	/^(?:\.markdown-body a,\s*a\.review-commit-link|a\.review-commit-link,\s*\.markdown-body a)\s*\{[^}]*?\bcolor:\s*([^;]+);/m,
 )?.[1];
 if (!markdownLinkInk) {
 	throw new Error("Missing the shared Markdown link ink.");
 }
-const selectionValue = (name) => {
-	const value = appCss.match(new RegExp(`--selection-${name}:\\s*([^;]+);`))?.[1];
-	if (!value) throw new Error(`Missing selection ${name} in app.css.`);
-	return value.replace(/\s+/g, " ").trim();
-};
-const selectionRule = appCss.match(/^\s*::selection \{([^}]+)\}/m)?.[1] ?? "";
-const selectionInk = selectionRule.match(/(?:^|;)\s*color:\s*([^;]+)/)?.[1];
-const paintedFill = appCss.match(/\.text-selection-paint\s*\{\s*background-color:\s*([^;]+)/)?.[1];
-if (!selectionInk || paintedFill !== "var(--selection-fill)" || !selectionRule.includes(`background-color: ${paintedFill}`)) {
-	throw new Error("Native selection and the range painter must share the selection palette.");
-}
-const syntaxBlend = selectionValue("ink");
-const selectedSyntax = (ink) =>
-	syntaxBlend
-		.replace(/var\(--syntax-ink,\s*var\(--color-text-strong\)\)/, ink)
-		.replace("var(--selection-syntax-share)", TOKENS["--selection-syntax-share"]);
-for (const state of ["active", "inactive"]) {
-	const selectionColor = (name) => selectionValue(name)
-		.replace("var(--selection-tone)", selectionValue("tone"))
-		.replace("var(--selection-strength)", TOKENS[`--selection-strength-${state}`]);
-	const fill = selectionColor("fill");
-	const overlap = selectionColor("overlap");
-	if (resolve(fill).a === 1 || resolve(overlap).a === 1) {
-		throw new Error("WebKit selection fills need explicit alpha.");
+for (const [state, fill] of [
+	["active", "var(--color-selection)"],
+	["inactive", "var(--color-selection-inactive)"],
+]) {
+	if (resolve(fill).a === 1) {
+		throw new Error("WebKit darkens an opaque selection fill; keep its alpha explicit.");
 	}
 	for (const [line, base, tints] of [
 		...Object.entries(LINE_TINTS).map(([line, tints]) => [line, PANEL, tints]),
@@ -118,41 +104,36 @@ for (const state of ["active", "inactive"]) {
 	]) {
 		const layers = [...tints, fill];
 		for (const hue of SYN) {
-			const ink = `var(--color-syn-${hue})`;
-			check(`${state} ${line} selection on ${hue}`, state === "active" ? selectedSyntax(ink) : ink, base, { layers, target: 4.5 });
+			check(`${state} ${line} selection on ${hue}`, `var(--color-syn-${hue})`, base, { layers, target: 4.5 });
 		}
-		check(`${state} ${line} selection on plain text`, selectionInk, base, { layers, target: 4.5 });
-		if (state === "active") checkSurfaces(`active selection against ${line}`, base, tints, layers, 3);
-		else check(`inactive selection rule on ${line}`, selectionValue("inactive-rule"), base, { layers, target: 3 });
+		check(`${state} ${line} selection on plain text`, "var(--color-diff-text)", base, { layers, target: 4.5 });
+		checkSurfaces(`${state} selection against ${line}`, base, tints, layers, SELECTION_BAND[state]);
 	}
 	for (const base of [PAGE, PANEL, "var(--color-surface-raised)"]) {
-		check(`${state} native or prose selection on ${base}`, selectionInk, base, { layers: [fill], target: 4.5 });
-		if (state === "active") checkSurfaces(`active selection against ${base}`, base, [], [fill], 3);
-		else check(`inactive selection on muted prose in ${base}`, "var(--color-text-subtle)", base, { layers: [fill], target: 4.5 });
+		for (const ink of ["var(--color-text-strong)", "var(--color-text)", "var(--color-text-muted)"]) {
+			check(`${state} prose selection on ${ink} in ${base}`, ink, base, { layers: [fill], target: 4.5 });
+		}
+		checkSurfaces(`${state} selection against ${base}`, base, [], [fill], SELECTION_BAND[state]);
 	}
-	const selectedLinkInk = state === "active" ? selectedSyntax(markdownLinkInk) : markdownLinkInk;
 	const card = "var(--color-comment-card-bg)";
 	const agentReply = t("var(--color-accent-alt)", 6);
-	check(`${state} selection on commit reference in prose`, selectedLinkInk, card, { layers: [agentReply, fill], target: 4.5 });
-	check(`${state} selection on commit reference in inline code`, selectedLinkInk, card, { layers: [agentReply, fill, "var(--color-surface-chip)", overlap], target: 4.5 });
-	check(`${state} selection on commit reference in fenced code`, selectedLinkInk, card, { layers: [agentReply, "var(--color-muted-bg)", fill], target: 4.5 });
-	if (state === "inactive") {
-		for (const origin of ["add", "del"]) {
-			check(`inactive selection on stale ${origin} excerpt`, "var(--color-text-subtle)", PAGE, { layers: [...LINE_TINTS[origin], fill], target: 4.5 });
-		}
+	check(`${state} selection on commit reference in prose`, markdownLinkInk, card, { layers: [agentReply, fill], target: 4.5 });
+	check(`${state} selection on commit reference in inline code`, markdownLinkInk, card, { layers: [agentReply, "var(--color-surface-chip)", fill], target: 4.5 });
+	check(`${state} selection on commit reference in fenced code`, markdownLinkInk, card, { layers: [agentReply, "var(--color-muted-bg)", fill], target: 4.5 });
+	for (const origin of ["add", "del"]) {
+		check(`${state} selection on stale ${origin} excerpt`, "var(--color-text-subtle)", PAGE, { layers: [...LINE_TINTS[origin], fill], target: 4.5 });
 	}
-	for (const [line, base, layers, marker] of [
-		["added word", PANEL, [...LINE_TINTS["selected add"], fill, "var(--color-diff-word-add-bg)", overlap], selectionValue("add-marker")],
-		["removed word", PANEL, [...LINE_TINTS["selected del"], fill, "var(--color-diff-word-delete-bg)", overlap], selectionValue("delete-marker")],
-		["rendered addition", PAGE, [fill, "var(--color-md-word-add-bg)", overlap], selectionValue("add-marker")],
-		["rendered deletion", PAGE, [fill, "var(--color-md-word-delete-bg)", overlap], selectionValue("delete-marker")],
-		["Find match", PANEL, ["var(--color-accent)", overlap], "var(--color-accent-strong)"],
-		["inline code", "var(--color-comment-card-bg)", [fill, "var(--color-muted-bg)", overlap], null],
-		["merge word", PAGE, ["var(--color-merge-current-line)", fill, "var(--color-merge-current-word)", overlap], selectionInk],
-		["trailing whitespace", PANEL, [...LINE_TINTS["selected del"], fill, "var(--color-trailing-ws-bg)", overlap], "var(--color-trailing-ws-fg)"],
+	for (const [mark, base, layers, ink] of [
+		["added word", PANEL, [...LINE_TINTS["selected add"], "var(--color-diff-word-add-bg)", fill], "var(--color-diff-text)"],
+		["removed word", PANEL, [...LINE_TINTS["selected del"], "var(--color-diff-word-delete-bg)", fill], "var(--color-diff-text)"],
+		["rendered addition", PAGE, ["var(--color-md-word-add-bg)", fill], "var(--color-text)"],
+		["rendered deletion", PAGE, ["var(--color-md-word-delete-bg)", fill], "var(--color-text)"],
+		["Find match", PANEL, ["var(--color-accent)", fill], "var(--color-on-accent)"],
+		["inline code", "var(--color-comment-card-bg)", ["var(--color-muted-bg)", fill], "var(--color-text)"],
+		["merge word", PAGE, ["var(--color-merge-current-line)", "var(--color-merge-current-word)", fill], "var(--color-diff-text)"],
+		["trailing whitespace", PANEL, [...LINE_TINTS["selected del"], "var(--color-trailing-ws-bg)", fill], "var(--color-trailing-ws-fg)"],
 	]) {
-		check(`${state} selection on ${line}`, selectionInk, base, { layers, target: 4.5 });
-		if (marker) check(`${state} selected ${line} marker`, marker, base, { layers, target: 3 });
+		check(`${state} selection on ${mark}`, ink, base, { layers, target: 4.5 });
 	}
 }
 

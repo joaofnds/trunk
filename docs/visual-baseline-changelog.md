@@ -497,3 +497,11 @@ Quiet the Commit / Amend / Stash selector with a darker track and a lighter sele
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-10
+
+Two selection color roles, --color-selection and --color-selection-inactive, join the swatch grid after --color-selected-lines and move every later swatch one place (docs/decisions/2026-12-10-text-selection-paint.md)
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

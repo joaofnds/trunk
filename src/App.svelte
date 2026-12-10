@@ -59,6 +59,7 @@ import {
 import { repositoryToOpen } from "./lib/repository-to-open.js";
 import { ALL_THREADS } from "./lib/review-filter.js";
 import { getScheduler } from "./lib/scheduler.js";
+import { installSideLock } from "./lib/selection-side.js";
 import {
 	addRecentRepo,
 	copyLegacyUserWidthsOnce,
@@ -118,7 +119,6 @@ import {
 } from "./lib/tab-groups.js";
 import type { PersistedTab, TabInfo } from "./lib/tab-types.js";
 import { createTabId } from "./lib/tab-types.js";
-import { installTextSelection } from "./lib/text-selection.js";
 import { showToast } from "./lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "./lib/types.js";
 import Button from "./lib/ui/Button.svelte";
@@ -129,8 +129,8 @@ import { UpdateCheckScheduler } from "./lib/updates-scheduler.js";
 
 provideFileLabelStyle();
 provideMachineConnections();
-onMount(() => installTextSelection(document));
 onMount(() => installCodeCopy(document));
+onMount(() => installSideLock(document));
 
 let updateStatus = $state<UpdateStatus | null>(null);
 let updateOpen = $state(false);
@@ -1497,6 +1497,14 @@ $effect(() => {
 		disposed = true;
 		unlistenFocus?.();
 	};
+});
+
+// The stylesheet greys a selection while the window is in the background.
+$effect(() => {
+	document.documentElement.toggleAttribute(
+		"data-window-inactive",
+		!windowFocused,
+	);
 });
 
 // Apply zoom to webview, and tell the backend so it can re-center the macOS

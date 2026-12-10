@@ -229,22 +229,6 @@ export class VisualHarness {
 		);
 	}
 
-	dragDiffText(
-		repo: RepoSpec,
-		file: string,
-		view: {
-			layout: "inline" | "split";
-			wrap?: boolean;
-			crossColumns?: boolean;
-		},
-		endpoints: readonly [string, string],
-		test: CaptureTest,
-	) {
-		return this.onPage(test, (page) =>
-			page.dragDiffText(repo, file, view, endpoints, test.signal),
-		);
-	}
-
 	readDiffText<T>(
 		repo: RepoSpec,
 		file: string,
@@ -824,111 +808,6 @@ class AppPage {
 		return this.page;
 	}
 
-	async dragDiffText(
-		repo: RepoSpec,
-		file: string,
-		{
-			layout,
-			wrap,
-			crossColumns,
-		}: { layout: "inline" | "split"; wrap?: boolean; crossColumns?: boolean },
-		[first, last]: readonly [string, string],
-		abandoned: AbortSignal,
-	) {
-		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
-		await this.openRepository(repo, {}, abandoned);
-		const options = { signal: abandoned };
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click(options);
-		if (layout === "split")
-			await this.page.getByTitle("Side-by-side view").click(options);
-		if (wrap) await this.page.getByTitle("Toggle word wrap").click(options);
-
-		const viewport = this.page.locator(".exact-virtual-viewport");
-		const point = (text: string, column: number, lane: string) =>
-			viewport
-				.locator(`${lane}.diff-line-content`)
-				.filter({ hasText: text })
-				.evaluate(
-					(line, column) => {
-						const walker = document.createTreeWalker(
-							line,
-							NodeFilter.SHOW_TEXT,
-						);
-						let first = walker.nextNode();
-						while (first instanceof Text && first.length === 0)
-							first = walker.nextNode();
-						if (!(first instanceof Text)) throw new Error("Missing code text");
-						const caret = document.createRange();
-						caret.setStart(first, column);
-						caret.collapse(true);
-						const { left, top, height } = caret.getBoundingClientRect();
-						return { x: left + 1, y: top + height / 2 };
-					},
-					column,
-					options,
-				);
-		const lane = layout === "split" ? ".split-cell:not(.split-cell-left) " : "";
-		const start = await point(first, 2, lane);
-		const end = await point(last, 0, crossColumns ? ".split-cell-left " : lane);
-		await this.page.mouse.move(start.x, start.y);
-		await this.page.mouse.down();
-		await this.page.mouse.move(end.x, end.y, { steps: 4 });
-		await this.page.mouse.up();
-		await painted(this.page);
-
-		return viewport.evaluate(
-			(element) => {
-				const clipboard = new DataTransfer();
-				document.dispatchEvent(
-					new ClipboardEvent("copy", { clipboardData: clipboard }),
-				);
-				const paint = Array.from(
-					element.querySelectorAll(".text-selection-paint"),
-					(band) => {
-						const { top, bottom, height, width } = band.getBoundingClientRect();
-						const style = getComputedStyle(band);
-						return {
-							top,
-							bottom,
-							height,
-							lineHeight: parseFloat(style.lineHeight),
-							visible:
-								width > 1 &&
-								style.visibility === "visible" &&
-								style.opacity !== "0" &&
-								style.backgroundColor !== "rgba(0, 0, 0, 0)",
-							endMarks:
-								style.borderInlineStartWidth !== "0px" ||
-								style.borderInlineEndWidth !== "0px",
-						};
-					},
-				);
-				return {
-					copied: clipboard.getData("text/plain"),
-					visible: paint.length > 0 && paint.every((band) => band.visible),
-					fills: paint.map(({ height, lineHeight }) => height / lineHeight),
-					endMarks: paint.some((band) => band.endMarks),
-					underlinedWords: Array.from(
-						element.querySelectorAll(".word-add, .word-delete"),
-					)
-						.filter(
-							(word) =>
-								getComputedStyle(word).textDecorationLine === "underline",
-						)
-						.map((word) => word.textContent),
-					gaps: paint
-						.slice(1)
-						.map((band, index) => band.top - paint[index].bottom),
-				};
-			},
-			undefined,
-			options,
-		);
-	}
-
 	async openDiffText(
 		repo: RepoSpec,
 		file: string,
@@ -961,7 +840,9 @@ class AppPage {
 				: ".exact-virtual-viewport",
 		);
 		await viewport.locator("[data-code-line]").first().waitFor(options);
-		return new DiffTextDriver(this.page, viewport, abandoned);
+		return new DiffTextDriver(this.page, viewport, abandoned, (event) =>
+			this.currentHost().emit(event, null),
+		);
 	}
 
 	async openMarkdownDiff(
@@ -1084,7 +965,9 @@ class AppPage {
 			exact: true,
 		});
 		await current.locator("[data-code-line]").first().waitFor(options);
-		return new DiffTextDriver(this.page, current, abandoned);
+		return new DiffTextDriver(this.page, current, abandoned, (event) =>
+			this.currentHost().emit(event, null),
+		);
 	}
 
 	describeHost(): string {

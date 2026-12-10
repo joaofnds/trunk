@@ -8,13 +8,50 @@ export class DiffTextDriver {
 		private readonly page: Page,
 		private readonly viewport: Locator,
 		private readonly signal: AbortSignal,
+		private readonly emit: (event: string) => Promise<void>,
 	) {}
 
-	private line(text: string): Locator {
-		return this.viewport
-			.locator("[data-code-line]")
-			.filter({ hasText: text })
-			.first();
+	/** Moves the app's window to the background, or brings it back, the way
+	 *  the OS reports it to the app. */
+	windowFocus(focused: boolean) {
+		return this.emit(focused ? "tauri://focus" : "tauri://blur");
+	}
+
+	/** Resolves, with the color, once the selection's fill is the one `token`
+	 *  holds. */
+	async selectionFillTurns(token: string): Promise<string> {
+		await this.page.waitForFunction(
+			(token) => {
+				const node = document.getSelection()?.anchorNode;
+				const element = node instanceof Element ? node : node?.parentElement;
+				if (!element) return false;
+
+				const swatch = document.createElement("span");
+				swatch.style.backgroundColor = `var(${token})`;
+				document.body.append(swatch);
+				const fill = getComputedStyle(swatch).backgroundColor;
+				swatch.remove();
+				return (
+					getComputedStyle(element, "::selection").backgroundColor === fill
+				);
+			},
+			token,
+			{ signal: this.signal },
+		);
+
+		return this.page.evaluate(() => {
+			const node = document.getSelection()?.anchorNode;
+			const element = node instanceof Element ? node : node?.parentElement;
+			if (!element) throw new Error("Nothing is selected.");
+			return getComputedStyle(element, "::selection").backgroundColor;
+		});
+	}
+
+	/** The first code cell showing `text`, on `side` when one is named. */
+	private line(text: string, side?: string): Locator {
+		const cell =
+			side === undefined ? "[data-code-line]" : `[data-code-line="${side}"]`;
+		return this.viewport.locator(cell).filter({ hasText: text }).first();
 	}
 
 	/** The distinct x each column of code starts at, keyed by the column's
@@ -109,8 +146,8 @@ export class DiffTextDriver {
 
 	/** Holds the pointer down `beyond` pixels right of the end of `line`'s
 	 *  text, the first half of a reader starting a selection there. */
-	async pressBeyondEnd(line: string, beyond: number) {
-		const point = await this.line(line).evaluate(
+	async pressBeyondEnd(line: string, beyond: number, side?: string) {
+		const point = await this.line(line, side).evaluate(
 			(cell, beyond) => {
 				const text = document.createRange();
 				text.selectNodeContents(cell);
@@ -134,10 +171,10 @@ export class DiffTextDriver {
 	}
 
 	/** Selects from `beyond` pixels past the end of `from`'s text to the start of `to`'s, the
-	 *  way a reader drags. */
-	async dragFromEndTo(from: string, to: string, beyond = 40) {
-		await this.pressBeyondEnd(from, beyond);
-		const start = await this.line(to).evaluate(
+	 *  way a reader drags, on `side` when one is named. */
+	async dragFromEndTo(from: string, to: string, beyond = 40, side?: string) {
+		await this.pressBeyondEnd(from, beyond, side);
+		const start = await this.line(to, side).evaluate(
 			(cell) => {
 				const { left, top, height } = cell.getBoundingClientRect();
 				return { x: left + 1, y: top + height / 2 };
@@ -187,6 +224,86 @@ export class DiffTextDriver {
 						reachesEdge: right >= cell.getBoundingClientRect().right - 1,
 					};
 				});
+		});
+	}
+
+	/** For each piece of the selection's side that draws its own color, the
+	 *  color its text draws in and the color and fill the engine resolves for
+	 *  it under a selection. */
+	selectionStyles(): Promise<
+		{ text: string; ink: string; selectedInk: string; fillAlpha: number }[]
+	> {
+		return this.viewport.evaluate(
+			(viewport) => {
+				const selection = document.getSelection();
+				const node = selection?.anchorNode;
+				const element = node instanceof Element ? node : node?.parentElement;
+				const anchor = element?.closest<HTMLElement>("[data-code-line]");
+				if (!selection?.rangeCount || !anchor)
+					throw new Error("Nothing is selected in code.");
+
+				const range = selection.getRangeAt(0);
+				const lane = anchor.dataset.codeLine ?? "";
+				const cells = Array.from(
+					viewport.querySelectorAll<HTMLElement>("[data-code-line]"),
+				).filter(
+					(cell) =>
+						(cell.dataset.codeLine ?? "") === lane &&
+						range.intersectsNode(cell),
+				);
+				const alpha = (color: string) =>
+					Number(color.match(/\/\s*([\d.]+)\s*\)$/)?.[1] ?? 1);
+				return cells
+					.flatMap((cell) => [
+						cell,
+						...cell.querySelectorAll<HTMLElement>("[class*='syn-']"),
+					])
+					.map((piece) => {
+						const selected = getComputedStyle(piece, "::selection");
+						return {
+							text: piece.textContent ?? "",
+							ink: getComputedStyle(piece).color,
+							selectedInk: selected.color,
+							fillAlpha: alpha(selected.backgroundColor),
+						};
+					});
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
+	/** The screen's pixels a few points inside the right end of `line`'s cell
+	 *  on `side`, "" for a one-column view, once the page has painted what it
+	 *  last applied: WebKit draws a selection's change a frame after it. */
+	async rowEnd(line: string, side: string): Promise<Buffer> {
+		await this.page.evaluate(
+			() =>
+				new Promise<void>((painted) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => painted())),
+				),
+		);
+		const box = await this.viewport
+			.locator(`[data-code-line="${side}"]`)
+			.filter({ hasText: line })
+			.first()
+			.evaluate(
+				(cell) => {
+					const { top, height } = cell.getBoundingClientRect();
+					let right = cell.getBoundingClientRect().right;
+					for (let clip = cell.parentElement; clip; clip = clip.parentElement)
+						if (getComputedStyle(clip).overflowX !== "visible")
+							right = Math.min(right, clip.getBoundingClientRect().right);
+					return {
+						x: Math.floor(right) - 6,
+						y: Math.floor(top + height / 2) - 1,
+					};
+				},
+				undefined,
+				{ signal: this.signal },
+			);
+		return this.page.screenshot({
+			clip: { x: box.x, y: box.y, width: 4, height: 2 },
 		});
 	}
 

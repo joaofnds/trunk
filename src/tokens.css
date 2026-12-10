@@ -95,12 +95,6 @@
 	--accent-fg: oklch(0.14 0.03 245);
 	--accent-soft: oklch(0.3 0.08 245);
 
-	/* WebKit may keep the band in an inactive window while restoring the
-	   original ink. A lower strength keeps that ink readable. */
-	--selection-strength-active: 99%;
-	--selection-strength-inactive: 31%;
-	--selection-syntax-share: 8%;
-
 	/* ── Semantic status ── */
 	--ok: oklch(0.74 0.12 150);
 	--warn: oklch(0.82 0.14 90);
@@ -245,6 +239,8 @@
 	/* The run of diff lines a comment will be about, washed light enough that
 	   text the user selects inside them keeps its contrast. */
 	--color-selected-lines: color-mix(in oklch, var(--fg-0) 5%, transparent);
+	--color-selection: color-mix(in srgb, var(--accent-lo) 43%, transparent);
+	--color-selection-inactive: color-mix(in srgb, var(--fg-0) 12%, transparent);
 	/* The selected segment of a segmented strip, raised on its sunken track. */
 	--color-selected-segment: color-mix(in oklch, var(--fg-0) 14%, transparent);
 	--color-hover: var(--bg-hover);
