@@ -17,7 +17,7 @@ import {
 } from "./comment-matching.js";
 import { type PairedRow, pairLines } from "./diff-utils.js";
 import { displayColumns } from "./display-columns.js";
-import { filterThreads, isSettled, mostUrgentTone } from "./review-filter.js";
+import { filterThreads, mostUrgentTone } from "./review-filter.js";
 import { type RowMetrics, rowHeightFor } from "./row-metrics.js";
 import type {
 	ContentMode,
@@ -33,18 +33,15 @@ import type {
 export interface LineMarker {
 	count: number;
 	tone: ReviewTone;
-}
-
-export interface ThreadRange {
-	readonly thread: Thread;
-	readonly side: Side;
-	readonly startLine: number;
-	readonly endLine: number;
+	threads: readonly Thread[];
 }
 
 export interface AttachedRange {
-	readonly range: ThreadRange;
-	readonly alternatives: readonly ThreadRange[];
+	readonly thread: Thread;
+	readonly side: Side;
+	readonly startRow: number;
+	readonly commentRow: number;
+	overlaps: boolean;
 }
 
 export interface RangeEdge {
@@ -93,7 +90,7 @@ export type DiffRow =
 			lineIdx: number;
 			flatIdx: number;
 			threads: Thread[];
-			attachedRange?: AttachedRange;
+			attachedRanges?: ReadonlyMap<string, AttachedRange>;
 	  }
 	| { kind: "composer"; path: string; hunkIdx: number };
 
@@ -128,6 +125,7 @@ export interface DiffRowModel {
 	rows: DiffRow[];
 	/** The rows between a visible range’s first line and its comment. */
 	rangeEdges?: ReadonlyMap<number, RangeEdge>;
+	rangeAttachments?: ReadonlyMap<string, AttachedRange>;
 	/** Every rendered hunk, in document order. */
 	hunkNav: HunkNavEntry[];
 	/** Digits of the largest line number, plus one. */
@@ -447,110 +445,105 @@ export function buildSplitRows(
 	};
 }
 
-interface DrawnRange {
-	range: ThreadRange;
-	start: number;
-	body: number;
-}
+export function attachRanges(model: DiffRowModel): DiffRowModel {
+	const rangeAttachments = new Map<string, AttachedRange>();
+	const rows = model.rows.map((row, index) => {
+		if (row.kind !== "comment" || row.lineIdx < 0) return row;
 
-function overlaps(left: DrawnRange, right: DrawnRange): boolean {
-	return left.start < right.body && right.start < left.body;
-}
-
-export function attachRanges(
-	model: DiffRowModel,
-	preferredThreadIds: readonly string[],
-): DiffRowModel {
-	const ranges: DrawnRange[] = [];
-	for (const [body, row] of model.rows.entries()) {
-		if (row.kind !== "comment" || row.lineIdx < 0) continue;
-
+		const attachedRanges = new Map<string, AttachedRange>();
 		for (const thread of row.threads) {
-			const drawn = drawnRange(model.rows, body, thread);
-			if (drawn) ranges.push(drawn);
+			const range = drawnRange(model.rows, index, thread);
+			if (!range) continue;
+
+			attachedRanges.set(thread.id, range);
+			rangeAttachments.set(thread.id, range);
 		}
+		return attachedRanges.size > 0 ? { ...row, attachedRanges } : row;
+	});
+	if (rangeAttachments.size === 0) return model;
+
+	const ranges = [...rangeAttachments.values()].sort(
+		(left, right) => left.startRow - right.startRow,
+	);
+	// The range with the furthest end tells us whether the next range shares
+	// any visible code rows, including ranges on opposite sides in split view.
+	let furthest: AttachedRange | undefined;
+	for (const range of ranges) {
+		if (furthest && range.startRow < furthest.commentRow) {
+			range.overlaps = true;
+			furthest.overlaps = true;
+		}
+		if (!furthest || range.commentRow > furthest.commentRow) furthest = range;
 	}
 
-	if (ranges.length === 0) return model;
-
-	const preferred = new Map(preferredThreadIds.map((id, index) => [id, index]));
-	const rank = ({ range: { thread } }: DrawnRange) =>
-		preferred.get(thread.id) ?? (isSettled(thread.state) ? -2 : -1);
-	const rankedRanges = ranges.toSorted(
-		(left, right) => rank(right) - rank(left),
-	);
-
-	const shown = new Map<number, DrawnRange>();
-	const hidden = new Map<string, DrawnRange>();
-	for (const range of rankedRanges) {
-		if (Array.from(shown.values()).some((other) => overlaps(range, other))) {
-			hidden.set(range.range.thread.id, range);
-		} else {
-			shown.set(range.start, range);
-		}
-	}
-
-	const byBody = new Map(
-		Array.from(shown.values(), (drawn) => [drawn.body, drawn]),
-	);
-	const hiddenRanges = Array.from(hidden.values());
-	const rows: DiffRow[] = [];
 	const rangeEdges = new Map<number, RangeEdge>();
-	const hunkNav = [...model.hunkNav];
-	let nextHunk = 0;
-	let edge: DrawnRange | undefined;
-	for (const [index, row] of model.rows.entries()) {
-		while (hunkNav[nextHunk]?.rowIndex === index) {
-			hunkNav[nextHunk] = { ...hunkNav[nextHunk], rowIndex: rows.length };
-			nextHunk++;
-		}
-
-		const ending = byBody.get(index);
-		if (ending) edge = undefined;
-		edge = shown.get(index) ?? edge;
-
-		// A hidden overlapping comment consumes no height in the visible range.
-		const threads =
-			row.kind === "comment"
-				? row.threads.filter((thread) => !hidden.has(thread.id))
-				: null;
-		if (threads?.length === 0) continue;
-
-		if (edge && (row.kind === "line" || row.kind === "pair")) {
-			const numbers = lineNumbersOf(row);
-			const line =
-				edge.range.side === "Old" ? numbers?.oldLine : numbers?.newLine;
-			rangeEdges.set(rows.length, {
-				threadId: edge.range.thread.id,
-				side: edge.range.side,
-				start: edge.start === index,
-				...(line == null ? { gap: true } : {}),
-			});
-		}
-		if (row.kind === "comment") {
-			rows.push({
+	for (const { startRow } of ranges) {
+		const row = rows[startRow];
+		if (row.kind === "line") {
+			rows[startRow] = { ...row, marker: unrepresentedMarker(row.marker) };
+		} else if (row.kind === "pair") {
+			rows[startRow] = {
 				...row,
-				threads: threads ?? row.threads,
-				attachedRange: ending && {
-					range: ending.range,
-					alternatives: hiddenRanges
-						.filter((other) => overlaps(ending, other))
-						.map((other) => other.range),
-				},
-			});
-		} else {
-			rows.push(row);
+				markerLeft: unrepresentedMarker(row.markerLeft),
+				markerRight: unrepresentedMarker(row.markerRight),
+			};
 		}
 	}
+	for (const range of ranges) {
+		if (range.overlaps) continue;
+		for (let index = range.startRow; index < range.commentRow; index++) {
+			const edge = edgeFor(range, rows[index], index);
+			if (edge) rangeEdges.set(index, edge);
+		}
+	}
+	return { ...model, rows, rangeAttachments, rangeEdges };
 
-	return { ...model, rows, hunkNav, rangeEdges };
+	function unrepresentedMarker(marker: LineMarker | null): LineMarker | null {
+		return (
+			marker &&
+			markerFor(
+				marker.threads.filter((thread) => !rangeAttachments.has(thread.id)),
+			)
+		);
+	}
+}
+
+export function rangeEdgeAt(
+	model: DiffRowModel,
+	index: number,
+	activeThreadId: string | null,
+): RangeEdge | undefined {
+	const range = activeThreadId
+		? model.rangeAttachments?.get(activeThreadId)
+		: undefined;
+	const active = range && edgeFor(range, model.rows[index], index);
+	return active ?? model.rangeEdges?.get(index);
+}
+
+function edgeFor(
+	range: AttachedRange,
+	row: DiffRow,
+	index: number,
+): RangeEdge | undefined {
+	if (index < range.startRow || index >= range.commentRow) return;
+
+	const numbers = lineNumbersOf(row);
+	if (!numbers) return;
+
+	const line = range.side === "Old" ? numbers.oldLine : numbers.newLine;
+	return {
+		threadId: range.thread.id,
+		side: range.side,
+		start: index === range.startRow,
+		...(line == null ? { gap: true } : {}),
+	};
 }
 
 function drawnRange(
 	rows: DiffRow[],
 	body: number,
 	thread: Thread,
-): DrawnRange | undefined {
+): AttachedRange | undefined {
 	const old = rangeOn(thread, "Old");
 	const range = old ?? rangeOn(thread, "New");
 	if (thread.stale || !range || range.start >= range.end) return;
@@ -569,9 +562,11 @@ function drawnRange(
 
 		if (line === range.start) {
 			return {
-				range: { thread, side, startLine: range.start, endLine: range.end },
-				start: index,
-				body,
+				thread,
+				side,
+				startRow: index,
+				commentRow: body,
+				overlaps: false,
 			};
 		}
 		expected--;
@@ -775,9 +770,9 @@ function gapRows(path: string, hunkIdx: number, threads: Thread[]): DiffRow[] {
 /** Two cells wide plus one for the gap: room for a count of up to 99. */
 const MARKER_CHARS = 3;
 
-function markerFor(threads: Thread[]): LineMarker | null {
+function markerFor(threads: readonly Thread[]): LineMarker | null {
 	const tone = mostUrgentTone(threads);
-	return tone === null ? null : { count: threads.length, tone };
+	return tone === null ? null : { count: threads.length, tone, threads };
 }
 
 /** One matcher's threads on either side of an inline line. */

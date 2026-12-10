@@ -105,8 +105,6 @@ interface Props {
 	composer?: DiffComposer | null;
 	/** Which threads are folded, in every view and under the no-changes note. */
 	folds: ThreadFolds;
-	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread) => void;
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
 	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */
@@ -168,8 +166,6 @@ let {
 	editorSessionForThread,
 	composer = null,
 	folds,
-	preferredRangeThreadIds,
-	onactivaterange,
 	oncommentfullfile,
 	onextendcomment,
 	selectionComment,
@@ -435,8 +431,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<HunkView
 				{activeMatch}
 				{folds}
-				{preferredRangeThreadIds}
-				{onactivaterange}
 				bind:this={diffNav}
 				{startAt}
 				{fileDiffs}
@@ -475,8 +469,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<FullFileView
 				{activeMatch}
 				{folds}
-				{preferredRangeThreadIds}
-				{onactivaterange}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -497,8 +489,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<SplitView
 				{activeMatch}
 				{folds}
-				{preferredRangeThreadIds}
-				{onactivaterange}
 				bind:this={diffNav}
 				{startAt}
 				{contentMode}

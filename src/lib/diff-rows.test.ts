@@ -8,6 +8,7 @@ import {
 	changeRunEnd,
 	diffHoldsComposer,
 	FIXED_ROW_HEIGHTS,
+	rangeEdgeAt,
 	readingLineAt,
 	rowHeights,
 	rowIndexForLine,
@@ -97,7 +98,7 @@ const fullMode: BuildOptions = {
 };
 
 it.each([buildInlineRows, buildSplitRows])(
-	"marks the chosen overlapping range down to its comment",
+	"keeps both overlapping cards at their end lines and traces either range",
 	(build) => {
 		const diff = file("src/main.ts", [
 			hunk("@@", [
@@ -109,10 +110,10 @@ it.each([buildInlineRows, buildSplitRows])(
 		]);
 		const options = {
 			...fullMode,
-			comments: [thread("first", "New", 1, 3), thread("chosen", "New", 2, 4)],
+			comments: [thread("first", "New", 1, 3), thread("second", "New", 2, 4)],
 		};
 
-		const model = attachRanges(build([diff], options), ["chosen"]);
+		const model = attachRanges(build([diff], options));
 		const { rows } = model;
 		const content = build === buildInlineRows ? "line" : "pair";
 
@@ -120,23 +121,27 @@ it.each([buildInlineRows, buildSplitRows])(
 			content,
 			content,
 			content,
+			"comment",
 			content,
 			"comment",
 		]);
-		expect(rows[4]).toMatchObject({
-			attachedRange: {
-				range: { thread: { id: "chosen" } },
-				alternatives: [
-					{ thread: { id: "first" }, side: "New", startLine: 1, endLine: 3 },
-				],
-			},
-			threads: [{ id: "chosen" }],
+		expect(rows[3]).toMatchObject({ threads: [{ id: "first" }] });
+		expect(rows[5]).toMatchObject({ threads: [{ id: "second" }] });
+		expect(model.rangeAttachments?.get("second")).toMatchObject({
+			startRow: 1,
+			commentRow: 5,
+			overlaps: true,
 		});
-		expect([...(model.rangeEdges ?? [])]).toEqual([
-			[1, { threadId: "chosen", side: "New", start: true }],
-			[2, { threadId: "chosen", side: "New", start: false }],
-			[3, { threadId: "chosen", side: "New", start: false }],
-		]);
+		expect(
+			rows.map((_, index) => rangeEdgeAt(model, index, null)).filter(Boolean),
+		).toEqual([]);
+		const traced = (id: string) =>
+			rows.flatMap((_, index) =>
+				rangeEdgeAt(model, index, id) ? [index] : [],
+			);
+		expect(traced("first")).toEqual([0, 1, 2]);
+		expect(traced("second")).toEqual([1, 2, 4]);
+
 		expect(
 			rows.flatMap((row) => {
 				if (row.kind === "line") return [row.line.content];
@@ -146,11 +151,11 @@ it.each([buildInlineRows, buildSplitRows])(
 			}),
 		).toEqual(["one", "two", "three", "four"]);
 		expect(stepRows(model, "full")).toEqual([0]);
-		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(3);
+		expect(rowIndexForLine(model, diff.path, 0, 3)).toBe(4);
 	},
 );
 
-it("offers the hidden ranges from both sides of paired rows", () => {
+it("attaches separate threads ending at one paired row on both sides", () => {
 	const diff = file("src/main.ts", [
 		hunk("@@", [
 			line("Delete", "old one", 1, null),
@@ -170,22 +175,37 @@ it("offers the hidden ranges from both sides of paired rows", () => {
 		],
 	});
 
-	const { rows } = attachRanges(base, ["new"]);
+	const model = attachRanges(base);
+	const { rows, rangeAttachments } = model;
 
-	expect(rows[2]).toMatchObject({
-		attachedRange: {
-			range: { thread: { id: "new" }, side: "New" },
-			alternatives: expect.arrayContaining([
-				expect.objectContaining({
-					thread: expect.objectContaining({ id: "old" }),
-					side: "Old",
-				}),
-				expect.objectContaining({
-					thread: expect.objectContaining({ id: "tail" }),
-					side: "New",
-				}),
-			]),
-		},
+	const sameEnd = rows[2];
+	expect(sameEnd.kind).toBe("comment");
+	if (sameEnd.kind !== "comment") return;
+	expect([...(sameEnd.attachedRanges?.keys() ?? [])].sort()).toEqual([
+		"new",
+		"old",
+	]);
+	expect(rangeAttachments?.get("old")).toMatchObject({
+		side: "Old",
+		overlaps: true,
+	});
+	expect(rangeAttachments?.get("new")).toMatchObject({
+		side: "New",
+		overlaps: true,
+	});
+	expect(rangeAttachments?.get("tail")).toMatchObject({
+		side: "New",
+		overlaps: true,
+	});
+	expect(rangeEdgeAt(model, 0, "old")).toEqual({
+		threadId: "old",
+		side: "Old",
+		start: true,
+	});
+	expect(rangeEdgeAt(model, 0, "new")).toEqual({
+		threadId: "new",
+		side: "New",
+		start: true,
 	});
 });
 
@@ -199,11 +219,31 @@ it("attaches a before-side range to its comment", () => {
 	const comment = thread("folded", "Old", 1, 2);
 	const base = buildInlineRows([diff], { ...fullMode, comments: [comment] });
 
-	const { rows } = attachRanges(base, []);
+	const { rows } = attachRanges(base);
 
 	expect(rows.map((row) => row.kind)).toEqual(["line", "line", "comment"]);
 	expect(rows[2]).toMatchObject({
-		attachedRange: { range: { thread: comment } },
+		attachedRanges: new Map([
+			["folded", expect.objectContaining({ thread: comment })],
+		]),
+	});
+});
+
+it("keeps the gutter marker for a single-line thread sharing a range start", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@", [line("Add", "one", null, 1), line("Add", "two", null, 2)]),
+	]);
+	const base = buildInlineRows([diff], {
+		...fullMode,
+		comments: [
+			thread("range", "New", 1, 2),
+			{ ...thread("single", "New", 1, 1), state: "done" },
+		],
+	});
+
+	expect(attachRanges(base).rows[0]).toMatchObject({
+		kind: "line",
+		marker: { count: 1, tone: "done" },
 	});
 });
 
@@ -220,7 +260,7 @@ it("leaves an unrelated comment card outside the range edge", () => {
 		comments: [thread("range", "New", 1, 3), thread("other", "Old", 2, 2)],
 	});
 
-	const { rows, rangeEdges } = attachRanges(base, []);
+	const { rows, rangeEdges } = attachRanges(base);
 	const unrelated = rows.findIndex(
 		(row) => row.kind === "comment" && row.threads[0]?.id === "other",
 	);
@@ -241,7 +281,7 @@ it("keeps the existing card when part of its range is outside the visible hunks"
 		comments: [thread("spans-gap", "New", 1, 9)],
 	});
 
-	const { rows, rangeEdges } = attachRanges(base, []);
+	const { rows, rangeEdges } = attachRanges(base);
 
 	expect(rows.map((row) => row.kind)).toEqual([
 		"hunk-header",

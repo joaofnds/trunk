@@ -15,7 +15,9 @@ import {
 	type ComposerPlace,
 	changeRunEnd,
 	type DiffRowModel,
+	type RangeEdge,
 	type ReadingLine,
+	rangeEdgeAt,
 	readingLineAt,
 	rowHeights,
 	rowIndexForLine,
@@ -61,8 +63,7 @@ export interface DiffListHandle {
 	topIndex(): number;
 	verticalScrollRevision(): number;
 	anchorTo(index: number): void;
-	revealIndex(index: number, onsettled?: () => void): void;
-	focusRangeThread(threadId: string): void;
+	revealIndex(index: number): void;
 	revealSearchRow(
 		index: number,
 		onrevealed?: (mark: HTMLElement) => void,
@@ -115,6 +116,10 @@ export interface InlineVirtualizedDiff extends DiffNav {
 	readonly markerW: string;
 	/** Whether row `index` is lit by the flash of the last jump. */
 	flashLit(index: number): boolean;
+	rangeEdgeAt(
+		index: number,
+		activeThreadId: string | null,
+	): RangeEdge | undefined;
 }
 
 export interface SplitVirtualizedDiff extends InlineVirtualizedDiff {
@@ -377,35 +382,13 @@ export function createVirtualizedDiff(
 		flashHeader(ordinal);
 	}
 
-	function scrollToRangeThread(
-		threadId: string,
-		action: "jump" | "reveal" = "jump",
-	): boolean {
+	function scrollToRangeThread(threadId: string): boolean {
 		const list = deps.list();
-		const commentIndex = model.rows.findIndex(
-			(row) =>
-				row.kind === "comment" &&
-				row.attachedRange?.range.thread.id === threadId,
-		);
-		if (!list || commentIndex === -1) return false;
+		const range = model.rangeAttachments?.get(threadId);
+		if (!list || !range) return false;
 
-		if (action === "reveal") {
-			list.revealIndex(commentIndex, () => {
-				void tick().then(() => list.focusRangeThread(threadId));
-			});
-		} else {
-			list.scrollToIndex(rangeStartIndex(threadId) ?? commentIndex);
-		}
-
+		list.scrollToIndex(range.startRow);
 		return true;
-	}
-
-	function rangeStartIndex(threadId: string): number | undefined {
-		if (!model.rangeEdges) return;
-
-		for (const [index, edge] of model.rangeEdges) {
-			if (edge.start && edge.threadId === threadId) return index;
-		}
 	}
 
 	return {
@@ -427,6 +410,9 @@ export function createVirtualizedDiff(
 		ordinalOf,
 		scrollToHunk,
 		scrollToRangeThread,
+		rangeEdgeAt(index: number, activeThreadId: string | null) {
+			return rangeEdgeAt(model, index, activeThreadId);
+		},
 		scrollToLine(path, hunkIdx, lineIdx) {
 			const rowIndex = rowIndexForLine(model, path, hunkIdx, lineIdx);
 			if (rowIndex < 0) {

@@ -65,8 +65,6 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread) => void;
 }
 
 let {
@@ -86,8 +84,6 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
-	preferredRangeThreadIds,
-	onactivaterange,
 }: Props = $props();
 
 // Net-new contiguous selection state (D-01): a click sets a single-line anchor;
@@ -138,9 +134,9 @@ const baseModel = $derived(
 	}),
 );
 const model = $derived(
-	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
+	viewComments.length === 0 || reviewFilter === "none"
 		? baseModel
-		: attachRanges(baseModel, preferredRangeThreadIds ?? []),
+		: attachRanges(baseModel),
 );
 
 const codeOf: CodeText = (row) => {
@@ -308,15 +304,22 @@ export function clearSelection() {
 
 {#snippet lineNumbers(line: DiffLine)}
 	{#if !showsWholeFile}
-		<span class="gutter-num" style:width={vd.gutterW}
+		<span class="gutter-num" data-range-column="Old" style:width={vd.gutterW}
 			>{line.old_lineno ?? ""}</span
 		>
-	{/if}<span class="gutter-num" style:width={vd.gutterW}
+	{/if}<span
+		class="gutter-num"
+		data-range-column={showsWholeFile ? "Old New" : "New"}
+		style:width={vd.gutterW}
 		>{line.new_lineno ?? ""}</span
 	>
 {/snippet}
 
-{#snippet diffRow(item: DiffRow, index: number)}
+{#snippet diffRow(
+	item: DiffRow,
+	index: number,
+	activeRangeThreadId: string | null,
+)}
 	{#if item.kind === "line"}
 		{@const line = item.line}
 		{@const isSelectable = line.new_lineno !== null}
@@ -376,14 +379,14 @@ export function clearSelection() {
 	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
-			class:comment-row={item.attachedRange === undefined}
+			class:comment-row={item.attachedRanges === undefined}
 		>
 			<DiffThreadRow
 				{item}
+				{activeRangeThreadId}
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
-				{onactivaterange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -420,7 +423,7 @@ export function clearSelection() {
 			<ExactVirtualList
 				bind:this={list}
 				items={model.rows}
-				rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
+				rangeEdgeAt={vd.rangeEdgeAt}
 				heights={vd.heights}
 				contentWidth={vd.contentWidth}
 				trailingSpace={SELECTION_COMMENT_CLEARANCE}

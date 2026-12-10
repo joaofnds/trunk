@@ -8,7 +8,7 @@ import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
-import { flushSync, type Snippet, tick } from "svelte";
+import { flushSync, tick } from "svelte";
 import { type CodeText, codeText } from "../lib/code-copy.js";
 import { rangeOn } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
@@ -67,9 +67,8 @@ interface Props {
 	// commit-detail hosts, the compact card with no excerpt.
 	variant?: "panel" | "inline";
 	virtualized?: boolean;
-	rangeLabel?: string;
+	rangeAttached?: boolean;
 	split?: boolean;
-	rangeSwitcher?: Snippet;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
 	jumpable?: boolean;
@@ -100,9 +99,8 @@ let {
 	confirmDelete = true,
 	variant = "panel",
 	virtualized = false,
-	rangeLabel,
+	rangeAttached = false,
 	split = false,
-	rangeSwitcher,
 	onjump,
 	jumpable = false,
 	orphaned = false,
@@ -200,15 +198,15 @@ const inlineLocation = $derived.by(() => {
 	if (wholeFile) return "Whole file";
 	if (location.start === location.end) return `L${location.start}`;
 
-	const side = !split
-		? ""
-		: rangeOn(thread, "Old")
-			? "before "
-			: rangeOn(thread, "New")
-				? "after "
-				: "";
+	const side = rangeOn(thread, "Old")
+		? "before "
+		: split && rangeOn(thread, "New")
+			? "after "
+			: "";
 	return `Comment on ${side}lines ${location.start}–${location.end}`;
 });
+
+const rangeLabel = $derived(rangeAttached ? inlineLocation : undefined);
 
 const locationRange = $derived(
 	location === null || wholeFile ? "" : `:L${location.start}-L${location.end}`,
@@ -571,6 +569,7 @@ async function requestDeleteReply(replyId: string) {
 <article
 	class="comment-card comment-card-{variant}"
 	data-thread-id={thread.id}
+	data-range-card={rangeLabel === undefined ? undefined : ""}
 	tabindex="-1"
 	aria-label={rangeLabel}
 	aria-current={focused ? "true" : undefined}
@@ -766,7 +765,9 @@ async function requestDeleteReply(replyId: string) {
 
 {#snippet headerContent()}
 	{#if rangeLabel}
-		<span class="shrink-0 font-medium text-small text-text-strong"
+		<span
+			data-range-label
+			class="shrink-0 font-medium text-small text-text-strong"
 			>{rangeLabel}</span
 		>
 	{/if}
@@ -831,7 +832,6 @@ async function requestDeleteReply(replyId: string) {
 			><StatePill state="orphaned" reason={orphanReason} /></span
 		>
 	{/if}
-	{@render rangeSwitcher?.()}
 	{#if collapsed}
 		<span
 			class="min-w-0 flex-1 truncate text-callout text-text-subtle"

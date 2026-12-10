@@ -199,7 +199,7 @@ export function tallyBreakdown(
 }
 
 /** The state a gutter draws for several threads at once: the most urgent. */
-export function mostUrgentTone(threads: Thread[]): ReviewTone | null {
+export function mostUrgentTone(threads: readonly Thread[]): ReviewTone | null {
 	let tone: ReviewTone | null = null;
 	for (const thread of threads) tone = combineReviewTone(tone, thread.state);
 	return tone;

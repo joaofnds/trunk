@@ -17,6 +17,33 @@ const EDITED: RepoSpec = {
 	],
 };
 
+const SHORT_RANGE: RepoSpec = {
+	steps: [
+		{
+			step: "file",
+			path: FILE,
+			content:
+				'apps=(\n  "/Applications/Zed.app"\n  "/System/Applications/Mail.app"\n)\n',
+		},
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: FILE,
+			content: [
+				"apps=(",
+				'  "/Applications/Zed.app"',
+				'  "/Applications/Trunk.app"',
+				'  "/Applications/Claude.app"',
+				'  "/Applications/T3 Code (Beta).app"',
+				'  "/Applications/Obsidian.app"',
+				'  "/System/Applications/Mail.app"',
+				")",
+				"",
+			].join("\n"),
+		},
+	],
+};
+
 describe.concurrent("inline review history", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
@@ -28,35 +55,8 @@ describe.concurrent("inline review history", () => {
 	afterAll(() => suite.teardown());
 
 	test("joins the line range directly to the comment in both layouts", async (context) => {
-		const shortRange: RepoSpec = {
-			steps: [
-				{
-					step: "file",
-					path: FILE,
-					content:
-						'apps=(\n  "/Applications/Zed.app"\n  "/System/Applications/Mail.app"\n)\n',
-				},
-				{ step: "commit", message: "base" },
-				{
-					step: "file",
-					path: FILE,
-					content: [
-						"apps=(",
-						'  "/Applications/Zed.app"',
-						'  "/Applications/Trunk.app"',
-						'  "/Applications/Claude.app"',
-						'  "/Applications/T3 Code (Beta).app"',
-						'  "/Applications/Obsidian.app"',
-						'  "/System/Applications/Mail.app"',
-						")",
-						"",
-					].join("\n"),
-				},
-			],
-		};
-
 		await harness.readInlineReview(
-			shortRange,
+			SHORT_RANGE,
 			FILE,
 			[],
 			context,
@@ -85,6 +85,81 @@ describe.concurrent("inline review history", () => {
 			},
 		);
 	});
+
+	test.for([6, 8])(
+		"keeps overlapping threads ending on 6 and %i independently readable",
+		async (end, context) => {
+			const first = "Comment on lines 3–6";
+			const second = `Comment on lines 5–${end}`;
+			const resting = [
+				{
+					scope: first,
+					underLine: 6,
+					adjacent: true,
+					tracedLines: [],
+					sharesEdge: false,
+					folded: false,
+				},
+				{
+					scope: second,
+					underLine: end,
+					adjacent: true,
+					tracedLines: [],
+					sharesEdge: false,
+					folded: false,
+				},
+			];
+
+			await harness.readInlineReview(
+				SHORT_RANGE,
+				FILE,
+				[],
+				context,
+				async (review) => {
+					await review.switchToUnified();
+					await review.addRange(5, end, "Check the application paths.");
+
+					expect(await review.paintedRanges()).toEqual(resting);
+
+					await review.hoverRange(first);
+
+					expect(await review.paintedRanges()).toEqual([
+						{ ...resting[0], tracedLines: [3, 4, 5, 6], sharesEdge: true },
+						resting[1],
+					]);
+
+					expect(await review.tabBetweenRanges(first, second)).toBe(true);
+
+					expect(await review.paintedRanges()).toEqual([
+						resting[0],
+						{
+							...resting[1],
+							tracedLines: end === 6 ? [5, 6] : [5, 6, 7, 8],
+							sharesEdge: true,
+						},
+					]);
+
+					await review.hoverRange(first, true);
+
+					expect(await review.paintedRanges()).toEqual([
+						{ ...resting[0], tracedLines: [3, 4, 5, 6], sharesEdge: true },
+						resting[1],
+					]);
+
+					await review.cancelRangeEdit(first);
+
+					expect(await review.paintedRanges()).toEqual(resting);
+
+					await review.foldRange(first);
+
+					expect(await review.paintedRanges()).toMatchObject([
+						{ scope: first, underLine: 6, folded: true },
+						{ scope: second, underLine: end, folded: false },
+					]);
+				},
+			);
+		},
+	);
 
 	test("shows the entire scope on a long-range comment without a jump control", async (context) => {
 		const longRange: RepoSpec = {

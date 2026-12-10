@@ -1185,14 +1185,163 @@ class InlineReviewDriver {
 		private readonly signal: AbortSignal,
 	) {}
 
-	private get rangeCard(): Locator {
+	private rangeCard(scope?: string): Locator {
 		return this.viewport.getByRole("article", {
-			name: /^Comment on (?:(?:before|after) )?lines /,
+			name: scope ?? /^Comment on (?:(?:before|after) )?lines /,
+			exact: scope !== undefined,
 		});
 	}
 
+	async addRange(start: number, end: number, text: string): Promise<void> {
+		const options = { signal: this.signal };
+		const grip = (line: number) =>
+			this.viewport.getByRole("button", {
+				name: new RegExp(`^Select (?:added )?line ${line}$`),
+			});
+
+		await grip(start).press("Enter", options);
+		await grip(end).press("Shift+Enter", options);
+		await this.viewport
+			.getByRole("button", {
+				name: `Comment on ${end - start + 1} lines`,
+				exact: true,
+			})
+			.click(options);
+		await this.viewport
+			.getByRole("textbox", { name: "Comment", exact: true })
+			.fill(text, options);
+		await this.viewport
+			.getByRole("button", { name: "Add comment", exact: true })
+			.click(options);
+		await this.viewport.getByText(text, { exact: true }).waitFor(options);
+		// Move off the composer and its replacement card before reading rest paint.
+		await this.page.getByTestId("diff-path").hover(options);
+		await painted(this.page);
+	}
+
+	async hoverRange(scope: string, moveWithin = false): Promise<void> {
+		const card = this.rangeCard(scope);
+		const target = moveWithin
+			? card.getByRole("button", { name: "Collapse thread" })
+			: card;
+		await target.hover({ signal: this.signal });
+		await painted(this.page);
+	}
+
+	async tabBetweenRanges(from: string, to: string): Promise<boolean> {
+		const options = { signal: this.signal };
+		const hovered = this.rangeCard(from);
+		await hovered.focus(options);
+		const card = this.rangeCard(to);
+		for (let step = 0; step < 12; step++) {
+			await this.page.keyboard.press("Tab");
+			const focused = await card.evaluate(
+				(element) =>
+					element !== document.activeElement &&
+					element.contains(document.activeElement),
+				undefined,
+				options,
+			);
+			if (focused) {
+				await painted(this.page);
+				return hovered.evaluate(
+					(element) => element.matches(":hover"),
+					undefined,
+					options,
+				);
+			}
+		}
+		return false;
+	}
+
+	async cancelRangeEdit(scope: string): Promise<void> {
+		const options = { signal: this.signal };
+		const card = this.rangeCard(scope);
+		await card.getByRole("button", { name: "Edit comment" }).click(options);
+		const editor = card.getByRole("textbox", { name: "Edit comment" });
+		await this.page.getByTestId("diff-path").hover(options);
+		await editor.press("Escape", options);
+		await editor.waitFor({ ...options, state: "hidden" });
+		await painted(this.page);
+	}
+
+	async paintedRanges() {
+		return this.viewport.evaluate(
+			(viewport) => {
+				const lines = Array.from(
+					viewport.querySelectorAll(".diff-line[data-line-index]"),
+					(line) => ({
+						number: Number(
+							line.querySelector(".gutter-num:last-child")?.textContent,
+						),
+						bottom: line.getBoundingClientRect().bottom,
+						edge: line.parentElement?.querySelector<HTMLElement>(
+							"[data-range-edge]",
+						),
+					}),
+				);
+
+				const cards = Array.from(
+					viewport.querySelectorAll<HTMLElement>(
+						"article[data-thread-id][aria-label]",
+					),
+				);
+				return cards.map((card, index) => {
+					const box = card.getBoundingClientRect();
+					const scope = card.getAttribute("aria-label");
+					const endingLine = lines.findLast(
+						({ bottom }) => bottom <= box.top + 1,
+					);
+					const previousCard = cards[index - 1];
+					const previous = previousCard?.getBoundingClientRect();
+					const previousGroup = previousCard?.parentElement;
+					const expectedTop =
+						previous &&
+						previousGroup &&
+						endingLine &&
+						previous.top >= endingLine.bottom - 1
+							? previous.bottom +
+								Number.parseFloat(
+									getComputedStyle(previousGroup).paddingBlockEnd,
+								)
+							: endingLine?.bottom;
+					const traced = lines.filter(({ edge }) => {
+						if (!edge || edge.dataset.rangeEdge !== card.dataset.threadId)
+							return false;
+
+						const rect = edge.getBoundingClientRect();
+						const style = getComputedStyle(edge);
+						return (
+							rect.width > 0 &&
+							rect.height > 0 &&
+							style.visibility === "visible" &&
+							style.opacity !== "0"
+						);
+					});
+					const lastEdge = traced.at(-1)?.edge;
+
+					return {
+						scope,
+						underLine: endingLine?.number,
+						adjacent:
+							expectedTop !== undefined && Math.abs(box.top - expectedTop) < 1,
+						tracedLines: traced.map(({ number }) => number),
+						sharesEdge: lastEdge
+							? Math.abs(lastEdge.getBoundingClientRect().x - box.x) < 1 &&
+								getComputedStyle(lastEdge).borderInlineStartColor ===
+									getComputedStyle(card).borderInlineStartColor
+							: false,
+						folded: Boolean(card.querySelector('[aria-label="Expand thread"]')),
+					};
+				});
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
 	async rangeEdgeMeetsCard(lines: number, scope: string): Promise<boolean> {
-		return this.rangeCard.evaluate(
+		return this.rangeCard(scope).evaluate(
 			(card, expected) => {
 				const root = card.closest('[data-testid="diff-viewport"]');
 				const threadId = card.dataset.threadId;
@@ -1242,8 +1391,8 @@ class InlineReviewDriver {
 		);
 	}
 
-	async foldRange(): Promise<void> {
-		await this.rangeCard
+	async foldRange(scope?: string): Promise<void> {
+		await this.rangeCard(scope)
 			.getByRole("button", { name: "Collapse thread" })
 			.click({ signal: this.signal });
 		await painted(this.page);
@@ -1252,7 +1401,7 @@ class InlineReviewDriver {
 	async rangePresentation(
 		scope: string,
 	): Promise<{ staticScope: boolean; returnControl: boolean }> {
-		const label = this.rangeCard.getByText(scope, { exact: true });
+		const label = this.rangeCard(scope).getByText(scope, { exact: true });
 		const staticScope =
 			(await label.isVisible()) &&
 			(await label.evaluate(

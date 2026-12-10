@@ -9,7 +9,7 @@ interface StagingActionCompletion {
 </script>
 
 <script lang="ts">
-import { flushSync, tick, untrack } from "svelte";
+import { flushSync, untrack } from "svelte";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -184,22 +184,6 @@ let renderedView = $state<RenderedDiff | null>(null);
 // folded, or a jump opened, stays that way across layouts, content modes and
 // files, and under the no-changes note, which has no view of its own.
 const folds = new ThreadFolds();
-let preferredRangeThreadIds = $state.raw<readonly string[]>([]);
-
-function activateRange(thread: Thread) {
-	preferredRangeThreadIds = [
-		...preferredRangeThreadIds.filter((id) => id !== thread.id),
-		thread.id,
-	];
-	folds.open(thread);
-}
-
-async function switchRange(thread: Thread) {
-	activateRange(thread);
-	await tick();
-
-	nav?.scrollToRangeThread(thread.id, "reveal");
-}
 
 // A selection names lines by their index in the diff it was made on, so each part
 // of it starts over the moment the diff reloads. An effect clearing it would run
@@ -873,7 +857,7 @@ export function jumpToThread(
 	endLine: number,
 	side: Side,
 ) {
-	flushSync(() => activateRange(thread));
+	flushSync(() => folds.open(thread));
 	scrollToLine(startLine, endLine, side, thread.id);
 }
 
@@ -1423,8 +1407,6 @@ function extendDrag(e: MouseEvent) {
 	<DiffViewer
 		activeMatch={find?.currentMatch()}
 		{folds}
-		{preferredRangeThreadIds}
-		onactivaterange={switchRange}
 		{keysActive}
 		contentMode={effectiveContentMode}
 		contextLines={diffPreferences.contextLines}

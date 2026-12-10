@@ -71,8 +71,6 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
@@ -140,8 +138,6 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
-	preferredRangeThreadIds,
-	onactivaterange,
 	selectionComment,
 	oncommentselection,
 }: Props = $props();
@@ -193,9 +189,9 @@ const baseModel = $derived(
 	}),
 );
 const model = $derived(
-	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
+	viewComments.length === 0 || reviewFilter === "none"
 		? baseModel
-		: attachRanges(baseModel, preferredRangeThreadIds ?? []),
+		: attachRanges(baseModel),
 );
 
 const codeOf: CodeText = (row, side) => {
@@ -273,6 +269,7 @@ function originClass(origin: string): string {
 	lineIdx: number,
 	marker: LineMarker | null,
 	lineno: number | null,
+	side: Side,
 )}
 	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
 	<ThreadMarker {marker} width={vd.markerW} />
@@ -293,14 +290,25 @@ function originClass(origin: string): string {
 				}
 			}}
 		>
-			<span class="split-gutter" style:width={vd.gutterW}>{lineno ?? ""}</span>
+			<span
+				class="split-gutter"
+				data-range-column={side}
+				style:width={vd.gutterW}
+				>{lineno ?? ""}</span
+			>
 		</GutterGrip>
 	{:else}
-		<span class="split-gutter" style:width={vd.gutterW}>{lineno ?? ""}</span>
+		<span class="split-gutter" data-range-column={side} style:width={vd.gutterW}
+			>{lineno ?? ""}</span
+		>
 	{/if}
 {/snippet}
 
-{#snippet splitRow(item: DiffRow, index: number)}
+{#snippet splitRow(
+	item: DiffRow,
+	index: number,
+	activeRangeThreadId: string | null,
+)}
 	{#if item.kind === "pair"}
 		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 		<!-- The row, not the cell, is what the pan is held against: it is pinned at
@@ -340,6 +348,7 @@ function originClass(origin: string): string {
 						lineIdx,
 						item.markerLeft,
 						line.old_lineno,
+						"Old",
 					)}
 					<div class="split-window overflow-clip">
 						<div
@@ -381,6 +390,7 @@ function originClass(origin: string): string {
 						lineIdx,
 						item.markerRight,
 						line.new_lineno,
+						"New",
 					)}
 					<div class="split-window overflow-clip">
 						<div
@@ -439,15 +449,15 @@ function originClass(origin: string): string {
 	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
-			class:split-comment-row={item.attachedRange === undefined}
+			class:split-comment-row={item.attachedRanges === undefined}
 		>
 			<DiffThreadRow
 				{item}
+				{activeRangeThreadId}
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
 				split
-				{onactivaterange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -489,7 +499,7 @@ function originClass(origin: string): string {
 		<ExactVirtualList
 			bind:this={list}
 			items={model.rows}
-			rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
+			rangeEdgeAt={vd.rangeEdgeAt}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
 			trailingSpace={SELECTION_COMMENT_CLEARANCE}

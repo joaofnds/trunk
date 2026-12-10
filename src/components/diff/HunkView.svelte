@@ -93,8 +93,6 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	preferredRangeThreadIds?: readonly string[];
-	onactivaterange?: (thread: Thread) => void;
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
@@ -133,8 +131,6 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
-	preferredRangeThreadIds,
-	onactivaterange,
 	selectionComment,
 	oncommentselection,
 }: Props = $props();
@@ -167,9 +163,9 @@ const baseModel = $derived(
 	}),
 );
 const model = $derived(
-	!onactivaterange || viewComments.length === 0 || reviewFilter === "none"
+	viewComments.length === 0 || reviewFilter === "none"
 		? baseModel
-		: attachRanges(baseModel, preferredRangeThreadIds ?? []),
+		: attachRanges(baseModel),
 );
 
 const codeOf: CodeText = (row) => {
@@ -203,14 +199,18 @@ export const step = vd.step;
 </script>
 
 {#snippet lineNumbers(line: DiffLine)}
-	<span class="gutter-num" style:width={vd.gutterW}
+	<span class="gutter-num" data-range-column="Old" style:width={vd.gutterW}
 		>{line.old_lineno ?? ""}</span
-	><span class="gutter-num" style:width={vd.gutterW}
+	><span class="gutter-num" data-range-column="New" style:width={vd.gutterW}
 		>{line.new_lineno ?? ""}</span
 	>
 {/snippet}
 
-{#snippet diffRow(item: DiffRow, index: number)}
+{#snippet diffRow(
+	item: DiffRow,
+	index: number,
+	activeRangeThreadId: string | null,
+)}
 	{#if item.kind === "line"}
 		{@const line = item.line}
 		{@const isSelectable =
@@ -329,14 +329,14 @@ export const step = vd.step;
 	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
-			class:inline-comment-row={item.attachedRange === undefined}
+			class:inline-comment-row={item.attachedRanges === undefined}
 		>
 			<DiffThreadRow
 				{item}
+				{activeRangeThreadId}
 				{repoPath}
 				{folds}
 				{editorSessionForThread}
-				{onactivaterange}
 			/>
 		</div>
 	{:else if item.kind === "composer" && composer}
@@ -376,7 +376,7 @@ export const step = vd.step;
 		<ExactVirtualList
 			bind:this={list}
 			items={model.rows}
-			rangeEdgeAt={(index) => model.rangeEdges?.get(index)}
+			rangeEdgeAt={vd.rangeEdgeAt}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
 			trailingSpace={SELECTION_COMMENT_CLEARANCE}

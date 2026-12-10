@@ -4814,10 +4814,10 @@ describe("DiffPanel hunk navigation", () => {
 		end_line: 2,
 	} as const;
 
-	it("switches overlapping threads from the comment and keeps its range when folded", async () => {
+	it("shows overlapping threads together and folds each independently", async () => {
 		const first = aThread({
 			id: "range-one",
-			anchor: overlappingAnchor,
+			anchor: { ...overlappingAnchor, side: "Old" },
 			text: "First range note",
 		});
 		const second = aThread({
@@ -4827,76 +4827,69 @@ describe("DiffPanel hunk navigation", () => {
 		});
 		const { ready } = renderNav([first, second]);
 		await ready;
-		expect(await screen.findByText("First range note")).toBeVisible();
 
-		const switcher = screen.getByRole("button", {
-			name: "Show other thread · Lines 1–2",
+		const before = await screen.findByRole("article", {
+			name: "Comment on before lines 1–2",
+		});
+		const after = await screen.findByRole("article", {
+			name: "Comment on lines 1–2",
 		});
 		expect(
-			screen.getByRole("article", { name: "Comment on lines 1–2" }),
-		).toContainElement(switcher);
-
-		await fireEvent.click(switcher);
-
-		expect(await screen.findByText("Second range note")).toBeVisible();
-		expect(screen.queryByText("First range note")).not.toBeInTheDocument();
-		await waitFor(() => {
-			expect(
-				screen.getByRole("article", { name: "Comment on lines 1–2" }),
-			).toHaveFocus();
-		});
+			within(before).getByText("Comment on before lines 1–2"),
+		).toBeVisible();
+		expect(within(after).getByText("Comment on lines 1–2")).toBeVisible();
+		expect(within(before).getByText("First range note")).toBeVisible();
+		expect(within(after).getByText("Second range note")).toBeVisible();
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Collapse thread" }),
+			within(before).getByRole("button", { name: "Collapse thread" }),
 		);
 
-		expect(screen.getByText("Comment on lines 1–2")).toBeVisible();
 		expect(
-			screen.queryByRole("button", { name: "Comment on lines 1–2" }),
+			within(before).getByText("Comment on before lines 1–2"),
+		).toBeVisible();
+		expect(
+			within(before).getByRole("button", { name: "Expand thread" }),
+		).toBeVisible();
+		expect(within(after).getByText("Second range note")).toBeVisible();
+		expect(
+			within(before).queryByRole("textbox", { name: "Reply" }),
 		).not.toBeInTheDocument();
-		expect(screen.getByText("alpha")).toBeVisible();
-		expect(screen.getByText("beta")).toBeVisible();
-		expect(screen.getByRole("button", { name: "Expand thread" })).toBeVisible();
+		expect(within(after).getByRole("textbox", { name: "Reply" })).toBeVisible();
 	});
 
-	it("distinguishes overlapping threads even when their menu previews start alike", async () => {
-		const { CheckMenuItem, Menu } = await import("@tauri-apps/api/menu");
-		const prefix =
-			"Check x && y before updating the membership fixtures for this account";
-		const threads = ["first", "second", "third"].map((note, index) =>
-			aThread({
-				id: `range-${index + 1}`,
-				anchor: overlappingAnchor,
-				text: `${prefix} (${note} note)`,
-			}),
-		);
-		vi.mocked(Menu.new).mockClear();
-		vi.mocked(CheckMenuItem.new).mockClear();
-		const { ready } = renderNav(threads);
+	it("jumps to the first line and opens the requested overlapping thread", async () => {
+		const before = aThread({
+			id: "range-one",
+			state: "done",
+			anchor: { ...overlappingAnchor, side: "Old" },
+		});
+		const after = aThread({
+			id: "range-two",
+			state: "done",
+			anchor: overlappingAnchor,
+		});
+		const { container, component, ready } = renderNav([before, after]);
 		await ready;
 
-		const switcher = await screen.findByRole("button", {
-			name: "3 threads · Switch range",
-		});
-		await Promise.all([fireEvent.click(switcher), fireEvent.click(switcher)]);
+		component.jumpToThread(after, 1, 2, "New");
+		await tick();
 
-		await waitFor(() => expect(Menu.new).toHaveBeenCalledOnce());
-		const choices = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.map(([options]) => options);
-		expect(choices).toMatchObject([
-			{ checked: true, enabled: false },
-			{ checked: false, enabled: true },
-			{ checked: false, enabled: true },
-		]);
+		await waitFor(() =>
+			expect(viewportOf(container).scrollTop).toBe(
+				FIXED_ROW_HEIGHTS.hunkHeader,
+			),
+		);
 		expect(
-			choices.every((choice) => choice.text.includes("Check x &&&& y")),
-		).toBe(true);
-		expect(new Set(choices.map((choice) => choice.text)).size).toBe(3);
-
-		choices[2].action?.("range-3");
-
-		expect(await screen.findByText(threads[2].text)).toBeVisible();
+			within(
+				screen.getByRole("article", { name: "Comment on lines 1–2" }),
+			).getByRole("button", { name: "Collapse thread" }),
+		).toBeVisible();
+		expect(
+			within(
+				screen.getByRole("article", { name: "Comment on before lines 1–2" }),
+			).getByRole("button", { name: "Expand thread" }),
+		).toBeVisible();
 	});
 
 	it("scrolls the list to the next hunk's row on ]", async () => {

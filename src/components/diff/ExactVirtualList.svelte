@@ -18,7 +18,10 @@ import {
 
 interface Props {
 	items: TItem[];
-	rangeEdgeAt?: (index: number) => RangeEdge | undefined;
+	rangeEdgeAt?: (
+		index: number,
+		activeThreadId: string | null,
+	) => RangeEdge | undefined;
 	/** A computed height or the stable key of a row with intrinsic height. */
 	heights: (number | string)[];
 	/** CSS width of the scrollable content, computed rather than measured. */
@@ -28,7 +31,7 @@ interface Props {
 	horizontal?: boolean;
 	/** Runway either side, in pixels. Defaults to one viewport height. */
 	overscanPx?: number;
-	renderItem: Snippet<[TItem, number]>;
+	renderItem: Snippet<[TItem, number, string | null]>;
 }
 
 let {
@@ -42,7 +45,7 @@ let {
 	renderItem,
 }: Props = $props();
 
-let viewport = $state<HTMLDivElement | null>(null);
+let viewport = $state<HTMLElement | null>(null);
 let rows = $state<HTMLDivElement | null>(null);
 let scrollTop = $state(0);
 let scrollRevision = 0;
@@ -436,14 +439,8 @@ export function preservePosition(update: () => void): void {
 
 /** Scrolls the least distance that shows the whole row, and not at all when it
  *  already shows. */
-export function revealIndex(index: number, onsettled?: () => void): void {
-	navigate(index, true, onsettled);
-}
-
-export function focusRangeThread(threadId: string): void {
-	viewport
-		?.querySelector<HTMLElement>(`[data-thread-id="${CSS.escape(threadId)}"]`)
-		?.focus({ preventScroll: true });
+export function revealIndex(index: number): void {
+	navigate(index, true);
 }
 
 export function revealSearchRow(
@@ -516,8 +513,71 @@ function onscroll() {
 	}
 }
 
+let hoveredRange = $state<string | null>(null);
+let focusedRange = $state<string | null>(null);
+let lastRangeInput = $state<"pointer" | "focus">("pointer");
+const activeRange = $derived(
+	lastRangeInput === "pointer"
+		? (hoveredRange ?? focusedRange)
+		: (focusedRange ?? hoveredRange),
+);
+
+function rangeOf(target: EventTarget | null): string | null {
+	return target instanceof Element
+		? (target.closest<HTMLElement>("[data-range-card]")?.dataset.threadId ??
+				null)
+		: null;
+}
+
+// Removing a focused editor can move focus to the body without focusout.
+const hasRangeFocus = $derived(focusedRange !== null);
+$effect(() => {
+	const node = viewport;
+	if (!node || !hasRangeFocus) return;
+
+	const observer = new MutationObserver(() => {
+		focusedRange = rangeOf(
+			node.contains(document.activeElement) ? document.activeElement : null,
+		);
+	});
+	observer.observe(node, { childList: true, subtree: true });
+	return () => observer.disconnect();
+});
+
+function trackHoveredRange(event: PointerEvent) {
+	if (event.pointerType === "touch") return;
+
+	const target =
+		event.type === "pointerout" ? event.relatedTarget : event.target;
+	hoveredRange =
+		target instanceof Node && viewport?.contains(target)
+			? rangeOf(target)
+			: null;
+}
+
+function onpointermove(event: PointerEvent) {
+	if (
+		lastRangeInput === "focus" &&
+		hoveredRange !== null &&
+		event.pointerType !== "touch" &&
+		rangeOf(event.target) === hoveredRange
+	) {
+		lastRangeInput = "pointer";
+	}
+}
+
+function onfocusout(event: FocusEvent) {
+	const target = event.relatedTarget;
+	focusedRange =
+		target instanceof Node && viewport?.contains(target)
+			? rangeOf(target)
+			: null;
+}
+
 async function onfocusin(event: FocusEvent) {
 	const target = event.target;
+	focusedRange = rangeOf(target);
+	lastRangeInput = "focus";
 	if (
 		!(target instanceof HTMLElement) ||
 		!target.closest("[data-measured-row]")
@@ -545,11 +605,15 @@ async function revealFocused(target: HTMLElement) {
 
 {#snippet itemAt(index: number)}
 	{#if rangeEdgeAt}
-		{@const edge = rangeEdgeAt(index)}
+		{@const edge = rangeEdgeAt(index, activeRange)}
 		<div class="diff-item" class:range-edge-row={edge !== undefined}>
-			{@render renderItem(items[index], index)}
+			{@render renderItem(items[index], index, activeRange)}
 			{#if edge}
-				<div class="range-edge-pin" data-range-side={edge.side}>
+				<div
+					class="range-edge-pin"
+					data-range-side={edge.side}
+					data-active-range={edge.threadId === activeRange ? "" : undefined}
+				>
 					<span
 						class="range-edge"
 						class:range-edge-start={edge.start}
@@ -561,7 +625,7 @@ async function revealFocused(target: HTMLElement) {
 			{/if}
 		</div>
 	{:else}
-		{@render renderItem(items[index], index)}
+		{@render renderItem(items[index], index, activeRange)}
 	{/if}
 {/snippet}
 
@@ -575,8 +639,9 @@ async function revealFocused(target: HTMLElement) {
 	{/each}
 {/snippet}
 
-<div
+<section
 	data-testid="diff-viewport"
+	aria-label="Diff content"
 	class="exact-virtual-viewport absolute inset-0 overflow-y-auto overscroll-x-none"
 	class:overflow-x-auto={horizontal}
 	class:overflow-x-hidden={!horizontal}
@@ -584,6 +649,10 @@ async function revealFocused(target: HTMLElement) {
 	bind:this={viewport}
 	{onscroll}
 	{onfocusin}
+	{onfocusout}
+	onpointerover={trackHoveredRange}
+	onpointerout={trackHoveredRange}
+	{onpointermove}
 >
 	<div
 		class="exact-virtual-content relative min-w-full"
@@ -634,7 +703,7 @@ async function revealFocused(target: HTMLElement) {
 			</div>
 		</div>
 	</div>
-</div>
+</section>
 
 <style>
 /* Overlay the marker in the existing gutter without changing a row's height,
@@ -674,8 +743,9 @@ async function revealFocused(target: HTMLElement) {
 	margin-block-start: var(--space-1);
 	border-start-start-radius: var(--radius);
 }
+.range-edge-pin[data-active-range] .range-edge,
 .range-edge-row:has(> :global(.run-flash)) .range-edge {
-	border-color: var(--color-info);
+	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport {
 	--comment-range-edge: color-mix(
@@ -683,10 +753,29 @@ async function revealFocused(target: HTMLElement) {
 		var(--color-info) 70%,
 		var(--color-bg)
 	);
+	--comment-range-active: var(--color-info);
+	--range-number-color: var(--comment-range-active);
 	/* Native scroll anchoring would fight the virtual list's height arithmetic. */
 	overflow-anchor: none;
 }
-.exact-virtual-viewport :global(.comment-card-attached) {
+.exact-virtual-viewport
+	:global(.range-card[data-range-rail] [data-range-card]) {
 	border-inline-start-color: var(--comment-range-edge);
+}
+.exact-virtual-viewport
+	:global(.range-card[data-range-active] [data-range-card]) {
+	border-inline-start-color: var(--comment-range-active);
+}
+.exact-virtual-viewport
+	:global(.range-card[data-range-active] [data-range-label]),
+.range-edge-row:has(> .range-edge-pin[data-active-range][data-range-side="Old"])
+	:global([data-range-column~="Old"]),
+.range-edge-row:has(> .range-edge-pin[data-active-range][data-range-side="New"])
+	:global([data-range-column~="New"]) {
+	color: var(--range-number-color);
+	font-weight: var(--weight-semibold);
+}
+.range-edge-row:has(> :global(.run-flash)) {
+	--range-number-color: var(--color-diff-text);
 }
 </style>
