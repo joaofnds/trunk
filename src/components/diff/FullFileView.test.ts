@@ -788,7 +788,7 @@ describe("FullFileView", () => {
 		expect(container.querySelectorAll(".diff-line").length).toBeLessThan(200);
 	});
 
-	it("WHSP: with invisibles on, the selectable text is the real whitespace and the glyph is presentational", () => {
+	it("shows whitespace as glyph text a selection covers, one glyph for each character", () => {
 		const wsFile: FileDiff = {
 			path: "src/ws.ts",
 			old_path: null,
@@ -821,11 +821,9 @@ describe("FullFileView", () => {
 			props: defaultProps({ fileDiffs: [wsFile], showInvisibles: true }),
 		});
 
-		const invisible = container.querySelector(".invisible-char") as HTMLElement;
-		// Copy fidelity: the text node holds the real tab+space, never the glyph.
-		expect(invisible.textContent).toBe("\t ");
-		// The ·/→ substitution is exposed only as a presentation glyph.
-		expect(invisible.getAttribute("data-glyph")).toBe("→·");
+		const invisible = container.querySelector(".invisible-char");
+
+		expect(invisible?.textContent).toBe("→·");
 	});
 
 	describe("threaded comment actions", () => {

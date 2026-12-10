@@ -21,8 +21,7 @@ export { diffLineText };
 				class="{classes}{segment.isInvisible
 					? " invisible-char"
 					: ""}{segment.isTrailing ? " trailing-ws" : ""}"
-				data-glyph={segment.glyph}
-				>{segment.text}</span
+				>{segment.isInvisible ? segment.glyph : segment.text}</span
 			>
 		{/each}
 	{:else if classes}
@@ -97,33 +96,22 @@ export { diffLineText };
 	border-radius: var(--radius);
 }
 
-/* Invisible character styling (Phase 63 -- WHSP-03, D-11). Real whitespace stays
-     in the text node (so it copies faithfully) at zero width via font-size:0; the
-     ·/→ glyph is painted by a pseudo-element, never part of the selection/clipboard.
-     font-size:0 also keeps a real tab at one visual cell, not a tab stop. */
+/* Each space or tab shows as one glyph, · or →, in the line's text, so a selection
+   paints over it like any other character. Copy reads the row's own text. */
 .invisible-char {
-	font-size: 0;
-}
-.invisible-char::before {
-	content: attr(data-glyph);
-	font-size: var(--text-callout);
 	color: var(--color-invisible);
 }
 
 /* Trailing whitespace warning (Phase 63 -- D-12) */
 .trailing-ws {
 	background-color: var(--color-trailing-ws-bg);
-}
-.trailing-ws::before {
 	color: var(--color-trailing-ws-fg);
 }
 
 /* The primary diff color clears AAA on a word patch. The scoped rule
    outweighs the global syntax classes and comes after the whitespace colors. */
 .word-add,
-.word-delete,
-.word-add::before,
-.word-delete::before {
+.word-delete {
 	color: var(--color-diff-text);
 }
 /* Trailing whitespace inside a word patch keeps the patch color: its own red
@@ -136,7 +124,7 @@ export { diffLineText };
 	background-color: var(--color-diff-word-delete-bg);
 }
 
-mark .invisible-char::before {
+mark .invisible-char {
 	color: var(--color-on-accent);
 }
 </style>

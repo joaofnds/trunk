@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
    measures --color-diff-text on the patch without knowing the views put it
    there, so this reads the stylesheets as text, the way app.css.test.ts does.
    The scoped rule outranks global syntax colors. It wins its ties with
-   .invisible-char::before and .trailing-ws::before by source order. */
+   .invisible-char and .trailing-ws by source order. */
 
 const css = readFileSync(
 	resolve(process.cwd(), "src/components/diff/DiffLineText.svelte"),
@@ -23,9 +23,7 @@ function lastIndexOfAll(css: string, pattern: RegExp): number {
 }
 
 describe("DiffLineText styles", () => {
-	const patchText = css.match(
-		/\.word-add,\s*\.word-delete,\s*\.word-add::before,\s*\.word-delete::before\s*\{([^}]*)\}/,
-	);
+	const patchText = css.match(/\.word-add,\s*\.word-delete\s*\{([^}]*)\}/);
 
 	it("draws everything on a word patch in the primary diff color", () => {
 		expect(patchText).not.toBeNull();
@@ -35,12 +33,10 @@ describe("DiffLineText styles", () => {
 	it("places that rule after every color rule it ties with on specificity", () => {
 		const ruleAt = patchText?.index ?? -1;
 		expect(ruleAt).toBeGreaterThanOrEqual(0);
-		expect(lastIndexOfAll(css, /^\.invisible-char::before \{/gm)).toBeLessThan(
-			ruleAt,
-		);
-		expect(lastIndexOfAll(css, /\.trailing-ws::before \{/g)).toBeLessThan(
-			ruleAt,
-		);
+		expect(lastIndexOfAll(css, /^\.invisible-char \{/gm)).toBeLessThan(ruleAt);
+		expect(
+			lastIndexOfAll(css, /^\.trailing-ws \{[^}]*\scolor:/gm),
+		).toBeLessThan(ruleAt);
 	});
 
 	it("keeps the patch color under trailing whitespace instead of stacking a third tint", () => {

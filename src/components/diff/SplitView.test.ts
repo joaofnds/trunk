@@ -206,16 +206,16 @@ describe("SplitView", () => {
 
 		expect(
 			view.container.querySelector('[data-code-line="new"]')?.textContent,
-		).toBe(line.content);
+		).toBe("fn→··main");
 		const marks = view.container.querySelectorAll("[data-diff-match]");
-		expect([...marks].map((mark) => mark.textContent).join("")).toBe("n\t  m");
+		expect([...marks].map((mark) => mark.textContent).join("")).toBe("n→··m");
 		expect(marks[0].closest("[data-code-line]")).toHaveAttribute(
 			"data-code-line",
 			"new",
 		);
 		const glyphs = Array.from(
-			marks[0].querySelectorAll<HTMLElement>("[data-glyph]"),
-			(node) => node.dataset.glyph,
+			marks[0].querySelectorAll(".invisible-char"),
+			(node) => node.textContent,
 		);
 		expect(glyphs.join("")).toBe("→··");
 	});
