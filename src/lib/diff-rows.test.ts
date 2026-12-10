@@ -270,6 +270,31 @@ it("leaves an unrelated comment card outside the range edge", () => {
 	expect(rangeEdges?.get(unrelated + 1)).toMatchObject({ threadId: "range" });
 });
 
+it("draws the same edge on a deleted line inside a new-side range as on its other lines", () => {
+	const diff = file("src/main.ts", [
+		hunk("@@", [
+			line("Context", "one", 1, 1),
+			line("Delete", "two", 2, null),
+			line("Add", "deux", null, 2),
+		]),
+	]);
+	const base = buildInlineRows([diff], {
+		...fullMode,
+		comments: [thread("range", "New", 1, 2)],
+	});
+
+	const model = attachRanges(base);
+	const deleted = model.rows.findIndex(
+		(row) => row.kind === "line" && row.line.content === "two",
+	);
+
+	expect(rangeEdgeAt(model, deleted, null)).toEqual({
+		threadId: "range",
+		side: "New",
+		start: false,
+	});
+});
+
 it("keeps the existing card when part of its range is outside the visible hunks", () => {
 	const diff = file("src/main.ts", [
 		hunk("@@ -1 +1 @@", [line("Add", "one", null, 1)]),

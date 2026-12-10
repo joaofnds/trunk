@@ -48,7 +48,6 @@ export interface RangeEdge {
 	readonly threadId: string;
 	readonly side: Side;
 	readonly start: boolean;
-	readonly gap?: true;
 }
 
 export type DiffRow =
@@ -527,15 +526,12 @@ function edgeFor(
 ): RangeEdge | undefined {
 	if (index < range.startRow || index >= range.commentRow) return;
 
-	const numbers = lineNumbersOf(row);
-	if (!numbers) return;
+	if (!lineNumbersOf(row)) return;
 
-	const line = range.side === "Old" ? numbers.oldLine : numbers.newLine;
 	return {
 		threadId: range.thread.id,
 		side: range.side,
 		start: index === range.startRow,
-		...(line == null ? { gap: true } : {}),
 	};
 }
 

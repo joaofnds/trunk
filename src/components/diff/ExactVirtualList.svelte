@@ -617,7 +617,6 @@ async function revealFocused(target: HTMLElement) {
 					<span
 						class="range-edge"
 						class:range-edge-start={edge.start}
-						class:range-edge-gap={edge.gap === true}
 						data-range-edge={edge.threadId}
 						aria-hidden="true"
 					></span>
@@ -734,10 +733,6 @@ async function revealFocused(target: HTMLElement) {
 	box-sizing: content-box;
 	width: 0;
 	border: 1px solid var(--comment-range-edge);
-}
-.range-edge-gap {
-	border-block-width: 0;
-	border-inline-style: dotted;
 }
 .range-edge-start {
 	margin-block-start: var(--space-1);
