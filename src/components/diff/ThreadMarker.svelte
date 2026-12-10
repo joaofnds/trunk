@@ -15,7 +15,7 @@ interface Props {
 let { marker, width }: Props = $props();
 </script>
 
-<span class="thread-marker-cell" style:min-width={width}
+<span class="thread-marker-cell" style:width={width}
 	>{#if marker}
 		<span
 			class="thread-marker"
@@ -31,7 +31,7 @@ let { marker, width }: Props = $props();
      the model computed for it. */
 .thread-marker-cell {
 	display: inline-flex;
-	flex-shrink: 0;
+	flex: none;
 	align-self: stretch;
 	align-items: center;
 	user-select: none;

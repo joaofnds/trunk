@@ -14,6 +14,7 @@ import type { TabGroup } from "../../src/lib/tab-groups.js";
 import type { Thread } from "../../src/lib/types.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
+import { DiffTextDriver, type DiffTextView } from "./diff-text-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
@@ -241,6 +242,18 @@ export class VisualHarness {
 	) {
 		return this.onPage(test, (page) =>
 			page.dragDiffText(repo, file, view, endpoints, test.signal),
+		);
+	}
+
+	readDiffText<T>(
+		repo: RepoSpec,
+		file: string,
+		view: DiffTextView,
+		test: CaptureTest,
+		read: (diff: DiffTextDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openDiffText(repo, file, view, test.signal)),
 		);
 	}
 
@@ -897,6 +910,41 @@ class AppPage {
 			undefined,
 			options,
 		);
+	}
+
+	async openDiffText(
+		repo: RepoSpec,
+		file: string,
+		view: DiffTextView,
+		abandoned: AbortSignal,
+	): Promise<DiffTextDriver> {
+		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
+		await this.openRepository(repo, {}, abandoned);
+		const options = { signal: abandoned };
+		if (view === "file") {
+			await this.page
+				.getByRole("button", { name: "Review", exact: true })
+				.click(options);
+			await this.page
+				.getByRole("button", { name: "Comment on a file…" })
+				.click(options);
+			await this.page.getByRole("option", { name: file }).click(options);
+		} else {
+			await this.page
+				.getByTestId("staging-unstaged-section")
+				.getByTitle(file, { exact: true })
+				.click(options);
+		}
+		if (view === "split")
+			await this.page.getByTitle("Side-by-side view").click(options);
+
+		const viewport = this.page.locator(
+			view === "file"
+				? ".full-file .exact-virtual-viewport"
+				: ".exact-virtual-viewport",
+		);
+		await viewport.locator("[data-code-line]").first().waitFor(options);
+		return new DiffTextDriver(this.page, viewport, abandoned);
 	}
 
 	async openMarkdownDiff(

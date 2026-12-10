@@ -300,10 +300,10 @@ export function clearSelection() {
 
 {#snippet lineNumbers(line: DiffLine)}
 	{#if !showsWholeFile}
-		<span class="gutter-num" style:min-width={vd.gutterW}
+		<span class="gutter-num" style:width={vd.gutterW}
 			>{line.old_lineno ?? ""}</span
 		>
-	{/if}<span class="gutter-num" style:min-width={vd.gutterW}
+	{/if}<span class="gutter-num" style:width={vd.gutterW}
 		>{line.new_lineno ?? ""}</span
 	>
 {/snippet}
@@ -478,10 +478,23 @@ export function clearSelection() {
 	border-left-color: var(--color-diff-add);
 }
 
+/* Exactly the width the row model counts for a number column, its characters
+   plus the gap after them, so every line's code starts at one x whatever its
+   number's digit count. */
 .gutter-num {
+	flex: none;
+	box-sizing: content-box;
 	text-align: right;
 	color: var(--color-text-muted);
 	padding-right: var(--space-2);
+}
+
+/* The code fills the rest of the row, every pixel of it, so a press anywhere
+   beside a line's text lands on that line. */
+.diff-line-content {
+	flex: 1 1 0;
+	align-self: stretch;
+	min-width: 0;
 }
 
 /* Faint full-row tint while hovering a selectable gutter — signals the line

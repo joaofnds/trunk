@@ -91,3 +91,73 @@ describe("diff text selection", () => {
 		);
 	});
 });
+
+const NUMBERED = "src/numbered.ts";
+const numbered = (middle: string) =>
+	[
+		"const one = 1;",
+		"const two = 2;",
+		"const three = 3;",
+		"const four = 4;",
+		"const five = 5;",
+		"describe(Sweep, () => {",
+		"    let app: App;",
+		middle,
+		"    beforeEach(() => {",
+		"        app = new App();",
+		"    });",
+		"});",
+		"",
+	].join("\n");
+const CROSSES_TEN: RepoSpec = {
+	steps: [
+		{ step: "file", path: NUMBERED, content: numbered("") },
+		{ step: "commit", message: "base" },
+		{ step: "file", path: NUMBERED, content: numbered("    let other: App;") },
+	],
+};
+
+describe("diff text layout", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	test.for(["inline", "split", "file"] as const)(
+		"starts every %s line's code at one x across one- and two-digit line numbers",
+		async (view, context) => {
+			const starts = await harness.readDiffText(
+				CROSSES_TEN,
+				NUMBERED,
+				view,
+				context,
+				(diff) => diff.codeStarts(),
+			);
+
+			for (const lefts of Object.values(starts)) expect(lefts).toHaveLength(1);
+		},
+	);
+
+	test.for(["inline", "split", "file"] as const)(
+		"puts the caret of a %s press beyond a line's text at that line's end",
+		async (view, context) => {
+			const anchor = await harness.readDiffText(
+				CROSSES_TEN,
+				NUMBERED,
+				view,
+				context,
+				async (diff) => {
+					await diff.pressBeyondEnd("    });", 40);
+					const anchor = await diff.anchor();
+					await diff.release();
+					return anchor;
+				},
+			);
+
+			expect(anchor).toEqual({ line: "    });", column: 7 });
+		},
+	);
+});

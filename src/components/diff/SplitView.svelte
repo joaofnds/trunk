@@ -280,14 +280,10 @@ function originClass(origin: string): string {
 				}
 			}}
 		>
-			<span class="split-gutter" style:min-width={vd.gutterW}
-				>{lineno ?? ""}</span
-			>
+			<span class="split-gutter" style:width={vd.gutterW}>{lineno ?? ""}</span>
 		</GutterGrip>
 	{:else}
-		<span class="split-gutter" style:min-width={vd.gutterW}
-			>{lineno ?? ""}</span
-		>
+		<span class="split-gutter" style:width={vd.gutterW}>{lineno ?? ""}</span>
 	{/if}
 {/snippet}
 
@@ -569,13 +565,17 @@ function originClass(origin: string): string {
 	);
 }
 
+/* Exactly the width the row model counts for a number column, its characters
+   plus the gap after them, so every line's code starts at one x whatever its
+   number's digit count. */
 .split-gutter {
+	flex: none;
+	box-sizing: content-box;
 	text-align: right;
 	color: var(--color-text-muted);
 	padding-right: var(--space-2);
 	user-select: none;
 	-webkit-user-select: none;
-	flex-shrink: 0;
 }
 
 .split-phantom {
