@@ -396,8 +396,7 @@ let activeReviewPanelShowing = $state(true);
 // diff. Only the hiding is persisted. RepoView reports per-tab filtered badge
 // counts up. The active tab alone feeds the toolbar.
 let threadFilter = $state<ThreadFilter>(ALL_THREADS);
-let reviewThreadsHidden = $state(false);
-let reviewThreadsHiddenChanged = false;
+const reviewThreadsHidden = loadedPreference(false);
 let diffContentMode = $state<ContentMode>("hunk");
 let diffContentModeChanged = false;
 let diffContentModeLoaded = $state(false);
@@ -436,8 +435,7 @@ function setCommentCounts(
 }
 
 async function handleReviewThreadsHiddenChange(hidden: boolean) {
-	reviewThreadsHiddenChanged = true;
-	reviewThreadsHidden = hidden;
+	reviewThreadsHidden.choose(hidden);
 	try {
 		await setReviewThreadsHidden(hidden);
 	} catch {
@@ -1419,13 +1417,9 @@ $effect(() => {
 
 // Review filter persistence
 $effect(() => {
-	getReviewThreadsHidden()
-		.then((hidden) => {
-			if (!reviewThreadsHiddenChanged && hidden) reviewThreadsHidden = true;
-		})
-		.catch(() => {
-			showToast("Could not load hidden review threads", "error");
-		});
+	reviewThreadsHidden.load(getReviewThreadsHidden, () =>
+		showToast("Could not load hidden review threads", "error"),
+	);
 });
 
 // Content mode is one global preference and must be known before any RepoView
@@ -1830,7 +1824,7 @@ $effect(() => {
 				shownHeadOid={activeState.shownHead.oid}
 				reviewActive={reviewPanelOpen}
 				reviewPanelShowing={activeReviewPanelShowing}
-				{reviewThreadsHidden}
+				reviewThreadsHidden={reviewThreadsHidden.value}
 				viewCommentCount={activeInlineCommentCount}
 				reviewCommentCount={activeReviewCommentCount}
 				viewCommentTone={activeInlineCommentTone}
@@ -1948,7 +1942,7 @@ $effect(() => {
 								tabActive={tab.id === activeTabId}
 								{windowFocused}
 								reviewActive={reviewPanelOpen}
-								{reviewThreadsHidden}
+								reviewThreadsHidden={reviewThreadsHidden.value}
 								{threadFilter}
 								onthreadfilterchange={(filter) => {
 									threadFilter = filter;
