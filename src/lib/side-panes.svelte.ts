@@ -36,6 +36,15 @@ export function reportPaneLayoutUnsaved(): void {
 	showToast("Could not save the side pane layout", "error");
 }
 
+/**
+ * Says a side pane's saved width or collapse could not be read, so the pane
+ * opens on its default. The five pane reads share this message, so a store
+ * that fails them all shows one toast.
+ */
+export function reportPaneLayoutUnread(): void {
+	showToast("Could not load the side pane layout", "error");
+}
+
 /** A side pane as the layout draws it, with the splitter controls that resize it. */
 export interface DrawnPane {
 	readonly width: number;

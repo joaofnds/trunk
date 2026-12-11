@@ -1137,6 +1137,88 @@ describe("App side panes", () => {
 		},
 	);
 
+	it.each(panes)(
+		"keeps the width a step leaves the $pane at when the saved width arrives later",
+		async ({ pane, narrow, widthKey }) => {
+			seedOneTab();
+			host.seedPreference(widthKey, 300);
+			const read = host.holdPreferenceRead(widthKey);
+			render(App);
+			const divider = await screen.findByRole("slider", {
+				name: `Resize ${pane}`,
+			});
+			await read.entered;
+			await nextTask();
+			const before = Number(divider.getAttribute("aria-valuenow"));
+
+			await fireEvent.keyDown(divider, { key: narrow });
+			read.release();
+			await nextTask();
+			await tick();
+
+			expect(divider).toHaveAttribute("aria-valuenow", String(before - 8));
+		},
+	);
+
+	it.each([
+		{ pane: "sidebar", shortcut: "j", key: "left_pane_collapsed" },
+		{ pane: "detail pane", shortcut: "k", key: "right_pane_collapsed" },
+	])(
+		"keeps the $pane collapsed when the saved state arrives after its shortcut",
+		async ({ pane, shortcut, key }) => {
+			seedOneTab();
+			host.seedPreference(key, false);
+			const read = host.holdPreferenceRead(key);
+			render(App);
+			const divider = await screen.findByRole("slider", {
+				name: `Resize ${pane}`,
+			});
+			await read.entered;
+			await nextTask();
+
+			await pressShortcut(shortcut);
+			read.release();
+			await nextTask();
+			await tick();
+
+			expect(divider).toHaveAttribute("aria-valuenow", "0");
+		},
+	);
+
+	it("keeps the reviews' sidebar collapsed when the saved state arrives after its shortcut", async () => {
+		seedOneTab();
+		host.seedReview(REPO_A, reviewWith("open"));
+		host.seedPreference("review_left_pane_collapsed", false);
+		const read = host.holdPreferenceRead("review_left_pane_collapsed");
+		render(App);
+		await read.entered;
+		await openReviewPanel();
+
+		await pressShortcut("j");
+		read.release();
+		await nextTask();
+		await tick();
+
+		expect(screen.queryByRole("navigation", { name: "Reviews" })).toBeNull();
+	});
+
+	it.each([
+		"left_pane_width",
+		"right_pane_width",
+		"left_pane_collapsed",
+		"right_pane_collapsed",
+		"review_left_pane_collapsed",
+	])("reports a %s it could not load", async (key) => {
+		seedOneTab();
+		host.rejectPreferenceRead(key);
+
+		render(App);
+
+		expect(
+			await screen.findByText("Could not load the side pane layout"),
+		).toBeTruthy();
+	});
+
 	it("keeps the graph's sidebar collapsed after the reviews are opened", async () => {
 		seedOneTab();
 		host.seedReview(REPO_A, reviewWith("open"));
@@ -1214,6 +1296,34 @@ describe("App zoom", () => {
 			await screen.findByText("Could not save the zoom level"),
 		).toBeTruthy();
 		expect(webview.zoom).toBe(1.1);
+	});
+
+	it("keeps the zoom a shortcut set before the saved level arrives", async () => {
+		seedOneTab();
+		host.seedPreference("zoom_level", 1.3);
+		const read = host.holdPreferenceRead("zoom_level");
+		render(App);
+		await screen.findByRole("slider", { name: "Resize sidebar" });
+		await read.entered;
+
+		await pressShortcut("=");
+		read.release();
+		await nextTask();
+		await tick();
+
+		expect(webview.zoom).toBe(1.1);
+	});
+
+	it("stays at the default zoom and reports a zoom level it could not load", async () => {
+		seedOneTab();
+		host.rejectPreferenceRead("zoom_level");
+
+		render(App);
+
+		expect(
+			await screen.findByText("Could not load the zoom level"),
+		).toBeTruthy();
+		expect(webview.zoom).toBe(1);
 	});
 });
 

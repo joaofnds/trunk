@@ -60,7 +60,10 @@ import { repositoryToOpen } from "./lib/repository-to-open.js";
 import { ALL_THREADS } from "./lib/review-filter.js";
 import { getScheduler } from "./lib/scheduler.js";
 import { installSideLock } from "./lib/selection-side.js";
-import { reportPaneLayoutUnsaved } from "./lib/side-panes.svelte.js";
+import {
+	reportPaneLayoutUnread,
+	reportPaneLayoutUnsaved,
+} from "./lib/side-panes.svelte.js";
 import {
 	addRecentRepo,
 	copyLegacyUserWidthsOnce,
@@ -369,6 +372,14 @@ let leftPaneCollapsed = $state(false);
 let rightPaneWidth = $state(DEFAULT_RIGHT_PANE_WIDTH);
 let rightPaneCollapsed = $state(false);
 let reviewLeftPaneCollapsed = $state(false);
+// A layout value the user changes before its saved value is read keeps the
+// change, so the late read does not undo it.
+let zoomLevelChanged = false;
+let leftPaneWidthChanged = false;
+let leftPaneCollapsedChanged = false;
+let rightPaneWidthChanged = false;
+let rightPaneCollapsedChanged = false;
+let reviewLeftPaneCollapsedChanged = false;
 let isFullscreen = $state(false);
 let windowFocused = $state(false);
 
@@ -1396,28 +1407,42 @@ async function restoreTabs() {
 
 // Zoom persistence
 $effect(() => {
-	getZoomLevel().then((level) => {
-		zoomLevel = level;
-	});
+	getZoomLevel()
+		.then((level) => {
+			if (!zoomLevelChanged) zoomLevel = level;
+		})
+		.catch(() => {
+			showToast("Could not load the zoom level", "error");
+		});
 });
 
 // Pane persistence
 $effect(() => {
-	getLeftPaneWidth().then((w) => {
-		leftPaneWidth = w;
-	});
-	getRightPaneWidth().then((w) => {
-		rightPaneWidth = w;
-	});
-	getLeftPaneCollapsed().then((c) => {
-		leftPaneCollapsed = c;
-	});
-	getRightPaneCollapsed().then((c) => {
-		rightPaneCollapsed = c;
-	});
-	getReviewLeftPaneCollapsed().then((c) => {
-		reviewLeftPaneCollapsed = c;
-	});
+	getLeftPaneWidth()
+		.then((w) => {
+			if (!leftPaneWidthChanged) leftPaneWidth = w;
+		})
+		.catch(reportPaneLayoutUnread);
+	getRightPaneWidth()
+		.then((w) => {
+			if (!rightPaneWidthChanged) rightPaneWidth = w;
+		})
+		.catch(reportPaneLayoutUnread);
+	getLeftPaneCollapsed()
+		.then((c) => {
+			if (!leftPaneCollapsedChanged) leftPaneCollapsed = c;
+		})
+		.catch(reportPaneLayoutUnread);
+	getRightPaneCollapsed()
+		.then((c) => {
+			if (!rightPaneCollapsedChanged) rightPaneCollapsed = c;
+		})
+		.catch(reportPaneLayoutUnread);
+	getReviewLeftPaneCollapsed()
+		.then((c) => {
+			if (!reviewLeftPaneCollapsedChanged) reviewLeftPaneCollapsed = c;
+		})
+		.catch(reportPaneLayoutUnread);
 });
 
 // Review filter persistence
@@ -1536,11 +1561,13 @@ function activateNeighbourTab(step: 1 | -1) {
 function changeLeftPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) {
 		reviewLeftPaneCollapsed = collapsed;
+		reviewLeftPaneCollapsedChanged = true;
 		void setReviewLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 		return;
 	}
 
 	leftPaneCollapsed = collapsed;
+	leftPaneCollapsedChanged = true;
 	void setLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
@@ -1549,11 +1576,13 @@ function changeRightPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) return;
 
 	rightPaneCollapsed = collapsed;
+	rightPaneCollapsedChanged = true;
 	void setRightPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
 function applyZoom(level: number) {
 	zoomLevel = level;
+	zoomLevelChanged = true;
 	void setZoomLevel(level).catch(() => {
 		showToast("Could not save the zoom level", "error");
 	});
@@ -1968,9 +1997,11 @@ $effect(() => {
 								onrightpanecollapsedchange={changeRightPaneCollapsed}
 								onleftpanewidthchange={(w) => {
 									leftPaneWidth = w;
+									leftPaneWidthChanged = true;
 								}}
 								onrightpanewidthchange={(w) => {
 									rightPaneWidth = w;
+									rightPaneWidthChanged = true;
 								}}
 								onleavereview={() => {
 									reviewPanelOpen = false;
