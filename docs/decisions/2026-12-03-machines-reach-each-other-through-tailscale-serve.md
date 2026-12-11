@@ -210,10 +210,15 @@ every machine, and whether Trunk answers is the one fact it lacks.
 the repositories that machine's own Trunk lists when its recent picker opens (Cmd+R on
 a Mac) (João, 2026-12-03), less the ones it opened on another machine. Those are app
 preferences on that machine, which the server refuses today, so this is one new server
-request that reads them. It is the one exception to "app commands stay", and it reads
-and never writes. A repository Trunk never opened on that machine, a worktree an agent
-made there for one, is reached by browsing that machine's folders, as the Open dialog
-browses this one's (João, 2026-12-03).
+request that reads them, `recent_repositories`. A repository Trunk never opened on that
+machine, a worktree an agent made there for one, is reached by browsing that machine's
+folders, as the Open dialog browses this one's (João, 2026-12-03). A second request,
+`folder_entries`, lists a folder's subfolders for that. Those two are the only exceptions
+to "app commands stay", and both read and never write. Neither acts on a repository, so
+both sit in the machine command set rather than the repository set:
+`recent_repositories` takes no repository at all (commit 59856add), and reaching
+`folder_entries` by a `tailnet://` name would mean naming a folder as a repository
+(commit 81ed1632).
 
 **Tabs say which machine.** A tab's title names the machine, "atlas on delta".
 Grouping and colouring tabs by machine is TRUNK-552's to decide.
