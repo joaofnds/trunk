@@ -1,6 +1,7 @@
 // What the recent picker lists of the user's other Macs (#272): how each one
 // stands, and the run of items the keys move through.
 
+import { isTrunkError } from "./invoke.js";
 import { folderName } from "./path.js";
 import { filterRecents } from "./recent-filter.js";
 import { relativeLabel } from "./relative-time.js";
@@ -404,6 +405,14 @@ export function folderItems(
 	];
 }
 
+/** A question to a Mac that failed with `error` before the Mac answered it. */
+export function failedWith(error: unknown): { kind: "failed"; why: string } {
+	return {
+		kind: "failed",
+		why: isTrunkError(error) ? error.message : String(error),
+	};
+}
+
 /** Why a Mac could not list `folder`, `null` when it did or has not answered. */
 export function folderFailure(folder: FolderThere | undefined): string | null {
 	switch (folder?.kind) {
@@ -433,6 +442,34 @@ export function wayBack(
 		return { kind: "machine" };
 
 	return { kind: "up", path: parentOf(folder.path) };
+}
+
+/** What the picker's search field and list are called in `view`, with
+ *  `shownFolder` the folder a folder view lists, as the picker shows it. */
+export function viewLabels(
+	view: View,
+	shownFolder: string,
+): { search: string; placeholder: string; list: string } {
+	switch (view.kind) {
+		case "folder":
+			return {
+				search: `Search folders on ${view.machine}`,
+				placeholder: "Filter, or type a path",
+				list: `Folders in ${shownFolder} on ${view.machine}`,
+			};
+		case "machine":
+			return {
+				search: `Search ${view.machine}`,
+				placeholder: `Search ${view.machine}`,
+				list: `Recent repositories on ${view.machine}`,
+			};
+		case "all":
+			return {
+				search: "Search recent repositories",
+				placeholder: "Search recent repositories",
+				list: "Recent repositories",
+			};
+	}
 }
 
 /** `path` as the picker shows it, with `~` for the Mac's `home`. */

@@ -157,10 +157,9 @@ export class AppDriver {
 	}
 
 	/** Adds a linked worktree of the seeded repository at `below` the other
-	 *  machines' home, where the Trunk there never opened it, and returns its
-	 *  path there. */
-	addWorktreeOnOtherMachines(below: string): string {
-		return this.host.addWorktreeOnOtherMachines(this.repo.path, below);
+	 *  machines' home, where the Trunk there never opened it. */
+	addWorktreeOnOtherMachines(below: string): void {
+		this.host.addWorktreeOnOtherMachines(this.repo.path, below);
 	}
 
 	/** Opens the recent picker the way the user does, with Cmd+R. */

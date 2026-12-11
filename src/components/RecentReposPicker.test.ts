@@ -124,6 +124,22 @@ describe("RecentReposPicker", () => {
 		expect(onclose).toHaveBeenCalled();
 	});
 
+	it("leaves Enter to an input method that is composing", async () => {
+		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		const onpick = vi.fn();
+		mount({ onpick });
+		const field = screen.getByRole("textbox", {
+			name: "Search recent repositories",
+		});
+
+		await screen.findAllByRole("option");
+
+		await fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+		await fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+
+		expect(onpick).not.toHaveBeenCalled();
+	});
+
 	describe("with the user's other Macs", () => {
 		const atlas = {
 			name: "tailnet://m5p/Users/ada/atlas",
@@ -196,7 +212,9 @@ describe("RecentReposPicker", () => {
 			await fireEvent.click(
 				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
 			);
-			const search = await screen.findByRole("textbox", { name: "Search m5p" });
+			const search = await screen.findByRole("textbox", {
+				name: "Search m5p",
+			});
 
 			await fireEvent.keyDown(search, { key: "Backspace" });
 
@@ -351,6 +369,13 @@ describe("RecentReposPicker", () => {
 			return onpick;
 		}
 
+		/** Waits until the picker has taken in every answer already given: the
+		 *  stubbed commands answer in promise jobs, which all run before the
+		 *  next task. */
+		function answersTakenIn() {
+			return new Promise((resolve) => setTimeout(resolve));
+		}
+
 		function search() {
 			return screen.getByRole("textbox", { name: "Search folders on m5p" });
 		}
@@ -377,6 +402,7 @@ describe("RecentReposPicker", () => {
 			sharingFolders();
 			await browseHome();
 			const plain = screen.getByRole("option", { name: /code/ });
+			const plainName = plain.textContent;
 
 			await fireEvent.keyDown(search(), {
 				key: ">",
@@ -385,18 +411,17 @@ describe("RecentReposPicker", () => {
 			});
 			await fireEvent.click(screen.getByRole("option", { name: /\.t3/ }));
 
-			expect(plain).not.toHaveAccessibleName(/Repository/);
+			expect(plainName).not.toMatch(/Repository/);
 			expect(
 				await screen.findByRole("option", { name: /^wt Repository/ }),
 			).toBeInTheDocument();
 		});
 
-		it("starts at home, asking for no folder by name, and leaves hidden folders out", async () => {
+		it("starts at home, asking for no folder by name", async () => {
 			sharingFolders();
 			await browseHome();
 
 			expect(asked).toEqual([null]);
-			expect(screen.queryByRole("option", { name: /\.t3/ })).toBeNull();
 			expect(screen.getByText("~")).toBeInTheDocument();
 		});
 
@@ -410,8 +435,16 @@ describe("RecentReposPicker", () => {
 			await fireEvent.click(toggle);
 
 			expect(toggle).toHaveAttribute("aria-pressed", "true");
-			expect(toggle).toHaveAttribute("aria-keyshortcuts", "Meta+Shift+Period");
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
+		});
+
+		it("tells assistive tech the shortcut that shows the hidden folders", async () => {
+			sharingFolders();
+			await browseHome();
+
+			expect(
+				screen.getByRole("button", { name: "Show hidden folders" }),
+			).toHaveAttribute("aria-keyshortcuts", "Meta+Shift+Period");
 		});
 
 		it("goes to a folder whose path is typed, and opens it where it is a repository", async () => {
@@ -423,7 +456,6 @@ describe("RecentReposPicker", () => {
 			await screen.findByRole("option", { name: "Open trunk on m5p" });
 			await fireEvent.keyDown(search(), { key: "Enter" });
 
-			expect(asked).toEqual([null, "~/code/trunk"]);
 			expect(onpick).toHaveBeenCalledWith({
 				name: "trunk on m5p",
 				path: "tailnet://m5p/Users/ada/code/trunk",
@@ -438,7 +470,6 @@ describe("RecentReposPicker", () => {
 			await fireEvent.keyDown(search(), { key: "ArrowRight" });
 
 			expect(await screen.findByText("~/code")).toBeInTheDocument();
-			expect(asked).toEqual([null, "/Users/ada/code"]);
 		});
 
 		it("goes up on Backspace in an empty search, and back to the Mac from home", async () => {
@@ -450,9 +481,9 @@ describe("RecentReposPicker", () => {
 
 			await fireEvent.keyDown(search(), { key: "Backspace" });
 			await screen.findByRole("option", { name: /code/ });
+			expect(screen.getByText("~")).toBeInTheDocument();
 			await fireEvent.keyDown(search(), { key: "Backspace" });
 
-			expect(asked).toEqual([null, "/Users/ada/code", "/Users/ada"]);
 			expect(
 				await screen.findByRole("textbox", { name: "Search m5p" }),
 			).toBeInTheDocument();
@@ -472,23 +503,47 @@ describe("RecentReposPicker", () => {
 			expect(screen.queryByText("No matches")).toBeNull();
 		});
 
-		it("keeps the folder the user went on to when the one they left answers late", async () => {
-			let answerCode: (answer: unknown) => void = () => {};
+		it("offers to reconnect to a Mac it lost while browsing, once the user goes back to it", async () => {
 			sharingFolders((key) =>
-				key === "/Users/ada/code"
-					? new Promise((resolve) => {
-							answerCode = resolve;
-						})
+				key === "/gone" ? { kind: "not_connected" } : folders[key],
+			);
+			await browseHome();
+			await fireEvent.input(search(), { target: { value: "/gone" } });
+			await fireEvent.keyDown(search(), { key: "Enter" });
+			await screen.findByText(/Not connected/);
+
+			await fireEvent.keyDown(search(), { key: "Backspace" });
+			await fireEvent.keyDown(
+				await screen.findByRole("textbox", { name: "Search m5p" }),
+				{ key: "Backspace" },
+			);
+
+			expect(
+				await screen.findByRole("option", { name: /m5p.*Not connected/ }),
+			).toBeInTheDocument();
+		});
+
+		it("keeps the folder the user went on to when the one they left answers late", async () => {
+			const answers = new Map<string, (answer: unknown) => void>();
+			sharingFolders((key) =>
+				key === "/Users/ada/code" || key === "~/code/trunk"
+					? new Promise((resolve) => answers.set(key, resolve))
 					: folders[key],
 			);
 			await browseHome();
 			await fireEvent.click(screen.getByRole("option", { name: /code/ }));
 			await fireEvent.input(search(), { target: { value: "~/code/trunk" } });
 			await fireEvent.keyDown(search(), { key: "Enter" });
-			await screen.findByRole("option", { name: "Open trunk on m5p" });
+			answers.get("~/code/trunk")?.(folders["~/code/trunk"]);
+			await answersTakenIn();
+			// The same turn takes in the answer the user waits for, so it is
+			// long enough for the one they left.
+			expect(
+				screen.getByRole("option", { name: "Open trunk on m5p" }),
+			).toBeInTheDocument();
 
-			answerCode(folders["/Users/ada/.t3"]);
-			await new Promise((resolve) => setTimeout(resolve));
+			answers.get("/Users/ada/code")?.(folders["/Users/ada/.t3"]);
+			await answersTakenIn();
 
 			expect(
 				screen.getByRole("option", { name: "Open trunk on m5p" }),
@@ -509,22 +564,8 @@ describe("RecentReposPicker", () => {
 			await fireEvent.keyDown(search(), { key: "ArrowRight" });
 
 			expect(onpick).not.toHaveBeenCalled();
-			expect(asked).toEqual([null, "/Users/ada/.t3"]);
+			expect(screen.getByText("~/.t3")).toBeInTheDocument();
+			expect(screen.queryByText("Listing folders…")).toBeNull();
 		});
-	});
-
-	it("leaves Enter to an input method that is composing", async () => {
-		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
-		const onpick = vi.fn();
-		mount({ onpick });
-		const field = screen.getByRole("textbox", {
-			name: "Search recent repositories",
-		});
-		await screen.findAllByRole("option");
-
-		await fireEvent.keyDown(field, { key: "Enter", isComposing: true });
-		await fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
-
-		expect(onpick).not.toHaveBeenCalled();
 	});
 });

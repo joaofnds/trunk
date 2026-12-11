@@ -1,7 +1,7 @@
 /**
  * Pure key/index logic for the recent-repos picker.
  *
- * Extracted so the keyboard contract (which Backspace closes, which keys
+ * Extracted so the keyboard contract (when Backspace goes back, which keys
  * preventDefault, what the arrow keys do at list edges) is unit-testable
  * without rendering the component.
  */
@@ -11,6 +11,8 @@ export type PickerAction =
 	| { kind: "highlight-up" }
 	| { kind: "pick" }
 	| { kind: "close" }
+	/** Back from the view on show: out of a folder, a Mac, or the picker. */
+	| { kind: "back" }
 	/** Go into the highlighted folder. */
 	| { kind: "into" }
 	/** Show the hidden folders, or hide them again. */
@@ -21,9 +23,9 @@ export interface PickerKeyContext {
 	key: string;
 	queryEmpty: boolean;
 	/** Whether an input method is composing the text the key belongs to. */
-	composing?: boolean;
-	command?: boolean;
-	shift?: boolean;
+	composing: boolean;
+	command: boolean;
+	shift: boolean;
 }
 
 const IGNORE: PickerKeyResult = {
@@ -51,11 +53,11 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 		case "Escape":
 			return { action: { kind: "close" }, preventDefault: true };
 		case "Backspace":
-			// Close only when there's nothing to delete; otherwise let the
+			// Back only when there's nothing to delete; otherwise let the
 			// browser keep removing characters.
 			return ctx.queryEmpty
-				? { action: { kind: "close" }, preventDefault: false }
-				: { action: { kind: "ignore" }, preventDefault: false };
+				? { action: { kind: "back" }, preventDefault: false }
+				: IGNORE;
 		case "ArrowRight":
 			return ctx.queryEmpty
 				? { action: { kind: "into" }, preventDefault: false }

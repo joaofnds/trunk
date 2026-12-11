@@ -279,16 +279,14 @@ export class HostClient {
 
 	/** Adds a linked worktree of the repository at `path` at `below` the other
 	 *  machines' home, on a new branch named for its folder, as an agent there
-	 *  makes one where the Trunk there never opened it, and returns its path
-	 *  there. */
-	addWorktreeOnOtherMachines(path: string, below: string): string {
+	 *  makes one where the Trunk there never opened it. */
+	addWorktreeOnOtherMachines(path: string, below: string): void {
 		const there = join(String(otherMachineEnvironment(this.home).HOME), below);
 		execFileSync(
 			"git",
 			["-C", path, "worktree", "add", "-q", "-b", basename(there), there],
 			{ env: hostEnvironment(this.home) },
 		);
-		return there;
 	}
 
 	/**

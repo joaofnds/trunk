@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	type EntryThere,
 	type FolderThere,
+	failedWith,
 	folderFailure,
 	folderItems,
 	type Mac,
@@ -10,6 +11,7 @@ import {
 	type Recent,
 	shownPath,
 	standingOf,
+	viewLabels,
 	wayBack,
 } from "./machines-picker.js";
 
@@ -328,13 +330,13 @@ describe("a Mac's folders", () => {
 	});
 
 	it.each([
-		[[entry("/x/.a", { hidden: true })], "1 hidden folder. ⌘⇧. shows it"],
+		["1 hidden folder. ⌘⇧. shows it", [entry("/x/.a", { hidden: true })]],
 		[
-			[entry("/x/.a", { hidden: true }), entry("/x/.b", { hidden: true })],
 			"2 hidden folders. ⌘⇧. shows them",
+			[entry("/x/.a", { hidden: true }), entry("/x/.b", { hidden: true })],
 		],
-		[[], "No folders here"],
-	])("says why an empty search lists no subfolder", (entries, text) => {
+		["No folders here", []],
+	])("says %j where an empty search lists no subfolder", (text, entries) => {
 		const folder: FolderThere = { ...code, path: "/x", entries };
 
 		expect(folderItems("", folder, false)).toContainEqual({
@@ -350,23 +352,33 @@ describe("a Mac's folders", () => {
 		});
 	});
 
-	it.each<[FolderThere, string]>([
-		[{ kind: "failed", why: "/opt/x does not exist" }, "/opt/x does not exist"],
+	it.each<[string, FolderThere]>([
+		["/opt/x does not exist", { kind: "failed", why: "/opt/x does not exist" }],
 		[
-			{ kind: "unreached", reason: "no_answer", why: "timed out" },
 			"Did not answer. It may be asleep, or a firewall drops the connection",
+			{ kind: "unreached", reason: "no_answer", why: "timed out" },
 		],
 		[
-			{ kind: "unreached", reason: "other", why: "the connection reset" },
 			"Can't reach. The connection reset",
+			{ kind: "unreached", reason: "other", why: "the connection reset" },
 		],
 		[
-			{ kind: "not_connected" },
 			"Not connected. Go back and choose the Mac to reconnect",
+			{ kind: "not_connected" },
 		],
-		[{ kind: "unavailable" }, "Can't reach. Tailscale is not installed here"],
-	])("says why it could not list a folder", (folder, text) => {
+		["Can't reach. Tailscale is not installed here", { kind: "unavailable" }],
+	])("says %j where it could not list a folder", (text, folder) => {
 		expect(folderFailure(folder)).toBe(text);
+	});
+
+	it("says what failed in the words of the error a question to a Mac failed with", () => {
+		expect([
+			failedWith({ code: "machine_unreachable", message: "No route" }),
+			failedWith("it broke"),
+		]).toEqual([
+			{ kind: "failed", why: "No route" },
+			{ kind: "failed", why: "it broke" },
+		]);
 	});
 
 	it("says nothing went wrong with a listed folder or one still being listed", () => {
@@ -425,4 +437,32 @@ describe("a Mac's folders", () => {
 	])("shows %j as %j under the home /Users/ada", (path, shown) => {
 		expect(shownPath(path, "/Users/ada")).toBe(shown);
 	});
+});
+
+describe("what the picker calls its search field and list", () => {
+	it.each([
+		[
+			{ kind: "all" },
+			"Search recent repositories",
+			"Search recent repositories",
+			"Recent repositories",
+		],
+		[
+			{ kind: "machine", machine: "m5p" },
+			"Search m5p",
+			"Search m5p",
+			"Recent repositories on m5p",
+		],
+		[
+			{ kind: "folder", machine: "m5p", asked: null },
+			"Search folders on m5p",
+			"Filter, or type a path",
+			"Folders in ~/code on m5p",
+		],
+	] as const)(
+		"names the search field and list for %j",
+		(view, search, placeholder, list) => {
+			expect(viewLabels(view, "~/code")).toEqual({ search, placeholder, list });
+		},
+	);
 });

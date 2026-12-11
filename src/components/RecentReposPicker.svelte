@@ -8,9 +8,10 @@ import FolderIcon from "@lucide/svelte/icons/folder";
 import FolderGit from "@lucide/svelte/icons/folder-git-2";
 import FolderInput from "@lucide/svelte/icons/folder-input";
 import { tick } from "svelte";
-import { isTrunkError, safeInvoke } from "../lib/invoke.js";
+import { safeInvoke } from "../lib/invoke.js";
 import {
 	type FolderThere,
+	failedWith,
 	folderFailure,
 	folderItems,
 	type Item,
@@ -21,6 +22,7 @@ import {
 	shownPath,
 	standingOf,
 	type View,
+	viewLabels,
 	wayBack,
 } from "../lib/machines-picker.js";
 import { currentMinute } from "../lib/now.svelte.js";
@@ -84,6 +86,7 @@ const shownFolder = $derived(
 			)
 		: "",
 );
+const labels = $derived(viewLabels(view, shownFolder));
 
 function isChoice(item: Item): boolean {
 	return item.kind !== "section" && item.kind !== "notice";
@@ -126,12 +129,7 @@ async function listMacs(thisOpening: number) {
 async function ask(machine: string, thisOpening: number) {
 	const answer = await safeInvoke<Recent>("machine_recent_repositories", {
 		machine,
-	}).catch(
-		(error: unknown): Recent => ({
-			kind: "failed",
-			why: isTrunkError(error) ? error.message : String(error),
-		}),
-	);
+	}).catch(failedWith);
 	if (thisOpening !== opening) return;
 
 	asked[machine] = answer;
@@ -165,15 +163,12 @@ async function browse(machine: string, named: string | null) {
 	const answer = await safeInvoke<FolderThere>("machine_folder", {
 		machine,
 		folder: named,
-	}).catch(
-		(error: unknown): FolderThere => ({
-			kind: "failed",
-			why: isTrunkError(error) ? error.message : String(error),
-		}),
-	);
+	}).catch(failedWith);
 	if (thisView !== viewing) return;
 
 	folder = answer;
+	// The Mac's row offers to reconnect once the user goes back to it.
+	if (answer.kind === "not_connected") asked[machine] = answer;
 	if (named === null && answer.kind === "listed") homes[machine] = answer.path;
 }
 
@@ -186,7 +181,6 @@ function back(machine: string) {
 }
 
 function choose(item: Item) {
-	const machine = view.kind === "folder" ? view.machine : "";
 	switch (item.kind) {
 		case "local":
 			onpick(item.repo);
@@ -208,7 +202,7 @@ function choose(item: Item) {
 			return;
 		case "up":
 		case "go":
-			browse(machine, item.path);
+			if (view.kind === "folder") browse(view.machine, item.path);
 			return;
 		case "entry":
 			if (item.entry.repository)
@@ -216,7 +210,7 @@ function choose(item: Item) {
 					name: repositoryName(item.entry.name),
 					path: item.entry.name,
 				});
-			else browse(machine, item.entry.path);
+			else if (view.kind === "folder") browse(view.machine, item.entry.path);
 			return;
 	}
 }
@@ -279,8 +273,10 @@ function handleKeydown(e: KeyboardEvent) {
 			return;
 		}
 		case "close":
-			if (e.key !== "Backspace") onclose();
-			else if (view.kind === "folder") back(view.machine);
+			onclose();
+			return;
+		case "back":
+			if (view.kind === "folder") back(view.machine);
 			else if (view.kind === "machine") go({ kind: "all" });
 			else onclose();
 			return;
@@ -335,16 +331,8 @@ function handleKeydown(e: KeyboardEvent) {
 					bind:ref={inputEl}
 					bind:value={query}
 					onkeydown={handleKeydown}
-					aria-label={view.kind === "folder"
-						? `Search folders on ${view.machine}`
-						: view.kind === "machine"
-							? `Search ${view.machine}`
-							: "Search recent repositories"}
-					placeholder={view.kind === "folder"
-						? "Filter, or type a path"
-						: view.kind === "machine"
-							? `Search ${view.machine}`
-							: "Search recent repositories"}
+					aria-label={labels.search}
+					placeholder={labels.placeholder}
 				/>
 			</div>
 			{#if view.kind === "folder"}
@@ -394,11 +382,7 @@ function handleKeydown(e: KeyboardEvent) {
 				<div
 					bind:this={listEl}
 					role="listbox"
-					aria-label={view.kind === "folder"
-						? `Folders in ${shownFolder} on ${view.machine}`
-						: view.kind === "machine"
-							? `Recent repositories on ${view.machine}`
-							: "Recent repositories"}
+					aria-label={labels.list}
 					class="flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
 				>
 					{#each items as item, idx (idx)}
