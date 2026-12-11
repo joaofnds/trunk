@@ -178,7 +178,7 @@ fn flagged_hidden(metadata: &std::fs::Metadata) -> bool {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn flagged_hidden(_metadata: &std::fs::Metadata) -> bool {
+const fn flagged_hidden(_metadata: &std::fs::Metadata) -> bool {
     false
 }
 
