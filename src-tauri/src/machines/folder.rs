@@ -79,7 +79,7 @@ impl Folder {
             Some((answered, name))
         }) else {
             return Self::Failed {
-                why: "it answered with something Trunk does not understand".into(),
+                why: super::recent::NOT_UNDERSTOOD.into(),
             };
         };
 

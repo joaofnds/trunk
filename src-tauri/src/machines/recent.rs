@@ -43,7 +43,7 @@ impl Recent {
             Ok(Value::Array(listed)) => listed,
             Ok(_) => {
                 return Self::Failed {
-                    why: "it answered with something Trunk does not understand".into(),
+                    why: NOT_UNDERSTOOD.into(),
                 };
             }
             Err(rejected) => {
@@ -88,6 +88,9 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
         path: path.into(),
     })
 }
+
+/// Why an answer the window could not read failed.
+pub(super) const NOT_UNDERSTOOD: &str = "it answered with something Trunk does not understand";
 
 /// What a machine said when it rejected a question.
 pub(super) fn said(rejected: &Value) -> String {

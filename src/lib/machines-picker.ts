@@ -158,6 +158,13 @@ const UNREACHED: Record<
 	other: { label: "Can't reach", tone: "fault" },
 };
 
+/** What the picker says of a Mac, or of one of its folders, while this Mac
+ *  has no Tailscale to reach it through. */
+const NO_TAILSCALE = {
+	label: "Can't reach",
+	advice: "Tailscale is not installed here",
+};
+
 /** `words` as the start of a line. */
 function sentence(words: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
@@ -202,12 +209,7 @@ export function standingOf(
 				reconnects: true,
 			};
 		case "unavailable":
-			return {
-				label: "Can't reach",
-				tone: "fault",
-				advice: "Tailscale is not installed here",
-				sharing: false,
-			};
+			return { ...NO_TAILSCALE, tone: "fault", sharing: false };
 		case "unreached": {
 			const { label, tone, advice } = UNREACHED[recent.reason];
 			return {
@@ -413,7 +415,7 @@ export function folderFailure(folder: FolderThere | undefined): string | null {
 		case "not_connected":
 			return "Not connected. Go back and choose the Mac to reconnect";
 		case "unavailable":
-			return "Can't reach. Tailscale is not installed here";
+			return `${NO_TAILSCALE.label}. ${NO_TAILSCALE.advice}`;
 		case "unreached": {
 			const { label, advice } = UNREACHED[folder.reason];
 			return `${label}. ${advice ?? sentence(folder.why)}`;
