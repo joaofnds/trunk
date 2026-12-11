@@ -26,6 +26,7 @@ import {
 	setRebaseColumnWidths,
 } from "../lib/store.js";
 import { measureTextWidth } from "../lib/text-measure.js";
+import { showToast } from "../lib/toast.svelte.js";
 import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Chip from "../lib/ui/Chip.svelte";
@@ -282,6 +283,12 @@ function resizeColumn(column: keyof RebaseColumnWidths, width: number) {
 	columnWidths = { ...columnWidths, [column]: clamped };
 }
 
+// The widths and the shown columns save to separate preferences, and a failure
+// of either is the same loss to the user, so both say it the same way.
+function reportColumnsUnsaved() {
+	showToast("Could not save the rebase editor's columns", "error");
+}
+
 function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
 	e.preventDefault();
 	const startX = e.clientX;
@@ -292,7 +299,7 @@ function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
 	}
 
 	function onMouseUp() {
-		setRebaseColumnWidths(columnWidths);
+		void setRebaseColumnWidths(columnWidths).catch(reportColumnsUnsaved);
 		window.removeEventListener("mousemove", onMouseMove);
 		window.removeEventListener("mouseup", onMouseUp);
 	}
@@ -305,7 +312,8 @@ function stepColumn(column: keyof RebaseColumnWidths, delta: number) {
 	const before = columnWidths[column];
 	resizeColumn(column, before - delta);
 
-	if (columnWidths[column] !== before) setRebaseColumnWidths(columnWidths);
+	if (columnWidths[column] !== before)
+		void setRebaseColumnWidths(columnWidths).catch(reportColumnsUnsaved);
 }
 
 // --- Header context menu ---
@@ -334,7 +342,9 @@ async function showHeaderContextMenu(e: MouseEvent) {
 						...columnVisibility,
 						[col.key]: !columnVisibility[col.key],
 					};
-					setRebaseColumnVisibility(columnVisibility);
+					void setRebaseColumnVisibility(columnVisibility).catch(
+						reportColumnsUnsaved,
+					);
 				},
 			}),
 		),

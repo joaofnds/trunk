@@ -1965,6 +1965,7 @@ describe("CommitGraph", () => {
 				commits = TEST_COMMITS,
 				repoPath = "/test/repo",
 				widthsRead = Promise.resolve(),
+				widthsSaved = true,
 			} = {},
 		) {
 			installReads({
@@ -1976,6 +1977,8 @@ describe("CommitGraph", () => {
 					if (cmd === "prefs_get")
 						return Promise.resolve(prefs.get(key) ?? null);
 					if (cmd === "prefs_set") {
+						if (!widthsSaved && key.startsWith("column_user_widths:"))
+							return Promise.reject(new Error("disk full"));
 						prefs.set(key, args?.value);
 						return Promise.resolve(undefined);
 					}
@@ -2484,6 +2487,26 @@ describe("CommitGraph", () => {
 			expect(prefs.get("column_user_widths:/test/repo")).toEqual({
 				author: before + 8,
 			});
+		});
+
+		it("keeps the width a key set and reports a save it could not make", async () => {
+			const { container } = mountWithPrefs(new Map(), { widthsSaved: false });
+			await flush();
+			const before = Number.parseFloat(
+				renderedWidth(headerCell(container, "author")),
+			);
+
+			await fireEvent.keyDown(resizeHandle(container, "author"), {
+				key: "ArrowLeft",
+			});
+			await flush();
+
+			expect(errorsShown()).toEqual([
+				"Could not save the graph's column widths",
+			]);
+			expect(renderedWidth(headerCell(container, "author"))).toBe(
+				`${before + 8}px`,
+			);
 		});
 
 		it("names each handle for the column it resizes and states its width and floor", async () => {

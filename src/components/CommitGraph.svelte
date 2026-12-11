@@ -835,7 +835,9 @@ function storeUserWidths() {
 		for (const column of userSizedColumns)
 			widths[column] = columnWidths[column];
 
-		saveUserWidths(repoPath, widths);
+		void saveUserWidths(repoPath, widths).catch(() => {
+			showToast("Could not save the graph's column widths", "error");
+		});
 	});
 }
 

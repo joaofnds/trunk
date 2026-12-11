@@ -131,6 +131,7 @@ describe("RebaseEditor", () => {
 	beforeEach(() => {
 		mockInvoke.mockReset();
 		mockInvoke.mockResolvedValue(undefined);
+		_resetToasts();
 		scrolled.length = 0;
 		menusShown.length = 0;
 		Element.prototype.scrollIntoView = function scrollIntoView() {
@@ -338,6 +339,72 @@ describe("RebaseEditor", () => {
 
 		expect(whileHeld).toEqual([]);
 		expect(widthsStored()).toEqual([{ sha: 80, author: 140, date: 100 }]);
+	});
+
+	function rejectSaving(rejectedKey: string) {
+		mockInvoke.mockImplementation(async (command, args) => {
+			if (
+				command === "prefs_set" &&
+				(args as { key: string }).key === rejectedKey
+			)
+				throw new Error("disk full");
+			return undefined;
+		});
+	}
+
+	function errorsShown(): string[] {
+		return toasts.items
+			.filter(({ kind }) => kind === "error")
+			.map(({ message }) => message);
+	}
+
+	it("keeps the widths a key leaves and reports a save it could not make", async () => {
+		rejectSaving("rebase_column_widths");
+		const handle = await renderColumns();
+
+		await press(handle("Author"), "ArrowRight", 1);
+		await settled();
+
+		expect(errorsShown()).toEqual([
+			"Could not save the rebase editor's columns",
+		]);
+		expect(handle("Author")).toHaveAttribute("aria-valuenow", "112");
+	});
+
+	it("keeps the widths a drag leaves and reports a save it could not make", async () => {
+		rejectSaving("rebase_column_widths");
+		const handle = await renderColumns();
+
+		await fireEvent.mouseDown(handle("Author"), { clientX: 500 });
+		await fireEvent.mouseMove(window, { clientX: 480 });
+		await fireEvent.mouseUp(window);
+		await settled();
+
+		expect(errorsShown()).toEqual([
+			"Could not save the rebase editor's columns",
+		]);
+		expect(handle("Author")).toHaveAttribute("aria-valuenow", "140");
+	});
+
+	it("hides a column picked in the header menu and reports a save it could not make", async () => {
+		rejectSaving("rebase_column_visibility");
+		await renderColumns();
+		vi.mocked(CheckMenuItem.new).mockClear();
+		await fireEvent.contextMenu(screen.getByText("Author"));
+		await waitFor(() => expect(menusShown).toEqual([true]));
+		const sha = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.find(([options]) => options.text === "SHA");
+
+		sha?.[0].action?.("SHA");
+		await settled();
+
+		expect(errorsShown()).toEqual([
+			"Could not save the rebase editor's columns",
+		]);
+		expect(
+			screen.queryByRole("slider", { name: "Resize SHA column" }),
+		).toBeNull();
 	});
 
 	it("stores the widths a key leaves, as the release of a drag does", async () => {
