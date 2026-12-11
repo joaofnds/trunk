@@ -1,7 +1,7 @@
 //! What a server answers about the machine it runs on, asked by a window on another
 //! machine before it opens any repository there.
 
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -114,9 +114,11 @@ const ASKED_ABOUT: [&str; 4] = [
 ];
 
 /// The folder `asked`, home when none is asked, with its subfolders. `asked` is a
-/// full path, or one that starts with `~`, read from `home`.
+/// full path, or one that starts with `~`, read from `home`. The folder is answered
+/// by the one path the file system gives it, however it was spelled, so the folders
+/// macOS asks about are known by that path too.
 fn folder_in(asked: Option<&str>, home: &Path) -> Result<Folder, String> {
-    let folder = match asked {
+    let spelled = match asked {
         None | Some("~") => home.to_path_buf(),
         Some(asked) => match asked.strip_prefix("~/") {
             Some(in_home) => home.join(in_home),
@@ -124,32 +126,40 @@ fn folder_in(asked: Option<&str>, home: &Path) -> Result<Folder, String> {
             None => return Err(format!("{asked} is not a folder's full path")),
         },
     };
-    let shown = folder.to_string_lossy().into_owned();
-    let read = std::fs::read_dir(&folder).map_err(|failed| unreadable(&shown, &failed))?;
+    let unread = |failed: std::io::Error| unreadable(&spelled.to_string_lossy(), &failed);
+    let folder = spelled.canonicalize().map_err(unread)?;
+    let read = std::fs::read_dir(&folder).map_err(unread)?;
 
+    let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
     let asked_about: Vec<_> = ASKED_ABOUT.iter().map(|name| home.join(name)).collect();
     let entries = read
         .filter_map(Result::ok)
-        .filter_map(|found| entry(&found, &asked_about))
+        .filter_map(|found| entry(&found, &folder, &asked_about))
         .collect();
 
     Ok(Folder {
         repository: holds_git(&folder),
-        path: shown,
+        path: folder.to_string_lossy().into_owned(),
         entries,
     })
 }
 
-/// `found` as an entry of the folder being browsed, `None` when it is no folder. A
-/// link to a folder is listed, but not looked into, since it may lead into a folder
-/// macOS asks about.
-fn entry(found: &std::fs::DirEntry, asked_about: &[std::path::PathBuf]) -> Option<Entry> {
+/// `found` in `folder` as an entry of the folder being browsed, `None` when it is no
+/// folder. A link is never looked into. One that leads into a folder macOS asks
+/// about is listed as it stands, with its own times, and not followed until the
+/// user goes into it.
+fn entry(found: &std::fs::DirEntry, folder: &Path, asked_about: &[PathBuf]) -> Option<Entry> {
     let path = found.path();
     let linked = found.file_type().ok()?.is_symlink();
-    let metadata = std::fs::metadata(&path).ok()?;
-    if !metadata.is_dir() {
-        return None;
-    }
+    let metadata = if linked && leads_into(&path, folder, asked_about) {
+        std::fs::symlink_metadata(&path).ok()?
+    } else {
+        let metadata = std::fs::metadata(&path).ok()?;
+        if !metadata.is_dir() {
+            return None;
+        }
+        metadata
+    };
     let name = found.file_name().to_string_lossy().into_owned();
 
     Some(Entry {
@@ -164,6 +174,37 @@ fn entry(found: &std::fs::DirEntry, asked_about: &[std::path::PathBuf]) -> Optio
     })
 }
 
+/// Whether the link at `link`, in `folder`, leads into one of `asked_about`, told
+/// from what the link says alone, since following it would look inside. Letter case
+/// is ignored, as the Mac's file system ignores it.
+fn leads_into(link: &Path, folder: &Path, asked_about: &[PathBuf]) -> bool {
+    let Ok(target) = std::fs::read_link(link) else {
+        return false;
+    };
+    let mut led: Vec<String> = Vec::new();
+    for part in folder.join(target).components() {
+        match part {
+            Component::RootDir | Component::Prefix(_) => led.clear(),
+            Component::CurDir => {}
+            Component::ParentDir => {
+                led.pop();
+            }
+            Component::Normal(name) => led.push(name.to_string_lossy().to_lowercase()),
+        }
+    }
+
+    asked_about.iter().any(|asked| {
+        let asked: Vec<String> = asked
+            .components()
+            .filter_map(|part| match part {
+                Component::Normal(name) => Some(name.to_string_lossy().to_lowercase()),
+                _ => None,
+            })
+            .collect();
+        led.starts_with(&asked)
+    })
+}
+
 fn holds_git(folder: &Path) -> bool {
     std::fs::symlink_metadata(folder.join(".git")).is_ok()
 }
@@ -172,9 +213,7 @@ fn holds_git(folder: &Path) -> bool {
 fn flagged_hidden(metadata: &std::fs::Metadata) -> bool {
     use std::os::macos::fs::MetadataExt;
 
-    /// `UF_HIDDEN` in `sys/stat.h`, the flag Finder hides a folder by.
-    const HIDDEN: u32 = 0x8000;
-    metadata.st_flags() & HIDDEN != 0
+    metadata.st_flags() & libc::UF_HIDDEN != 0
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -269,16 +308,22 @@ mod tests {
 
         use super::super::{Entry, Folder, folder_in};
 
-        /// A home folder to list in, made fresh for one test.
-        struct Home(tempfile::TempDir);
+        /// A home folder to list in, made fresh for one test, held by the path the
+        /// file system gives it, as a listing answers it.
+        struct Home {
+            _made: tempfile::TempDir,
+            path: PathBuf,
+        }
 
         impl Home {
             fn new() -> Self {
-                Self(tempfile::tempdir().unwrap())
+                let made = tempfile::tempdir().unwrap();
+                let path = made.path().canonicalize().unwrap();
+                Self { _made: made, path }
             }
 
             fn path(&self) -> &Path {
-                self.0.path()
+                &self.path
             }
 
             /// The absolute path of `relative` in this home.
@@ -447,17 +492,72 @@ mod tests {
             );
         }
 
+        #[test]
+        fn leaves_unmarked_the_folders_macos_asks_about_however_home_is_spelled() {
+            let home = Home::new();
+            home.repository("Documents", Git::Folder, 2);
+            home.folder("code", 1);
+
+            let listed = home
+                .list(Some(&format!("{}/code/..", home.at(""))))
+                .unwrap();
+
+            assert_eq!(entries(listed), [entry("Documents", 2), entry("code", 1)]);
+        }
+
+        #[cfg(target_os = "macos")]
+        #[test]
+        fn leaves_unmarked_the_folders_macos_asks_about_when_home_is_spelled_in_capitals() {
+            let home = Home::new();
+            home.repository("Documents", Git::Folder, 2);
+
+            let listed = home.list(Some(&home.at("").to_uppercase())).unwrap();
+
+            assert_eq!(
+                (listed.path.clone(), entries(listed)),
+                (
+                    home.path().to_string_lossy().into_owned(),
+                    vec![entry("Documents", 2)]
+                )
+            );
+        }
+
         #[cfg(unix)]
         #[test]
-        fn lists_a_link_to_a_folder_without_looking_into_it() {
+        fn lists_a_link_into_a_folder_macos_asks_about_as_it_stands_without_following_it() {
             let home = Home::new();
             home.repository("Documents/atlas", Git::Folder, 1);
-            std::os::unix::fs::symlink(home.at("Documents/atlas"), home.at("atlas")).unwrap();
+            std::os::unix::fs::symlink("Documents/../Documents/atlas", home.at("atlas")).unwrap();
+            let linked = link_changed(&home.at("atlas"));
+
+            let listed = home.list(Some(&home.at(""))).unwrap();
+
+            let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
+            assert_eq!(atlas, Some(entry("atlas", linked)));
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn lists_a_link_to_a_folder_elsewhere_as_that_folder_without_looking_into_it() {
+            let home = Home::new();
+            home.repository("code/atlas", Git::Folder, 1);
+            std::os::unix::fs::symlink(home.at("code/atlas"), home.at("atlas")).unwrap();
 
             let listed = home.list(Some(&home.at(""))).unwrap();
 
             let atlas = entries(listed).into_iter().find(|e| e.name == "atlas");
             assert_eq!(atlas, Some(entry("atlas", 1)));
+        }
+
+        /// When the link at `path` itself last changed, not what it leads to.
+        fn link_changed(path: &str) -> u64 {
+            std::fs::symlink_metadata(path)
+                .unwrap()
+                .modified()
+                .unwrap()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_secs()
         }
 
         #[test]
@@ -471,6 +571,19 @@ mod tests {
                 (listed.path, listed.repository),
                 (home.at("code/trunk"), true)
             );
+        }
+
+        #[test]
+        fn is_home_when_asked_for_by_a_tilde_with_or_without_its_slash() {
+            let home = Home::new();
+            let home_path = home.path().to_string_lossy().into_owned();
+
+            let paths = (
+                home.list(Some("~")).unwrap().path,
+                home.list(Some("~/")).unwrap().path,
+            );
+
+            assert_eq!(paths, (home_path.clone(), home_path));
         }
 
         #[test]
@@ -519,6 +632,27 @@ mod tests {
             let listed = home.list(Some(&gone));
 
             assert_eq!(listed.err(), Some(format!("{gone} does not exist")));
+        }
+
+        #[test]
+        fn that_is_a_file_says_it_is_no_folder() {
+            let home = Home::new();
+            home.file("notes.txt");
+            let notes = home.at("notes.txt");
+
+            let listed = home.list(Some(&notes));
+
+            assert_eq!(listed.err(), Some(format!("{notes} is not a folder")));
+        }
+
+        #[test]
+        fn that_trunk_may_not_read_says_macos_may_ask_first() {
+            let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+
+            assert_eq!(
+                super::super::unreadable("/Users/ada/Documents", &denied),
+                "/Users/ada/Documents can't be read by Trunk there. macOS may ask on that Mac first"
+            );
         }
     }
 }
