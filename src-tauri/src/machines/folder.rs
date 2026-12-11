@@ -325,6 +325,18 @@ mod tests {
     }
 
     #[test]
+    fn a_question_rejected_in_plain_words_says_those_words() {
+        let rejected = Value::String("/Users/ada/gone does not exist".into());
+
+        assert_eq!(
+            Folder::answered("m5p", Err(rejected)),
+            Folder::Failed {
+                why: "/Users/ada/gone does not exist".into()
+            }
+        );
+    }
+
+    #[test]
     fn a_machine_that_was_not_asked_says_why() {
         let unreached = Refused::Unreached {
             reason: Unreached::NotSharing,
