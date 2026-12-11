@@ -1145,6 +1145,28 @@ impl Listening {
         std::net::TcpStream::connect(&self.address).unwrap()
     }
 
+    /// Tell a listener whose deadlines are told to look whether its Trunk was
+    /// updated, and return once it has, so whatever the look said is in `said`
+    /// before anything the test does next reaches it.
+    pub fn looks(&mut self) {
+        let looked = self.looked() + 1;
+        self.passes("update");
+        while self.looked() < looked {
+            let line = self
+                .lines
+                .recv_timeout(DEADLINE)
+                .expect("the listener says more");
+            self.said.push(line);
+        }
+    }
+
+    fn looked(&self) -> usize {
+        self.said
+            .iter()
+            .filter(|line| *line == "passed update")
+            .count()
+    }
+
     /// Returns once the listener has said a line that starts with `start`.
     pub fn says(&mut self, start: &str) {
         while !self.said.iter().any(|line| line.starts_with(start)) {

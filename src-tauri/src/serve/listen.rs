@@ -136,6 +136,14 @@ mod told {
 
     use super::Deadline;
 
+    /// Each deadline a test tells, by the name it writes.
+    const NAMED: [(&str, Deadline); 4] = [
+        ("head", Deadline::Head),
+        ("tailscale", Deadline::Tailscale),
+        ("sessions", Deadline::Sessions),
+        ("update", Deadline::Update),
+    ];
+
     /// The deadlines a test has said passed and no wait has taken yet, by name.
     pub struct Told {
         head: Semaphore,
@@ -157,12 +165,9 @@ mod told {
             std::thread::spawn(move || {
                 for line in std::io::BufReader::new(input).lines() {
                     let Ok(line) = line else { return };
-                    let deadline = match line.trim() {
-                        "head" => Deadline::Head,
-                        "tailscale" => Deadline::Tailscale,
-                        "sessions" => Deadline::Sessions,
-                        "update" => Deadline::Update,
-                        _ => continue,
+                    let Some(&(_, deadline)) = NAMED.iter().find(|(name, _)| *name == line.trim())
+                    else {
+                        continue;
                     };
                     if let Some(passing) = telling.of(deadline) {
                         passing.add_permits(1);
@@ -173,6 +178,8 @@ mod told {
             told
         }
 
+        /// Returns once a test has told `deadline` passed, and says so, so the test
+        /// can tell a wait it told has taken the name it wrote.
         pub async fn passed(&self, deadline: Deadline) {
             let Some(passing) = self.of(deadline) else {
                 return std::future::pending().await;
@@ -180,6 +187,9 @@ mod told {
 
             if let Ok(permit) = passing.acquire().await {
                 permit.forget();
+            }
+            if let Some((name, _)) = NAMED.iter().find(|(_, named)| *named == deadline) {
+                super::say(&format!("passed {name}"));
             }
         }
 
@@ -363,6 +373,10 @@ async fn listen(
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
     let (ends, mut ended_by) = tokio::sync::mpsc::unbounded_channel();
     let mut update_waits = false;
+    // Made once per look rather than on every turn of the loop, so connections that
+    // keep arriving do not put the look off.
+    let look = admission.deadlines.passed(Deadline::Update);
+    tokio::pin!(look);
 
     let ended = loop {
         tokio::select! {
@@ -376,13 +390,14 @@ async fn listen(
                 tokio::spawn(admit(connection, admission.clone(), checking, ends.clone(), sessions.clone(), place));
             }
             Some(ended) = ended_by.recv() => break ended,
-            () = admission.deadlines.passed(Deadline::Update) => {
+            () = &mut look => {
+                look.set(admission.deadlines.passed(Deadline::Update));
                 if executable.is_replaced() {
-                    if sessions.none_running() {
+                    if nobody_served(&sessions, &admitting) {
                         break Ended::Replaced;
                     }
                     if !update_waits {
-                        say("updated, starts again once no session runs");
+                        say("updated, starts again once no viewer is served or let in");
                         update_waits = true;
                     }
                 }
@@ -425,6 +440,18 @@ async fn others(admission: &Admission) -> std::io::Result<Option<OthersSignIn>> 
         .await?;
 
     Ok(signs_in.others())
+}
+
+/// Whether no viewer is being let in or served, so the listener can start again
+/// without cutting one off. A connection holds a place in `admitting` while it is read
+/// and checked, takes its room before it gives the place back, and holds the room
+/// until its session runs. The places are read first: once none is held, no
+/// connection can take a room before the sessions are read, since only the loop that
+/// asks this hands out places.
+fn nobody_served(sessions: &Sessions, admitting: &Semaphore) -> bool {
+    let none_checked = admitting.available_permits() == ADMITTED_AT_ONCE;
+
+    none_checked && sessions.none_running()
 }
 
 /// Read the request on `connection` and serve a session on it when the door lets it
@@ -506,7 +533,7 @@ impl From<Refused> for Refusal {
 /// with the room its session takes, or the refusal. Tailscale is asked how this
 /// machine stands only for an upgrade that passed every check of the request, and
 /// only an upgrade from the owner has the accounts counted or ends the listener for
-/// an update, so nobody else makes the listener start a process or stop.
+/// an update, so no other connection makes the listener start a process or stop.
 async fn answer(
     head: &[u8],
     admission: &Admission,

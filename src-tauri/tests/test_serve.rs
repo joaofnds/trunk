@@ -943,7 +943,7 @@ fn a_listener_whose_trunk_was_updated_while_no_session_runs_starts_again_once_it
     let mut listening = harness.listen_with(Deadlines::Told);
     harness.update_trunk();
 
-    listening.passes("update");
+    listening.looks();
     listening.listening_again();
 
     listening
@@ -959,8 +959,8 @@ fn a_listener_whose_trunk_was_updated_while_a_session_runs_keeps_serving_it_once
     let mut viewer = listening.upgrade(OWNER).unwrap();
     harness.update_trunk();
 
-    listening.passes("update");
-    listening.says("updated, starts again once no session runs");
+    listening.looks();
+    listening.says("updated, starts again once no viewer is served or let in");
     let opened = viewer.call("open_repo", json!({ "path": repository.path() }));
 
     assert_eq!(opened, Value::Null, "the session still answers");
@@ -974,12 +974,12 @@ fn a_listener_whose_trunk_was_updated_while_a_session_ran_starts_again_once_it_l
     let mut viewer = listening.upgrade(OWNER).unwrap();
     let session = listening.sessions(1)[0];
     harness.update_trunk();
-    listening.passes("update");
-    listening.says("updated, starts again once no session runs");
+    listening.looks();
+    listening.says("updated, starts again once no viewer is served or let in");
     viewer.close();
     listening.ended(session);
 
-    listening.passes("update");
+    listening.looks();
     listening.listening_again();
 
     listening
@@ -988,23 +988,54 @@ fn a_listener_whose_trunk_was_updated_while_a_session_ran_starts_again_once_it_l
 }
 
 #[test]
+fn a_listener_whose_trunk_was_updated_while_it_checks_an_upgrade_answers_it_before_starting_again()
+{
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    listening.tailscale.hold();
+    let upgrading = listening.upgrade_waiting(OWNER);
+    listening.tailscale.wait_until_asked();
+    harness.update_trunk();
+
+    listening.looks();
+    listening.says("updated, starts again once no viewer is served or let in");
+    listening.tailscale.let_go();
+    let refused = upgrading.answered().err();
+    listening.listening_again();
+
+    assert_eq!(refused, Some(503), "the viewer is told why, not cut off");
+}
+
+#[test]
 fn a_listener_whose_trunk_was_not_updated_keeps_listening_once_it_looks() {
     let harness = harness().with_a_trunk_of_its_own();
     let mut listening = harness.listen_with(Deadlines::Told);
 
-    listening.passes("update");
-    let _viewer = listening
+    listening.looks();
+
+    listening
         .upgrade(OWNER)
         .expect("the listener lets the owner in where it listened");
-    let session = listening.sessions(1)[0];
+}
 
-    let starts = listening
+#[test]
+fn a_listener_whose_trunk_was_updated_while_a_session_runs_says_it_waits_once_however_often_it_looks()
+ {
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    let _viewer = listening.upgrade(OWNER).unwrap();
+    harness.update_trunk();
+
+    listening.looks();
+    listening.looks();
+    listening.looks();
+
+    let waits = listening
         .said()
         .iter()
-        .filter(|line| line.starts_with("listening on "))
+        .filter(|line| line.starts_with("updated, starts again"))
         .count();
-    assert_eq!(starts, 0, "the listener did not start again");
-    assert!(listening.server.is_parent_of(session));
+    assert_eq!(waits, 1, "{:?}", listening.said());
 }
 
 #[test]

@@ -206,7 +206,8 @@ Tailscale client asked.
 
 Once an upgrade has passed the checks that name its owner, and before the accounts
 are counted, the listener checks that its own executable is the one it started from,
-by device, inode and modification time, so only the owner's upgrade restarts it. Once
+by device, inode and modification time, so of all connections only the owner's
+upgrade restarts it. Once
 an update has replaced it, the upgrade is answered `503 Service Unavailable`, the
 listener ends its
 sessions as on a signal, waiting thirty seconds at most, and then replaces its own
@@ -215,12 +216,16 @@ on the same port. A session still running then ends once its command answers, wh
 finds its viewer gone.
 
 A listener does not wait for an upgrade to find an update. Every two seconds it makes
-the same check of its executable, and when the program was replaced and no session runs
-or has been let in, it replaces its own process as above, so the next viewer meets the
-new program rather than a `503`. A listener with a session running keeps serving it,
-says `updated, starts again once no session runs` once, and starts the new program at
-the first check after its last session ends, or at the next owner's upgrade, which
-still meets the `503`.
+the same check of its executable, and when the program was replaced, no session runs or
+has been let in, and no connection is still being read or checked, it replaces its own
+process as above. A viewer that connects more than two seconds after an update then
+meets the new program rather than a `503`, unless it arrives while the new program is
+starting and not yet listening. A connection being checked is answered first, with the
+`503` above when it is the owner's upgrade. A listener with a viewer being served keeps
+serving it, says `updated, starts again once no viewer is served or let in` once, and
+starts the new program at the first check after its last session ends, or at the next
+owner's upgrade, which still meets the `503`. Only someone who can replace the program
+at the listener's path starts it this way.
 
 A web page cannot set `Host`, `Tailscale-User-Login` or `X-Forwarded-For` on a request
 to the loopback interface, and one that reaches the listener through Serve carries its
