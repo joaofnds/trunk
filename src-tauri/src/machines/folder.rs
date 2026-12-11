@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::answer::{NOT_UNDERSTOOD, said};
 use super::{Answer, Name, Refused, Unreached};
 
 /// What a machine says of one of its folders, as the window shows it.
@@ -66,21 +67,22 @@ impl Folder {
     /// What `machine` answered when asked for a folder.
     #[must_use]
     pub fn answered(machine: &str, answer: Answer) -> Self {
-        let answered = match answer {
-            Ok(answer) => serde_json::from_value::<Answered>(answer).ok(),
+        let answer = match answer {
+            Ok(answer) => answer,
             Err(rejected) => {
                 return Self::Failed {
-                    why: super::recent::said(&rejected),
+                    why: said(&rejected),
                 };
             }
         };
-        let Some((answered, name)) = answered.and_then(|answered| {
-            let name = Name::answered_by(machine, &answered.path)?;
-            Some((answered, name))
-        }) else {
-            return Self::Failed {
-                why: super::recent::NOT_UNDERSTOOD.into(),
-            };
+        let not_understood = || Self::Failed {
+            why: NOT_UNDERSTOOD.into(),
+        };
+        let Ok(answered) = serde_json::from_value::<Answered>(answer) else {
+            return not_understood();
+        };
+        let Some(name) = Name::answered_by(machine, &answered.path) else {
+            return not_understood();
         };
 
         let mut entries: Vec<Entry> = answered
@@ -238,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn a_subfolder_whose_name_would_lead_out_of_the_folder_or_is_no_name_is_dropped() {
+    fn a_subfolder_whose_name_leads_out_or_breaks_a_line_or_that_is_malformed_is_dropped() {
         let answer = folder(
             "/Users/ada",
             json!([

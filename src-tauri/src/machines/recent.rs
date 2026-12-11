@@ -4,6 +4,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
+use super::answer::{NOT_UNDERSTOOD, said};
 use super::{Answer, Name, Refused, Unreached};
 
 /// What a machine says of the repositories it lists as recent, as the window shows it.
@@ -87,32 +88,6 @@ fn repository(machine: &str, entry: &Value) -> Option<Repository> {
         name: Name::answered_by(machine, path)?,
         path: path.into(),
     })
-}
-
-/// Why an answer the window could not read failed.
-pub(super) const NOT_UNDERSTOOD: &str = "it answered with something Trunk does not understand";
-
-/// What a machine said when it rejected a question without saying why.
-const UNSAID: &str = "it failed without saying why";
-
-/// What a machine said when it rejected a question: the message of the error a
-/// command rejects with, or the words of one that rejects with words alone.
-pub(super) fn said(rejected: &Value) -> String {
-    let Some(written) = rejected
-        .as_str()
-        .filter(|written| !written.trim().is_empty())
-    else {
-        return UNSAID.into();
-    };
-
-    match serde_json::from_str::<Value>(written) {
-        Ok(Value::Object(error)) => error
-            .get("message")
-            .and_then(Value::as_str)
-            .unwrap_or(UNSAID)
-            .to_owned(),
-        _ => written.to_owned(),
-    }
 }
 
 #[cfg(test)]
