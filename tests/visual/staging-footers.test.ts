@@ -14,7 +14,9 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 	beforeAll(async () => {
 		harness = await suite.start({
 			cases: ["01-commit-message", "10-nested-conflict"],
-			pages: 2,
+			// One page for each test vitest runs at once, since a test that waits
+			// for a page spends its own timeout waiting.
+			pages: 5,
 			runsUsersGit: true,
 		});
 	});
