@@ -36,6 +36,8 @@ async function getPref<T>(key: string, permit?: string): Promise<T | null> {
 }
 
 const pendingPreferences = new Set<Promise<void>>();
+/** Each shared preference's wait for the change it still holds to be saved. */
+const sharedPreferenceSaves: (() => Promise<void> | undefined)[] = [];
 const requestedPreferences = new Map<string, unknown>();
 let preferenceRevision = 0;
 
@@ -66,12 +68,7 @@ export function preferenceGeneration(): number {
 export async function flushPreferencesForUpdate(permit: string): Promise<void> {
 	await columnLayoutQueue;
 	await refVisibilityQueue;
-	await Promise.all([
-		sharedColumnVisibility.settled(),
-		sharedTreeView.settled(),
-		sharedMachineGrouping.settled(),
-		sharedHiddenFolders.settled(),
-	]);
+	await Promise.all(sharedPreferenceSaves.map((saved) => saved()));
 	await Promise.allSettled([...pendingPreferences]);
 	const values = new Map(requestedPreferences);
 	values.delete(COMMIT_DRAFTS_KEY);
@@ -766,11 +763,11 @@ function sharedPreference<T>({
 		return done;
 	}
 
-	return {
-		store: { subscribe: store.subscribe },
-		update,
-		settled: () => (changes.length ? restoring?.catch(() => {}) : writes),
-	};
+	sharedPreferenceSaves.push(() =>
+		changes.length ? restoring?.catch(() => {}) : writes,
+	);
+
+	return { store: { subscribe: store.subscribe }, update };
 }
 
 // Whether review threads are hidden. Which of them show is not kept, since
