@@ -387,23 +387,29 @@ const awaitingFirstGraph = $derived(!graphReady && error === null);
 let columnWidths = $state<ColumnWidths>({ ...DEFAULT_WIDTHS });
 const columnVisibility = $derived($columnVisibilityPreference.value);
 
-$effect(() => {
-	userWidthsRestored = loadUserWidths(repoPath, floors)
-		.then((stored) => {
+function restoreUserWidths(): Promise<boolean> {
+	return loadUserWidths(repoPath, floors).then(
+		(stored) => {
 			const restored = SIZED_COLUMNS.filter(
 				(column) => column in stored && !columnsSizedSinceMount.has(column),
 			);
 			const widths = { ...columnWidths };
 			for (const column of restored)
 				widths[column] = stored[column] ?? widths[column];
+
 			columnWidths = widths;
 			userSizedColumns = new Set([...userSizedColumns, ...restored]);
 			return true;
-		})
-		.catch(() => {
+		},
+		() => {
 			showToast("Could not load the graph's column widths", "error");
 			return false;
-		});
+		},
+	);
+}
+
+$effect(() => {
+	userWidthsRestored = restoreUserWidths();
 });
 
 // GRAPH-02: horizontal panning offset for the graph column.
@@ -600,7 +606,8 @@ let userSizedColumns = $state<ReadonlySet<keyof ColumnWidths>>(new Set());
 // before the stored widths are read. Saves wait for the restore so they carry
 // what it brings back, and the restore leaves the columns sized since alone. A
 // save replaces every stored width, so after a failed read it would erase the
-// widths that read could not bring back: the restore answers whether it read.
+// widths that read could not bring back: the restore answers whether it read,
+// and a save after a failed one reads again.
 let userWidthsRestored: Promise<boolean> = Promise.resolve(true);
 const columnsSizedSinceMount = new Set<keyof ColumnWidths>();
 
@@ -842,6 +849,9 @@ function reportWidthsUnsaved() {
 }
 
 function storeUserWidths() {
+	userWidthsRestored = userWidthsRestored.then(
+		(read) => read || restoreUserWidths(),
+	);
 	void userWidthsRestored.then((read) => {
 		if (!read) {
 			reportWidthsUnsaved();

@@ -1965,15 +1965,21 @@ describe("CommitGraph", () => {
 				commits = TEST_COMMITS,
 				repoPath = "/test/repo",
 				widthsRead = Promise.resolve(),
+				failedWidthReads = 0,
 				widthsSaved = true,
 			} = {},
 		) {
+			let widthReads = 0;
 			installReads({
 				commits,
 				override: (cmd, args) => {
 					const key = args?.key as string;
-					if (cmd === "prefs_get" && key.startsWith("column_user_widths:"))
+					if (cmd === "prefs_get" && key.startsWith("column_user_widths:")) {
+						if (widthReads++ < failedWidthReads)
+							return Promise.reject(new Error("disk unreadable"));
+
 						return widthsRead.then(() => prefs.get(key) ?? null);
+					}
 					if (cmd === "prefs_get")
 						return Promise.resolve(prefs.get(key) ?? null);
 					if (cmd === "prefs_set") {
@@ -2489,26 +2495,57 @@ describe("CommitGraph", () => {
 			});
 		});
 
-		it("reports a column width read it could not make and keeps the stored widths it could not see", async () => {
-			const prefs = new Map<string, unknown>([
-				["column_user_widths:/test/repo", { ref: 200 }],
-			]);
-			const { container } = mountWithPrefs(prefs, {
-				widthsRead: Promise.reject(new Error("disk unreadable")),
-			});
-			await flush();
-
-			await fireEvent.keyDown(resizeHandle(container, "author"), {
-				key: "ArrowLeft",
-			});
+		it("reports a column width read it could not make", async () => {
+			mountWithPrefs(new Map(), { failedWidthReads: 1 });
 			await flush();
 
 			expect(errorsShown()).toEqual([
 				"Could not load the graph's column widths",
-				"Could not save the graph's column widths",
 			]);
-			expect(prefs.get("column_user_widths:/test/repo")).toEqual({
-				ref: 200,
+		});
+
+		describe("when the stored widths could not be read", () => {
+			const stored = () =>
+				new Map<string, unknown>([
+					["column_user_widths:/test/repo", { ref: 200 }],
+				]);
+
+			it("reads them again for a key and keeps them beside the key's width", async () => {
+				const prefs = stored();
+				const { container } = mountWithPrefs(prefs, { failedWidthReads: 1 });
+				await flush();
+
+				await fireEvent.keyDown(resizeHandle(container, "author"), {
+					key: "ArrowLeft",
+				});
+				await flush();
+
+				expect(prefs.get("column_user_widths:/test/repo")).toEqual({
+					ref: 200,
+					author: Number.parseFloat(
+						renderedWidth(headerCell(container, "author")),
+					),
+				});
+			});
+
+			it("stores nothing for a key and reports the save while it still cannot read them", async () => {
+				const prefs = stored();
+				const { container } = mountWithPrefs(prefs, {
+					failedWidthReads: Number.POSITIVE_INFINITY,
+				});
+				await flush();
+
+				await fireEvent.keyDown(resizeHandle(container, "author"), {
+					key: "ArrowLeft",
+				});
+				await flush();
+
+				expect(prefs.get("column_user_widths:/test/repo")).toEqual({
+					ref: 200,
+				});
+				expect(errorsShown()).toContain(
+					"Could not save the graph's column widths",
+				);
 			});
 		});
 

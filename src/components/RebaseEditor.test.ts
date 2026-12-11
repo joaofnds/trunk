@@ -358,6 +358,40 @@ describe("RebaseEditor", () => {
 			.map(({ message }) => message);
 	}
 
+	/** Answers each read of one preference with the next answer, and every read
+	 *  after the answers run out with the last one. */
+	function answerReads(readKey: string, ...answers: unknown[]) {
+		let count = 0;
+		mockInvoke.mockImplementation(async (command, args) => {
+			if (command !== "prefs_get" || (args as { key: string }).key !== readKey)
+				return undefined;
+
+			const answer = answers[Math.min(count++, answers.length - 1)];
+			if (answer instanceof Error) throw answer;
+
+			return answer;
+		});
+	}
+
+	/** Opens the column header's menu and picks one of its columns. */
+	async function pickInHeaderMenu(label: string) {
+		vi.mocked(CheckMenuItem.new).mockClear();
+		await fireEvent.contextMenu(screen.getByText("Author"));
+		await waitFor(() => expect(menusShown).toEqual([true]));
+		const item = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.find(([options]) => options.text === label);
+		item?.[0].action?.(label);
+	}
+
+	function visibilityStored() {
+		return mockInvoke.mock.calls
+			.filter(([command]) => command === "prefs_set")
+			.map(([, args]) => args as { key: string; value: unknown })
+			.filter(({ key }) => key === "rebase_column_visibility")
+			.map(({ value }) => value);
+	}
+
 	/** Holds the read of one preference until the test releases it with a value. */
 	function holdReading(heldKey: string) {
 		let answer!: (value: unknown) => void;
@@ -377,24 +411,31 @@ describe("RebaseEditor", () => {
 		const handle = await renderColumns();
 
 		await press(handle("Author"), "ArrowRight", 1);
-		answer({ sha: 80, author: 200, date: 100 });
+		answer({ sha: 100, author: 200, date: 150 });
 		await settled();
 
-		expect(handle("Author")).toHaveAttribute("aria-valuenow", "112");
+		expect(
+			["SHA", "Author", "Date"].map((column) =>
+				handle(column).getAttribute("aria-valuenow"),
+			),
+		).toEqual(["100", "112", "150"]);
+	});
+
+	it("stores the saved widths of the columns a key before their arrival left alone", async () => {
+		const answer = holdReading("rebase_column_widths");
+		const handle = await renderColumns();
+
+		await press(handle("Author"), "ArrowRight", 1);
+		answer({ sha: 100, author: 200, date: 150 });
+		await settled();
+
+		expect(widthsStored()).toEqual([{ sha: 100, author: 112, date: 150 }]);
 	});
 
 	it("keeps a column hidden in the header menu before the saved columns arrive", async () => {
 		const answer = holdReading("rebase_column_visibility");
 		await renderColumns();
-		vi.mocked(CheckMenuItem.new).mockClear();
-		await fireEvent.contextMenu(screen.getByText("Author"));
-		await waitFor(() => expect(menusShown).toEqual([true]));
-		const sha = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.find(([options]) => options.text === "SHA");
-		if (!sha) throw new Error("the header menu offers no SHA");
-		sha[0].action?.("SHA");
-
+		await pickInHeaderMenu("SHA");
 		answer({ sha: true, author: true, date: true });
 		await settled();
 
@@ -403,14 +444,23 @@ describe("RebaseEditor", () => {
 		).toBeNull();
 	});
 
+	it("stores the saved visibility of the columns a header pick before their arrival left alone", async () => {
+		const answer = holdReading("rebase_column_visibility");
+		await renderColumns();
+
+		await pickInHeaderMenu("SHA");
+		answer({ sha: true, author: true, date: false });
+		await settled();
+
+		expect(visibilityStored()).toEqual([
+			{ sha: false, author: true, date: false },
+		]);
+	});
+
 	it.each(["rebase_column_widths", "rebase_column_visibility"])(
 		"opens on the default columns and reports a %s it could not load",
 		async (key) => {
-			mockInvoke.mockImplementation(async (command, args) => {
-				if (command === "prefs_get" && (args as { key: string }).key === key)
-					throw new Error("disk unreadable");
-				return undefined;
-			});
+			answerReads(key, new Error("disk unreadable"));
 
 			const handle = await renderColumns();
 
@@ -420,6 +470,52 @@ describe("RebaseEditor", () => {
 			expect(handle("Author")).toHaveAttribute("aria-valuenow", "120");
 		},
 	);
+
+	describe("when the saved widths could not be read", () => {
+		it("stores no widths for a key, and reports a save it could not make", async () => {
+			answerReads("rebase_column_widths", new Error("disk unreadable"));
+			const handle = await renderColumns();
+
+			await press(handle("Author"), "ArrowRight", 1);
+			await settled();
+
+			expect(widthsStored()).toEqual([]);
+			expect(errorsShown()).toEqual([
+				"Could not load the rebase editor's columns",
+				"Could not save the rebase editor's columns",
+			]);
+		});
+
+		it("reads them again for a key, and stores them with the key's width", async () => {
+			answerReads("rebase_column_widths", new Error("disk unreadable"), {
+				sha: 100,
+				author: 200,
+				date: 150,
+			});
+			const handle = await renderColumns();
+
+			await press(handle("Author"), "ArrowRight", 1);
+			await settled();
+
+			expect(widthsStored()).toEqual([{ sha: 100, author: 112, date: 150 }]);
+		});
+	});
+
+	describe("when the saved visibility could not be read", () => {
+		it("stores no visibility for a header pick, and reports a save it could not make", async () => {
+			answerReads("rebase_column_visibility", new Error("disk unreadable"));
+			await renderColumns();
+
+			await pickInHeaderMenu("SHA");
+			await settled();
+
+			expect(visibilityStored()).toEqual([]);
+			expect(errorsShown()).toEqual([
+				"Could not load the rebase editor's columns",
+				"Could not save the rebase editor's columns",
+			]);
+		});
+	});
 
 	it("keeps the widths a key leaves and reports a save it could not make", async () => {
 		rejectSaving("rebase_column_widths");
@@ -452,15 +548,8 @@ describe("RebaseEditor", () => {
 	it("hides a column picked in the header menu and reports a save it could not make", async () => {
 		rejectSaving("rebase_column_visibility");
 		await renderColumns();
-		vi.mocked(CheckMenuItem.new).mockClear();
-		await fireEvent.contextMenu(screen.getByText("Author"));
-		await waitFor(() => expect(menusShown).toEqual([true]));
-		const sha = vi
-			.mocked(CheckMenuItem.new)
-			.mock.calls.find(([options]) => options.text === "SHA");
-		if (!sha) throw new Error("the header menu offers no SHA");
 
-		sha[0].action?.("SHA");
+		await pickInHeaderMenu("SHA");
 		await settled();
 
 		expect(errorsShown()).toEqual([

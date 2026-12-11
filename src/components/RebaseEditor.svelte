@@ -284,7 +284,11 @@ function resizeColumn(column: keyof RebaseColumnWidths, width: number) {
 		MIN_WIDTHS[column],
 		Math.min(MAX_WIDTHS[column], width),
 	);
-	columnWidths.choose({ ...columnWidths.value, [column]: clamped });
+	columnWidths.change((widths) => ({ ...widths, [column]: clamped }));
+}
+
+function saveColumnWidths() {
+	void columnWidths.save(setRebaseColumnWidths, reportColumnsUnsaved);
 }
 
 function reportColumnsUnsaved() {
@@ -305,7 +309,7 @@ function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
 	}
 
 	function onMouseUp() {
-		void setRebaseColumnWidths(columnWidths.value).catch(reportColumnsUnsaved);
+		saveColumnWidths();
 		window.removeEventListener("mousemove", onMouseMove);
 		window.removeEventListener("mouseup", onMouseUp);
 	}
@@ -318,8 +322,7 @@ function stepColumn(column: keyof RebaseColumnWidths, delta: number) {
 	const before = columnWidths.value[column];
 	resizeColumn(column, before - delta);
 
-	if (columnWidths.value[column] !== before)
-		void setRebaseColumnWidths(columnWidths.value).catch(reportColumnsUnsaved);
+	if (columnWidths.value[column] !== before) saveColumnWidths();
 }
 
 // --- Header context menu ---
@@ -344,11 +347,12 @@ async function showHeaderContextMenu(e: MouseEvent) {
 				text: col.label,
 				checked: columnVisibility.value[col.key],
 				action: () => {
-					columnVisibility.choose({
-						...columnVisibility.value,
-						[col.key]: !columnVisibility.value[col.key],
-					});
-					void setRebaseColumnVisibility(columnVisibility.value).catch(
+					columnVisibility.change((visibility) => ({
+						...visibility,
+						[col.key]: !visibility[col.key],
+					}));
+					void columnVisibility.save(
+						setRebaseColumnVisibility,
 						reportColumnsUnsaved,
 					);
 				},
