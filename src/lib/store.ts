@@ -69,6 +69,7 @@ export async function flushPreferencesForUpdate(permit: string): Promise<void> {
 	await Promise.all([
 		sharedColumnVisibility.settled(),
 		sharedTreeView.settled(),
+		sharedMachineGrouping.settled(),
 		sharedHiddenFolders.settled(),
 	]);
 	await Promise.allSettled([...pendingPreferences]);

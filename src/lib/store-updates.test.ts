@@ -7,10 +7,12 @@ import { invokesSettled, safeInvoke } from "./invoke.js";
 import { realScheduler } from "./scheduler.js";
 import {
 	changeHiddenFoldersShown,
+	changeMachineGrouping,
 	flushCommitDraftForUpdate,
 	flushPreferencesForUpdate,
 	getCommitDraft,
 	hiddenFoldersPreference,
+	machineGroupingPreference,
 	setCommitDraft,
 	setZoomLevel,
 } from "./store.js";
@@ -249,5 +251,24 @@ describe("update draft persistence", () => {
 		unsubscribe();
 
 		expect(preferences.values.get("picker_hidden_folders")).toBe(true);
+	});
+
+	it("saves the machine grouping choice made before the saved one was read", async () => {
+		const preferences = new Preferences();
+		const read = barrier();
+		mockIPC(async (command, args) => {
+			if (command === "prefs_get") await read.promise;
+			return preferences.handle(command, args);
+		});
+		const unsubscribe = machineGroupingPreference.subscribe(() => {});
+		void changeMachineGrouping(false).catch(() => {});
+		setUpdateFrozen(true);
+
+		const flushed = flushPreferencesForUpdate("permit");
+		setImmediate(read.release);
+		await flushed;
+		unsubscribe();
+
+		expect(preferences.values.get("group_machine_tabs")).toBe(false);
 	});
 });
