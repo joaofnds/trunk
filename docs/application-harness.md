@@ -236,8 +236,8 @@ the whole repository once its watch has begun. A test there waits for what the t
 Opening a repository on another machine from the recent picker, in
 `tests/app/remote-recent-picker.test.ts`: `app.listRecentOnOtherMachines(paths)` writes the
 preferences the Trunk there keeps, so delta lists those paths as recent, and
-`app.copyToOtherMachines(below)` copies the seeded repository to that path under delta's home,
-where the Trunk there never opened it. `app.openRecentPicker()` presses Cmd+R,
+`app.addWorktreeOnOtherMachines(below)` adds a linked worktree of the seeded repository at that
+path under delta's home, as an agent there makes one, where the Trunk there never opened it. `app.openRecentPicker()` presses Cmd+R,
 `app.enterMachineInPicker("delta")` goes into delta once the picker says it shares, and
 `app.chooseInPicker(words)` clicks the option whose words start with `words`, as a repository
 among delta's folders reads "<folder> Repository". `app.showHiddenFoldersInPicker()` presses

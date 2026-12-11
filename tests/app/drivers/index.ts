@@ -156,11 +156,11 @@ export class AppDriver {
 		this.host.listRecentOnOtherMachines(paths);
 	}
 
-	/** Puts a copy of the seeded repository on the other machines, at `below`
-	 *  their home, where the Trunk there never opened it, and returns its path
-	 *  there. */
-	copyToOtherMachines(below: string): string {
-		return this.host.copyToOtherMachines(this.repo.path, below);
+	/** Adds a linked worktree of the seeded repository at `below` the other
+	 *  machines' home, where the Trunk there never opened it, and returns its
+	 *  path there. */
+	addWorktreeOnOtherMachines(below: string): string {
+		return this.host.addWorktreeOnOtherMachines(this.repo.path, below);
 	}
 
 	/** Opens the recent picker the way the user does, with Cmd+R. */

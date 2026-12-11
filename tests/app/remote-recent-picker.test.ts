@@ -36,10 +36,10 @@ describe("the recent picker with the user's other Macs", () => {
 		]);
 	});
 
-	it("opens a repository in a hidden folder on delta that Trunk there never opened, found by browsing delta's folders", async () => {
+	it("opens an agent's worktree in a hidden folder on delta that Trunk there never opened, found by browsing delta's folders", async () => {
 		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
 		app.listRecentOnOtherMachines([]);
-		app.copyToOtherMachines(".t3/worktrees/trunk/agent-1");
+		app.addWorktreeOnOtherMachines(".t3/worktrees/trunk/agent-1");
 		await app.openRecentPicker();
 		await app.enterMachineInPicker("delta");
 
