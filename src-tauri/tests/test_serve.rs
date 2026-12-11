@@ -834,7 +834,7 @@ fn a_listener_refuses_an_upgrade_from_another_login_before_it_counts_the_account
 #[test]
 fn a_listener_whose_trunk_was_updated_refuses_a_request_without_the_secret_as_not_through_serve() {
     let harness = harness().with_a_trunk_of_its_own();
-    let listening = harness.listen();
+    let listening = harness.listen_with(Deadlines::Told);
     harness.update_trunk();
 
     let refused = listening.upgrade_not_through_serve(OWNER).err();
@@ -845,7 +845,7 @@ fn a_listener_whose_trunk_was_updated_refuses_a_request_without_the_secret_as_no
 #[test]
 fn a_listener_whose_trunk_was_updated_refuses_an_upgrade_from_another_login_as_such() {
     let harness = harness().with_a_trunk_of_its_own();
-    let listening = harness.listen();
+    let listening = harness.listen_with(Deadlines::Told);
     harness.update_trunk();
 
     let refused = listening.upgrade(Some("eve@example.com")).err();
@@ -920,7 +920,7 @@ fn a_listener_whose_trunk_was_updated_starts_again_only_once_its_sessions_have_e
 #[test]
 fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_as_the_new_one() {
     let harness = harness().with_a_trunk_of_its_own();
-    let mut listening = harness.listen();
+    let mut listening = harness.listen_with(Deadlines::Told);
     harness.update_trunk();
 
     let refused = listening.upgrade(OWNER).err();
@@ -935,6 +935,76 @@ fn a_listener_whose_trunk_was_updated_refuses_the_next_upgrade_and_starts_again_
         listening.server.is_parent_of(session),
         "the process started is the one listening again"
     );
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_while_no_session_runs_starts_again_once_it_looks() {
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    harness.update_trunk();
+
+    listening.passes("update");
+    listening.listening_again();
+
+    listening
+        .upgrade(OWNER)
+        .expect("the new Trunk lets the owner in, with no refusal first");
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_while_a_session_runs_keeps_serving_it_once_it_looks() {
+    let repository = repository();
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    harness.update_trunk();
+
+    listening.passes("update");
+    listening.says("updated, starts again once no session runs");
+    let opened = viewer.call("open_repo", json!({ "path": repository.path() }));
+
+    assert_eq!(opened, Value::Null, "the session still answers");
+}
+
+#[test]
+fn a_listener_whose_trunk_was_updated_while_a_session_ran_starts_again_once_it_looks_after_the_session_ends()
+ {
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+    let mut viewer = listening.upgrade(OWNER).unwrap();
+    let session = listening.sessions(1)[0];
+    harness.update_trunk();
+    listening.passes("update");
+    listening.says("updated, starts again once no session runs");
+    viewer.close();
+    listening.ended(session);
+
+    listening.passes("update");
+    listening.listening_again();
+
+    listening
+        .upgrade(OWNER)
+        .expect("the new Trunk lets the owner in, with no refusal first");
+}
+
+#[test]
+fn a_listener_whose_trunk_was_not_updated_keeps_listening_once_it_looks() {
+    let harness = harness().with_a_trunk_of_its_own();
+    let mut listening = harness.listen_with(Deadlines::Told);
+
+    listening.passes("update");
+    let _viewer = listening
+        .upgrade(OWNER)
+        .expect("the listener lets the owner in where it listened");
+    let session = listening.sessions(1)[0];
+
+    let starts = listening
+        .said()
+        .iter()
+        .filter(|line| line.starts_with("listening on "))
+        .count();
+    assert_eq!(starts, 0, "the listener did not start again");
+    assert!(listening.server.is_parent_of(session));
 }
 
 #[test]

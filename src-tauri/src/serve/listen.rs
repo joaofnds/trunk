@@ -43,6 +43,11 @@ const TIME_FOR_THE_ACCOUNTS: Duration = Duration::from_secs(5);
 /// from the daemon beside it, so one that takes longer is stuck.
 const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
 
+/// How often a listener looks whether its Trunk was updated, so that one no session
+/// runs on starts the new one before a viewer connects and meets a refusal. Each look
+/// reads one file's metadata.
+const TIME_BETWEEN_LOOKS_FOR_AN_UPDATE: Duration = Duration::from_secs(2);
+
 /// What the listener waits on with a bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Deadline {
@@ -54,6 +59,8 @@ pub enum Deadline {
     Tailscale,
     /// The sessions told to end once the listener's Trunk was updated.
     Sessions,
+    /// The next look whether the listener's Trunk was updated.
+    Update,
 }
 
 impl Deadline {
@@ -63,6 +70,7 @@ impl Deadline {
             Self::Accounts => TIME_FOR_THE_ACCOUNTS,
             Self::Tailscale => TIME_FOR_TAILSCALE,
             Self::Sessions => TIME_FOR_SESSIONS,
+            Self::Update => TIME_BETWEEN_LOOKS_FOR_AN_UPDATE,
         }
     }
 }
@@ -99,8 +107,8 @@ impl Deadlines {
         Self::by_the_clock()
     }
 
-    /// Each deadline passes when a test writes its name, `head`, `tailscale` or
-    /// `sessions`, as a line to the listener's standard input. A name written while
+    /// Each deadline passes when a test writes its name, `head`, `tailscale`, `sessions`
+    /// or `update`, as a line to the listener's standard input. A name written while
     /// nothing waits on that deadline passes the next wait on it. The accounts a
     /// test names are read from a file at once, so their deadline never passes.
     #[cfg(feature = "test-util")]
@@ -133,6 +141,7 @@ mod told {
         head: Semaphore,
         tailscale: Semaphore,
         sessions: Semaphore,
+        update: Semaphore,
     }
 
     impl Told {
@@ -142,6 +151,7 @@ mod told {
                 head: Semaphore::new(0),
                 tailscale: Semaphore::new(0),
                 sessions: Semaphore::new(0),
+                update: Semaphore::new(0),
             });
             let telling = Arc::clone(&told);
             std::thread::spawn(move || {
@@ -151,6 +161,7 @@ mod told {
                         "head" => Deadline::Head,
                         "tailscale" => Deadline::Tailscale,
                         "sessions" => Deadline::Sessions,
+                        "update" => Deadline::Update,
                         _ => continue,
                     };
                     if let Some(passing) = telling.of(deadline) {
@@ -180,6 +191,7 @@ mod told {
                 Deadline::Accounts => None,
                 Deadline::Tailscale => Some(&self.tailscale),
                 Deadline::Sessions => Some(&self.sessions),
+                Deadline::Update => Some(&self.update),
             }
         }
     }
@@ -350,6 +362,7 @@ async fn listen(
     let sessions = Sessions::default();
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
     let (ends, mut ended_by) = tokio::sync::mpsc::unbounded_channel();
+    let mut update_waits = false;
 
     let ended = loop {
         tokio::select! {
@@ -363,6 +376,17 @@ async fn listen(
                 tokio::spawn(admit(connection, admission.clone(), checking, ends.clone(), sessions.clone(), place));
             }
             Some(ended) = ended_by.recv() => break ended,
+            () = admission.deadlines.passed(Deadline::Update) => {
+                if executable.is_replaced() {
+                    if sessions.none_running() {
+                        break Ended::Replaced;
+                    }
+                    if !update_waits {
+                        say("updated, starts again once no session runs");
+                        update_waits = true;
+                    }
+                }
+            }
             _ = terminate.recv() => break Ended::Told,
             _ = interrupt.recv() => break Ended::Told,
             _ = hangup.recv() => break Ended::Told,
@@ -745,6 +769,13 @@ impl Sessions {
     fn end_each(&self) {
         self.running.lock().unwrap().ending = true;
         self.ending.send_replace(true);
+    }
+
+    /// Whether no session runs or has been let in.
+    fn none_running(&self) -> bool {
+        let running = self.running.lock().unwrap();
+
+        running.ids.is_empty() && running.rooms == 0
     }
 
     /// Returns once no session runs.

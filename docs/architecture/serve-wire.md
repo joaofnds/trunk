@@ -214,6 +214,14 @@ process with the program at the same path and the same arguments, which listens 
 on the same port. A session still running then ends once its command answers, when it
 finds its viewer gone.
 
+A listener does not wait for an upgrade to find an update. Every two seconds it makes
+the same check of its executable, and when the program was replaced and no session runs
+or has been let in, it replaces its own process as above, so the next viewer meets the
+new program rather than a `503`. A listener with a session running keeps serving it,
+says `updated, starts again once no session runs` once, and starts the new program at
+the first check after its last session ends, or at the next owner's upgrade, which
+still meets the `503`.
+
 A web page cannot set `Host`, `Tailscale-User-Login` or `X-Forwarded-For` on a request
 to the loopback interface, and one that reaches the listener through Serve carries its
 origin. Any process on the machine can write all of them, since the listener is on the
