@@ -2489,6 +2489,29 @@ describe("CommitGraph", () => {
 			});
 		});
 
+		it("reports a column width read it could not make and still saves the width a key sets", async () => {
+			const prefs = new Map<string, unknown>();
+			const { container } = mountWithPrefs(prefs, {
+				widthsRead: Promise.reject(new Error("disk unreadable")),
+			});
+			await flush();
+			const before = Number.parseFloat(
+				renderedWidth(headerCell(container, "author")),
+			);
+
+			await fireEvent.keyDown(resizeHandle(container, "author"), {
+				key: "ArrowLeft",
+			});
+			await flush();
+
+			expect(errorsShown()).toEqual([
+				"Could not load the graph's column widths",
+			]);
+			expect(prefs.get("column_user_widths:/test/repo")).toEqual({
+				author: before + 8,
+			});
+		});
+
 		it("keeps the width a key set and reports a save it could not make", async () => {
 			const { container } = mountWithPrefs(new Map(), { widthsSaved: false });
 			await flush();

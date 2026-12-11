@@ -194,6 +194,10 @@ let columnVisibility = $state<RebaseColumnVisibility>({
 	author: true,
 	date: true,
 });
+// A width or a shown column the user changes before the saved one is read
+// keeps the change, so the late read does not undo it.
+let columnWidthsChanged = false;
+let columnVisibilityChanged = false;
 
 // Validate in git order (oldest-first = reversed display), remap indices back to display order
 let validationErrors = $derived.by(() => {
@@ -216,8 +220,16 @@ $effect(() => {
 
 // Load persisted column state on mount
 $effect(() => {
-	getRebaseColumnWidths().then((w) => (columnWidths = w));
-	getRebaseColumnVisibility().then((v) => (columnVisibility = v));
+	getRebaseColumnWidths()
+		.then((w) => {
+			if (!columnWidthsChanged) columnWidths = w;
+		})
+		.catch(reportColumnsUnread);
+	getRebaseColumnVisibility()
+		.then((v) => {
+			if (!columnVisibilityChanged) columnVisibility = v;
+		})
+		.catch(reportColumnsUnread);
 });
 
 // --- Helpers ---
@@ -281,12 +293,15 @@ function resizeColumn(column: keyof RebaseColumnWidths, width: number) {
 		Math.min(MAX_WIDTHS[column], width),
 	);
 	columnWidths = { ...columnWidths, [column]: clamped };
+	columnWidthsChanged = true;
 }
 
-// The widths and the shown columns save to separate preferences, and a failure
-// of either is the same loss to the user, so both say it the same way.
 function reportColumnsUnsaved() {
 	showToast("Could not save the rebase editor's columns", "error");
+}
+
+function reportColumnsUnread() {
+	showToast("Could not load the rebase editor's columns", "error");
 }
 
 function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
@@ -338,6 +353,7 @@ async function showHeaderContextMenu(e: MouseEvent) {
 				text: col.label,
 				checked: columnVisibility[col.key],
 				action: () => {
+					columnVisibilityChanged = true;
 					columnVisibility = {
 						...columnVisibility,
 						[col.key]: !columnVisibility[col.key],

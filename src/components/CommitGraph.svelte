@@ -388,16 +388,20 @@ let columnWidths = $state<ColumnWidths>({ ...DEFAULT_WIDTHS });
 const columnVisibility = $derived($columnVisibilityPreference.value);
 
 $effect(() => {
-	userWidthsRestored = loadUserWidths(repoPath, floors).then((stored) => {
-		const restored = SIZED_COLUMNS.filter(
-			(column) => column in stored && !columnsSizedSinceMount.has(column),
-		);
-		const widths = { ...columnWidths };
-		for (const column of restored)
-			widths[column] = stored[column] ?? widths[column];
-		columnWidths = widths;
-		userSizedColumns = new Set([...userSizedColumns, ...restored]);
-	});
+	userWidthsRestored = loadUserWidths(repoPath, floors)
+		.then((stored) => {
+			const restored = SIZED_COLUMNS.filter(
+				(column) => column in stored && !columnsSizedSinceMount.has(column),
+			);
+			const widths = { ...columnWidths };
+			for (const column of restored)
+				widths[column] = stored[column] ?? widths[column];
+			columnWidths = widths;
+			userSizedColumns = new Set([...userSizedColumns, ...restored]);
+		})
+		.catch(() => {
+			showToast("Could not load the graph's column widths", "error");
+		});
 });
 
 // GRAPH-02: horizontal panning offset for the graph column.

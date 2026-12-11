@@ -358,6 +358,68 @@ describe("RebaseEditor", () => {
 			.map(({ message }) => message);
 	}
 
+	/** Holds the read of one preference until the test releases it with a value. */
+	function holdReading(heldKey: string) {
+		let answer!: (value: unknown) => void;
+		const answered = new Promise<unknown>((resolve) => {
+			answer = resolve;
+		});
+		mockInvoke.mockImplementation(async (command, args) => {
+			if (command === "prefs_get" && (args as { key: string }).key === heldKey)
+				return answered;
+			return undefined;
+		});
+		return answer;
+	}
+
+	it("keeps the widths a key leaves before the saved widths arrive", async () => {
+		const answer = holdReading("rebase_column_widths");
+		const handle = await renderColumns();
+
+		await press(handle("Author"), "ArrowRight", 1);
+		answer({ sha: 80, author: 200, date: 100 });
+		await settled();
+
+		expect(handle("Author")).toHaveAttribute("aria-valuenow", "112");
+	});
+
+	it("keeps a column hidden in the header menu before the saved columns arrive", async () => {
+		const answer = holdReading("rebase_column_visibility");
+		await renderColumns();
+		vi.mocked(CheckMenuItem.new).mockClear();
+		await fireEvent.contextMenu(screen.getByText("Author"));
+		await waitFor(() => expect(menusShown).toEqual([true]));
+		const sha = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.find(([options]) => options.text === "SHA");
+		sha?.[0].action?.("SHA");
+
+		answer({ sha: true, author: true, date: true });
+		await settled();
+
+		expect(
+			screen.queryByRole("slider", { name: "Resize SHA column" }),
+		).toBeNull();
+	});
+
+	it.each(["rebase_column_widths", "rebase_column_visibility"])(
+		"opens on the default columns and reports a %s it could not load",
+		async (key) => {
+			mockInvoke.mockImplementation(async (command, args) => {
+				if (command === "prefs_get" && (args as { key: string }).key === key)
+					throw new Error("disk unreadable");
+				return undefined;
+			});
+
+			const handle = await renderColumns();
+
+			expect(errorsShown()).toEqual([
+				"Could not load the rebase editor's columns",
+			]);
+			expect(handle("Author")).toHaveAttribute("aria-valuenow", "120");
+		},
+	);
+
 	it("keeps the widths a key leaves and reports a save it could not make", async () => {
 		rejectSaving("rebase_column_widths");
 		const handle = await renderColumns();
