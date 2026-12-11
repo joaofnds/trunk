@@ -1,16 +1,27 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
+import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
+import Eye from "@lucide/svelte/icons/eye";
+import EyeOff from "@lucide/svelte/icons/eye-off";
+import FolderIcon from "@lucide/svelte/icons/folder";
+import FolderGit from "@lucide/svelte/icons/folder-git-2";
+import FolderInput from "@lucide/svelte/icons/folder-input";
 import { tick } from "svelte";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import {
+	type FolderThere,
+	folderFailure,
+	folderItems,
 	type Item,
 	type Macs,
 	pickerItems,
 	type Recent,
 	type RepositoryThere,
+	shownPath,
 	standingOf,
 	type View,
+	wayBack,
 } from "../lib/machines-picker.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { displayPath, folderName, repositoryName } from "../lib/path.js";
@@ -19,6 +30,7 @@ import {
 	nextHighlightedIdx,
 	pickerKeyAction,
 } from "../lib/recent-picker-keys.js";
+import { relativeLabel } from "../lib/relative-time.js";
 import { getRecentRepos, type RecentRepo } from "../lib/store.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
@@ -46,15 +58,35 @@ let listEl: HTMLDivElement | undefined = $state();
 let view = $state<View>({ kind: "all" });
 let macs = $state<Macs | null>(null);
 let asked = $state<Record<string, Recent>>({});
+/** The folder on show while browsing a Mac, `undefined` until it answers. */
+let folder = $state<FolderThere | undefined>();
+/** Each Mac's home, the folder browsing it starts in. */
+let homes = $state<Record<string, string>>({});
+let showHidden = $state(false);
 /** Which opening of the picker the answers now arriving belong to. */
 let opening = 0;
+/** Which view the folder now arriving was asked for. */
+let viewing = 0;
 
-const items = $derived(pickerItems(view, query, recents, macs, asked));
+const items = $derived(
+	view.kind === "folder"
+		? folderItems(query, folder, showHidden)
+		: pickerItems(view, query, recents, macs, asked),
+);
 const choices = $derived(items.filter(isChoice));
 const nowMinute = $derived(currentMinute());
+const failure = $derived(view.kind === "folder" ? folderFailure(folder) : null);
+const shownFolder = $derived(
+	view.kind === "folder"
+		? shownPath(
+				folder?.kind === "listed" ? folder.path : (view.asked ?? "~"),
+				homes[view.machine],
+			)
+		: "",
+);
 
 function isChoice(item: Item): boolean {
-	return item.kind === "local" || item.kind === "mac" || item.kind === "there";
+	return item.kind !== "section" && item.kind !== "notice";
 }
 
 $effect(() => {
@@ -64,6 +96,9 @@ $effect(() => {
 	view = { kind: "all" };
 	macs = null;
 	asked = {};
+	folder = undefined;
+	homes = {};
+	showHidden = false;
 	listMacs(thisOpening);
 	(async () => {
 		loading = true;
@@ -113,6 +148,7 @@ async function reconnect(machine: string) {
 }
 
 async function go(to: View) {
+	viewing += 1;
 	view = to;
 	query = "";
 	highlightedIdx = 0;
@@ -120,7 +156,37 @@ async function go(to: View) {
 	inputEl?.focus();
 }
 
+/** Show `named` on `machine`, its home where `null`, once the Mac lists it. */
+async function browse(machine: string, named: string | null) {
+	folder = undefined;
+	go({ kind: "folder", machine, asked: named });
+	const thisView = viewing;
+
+	const answer = await safeInvoke<FolderThere>("machine_folder", {
+		machine,
+		folder: named,
+	}).catch(
+		(error: unknown): FolderThere => ({
+			kind: "failed",
+			why: isTrunkError(error) ? error.message : String(error),
+		}),
+	);
+	if (thisView !== viewing) return;
+
+	folder = answer;
+	if (named === null && answer.kind === "listed") homes[machine] = answer.path;
+}
+
+/** Back from the folder on show: up to the folder that holds it, or back to
+ *  the Mac from its home. */
+function back(machine: string) {
+	const way = wayBack(folder, homes[machine]);
+	if (way.kind === "up") browse(machine, way.path);
+	else go({ kind: "machine", machine });
+}
+
 function choose(item: Item) {
+	const machine = view.kind === "folder" ? view.machine : "";
 	switch (item.kind) {
 		case "local":
 			onpick(item.repo);
@@ -133,6 +199,24 @@ function choose(item: Item) {
 		}
 		case "there":
 			onpick({ name: repositoryName(item.repo.name), path: item.repo.name });
+			return;
+		case "browse":
+			browse(item.machine, null);
+			return;
+		case "here":
+			onpick({ name: repositoryName(item.name), path: item.name });
+			return;
+		case "up":
+		case "go":
+			browse(machine, item.path);
+			return;
+		case "entry":
+			if (item.entry.repository)
+				onpick({
+					name: repositoryName(item.entry.name),
+					path: item.entry.name,
+				});
+			else browse(machine, item.entry.path);
 			return;
 	}
 }
@@ -168,6 +252,11 @@ function handleKeydown(e: KeyboardEvent) {
 	const { action, preventDefault } = pickerKeyAction({
 		key: e.key,
 		queryEmpty: query.length === 0,
+		// WebKit can end the composition before the Enter that confirms it
+		// arrives, which still carries the input method's key code.
+		composing: e.isComposing || e.keyCode === 229,
+		command: e.metaKey,
+		shift: e.shiftKey,
 	});
 	if (preventDefault) e.preventDefault();
 
@@ -190,8 +279,23 @@ function handleKeydown(e: KeyboardEvent) {
 			return;
 		}
 		case "close":
-			if (view.kind === "machine" && e.key === "Backspace") go({ kind: "all" });
+			if (e.key !== "Backspace") onclose();
+			else if (view.kind === "folder") back(view.machine);
+			else if (view.kind === "machine") go({ kind: "all" });
 			else onclose();
+			return;
+		case "into": {
+			const target = choices[highlightedIdx];
+			if (
+				view.kind === "folder" &&
+				target?.kind === "entry" &&
+				!target.entry.repository
+			)
+				browse(view.machine, target.entry.path);
+			return;
+		}
+		case "toggle-hidden":
+			if (view.kind === "folder") showHidden = !showHidden;
 			return;
 		case "ignore":
 			return;
@@ -211,6 +315,19 @@ function handleKeydown(e: KeyboardEvent) {
 					onclick={() => go({ kind: "all" })}
 					><ArrowLeft size={14} /></Button
 				>
+			{:else if view.kind === "folder"}
+				{@const machine = view.machine}
+				<Button
+					icon
+					variant="ghost"
+					aria-label="Back to {machine}"
+					tooltip="Back to {machine}"
+					onclick={() => go({ kind: "machine", machine })}
+					><ArrowLeft size={14} /></Button
+				>
+				<span class="max-w-1/2 shrink-0 truncate text-callout text-text-muted"
+					>{shownFolder}</span
+				>
 			{/if}
 			<div class="min-w-0 flex-1">
 				<TextField
@@ -218,18 +335,43 @@ function handleKeydown(e: KeyboardEvent) {
 					bind:ref={inputEl}
 					bind:value={query}
 					onkeydown={handleKeydown}
-					aria-label={view.kind === "machine"
-						? `Search ${view.machine}`
-						: "Search recent repositories"}
-					placeholder={view.kind === "machine"
-						? `Search ${view.machine}`
-						: "Search recent repositories"}
+					aria-label={view.kind === "folder"
+						? `Search folders on ${view.machine}`
+						: view.kind === "machine"
+							? `Search ${view.machine}`
+							: "Search recent repositories"}
+					placeholder={view.kind === "folder"
+						? "Filter, or type a path"
+						: view.kind === "machine"
+							? `Search ${view.machine}`
+							: "Search recent repositories"}
 				/>
 			</div>
+			{#if view.kind === "folder"}
+				<div class="pr-2">
+					<Button
+						icon
+						variant="ghost"
+						aria-label="Show hidden folders"
+						aria-pressed={showHidden}
+						aria-keyshortcuts="Meta+Shift+Period"
+						tooltip="Show hidden folders ⌘⇧."
+						onclick={() => (showHidden = !showHidden)}
+						>{#if showHidden}
+							<Eye size={14} />
+						{:else}
+							<EyeOff size={14} />
+						{/if}</Button
+					>
+				</div>
+			{/if}
 		</div>
 		<div role="status" class="text-callout text-text-subtle">
 			{#if openingName}
 				<p class="truncate px-3 py-2">Opening {openingName}…</p>
+			{/if}
+			{#if failure}
+				<p class="px-3 py-2">{failure}</p>
 			{/if}
 		</div>
 
@@ -243,7 +385,7 @@ function handleKeydown(e: KeyboardEvent) {
 						Open Repository
 					</Button>
 				</div>
-			{:else if items.length === 0}
+			{:else if items.length === 0 && !failure}
 				<div class="px-4 py-6 text-body text-center text-text-muted">
 					No matches
 				</div>
@@ -252,9 +394,11 @@ function handleKeydown(e: KeyboardEvent) {
 				<div
 					bind:this={listEl}
 					role="listbox"
-					aria-label={view.kind === "machine"
-						? `Recent repositories on ${view.machine}`
-						: "Recent repositories"}
+					aria-label={view.kind === "folder"
+						? `Folders in ${shownFolder} on ${view.machine}`
+						: view.kind === "machine"
+							? `Recent repositories on ${view.machine}`
+							: "Recent repositories"}
 					class="flex flex-col py-1 max-h-dropdown-max overflow-y-auto"
 				>
 					{#each items as item, idx (idx)}
@@ -311,7 +455,7 @@ function handleKeydown(e: KeyboardEvent) {
 									>
 								{/if}
 							</ListOption>
-						{:else}
+						{:else if item.kind === "there"}
 							<ListOption
 								layout="stack"
 								selected={choice === highlightedIdx}
@@ -324,6 +468,68 @@ function handleKeydown(e: KeyboardEvent) {
 								<span class="text-callout truncate text-text-muted"
 									>{item.repo.path}</span
 								>
+							</ListOption>
+						{:else}
+							<ListOption
+								selected={choice === highlightedIdx}
+								onmousemove={() => (highlightedIdx = choice)}
+								onclick={() => choose(item)}
+							>
+								{#if item.kind === "browse"}
+									<span class="shrink-0 text-text-subtle"
+										><FolderIcon size={14} /></span
+									>
+									<span class="truncate text-body text-text"
+										>Browse folders on {item.machine}…</span
+									>
+								{:else if item.kind === "here"}
+									<span class="shrink-0 text-text-subtle"
+										><FolderGit size={14} /></span
+									>
+									<span class="truncate text-body font-semibold text-text"
+										>Open {repositoryName(item.name)}</span
+									>
+								{:else if item.kind === "up"}
+									<span class="shrink-0 text-text-subtle"
+										><ArrowUp size={14} /></span
+									>
+									<span class="truncate text-body text-text-muted"
+										>Up to the enclosing folder</span
+									>
+								{:else if item.kind === "go"}
+									<span class="shrink-0 text-text-subtle"
+										><FolderInput size={14} /></span
+									>
+									<span class="truncate text-body text-text"
+										>Go to {item.path}</span
+									>
+								{:else if item.kind === "entry"}
+									<span class="shrink-0 text-text-subtle">
+										{#if item.entry.repository}
+											<FolderGit size={14} />
+										{:else}
+											<FolderIcon size={14} />
+										{/if}
+									</span>
+									<span
+										class={[
+											"truncate text-body",
+											item.entry.hidden ? "text-text-muted" : "text-text",
+										]}
+										>{folderName(item.entry.path)}</span
+									>
+									{#if item.entry.repository}
+										<span class="sr-only">Repository</span>
+									{/if}
+									<span class="ml-auto shrink-0 text-callout text-text-subtle"
+										>{relativeLabel(item.entry.modified, nowMinute)}</span
+									>
+									{#if !item.entry.repository}
+										<span class="shrink-0 text-text-subtle"
+											><ChevronRight size={14} /></span
+										>
+									{/if}
+								{/if}
 							</ListOption>
 						{/if}
 					{/each}

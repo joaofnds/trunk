@@ -1,13 +1,14 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
 import {
 	appendFileSync,
+	cpSync,
 	mkdirSync,
 	mkdtempSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { writeAccounts } from "./accounts.js";
 import { descendantsOf } from "./processes.js";
@@ -270,6 +271,16 @@ export class HostClient {
 				})),
 			}),
 		);
+	}
+
+	/** Puts a copy of the repository at `path` on the other machines, at
+	 *  `below` their home, where the Trunk there never opened it, and returns
+	 *  its path there. */
+	copyToOtherMachines(path: string, below: string): string {
+		const there = join(String(otherMachineEnvironment(this.home).HOME), below);
+		mkdirSync(dirname(there), { recursive: true });
+		cpSync(path, there, { recursive: true });
+		return there;
 	}
 
 	/**

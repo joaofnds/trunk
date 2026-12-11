@@ -54,6 +54,34 @@ export type Recent =
 	| { kind: "unreached"; reason: Unreached; why: string }
 	| { kind: "failed"; why: string };
 
+/** A subfolder of a folder on a Mac: `name` is how the window opens it,
+ *  `tailnet://<machine><path>`, and `modified` when it last changed, in seconds
+ *  since the Unix epoch. */
+export interface EntryThere {
+	name: string;
+	path: string;
+	repository: boolean;
+	/** Whether Finder hides it there. */
+	hidden: boolean;
+	modified: number;
+}
+
+/** What `machine_folder` answers: the folder at `path`, named `name` as the
+ *  window opens it when it is a `repository`, with its subfolders newest first. */
+export type FolderThere =
+	| {
+			kind: "listed";
+			name: string;
+			path: string;
+			repository: boolean;
+			entries: readonly EntryThere[];
+			dropped: number;
+	  }
+	| { kind: "not_connected" }
+	| { kind: "unavailable" }
+	| { kind: "unreached"; reason: Unreached; why: string }
+	| { kind: "failed"; why: string };
+
 /** How a Mac stands, as its row shows it. */
 export interface Standing {
 	label: string;
@@ -66,14 +94,27 @@ export interface Standing {
 	reconnects?: boolean;
 }
 
-export type View = { kind: "all" } | { kind: "machine"; machine: string };
+/** What the picker shows: this Mac's recent repositories with the Macs, a
+ *  Mac's recent repositories, or a folder on a Mac, `asked` as the user named
+ *  it and its home where they named none. */
+export type View =
+	| { kind: "all" }
+	| { kind: "machine"; machine: string }
+	| { kind: "folder"; machine: string; asked: string | null };
 
 export type Item =
 	| { kind: "section"; label: string }
 	| { kind: "notice"; text: string }
 	| { kind: "local"; repo: RecentRepo }
 	| { kind: "mac"; mac: Mac }
-	| { kind: "there"; repo: RepositoryThere };
+	| { kind: "there"; repo: RepositoryThere }
+	| { kind: "browse"; machine: string }
+	/** The folder listed, which is a repository the window opens as `name`. */
+	| { kind: "here"; name: string }
+	| { kind: "up"; path: string }
+	| { kind: "entry"; entry: EntryThere }
+	/** A folder the user typed the path of. */
+	| { kind: "go"; path: string };
 
 /** What each reason a Mac could not be reached reads as, and what to do. The
  *  ones with no advice say why in the words the Mac's failure carries. */
@@ -149,7 +190,7 @@ export function standingOf(
 				tone: "on",
 				sharing: true,
 				...(recent.dropped > 0 && {
-					advice: `${recent.dropped} ${recent.dropped === 1 ? "entry" : "entries"} it listed ${recent.dropped === 1 ? "was" : "were"} left out`,
+					advice: leftOut(recent.dropped),
 				}),
 			};
 		case "not_connected":
@@ -210,6 +251,16 @@ function matches(words: string, query: string): boolean {
 	return words.toLowerCase().includes(query.trim().toLowerCase());
 }
 
+/** `count` of a thing, as "1 entry" or "2 entries". */
+function counted(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+/** What it says of the entries a Mac listed that were left out. */
+function leftOut(dropped: number): string {
+	return `${counted(dropped, "entry", "entries")} it listed ${dropped === 1 ? "was" : "were"} left out`;
+}
+
 /** The Macs section of the first view: each Mac the search matches, then what
  *  there is to say of them, which only an empty search shows. */
 function machineSection(macs: Macs | null, query: string): Item[] {
@@ -232,7 +283,7 @@ function machineSection(macs: Macs | null, query: string): Item[] {
  *  repositories with the Macs below them, or a chosen Mac's recent
  *  repositories. */
 export function pickerItems(
-	view: View,
+	view: Exclude<View, { kind: "folder" }>,
 	query: string,
 	recents: readonly RecentRepo[],
 	macs: Macs | null,
@@ -250,14 +301,17 @@ export function pickerItems(
 			kind: "section",
 			label: `Recent on ${view.machine}`,
 		};
+		const browse: Item = { kind: "browse", machine: view.machine };
 		if (recent?.kind === "sharing" && recent.repositories.length === 0)
 			return [
 				header,
 				{ kind: "notice", text: "Trunk there has opened no repository yet" },
+				browse,
 			];
 		return [
 			header,
 			...repositories.map((repo): Item => ({ kind: "there", repo })),
+			browse,
 		];
 	}
 
@@ -271,4 +325,117 @@ export function pickerItems(
 	return locals.length
 		? [{ kind: "section", label: "Recent" }, ...locals, ...machines]
 		: machines;
+}
+
+/** The folder that holds `path`, `/` for a folder in the root. */
+function parentOf(path: string): string {
+	const trimmed = path.replace(/\/+$/, "");
+	return trimmed.slice(0, trimmed.lastIndexOf("/")) || "/";
+}
+
+/** The folder the user typed in `query`, `null` when it is a search: a path
+ *  from the root or from home, or one with a slash in it, below `folder`. */
+function typedPath(
+	query: string,
+	folder: FolderThere | undefined,
+): string | null {
+	const typed = query.trim();
+	if (typed.startsWith("/") || typed === "~" || typed.startsWith("~/"))
+		return typed;
+	if (!typed.includes("/")) return null;
+	if (folder?.kind !== "listed") return typed;
+
+	return `${folder.path.replace(/\/+$/, "")}/${typed}`;
+}
+
+/** What an empty search lists under the subfolders of `folder` it shows. */
+function folderNotices(
+	folder: Extract<FolderThere, { kind: "listed" }>,
+	shown: number,
+): Item[] {
+	const notices: Item[] = [];
+	const hidden = folder.entries.length - shown;
+	if (shown === 0)
+		notices.push({
+			kind: "notice",
+			text:
+				hidden > 0
+					? `${counted(hidden, "hidden folder", "hidden folders")}. ⌘⇧. shows ${hidden === 1 ? "it" : "them"}`
+					: "No folders here",
+		});
+	if (folder.dropped > 0)
+		notices.push({ kind: "notice", text: leftOut(folder.dropped) });
+
+	return notices;
+}
+
+/** The run of items the picker lists for `folder` on a Mac and `query`: the
+ *  folder itself where it is a repository, the way up and its subfolders the
+ *  search matches, hidden ones only once `showHidden`, or the folder the user
+ *  typed the path of. */
+export function folderItems(
+	query: string,
+	folder: FolderThere | undefined,
+	showHidden: boolean,
+): Item[] {
+	const path = typedPath(query, folder);
+	if (path !== null) return [{ kind: "go", path }];
+	if (folder === undefined)
+		return [{ kind: "notice", text: "Listing folders…" }];
+	if (folder.kind !== "listed") return [];
+
+	const shown = folder.entries.filter((entry) => showHidden || !entry.hidden);
+	const entries: Item[] = shown
+		.filter((entry) => matches(folderName(entry.path), query))
+		.map((entry) => ({ kind: "entry", entry }));
+	if (query.trim() !== "") return entries;
+
+	return [
+		...(folder.repository
+			? [{ kind: "here", name: folder.name } as const]
+			: []),
+		...(folder.path === "/"
+			? []
+			: [{ kind: "up", path: parentOf(folder.path) } as const]),
+		...entries,
+		...folderNotices(folder, shown.length),
+	];
+}
+
+/** Why a Mac could not list `folder`, `null` when it did or has not answered. */
+export function folderFailure(folder: FolderThere | undefined): string | null {
+	switch (folder?.kind) {
+		case undefined:
+		case "listed":
+			return null;
+		case "failed":
+			return sentence(folder.why);
+		case "not_connected":
+			return "Not connected. Go back and choose the Mac to reconnect";
+		case "unavailable":
+			return "Can't reach. Tailscale is not installed here";
+		case "unreached": {
+			const { label, advice } = UNREACHED[folder.reason];
+			return `${label}. ${advice ?? sentence(folder.why)}`;
+		}
+	}
+}
+
+/** Where going back from `folder` leads: up to the folder that holds it, or
+ *  back to the Mac from its `home`, the root, or a folder it did not list. */
+export function wayBack(
+	folder: FolderThere | undefined,
+	home: string | undefined,
+): { kind: "up"; path: string } | { kind: "machine" } {
+	if (folder?.kind !== "listed" || folder.path === "/" || folder.path === home)
+		return { kind: "machine" };
+
+	return { kind: "up", path: parentOf(folder.path) };
+}
+
+/** `path` as the picker shows it, with `~` for the Mac's `home`. */
+export function shownPath(path: string, home: string | undefined): string {
+	if (home === undefined) return path;
+	if (path === home) return "~";
+	return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
 }

@@ -62,6 +62,54 @@ describe("pickerKeyAction", () => {
 	});
 });
 
+describe("pickerKeyAction while browsing a Mac's folders", () => {
+	it.each(["Enter", "ArrowDown", "ArrowUp", "Escape", "Backspace"])(
+		"leaves %s to the input method while it composes",
+		(key) => {
+			expect(
+				pickerKeyAction({ key, queryEmpty: true, composing: true }),
+			).toEqual({ action: { kind: "ignore" }, preventDefault: false });
+		},
+	);
+
+	it("goes into the highlighted folder on ArrowRight in an empty search", () => {
+		expect(pickerKeyAction({ key: "ArrowRight", queryEmpty: true })).toEqual({
+			action: { kind: "into" },
+			preventDefault: false,
+		});
+	});
+
+	it("leaves ArrowRight to the caret while there is a search", () => {
+		expect(pickerKeyAction({ key: "ArrowRight", queryEmpty: false })).toEqual({
+			action: { kind: "ignore" },
+			preventDefault: false,
+		});
+	});
+
+	it.each([
+		["the period", "."],
+		["what Shift makes of the period", ">"],
+	])("toggles the hidden folders on Command-Shift and %s", (_, key) => {
+		expect(
+			pickerKeyAction({
+				key,
+				queryEmpty: false,
+				command: true,
+				shift: true,
+			}),
+		).toEqual({ action: { kind: "toggle-hidden" }, preventDefault: true });
+	});
+
+	it.each([
+		["Command alone", { command: true, shift: false }],
+		["Shift alone", { command: false, shift: true }],
+	])("types the period with %s", (_, modifiers) => {
+		expect(
+			pickerKeyAction({ key: ".", queryEmpty: false, ...modifiers }),
+		).toEqual({ action: { kind: "ignore" }, preventDefault: false });
+	});
+});
+
 describe("nextHighlightedIdx", () => {
 	it("moves down one step within bounds", () => {
 		expect(nextHighlightedIdx("down", 0, 5)).toBe(1);

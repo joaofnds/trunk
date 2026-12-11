@@ -156,6 +156,13 @@ export class AppDriver {
 		this.host.listRecentOnOtherMachines(paths);
 	}
 
+	/** Puts a copy of the seeded repository on the other machines, at `below`
+	 *  their home, where the Trunk there never opened it, and returns its path
+	 *  there. */
+	copyToOtherMachines(below: string): string {
+		return this.host.copyToOtherMachines(this.repo.path, below);
+	}
+
 	/** Opens the recent picker the way the user does, with Cmd+R. */
 	async openRecentPicker(): Promise<void> {
 		await this.settled();
@@ -203,6 +210,25 @@ export class AppDriver {
 			document.querySelector(
 				`dialog[open] input[aria-label="Search ${machine}"]`,
 			),
+		);
+	}
+
+	/** Shows the hidden folders on the Mac the recent picker is browsing, with
+	 *  Cmd+Shift+. in its field, once the picker browses one. */
+	async showHiddenFoldersInPicker(): Promise<void> {
+		const field = await waitFor("the recent picker browsing a Mac", () =>
+			document.querySelector<HTMLInputElement>(
+				'dialog[open] input[aria-label^="Search folders on"]',
+			),
+		);
+
+		field.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: ".",
+				metaKey: true,
+				shiftKey: true,
+				bubbles: true,
+			}),
 		);
 	}
 

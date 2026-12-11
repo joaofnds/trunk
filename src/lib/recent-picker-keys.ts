@@ -11,12 +11,25 @@ export type PickerAction =
 	| { kind: "highlight-up" }
 	| { kind: "pick" }
 	| { kind: "close" }
+	/** Go into the highlighted folder. */
+	| { kind: "into" }
+	/** Show the hidden folders, or hide them again. */
+	| { kind: "toggle-hidden" }
 	| { kind: "ignore" };
 
 export interface PickerKeyContext {
 	key: string;
 	queryEmpty: boolean;
+	/** Whether an input method is composing the text the key belongs to. */
+	composing?: boolean;
+	command?: boolean;
+	shift?: boolean;
 }
+
+const IGNORE: PickerKeyResult = {
+	action: { kind: "ignore" },
+	preventDefault: false,
+};
 
 export interface PickerKeyResult {
 	action: PickerAction;
@@ -24,6 +37,10 @@ export interface PickerKeyResult {
 }
 
 export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
+	// An input method takes Enter, the arrows and Escape to choose and confirm
+	// what it composes, so none of them reaches the list until it is done.
+	if (ctx.composing) return IGNORE;
+
 	switch (ctx.key) {
 		case "ArrowDown":
 			return { action: { kind: "highlight-down" }, preventDefault: true };
@@ -39,8 +56,19 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 			return ctx.queryEmpty
 				? { action: { kind: "close" }, preventDefault: false }
 				: { action: { kind: "ignore" }, preventDefault: false };
+		case "ArrowRight":
+			return ctx.queryEmpty
+				? { action: { kind: "into" }, preventDefault: false }
+				: IGNORE;
+		// Finder's shortcut for hidden files. Shift turns the period into ">"
+		// on most layouts.
+		case ".":
+		case ">":
+			return ctx.command && ctx.shift
+				? { action: { kind: "toggle-hidden" }, preventDefault: true }
+				: IGNORE;
 		default:
-			return { action: { kind: "ignore" }, preventDefault: false };
+			return IGNORE;
 	}
 }
 

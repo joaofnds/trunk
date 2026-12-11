@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+	type EntryThere,
+	type FolderThere,
+	folderFailure,
+	folderItems,
 	type Mac,
 	macsNotice,
 	pickerItems,
 	type Recent,
+	shownPath,
 	standingOf,
+	wayBack,
 } from "./machines-picker.js";
 
 const NOW_MINUTE = Math.floor(Date.parse("2026-12-09T12:00:00Z") / 60_000);
@@ -208,6 +214,7 @@ describe("what the picker lists", () => {
 		).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
 			{ kind: "there", repo: sharing.repositories[1] },
+			{ kind: "browse", machine: "m5p" },
 		]);
 	});
 
@@ -221,6 +228,201 @@ describe("what the picker lists", () => {
 		).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
 			{ kind: "notice", text: "Trunk there has opened no repository yet" },
+			{ kind: "browse", machine: "m5p" },
 		]);
+	});
+});
+
+describe("a Mac's folders", () => {
+	const code: FolderThere = {
+		kind: "listed",
+		name: "tailnet://m5p/Users/ada/code",
+		path: "/Users/ada/code",
+		repository: false,
+		entries: [
+			entry("/Users/ada/code/.cache", { hidden: true }),
+			entry("/Users/ada/code/trunk", { repository: true }),
+			entry("/Users/ada/code/notes"),
+		],
+		dropped: 0,
+	};
+
+	function entry(path: string, is: Partial<EntryThere> = {}): EntryThere {
+		return {
+			name: `tailnet://m5p${path}`,
+			path,
+			repository: false,
+			hidden: false,
+			modified: 0,
+			...is,
+		};
+	}
+
+	it("lists a folder's subfolders in the order the Mac answered, below the way up, leaving out hidden ones", () => {
+		expect(folderItems("", code, false)).toEqual([
+			{ kind: "up", path: "/Users/ada" },
+			{ kind: "entry", entry: code.entries[1] },
+			{ kind: "entry", entry: code.entries[2] },
+		]);
+	});
+
+	it("lists the hidden subfolders once they are shown", () => {
+		expect(folderItems("", code, true)).toContainEqual({
+			kind: "entry",
+			entry: code.entries[0],
+		});
+	});
+
+	it("filters the subfolders by name and leaves the way up out of a search", () => {
+		expect(folderItems("TRU", code, false)).toEqual([
+			{ kind: "entry", entry: code.entries[1] },
+		]);
+	});
+
+	it("offers no way up from the root", () => {
+		const root: FolderThere = { ...code, path: "/", entries: [] };
+
+		expect(folderItems("", root, false)).not.toContainEqual(
+			expect.objectContaining({ kind: "up" }),
+		);
+	});
+
+	it("offers first to open the folder itself where it is a repository", () => {
+		const trunk: FolderThere = {
+			...code,
+			name: "tailnet://m5p/Users/ada/code/trunk",
+			path: "/Users/ada/code/trunk",
+			repository: true,
+		};
+
+		expect(folderItems("", trunk, false)[0]).toEqual({
+			kind: "here",
+			name: "tailnet://m5p/Users/ada/code/trunk",
+		});
+	});
+
+	it.each([
+		["/opt/src", "/opt/src"],
+		["~/.t3/worktrees", "~/.t3/worktrees"],
+		["~", "~"],
+		["trunk/docs", "/Users/ada/code/trunk/docs"],
+		["  /opt  ", "/opt"],
+	])("goes to the path %j that is typed, as %j", (typed, path) => {
+		expect(folderItems(typed, code, false)).toEqual([{ kind: "go", path }]);
+	});
+
+	it("goes to a path typed while the folder is still being listed", () => {
+		expect(folderItems("/opt", undefined, false)).toEqual([
+			{ kind: "go", path: "/opt" },
+		]);
+	});
+
+	it("says it is listing while the Mac has not answered", () => {
+		expect(folderItems("", undefined, false)).toEqual([
+			{ kind: "notice", text: "Listing folders…" },
+		]);
+	});
+
+	it("lists nothing for a folder it could not list, which the failure says", () => {
+		expect(folderItems("", { kind: "failed", why: "gone" }, false)).toEqual([]);
+	});
+
+	it.each([
+		[[entry("/x/.a", { hidden: true })], "1 hidden folder. ⌘⇧. shows it"],
+		[
+			[entry("/x/.a", { hidden: true }), entry("/x/.b", { hidden: true })],
+			"2 hidden folders. ⌘⇧. shows them",
+		],
+		[[], "No folders here"],
+	])("says why an empty search lists no subfolder", (entries, text) => {
+		const folder: FolderThere = { ...code, path: "/x", entries };
+
+		expect(folderItems("", folder, false)).toContainEqual({
+			kind: "notice",
+			text,
+		});
+	});
+
+	it("says how many subfolders were left out", () => {
+		expect(folderItems("", { ...code, dropped: 2 }, false)).toContainEqual({
+			kind: "notice",
+			text: "2 entries it listed were left out",
+		});
+	});
+
+	it.each<[FolderThere, string]>([
+		[{ kind: "failed", why: "/opt/x does not exist" }, "/opt/x does not exist"],
+		[
+			{ kind: "unreached", reason: "no_answer", why: "timed out" },
+			"Did not answer. It may be asleep, or a firewall drops the connection",
+		],
+		[
+			{ kind: "unreached", reason: "other", why: "the connection reset" },
+			"Can't reach. The connection reset",
+		],
+		[
+			{ kind: "not_connected" },
+			"Not connected. Go back and choose the Mac to reconnect",
+		],
+		[{ kind: "unavailable" }, "Can't reach. Tailscale is not installed here"],
+	])("says why it could not list a folder", (folder, text) => {
+		expect(folderFailure(folder)).toBe(text);
+	});
+
+	it("says nothing went wrong with a listed folder or one still being listed", () => {
+		expect([folderFailure(code), folderFailure(undefined)]).toEqual([
+			null,
+			null,
+		]);
+	});
+
+	it.each<[string, FolderThere | undefined, string | undefined, unknown]>([
+		[
+			"a folder under home goes up",
+			code,
+			"/Users/ada",
+			{ kind: "up", path: "/Users/ada" },
+		],
+		[
+			"home goes back to the Mac",
+			{ ...code, path: "/Users/ada" },
+			"/Users/ada",
+			{ kind: "machine" },
+		],
+		[
+			"the root goes back to the Mac",
+			{ ...code, path: "/" },
+			"/Users/ada",
+			{ kind: "machine" },
+		],
+		[
+			"a folder outside home goes up",
+			{ ...code, path: "/opt" },
+			"/Users/ada",
+			{ kind: "up", path: "/" },
+		],
+		[
+			"a folder it could not list goes back to the Mac",
+			{ kind: "failed", why: "x" },
+			"/Users/ada",
+			{ kind: "machine" },
+		],
+		[
+			"a folder still being listed goes back to the Mac",
+			undefined,
+			undefined,
+			{ kind: "machine" },
+		],
+	])("on the way back, %s", (_, folder, home, way) => {
+		expect(wayBack(folder, home)).toEqual(way);
+	});
+
+	it.each([
+		["/Users/ada", "~"],
+		["/Users/ada/.t3/worktrees", "~/.t3/worktrees"],
+		["/Users/adam", "/Users/adam"],
+		["/opt", "/opt"],
+	])("shows %j as %j under the home /Users/ada", (path, shown) => {
+		expect(shownPath(path, "/Users/ada")).toBe(shown);
 	});
 });

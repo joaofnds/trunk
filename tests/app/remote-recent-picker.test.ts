@@ -35,4 +35,23 @@ describe("the recent picker with the user's other Macs", () => {
 			"First",
 		]);
 	});
+
+	it("opens a repository in a hidden folder on delta that Trunk there never opened, found by browsing delta's folders", async () => {
+		const app = await setup({ repo: ONE_COMMIT, otherMachines: true });
+		app.listRecentOnOtherMachines([]);
+		app.copyToOtherMachines(".t3/worktrees/trunk/agent-1");
+		await app.openRecentPicker();
+		await app.enterMachineInPicker("delta");
+
+		await app.chooseInPicker("Browse folders on delta");
+		await app.showHiddenFoldersInPicker();
+		await app.chooseInPicker(".t3");
+		await app.chooseInPicker("worktrees");
+		await app.chooseInPicker("trunk");
+		await app.chooseInPicker("agent-1 Repository");
+
+		await expect(commitsShownIn(app, "agent-1 on delta")).resolves.toEqual([
+			"First",
+		]);
+	});
 });
