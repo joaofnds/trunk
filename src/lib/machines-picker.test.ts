@@ -7,8 +7,8 @@ import {
 	failedWith,
 	fieldItems,
 	fieldPath,
+	fieldValueFor,
 	folderFailure,
-	folderField,
 	type Mac,
 	macsNotice,
 	pickerItems,
@@ -481,7 +481,7 @@ describe("what the folder field holds next", () => {
 		["/Users", "/Users/"],
 		["/", "/"],
 	])("holds %j as %j once the picker goes into it", (path, value) => {
-		expect(folderField(path, home)).toBe(value);
+		expect(fieldValueFor(path, home)).toBe(value);
 	});
 
 	it("completes a subfolder to its path, to list it", () => {

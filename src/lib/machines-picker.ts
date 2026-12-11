@@ -447,7 +447,7 @@ export function fieldItems(
 
 /** What the folder field holds once the picker goes into the folder at
  *  `path`, with `~` for the Mac's `home`. */
-export function folderField(path: string, home: string | undefined): string {
+export function fieldValueFor(path: string, home: string | undefined): string {
 	const shown = shownPath(path, home);
 	return shown.endsWith("/") ? shown : `${shown}/`;
 }
@@ -459,7 +459,7 @@ export function completion(
 	entry: EntryThere,
 	home: string | undefined,
 ): string {
-	if (!entry.repository) return folderField(entry.path, home);
+	if (!entry.repository) return fieldValueFor(entry.path, home);
 
 	const folder =
 		value === "~" ? "~/" : value.slice(0, value.lastIndexOf("/") + 1);

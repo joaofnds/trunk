@@ -113,7 +113,12 @@ function returnMeaning(item: Item): string | null {
 			return "open";
 		case "up":
 			return "up";
-		default:
+		case "section":
+		case "notice":
+		case "local":
+		case "mac":
+		case "there":
+		case "browse":
 			return null;
 	}
 }

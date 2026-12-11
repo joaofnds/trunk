@@ -14,8 +14,8 @@ import {
 	failedWith,
 	fieldItems,
 	fieldPath,
+	fieldValueFor,
 	folderFailure,
-	folderField,
 	type Item,
 	type Macs,
 	pickerItems,
@@ -81,12 +81,11 @@ let opening = 0;
 /** Which view the folder now arriving was asked for. */
 let viewing = 0;
 
-/** The path in the field while browsing a Mac. */
-const field = $derived(view.kind === "folder" ? fieldPath(query) : null);
-const fieldFolder = $derived(field?.folder ?? null);
+const typedPath = $derived(view.kind === "folder" ? fieldPath(query) : null);
+const typedFolder = $derived(typedPath?.folder ?? null);
 const items = $derived(
 	view.kind === "folder"
-		? fieldItems(field, folder, showHidden)
+		? fieldItems(typedPath, folder, showHidden)
 		: pickerItems(view, query, recents, macs, asked),
 );
 const choices = $derived(items.filter(isChoice));
@@ -95,13 +94,13 @@ const failure = $derived(view.kind === "folder" ? folderFailure(folder) : null);
 const shownFolder = $derived(
 	view.kind === "folder"
 		? shownPath(
-				folder?.kind === "listed" ? folder.path : (fieldFolder ?? "~"),
+				folder?.kind === "listed" ? folder.path : (typedFolder ?? "~"),
 				homes[view.machine],
 			)
 		: "",
 );
 const labels = $derived(viewLabels(view, shownFolder));
-const keys = $derived(folderKeys(choices[highlightedIdx], field));
+const keys = $derived(folderKeys(choices[highlightedIdx], typedPath));
 
 function isChoice(item: Item): boolean {
 	return item.kind !== "section" && item.kind !== "notice";
@@ -174,11 +173,10 @@ function browse(machine: string) {
 	go({ kind: "folder", machine }, "~/");
 }
 
-// The list follows the folder the path in the field names.
 $effect(() => {
 	if (view.kind !== "folder") return;
 	const machine = view.machine;
-	const named = fieldFolder;
+	const named = typedFolder;
 	if (named === null) untrack(forgetFolder);
 	else untrack(() => list(machine, named));
 });
@@ -209,7 +207,7 @@ async function list(machine: string, named: string) {
 
 /** Go into the folder at `path` on the Mac being browsed. */
 function enter(path: string) {
-	if (view.kind === "folder") query = folderField(path, homes[view.machine]);
+	if (view.kind === "folder") query = fieldValueFor(path, homes[view.machine]);
 }
 
 function toggleHidden() {
