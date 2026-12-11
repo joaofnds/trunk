@@ -38,8 +38,8 @@ export function reportPaneLayoutUnsaved(): void {
 
 /**
  * Says a side pane's saved width or collapse could not be read, so the pane
- * opens on its default. The five pane reads share this message, so a store
- * that fails them all shows one toast.
+ * opens on its default. Every pane read shares this message, so a store that
+ * fails them all shows one toast.
  */
 export function reportPaneLayoutUnread(): void {
 	showToast("Could not load the side pane layout", "error");

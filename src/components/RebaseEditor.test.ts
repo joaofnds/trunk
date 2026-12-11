@@ -392,7 +392,8 @@ describe("RebaseEditor", () => {
 		const sha = vi
 			.mocked(CheckMenuItem.new)
 			.mock.calls.find(([options]) => options.text === "SHA");
-		sha?.[0].action?.("SHA");
+		if (!sha) throw new Error("the header menu offers no SHA");
+		sha[0].action?.("SHA");
 
 		answer({ sha: true, author: true, date: true });
 		await settled();
@@ -457,8 +458,9 @@ describe("RebaseEditor", () => {
 		const sha = vi
 			.mocked(CheckMenuItem.new)
 			.mock.calls.find(([options]) => options.text === "SHA");
+		if (!sha) throw new Error("the header menu offers no SHA");
 
-		sha?.[0].action?.("SHA");
+		sha[0].action?.("SHA");
 		await settled();
 
 		expect(errorsShown()).toEqual([

@@ -28,6 +28,7 @@ import { errorMessage } from "./lib/error-report.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
 import { invokesSettled, safeInvoke, trackPending } from "./lib/invoke.js";
 import { focusInEditable, keyChord, onMac } from "./lib/keyboard.js";
+import { loadedPreference } from "./lib/loaded-preference.svelte.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
 import {
 	gatherMachines,
@@ -366,20 +367,12 @@ $effect(() => {
 });
 
 // Global layout state (D-01, D-02, D-03)
-let zoomLevel = $state(1);
-let leftPaneWidth = $state(DEFAULT_LEFT_PANE_WIDTH);
-let leftPaneCollapsed = $state(false);
-let rightPaneWidth = $state(DEFAULT_RIGHT_PANE_WIDTH);
-let rightPaneCollapsed = $state(false);
-let reviewLeftPaneCollapsed = $state(false);
-// A layout value the user changes before its saved value is read keeps the
-// change, so the late read does not undo it.
-let zoomLevelChanged = false;
-let leftPaneWidthChanged = false;
-let leftPaneCollapsedChanged = false;
-let rightPaneWidthChanged = false;
-let rightPaneCollapsedChanged = false;
-let reviewLeftPaneCollapsedChanged = false;
+const zoomLevel = loadedPreference(1);
+const leftPaneWidth = loadedPreference(DEFAULT_LEFT_PANE_WIDTH);
+const leftPaneCollapsed = loadedPreference(false);
+const rightPaneWidth = loadedPreference(DEFAULT_RIGHT_PANE_WIDTH);
+const rightPaneCollapsed = loadedPreference(false);
+const reviewLeftPaneCollapsed = loadedPreference(false);
 let isFullscreen = $state(false);
 let windowFocused = $state(false);
 
@@ -1407,42 +1400,21 @@ async function restoreTabs() {
 
 // Zoom persistence
 $effect(() => {
-	getZoomLevel()
-		.then((level) => {
-			if (!zoomLevelChanged) zoomLevel = level;
-		})
-		.catch(() => {
-			showToast("Could not load the zoom level", "error");
-		});
+	zoomLevel.load(getZoomLevel, () => {
+		showToast("Could not load the zoom level", "error");
+	});
 });
 
 // Pane persistence
 $effect(() => {
-	getLeftPaneWidth()
-		.then((w) => {
-			if (!leftPaneWidthChanged) leftPaneWidth = w;
-		})
-		.catch(reportPaneLayoutUnread);
-	getRightPaneWidth()
-		.then((w) => {
-			if (!rightPaneWidthChanged) rightPaneWidth = w;
-		})
-		.catch(reportPaneLayoutUnread);
-	getLeftPaneCollapsed()
-		.then((c) => {
-			if (!leftPaneCollapsedChanged) leftPaneCollapsed = c;
-		})
-		.catch(reportPaneLayoutUnread);
-	getRightPaneCollapsed()
-		.then((c) => {
-			if (!rightPaneCollapsedChanged) rightPaneCollapsed = c;
-		})
-		.catch(reportPaneLayoutUnread);
-	getReviewLeftPaneCollapsed()
-		.then((c) => {
-			if (!reviewLeftPaneCollapsedChanged) reviewLeftPaneCollapsed = c;
-		})
-		.catch(reportPaneLayoutUnread);
+	leftPaneWidth.load(getLeftPaneWidth, reportPaneLayoutUnread);
+	rightPaneWidth.load(getRightPaneWidth, reportPaneLayoutUnread);
+	leftPaneCollapsed.load(getLeftPaneCollapsed, reportPaneLayoutUnread);
+	rightPaneCollapsed.load(getRightPaneCollapsed, reportPaneLayoutUnread);
+	reviewLeftPaneCollapsed.load(
+		getReviewLeftPaneCollapsed,
+		reportPaneLayoutUnread,
+	);
 });
 
 // Review filter persistence
@@ -1537,8 +1509,8 @@ $effect(() => {
 // traffic lights — their on-screen size is fixed, so the inset must track the
 // zoom-scaled top bar height.
 $effect(() => {
-	getCurrentWebview().setZoom(zoomLevel);
-	void safeInvoke("set_traffic_light_zoom", { zoom: zoomLevel }).catch(
+	getCurrentWebview().setZoom(zoomLevel.value);
+	void safeInvoke("set_traffic_light_zoom", { zoom: zoomLevel.value }).catch(
 		() => {},
 	);
 });
@@ -1560,14 +1532,12 @@ function activateNeighbourTab(step: 1 | -1) {
 
 function changeLeftPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) {
-		reviewLeftPaneCollapsed = collapsed;
-		reviewLeftPaneCollapsedChanged = true;
+		reviewLeftPaneCollapsed.choose(collapsed);
 		void setReviewLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 		return;
 	}
 
-	leftPaneCollapsed = collapsed;
-	leftPaneCollapsedChanged = true;
+	leftPaneCollapsed.choose(collapsed);
 	void setLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
@@ -1575,14 +1545,12 @@ function changeLeftPaneCollapsed(collapsed: boolean) {
 function changeRightPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) return;
 
-	rightPaneCollapsed = collapsed;
-	rightPaneCollapsedChanged = true;
+	rightPaneCollapsed.choose(collapsed);
 	void setRightPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
 function applyZoom(level: number) {
-	zoomLevel = level;
-	zoomLevelChanged = true;
+	zoomLevel.choose(level);
 	void setZoomLevel(level).catch(() => {
 		showToast("Could not save the zoom level", "error");
 	});
@@ -1645,12 +1613,12 @@ $effect(() => {
 			case "Ctrl++":
 			case "Ctrl+Shift++":
 				e.preventDefault();
-				applyZoom(+Math.min(3, zoomLevel + 0.1).toFixed(1));
+				applyZoom(+Math.min(3, zoomLevel.value + 0.1).toFixed(1));
 				return;
 			case "Meta+-":
 			case "Ctrl+-":
 				e.preventDefault();
-				applyZoom(+Math.max(0.5, zoomLevel - 0.1).toFixed(1));
+				applyZoom(+Math.max(0.5, zoomLevel.value - 0.1).toFixed(1));
 				return;
 			case "Meta+0":
 			case "Ctrl+0":
@@ -1661,13 +1629,15 @@ $effect(() => {
 			case "Ctrl+j":
 				e.preventDefault();
 				changeLeftPaneCollapsed(
-					reviewPanelOpen ? !reviewLeftPaneCollapsed : !leftPaneCollapsed,
+					reviewPanelOpen
+						? !reviewLeftPaneCollapsed.value
+						: !leftPaneCollapsed.value,
 				);
 				return;
 			case "Meta+k":
 			case "Ctrl+k":
 				e.preventDefault();
-				changeRightPaneCollapsed(!rightPaneCollapsed);
+				changeRightPaneCollapsed(!rightPaneCollapsed.value);
 				return;
 			case "Meta+,":
 			case "Ctrl+,":
@@ -1827,7 +1797,7 @@ $effect(() => {
 	<header
 		data-tauri-drag-region
 		class="flex items-center flex-shrink-0 box-content h-topbar border-b border-border bg-surface"
-		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel}px"
+		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel.value}px"
 	>
 		<TabBar
 			tabs={strip.tabs}
@@ -1970,11 +1940,11 @@ $effect(() => {
 							<RepoView
 								repoPath={tab.repoPath}
 								remoteState={tabState.remoteState}
-								{leftPaneWidth}
-								{leftPaneCollapsed}
-								{reviewLeftPaneCollapsed}
-								{rightPaneWidth}
-								{rightPaneCollapsed}
+								leftPaneWidth={leftPaneWidth.value}
+								leftPaneCollapsed={leftPaneCollapsed.value}
+								reviewLeftPaneCollapsed={reviewLeftPaneCollapsed.value}
+								rightPaneWidth={rightPaneWidth.value}
+								rightPaneCollapsed={rightPaneCollapsed.value}
 								tabActive={tab.id === activeTabId}
 								{windowFocused}
 								reviewActive={reviewPanelOpen}
@@ -1996,12 +1966,10 @@ $effect(() => {
 								onleftpanecollapsedchange={changeLeftPaneCollapsed}
 								onrightpanecollapsedchange={changeRightPaneCollapsed}
 								onleftpanewidthchange={(w) => {
-									leftPaneWidth = w;
-									leftPaneWidthChanged = true;
+									leftPaneWidth.choose(w);
 								}}
 								onrightpanewidthchange={(w) => {
-									rightPaneWidth = w;
-									rightPaneWidthChanged = true;
+									rightPaneWidth.choose(w);
 								}}
 								onleavereview={() => {
 									reviewPanelOpen = false;

@@ -27,6 +27,10 @@ import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
+import {
+	DEFAULT_LEFT_PANE_WIDTH,
+	DEFAULT_RIGHT_PANE_WIDTH,
+} from "./lib/store.js";
 import { _resetToasts } from "./lib/toast.svelte.js";
 import type {
 	CommitDetail,
@@ -1217,6 +1221,12 @@ describe("App side panes", () => {
 		expect(
 			await screen.findByText("Could not load the side pane layout"),
 		).toBeTruthy();
+		expect(
+			await screen.findByRole("slider", { name: "Resize sidebar" }),
+		).toHaveAttribute("aria-valuenow", String(DEFAULT_LEFT_PANE_WIDTH));
+		expect(
+			await screen.findByRole("slider", { name: "Resize detail pane" }),
+		).toHaveAttribute("aria-valuenow", String(DEFAULT_RIGHT_PANE_WIDTH));
 	});
 
 	it("keeps the graph's sidebar collapsed after the reviews are opened", async () => {

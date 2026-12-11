@@ -11,6 +11,7 @@ import { COLUMN_PADDING_X } from "../lib/graph-constants.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { onMac } from "../lib/keyboard.js";
 import type { MatchRange } from "../lib/literal-pattern.js";
+import { loadedPreference } from "../lib/loaded-preference.svelte.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { validateRebasePlan } from "../lib/rebase-validation.js";
@@ -184,20 +185,16 @@ let editingBody = $state("");
 // reword, so an edit that changed nothing changes nothing in the plan either.
 let editingSeed = { summary: "", body: "" };
 let editingTurnedPick = false;
-let columnWidths = $state<RebaseColumnWidths>({
+const columnWidths = loadedPreference<RebaseColumnWidths>({
 	sha: 80,
 	author: 120,
 	date: 100,
 });
-let columnVisibility = $state<RebaseColumnVisibility>({
+const columnVisibility = loadedPreference<RebaseColumnVisibility>({
 	sha: true,
 	author: true,
 	date: true,
 });
-// A width or a shown column the user changes before the saved one is read
-// keeps the change, so the late read does not undo it.
-let columnWidthsChanged = false;
-let columnVisibilityChanged = false;
 
 // Validate in git order (oldest-first = reversed display), remap indices back to display order
 let validationErrors = $derived.by(() => {
@@ -220,16 +217,8 @@ $effect(() => {
 
 // Load persisted column state on mount
 $effect(() => {
-	getRebaseColumnWidths()
-		.then((w) => {
-			if (!columnWidthsChanged) columnWidths = w;
-		})
-		.catch(reportColumnsUnread);
-	getRebaseColumnVisibility()
-		.then((v) => {
-			if (!columnVisibilityChanged) columnVisibility = v;
-		})
-		.catch(reportColumnsUnread);
+	columnWidths.load(getRebaseColumnWidths, reportColumnsUnread);
+	columnVisibility.load(getRebaseColumnVisibility, reportColumnsUnread);
 });
 
 // --- Helpers ---
@@ -269,7 +258,9 @@ const MIN_WIDTHS: RebaseColumnWidths = {
 };
 const metadataColumns = ["sha", "author", "date"] as const;
 const tableTracks = $derived.by(() => {
-	const visible = metadataColumns.filter((column) => columnVisibility[column]);
+	const visible = metadataColumns.filter(
+		(column) => columnVisibility.value[column],
+	);
 	const metadataFloor = visible.reduce(
 		(sum, column) => sum + MIN_WIDTHS[column],
 		0,
@@ -280,7 +271,8 @@ const tableTracks = $derived.by(() => {
 		"var(--rebase-action-width)",
 		message,
 		...visible.map(
-			(column) => `minmax(${MIN_WIDTHS[column]}px, ${columnWidths[column]}px)`,
+			(column) =>
+				`minmax(${MIN_WIDTHS[column]}px, ${columnWidths.value[column]}px)`,
 		),
 	].join(" ");
 });
@@ -292,8 +284,7 @@ function resizeColumn(column: keyof RebaseColumnWidths, width: number) {
 		MIN_WIDTHS[column],
 		Math.min(MAX_WIDTHS[column], width),
 	);
-	columnWidths = { ...columnWidths, [column]: clamped };
-	columnWidthsChanged = true;
+	columnWidths.choose({ ...columnWidths.value, [column]: clamped });
 }
 
 function reportColumnsUnsaved() {
@@ -307,14 +298,14 @@ function reportColumnsUnread() {
 function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
 	e.preventDefault();
 	const startX = e.clientX;
-	const startWidth = columnWidths[column];
+	const startWidth = columnWidths.value[column];
 
 	function onMouseMove(ev: MouseEvent) {
 		resizeColumn(column, startWidth - (ev.clientX - startX));
 	}
 
 	function onMouseUp() {
-		void setRebaseColumnWidths(columnWidths).catch(reportColumnsUnsaved);
+		void setRebaseColumnWidths(columnWidths.value).catch(reportColumnsUnsaved);
 		window.removeEventListener("mousemove", onMouseMove);
 		window.removeEventListener("mouseup", onMouseUp);
 	}
@@ -324,11 +315,11 @@ function startColumnResize(column: keyof RebaseColumnWidths, e: MouseEvent) {
 }
 
 function stepColumn(column: keyof RebaseColumnWidths, delta: number) {
-	const before = columnWidths[column];
+	const before = columnWidths.value[column];
 	resizeColumn(column, before - delta);
 
-	if (columnWidths[column] !== before)
-		void setRebaseColumnWidths(columnWidths).catch(reportColumnsUnsaved);
+	if (columnWidths.value[column] !== before)
+		void setRebaseColumnWidths(columnWidths.value).catch(reportColumnsUnsaved);
 }
 
 // --- Header context menu ---
@@ -351,14 +342,13 @@ async function showHeaderContextMenu(e: MouseEvent) {
 		cols.map((col) =>
 			CheckMenuItem.new({
 				text: col.label,
-				checked: columnVisibility[col.key],
+				checked: columnVisibility.value[col.key],
 				action: () => {
-					columnVisibilityChanged = true;
-					columnVisibility = {
-						...columnVisibility,
-						[col.key]: !columnVisibility[col.key],
-					};
-					void setRebaseColumnVisibility(columnVisibility).catch(
+					columnVisibility.choose({
+						...columnVisibility.value,
+						[col.key]: !columnVisibility.value[col.key],
+					});
+					void setRebaseColumnVisibility(columnVisibility.value).catch(
 						reportColumnsUnsaved,
 					);
 				},
@@ -677,7 +667,7 @@ registerUpdateBlocker(
 	<Splitter
 		variant="column-leading"
 		aria-label="Resize {label} column"
-		value={columnWidths[column]}
+		value={columnWidths.value[column]}
 		min={MIN_WIDTHS[column]}
 		max={MAX_WIDTHS[column]}
 		onstep={(delta) => stepColumn(column, delta)}
@@ -739,7 +729,7 @@ registerUpdateBlocker(
 	<div class="rebase-header" bind:this={headerEl}>
 		<div style:padding="0 {COLUMN_PADDING_X}px"> Action </div>
 		<div style:padding="0 {COLUMN_PADDING_X}px">Message</div>
-		{#if columnVisibility.sha}
+		{#if columnVisibility.value.sha}
 			<div
 				class="relative flex h-full items-center"
 				style:padding="0 {COLUMN_PADDING_X}px"
@@ -748,7 +738,7 @@ registerUpdateBlocker(
 				{@render leadingEdge("sha", "SHA")}
 			</div>
 		{/if}
-		{#if columnVisibility.author}
+		{#if columnVisibility.value.author}
 			<div
 				class="relative flex h-full items-center"
 				style:padding="0 {COLUMN_PADDING_X}px"
@@ -757,7 +747,7 @@ registerUpdateBlocker(
 				{@render leadingEdge("author", "Author")}
 			</div>
 		{/if}
-		{#if columnVisibility.date}
+		{#if columnVisibility.value.date}
 			<div
 				class="relative flex h-full items-center"
 				style:padding="0 {COLUMN_PADDING_X}px"
@@ -855,7 +845,7 @@ registerUpdateBlocker(
 						</div>
 
 						<!-- SHA column -->
-						{#if columnVisibility.sha}
+						{#if columnVisibility.value.sha}
 							<div class="rebase-cell" style:padding="0 {COLUMN_PADDING_X}px">
 								<LinkButton
 									mono
@@ -873,7 +863,7 @@ registerUpdateBlocker(
 						{/if}
 
 						<!-- Author column -->
-						{#if columnVisibility.author}
+						{#if columnVisibility.value.author}
 							<div class="rebase-cell" style:padding="0 {COLUMN_PADDING_X}px">
 								<span class:rebase-text-drop={item.action === "drop"}
 									>{item.authorName}</span
@@ -882,7 +872,7 @@ registerUpdateBlocker(
 						{/if}
 
 						<!-- Date column -->
-						{#if columnVisibility.date}
+						{#if columnVisibility.value.date}
 							<div
 								class="rebase-cell rebase-cell-date"
 								style:padding="0 {COLUMN_PADDING_X}px"
