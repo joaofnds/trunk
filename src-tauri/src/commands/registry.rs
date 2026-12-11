@@ -213,6 +213,7 @@ command_set! {
     /// on another machine sends them before it opens any repository there.
     machine:
     commands::machine::recent_repositories,
+    commands::machine::folder_entries,
 }
 
 /// The sets a server answers, and nothing else.

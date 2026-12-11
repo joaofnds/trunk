@@ -304,8 +304,10 @@ any repository there:
 
 | Command | Answers |
 |---------|---------|
-| `recent_repositories` | The paths the recent picker of the Trunk the user runs there lists, in its order, less the `tailnet://` ones it opened on another machine. They are read from the preferences in the released build's data folder (`TRUNK_DATA_DIR` when set), with a parse of its own, so a missing or unreadable file answers an empty list and is left as it is. No folder is checked for existence. | The
-server pushes the repository events named in `src-tauri/src/events.rs` (`repo-changed`,
+| `recent_repositories` | The paths the recent picker of the Trunk the user runs there lists, in its order, less the `tailnet://` ones it opened on another machine. They are read from the preferences in the released build's data folder (`TRUNK_DATA_DIR` when set), with a parse of its own, so a missing or unreadable file answers an empty list and is left as it is. No folder is checked for existence. |
+| `folder_entries` | The folder `folder` names, home when it names none: its full path, whether it is a repository, and each subfolder with whether it is a repository (it holds a `.git` folder, or the `.git` file of a linked worktree), whether Finder hides it (its name starts with `.`, or it carries the `hidden` flag), and when it last changed. `folder` is a full path or starts with `~`. Files are left out. A link to a folder is listed but not looked into, and so are `~/Desktop`, `~/Documents`, `~/Downloads` and `~/Library/Mobile Documents`, which macOS asks the user about before an app reads them: listing home raises no prompt on the sharing Mac's screen, and one of them is read only when the window asks for it. |
+
+The server pushes the repository events named in `src-tauri/src/events.rs` (`repo-changed`,
 `reviews-changed`, `watch-unavailable`) and subscribes to no other, so an app event
 cannot leave it.
 
