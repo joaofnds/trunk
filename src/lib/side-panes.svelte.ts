@@ -4,6 +4,7 @@ import {
 	fitPanes,
 	type PaneSizing,
 } from "./pane-sizing.js";
+import { showToast } from "./toast.svelte.js";
 
 const SIDEBAR = { floor: 80, ceiling: 600 };
 const REVIEW_LIST_FLOOR = 200;
@@ -24,6 +25,15 @@ export interface SidePane {
 	onwidthchange: (width: number) => void;
 	oncollapsedchange: (collapsed: boolean) => void;
 	store: (width: number) => void;
+}
+
+/**
+ * Says a side pane's width or collapse could not be kept for the next launch.
+ * Every pane save shows this one message, so a gesture that saves several
+ * shows one toast.
+ */
+export function reportPaneLayoutUnsaved(): void {
+	showToast("Could not save the side pane layout", "error");
 }
 
 /** A side pane as the layout draws it, with the splitter controls that resize it. */

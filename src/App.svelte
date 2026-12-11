@@ -60,6 +60,7 @@ import { repositoryToOpen } from "./lib/repository-to-open.js";
 import { ALL_THREADS } from "./lib/review-filter.js";
 import { getScheduler } from "./lib/scheduler.js";
 import { installSideLock } from "./lib/selection-side.js";
+import { reportPaneLayoutUnsaved } from "./lib/side-panes.svelte.js";
 import {
 	addRecentRepo,
 	copyLegacyUserWidthsOnce,
@@ -1535,12 +1536,12 @@ function activateNeighbourTab(step: 1 | -1) {
 function changeLeftPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) {
 		reviewLeftPaneCollapsed = collapsed;
-		setReviewLeftPaneCollapsed(collapsed);
+		void setReviewLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 		return;
 	}
 
 	leftPaneCollapsed = collapsed;
-	setLeftPaneCollapsed(collapsed);
+	void setLeftPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
 // Review mode has no detail pane, so nothing in it may close the graph's.
@@ -1548,12 +1549,14 @@ function changeRightPaneCollapsed(collapsed: boolean) {
 	if (reviewPanelOpen) return;
 
 	rightPaneCollapsed = collapsed;
-	setRightPaneCollapsed(collapsed);
+	void setRightPaneCollapsed(collapsed).catch(reportPaneLayoutUnsaved);
 }
 
 function applyZoom(level: number) {
 	zoomLevel = level;
-	setZoomLevel(level);
+	void setZoomLevel(level).catch(() => {
+		showToast("Could not save the zoom level", "error");
+	});
 }
 
 // On macOS a Ctrl+letter chord typed into a text field is the field's own line

@@ -88,7 +88,10 @@ import { createReviewSession } from "../lib/review-session.svelte.js";
 import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
-import { createSidePanes } from "../lib/side-panes.svelte.js";
+import {
+	createSidePanes,
+	reportPaneLayoutUnsaved,
+} from "../lib/side-panes.svelte.js";
 import {
 	type CommitDraft,
 	changeTreeViewEnabled,
@@ -935,14 +938,16 @@ const sidePanes = createSidePanes({
 		collapsed: () => (reviewMode ? reviewLeftPaneCollapsed : leftPaneCollapsed),
 		onwidthchange: (width) => onleftpanewidthchange(width),
 		oncollapsedchange: (collapsed) => onleftpanecollapsedchange(collapsed),
-		store: setLeftPaneWidth,
+		store: (width) =>
+			void setLeftPaneWidth(width).catch(reportPaneLayoutUnsaved),
 	},
 	detailPane: {
 		width: () => rightPaneWidth,
 		collapsed: () => rightPaneCollapsed,
 		onwidthchange: (width) => onrightpanewidthchange(width),
 		oncollapsedchange: (collapsed) => onrightpanecollapsedchange(collapsed),
-		store: setRightPaneWidth,
+		store: (width) =>
+			void setRightPaneWidth(width).catch(reportPaneLayoutUnsaved),
 	},
 });
 let reviewListPane = $state<HTMLDivElement | null>(null);

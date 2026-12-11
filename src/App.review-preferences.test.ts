@@ -27,6 +27,7 @@ import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
+import { _resetToasts } from "./lib/toast.svelte.js";
 import type {
 	CommitDetail,
 	DiffRequestOptions,
@@ -330,14 +331,17 @@ class StatefulAppHost implements HostChannel {
 
 let host: StatefulAppHost;
 let internals: TauriInternals;
+let webview: FakeWebview;
 
 beforeEach(() => {
+	_resetToasts();
 	stubLayout({ width: 900, height: 400 });
 	host = new StatefulAppHost();
 	internals = new AppInternals(host);
+	webview = new FakeWebview();
 	internals.route([
 		new FakeWindow(),
-		new FakeWebview(),
+		webview,
 		new FakePath("/Users/test"),
 		new FakeMenu(internals),
 		new FakeDialog(),
@@ -1074,6 +1078,65 @@ describe("App side panes", () => {
 		},
 	);
 
+	it.each([
+		{ pane: "sidebar", shortcut: "j", key: "left_pane_collapsed" },
+		{ pane: "detail pane", shortcut: "k", key: "right_pane_collapsed" },
+	])(
+		"keeps the $pane collapsed and reports a save its shortcut could not make",
+		async ({ pane, shortcut, key }) => {
+			seedOneTab();
+			host.rejectPreferenceWrite(key);
+			render(App);
+			const divider = await screen.findByRole("slider", {
+				name: `Resize ${pane}`,
+			});
+			await nextTask();
+
+			await pressShortcut(shortcut);
+
+			expect(
+				await screen.findByText("Could not save the side pane layout"),
+			).toBeTruthy();
+			expect(divider).toHaveAttribute("aria-valuenow", "0");
+		},
+	);
+
+	it("keeps the reviews' sidebar collapsed and reports a save the shortcut could not make", async () => {
+		seedOneTab();
+		host.seedReview(REPO_A, reviewWith("open"));
+		host.rejectPreferenceWrite("review_left_pane_collapsed");
+		render(App);
+		await openReviewPanel();
+
+		await pressShortcut("j");
+
+		expect(
+			await screen.findByText("Could not save the side pane layout"),
+		).toBeTruthy();
+		expect(screen.queryByRole("navigation", { name: "Reviews" })).toBeNull();
+	});
+
+	it.each(panes)(
+		"keeps the width a step leaves the $pane at and reports a save it could not make",
+		async ({ pane, narrow, widthKey }) => {
+			seedOneTab();
+			host.seedPreference(widthKey, 300);
+			host.rejectPreferenceWrite(widthKey);
+			render(App);
+			const divider = await screen.findByRole("slider", {
+				name: `Resize ${pane}`,
+			});
+			await nextTask();
+
+			await fireEvent.keyDown(divider, { key: narrow });
+
+			expect(
+				await screen.findByText("Could not save the side pane layout"),
+			).toBeTruthy();
+			expect(divider).toHaveAttribute("aria-valuenow", "292");
+		},
+	);
+
 	it("keeps the graph's sidebar collapsed after the reviews are opened", async () => {
 		seedOneTab();
 		host.seedReview(REPO_A, reviewWith("open"));
@@ -1135,6 +1198,22 @@ describe("App side panes", () => {
 		expect(
 			screen.getByRole("slider", { name: "Resize detail pane" }),
 		).not.toHaveAttribute("aria-valuenow", "0");
+	});
+});
+
+describe("App zoom", () => {
+	it("zooms in and reports a zoom level it could not save", async () => {
+		seedOneTab();
+		host.rejectPreferenceWrite("zoom_level");
+		render(App);
+		await screen.findByRole("slider", { name: "Resize sidebar" });
+
+		await pressShortcut("=");
+
+		expect(
+			await screen.findByText("Could not save the zoom level"),
+		).toBeTruthy();
+		expect(webview.zoom).toBe(1.1);
 	});
 });
 
