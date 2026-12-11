@@ -1,8 +1,10 @@
 // What the recent picker lists of the user's other Macs (#272): how each one
 // stands, and the run of items the keys move through.
 
+import { Fzf, type FzfResultItem } from "fzf";
 import { isTrunkError } from "./invoke.js";
 import { folderName } from "./path.js";
+import { displayPositions } from "./path-filter.js";
 import { filterRecents } from "./recent-filter.js";
 import { relativeLabel } from "./relative-time.js";
 import type { RecentRepo } from "./store.js";
@@ -96,12 +98,12 @@ export interface Standing {
 }
 
 /** What the picker shows: this Mac's recent repositories with the Macs, a
- *  Mac's recent repositories, or a folder on a Mac, `asked` as the user named
- *  it and its home where they named none. */
+ *  Mac's recent repositories, or the folders on a Mac, as the path in the
+ *  field names them. */
 export type View =
 	| { kind: "all" }
 	| { kind: "machine"; machine: string }
-	| { kind: "folder"; machine: string; asked: string | null };
+	| { kind: "folder"; machine: string };
 
 export type Item =
 	| { kind: "section"; label: string }
@@ -113,9 +115,8 @@ export type Item =
 	/** The folder listed, which is a repository the window opens as `name`. */
 	| { kind: "here"; name: string }
 	| { kind: "up"; path: string }
-	| { kind: "entry"; entry: EntryThere }
-	/** A folder the user typed the path of. */
-	| { kind: "go"; path: string };
+	/** A subfolder, with where the filter's letters are in its name. */
+	| { kind: "entry"; entry: EntryThere; marks: readonly number[] };
 
 /** What each reason a Mac could not be reached reads as, and what to do. The
  *  ones with no advice say why in the words the Mac's failure carries. */
@@ -336,19 +337,21 @@ function parentOf(path: string): string {
 	return trimmed.slice(0, trimmed.lastIndexOf("/")) || "/";
 }
 
-/** The folder the user typed in `query`, `null` when it is a search: a path
- *  from the root or from home, or one with a slash in it, below `folder`. */
-function typedPath(
-	query: string,
-	folder: FolderThere | undefined,
-): string | null {
-	const typed = query.trim();
-	if (typed.startsWith("/") || typed === "~" || typed.startsWith("~/"))
-		return typed;
-	if (!typed.includes("/")) return null;
-	if (folder?.kind !== "listed") return typed;
+/** The path a folder field holds: the folder it names, as typed, and what
+ *  follows its last slash, which filters that folder's subfolders. */
+export interface FieldPath {
+	folder: string;
+	filter: string;
+}
 
-	return `${folder.path.replace(/\/+$/, "")}/${typed}`;
+/** What the folder field's `value` names, `null` where it starts from neither
+ *  home nor the root. */
+export function fieldPath(value: string): FieldPath | null {
+	if (value === "~") return { folder: "~", filter: "" };
+	if (!value.startsWith("/") && !value.startsWith("~/")) return null;
+
+	const cut = value.lastIndexOf("/");
+	return { folder: value.slice(0, cut) || "/", filter: value.slice(cut + 1) };
 }
 
 /** What an empty search lists under the subfolders of `folder` it shows. */
@@ -363,7 +366,7 @@ function folderNotices(
 			kind: "notice",
 			text:
 				hidden > 0
-					? `${counted(hidden, "hidden folder", "hidden folders")}. ⌘⇧. shows ${hidden === 1 ? "it" : "them"}`
+					? `${counted(hidden, "hidden folder", "hidden folders")}. Type . or press ⌘⇧. to show ${hidden === 1 ? "it" : "them"}`
 					: "No folders here",
 		});
 	if (folder.dropped > 0)
@@ -372,26 +375,63 @@ function folderNotices(
 	return notices;
 }
 
-/** The run of items the picker lists for `folder` on a Mac and `query`: the
- *  folder itself where it is a repository, the way up and its subfolders the
- *  search matches, hidden ones only once `showHidden`, or the folder the user
- *  typed the path of. */
-export function folderItems(
-	query: string,
+/** The subfolders among `entries` whose names hold the letters of `filter`
+ *  in order: the name it spells first, then as fzf ranks them, which puts a
+ *  name the filter starts above one it starts a word of, and the newest first
+ *  among those fzf scores alike. */
+function matching(entries: readonly EntryThere[], filter: string): Item[] {
+	const wanted = filter.toLowerCase();
+	const nameOf = (result: FzfResultItem<EntryThere>) =>
+		folderName(result.item.path).toLowerCase();
+	const finder = new Fzf(entries, {
+		selector: (entry) => folderName(entry.path),
+		fuzzy: "v2",
+		casing: "smart-case",
+		normalize: true,
+		tiebreakers: [
+			(a, b) => Number(nameOf(b) === wanted) - Number(nameOf(a) === wanted),
+			(a, b) => b.item.modified - a.item.modified,
+		],
+	});
+
+	return finder.find(filter).map(({ item, positions }) => ({
+		kind: "entry",
+		entry: item,
+		marks: displayPositions(folderName(item.path), positions),
+	}));
+}
+
+/** The run of items the picker lists for the path in the folder `field` and
+ *  the `folder` it names: with no filter, the folder itself where it is a
+ *  repository, the way up and its subfolders, hidden ones only once
+ *  `showHidden`; with one, the subfolders it matches, hidden ones too once it
+ *  starts with a dot. */
+export function fieldItems(
+	field: FieldPath | null,
 	folder: FolderThere | undefined,
 	showHidden: boolean,
 ): Item[] {
-	const path = typedPath(query, folder);
-	if (path !== null) return [{ kind: "go", path }];
+	if (field === null)
+		return [{ kind: "notice", text: "Type a path that starts with ~/ or /" }];
 	if (folder === undefined)
 		return [{ kind: "notice", text: "Listing folders…" }];
 	if (folder.kind !== "listed") return [];
 
-	const shown = folder.entries.filter((entry) => showHidden || !entry.hidden);
-	const entries: Item[] = shown
-		.filter((entry) => matches(folderName(entry.path), query))
-		.map((entry) => ({ kind: "entry", entry }));
-	if (query.trim() !== "") return entries;
+	const { filter } = field;
+	const shown = folder.entries.filter(
+		(entry) => showHidden || filter.startsWith(".") || !entry.hidden,
+	);
+	if (filter !== "") {
+		const matched = matching(shown, filter);
+		return matched.length
+			? matched
+			: [
+					{
+						kind: "notice",
+						text: `No folder matching "${filter}" in ${field.folder}`,
+					},
+				];
+	}
 
 	return [
 		...(folder.repository
@@ -400,9 +440,28 @@ export function folderItems(
 		...(folder.path === "/"
 			? []
 			: [{ kind: "up", path: parentOf(folder.path) } as const]),
-		...entries,
+		...shown.map((entry): Item => ({ kind: "entry", entry, marks: [] })),
 		...folderNotices(folder, shown.length),
 	];
+}
+
+/** What the folder field holds once the picker goes into the folder at
+ *  `path`, with `~` for the Mac's `home`. */
+export function folderField(path: string, home: string | undefined): string {
+	const shown = shownPath(path, home);
+	return shown.endsWith("/") ? shown : `${shown}/`;
+}
+
+/** What Tab makes of the folder field's `value` on `entry`: the path of a
+ *  subfolder, to list it, or the name of a repository, for Enter to open. */
+export function completion(
+	value: string,
+	entry: EntryThere,
+	home: string | undefined,
+): string {
+	if (!entry.repository) return folderField(entry.path, home);
+
+	return value.slice(0, value.lastIndexOf("/") + 1) + folderName(entry.path);
 }
 
 /** A question to a Mac that failed with `error` before the Mac answered it. */
@@ -432,18 +491,6 @@ export function folderFailure(folder: FolderThere | undefined): string | null {
 	}
 }
 
-/** Where going back from `folder` leads: up to the folder that holds it, or
- *  back to the Mac from its `home`, the root, or a folder it did not list. */
-export function wayBack(
-	folder: FolderThere | undefined,
-	home: string | undefined,
-): { kind: "up"; path: string } | { kind: "machine" } {
-	if (folder?.kind !== "listed" || folder.path === "/" || folder.path === home)
-		return { kind: "machine" };
-
-	return { kind: "up", path: parentOf(folder.path) };
-}
-
 /** What the picker's search field and list are called in `view`, with
  *  `shownFolder` the folder a folder view lists, as the picker shows it. */
 export function viewLabels(
@@ -454,7 +501,7 @@ export function viewLabels(
 		case "folder":
 			return {
 				search: `Search folders on ${view.machine}`,
-				placeholder: "Filter, or type a path",
+				placeholder: "Type a path, like ~/code/",
 				list: `Folders in ${shownFolder} on ${view.machine}`,
 			};
 		case "machine":

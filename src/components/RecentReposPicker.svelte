@@ -6,14 +6,16 @@ import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import FolderIcon from "@lucide/svelte/icons/folder";
 import FolderGit from "@lucide/svelte/icons/folder-git-2";
-import FolderInput from "@lucide/svelte/icons/folder-input";
-import { tick } from "svelte";
+import { tick, untrack } from "svelte";
 import { safeInvoke } from "../lib/invoke.js";
 import {
+	completion,
 	type FolderThere,
 	failedWith,
+	fieldItems,
+	fieldPath,
 	folderFailure,
-	folderItems,
+	folderField,
 	type Item,
 	type Macs,
 	pickerItems,
@@ -23,22 +25,29 @@ import {
 	standingOf,
 	type View,
 	viewLabels,
-	wayBack,
 } from "../lib/machines-picker.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { displayPath, folderName, repositoryName } from "../lib/path.js";
 import {
 	clampHighlightedIdx,
+	folderKeys,
 	nextHighlightedIdx,
 	pickerKeyAction,
 } from "../lib/recent-picker-keys.js";
 import { relativeLabel } from "../lib/relative-time.js";
-import { getRecentRepos, type RecentRepo } from "../lib/store.js";
+import {
+	getHiddenFoldersShown,
+	getRecentRepos,
+	type RecentRepo,
+	setHiddenFoldersShown,
+} from "../lib/store.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
+import Keycap from "../lib/ui/Keycap.svelte";
 import ListOption from "../lib/ui/ListOption.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
 import TextField from "../lib/ui/TextField.svelte";
+import PathMatchText from "./PathMatchText.svelte";
 
 interface Props {
 	open: boolean;
@@ -70,9 +79,12 @@ let opening = 0;
 /** Which view the folder now arriving was asked for. */
 let viewing = 0;
 
+/** The path in the field while browsing a Mac. */
+const field = $derived(view.kind === "folder" ? fieldPath(query) : null);
+const fieldFolder = $derived(field?.folder ?? null);
 const items = $derived(
 	view.kind === "folder"
-		? folderItems(query, folder, showHidden)
+		? fieldItems(field, folder, showHidden)
 		: pickerItems(view, query, recents, macs, asked),
 );
 const choices = $derived(items.filter(isChoice));
@@ -81,12 +93,13 @@ const failure = $derived(view.kind === "folder" ? folderFailure(folder) : null);
 const shownFolder = $derived(
 	view.kind === "folder"
 		? shownPath(
-				folder?.kind === "listed" ? folder.path : (view.asked ?? "~"),
+				folder?.kind === "listed" ? folder.path : (fieldFolder ?? "~"),
 				homes[view.machine],
 			)
 		: "",
 );
 const labels = $derived(viewLabels(view, shownFolder));
+const keys = $derived(folderKeys(choices[highlightedIdx], field));
 
 function isChoice(item: Item): boolean {
 	return item.kind !== "section" && item.kind !== "notice";
@@ -103,6 +116,9 @@ $effect(() => {
 	homes = {};
 	showHidden = false;
 	listMacs(thisOpening);
+	getHiddenFoldersShown().then((shown) => {
+		if (thisOpening === opening) showHidden = shown;
+	});
 	(async () => {
 		loading = true;
 		query = "";
@@ -145,20 +161,34 @@ async function reconnect(machine: string) {
 	ask(machine, thisOpening);
 }
 
-async function go(to: View) {
+async function go(to: View, value = "") {
 	viewing += 1;
 	view = to;
-	query = "";
+	query = value;
 	highlightedIdx = 0;
 	await tick();
 	inputEl?.focus();
 }
 
-/** Show `named` on `machine`, its home where `null`, once the Mac lists it. */
-async function browse(machine: string, named: string | null) {
+/** Browse `machine`'s folders from its home. */
+function browse(machine: string) {
 	folder = undefined;
-	go({ kind: "folder", machine, asked: named });
+	go({ kind: "folder", machine }, "~/");
+}
+
+// The list follows the folder the path in the field names.
+$effect(() => {
+	if (view.kind !== "folder" || fieldFolder === null) return;
+	const machine = view.machine;
+	const named = fieldFolder;
+	untrack(() => list(machine, named));
+});
+
+/** Show the folder `named` on `machine` once the Mac lists it. */
+async function list(machine: string, named: string) {
+	viewing += 1;
 	const thisView = viewing;
+	folder = undefined;
 
 	const answer = await safeInvoke<FolderThere>("machine_folder", {
 		machine,
@@ -169,15 +199,17 @@ async function browse(machine: string, named: string | null) {
 	folder = answer;
 	// The Mac's row offers to reconnect once the user goes back to it.
 	if (answer.kind === "not_connected") asked[machine] = answer;
-	if (named === null && answer.kind === "listed") homes[machine] = answer.path;
+	if (named === "~" && answer.kind === "listed") homes[machine] = answer.path;
 }
 
-/** Back from the folder on show: up to the folder that holds it, or back to
- *  the Mac from its home. */
-function back(machine: string) {
-	const way = wayBack(folder, homes[machine]);
-	if (way.kind === "up") browse(machine, way.path);
-	else go({ kind: "machine", machine });
+/** Go into the folder at `path` on the Mac being browsed. */
+function enter(path: string) {
+	if (view.kind === "folder") query = folderField(path, homes[view.machine]);
+}
+
+function toggleHidden() {
+	showHidden = !showHidden;
+	setHiddenFoldersShown(showHidden);
 }
 
 function choose(item: Item) {
@@ -195,14 +227,13 @@ function choose(item: Item) {
 			onpick({ name: repositoryName(item.repo.name), path: item.repo.name });
 			return;
 		case "browse":
-			browse(item.machine, null);
+			browse(item.machine);
 			return;
 		case "here":
 			onpick({ name: repositoryName(item.name), path: item.name });
 			return;
 		case "up":
-		case "go":
-			if (view.kind === "folder") browse(view.machine, item.path);
+			enter(item.path);
 			return;
 		case "entry":
 			if (item.entry.repository)
@@ -210,7 +241,7 @@ function choose(item: Item) {
 					name: repositoryName(item.entry.name),
 					path: item.entry.name,
 				});
-			else if (view.kind === "folder") browse(view.machine, item.entry.path);
+			else enter(item.entry.path);
 			return;
 	}
 }
@@ -228,6 +259,16 @@ $effect(() => {
 			});
 		}
 	}
+});
+
+// Among a Mac's folders the highlight starts past the way up, on what Tab
+// and Return go into.
+$effect(() => {
+	if (view.kind !== "folder") return;
+	highlightedIdx = Math.max(
+		0,
+		choices.findIndex((choice) => choice.kind !== "up"),
+	);
 });
 
 // Keep highlight in bounds as the filter shrinks.
@@ -251,6 +292,7 @@ function handleKeydown(e: KeyboardEvent) {
 		composing: e.isComposing || e.keyCode === 229,
 		command: e.metaKey,
 		shift: e.shiftKey,
+		completes: choices[highlightedIdx]?.kind === "entry",
 	});
 	if (preventDefault) e.preventDefault();
 
@@ -276,22 +318,19 @@ function handleKeydown(e: KeyboardEvent) {
 			onclose();
 			return;
 		case "back":
-			if (view.kind === "folder") back(view.machine);
+			if (view.kind === "folder")
+				go({ kind: "machine", machine: view.machine });
 			else if (view.kind === "machine") go({ kind: "all" });
 			else onclose();
 			return;
-		case "into": {
+		case "complete": {
 			const target = choices[highlightedIdx];
-			if (
-				view.kind === "folder" &&
-				target?.kind === "entry" &&
-				!target.entry.repository
-			)
-				browse(view.machine, target.entry.path);
+			if (view.kind === "folder" && target?.kind === "entry")
+				query = completion(query, target.entry, homes[view.machine]);
 			return;
 		}
 		case "toggle-hidden":
-			if (view.kind === "folder") showHidden = !showHidden;
+			if (view.kind === "folder") toggleHidden();
 			return;
 		case "ignore":
 			return;
@@ -321,9 +360,6 @@ function handleKeydown(e: KeyboardEvent) {
 					onclick={() => go({ kind: "machine", machine })}
 					><ArrowLeft size={14} /></Button
 				>
-				<span class="max-w-1/2 shrink-0 truncate text-callout text-text-muted"
-					>{shownFolder}</span
-				>
 			{/if}
 			<div class="min-w-0 flex-1">
 				<TextField
@@ -344,7 +380,7 @@ function handleKeydown(e: KeyboardEvent) {
 						aria-pressed={showHidden}
 						aria-keyshortcuts="Meta+Shift+Period"
 						tooltip="Show hidden folders ⌘⇧."
-						onclick={() => (showHidden = !showHidden)}
+						onclick={toggleHidden}
 						>{#if showHidden}
 							<Eye size={14} />
 						{:else}
@@ -478,14 +514,10 @@ function handleKeydown(e: KeyboardEvent) {
 										><ArrowUp size={14} /></span
 									>
 									<span class="truncate text-body text-text-muted"
-										>Up to the enclosing folder</span
-									>
-								{:else if item.kind === "go"}
-									<span class="shrink-0 text-text-subtle"
-										><FolderInput size={14} /></span
-									>
-									<span class="truncate text-body text-text"
-										>Go to {item.path}</span
+										><span aria-hidden="true">..</span
+										><span class="sr-only"
+											>Up to the enclosing folder</span
+										></span
 									>
 								{:else if item.kind === "entry"}
 									<span class="shrink-0 text-text-subtle">
@@ -500,7 +532,10 @@ function handleKeydown(e: KeyboardEvent) {
 											"truncate text-body",
 											item.entry.hidden ? "text-text-muted" : "text-text",
 										]}
-										>{folderName(item.entry.path)}</span
+										><PathMatchText
+											text={folderName(item.entry.path)}
+											positions={item.marks}
+										/></span
 									>
 									{#if item.entry.repository}
 										<span class="sr-only">Repository</span>
@@ -518,6 +553,20 @@ function handleKeydown(e: KeyboardEvent) {
 						{/if}
 					{/each}
 				</div>
+			{/if}
+			{#if view.kind === "folder"}
+				<p
+					role="note"
+					aria-label="Keyboard shortcuts"
+					class="flex items-center gap-1 h-bar px-4 m-0 shrink-0 overflow-hidden whitespace-nowrap border-t border-border text-small text-text-subtle"
+				>
+					{#each keys as [pressed, meaning] (pressed.join(""))}
+						{#each pressed as key (key)}
+							<Keycap>{key}</Keycap>
+						{/each}
+						<span class="mr-2">{meaning}</span>
+					{/each}
+				</p>
 			{/if}
 		{/if}
 	</Dialog>

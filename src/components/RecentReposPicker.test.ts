@@ -1,7 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getRecentRepos } from "../lib/store.js";
+import {
+	getHiddenFoldersShown,
+	getRecentRepos,
+	setHiddenFoldersShown,
+} from "../lib/store.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 import "../__tests__/helpers/tauri-mock";
 
@@ -12,6 +16,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../lib/store.js", () => ({
 	getRecentRepos: vi.fn().mockResolvedValue([]),
 	removeRecentRepo: vi.fn().mockResolvedValue(undefined),
+	getHiddenFoldersShown: vi.fn().mockResolvedValue(false),
+	setHiddenFoldersShown: vi.fn().mockResolvedValue(undefined),
 }));
 
 const twoRepos = [
@@ -311,19 +317,16 @@ describe("RecentReposPicker", () => {
 			};
 		}
 
+		const home = folder("/Users/ada", [
+			subfolder("/Users/ada/.t3", { hidden: true }),
+			subfolder("/Users/ada/code"),
+		]);
 		const folders: Record<string, unknown> = {
-			"": folder("/Users/ada", [
-				subfolder("/Users/ada/.t3", { hidden: true }),
-				subfolder("/Users/ada/code"),
-			]),
-			"/Users/ada": folder("/Users/ada", [
-				subfolder("/Users/ada/.t3", { hidden: true }),
-				subfolder("/Users/ada/code"),
-			]),
-			"/Users/ada/.t3": folder("/Users/ada/.t3", [
+			"~": home,
+			"~/.t3": folder("/Users/ada/.t3", [
 				subfolder("/Users/ada/.t3/wt", { repository: true }),
 			]),
-			"/Users/ada/code": folder("/Users/ada/code", []),
+			"~/code": folder("/Users/ada/code", []),
 			"~/code/trunk": folder("/Users/ada/code/trunk", [], true),
 			"/gone": { kind: "failed", why: "/gone does not exist" },
 		};
@@ -376,15 +379,118 @@ describe("RecentReposPicker", () => {
 			return new Promise((resolve) => setTimeout(resolve));
 		}
 
-		function search() {
+		function field(): HTMLInputElement {
 			return screen.getByRole("textbox", { name: "Search folders on m5p" });
 		}
+
+		function type(value: string) {
+			return fireEvent.input(field(), { target: { value } });
+		}
+
+		function press(key: string) {
+			return fireEvent.keyDown(field(), { key });
+		}
+
+		it("starts at home, with its path in the field", async () => {
+			sharingFolders();
+			await browseHome();
+
+			expect(asked).toEqual(["~"]);
+			expect(field()).toHaveValue("~/");
+		});
+
+		it("lists the folder a typed path names, filtered by what follows its last slash", async () => {
+			sharingFolders();
+			await browseHome();
+
+			await type("~/.t3/w");
+
+			expect(
+				await screen.findByRole("option", { name: /^wt/ }),
+			).toBeInTheDocument();
+			expect(asked).toEqual(["~", "~/.t3"]);
+		});
+
+		it("marks the letters the filter matches in each folder's name", async () => {
+			sharingFolders();
+			await browseHome();
+
+			await type("~/cd");
+
+			const marked = screen.getByRole("option", { name: /code/ });
+			expect(
+				[...marked.querySelectorAll("mark")].map((mark) => mark.textContent),
+			).toEqual(["c", "d"]);
+		});
+
+		it("goes into the first subfolder on Tab, putting its path in the field", async () => {
+			sharingFolders();
+			await browseHome();
+
+			await press("Tab");
+
+			expect(field()).toHaveValue("~/code/");
+			expect(await screen.findByText("No folders here")).toBeInTheDocument();
+		});
+
+		it("goes into the highlighted subfolder on Return", async () => {
+			sharingFolders();
+			await browseHome();
+
+			await press("Enter");
+
+			expect(field()).toHaveValue("~/code/");
+		});
+
+		it("completes a repository's name on Tab and opens it on Return", async () => {
+			sharingFolders();
+			const onpick = await browseHome();
+			await type("~/.t3/w");
+			await screen.findByRole("option", { name: /^wt/ });
+
+			await press("Tab");
+			expect(onpick).not.toHaveBeenCalled();
+			expect(field()).toHaveValue("~/.t3/wt");
+			await press("Enter");
+
+			expect(onpick).toHaveBeenCalledWith({
+				name: "wt on m5p",
+				path: "tailnet://m5p/Users/ada/.t3/wt",
+			});
+		});
+
+		it("goes to the enclosing folder when the slash after a folder is deleted", async () => {
+			sharingFolders();
+			await browseHome();
+			await press("Enter");
+			await screen.findByText("No folders here");
+
+			await type("~/code");
+
+			expect(
+				await screen.findByRole("option", { name: /code/ }),
+			).toBeInTheDocument();
+			expect(asked).toEqual(["~", "~/code", "~"]);
+		});
+
+		it("goes up on the way-up row", async () => {
+			sharingFolders();
+			await browseHome();
+			await press("Enter");
+			await screen.findByText("No folders here");
+
+			await fireEvent.click(
+				screen.getByRole("option", { name: /Up to the enclosing folder/ }),
+			);
+
+			expect(field()).toHaveValue("~/");
+		});
 
 		it("opens a repository in a hidden folder that Trunk there never opened", async () => {
 			sharingFolders();
 			const onpick = await browseHome();
 
-			await fireEvent.keyDown(search(), {
+			await fireEvent.keyDown(field(), {
 				key: ">",
 				metaKey: true,
 				shiftKey: true,
@@ -401,15 +507,11 @@ describe("RecentReposPicker", () => {
 		it("names a repository among the folders as one, for those who cannot see its icon", async () => {
 			sharingFolders();
 			await browseHome();
-			const plain = screen.getByRole("option", { name: /code/ });
-			const plainName = plain.textContent;
+			const plainName = screen.getByRole("option", {
+				name: /code/,
+			}).textContent;
 
-			await fireEvent.keyDown(search(), {
-				key: ">",
-				metaKey: true,
-				shiftKey: true,
-			});
-			await fireEvent.click(screen.getByRole("option", { name: /\.t3/ }));
+			await type("~/.t3/");
 
 			expect(plainName).not.toMatch(/Repository/);
 			expect(
@@ -417,15 +519,16 @@ describe("RecentReposPicker", () => {
 			).toBeInTheDocument();
 		});
 
-		it("starts at home, asking for no folder by name", async () => {
+		it("shows the hidden folders once the filter starts with a dot", async () => {
 			sharingFolders();
 			await browseHome();
 
-			expect(asked).toEqual([null]);
-			expect(screen.getByText("~")).toBeInTheDocument();
+			await type("~/.");
+
+			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
 		});
 
-		it("shows the hidden folders while its toggle is pressed", async () => {
+		it("shows the hidden folders while its toggle is pressed, and remembers it", async () => {
 			sharingFolders();
 			await browseHome();
 			const toggle = screen.getByRole("button", {
@@ -436,6 +539,41 @@ describe("RecentReposPicker", () => {
 
 			expect(toggle).toHaveAttribute("aria-pressed", "true");
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
+			expect(setHiddenFoldersShown).toHaveBeenLastCalledWith(true);
+		});
+
+		it("shows the hidden folders from the start where the user last showed them", async () => {
+			vi.mocked(getHiddenFoldersShown).mockResolvedValueOnce(true);
+			sharingFolders();
+			await browseHome();
+
+			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
+		});
+
+		it("shows the hidden folders as the latest opening found them when an earlier one's answer comes late", async () => {
+			let answerFirstOpening: (shown: boolean) => void = () => {};
+			vi.mocked(getHiddenFoldersShown).mockReturnValueOnce(
+				new Promise((resolve) => {
+					answerFirstOpening = resolve;
+				}),
+			);
+			sharingFolders();
+			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			const { rerender } = mount();
+			await rerender({ open: false });
+			await rerender({ open: true });
+			await fireEvent.click(
+				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
+			);
+			await fireEvent.click(
+				await screen.findByRole("option", { name: "Browse folders on m5p…" }),
+			);
+			await screen.findByRole("option", { name: /code/ });
+
+			answerFirstOpening(true);
+			await answersTakenIn();
+
+			expect(screen.queryByRole("option", { name: /\.t3/ })).toBeNull();
 		});
 
 		it("tells assistive tech the shortcut that shows the hidden folders", async () => {
@@ -447,42 +585,22 @@ describe("RecentReposPicker", () => {
 			).toHaveAttribute("aria-keyshortcuts", "Meta+Shift+Period");
 		});
 
-		it("goes to a folder whose path is typed, and opens it where it is a repository", async () => {
-			sharingFolders();
-			const onpick = await browseHome();
-
-			await fireEvent.input(search(), { target: { value: "~/code/trunk" } });
-			await fireEvent.keyDown(search(), { key: "Enter" });
-			await screen.findByRole("option", { name: "Open trunk on m5p" });
-			await fireEvent.keyDown(search(), { key: "Enter" });
-
-			expect(onpick).toHaveBeenCalledWith({
-				name: "trunk on m5p",
-				path: "tailnet://m5p/Users/ada/code/trunk",
-			});
-		});
-
-		it("goes into the highlighted folder on ArrowRight", async () => {
+		it("names the keys the highlighted folder answers to", async () => {
 			sharingFolders();
 			await browseHome();
 
-			await fireEvent.keyDown(search(), { key: "ArrowDown" });
-			await fireEvent.keyDown(search(), { key: "ArrowRight" });
-
-			expect(await screen.findByText("~/code")).toBeInTheDocument();
+			expect(
+				screen.getByRole("note", { name: "Keyboard shortcuts" }),
+			).toHaveTextContent("↵ enter folder⇥ complete");
 		});
 
-		it("goes up on Backspace in an empty search, and back to the Mac from home", async () => {
+		it("goes back to the Mac on Backspace in an empty field, and stays open", async () => {
 			sharingFolders();
 			const onclose = vi.fn();
 			await browseHome();
-			await fireEvent.click(screen.getByRole("option", { name: /code/ }));
-			await screen.findByText("No folders here");
 
-			await fireEvent.keyDown(search(), { key: "Backspace" });
-			await screen.findByRole("option", { name: /code/ });
-			expect(screen.getByText("~")).toBeInTheDocument();
-			await fireEvent.keyDown(search(), { key: "Backspace" });
+			await type("");
+			await press("Backspace");
 
 			expect(
 				await screen.findByRole("textbox", { name: "Search m5p" }),
@@ -494,8 +612,7 @@ describe("RecentReposPicker", () => {
 			sharingFolders();
 			await browseHome();
 
-			await fireEvent.input(search(), { target: { value: "/gone" } });
-			await fireEvent.keyDown(search(), { key: "Enter" });
+			await type("/gone/");
 
 			expect(await screen.findByRole("status")).toHaveTextContent(
 				"/gone does not exist",
@@ -508,11 +625,11 @@ describe("RecentReposPicker", () => {
 				key === "/gone" ? { kind: "not_connected" } : folders[key],
 			);
 			await browseHome();
-			await fireEvent.input(search(), { target: { value: "/gone" } });
-			await fireEvent.keyDown(search(), { key: "Enter" });
+			await type("/gone/");
 			await screen.findByText(/Not connected/);
 
-			await fireEvent.keyDown(search(), { key: "Backspace" });
+			await type("");
+			await press("Backspace");
 			await fireEvent.keyDown(
 				await screen.findByRole("textbox", { name: "Search m5p" }),
 				{ key: "Backspace" },
@@ -526,14 +643,13 @@ describe("RecentReposPicker", () => {
 		it("keeps the folder the user went on to when the one they left answers late", async () => {
 			const answers = new Map<string, (answer: unknown) => void>();
 			sharingFolders((key) =>
-				key === "/Users/ada/code" || key === "~/code/trunk"
+				key === "~/code" || key === "~/code/trunk"
 					? new Promise((resolve) => answers.set(key, resolve))
 					: folders[key],
 			);
 			await browseHome();
-			await fireEvent.click(screen.getByRole("option", { name: /code/ }));
-			await fireEvent.input(search(), { target: { value: "~/code/trunk" } });
-			await fireEvent.keyDown(search(), { key: "Enter" });
+			await press("Enter");
+			await type("~/code/trunk/");
 			answers.get("~/code/trunk")?.(folders["~/code/trunk"]);
 			await answersTakenIn();
 			// The same turn takes in the answer the user waits for, so it is
@@ -542,30 +658,13 @@ describe("RecentReposPicker", () => {
 				screen.getByRole("option", { name: "Open trunk on m5p" }),
 			).toBeInTheDocument();
 
-			answers.get("/Users/ada/code")?.(folders["/Users/ada/.t3"]);
+			answers.get("~/code")?.(folders["~/.t3"]);
 			await answersTakenIn();
 
 			expect(
 				screen.getByRole("option", { name: "Open trunk on m5p" }),
 			).toBeInTheDocument();
 			expect(screen.queryByRole("option", { name: /wt/ })).toBeNull();
-		});
-
-		it("neither opens nor goes into a repository on ArrowRight", async () => {
-			sharingFolders();
-			const onpick = await browseHome();
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Show hidden folders" }),
-			);
-			await fireEvent.click(screen.getByRole("option", { name: /\.t3/ }));
-			await screen.findByRole("option", { name: /wt/ });
-
-			await fireEvent.keyDown(search(), { key: "ArrowDown" });
-			await fireEvent.keyDown(search(), { key: "ArrowRight" });
-
-			expect(onpick).not.toHaveBeenCalled();
-			expect(screen.getByText("~/.t3")).toBeInTheDocument();
-			expect(screen.queryByText("Listing folders…")).toBeNull();
 		});
 	});
 });

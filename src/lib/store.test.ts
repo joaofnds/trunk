@@ -56,6 +56,8 @@ const {
 	setZoomLevel,
 	getReviewThreadsHidden,
 	setReviewThreadsHidden,
+	getHiddenFoldersShown,
+	setHiddenFoldersShown,
 	getDiffContextLines,
 	setDiffContextLines,
 	getDiffIgnoreWhitespace,
@@ -236,6 +238,18 @@ describe("store", () => {
 			await setZoomLevel(1.5);
 			const level = await getZoomLevel();
 			expect(level).toBe(1.5);
+		});
+	});
+
+	describe("hidden folders shown", () => {
+		it("hides them when the preference is absent", async () => {
+			expect(await getHiddenFoldersShown()).toBe(false);
+		});
+
+		it.each([true, false])("persists shown as %s", async (shown) => {
+			await setHiddenFoldersShown(shown);
+
+			expect(await getHiddenFoldersShown()).toBe(shown);
 		});
 	});
 

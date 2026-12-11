@@ -785,6 +785,17 @@ export async function setReviewThreadsHidden(hidden: boolean): Promise<void> {
 	await setPref(REVIEW_FILTER_KEY, hidden ? "none" : "all");
 }
 
+const HIDDEN_FOLDERS_KEY = "picker_hidden_folders";
+
+/** Whether the recent picker shows the hidden folders of a Mac it browses. */
+export async function getHiddenFoldersShown(): Promise<boolean> {
+	return (await getPref<unknown>(HIDDEN_FOLDERS_KEY)) === true;
+}
+
+export async function setHiddenFoldersShown(shown: boolean): Promise<void> {
+	await setPref(HIDDEN_FOLDERS_KEY, shown);
+}
+
 // Diff display preferences (global, shared across tabs — per D-06)
 const DIFF_CONTEXT_LINES_KEY = "diff_context_lines";
 const DIFF_IGNORE_WHITESPACE_KEY = "diff_ignore_whitespace";

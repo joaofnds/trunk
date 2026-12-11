@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { EntryThere, FieldPath, Item } from "./machines-picker.js";
 import {
 	clampHighlightedIdx,
+	folderKeys,
 	nextHighlightedIdx,
 	type PickerKeyContext,
 	pickerKeyAction,
@@ -18,6 +20,7 @@ function keyed(
 		composing: false,
 		command: false,
 		shift: false,
+		completes: false,
 		...held,
 	};
 }
@@ -92,15 +95,25 @@ describe("pickerKeyAction while an input method composes", () => {
 });
 
 describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
-	it("goes into the highlighted folder on ArrowRight in an empty search", () => {
-		expect(pickerKeyAction(keyed("ArrowRight", true))).toEqual({
-			action: { kind: "into" },
+	it("completes the highlighted subfolder on Tab, keeping the focus in the field", () => {
+		expect(pickerKeyAction(keyed("Tab", false, { completes: true }))).toEqual({
+			action: { kind: "complete" },
+			preventDefault: true,
+		});
+	});
+
+	it.each([
+		["with nothing to complete", { completes: false }],
+		["with Shift", { completes: true, shift: true }],
+	])("leaves Tab to move the focus %s", (_, held) => {
+		expect(pickerKeyAction(keyed("Tab", false, held))).toEqual({
+			action: { kind: "ignore" },
 			preventDefault: false,
 		});
 	});
 
-	it("leaves ArrowRight to the caret while there is a search", () => {
-		expect(pickerKeyAction(keyed("ArrowRight", false))).toEqual({
+	it("leaves ArrowRight to the caret", () => {
+		expect(pickerKeyAction(keyed("ArrowRight", true))).toEqual({
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
@@ -123,6 +136,67 @@ describe("pickerKeyAction for the keys that browse a Mac's folders", () => {
 			action: { kind: "ignore" },
 			preventDefault: false,
 		});
+	});
+});
+
+describe("folderKeys", () => {
+	const inCode = { folder: "~/code", filter: "" };
+	const notes: EntryThere = {
+		name: "tailnet://m5p/Users/ada/code/notes",
+		path: "/Users/ada/code/notes",
+		repository: false,
+		hidden: false,
+		modified: 0,
+	};
+
+	it("names each key a subfolder answers to", () => {
+		expect(
+			folderKeys({ kind: "entry", entry: notes, marks: [] }, inCode),
+		).toEqual([
+			[["↑", "↓"], "move"],
+			[["↵"], "enter folder"],
+			[["⇥"], "complete"],
+			[["⌫"], "up"],
+			[["⌘", "⇧", "."], "hidden folders"],
+			[["esc"], "close"],
+		]);
+	});
+
+	it.each<[string, string, Item]>([
+		[
+			"open",
+			"a repository",
+			{ kind: "entry", entry: { ...notes, repository: true }, marks: [] },
+		],
+		[
+			"open",
+			"the folder listed, a repository",
+			{ kind: "here", name: "tailnet://m5p/Users/ada/code" },
+		],
+		["up", "the way up", { kind: "up", path: "/Users/ada" }],
+	])("names Return %j on %s", (meaning, _, item) => {
+		expect(folderKeys(item, inCode)).toContainEqual([["↵"], meaning]);
+	});
+
+	it("offers to complete only a subfolder", () => {
+		expect(
+			folderKeys({ kind: "up", path: "/Users/ada" }, inCode).map(([, m]) => m),
+		).not.toContain("complete");
+	});
+
+	it("leaves Return out where nothing is highlighted", () => {
+		expect(
+			folderKeys(undefined, inCode).map(([keys]) => keys),
+		).not.toContainEqual(["↵"]);
+	});
+
+	it.each<[string, FieldPath | null]>([
+		["a filter", { folder: "~/code", filter: "no" }],
+		["home", { folder: "~", filter: "" }],
+		["the root", { folder: "/", filter: "" }],
+		["no path", null],
+	])("leaves Backspace out where it deletes no folder, with %s", (_, field) => {
+		expect(folderKeys(undefined, field).map(([, m]) => m)).not.toContain("up");
 	});
 });
 

@@ -1,3 +1,5 @@
+import type { FieldPath, Item } from "./machines-picker.js";
+
 /**
  * Pure key/index logic for the recent-repos picker.
  *
@@ -13,8 +15,8 @@ export type PickerAction =
 	| { kind: "close" }
 	/** Back from the view on show: out of a folder, a Mac, or the picker. */
 	| { kind: "back" }
-	/** Go into the highlighted folder. */
-	| { kind: "into" }
+	/** Complete the folder field to the highlighted subfolder. */
+	| { kind: "complete" }
 	/** Show the hidden folders, or hide them again. */
 	| { kind: "toggle-hidden" }
 	| { kind: "ignore" };
@@ -26,6 +28,8 @@ export interface PickerKeyContext {
 	composing: boolean;
 	command: boolean;
 	shift: boolean;
+	/** Whether Tab has a highlighted subfolder to complete the field to. */
+	completes: boolean;
 }
 
 const IGNORE: PickerKeyResult = {
@@ -58,9 +62,9 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 			return ctx.queryEmpty
 				? { action: { kind: "back" }, preventDefault: false }
 				: IGNORE;
-		case "ArrowRight":
-			return ctx.queryEmpty
-				? { action: { kind: "into" }, preventDefault: false }
+		case "Tab":
+			return ctx.completes && !ctx.shift
+				? { action: { kind: "complete" }, preventDefault: true }
 				: IGNORE;
 		// Finder's shortcut for hidden files. Shift turns the period into ">"
 		// on most layouts.
@@ -71,6 +75,38 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 				: IGNORE;
 		default:
 			return IGNORE;
+	}
+}
+
+/** The keys the footer names while the picker browses a Mac's folders, with
+ *  `highlighted` the item Return and Tab act on and `field` the path in the
+ *  folder field, each as the keys pressed together and what they do. */
+export function folderKeys(
+	highlighted: Item | undefined,
+	field: FieldPath | null,
+): [string[], string][] {
+	const keys: [string[], string][] = [[["↑", "↓"], "move"]];
+	const returns = highlighted && returnMeaning(highlighted);
+	if (returns) keys.push([["↵"], returns]);
+	if (highlighted?.kind === "entry") keys.push([["⇥"], "complete"]);
+	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/")
+		keys.push([["⌫"], "up"]);
+	keys.push([["⌘", "⇧", "."], "hidden folders"], [["esc"], "close"]);
+
+	return keys;
+}
+
+/** What Return does on `item` among a Mac's folders. */
+function returnMeaning(item: Item): string | null {
+	switch (item.kind) {
+		case "entry":
+			return item.entry.repository ? "open" : "enter folder";
+		case "here":
+			return "open";
+		case "up":
+			return "up";
+		default:
+			return null;
 	}
 }
 
