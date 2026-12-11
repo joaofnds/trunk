@@ -17,7 +17,6 @@ interface Candidate<T> {
 	file: T;
 	side: keyof PathMatch;
 	path: string;
-	projectGraphemes: boolean;
 	lastSlash: number;
 	length: number;
 }
@@ -34,7 +33,6 @@ function candidate<T>(
 		file,
 		side,
 		path,
-		projectGraphemes: /[^ -~]/.test(path),
 		lastSlash:
 			astral && slash > 0 ? Array.from(path.slice(0, slash)).length : slash,
 		length: astral ? Array.from(trimmed).length : trimmed.length,
@@ -83,12 +81,14 @@ function pathIndex<T extends PathEntry>(files: T[]) {
 
 let segmenter: Intl.Segmenter | undefined;
 
-function displayPositions<T>(
-	candidate: Candidate<T>,
+/** The UTF-16 positions in `text` of the runes fzf matched at `positions`,
+ *  widened to each whole grapheme a matched rune belongs to. */
+export function displayPositions(
+	text: string,
 	positions: Set<number>,
 ): number[] {
 	const ordered = [...positions].sort((a, b) => a - b);
-	if (!candidate.projectGraphemes || !ordered.length) return ordered;
+	if (!/[^ -~]/.test(text) || !ordered.length) return ordered;
 
 	// fzf returns rune positions. A displayed grapheme can span several
 	// UTF-16 units in the original Git path, even when only one rune matched.
@@ -96,7 +96,7 @@ function displayPositions<T>(
 	const mapped: number[] = [];
 	let runeEnd = 0;
 	let cursor = 0;
-	for (const { segment, index } of segmenter.segment(candidate.path)) {
+	for (const { segment, index } of segmenter.segment(text)) {
 		runeEnd += Array.from(segment).length;
 		if (ordered[cursor] >= runeEnd) continue;
 		for (let offset = 0; offset < segment.length; offset++)
@@ -122,7 +122,7 @@ export function createPathFilter<T extends PathEntry>(
 				row = { ...item.file, match: { path: [], oldPath: [] } };
 				matched.set(item.file, row);
 			}
-			row.match[item.side] = displayPositions(item, positions);
+			row.match[item.side] = displayPositions(item.path, positions);
 		}
 
 		return [...matched.values()];
