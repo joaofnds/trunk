@@ -558,13 +558,15 @@ function handleKeydown(e: KeyboardEvent) {
 				<p
 					role="note"
 					aria-label="Keyboard shortcuts"
-					class="flex items-center gap-1 h-bar px-4 m-0 shrink-0 overflow-hidden whitespace-nowrap border-t border-border text-small text-text-subtle"
+					class="flex flex-wrap items-center gap-x-3 gap-y-1 min-h-bar px-4 py-1 m-0 shrink-0 border-t border-border text-small text-text-subtle"
 				>
 					{#each keys as [pressed, meaning] (pressed.join(""))}
-						{#each pressed as key (key)}
-							<Keycap>{key}</Keycap>
-						{/each}
-						<span class="mr-2">{meaning}</span>
+						<span class="inline-flex items-center gap-1 whitespace-nowrap">
+							{#each pressed as key (key)}
+								<Keycap>{key}</Keycap>
+							{/each}
+							{meaning}
+						</span>
 					{/each}
 				</p>
 			{/if}
