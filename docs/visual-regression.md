@@ -102,8 +102,11 @@ since the runner draws glyphs further from this Mac than the tolerance (the Text
 What it does not cover). The text still lays out, so a label that grows still widens its
 button and moves the capture, as a font metric change would.
 
-The file sets up its own harness, which builds only those two cases and captures on two
-pages, and vitest runs it beside the graph file.
+The file sets up its own harness, which builds only those two cases and `kitchen-sink`,
+and captures on five pages, one for each test vitest runs at once. It warms the pages up
+as the graph file does, because without it the five pages took their first capture at once
+inside the tests' 20-second timeouts, and on two runners all of them crossed it (runs
+48769787953 and 48776055651, joaofnds/boards#483). vitest runs it beside the graph file.
 
 ## A capture differs
 

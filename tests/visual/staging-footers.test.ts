@@ -13,12 +13,17 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 
 	beforeAll(async () => {
 		harness = await suite.start({
-			cases: ["01-commit-message", "10-nested-conflict"],
+			// kitchen-sink is only the warm-up's repository.
+			cases: ["01-commit-message", "10-nested-conflict", "kitchen-sink"],
 			// One page for each test vitest runs at once, since a test that waits
 			// for a page spends its own timeout waiting.
 			pages: 5,
 			runsUsersGit: true,
 		});
+		// The five pages would otherwise take their first capture at once,
+		// inside the tests' own timeouts, and a runner's first capture costs
+		// several times a later one (docs/visual-regression.md).
+		await harness.warmUp();
 	});
 
 	afterAll(() => suite.teardown());
