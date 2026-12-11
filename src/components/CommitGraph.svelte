@@ -398,9 +398,11 @@ $effect(() => {
 				widths[column] = stored[column] ?? widths[column];
 			columnWidths = widths;
 			userSizedColumns = new Set([...userSizedColumns, ...restored]);
+			return true;
 		})
 		.catch(() => {
 			showToast("Could not load the graph's column widths", "error");
+			return false;
 		});
 });
 
@@ -596,8 +598,10 @@ const floors = columnFloors(measureTextWidth);
 let userSizedColumns = $state<ReadonlySet<keyof ColumnWidths>>(new Set());
 // The graph mounts with its repository tab, so a drag or a double-click can come
 // before the stored widths are read. Saves wait for the restore so they carry
-// what it brings back, and the restore leaves the columns sized since alone.
-let userWidthsRestored: Promise<void> = Promise.resolve();
+// what it brings back, and the restore leaves the columns sized since alone. A
+// save replaces every stored width, so after a failed read it would erase the
+// widths that read could not bring back: the restore answers whether it read.
+let userWidthsRestored: Promise<boolean> = Promise.resolve(true);
 const columnsSizedSinceMount = new Set<keyof ColumnWidths>();
 
 /** The width the rows lay their cells out in, 0 until the list is measured. */
@@ -833,15 +837,22 @@ function columnCeiling(
 	return columnWidths[column] + Math.max(0, messageRoom);
 }
 
+function reportWidthsUnsaved() {
+	showToast("Could not save the graph's column widths", "error");
+}
+
 function storeUserWidths() {
-	userWidthsRestored.then(() => {
+	void userWidthsRestored.then((read) => {
+		if (!read) {
+			reportWidthsUnsaved();
+			return;
+		}
+
 		const widths: Partial<ColumnWidths> = {};
 		for (const column of userSizedColumns)
 			widths[column] = columnWidths[column];
 
-		void saveUserWidths(repoPath, widths).catch(() => {
-			showToast("Could not save the graph's column widths", "error");
-		});
+		void saveUserWidths(repoPath, widths).catch(reportWidthsUnsaved);
 	});
 }
 

@@ -2489,15 +2489,14 @@ describe("CommitGraph", () => {
 			});
 		});
 
-		it("reports a column width read it could not make and still saves the width a key sets", async () => {
-			const prefs = new Map<string, unknown>();
+		it("reports a column width read it could not make and keeps the stored widths it could not see", async () => {
+			const prefs = new Map<string, unknown>([
+				["column_user_widths:/test/repo", { ref: 200 }],
+			]);
 			const { container } = mountWithPrefs(prefs, {
 				widthsRead: Promise.reject(new Error("disk unreadable")),
 			});
 			await flush();
-			const before = Number.parseFloat(
-				renderedWidth(headerCell(container, "author")),
-			);
 
 			await fireEvent.keyDown(resizeHandle(container, "author"), {
 				key: "ArrowLeft",
@@ -2506,9 +2505,10 @@ describe("CommitGraph", () => {
 
 			expect(errorsShown()).toEqual([
 				"Could not load the graph's column widths",
+				"Could not save the graph's column widths",
 			]);
 			expect(prefs.get("column_user_widths:/test/repo")).toEqual({
-				author: before + 8,
+				ref: 200,
 			});
 		});
 
