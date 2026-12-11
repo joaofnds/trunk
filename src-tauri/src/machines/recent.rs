@@ -78,32 +78,19 @@ impl Recent {
 /// The most recent repositories the window takes from one machine.
 const MOST: usize = 1000;
 
-/// The longest path the window takes from a machine, in bytes, the most macOS lets a
-/// path have (`PATH_MAX` in `sys/syslimits.h`).
-const LONGEST: usize = 1024;
-
 /// `entry` as a repository on `machine`, `None` when it is no path a repository there
-/// can have: not absolute, too long, holding a control character, or naming another
-/// machine once it follows the machine's name.
+/// can have.
 fn repository(machine: &str, entry: &Value) -> Option<Repository> {
     let path = entry.as_str()?;
-    if !path.starts_with('/') || path.len() > LONGEST || path.chars().any(char::is_control) {
-        return None;
-    }
-    let name = Name { machine, path }.to_string();
-    let read = Name::parse(&name)?;
-    if read.machine != machine || read.path != path {
-        return None;
-    }
 
     Some(Repository {
-        name,
+        name: Name::answered_by(machine, path)?,
         path: path.into(),
     })
 }
 
 /// What a machine said when it rejected a question.
-fn said(rejected: &Value) -> String {
+pub(super) fn said(rejected: &Value) -> String {
     rejected
         .as_str()
         .and_then(|written| serde_json::from_str::<Value>(written).ok())

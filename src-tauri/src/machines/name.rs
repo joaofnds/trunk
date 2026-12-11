@@ -20,7 +20,25 @@ impl<'a> Name<'a> {
 
         Some(Self { machine, path })
     }
+
+    /// The name of `path`, which `machine` answered, `None` when it is no path a
+    /// repository there can have: not absolute, too long, holding a control
+    /// character, or naming another machine once it follows the machine's name.
+    #[must_use]
+    pub fn answered_by(machine: &str, path: &str) -> Option<String> {
+        if !path.starts_with('/') || path.len() > LONGEST || path.chars().any(char::is_control) {
+            return None;
+        }
+        let name = Name { machine, path }.to_string();
+        let read = Name::parse(&name)?;
+
+        (read.machine == machine && read.path == path).then_some(name)
+    }
 }
+
+/// The longest path the window takes from a machine, in bytes, the most macOS lets a
+/// path have (`PATH_MAX` in `sys/syslimits.h`).
+const LONGEST: usize = 1024;
 
 impl std::fmt::Display for Name<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

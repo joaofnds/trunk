@@ -8,6 +8,7 @@
 
 mod connection;
 mod deadline;
+mod folder;
 mod macs;
 mod name;
 mod reach;
@@ -27,6 +28,7 @@ use crate::asset::Asset;
 use crate::watcher::RepoChanged;
 use connection::{Connection, Reported, rejection};
 pub use deadline::{Cut, Deadline, GiveUp, Heard, Listened, OutOfGrace, Timed};
+pub use folder::{Entry, Folder};
 pub use macs::Macs;
 pub use name::Name;
 pub use reach::{Settings, Unreached};
@@ -1179,28 +1181,70 @@ pub async fn machine_recent_repositories<R: Runtime>(
 ) -> Result<Recent, String> {
     activity
         .spawn_blocking(move || {
-            let (answered, answer) = mpsc::channel();
-            let asked = app.state::<Machines>().ask(
-                &machine,
-                "recent_repositories",
-                Map::new(),
-                telling(&app),
-                move |answer| {
-                    let _ = answered.send(answer);
-                },
-            );
-            match asked {
+            match asked_and_answered(&app, &machine, "recent_repositories", Map::new()) {
                 Err(refused) => Recent::refused(refused),
-                Ok(()) => answer.recv().map_or_else(
-                    |_| Recent::Failed {
-                        why: "the connection ended before it answered".into(),
-                    },
-                    |answer| Recent::answered(&machine, answer),
-                ),
+                Ok(None) => Recent::Failed {
+                    why: ENDED_UNANSWERED.into(),
+                },
+                Ok(Some(answer)) => Recent::answered(&machine, answer),
             }
         })
         .await
         .map_err(|_| "Asking the machine stopped unexpectedly".into())
+}
+
+/// The subfolders of `folder` on `machine`, its home when `None`, each named as the
+/// window opens it, or why it lists none. It connects as a repository there would,
+/// and opens none.
+///
+/// It runs on the blocking pool, since it waits for the connection.
+///
+/// # Errors
+///
+/// Returns why when the question could not be run to its end.
+#[tauri::command]
+pub async fn machine_folder<R: Runtime>(
+    activity: crate::activity::Activity,
+    app: AppHandle<R>,
+    machine: String,
+    folder: Option<String>,
+) -> Result<Folder, String> {
+    activity
+        .spawn_blocking(move || {
+            let mut arguments = Map::new();
+            if let Some(folder) = folder {
+                arguments.insert("folder".into(), Value::String(folder));
+            }
+            match asked_and_answered(&app, &machine, "folder_entries", arguments) {
+                Err(refused) => Folder::refused(refused),
+                Ok(None) => Folder::Failed {
+                    why: ENDED_UNANSWERED.into(),
+                },
+                Ok(Some(answer)) => Folder::answered(&machine, answer),
+            }
+        })
+        .await
+        .map_err(|_| "Asking the machine stopped unexpectedly".into())
+}
+
+/// Why a machine that was asked gave no answer.
+const ENDED_UNANSWERED: &str = "the connection ended before it answered";
+
+/// What `machine` answered `command`, asked with `arguments`, once it answers: `None`
+/// when the connection ended first, and why it was not asked when it was not.
+fn asked_and_answered<R: Runtime>(
+    app: &AppHandle<R>,
+    machine: &str,
+    command: &str,
+    arguments: Map<String, Value>,
+) -> Result<Option<Answer>, Refused> {
+    let (answered, answer) = mpsc::channel();
+    app.state::<Machines>()
+        .ask(machine, command, arguments, telling(app), move |answer| {
+            let _ = answered.send(answer);
+        })?;
+
+    Ok(answer.recv().ok())
 }
 
 /// Try once more to connect to `machine`, which the window was told is not connected.
