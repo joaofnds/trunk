@@ -6,9 +6,11 @@ import { ask } from "./dialog.js";
 import { invokesSettled, safeInvoke } from "./invoke.js";
 import { realScheduler } from "./scheduler.js";
 import {
+	changeHiddenFoldersShown,
 	flushCommitDraftForUpdate,
 	flushPreferencesForUpdate,
 	getCommitDraft,
+	hiddenFoldersPreference,
 	setCommitDraft,
 	setZoomLevel,
 } from "./store.js";
@@ -228,5 +230,24 @@ describe("update draft persistence", () => {
 		await flushPreferencesForUpdate("permit");
 
 		expect(preferences.values.get("zoom_level")).toBe(2);
+	});
+
+	it("saves the hidden folders choice made before the saved one was read", async () => {
+		const preferences = new Preferences();
+		const read = barrier();
+		mockIPC(async (command, args) => {
+			if (command === "prefs_get") await read.promise;
+			return preferences.handle(command, args);
+		});
+		const unsubscribe = hiddenFoldersPreference.subscribe(() => {});
+		void changeHiddenFoldersShown(true).catch(() => {});
+		setUpdateFrozen(true);
+
+		const flushed = flushPreferencesForUpdate("permit");
+		setImmediate(read.release);
+		await flushed;
+		unsubscribe();
+
+		expect(preferences.values.get("picker_hidden_folders")).toBe(true);
 	});
 });

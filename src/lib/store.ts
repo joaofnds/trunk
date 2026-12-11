@@ -69,6 +69,7 @@ export async function flushPreferencesForUpdate(permit: string): Promise<void> {
 	await Promise.all([
 		sharedColumnVisibility.settled(),
 		sharedTreeView.settled(),
+		sharedHiddenFolders.settled(),
 	]);
 	await Promise.allSettled([...pendingPreferences]);
 	const values = new Map(requestedPreferences);
@@ -794,6 +795,18 @@ export async function getHiddenFoldersShown(): Promise<boolean> {
 
 export async function setHiddenFoldersShown(shown: boolean): Promise<void> {
 	await setPref(HIDDEN_FOLDERS_KEY, shown);
+}
+
+const sharedHiddenFolders = sharedPreference({
+	defaultValue: false,
+	read: getHiddenFoldersShown,
+	write: setHiddenFoldersShown,
+});
+
+export const hiddenFoldersPreference = sharedHiddenFolders.store;
+
+export function changeHiddenFoldersShown(shown: boolean): Promise<void> {
+	return sharedHiddenFolders.update(() => shown);
 }
 
 // Diff display preferences (global, shared across tabs — per D-06)

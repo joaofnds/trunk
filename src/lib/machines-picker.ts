@@ -461,7 +461,9 @@ export function completion(
 ): string {
 	if (!entry.repository) return folderField(entry.path, home);
 
-	return value.slice(0, value.lastIndexOf("/") + 1) + folderName(entry.path);
+	const folder =
+		value === "~" ? "~/" : value.slice(0, value.lastIndexOf("/") + 1);
+	return folder + folderName(entry.path);
 }
 
 /** A question to a Mac that failed with `error` before the Mac answered it. */

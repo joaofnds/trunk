@@ -78,6 +78,14 @@ export function pickerKeyAction(ctx: PickerKeyContext): PickerKeyResult {
 	}
 }
 
+/** Whether Tab completes the folder field to `item`, which it does only for a
+ *  subfolder or repository of the folder listed. */
+export function completesTo(
+	item: Item | undefined,
+): item is Extract<Item, { kind: "entry" }> {
+	return item?.kind === "entry";
+}
+
 /** The keys the footer names while the picker browses a Mac's folders, with
  *  `highlighted` the item Return and Tab act on and `field` the path in the
  *  folder field, each as the keys pressed together and what they do. */
@@ -88,7 +96,7 @@ export function folderKeys(
 	const keys: [string[], string][] = [[["↑", "↓"], "move"]];
 	const returns = highlighted && returnMeaning(highlighted);
 	if (returns) keys.push([["↵"], returns]);
-	if (highlighted?.kind === "entry") keys.push([["⇥"], "complete"]);
+	if (completesTo(highlighted)) keys.push([["⇥"], "complete"]);
 	if (field?.filter === "" && field.folder !== "~" && field.folder !== "/")
 		keys.push([["⌫"], "up"]);
 	keys.push([["⌘", "⇧", "."], "hidden folders"], [["esc"], "close"]);

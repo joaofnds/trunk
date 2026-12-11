@@ -1,11 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	getHiddenFoldersShown,
-	getRecentRepos,
-	setHiddenFoldersShown,
-} from "../lib/store.js";
+import { getRecentRepos } from "../lib/store.js";
+import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import RecentReposPicker from "./RecentReposPicker.svelte";
 import "../__tests__/helpers/tauri-mock";
 
@@ -13,12 +10,55 @@ vi.mock("@tauri-apps/api/core", () => ({
 	invoke: vi.fn().mockResolvedValue(undefined),
 }));
 
+/** A Fake of the saved choice to show hidden folders, which shows a change
+ *  at once and then saves it, as the store's shared preferences do. */
+const hiddenFolders = vi.hoisted(() => {
+	type Snapshot = { value: boolean; resolved: boolean };
+	const watchers = new Set<(snapshot: Snapshot) => void>();
+	let shown = false;
+	let saving: "works" | "fails" = "works";
+
+	function show(next: boolean) {
+		shown = next;
+		for (const watch of watchers) watch({ value: shown, resolved: true });
+	}
+
+	return {
+		preference: {
+			subscribe(watch: (snapshot: Snapshot) => void) {
+				watch({ value: shown, resolved: true });
+				watchers.add(watch);
+				return () => watchers.delete(watch);
+			},
+		},
+		async change(next: boolean) {
+			show(next);
+			if (saving === "fails") throw new Error("the disk is full");
+		},
+		get shown() {
+			return shown;
+		},
+		failSaving() {
+			saving = "fails";
+		},
+		reset() {
+			shown = false;
+			saving = "works";
+		},
+	};
+});
+
 vi.mock("../lib/store.js", () => ({
 	getRecentRepos: vi.fn().mockResolvedValue([]),
 	removeRecentRepo: vi.fn().mockResolvedValue(undefined),
-	getHiddenFoldersShown: vi.fn().mockResolvedValue(false),
-	setHiddenFoldersShown: vi.fn().mockResolvedValue(undefined),
+	hiddenFoldersPreference: hiddenFolders.preference,
+	changeHiddenFoldersShown: hiddenFolders.change,
 }));
+
+beforeEach(() => {
+	hiddenFolders.reset();
+	_resetToasts();
+});
 
 const twoRepos = [
 	{ name: "trunk", path: "/Users/test/code/trunk" },
@@ -328,9 +368,10 @@ describe("RecentReposPicker", () => {
 			]),
 			"~/code": folder("/Users/ada/code", []),
 			"~/code/trunk": folder("/Users/ada/code/trunk", [], true),
+			"/Users": folder("/Users", [subfolder("/Users/ada")]),
 			"/gone": { kind: "failed", why: "/gone does not exist" },
 		};
-		let asked: (string | null)[] = [];
+		let asked: string[] = [];
 
 		// jsdom lays nothing out, so it has no scrollIntoView for the arrow keys
 		// to bring the highlighted folder into view with.
@@ -351,9 +392,9 @@ describe("RecentReposPicker", () => {
 				if (command === "machine_recent_repositories")
 					return { kind: "sharing", repositories: [], dropped: 0 };
 				if (command === "machine_folder") {
-					const named = (args as { folder: string | null }).folder;
+					const named = (args as { folder: string }).folder;
 					asked.push(named);
-					return answer(named ?? "");
+					return answer(named);
 				}
 			});
 		}
@@ -362,6 +403,12 @@ describe("RecentReposPicker", () => {
 			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
 			const onpick = vi.fn();
 			mount({ onpick });
+			await browseFromTheMac();
+			return onpick;
+		}
+
+		/** Picks the Mac in the open picker and browses its home folder. */
+		async function browseFromTheMac() {
 			await fireEvent.click(
 				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
 			);
@@ -369,7 +416,6 @@ describe("RecentReposPicker", () => {
 				await screen.findByRole("option", { name: "Browse folders on m5p…" }),
 			);
 			await screen.findByRole("option", { name: /code/ });
-			return onpick;
 		}
 
 		/** Waits until the picker has taken in every answer already given: the
@@ -440,6 +486,16 @@ describe("RecentReposPicker", () => {
 			await press("Enter");
 
 			expect(field()).toHaveValue("~/code/");
+		});
+
+		it("goes up to the enclosing folder from the way up the arrow keys reach", async () => {
+			sharingFolders();
+			await browseHome();
+
+			await press("ArrowUp");
+			await press("Enter");
+
+			expect(field()).toHaveValue("/Users/");
 		});
 
 		it("completes a repository's name on Tab and opens it on Return", async () => {
@@ -539,41 +595,49 @@ describe("RecentReposPicker", () => {
 
 			expect(toggle).toHaveAttribute("aria-pressed", "true");
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
-			expect(setHiddenFoldersShown).toHaveBeenLastCalledWith(true);
+			expect(hiddenFolders.shown).toBe(true);
 		});
 
 		it("shows the hidden folders from the start where the user last showed them", async () => {
-			vi.mocked(getHiddenFoldersShown).mockResolvedValueOnce(true);
+			await hiddenFolders.change(true);
 			sharingFolders();
 			await browseHome();
 
 			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
 		});
 
-		it("shows the hidden folders as the latest opening found them when an earlier one's answer comes late", async () => {
-			let answerFirstOpening: (shown: boolean) => void = () => {};
-			vi.mocked(getHiddenFoldersShown).mockReturnValueOnce(
-				new Promise((resolve) => {
-					answerFirstOpening = resolve;
-				}),
-			);
+		it("keeps showing the hidden folders when it opens again", async () => {
 			sharingFolders();
 			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
 			const { rerender } = mount();
+			await browseFromTheMac();
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show hidden folders" }),
+			);
+
 			await rerender({ open: false });
 			await rerender({ open: true });
-			await fireEvent.click(
-				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
-			);
-			await fireEvent.click(
-				await screen.findByRole("option", { name: "Browse folders on m5p…" }),
-			);
-			await screen.findByRole("option", { name: /code/ });
+			await browseFromTheMac();
 
-			answerFirstOpening(true);
+			expect(screen.getByRole("option", { name: /\.t3/ })).toBeInTheDocument();
+		});
+
+		it("says so when it cannot save the choice to show hidden folders", async () => {
+			hiddenFolders.failSaving();
+			sharingFolders();
+			await browseHome();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Show hidden folders" }),
+			);
 			await answersTakenIn();
 
-			expect(screen.queryByRole("option", { name: /\.t3/ })).toBeNull();
+			expect(toasts.items).toContainEqual(
+				expect.objectContaining({
+					message: "Could not save the hidden folders setting",
+					kind: "error",
+				}),
+			);
 		});
 
 		it("tells assistive tech the shortcut that shows the hidden folders", async () => {
@@ -589,9 +653,12 @@ describe("RecentReposPicker", () => {
 			sharingFolders();
 			await browseHome();
 
-			expect(
-				screen.getByRole("note", { name: "Keyboard shortcuts" }),
-			).toHaveTextContent("↵ enter folder⇥ complete");
+			const pairs = [
+				...screen.getByRole("note", { name: "Keyboard shortcuts" }).children,
+			].map((pair) => pair.textContent?.trim());
+
+			expect(pairs).toContain("↵ enter folder");
+			expect(pairs).toContain("⇥ complete");
 		});
 
 		it("goes back to the Mac on Backspace in an empty field, and stays open", async () => {
@@ -620,6 +687,19 @@ describe("RecentReposPicker", () => {
 			expect(screen.queryByText("No matches")).toBeNull();
 		});
 
+		it("stops saying why a folder could not be listed once the field names no folder", async () => {
+			sharingFolders();
+			await browseHome();
+			await type("/gone/");
+			await screen.findByRole("status");
+
+			await type("");
+
+			expect(screen.getByRole("status")).not.toHaveTextContent(
+				"/gone does not exist",
+			);
+		});
+
 		it("offers to reconnect to a Mac it lost while browsing, once the user goes back to it", async () => {
 			sharingFolders((key) =>
 				key === "/gone" ? { kind: "not_connected" } : folders[key],
@@ -638,6 +718,31 @@ describe("RecentReposPicker", () => {
 			expect(
 				await screen.findByRole("option", { name: /m5p.*Not connected/ }),
 			).toBeInTheDocument();
+		});
+
+		it("writes paths from home once home answers, even after the user went on", async () => {
+			let answerHome: (answer: unknown) => void = () => {};
+			sharingFolders((key) => {
+				if (key === "~")
+					return new Promise((resolve) => (answerHome = resolve));
+				return key === "/Users/ada" ? home : folders[key];
+			});
+			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			mount();
+			await fireEvent.click(
+				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
+			);
+			await fireEvent.click(
+				await screen.findByRole("option", { name: "Browse folders on m5p…" }),
+			);
+			await type("/Users/ada/");
+			await screen.findByRole("option", { name: /code/ });
+			answerHome(home);
+			await answersTakenIn();
+
+			await press("Enter");
+
+			expect(field()).toHaveValue("~/code/");
 		});
 
 		it("keeps the folder the user went on to when the one they left answers late", async () => {

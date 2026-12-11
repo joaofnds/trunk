@@ -178,10 +178,17 @@ describe("folderKeys", () => {
 		expect(folderKeys(item, inCode)).toContainEqual([["↵"], meaning]);
 	});
 
-	it("offers to complete only a subfolder", () => {
-		expect(
-			folderKeys({ kind: "up", path: "/Users/ada" }, inCode).map(([, m]) => m),
-		).not.toContain("complete");
+	it.each<[string, Item | undefined]>([
+		["the way up", { kind: "up", path: "/Users/ada" }],
+		[
+			"the folder listed",
+			{ kind: "here", name: "tailnet://m5p/Users/ada/code" },
+		],
+		["nothing", undefined],
+	])("offers no completion on %s", (_, item) => {
+		expect(folderKeys(item, inCode).map(([, m]) => m)).not.toContain(
+			"complete",
+		);
 	});
 
 	it("leaves Return out where nothing is highlighted", () => {

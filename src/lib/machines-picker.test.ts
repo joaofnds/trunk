@@ -344,6 +344,12 @@ describe("a Mac's folders", () => {
 			]);
 		});
 
+		it("leaves the hidden folders out of a filter that starts with a letter", () => {
+			expect(fieldItems(filtered("e"), code, false)).toEqual([
+				{ kind: "entry", entry: code.entries[2], marks: [3] },
+			]);
+		});
+
 		it("ranks the name the filter spells first, then the names it starts, newest first", () => {
 			const folder: FolderThere = {
 				...code,
@@ -493,6 +499,16 @@ describe("what the folder field holds next", () => {
 			),
 		).toBe("/Users/ada/code/trunk");
 	});
+
+	it.each([
+		["~", entry("/Users/ada/dotfiles", true), "~/dotfiles"],
+		["/", entry("/opt", true), "/opt"],
+	])(
+		"completes a repository in %j, keeping the folder the field names",
+		(value, repository, completed) => {
+			expect(completion(value, repository, home)).toBe(completed);
+		},
+	);
 });
 
 describe("what the picker calls its search field and list", () => {

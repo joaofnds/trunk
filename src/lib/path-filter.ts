@@ -91,7 +91,7 @@ export function displayPositions(
 	if (!/[^ -~]/.test(text) || !ordered.length) return ordered;
 
 	// fzf returns rune positions. A displayed grapheme can span several
-	// UTF-16 units in the original Git path, even when only one rune matched.
+	// UTF-16 units in `text`, even when only one rune matched.
 	segmenter ??= new Intl.Segmenter();
 	const mapped: number[] = [];
 	let runeEnd = 0;

@@ -30,17 +30,19 @@ import { currentMinute } from "../lib/now.svelte.js";
 import { displayPath, folderName, repositoryName } from "../lib/path.js";
 import {
 	clampHighlightedIdx,
+	completesTo,
 	folderKeys,
 	nextHighlightedIdx,
 	pickerKeyAction,
 } from "../lib/recent-picker-keys.js";
 import { relativeLabel } from "../lib/relative-time.js";
 import {
-	getHiddenFoldersShown,
+	changeHiddenFoldersShown,
 	getRecentRepos,
+	hiddenFoldersPreference,
 	type RecentRepo,
-	setHiddenFoldersShown,
 } from "../lib/store.js";
+import { showToast } from "../lib/toast.svelte.js";
 import Button from "../lib/ui/Button.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
 import Keycap from "../lib/ui/Keycap.svelte";
@@ -70,10 +72,10 @@ let view = $state<View>({ kind: "all" });
 let macs = $state<Macs | null>(null);
 let asked = $state<Record<string, Recent>>({});
 /** The folder on show while browsing a Mac, `undefined` until it answers. */
-let folder = $state<FolderThere | undefined>();
+let folder = $state.raw<FolderThere | undefined>();
 /** Each Mac's home, the folder browsing it starts in. */
 let homes = $state<Record<string, string>>({});
-let showHidden = $state(false);
+const showHidden = $derived($hiddenFoldersPreference.value);
 /** Which opening of the picker the answers now arriving belong to. */
 let opening = 0;
 /** Which view the folder now arriving was asked for. */
@@ -114,11 +116,7 @@ $effect(() => {
 	asked = {};
 	folder = undefined;
 	homes = {};
-	showHidden = false;
 	listMacs(thisOpening);
-	getHiddenFoldersShown().then((shown) => {
-		if (thisOpening === opening) showHidden = shown;
-	});
 	(async () => {
 		loading = true;
 		query = "";
@@ -178,11 +176,18 @@ function browse(machine: string) {
 
 // The list follows the folder the path in the field names.
 $effect(() => {
-	if (view.kind !== "folder" || fieldFolder === null) return;
+	if (view.kind !== "folder") return;
 	const machine = view.machine;
 	const named = fieldFolder;
-	untrack(() => list(machine, named));
+	if (named === null) untrack(forgetFolder);
+	else untrack(() => list(machine, named));
 });
+
+/** Drop the folder on show, and any answer still coming for one. */
+function forgetFolder() {
+	viewing += 1;
+	folder = undefined;
+}
 
 /** Show the folder `named` on `machine` once the Mac lists it. */
 async function list(machine: string, named: string) {
@@ -194,12 +199,12 @@ async function list(machine: string, named: string) {
 		machine,
 		folder: named,
 	}).catch(failedWith);
+	if (named === "~" && answer.kind === "listed") homes[machine] = answer.path;
 	if (thisView !== viewing) return;
 
 	folder = answer;
 	// The Mac's row offers to reconnect once the user goes back to it.
 	if (answer.kind === "not_connected") asked[machine] = answer;
-	if (named === "~" && answer.kind === "listed") homes[machine] = answer.path;
 }
 
 /** Go into the folder at `path` on the Mac being browsed. */
@@ -208,8 +213,9 @@ function enter(path: string) {
 }
 
 function toggleHidden() {
-	showHidden = !showHidden;
-	setHiddenFoldersShown(showHidden);
+	void changeHiddenFoldersShown(!showHidden).catch(() => {
+		showToast("Could not save the hidden folders setting", "error");
+	});
 }
 
 function choose(item: Item) {
@@ -292,7 +298,7 @@ function handleKeydown(e: KeyboardEvent) {
 		composing: e.isComposing || e.keyCode === 229,
 		command: e.metaKey,
 		shift: e.shiftKey,
-		completes: choices[highlightedIdx]?.kind === "entry",
+		completes: completesTo(choices[highlightedIdx]),
 	});
 	if (preventDefault) e.preventDefault();
 
@@ -325,7 +331,7 @@ function handleKeydown(e: KeyboardEvent) {
 			return;
 		case "complete": {
 			const target = choices[highlightedIdx];
-			if (view.kind === "folder" && target?.kind === "entry")
+			if (view.kind === "folder" && completesTo(target))
 				query = completion(query, target.entry, homes[view.machine]);
 			return;
 		}
