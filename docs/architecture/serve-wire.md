@@ -691,12 +691,17 @@ command on it: the machine is not connected, with a null `reason`, since no try 
 made. Otherwise a server that ends as soon as it starts would be started over and over
 with nothing between two starts.
 
+The viewer checks each serialized request against the server's `maxRequestBytes`
+before writing it. The count excludes the terminating newline. An oversized
+request fails locally with `machine_refused` because the server would reject it
+without an id, leaving the viewer unable to tell which request failed.
+
 The viewing side does not yet do the rest of this page. The ten seconds of a try end
 with the first message, so a server that writes it and then goes on beating without
 answering keeps the try waiting for the answers to the commands that open its
 repositories again, and a command sent on a connection that still beats waits for its
-answer without limit. It counts nothing against the first
-message's limits, and shows a refusal as a command error. It also bounds neither the length of a line it reads nor the number
+answer without limit. The viewer shows a refusal as a command error. It also
+bounds neither the length of a line it reads nor the number
 of bytes in a raw reply it was waiting for, which need one limit between them, as a file
 read on the viewing machine has none either.
 

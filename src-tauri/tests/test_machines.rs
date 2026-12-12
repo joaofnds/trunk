@@ -34,6 +34,8 @@ use deadlines::Deadlines;
 /// follows no server on another.
 const TRUNK: &str = env!("CARGO_PKG_VERSION");
 
+const MAX_REQUEST_BYTES: usize = 1024;
+
 /// The command the script answers by ending the connection.
 const HANGS_UP: &str = "hang_up";
 
@@ -578,7 +580,7 @@ if [ -e '{away}' ]; then
 fi
 echo connected >>"$heard"
 [ -e '{late}' ] && printf '%70000s' ' ' >'{keeping}'
-printf '{{"trunk":"{TRUNK}","beatMs":3600000}}\n'
+printf '{{"trunk":"{TRUNK}","beatMs":3600000,"maxRequestBytes":{MAX_REQUEST_BYTES}}}\n'
 [ -e '{brief}' ] && exit 0
 while read -r line; do
 	printf '%s\n' "$line" >>"$heard"
@@ -616,7 +618,7 @@ const BEAT_FIRST_SCRIPT: &str = concat!(
     r#"#!/bin/sh
 printf '{"trunk":""#,
     env!("CARGO_PKG_VERSION"),
-    r#"","beatMs":1}\n'
+    r#"","beatMs":1,"maxRequestBytes":1024}\n'
 owed=
 while read -r line; do
 	case "$line" in
@@ -639,7 +641,7 @@ fn unasked_script(running: &Path) -> String {
     format!(
         r#"#!/bin/sh
 exec 3<>'{running}'
-printf '{{"trunk":"{TRUNK}","beatMs":3600000}}\n'
+printf '{{"trunk":"{TRUNK}","beatMs":3600000,"maxRequestBytes":{MAX_REQUEST_BYTES}}}\n'
 read -r line
 printf '{{"id":999,"bytes":18446744073709551615,"mime":"image/png"}}\n'
 while read -r line; do :; done
@@ -707,6 +709,18 @@ fn an_asset_of_a_repository_the_window_has_not_opened_reaches_no_machine() {
 }
 
 #[test]
+fn an_oversized_open_does_not_make_the_repository_available_to_assets() {
+    let delta = Delta::reachable();
+    let path = format!("/{}", "x".repeat(MAX_REQUEST_BYTES));
+    delta.answer("open_repo", &path).unwrap_err();
+
+    let served = delta.asset(&path, "logo.png");
+
+    assert_eq!(served, Err(not_open(&format!("tailnet://delta{path}"))));
+    assert_eq!(delta.heard(), ["connected"]);
+}
+
+#[test]
 fn an_asset_of_a_repository_the_window_closed_is_not_asked_for() {
     let delta = Delta::reachable();
     delta.answer("open_repo", "/repository").unwrap();
@@ -755,6 +769,24 @@ fn an_answer_reaches_the_window_as_the_server_wrote_it() {
     let message = delta.answer(READS_A_MESSAGE, "/repository");
 
     assert_eq!(message, Ok(json!(A_MESSAGE_NAMING_AN_ASSET)));
+}
+
+#[test]
+fn a_write_over_the_servers_byte_limit_is_refused_without_sending_it() {
+    let delta = Delta::reachable();
+    let arguments = json!({
+        "path": "tailnet://delta/repository",
+        "subject": "update",
+        "body": "é".repeat(MAX_REQUEST_BYTES / 2),
+    });
+
+    let refusal = delta.answer_to("create_commit", arguments).unwrap_err();
+    let next = delta.answer("get_status", "/repository");
+
+    let error: Value = serde_json::from_str(refusal.as_str().unwrap()).unwrap();
+    assert_eq!(error["code"], "machine_refused");
+    assert_eq!(next, Ok(Value::Null));
+    assert_eq!(delta.heard(), ["connected", "get_status /repository"]);
 }
 
 #[test]
@@ -854,6 +886,29 @@ fn a_new_connection_hides_only_what_the_window_hid_last() {
         [
             "open_repo /repository",
             "set_ref_visibility /repository hiding refs/heads/other",
+            "get_status /repository"
+        ]
+    );
+}
+
+#[test]
+fn a_new_connection_keeps_the_last_refs_sent_before_an_oversized_change() {
+    let delta = Delta::reachable();
+    delta.answer("open_repo", "/repository").unwrap();
+    delta.hide("/repository", "refs/heads/topic").unwrap();
+    delta
+        .hide("/repository", &"x".repeat(MAX_REQUEST_BYTES))
+        .unwrap_err();
+    delta.answer(HANGS_UP, "/repository").unwrap_err();
+
+    delta.answer("get_status", "/repository").unwrap();
+
+    assert_eq!(
+        delta.heard().split_off(4),
+        [
+            "connected",
+            "open_repo /repository",
+            "set_ref_visibility /repository hiding refs/heads/topic",
             "get_status /repository"
         ]
     );

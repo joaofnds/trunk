@@ -490,8 +490,13 @@ impl Machines {
         let tell = Tell::new(tell);
 
         match self.shared.route(&request, &tell) {
-            Ok(Route::There(connection)) => {
-                connection.send(&request.command, request.arguments, Box::new(answered));
+            Ok(Route::There(connection, open)) => {
+                connection.send_if(
+                    &request.command,
+                    &request.arguments,
+                    Box::new(answered),
+                    || keep(&open, &request),
+                );
             }
             Ok(Route::Here) => answered(Ok(Value::Null)),
             Err(refusal) => answered(Err(refusal)),
@@ -558,7 +563,7 @@ impl Machines {
 /// Where a request is answered.
 enum Route {
     /// On its machine, over this connection.
-    There(Arc<Connection>),
+    There(Arc<Connection>, Open),
     /// Where it is made, with nothing: it closes a repository no server holds, on a
     /// machine that is not connected or where the window has it not open.
     Here,
@@ -602,11 +607,9 @@ impl Reached {
 }
 
 impl Shared {
-    /// Where `request` is answered, having kept what it tells its server before any
-    /// other request can find the connection. Whether its machine can be reached is
-    /// found and the request kept under one hold of the lock, so a repository closed
-    /// while its machine is not connected is closed here whichever of the two came
-    /// first. No connection is made to close a repository the window has not open.
+    /// Where `request` is answered. A close on a disconnected machine takes effect
+    /// here under the lock. A connected machine handles closes in wire order.
+    /// No connection is made to close a repository the window has not open.
     fn route(self: &Arc<Self>, request: &Request, tell: &Tell) -> Result<Route, Value> {
         let mut reached = self.once_no_try_keeps_a_request(&request.machine);
         if closes_what_is_not_open(&reached, request) {
@@ -619,8 +622,7 @@ impl Shared {
             Ok(connection) => {
                 let known = with_a_connection(&mut reached, &request.machine);
                 known.unused = false;
-                keep(&known.open, request);
-                Route::There(connection)
+                Route::There(connection, Arc::clone(&known.open))
             }
             Err(refusal) => {
                 if !closes_what_cannot_be_reached(&mut reached, request, tell) {
@@ -1016,17 +1018,13 @@ fn with_a_connection<'a>(
         .expect("a machine with a connection is known")
 }
 
-/// Whether `request` closes a repository the window has not open on its machine
-/// among `reached`. No server was asked to open it, or the one that was has been
-/// asked to close it, so it is answered here: a connection made for it would only
-/// be told to close what it does not hold, and a machine that never answers would
-/// keep the window waiting for that.
+/// A machine with no connection need not be reached to close a repository that
+/// is not open. On a live connection an open can still be on its way.
 fn closes_what_is_not_open(reached: &HashMap<String, Reached>, request: &Request) -> bool {
-    let is_open = reached
-        .get(&request.machine)
-        .is_some_and(|known| known.open.lock().unwrap().contains_key(request.path()));
-
-    CLOSES.contains(&request.command.as_str()) && !is_open
+    CLOSES.contains(&request.command.as_str())
+        && reached.get(&request.machine).is_none_or(|known| {
+            known.connection().is_none() && !known.open.lock().unwrap().contains_key(request.path())
+        })
 }
 
 /// Whether `request` closes a repository on a machine among `reached` that is not
@@ -1057,8 +1055,9 @@ fn closes_what_cannot_be_reached(
 
 /// Keep what `request` tells its server that the server replacing it has to be told
 /// again. A server keeps the refs hidden in a repository it is asked to open twice,
-/// and forgets them when it closes it.
-fn keep(open: &Open, request: &Request) {
+/// and forgets them when it closes it. A close of a repository that is not open
+/// needs no command sent.
+fn keep(open: &Open, request: &Request) -> bool {
     let mut open = open.lock().unwrap();
     let path = request.path();
 
@@ -1071,8 +1070,10 @@ fn keep(open: &Open, request: &Request) {
         *hidden = Some(request.arguments.clone());
     }
     if CLOSES.contains(&request.command.as_str()) {
-        open.remove(path);
+        return open.remove(path).is_some();
     }
+
+    true
 }
 
 /// `change` with its repository named the way the window names it on `machine`.

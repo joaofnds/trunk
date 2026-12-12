@@ -61,6 +61,7 @@ fn mismatch() -> Value {
 
 pub struct Connection {
     link: Arc<Mutex<Link>>,
+    max_request_bytes: usize,
     /// Whether the server's output has ended, as the link has it, read without
     /// the lock on the link: a request being written holds that lock for as long
     /// as the stream takes it, and whoever asks this holds the lock on every
@@ -93,10 +94,11 @@ impl Link {
 impl Connection {
     /// The connection over `link`, whose requests are rejected with `ended` once
     /// it has ended.
-    fn over(link: Link, ended: Value) -> Self {
+    fn over(link: Link, ended: Value, max_request_bytes: usize) -> Self {
         Self {
             over: Arc::clone(&link.ended),
             link: Arc::new(Mutex::new(link)),
+            max_request_bytes,
             ended,
         }
     }
@@ -120,8 +122,8 @@ impl Connection {
     /// Returns why, in words a user is shown, when no connection was made: the
     /// failure to reach the machine, `TimedOut` when the try was given up before the
     /// server's first message, `UnexpectedEof` when the stream ended before it,
-    /// `InvalidData` when that message does not say its version and how often a beat
-    /// is due, and a failure that needs a change when that version is not this one.
+    /// `InvalidData` when that message omits its version, request size limit or beat
+    /// interval, and a failure that needs a change when that version is not this one.
     pub fn start(
         settings: &Settings,
         machine: &str,
@@ -147,14 +149,15 @@ impl Connection {
             .name("machine-opening".into())
             .spawn(move || {
                 let mut output = BufReader::new(output);
-                let _ = opened.send(opening(&mut output, &this_trunk()).map(|beat| (beat, output)));
+                let _ =
+                    opened.send(opening(&mut output, &this_trunk()).map(|hello| (hello, output)));
             });
         let read = reading.and_then(|_| {
             opening_read
                 .recv()
                 .expect("the opening is read or given up")
         });
-        let (beat, output) = match read {
+        let ((beat, max_request_bytes), output) = match read {
             Ok(read) => read,
             Err(reason) => {
                 drop(held);
@@ -166,7 +169,7 @@ impl Connection {
             "connection_ended",
             &format!("The connection to {machine} ended before it answered."),
         );
-        let connection = Self::over(Link::over(input), ended);
+        let connection = Self::over(Link::over(input), ended, max_request_bytes);
         let (open, closed) = mpsc::channel();
         let beating = Arc::clone(&connection.link);
         std::thread::Builder::new()
@@ -210,9 +213,20 @@ impl Connection {
     ///
     /// Panics when the connection's lock is poisoned.
     pub fn send(&self, command: &str, arguments: Map<String, Value>, answered: Answered) {
+        self.send_if(command, &arguments, answered, || true);
+    }
+
+    pub(super) fn send_if(
+        &self,
+        command: &str,
+        arguments: &Map<String, Value>,
+        answered: Answered,
+        admit: impl FnOnce() -> bool,
+    ) {
         self.write(
             |id| json!({ "id": id, "cmd": command, "args": arguments }),
             Waiting::Command(answered),
+            admit,
         );
     }
 
@@ -227,22 +241,43 @@ impl Connection {
         self.write(
             |id| json!({ "id": id, "asset": url }),
             Waiting::Asset(answered),
+            || true,
         );
     }
 
-    /// Write the request `request` makes of its id, and keep `waiting` for the answer.
-    fn write(&self, request: impl FnOnce(u64) -> Value, waiting: Waiting) {
+    /// Admit requests in wire order under the lock that ends the connection. A
+    /// close must see a preceding open even when its write blocks.
+    fn write(
+        &self,
+        request: impl FnOnce(u64) -> Value,
+        waiting: Waiting,
+        admit: impl FnOnce() -> bool,
+    ) {
         let mut link = self.link.lock().unwrap();
+        if link.ended.load(Ordering::SeqCst) {
+            drop(link);
+            waiting.answer(Err(self.ended.clone()));
+            return;
+        }
+
         let id = link.next_id;
         link.next_id += 1;
-        let request = request(id);
+        let mut encoded = request(id).to_string();
 
-        if link.ended.load(Ordering::SeqCst)
-            || link
-                .input
-                .write_all(format!("{request}\n").as_bytes())
-                .is_err()
-        {
+        if encoded.len() > self.max_request_bytes {
+            drop(link);
+            waiting.answer(Err(refused()));
+            return;
+        }
+
+        if !admit() {
+            drop(link);
+            waiting.answer(Ok(Value::Null));
+            return;
+        }
+
+        encoded.push('\n');
+        if link.input.write_all(encoded.as_bytes()).is_err() {
             drop(link);
             waiting.answer(Err(self.ended.clone()));
             return;
@@ -260,7 +295,7 @@ impl Connection {
         let link = Link::over(std::io::sink());
         link.ended.store(true, Ordering::SeqCst);
 
-        Self::over(link, Value::Null)
+        Self::over(link, Value::Null, usize::MAX)
     }
 }
 
@@ -280,10 +315,13 @@ fn this_trunk() -> semver::Version {
     semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo writes a version")
 }
 
-/// Read the server's first message. Returns how often it says a beat is due, or
-/// why a server on another Trunk version than `ours` is not followed, since the
+/// Read the server's first message. Returns its beat interval and request byte
+/// limit or why a server on another Trunk version than `ours` is not followed. The
 /// two ends must run one version (`docs/architecture/serve-wire.md`).
-fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result<Duration> {
+fn opening(
+    output: &mut impl BufRead,
+    ours: &semver::Version,
+) -> std::io::Result<(Duration, usize)> {
     let not_understood = || {
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
@@ -306,7 +344,10 @@ fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result
             ),
             Unreached::OtherVersion,
         )),
-        std::cmp::Ordering::Equal => Ok(Duration::from_millis(hello.beat_ms.get())),
+        std::cmp::Ordering::Equal => Ok((
+            Duration::from_millis(hello.beat_ms.get()),
+            hello.max_request_bytes,
+        )),
     }
 }
 
@@ -316,6 +357,7 @@ fn opening(output: &mut impl BufRead, ours: &semver::Version) -> std::io::Result
 struct Hello {
     trunk: String,
     beat_ms: NonZeroU64,
+    max_request_bytes: usize,
 }
 
 /// An item each time `interval` of the machine's clock has passed, and none once
@@ -586,7 +628,7 @@ mod tests {
         let (begun, begins) = mpsc::channel();
         let (lets_go, until) = mpsc::channel();
         let taking_nothing = Link::over(TakesNothing { begun, until });
-        let connection = Arc::new(Connection::over(taking_nothing, Value::Null));
+        let connection = Arc::new(Connection::over(taking_nothing, Value::Null, usize::MAX));
         let written_on = Arc::clone(&connection);
         let writing = std::thread::spawn(move || {
             written_on.send("get_status", Map::new(), Box::new(|_| {}));
@@ -601,8 +643,23 @@ mod tests {
     }
 
     #[test]
+    fn an_open_is_recorded_before_its_write_can_block() {
+        let written = Written::default();
+        let connection = Connection::over(Link::over(written.clone()), Value::Null, usize::MAX);
+        let mut before_open = None;
+
+        connection.send_if("open_repo", &Map::new(), Box::new(|_| {}), || {
+            before_open = Some(written.text());
+            true
+        });
+
+        assert_eq!(before_open.as_deref(), Some(""));
+    }
+
+    #[test]
     fn a_request_sent_after_the_connection_ended_is_rejected_where_it_is_sent() {
-        let connection = Connection::over(Link::over(Written::default()), json!("ended"));
+        let connection =
+            Connection::over(Link::over(Written::default()), json!("ended"), usize::MAX);
         end(&connection.link, &json!("ended"));
         let (answered, answers) = mpsc::channel();
 
@@ -621,7 +678,7 @@ mod tests {
         let hello = wire::hello("/Users/ada", &Limits::SHIPPED);
         let output = format!("{hello}\n").into_bytes();
 
-        let beat = opening(&mut output.as_slice(), &ours(env!("CARGO_PKG_VERSION"))).unwrap();
+        let (beat, _) = opening(&mut output.as_slice(), &ours(env!("CARGO_PKG_VERSION"))).unwrap();
 
         assert_eq!(beat, Limits::SHIPPED.beat);
     }
@@ -631,7 +688,7 @@ mod tests {
     }
 
     fn refusal_of_a_server_on(version: &str, ours: &semver::Version) -> std::io::Error {
-        let hello = json!({ "trunk": version, "beatMs": 1000 });
+        let hello = json!({ "trunk": version, "beatMs": 1000, "maxRequestBytes": 1024 });
         let output = format!("{hello}\n").into_bytes();
 
         opening(&mut output.as_slice(), ours).unwrap_err()
@@ -701,7 +758,7 @@ mod tests {
 
     /// A link with one request of each kind waiting, and what each is answered with.
     fn waiting_for_an_asset_then_a_command() -> (Mutex<Link>, Answers<Vec<u8>>, Answers<Value>) {
-        let connection = Connection::over(Link::over(Written::default()), Value::Null);
+        let connection = Connection::over(Link::over(Written::default()), Value::Null, usize::MAX);
         let (served, bytes) = std::sync::mpsc::channel();
         let (answered, answers) = std::sync::mpsc::channel();
         connection.request_asset(
@@ -729,16 +786,14 @@ mod tests {
     }
 
     #[test]
-    fn an_asset_is_asked_for_by_its_url() {
+    fn an_asset_request_exactly_at_the_byte_limit_is_sent() {
         let written = Written::default();
-        let connection = Connection::over(Link::over(written.clone()), Value::Null);
+        let request = r#"{"asset":"trunk-asset://a.png","id":1}"#;
+        let connection = Connection::over(Link::over(written.clone()), Value::Null, request.len());
 
         connection.request_asset("trunk-asset://a.png", Box::new(|_| {}));
 
-        assert_eq!(
-            written.text(),
-            "{\"asset\":\"trunk-asset://a.png\",\"id\":1}\n"
-        );
+        assert_eq!(written.text(), format!("{request}\n"));
     }
 
     #[test]
