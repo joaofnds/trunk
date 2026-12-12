@@ -2,20 +2,29 @@ import type { ComparePair } from "./compare-select.js";
 import { safeInvoke } from "./invoke.js";
 import type { CommitDetail, DiffStat, FileDiff } from "./types.js";
 
-export interface LoadedRevision {
+interface Revision {
 	readonly path: string;
 	readonly detail: CommitDetail;
-	/** Absent for a single commit, null for a comparison against the empty tree. */
-	readonly base?: CommitDetail | null;
 	readonly files: FileDiff[];
+}
+
+interface LoadedCommit extends Revision {
+	readonly kind: "commit";
 	readonly statistics: Promise<DiffStat | null>;
 }
 
-export async function readCommitDetails(
-	path: string,
-	oid: string,
-): Promise<LoadedRevision> {
-	const args = { path, oid };
+export interface LoadedComparison extends Revision {
+	readonly kind: "comparison";
+	readonly pair: ComparePair;
+	readonly base: CommitDetail | null;
+}
+
+type LoadedRevision = LoadedCommit | LoadedComparison;
+
+export async function readCommitDetails(args: {
+	path: string;
+	oid: string;
+}): Promise<LoadedCommit> {
 	const files = safeInvoke<FileDiff[]>("list_commit_files", args);
 	const detail = safeInvoke<CommitDetail>("get_commit_detail", args);
 	const statistics = safeInvoke<DiffStat>("commit_stat", args).catch(
@@ -23,13 +32,20 @@ export async function readCommitDetails(
 	);
 	const [listed, commit] = await Promise.all([files, detail]);
 
-	return { path, files: listed, detail: commit, statistics };
+	return {
+		kind: "commit",
+		path: args.path,
+		files: listed,
+		detail: commit,
+		statistics,
+	};
 }
 
 export async function readComparison(
 	path: string,
-	{ baseOid, targetOid }: ComparePair,
-): Promise<LoadedRevision> {
+	pair: ComparePair,
+): Promise<LoadedComparison> {
+	const { baseOid, targetOid } = pair;
 	const args = { path, baseOid, targetOid };
 	const [files, base, detail] = await Promise.all([
 		safeInvoke<FileDiff[]>("list_compare_files", args),
@@ -38,11 +54,21 @@ export async function readComparison(
 			: null,
 		safeInvoke<CommitDetail>("get_commit_detail", { path, oid: targetOid }),
 	]);
-	const statistics = safeInvoke<DiffStat>("compare_stat", args).catch(
-		() => null,
-	);
 
-	return { path, files, base, detail, statistics };
+	return { kind: "comparison", path, pair, files, base, detail };
+}
+
+function statisticsFor(revision: LoadedRevision) {
+	if (revision.kind === "commit") return revision.statistics;
+
+	// A swap can still be waiting for the open file's reversed diff. Only
+	// start counting once the pair has actually made it onto the screen.
+	const { baseOid, targetOid } = revision.pair;
+	return safeInvoke<DiffStat>("compare_stat", {
+		path: revision.path,
+		baseOid,
+		targetOid,
+	}).catch(() => null);
 }
 
 /** A pane keeps its visible files and details together while the next selection
@@ -57,7 +83,11 @@ export class RevisionDetails {
 	}
 
 	get base() {
-		return this.#shown?.base ?? null;
+		return this.#shown?.kind === "comparison" ? this.#shown.base : null;
+	}
+
+	get pair() {
+		return this.#shown?.kind === "comparison" ? this.#shown.pair : null;
 	}
 
 	get files() {
@@ -73,14 +103,14 @@ export class RevisionDetails {
 		this.#stat = null;
 		if (!revision) return;
 
-		void revision.statistics.then((stat) => {
+		void statisticsFor(revision).then((stat) => {
 			const shown = this.#shown;
 			if (!stat || !shown) return;
 
 			if (
 				shown === revision ||
-				(shown.base === undefined &&
-					revision.base === undefined &&
+				(shown.kind === "commit" &&
+					revision.kind === "commit" &&
 					shown.path === revision.path &&
 					shown.detail.oid === revision.detail.oid)
 			)

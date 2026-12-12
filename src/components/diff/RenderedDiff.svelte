@@ -69,7 +69,7 @@ let {
 	commitOid,
 	repoPath,
 	commitDetail,
-	compareBaseOid = null,
+	compareBaseOid,
 	contentMode,
 	contextLines,
 	ignoreWhitespace,

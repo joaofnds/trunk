@@ -1016,6 +1016,7 @@ describe("RepoView commit selection", () => {
 		const forward = host.holdNextReply("compare_stat");
 		await compareCommit("first", "third", [hunkless("comparison")]);
 
+		seedComparison([hunkless("reversed")]);
 		const reversed = host.holdNextReply("compare_stat");
 		const base = host.holdNextReply("get_commit_detail");
 		const target = host.holdNextReply("get_commit_detail");
@@ -1026,7 +1027,11 @@ describe("RepoView commit selection", () => {
 		await target.entered;
 		base.release(detailFor("third"));
 		target.release(detailFor("first"));
-		await reversed.entered;
+		expect(await reversed.entered).toMatchObject({
+			baseOid: "third",
+			targetOid: "first",
+		});
+		expect(await screen.findByText("reversed.txt")).toBeVisible();
 		reversed.release({ files_changed: 1, insertions: 7, deletions: 19 });
 		await screen.findByText("+7");
 		forward.release({ files_changed: 1, insertions: 19, deletions: 7 });
@@ -1035,6 +1040,58 @@ describe("RepoView commit selection", () => {
 		expect(screen.getByText("+7")).toBeVisible();
 		expect(screen.getByText("−19")).toBeVisible();
 		expect(screen.queryByText("+19")).toBeNull();
+	});
+
+	it("opens a shared file against the visible pair and switches it with the new header", async () => {
+		await openRepository();
+		await selectCommit("first");
+		await screen.findByText("first.txt");
+		await compareCommit("first", "second", [hunkless("shared")]);
+		const files = host.holdNextReply("list_compare_files");
+		const base = host.holdNextReply("get_commit_detail");
+		const target = host.holdNextReply("get_commit_detail");
+		await fireEvent.click(commitRow("third"), { metaKey: true });
+		await files.entered;
+
+		const diff = host.holdNextReply("diff_compare_file");
+		await fireEvent.click(screen.getByText("shared.txt"));
+		expect(await diff.entered).toMatchObject({
+			baseOid: "first",
+			targetOid: "second",
+		});
+		diff.release([loadedFile("shared", "second payload")]);
+		await screen.findByText("second payload");
+		expect(screen.getByTestId("compare-header")).toHaveTextContent(
+			"second change",
+		);
+
+		host.seedResponse("diff_compare_file", [
+			loadedFile("shared", "third payload"),
+		]);
+		files.release([hunkless("shared")]);
+		base.release(detailFor("first"));
+		target.release(detailFor("third"));
+		await within(screen.getByTestId("compare-header")).findByText(
+			"third change",
+		);
+		expect(await screen.findByText("third payload")).toBeVisible();
+		expect(screen.queryByText("second payload")).toBeNull();
+	});
+
+	it("skips line counts when the comparison closes before the list arrives", async () => {
+		await openRepository();
+		await selectCommit("first");
+		await screen.findByText("first.txt");
+		const list = host.holdNextReply("list_compare_files");
+		await fireEvent.click(commitRow("second"), { metaKey: true });
+		await list.entered;
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		list.release([hunkless("abandoned")]);
+		await drainReplies();
+
+		expect(screen.queryByTestId("compare-header")).toBeNull();
+		expect(host.count("compare_stat")).toBe(0);
 	});
 
 	it("keeps a newer comparison after an older ref lookup resolves", async () => {
@@ -1083,6 +1140,30 @@ describe("RepoView commit selection", () => {
 	});
 
 	describe("comparison file content mode", () => {
+		it("renders from the empty tree when the selected range includes the root", async () => {
+			await openRepository();
+			await selectCommit("first");
+			await screen.findByText("first.txt");
+			const markdown = { ...fileDiff("guide"), path: "guide.md" };
+			seedComparison([markdown]);
+			host.seedResponse("get_commit_detail", {
+				...detailFor("first"),
+				parent_oids: ["second"],
+			});
+			host.seedResponse("diff_compare_file", [markdown]);
+
+			await fireEvent.click(commitRow("third"), { shiftKey: true });
+			await fireEvent.click(await screen.findByText("guide.md"));
+			const rendered = host.holdNextReply("render_markdown_diff");
+			await fireEvent.click(await screen.findByTitle("Show rendered markdown"));
+
+			expect(await rendered.entered).toMatchObject({
+				beforeRev: { type: "empty" },
+				afterRev: { type: "commit", oid: "first" },
+			});
+			rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
+		});
+
 		it("renders the comparison revisions after leaving a current-file review", async () => {
 			const markdown = { ...fileDiff("comparison"), path: "guide.md" };
 			host.seedResponse("list_tracked_files", [

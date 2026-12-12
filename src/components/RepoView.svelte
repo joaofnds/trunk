@@ -91,7 +91,7 @@ import {
 } from "../lib/review-session.svelte.js";
 import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import {
-	type LoadedRevision,
+	type LoadedComparison,
 	RevisionDetails,
 	readCommitDetails,
 	readComparison,
@@ -804,9 +804,11 @@ const unlistedDrafts = $derived.by(() => {
 });
 
 // Compare selection (TRUNK-1): the Base → Target pair picked in the graph.
-// Detail/file state loads per pair; a stale response is dropped by generation.
-let compare = $state<ComparePair | null>(null);
+// The graph highlights the requested pair immediately. File clicks, reads
+// and comments stay with the header and list that are still on screen.
+let requestedCompare = $state.raw<ComparePair | null>(null);
 const comparison = new RevisionDetails();
+const compare = $derived(comparison.pair);
 const compareBaseDetail = $derived(comparison.base);
 const compareTargetDetail = $derived(comparison.detail);
 const compareFileDiffs = $derived(comparison.files);
@@ -825,7 +827,7 @@ let compareDiffMode = $derived(
 		: null,
 );
 let compareOids = $derived<ReadonlySet<string>>(
-	new Set(compare ? compare.picked : []),
+	new Set(requestedCompare?.picked ?? []),
 );
 
 // The WIP-inclusive display list + pagination state CommitGraph reports via
@@ -1294,7 +1296,7 @@ function toneForThreads(
 // Only the comments governed by the current pane receive the small toolbar
 // badge. The same thread set feeds both its count and its tone.
 let currentViewComments = $derived.by<Thread[]>(() => {
-	if (compare) return [];
+	if (requestedCompare) return [];
 	if (showRebaseEditor) {
 		if (rebaseDiffFile) return rebaseViewComments;
 		if (visibleRebaseDetail) {
@@ -1644,7 +1646,7 @@ function loadErrorMessage(error: unknown): string {
 
 /** WIP row clicked -- switch to staging view and auto-open right pane if collapsed. */
 function handleWipClick() {
-	if (compare !== null) clearCompare();
+	if (requestedCompare !== null) clearCompare();
 	clearCommit();
 	// Auto-open right pane if collapsed (LAYOUT-01)
 	if (rightPaneCollapsed) {
@@ -1775,7 +1777,7 @@ async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
 	// dissolves — otherwise the compare pane keeps rendering over the target.
 	// applySelection starts this read before publishing its comparison, so the
 	// reset happens in the same turn as the gesture that requested it.
-	if (compare !== null) clearCompare();
+	if (requestedCompare !== null) clearCompare();
 
 	// Auto-open right pane if collapsed (LAYOUT-01). Review mode has none to open.
 	if (rightPaneCollapsed && !reviewMode) {
@@ -1855,7 +1857,7 @@ async function readCommit({
 	};
 	try {
 		const [revision, view] = await Promise.all([
-			readCommitDetails(path, oid),
+			readCommitDetails({ path, oid }),
 			commitDetailView(),
 		]);
 		const { files } = revision;
@@ -1939,7 +1941,7 @@ async function readCommitFileAhead(
 
 function clearCompare() {
 	compareDiffLoadSeq += 1;
-	compare = null;
+	requestedCompare = null;
 	comparison.show(null);
 	compareLoadedDiffs = noLoadedDiffs();
 	selectedCompareFile = null;
@@ -1957,10 +1959,10 @@ function handleCompareClose() {
 async function applyCompare(pair: ComparePair | null): Promise<boolean> {
 	navigationIntent += 1;
 	if (pair === null) {
-		if (compare !== null) clearCompare();
+		if (requestedCompare !== null) clearCompare();
 		return false;
 	}
-	compare = pair;
+	requestedCompare = pair;
 	selectedCompareFile = null;
 	const gen = ++compareGeneration;
 	if (rightPaneCollapsed) {
@@ -1972,14 +1974,14 @@ async function applyCompare(pair: ComparePair | null): Promise<boolean> {
 		if (gen !== compareGeneration) return false;
 
 		comparison.show(loaded);
-		// A file picked from the previous pair's list while this one loaded
-		// closes when this pair leaves it alone.
+		// A click on the previous list belongs to that pair until this one lands.
 		const openFile = selectedCompareFile;
-		if (
-			openFile !== null &&
-			!loaded.files.some((file) => fileKey(file) === openFile)
-		) {
-			closeCompareFile();
+		if (openFile !== null) {
+			if (loaded.files.some((file) => fileKey(file) === openFile)) {
+				void reloadCompareFile(openFile, buildDiffOptions());
+			} else {
+				closeCompareFile();
+			}
 		}
 		return true;
 	} catch (e) {
@@ -2037,7 +2039,7 @@ async function handleCompareSwap() {
 		const file = path === null ? undefined : atEitherPath(files, path);
 		return file ? fileKey(file) : null;
 	};
-	let loaded: LoadedRevision;
+	let loaded: LoadedComparison;
 	try {
 		loaded = await readComparison(repo, pair);
 	} catch (e) {
@@ -2071,7 +2073,7 @@ async function handleCompareSwap() {
 
 	const settled = diffSeq === compareDiffLoadSeq;
 	pendingSwap = null;
-	compare = pair;
+	requestedCompare = pair;
 	comparison.show(loaded);
 	const reopened = settled
 		? openPath
@@ -2157,7 +2159,10 @@ async function handleCompareFileSelect(path: string) {
 // and dissolves any compare; cmd/shift route through the compare state
 // machine.
 async function handleCommitSelect(oid: string, mods?: SelectModifiers) {
-	const current: SelectionState = { selectedOid: requestedCommitOid, compare };
+	const current: SelectionState = {
+		selectedOid: requestedCommitOid,
+		compare: requestedCompare,
+	};
 	if (mods?.compare) {
 		await applySelection(cmdClick(current, oid));
 		return;
@@ -2171,7 +2176,7 @@ async function handleCommitSelect(oid: string, mods?: SelectModifiers) {
 		return;
 	}
 
-	if (compare !== null) {
+	if (requestedCompare !== null) {
 		await applySelection(plainClick(current, oid));
 		return;
 	}
@@ -2689,7 +2694,7 @@ $effect(() => {
 		} else if (showDiff || showMergeEditor) {
 			e.preventDefault();
 			handleDiffClose();
-		} else if (compare !== null) {
+		} else if (requestedCompare !== null) {
 			e.preventDefault();
 			handleCompareClose();
 		} else if (requestedCommitOid !== null) {
@@ -2782,7 +2787,7 @@ async function handleRebaseFocusChange(oid: string) {
 	const requestIsCurrent = () => loadSeq === rebaseFocusLoadSeq;
 	closeRebaseDiff();
 	try {
-		const loaded = await readCommitDetails(repoPath, oid);
+		const loaded = await readCommitDetails({ path: repoPath, oid });
 		if (!requestIsCurrent()) return;
 
 		rebaseFocus.show(loaded);
@@ -3156,8 +3161,8 @@ async function handleRebaseStart(
 										? compareTargetDetail
 										: commitDetail}
 									compareBaseOid={selectedCompareFile
-										? (compareBaseDetail?.oid ?? null)
-										: null}
+										? compare?.baseOid
+										: undefined}
 									selectedPath={selectedCompareFile ?? selectedDiffPath}
 									{diffKind}
 									emptyCommit={commitEmpty}

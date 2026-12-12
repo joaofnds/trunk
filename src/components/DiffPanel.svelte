@@ -128,7 +128,7 @@ interface Props {
 let {
 	fileDiffs,
 	commitDetail,
-	compareBaseOid = null,
+	compareBaseOid,
 	selectedPath: selectedKey = null,
 	onclose,
 	backLabel = null,
@@ -285,7 +285,7 @@ const defaultComposerTarget = $derived.by((): ReviewComposerTarget => {
 			context: "normal",
 			kind: "commit",
 			commitOid: commitDetail?.oid ?? null,
-			compareBaseOid,
+			compareBaseOid: compareBaseOid ?? null,
 			filePath: selectedPath,
 		};
 	return {
@@ -333,7 +333,7 @@ const sourceSubject = $derived(
 		diffKind,
 		selectedKey,
 		diffKind === "commit" ? commitDetail?.oid : null,
-		compareBaseOid,
+		{ compareBaseOid },
 	]),
 );
 let sourceJump = $derived.by(

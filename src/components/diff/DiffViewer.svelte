@@ -126,7 +126,7 @@ let {
 	renderMode,
 	fileDiffs,
 	commitDetail,
-	compareBaseOid = null,
+	compareBaseOid,
 	selectedPath,
 	diffKind,
 	emptyCommit = false,
@@ -247,7 +247,7 @@ $effect.pre(() => {
 		repoPath,
 		diffKind,
 		diffKind === "commit" ? commitOid : null,
-		compareBaseOid,
+		{ compareBaseOid },
 		selectedPath,
 	]);
 	const view =

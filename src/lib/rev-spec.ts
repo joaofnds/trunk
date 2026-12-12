@@ -22,16 +22,9 @@ export function afterRev(diffKind: PanelDiffKind, commitOid: string): RevSpec {
 	}
 }
 
-// The "before" side rev for a split diff, mirroring Source's bases: unstaged is
-// index→workdir, staged is HEAD→index, commit is first-parent→commit. A
-// parentless (root) commit has no before side at all — the empty rev renders it
-// as an all-added file.
-//
-// `compareBaseOid`, when given, overrides the commit case: a compare selection
-// pairs renames across the whole base-to-target range (list_compare_files_inner
-// in diff.rs), so the before side must read at that same base, not the
-// target's first parent — otherwise a rename earlier in the range reads the
-// old path at a rev where it's already gone (TRUNK-163).
+// Use the same base as the file list so renames resolve at the right revision.
+// Only an ordinary commit omits the base. A range including the root explicitly
+// compares against the empty tree, even when its target has a parent.
 export function beforeRev(
 	diffKind: PanelDiffKind,
 	parentOid: string | null,
@@ -47,7 +40,7 @@ export function beforeRev(
 		case "staged":
 			return { type: "head" };
 		case "commit": {
-			const oid = compareBaseOid ?? parentOid;
+			const oid = compareBaseOid === undefined ? parentOid : compareBaseOid;
 			return oid ? { type: "commit", oid } : { type: "empty" };
 		}
 	}
