@@ -1,7 +1,7 @@
 //! Moving a file's changes between the working tree and the index.
 
 mod discard;
-pub use discard::{EmptyParent, discard_untracked_file, restore_from_index};
+pub use discard::{DiscardBatch, EmptyParent};
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -312,8 +312,10 @@ pub fn discard_lines(
     selection: LineSelection<'_>,
     options: &DiffRequestOptions,
 ) -> Result<(), TrunkError> {
-    // A tracked deletion has no file here. Only a patch that removes an
-    // untracked file needs the entry that was present before Git read it.
+    // A tracked deletion has no file here. The patch tells us whether
+    // the original must exist or its path must still be vacant.
+    let root = discard::working_tree(repo)
+        .map_err(|error| TrunkError::new("line_apply_failed", error.to_string()))?;
     let original = discard::Entry::before_diff(repo, file_path);
     let patch = unstaged_patch(repo, file_path, options)?;
     let Some(change) = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?
@@ -329,12 +331,7 @@ pub fn discard_lines(
         return original?.discard(repo, patch);
     }
 
-    let target_mode = patch.delta().old_file().mode();
-    drop(patch);
-    drop(original);
-    discard::ensure_replaceable(repo, git_path(file_path)?, target_mode.into())
-        .map_err(|error| TrunkError::new("line_apply_failed", error.to_string()))?;
-    apply(repo, &change, ApplyLocation::WorkDir)
+    discard::apply_selection(repo, &root, git_path(file_path)?, original, patch, &change)
 }
 
 /// The file's unstaged diff, index to working tree, as the view built it. A file with no
@@ -467,7 +464,7 @@ mod tests {
 
     use git2::Repository;
 
-    use super::{EmptyParent, discard_untracked_file, stage_paths, unstage_paths};
+    use super::{DiscardBatch, EmptyParent, stage_paths, unstage_paths};
     use crate::error::TrunkError;
     use crate::status::{Change, WorkingTree, working_tree};
     use crate::test_repo::{
@@ -487,7 +484,9 @@ mod tests {
         fs::write(&draft, "keep").unwrap();
         symlink(outside.path(), dir.path().join("folder")).unwrap();
 
-        let result = discard_untracked_file(&repo, "folder/draft".as_ref(), EmptyParent::Remove);
+        let selected = std::path::Path::new("folder/draft");
+        let mut batch = DiscardBatch::inspect(&repo, [selected]).unwrap();
+        let result = batch.remove_untracked(selected, EmptyParent::Remove);
 
         assert!(result.is_err());
         assert_eq!(fs::read(draft).unwrap(), b"keep");
@@ -1643,6 +1642,98 @@ mod tests {
 
             assert!(!link.is_symlink());
             assert_eq!(fs::read(target).unwrap(), b"keep\n");
+        }
+
+        #[test]
+        fn discarding_one_line_keeps_a_replacement_with_the_same_contents() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("notes", Some("base\n"))]);
+            let path = dir.path().join("notes");
+            let replacement = dir.path().join("saved");
+            let draft = "base\nfirst\nsecond\n";
+            fs::write(&path, draft).unwrap();
+            fs::write(&replacement, draft).unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+
+            let result = discard_lines(
+                &repo,
+                b"notes",
+                |hunk| {
+                    fs::rename(&replacement, &path).unwrap();
+                    hunk.is_shown_as(&shown)
+                },
+                LineSelection::Lines(&[1]),
+                &DiffRequestOptions::default(),
+            );
+
+            assert_eq!(fs::read_to_string(path).unwrap(), draft);
+            assert_eq!(code(result), Err("stale_hunk".to_owned()));
+        }
+
+        #[test]
+        fn discarding_a_hunk_keeps_private_access_and_the_working_executable_bit() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("script", Some("run\n"))]);
+            repo.config()
+                .unwrap()
+                .set_bool("core.filemode", false)
+                .unwrap();
+            let script = dir.path().join("script");
+            fs::write(&script, "run\necho draft\n").unwrap();
+            fs::set_permissions(&script, Permissions::from_mode(0o700)).unwrap();
+            let shown = unstaged_hunk(&repo, "script", 0);
+
+            discard_hunk(&repo, "script", &shown).unwrap();
+
+            assert_eq!(fs::read(&script).unwrap(), b"run\n");
+            assert_eq!(
+                fs::metadata(script).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+
+        #[test]
+        fn restoring_a_deleted_hunk_uses_the_working_tree_that_showed_it() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("notes", Some("staged\n"))]);
+            fs::remove_file(dir.path().join("notes")).unwrap();
+            let active = tempfile::tempdir().unwrap();
+            repo.set_workdir(active.path(), false).unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+
+            discard_hunk(&repo, "notes", &shown).unwrap();
+
+            assert!(!dir.path().join("notes").exists());
+            assert_eq!(fs::read(active.path().join("notes")).unwrap(), b"staged\n");
+        }
+
+        #[test]
+        fn discarding_one_line_keeps_filters_and_leaves_no_draft_in_git() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[(".gitattributes", Some("*.txt text eol=crlf\n"))]);
+            let path = dir.path().join("draft.txt");
+            fs::write(&path, "private\r\nkeep\r\n").unwrap();
+            let shown = unstaged_hunk(&repo, "draft.txt", 0);
+
+            discard_lines(
+                &repo,
+                b"draft.txt",
+                |hunk| hunk.is_shown_as(&shown),
+                LineSelection::Lines(&[0]),
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+
+            assert_eq!(fs::read(path).unwrap(), b"keep\r\n");
+            let disk = Repository::open(dir.path()).unwrap();
+            let stored = |bytes| {
+                disk.odb()
+                    .unwrap()
+                    .exists(git2::Oid::hash_object(git2::ObjectType::Blob, bytes).unwrap())
+            };
+            assert!(!stored(b"private\nkeep\n"));
+            assert!(!stored(b"keep\n"));
+            assert_eq!(index_paths(&disk), [".gitattributes"]);
         }
 
         #[test]

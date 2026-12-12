@@ -8,119 +8,136 @@ use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, Metadata, OpenOptions};
 #[cfg(unix)]
 use cap_std::fs::{DirBuilder, DirBuilderExt, MetadataExt, PermissionsExt};
-use git2::{FileMode, ObjectType, Oid, Patch, Repository};
+use git2::{FileMode, Patch, Repository};
+#[cfg(unix)]
+use git2::{ObjectType, Oid};
+use sha2::{Digest, Sha256};
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::Path;
 
+mod batch;
+#[cfg(unix)]
+mod checkout;
 #[cfg(target_os = "macos")]
 mod macos;
 
-/// Restore exactly the named working-tree files from the index, preserving staged edits.
-///
-/// # Errors
-///
-/// Refuses a bare repository, an obstructed path, or a failed checkout.
-pub fn restore_from_index(repo: &Repository, paths: &[impl AsRef<Path>]) -> Result<(), TrunkError> {
-    if repo.workdir().is_none() {
-        return Err(TrunkError::new(
-            "bare_repo",
-            "Cannot discard in a bare repository",
-        ));
-    }
-    // A checkout without pathspecs would restore the entire working tree.
-    if paths.is_empty() {
-        return Ok(());
+#[cfg(all(test, unix))]
+mod tests;
+
+pub use batch::DiscardBatch;
+
+struct Destination<'a> {
+    path: &'a Path,
+    before: Option<Metadata>,
+    #[cfg(unix)]
+    digest: Option<[u8; 32]>,
+}
+
+pub(super) fn apply_selection(
+    repo: &Repository,
+    root: &Dir,
+    path: &Path,
+    original: Result<Entry<'_>, TrunkError>,
+    shown: Patch<'_>,
+    change: &git2::Diff<'_>,
+) -> Result<(), TrunkError> {
+    let target_mode = shown.delta().old_file().mode();
+    let removed = shown.delta().status() == git2::Delta::Deleted;
+    #[cfg(unix)]
+    let expected = shown.delta().new_file().id();
+    drop(shown);
+
+    let destination = Destination::inspect(root, path, Some(target_mode.into())).map_err(failed)?;
+    let stale = || stale_hunk(path.as_os_str().as_encoded_bytes());
+    if removed {
+        if destination.before.is_some() || original.is_ok() {
+            return Err(stale());
+        }
+    } else {
+        let entry = original?;
+        if !destination
+            .before
+            .as_ref()
+            .is_some_and(|now| stable_during_diff(&entry.before, now))
+        {
+            return Err(stale());
+        }
     }
 
-    let index = repo.index()?;
-    let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.force().disable_pathspec_match(true);
-    for path in paths {
-        let path = git_path(path.as_ref().as_os_str().as_encoded_bytes())?;
-        let entry = index
-            .get_path(path, 0)
-            .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;
-        ensure_replaceable(repo, path, entry.mode).map_err(|error| {
-            TrunkError::new(
-                "io_error",
-                format!("Cannot restore {}: {error}", path.display()),
-            )
-        })?;
-        checkout.path(path);
+    #[cfg(unix)]
+    {
+        checkout::apply_selection(repo, root, destination, expected, change)
     }
-    repo.checkout_index(None, Some(&mut checkout))?;
-    Ok(())
+    #[cfg(windows)]
+    super::apply(repo, change, git2::ApplyLocation::WorkDir)
 }
 
 // Even with exact pathspecs a forced checkout can remove a whole directory,
 // unlink a file blocking a parent, or write through a link to another file.
-pub(super) fn ensure_replaceable(
-    repo: &Repository,
-    path: &Path,
-    target_mode: u32,
-) -> io::Result<()> {
-    let name = path
-        .file_name()
-        .ok_or_else(|| io::Error::other("Missing file name"))?;
-    let entry = open_parent(repo, path).and_then(|parent| {
-        let metadata = parent.symlink_metadata(name)?;
-        Ok((parent, metadata))
-    });
-    let (parent, metadata) = match entry {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
-        result => result?,
-    };
+impl<'a> Destination<'a> {
+    #[cfg(windows)]
+    fn check_current(&self, root: &Dir) -> io::Result<()> {
+        let current = Self::inspect(root, self.path, None)?;
+        match (&self.before, &current.before) {
+            (None, None) => Ok(()),
+            (Some(before), Some(now)) if same_file(before, now) => Ok(()),
+            _ => Err(io::Error::other("File changed during discard")),
+        }
+    }
 
-    if metadata.is_dir() && target_mode == u32::from(FileMode::Commit)
-        || metadata.is_symlink() && target_mode == u32::from(FileMode::Link)
-    {
-        return Ok(());
+    fn inspect(root: &Dir, path: &'a Path, target_mode: Option<u32>) -> io::Result<Self> {
+        let name = path
+            .file_name()
+            .ok_or_else(|| io::Error::other("Missing file name"))?;
+        let entry = descend(root.try_clone()?, path).and_then(|parent| {
+            let metadata = parent.symlink_metadata(name)?;
+            Ok((parent, metadata))
+        });
+        let (parent, metadata) = match entry {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(Self {
+                    path,
+                    before: None,
+                    #[cfg(unix)]
+                    digest: None,
+                });
+            }
+            result => result?,
+        };
+
+        let submodule = metadata.is_dir() && target_mode == Some(u32::from(FileMode::Commit));
+        let link = metadata.is_symlink()
+            && target_mode.is_none_or(|mode| mode == u32::from(FileMode::Link));
+        if !submodule && !link && (!metadata.is_file() || metadata.nlink() > 1) {
+            return Err(io::Error::other(
+                "Move the directory or link aside before discarding.",
+            ));
+        }
+        #[cfg(target_os = "macos")]
+        if metadata.is_file() {
+            macos::require_only_open(&open_regular(&parent, name, &metadata)?)?;
+        }
+        #[cfg(unix)]
+        let digest = if submodule {
+            None
+        } else {
+            Some(raw_blob(&parent, name, &metadata)?)
+        };
+        drop(parent);
+        Ok(Self {
+            path,
+            before: Some(metadata),
+            #[cfg(unix)]
+            digest,
+        })
     }
-    if !metadata.is_file() || metadata.nlink() > 1 {
-        return Err(io::Error::other(
-            "Move the directory or link aside before discarding.",
-        ));
-    }
-    #[cfg(target_os = "macos")]
-    macos::require_only_open(&open_regular(&parent, name, &metadata)?)?;
-    drop(parent);
-    Ok(())
 }
 
 /// What to do with the file's own directory if the discard empties it.
 pub enum EmptyParent {
     Keep,
     Remove,
-}
-
-/// Remove a confirmed untracked file relative to its working tree.
-///
-/// # Errors
-///
-/// Returns the filesystem error if a parent is a symlink, the file cannot
-/// be deleted or macOS reports that another handle is still open.
-pub fn discard_untracked_file(
-    repo: &Repository,
-    path: &Path,
-    empty: EmptyParent,
-) -> io::Result<()> {
-    let path = git_path(path.as_os_str().as_encoded_bytes())
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error.message))?;
-    let parent = open_parent(repo, path)?;
-    let name = path
-        .file_name()
-        .ok_or_else(|| io::Error::other("Missing file name"))?;
-
-    #[cfg(target_os = "macos")]
-    macos::discard_file(repo, &parent, path, name)?;
-    #[cfg(not(target_os = "macos"))]
-    parent.remove_file(name)?;
-
-    if matches!(empty, EmptyParent::Remove) && path.components().count() > 1 {
-        let _ = parent.remove_open_dir();
-    }
-    Ok(())
 }
 
 pub(super) struct Entry<'a> {
@@ -167,7 +184,7 @@ fn mode(metadata: &Metadata) -> FileMode {
     FileMode::Blob
 }
 
-fn raw_blob(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<Oid> {
+fn raw_blob(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<[u8; 32]> {
     let changed = || io::Error::other("File changed during discard");
     let metadata = parent.symlink_metadata(name)?;
     if !same_file(expected, &metadata) {
@@ -176,8 +193,7 @@ fn raw_blob(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<Oid> 
 
     if metadata.is_symlink() {
         let target = parent.read_link_contents(name)?;
-        return Oid::hash_object(ObjectType::Blob, target.as_os_str().as_encoded_bytes())
-            .map_err(io::Error::other);
+        return Ok(Sha256::digest(target.as_os_str().as_encoded_bytes()).into());
     }
 
     hash_file(open_regular(parent, name, expected)?, expected.len())
@@ -196,21 +212,28 @@ fn open_regular(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<c
     Ok(file)
 }
 
-fn hash_file(file: impl Read, len: u64) -> io::Result<Oid> {
-    let mut bytes = Vec::new();
-    file.take(len.saturating_add(1)).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 != len {
+fn hash_file(file: impl Read, len: u64) -> io::Result<[u8; 32]> {
+    let mut digest = Sha256::new();
+    if io::copy(&mut file.take(len.saturating_add(1)), &mut digest)? != len {
         return Err(io::Error::other("File changed during discard"));
     }
 
-    Oid::hash_object(ObjectType::Blob, &bytes).map_err(io::Error::other)
+    Ok(digest.finalize().into())
 }
 
 fn open_parent(repo: &Repository, path: &Path) -> io::Result<Dir> {
+    let root = working_tree(repo)?;
+    descend(root, path)
+}
+
+pub(super) fn working_tree(repo: &Repository) -> io::Result<Dir> {
     let root = repo
         .workdir()
         .ok_or_else(|| io::Error::other("No working tree"))?;
-    let mut parent = Dir::open_ambient_dir(root, cap_std::ambient_authority())?;
+    Dir::open_ambient_dir(root, cap_std::ambient_authority())
+}
+
+fn descend(mut parent: Dir, path: &Path) -> io::Result<Dir> {
     for component in path
         .parent()
         .ok_or_else(|| io::Error::other("Missing parent"))?
@@ -298,7 +321,7 @@ impl<'a> Entry<'a> {
     }
 
     #[cfg(windows)]
-    fn remove(self, repo: &Repository, blob: Oid) -> Result<(), TrunkError> {
+    fn remove(self, repo: &Repository, blob: [u8; 32]) -> Result<(), TrunkError> {
         use cap_std::fs::OpenOptionsExt;
         use std::os::windows::io::AsRawHandle;
         use windows_sys::Win32::Storage::FileSystem::{
@@ -343,9 +366,8 @@ impl<'a> Entry<'a> {
     }
 
     #[cfg(unix)]
-    fn remove(self, repo: &Repository, blob: Oid) -> Result<(), TrunkError> {
-        let (private, saved) = self.displace().map_err(failed)?;
-        self.remove_isolated(repo, private, &saved, Some(blob))
+    fn remove(self, repo: &Repository, blob: [u8; 32]) -> Result<(), TrunkError> {
+        self.discard_with(repo, Some(blob), || Ok(()))
     }
 
     #[cfg(unix)]
@@ -381,15 +403,18 @@ impl<'a> Entry<'a> {
     }
 
     #[cfg(unix)]
-    fn remove_isolated(
-        self,
+    fn discard_with(
+        &self,
         repo: &Repository,
-        private: Dir,
-        saved: &Path,
-        blob: Option<Oid>,
+        blob: Option<[u8; 32]>,
+        install: impl FnOnce() -> io::Result<()>,
     ) -> Result<(), TrunkError> {
+        let (private, saved) = self.displace().map_err(failed)?;
         let original = OsStr::new("original");
-        let result = self.remove_if_unchanged(repo, &private, original, blob);
+        let result = self
+            .verify_isolated(repo, &private, original, blob)
+            .and_then(|()| install().map_err(failed))
+            .and_then(|()| remove_original(&private, original).map_err(failed));
         if let Err(error) = &result
             && move_without_replacing(&private, original, &self.parent, self.name).is_err()
         {
@@ -417,12 +442,12 @@ impl<'a> Entry<'a> {
     }
 
     #[cfg(unix)]
-    fn remove_if_unchanged(
+    fn verify_isolated(
         &self,
         repo: &Repository,
         private: &Dir,
         original: &OsStr,
-        blob: Option<Oid>,
+        blob: Option<[u8; 32]>,
     ) -> Result<(), TrunkError> {
         let parent = self.parent.dir_metadata().map_err(failed)?;
         let current = open_parent(repo, self.path).and_then(|dir| dir.dir_metadata());
@@ -459,15 +484,18 @@ impl<'a> Entry<'a> {
             return Err(stale());
         }
 
-        #[cfg(target_os = "macos")]
-        if blob.is_some() {
-            match macos::unlink_if_idle(private, original) {
-                Err(error) if error.raw_os_error() == Some(libc::EINVAL) => {}
-                result => return result.map_err(failed),
-            }
-        }
-        private.remove_file(original).map_err(failed)
+        Ok(())
     }
+}
+
+#[cfg(unix)]
+fn remove_original(private: &Dir, original: &OsStr) -> io::Result<()> {
+    #[cfg(target_os = "macos")]
+    match macos::unlink_if_idle(private, original) {
+        Err(error) if error.raw_os_error() == Some(libc::EINVAL) => {}
+        result => return result,
+    }
+    private.remove_file(original)
 }
 
 #[cfg(unix)]

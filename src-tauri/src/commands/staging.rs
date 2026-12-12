@@ -11,8 +11,8 @@ use trunk_git::diff::{
 };
 use trunk_git::error::TrunkError;
 use trunk_git::staging::{
-    EmptyParent, LineSelection, discard_untracked_file, ensure_no_conflicts, git_path,
-    restore_from_index, selected_paths, stage_paths, unstage_paths,
+    DiscardBatch, EmptyParent, LineSelection, ensure_no_conflicts, git_path, selected_paths,
+    stage_paths, unstage_paths,
 };
 use trunk_git::status::{
     Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
@@ -164,10 +164,9 @@ pub fn discard_file_inner(
 
 /// Throw away the named paths' working-tree changes, keeping what is staged.
 ///
-/// Untracked paths are deleted. Tracked ones are restored in one checkout, so
-/// the index is written once. A path with no working-tree change fails the
-/// call before anything is written. An untracked file that will not delete
-/// fails it after the checkout, leaving the tracked paths discarded.
+/// A path with no working-tree change fails the call before anything is
+/// written. Tracked files are restored from the index before untracked
+/// files are deleted. A later failure leaves earlier restores in place.
 ///
 /// # Errors
 ///
@@ -186,6 +185,7 @@ pub fn discard_files_inner(
 
     state_map.hold_for_writing(path, |repo| {
         let paths = selected_paths(file_paths)?;
+        let mut batch = DiscardBatch::inspect(repo, paths.iter().copied())?;
         ensure_no_conflicts(&repo.index()?, &paths)?;
         let mut opts = StatusOptions::new();
         for path in &paths {
@@ -220,15 +220,17 @@ pub fn discard_files_inner(
             }
         }
 
-        restore_from_index(repo, &tracked)?;
+        batch.restore_from_index(&tracked)?;
 
         for file_path in untracked {
-            discard_untracked_file(repo, file_path, EmptyParent::Keep).map_err(|e| {
-                TrunkError::new(
-                    "io_error",
-                    format!("Failed to delete {}: {e}", file_path.display()),
-                )
-            })?;
+            batch
+                .remove_untracked(file_path, EmptyParent::Keep)
+                .map_err(|e| {
+                    TrunkError::new(
+                        "io_error",
+                        format!("Failed to delete {}: {e}", file_path.display()),
+                    )
+                })?;
         }
 
         Ok(())
@@ -258,8 +260,9 @@ pub fn discard_all_inner(
             .include_ignored(false)
             .recurse_untracked_dirs(true);
 
-        let statuses = repo.statuses(Some(&mut opts))?;
         let confirmed = selected_paths(file_paths)?;
+        let mut batch = DiscardBatch::inspect(repo, confirmed.iter().copied())?;
+        let statuses = repo.statuses(Some(&mut opts))?;
         let confirmed_entries = || {
             statuses.iter().filter(|entry| {
                 git_path(entry.path_bytes()).is_ok_and(|path| confirmed.contains(path))
@@ -286,14 +289,14 @@ pub fn discard_all_inner(
             .map(|entry| git_path(entry.path_bytes()).map(Path::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
 
-        restore_from_index(repo, &changed_paths)?;
+        batch.restore_from_index(&changed_paths)?;
 
         // Every file is tried, so one that will not delete leaves only itself
         // behind, and the user hears about it rather than being told all went.
         // A file already gone is as discarded as the user asked.
         let mut undeleted = Vec::new();
         for file_path in &untracked_paths {
-            match discard_untracked_file(repo, file_path, EmptyParent::Remove) {
+            match batch.remove_untracked(file_path, EmptyParent::Remove) {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => undeleted.push((file_path, e)),

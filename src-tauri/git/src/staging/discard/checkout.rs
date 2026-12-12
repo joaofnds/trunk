@@ -1,0 +1,237 @@
+use super::{
+    Destination, Entry, descend, failed, move_without_replacing, open_regular, stable_during_diff,
+    stale_hunk, working_tree,
+};
+use crate::error::TrunkError;
+use cap_fs_ext::DirExt;
+use cap_std::fs::{Dir, MetadataExt};
+use git2::{Index, Repository, build::CheckoutBuilder};
+use std::io;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+pub(super) fn apply_selection(
+    repo: &Repository,
+    root: &Dir,
+    destination: Destination<'_>,
+    expected: git2::Oid,
+    change: &git2::Diff<'_>,
+) -> Result<(), TrunkError> {
+    // Neither the draft nor its edited version belongs in the user's object
+    // database. Keep Git's clean filters, but write through a private handle.
+    let active = repo
+        .workdir()
+        .ok_or_else(|| TrunkError::new("bare_repo", "Cannot discard in a bare repository"))?;
+    let work = Repository::open(repo.path())?;
+    work.set_workdir(active, false)?;
+    let odb = work.odb()?;
+    let _memory = odb.add_new_mempack_backend(1000)?;
+    let path = destination.path;
+    let mut snapshot = Index::new()?;
+    if destination.before.is_some() {
+        let mut files = work.index()?;
+        files.add_path(path)?;
+        let entry = files
+            .get_path(path, 0)
+            .filter(|file| file.id == expected)
+            .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;
+        snapshot.add(&entry)?;
+    }
+
+    let tree = work.find_tree(snapshot.write_tree_to(&work)?)?;
+    let mut edited = work
+        .apply_to_tree(&tree, change, None)
+        .map_err(|error| TrunkError::new("line_apply_failed", error.message()))?;
+
+    publish(&work, root, &mut edited, &[destination], false)
+}
+
+pub(super) fn restore(
+    repo: &Repository,
+    root: &Dir,
+    index: &mut Index,
+    destinations: Vec<Destination<'_>>,
+    track_mode: bool,
+) -> Result<(), TrunkError> {
+    // Git reads checkout filters from the working tree. Restore the rules
+    // from outer directories first so they govern their children.
+    let (mut rules, files): (Vec<_>, Vec<_>) = destinations.into_iter().partition(|item| {
+        item.path
+            .file_name()
+            .is_some_and(|name| name == ".gitattributes")
+    });
+    rules.sort_by_key(|item| item.path.components().count());
+    for rule in rules {
+        publish(repo, root, index, &[rule], track_mode)?;
+    }
+
+    publish(repo, root, index, &files, track_mode)
+}
+
+// A forced checkout can unlink a new save between inspecting a path and
+// writing it. Let Git apply its filters and file modes away from live files.
+fn publish(
+    repo: &Repository,
+    root: &Dir,
+    index: &mut Index,
+    destinations: &[Destination<'_>],
+    track_mode: bool,
+) -> Result<(), TrunkError> {
+    if destinations.is_empty() {
+        return Ok(());
+    }
+
+    let (scratch, prepared) = prepare(repo, root, index, destinations).map_err(failed)?;
+    for destination in destinations {
+        destination
+            .install(repo, root, &prepared, track_mode)
+            .map_err(|mut error| {
+                error.message = format!(
+                    "Cannot restore {}: {}",
+                    destination.path.display(),
+                    error.message
+                );
+                error
+            })?;
+    }
+    scratch.close().map_err(failed)
+}
+
+fn prepare(
+    repo: &Repository,
+    root: &Dir,
+    index: &mut Index,
+    destinations: &[Destination<'_>],
+) -> io::Result<(tempfile::TempDir, Dir)> {
+    let expected = root.dir_metadata()?;
+    let current = working_tree(repo)?.dir_metadata()?;
+    if (expected.dev(), expected.ino()) != (current.dev(), current.ino()) {
+        return Err(io::Error::other("Working tree changed during discard"));
+    }
+
+    let scratch_parent = if std::os::unix::fs::MetadataExt::dev(&std::fs::metadata(repo.path())?)
+        == expected.dev()
+    {
+        repo.path()
+    } else {
+        repo.workdir()
+            .ok_or_else(|| io::Error::other("No working tree"))?
+    };
+    let scratch = tempfile::Builder::new()
+        .prefix(".trunk-checkout-")
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir_in(scratch_parent)?;
+    let prepared = Dir::open_ambient_dir(scratch.path(), cap_std::ambient_authority())?;
+    #[cfg(target_os = "macos")]
+    crate::macos_metadata::privatize_new_directory(&prepared.try_clone()?.into_std_file())?;
+
+    let mut checkout = CheckoutBuilder::new();
+    checkout
+        .force()
+        .disable_pathspec_match(true)
+        .target_dir(scratch.path())
+        .update_index(false);
+    for destination in destinations {
+        checkout.path(destination.path);
+    }
+
+    repo.checkout_index(Some(index), Some(&mut checkout))
+        .map_err(io::Error::other)?;
+
+    Ok((scratch, prepared))
+}
+
+impl Destination<'_> {
+    fn install(
+        &self,
+        repo: &Repository,
+        root: &Dir,
+        prepared: &Dir,
+        track_mode: bool,
+    ) -> Result<(), TrunkError> {
+        let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
+        let name = self.path.file_name().ok_or_else(stale)?;
+        let source = descend(prepared.try_clone().map_err(failed)?, self.path).map_err(failed)?;
+        let Some(before) = &self.before else {
+            let parent = create_parent(root, self.path).map_err(failed)?;
+            return move_without_replacing(&source, name, &parent, name).map_err(|error| {
+                if error.kind() == io::ErrorKind::AlreadyExists {
+                    stale()
+                } else {
+                    failed(error)
+                }
+            });
+        };
+
+        let parent = descend(root.try_clone().map_err(failed)?, self.path).map_err(|_| stale())?;
+        let current = parent.symlink_metadata(name).map_err(|_| stale())?;
+        if !stable_during_diff(before, &current) {
+            return Err(stale());
+        }
+        if before.is_dir() {
+            // A checked-out submodule owns its own working tree.
+            return Ok(());
+        }
+
+        let entry = Entry {
+            parent,
+            path: self.path,
+            name,
+            before: before.clone(),
+        };
+        if before.is_file() {
+            entry.preserve_access(&source, track_mode).map_err(failed)?;
+        }
+
+        entry.discard_with(repo, self.digest, || {
+            move_without_replacing(&source, name, &entry.parent, name)
+        })
+    }
+}
+
+impl Entry<'_> {
+    fn preserve_access(&self, source: &Dir, track_mode: bool) -> io::Result<()> {
+        use std::os::unix::fs::MetadataExt;
+        let prepared = source.symlink_metadata(self.name)?;
+        if !prepared.is_file() {
+            return Ok(());
+        }
+
+        let original = open_regular(&self.parent, self.name, &self.before)?.into_std();
+        let replacement = open_regular(source, self.name, &prepared)?.into_std();
+        let old_mode = original.metadata()?.mode();
+        if old_mode & 0o6000 != 0 {
+            return Err(io::Error::other("Cannot replace a setuid or setgid file"));
+        }
+        let executable = replacement.metadata()?.mode() & 0o100 != 0;
+        #[cfg(target_os = "macos")]
+        crate::macos_metadata::copy_file_access(&original, &replacement)?;
+        #[cfg(not(target_os = "macos"))]
+        replacement.set_permissions(original.metadata()?.permissions())?;
+
+        if track_mode && executable != (old_mode & 0o100 != 0) {
+            let mode = if executable {
+                (old_mode & 0o777) | ((old_mode & 0o444) >> 2)
+            } else {
+                old_mode & 0o666
+            };
+            replacement.set_permissions(std::fs::Permissions::from_mode(mode))?;
+        }
+        Ok(())
+    }
+}
+
+fn create_parent(root: &Dir, path: &Path) -> io::Result<Dir> {
+    let mut parent = root.try_clone()?;
+    for part in path
+        .parent()
+        .ok_or_else(|| io::Error::other("Missing parent"))?
+    {
+        match parent.create_dir(part) {
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            result => result?,
+        }
+        parent = parent.open_dir_nofollow(part)?;
+    }
+    Ok(parent)
+}

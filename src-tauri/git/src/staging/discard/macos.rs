@@ -1,39 +1,7 @@
 //! On Darwin even a renamed file can receive saves through a previous open.
-use super::Entry;
 use cap_std::fs::Dir;
-use git2::Repository;
 use std::ffi::OsStr;
 use std::io;
-use std::path::Path;
-
-pub(super) fn discard_file(
-    repo: &Repository,
-    parent: &Dir,
-    path: &Path,
-    name: &OsStr,
-) -> io::Result<()> {
-    match unlink_if_idle(parent, name) {
-        // Older kernels reject AT_NODELETEBUSY. Move the file out of reach
-        // before checking its open handles, just as for a hunk discard.
-        Err(error) if error.raw_os_error() == Some(libc::EINVAL) => {
-            discard_isolated(repo, parent, path, name)
-        }
-        result => result,
-    }
-}
-
-fn discard_isolated(repo: &Repository, parent: &Dir, path: &Path, name: &OsStr) -> io::Result<()> {
-    let entry = Entry {
-        parent: parent.try_clone()?,
-        path,
-        name,
-        before: parent.symlink_metadata(name)?,
-    };
-    let (private, saved) = entry.displace()?;
-    entry
-        .remove_isolated(repo, private, &saved, None)
-        .map_err(|error| io::Error::other(error.message))
-}
 
 pub(super) fn unlink_if_idle(parent: &Dir, name: &OsStr) -> io::Result<()> {
     use rustix::fs::{AtFlags, unlinkat};
@@ -83,23 +51,24 @@ pub(super) fn require_only_open(file: &cap_std::fs::File) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::super::{DiscardBatch, EmptyParent};
     use std::fs;
+    use std::path::Path;
 
     #[test]
-    fn without_guarded_unlink_the_open_file_is_restored_and_can_be_discarded_after_close() {
+    fn an_untracked_file_opened_after_selection_can_be_discarded_after_close() {
         let (dir, repo) = crate::test_repo::fixture();
         let path = Path::new("draft");
         let draft = dir.path().join(path);
         fs::write(&draft, "shown").unwrap();
+        let inspect = || DiscardBatch::inspect(&repo, [path]).unwrap();
+        let mut first = inspect();
         let reader = fs::File::open(&draft).unwrap();
-        let parent = crate::staging::discard::open_parent(&repo, path).unwrap();
-        let discard = || discard_isolated(&repo, &parent, path, path.as_os_str());
 
-        assert!(discard().is_err());
+        assert!(first.remove_untracked(path, EmptyParent::Keep).is_err());
         assert_eq!(fs::read(&draft).unwrap(), b"shown");
         drop(reader);
-        discard().unwrap();
+        inspect().remove_untracked(path, EmptyParent::Keep).unwrap();
         assert!(!draft.exists());
     }
 }
