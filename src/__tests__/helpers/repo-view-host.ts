@@ -22,7 +22,12 @@ import {
 import { createRemoteState } from "../../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
-import type { CommitDetail, FileDiff, GraphCommit } from "../../lib/types.js";
+import type {
+	CommitDetail,
+	ContentMode,
+	FileDiff,
+	GraphCommit,
+} from "../../lib/types.js";
 import { makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -46,6 +51,8 @@ export class RepoViewHost extends RepositoryReadHost {
 	async openRepository(
 		options: {
 			rightPaneCollapsed?: boolean;
+			reviewActive?: boolean;
+			contentMode?: ContentMode;
 			repoPath?: string;
 			commits?: GraphCommit[];
 		} = {},
@@ -75,8 +82,8 @@ export class RepoViewHost extends RepositoryReadHost {
 				rightPaneCollapsed: options.rightPaneCollapsed ?? false,
 				tabActive: true,
 				windowFocused: false,
-				reviewActive: false,
-				contentMode: "hunk",
+				reviewActive: options.reviewActive ?? false,
+				contentMode: options.contentMode ?? "hunk",
 				oncontentmodechange: () => {},
 				onreviewpanelshowingchange: () => {},
 				onleftpanecollapsedchange: () => {},
@@ -232,6 +239,15 @@ export function commitRow(oid: string): HTMLElement {
 	if (!row) throw new Error(`commit row ${oid} is not shown`);
 
 	return row;
+}
+
+export async function selectChangedLine(content: string) {
+	const line = await screen.findByText(content);
+	const grip = line.closest(".diff-line")?.querySelector("[data-gutter-grip]");
+	if (!grip) throw new Error("diff line has no gutter grip");
+
+	await fireEvent.mouseDown(grip);
+	await fireEvent.mouseUp(window);
 }
 
 export async function drainReplies(): Promise<void> {

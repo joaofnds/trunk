@@ -5,6 +5,7 @@ import {
 	fileDiff,
 	loadedFile,
 	RepoViewHost,
+	selectChangedLine,
 } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
 
@@ -215,17 +216,6 @@ describe("RepoView staging selection", () => {
 		await fireEvent.click(
 			await screen.findByRole("button", { name: "Stage Hunk" }),
 		);
-	}
-
-	async function selectChangedLine(content: string) {
-		const line = await screen.findByText(content);
-		const grip = line
-			.closest(".diff-line")
-			?.querySelector("[data-gutter-grip]");
-		if (!grip) throw new Error("diff line has no gutter grip");
-
-		await fireEvent.mouseDown(grip);
-		await fireEvent.mouseUp(window);
 	}
 
 	it.each([

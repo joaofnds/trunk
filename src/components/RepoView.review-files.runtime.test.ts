@@ -1,0 +1,201 @@
+import { fireEvent, screen } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeFile, makeMergeSides } from "../__tests__/helpers/factories.js";
+import {
+	diffScroller,
+	RepoViewFiles,
+	unchangedFile,
+} from "../__tests__/helpers/repo-view-files.js";
+import {
+	drainReplies,
+	loadedFile,
+} from "../__tests__/helpers/repo-view-host.js";
+
+let host: RepoViewFiles;
+
+beforeEach(() => {
+	host = new RepoViewFiles();
+	host.install();
+});
+
+afterEach(() => host.dispose());
+
+describe("RepoView file finder", () => {
+	beforeEach(() => host.seedResponse("get_active_review", "r1"));
+	const file = loadedFile("notes", "file behind the finder");
+
+	it("keeps the file the finder was opened over when Escape dismisses the finder", async () => {
+		const { rerender } = await host.openRepository({ reviewActive: true });
+		await host.pickTrackedFile(file);
+		await host.emit("review-show-panel", null);
+		await fireEvent.click(await screen.findByText(/Comment on a file/));
+		const input = await screen.findByLabelText(
+			"Find a tracked file to comment on",
+		);
+		expect(screen.getByRole("dialog")).toBeVisible();
+
+		await fireEvent.keyDown(input, { key: "Escape" });
+		expect(screen.queryByRole("dialog")).toBeNull();
+		await rerender({ reviewActive: false });
+
+		expect(await screen.findByText("file behind the finder")).toBeVisible();
+	});
+
+	it("closes the file on Escape with no overlay up", async () => {
+		await host.openRepository({ reviewActive: true });
+		await host.pickTrackedFile(file);
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(screen.queryByText("file behind the finder")).toBeNull();
+	});
+});
+
+describe("RepoView current file opened over a staging file", () => {
+	const files = {
+		edited: loadedFile("src/edited", "let count = 1;"),
+		untouched: unchangedFile({
+			name: "src/untouched",
+			content: "const answer = 42;",
+		}),
+		neighbor: makeFile("src/other.txt"),
+	};
+	beforeEach(() => host.seedResponse("get_active_review", "r1"));
+
+	it("keeps the full-file view without requesting a diff when the content mode changes", async () => {
+		const { rerender } = await host.showTrackedFileOverStagingFile({
+			...files,
+			contentMode: "full",
+		});
+		const before = host.requests.length;
+
+		await rerender({ contentMode: "hunk" });
+		await drainReplies();
+
+		expect(document.querySelector(".full-file")).not.toBeNull();
+		expect(screen.getByText("const answer = 42;")).toBeVisible();
+		expect(
+			host.requests.slice(before).map(({ cmd }) => cmd),
+		).not.toContainEqual(
+			expect.stringMatching(
+				/^diff_(unstaged|staged|commit_file|compare_file)$/,
+			),
+		);
+	});
+
+	it("withholds the old mode's staging hunks after leaving the view", async () => {
+		const { rerender } = await host.showTrackedFileOverStagingFile({
+			...files,
+			contentMode: "hunk",
+		});
+		await rerender({ contentMode: "full" });
+		const reload = host.holdNextReply("diff_unstaged");
+
+		await fireEvent.click(screen.getByTitle(files.edited.path));
+		expect(await reload.entered).toMatchObject({
+			filePath: files.edited.path,
+			options: { showFullFile: true },
+		});
+
+		expect(await screen.findByText("Loading diff…")).toBeVisible();
+		expect(screen.queryByText("let count = 1;")).toBeNull();
+
+		reload.release([loadedFile("src/edited", "updated file")]);
+		expect(await screen.findByText("updated file")).toBeVisible();
+	});
+
+	it("withholds the earlier staging file's hunks while the next one loads", async () => {
+		await host.showTrackedFileOverStagingFile({
+			...files,
+			contentMode: "hunk",
+		});
+		const reload = host.holdNextReply("diff_unstaged");
+
+		await fireEvent.click(screen.getByTitle(files.neighbor.path));
+		expect(await reload.entered).toMatchObject({
+			filePath: files.neighbor.path,
+		});
+
+		expect(await screen.findByText("Loading diff…")).toBeVisible();
+		expect(screen.queryByText("let count = 1;")).toBeNull();
+
+		reload.release([loadedFile("src/other", "neighbor content")]);
+		expect(await screen.findByText("neighbor content")).toBeVisible();
+	});
+});
+
+describe("RepoView review panel", () => {
+	it("returns to the diff where it was left", async () => {
+		const view = await host.openUnstagedFile(
+			loadedFile("notes", "initial content"),
+			{ reviewActive: true },
+		);
+		const scroller = diffScroller();
+		scroller.scrollTop = 120;
+		await fireEvent.scroll(scroller);
+
+		await host.emit("review-show-panel", null);
+		expect(scroller.closest(".invisible")).not.toBeNull();
+		await view.rerender({ reviewActive: false });
+
+		expect(diffScroller()).toBe(scroller);
+		expect(scroller.scrollTop).toBe(120);
+		expect(scroller.closest(".invisible")).toBeNull();
+	});
+
+	it("keeps the diff through an Escape on the panel", async () => {
+		const view = await host.openUnstagedFile(
+			loadedFile("notes", "initial content"),
+			{ reviewActive: true },
+		);
+		const scroller = diffScroller();
+		await host.emit("review-show-panel", null);
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+		await view.rerender({ reviewActive: false });
+
+		expect(diffScroller()).toBe(scroller);
+		expect(screen.getByText("initial content")).toBeVisible();
+	});
+
+	it("leaves the diff's keys to the panel while the panel shows", async () => {
+		const file = loadedFile("notes", "first hunk");
+		const [second] = loadedFile("notes", "second hunk").hunks;
+		const next = {
+			...second,
+			header: "@@ -40,0 +40,1 @@",
+			old_start: 40,
+			new_start: 40,
+			lines: [{ ...second.lines[0], new_lineno: 40 }],
+		};
+		const view = await host.openUnstagedFile(
+			{ ...file, hunks: [...file.hunks, next] },
+			{ reviewActive: true },
+		);
+		const scroller = diffScroller();
+		await host.emit("review-show-panel", null);
+
+		await fireEvent.keyDown(window, { key: "]" });
+		expect(scroller.scrollTop).toBe(0);
+		await view.rerender({ reviewActive: false });
+		await fireEvent.keyDown(window, { key: "]" });
+
+		expect(scroller.scrollTop).toBeGreaterThan(0);
+	});
+
+	it("keeps the merge editor mounted under the panel", async () => {
+		host.seedStatus({ conflicted: [makeFile("notes.txt", "Conflicted")] });
+		host.seedResponse("get_merge_sides", makeMergeSides());
+		await host.openRepository({ reviewActive: true });
+		await fireEvent.click(await screen.findByText("notes.txt"));
+		await screen.findAllByText("our change");
+		const editor = await screen.findByRole("button", {
+			name: "Close merge editor",
+		});
+
+		await host.emit("review-show-panel", null);
+
+		expect(editor.isConnected).toBe(true);
+		expect(editor.closest(".invisible")).not.toBeNull();
+	});
+});

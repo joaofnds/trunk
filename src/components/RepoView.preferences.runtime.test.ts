@@ -1,5 +1,11 @@
 import { setImmediate } from "node:timers/promises";
-import { cleanup, fireEvent, render, within } from "@testing-library/svelte";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
@@ -282,13 +288,13 @@ describe("RepoView global preferences", () => {
 		const view = mountRepository("/repo", true);
 		await read.entered;
 		await within(view.container).findByText("repository commit");
-		await openColumnMenu(view.container);
+		await openColumnMenu(view.container, "Diff");
 		expect(host.contextMenu.checked("Diff")).toBe(true);
 
 		read.release();
 		await drainReplies();
 		host.contextMenu.choose("Diff");
-		await openColumnMenu(view.container);
+		await openColumnMenu(view.container, "Diff");
 
 		expect(headerColumns(view.container)).not.toContain("diff");
 		expect(host.contextMenu.checked("Diff")).toBe(false);
@@ -339,13 +345,19 @@ async function chooseColumn(
 	container: HTMLElement,
 	label: string,
 ): Promise<void> {
-	await openColumnMenu(container);
+	await openColumnMenu(container, label);
 	host.contextMenu.choose(label);
 }
 
-async function openColumnMenu(container: HTMLElement): Promise<void> {
+async function openColumnMenu(
+	container: HTMLElement,
+	label: string,
+): Promise<void> {
 	await fireEvent.contextMenu(header(container));
-	await drainReplies();
+
+	await waitFor(() =>
+		expect(host.contextMenu.items()).toContainEqual({ label, enabled: true }),
+	);
 }
 
 async function drainReplies(): Promise<void> {

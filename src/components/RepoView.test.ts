@@ -19,9 +19,10 @@ import {
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import RepoView from "../__tests__/helpers/controlled-repo-view.svelte";
-import { makeCommit, makeMergeSides } from "../__tests__/helpers/factories.js";
+import { makeCommit } from "../__tests__/helpers/factories.js";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { drainReplies } from "../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
@@ -41,7 +42,6 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type {
 	CommitDetail as CommitDetailType,
-	ContentMode,
 	DiffRequestOptions,
 	FileDiff,
 	ThreadState,
@@ -135,12 +135,6 @@ function fireRepoChanged(
 	if (registered.length === 0) throw new Error("no repo-changed listener");
 	for (const handler of registered)
 		handler({ payload: { repo, paths, ...extra } });
-}
-
-function fireReviewShowPanel(): void {
-	const registered = eventHandlers.get("review-show-panel") ?? [];
-	if (registered.length === 0) throw new Error("no review-show-panel listener");
-	for (const handler of registered) handler({ payload: undefined });
 }
 
 function fireReviewsChanged(canonicalPath: string): void {
@@ -1522,38 +1516,6 @@ describe("RepoView", () => {
 		};
 	}
 
-	// The review store has one owner: the rune RepoView creates. The graph and the
-	// panel read it rather than fetching a second copy beside it, so the panel has
-	// to be on screen for this to mean anything.
-	//
-	// Counting one read alone cannot say that, because the panel legitimately asks
-	// the owner to refresh when it mounts. What a second owner DOES change is the
-	// balance between the reads, so they stop moving together. One owner fetches
-	// them as a set, always.
-	it("fetches the whole store as a set, so nothing owns a second copy", async () => {
-		const scheduler = new FakeScheduler();
-		render(RepoView, {
-			props: { ...baseProps(createMockRemoteState()), reviewActive: true },
-			context: new Map([[SCHEDULER, scheduler]]),
-		});
-		await new Promise((r) => setTimeout(r, 0));
-		scheduler.advanceBy(200);
-		await new Promise((r) => setTimeout(r, 0));
-
-		const timesCalled = (cmd: string) =>
-			mockInvoke.mock.calls.filter((c) => c[0] === cmd).length;
-		const refreshes = timesCalled("list_reviews");
-
-		// The absolute count is what distinguishes one owner from two: the five
-		// reads leave in one Promise.allSettled, so a second owner doubles them
-		// all and every equality below still holds.
-		expect(refreshes).toBe(2);
-		expect(timesCalled("get_active_review")).toBe(refreshes);
-		expect(timesCalled("get_review_snapshots")).toBe(refreshes);
-		expect(timesCalled("list_threads")).toBe(refreshes);
-		expect(timesCalled("list_session_commits")).toBe(refreshes);
-	});
-
 	it("honors the selected filter on normal commit notes", async () => {
 		const base = mockInvoke.getMockImplementation();
 		if (!base) throw new Error("base invoke implementation missing");
@@ -1856,1239 +1818,6 @@ describe("RepoView", () => {
 		).toBeFalsy();
 	});
 
-	describe("out-of-order dirty-count loads", () => {
-		const props = () => ({
-			repoPath: "/test/repo",
-			remoteState: createMockRemoteState(),
-			leftPaneWidth: 200,
-			leftPaneCollapsed: false,
-			rightPaneWidth: 300,
-			rightPaneCollapsed: false,
-			tabActive: true,
-			windowFocused: false,
-			reviewActive: false,
-			onreviewpanelshowingchange: vi.fn(),
-			onleftpanecollapsedchange: vi.fn(),
-			onrightpanecollapsedchange: vi.fn(),
-			onleftpanewidthchange: vi.fn(),
-			onrightpanewidthchange: vi.fn(),
-			onleavereview: vi.fn(),
-		});
-
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
-		it("serializes a newer repository load behind the active read", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			const scheduler = new FakeScheduler();
-			const pending: ((counts: unknown) => void)[] = [];
-			mockInvoke.mockImplementation((cmd, args) =>
-				cmd === "get_dirty_counts"
-					? new Promise((resolve) => pending.push(resolve))
-					: base(cmd, args),
-			);
-			const { container, rerender } = render(RepoView, {
-				props: props(),
-				context: new Map([[SCHEDULER, scheduler]]),
-			});
-			await flush();
-			await rerender({ ...props(), repoPath: "/test/other" });
-			await flush();
-			expect(pending).toHaveLength(1);
-
-			pending[0]({ staged: 0, unstaged: 0, conflicted: 0 });
-			await flush();
-			scheduler.advanceBy(200);
-			await flush();
-			expect(pending).toHaveLength(2);
-			pending[1]({ staged: 1, unstaged: 0, conflicted: 0 });
-			await flush();
-
-			expect(container.textContent).toContain("// WIP");
-		});
-	});
-
-	describe("staging diff content mode", () => {
-		// A later mock keeps the file listed, as the real status would while it
-		// still has changes, so a status refresh does not close the open diff.
-		function currentInvoke() {
-			const impl = mockInvoke.getMockImplementation();
-			if (!impl) throw new Error("invoke implementation missing");
-			return impl;
-		}
-
-		function stagingDiff(content: string, path = "README.md"): FileDiff {
-			return {
-				path,
-				old_path: null,
-				status: "Modified",
-				is_binary: false,
-				old_size: null,
-				new_size: null,
-				old_id: null,
-				new_id: null,
-				hunks: [
-					{
-						header: "@@ -1,0 +1,1 @@",
-						fingerprint: "edit",
-						old_start: 1,
-						old_lines: 0,
-						new_start: 1,
-						new_lines: 1,
-						lines: [
-							{
-								origin: "Add",
-								content,
-								old_lineno: null,
-								new_lineno: 1,
-								spans: [],
-							},
-						],
-					},
-				],
-			};
-		}
-
-		it("keeps a file's diff open when its row is clicked again", async () => {
-			const base = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("OPEN DIFF")]);
-				}
-				return base(cmd, args);
-			});
-			render(RepoView, { props: baseProps(createMockRemoteState()) });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("OPEN DIFF")).toBeTruthy();
-
-			await fireEvent.click(screen.getByRole("option", { name: /README\.md/ }));
-			await tick();
-
-			expect(screen.getByText("OPEN DIFF")).toBeTruthy();
-		});
-
-		describe("a review ended from its panel", () => {
-			const README_STATUS = {
-				unstaged: [{ path: "README.md", status: "Modified", is_binary: false }],
-				staged: [],
-				conflicted: [],
-			};
-			const CONFLICTED_STATUS = {
-				unstaged: [],
-				staged: [],
-				conflicted: [
-					{ path: "README.md", status: "Conflicted", is_binary: false },
-				],
-			};
-
-			function twoHunkDiff(): FileDiff {
-				const first = stagingDiff("FIRST HUNK").hunks[0];
-				const second = {
-					...stagingDiff("SECOND HUNK").hunks[0],
-					header: "@@ -40,0 +40,1 @@",
-					old_start: 40,
-					new_start: 40,
-				};
-				second.lines = [{ ...second.lines[0], new_lineno: 40 }];
-				return { ...stagingDiff("FIRST HUNK"), hunks: [first, second] };
-			}
-
-			function stubRepository(
-				status: typeof README_STATUS | typeof CONFLICTED_STATUS,
-				diff: FileDiff = stagingDiff("LEFT DIFF"),
-			) {
-				const base = currentInvoke();
-				mockInvoke.mockImplementation((cmd, args) => {
-					if (cmd === "get_status") return Promise.resolve(status);
-					if (cmd === "diff_unstaged") return Promise.resolve([diff]);
-					if (cmd === "get_merge_sides")
-						return Promise.resolve(makeMergeSides());
-					return base(cmd, args);
-				});
-			}
-
-			async function openReadmeInReview() {
-				const props = {
-					...baseProps(createMockRemoteState()),
-					reviewActive: true,
-				};
-				const view = render(RepoView, { props });
-				await fireEvent.click(await screen.findByText("README.md"));
-				await vi.dynamicImportSettled();
-				await tick();
-				return {
-					showPanel: async () => {
-						fireReviewShowPanel();
-						await tick();
-					},
-					endReview: async () => {
-						await view.rerender({ ...props, reviewActive: false });
-						await vi.dynamicImportSettled();
-						await tick();
-					},
-				};
-			}
-
-			function diffScroller(): HTMLElement {
-				const scroller = document.querySelector<HTMLElement>(
-					".exact-virtual-viewport",
-				);
-				if (!scroller) throw new Error("diff scroller missing");
-				return scroller;
-			}
-
-			it("returns to the diff where it was left", async () => {
-				stubRepository(README_STATUS);
-				const review = await openReadmeInReview();
-				expect(await screen.findByText("LEFT DIFF")).toBeTruthy();
-				const scroller = diffScroller();
-				scroller.scrollTop = 120;
-				await fireEvent.scroll(scroller);
-
-				await review.showPanel();
-				expect(scroller.closest(".invisible")).not.toBeNull();
-				await review.endReview();
-
-				expect(diffScroller()).toBe(scroller);
-				expect(scroller.scrollTop).toBe(120);
-				expect(scroller.closest(".invisible")).toBeNull();
-			});
-
-			it("keeps that diff through an Escape on the panel", async () => {
-				stubRepository(README_STATUS);
-				const review = await openReadmeInReview();
-				const scroller = diffScroller();
-				await review.showPanel();
-
-				await fireEvent.keyDown(window, { key: "Escape" });
-				await review.endReview();
-
-				expect(diffScroller()).toBe(scroller);
-				expect(screen.getByText("LEFT DIFF")).toBeTruthy();
-			});
-
-			it("leaves the diff's keys to the panel while the panel shows", async () => {
-				stubRepository(README_STATUS, twoHunkDiff());
-				const review = await openReadmeInReview();
-				const scroller = diffScroller();
-				await review.showPanel();
-
-				await fireEvent.keyDown(window, { key: "]" });
-				await tick();
-				expect(scroller.scrollTop).toBe(0);
-
-				await review.endReview();
-				await fireEvent.keyDown(window, { key: "]" });
-				await tick();
-				expect(scroller.scrollTop).toBeGreaterThan(0);
-			});
-
-			// A rerender replaces every prop, which reloads the editor's sides, so
-			// the sides it keeps through the review are observed in the app; this
-			// pins that it stays mounted, hidden, while the panel shows.
-			it("keeps the merge editor mounted under the panel", async () => {
-				stubRepository(CONFLICTED_STATUS);
-				const review = await openReadmeInReview();
-				expect(await screen.findAllByText("our change")).not.toHaveLength(0);
-				const editor = await screen.findByRole("button", {
-					name: "Close merge editor",
-				});
-
-				await review.showPanel();
-
-				expect(editor.isConnected).toBe(true);
-				expect(editor.closest(".invisible")).not.toBeNull();
-			});
-		});
-
-		describe("when another conflicted file is resolved from its menu", () => {
-			function stubConflicts(paths: string[], baseOid: string | null = null) {
-				const base = mockInvoke.getMockImplementation();
-				if (!base) throw new Error("base invoke implementation missing");
-				mockInvoke.mockImplementation((cmd, args) => {
-					const a = args as Record<string, unknown> | undefined;
-					if (cmd === "get_status")
-						return Promise.resolve({
-							unstaged: [],
-							staged: [],
-							conflicted: paths.map((path) => ({
-								path,
-								status: "Conflicted",
-								is_binary: false,
-							})),
-						});
-					if (cmd === "get_merge_sides") {
-						const name = String(a?.filePath).replace(".txt", "");
-						return Promise.resolve({
-							...makeMergeSides(`${name} ours`, `${name} theirs`),
-							base_oid: baseOid,
-						});
-					}
-					if (cmd === "get_merge_base")
-						return Promise.resolve({ scope: "conflict", text: "base text" });
-					if (cmd === "save_merge_result") return Promise.resolve(null);
-					return base(cmd, args);
-				});
-			}
-
-			async function openConflict(path: string) {
-				render(RepoView, { props: baseProps(createMockRemoteState()) });
-				await fireEvent.click(await screen.findByText(path));
-				await vi.dynamicImportSettled();
-				await screen.findByRole("button", {
-					name: "Take conflict 1 from Current (Ours)",
-				});
-			}
-
-			async function takeAllCurrentFromMenu(path: string) {
-				const row = screen
-					.getAllByTestId("staging-file")
-					.find((file) => file.dataset.path === path);
-				if (!row) throw new Error(`Conflicted file missing: ${path}`);
-				await fireEvent.contextMenu(row);
-				await vi.waitFor(() => getMenuAction("Take All Current"));
-				await getMenuAction("Take All Current")();
-				await vi.waitFor(() =>
-					expect(mockInvoke).toHaveBeenCalledWith(
-						"save_merge_result",
-						expect.objectContaining({ filePath: path }),
-					),
-				);
-				for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-			}
-
-			it("closes the active merge on Escape while another tab holds an anchored dialog", async () => {
-				stubConflicts(["a.txt"]);
-				await openConflict("a.txt");
-				const hiddenTab = document.createElement("div");
-				hiddenTab.className = "invisible";
-				const dialog = document.createElement("dialog");
-				dialog.open = true;
-				hiddenTab.append(dialog);
-				document.body.append(hiddenTab);
-				try {
-					const close = screen.getByRole("button", {
-						name: "Close merge editor",
-					});
-					close.focus();
-					await fireEvent.keyDown(close, { key: "Escape" });
-					expect(
-						screen.queryByRole("textbox", { name: "Merge output" }),
-					).toBeNull();
-				} finally {
-					hiddenTab.remove();
-				}
-			});
-
-			it("leaves the merge editor open when Escape dismisses its Base dialog", async () => {
-				stubConflicts(["a.txt"], "base-oid");
-				await openConflict("a.txt");
-				await fireEvent.click(
-					screen.getByRole("button", {
-						name: "Show merge base for conflict 1",
-					}),
-				);
-				const dialog = await screen.findByRole("dialog");
-				const close = within(dialog).getByRole("button", { name: "Close" });
-				close.focus();
-				expect(await fireEvent.keyDown(close, { key: "Escape" })).toBe(true);
-				await fireEvent(dialog, new Event("cancel", { cancelable: true }));
-				expect(screen.queryByRole("dialog")).toBeNull();
-				expect(
-					screen.getByRole("textbox", { name: "Merge output" }),
-				).toBeVisible();
-			});
-
-			it("keeps the picks in a conflicted file after its merge editor closes", async () => {
-				stubConflicts(["a.txt", "b.txt"]);
-				await openConflict("a.txt");
-				const takeOurs = () =>
-					screen.getByRole("button", {
-						name: "Take conflict 1 from Current (Ours)",
-					});
-				await fireEvent.click(takeOurs());
-				await fireEvent.click(
-					screen.getByRole("button", { name: "Close merge editor" }),
-				);
-				await vi.waitFor(() =>
-					expect(
-						screen.queryByRole("button", { name: "Close merge editor" }),
-					).toBeNull(),
-				);
-
-				await fireEvent.click(screen.getByText("a.txt"));
-
-				await vi.waitFor(() =>
-					expect(takeOurs()).toHaveAttribute("aria-pressed", "true"),
-				);
-			});
-
-			it("keeps the merge editor on the file it shows", async () => {
-				stubConflicts(["a.txt", "b.txt", "c.txt"]);
-				await openConflict("b.txt");
-
-				await takeAllCurrentFromMenu("a.txt");
-
-				expect(screen.getAllByText("b ours")).not.toHaveLength(0);
-				expect(screen.queryByText("c ours")).toBeNull();
-			});
-
-			it("moves the merge editor on when the file it shows is resolved", async () => {
-				stubConflicts(["a.txt", "b.txt", "c.txt"]);
-				await openConflict("b.txt");
-
-				await takeAllCurrentFromMenu("b.txt");
-
-				expect(await screen.findAllByText("c ours")).not.toHaveLength(0);
-			});
-
-			it("keeps the takes made in the file it shows", async () => {
-				stubConflicts(["a.txt", "b.txt"]);
-				await openConflict("b.txt");
-				await fireEvent.click(
-					screen.getByRole("button", {
-						name: "Take conflict 1 from Current (Ours)",
-					}),
-				);
-
-				await takeAllCurrentFromMenu("a.txt");
-
-				expect(
-					screen.getByRole("button", {
-						name: "Take conflict 1 from Current (Ours)",
-					}),
-				).toHaveAttribute("aria-pressed", "true");
-			});
-		});
-
-		it("keeps the newest staging mode when superseded requests settle later", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("INITIAL STAGING")]);
-				}
-				return base(cmd, args);
-			});
-			const props = {
-				...baseProps(createMockRemoteState()),
-				contentMode: "hunk" as const,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("INITIAL STAGING")).toBeTruthy();
-			let resolveFull!: (files: FileDiff[]) => void;
-			let resolveHunk!: (files: FileDiff[]) => void;
-			const opened = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "diff_unstaged") return opened(cmd, args);
-				const options = (args as { options: { showFullFile: boolean } })
-					.options;
-				return new Promise<FileDiff[]>((resolve) => {
-					if (options.showFullFile) resolveFull = resolve;
-					else resolveHunk = resolve;
-				});
-			});
-
-			await view.rerender({ ...props, contentMode: "full" });
-			await view.rerender({ ...props, contentMode: "hunk" });
-			expect(screen.queryByText("Loading diff…")).toBeFalsy();
-			resolveFull([stagingDiff("STALE STAGING")]);
-			await tick();
-			expect(screen.queryByText("STALE STAGING")).toBeFalsy();
-			await vi.waitFor(() => expect(resolveHunk).toBeTypeOf("function"));
-			resolveHunk([stagingDiff("NEW STAGING")]);
-
-			expect(await screen.findByText("NEW STAGING")).toBeTruthy();
-			expect(screen.queryByText("STALE STAGING")).toBeFalsy();
-		});
-
-		// The watcher reports every write under the repository, so a concurrent
-		// process touching an unrelated file used to refetch the diff on screen
-		// (TRUNK-232). The refresh is coalesced behind a deadline, so the test
-		// drives the scheduler rather than waiting on one.
-		interface OpenDiff {
-			scheduler: FakeScheduler;
-			diffCalls: () => number;
-			settle: () => Promise<void>;
-		}
-
-		async function openStagedReadme(): Promise<OpenDiff> {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			let diffCalls = 0;
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					diffCalls += 1;
-					return Promise.resolve([stagingDiff("STABLE CONTENT")]);
-				}
-				return base(cmd, args);
-			});
-
-			const scheduler = new FakeScheduler();
-			const settle = async () => {
-				await new Promise((resolve) => setTimeout(resolve, 0));
-				scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-				await new Promise((resolve) => setTimeout(resolve, 0));
-			};
-
-			render(RepoView, {
-				props: baseProps(createMockRemoteState()),
-				context: new Map([[SCHEDULER, scheduler]]),
-			});
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("STABLE CONTENT")).toBeTruthy();
-			await settle();
-
-			return { scheduler, diffCalls: () => diffCalls, settle };
-		}
-
-		it("leaves the open diff alone when another file is written", async () => {
-			const { diffCalls, settle } = await openStagedReadme();
-			const before = diffCalls();
-
-			fireRepoChanged("/test/repo", ["docs/unrelated.md"]);
-			await settle();
-
-			expect(diffCalls()).toBe(before);
-			expect(screen.queryByText("STABLE CONTENT")).toBeTruthy();
-		});
-
-		it("refetches the open diff when its own file is written", async () => {
-			const { diffCalls, settle } = await openStagedReadme();
-			const before = diffCalls();
-
-			fireRepoChanged("/test/repo", ["README.md"]);
-			await settle();
-
-			expect(diffCalls()).toBeGreaterThan(before);
-		});
-
-		// A staged diff reads the index rather than the working tree, so a commit
-		// or a stage made elsewhere writes only under .git and would otherwise
-		// leave the pane showing a diff that no longer exists.
-		it("refetches the open diff when the index is written", async () => {
-			const { diffCalls, settle } = await openStagedReadme();
-			const before = diffCalls();
-
-			fireRepoChanged("/test/repo", [".git/index"]);
-			await settle();
-
-			expect(diffCalls()).toBeGreaterThan(before);
-		});
-
-		describe("when Stage All moves the open file", () => {
-			function mockStageAll(
-				stagedElsewhere: boolean,
-				stagedDiff = Promise.resolve([stagingDiff("STAGED CONTENT")]),
-			) {
-				const base = mockInvoke.getMockImplementation();
-				if (!base) throw new Error("base invoke implementation missing");
-				const readme = {
-					path: "README.md",
-					status: "Modified",
-					is_binary: false,
-				};
-				let staged = false;
-				mockInvoke.mockImplementation((cmd, args) => {
-					if (cmd === "stage_all") {
-						staged = true;
-						return Promise.resolve(undefined);
-					}
-					if (cmd === "get_status") {
-						const inStaged = staged && stagedElsewhere;
-						return Promise.resolve({
-							unstaged: staged ? [] : [readme],
-							staged: inStaged ? [readme] : [],
-							conflicted: [],
-						});
-					}
-					if (cmd === "diff_unstaged")
-						return Promise.resolve([stagingDiff("UNSTAGED CONTENT")]);
-					if (cmd === "diff_staged") return stagedDiff;
-					return base(cmd, args);
-				});
-			}
-
-			async function openReadmeThenStageAll() {
-				render(RepoView, { props: baseProps(createMockRemoteState()) });
-				await fireEvent.click(await screen.findByText("README.md"));
-				expect(await screen.findByText("UNSTAGED CONTENT")).toBeTruthy();
-
-				await fireEvent.click(
-					screen.getByRole("button", { name: "Stage all changes" }),
-				);
-			}
-
-			it("hides the unstaged hunks while the file's staged diff loads", async () => {
-				const stagedDiff = Promise.withResolvers<FileDiff[]>();
-				mockStageAll(true, stagedDiff.promise);
-
-				await openReadmeThenStageAll();
-
-				expect(await screen.findByText("Loading diff…")).toBeVisible();
-				expect(screen.queryByText("UNSTAGED CONTENT")).toBeNull();
-				expect(screen.queryByRole("button", { name: "Stage Hunk" })).toBeNull();
-				expect(
-					screen.queryByRole("button", { name: "Unstage Hunk" }),
-				).toBeNull();
-
-				stagedDiff.resolve([stagingDiff("STAGED CONTENT")]);
-
-				expect(await screen.findByText("STAGED CONTENT")).toBeTruthy();
-				expect(
-					screen.getByRole("button", { name: "Unstage Hunk" }),
-				).toBeVisible();
-			});
-
-			it("closes the diff when the file left both lists", async () => {
-				mockStageAll(false);
-
-				await openReadmeThenStageAll();
-
-				await vi.waitFor(() =>
-					expect(screen.queryByText("UNSTAGED CONTENT")).toBeFalsy(),
-				);
-				expect(
-					screen.queryByRole("button", { name: "Stage File" }),
-				).toBeFalsy();
-				expect(screen.queryByText("STAGED CONTENT")).toBeFalsy();
-			});
-		});
-
-		// git restore --staged in a terminal writes only the index, so the app
-		// learns of it from the watcher rather than from an action of its own.
-		it("follows the open staged file into the unstaged list when a terminal unstages it", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			const readme = {
-				path: "README.md",
-				status: "Modified",
-				is_binary: false,
-			};
-			let staged = true;
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status")
-					return Promise.resolve({
-						unstaged: staged ? [] : [readme],
-						staged: staged ? [readme] : [],
-						conflicted: [],
-					});
-				if (cmd === "diff_unstaged")
-					return Promise.resolve([stagingDiff("UNSTAGED CONTENT")]);
-				if (cmd === "diff_staged")
-					return Promise.resolve([stagingDiff("STAGED CONTENT")]);
-				return base(cmd, args);
-			});
-			const scheduler = new FakeScheduler();
-			render(RepoView, {
-				props: baseProps(createMockRemoteState()),
-				context: new Map([[SCHEDULER, scheduler]]),
-			});
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("STAGED CONTENT")).toBeTruthy();
-
-			staged = false;
-			fireRepoChanged("/test/repo", [".git/index"]);
-			await new Promise((resolve) => setTimeout(resolve, 0));
-			scheduler.advanceBy(REPO_CHANGE_DELAY_MS);
-
-			expect(await screen.findByText("UNSTAGED CONTENT")).toBeTruthy();
-			expect(screen.getByRole("button", { name: "Stage File" })).toBeTruthy();
-			expect(
-				screen.queryByRole("button", { name: "Unstage File" }),
-			).toBeFalsy();
-		});
-
-		it("keeps the last unstaged file open in the staged list when it is staged", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			const readme = {
-				path: "README.md",
-				status: "Modified",
-				is_binary: false,
-			};
-			let staged = false;
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "stage_file") {
-					staged = true;
-					return Promise.resolve(undefined);
-				}
-				if (cmd === "get_status")
-					return Promise.resolve({
-						unstaged: staged ? [] : [readme],
-						staged: staged ? [readme] : [],
-						conflicted: [],
-					});
-				if (cmd === "diff_unstaged")
-					return Promise.resolve([stagingDiff("UNSTAGED CONTENT")]);
-				if (cmd === "diff_staged")
-					return Promise.resolve([stagingDiff("STAGED CONTENT")]);
-				return base(cmd, args);
-			});
-			render(RepoView, { props: baseProps(createMockRemoteState()) });
-			const row = await screen.findByText("README.md");
-			await fireEvent.click(row);
-			expect(await screen.findByText("UNSTAGED CONTENT")).toBeTruthy();
-			const rowWithActions = row.closest(
-				'[data-testid="staging-file"]',
-			)?.parentElement;
-			if (!rowWithActions) throw new Error("file row is detached");
-
-			await fireEvent.click(
-				within(rowWithActions).getByRole("button", { name: "Stage file" }),
-			);
-
-			expect(await screen.findByText("STAGED CONTENT")).toBeTruthy();
-			expect(screen.queryByText("UNSTAGED CONTENT")).toBeFalsy();
-		});
-
-		it("keeps a file open when staging its only shown hunk leaves a hidden change", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			const readme = {
-				path: "README.md",
-				status: "Modified",
-				is_binary: false,
-			};
-			const next = { path: "next.txt", status: "Modified", is_binary: false };
-			let staged = false;
-			let statusAfterStaging: () => void = () => {};
-			const statusReloaded = new Promise<void>((resolve) => {
-				statusAfterStaging = resolve;
-			});
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "stage_hunk") {
-					staged = true;
-					return Promise.resolve({ file_still_changed: true });
-				}
-				if (cmd === "get_status") {
-					if (staged) statusAfterStaging();
-					return Promise.resolve({
-						unstaged: [readme, next],
-						staged: staged ? [readme] : [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					const { filePath } = args as { filePath: string };
-					if (filePath === "next.txt")
-						return Promise.resolve([stagingDiff("NEXT CONTENT", "next.txt")]);
-					return Promise.resolve([
-						staged
-							? { ...stagingDiff("hidden"), hunks: [] }
-							: stagingDiff("UNSTAGED CONTENT"),
-					]);
-				}
-				return base(cmd, args);
-			});
-			render(RepoView, { props: baseProps(createMockRemoteState()) });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("UNSTAGED CONTENT")).toBeTruthy();
-
-			await fireEvent.click(screen.getByRole("button", { name: "Stage Hunk" }));
-			await statusReloaded;
-
-			await waitFor(() =>
-				expect(screen.queryByText("UNSTAGED CONTENT")).toBeNull(),
-			);
-			expect(screen.getByRole("button", { name: "Stage File" })).toBeTruthy();
-			expect(
-				mockInvoke.mock.calls.filter(
-					([cmd, args]) =>
-						cmd === "diff_unstaged" &&
-						(args as { filePath: string }).filePath === "next.txt",
-				),
-			).toEqual([]);
-		});
-
-		describe("when Escape lands on a line selection", () => {
-			async function openReadmeWithALineSelected(mode: "hunk" | "full") {
-				const base = mockInvoke.getMockImplementation();
-				if (!base) throw new Error("base invoke implementation missing");
-				mockInvoke.mockImplementation((cmd, args) => {
-					if (cmd === "get_status")
-						return Promise.resolve({
-							unstaged: [
-								{ path: "README.md", status: "Modified", is_binary: false },
-							],
-							staged: [],
-							conflicted: [],
-						});
-					if (cmd === "diff_unstaged")
-						return Promise.resolve([stagingDiff("UNSTAGED CONTENT")]);
-					return base(cmd, args);
-				});
-				render(RepoView, { props: baseProps(createMockRemoteState()) });
-				await fireEvent.click(await screen.findByText("README.md"));
-				if (mode === "full") {
-					await fireEvent.click(
-						await screen.findByRole("button", { name: "Show full file" }),
-					);
-				}
-				const line = await screen.findByText("UNSTAGED CONTENT");
-				const row = line.closest(".diff-line");
-				const grip = row?.querySelector("[data-gutter-grip]");
-				if (!grip) throw new Error("no gutter grip on the changed line");
-				await fireEvent.mouseDown(grip);
-				await fireEvent.mouseUp(window);
-				expect(row).toHaveClass("in-selection");
-			}
-
-			it.each(["hunk", "full"] as const)(
-				"clears the %s selection and keeps the diff open on the first Escape",
-				async (mode) => {
-					await openReadmeWithALineSelected(mode);
-
-					await fireEvent.keyDown(document.body, { key: "Escape" });
-
-					expect(
-						screen.getByText("UNSTAGED CONTENT").closest(".diff-line"),
-					).not.toHaveClass("in-selection");
-				},
-			);
-
-			it.each(["hunk", "full"] as const)(
-				"closes the %s diff on the next Escape",
-				async (mode) => {
-					await openReadmeWithALineSelected(mode);
-					await fireEvent.keyDown(document.body, { key: "Escape" });
-
-					await fireEvent.keyDown(document.body, { key: "Escape" });
-
-					expect(screen.queryByText("UNSTAGED CONTENT")).toBeNull();
-				},
-			);
-
-			it("keeps the full file selection while an editable field has focus", async () => {
-				await openReadmeWithALineSelected("full");
-				const field = screen.getByRole("textbox", {
-					name: "Filter branches, tags, stashes",
-				});
-				field.focus();
-
-				await fireEvent.keyDown(field, { key: "Escape" });
-
-				expect(
-					screen.getByText("UNSTAGED CONTENT").closest(".diff-line"),
-				).toHaveClass("in-selection");
-			});
-		});
-
-		describe("when the index changes under a line selection", () => {
-			// Opens README.md with one changed line selected, its diff read by
-			// `read` each time RepoView asks for it.
-			async function openReadmeWithALineSelected(read: () => FileDiff[]) {
-				const base = mockInvoke.getMockImplementation();
-				if (!base) throw new Error("base invoke implementation missing");
-				mockInvoke.mockImplementation((cmd, args) => {
-					if (cmd === "get_status")
-						return Promise.resolve({
-							unstaged: [
-								{ path: "README.md", status: "Modified", is_binary: false },
-							],
-							staged: [],
-							conflicted: [],
-						});
-					if (cmd === "diff_unstaged") return Promise.resolve(read());
-					return base(cmd, args);
-				});
-				render(RepoView, { props: baseProps(createMockRemoteState()) });
-				await fireEvent.click(await screen.findByText("README.md"));
-				const line = await screen.findByText("UNSTAGED CONTENT");
-				const grip = line
-					.closest(".diff-line")
-					?.querySelector("[data-gutter-grip]");
-				if (!grip) throw new Error("no gutter grip on the changed line");
-				await fireEvent.mouseDown(grip);
-				await fireEvent.mouseUp(window);
-				expect(
-					screen.getByRole("button", { name: /^Stage Lines/ }),
-				).toBeTruthy();
-			}
-
-			it("keeps the selection when the open file's diff reads the same", async () => {
-				let reads = 0;
-				await openReadmeWithALineSelected(() => {
-					reads += 1;
-					return [stagingDiff("UNSTAGED CONTENT")];
-				});
-				const before = reads;
-
-				fireRepoChanged("/test/repo", [".git/index"]);
-
-				await vi.waitFor(() => expect(reads).toBeGreaterThan(before));
-				for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-				expect(
-					screen.getByRole("button", { name: /^Stage Lines/ }),
-				).toBeTruthy();
-			});
-
-			it("keeps the selection in a file opened from the finder when it reads the same", async () => {
-				let reads = 0;
-				const base = mockInvoke.getMockImplementation();
-				if (!base) throw new Error("base invoke implementation missing");
-				mockInvoke.mockImplementation((cmd, args) => {
-					if (cmd === "list_tracked_files")
-						return Promise.resolve([{ path: "src/alpha.ts", changed: false }]);
-					if (cmd === "open_current_file") {
-						reads += 1;
-						return Promise.resolve([stagingDiff("ALPHA LINE", "src/alpha.ts")]);
-					}
-					if (cmd === "get_active_review") return Promise.resolve("r1");
-					return base(cmd, args);
-				});
-				render(RepoView, {
-					props: { ...baseProps(createMockRemoteState()), reviewActive: true },
-				});
-				await fireEvent.click(await screen.findByText(/Comment on a file/));
-				await fireEvent.click(await findFinderOption());
-				const grip = (await screen.findByText("ALPHA LINE"))
-					.closest(".diff-line")
-					?.querySelector("[data-gutter-grip]");
-				if (!grip) throw new Error("no gutter grip on the file's line");
-				await fireEvent.mouseDown(grip);
-				await fireEvent.mouseUp(window);
-				expect(
-					screen.getByRole("button", { name: "Comment on 1 line" }),
-				).toBeTruthy();
-				const before = reads;
-
-				fireRepoChanged("/test/repo", [".git/index"]);
-
-				await vi.waitFor(() => expect(reads).toBeGreaterThan(before));
-				for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-				expect(
-					screen.getByRole("button", { name: "Comment on 1 line" }),
-				).toBeTruthy();
-			});
-
-			it("drops the selection when the open file's diff changed", async () => {
-				let content = "UNSTAGED CONTENT";
-				await openReadmeWithALineSelected(() => [stagingDiff(content)]);
-				content = "EDITED CONTENT";
-
-				fireRepoChanged("/test/repo", [".git/index"]);
-
-				expect(await screen.findByText("EDITED CONTENT")).toBeTruthy();
-				expect(
-					screen.queryByRole("button", { name: /^Stage Lines/ }),
-				).toBeNull();
-			});
-		});
-
-		it("drops a Comment File read superseded by a same-file reload", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("INITIAL STAGING")]);
-				}
-				return base(cmd, args);
-			});
-			const props = {
-				...baseProps(createMockRemoteState()),
-				contentMode: "hunk" as const,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("INITIAL STAGING")).toBeTruthy();
-
-			let resolveComment!: (files: FileDiff[]) => void;
-			let fullReads = 0;
-			const opened = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "diff_unstaged") return opened(cmd, args);
-				const options = (args as { options: { showFullFile: boolean } })
-					.options;
-				if (!options.showFullFile)
-					return Promise.resolve([stagingDiff("NEW HUNK")]);
-
-				fullReads += 1;
-				return fullReads === 1
-					? new Promise<FileDiff[]>((resolve) => {
-							resolveComment = resolve;
-						})
-					: Promise.resolve([stagingDiff("NEW FULL")]);
-			});
-
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await vi.waitFor(() => expect(resolveComment).toBeTypeOf("function"));
-			await view.rerender({ ...props, contentMode: "full" });
-			expect(await screen.findByText("NEW FULL")).toBeTruthy();
-			resolveComment([stagingDiff("STALE COMMENT")]);
-			await tick();
-
-			expect(document.querySelector(".comment-composer textarea")).toBeNull();
-		});
-
-		it("ignores a superseded Comment File read failure", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("INITIAL STAGING")]);
-				}
-				return base(cmd, args);
-			});
-			const props = {
-				...baseProps(createMockRemoteState()),
-				contentMode: "hunk" as const,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("INITIAL STAGING")).toBeTruthy();
-
-			let rejectComment!: (reason?: unknown) => void;
-			let fullReads = 0;
-			const opened = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "diff_unstaged") return opened(cmd, args);
-				const options = (args as { options: { showFullFile: boolean } })
-					.options;
-				if (!options.showFullFile)
-					return Promise.resolve([stagingDiff("NEW HUNK")]);
-
-				fullReads += 1;
-				return fullReads === 1
-					? new Promise<FileDiff[]>((_resolve, reject) => {
-							rejectComment = reject;
-						})
-					: Promise.resolve([stagingDiff("NEW FULL")]);
-			});
-
-			_resetToasts();
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Comment File" }),
-			);
-			await vi.waitFor(() => expect(rejectComment).toBeTypeOf("function"));
-			await view.rerender({ ...props, contentMode: "full" });
-			expect(await screen.findByText("NEW FULL")).toBeTruthy();
-			rejectComment(new Error("stale comment load failed"));
-			await tick();
-
-			expect(toasts.items).not.toContainEqual(
-				expect.objectContaining({ message: "stale comment load failed" }),
-			);
-			expect(document.querySelector(".comment-composer textarea")).toBeNull();
-		});
-
-		it("ignores a stale staging failure while the newest mode is loading", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("INITIAL STAGING")]);
-				}
-				return base(cmd, args);
-			});
-			const props = {
-				...baseProps(createMockRemoteState()),
-				contentMode: "hunk" as const,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("INITIAL STAGING")).toBeTruthy();
-			let rejectFull!: (reason?: unknown) => void;
-			let resolveHunk!: (files: FileDiff[]) => void;
-			const opened = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "diff_unstaged") return opened(cmd, args);
-				const options = (args as { options: { showFullFile: boolean } })
-					.options;
-				return new Promise<FileDiff[]>((resolve, reject) => {
-					if (options.showFullFile) rejectFull = reject;
-					else resolveHunk = resolve;
-				});
-			});
-
-			await view.rerender({ ...props, contentMode: "full" });
-			await view.rerender({ ...props, contentMode: "hunk" });
-			rejectFull(new Error("stale full-file load failed"));
-			await vi.waitFor(() => expect(resolveHunk).toBeTypeOf("function"));
-
-			expect(screen.queryByText("Could not load diff")).toBeFalsy();
-			resolveHunk([stagingDiff("NEW STAGING")]);
-			expect(await screen.findByText("NEW STAGING")).toBeTruthy();
-		});
-
-		it("withholds the staging payload when the current mode reload fails", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.resolve([stagingDiff("OLD STAGING")]);
-				}
-				return base(cmd, args);
-			});
-			const props = {
-				...baseProps(createMockRemoteState()),
-				contentMode: "hunk" as const,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByText("README.md"));
-			expect(await screen.findByText("OLD STAGING")).toBeTruthy();
-			const opened = currentInvoke();
-			mockInvoke.mockImplementation((cmd, args) =>
-				cmd === "diff_unstaged"
-					? Promise.reject(new Error("staging full failed"))
-					: opened(cmd, args),
-			);
-
-			await view.rerender({ ...props, contentMode: "full" });
-
-			expect(await screen.findByText("Could not load diff")).toBeTruthy();
-			expect(screen.queryByText("OLD STAGING")).toBeFalsy();
-		});
-
-		it("shows a retryable error when the first staging load fails", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "README.md", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					return Promise.reject(
-						JSON.stringify({
-							code: "diff_failed",
-							message: "first load failed",
-						}),
-					);
-				}
-				return base(cmd, args);
-			});
-			render(RepoView, { props: baseProps(createMockRemoteState()) });
-
-			await fireEvent.click(await screen.findByText("README.md"));
-
-			expect(await screen.findByText("Could not load diff")).toBeTruthy();
-			expect(screen.getByText("first load failed")).toBeTruthy();
-			expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
-		});
-
-		it("ignores an empty staging response after the selected target changes", async () => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			let resolveFirst!: (files: FileDiff[]) => void;
-			let resolveSecond!: (files: FileDiff[]) => void;
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd === "get_status") {
-					return Promise.resolve({
-						unstaged: [
-							{ path: "first.ts", status: "Modified", is_binary: false },
-							{ path: "second.ts", status: "Modified", is_binary: false },
-						],
-						staged: [],
-						conflicted: [],
-					});
-				}
-				if (cmd === "diff_unstaged") {
-					const path = (args as { filePath: string }).filePath;
-					return new Promise<FileDiff[]>((resolve) => {
-						if (path === "first.ts") resolveFirst = resolve;
-						else resolveSecond = resolve;
-					});
-				}
-				return base(cmd, args);
-			});
-			render(RepoView, { props: baseProps(createMockRemoteState()) });
-
-			await fireEvent.click(await screen.findByText("first.ts"));
-			await vi.waitFor(() => expect(resolveFirst).toBeTypeOf("function"));
-			await fireEvent.click(screen.getByText("second.ts"));
-			resolveFirst([]);
-			await tick();
-
-			expect(await screen.findByText("Loading diff…")).toBeTruthy();
-			await vi.waitFor(() => expect(resolveSecond).toBeTypeOf("function"));
-			resolveSecond([stagingDiff("SECOND TARGET", "second.ts")]);
-
-			expect(await screen.findByText("SECOND TARGET")).toBeTruthy();
-			expect(
-				screen.queryByText("Select a file or commit to view its diff"),
-			).toBeFalsy();
-		});
-	});
-
 	describe("diff-in-view commit navigation", () => {
 		function makeFileDiff(path: string): FileDiff {
 			return {
@@ -3195,14 +1924,10 @@ describe("RepoView", () => {
 			});
 		});
 
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
 		async function renderAndGetRows() {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
-			await flush();
+			await drainReplies();
 			return rows;
 		}
 
@@ -3221,7 +1946,7 @@ describe("RepoView", () => {
 			expect(await screen.findByText("OPEN DIFF")).toBeTruthy();
 
 			await fireEvent.click(screen.getByRole("option", { name: /f\.ts/ }));
-			await flush();
+			await drainReplies();
 
 			expect(screen.getByText("OPEN DIFF")).toBeTruthy();
 		});
@@ -3245,9 +1970,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			await flushPerf();
 			disablePerf();
 
@@ -3294,7 +2019,7 @@ describe("RepoView", () => {
 			resolveHunk([makeFileDiffWithContent("f.ts", "NEWEST")]);
 			expect(await screen.findByText("NEWEST")).toBeTruthy();
 			resolveFull([makeFileDiffWithContent("f.ts", "STALE")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("STALE")).toBeFalsy();
 			expect(screen.getByText("NEWEST")).toBeTruthy();
@@ -3369,7 +2094,7 @@ describe("RepoView", () => {
 			await view.rerender({ ...props, contentMode: "full" });
 			await fireEvent.click(screen.getByLabelText("Close diff"));
 			resolveDiff([makeFileDiffWithContent("f.ts", "CLOSED COMMIT")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("CLOSED COMMIT")).toBeFalsy();
 		});
@@ -3427,10 +2152,10 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 			expect(diffCommitFileCalls()[0][1]).toMatchObject({
 				oid: "oid-2",
@@ -3438,7 +2163,7 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -3462,7 +2187,7 @@ describe("RepoView", () => {
 			};
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			diffFor = (path) => makeFileDiffWithContent(path, "SECOND DIFF");
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByText("SECOND DIFF");
@@ -3479,7 +2204,7 @@ describe("RepoView", () => {
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
 			await vi.waitFor(() => expect(landFirst).toBeTypeOf("function"));
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("Loading diff…")).toBeNull();
 			expect(screen.getByText("SECOND DIFF")).toBeTruthy();
@@ -3506,7 +2231,7 @@ describe("RepoView", () => {
 				};
 				const rows = await renderAndGetRows();
 				await fireEvent.click(rows[0]);
-				await flush();
+				await drainReplies();
 				diffFor = (path) => makeFileDiffWithContent(path, "SECOND DIFF");
 				await fireEvent.click(await screen.findByText("f.ts"));
 				await screen.findByText("SECOND DIFF");
@@ -3551,7 +2276,7 @@ describe("RepoView", () => {
 				await fireEvent.click(screen.getByLabelText("Close diff"));
 				landFirst?.([makeFileDiffWithContent("f.ts", "FIRST DIFF")]);
 
-				await flush();
+				await drainReplies();
 
 				expect(screen.getByText("commit oid-2")).toBeTruthy();
 				expect(screen.queryByText("commit oid-1")).toBeNull();
@@ -3575,13 +2300,13 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -3606,9 +2331,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			// Defer oid-1's file list so the load gap between the pager click and the
 			// list landing is observable: the placeholder must stay hidden through it.
@@ -3626,11 +2351,11 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 			expect(screen.queryByText("This commit has no changes")).toBeFalsy();
 
 			resolveFiles?.([]);
-			await flush();
+			await drainReplies();
 
 			expect(
 				await screen.findByText("This commit has no changes"),
@@ -3657,18 +2382,18 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 			expect(
 				await screen.findByText("This commit has no changes"),
 			).toBeTruthy();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(2);
 			expect(diffCommitFileCalls()[1][1]).toMatchObject({
@@ -3687,9 +2412,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			const graphReads = () =>
 				mockInvoke.mock.calls.filter((c) => c[0] === "get_commit_graph").length;
 			const readsWithDiffOpen = graphReads();
@@ -3698,7 +2423,7 @@ describe("RepoView", () => {
 			expect(graph?.contains(document.activeElement)).toBe(false);
 
 			await fireEvent.click(await screen.findByLabelText("Close diff"));
-			await flush();
+			await drainReplies();
 
 			expect((await screen.findAllByTestId("commit-row"))[0]).toBe(rows[0]);
 			expect(graphReads()).toBe(readsWithDiffOpen);
@@ -3720,16 +2445,16 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 
 			await fireEvent.click(await screen.findByLabelText("Close diff"));
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(1);
 		});
@@ -3750,19 +2475,19 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			expect(diffCommitFileCalls()).toHaveLength(1);
 
 			await fireEvent.click(
 				await screen.findByLabelText("Close commit detail"),
 			);
-			await flush();
+			await drainReplies();
 
 			const newRows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(newRows[1]);
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(1);
 		});
@@ -3783,10 +2508,10 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(diffCommitFileCalls()).toHaveLength(0);
 		});
@@ -3810,9 +2535,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			let resolveFiles: ((files: FileDiff[]) => void) | undefined;
 			const base = mockInvoke.getMockImplementation();
@@ -3828,14 +2553,14 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect((await screen.findAllByText("y.ts")).length).toBeGreaterThan(0);
 
 			resolveFiles?.(filesByOid["oid-2"]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryAllByText("x.ts")).toHaveLength(0);
 			expect(screen.queryAllByText("y.ts").length).toBeGreaterThan(0);
@@ -3865,9 +2590,9 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			let resolveB: ((files: FileDiff[]) => void) | undefined;
 			const base = mockInvoke.getMockImplementation();
@@ -3888,14 +2613,14 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(await screen.findByText("C-CONTENT")).toBeTruthy();
 
 			resolveB?.([makeFileDiffWithContent("f.ts", "B-CONTENT")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("B-CONTENT")).toBeFalsy();
 			expect(screen.getByText("C-CONTENT")).toBeTruthy();
@@ -3920,7 +2645,7 @@ describe("RepoView", () => {
 
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByText("OPEN DIFF");
 
@@ -3935,7 +2660,7 @@ describe("RepoView", () => {
 			});
 
 			await fireEvent.click(await screen.findByLabelText("Go to older commit"));
-			await flush();
+			await drainReplies();
 
 			expect(screen.getByText("OPEN DIFF")).toBeVisible();
 			expect(screen.getByTestId("commit-detail")).toHaveTextContent(
@@ -4076,10 +2801,6 @@ describe("RepoView", () => {
 			});
 		}
 
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
 		beforeEach(_resetToasts);
 
 		async function openTheEditorOnTheClickedCommit(
@@ -4139,7 +2860,7 @@ describe("RepoView", () => {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
 				expect(menuActions.has("Interactive Rebase...")).toBe(true);
@@ -4154,7 +2875,7 @@ describe("RepoView", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Cancel rebase preview" }),
 			);
-			await flush();
+			await drainReplies();
 
 			const [head] = await screen.findAllByTestId("commit-row");
 			expect(head).toBe(rows[0]);
@@ -4175,7 +2896,7 @@ describe("RepoView", () => {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 			await fireEvent.contextMenu(rows[1]);
 			await waitFor(() => {
 				expect(menuActions.has("Interactive Rebase...")).toBe(true);
@@ -4184,11 +2905,11 @@ describe("RepoView", () => {
 			await screen.findByRole("listbox", { name: "Commits to rebase" });
 
 			await fireEvent.keyDown(window, { key: "j" });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Cancel rebase preview" }),
 			);
-			await flush();
+			await drainReplies();
 
 			const [head] = await screen.findAllByTestId("commit-row");
 			expect(head).toHaveAttribute("aria-selected", "true");
@@ -4213,7 +2934,7 @@ describe("RepoView", () => {
 			await view.rerender({ tabActive: false });
 
 			await fireEvent.keyDown(window, { key: "j" });
-			await flush();
+			await drainReplies();
 			await view.rerender({ tabActive: true });
 
 			const [head] = await screen.findAllByTestId("commit-row");
@@ -4280,7 +3001,7 @@ describe("RepoView", () => {
 					message: "Earlier preview failed",
 				}),
 			);
-			await flush();
+			await drainReplies();
 
 			expect(
 				screen.getByRole("listbox", { name: "Commits to rebase" }),
@@ -4300,7 +3021,7 @@ describe("RepoView", () => {
 				await loader[state]();
 
 				await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-				await flush();
+				await drainReplies();
 
 				expect(graphIsShown()).toBe(true);
 				loader.expectCancelled();
@@ -4391,7 +3112,7 @@ describe("RepoView", () => {
 
 			await openTheEditorOnTheClickedCommit();
 			await fireEvent.click(await screen.findByText("Start Rebase"));
-			await flush();
+			await drainReplies();
 
 			expect(toasts.items).toContainEqual(
 				expect.objectContaining({
@@ -4423,7 +3144,7 @@ describe("RepoView", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Start Rebase" }),
 			);
-			await flush();
+			await drainReplies();
 
 			expect(
 				screen
@@ -4452,7 +3173,7 @@ describe("RepoView", () => {
 
 			await fireEvent.click(start);
 			await fireEvent.click(start);
-			await flush();
+			await drainReplies();
 
 			expect(
 				mockInvoke.mock.calls.filter(
@@ -4496,7 +3217,7 @@ describe("RepoView", () => {
 
 			await openTheEditorOnTheClickedCommit();
 			await fireEvent.click(await screen.findByText("Start Rebase"));
-			await flush();
+			await drainReplies();
 
 			expect(mockInvoke).toHaveBeenCalledWith("start_interactive_rebase", {
 				path: "/test/repo",
@@ -4578,7 +3299,7 @@ describe("RepoView", () => {
 			resolveNew([makeRebaseFileWithContent(path, "NEWEST")]);
 			expect(await screen.findByText("NEWEST")).toBeTruthy();
 			resolveOld([makeRebaseFileWithContent(path, "STALE")]);
-			await flush();
+			await drainReplies();
 			expect(screen.queryByText("STALE")).toBeFalsy();
 
 			await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
@@ -4589,7 +3310,7 @@ describe("RepoView", () => {
 			resolveNewest([makeRebaseFileWithContent(path, "LATEST")]);
 			expect(await screen.findByText("LATEST")).toBeTruthy();
 			rejectOld(new Error("stale diff failed"));
-			await flush();
+			await drainReplies();
 			expect(toasts.items).not.toContainEqual(
 				expect.objectContaining({
 					message: "stale diff failed",
@@ -4813,7 +3534,7 @@ describe("RepoView", () => {
 			await screen.findByText("Loading diff…");
 			await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 			resolveDiff([makeRebaseFileWithContent(path, "CLOSED REBASE")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("CLOSED REBASE")).toBeFalsy();
 			expect(screen.queryByText("Loading diff…")).toBeFalsy();
@@ -5031,14 +3752,10 @@ describe("RepoView", () => {
 			});
 		});
 
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
 		async function renderAndGetRows() {
 			render(RepoView, { props: baseProps(createMockRemoteState()) });
 			const rows = await screen.findAllByTestId("commit-row");
-			await flush();
+			await drainReplies();
 			return rows;
 		}
 
@@ -5113,9 +3830,9 @@ describe("RepoView", () => {
 		it("cmd-clicking a second commit opens the compare, first pick as Base", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]); // oid-1
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true }); // oid-3
-			await flush();
+			await drainReplies();
 
 			expect(compareCalls()).toHaveLength(1);
 			expect(compareCalls()[0][1]).toMatchObject({
@@ -5130,9 +3847,9 @@ describe("RepoView", () => {
 		it("shift-clicking compares parent(oldest) to newest", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[0]); // oid-3
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[1], { shiftKey: true }); // oid-2, older
-			await flush();
+			await drainReplies();
 
 			expect(compareCalls()).toHaveLength(1);
 			expect(compareCalls()[0][1]).toMatchObject({
@@ -5144,14 +3861,14 @@ describe("RepoView", () => {
 		it("swap flips Base and Target and reloads", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(
 				await screen.findByLabelText("Swap comparison direction"),
 			);
-			await flush();
+			await drainReplies();
 
 			expect(compareCalls()).toHaveLength(2);
 			expect(compareCalls()[1][1]).toMatchObject({
@@ -5163,12 +3880,12 @@ describe("RepoView", () => {
 		it("clicking a compare file opens its Base-to-Target diff", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			const calls = mockInvoke.mock.calls.filter(
 				(c) => c[0] === "diff_compare_file",
@@ -5184,14 +3901,14 @@ describe("RepoView", () => {
 		it("keeps a compare file's diff open when its row is clicked again", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByRole("button", { name: "Close diff" });
 
 			await fireEvent.click(screen.getByRole("option", { name: /f\.ts/ }));
-			await flush();
+			await drainReplies();
 
 			expect(screen.getByRole("button", { name: "Close diff" })).toBeTruthy();
 		});
@@ -5199,14 +3916,14 @@ describe("RepoView", () => {
 		it("reads a compare file once when its row is clicked again", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
 			await screen.findByRole("button", { name: "Close diff" });
 
 			await fireEvent.click(screen.getByRole("option", { name: /f\.ts/ }));
-			await flush();
+			await drainReplies();
 
 			const reads = mockInvoke.mock.calls.filter(
 				(c) => c[0] === "diff_compare_file",
@@ -5244,7 +3961,7 @@ describe("RepoView", () => {
 			resolveHunk([makeFileDiffWithContent("f.ts", "NEW COMPARE")]);
 			expect(await screen.findByText("NEW COMPARE")).toBeTruthy();
 			resolveFull([makeFileDiffWithContent("f.ts", "STALE COMPARE")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("STALE COMPARE")).toBeFalsy();
 			expect(screen.getByText("NEW COMPARE")).toBeTruthy();
@@ -5335,7 +4052,7 @@ describe("RepoView", () => {
 			await fireEvent.click(await screen.findByLabelText("Close diff"));
 
 			resolveDiff([makeFileDiffWithContent("f.ts", "CLOSED COMPARE")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("CLOSED COMPARE")).toBeFalsy();
 		});
@@ -5366,7 +4083,7 @@ describe("RepoView", () => {
 			await fireEvent.click(await screen.findByText("g.ts"));
 			await screen.findByText("Loading diff…");
 			resolveF([makeFileDiffWithContent("f.ts", "OLD FILE")]);
-			await flush();
+			await drainReplies();
 			expect(screen.queryByText("OLD FILE")).toBeFalsy();
 			resolveG([makeFileDiffWithContent("g.ts", "NEW FILE")]);
 
@@ -5400,7 +4117,7 @@ describe("RepoView", () => {
 				await screen.findByLabelText("Swap comparison direction"),
 			);
 			resolveDiff([makeFileDiffWithContent("f.ts", "OLD PAIR")]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByText("OLD PAIR")).toBeFalsy();
 			expect(await screen.findByTestId("compare-header")).toHaveTextContent(
@@ -5471,7 +4188,7 @@ describe("RepoView", () => {
 				await screen.findByLabelText("Swap comparison direction"),
 			);
 			await vi.waitFor(() => expect(diffs).toBe(2));
-			await flush();
+			await drainReplies();
 
 			expect(screen.getByText("FIRST WAY")).toBeTruthy();
 			expect(screen.queryByText("Loading diff…")).toBeNull();
@@ -5482,14 +4199,14 @@ describe("RepoView", () => {
 		it("swaps back for a second click before the first swap lands", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			const swap = await screen.findByLabelText("Swap comparison direction");
 
 			await fireEvent.click(swap);
 			await fireEvent.click(swap);
-			await flush();
+			await drainReplies();
 
 			expect(compareCalls().at(-1)?.[1]).toMatchObject({
 				baseOid: "oid-1",
@@ -5612,7 +4329,7 @@ describe("RepoView", () => {
 			release();
 
 			expect(await screen.findByText("DIFF OF g.ts")).toBeTruthy();
-			await flush();
+			await drainReplies();
 			expect(screen.queryByText("DIFF OF f.ts")).toBeFalsy();
 		});
 
@@ -5668,13 +4385,13 @@ describe("RepoView", () => {
 		it("escape clears the compare", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			expect(await screen.findByTestId("compare-header")).toBeTruthy();
 
 			await fireEvent.keyDown(window, { key: "Escape" });
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByTestId("compare-header")).toBeNull();
 		});
@@ -5682,13 +4399,13 @@ describe("RepoView", () => {
 		it("a plain click on a third commit dissolves the compare", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]); // oid-1
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true }); // oid-3
-			await flush();
+			await drainReplies();
 			expect(await screen.findByTestId("compare-header")).toBeTruthy();
 
 			await fireEvent.click(rows[1]); // oid-2, no modifier
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByTestId("compare-header")).toBeNull();
 		});
@@ -5711,16 +4428,16 @@ describe("RepoView", () => {
 				if (found.length < 4) throw new Error("not all rows painted yet");
 				return found;
 			});
-			await flush();
+			await drainReplies();
 			// rows[0] is the WIP row; commits shift down one.
 			await fireEvent.click(rows[3]); // oid-1
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[1], { metaKey: true }); // oid-3
-			await flush();
+			await drainReplies();
 			expect(await screen.findByTestId("compare-header")).toBeTruthy();
 
 			await fireEvent.click(rows[0]);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByTestId("compare-header")).toBeNull();
 		});
@@ -5743,19 +4460,19 @@ describe("RepoView", () => {
 			const props = baseProps(createMockRemoteState());
 			const { rerender } = render(RepoView, { props });
 			const rows = await screen.findAllByTestId("commit-row");
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[2]); // oid-1
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true }); // oid-3
-			await flush();
+			await drainReplies();
 			expect(await screen.findByTestId("compare-header")).toBeTruthy();
 
 			await rerender({ ...props, reviewActive: true });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(
 				await screen.findByLabelText("Jump to commit oid-2"),
 			);
-			await flush();
+			await drainReplies();
 
 			expect(screen.queryByTestId("compare-header")).toBeNull();
 		});
@@ -5763,11 +4480,11 @@ describe("RepoView", () => {
 		it("a compare diff offers no comment affordance", async () => {
 			const rows = await renderAndGetRows();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 
 			await screen.findByLabelText("Close diff");
 			expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
@@ -5778,18 +4495,18 @@ describe("RepoView", () => {
 				props: { ...baseProps(createMockRemoteState()), tabActive: false },
 			});
 			const rows = await screen.findAllByTestId("commit-row");
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[2]);
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 			await fireEvent.click(await screen.findByText("f.ts"));
-			await flush();
+			await drainReplies();
 			// The file diff covers the graph in the center pane.
 			expect(graphIsCovered()).toBe(true);
 
 			await fireEvent.keyDown(window, { key: "Escape" });
-			await flush();
+			await drainReplies();
 
 			expect(graphIsCovered()).toBe(true);
 			expect(await screen.findByTestId("compare-header")).toBeTruthy();
@@ -5821,300 +4538,15 @@ describe("RepoView", () => {
 				},
 			});
 			const rows = await screen.findAllByTestId("commit-row");
-			await flush();
+			await drainReplies();
 			await fireEvent.click(rows[2]); // oid-1 — its commit-level note counts
 			await screen.findByTestId("commit-detail");
 			expect(counts.mock.calls.at(-1)?.[0].view).toBe(1);
 
 			await fireEvent.click(rows[0], { metaKey: true });
-			await flush();
+			await drainReplies();
 
 			expect(counts.mock.calls.at(-1)?.[0].view).toBe(0);
 		});
 	});
-
-	describe("escape inside an overlay (TRUNK-195)", () => {
-		function makeFileDiff(path: string): FileDiff {
-			return {
-				path,
-				old_path: null,
-				status: "Modified",
-				is_binary: false,
-				old_size: null,
-				new_size: null,
-				old_id: null,
-				new_id: null,
-				hunks: [
-					{
-						header: "@@ -1,1 +1,1 @@",
-						old_start: 1,
-						old_lines: 1,
-						new_start: 1,
-						new_lines: 1,
-						lines: [
-							{
-								origin: "Add",
-								content: "FILE BEHIND THE FINDER",
-								old_lineno: null,
-								new_lineno: 1,
-								spans: [],
-							},
-						],
-					},
-				],
-			};
-		}
-
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
-		beforeEach(() => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				switch (cmd) {
-					case "list_tracked_files":
-						return Promise.resolve([{ path: "src/alpha.ts", changed: false }]);
-					case "open_current_file":
-						return Promise.resolve([makeFileDiff("src/alpha.ts")]);
-					case "get_active_review":
-						return Promise.resolve("r1");
-					default:
-						return base(cmd, args);
-				}
-			});
-		});
-
-		it("escape in the file finder keeps the file the finder was opened over", async () => {
-			const props = {
-				...baseProps(createMockRemoteState()),
-				reviewActive: true,
-			};
-			const { rerender } = render(RepoView, { props });
-			await flush();
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
-			await flush();
-			await fireEvent.click(await findFinderOption());
-			await flush();
-			expect(await screen.findByText("FILE BEHIND THE FINDER")).toBeTruthy();
-			fireReviewShowPanel();
-			await flush();
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
-			await flush();
-			expect(screen.queryByRole("dialog")).toBeTruthy();
-
-			await fireEvent.keyDown(
-				screen.getByLabelText("Find a tracked file to comment on"),
-				{ key: "Escape" },
-			);
-			await flush();
-			expect(screen.queryByRole("dialog")).toBeNull();
-
-			// Leaving review mode hands the centre pane back to the diff, which is
-			// where the file the finder was opened over becomes visible again.
-			await rerender({ ...props, reviewActive: false });
-
-			await vi.dynamicImportSettled();
-			await tick();
-
-			expect(screen.getByText("FILE BEHIND THE FINDER")).toBeVisible();
-		});
-
-		it("escape with no overlay up still closes the file", async () => {
-			render(RepoView, {
-				props: { ...baseProps(createMockRemoteState()), reviewActive: true },
-			});
-			await flush();
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
-			await flush();
-			await fireEvent.click(await findFinderOption());
-			await flush();
-			expect(await screen.findByText("FILE BEHIND THE FINDER")).toBeTruthy();
-
-			await fireEvent.keyDown(window, { key: "Escape" });
-			await flush();
-
-			expect(screen.queryByText("FILE BEHIND THE FINDER")).toBeNull();
-		});
-	});
-
-	// The content mode is one App-owned value, so another tab can change it while
-	// this one shows a current-file view; the view's own toolbar offers no toggle.
-	describe("a current-file view opened over a staging file", () => {
-		const MODE_BOUND_DIFF_COMMANDS = new Set([
-			"diff_unstaged",
-			"diff_staged",
-			"diff_commit_file",
-			"diff_compare_file",
-		]);
-
-		function oneLineFile(
-			path: string,
-			origin: "Add" | "Context",
-			content: string,
-		): FileDiff {
-			return {
-				path,
-				old_path: null,
-				status: "Modified",
-				is_binary: false,
-				old_size: null,
-				new_size: null,
-				old_id: null,
-				new_id: null,
-				hunks: [
-					{
-						header: "@@ -1,1 +1,1 @@",
-						old_start: 1,
-						old_lines: 1,
-						new_start: 1,
-						new_lines: 1,
-						lines: [
-							{
-								origin,
-								content,
-								old_lineno: origin === "Add" ? null : 1,
-								new_lineno: 1,
-								spans: [],
-							},
-						],
-					},
-				],
-			};
-		}
-
-		async function flush() {
-			await new Promise((r) => setTimeout(r, 0));
-		}
-
-		function modeBoundDiffRequests(): number {
-			return mockInvoke.mock.calls.filter(([cmd]) =>
-				MODE_BOUND_DIFF_COMMANDS.has(cmd),
-			).length;
-		}
-
-		beforeEach(() => {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			mockInvoke.mockImplementation((cmd, args) => {
-				switch (cmd) {
-					case "get_status":
-						return Promise.resolve({
-							unstaged: [
-								{ path: "src/edited.ts", status: "Modified", is_binary: false },
-								{ path: "src/other.ts", status: "Modified", is_binary: false },
-							],
-							staged: [],
-							conflicted: [],
-						});
-					case "diff_unstaged":
-						return Promise.resolve([
-							oneLineFile("src/edited.ts", "Add", "let count = 1;"),
-						]);
-					case "list_tracked_files":
-						return Promise.resolve([
-							{ path: "src/untouched.ts", changed: false },
-						]);
-					case "open_current_file":
-						return Promise.resolve([
-							oneLineFile("src/untouched.ts", "Context", "const answer = 42;"),
-						]);
-					case "get_active_review":
-						return Promise.resolve("r1");
-					default:
-						return base(cmd, args);
-				}
-			});
-		});
-
-		// Opens the staging file, then the tracked file over it. A rerender re-sends
-		// every prop, and re-sending reviewActive puts the review panel back over the
-		// view, so the view is left showing outside review mode.
-		async function showTrackedFileOverStagingFile(contentMode: ContentMode) {
-			const props = {
-				...baseProps(createMockRemoteState()),
-				reviewActive: true,
-				contentMode,
-				oncontentmodechange: vi.fn(),
-			};
-			const view = render(RepoView, { props });
-			await fireEvent.click(await screen.findByTitle("src/edited.ts"));
-			expect(await screen.findByText("let count = 1;")).toBeTruthy();
-			fireReviewShowPanel();
-			await flush();
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
-			await flush();
-			await fireEvent.click(await findFinderOption());
-			await flush();
-			const outsideReview = { ...props, reviewActive: false };
-			await view.rerender(outsideReview);
-			await vi.dynamicImportSettled();
-			await tick();
-
-			expect(screen.getByText("const answer = 42;")).toBeVisible();
-
-			return {
-				changeContentMode: async (mode: ContentMode) => {
-					await view.rerender({ ...outsideReview, contentMode: mode });
-					await flush();
-				},
-			};
-		}
-
-		it("keeps the full-file view without requesting a diff when the content mode changes", async () => {
-			const { changeContentMode } =
-				await showTrackedFileOverStagingFile("full");
-			const requestsBefore = modeBoundDiffRequests();
-
-			await changeContentMode("hunk");
-
-			expect(document.querySelector(".full-file")).not.toBeNull();
-			expect(modeBoundDiffRequests()).toBe(requestsBefore);
-		});
-
-		// Every later staging diff request stays pending, so the test sees what the
-		// pane shows while it waits.
-		function holdStagingDiffRequests(): () => boolean {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			let held = false;
-			mockInvoke.mockImplementation((cmd, args) => {
-				if (cmd !== "diff_unstaged") return base(cmd, args);
-				held = true;
-				return new Promise<FileDiff[]>(() => {});
-			});
-			return () => held;
-		}
-
-		it("withholds the old mode's staging hunks after leaving the view", async () => {
-			const { changeContentMode } =
-				await showTrackedFileOverStagingFile("hunk");
-			await changeContentMode("full");
-			const requestHeld = holdStagingDiffRequests();
-
-			await fireEvent.click(screen.getByTitle("src/edited.ts"));
-			await vi.waitFor(() => expect(requestHeld()).toBe(true));
-
-			expect(await screen.findByText("Loading diff…")).toBeTruthy();
-			expect(screen.queryByText("let count = 1;")).toBeNull();
-		});
-
-		it("withholds the earlier staging file's hunks while the next one loads", async () => {
-			await showTrackedFileOverStagingFile("hunk");
-			const requestHeld = holdStagingDiffRequests();
-
-			await fireEvent.click(screen.getByTitle("src/other.ts"));
-			await vi.waitFor(() => expect(requestHeld()).toBe(true));
-
-			expect(await screen.findByText("Loading diff…")).toBeTruthy();
-			expect(screen.queryByText("let count = 1;")).toBeNull();
-		});
-	});
 });
-
-async function findFinderOption(): Promise<HTMLElement> {
-	const finder = await screen.findByRole("listbox", { name: "Tracked files" });
-
-	return within(finder).findByRole("option");
-}
