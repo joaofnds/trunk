@@ -108,8 +108,6 @@ interface Props {
 	// The review session itself: lifecycle state, commits and comments. Owned by
 	// RepoView, which outlives this panel: leaving review mode destroys it.
 	reviewComments: ReviewCommentsManager;
-	// Resolvable-comment jump: the host (RepoView) binds this to the review-session
-	// rune's jumpTo, wiring commit/file selection + scroll-to-range.
 	onJump: (comment: Thread) => void;
 	// Commit-header jump: show the commit in the graph, which takes the window
 	// out of review mode.

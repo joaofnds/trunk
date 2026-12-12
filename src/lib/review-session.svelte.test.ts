@@ -1,94 +1,67 @@
-import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
-import { createReviewSession } from "./review-session.svelte.js";
+import { createReviewSession, reviewJumpFor } from "./review-session.svelte.js";
 
-// safeInvoke is a thin wrapper around @tauri-apps/api/core::invoke (src/lib/invoke.ts).
-// Mocking the underlying invoke (not safeInvoke itself) keeps the TrunkError-parsing
-// path live in the test, matching the project's pattern (src/lib/invoke.test.ts:5-9).
-vi.mock("@tauri-apps/api/core", () => ({
-	invoke: vi.fn(),
-}));
+describe("review document generation", () => {
+	let host: RepositoryReadHost;
 
-const mockInvoke = vi.mocked(invoke);
+	beforeEach(() => {
+		host = new RepositoryReadHost();
+		host.install();
+	});
 
-beforeEach(() => {
-	mockInvoke.mockReset();
-});
+	afterEach(() => host.dispose());
 
-describe("createReviewSession — generate", () => {
-	it("generate returns the markdown string", async () => {
-		mockInvoke.mockResolvedValueOnce("# generated markdown");
-		const m = createReviewSession();
-		const result = await m.generate("/some/path", "REVIEW01", ["t1", "t2"]);
-		expect(mockInvoke).toHaveBeenCalledWith("generate_review_doc", {
-			path: "/some/path",
-			reviewId: "REVIEW01",
-			threadIds: ["t1", "t2"],
+	it("returns the markdown generated for the selected threads", async () => {
+		host.seedResponse("generate_review_doc", "# generated markdown");
+		const review = createReviewSession();
+
+		const result = await review.generate("/repo", "REVIEW01", ["t1", "t2"]);
+
+		expect(host.requests).toContainEqual({
+			cmd: "generate_review_doc",
+			args: { path: "/repo", reviewId: "REVIEW01", threadIds: ["t1", "t2"] },
 		});
 		expect(result).toBe("# generated markdown");
 	});
 
-	it("generate propagates rejection", async () => {
-		mockInvoke.mockRejectedValueOnce(
-			'{"code":"no_threads","message":"Generate requires at least one thread in the review"}',
-		);
-		const m = createReviewSession();
-		await expect(m.generate("/repo", "REVIEW01", ["t1"])).rejects.toMatchObject(
-			{
-				code: "no_threads",
-			},
-		);
+	it("propagates the reason generation failed", async () => {
+		const reply = host.holdNextReply("generate_review_doc");
+		const review = createReviewSession();
+
+		const result = review.generate("/repo", "REVIEW01", []);
+		await reply.entered;
+		reply.reject({ code: "no_threads", message: "No threads selected" });
+
+		await expect(result).rejects.toMatchObject({ code: "no_threads" });
 	});
 });
 
-describe("createReviewSession — jumpTo", () => {
-	function recordingDeps() {
-		const calls: string[] = [];
-		return {
-			calls,
-			deps: {
-				selectCommit: (oid: string) => {
-					calls.push(`commit ${oid}`);
-				},
-				selectFile: (path: string) => {
-					calls.push(`file ${path}`);
-				},
-				openCurrentFile: (path: string) => {
-					calls.push(`current ${path}`);
-				},
-				scrollToRange: (start: number, end: number, side: string) => {
-					calls.push(`scroll ${start}-${end} ${side}`);
-				},
-			},
-		};
-	}
+describe(reviewJumpFor, () => {
+	it("targets the lines where the pinned block now starts", () => {
+		const thread = aPinnedThread({
+			id: "pinned",
+			filePath: "src/untouched.ts",
+			startLine: 4,
+			endLine: 5,
+			resolvedStartLine: 9,
+		});
 
-	it("opens a current-file thread's file at the lines it last resolved to", async () => {
-		const m = createReviewSession();
-		const { calls, deps } = recordingDeps();
+		const jump = reviewJumpFor(thread);
 
-		await m.jumpTo(
-			aPinnedThread({
-				id: "pinned",
-				filePath: "src/untouched.ts",
-				startLine: 4,
-				endLine: 5,
-				resolvedStartLine: 9,
-			}),
-			deps,
-		);
-
-		expect(calls).toEqual(["current src/untouched.ts", "scroll 9-10 New"]);
-		expect(m.state.rightPaneMode).toBe("diff");
+		expect(jump).toEqual({
+			commitOid: null,
+			path: "src/untouched.ts",
+			startLine: 9,
+			endLine: 10,
+			side: "New",
+		});
 	});
 
-	it("goes nowhere for a thread on a whole commit", async () => {
-		const m = createReviewSession();
-		const { calls, deps } = recordingDeps();
-
-		await m.jumpTo(aThread({ anchor: null, content_pin: null }), deps);
-
-		expect(calls).toEqual([]);
+	it("has no file target for a thread on a whole commit", () => {
+		expect(
+			reviewJumpFor(aThread({ anchor: null, content_pin: null })),
+		).toBeUndefined();
 	});
 });

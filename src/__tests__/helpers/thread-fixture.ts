@@ -30,6 +30,25 @@ export function aThread(overrides: Partial<Thread> = {}): Thread {
 	};
 }
 
+export function aLineThread(props: {
+	commitOid: string;
+	filePath: string;
+	line: number;
+}): Thread {
+	return aThread({
+		id: `${props.commitOid}:${props.filePath}:${props.line}`,
+		text: `check ${props.filePath}`,
+		anchor: {
+			commit_oid: props.commitOid,
+			file_path: props.filePath,
+			source: "Diff",
+			side: "New",
+			start_line: props.line,
+			end_line: props.line,
+		},
+	});
+}
+
 /**
  * A Thread pinned to a file's own content. `resolvedStartLine` is where the
  * backend last found the block and is the value the inline row renders at, so

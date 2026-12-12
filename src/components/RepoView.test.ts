@@ -1126,60 +1126,8 @@ describe("RepoView", () => {
 			expect(leaves).toHaveBeenCalledOnce();
 		});
 
-		// One review with one thread on line 1 of a commit's file, so pressing
-		// "Line 1" jumps to code.
-		function reviewWithOneLineThread() {
-			const base = mockInvoke.getMockImplementation();
-			if (!base) throw new Error("base invoke implementation missing");
-			const commit = makeCommit({ oid: "oid-1", summary: "the commit" });
-			mockInvoke.mockImplementation((cmd, args) => {
-				switch (cmd) {
-					case "get_commit_graph":
-						return Promise.resolve({
-							commits: [commit],
-							max_columns: 1,
-							checked: true,
-							revision: 1,
-						});
-					case "list_reviews":
-						return Promise.resolve([
-							aReview({
-								id: "r1",
-								title: "r1",
-								thread_count: 1,
-								unresolved_count: 1,
-							}),
-						]);
-					case "get_active_review":
-						return Promise.resolve("r1");
-					case "list_session_commits":
-						return Promise.resolve([aSessionCommit({ oid: commit.oid })]);
-					case "list_threads":
-						return Promise.resolve([
-							aThread({
-								id: "t1",
-								review_id: "r1",
-								anchor: {
-									commit_oid: commit.oid,
-									file_path: "src/a.ts",
-									source: "Diff",
-									side: "New",
-									start_line: 1,
-									end_line: 1,
-								},
-							}),
-						]);
-					case "resolve_threads":
-					case "list_commit_files":
-						return Promise.resolve([]);
-					default:
-						return base(cmd, args);
-				}
-			});
-		}
-
 		it("keeps a collapsed detail pane collapsed through a jump to code", async () => {
-			reviewWithOneLineThread();
+			twoReviewsOnOneLine({ secondArchived: false });
 			const changes = renderWithPanes({
 				rightPaneCollapsed: true,
 				reviewActive: true,
@@ -1188,13 +1136,13 @@ describe("RepoView", () => {
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Line 1" }),
 			);
-			await flush();
+			await screen.findByRole("button", { name: "Close diff" });
 
 			expect(changes).not.toContain("right collapsed false");
 		});
 
 		it("puts focus back on the thread a jump to code left from", async () => {
-			reviewWithOneLineThread();
+			twoReviewsOnOneLine({ secondArchived: false });
 			renderWithPanes({ reviewActive: true });
 			await fireEvent.click(
 				await screen.findByRole("button", { name: "Line 1" }),
@@ -1214,7 +1162,7 @@ describe("RepoView", () => {
 		});
 
 		it("takes the keys from the commit list when review mode starts", async () => {
-			reviewWithOneLineThread();
+			twoReviewsOnOneLine({ secondArchived: false });
 			const view = render(RepoView, {
 				props: { ...baseProps(createMockRemoteState()), reviewActive: false },
 			});
@@ -4765,6 +4713,29 @@ describe("RepoView", () => {
 			await fireEvent.click(await screen.findByTitle(path));
 			await screen.findByText("REBASE DIFF");
 		}
+
+		it("keeps the rebase diff visible when commit details close", async () => {
+			await openARebaseFileDiff("src/rebase.ts");
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close commit detail" }),
+			);
+
+			expect(screen.getByText("Select a commit to view details")).toBeVisible();
+			expect(screen.getByText("REBASE DIFF")).toBeVisible();
+		});
+
+		it("reopens dismissed details by pressing the same rebase commit", async () => {
+			await openARebaseFileDiff("src/rebase.ts");
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close commit detail" }),
+			);
+			await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
+
+			await fireEvent.click(rebaseRow(1));
+
+			expect(await screen.findByTitle("src/rebase.ts")).toBeVisible();
+		});
 
 		it("keeps a rebase file's diff open when its row is clicked again", async () => {
 			const path = "src/rebase.ts";

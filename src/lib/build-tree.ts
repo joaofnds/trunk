@@ -127,6 +127,8 @@ function finishTree(
 	if (!ranked) sortNodes(nodes);
 }
 
+const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });
+
 /**
  * Sort nodes: directories before files (D-06),
  * alphabetically case-insensitive within each group (D-07).
@@ -134,7 +136,7 @@ function finishTree(
 function sortNodes(nodes: TreeNode[]): void {
 	nodes.sort((a, b) => {
 		if (a.type !== b.type) return a.type === "directory" ? -1 : 1;
-		return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+		return fileNameOrder.compare(a.name, b.name);
 	});
 }
 

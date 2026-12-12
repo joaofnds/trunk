@@ -46,6 +46,7 @@ export class RepositoryReadHost implements HostChannel {
 			new FakeWebview(),
 			new FakePath("/test"),
 			this.contextMenu,
+			this.contextMenu.resourceHandles,
 			this.dialog,
 			new FakeClipboard(),
 			this.opener,

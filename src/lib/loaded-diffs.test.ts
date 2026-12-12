@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { listedFile } from "../__tests__/helpers/listed-file.js";
 import {
 	type LoadedDiff,
 	loadedDiffFor,
@@ -7,26 +8,11 @@ import {
 	shownDiff,
 	withLoadedDiff,
 } from "./loaded-diffs.js";
-import type { FileDiff } from "./types.js";
-
-function listed(path: string): FileDiff {
-	return {
-		path,
-		old_path: null,
-		status: "Modified",
-		is_binary: false,
-		old_size: null,
-		new_size: null,
-		old_id: null,
-		new_id: null,
-		hunks: [],
-	};
-}
 
 function loadedFor(path: string, showFullFile = false): LoadedDiff {
 	return {
 		diff: {
-			...listed(path),
+			...listedFile(path),
 			hunks: [
 				{
 					header: "@@ -1 +1 @@",
@@ -121,6 +107,23 @@ describe("loadedModeFor", () => {
 });
 
 describe("shownDiff", () => {
+	it("keeps an empty response in the requested mode over the listed file", () => {
+		const slot = { source: "c1", path: "a.ts" };
+		const options = {
+			contextLines: 3,
+			ignoreWhitespace: true,
+			showFullFile: true,
+		};
+
+		const loaded = withLoadedDiff(noLoadedDiffs<string>(), slot, {
+			diff: undefined,
+			options,
+		});
+
+		expect(loadedModeFor(loaded, slot)).toBe("full");
+		expect(shownDiff([listedFile("a.ts")], loaded, slot)).toEqual([]);
+	});
+
 	it("shows the loaded diff over the list's entry for that path", () => {
 		const diff = loadedFor("a.ts");
 		const loaded = withLoadedDiff(
@@ -130,15 +133,15 @@ describe("shownDiff", () => {
 		);
 
 		expect(
-			shownDiff([listed("a.ts")], loaded, { source: "c1", path: "a.ts" }),
+			shownDiff([listedFile("a.ts")], loaded, { source: "c1", path: "a.ts" }),
 		).toEqual([diff.diff]);
 	});
 
 	it("shows the list's entry while nothing is loaded for the path", () => {
-		const entry = listed("a.ts");
+		const entry = listedFile("a.ts");
 
 		expect(
-			shownDiff([entry, listed("b.ts")], noLoadedDiffs(), {
+			shownDiff([entry, listedFile("b.ts")], noLoadedDiffs(), {
 				source: "c1",
 				path: "a.ts",
 			}),
@@ -146,7 +149,7 @@ describe("shownDiff", () => {
 	});
 
 	it("shows the list's entry rather than a diff loaded for another source", () => {
-		const entry = listed("a.ts");
+		const entry = listedFile("a.ts");
 		const loaded = withLoadedDiff(
 			noLoadedDiffs<string>(),
 			{ source: "c1", path: "a.ts" },

@@ -1,9 +1,9 @@
 import { fileKey } from "./file-status.js";
 import type { ContentMode, DiffRequestOptions, FileDiff } from "./types.js";
 
-/** One file's diff as a single load answered it. */
+/** A completed request, even when the file has no changes at this source. */
 export interface LoadedDiff {
-	readonly diff: FileDiff;
+	readonly diff: FileDiff | undefined;
 	readonly options: Readonly<DiffRequestOptions>;
 }
 
@@ -70,7 +70,7 @@ export function shownDiff<Source>(
 	slot: DiffSlot<Source>,
 ): FileDiff[] {
 	const shown = loadedDiffFor(loaded, slot);
-	if (shown) return [shown.diff];
+	if (shown) return shown.diff ? [shown.diff] : [];
 
 	return list.filter((file) => fileKey(file) === slot.path);
 }

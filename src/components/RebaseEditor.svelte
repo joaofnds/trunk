@@ -215,6 +215,11 @@ $effect(() => {
 	if (items[focusedIndex]) onfocuschange?.(items[focusedIndex].oid);
 });
 
+function selectRow(index: number) {
+	if (focusedIndex === index) onfocuschange?.(items[index].oid);
+	else focusedIndex = index;
+}
+
 // Load persisted column state on mount
 $effect(() => {
 	columnWidths.load(getRebaseColumnWidths, reportColumnsUnread);
@@ -788,7 +793,7 @@ registerUpdateBlocker(
 						class:rebase-row-drop={item.action === "drop"}
 						class:rebase-row-squash={item.action === "squash"}
 						data-rebase-row={idx}
-						onclick={() => (focusedIndex = idx)}
+						onclick={() => selectRow(idx)}
 						onkeydown={(e) => {
 							if (e.target !== e.currentTarget) return;
 							if (e.key === "Enter") {
@@ -796,7 +801,7 @@ registerUpdateBlocker(
 								if (item.action !== "drop") openMessageEditor(idx);
 							} else if (e.key === " ") {
 								e.preventDefault();
-								focusedIndex = idx;
+								selectRow(idx);
 							}
 						}}
 						ondblclick={() => {

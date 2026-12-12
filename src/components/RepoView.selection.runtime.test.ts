@@ -23,9 +23,14 @@ import {
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
 import { makeCommit, makeMergeSides } from "../__tests__/helpers/factories.js";
+import { jumpToReviewLine } from "../__tests__/helpers/jump-to-review-line.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
+import {
+	aLineThread,
+	aPinnedThread,
+} from "../__tests__/helpers/thread-fixture.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
@@ -53,6 +58,270 @@ afterEach(() => {
 	cleanup();
 	host.dispose();
 	restoreDomPolyfills();
+});
+
+describe("RepoView review jumps", () => {
+	beforeEach(() => {
+		const review = aReview({ thread_count: 3, unresolved_count: 3 });
+		host.seedResponse("list_reviews", [review]);
+		host.seedResponse("get_active_review", review.id);
+		host.seedResponse("list_session_commits", [
+			aSessionCommit({ oid: "first" }),
+			aSessionCommit({ oid: "second" }),
+		]);
+		host.seedResponse("list_threads", [
+			aLineThread({ commitOid: "first", filePath: "first.txt", line: 2 }),
+			aLineThread({ commitOid: "second", filePath: "second.txt", line: 1 }),
+			aPinnedThread({
+				id: "pin",
+				filePath: "current.txt",
+				startLine: 3,
+				endLine: 3,
+				resolvedStartLine: 3,
+			}),
+		]);
+		host.seedResponse("open_current_file", [fileDiff("current")]);
+		host.seedResponse("resolve_threads", []);
+	});
+
+	it("opens the thread's file once its machine reconnects", async () => {
+		const view = await openRepository({ repoPath: "tailnet://delta/repo" });
+		await view.rerender({ reviewActive: true });
+		seedCommit("second");
+		const detail = host.holdNextReply("get_commit_detail");
+		await jumpToReviewLine(1);
+		await detail.entered;
+		const machine = { machine: "delta", reason: null, needs_a_change: false };
+		view.connections.heard({ ...machine, connected: false });
+		detail.reject({ code: "connection_ended", message: "connection ended" });
+		await drainReplies();
+
+		view.connections.heard({ ...machine, connected: true });
+
+		expect(await screen.findByText("second file content")).toBeVisible();
+	});
+
+	it.each([
+		["returning to the panel", () => host.emit("review-show-panel", null)],
+		[
+			"leaving review",
+			(view: Awaited<ReturnType<typeof openRepository>>) =>
+				view.rerender({ reviewActive: false }),
+		],
+	] as const)(
+		"keeps the previous file if a thread's commit answers after %s",
+		async (_action, dismiss) => {
+			const view = await openRepository();
+			await openFileOf("third");
+			await view.rerender({ reviewActive: true });
+			seedCommit("second");
+			const detail = host.holdNextReply("get_commit_detail");
+			await jumpToReviewLine(1);
+			await detail.entered;
+
+			await dismiss(view);
+			detail.release(detailFor("second"));
+			await drainReplies();
+			await view.rerender({ reviewActive: false });
+
+			expect(screen.getByText("third file content")).toBeVisible();
+			expect(commitRow("third")).toHaveAttribute("aria-selected", "true");
+		},
+	);
+
+	it("keeps a newly shown review on screen when the old thread's commit answers", async () => {
+		host.seedResponse("list_reviews", [
+			aReview({ thread_count: 3, unresolved_count: 3 }),
+			aReview({ id: "another", title: "Another review" }),
+		]);
+		const view = await openRepository();
+		await view.rerender({ reviewActive: true });
+		seedCommit("second");
+		const detail = host.holdNextReply("get_commit_detail");
+		await jumpToReviewLine(1);
+		await detail.entered;
+
+		await fireEvent.click(screen.getByLabelText("Show review another"));
+		detail.release(detailFor("second"));
+		await vi.dynamicImportSettled();
+		await drainReplies();
+
+		expect(host.count("diff_commit_file")).toBe(0);
+		expect(
+			screen.getByRole("region", { name: "Review threads" }),
+		).toBeVisible();
+		expect(screen.queryByText("second file content")).toBeNull();
+	});
+
+	it("reuses a pending commit read for a thread without loading the pager's file", async () => {
+		const view = await openRepository();
+		await openFileOf("third");
+		seedCommit("second");
+		host.seedResponse("list_commit_files", [
+			fileDiff("third"),
+			fileDiff("second"),
+		]);
+		const detail = host.holdNextReply("get_commit_detail");
+		await clickCommit("second");
+		await detail.entered;
+		await view.rerender({ reviewActive: true });
+
+		await jumpToReviewLine(1);
+		detail.release(detailFor("second"));
+
+		expect(await screen.findByText("second file content")).toBeVisible();
+		const requests = host.requests.filter(({ args }) => args.oid === "second");
+		expect(
+			requests.filter(({ cmd }) => cmd === "get_commit_detail"),
+		).toHaveLength(1);
+		expect(
+			requests
+				.filter(({ cmd }) => cmd === "diff_commit_file")
+				.map(({ args }) => args.filePath),
+		).toEqual(["second.txt"]);
+	});
+
+	it("replaces an empty commit with a thread's pinned file", async () => {
+		const view = await openRepository();
+		await openFileOf("first");
+		seedCommit("second");
+		host.seedResponse("list_commit_files", []);
+		await clickCommit("second");
+		await screen.findByText("This commit has no changes");
+		await view.rerender({ reviewActive: true });
+
+		await jumpToReviewLine(3);
+
+		expect(await screen.findByText("current file content")).toBeVisible();
+	});
+
+	it("closes a pin opened over a commit diff with one Escape", async () => {
+		const view = await openRepository();
+		await openFileOf("third");
+		await view.rerender({ reviewActive: true });
+		await jumpToReviewLine(3);
+		await screen.findByText("current file content");
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(
+			screen.getByRole("region", { name: "Review threads" }),
+		).toBeVisible();
+	});
+
+	it("replaces a pinned file so one Escape closes the commit diff", async () => {
+		const view = await openRepository();
+		await view.rerender({ reviewActive: true });
+		await jumpToReviewLine(3);
+		await screen.findByText("current file content");
+		await host.emit("review-show-panel", null);
+		seedCommit("second");
+		await jumpToReviewLine(1);
+		await screen.findByText("second file content");
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(
+			screen.getByRole("region", { name: "Review threads" }),
+		).toBeVisible();
+	});
+
+	it("keeps the graph selection when a commit header supersedes a pending thread", async () => {
+		const view = await openRepository();
+		await view.rerender({
+			reviewActive: true,
+			onleavereview: () => void view.rerender({ reviewActive: false }),
+		});
+		seedCommit("second");
+		const detail = host.holdNextReply("get_commit_detail");
+		await jumpToReviewLine(1);
+		await detail.entered;
+		seedCommit("first");
+
+		await fireEvent.click(screen.getByLabelText("Jump to commit first"));
+		detail.release(detailFor("second"));
+
+		expect(await screen.findByTestId("commit-detail")).toHaveTextContent(
+			"first change",
+		);
+	});
+
+	it("keeps the newer thread's file when the earlier commit answers last", async () => {
+		const view = await openRepository();
+		await view.rerender({ reviewActive: true });
+		seedCommit("first");
+		const earlier = host.holdNextReply("get_commit_detail");
+		await jumpToReviewLine(2);
+		await earlier.entered;
+		seedCommit("second");
+		await jumpToReviewLine(1);
+		await screen.findByText("second file content");
+
+		earlier.release(detailFor("first"));
+		await drainReplies();
+
+		expect(screen.getByTestId("diff-path")).toHaveAttribute(
+			"data-path",
+			"second.txt",
+		);
+		expect(screen.getByText("second file content")).toBeVisible();
+	});
+
+	it("keeps navigating from the open diff if the thread's commit cannot load", async () => {
+		const view = await openRepository();
+		await openFileOf("third");
+		await view.rerender({ reviewActive: true });
+		seedCommit("second");
+		const detail = host.holdNextReply("get_commit_detail");
+		await jumpToReviewLine(1);
+		await detail.entered;
+
+		detail.reject({ code: "git_error", message: "commit unavailable" });
+		await drainReplies();
+
+		expect(screen.getByText("third file content")).toBeVisible();
+		await view.rerender({ reviewActive: false });
+		await selectCommit("first");
+		expect(await screen.findByText("first file content")).toBeVisible();
+	});
+
+	it("reads only the thread's file when jumping from a different diff", async () => {
+		const view = await openRepository();
+		await openFileOf("third");
+		await view.rerender({ reviewActive: true });
+		seedCommit("second");
+		host.seedResponse("list_commit_files", [
+			fileDiff("third"),
+			fileDiff("second"),
+		]);
+
+		await jumpToReviewLine(1);
+		await screen.findByText("second file content");
+
+		const reads = host.requests.filter(
+			({ cmd, args }) => cmd === "diff_commit_file" && args.oid === "second",
+		);
+		expect(reads.map(({ args }) => args.filePath)).toEqual(["second.txt"]);
+	});
+
+	it("shows the thread when the rewritten commit no longer changes its file", async () => {
+		const view = await openRepository();
+		await view.rerender({ reviewActive: true });
+		seedCommit("second");
+		host.seedResponse("list_commit_files", [fileDiff("other")]);
+		const diff = host.holdNextReply("diff_commit_file");
+		await jumpToReviewLine(1);
+		await diff.entered;
+		await screen.findByText("Loading diff…");
+
+		diff.release([]);
+		await drainReplies();
+
+		expect(
+			screen.getByRole("region", { name: "No changes to show" }),
+		).toBeVisible();
+		expect(screen.getByRole("article")).toHaveTextContent("check second.txt");
+	});
 });
 
 describe("RepoView staging selection", () => {
@@ -694,6 +963,33 @@ describe("RepoView current file", () => {
 });
 
 describe("RepoView commit selection", () => {
+	it("keeps the open diff through a failed file history selection", async () => {
+		await openRepository();
+		await openFileOf("third");
+		host.seedResponse("path_history", {
+			commits: [{ oid: "second", summary: "prior revision" }],
+			next: null,
+			revision: 1,
+		});
+		const files = within(screen.getByTestId("commit-detail"));
+		await fireEvent.contextMenu(files.getByText("third.txt"));
+		const label = "Show commits touching this path";
+		await waitFor(() =>
+			expect(host.contextMenu.items()).toContainEqual({ label, enabled: true }),
+		);
+		host.contextMenu.choose(label);
+		seedCommit("second");
+		const detail = host.holdNextReply("get_commit_detail");
+		await fireEvent.click(await screen.findByText("prior revision"));
+		await detail.entered;
+
+		detail.reject({ code: "git_error", message: "commit unavailable" });
+		await drainReplies();
+		await selectCommit("first");
+
+		expect(await screen.findByText("first file content")).toBeVisible();
+	});
+
 	it("keeps a newer comparison after an older ref lookup resolves", async () => {
 		seedBranch();
 		await openRepository();

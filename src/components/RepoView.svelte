@@ -84,7 +84,11 @@ import {
 	combineReviewTone,
 	countBadgeThreads,
 } from "../lib/review-filter.js";
-import { createReviewSession } from "../lib/review-session.svelte.js";
+import {
+	createReviewSession,
+	type ReviewJump,
+	reviewJumpFor,
+} from "../lib/review-session.svelte.js";
 import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
@@ -263,9 +267,6 @@ const displayedDiffNotification = createCoalescedTask(scheduler, async () => {
 	diffRefreshToken += 1;
 });
 
-// Center-pane Review-mode state (UI-SPEC:133, LOCKED to the center pane). The
-// rune owns rightPaneMode (panel|diff); jumpTo composes the existing
-// selection/scroll machinery via injected deps.
 const reviewSession = createReviewSession();
 
 // The single reactive comments source for this tab (plan §3). Lifted here so
@@ -364,61 +365,75 @@ let diffPanelRef = $state<{
 	) => void;
 } | null>(null);
 
-let pendingReviewJump = $state<{
+let pendingReviewJump = $state.raw<{
 	thread: Thread;
-	path: string | null;
-	startLine: number;
-	endLine: number;
-	side: Side;
+	target: ReviewJump;
+	isCurrent: () => boolean;
 } | null>(null);
 
 $effect(() => {
 	const jump = pendingReviewJump;
 	const panel = diffPanelRef;
-	const targetPath = selectedCompareFile ?? selectedDiffPath;
 	if (!jump) return;
 
-	if (!showDiff || jump.path !== targetPath) {
+	const { path, startLine, endLine, side } = jump.target;
+	if (!showDiff || !jump.isCurrent() || path !== selectedDiffPath) {
 		pendingReviewJump = null;
 		return;
 	}
+
 	if (!panel) return;
 
 	pendingReviewJump = null;
 	requestAnimationFrame(() => {
-		if (panel !== diffPanelRef) return;
+		if (panel !== diffPanelRef || !jump.isCurrent()) return;
 
-		panel.jumpToThread(jump.thread, jump.startLine, jump.endLine, jump.side);
+		panel.jumpToThread(jump.thread, startLine, endLine, side);
 	});
 });
 
-// Bind the panel's jump affordance to the rune, wiring the existing RepoView
-// machinery as the rune's navigation seams. The rune uses the IDEMPOTENT
-// variants, which skip handleCommitSelect's compare handling. The jump gesture
-// must never clear the very target it's about to scroll to, otherwise the
-// panel→diff swap lands on a blank diff with no selection.
-function handleReviewJump(comment: Thread) {
-	reviewSession.jumpTo(comment, {
-		selectCommit: selectCommitIdempotent,
-		selectFile: selectCommitFileIdempotent,
-		openCurrentFile,
-		scrollToRange: (startLine, endLine, side) => {
-			pendingReviewJump = {
-				thread: comment,
-				path: selectedCompareFile ?? selectedDiffPath,
-				startLine,
-				endLine,
-				side,
-			};
-		},
-	});
+function handleReviewJump(thread: Thread) {
+	const target = reviewJumpFor(thread);
+	if (!target) return;
+
+	if (target.commitOid === null) {
+		void openReviewFile(thread, target);
+	} else {
+		void selectCommitIdempotent(target.commitOid, {
+			kind: "review",
+			thread,
+			target,
+		});
+	}
+}
+
+async function openReviewFile(thread: Thread, target: ReviewJump) {
+	const read =
+		target.commitOid === null
+			? openCurrentFile(target.path)
+			: selectCommitFileIdempotent(target.path);
+	const stillSelected = snapshotNavigationIntent();
+	const isCurrent = () => stillSelected() && reviewJumpActive(thread);
+
+	await read;
+	if (!isCurrent()) return;
+
+	pendingReviewJump = { thread, target, isCurrent };
+}
+
+function reviewJumpActive(thread: Thread) {
+	return (
+		reviewActive &&
+		reviewMode &&
+		reviewSession.state.rightPaneMode === "diff" &&
+		reviewComments.shownReviewId === thread.review_id
+	);
 }
 
 // The graph is not on screen in review mode, so a commit-header click leaves
 // review mode before selecting the commit.
 async function handleReviewJumpToCommit(oid: string) {
-	navigationIntent += 1;
-	commitSelectGeneration += 1;
+	cancelPendingCommitSelection();
 	const isCurrent = snapshotNavigationIntent();
 	requestedCommitOid = oid;
 	onleavereview();
@@ -667,8 +682,8 @@ async function openCurrentFile(filePath: string) {
 	prepareCurrentFileRead(filePath, "opened");
 	selectedCurrentFile = filePath;
 	setStagingSelection(null);
-	selectedCommitFile = null;
-	selectedCompareFile = null;
+	clearCommitFileDiff();
+	closeCompareFile();
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 	await currentFileRefresh.run();
 }
@@ -695,21 +710,27 @@ function openPathHistory(path: string) {
 
 async function openHistoryCommit(oid: string, path: string) {
 	historyPath = null;
+	await selectCommitIdempotent(oid, { kind: "history", path });
+}
+
+async function openRequestedCommitFile(request: CommitFileRequest) {
+	if (request.kind === "review") {
+		await openReviewFile(request.thread, request.target);
+		return;
+	}
+
 	// Resolve the requested file against this commit, including the old side
 	// of a rename. Ordinary commit navigation remembers the previously open file.
-	diffInViewPath = null;
-	const read = selectCommitIdempotent(oid);
-	const isCurrent = snapshotNavigationIntent();
-	await read;
-	if (!isCurrent() || selectedCommitOid !== oid) return;
-	const file = atEitherPath(commitFileDiffs, path);
-	if (file) {
-		commitEmpty = false;
-		await Promise.all([
-			selectCommitFileIdempotent(fileKey(file)),
-			commitGraphRef?.scrollToOid(oid, isCurrent),
-		]);
+	const file = atEitherPath(commitFileDiffs, request.path);
+	if (!file || selectedCommitOid === null) {
+		clearCommitFileDiff();
+		return;
 	}
+
+	await Promise.all([
+		selectCommitFileIdempotent(fileKey(file)),
+		commitGraphRef?.scrollToOid(selectedCommitOid, snapshotNavigationIntent()),
+	]);
 }
 
 let selectedCommitOid = $state<string | null>(null);
@@ -737,17 +758,32 @@ let commitDiffMode = $derived(
 			})
 		: null,
 );
-// Bumped on every selectCommitIdempotent call so an out-of-order commit-switch
-// response can't clobber a newer one, and a failed switch's catch arm can tell
-// it's still the latest before clearing state.
+
+type CommitFileRequest =
+	| { readonly kind: "history"; readonly path: string }
+	| {
+			readonly kind: "review";
+			readonly thread: Thread;
+			readonly target: ReviewJump;
+	  };
+
+// Presses on the same commit share its metadata read. The last press chooses
+// the file to open, including when the read resumes after a disconnect.
 let commitSelectGeneration = 0;
-// The commit whose detail is being read, the generation that read belongs to,
-// and the read itself, which a repeated request for that commit waits on.
-let commitRead: {
-	oid: string;
-	generation: number;
-	landed: Promise<void>;
-} | null = null;
+let commitRead = $state.raw<{
+	readonly oid: string;
+	readonly file?: CommitFileRequest;
+	readonly landed: Promise<void>;
+} | null>(null);
+
+$effect(() => {
+	const file = commitRead?.file;
+	if (file?.kind === "review" && !reviewJumpActive(file.thread)) {
+		untrack(cancelPendingCommitSelection);
+		reviewSession.showPanel();
+	}
+});
+
 // The machine the pressed commit's read waits for, once that read failed
 // because the machine could not be reached or its connection ended first. The
 // press stands, and the read is made again as soon as the machine is connected.
@@ -868,6 +904,10 @@ let rebasePreview = $state.raw<{
 const showRebaseEditor = $derived(rebasePreview !== null);
 let rebaseOpenSeq = 0;
 let rebaseFocusedCommitDetail = $state<CommitDetailType | null>(null);
+let rebaseDetailDismissed = $state(false);
+const visibleRebaseDetail = $derived(
+	rebaseDetailDismissed ? null : rebaseFocusedCommitDetail,
+);
 let rebaseFocusedCommitStat = $state<DiffStat | null>(null);
 // Replace this array wholesale: $state.raw ignores an in-place mutation, so a
 // push here updates nothing on screen.
@@ -1082,8 +1122,7 @@ let shownCurrentFile = $derived(
 //
 // Its branch order is currentDiffFiles' order, and the two must stay that way
 // or the panel renders one selection's content under another's kind. A
-// current-file view sits last because every other selection supersedes it: the
-// finder does not clear them, exactly as they do not clear each other.
+// current-file view sits last because every other selection supersedes it.
 let diffKind = $derived<PanelDiffKind>(
 	selectedCompareFile || selectedCommitFile
 		? "commit"
@@ -1260,10 +1299,9 @@ let currentViewComments = $derived.by<Thread[]>(() => {
 	if (compare) return [];
 	if (showRebaseEditor) {
 		if (rebaseDiffFile) return rebaseViewComments;
-		if (rebaseFocusedCommitDetail) {
+		if (visibleRebaseDetail) {
 			return reviewComments.threads.filter(
-				(t) =>
-					t.anchor === null && t.commit_oid === rebaseFocusedCommitDetail?.oid,
+				(t) => t.anchor === null && t.commit_oid === visibleRebaseDetail?.oid,
 			);
 		}
 		return [];
@@ -1427,6 +1465,7 @@ function snapshotNavigationIntent(): () => boolean {
 }
 
 function cancelPendingCommitSelection() {
+	commitRead = null;
 	commitReadAwaits = null;
 	navigationIntent += 1;
 	commitSelectGeneration += 1;
@@ -1434,21 +1473,14 @@ function cancelPendingCommitSelection() {
 }
 
 function clearCommit() {
-	commitReadAwaits = null;
-	navigationIntent += 1;
-	commitSelectGeneration += 1;
-	commitDiffLoadSeq += 1;
+	cancelPendingCommitSelection();
+	clearCommitFileDiff();
 	requestedCommitOid = null;
 	selectedCommitOid = null;
 	commitDetail = null;
 	commitDetailStat = null;
 	commitFileDiffs = [];
 	commitLoadedDiffs = noLoadedDiffs();
-	selectedCommitFile = null;
-	diffInViewPath = null;
-	commitEmpty = false;
-	commitDiffLoading = false;
-	commitDiffError = null;
 }
 
 function buildDiffOptions(): DiffRequestOptions {
@@ -1741,11 +1773,7 @@ async function handleFileSelect(
 	await loadSelectedFileDiff(path, kind, undefined, "opened");
 }
 
-// Idempotent selection — never clears, never toggles. Loads commit detail
-// for `oid` (or no-ops if already selected with detail loaded). This is the
-// seam the review-panel jump binds to: the jump gesture must never
-// clear the very target it's about to scroll to.
-async function selectCommitIdempotent(oid: string) {
+async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
 	navigationIntent += 1;
 	// A jump or navigation lands on a single commit's diff, so any open compare
 	// dissolves — otherwise the compare pane keeps rendering over the target.
@@ -1763,23 +1791,39 @@ async function selectCommitIdempotent(oid: string) {
 	// the jump gesture does, so this is consistent (and harmless when review is off).
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 
-	// A new generation would discard the read already under way and start it over.
-	if (
-		commitRead?.oid === oid &&
-		commitRead.generation === commitSelectGeneration
-	) {
+	if (selectedCommitOid === oid && commitDetail?.oid === oid) {
+		commitRead = null;
+		commitSelectGeneration += 1;
+		commitReadAwaits = null;
+		requestedCommitOid = oid;
+		if (file) await openRequestedCommitFile(file);
+		return;
+	}
+
+	if (commitRead?.oid === oid) {
+		commitRead = { ...commitRead, file };
 		await commitRead.landed;
 		return;
 	}
 
-	const gen = ++commitSelectGeneration;
 	requestedCommitOid = oid;
-	if (selectedCommitOid === oid && commitDetail?.oid === oid) return;
 	if (!repoPath) return;
 
+	await startCommitRead(oid, file, "initial");
+}
+
+function startCommitRead(
+	oid: string,
+	file: CommitFileRequest | undefined,
+	attempt: "initial" | "retry",
+) {
+	if (attempt === "initial") commitReadEndedOnce = false;
+
+	const gen = ++commitSelectGeneration;
 	const landed = readCommit({ path: repoPath, oid, gen });
-	commitRead = { oid, generation: gen, landed };
-	await landed;
+	commitRead = { oid, landed, file };
+
+	return landed;
 }
 
 // Why the browser could not read the code is nothing a user can act on, so
@@ -1797,15 +1841,22 @@ async function readCommit({
 	path,
 	oid,
 	gen,
-	again = false,
 }: {
 	path: string;
 	oid: string;
 	gen: number;
-	again?: boolean;
 }) {
 	commitReadAwaits = null;
-	if (!again) commitReadEndedOnce = false;
+	const isCurrent = () => {
+		const file = commitRead?.file;
+
+		return (
+			repoViewActive &&
+			path === repoPath &&
+			gen === commitSelectGeneration &&
+			(file?.kind !== "review" || reviewJumpActive(file.thread))
+		);
+	};
 	// Statistics supplement usable details and files; failure only omits totals.
 	const statistics = safeInvoke<DiffStat>("commit_stat", {
 		path,
@@ -1823,18 +1874,12 @@ async function readCommit({
 			}),
 			commitDetailView(),
 		]);
-		const isCurrent = () =>
-			repoViewActive && path === repoPath && gen === commitSelectGeneration;
 		if (!isCurrent()) return;
 
 		const target =
-			diffInViewPath === null
+			commitRead?.file !== undefined || diffInViewPath === null
 				? null
-				: resolveDiffTarget(
-						diffInViewPath,
-						files.map(fileKey),
-						treeViewEnabled,
-					);
+				: resolveDiffTarget(diffInViewPath, files, treeViewEnabled);
 		const opened =
 			target?.kind === "file"
 				? await readCommitFileAhead(path, oid, target.path)
@@ -1869,10 +1914,11 @@ async function readCommit({
 			commitDetailStat = stat;
 		});
 
-		// Diff-in-view navigation: reconcile the remembered path against the new
-		// commit's file list. Lives inline here, never in an $effect — an effect
-		// reading and writing selection state loops (svelte_effect_callback_loop).
-		if (target !== null && diffInViewPath !== null) {
+		const file = commitRead?.file;
+		commitRead = null;
+		if (file) {
+			await openRequestedCommitFile(file);
+		} else if (target !== null && diffInViewPath !== null) {
 			if (target.kind === "file") {
 				await selectCommitFileIdempotent(target.path);
 			} else {
@@ -1880,8 +1926,7 @@ async function readCommit({
 			}
 		}
 	} catch (error) {
-		if (!repoViewActive || path !== repoPath || gen !== commitSelectGeneration)
-			return;
+		if (!isCurrent()) return;
 
 		const ended = isTrunkError(error) && error.code === "connection_ended";
 		if (failedForNoConnection(error) && !(ended && commitReadEndedOnce)) {
@@ -1897,12 +1942,9 @@ async function readCommit({
 
 function readPressedCommitAgain() {
 	commitReadAwaits = null;
-	const oid = requestedCommitOid;
-	if (oid === null || !repoPath) return;
+	if (!commitRead || !repoPath) return;
 
-	const gen = ++commitSelectGeneration;
-	const landed = readCommit({ path: repoPath, oid, gen, again: true });
-	commitRead = { oid, generation: gen, landed };
+	void startCommitRead(commitRead.oid, commitRead.file, "retry");
 }
 
 /** Reads the diff a pager step will open before the step publishes the new
@@ -1918,7 +1960,7 @@ async function readCommitFileAhead(
 	try {
 		const [diff] = await requestCommitFileDiff(repo, oid, filePath, options);
 
-		return diff ? { diff, options } : null;
+		return { diff, options };
 	} catch {
 		return null;
 	}
@@ -2085,17 +2127,18 @@ async function handleCompareSwap() {
 
 	const openPath = swappedPath(loaded.files, selectedCompareFile);
 	const options = buildDiffOptions();
-	let diff: FileDiff | undefined;
+	let opened: LoadedDiff | null = null;
 	let diffError: string | null = null;
 	if (openPath !== null && diffSeq === compareDiffLoadSeq) {
 		try {
-			[diff] = await requestCompareFileDiff(
+			const [diff] = await requestCompareFileDiff(
 				repo,
 				pair.baseOid,
 				pair.targetOid,
 				openPath,
 				options,
 			);
+			opened = { diff, options };
 		} catch (error) {
 			diffError = loadErrorMessage(error);
 		}
@@ -2118,11 +2161,11 @@ async function handleCompareSwap() {
 		await reloadCompareFile(reopened, buildDiffOptions());
 		return;
 	}
-	if (diff && compare !== null) {
+	if (opened && compare !== null) {
 		compareLoadedDiffs = withLoadedDiff(
 			compareLoadedDiffs,
 			{ source: compare, path: reopened },
-			{ diff, options },
+			opened,
 		);
 	}
 	compareDiffLoading = false;
@@ -2149,7 +2192,7 @@ async function reloadCompareFile(
 	compareDiffLoading = true;
 	compareDiffError = null;
 	try {
-		const fileDiffs = await requestCompareFileDiff(
+		const [diff] = await requestCompareFileDiff(
 			fireRepo,
 			firePair.baseOid,
 			firePair.targetOid,
@@ -2158,13 +2201,11 @@ async function reloadCompareFile(
 		);
 		if (!requestIsCurrent()) return;
 
-		if (fileDiffs[0]) {
-			compareLoadedDiffs = withLoadedDiff(
-				compareLoadedDiffs,
-				{ source: firePair, path: filePath },
-				{ diff: fileDiffs[0], options: { ...options } },
-			);
-		}
+		compareLoadedDiffs = withLoadedDiff(
+			compareLoadedDiffs,
+			{ source: firePair, path: filePath },
+			{ diff, options: { ...options } },
+		);
 		compareDiffLoading = false;
 	} catch (error) {
 		if (!requestIsCurrent()) return;
@@ -2190,7 +2231,7 @@ async function handleCompareFileSelect(path: string) {
 
 // Graph clicks: a plain click selects the commit, the selected one included,
 // and dissolves any compare; cmd/shift route through the compare state
-// machine. The rune uses `selectCommitIdempotent` directly.
+// machine.
 async function handleCommitSelect(oid: string, mods?: SelectModifiers) {
 	const current: SelectionState = { selectedOid: requestedCommitOid, compare };
 	if (mods?.compare) {
@@ -2286,7 +2327,7 @@ async function reloadCommitFile(
 
 	try {
 		const load = async () => {
-			const fileDiffs = await requestCommitFileDiff(
+			const [diff] = await requestCommitFileDiff(
 				fireRepo,
 				fireOid,
 				path,
@@ -2294,13 +2335,11 @@ async function reloadCommitFile(
 			);
 			if (!requestIsCurrent()) return;
 
-			if (fileDiffs[0]) {
-				commitLoadedDiffs = withLoadedDiff(
-					commitLoadedDiffs,
-					{ source: fireOid, path },
-					{ diff: fileDiffs[0], options: { ...options } },
-				);
-			}
+			commitLoadedDiffs = withLoadedDiff(
+				commitLoadedDiffs,
+				{ source: fireOid, path },
+				{ diff, options: { ...options } },
+			);
 			commitDiffLoading = false;
 		};
 
@@ -2330,11 +2369,10 @@ async function reloadCommitFile(
 	}
 }
 
-// Idempotent file selection, which never clears and never toggles. Loads the
-// diff for `path` (or no-ops if already loaded). This is the seam the rune
-// binds to: the jump gesture must never clear the file it's about to scroll
-// into, otherwise rightPaneMode='diff' lands on a view with no selected file.
 async function selectCommitFileIdempotent(path: string) {
+	if (selectedCurrentFile !== null) closeCurrentFile();
+
+	commitEmpty = false;
 	diffInViewPath = path;
 	if (selectedCommitFile === path) return;
 
@@ -2363,8 +2401,6 @@ async function selectCommitFileIdempotent(path: string) {
 	await reloadCommitFile(path, options, true);
 }
 
-// CommitDetail file clicks. A click on the open file keeps it open. The rune
-// uses `selectCommitFileIdempotent` directly.
 async function handleCommitFileSelect(path: string) {
 	cancelPendingCommitSelection();
 	await selectCommitFileIdempotent(path);
@@ -2809,13 +2845,18 @@ function handleRebaseDiffClose() {
 }
 
 function handleRebaseDetailClose() {
-	rebaseFocusedCommitDetail = null;
-	rebaseFocusedCommitStat = null;
+	rebaseDetailDismissed = true;
 }
 
 async function handleRebaseFocusChange(oid: string) {
 	if (!repoPath) return;
+
 	const loadSeq = ++rebaseFocusLoadSeq;
+	if (untrack(() => rebaseFocusedOid) === oid) {
+		rebaseDetailDismissed = false;
+		return;
+	}
+
 	const requestIsCurrent = () => loadSeq === rebaseFocusLoadSeq;
 	closeRebaseDiff();
 	try {
@@ -2836,6 +2877,7 @@ async function handleRebaseFocusChange(oid: string) {
 		if (!requestIsCurrent()) return;
 
 		rebaseFocusedCommitDetail = detail;
+		rebaseDetailDismissed = false;
 		rebaseFocusedFileDiffs = files;
 		rebaseFocusedCommitStat = stat;
 
@@ -2877,16 +2919,14 @@ async function reloadRebaseFile(path: string, options: DiffRequestOptions) {
 	rebaseDiffError = null;
 
 	try {
-		const fileDiffs = await requestCommitFileDiff(fireRepo, oid, path, options);
+		const [diff] = await requestCommitFileDiff(fireRepo, oid, path, options);
 		if (!requestIsCurrent()) return;
 
-		if (fileDiffs[0]) {
-			rebaseLoadedDiffs = withLoadedDiff(
-				rebaseLoadedDiffs,
-				{ source: oid, path },
-				{ diff: fileDiffs[0], options: { ...options } },
-			);
-		}
+		rebaseLoadedDiffs = withLoadedDiff(
+			rebaseLoadedDiffs,
+			{ source: oid, path },
+			{ diff, options: { ...options } },
+		);
 		rebaseDiffLoading = false;
 	} catch (e) {
 		if (!requestIsCurrent()) return;
@@ -3514,8 +3554,8 @@ async function handleRebaseStart(
 					style:width="{sidePanes.rebaseDetailPane.width}px"
 					{@attach inertWhile(rightPaneCollapsed)}
 				>
-					{#if rebaseFocusedCommitDetail}
-						{@const focusedDetail = rebaseFocusedCommitDetail}
+					{#if visibleRebaseDetail}
+						{@const focusedDetail = visibleRebaseDetail}
 						<LazyView
 							load={() => import("./CommitDetail.svelte")}
 							label="commit details"

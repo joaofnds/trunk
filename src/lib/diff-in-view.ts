@@ -1,5 +1,6 @@
-import { buildTree, collectFilePaths } from "./build-tree.js";
-import type { FileStatus } from "./types.js";
+import { buildTree } from "./build-tree.js";
+import { fileKey, toFileStatusList } from "./file-status.js";
+import type { FileDiff } from "./types.js";
 
 export type DiffTarget = { kind: "file"; path: string } | { kind: "empty" };
 
@@ -10,21 +11,22 @@ export type DiffTarget = { kind: "file"; path: string } | { kind: "empty" };
  */
 export function resolveDiffTarget(
 	remembered: string | null,
-	paths: string[],
+	files: FileDiff[],
 	treeViewEnabled: boolean,
 ): DiffTarget {
-	if (paths.length === 0) return { kind: "empty" };
+	if (files.length === 0) return { kind: "empty" };
 
-	if (remembered !== null && paths.includes(remembered)) {
+	if (
+		remembered !== null &&
+		files.some((file) => fileKey(file) === remembered)
+	) {
 		return { kind: "file", path: remembered };
 	}
 
-	const orderedPaths = treeViewEnabled
-		? collectFilePaths(buildTree(paths.map(toMinimalFileStatus)))
-		: paths;
-	return { kind: "file", path: orderedPaths[0] };
-}
+	if (!treeViewEnabled) return { kind: "file", path: fileKey(files[0]) };
 
-function toMinimalFileStatus(path: string): FileStatus {
-	return { path, old_path: null, status: "Modified", is_binary: false };
+	let first = buildTree(toFileStatusList(files))[0];
+	while (first.type === "directory") first = first.children[0];
+
+	return { kind: "file", path: first.path };
 }

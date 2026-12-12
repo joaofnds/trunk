@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest";
+import { listedFile } from "../__tests__/helpers/listed-file.js";
 import { resolveDiffTarget } from "./diff-in-view.js";
+import { fileKey } from "./file-status.js";
 
 describe("resolveDiffTarget", () => {
 	it("keeps the remembered path when the new commit touches it", () => {
-		const result = resolveDiffTarget("b.ts", ["a.ts", "b.ts"], false);
+		const result = resolveDiffTarget(
+			"b.ts",
+			[listedFile("a.ts"), listedFile("b.ts")],
+			false,
+		);
 
 		expect(result).toEqual({ kind: "file", path: "b.ts" });
 	});
 
 	it("falls back to the first path in list order when the remembered path is absent", () => {
-		const result = resolveDiffTarget("missing.ts", ["a.ts", "b.ts"], false);
+		const result = resolveDiffTarget(
+			"missing.ts",
+			[listedFile("a.ts"), listedFile("b.ts")],
+			false,
+		);
 
 		expect(result).toEqual({ kind: "file", path: "a.ts" });
 	});
@@ -17,9 +27,41 @@ describe("resolveDiffTarget", () => {
 	it("falls back to the first path in tree order when tree view is enabled", () => {
 		// Tree order sorts directories before files, so "src/a.ts" sorts ahead
 		// of "b.ts" even though list order has "b.ts" first.
-		const result = resolveDiffTarget("missing.ts", ["b.ts", "src/a.ts"], true);
+		const result = resolveDiffTarget(
+			"missing.ts",
+			[listedFile("b.ts"), listedFile("src/a.ts")],
+			true,
+		);
 
 		expect(result).toEqual({ kind: "file", path: "src/a.ts" });
+	});
+
+	it("sorts by the displayed directory when a filename contains invalid bytes", () => {
+		const escaped = listedFile("d\\xc3\\xa9sert/\\xff", [
+			...new TextEncoder().encode("désert/"),
+			0xff,
+		]);
+
+		const result = resolveDiffTarget(
+			null,
+			[escaped, listedFile("dad/index.ts")],
+			true,
+		);
+
+		expect(result).toEqual({ kind: "file", path: "dad/index.ts" });
+	});
+
+	it("keeps the byte identity of a remembered file with an escaped name", () => {
+		const escaped = listedFile("\\xff", [0xff]);
+		const literal = listedFile("\\xff");
+
+		const result = resolveDiffTarget(
+			fileKey(escaped),
+			[literal, escaped],
+			true,
+		);
+
+		expect(result).toEqual({ kind: "file", path: fileKey(escaped) });
 	});
 
 	it("returns empty for a commit with no files", () => {
@@ -29,7 +71,11 @@ describe("resolveDiffTarget", () => {
 	});
 
 	it("opens the first file when nothing is remembered yet", () => {
-		const result = resolveDiffTarget(null, ["a.ts", "b.ts"], false);
+		const result = resolveDiffTarget(
+			null,
+			[listedFile("a.ts"), listedFile("b.ts")],
+			false,
+		);
 
 		expect(result).toEqual({ kind: "file", path: "a.ts" });
 	});
