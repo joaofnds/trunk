@@ -1,8 +1,9 @@
 use crate::common::context::TestContext;
 use trunk_git::diff::DiffRequestOptions;
 use trunk_git::error::TrunkError;
+use trunk_git::staging::LineSelection;
 use trunk_lib::commands::staging::{self, LineActionOutcome};
-use trunk_lib::types::{FileDiff, ShownHunk, ShownLine, WorkingTreeStatus};
+use trunk_lib::types::{FileDiff, ShownHunk, WorkingTreeStatus};
 
 impl TestContext {
     pub fn get_status(&self) -> Result<WorkingTreeStatus, TrunkError> {
@@ -206,7 +207,7 @@ impl TestContext {
             self.path(),
             file_path,
             &shown,
-            line_indices,
+            LineSelection::Lines(line_indices),
             self.state_map(),
             options,
         )
@@ -222,7 +223,7 @@ impl TestContext {
             self.path(),
             file_path,
             shown,
-            line_indices,
+            LineSelection::Lines(line_indices),
             self.state_map(),
             &DiffRequestOptions::default(),
         )
@@ -254,25 +255,9 @@ impl TestContext {
             self.path(),
             file_path,
             &shown,
-            line_indices,
+            LineSelection::Lines(line_indices),
             self.state_map(),
             options,
-        )
-    }
-
-    pub fn unstage_shown_lines(
-        &self,
-        file_path: &str,
-        shown: &ShownHunk,
-        line_indices: &[u32],
-    ) -> Result<LineActionOutcome, TrunkError> {
-        staging::unstage_lines_inner(
-            self.path(),
-            file_path,
-            shown,
-            line_indices,
-            self.state_map(),
-            &DiffRequestOptions::default(),
         )
     }
 
@@ -302,7 +287,7 @@ impl TestContext {
             self.path(),
             file_path,
             &shown,
-            line_indices,
+            LineSelection::Lines(line_indices),
             self.state_map(),
             options,
         )
@@ -461,13 +446,6 @@ fn shown(diff: &[FileDiff], hunk_index: u32) -> ShownHunk {
 
     ShownHunk {
         old_start: hunk.old_start,
-        lines: hunk
-            .lines
-            .iter()
-            .map(|line| ShownLine {
-                origin: line.origin.clone(),
-                content: line.content.clone(),
-            })
-            .collect(),
+        fingerprint: hunk.fingerprint.clone().expect("actionable hunk"),
     }
 }

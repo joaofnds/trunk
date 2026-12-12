@@ -1,4 +1,3 @@
-use crate::commands::diff::diff_hunk_of;
 use crate::state::{OpenRepos, RepoState};
 use crate::types::{
     FileStatus, FileStatusType, GitPath, ShownHunk, WorkingTreeStatus, display_git_path,
@@ -12,7 +11,7 @@ use trunk_git::diff::{
 };
 use trunk_git::error::TrunkError;
 use trunk_git::staging::{
-    ensure_no_conflicts, git_path, selected_paths, stage_paths, unstage_paths,
+    LineSelection, ensure_no_conflicts, git_path, selected_paths, stage_paths, unstage_paths,
 };
 use trunk_git::status::{
     Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
@@ -410,7 +409,7 @@ pub fn stage_hunk_inner(
         path,
         file_path,
         shown,
-        &shown.changed_lines(),
+        LineSelection::WholeHunk,
         state_map,
         options,
     )
@@ -432,7 +431,7 @@ pub fn unstage_hunk_inner(
         path,
         file_path,
         shown,
-        &shown.changed_lines(),
+        LineSelection::WholeHunk,
         state_map,
         options,
     )
@@ -454,7 +453,7 @@ pub fn discard_hunk_inner(
         path,
         file_path,
         shown,
-        &shown.changed_lines(),
+        LineSelection::WholeHunk,
         state_map,
         options,
     )
@@ -917,7 +916,7 @@ pub async fn stage_lines(
                 &path,
                 &file_path,
                 &hunk,
-                &line_indices,
+                LineSelection::Lines(&line_indices),
                 &state_map,
                 &options,
             )
@@ -953,7 +952,7 @@ pub async fn unstage_lines(
                 &path,
                 &file_path,
                 &hunk,
-                &line_indices,
+                LineSelection::Lines(&line_indices),
                 &state_map,
                 &options,
             )
@@ -989,7 +988,7 @@ pub async fn discard_lines(
                 &path,
                 &file_path,
                 &hunk,
-                &line_indices,
+                LineSelection::Lines(&line_indices),
                 &state_map,
                 &options,
             )
@@ -1010,7 +1009,7 @@ pub fn stage_lines_inner(
     path: &str,
     file_path: &str,
     shown: &ShownHunk,
-    line_indices: &[u32],
+    selection: LineSelection<'_>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<LineActionOutcome, TrunkError> {
@@ -1018,8 +1017,8 @@ pub fn stage_lines_inner(
         trunk_git::staging::stage_lines(
             repo,
             file_path.as_bytes(),
-            |hunk| shown.matches(&diff_hunk_of(hunk.clone())),
-            line_indices,
+            |hunk| shown.matches(hunk),
+            selection,
             options,
         )?;
 
@@ -1038,7 +1037,7 @@ pub fn unstage_lines_inner(
     path: &str,
     file_path: &str,
     shown: &ShownHunk,
-    line_indices: &[u32],
+    selection: LineSelection<'_>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<LineActionOutcome, TrunkError> {
@@ -1046,8 +1045,8 @@ pub fn unstage_lines_inner(
         trunk_git::staging::unstage_lines(
             repo,
             file_path.as_bytes(),
-            |hunk| shown.matches(&diff_hunk_of(hunk.clone())),
-            line_indices,
+            |hunk| shown.matches(hunk),
+            selection,
             options,
         )?;
 
@@ -1066,7 +1065,7 @@ pub fn discard_lines_inner(
     path: &str,
     file_path: &str,
     shown: &ShownHunk,
-    line_indices: &[u32],
+    selection: LineSelection<'_>,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<LineActionOutcome, TrunkError> {
@@ -1074,8 +1073,8 @@ pub fn discard_lines_inner(
         trunk_git::staging::discard_lines(
             repo,
             file_path.as_bytes(),
-            |hunk| shown.matches(&diff_hunk_of(hunk.clone())),
-            line_indices,
+            |hunk| shown.matches(hunk),
+            selection,
             options,
         )?;
 

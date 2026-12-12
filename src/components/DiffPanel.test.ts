@@ -195,6 +195,7 @@ const testDiff: FileDiff = {
 	hunks: [
 		{
 			header: "@@ -1,3 +1,4 @@",
+			fingerprint: "main",
 			old_start: 1,
 			old_lines: 3,
 			new_start: 1,
@@ -3453,6 +3454,46 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 	});
 
+	it("counts only the two changed lines across a missing-newline marker", async () => {
+		const hunk = testDiff.hunks[0];
+		const replacement: FileDiff = {
+			...testDiff,
+			hunks: [
+				{
+					...hunk,
+					lines: [
+						hunk.lines[1],
+						{
+							origin: "NoNewline",
+							content: "\\ No newline at end of file",
+							old_lineno: null,
+							new_lineno: null,
+							spans: [],
+						},
+						hunk.lines[2],
+					],
+				},
+			],
+		};
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [replacement],
+				commitDetail: null,
+				onclose: vi.fn(),
+				diffKind: "unstaged",
+				repoPath: "/repo",
+			},
+		});
+		await flushPrefs();
+
+		await selectLines("const x = 1;", "const x = 2;");
+
+		expect(
+			screen.getByRole("button", { name: "Discard Lines (2)" }),
+		).toBeTruthy();
+	});
+
 	describe("when the selection holds context lines", () => {
 		function renderWorkingDiff(
 			diffKind: "unstaged" | "staged",
@@ -4117,6 +4158,7 @@ describe("Discard File button", () => {
 				{
 					header: "@@ -1,1 +1,1 @@",
 					old_start: 1,
+					fingerprint: "first",
 					old_lines: 1,
 					new_start: 1,
 					new_lines: 1,
@@ -4133,6 +4175,7 @@ describe("Discard File button", () => {
 				{
 					header: "@@ -20,1 +20,1 @@",
 					old_start: 20,
+					fingerprint: "second",
 					old_lines: 1,
 					new_start: 20,
 					new_lines: 1,
@@ -4248,7 +4291,7 @@ describe("Discard File button", () => {
 							filePath: "src/main.ts",
 							hunk: {
 								old_start: 20,
-								lines: [{ origin: "Add", content: "second hunk" }],
+								fingerprint: "second",
 							},
 						}),
 					],
@@ -4279,6 +4322,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	const rewrite = {
 		header: "@@ -20,1 +20,1 @@",
 		old_start: 20,
+		fingerprint: "rewrite",
 		old_lines: 1,
 		new_start: 20,
 		new_lines: 1,
@@ -4341,10 +4385,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 	};
 	const shownHunk = {
 		old_start: 20,
-		lines: [
-			{ origin: "Delete", content: "old twenty" },
-			{ origin: "Add", content: "new twenty" },
-		],
+		fingerprint: "rewrite",
 	};
 
 	function sent(command: string) {

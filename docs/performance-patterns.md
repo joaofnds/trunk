@@ -178,8 +178,8 @@ which is the measurement that identified the cause.
 This became live when rename detection removed the `DiffOptions::pathspec` that
 used to narrow single-file diffs — a pathspec strips a rename's other side
 before `find_similar` can pair it, so the narrowing had to go. `diff_one_file`
-in `commands/diff.rs` selects the delta and reads it with `Patch::from_diff`;
-`walk_diff` stays for callers that genuinely want every file. End to end, one
+in `commands/diff.rs` selects the delta before `diff_at_index` reads it with
+`Patch::from_diff`. End to end, one
 file out of a 1000-file commit went from 118 ms to 4.5 ms, and stopped scaling
 with the commit's width.
 

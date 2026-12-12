@@ -21,7 +21,7 @@ import {
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
-import { splitSide, takesNewComment } from "../lib/diff-utils.js";
+import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
@@ -206,7 +206,7 @@ let selectedCount = $derived(selectedLineIndices.size);
 const selectedChanges = $derived.by((): number[] => {
 	const lines = selectedHunkLines();
 	return Array.from(selectedLineIndices).filter(
-		(i) => lines[i] !== undefined && lines[i].origin !== "Context",
+		(i) => lines[i] !== undefined && isChange(lines[i]),
 	);
 });
 
@@ -977,12 +977,10 @@ function discardSuccess(
 // click, because the diff can reload before the action runs.
 function shownHunk(filePath: string, hunkIndex: number): ShownHunk {
 	const hunk = fileDiffs.find((fd) => fd.path === filePath)?.hunks[hunkIndex];
-	if (!hunk) throw new Error(`${filePath} shows no hunk ${hunkIndex}`);
+	if (!hunk?.fingerprint)
+		throw new Error(`${filePath} shows no actionable hunk ${hunkIndex}`);
 
-	return {
-		old_start: hunk.old_start,
-		lines: hunk.lines.map(({ origin, content }) => ({ origin, content })),
-	};
+	return { old_start: hunk.old_start, fingerprint: hunk.fingerprint };
 }
 
 async function changeStaging(
@@ -1005,18 +1003,19 @@ async function changeStaging(
 	const { unit } = target;
 	const lineIndices = unit === "lines" ? selectedChanges : undefined;
 	const lineCount = lineIndices?.length ?? 0;
-	const args = {
-		path: repoPath,
-		filePath,
-		...(target.unit !== "file" && {
-			hunk: shownHunk(filePath, target.hunkIndex),
-			options: currentDiffOptions(),
-		}),
-		...(lineIndices && { lineIndices }),
-	};
 
 	hunkOperationInFlight = true;
 	try {
+		const args = {
+			path: repoPath,
+			filePath,
+			...(target.unit !== "file" && {
+				hunk: shownHunk(filePath, target.hunkIndex),
+				options: currentDiffOptions(),
+			}),
+			...(lineIndices && { lineIndices }),
+		};
+
 		if (
 			action === "discard" &&
 			!(await confirmDiscard(filePath, unit, lineCount))
@@ -1229,8 +1228,7 @@ function paints(line: DiffLine): boolean {
 function selects(line: DiffLine | undefined): boolean {
 	if (!line) return false;
 	return (
-		line.origin !== "Context" ||
-		(linesTakeComments && takesNewComment(diffKind, line))
+		isChange(line) || (linesTakeComments && takesNewComment(diffKind, line))
 	);
 }
 

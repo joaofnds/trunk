@@ -6,7 +6,7 @@ use std::fmt;
 use git2::Repository;
 use trunk_git::diff::Hunk;
 use trunk_git::error::TrunkError;
-use trunk_git::staging::{stage_lines, stage_paths, unstage_lines, unstage_paths};
+use trunk_git::staging::{LineSelection, stage_lines, stage_paths, unstage_lines, unstage_paths};
 
 use crate::detail::RepoPath;
 use crate::diff::view_options;
@@ -106,7 +106,7 @@ fn stage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), Re
         repo,
         path.as_bytes(),
         |hunk| hunk.is_shown_as(shown),
-        &shown.changed_lines(),
+        LineSelection::WholeHunk,
         &view_options(),
     )?)
 }
@@ -118,7 +118,7 @@ fn unstage_hunk(repo: &Repository, path: &RepoPath, shown: &Hunk) -> Result<(), 
         repo,
         path.as_bytes(),
         |hunk| hunk.is_shown_as(shown),
-        &shown.changed_lines(),
+        LineSelection::WholeHunk,
         &view_options(),
     )?)
 }

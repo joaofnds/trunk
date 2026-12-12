@@ -141,20 +141,19 @@ fn make_repo_for_stage_hunk() -> (tempfile::TempDir, String, OpenRepos) {
 
 /// The hunk the view shows for `make_repo_for_stage_hunk`'s one-line rewrite.
 fn readme_rewrite_hunk() -> trunk_lib::types::ShownHunk {
-    use trunk_lib::types::{DiffOrigin, ShownHunk, ShownLine};
+    let (_dir, path, state_map) = make_repo_for_stage_hunk();
+    let files = trunk_lib::commands::diff::diff_unstaged_inner(
+        &path,
+        "README.md",
+        &state_map,
+        &trunk_git::diff::DiffRequestOptions::default(),
+    )
+    .unwrap();
+    let hunk = &files[0].hunks[0];
 
-    ShownHunk {
-        old_start: 1,
-        lines: vec![
-            ShownLine {
-                origin: DiffOrigin::Delete,
-                content: "initial content\n".to_string(),
-            },
-            ShownLine {
-                origin: DiffOrigin::Add,
-                content: "modified content\n".to_string(),
-            },
-        ],
+    trunk_lib::types::ShownHunk {
+        old_start: hunk.old_start,
+        fingerprint: hunk.fingerprint.clone().unwrap(),
     }
 }
 
@@ -206,6 +205,7 @@ fn bench_get_status(c: &mut Criterion) {
 }
 
 fn bench_stage_hunk(c: &mut Criterion) {
+    let shown = readme_rewrite_hunk();
     c.bench_function("stage_hunk_inner", |b| {
         b.iter_batched_ref(
             make_repo_for_stage_hunk,
@@ -213,7 +213,7 @@ fn bench_stage_hunk(c: &mut Criterion) {
                 trunk_lib::commands::staging::stage_hunk_inner(
                     path,
                     "README.md",
-                    &readme_rewrite_hunk(),
+                    &shown,
                     state_map,
                     &trunk_git::diff::DiffRequestOptions::default(),
                 )
@@ -392,7 +392,7 @@ fn bench_enrich_new(c: &mut Criterion) {
 
     // Get raw diffs and their real side content once, outside b.iter, so the
     // benchmark measures enrich_file_diffs's own cost, not side resolution.
-    let (raw, sides) = trunk_lib::commands::diff::diff_unstaged_raw_for_bench(
+    let (raw, sides) = trunk_lib::commands::diff::unstaged_diff_for_highlighting(
         &path,
         "diff-utils.ts",
         &state_map,

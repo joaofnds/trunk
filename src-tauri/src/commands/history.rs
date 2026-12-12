@@ -161,10 +161,9 @@ pub async fn set_ref_visibility(
         .map_err(|e| e.to_json())
 }
 
-/// Diff-stat (`insertions/deletions/files_changed`) for one commit against its
-/// first parent — or the empty tree for the root commit. Renames are collapsed
-/// via `find_similar` so a pure move reports 0/0. Uses the cheap `Diff::stats()`
-/// path, never the line-walking enrichment in `walk_diff`.
+/// Count changes against the first parent or the empty tree for a root commit.
+/// Rename detection makes a pure move count as 0/0. `Diff::stats` avoids
+/// building and highlighting the lines of each patch.
 fn commit_stat_from_repo(repo: &git2::Repository, oid: git2::Oid) -> Result<DiffStat, TrunkError> {
     let commit = repo.find_commit(oid)?;
     let mut opts = diff::new_diff_options();

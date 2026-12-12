@@ -1081,7 +1081,7 @@ fn stage_lines_mixed_add_and_delete_selection() {
 fn stage_lines_refuses_a_shown_hunk_the_file_no_longer_has() {
     let (ctx, mut edited) = two_rewrites();
     let shown = ctx.shown_unstaged_hunk("two.txt", 1);
-    let lines = shown.changed_lines();
+    let lines = [3, 4]; // the deletion and addition after three lines of context
     edited[24] = "line 25 rewritten again".to_string();
     std::fs::write(ctx.repo_path().join("two.txt"), joined(&edited)).unwrap();
 
@@ -2040,12 +2040,28 @@ fn unstaging_a_hunk_of_a_staged_rename_reverts_the_rename_without_losing_the_fil
     );
 }
 
-/// The reversed patch names each side's own path. A header repeating one path
-/// on both sides is rejected by libgit2 outright ("mismatched new path names"),
-/// which is what a rename hit before the fix: a legitimate gesture failed with
-/// an internal parser message.
 #[test]
-fn unstaging_selected_lines_of_a_staged_rename_applies_without_a_patch_error() {
+fn an_edit_shown_before_a_rename_cannot_unstage_the_move() {
+    let (ctx, edited) = two_rewrites();
+    ctx.stage_file("two.txt").unwrap();
+    let shown = ctx.shown_staged_hunk("two.txt", 1);
+    std::fs::rename(
+        ctx.repo_path().join("two.txt"),
+        ctx.repo_path().join("new.txt"),
+    )
+    .unwrap();
+    ctx.stage_files(&["two.txt", "new.txt"]).unwrap();
+
+    let result = ctx.unstage_shown_hunk("two.txt", &shown);
+
+    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(ctx.staged_content("new.txt"), joined(&edited));
+}
+
+/// A patch that names both paths without calling itself a rename leaves
+/// the old and new names in the index together.
+#[test]
+fn unstaging_selected_lines_of_a_staged_rename_leaves_one_file_staged() {
     let ctx = staged_rename_with_one_edit();
 
     let view = ctx.diff_staged("math-util.ts").expect("diff_staged failed");
@@ -2062,34 +2078,8 @@ fn unstaging_selected_lines_of_a_staged_rename_applies_without_a_patch_error() {
     )
     .expect("unstage_lines failed");
 
-    let staged = staged_paths(&ctx);
-    assert!(
-        staged.contains(&"util.ts".to_string()),
-        "the pre-rename file is back in the index, got {staged:?}"
-    );
-    assert!(
-        ctx.repo_path().join("math-util.ts").exists(),
-        "the renamed file stays in the working tree"
-    );
-}
-
-/// Unstaging part of a rename's edit reverses the rename that carries it, as a hunk
-/// does. A patch that names both paths without calling itself a rename stages the
-/// old file again beside the new one, which the next commit would then carry.
-#[test]
-fn unstaging_selected_lines_of_a_staged_rename_leaves_one_file_staged() {
-    let ctx = staged_rename_with_one_edit();
-    let shown = ctx.shown_staged_hunk("math-util.ts", 0);
-    let added = shown
-        .lines
-        .iter()
-        .position(|line| matches!(line.origin, DiffOrigin::Add))
-        .expect("the hunk holds the added line");
-
-    ctx.unstage_shown_lines("math-util.ts", &shown, &[u32::try_from(added).unwrap()])
-        .unwrap();
-
     assert_eq!(staged_paths(&ctx), vec!["util.ts".to_string()]);
+    assert!(ctx.repo_path().join("math-util.ts").exists());
 }
 
 /// The staging list shows a staged rename as one row, so unstaging that row puts the
@@ -2906,6 +2896,38 @@ fn staging_a_hunk_keeps_bytes_that_are_not_utf8() {
     ctx.stage_hunk("notes.txt", 0).unwrap();
 
     assert_eq!(ctx.staged_bytes("notes.txt"), b"one\ncaf\xe9\n");
+}
+
+#[test]
+fn refuses_to_discard_a_byte_change_that_looks_identical_in_the_diff() {
+    let ctx = committed("notes.txt", "one\n");
+    let path = ctx.repo_path().join("notes.txt");
+    std::fs::write(&path, b"one\ncaf\xe9\n").unwrap();
+    let shown = ctx.shown_unstaged_hunk("notes.txt", 0);
+    let edited = b"one\ncaf\xe8\n";
+    std::fs::write(&path, edited).unwrap();
+
+    let result = ctx.discard_shown_hunk("notes.txt", &shown);
+
+    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(std::fs::read(path).unwrap(), edited);
+}
+
+#[test]
+fn refuses_to_unstage_a_byte_change_that_looks_identical_in_the_diff() {
+    let ctx = committed("notes.txt", "one\n");
+    let path = ctx.repo_path().join("notes.txt");
+    std::fs::write(&path, b"one\ncaf\xe9\n").unwrap();
+    ctx.stage_file("notes.txt").unwrap();
+    let shown = ctx.shown_staged_hunk("notes.txt", 0);
+    let edited = b"one\ncaf\xe8\n";
+    std::fs::write(&path, edited).unwrap();
+    ctx.stage_file("notes.txt").unwrap();
+
+    let result = ctx.unstage_shown_hunk("notes.txt", &shown);
+
+    assert_eq!(result.unwrap_err().code, "stale_hunk");
+    assert_eq!(ctx.staged_bytes("notes.txt"), edited);
 }
 
 #[test]

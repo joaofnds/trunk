@@ -292,6 +292,8 @@ export interface DiffHunk {
 	old_lines: number;
 	new_start: number;
 	new_lines: number;
+	/** Only staged and unstaged hunks accept line actions. */
+	readonly fingerprint?: string;
 	lines: DiffLine[];
 }
 
@@ -301,8 +303,8 @@ export interface DiffHunk {
  * when the file no longer has it.
  */
 export interface ShownHunk {
-	old_start: number;
-	lines: Pick<DiffLine, "origin" | "content">[];
+	readonly old_start: number;
+	readonly fingerprint: string;
 }
 
 export type DiffStatus =

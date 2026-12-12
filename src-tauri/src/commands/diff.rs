@@ -4,42 +4,20 @@ use crate::state::{OpenRepos, RepoState};
 use crate::syntax;
 use crate::types::{
     CommitDetail, DiffHunk, DiffLine, DiffOrigin, DiffStatus, FileDiff, GitPath, LinePairing,
-    SyntaxToken, display_git_path,
+    SyntaxToken, display_git_path, hunk_fingerprint,
 };
 use crate::word_spans::compute_word_spans_for_hunk;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use trunk_git::blob_reader;
 use trunk_git::commit::Commit;
 use trunk_git::diff::{
     DiffRequestOptions, Hunk, Line, Origin, apply_request_options, commit_diff, detect_renames,
-    file_index, new_diff_options, staged_view_diff, unstaged_view_diff, workdir_diff_opts,
+    file_index, new_diff_options, staged_view_diff, unstaged_view_diff,
 };
 use trunk_git::error::TrunkError;
 use trunk_git::tracked_files::{TrackedFile, tracked_files};
-
-/// Where `walk_diff` should read a delta's *new*-side content from. The old
-/// side is always ODB-backed (index or a tree); the new side depends on what
-/// the diff is against — workdir-backed diffs (`diff_index_to_workdir`) must
-/// read disk, everything else (tree-to-tree, tree-to-index) is ODB-backed too.
-#[derive(Debug, Clone, Copy)]
-enum NewSideSource {
-    Workdir,
-    Odb,
-}
-
-/// One delta's old/new (oid, path) pair, captured inside a `foreach` file
-/// callback. Delta OIDs populate lazily: `diff.get_delta(i)` read *before* any
-/// `foreach` call reports a zero id for untracked/workdir deltas, while the
-/// same delta inside a file callback carries the real one (probed, git2
-/// 0.21) — so this struct is only ever built from inside a callback.
-struct DeltaSides {
-    old_oid: git2::Oid,
-    new_oid: git2::Oid,
-    new_path: Option<PathBuf>,
-}
 
 /// The delta → hunkless `FileDiff` mapping every diff walk starts from. It is
 /// the one place a `git2::Delta` becomes a `DiffStatus`, so rename detection
@@ -111,83 +89,92 @@ fn side_id(file: &git2::DiffFile<'_>) -> Option<String> {
     (file.exists() && !file.id().is_zero()).then(|| file.id().to_string())
 }
 
-/// Capture one delta's oids and new path from inside a `foreach` file callback.
-fn delta_sides_of(delta: &git2::DiffDelta<'_>, source: NewSideSource) -> DeltaSides {
-    DeltaSides {
-        old_oid: delta.old_file().id(),
-        new_oid: delta.new_file().id(),
-        new_path: match source {
-            NewSideSource::Workdir => delta.new_file().path().map(std::path::Path::to_path_buf),
-            NewSideSource::Odb => None,
-        },
-    }
+#[derive(Clone, Copy)]
+enum DiffSource {
+    Unstaged,
+    Staged,
+    Commit,
 }
 
-/// Resolve the real side content each `FileDiff` needs for highlighting.
-/// A file with no hunks (binary, or nothing displayed) and a path syntect has
-/// no grammar for are both highlighted from neither side, so reading their
-/// blobs would buy nothing: those files resolve to `none()` without touching
-/// the ODB or the disk.
-fn resolve_sides(
+fn highlighting_sources(
     repo: &git2::Repository,
-    file_diffs: &[FileDiff],
-    delta_sides: &[DeltaSides],
-    new_side: NewSideSource,
-) -> Vec<SideContent> {
-    file_diffs
-        .iter()
-        .zip(delta_sides.iter())
-        .map(|(fd, delta)| {
-            let highlightable = !fd.hunks.is_empty()
-                && syntax::can_highlight_extension(syntax::extension_from_path(&fd.path));
-
-            if highlightable {
-                resolve_side_content(repo, delta, new_side)
-            } else {
-                SideContent::none()
-            }
-        })
-        .collect()
-}
-
-/// Resolve one delta's real old/new file content, keyed by the diff's backing
-/// rather than OID zero-ness: workdir-backed deltas — modified and untracked
-/// alike — carry real, non-zero content OIDs that are *not* in the ODB
-/// (probed, git2 0.21), so "zero OID → disk" never fires and `find_blob`
-/// would fail on them. `old_oid`/`new_oid` come straight from the delta, never
-/// derived from `FileDiff.path` (which prefers the new path), so renames
-/// resolve the old side correctly too. Any failure (missing blob, unreadable
-/// file, bare repo) yields `None` for that side.
-fn resolve_side_content(
-    repo: &git2::Repository,
-    delta: &DeltaSides,
-    new_side: NewSideSource,
+    file_path: &str,
+    hunks: &[Hunk],
+    delta: &git2::DiffDelta<'_>,
+    source: DiffSource,
 ) -> SideContent {
-    let old = if delta.old_oid.is_zero() {
-        None
-    } else {
-        repo.find_blob(delta.old_oid)
-            .ok()
-            .map(|b| b.content().to_vec())
-    };
+    if hunks.is_empty() || !syntax::can_highlight_extension(syntax::extension_from_path(file_path))
+    {
+        return SideContent::none();
+    }
 
-    let new = match new_side {
-        NewSideSource::Workdir => delta
-            .new_path
-            .as_ref()
-            .and_then(|p| repo.workdir().and_then(|wd| std::fs::read(wd.join(p)).ok())),
-        NewSideSource::Odb => {
-            if delta.new_oid.is_zero() {
-                None
-            } else {
-                repo.find_blob(delta.new_oid)
-                    .ok()
-                    .map(|b| b.content().to_vec())
-            }
-        }
+    let old = blob_content(repo, delta.old_file().id());
+    let new_file = delta.new_file();
+    let new = match source {
+        DiffSource::Staged | DiffSource::Commit => blob_content(repo, new_file.id()),
+        DiffSource::Unstaged => unstaged_source(repo, &new_file, old.as_deref(), hunks),
     };
 
     SideContent { old, new }
+}
+
+/// Rebuild Git's filtered text from the index and the exact patch being
+/// displayed. Only omitted changes (such as ignored whitespace) need a
+/// second read of the working tree, and that read must match Git's blob id.
+fn unstaged_source(
+    repo: &git2::Repository,
+    file: &git2::DiffFile<'_>,
+    old: Option<&[u8]>,
+    hunks: &[Hunk],
+) -> Option<Vec<u8>> {
+    if file.id().is_zero()
+        || !matches!(
+            file.mode(),
+            git2::FileMode::Blob | git2::FileMode::BlobExecutable
+        )
+    {
+        return None;
+    }
+
+    let old = old.unwrap_or_default();
+    let mut bytes = Vec::with_capacity(old.len());
+    let mut original = old
+        .split_inclusive(|byte| *byte == b'\n')
+        .enumerate()
+        .peekable();
+    for hunk in hunks {
+        // An insertion with zero context names the line before the insertion.
+        let preceding = hunk
+            .old_start
+            .saturating_sub(u32::from(hunk.old_lines != 0));
+        while let Some((_, line)) = original.next_if(|(index, _)| *index < preceding as usize) {
+            bytes.extend_from_slice(line);
+        }
+        for line in &hunk.lines {
+            if line.old_lineno.is_some() {
+                original.next();
+            }
+            if line.new_lineno.is_some() {
+                bytes.extend_from_slice(&line.content);
+            }
+        }
+    }
+    for (_, line) in original {
+        bytes.extend_from_slice(line);
+    }
+    if git2::Oid::hash_object(git2::ObjectType::Blob, &bytes).ok()? == file.id() {
+        return Some(bytes);
+    }
+
+    blob_reader::working_tree_diff_source(repo, file.path()?.to_str()?, file.id())
+}
+
+fn blob_content(repo: &git2::Repository, oid: git2::Oid) -> Option<Vec<u8>> {
+    if oid.is_zero() {
+        return None;
+    }
+
+    Some(repo.find_blob(oid).ok()?.content().to_vec())
 }
 
 /// One file's `FileDiff`, read straight from its own delta.
@@ -208,69 +195,72 @@ fn resolve_side_content(
 fn diff_one_file(
     diff: &git2::Diff<'_>,
     repo: &git2::Repository,
-    new_side: NewSideSource,
     file_path: &[u8],
+    source: DiffSource,
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let Some(index) = file_index(diff, file_path) else {
         return Ok(Vec::new());
     };
+    let (file, sides) = diff_at_index(diff, index, repo, source)?;
+    let mut files = vec![file];
+
+    enrich_file_diffs(&mut files, &[sides]);
+
+    Ok(files)
+}
+
+fn diff_at_index(
+    diff: &git2::Diff<'_>,
+    index: usize,
+    repo: &git2::Repository,
+    source: DiffSource,
+) -> Result<(FileDiff, SideContent), TrunkError> {
+    // Loading the patch fills in binary flags, sizes and the worktree id.
+    let patch = git2::Patch::from_diff(diff, index)?;
     let delta = diff.get_delta(index).expect("index in this diff");
-    let mut file_diff = file_diff_of(&delta);
-    let sides = vec![delta_sides_of(&delta, new_side)];
+    let mut file = file_diff_of(&delta);
+    read_sides(&mut file, &delta, repo);
+    let Some(patch) = patch else {
+        return Ok((file, SideContent::none()));
+    };
 
-    if let Some(patch) = git2::Patch::from_diff(diff, index)? {
-        // A delta read from the diff's list carries no binary flag yet: libgit2
-        // sets it once the patch has loaded the content, which only now happened.
-        let delta = patch.delta();
-        file_diff.is_binary = delta.old_file().is_binary() || delta.new_file().is_binary();
-        read_sides(&mut file_diff, &delta, repo);
-        file_diff.hunks = hunks_of(&patch)?;
-    }
-
-    let mut file_diffs = vec![file_diff];
-    let sides = resolve_sides(repo, &file_diffs, &sides, new_side);
-
-    enrich_file_diffs(&mut file_diffs, &sides);
-    Ok(file_diffs)
-}
-
-/// Every hunk of one patch, with its lines, as the view receives them.
-fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<DiffHunk>, TrunkError> {
-    Ok(trunk_git::diff::hunks_of(patch)?
+    let hunks = trunk_git::diff::hunks_of(&patch)?;
+    let sides = highlighting_sources(repo, &file.path, &hunks, &delta, source);
+    file.hunks = hunks
         .into_iter()
-        .map(diff_hunk_of)
-        .collect())
+        .map(|hunk| diff_hunk_of(hunk, source))
+        .collect();
+
+    Ok((file, sides))
 }
 
-pub(crate) fn diff_hunk_of(hunk: Hunk) -> DiffHunk {
+fn diff_hunk_of(hunk: Hunk, source: DiffSource) -> DiffHunk {
+    let fingerprint = match source {
+        DiffSource::Unstaged | DiffSource::Staged => Some(hunk_fingerprint(&hunk)),
+        DiffSource::Commit => None,
+    };
+
     DiffHunk {
         header: text_of(hunk.header),
         old_start: hunk.old_start,
         old_lines: hunk.old_lines,
         new_start: hunk.new_start,
         new_lines: hunk.new_lines,
+        fingerprint,
         lines: hunk.lines.into_iter().map(diff_line_of).collect(),
     }
 }
 
-/// One diff line as the view receives it: text, with a no-newline note's text
-/// rid of the newline in front of it.
 fn diff_line_of(line: Line) -> DiffLine {
-    let origin = match line.origin {
-        Origin::Add => DiffOrigin::Add,
-        Origin::Delete => DiffOrigin::Delete,
-        Origin::NoNewline => DiffOrigin::NoNewline,
-        Origin::Context => DiffOrigin::Context,
-    };
     let content = text_of(line.content);
-    let content = if origin == DiffOrigin::NoNewline {
+    let content = if line.origin == Origin::NoNewline {
         marker_text(&content)
     } else {
         content
     };
 
     DiffLine {
-        origin,
+        origin: line.origin.into(),
         content,
         old_lineno: line.old_lineno,
         new_lineno: line.new_lineno,
@@ -292,54 +282,6 @@ fn text_of(bytes: Vec<u8>) -> String {
 /// row above the marker's text.
 fn marker_text(content: &str) -> String {
     content.strip_prefix('\n').unwrap_or(content).to_string()
-}
-
-/// Collect diff lines from git2 and enrich with syntax highlighting + word-level diff.
-/// Single pass: git2 walk → word diff → syntax → merge spans. Returns complete data.
-fn walk_diff(
-    diff: &git2::Diff<'_>,
-    repo: &git2::Repository,
-    new_side: NewSideSource,
-) -> Result<Vec<FileDiff>, TrunkError> {
-    use std::cell::RefCell;
-
-    let file_diffs: RefCell<Vec<FileDiff>> = RefCell::new(Vec::new());
-    let delta_sides: RefCell<Vec<DeltaSides>> = RefCell::new(Vec::new());
-
-    diff.foreach(
-        &mut |delta, _progress| {
-            let mut file_diff = file_diff_of(&delta);
-            read_sides(&mut file_diff, &delta, repo);
-            delta_sides
-                .borrow_mut()
-                .push(delta_sides_of(&delta, new_side));
-            file_diffs.borrow_mut().push(file_diff);
-            true
-        },
-        None, // skip binary callbacks
-        Some(&mut |_delta, hunk| {
-            if let Some(fd) = file_diffs.borrow_mut().last_mut() {
-                fd.hunks.push(diff_hunk_of(Hunk::of(&hunk)));
-            }
-            true
-        }),
-        Some(&mut |_delta, _hunk, line| {
-            let mut diffs = file_diffs.borrow_mut();
-            if let Some(fd) = diffs.last_mut()
-                && let Some(hunk) = fd.hunks.last_mut()
-            {
-                hunk.lines.push(diff_line_of(Line::of(&line)));
-            }
-            true
-        }),
-    )
-    .map_err(TrunkError::from)?;
-
-    let mut file_diffs = file_diffs.into_inner();
-    let sides = resolve_sides(repo, &file_diffs, &delta_sides.into_inner(), new_side);
-
-    enrich_file_diffs(&mut file_diffs, &sides);
-    Ok(file_diffs)
 }
 
 /// Real content of a file's old and new version, keyed by the same index as the
@@ -561,59 +503,23 @@ pub fn enrich_file_diffs(file_diffs: &mut [FileDiff], sides: &[SideContent]) {
     }
 }
 
-/// Raw walk without enrichment — for benchmarking only.
-fn walk_diff_raw_for_bench(
-    diff: &git2::Diff<'_>,
-) -> Result<(Vec<FileDiff>, Vec<DeltaSides>), TrunkError> {
-    use std::cell::RefCell;
-    let file_diffs: RefCell<Vec<FileDiff>> = RefCell::new(Vec::new());
-    let delta_sides: RefCell<Vec<DeltaSides>> = RefCell::new(Vec::new());
-    diff.foreach(
-        &mut |delta, _progress| {
-            delta_sides
-                .borrow_mut()
-                .push(delta_sides_of(&delta, NewSideSource::Workdir));
-            file_diffs.borrow_mut().push(file_diff_of(&delta));
-            true
-        },
-        None,
-        Some(&mut |_delta, hunk| {
-            if let Some(fd) = file_diffs.borrow_mut().last_mut() {
-                fd.hunks.push(diff_hunk_of(Hunk::of(&hunk)));
-            }
-            true
-        }),
-        Some(&mut |_delta, _hunk, line| {
-            let mut diffs = file_diffs.borrow_mut();
-            if let Some(fd) = diffs.last_mut()
-                && let Some(hunk) = fd.hunks.last_mut()
-            {
-                hunk.lines.push(diff_line_of(Line::of(&line)));
-            }
-            true
-        }),
-    )
-    .map_err(TrunkError::from)?;
-    Ok((file_diffs.into_inner(), delta_sides.into_inner()))
-}
-
-/// Diff unstaged changes without enrichment — for benchmarking. Also resolves
-/// each file's real side content, so the caller can measure `enrich_file_diffs`
-/// against real content without paying side-resolution cost inside `b.iter`.
-#[doc(hidden)]
-pub fn diff_unstaged_raw_for_bench(
+/// The unstaged diff and the source text available to its highlighter.
+///
+/// # Errors
+///
+/// Returns the same errors as [`diff_unstaged_inner`].
+pub fn unstaged_diff_for_highlighting(
     path: &str,
     file_path: &str,
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<(Vec<FileDiff>, Vec<SideContent>), TrunkError> {
     let repo = state_map.open(path)?;
-    let mut opts = workdir_diff_opts(file_path);
-    apply_request_options(&mut opts, options);
-    let diff = repo.diff_index_to_workdir(None, Some(&mut opts))?;
-    let (file_diffs, delta_sides) = walk_diff_raw_for_bench(&diff)?;
-    let sides = resolve_sides(&repo, &file_diffs, &delta_sides, NewSideSource::Workdir);
-    Ok((file_diffs, sides))
+    let diff = unstaged_view_diff(&repo, file_path, options)?;
+
+    (0..diff.deltas().len())
+        .map(|index| diff_at_index(&diff, index, &repo, DiffSource::Unstaged))
+        .collect()
 }
 
 /// One file's unstaged diff, index to working tree.
@@ -628,9 +534,11 @@ pub fn diff_unstaged_inner(
     state_map: &OpenRepos,
     options: &DiffRequestOptions,
 ) -> Result<Vec<FileDiff>, TrunkError> {
-    let repo = state_map.open(path)?;
-    let diff = unstaged_view_diff(&repo, file_path, options)?;
-    walk_diff(&diff, &repo, NewSideSource::Workdir)
+    let (mut files, sides) = unstaged_diff_for_highlighting(path, file_path, state_map, options)?;
+
+    enrich_file_diffs(&mut files, &sides);
+
+    Ok(files)
 }
 
 /// One file's staged diff, HEAD to index.
@@ -647,7 +555,7 @@ pub fn diff_staged_inner(
 ) -> Result<Vec<FileDiff>, TrunkError> {
     let repo = state_map.open(path)?;
     let diff = staged_view_diff(&repo, options)?;
-    diff_one_file(&diff, &repo, NewSideSource::Odb, file_path.as_bytes())
+    diff_one_file(&diff, &repo, file_path.as_bytes(), DiffSource::Staged)
 }
 
 /// The files a commit touched, metadata only.
@@ -695,7 +603,7 @@ pub fn diff_commit_file_inner(
     let mut opts = new_diff_options();
     apply_request_options(&mut opts, options);
     let diff = commit_diff(&repo, &commit, &mut opts)?;
-    diff_one_file(&diff, &repo, NewSideSource::Odb, file_path.as_ref())
+    diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
 
 /// Resolve a commit OID to its tree for a compare side; `None` is the empty
@@ -761,7 +669,7 @@ pub fn diff_compare_file_inner(
     let mut diff =
         repo.diff_tree_to_tree(base_tree.as_ref(), target_tree.as_ref(), Some(&mut opts))?;
     detect_renames(&mut diff)?;
-    diff_one_file(&diff, &repo, NewSideSource::Odb, file_path.as_ref())
+    diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
 
 /// Insertions, deletions and file count between any two commits.
@@ -1292,6 +1200,7 @@ fn build_current_file_diff(file_path: &str, bytes: Vec<u8>) -> FileDiff {
             old_lines: count,
             new_start: 1,
             new_lines: count,
+            fingerprint: None,
             lines,
         }]
     };
@@ -1832,6 +1741,7 @@ mod enrich_tests {
             old_lines: 1,
             new_start: lineno,
             new_lines: 1,
+            fingerprint: None,
             lines: vec![DiffLine {
                 origin,
                 content: format!("{content}\n"),
@@ -1892,6 +1802,7 @@ mod enrich_tests {
                 old_lines: 1,
                 new_start: 1,
                 new_lines: 1,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Delete,
@@ -1972,6 +1883,7 @@ mod enrich_tests {
                 old_lines: 1,
                 new_start: 1,
                 new_lines: 1,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Delete,
@@ -2077,6 +1989,7 @@ mod enrich_tests {
                 old_lines: 1,
                 new_start: 3,
                 new_lines: 2,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Context,
@@ -2150,6 +2063,7 @@ mod enrich_tests {
                 old_lines: 1,
                 new_start: 2,
                 new_lines: 1,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Delete,
@@ -2227,6 +2141,7 @@ mod enrich_tests {
                     old_lines: 1,
                     new_start: 2,
                     new_lines: 1,
+                    fingerprint: None,
                     lines: vec![DiffLine {
                         origin: DiffOrigin::Context,
                         content: "    let a = 1;\n".to_string(),
@@ -2242,6 +2157,7 @@ mod enrich_tests {
                     old_lines: 1,
                     new_start: 5,
                     new_lines: 1,
+                    fingerprint: None,
                     lines: vec![DiffLine {
                         origin: DiffOrigin::Context,
                         content: "    let mut z = 9;\n".to_string(),
@@ -2302,6 +2218,7 @@ mod enrich_tests {
                 old_lines: 1,
                 new_start: 1,
                 new_lines: 1,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Delete,
@@ -2364,6 +2281,7 @@ mod enrich_tests {
                 old_lines: 2,
                 new_start: 2,
                 new_lines: 2,
+                fingerprint: None,
                 lines: vec![
                     DiffLine {
                         origin: DiffOrigin::Add,
@@ -2543,6 +2461,7 @@ mod enrich_tests {
             old_lines: 0,
             new_start: 1,
             new_lines: 6_000,
+            fingerprint: None,
             lines,
         }])];
         let sides = vec![SideContent {
@@ -2769,10 +2688,9 @@ mod eofnl_tests {
         }
         fs::write(&file, after).unwrap();
 
-        let mut opts = workdir_diff_opts("f.txt");
-        let diff = repo.diff_index_to_workdir(None, Some(&mut opts)).unwrap();
+        let repos = OpenRepos::from_iter([("repo".to_owned(), dir.path().to_path_buf())]);
 
-        walk_diff(&diff, &repo, NewSideSource::Workdir)
+        diff_unstaged_inner("repo", "f.txt", &repos, &DiffRequestOptions::default())
             .unwrap()
             .remove(0)
             .hunks

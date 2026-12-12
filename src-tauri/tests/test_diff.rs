@@ -32,6 +32,15 @@ fn modified_tracked_file_produces_unstaged_hunks() {
 }
 
 #[test]
+fn an_unstaged_path_with_a_nul_is_refused() {
+    let ctx = TestContext::new_empty();
+
+    let result = ctx.diff_unstaged("prefix\0suffix");
+
+    assert_eq!(result.unwrap_err().code, "invalid_path");
+}
+
+#[test]
 fn clean_file_produces_empty_unstaged_diff() {
     let ctx = TestContext::builder()
         .with_file("README.md", "hello")
@@ -1033,9 +1042,6 @@ fn commit_diff_highlights_a_hunk_starting_mid_string_from_real_file_content() {
     );
 }
 
-// Same F1 scenario as above, but unstaged: the new side is workdir-backed
-// (diff_index_to_workdir), so this exercises the disk-read path in
-// resolve_side_content rather than an ODB blob read.
 #[test]
 fn unstaged_diff_highlights_a_hunk_starting_mid_string_via_workdir_read() {
     let before = concat!(
@@ -1135,6 +1141,87 @@ fn unstaged_diff_highlights_an_untracked_rust_file_with_no_old_side() {
         "untracked Add line should highlight as real code, got {:?}",
         let_line.spans
     );
+}
+
+#[test]
+fn highlights_worktree_lines_after_git_cleans_crlf() {
+    let ctx = TestContext::builder()
+        .with_file(".gitattributes", "*.rs text eol=crlf\n")
+        .with_commit("Configure line endings")
+        .build();
+    std::fs::write(ctx.repo_path().join("src.rs"), "let x = 1;\r\n").unwrap();
+
+    let diff = ctx.diff_unstaged("src.rs").unwrap();
+
+    let line = &diff[0].hunks[0].lines[0];
+    assert_eq!(line.content, "let x = 1;\n");
+    assert!(
+        line.spans
+            .iter()
+            .any(|span| span.syntax_class == "syn-keyword")
+    );
+}
+
+#[test]
+fn highlights_worktree_lines_after_git_cleans_an_expanded_id() {
+    let ctx = TestContext::builder()
+        .with_file(".gitattributes", "*.rs ident\n")
+        .with_file("src.rs", "// $Id$\n\n\n\n\nlet x = 1;\n")
+        .with_commit("Configure identifier expansion")
+        .build();
+    std::fs::write(
+        ctx.repo_path().join("src.rs"),
+        "// $Id: abc $\n\n\n\n\nlet x = 2;\n",
+    )
+    .unwrap();
+
+    let diff = ctx.diff_unstaged("src.rs").unwrap();
+
+    let line = diff[0].hunks[0].lines.last().unwrap();
+    assert_eq!(line.content, "let x = 2;\n");
+    assert!(
+        line.spans
+            .iter()
+            .any(|span| span.syntax_class == "syn-keyword")
+    );
+}
+
+#[test]
+fn highlights_a_worktree_file_git_attributes_treat_as_text() {
+    let ctx = TestContext::builder()
+        .with_file(".gitattributes", "*.rs diff\n")
+        .with_commit("Request text diffs")
+        .build();
+    std::fs::write(ctx.repo_path().join("src.rs"), "// \0\nlet x = 1;\n").unwrap();
+
+    let diff = ctx.diff_unstaged("src.rs").unwrap();
+
+    let line = &diff[0].hunks[0].lines[1];
+    assert!(
+        line.spans
+            .iter()
+            .any(|span| span.syntax_class == "syn-keyword")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn excludes_a_symlink_target_from_unstaged_highlighting() {
+    let ctx = TestContext::new_empty();
+    let target = ctx.data_dir().join("outside.rs");
+    std::fs::write(&target, "fn outside() {}\n").unwrap();
+    std::os::unix::fs::symlink(&target, ctx.repo_path().join("link.rs")).unwrap();
+
+    let (diffs, sides) = trunk_lib::commands::diff::unstaged_diff_for_highlighting(
+        ctx.path(),
+        "link.rs",
+        ctx.state_map(),
+        &DiffRequestOptions::default(),
+    )
+    .unwrap();
+
+    assert_eq!(diffs[0].hunks[0].lines[0].content, target.to_str().unwrap());
+    assert_eq!(sides[0].new, None);
 }
 
 #[test]

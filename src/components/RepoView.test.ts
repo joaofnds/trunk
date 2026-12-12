@@ -1932,6 +1932,7 @@ describe("RepoView", () => {
 				hunks: [
 					{
 						header: "@@ -1,0 +1,1 @@",
+						fingerprint: "edit",
 						old_start: 1,
 						old_lines: 0,
 						new_start: 1,

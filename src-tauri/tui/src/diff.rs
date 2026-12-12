@@ -141,7 +141,7 @@ mod tests {
     use std::fmt::Write as _;
     use std::fs;
 
-    use trunk_git::diff::{Hunk, Line, Origin};
+    use trunk_git::diff::{Hunk, Line, Origin, PatchFile};
     use trunk_git::test_repo::{conflict, fixture, stage};
 
     use super::{FileDiff, read, text};
@@ -197,6 +197,11 @@ mod tests {
         commit_files(&repo, &[("a", Some("one\ntwo\nthree\n"))], "first");
         let second = commit_files(&repo, &[("a", Some("one\n2\nthree\n"))], "second");
 
+        let file = std::sync::Arc::new(PatchFile {
+            path: b"a".to_vec(),
+            mode: 0o100_644,
+        });
+
         let diff = read(&repo, &Changeset::Commit(second), &"a".into()).unwrap();
 
         assert_eq!(
@@ -204,6 +209,8 @@ mod tests {
             FileDiff {
                 binary: false,
                 hunks: vec![Hunk {
+                    old_file: Some(std::sync::Arc::clone(&file)),
+                    new_file: Some(file),
                     header: b"@@ -1,3 +1,3 @@\n".to_vec(),
                     old_start: 1,
                     old_lines: 3,

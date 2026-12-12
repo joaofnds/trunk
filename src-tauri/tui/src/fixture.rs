@@ -104,6 +104,8 @@ pub fn hunk(header: &str, start: u32, lines: Vec<Line>) -> Hunk {
     let span = u32::try_from(lines.len()).unwrap();
 
     Hunk {
+        old_file: None,
+        new_file: None,
         header: format!("{header}\n").into_bytes(),
         old_start: start,
         old_lines: span,

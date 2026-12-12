@@ -3,6 +3,7 @@
 //! unstaged diffs built from them.
 
 use serde::Deserialize;
+use std::sync::Arc;
 
 use crate::error::TrunkError;
 
@@ -173,6 +174,13 @@ pub fn unstaged_view_diff<'r>(
     file_path: impl AsRef<[u8]>,
     options: &DiffRequestOptions,
 ) -> Result<git2::Diff<'r>, TrunkError> {
+    if file_path.as_ref().contains(&0) {
+        return Err(TrunkError::new(
+            "invalid_path",
+            "Git paths cannot contain NUL",
+        ));
+    }
+
     let mut opts = workdir_diff_opts(file_path);
     apply_request_options(&mut opts, options);
     Ok(repo.diff_index_to_workdir(None, Some(&mut opts))?)
@@ -218,9 +226,32 @@ pub struct Line {
     pub new_lineno: Option<u32>,
 }
 
+/// The path and mode a patch can create, move or remove.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatchFile {
+    pub path: Vec<u8>,
+    pub mode: u32,
+}
+
+impl PatchFile {
+    fn of(file: &git2::DiffFile<'_>) -> Option<Arc<Self>> {
+        if !file.exists() {
+            return None;
+        }
+
+        Some(Arc::new(Self {
+            path: file.path_bytes()?.to_vec(),
+            mode: file.mode().into(),
+        }))
+    }
+}
+
 /// One hunk of a file's patch, with its lines in libgit2's patch order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hunk {
+    /// A patch can move a file. The same lines under a new name are a different action.
+    pub old_file: Option<Arc<PatchFile>>,
+    pub new_file: Option<Arc<PatchFile>>,
     /// The `@@ -a,b +c,d @@` line as git writes it, with its newline.
     pub header: Vec<u8>,
     pub old_start: u32,
@@ -262,19 +293,6 @@ impl Line {
 }
 
 impl Hunk {
-    /// The hunk libgit2 reports, before its lines are read.
-    #[must_use]
-    pub fn of(hunk: &git2::DiffHunk<'_>) -> Self {
-        Self {
-            header: hunk.header().to_vec(),
-            old_start: hunk.old_start(),
-            old_lines: hunk.old_lines(),
-            new_start: hunk.new_start(),
-            new_lines: hunk.new_lines(),
-            lines: Vec::new(),
-        }
-    }
-
     /// Whether this is the hunk a view showed as `shown`: the same lines, starting on the
     /// same line of the old side.
     ///
@@ -285,6 +303,8 @@ impl Hunk {
     #[must_use]
     pub fn is_shown_as(&self, shown: &Self) -> bool {
         self.old_start == shown.old_start
+            && self.old_file == shown.old_file
+            && self.new_file == shown.new_file
             && self.lines.len() == shown.lines.len()
             && self
                 .lines
@@ -310,11 +330,23 @@ impl Hunk {
 ///
 /// Returns the git error when a hunk or a line will not read.
 pub fn hunks_of(patch: &git2::Patch<'_>) -> Result<Vec<Hunk>, TrunkError> {
+    let delta = patch.delta();
+    let old_file = PatchFile::of(&delta.old_file());
+    let new_file = PatchFile::of(&delta.new_file());
     let mut hunks = Vec::with_capacity(patch.num_hunks());
 
     for hunk_index in 0..patch.num_hunks() {
         let (hunk, line_count) = patch.hunk(hunk_index)?;
-        let mut read = Hunk::of(&hunk);
+        let mut read = Hunk {
+            old_file: old_file.clone(),
+            new_file: new_file.clone(),
+            header: hunk.header().to_vec(),
+            old_start: hunk.old_start(),
+            old_lines: hunk.old_lines(),
+            new_start: hunk.new_start(),
+            new_lines: hunk.new_lines(),
+            lines: Vec::with_capacity(line_count),
+        };
         for line_index in 0..line_count {
             read.lines
                 .push(Line::of(&patch.line_in_hunk(hunk_index, line_index)?));
@@ -551,6 +583,8 @@ mod tests {
         };
 
         Hunk {
+            old_file: None,
+            new_file: None,
             header: format!("@@ -{old_start},2 +{old_start},2 @@\n").into_bytes(),
             old_start,
             old_lines: 2,

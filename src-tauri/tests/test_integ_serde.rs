@@ -1034,15 +1034,13 @@ fn an_anchor_round_trips_through_serde_unchanged() {
 fn shown_hunk_deserializes_from_what_the_view_sends() {
     let json = serde_json::json!({
         "old_start": 20,
-        "lines": [{ "origin": "Add", "content": "x\n" }],
+        "fingerprint": "ab".repeat(32),
     });
 
     let shown: trunk_lib::types::ShownHunk = serde_json::from_value(json).unwrap();
 
     assert_eq!(shown.old_start, 20);
-    assert_eq!(shown.lines.len(), 1);
-    assert_eq!(shown.lines[0].origin, trunk_lib::types::DiffOrigin::Add);
-    assert_eq!(shown.lines[0].content, "x\n");
+    assert_eq!(shown.fingerprint, "ab".repeat(32));
 }
 
 #[test]

@@ -2732,6 +2732,7 @@ function fileDiff(oid: string): FileDiff {
 		hunks: [
 			{
 				header: "@@ -0,0 +1,1 @@",
+				fingerprint: "edit",
 				old_start: 0,
 				old_lines: 0,
 				new_start: 1,

@@ -1,5 +1,7 @@
 //! Moving a file's changes between the working tree and the index.
 
+mod untracked;
+
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 use std::path::Path;
@@ -7,8 +9,8 @@ use std::path::Path;
 use git2::{ApplyLocation, Diff, Index, Patch, Repository};
 
 use crate::diff::{
-    DiffRequestOptions, Hunk, detect_renames, file_index, head_tree, hunks_of, staged_view_diff,
-    unstaged_view_diff,
+    DiffRequestOptions, Hunk, Origin, detect_renames, file_index, head_tree, hunks_of,
+    staged_view_diff, unstaged_view_diff,
 };
 use crate::error::TrunkError;
 use crate::patch::{Direction, partial_patch_text};
@@ -251,9 +253,14 @@ fn restore_staged_paths(
     Ok(())
 }
 
-/// Stages the lines `lines` of the hunk `is_shown` picks out of the file's unstaged diff
-/// as it is now, and nothing else of the file. Each line is named by its index in the
-/// hunk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineSelection<'a> {
+    WholeHunk,
+    /// Zero-based indices in the hunk, counting context and no-newline markers.
+    Lines(&'a [u32]),
+}
+
+/// Stages the selection in the hunk `is_shown` picks out of the file's unstaged diff.
 ///
 /// # Errors
 ///
@@ -265,18 +272,16 @@ pub fn stage_lines(
     repo: &Repository,
     file_path: &[u8],
     is_shown: impl Fn(&Hunk) -> bool,
-    lines: &[u32],
+    selection: LineSelection<'_>,
     options: &DiffRequestOptions,
 ) -> Result<(), TrunkError> {
-    let current = unstaged_patch(repo, file_path, options)?;
-    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Apply)?;
-    drop(current);
+    let patch = unstaged_patch(repo, file_path, options)?;
+    let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Apply)?;
 
-    apply_patch_text(repo, &text, ApplyLocation::Index)
+    apply_to_index(repo, selection.as_ref())
 }
 
-/// Unstages the lines `lines` of the hunk `is_shown` picks out of the file's staged diff
-/// as it is now, and nothing else of the file.
+/// Unstages the selection in the hunk `is_shown` picks out of the file's staged diff.
 ///
 /// # Errors
 ///
@@ -285,18 +290,16 @@ pub fn unstage_lines(
     repo: &Repository,
     file_path: &[u8],
     is_shown: impl Fn(&Hunk) -> bool,
-    lines: &[u32],
+    selection: LineSelection<'_>,
     options: &DiffRequestOptions,
 ) -> Result<(), TrunkError> {
-    let current = staged_patch(repo, file_path, options)?;
-    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Revert)?;
-    drop(current);
+    let patch = staged_patch(repo, file_path, options)?;
+    let selection = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?;
 
-    apply_patch_text(repo, &text, ApplyLocation::Index)
+    apply_to_index(repo, selection.as_ref())
 }
 
-/// Takes the lines `lines` of the hunk `is_shown` picks out of the file's unstaged diff
-/// back out of the working tree, and nothing else of the file.
+/// Discards the selection in the hunk `is_shown` picks out of the file's unstaged diff.
 ///
 /// # Errors
 ///
@@ -305,14 +308,28 @@ pub fn discard_lines(
     repo: &Repository,
     file_path: &[u8],
     is_shown: impl Fn(&Hunk) -> bool,
-    lines: &[u32],
+    selection: LineSelection<'_>,
     options: &DiffRequestOptions,
 ) -> Result<(), TrunkError> {
-    let current = unstaged_patch(repo, file_path, options)?;
-    let text = shown_lines_patch(&current, file_path, is_shown, lines, Direction::Revert)?;
-    drop(current);
+    // A tracked deletion has no file here. Only a patch that removes an
+    // untracked file needs the entry that was present before Git read it.
+    let original = untracked::Entry::before_diff(repo, file_path);
+    let patch = unstaged_patch(repo, file_path, options)?;
+    let Some(change) = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?
+    else {
+        return Ok(());
+    };
 
-    apply_patch_text(repo, &text, ApplyLocation::WorkDir)
+    if change
+        .deltas()
+        .any(|delta| delta.status() == git2::Delta::Deleted)
+    {
+        // libgit2 removes a deleted path without comparing the file it unlinks.
+        return original?.discard(repo, &patch.delta().new_file());
+    }
+
+    drop(original);
+    apply(repo, &change, ApplyLocation::WorkDir)
 }
 
 /// The file's unstaged diff, index to working tree, as the view built it. A file with no
@@ -323,11 +340,9 @@ fn unstaged_patch<'r>(
     options: &DiffRequestOptions,
 ) -> Result<Patch<'r>, TrunkError> {
     let diff = unstaged_view_diff(repo, file_path, options)?;
-    if diff.deltas().len() == 0 {
-        return Err(stale_hunk(file_path));
-    }
+    let index = file_index(&diff, file_path).ok_or_else(|| stale_hunk(file_path))?;
 
-    Patch::from_diff(&diff, 0)?.ok_or_else(|| stale_hunk(file_path))
+    Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
 }
 
 /// The file's staged diff, HEAD to index, as the view built it, found as the view finds
@@ -343,20 +358,34 @@ fn staged_patch<'r>(
     Patch::from_diff(&diff, index)?.ok_or_else(|| stale_hunk(file_path))
 }
 
-/// The patch taking `lines` of the hunk `is_shown` picks out of `patch` in `direction`.
-fn shown_lines_patch(
-    patch: &Patch<'_>,
+fn selected_patch(
     file_path: &[u8],
+    patch: &Patch<'_>,
     is_shown: impl Fn(&Hunk) -> bool,
-    lines: &[u32],
+    selection: LineSelection<'_>,
     direction: Direction,
-) -> Result<Vec<u8>, TrunkError> {
-    let hunk_index = hunks_of(patch)?
-        .iter()
-        .position(is_shown)
+) -> Result<Option<Diff<'static>>, TrunkError> {
+    let (hunk_index, hunk) = hunks_of(patch)?
+        .into_iter()
+        .enumerate()
+        .find(|(_, hunk)| is_shown(hunk))
         .ok_or_else(|| stale_hunk(file_path))?;
+    let lines = match selection {
+        LineSelection::WholeHunk => &hunk.changed_lines(),
+        LineSelection::Lines(indices) => indices,
+    };
+    let includes_change = lines
+        .iter()
+        .filter_map(|&index| hunk.lines.get(index as usize))
+        .any(|line| matches!(line.origin, Origin::Add | Origin::Delete));
+    if !includes_change {
+        return Ok(None);
+    }
 
-    partial_patch_text(file_path, patch, hunk_index, lines, direction)
+    let text = partial_patch_text(file_path, patch, hunk_index, lines, direction)?;
+    Diff::from_buffer(&text)
+        .map(Some)
+        .map_err(|error| TrunkError::new("patch_parse_failed", error.message().to_owned()))
 }
 
 /// The refusal of an action on a hunk the file no longer holds.
@@ -370,16 +399,60 @@ fn stale_hunk(file_path: &[u8]) -> TrunkError {
     )
 }
 
-fn apply_patch_text(
-    repo: &Repository,
-    patch_text: &[u8],
-    location: ApplyLocation,
-) -> Result<(), TrunkError> {
-    let patch = Diff::from_buffer(patch_text)
-        .map_err(|e| TrunkError::new("patch_parse_failed", e.message().to_owned()))?;
+fn apply_to_index(repo: &Repository, selection: Option<&Diff<'_>>) -> Result<(), TrunkError> {
+    let Some(patch) = selection else {
+        return Ok(());
+    };
 
-    repo.apply(&patch, location, None)
+    for delta in patch.deltas() {
+        if matches!(delta.status(), git2::Delta::Added | git2::Delta::Renamed) {
+            check_index_destination(&repo.index()?, &delta)?;
+        }
+    }
+
+    apply(repo, patch, ApplyLocation::Index)
+}
+
+fn apply(repo: &Repository, patch: &Diff<'_>, location: ApplyLocation) -> Result<(), TrunkError> {
+    repo.apply(patch, location, None)
         .map_err(|e| TrunkError::new("line_apply_failed", e.message().to_owned()))
+}
+
+/// libgit2 replaces a conflicting parent or subtree when it adds an index
+/// entry. Only the source of this rename is allowed to disappear.
+fn check_index_destination(index: &Index, delta: &git2::DiffDelta<'_>) -> Result<(), TrunkError> {
+    let source = delta.old_file();
+    let from = source.path().filter(|_| source.exists());
+    let target = delta.new_file();
+    let to = target.path().ok_or_else(index_path_conflict)?;
+    for ancestor in to
+        .ancestors()
+        .take_while(|path| !path.as_os_str().is_empty())
+    {
+        if Some(ancestor) != from && index.get_path(ancestor, 0).is_some() {
+            return Err(index_path_conflict());
+        }
+    }
+
+    let mut prefix = to.as_os_str().as_encoded_bytes().to_vec();
+    prefix.push(b'/');
+    match index.find_prefix(prefix.as_slice()) {
+        Ok(first) => {
+            // At most one entry in this range can be the rename source.
+            for position in first..=first + 1 {
+                if let Some(entry) = index.get(position)
+                    && entry.path.starts_with(&prefix)
+                    && Some(git_path(&entry.path)?) != from
+                {
+                    return Err(index_path_conflict());
+                }
+            }
+        }
+        Err(error) if error.code() == git2::ErrorCode::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+
+    Ok(())
 }
 
 #[cfg(test)]
@@ -771,10 +844,12 @@ mod tests {
         };
         use crate::repository::index_entry;
         use crate::staging::{
-            discard_lines, stage_lines, stage_paths, unstage_lines, unstage_paths,
+            LineSelection, discard_lines, stage_lines, stage_paths, unstage_lines, unstage_paths,
         };
         use crate::status::{Change, working_tree};
-        use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
+        use crate::test_repo::{
+            commit_files, conflict, file, fixture, replace_with_a_directory, stage, stage_move,
+        };
 
         /// Thirty numbered lines, each one in `rewritten` reading "rewritten" after its
         /// number.
@@ -823,7 +898,7 @@ mod tests {
                 repo,
                 b"a",
                 |hunk| hunk.is_shown_as(shown),
-                lines,
+                LineSelection::Lines(lines),
                 &DiffRequestOptions::default(),
             )
             .unwrap();
@@ -834,7 +909,7 @@ mod tests {
                 repo,
                 path.as_bytes(),
                 |hunk| hunk.is_shown_as(shown),
-                &shown.changed_lines(),
+                LineSelection::WholeHunk,
                 &DiffRequestOptions::default(),
             ))
         }
@@ -844,7 +919,7 @@ mod tests {
                 repo,
                 path.as_bytes(),
                 |hunk| hunk.is_shown_as(shown),
-                &shown.changed_lines(),
+                LineSelection::WholeHunk,
                 &DiffRequestOptions::default(),
             ))
         }
@@ -854,7 +929,7 @@ mod tests {
                 repo,
                 path.as_bytes(),
                 |hunk| hunk.is_shown_as(shown),
-                &shown.changed_lines(),
+                LineSelection::WholeHunk,
                 &DiffRequestOptions::default(),
             ))
         }
@@ -935,7 +1010,7 @@ mod tests {
                 &repo,
                 b"a",
                 |hunk| hunk.is_shown_as(&only),
-                &[2],
+                LineSelection::Lines(&[2]),
                 &DiffRequestOptions::default(),
             )
             .unwrap();
@@ -962,7 +1037,7 @@ mod tests {
                 &repo,
                 b"a",
                 |hunk| hunk.is_shown_as(&shown),
-                &shown.changed_lines(),
+                LineSelection::WholeHunk,
                 &ignoring,
             )
             .unwrap();
@@ -1265,7 +1340,7 @@ mod tests {
                 &repo,
                 b"a",
                 |hunk| hunk.is_shown_as(&only),
-                &[3],
+                LineSelection::Lines(&[3]),
                 &DiffRequestOptions::default(),
             )
             .unwrap();
@@ -1285,7 +1360,7 @@ mod tests {
                 &repo,
                 b"a",
                 |hunk| hunk.is_shown_as(&only),
-                &[line_of(&only, Origin::Add, "three\n")],
+                LineSelection::Lines(&[line_of(&only, Origin::Add, "three\n")]),
                 &DiffRequestOptions::default(),
             )
             .unwrap();
@@ -1327,6 +1402,96 @@ mod tests {
                 staged_text(&repo, "a"),
                 format!("inserted\n{}", numbered(&[10]))
             );
+        }
+
+        #[test]
+        fn a_regular_file_replaced_by_a_link_with_the_same_text_is_stale() {
+            let (dir, repo) = fixture();
+            let item = dir.path().join("item");
+            fs::write(&item, "target").unwrap();
+            let shown = unstaged_hunk(&repo, "item", 0);
+            fs::remove_file(&item).unwrap();
+            std::os::unix::fs::symlink("target", &item).unwrap();
+
+            let refused = stage_hunk(&repo, "item", &shown);
+
+            assert_eq!(refused, Err("stale_hunk".to_owned()));
+            assert_eq!(index_paths(&repo), Vec::<String>::new());
+        }
+
+        #[test]
+        fn an_edit_shown_before_a_rename_cannot_unstage_the_move() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("util", Some(&numbered(&[])))]);
+            stage(&repo, &[("util", &numbered(&[7]))]);
+            let shown = staged_hunk(&repo, "util", 0);
+            stage_move(&repo, "util", "math-util");
+
+            let refused = unstage_hunk(&repo, "util", &shown);
+
+            assert_eq!(refused, Err("stale_hunk".to_owned()));
+            assert_eq!(index_paths(&repo), ["math-util"]);
+            assert_eq!(staged_text(&repo, "math-util"), numbered(&[7]));
+        }
+
+        #[test]
+        fn discarding_an_untracked_file_cannot_delete_a_new_child_with_the_same_contents() {
+            let (dir, repo) = fixture();
+            fs::write(dir.path().join("item"), "new\n").unwrap();
+            let shown = unstaged_hunk(&repo, "item", 0);
+            replace_with_a_directory(&repo, "item");
+
+            let refused = discard_hunk(&repo, "item", &shown);
+
+            assert_eq!(refused, Err("stale_hunk".to_owned()));
+            assert_eq!(fs::read(dir.path().join("item/nested")).unwrap(), b"new\n");
+        }
+
+        #[test]
+        fn reversing_a_rename_cannot_unstage_an_unrelated_child() {
+            let (dir, repo) = fixture();
+            commit_files(&repo, &[("item", Some(&numbered(&[])))]);
+            stage_move(&repo, "item", "moved");
+            stage(&repo, &[("moved", &numbered(&[7]))]);
+            fs::create_dir(dir.path().join("item")).unwrap();
+            stage(&repo, &[("item/nested", "keep me\n")]);
+            let shown = staged_hunk(&repo, "moved", 0);
+
+            let refused = unstage_hunk(&repo, "moved", &shown);
+
+            assert_eq!(refused, Err("index_conflict".to_owned()));
+            assert_eq!(index_paths(&repo), ["item/nested", "moved"]);
+        }
+
+        macro_rules! empty_selection_cases {
+            ($($name:ident: $indices:expr,)*) => {$(
+                #[test]
+                fn $name() {
+                    let (_dir, repo) = fixture();
+                    commit_files(&repo, &[("util", Some(&numbered(&[])))]);
+                    stage_move(&repo, "util", "math-util");
+                    stage(&repo, &[("math-util", &numbered(&[7]))]);
+                    let shown = staged_hunk(&repo, "math-util", 0);
+
+                    unstage_lines(
+                        &repo,
+                        b"math-util",
+                        |hunk| hunk.is_shown_as(&shown),
+                        LineSelection::Lines(&$indices),
+                        &DiffRequestOptions::default(),
+                    )
+                    .unwrap();
+
+                    assert_eq!(index_paths(&repo), ["math-util"]);
+                    assert_eq!(staged_text(&repo, "math-util"), numbered(&[7]));
+                }
+            )*};
+        }
+
+        empty_selection_cases! {
+            unstaging_no_lines_leaves_a_rename_staged: [],
+            unstaging_only_context_leaves_a_rename_staged: [0],
+            unstaging_a_missing_line_leaves_a_rename_staged: [u32::MAX],
         }
 
         macro_rules! staged_rename_cases {
@@ -1432,6 +1597,172 @@ mod tests {
                 ),
                 (numbered(&[29]), numbered(&[]))
             );
+        }
+
+        #[test]
+        fn discarding_an_untracked_executable_removes_only_that_file() {
+            let (dir, repo) = fixture();
+            write_executable(dir.path(), "tool", "#!/bin/sh\n");
+            let shown = unstaged_hunk(&repo, "tool", 0);
+
+            discard_hunk(&repo, "tool", &shown).unwrap();
+
+            assert!(!dir.path().join("tool").exists());
+            assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
+
+        #[test]
+        fn discarding_an_untracked_link_leaves_its_target_alone() {
+            let (dir, repo) = fixture();
+            let link = dir.path().join("link");
+            let target = dir.path().join("target");
+            fs::write(&target, "keep\n").unwrap();
+            std::os::unix::fs::symlink("target", &link).unwrap();
+            let shown = unstaged_hunk(&repo, "link", 0);
+
+            discard_hunk(&repo, "link", &shown).unwrap();
+
+            assert!(!link.is_symlink());
+            assert_eq!(fs::read(target).unwrap(), b"keep\n");
+        }
+
+        #[test]
+        fn discarding_part_of_an_untracked_file_keeps_the_other_lines() {
+            let (dir, repo) = fixture();
+            let path = dir.path().join("notes");
+            fs::write(&path, "first\nsecond\n").unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+
+            discard_lines(
+                &repo,
+                b"notes",
+                |hunk| hunk.is_shown_as(&shown),
+                LineSelection::Lines(&[0]),
+                &DiffRequestOptions::default(),
+            )
+            .unwrap();
+
+            assert_eq!(fs::read(path).unwrap(), b"second\n");
+        }
+
+        #[test]
+        fn discarding_an_untracked_file_uses_gits_cleaned_content() {
+            let (dir, repo) = fixture();
+            fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
+            let path = dir.path().join("notes.txt");
+            fs::write(&path, "shown\r\n").unwrap();
+            let shown = unstaged_hunk(&repo, "notes.txt", 0);
+            assert_eq!(shown.lines[0].content, b"shown\n");
+
+            discard_hunk(&repo, "notes.txt", &shown).unwrap();
+
+            assert!(!path.exists());
+        }
+
+        #[test]
+        fn discarding_an_untracked_file_keeps_a_replacement_saved_after_the_hunk_matched() {
+            let (dir, repo) = fixture();
+            let path = dir.path().join("notes");
+            let replacement = dir.path().join("saved");
+            fs::write(&path, "shown\n").unwrap();
+            fs::write(&replacement, "editor save\n").unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+
+            let result = discard_lines(
+                &repo,
+                b"notes",
+                |hunk| {
+                    let matches = hunk.is_shown_as(&shown);
+                    fs::rename(&replacement, &path).unwrap();
+                    matches
+                },
+                LineSelection::WholeHunk,
+                &DiffRequestOptions::default(),
+            );
+
+            assert_eq!(
+                (code(result), fs::read_to_string(path).ok()),
+                (
+                    Err("stale_hunk".to_owned()),
+                    Some("editor save\n".to_owned())
+                )
+            );
+        }
+
+        #[test]
+        fn a_replacement_with_identical_text_is_still_a_different_file() {
+            let (dir, repo) = fixture();
+            let path = dir.path().join("notes");
+            let replacement = dir.path().join("saved");
+            fs::write(&path, "shown\n").unwrap();
+            fs::write(&replacement, "shown\n").unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+
+            let result = discard_lines(
+                &repo,
+                b"notes",
+                |hunk| {
+                    fs::rename(&replacement, &path).unwrap();
+                    hunk.is_shown_as(&shown)
+                },
+                LineSelection::WholeHunk,
+                &DiffRequestOptions::default(),
+            );
+
+            assert_eq!(code(result), Err("stale_hunk".to_owned()));
+            assert_eq!(fs::read(path).unwrap(), b"shown\n");
+        }
+
+        #[test]
+        fn retrying_an_interrupted_discard_points_to_the_recovered_file_and_keeps_both() {
+            let (dir, repo) = fixture();
+            let path = dir.path().join("notes");
+            fs::write(&path, "new\n").unwrap();
+            let shown = unstaged_hunk(&repo, "notes", 0);
+            let key = git2::Oid::hash_object(git2::ObjectType::Blob, b"notes").unwrap();
+            let recovery = format!(".trunk-discard-{key}");
+            fs::create_dir(dir.path().join(&recovery)).unwrap();
+            let saved = format!("{recovery}/original");
+            fs::write(dir.path().join(&saved), "previous\n").unwrap();
+
+            let error = discard_lines(
+                &repo,
+                b"notes",
+                |hunk| hunk.is_shown_as(&shown),
+                LineSelection::WholeHunk,
+                &DiffRequestOptions::default(),
+            )
+            .unwrap_err();
+
+            assert_eq!(error.code, "line_apply_failed");
+            assert!(error.message.contains(&saved));
+            assert_eq!(fs::read(path).unwrap(), b"new\n");
+            assert_eq!(fs::read(dir.path().join(saved)).unwrap(), b"previous\n");
+        }
+
+        #[test]
+        fn discarding_an_untracked_file_does_not_follow_a_renamed_parent() {
+            let (dir, repo) = fixture();
+            let parent = dir.path().join("drafts");
+            let moved = dir.path().join("saved");
+            fs::create_dir(&parent).unwrap();
+            fs::write(parent.join("notes"), "shown\n").unwrap();
+            let shown = unstaged_hunk(&repo, "drafts/notes", 0);
+
+            let result = discard_lines(
+                &repo,
+                b"drafts/notes",
+                |hunk| {
+                    let matches = hunk.is_shown_as(&shown);
+                    fs::rename(&parent, &moved).unwrap();
+                    matches
+                },
+                LineSelection::WholeHunk,
+                &DiffRequestOptions::default(),
+            );
+
+            assert_eq!(code(result), Err("stale_hunk".to_owned()));
+            assert_eq!(fs::read(moved.join("notes")).unwrap(), b"shown\n");
         }
 
         #[test]

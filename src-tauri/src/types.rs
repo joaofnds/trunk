@@ -1,4 +1,6 @@
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use trunk_git::diff::{Hunk, Origin};
 pub(crate) use trunk_git::repository::display_git_path;
 use trunk_git::types::RefLabel;
 
@@ -105,6 +107,17 @@ pub enum DiffOrigin {
     NoNewline,
 }
 
+impl From<Origin> for DiffOrigin {
+    fn from(origin: Origin) -> Self {
+        match origin {
+            Origin::Add => Self::Add,
+            Origin::Delete => Self::Delete,
+            Origin::NoNewline => Self::NoNewline,
+            Origin::Context => Self::Context,
+        }
+    }
+}
+
 #[derive(Debug, Serialize, Clone, Default)]
 pub struct WordSpan {
     pub start: u32,
@@ -166,54 +179,54 @@ pub struct DiffHunk {
     pub old_lines: u32,
     pub new_start: u32,
     pub new_lines: u32,
+    /// Present on the staged and unstaged hunks the user can act on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
     pub lines: Vec<DiffLine>,
 }
 
-/// A hunk as the view showed it, which is what a hunk or line action names.
-///
-/// The file can change between the view and the action, since a discard waits on
-/// its confirmation and an editor can write at any moment, so the action looks for
-/// this hunk in the file's diff as it is now instead of trusting a position in it.
+/// The hunk at the time of the click. An editor can write during discard
+/// confirmation, and distinct byte sequences can have identical display text.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ShownHunk {
     pub old_start: u32,
-    pub lines: Vec<ShownLine>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ShownLine {
-    pub origin: DiffOrigin,
-    pub content: String,
+    pub fingerprint: String,
 }
 
 impl ShownHunk {
-    /// Whether `hunk` is the one the view showed: the same lines, starting on the
-    /// same line of the old side.
-    ///
-    /// The old side is the one an edit elsewhere usually leaves in place, since the
-    /// working tree changes under an unstaged diff and the index under a staged one.
-    /// An edit to the old side above the hunk moves its start, and the action then
-    /// refuses rather than guess.
+    /// An edit elsewhere can move the new side of the hunk. The old side
+    /// distinguishes otherwise identical edits at different positions.
     #[must_use]
-    pub fn matches(&self, hunk: &DiffHunk) -> bool {
-        hunk.old_start == self.old_start
-            && hunk.lines.len() == self.lines.len()
-            && hunk
-                .lines
-                .iter()
-                .zip(&self.lines)
-                .all(|(line, shown)| line.origin == shown.origin && line.content == shown.content)
+    pub fn matches(&self, hunk: &Hunk) -> bool {
+        self.old_start == hunk.old_start && self.fingerprint == hunk_fingerprint(hunk)
+    }
+}
+
+/// Cover the raw lines in patch order before decoding them for display. Frame
+/// each line separately so no two ways of splitting the same bytes compare equal.
+pub(crate) fn hunk_fingerprint(hunk: &Hunk) -> String {
+    let mut hash = Sha256::new();
+    // Git paths are nonempty and cannot contain NUL. The mode distinguishes
+    // regular files from links with identical text.
+    for side in [&hunk.old_file, &hunk.new_file] {
+        if let Some(file) = side {
+            hash.update(file.mode.to_le_bytes());
+            hash.update(&file.path);
+        }
+        hash.update([0]);
     }
 
-    /// The index of every added or deleted line, which is the whole hunk to act on.
-    #[must_use]
-    pub fn changed_lines(&self) -> Vec<u32> {
-        (0..)
-            .zip(&self.lines)
-            .filter(|(_, line)| matches!(line.origin, DiffOrigin::Add | DiffOrigin::Delete))
-            .map(|(index, _)| index)
-            .collect()
+    for line in &hunk.lines {
+        hash.update([match line.origin {
+            Origin::Add => b'+',
+            Origin::Delete => b'-',
+            Origin::Context => b' ',
+            Origin::NoNewline => b'\\',
+        }]);
+        hash.update((line.content.len() as u64).to_le_bytes());
+        hash.update(&line.content);
     }
+    format!("{:x}", hash.finalize())
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
@@ -379,21 +392,22 @@ pub struct RebaseTodoItem {
 #[cfg(test)]
 mod shown_hunk_tests {
     use super::*;
+    use trunk_git::diff::Line;
 
-    fn line(origin: DiffOrigin, content: &str) -> DiffLine {
-        DiffLine {
+    fn line(origin: Origin, content: &str) -> Line {
+        Line {
             origin,
-            content: content.to_string(),
+            content: content.as_bytes().to_vec(),
             old_lineno: None,
             new_lineno: None,
-            spans: Vec::new(),
-            pairing: LinePairing::Unknown,
         }
     }
 
-    fn hunk(old_start: u32, lines: Vec<DiffLine>) -> DiffHunk {
-        DiffHunk {
-            header: String::new(),
+    fn hunk(old_start: u32, lines: Vec<Line>) -> Hunk {
+        Hunk {
+            old_file: None,
+            new_file: None,
+            header: Vec::new(),
             old_start,
             old_lines: 0,
             new_start: 0,
@@ -402,28 +416,21 @@ mod shown_hunk_tests {
         }
     }
 
-    fn rewrite_at(old_start: u32) -> DiffHunk {
+    fn rewrite_at(old_start: u32) -> Hunk {
         hunk(
             old_start,
             vec![
-                line(DiffOrigin::Context, "before\n"),
-                line(DiffOrigin::Delete, "old\n"),
-                line(DiffOrigin::Add, "new\n"),
+                line(Origin::Context, "before\n"),
+                line(Origin::Delete, "old\n"),
+                line(Origin::Add, "new\n"),
             ],
         )
     }
 
-    fn shown(hunk: &DiffHunk) -> ShownHunk {
+    fn shown(hunk: &Hunk) -> ShownHunk {
         ShownHunk {
             old_start: hunk.old_start,
-            lines: hunk
-                .lines
-                .iter()
-                .map(|line| ShownLine {
-                    origin: line.origin.clone(),
-                    content: line.content.clone(),
-                })
-                .collect(),
+            fingerprint: hunk_fingerprint(hunk),
         }
     }
 
@@ -448,7 +455,7 @@ mod shown_hunk_tests {
     #[test]
     fn a_line_whose_origin_changed_does_not_match() {
         let mut flipped = rewrite_at(20);
-        flipped.lines[1].origin = DiffOrigin::Context;
+        flipped.lines[1].origin = Origin::Context;
 
         assert!(!shown(&flipped).matches(&rewrite_at(20)));
     }
@@ -456,7 +463,7 @@ mod shown_hunk_tests {
     #[test]
     fn a_line_whose_content_changed_does_not_match() {
         let mut rewritten = rewrite_at(20);
-        rewritten.lines[2].content = "newer\n".to_string();
+        rewritten.lines[2].content = b"newer\n".to_vec();
 
         assert!(!shown(&rewritten).matches(&rewrite_at(20)));
     }

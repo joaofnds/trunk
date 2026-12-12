@@ -178,6 +178,22 @@ pub fn read_working_tree_file_without_links(
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
 }
 
+/// The bytes of a regular file when a diff omitted changes such as whitespace.
+///
+/// Git already decided whether to show text. Accept only the blob the patch
+/// names, since a later edit above the hunk can change its syntax context.
+#[must_use]
+pub fn working_tree_diff_source(
+    repo: &git2::Repository,
+    file_path: &str,
+    expected: git2::Oid,
+) -> Option<Vec<u8>> {
+    let path = ValidatedRelativePath::parse(file_path).ok()?;
+    let bytes = read_validated_working_tree_file(repo, &path).ok()?;
+
+    (git2::Oid::hash_object(git2::ObjectType::Blob, &bytes).ok()? == expected).then_some(bytes)
+}
+
 fn read_validated_working_tree_file(
     repo: &git2::Repository,
     path: &ValidatedRelativePath<'_>,
@@ -779,6 +795,20 @@ mod no_link_tests {
         index.write().unwrap();
         drop(index);
         (dir, repo)
+    }
+
+    #[test]
+    fn a_later_edit_above_a_hunk_cannot_supply_its_syntax_context() {
+        let (dir, repo) = repo_with_tracked_file("main.rs", "// old\nlet x = 1;\n");
+        let expected = repo
+            .index()
+            .unwrap()
+            .get_path(Path::new("main.rs"), 0)
+            .unwrap()
+            .id;
+        fs::write(dir.path().join("main.rs"), "/* new\nlet x = 1;\n").unwrap();
+
+        assert_eq!(working_tree_diff_source(&repo, "main.rs", expected), None);
     }
 
     #[test]
