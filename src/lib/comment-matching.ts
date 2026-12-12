@@ -1,21 +1,8 @@
-/**
- * Pure matcher deciding which review comments belong to a given diff view and
- * line. No IPC, no Svelte runes, no mutation of inputs — every function is a
- * deterministic projection over hand-buildable `Comment` fixtures.
- *
- * Staging matching collapses to "anchor OID == current snapshot OID": the
- * session tracks only the current working-tree / index snapshot, and snapshots
- * are reused on an unchanged tree, so every live comment shares one OID per
- * side. A comment anchored to a superseded snapshot resolves to null OID here
- * and falls to panel-only by design.
- *
- * A current-file view matches on the content pin's path instead, since a pinned
- * thread carries no OID at all.
- */
-
+import { threadMatchesFilter } from "./review-filter.js";
 import type {
 	DiffHunk,
 	DiffLine,
+	ReviewFilter,
 	ReviewSnapshots,
 	Side,
 	Thread,
@@ -82,9 +69,8 @@ export function rangeOn(
 	thread: Thread,
 	side: Side,
 ): { start: number; end: number } | null {
-	// A thread about the whole file marks no line. It sits above the file
-	// instead (threadsOnWholeFile).
 	if (thread.whole_file) return null;
+
 	if (thread.anchor !== null) {
 		if (thread.anchor.side !== side) return null;
 
@@ -101,80 +87,131 @@ export function rangeOn(
 	return { start: resolved, end: resolved + (pin.end_line - pin.start_line) };
 }
 
-/**
- * Which threads hang on this line. A multi-line thread hangs on its last line,
- * so its comment row sits below the whole block rather than inside it.
- */
-export function commentsForLine(
-	viewComments: Thread[],
-	side: Side,
-	lineno: number | null | undefined,
-): Thread[] {
-	if (lineno === null || lineno === undefined) return [];
-
-	return viewComments.filter((c) => rangeOn(c, side)?.end === lineno);
+function addThread<Key>(groups: Map<Key, Thread[]>, key: Key, thread: Thread) {
+	const group = groups.get(key);
+	if (group) group.push(thread);
+	else groups.set(key, [thread]);
 }
 
-/** The threads about the whole of `filePath`, which sit above its first line. */
-export function threadsOnWholeFile(
-	viewComments: Thread[],
-	filePath: string,
-): Thread[] {
-	return viewComments.filter(
-		(c) =>
-			c.whole_file &&
-			(c.anchor?.file_path ?? c.content_pin?.file_path) === filePath,
-	);
-}
+export function threadsByFile(
+	threads: readonly Thread[],
+	filter: ReviewFilter,
+) {
+	const byPath = new Map<string, Thread[]>();
+	for (const thread of threads) {
+		if (!threadMatchesFilter(thread, filter)) continue;
 
-/** The threads whose range opens on this line, which the gutter marker counts. */
-export function threadsStartingOn(
-	viewComments: Thread[],
-	side: Side,
-	lineno: number | null | undefined,
-): Thread[] {
-	if (lineno === null || lineno === undefined) return [];
-
-	return viewComments.filter((c) => rangeOn(c, side)?.start === lineno);
-}
-
-/**
- * The threads whose last line no line of `hunks` shows, sorted into the gaps
- * between them in line order: slot k holds those whose line comes before hunk
- * k, and the slot past the last hunk holds the rest. A hunk with no line on a
- * thread's side does not bound it.
- */
-export function threadsBetweenHunks(
-	viewComments: Thread[],
-	hunks: DiffHunk[],
-): Thread[][] {
-	const placed: { thread: Thread; end: number; gap: number }[] = [];
-
-	for (const thread of viewComments) {
-		const side = thread.anchor?.side ?? "New";
-		const end = rangeOn(thread, side)?.end;
-		if (end === undefined || hunksShow(hunks, side, end)) continue;
-
-		const next = hunks.findIndex((hunk) => {
-			const first = firstNumberOn(hunk, side);
-			return first !== null && first > end;
-		});
-
-		placed.push({ thread, end, gap: next === -1 ? hunks.length : next });
+		const path = thread.anchor?.file_path ?? thread.content_pin?.file_path;
+		if (path !== undefined) addThread(byPath, path, thread);
 	}
 
-	const gaps: Thread[][] = Array.from({ length: hunks.length + 1 }, () => []);
-	for (const { thread, gap } of placed.sort((a, b) => a.end - b.end)) {
-		gaps[gap].push(thread);
+	return byPath;
+}
+
+type LineNumber = number | null | undefined;
+
+class ThreadsByLine {
+	readonly #lines = {
+		Old: new Map<number, Thread[]>(),
+		New: new Map<number, Thread[]>(),
+	};
+
+	add(side: Side, line: number, thread: Thread) {
+		addThread(this.#lines[side], line, thread);
+	}
+
+	on(side: Side, line: LineNumber): Thread[] {
+		if (line == null) return [];
+
+		return this.#lines[side].get(line) ?? [];
+	}
+
+	across({
+		oldLine,
+		newLine,
+	}: {
+		oldLine: LineNumber;
+		newLine: LineNumber;
+	}): Thread[] {
+		const right = this.on("New", newLine);
+		const left = this.on("Old", oldLine);
+		if (!right.length) return left;
+		if (!left.length) return right;
+
+		return right.concat(left);
+	}
+}
+
+interface ThreadEnd {
+	readonly thread: Thread;
+	readonly side: Side;
+	readonly end: number;
+}
+
+/** The gutter marks a thread's first line. Its comment row follows the last
+ * line of the range, or sits between hunks if that line is outside the diff. */
+export function indexFileThreads(
+	threads: readonly Thread[],
+	hunks: readonly DiffHunk[],
+) {
+	const wholeFile: Thread[] = [];
+	const starts = new ThreadsByLine();
+	const ends = new ThreadsByLine();
+	const anchors: ThreadEnd[] = [];
+
+	for (const thread of threads) {
+		if (thread.whole_file) {
+			wholeFile.push(thread);
+			continue;
+		}
+
+		const side = thread.anchor?.side ?? "New";
+		const range = rangeOn(thread, side);
+		if (!range) continue;
+
+		starts.add(side, range.start, thread);
+		ends.add(side, range.end, thread);
+		anchors.push({ thread, side, end: range.end });
+	}
+
+	return { wholeFile, starts, ends, gaps: threadsBetweenHunks(anchors, hunks) };
+}
+
+function threadsBetweenHunks(
+	anchors: ThreadEnd[],
+	hunks: readonly DiffHunk[],
+): Map<number, Thread[]> {
+	const gaps = new Map<number, Thread[]>();
+	if (!anchors.length) return gaps;
+
+	const unseen = { Old: new Set<number>(), New: new Set<number>() };
+	for (const { side, end } of anchors) unseen[side].add(end);
+
+	for (const hunk of hunks) {
+		for (const line of hunk.lines) {
+			if (line.old_lineno !== null) unseen.Old.delete(line.old_lineno);
+			if (line.new_lineno !== null) unseen.New.delete(line.new_lineno);
+			if (!unseen.Old.size && !unseen.New.size) return gaps;
+		}
+	}
+
+	// In end-line order each side can advance independently past hunks that
+	// precede the thread or have no lines on that side. Slot k precedes hunk k.
+	const next = { Old: 0, New: 0 };
+	for (const { thread, side, end } of anchors.sort((a, b) => a.end - b.end)) {
+		if (!unseen[side].has(end)) continue;
+
+		while (next[side] < hunks.length) {
+			const first = firstNumberOn(hunks[next[side]], side);
+			if (first !== null && first > end) break;
+
+			next[side]++;
+		}
+
+		addThread(gaps, next[side], thread);
 	}
 
 	return gaps;
-}
-
-function hunksShow(hunks: DiffHunk[], side: Side, lineno: number): boolean {
-	return hunks.some((hunk) =>
-		hunk.lines.some((line) => numberOn(line, side) === lineno),
-	);
 }
 
 function firstNumberOn(hunk: DiffHunk, side: Side): number | null {

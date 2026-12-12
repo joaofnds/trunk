@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import {
-	commentsForLine,
 	commentsForView,
+	indexFileThreads,
 	resolveViewOid,
-	threadsStartingOn,
 	type ViewDescriptor,
 } from "./comment-matching.js";
 import type { Anchor, ReviewSnapshots, Side, Thread } from "./types.js";
@@ -365,150 +364,94 @@ describe("commentsForView", () => {
 	});
 });
 
-describe("commentsForLine", () => {
-	const FILE = "src/main.ts";
+describe("indexFileThreads", () => {
+	const location = { commitOid: "oid", filePath: "src/main.ts" };
 
-	function newSingle(id: string, lineno: number): Thread {
-		return lineComment(
-			id,
+	it("marks the start of a range and hangs its comment only on the last line", () => {
+		const block = lineComment(
+			"range",
 			anchor({
-				commitOid: "oid",
-				filePath: FILE,
-				side: "New",
-				startLine: lineno,
-				endLine: lineno,
-			}),
-		);
-	}
-
-	it("matches a single-line comment on its end_line", () => {
-		const c = newSingle("c1", 42);
-
-		expect(commentsForLine([c], "New", 42)).toEqual([c]);
-	});
-
-	it("hangs a multi-line comment on its end_line, not its start_line", () => {
-		const c = lineComment(
-			"c1",
-			anchor({
-				commitOid: "oid",
-				filePath: FILE,
+				...location,
 				side: "New",
 				startLine: 10,
 				endLine: 13,
 			}),
 		);
 
-		expect(commentsForLine([c], "New", 13)).toEqual([c]);
-		expect(commentsForLine([c], "New", 10)).toEqual([]);
-		expect(commentsForLine([c], "New", 12)).toEqual([]);
+		const { starts, ends } = indexFileThreads([block], []);
+
+		expect(starts.on("New", 10)).toEqual([block]);
+		expect(starts.on("New", 13)).toEqual([]);
+		expect(starts.on("Old", 10)).toEqual([]);
+		expect(ends.on("New", 10)).toEqual([]);
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(ends.on("New", 13)).toEqual([block]);
+		expect(ends.on("Old", 13)).toEqual([]);
 	});
 
-	it("does not match a New-side comment when asked for the Old side", () => {
-		const c = newSingle("c1", 42);
+	it("keeps the two sides separate and shows the new side first on a shared row", () => {
+		const point = { ...location, startLine: 42, endLine: 42 };
+		const old = lineComment("old", anchor({ ...point, side: "Old" }));
+		const added = lineComment("new", anchor({ ...point, side: "New" }));
 
-		expect(commentsForLine([c], "Old", 42)).toEqual([]);
+		const { starts, ends } = indexFileThreads([old, added], []);
+
+		expect(starts.on("Old", 42)).toEqual([old]);
+		expect(ends.on("Old", 42)).toEqual([old]);
+		expect(ends.on("New", 42)).toEqual([added]);
+		expect(ends.across({ oldLine: 42, newLine: 42 })).toEqual([added, old]);
 	});
 
-	it("disambiguates Old line 42 from New line 42", () => {
-		const oldComment = lineComment(
-			"old",
-			anchor({
-				commitOid: "oid",
-				filePath: FILE,
-				side: "Old",
-				startLine: 42,
-				endLine: 42,
-			}),
-		);
-		const newComment = newSingle("new", 42);
+	it.each([null, undefined])(
+		"ignores an absent line number (%s)",
+		(missing) => {
+			const note = lineComment(
+				"new",
+				anchor({
+					...location,
+					side: "New",
+					startLine: 42,
+					endLine: 42,
+				}),
+			);
 
-		expect(commentsForLine([oldComment, newComment], "Old", 42)).toEqual([
-			oldComment,
-		]);
-		expect(commentsForLine([oldComment, newComment], "New", 42)).toEqual([
-			newComment,
-		]);
-	});
+			const { starts, ends } = indexFileThreads([note], []);
 
-	it("returns [] for a null lineno", () => {
-		const c = newSingle("c1", 42);
-
-		expect(commentsForLine([c], "New", null)).toEqual([]);
-	});
-
-	it("returns [] for an undefined lineno", () => {
-		const c = newSingle("c1", 42);
-
-		expect(commentsForLine([c], "New", undefined)).toEqual([]);
-	});
-});
-
-describe("threadsStartingOn", () => {
-	const block = lineComment(
-		"c1",
-		anchor({
-			commitOid: "oid",
-			filePath: "src/main.ts",
-			side: "New",
-			startLine: 10,
-			endLine: 13,
-		}),
+			expect(starts.on("New", missing)).toEqual([]);
+			expect(ends.on("New", missing)).toEqual([]);
+		},
 	);
 
-	it("names a thread on the first line of its range", () => {
-		expect(threadsStartingOn([block], "New", 10)).toEqual([block]);
+	it("places a pin once at its resolved range in the current file", () => {
+		const pin = aPinnedThread({
+			id: "pin",
+			filePath: location.filePath,
+			startLine: 10,
+			endLine: 12,
+			resolvedStartLine: 20,
+		});
+
+		const { starts, ends } = indexFileThreads([pin], []);
+
+		expect(starts.on("New", 20)).toEqual([pin]);
+		expect(ends.on("New", 22)).toEqual([pin]);
+		expect(ends.on("New", 20)).toEqual([]);
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(ends.on("Old", 22)).toEqual([]);
 	});
 
-	it("leaves out a thread on any later line of its range", () => {
-		expect(threadsStartingOn([block], "New", 13)).toEqual([]);
-	});
+	it("leaves an unresolved pin out of both the lines and the gaps", () => {
+		const lost = aPinnedThread({
+			id: "lost",
+			filePath: location.filePath,
+			startLine: 10,
+			endLine: 12,
+			resolvedStartLine: null,
+		});
 
-	it("leaves out a thread anchored on the other side", () => {
-		expect(threadsStartingOn([block], "Old", 10)).toEqual([]);
-	});
+		const { ends, gaps } = indexFileThreads([lost], []);
 
-	it("names a content-pinned thread where its resolved range starts", () => {
-		expect(threadsStartingOn([resolvedPin], "New", 20)).toEqual([resolvedPin]);
-	});
-
-	it("returns none for a line with no number on that side", () => {
-		expect(threadsStartingOn([block], "New", null)).toEqual([]);
-	});
-});
-
-// Resolved to line 20 while pinned at 10..12, so an assertion that passes on
-// the resolved range cannot also be passing on the pin's original lines.
-const resolvedPin = aPinnedThread({
-	id: "p1",
-	filePath: "src/main.ts",
-	startLine: 10,
-	endLine: 12,
-	resolvedStartLine: 20,
-});
-
-const lostPin = aPinnedThread({
-	id: "p2",
-	filePath: "src/main.ts",
-	startLine: 10,
-	endLine: 12,
-	resolvedStartLine: null,
-});
-
-describe("commentsForLine when the thread is content-pinned", () => {
-	it("hangs on the last line of its resolved range", () => {
-		expect(commentsForLine([resolvedPin], "New", 22)).toEqual([resolvedPin]);
-	});
-
-	it("does not hang on the first line of its resolved range", () => {
-		expect(commentsForLine([resolvedPin], "New", 20)).toEqual([]);
-	});
-
-	it("answers for the New side only, so a current-file diff cannot double it", () => {
-		expect(commentsForLine([resolvedPin], "Old", 22)).toEqual([]);
-	});
-
-	it("hangs nowhere while the file no longer holds its block", () => {
-		expect(commentsForLine([lostPin], "New", 12)).toEqual([]);
+		expect(ends.on("New", 12)).toEqual([]);
+		expect(gaps.size).toBe(0);
 	});
 });

@@ -29,6 +29,12 @@ function noNewlineMarker(): DiffLine {
 }
 
 describe("pairLines", () => {
+	it("rejects an unknown line origin from the backend", () => {
+		const lines = JSON.parse('[{"origin":"Addition","content":"new"}]');
+
+		expect(() => pairLines(lines)).toThrow("Unknown diff origin Addition");
+	});
+
 	describe("when git's no-newline marker sits inside a run", () => {
 		it("seats the replacement it splits in a single row", () => {
 			const lines = [
@@ -155,6 +161,7 @@ describe("takesNewComment", () => {
 		{ kind: "unstaged", given: line("Add", "a", null, 12), takes: true },
 		{ kind: "unstaged", given: line("Delete", "a", 7, null), takes: false },
 		{ kind: "staged", given: line("Delete", "a", 7, null), takes: true },
+		{ kind: "commit", given: noNewlineMarker(), takes: false },
 	] as const)(
 		"on a $given.origin line of a $kind diff is $takes",
 		({ kind, given, takes }) => {

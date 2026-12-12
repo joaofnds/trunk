@@ -326,6 +326,29 @@ const twoHunks = file("src/main.ts", [
 	hunk("@@ -9,1 +9,1 @@", [line("Context", "third", 9, 9)]),
 ]);
 
+describe.each([
+	{ name: "buildInlineRows", build: buildInlineRows },
+	{ name: "buildSplitRows", build: buildSplitRows },
+])("$name", ({ build }) => {
+	it("keeps line and gap comments with their file when line numbers repeat", () => {
+		const other = file("src/other.ts", twoHunks.hunks);
+		const visible = thread("visible", "New", 2, 2);
+		const between = thread("between", "Old", 4, 4);
+
+		const { rows } = build([other, twoHunks], {
+			...fullMode,
+			content: "hunk",
+			fileHeaders: true,
+			comments: [visible, between],
+		});
+
+		expect(rows.filter((row) => row.kind === "comment")).toMatchObject([
+			{ path: twoHunks.path, threads: [visible] },
+			{ path: twoHunks.path, threads: [between] },
+		]);
+	});
+});
+
 describe("buildInlineRows", () => {
 	it("flattens every hunk's lines into one row per line in full mode", () => {
 		const model = buildInlineRows([twoHunks], fullMode);

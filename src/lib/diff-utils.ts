@@ -41,6 +41,11 @@ export function pairLines(lines: DiffLine[]): PairedRow[] {
 			continue;
 		}
 
+		// Neither run below would advance the cursor on an unknown wire value.
+		if (line.origin !== "Add" && line.origin !== "Delete") {
+			throw new Error(`Unknown diff origin ${line.origin satisfies never}`);
+		}
+
 		// Collect consecutive deletes
 		const deletes: { line: DiffLine; lineIdx: number }[] = [];
 		while (i < lines.length && lines[i].origin === "Delete") {
@@ -131,12 +136,17 @@ export function gripLabel(line: DiffLine): string {
 	return `Select line ${line.new_lineno}`;
 }
 
-/** Whether a diff line offers a new comment: any line, except a removed line
- *  of unstaged changes, which no comment can anchor to. */
+export function isChange(line: DiffLine): boolean {
+	return line.origin === "Add" || line.origin === "Delete";
+}
+
+/** Git's newline marker has no line number. An unstaged deletion has no
+ * remaining line in the working tree for a new comment to anchor to. */
 export function takesNewComment(
 	diffKind: PanelDiffKind,
 	line: DiffLine,
 ): boolean {
+	if (line.origin === "NoNewline") return false;
 	return !(diffKind === "unstaged" && line.origin === "Delete");
 }
 

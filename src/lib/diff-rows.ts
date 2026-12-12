@@ -9,15 +9,13 @@ import type { Snippet } from "svelte";
 import { binarySummary } from "./binary-file.js";
 import { BAR_HEIGHT, UNIT } from "./chrome-heights.js";
 import {
-	commentsForLine,
+	indexFileThreads,
 	rangeOn,
-	threadsBetweenHunks,
-	threadsOnWholeFile,
-	threadsStartingOn,
+	threadsByFile,
 } from "./comment-matching.js";
-import { type PairedRow, pairLines } from "./diff-utils.js";
+import { isChange, type PairedRow, pairLines } from "./diff-utils.js";
 import { displayColumns } from "./display-columns.js";
-import { filterThreads, mostUrgentTone } from "./review-filter.js";
+import { mostUrgentTone } from "./review-filter.js";
 import { type RowMetrics, rowHeightFor } from "./row-metrics.js";
 import type {
 	ContentMode,
@@ -186,6 +184,7 @@ export function buildInlineRows(
 ): DiffRowModel {
 	const rows: DiffRow[] = [];
 	const hunkNav: HunkNavEntry[] = [];
+	const comments = threadsByFile(opts.comments, opts.reviewFilter);
 	let widest = 0;
 	let maxLineNumber = 0;
 
@@ -207,12 +206,14 @@ export function buildInlineRows(
 			continue;
 		}
 		let flatIdx = 0;
-		const visibleComments = filterThreads(opts.comments, opts.reviewFilter);
-		const gaps = threadsBetweenHunks(visibleComments, fd.hunks);
-		rows.push(...rowsAboveFile(fd, opts, visibleComments));
+		const { starts, ends, gaps, wholeFile } = indexFileThreads(
+			comments.get(fd.path) ?? [],
+			fd.hunks,
+		);
+		rows.push(...rowsAboveFile(fd, opts, wholeFile));
 
 		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			rows.push(...gapRows(fd.path, hunkIdx, gaps[hunkIdx]));
+			rows.push(...gapRows(fd.path, hunkIdx, gaps.get(hunkIdx)));
 			hunkNav.push({ path: fd.path, hunkIdx, rowIndex: rows.length });
 
 			if (opts.content === "hunk") {
@@ -238,11 +239,8 @@ export function buildInlineRows(
 					line.new_lineno ?? 0,
 				);
 
-				const visibleThreads = threadsAcross(
-					commentsForLine,
-					visibleComments,
-					line,
-				);
+				const numbers = { oldLine: line.old_lineno, newLine: line.new_lineno };
+				const visibleThreads = ends.across(numbers);
 
 				rows.push({
 					kind: "line",
@@ -252,9 +250,7 @@ export function buildInlineRows(
 					flatIdx,
 					line,
 					columns,
-					marker: markerFor(
-						threadsAcross(threadsStartingOn, visibleComments, line),
-					),
+					marker: markerFor(starts.across(numbers)),
 				});
 
 				if (visibleThreads.length > 0) {
@@ -280,7 +276,7 @@ export function buildInlineRows(
 			}
 		}
 
-		rows.push(...gapRows(fd.path, fd.hunks.length, gaps[fd.hunks.length]));
+		rows.push(...gapRows(fd.path, fd.hunks.length, gaps.get(fd.hunks.length)));
 	}
 
 	return {
@@ -301,6 +297,7 @@ export function buildSplitRows(
 ): DiffRowModel {
 	const rows: DiffRow[] = [];
 	const hunkNav: HunkNavEntry[] = [];
+	const comments = threadsByFile(opts.comments, opts.reviewFilter);
 	let widestLeft = 0;
 	let widestRight = 0;
 	let maxLineNumber = 0;
@@ -326,12 +323,14 @@ export function buildSplitRows(
 			continue;
 		}
 		let flatBase = 0;
-		const visibleComments = filterThreads(opts.comments, opts.reviewFilter);
-		const gaps = threadsBetweenHunks(visibleComments, fd.hunks);
-		rows.push(...rowsAboveFile(fd, opts, visibleComments));
+		const { starts, ends, gaps, wholeFile } = indexFileThreads(
+			comments.get(fd.path) ?? [],
+			fd.hunks,
+		);
+		rows.push(...rowsAboveFile(fd, opts, wholeFile));
 
 		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			rows.push(...gapRows(fd.path, hunkIdx, gaps[hunkIdx]));
+			rows.push(...gapRows(fd.path, hunkIdx, gaps.get(hunkIdx)));
 			hunkNav.push({ path: fd.path, hunkIdx, rowIndex: rows.length });
 
 			if (opts.content === "hunk") {
@@ -358,17 +357,9 @@ export function buildSplitRows(
 				widestLeft = Math.max(widestLeft, leftColumns);
 				widestRight = Math.max(widestRight, rightColumns);
 
-				const rightThreads = commentsForLine(
-					visibleComments,
-					"New",
-					pair.right?.line.new_lineno,
-				);
-				const leftThreads = commentsForLine(
-					visibleComments,
-					"Old",
-					pair.left?.line.old_lineno,
-				);
-				const visibleThreads = [...rightThreads, ...leftThreads];
+				const oldLine = pair.left?.line.old_lineno;
+				const newLine = pair.right?.line.new_lineno;
+				const visibleThreads = ends.across({ oldLine, newLine });
 
 				rows.push({
 					kind: "pair",
@@ -377,20 +368,8 @@ export function buildSplitRows(
 					row: pair,
 					leftColumns,
 					rightColumns,
-					markerLeft: markerFor(
-						threadsStartingOn(
-							visibleComments,
-							"Old",
-							pair.left?.line.old_lineno,
-						),
-					),
-					markerRight: markerFor(
-						threadsStartingOn(
-							visibleComments,
-							"New",
-							pair.right?.line.new_lineno,
-						),
-					),
+					markerLeft: markerFor(starts.on("Old", oldLine)),
+					markerRight: markerFor(starts.on("New", newLine)),
 				});
 
 				if (visibleThreads.length > 0) {
@@ -432,7 +411,7 @@ export function buildSplitRows(
 			flatBase += hunk.lines.length;
 		}
 
-		rows.push(...gapRows(fd.path, fd.hunks.length, gaps[fd.hunks.length]));
+		rows.push(...gapRows(fd.path, fd.hunks.length, gaps.get(fd.hunks.length)));
 	}
 
 	return {
@@ -578,10 +557,6 @@ function isChangeRow(row: DiffRow | undefined): boolean {
 		(left !== null && isChange(left.line)) ||
 		(right !== null && isChange(right.line))
 	);
-}
-
-function isChange(line: DiffLine): boolean {
-	return line.origin === "Add" || line.origin === "Delete";
 }
 
 function isThreadRow(row: DiffRow | undefined): boolean {
@@ -749,8 +724,12 @@ function commentKey(
 const FIRST_LINE = { hunkIdx: 0, lineIdx: 0, flatIdx: 0 } as const;
 
 /** The comment row for the threads in one gap between hunks. */
-function gapRows(path: string, hunkIdx: number, threads: Thread[]): DiffRow[] {
-	if (threads.length === 0) return [];
+function gapRows(
+	path: string,
+	hunkIdx: number,
+	threads: Thread[] | undefined,
+): DiffRow[] {
+	if (!threads) return [];
 
 	return [
 		{
@@ -769,18 +748,6 @@ const MARKER_CHARS = 3;
 function markerFor(threads: readonly Thread[]): LineMarker | null {
 	const tone = mostUrgentTone(threads);
 	return tone === null ? null : { count: threads.length, tone, threads };
-}
-
-/** One matcher's threads on either side of an inline line. */
-function threadsAcross(
-	match: typeof threadsStartingOn,
-	comments: Thread[],
-	line: DiffLine,
-): Thread[] {
-	return [
-		...match(comments, "New", line.new_lineno),
-		...match(comments, "Old", line.old_lineno),
-	];
 }
 
 /** Code and chrome have computed heights. Each comment group has a key tied
@@ -853,10 +820,9 @@ export function diffHoldsComposer(
 function rowsAboveFile(
 	fd: FileDiff,
 	opts: BuildOptions,
-	visibleComments: Thread[],
+	threads: Thread[],
 ): DiffRow[] {
 	const rows: DiffRow[] = [];
-	const threads = threadsOnWholeFile(visibleComments, fd.path);
 	if (threads.length > 0) {
 		rows.push({
 			kind: "comment",
