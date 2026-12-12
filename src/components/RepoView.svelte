@@ -90,6 +90,12 @@ import {
 	reviewJumpFor,
 } from "../lib/review-session.svelte.js";
 import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
+import {
+	type LoadedRevision,
+	RevisionDetails,
+	readCommitDetails,
+	readComparison,
+} from "../lib/revision-details.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
@@ -113,10 +119,8 @@ import {
 import { diffTakesComments } from "../lib/takes-comments.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
-	CommitDetail as CommitDetailType,
 	ContentMode,
 	DiffRequestOptions,
-	DiffStat,
 	FileDiff,
 	GraphCommit,
 	GraphResponse,
@@ -735,14 +739,12 @@ async function openRequestedCommitFile(request: CommitFileRequest) {
 
 let selectedCommitOid = $state<string | null>(null);
 let requestedCommitOid = $state<string | null>(null);
-let commitDetail = $state<CommitDetailType | null>(null);
+const historyDetails = new RevisionDetails();
+const commitDetail = $derived(historyDetails.detail);
 // What draws those details. A press reads it along with them, so the pane has
 // one thing to wait for and one sign to wait behind.
 let CommitDetailView = $state.raw<typeof CommitDetail | null>(null);
-let commitDetailStat = $state<DiffStat | null>(null);
-// Replace this array wholesale: $state.raw ignores an in-place mutation, so a
-// push here updates nothing on screen.
-let commitFileDiffs = $state.raw<FileDiff[]>([]);
+const commitFileDiffs = $derived(historyDetails.files);
 let commitLoadedDiffs = $state.raw(noLoadedDiffs<string>());
 let selectedCommitFile = $state<string | null>(null);
 let commitDiffLoadSeq = 0;
@@ -804,13 +806,11 @@ const unlistedDrafts = $derived.by(() => {
 // Compare selection (TRUNK-1): the Base → Target pair picked in the graph.
 // Detail/file state loads per pair; a stale response is dropped by generation.
 let compare = $state<ComparePair | null>(null);
-let compareBaseDetail = $state<CommitDetailType | null>(null);
-let compareTargetDetail = $state<CommitDetailType | null>(null);
-// Replace this array wholesale: $state.raw ignores an in-place mutation, so a
-// push here updates nothing on screen.
-let compareFileDiffs = $state.raw<FileDiff[]>([]);
+const comparison = new RevisionDetails();
+const compareBaseDetail = $derived(comparison.base);
+const compareTargetDetail = $derived(comparison.detail);
+const compareFileDiffs = $derived(comparison.files);
 let compareLoadedDiffs = $state.raw(noLoadedDiffs<ComparePair>());
-let compareStat = $state<DiffStat | null>(null);
 let selectedCompareFile = $state<string | null>(null);
 let compareGeneration = 0;
 let compareDiffLoadSeq = 0;
@@ -903,15 +903,13 @@ let rebasePreview = $state.raw<{
 } | null>(null);
 const showRebaseEditor = $derived(rebasePreview !== null);
 let rebaseOpenSeq = 0;
-let rebaseFocusedCommitDetail = $state<CommitDetailType | null>(null);
+const rebaseFocus = new RevisionDetails();
+const rebaseFocusedCommitDetail = $derived(rebaseFocus.detail);
 let rebaseDetailDismissed = $state(false);
 const visibleRebaseDetail = $derived(
 	rebaseDetailDismissed ? null : rebaseFocusedCommitDetail,
 );
-let rebaseFocusedCommitStat = $state<DiffStat | null>(null);
-// Replace this array wholesale: $state.raw ignores an in-place mutation, so a
-// push here updates nothing on screen.
-let rebaseFocusedFileDiffs = $state.raw<FileDiff[]>([]);
+const rebaseFocusedFileDiffs = $derived(rebaseFocus.files);
 let rebaseLoadedDiffs = $state.raw(noLoadedDiffs<string>());
 let rebaseFocusedFileSelected = $state<string | null>(null);
 let rebaseDiffFile = $state<string | null>(null);
@@ -1477,9 +1475,7 @@ function clearCommit() {
 	clearCommitFileDiff();
 	requestedCommitOid = null;
 	selectedCommitOid = null;
-	commitDetail = null;
-	commitDetailStat = null;
-	commitFileDiffs = [];
+	historyDetails.show(null);
 	commitLoadedDiffs = noLoadedDiffs();
 }
 
@@ -1857,23 +1853,12 @@ async function readCommit({
 			(file?.kind !== "review" || reviewJumpActive(file.thread))
 		);
 	};
-	// Statistics supplement usable details and files; failure only omits totals.
-	const statistics = safeInvoke<DiffStat>("commit_stat", {
-		path,
-		oid,
-	}).catch(() => null);
 	try {
-		const [files, detail, view] = await Promise.all([
-			safeInvoke<FileDiff[]>("list_commit_files", {
-				path,
-				oid,
-			}),
-			safeInvoke<CommitDetailType>("get_commit_detail", {
-				path,
-				oid,
-			}),
+		const [revision, view] = await Promise.all([
+			readCommitDetails(path, oid),
 			commitDetailView(),
 		]);
+		const { files } = revision;
 		if (!isCurrent()) return;
 
 		const target =
@@ -1890,10 +1875,8 @@ async function readCommit({
 		selectedCommitFile = null;
 		commitEmpty = false;
 		selectedCommitOid = oid;
-		commitDetailStat = null;
-		commitFileDiffs = files;
+		historyDetails.show(revision);
 		CommitDetailView = view.default;
-		commitDetail = detail;
 		if (target?.kind === "file" && opened) {
 			commitLoadedDiffs = withLoadedDiff(
 				commitLoadedDiffs,
@@ -1901,18 +1884,6 @@ async function readCommit({
 				opened,
 			);
 		}
-		void statistics.then((stat) => {
-			if (
-				stat === null ||
-				!repoViewActive ||
-				path !== repoPath ||
-				selectedCommitOid !== oid ||
-				commitDetail?.oid !== oid
-			)
-				return;
-
-			commitDetailStat = stat;
-		});
 
 		const file = commitRead?.file;
 		commitRead = null;
@@ -1969,11 +1940,8 @@ async function readCommitFileAhead(
 function clearCompare() {
 	compareDiffLoadSeq += 1;
 	compare = null;
-	compareBaseDetail = null;
-	compareTargetDetail = null;
-	compareFileDiffs = [];
+	comparison.show(null);
 	compareLoadedDiffs = noLoadedDiffs();
-	compareStat = null;
 	selectedCompareFile = null;
 	compareDiffLoading = false;
 	compareDiffError = null;
@@ -1983,50 +1951,6 @@ function clearCompare() {
 function handleCompareClose() {
 	navigationIntent += 1;
 	clearCompare();
-}
-
-interface LoadedCompare {
-	readonly files: FileDiff[];
-	readonly stat: DiffStat | null;
-	readonly baseDetail: CommitDetailType | null;
-	readonly targetDetail: CommitDetailType;
-}
-
-async function loadCompare(
-	repo: string,
-	pair: ComparePair,
-): Promise<LoadedCompare> {
-	const [files, stat, baseDetail, targetDetail] = await Promise.all([
-		safeInvoke<FileDiff[]>("list_compare_files", {
-			path: repo,
-			baseOid: pair.baseOid,
-			targetOid: pair.targetOid,
-		}),
-		safeInvoke<DiffStat>("compare_stat", {
-			path: repo,
-			baseOid: pair.baseOid,
-			targetOid: pair.targetOid,
-		}).catch(() => null),
-		pair.baseOid
-			? safeInvoke<CommitDetailType>("get_commit_detail", {
-					path: repo,
-					oid: pair.baseOid,
-				})
-			: Promise.resolve(null),
-		safeInvoke<CommitDetailType>("get_commit_detail", {
-			path: repo,
-			oid: pair.targetOid,
-		}),
-	]);
-
-	return { files, stat, baseDetail, targetDetail };
-}
-
-function showLoadedCompare(loaded: LoadedCompare) {
-	compareFileDiffs = loaded.files;
-	compareStat = loaded.stat;
-	compareBaseDetail = loaded.baseDetail;
-	compareTargetDetail = loaded.targetDetail;
 }
 
 // Resolves true when the pair's files loaded and the pair is still the one shown.
@@ -2044,10 +1968,10 @@ async function applyCompare(pair: ComparePair | null): Promise<boolean> {
 	}
 	if (!repoPath) return false;
 	try {
-		const loaded = await loadCompare(repoPath, pair);
+		const loaded = await readComparison(repoPath, pair);
 		if (gen !== compareGeneration) return false;
 
-		showLoadedCompare(loaded);
+		comparison.show(loaded);
 		// A file picked from the previous pair's list while this one loaded
 		// closes when this pair leaves it alone.
 		const openFile = selectedCompareFile;
@@ -2113,9 +2037,9 @@ async function handleCompareSwap() {
 		const file = path === null ? undefined : atEitherPath(files, path);
 		return file ? fileKey(file) : null;
 	};
-	let loaded: LoadedCompare;
+	let loaded: LoadedRevision;
 	try {
-		loaded = await loadCompare(repo, pair);
+		loaded = await readComparison(repo, pair);
 	} catch (e) {
 		if (gen !== compareGeneration) return;
 
@@ -2148,7 +2072,7 @@ async function handleCompareSwap() {
 	const settled = diffSeq === compareDiffLoadSeq;
 	pendingSwap = null;
 	compare = pair;
-	showLoadedCompare(loaded);
+	comparison.show(loaded);
 	const reopened = settled
 		? openPath
 		: swappedPath(loaded.files, selectedCompareFile);
@@ -2834,9 +2758,7 @@ function handleRebaseEditorClose() {
 function clearRebaseFocus() {
 	rebaseFocusLoadSeq++;
 	closeRebaseDiff();
-	rebaseFocusedCommitDetail = null;
-	rebaseFocusedCommitStat = null;
-	rebaseFocusedFileDiffs = [];
+	rebaseFocus.show(null);
 	rebaseLoadedDiffs = noLoadedDiffs();
 }
 
@@ -2860,26 +2782,11 @@ async function handleRebaseFocusChange(oid: string) {
 	const requestIsCurrent = () => loadSeq === rebaseFocusLoadSeq;
 	closeRebaseDiff();
 	try {
-		const [detail, files, stat] = await Promise.all([
-			safeInvoke<CommitDetailType>("get_commit_detail", {
-				path: repoPath,
-				oid,
-			}),
-			safeInvoke<FileDiff[]>("list_commit_files", {
-				path: repoPath,
-				oid,
-			}),
-			safeInvoke<DiffStat>("commit_stat", {
-				path: repoPath,
-				oid,
-			}).catch(() => null),
-		]);
+		const loaded = await readCommitDetails(repoPath, oid);
 		if (!requestIsCurrent()) return;
 
-		rebaseFocusedCommitDetail = detail;
+		rebaseFocus.show(loaded);
 		rebaseDetailDismissed = false;
-		rebaseFocusedFileDiffs = files;
-		rebaseFocusedCommitStat = stat;
 
 		// A file picked while these loaded was read against the commit drawn
 		// before them, so it opens again on this one, or closes if this commit
@@ -2887,7 +2794,7 @@ async function handleRebaseFocusChange(oid: string) {
 		const openFile = rebaseDiffFile;
 		if (openFile === null) return;
 
-		if (files.some((file) => fileKey(file) === openFile)) {
+		if (loaded.files.some((file) => fileKey(file) === openFile)) {
 			void reloadRebaseFile(openFile, buildDiffOptions());
 		} else {
 			closeRebaseDiff();
@@ -2895,9 +2802,7 @@ async function handleRebaseFocusChange(oid: string) {
 	} catch {
 		if (!requestIsCurrent()) return;
 
-		rebaseFocusedCommitDetail = null;
-		rebaseFocusedFileDiffs = [];
-		rebaseFocusedCommitStat = null;
+		rebaseFocus.show(null);
 		// A file picked while these loaded has no commit left to be read against.
 		closeRebaseDiff();
 	}
@@ -3374,7 +3279,7 @@ async function handleRebaseStart(
 								onhistory={openPathHistory}
 								target={comparisonTarget}
 								fileDiffs={compareFileDiffs}
-								stat={compareStat}
+								stat={comparison.stat}
 								selectedFile={selectedCompareFile}
 								onfileselect={handleCompareFileSelect}
 								onswap={handleCompareSwap}
@@ -3397,7 +3302,7 @@ async function handleRebaseStart(
 					<CommitDetailView
 						{commitDetail}
 						onhistory={openPathHistory}
-						stat={commitDetailStat}
+						stat={historyDetails.stat}
 						fileDiffs={commitFileDiffs}
 						selectedFile={selectedCommitFile}
 						onfileselect={handleCommitFileSelect}
@@ -3564,7 +3469,7 @@ async function handleRebaseStart(
 							{#snippet children(CommitDetail)}
 								<CommitDetail
 									commitDetail={focusedDetail}
-									stat={rebaseFocusedCommitStat}
+									stat={rebaseFocus.stat}
 									fileDiffs={rebaseFocusedFileDiffs}
 									selectedFile={rebaseFocusedFileSelected}
 									onfileselect={handleRebaseFileSelect}

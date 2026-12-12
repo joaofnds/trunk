@@ -22,7 +22,11 @@ import {
 	installDomPolyfills,
 	restoreDomPolyfills,
 } from "../../tests/app/harness/dom.js";
-import { makeCommit, makeMergeSides } from "../__tests__/helpers/factories.js";
+import {
+	makeCommit,
+	makeMergeSides,
+	makeRef,
+} from "../__tests__/helpers/factories.js";
 import { jumpToReviewLine } from "../__tests__/helpers/jump-to-review-line.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
@@ -40,7 +44,7 @@ import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { getCommitDraft } from "../lib/store.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { CommitDetail, FileDiff } from "../lib/types.js";
+import type { CommitDetail, FileDiff, GraphCommit } from "../lib/types.js";
 import RepoView, { COMMIT_READ_MOMENT_MS } from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
@@ -988,6 +992,49 @@ describe("RepoView commit selection", () => {
 		await selectCommit("first");
 
 		expect(await screen.findByText("first file content")).toBeVisible();
+	});
+
+	it("opens a comparison file before totals arrive and keeps it open if they fail", async () => {
+		await openRepository();
+		await selectCommit("first");
+		await screen.findByText("first.txt");
+		const totals = host.holdNextReply("compare_stat");
+
+		await compareCommit("first", "third", [hunkless("comparison")]);
+		await openComparisonFile("comparison", "compared content");
+		totals.reject({ code: "git_error", message: "statistics unavailable" });
+		await drainReplies();
+
+		expect(screen.getByText("compared content")).toBeVisible();
+		expect(toasts.items).toEqual([]);
+	});
+
+	it("keeps the reversed totals when the original comparison finishes last", async () => {
+		await openRepository();
+		await selectCommit("first");
+		await screen.findByText("first.txt");
+		const forward = host.holdNextReply("compare_stat");
+		await compareCommit("first", "third", [hunkless("comparison")]);
+
+		const reversed = host.holdNextReply("compare_stat");
+		const base = host.holdNextReply("get_commit_detail");
+		const target = host.holdNextReply("get_commit_detail");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Swap comparison direction" }),
+		);
+		await base.entered;
+		await target.entered;
+		base.release(detailFor("third"));
+		target.release(detailFor("first"));
+		await reversed.entered;
+		reversed.release({ files_changed: 1, insertions: 7, deletions: 19 });
+		await screen.findByText("+7");
+		forward.release({ files_changed: 1, insertions: 19, deletions: 7 });
+		await drainReplies();
+
+		expect(screen.getByText("+7")).toBeVisible();
+		expect(screen.getByText("−19")).toBeVisible();
+		expect(screen.queryByText("+19")).toBeNull();
 	});
 
 	it("keeps a newer comparison after an older ref lookup resolves", async () => {
@@ -2581,14 +2628,68 @@ describe("RepoView commit selection", () => {
 	});
 });
 
+describe("interactive rebase preview", () => {
+	async function openEditor() {
+		const head = makeCommit({
+			oid: "first",
+			summary: "first change",
+			is_head: true,
+			in_head_chain: true,
+			refs: [makeRef({ short_name: "main", is_head: true })],
+		});
+		const older = makeCommit({
+			oid: "second",
+			summary: "second change",
+			in_head_chain: true,
+		});
+		host.seedResponse("get_rebase_todo", {
+			source: { ref_name: "refs/heads/main", tip_oid: head.oid },
+			base_oid: "parent",
+			base_branch: null,
+			items: [older, head],
+		});
+		seedCommit(head.oid);
+		await openRepository({ commits: [head, older] });
+		await fireEvent.contextMenu(commitRow(older.oid));
+		await waitFor(() => {
+			expect(host.contextMenu.items()).toContainEqual({
+				label: "Interactive Rebase...",
+				enabled: true,
+			});
+		});
+		host.contextMenu.choose("Interactive Rebase...");
+		return screen.findByRole("listbox", { name: "Commits to rebase" });
+	}
+
+	it("shows rebase files before totals and ignores a late count from the previous focus", async () => {
+		const first = host.holdNextReply("commit_stat");
+		const plan = await openEditor();
+		await screen.findByText("first.txt");
+
+		seedCommit("second");
+		await fireEvent.click(within(plan).getByText("second change"));
+		await screen.findByText("second.txt");
+		await screen.findByText("+23");
+		first.release({ files_changed: 1, insertions: 17, deletions: 2 });
+		await drainReplies();
+
+		expect(screen.getByText("+23")).toBeVisible();
+		expect(screen.queryByText("+17")).toBeNull();
+	});
+});
+
 async function openRepository(
-	options: { rightPaneCollapsed?: boolean; repoPath?: string } = {},
+	options: {
+		rightPaneCollapsed?: boolean;
+		repoPath?: string;
+		commits?: GraphCommit[];
+	} = {},
 ) {
 	const rightPaneChanges: boolean[] = [];
 	const scheduler = new FakeScheduler();
 	const connections = new MachineConnections(scheduler, async () => {});
 	host.seedGraph({
-		commits: [
+		commits: options.commits ?? [
 			makeCommit({ oid: "first", summary: "first change" }),
 			makeCommit({ oid: "second", summary: "second change" }),
 			makeCommit({ oid: "third", summary: "third change" }),
