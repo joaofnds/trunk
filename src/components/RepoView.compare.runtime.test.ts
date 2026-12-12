@@ -113,6 +113,41 @@ describe("RepoView comparisons", () => {
 		expect(host.count("compare_stat")).toBe(0);
 	});
 
+	it("skips comparison totals after the repository closes", async () => {
+		const view = await host.openRepository();
+		await host.selectCommit("first");
+		await screen.findByText("first.txt");
+		const files = host.holdNextReply("list_compare_files");
+		host.seedCommitDetails("first", "third");
+		await fireEvent.click(commitRow("third"), { metaKey: true });
+		await files.entered;
+
+		view.unmount();
+		files.release([hunkless("abandoned")]);
+		await drainReplies();
+
+		expect(host.count("compare_stat")).toBe(0);
+	});
+
+	it("ignores a failed comparison swap after the repository closes", async () => {
+		const view = await host.openRepository();
+		await host.selectCommit("first");
+		await screen.findByText("first.txt");
+		await host.compareCommit("first", "third");
+		const files = host.holdNextReply("list_compare_files");
+		host.seedCommitDetails("third", "first");
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Swap comparison direction" }),
+		);
+		await files.entered;
+
+		view.unmount();
+		files.reject({ code: "git_error", message: "swap failed" });
+		await drainReplies();
+
+		expect(toasts.items).toEqual([]);
+	});
+
 	it("keeps a newer comparison after an older ref lookup resolves", async () => {
 		host.seedBranch();
 		await host.openRepository();
@@ -159,6 +194,56 @@ describe("RepoView comparisons", () => {
 	});
 
 	describe("comparison file content mode", () => {
+		it("offers a retry when the file read fails without a message", async () => {
+			await host.openRepository();
+			await host.selectCommit("first");
+			await screen.findByText("first.txt");
+			await host.compareCommit("first", "third", [hunkless("compare")]);
+			const read = host.holdNextReply("diff_compare_file");
+			await fireEvent.click(screen.getByText("compare.txt"));
+			await read.entered;
+			await screen.findByText("Loading diff…");
+
+			read.reject({ code: "git_error", message: "" });
+			await drainReplies();
+
+			expect(screen.queryByText("Loading diff…")).toBeNull();
+			expect(screen.getByText("Failed to load diff")).toBeVisible();
+			expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+		});
+
+		it("shows the commit file in the mode chosen while a comparison covered it", async () => {
+			const view = await host.openRepository();
+			await host.selectCommit("first");
+			await screen.findByText("first.txt");
+			const files = host.holdNextReply("list_compare_files");
+			host.seedComparison();
+			host.seedCommitDetails("first", "third");
+			await fireEvent.click(commitRow("third"), { metaKey: true });
+			await files.entered;
+			await fireEvent.click(screen.getByText("first.txt"));
+			await screen.findByText("first file content");
+			files.release([hunkless("comparison")]);
+			await screen.findByText("comparison.txt");
+			await host.openComparisonFile("comparison", "comparison hunk");
+			host.seedResponse("diff_compare_file", [
+				loadedFile("comparison", "comparison full"),
+			]);
+			host.seedResponse("diff_commit_file", [
+				loadedFile("first", "commit full"),
+			]);
+
+			await view.rerender({ contentMode: "full" });
+			await screen.findByText("comparison full");
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close comparison" }),
+			);
+			await drainReplies();
+
+			expect(screen.queryByText("Loading diff…")).toBeNull();
+			expect(screen.getByText("commit full")).toBeVisible();
+		});
+
 		it("renders from the empty tree when the selected range includes the root", async () => {
 			await host.openRepository();
 			await host.selectCommit("first");
@@ -183,34 +268,49 @@ describe("RepoView comparisons", () => {
 			rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
 		});
 
-		it("renders the comparison revisions after leaving a current-file review", async () => {
-			const markdown = { ...fileDiff("comparison"), path: "guide.md" };
-			host.seedResponse("list_tracked_files", [
-				{ path: "current.txt", changed: false },
-			]);
-			host.seedResponse("open_current_file", [fileDiff("current")]);
-			host.seedResponse("diff_compare_file", [markdown]);
-			const view = await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
-			await host.compareCommit("first", "third", [markdown]);
+		describe("when a comparison covers the current file after leaving review", () => {
+			beforeEach(async () => {
+				const markdown = { ...fileDiff("comparison"), path: "guide.md" };
+				host.seedResponse("list_tracked_files", [
+					{ path: "current.txt", changed: false },
+				]);
+				host.seedResponse("open_current_file", [fileDiff("current")]);
+				host.seedResponse("diff_compare_file", [markdown]);
+				const view = await host.openRepository();
+				await host.selectCommit("first");
+				await screen.findByText("first.txt");
+				await host.compareCommit("first", "third", [markdown]);
 
-			await view.rerender({ reviewActive: true });
-			await fireEvent.click(await screen.findByText(/Comment on a file/));
-			await fireEvent.click(
-				await screen.findByRole("option", { name: "current.txt" }),
-			);
-			await screen.findByText("current file content");
-			await view.rerender({ reviewActive: false });
-			await fireEvent.click(await screen.findByText("guide.md"));
-			const rendered = host.holdNextReply("render_markdown_diff");
-			await fireEvent.click(await screen.findByTitle("Show rendered markdown"));
-
-			expect(await rendered.entered).toMatchObject({
-				beforeRev: { type: "commit", oid: "first" },
-				afterRev: { type: "commit", oid: "third" },
+				await view.rerender({ reviewActive: true });
+				await fireEvent.click(await screen.findByText(/Comment on a file/));
+				await fireEvent.click(
+					await screen.findByRole("option", { name: "current.txt" }),
+				);
+				await screen.findByText("current file content");
+				await view.rerender({ reviewActive: false });
+				await fireEvent.click(await screen.findByText("guide.md"));
+				await screen.findByText("comparison file content");
 			});
-			rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
+
+			it("closes the visible comparison file on the first Escape", async () => {
+				await fireEvent.keyDown(window, { key: "Escape" });
+
+				expect(screen.queryByText("comparison file content")).toBeNull();
+				expect(screen.getByText("current file content")).toBeVisible();
+			});
+
+			it("renders the comparison revisions", async () => {
+				const rendered = host.holdNextReply("render_markdown_diff");
+				await fireEvent.click(
+					await screen.findByTitle("Show rendered markdown"),
+				);
+
+				expect(await rendered.entered).toMatchObject({
+					beforeRev: { type: "commit", oid: "first" },
+					afterRev: { type: "commit", oid: "third" },
+				});
+				rendered.release({ rows: [], changedLines: [], whitespaceOnly: false });
+			});
 		});
 
 		it("hides a retained comparison hunk payload while that file's full content loads", async () => {

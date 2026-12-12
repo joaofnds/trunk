@@ -44,15 +44,7 @@ import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyInDialog } from "../lib/keyboard.js";
-import {
-	type LoadedDiff,
-	loadedDiffFor,
-	loadedModeFor,
-	modeFor,
-	noLoadedDiffs,
-	shownDiff,
-	withLoadedDiff,
-} from "../lib/loaded-diffs.js";
+import { type LoadedDiff, modeFor } from "../lib/loaded-diffs.js";
 import {
 	failedForNoConnection,
 	machineConnections,
@@ -96,6 +88,11 @@ import {
 	readCommitDetails,
 	readComparison,
 } from "../lib/revision-details.svelte.js";
+import {
+	fileFromCurrentRead,
+	RevisionDiff,
+	type RevisionFileRequest,
+} from "../lib/revision-diff.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
 import {
@@ -687,7 +684,7 @@ async function openCurrentFile(filePath: string) {
 	selectedCurrentFile = filePath;
 	setStagingSelection(null);
 	clearCommitFileDiff();
-	closeCompareFile();
+	compareDiff.close();
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 	await currentFileRefresh.run();
 }
@@ -745,21 +742,14 @@ const commitDetail = $derived(historyDetails.detail);
 // one thing to wait for and one sign to wait behind.
 let CommitDetailView = $state.raw<typeof CommitDetail | null>(null);
 const commitFileDiffs = $derived(historyDetails.files);
-let commitLoadedDiffs = $state.raw(noLoadedDiffs<string>());
-let selectedCommitFile = $state<string | null>(null);
-let commitDiffLoadSeq = 0;
-let commitDiffLoading = $state(false);
-let commitDiffError = $state<string | null>(null);
-// A view's mode is the mode of the payload it shows for the selected path, so
-// a payload of the other mode is stale while its file reloads.
-let commitDiffMode = $derived(
-	selectedCommitFile
-		? loadedModeFor(commitLoadedDiffs, {
-				source: selectedCommitOid,
-				path: selectedCommitFile,
-			})
-		: null,
-);
+const activeRepository = () => (repoViewActive ? repoPath : null);
+const commitDiff = new RevisionDiff({
+	repository: activeRepository,
+	source: () => selectedCommitOid,
+	files: () => commitFileDiffs,
+	read: requestCommitFileDiff,
+});
+const selectedCommitFile = $derived(commitDiff.path);
 
 type CommitFileRequest =
 	| { readonly kind: "history"; readonly path: string }
@@ -812,20 +802,14 @@ const compare = $derived(comparison.pair);
 const compareBaseDetail = $derived(comparison.base);
 const compareTargetDetail = $derived(comparison.detail);
 const compareFileDiffs = $derived(comparison.files);
-let compareLoadedDiffs = $state.raw(noLoadedDiffs<ComparePair>());
-let selectedCompareFile = $state<string | null>(null);
+const compareDiff = new RevisionDiff({
+	repository: activeRepository,
+	source: () => compare,
+	files: () => compareFileDiffs,
+	read: requestCompareFileDiff,
+});
+const selectedCompareFile = $derived(compareDiff.path);
 let compareGeneration = 0;
-let compareDiffLoadSeq = 0;
-let compareDiffLoading = $state(false);
-let compareDiffError = $state<string | null>(null);
-let compareDiffMode = $derived(
-	selectedCompareFile
-		? loadedModeFor(compareLoadedDiffs, {
-				source: compare,
-				path: selectedCompareFile,
-			})
-		: null,
-);
 let compareOids = $derived<ReadonlySet<string>>(
 	new Set(requestedCompare?.picked ?? []),
 );
@@ -912,33 +896,24 @@ const visibleRebaseDetail = $derived(
 	rebaseDetailDismissed ? null : rebaseFocusedCommitDetail,
 );
 const rebaseFocusedFileDiffs = $derived(rebaseFocus.files);
-let rebaseLoadedDiffs = $state.raw(noLoadedDiffs<string>());
-let rebaseFocusedFileSelected = $state<string | null>(null);
-let rebaseDiffFile = $state<string | null>(null);
+const rebaseFocusedOid = $derived(rebaseFocusedCommitDetail?.oid ?? null);
+const rebaseDiff = new RevisionDiff({
+	repository: activeRepository,
+	source: () => rebaseFocusedOid,
+	files: () => rebaseFocusedFileDiffs,
+	read: requestCommitFileDiff,
+	onError: (error) => reportErrorToast(error, "Failed to load diff"),
+});
+const rebaseDiffFile = $derived(rebaseDiff.path);
+const rebaseFocusedFileSelected = $derived(rebaseDiffFile);
 let repoRoot: HTMLDivElement;
 let rebasePlan = $state<{ openFind(): void } | null>(null);
 let rebaseDiffPanel = $state<{ openFind(): void } | null>(null);
 let rebaseFocusLoadSeq = 0;
-let rebaseDiffLoadSeq = 0;
-let rebaseDiffLoading = $state(false);
-let rebaseDiffError = $state<string | null>(null);
-let rebaseFocusedOid = $derived(rebaseFocusedCommitDetail?.oid ?? null);
-let rebaseDiffMode = $derived(
-	rebaseDiffFile
-		? loadedModeFor(rebaseLoadedDiffs, {
-				source: rebaseFocusedOid,
-				path: rebaseDiffFile,
-			})
-		: null,
-);
-let rebaseShownDiff = $derived(
-	rebaseDiffFile
-		? shownDiff(rebaseFocusedFileDiffs, rebaseLoadedDiffs, {
-				source: rebaseFocusedOid,
-				path: rebaseDiffFile,
-			})
-		: [],
-);
+const rebaseDiffLoading = $derived(rebaseDiff.loading);
+const rebaseDiffError = $derived(rebaseDiff.error);
+const rebaseDiffMode = $derived(rebaseDiff.mode);
+const rebaseShownDiff = $derived(rebaseDiff.shown);
 
 const wipCount = $derived(
 	dirtyCounts.staged + dirtyCounts.unstaged + dirtyCounts.conflicted,
@@ -1080,60 +1055,32 @@ onMount(() => {
 	};
 });
 
-// The diffs to display: filtered commit file diff, staging diff, or the whole
-// of a tracked file opened through the finder. A current-file view is last
-// because any other selection supersedes it — selecting a staging file while
-// one is open must show that file, not the one the finder opened.
-let currentDiffFiles = $derived(
-	selectedCompareFile
-		? shownDiff(compareFileDiffs, compareLoadedDiffs, {
-				source: compare,
-				path: selectedCompareFile,
-			})
-		: selectedCommitFile
-			? shownDiff(commitFileDiffs, commitLoadedDiffs, {
-					source: selectedCommitOid,
-					path: selectedCommitFile,
-				})
-			: selectedFile
-				? stagingDiffFiles
-				: selectedCurrentFile
-					? currentFileDiffs
-					: stagingDiffFiles,
+const shownRevisionDiff = $derived(
+	selectedCompareFile ? compareDiff : selectedCommitFile ? commitDiff : null,
 );
+const currentDiffFiles = $derived.by(() => {
+	if (shownRevisionDiff) return shownRevisionDiff.shown;
+
+	return !selectedFile && selectedCurrentFile
+		? currentFileDiffs
+		: stagingDiffFiles;
+});
 
 // The current file while it is the one on screen: every other selection
 // supersedes it in `currentDiffFiles` above, and the rebase editor covers the
 // pane while it is open.
-let shownCurrentFile = $derived(
-	!showRebaseEditor &&
-		selectedCompareFile === null &&
-		selectedCommitFile === null &&
-		selectedFile === null
+const shownCurrentFile = $derived(
+	!showRebaseEditor && !shownRevisionDiff && selectedFile === null
 		? selectedCurrentFile
 		: null,
 );
 
-// The diffKind the active DiffPanel renders under — mirrors the template prop
-// (a conflicted file shows via MergeEditor, never DiffPanel, so it folds to the
-// commit kind there too). Lifted to a derived so the matcher's ViewDescriptor
-// and the rendered DiffPanel agree on one source of truth. The conflicted case
-// is folded out, so this never widens to DiffKind's "conflicted" variant.
-//
-// Its branch order is currentDiffFiles' order, and the two must stay that way
-// or the panel renders one selection's content under another's kind. A
-// current-file view sits last because every other selection supersedes it.
-let diffKind = $derived<PanelDiffKind>(
-	selectedCompareFile || selectedCommitFile
-		? "commit"
-		: selectedFile?.kind === "conflicted"
-			? "commit"
-			: selectedFile
-				? selectedFile.kind
-				: selectedCurrentFile
-					? "current_file"
-					: "commit",
-);
+const diffKind = $derived.by<PanelDiffKind>(() => {
+	if (shownRevisionDiff || selectedFile?.kind === "conflicted") return "commit";
+	if (selectedFile) return selectedFile.kind;
+
+	return selectedCurrentFile ? "current_file" : "commit";
+});
 
 // The new-side path of the file shown in DiffPanel. FileDiff carries only a
 // single (current) path — no old/new pair — so Old-side rename comments match
@@ -1142,36 +1089,30 @@ let selectedDiffPath = $derived(
 	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
 );
 
-let currentSourceMode = $derived(
-	selectedCompareFile
-		? compareDiffMode
-		: selectedCommitFile
-			? commitDiffMode
-			: selectedFile
-				? stagingDiffMode
+const currentSourceMode = $derived(
+	shownRevisionDiff
+		? shownRevisionDiff.mode
+		: selectedFile
+			? stagingDiffMode
+			: null,
+);
+const currentSourceError = $derived(
+	shownRevisionDiff
+		? shownRevisionDiff.error
+		: selectedFile
+			? stagingDiffError
+			: selectedCurrentFile
+				? currentFileError
 				: null,
 );
-let currentSourceError = $derived(
-	selectedCompareFile
-		? compareDiffError
-		: selectedCommitFile
-			? commitDiffError
-			: selectedFile
-				? stagingDiffError
-				: selectedCurrentFile
-					? currentFileError
-					: null,
-);
-let currentSourceLoading = $derived(
-	selectedCompareFile
-		? compareDiffLoading
-		: selectedCommitFile
-			? commitDiffLoading
-			: selectedFile
-				? stagingDiffLoading
-				: selectedCurrentFile
-					? currentFileLoading
-					: false,
+const currentSourceLoading = $derived(
+	shownRevisionDiff
+		? shownRevisionDiff.loading
+		: selectedFile
+			? stagingDiffLoading
+			: selectedCurrentFile
+				? currentFileLoading
+				: false,
 );
 
 // The payload on screen answers a different content mode than the one asked
@@ -1181,7 +1122,7 @@ let currentSourceLoading = $derived(
 // Adding the current-file selection here would read a view that is forced to
 // full-file content as one still waiting for the global mode's payload.
 let currentSourcePayloadStale = $derived(
-	Boolean(selectedCompareFile || selectedCommitFile || selectedFile) &&
+	Boolean(shownRevisionDiff || selectedFile) &&
 		!currentSourceError &&
 		currentSourceMode !== contentMode,
 );
@@ -1374,9 +1315,7 @@ const dirtyCountsRefresh = createCoalescedTask(scheduler, loadDirtyCounts);
 
 onDestroy(() => {
 	repoViewActive = false;
-	commitDiffLoadSeq += 1;
-	compareDiffLoadSeq += 1;
-	rebaseDiffLoadSeq += 1;
+	compareGeneration += 1;
 	currentFileGeneration += 1;
 	repoNotification.dispose();
 	displayedDiffNotification.dispose();
@@ -1448,10 +1387,7 @@ function handleStatusChange(s: WorkingTreeStatus) {
 }
 
 function clearCommitFileDiff() {
-	commitDiffLoadSeq += 1;
-	selectedCommitFile = null;
-	commitDiffLoading = false;
-	commitDiffError = null;
+	commitDiff.close();
 	diffInViewPath = null;
 	commitEmpty = false;
 }
@@ -1478,7 +1414,7 @@ function clearCommit() {
 	requestedCommitOid = null;
 	selectedCommitOid = null;
 	historyDetails.show(null);
-	commitLoadedDiffs = noLoadedDiffs();
+	commitDiff.reset();
 }
 
 function buildDiffOptions(): DiffRequestOptions {
@@ -1530,103 +1466,57 @@ async function requestStagingFileDiff(
 	return files;
 }
 
-function requestCommitFileDiff(
-	repo: string,
-	oid: string,
-	filePath: string,
-	options: DiffRequestOptions,
-): Promise<FileDiff[]> {
+function requestCommitFileDiff({
+	repository,
+	source,
+	path,
+	options,
+}: RevisionFileRequest<string>): Promise<FileDiff[]> {
 	return safeInvoke<FileDiff[]>("diff_commit_file", {
-		path: repo,
-		oid,
-		filePath: gitPathArgument(filePath),
+		path: repository,
+		oid: source,
+		filePath: gitPathArgument(path),
 		options,
 	});
 }
 
-function requestCompareFileDiff(
-	repo: string,
-	baseOid: string | null,
-	targetOid: string,
-	filePath: string,
-	options: DiffRequestOptions,
-): Promise<FileDiff[]> {
+function requestCompareFileDiff({
+	repository,
+	source,
+	path,
+	options,
+}: RevisionFileRequest<ComparePair>): Promise<FileDiff[]> {
 	return safeInvoke<FileDiff[]>("diff_compare_file", {
-		path: repo,
-		baseOid,
-		targetOid,
-		filePath: gitPathArgument(filePath),
+		path: repository,
+		baseOid: source.baseOid,
+		targetOid: source.targetOid,
+		filePath: gitPathArgument(path),
 		options,
 	});
-}
-
-async function fileFromCurrentRead(
-	request: Promise<FileDiff[]>,
-	filePath: string,
-	requestIsCurrent: () => boolean,
-): Promise<FileDiff | null> {
-	try {
-		const files = await request;
-		if (!requestIsCurrent()) return null;
-
-		return files.find((file) => file.path === filePath) ?? null;
-	} catch (error) {
-		if (!requestIsCurrent()) return null;
-
-		throw error;
-	}
 }
 
 async function loadFullFileForComment(
 	filePath: string,
 ): Promise<FileDiff | null> {
-	const options = { ...buildDiffOptions(), showFullFile: true };
-	const fireRepo = repoPath;
-
+	const options = buildDiffOptions();
 	if (selectedCompareFile === filePath && compare) {
-		const firePair = compare;
-		const loadSeq = compareDiffLoadSeq;
-
-		return await fileFromCurrentRead(
-			requestCompareFileDiff(
-				fireRepo,
-				firePair.baseOid,
-				firePair.targetOid,
-				filePath,
-				options,
-			),
-			filePath,
-			() =>
-				repoViewActive &&
-				repoPath === fireRepo &&
-				compareDiffLoadSeq === loadSeq &&
-				compare === firePair &&
-				selectedCompareFile === filePath,
-		);
+		return compareDiff.fullFile(filePath, options);
 	}
 
 	if (selectedCommitFile === filePath && selectedCommitOid) {
-		const fireOid = selectedCommitOid;
-		const loadSeq = commitDiffLoadSeq;
-
-		return await fileFromCurrentRead(
-			requestCommitFileDiff(fireRepo, fireOid, filePath, options),
-			filePath,
-			() =>
-				repoViewActive &&
-				repoPath === fireRepo &&
-				commitDiffLoadSeq === loadSeq &&
-				selectedCommitOid === fireOid &&
-				selectedCommitFile === filePath,
-		);
+		return commitDiff.fullFile(filePath, options);
 	}
 
 	if (selectedFile?.path === filePath && selectedFile.kind !== "conflicted") {
+		const fireRepo = repoPath;
 		const kind = selectedFile.kind;
 		const generation = selectGeneration;
 
 		return await fileFromCurrentRead(
-			requestStagingFileDiff(fireRepo, kind, filePath, options),
+			requestStagingFileDiff(fireRepo, kind, filePath, {
+				...options,
+				showFullFile: true,
+			}),
 			filePath,
 			() =>
 				repoViewActive &&
@@ -1662,9 +1552,11 @@ async function focusDraftSummary() {
 
 function handleDiffClose() {
 	cancelPendingCommitSelection();
-	if (selectedCurrentFile) closeCurrentFile();
-	else if (selectedCompareFile) closeCompareFile();
+
+	if (shownRevisionDiff === compareDiff) compareDiff.close();
+	else if (shownRevisionDiff === commitDiff) clearCommitFileDiff();
 	else if (selectedFile) setStagingSelection(null);
+	else if (selectedCurrentFile) closeCurrentFile();
 	else clearCommitFileDiff();
 }
 
@@ -1874,17 +1766,13 @@ async function readCommit({
 		if (!isCurrent()) return;
 
 		setStagingSelection(null);
-		selectedCommitFile = null;
+		commitDiff.close();
 		commitEmpty = false;
 		selectedCommitOid = oid;
 		historyDetails.show(revision);
 		CommitDetailView = view.default;
 		if (target?.kind === "file" && opened) {
-			commitLoadedDiffs = withLoadedDiff(
-				commitLoadedDiffs,
-				{ source: oid, path: target.path },
-				opened,
-			);
+			commitDiff.remember({ source: oid, path: target.path }, opened);
 		}
 
 		const file = commitRead?.file;
@@ -1931,7 +1819,12 @@ async function readCommitFileAhead(
 ): Promise<LoadedDiff | null> {
 	const options = buildDiffOptions();
 	try {
-		const [diff] = await requestCommitFileDiff(repo, oid, filePath, options);
+		const [diff] = await requestCommitFileDiff({
+			repository: repo,
+			source: oid,
+			path: filePath,
+			options,
+		});
 
 		return { diff, options };
 	} catch {
@@ -1940,13 +1833,9 @@ async function readCommitFileAhead(
 }
 
 function clearCompare() {
-	compareDiffLoadSeq += 1;
 	requestedCompare = null;
 	comparison.show(null);
-	compareLoadedDiffs = noLoadedDiffs();
-	selectedCompareFile = null;
-	compareDiffLoading = false;
-	compareDiffError = null;
+	compareDiff.reset();
 	compareGeneration++;
 }
 
@@ -1963,7 +1852,7 @@ async function applyCompare(pair: ComparePair | null): Promise<boolean> {
 		return false;
 	}
 	requestedCompare = pair;
-	selectedCompareFile = null;
+	compareDiff.close();
 	const gen = ++compareGeneration;
 	if (rightPaneCollapsed) {
 		onrightpanecollapsedchange(false);
@@ -1974,15 +1863,8 @@ async function applyCompare(pair: ComparePair | null): Promise<boolean> {
 		if (gen !== compareGeneration) return false;
 
 		comparison.show(loaded);
-		// A click on the previous list belongs to that pair until this one lands.
-		const openFile = selectedCompareFile;
-		if (openFile !== null) {
-			if (loaded.files.some((file) => fileKey(file) === openFile)) {
-				void reloadCompareFile(openFile, buildDiffOptions());
-			} else {
-				closeCompareFile();
-			}
-		}
+		void compareDiff.reconcile(buildDiffOptions());
+
 		return true;
 	} catch (e) {
 		if (gen !== compareGeneration) return false;
@@ -2034,7 +1916,7 @@ async function handleCompareSwap() {
 	const repo = repoPath;
 	const gen = ++compareGeneration;
 	pendingSwap = { gen, pair };
-	const diffSeq = ++compareDiffLoadSeq;
+	const fileUnchanged = compareDiff.beginSwap();
 	const swappedPath = (files: FileDiff[], path: string | null) => {
 		const file = path === null ? undefined : atEitherPath(files, path);
 		return file ? fileKey(file) : null;
@@ -2053,25 +1935,23 @@ async function handleCompareSwap() {
 
 	const openPath = swappedPath(loaded.files, selectedCompareFile);
 	const options = buildDiffOptions();
-	let opened: LoadedDiff | null = null;
-	let diffError: string | null = null;
-	if (openPath !== null && diffSeq === compareDiffLoadSeq) {
+	let opened: LoadedDiff | { error: string } | null = null;
+	if (openPath !== null && fileUnchanged()) {
 		try {
-			const [diff] = await requestCompareFileDiff(
-				repo,
-				pair.baseOid,
-				pair.targetOid,
-				openPath,
+			const [diff] = await requestCompareFileDiff({
+				repository: repo,
+				source: pair,
+				path: openPath,
 				options,
-			);
+			});
 			opened = { diff, options };
 		} catch (error) {
-			diffError = loadErrorMessage(error);
+			opened = { error: loadErrorMessage(error) };
 		}
 		if (gen !== compareGeneration) return;
 	}
 
-	const settled = diffSeq === compareDiffLoadSeq;
+	const settled = fileUnchanged();
 	pendingSwap = null;
 	requestedCompare = pair;
 	comparison.show(loaded);
@@ -2079,80 +1959,25 @@ async function handleCompareSwap() {
 		? openPath
 		: swappedPath(loaded.files, selectedCompareFile);
 	if (reopened === null) {
-		if (selectedCompareFile !== null) closeCompareFile();
+		if (selectedCompareFile !== null) compareDiff.close();
 		return;
 	}
-	selectedCompareFile = reopened;
-	if (!settled) {
-		await reloadCompareFile(reopened, buildDiffOptions());
-		return;
-	}
-	if (opened && compare !== null) {
-		compareLoadedDiffs = withLoadedDiff(
-			compareLoadedDiffs,
-			{ source: compare, path: reopened },
-			opened,
-		);
-	}
-	compareDiffLoading = false;
-	compareDiffError = diffError;
-}
-
-// Fetch one file's Base → Target diff for the pair shown when it was asked
-// for. A slow response for an old pair is dropped rather than shown against the
-// new one (same hazard as reloadCommitFile's fireOid).
-async function reloadCompareFile(
-	filePath: string,
-	options: DiffRequestOptions,
-) {
-	if (!repoPath || !compare) return;
-	const fireRepo = repoPath;
-	const firePair = compare;
-	const loadSeq = ++compareDiffLoadSeq;
-	const requestIsCurrent = () =>
-		repoViewActive &&
-		loadSeq === compareDiffLoadSeq &&
-		repoPath === fireRepo &&
-		compare === firePair &&
-		selectedCompareFile === filePath;
-	compareDiffLoading = true;
-	compareDiffError = null;
-	try {
-		const [diff] = await requestCompareFileDiff(
-			fireRepo,
-			firePair.baseOid,
-			firePair.targetOid,
-			filePath,
-			options,
-		);
-		if (!requestIsCurrent()) return;
-
-		compareLoadedDiffs = withLoadedDiff(
-			compareLoadedDiffs,
-			{ source: firePair, path: filePath },
-			{ diff, options: { ...options } },
-		);
-		compareDiffLoading = false;
-	} catch (error) {
-		if (!requestIsCurrent()) return;
-		compareDiffLoading = false;
-		compareDiffError = loadErrorMessage(error);
+	if (settled && opened) {
+		compareDiff.show({ source: pair, path: reopened }, opened);
+	} else {
+		await reloadCompareFile(reopened);
 	}
 }
 
-function closeCompareFile() {
-	compareDiffLoadSeq += 1;
-	selectedCompareFile = null;
-	compareDiffLoading = false;
-	compareDiffError = null;
+function reloadCompareFile(path: string) {
+	return compareDiff.reload(path, buildDiffOptions());
 }
 
 async function handleCompareFileSelect(path: string) {
 	navigationIntent += 1;
 	if (selectedCompareFile === path) return;
 
-	selectedCompareFile = path;
-	await reloadCompareFile(path, buildDiffOptions());
+	await reloadCompareFile(path);
 }
 
 // Graph clicks: a plain click selects the commit, the selected one included,
@@ -2226,76 +2051,18 @@ async function handleRefNavigate(refNameOrOid: string) {
 	await navigateToCommit(oid);
 }
 
-function countDiffLines(fileDiffs: FileDiff[]): number {
-	let total = 0;
-	for (const fd of fileDiffs) {
-		for (const hunk of fd.hunks) total += hunk.lines.length;
-	}
-	return total;
-}
+async function reloadCommitFile(path: string, options: DiffRequestOptions) {
+	await span("diff.openCommitFile", async (observation) => {
+		observation.attr("path", path);
+		const loaded = await commitDiff.reload(path, options);
+		if (!loaded) return;
 
-async function reloadCommitFile(
-	path: string,
-	options: DiffRequestOptions,
-	observeOpen = false,
-) {
-	if (!repoPath || !selectedCommitOid) return;
+		let lines = 0;
+		for (const hunk of loaded.diff?.hunks ?? []) lines += hunk.lines.length;
 
-	const fireRepo = repoPath;
-	const fireOid = selectedCommitOid;
-	const loadSeq = ++commitDiffLoadSeq;
-	const requestIsCurrent = () =>
-		repoViewActive &&
-		loadSeq === commitDiffLoadSeq &&
-		repoPath === fireRepo &&
-		selectedCommitOid === fireOid &&
-		selectedCommitFile === path;
-
-	commitDiffLoading = true;
-	commitDiffError = null;
-
-	try {
-		const load = async () => {
-			const [diff] = await requestCommitFileDiff(
-				fireRepo,
-				fireOid,
-				path,
-				options,
-			);
-			if (!requestIsCurrent()) return;
-
-			commitLoadedDiffs = withLoadedDiff(
-				commitLoadedDiffs,
-				{ source: fireOid, path },
-				{ diff, options: { ...options } },
-			);
-			commitDiffLoading = false;
-		};
-
-		if (observeOpen) {
-			await span("diff.openCommitFile", async (observation) => {
-				observation.attr("path", path);
-				await load();
-				if (!requestIsCurrent()) return;
-				observation.attr(
-					"lines",
-					countDiffLines(
-						shownDiff(commitFileDiffs, commitLoadedDiffs, {
-							source: fireOid,
-							path,
-						}),
-					),
-				);
-				observation.attr("fullFile", String(options.showFullFile));
-			});
-		} else {
-			await load();
-		}
-	} catch (error) {
-		if (!requestIsCurrent()) return;
-		commitDiffLoading = false;
-		commitDiffError = loadErrorMessage(error);
-	}
+		observation.attr("lines", lines);
+		observation.attr("fullFile", String(options.showFullFile));
+	});
 }
 
 async function selectCommitFileIdempotent(path: string) {
@@ -2305,29 +2072,13 @@ async function selectCommitFileIdempotent(path: string) {
 	diffInViewPath = path;
 	if (selectedCommitFile === path) return;
 
-	selectedCommitFile = path;
 	// Close the review panel (swap to diff) so the clicked file is visible (260531-l02d).
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 
 	const options = buildDiffOptions();
-	const loaded = loadedDiffFor(commitLoadedDiffs, {
-		source: selectedCommitOid,
-		path,
-	});
-	if (
-		loaded &&
-		loaded.options.contextLines === options.contextLines &&
-		loaded.options.ignoreWhitespace === options.ignoreWhitespace &&
-		loaded.options.showFullFile === options.showFullFile
-	) {
-		commitDiffLoadSeq += 1;
-		commitDiffLoading = false;
-		commitDiffError = null;
+	if (commitDiff.reuse(path, options)) return;
 
-		return;
-	}
-
-	await reloadCommitFile(path, options, true);
+	await reloadCommitFile(path, options);
 }
 
 async function handleCommitFileSelect(path: string) {
@@ -2689,7 +2440,7 @@ $effect(() => {
 		if (showRebaseEditor) {
 			if (rebaseDiffFile !== null) {
 				e.preventDefault();
-				closeRebaseDiff();
+				rebaseDiff.close();
 			}
 		} else if (showDiff || showMergeEditor) {
 			e.preventDefault();
@@ -2762,13 +2513,12 @@ function handleRebaseEditorClose() {
 
 function clearRebaseFocus() {
 	rebaseFocusLoadSeq++;
-	closeRebaseDiff();
 	rebaseFocus.show(null);
-	rebaseLoadedDiffs = noLoadedDiffs();
+	rebaseDiff.reset();
 }
 
 function handleRebaseDiffClose() {
-	closeRebaseDiff();
+	rebaseDiff.close();
 }
 
 function handleRebaseDetailClose() {
@@ -2785,7 +2535,7 @@ async function handleRebaseFocusChange(oid: string) {
 	}
 
 	const requestIsCurrent = () => loadSeq === rebaseFocusLoadSeq;
-	closeRebaseDiff();
+	rebaseDiff.close();
 	try {
 		const loaded = await readCommitDetails({ path: repoPath, oid });
 		if (!requestIsCurrent()) return;
@@ -2793,118 +2543,39 @@ async function handleRebaseFocusChange(oid: string) {
 		rebaseFocus.show(loaded);
 		rebaseDetailDismissed = false;
 
-		// A file picked while these loaded was read against the commit drawn
-		// before them, so it opens again on this one, or closes if this commit
-		// leaves it alone.
-		const openFile = rebaseDiffFile;
-		if (openFile === null) return;
-
-		if (loaded.files.some((file) => fileKey(file) === openFile)) {
-			void reloadRebaseFile(openFile, buildDiffOptions());
-		} else {
-			closeRebaseDiff();
-		}
+		void rebaseDiff.reconcile(buildDiffOptions());
 	} catch {
 		if (!requestIsCurrent()) return;
 
 		rebaseFocus.show(null);
 		// A file picked while these loaded has no commit left to be read against.
-		closeRebaseDiff();
+		rebaseDiff.close();
 	}
 }
 
-async function reloadRebaseFile(path: string, options: DiffRequestOptions) {
-	const oid = rebaseFocusedOid;
-	if (!repoPath || !oid) return;
-
-	const fireRepo = repoPath;
-	const loadSeq = ++rebaseDiffLoadSeq;
-	const requestIsCurrent = () =>
-		repoViewActive &&
-		loadSeq === rebaseDiffLoadSeq &&
-		repoPath === fireRepo &&
-		rebaseFocusedOid === oid &&
-		rebaseDiffFile === path;
-	rebaseDiffLoading = true;
-	rebaseDiffError = null;
-
-	try {
-		const [diff] = await requestCommitFileDiff(fireRepo, oid, path, options);
-		if (!requestIsCurrent()) return;
-
-		rebaseLoadedDiffs = withLoadedDiff(
-			rebaseLoadedDiffs,
-			{ source: oid, path },
-			{ diff, options: { ...options } },
-		);
-		rebaseDiffLoading = false;
-	} catch (e) {
-		if (!requestIsCurrent()) return;
-
-		rebaseDiffLoading = false;
-		rebaseDiffError = loadErrorMessage(e);
-		reportErrorToast(e, "Failed to load diff");
-	}
+function reloadRebaseFile(path: string, options: DiffRequestOptions) {
+	return rebaseDiff.reload(path, options);
 }
 
-async function loadRebaseFullFileForComment(
-	filePath: string,
-): Promise<FileDiff | null> {
-	const oid = rebaseFocusedCommitDetail?.oid;
-	if (!repoPath || !oid || rebaseDiffFile !== filePath) return null;
-
-	const fireRepo = repoPath;
-	const loadSeq = rebaseDiffLoadSeq;
-	const options = { ...buildDiffOptions(), showFullFile: true };
-
-	return await fileFromCurrentRead(
-		requestCommitFileDiff(fireRepo, oid, filePath, options),
-		filePath,
-		() =>
-			repoViewActive &&
-			repoPath === fireRepo &&
-			rebaseDiffLoadSeq === loadSeq &&
-			rebaseFocusedCommitDetail?.oid === oid &&
-			rebaseDiffFile === filePath,
-	);
-}
-
-function closeRebaseDiff() {
-	rebaseDiffLoadSeq++;
-	rebaseFocusedFileSelected = null;
-	rebaseDiffFile = null;
-	rebaseDiffLoading = false;
-	rebaseDiffError = null;
+function loadRebaseFullFileForComment(filePath: string) {
+	return rebaseDiff.fullFile(filePath, buildDiffOptions());
 }
 
 async function handleRebaseFileSelect(path: string) {
-	if (rebaseFocusedFileSelected === path) return;
+	if (rebaseDiffFile === path) return;
 
-	rebaseFocusedFileSelected = path;
-	rebaseDiffFile = path;
 	await reloadRebaseFile(path, buildDiffOptions());
 }
 
-// The main pane stays mounted under the rebase editor, so a change of options
-// reloads both: the pane would otherwise show the old options' payload under
-// the new options' toolbar once the editor closes.
-async function reloadOpenDiffs() {
-	await Promise.all([
-		showRebaseEditor && rebaseDiffFile
-			? reloadRebaseFile(rebaseDiffFile, buildDiffOptions())
-			: undefined,
-		reloadShownDiff(),
-	]);
-}
+// Closing a comparison or rebase reveals the file underneath without another
+// selection, so that file needs the new options too.
+function reloadOpenDiffs(options: DiffRequestOptions) {
+	for (const diff of [compareDiff, commitDiff, rebaseDiff]) {
+		if (diff.path) void diff.reload(diff.path, options);
+	}
 
-async function reloadShownDiff() {
-	const options = buildDiffOptions();
-	if (selectedFile && selectedFile.kind !== "conflicted") {
-		await refetchFileDiff(selectedFile.path, selectedFile.kind, options);
-	} else if (selectedCompareFile && compare) {
-		await reloadCompareFile(selectedCompareFile, options);
-	} else if (selectedCommitFile && selectedCommitOid) {
-		await reloadCommitFile(selectedCommitFile, options);
+	if (selectedFile) {
+		void refetchFileDiff(selectedFile.path, selectedFile.kind, options);
 	}
 }
 
@@ -2915,7 +2586,7 @@ $effect(() => {
 	const options = buildDiffOptions();
 	if (sameData(options, observedOptions)) return;
 	observedOptions = options;
-	void reloadOpenDiffs();
+	reloadOpenDiffs(options);
 });
 
 /** The pane's Retry, which re-reads whatever the pane is showing. A current-file
@@ -2928,7 +2599,12 @@ async function retryVisibleDiff(): Promise<void> {
 		await currentFileRefresh.run();
 		return;
 	}
-	await reloadShownDiff();
+
+	if (shownRevisionDiff?.path) {
+		await shownRevisionDiff.reload(shownRevisionDiff.path, buildDiffOptions());
+	} else if (selectedFile) {
+		await refetchFileDiff(selectedFile.path, selectedFile.kind);
+	}
 }
 
 async function handleRebaseStart(

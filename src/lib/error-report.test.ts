@@ -26,6 +26,15 @@ describe("errorMessage", () => {
 			"fallback",
 		);
 	});
+
+	it.each([
+		{ kind: "native error", rejection: new Error() },
+		{ kind: "Trunk error", rejection: { code: "git_error", message: "" } },
+		{ kind: "raw string", rejection: "" },
+		{ kind: "whitespace", rejection: "  \n" },
+	])("uses the fallback for a blank $kind", ({ rejection }) => {
+		expect(errorMessage(rejection, "read failed")).toBe("read failed");
+	});
 });
 
 describe("reportErrorToast", () => {
