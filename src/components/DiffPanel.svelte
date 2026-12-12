@@ -228,7 +228,10 @@ let dragSide: Side | null = null;
 // lines under it while the press that is making the selection is held.
 let pressHeld = $state(false);
 
-let collapsedFiles = $state<Set<string>>(new Set());
+let collapsedFiles = $derived.by(() => {
+	fileDiffs;
+	return new Set<string>();
+});
 
 // Commit-diff comment composer host state (Phase 67). `commitOid` and `isMerge`
 // derive from the threaded commitDetail; the composer opens for a specific
@@ -917,7 +920,6 @@ $effect(() => {
 $effect(() => {
 	fileDiffs;
 	fullFileView?.clearSelection();
-	collapsedFiles = new Set();
 });
 
 type StagingTarget =
