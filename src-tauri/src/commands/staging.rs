@@ -4,14 +4,15 @@ use crate::types::{
 };
 use git2::{Status, StatusOptions};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use tauri::State;
 use trunk_git::diff::{
     DiffRequestOptions, head_tree, is_head_unborn, new_diff_options, unstaged_view_diff,
 };
 use trunk_git::error::TrunkError;
 use trunk_git::staging::{
-    LineSelection, ensure_no_conflicts, git_path, selected_paths, stage_paths, unstage_paths,
+    EmptyParent, LineSelection, discard_untracked_file, ensure_no_conflicts, git_path,
+    restore_from_index, selected_paths, stage_paths, unstage_paths,
 };
 use trunk_git::status::{
     Change, ChangedFile, STAGED_BITS, UNSTAGED_BITS, working_tree, working_tree_status_options,
@@ -221,43 +222,17 @@ pub fn discard_files_inner(
 
         restore_from_index(repo, &tracked)?;
 
-        if !untracked.is_empty() {
-            let workdir = repo.workdir().ok_or_else(|| {
-                TrunkError::new("bare_repo", "Cannot discard in a bare repository")
+        for file_path in untracked {
+            discard_untracked_file(repo, file_path, EmptyParent::Keep).map_err(|e| {
+                TrunkError::new(
+                    "io_error",
+                    format!("Failed to delete {}: {e}", file_path.display()),
+                )
             })?;
-            for file_path in untracked {
-                std::fs::remove_file(workdir.join(file_path)).map_err(|e| {
-                    TrunkError::new(
-                        "io_error",
-                        format!("Failed to delete {}: {e}", file_path.display()),
-                    )
-                })?;
-            }
         }
 
         Ok(())
     })
-}
-
-/// Restore the named tracked paths in the working tree from the index.
-///
-/// From the index, not HEAD: a HEAD checkout resets the index entry too and
-/// throws away the part of the file the user staged. An empty list restores
-/// nothing, where a checkout with no pathspec would restore every path.
-fn restore_from_index<S: AsRef<Path>>(
-    repo: &git2::Repository,
-    paths: &[S],
-) -> Result<(), TrunkError> {
-    if paths.is_empty() {
-        return Ok(());
-    }
-    let mut checkout = git2::build::CheckoutBuilder::new();
-    checkout.force().disable_pathspec_match(true);
-    for path in paths {
-        checkout.path(path.as_ref());
-    }
-    repo.checkout_index(None, Some(&mut checkout))?;
-    Ok(())
 }
 
 /// Throw away the working-tree changes the user confirmed, keeping what is staged,
@@ -284,9 +259,6 @@ pub fn discard_all_inner(
             .recurse_untracked_dirs(true);
 
         let statuses = repo.statuses(Some(&mut opts))?;
-        let workdir = repo
-            .workdir()
-            .ok_or_else(|| TrunkError::new("bare_repo", "Cannot discard in a bare repository"))?;
         let confirmed = selected_paths(file_paths)?;
         let confirmed_entries = || {
             statuses.iter().filter(|entry| {
@@ -302,9 +274,9 @@ pub fn discard_all_inner(
             .filter(|entry| entry.status().contains(Status::WT_NEW))
             .filter_map(|entry| {
                 let raw = entry.path_bytes();
-                (!raw.ends_with(b"/")).then(|| git_path(raw).map(|path| workdir.join(path)))
+                (!raw.ends_with(b"/")).then(|| git_path(raw).map(Path::to_owned))
             })
-            .collect::<Result<Vec<PathBuf>, _>>()?;
+            .collect::<Result<Vec<_>, _>>()?;
 
         // Naming the changed paths keeps a conflicted file's resolution in progress:
         // a checkout of every path rewrites its conflict markers, and libgit2's
@@ -321,31 +293,23 @@ pub fn discard_all_inner(
         // A file already gone is as discarded as the user asked.
         let mut undeleted = Vec::new();
         for file_path in &untracked_paths {
-            match std::fs::remove_file(file_path) {
+            match discard_untracked_file(repo, file_path, EmptyParent::Remove) {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => {
-                    undeleted.push((file_path, e));
-                    continue;
-                }
-            }
-            // The file's own directory goes too, once nothing else is in it.
-            if let Some(parent) = file_path.parent() {
-                let _ = std::fs::remove_dir(parent);
+                Err(e) => undeleted.push((file_path, e)),
             }
         }
 
         match undeleted.as_slice() {
             [] => Ok(()),
             [(file_path, e), rest @ ..] => {
-                let name = file_path.strip_prefix(workdir).unwrap_or(file_path);
                 let more = match rest.len() {
                     0 => String::new(),
                     n => format!(" and {n} more"),
                 };
                 Err(TrunkError::new(
                     "io_error",
-                    format!("Failed to delete {}{more}: {e}", name.display()),
+                    format!("Failed to delete {}{more}: {e}", file_path.display()),
                 ))
             }
         }

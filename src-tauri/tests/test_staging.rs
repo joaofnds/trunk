@@ -259,6 +259,46 @@ fn discard_file_reverts_tracked_modification() {
     );
 }
 
+#[cfg(target_os = "macos")]
+fn open_draft(path: &std::path::Path, content: &str) -> std::fs::File {
+    std::fs::write(path, content).unwrap();
+    std::fs::OpenOptions::new().append(true).open(path).unwrap()
+}
+
+#[cfg(target_os = "macos")]
+fn save_again(mut editor: std::fs::File) {
+    use std::io::Write;
+    editor.write_all(b"later\n").unwrap();
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn restoring_a_tracked_file_keeps_the_open_editors_next_save() {
+    let ctx = committed("draft", "initial\n");
+    let path = ctx.repo_path().join("draft");
+    let editor = open_draft(&path, "shown\n");
+
+    let result = ctx.discard_file("draft");
+    save_again(editor);
+
+    assert_eq!(std::fs::read(&path).unwrap(), b"shown\nlater\n");
+    assert_eq!(result.unwrap_err().code, "io_error");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn discarding_one_line_keeps_the_open_editors_next_save() {
+    let ctx = committed("README.md", "hello\n");
+    let path = ctx.repo_path().join("draft");
+    let editor = open_draft(&path, "shown\nother\n");
+
+    let result = ctx.discard_lines("draft", 0, &[0]);
+    save_again(editor);
+
+    assert_eq!(std::fs::read(&path).unwrap(), b"shown\nother\nlater\n");
+    assert_eq!(result.unwrap_err().code, "line_apply_failed");
+}
+
 #[test]
 fn discard_file_on_a_path_with_no_changes_reports_it_missing() {
     let ctx = TestContext::builder()
@@ -291,6 +331,73 @@ fn discard_file_restores_the_staged_version_and_keeps_it_staged() {
     let after = std::fs::read_to_string(ctx.repo_path().join("README.md")).unwrap();
     assert_eq!(after, "staged\n");
     assert_eq!(ctx.staged_content("README.md"), "staged\n");
+}
+
+#[test]
+fn restoring_a_deleted_file_preserves_the_untracked_directory_now_in_its_place() {
+    let ctx = committed("item", "tracked\n");
+    let item = ctx.repo_path().join("item");
+    std::fs::remove_file(&item).unwrap();
+    std::fs::create_dir(&item).unwrap();
+    let draft = item.join("draft");
+    std::fs::write(&draft, "keep\n").unwrap();
+
+    let result = ctx.discard_file("item");
+
+    assert_eq!(std::fs::read(draft).unwrap(), b"keep\n");
+    assert!(result.is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn restoring_a_tracked_file_never_writes_through_its_replacement_symlink() {
+    let ctx = committed("item", "tracked\n");
+    git2::Repository::open(ctx.repo_path())
+        .unwrap()
+        .config()
+        .unwrap()
+        .set_bool("core.ignorecase", false)
+        .unwrap();
+    let item = ctx.repo_path().join("item");
+    let target = ctx.repo_path().join("other");
+    std::fs::write(&target, "keep\n").unwrap();
+    std::fs::remove_file(&item).unwrap();
+    std::os::unix::fs::symlink(&target, &item).unwrap();
+
+    let result = ctx.discard_file("item");
+
+    assert_eq!(std::fs::read(target).unwrap(), b"keep\n");
+    assert_eq!(result.unwrap_err().code, "io_error");
+    assert!(item.is_symlink());
+}
+
+#[test]
+fn restoring_a_hard_link_leaves_both_names_untouched() {
+    let ctx = committed("item", "tracked\n");
+    let item = ctx.repo_path().join("item");
+    let alias = ctx.repo_path().join("alias");
+    std::fs::write(&item, "changed\n").unwrap();
+    std::fs::hard_link(&item, &alias).unwrap();
+
+    let result = ctx.discard_file("item");
+
+    assert_eq!(result.unwrap_err().code, "io_error");
+    assert_eq!(std::fs::read(item).unwrap(), b"changed\n");
+    assert_eq!(std::fs::read(alias).unwrap(), b"changed\n");
+}
+
+#[test]
+fn restoring_a_deleted_child_preserves_the_untracked_file_now_in_its_parents_place() {
+    let ctx = committed("item/child", "tracked\n");
+    let item = ctx.repo_path().join("item");
+    std::fs::remove_file(item.join("child")).unwrap();
+    std::fs::remove_dir(&item).unwrap();
+    std::fs::write(&item, "keep\n").unwrap();
+
+    let result = ctx.discard_all_of(&["item/child"]);
+
+    assert_eq!(std::fs::read(item).unwrap(), b"keep\n");
+    assert!(result.is_err());
 }
 
 #[test]
@@ -333,6 +440,24 @@ fn discard_file_deletes_untracked_file_in_subdirectory() {
         !sub.join("untracked.txt").exists(),
         "expected nested/dir/untracked.txt to be deleted after discard"
     );
+    assert!(sub.is_dir());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn discard_file_leaves_an_open_file_until_the_user_retries() {
+    let ctx = committed("README.md", "hello\n");
+    let path = ctx.repo_path().join("draft.txt");
+    std::fs::write(&path, "shown\n").unwrap();
+    let reader = std::fs::File::open(&path).unwrap();
+
+    let error = ctx.discard_file("draft.txt").unwrap_err();
+    assert_eq!(error.code, "io_error");
+    assert_eq!(std::fs::read(&path).unwrap(), b"shown\n");
+
+    drop(reader);
+    ctx.discard_file("draft.txt").unwrap();
+    assert!(!path.exists());
 }
 
 #[test]
@@ -425,6 +550,7 @@ fn discard_all_deletes_nested_untracked_file() {
         !sub.join("untracked.txt").exists(),
         "expected nested/dir/untracked.txt to be deleted after discard_all"
     );
+    assert!(!sub.exists());
 }
 
 #[cfg(unix)]
@@ -465,6 +591,25 @@ fn discard_all_reports_the_untracked_files_it_cannot_delete_and_deletes_the_rest
     assert!(locked.join("kept-a.txt").exists());
     assert!(locked.join("kept-b.txt").exists());
     assert!(!after_locked.exists());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn discard_all_keeps_an_open_editors_next_save_and_deletes_the_other_files() {
+    let ctx = committed("README.md", "hello\n");
+    let draft = ctx.repo_path().join("draft.txt");
+    let other = ctx.repo_path().join("other.txt");
+    std::fs::write(&other, "discard\n").unwrap();
+    let editor = open_draft(&draft, "shown\n");
+
+    let result = ctx.discard_all();
+    save_again(editor);
+
+    let error = result.unwrap_err();
+    assert_eq!(error.code, "io_error");
+    assert!(error.message.contains("draft.txt"));
+    assert_eq!(std::fs::read(draft).unwrap(), b"shown\nlater\n");
+    assert!(!other.exists());
 }
 
 #[test]
@@ -3068,6 +3213,23 @@ fn discarding_the_hunk_of_an_untracked_file_deletes_it() {
     ctx.discard_hunk("scratch.txt", 0).unwrap();
 
     assert!(!file.exists(), "the untracked file is gone");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn discarding_an_untracked_hunk_preserves_an_open_editors_next_save() {
+    let ctx = committed("README.md", "hello\n");
+    let path = ctx.repo_path().join("draft.txt");
+    let editor = open_draft(&path, "shown\n");
+
+    let result = ctx.discard_hunk("draft.txt", 0);
+    save_again(editor);
+
+    assert_eq!(result.unwrap_err().code, "line_apply_failed");
+    assert_eq!(std::fs::read(&path).unwrap(), b"shown\nlater\n");
+
+    ctx.discard_hunk("draft.txt", 0).unwrap();
+    assert!(!path.exists());
 }
 
 /// A file holding the same edit, with the same context, in two places, as repeated

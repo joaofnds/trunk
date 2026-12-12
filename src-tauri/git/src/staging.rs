@@ -1,6 +1,7 @@
 //! Moving a file's changes between the working tree and the index.
 
-mod untracked;
+mod discard;
+pub use discard::{EmptyParent, discard_untracked_file, restore_from_index};
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -313,7 +314,7 @@ pub fn discard_lines(
 ) -> Result<(), TrunkError> {
     // A tracked deletion has no file here. Only a patch that removes an
     // untracked file needs the entry that was present before Git read it.
-    let original = untracked::Entry::before_diff(repo, file_path);
+    let original = discard::Entry::before_diff(repo, file_path);
     let patch = unstaged_patch(repo, file_path, options)?;
     let Some(change) = selected_patch(file_path, &patch, is_shown, selection, Direction::Revert)?
     else {
@@ -325,10 +326,14 @@ pub fn discard_lines(
         .any(|delta| delta.status() == git2::Delta::Deleted)
     {
         // libgit2 removes a deleted path without comparing the file it unlinks.
-        return original?.discard(repo, &patch.delta().new_file());
+        return original?.discard(repo, patch);
     }
 
+    let target_mode = patch.delta().old_file().mode();
+    drop(patch);
     drop(original);
+    discard::ensure_replaceable(repo, git_path(file_path)?, target_mode.into())
+        .map_err(|error| TrunkError::new("line_apply_failed", error.to_string()))?;
     apply(repo, &change, ApplyLocation::WorkDir)
 }
 
@@ -462,7 +467,7 @@ mod tests {
 
     use git2::Repository;
 
-    use super::{stage_paths, unstage_paths};
+    use super::{EmptyParent, discard_untracked_file, stage_paths, unstage_paths};
     use crate::error::TrunkError;
     use crate::status::{Change, WorkingTree, working_tree};
     use crate::test_repo::{
@@ -472,6 +477,20 @@ mod tests {
 
     fn code(result: Result<(), TrunkError>) -> Result<(), String> {
         result.map_err(|error| error.code)
+    }
+
+    #[test]
+    fn discarding_a_file_never_follows_a_parent_replaced_by_a_symlink() {
+        let (dir, repo) = fixture();
+        let outside = tempfile::tempdir().unwrap();
+        let draft = outside.path().join("draft");
+        fs::write(&draft, "keep").unwrap();
+        symlink(outside.path(), dir.path().join("folder")).unwrap();
+
+        let result = discard_untracked_file(&repo, "folder/draft".as_ref(), EmptyParent::Remove);
+
+        assert!(result.is_err());
+        assert_eq!(fs::read(draft).unwrap(), b"keep");
     }
 
     #[test]

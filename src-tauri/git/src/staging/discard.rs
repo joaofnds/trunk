@@ -8,10 +8,120 @@ use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
 use cap_std::fs::{Dir, Metadata, OpenOptions};
 #[cfg(unix)]
 use cap_std::fs::{DirBuilder, DirBuilderExt, MetadataExt, PermissionsExt};
-use git2::{DiffFile, FileMode, ObjectType, Oid, Repository};
+use git2::{FileMode, ObjectType, Oid, Patch, Repository};
 use std::ffi::OsStr;
 use std::io::{self, Read};
 use std::path::Path;
+
+#[cfg(target_os = "macos")]
+mod macos;
+
+/// Restore exactly the named working-tree files from the index, preserving staged edits.
+///
+/// # Errors
+///
+/// Refuses a bare repository, an obstructed path, or a failed checkout.
+pub fn restore_from_index(repo: &Repository, paths: &[impl AsRef<Path>]) -> Result<(), TrunkError> {
+    if repo.workdir().is_none() {
+        return Err(TrunkError::new(
+            "bare_repo",
+            "Cannot discard in a bare repository",
+        ));
+    }
+    // A checkout without pathspecs would restore the entire working tree.
+    if paths.is_empty() {
+        return Ok(());
+    }
+
+    let index = repo.index()?;
+    let mut checkout = git2::build::CheckoutBuilder::new();
+    checkout.force().disable_pathspec_match(true);
+    for path in paths {
+        let path = git_path(path.as_ref().as_os_str().as_encoded_bytes())?;
+        let entry = index
+            .get_path(path, 0)
+            .ok_or_else(|| stale_hunk(path.as_os_str().as_encoded_bytes()))?;
+        ensure_replaceable(repo, path, entry.mode).map_err(|error| {
+            TrunkError::new(
+                "io_error",
+                format!("Cannot restore {}: {error}", path.display()),
+            )
+        })?;
+        checkout.path(path);
+    }
+    repo.checkout_index(None, Some(&mut checkout))?;
+    Ok(())
+}
+
+// Even with exact pathspecs a forced checkout can remove a whole directory,
+// unlink a file blocking a parent, or write through a link to another file.
+pub(super) fn ensure_replaceable(
+    repo: &Repository,
+    path: &Path,
+    target_mode: u32,
+) -> io::Result<()> {
+    let name = path
+        .file_name()
+        .ok_or_else(|| io::Error::other("Missing file name"))?;
+    let entry = open_parent(repo, path).and_then(|parent| {
+        let metadata = parent.symlink_metadata(name)?;
+        Ok((parent, metadata))
+    });
+    let (parent, metadata) = match entry {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        result => result?,
+    };
+
+    if metadata.is_dir() && target_mode == u32::from(FileMode::Commit)
+        || metadata.is_symlink() && target_mode == u32::from(FileMode::Link)
+    {
+        return Ok(());
+    }
+    if !metadata.is_file() || metadata.nlink() > 1 {
+        return Err(io::Error::other(
+            "Move the directory or link aside before discarding.",
+        ));
+    }
+    #[cfg(target_os = "macos")]
+    macos::require_only_open(&open_regular(&parent, name, &metadata)?)?;
+    drop(parent);
+    Ok(())
+}
+
+/// What to do with the file's own directory if the discard empties it.
+pub enum EmptyParent {
+    Keep,
+    Remove,
+}
+
+/// Remove a confirmed untracked file relative to its working tree.
+///
+/// # Errors
+///
+/// Returns the filesystem error if a parent is a symlink, the file cannot
+/// be deleted or macOS reports that another handle is still open.
+pub fn discard_untracked_file(
+    repo: &Repository,
+    path: &Path,
+    empty: EmptyParent,
+) -> io::Result<()> {
+    let path = git_path(path.as_os_str().as_encoded_bytes())
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error.message))?;
+    let parent = open_parent(repo, path)?;
+    let name = path
+        .file_name()
+        .ok_or_else(|| io::Error::other("Missing file name"))?;
+
+    #[cfg(target_os = "macos")]
+    macos::discard_file(repo, &parent, path, name)?;
+    #[cfg(not(target_os = "macos"))]
+    parent.remove_file(name)?;
+
+    if matches!(empty, EmptyParent::Remove) && path.components().count() > 1 {
+        let _ = parent.remove_open_dir();
+    }
+    Ok(())
+}
 
 pub(super) struct Entry<'a> {
     parent: Dir,
@@ -70,16 +180,20 @@ fn raw_blob(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<Oid> 
             .map_err(io::Error::other);
     }
 
+    hash_file(open_regular(parent, name, expected)?, expected.len())
+}
+
+fn open_regular(parent: &Dir, name: &OsStr, expected: &Metadata) -> io::Result<cap_std::fs::File> {
     let mut options = OpenOptions::new();
     options.read(true).follow(FollowSymlinks::No);
     #[cfg(unix)]
     options.nonblock(true);
     let file = parent.open_with(name, &options)?;
-    if !same_file(expected, &file.metadata()?) {
-        return Err(changed());
+    if !expected.is_file() || !same_file(expected, &file.metadata()?) {
+        return Err(io::Error::other("File changed during discard"));
     }
 
-    hash_file(file, expected.len())
+    Ok(file)
 }
 
 fn hash_file(file: impl Read, len: u64) -> io::Result<Oid> {
@@ -155,9 +269,10 @@ impl<'a> Entry<'a> {
         })
     }
 
-    pub(super) fn discard(self, repo: &Repository, file: &DiffFile<'_>) -> Result<(), TrunkError> {
+    pub(super) fn discard(self, repo: &Repository, patch: Patch<'_>) -> Result<(), TrunkError> {
         let raw = self.path.as_os_str().as_encoded_bytes();
         let stale = || stale_hunk(raw);
+        let file = patch.delta().new_file();
         // Git compares cleaned content. Match the directory entry across
         // that read, then check the raw bytes again at removal.
         if file.id().is_zero()
@@ -168,6 +283,8 @@ impl<'a> Entry<'a> {
             return Err(stale());
         }
 
+        // Release libgit2's mapping before checking for competing opens.
+        drop(patch);
         let blob = raw_blob(&self.parent, self.name, &self.before).map_err(|_| stale())?;
         let after = self
             .parent
@@ -227,7 +344,14 @@ impl<'a> Entry<'a> {
 
     #[cfg(unix)]
     fn remove(self, repo: &Repository, blob: Oid) -> Result<(), TrunkError> {
-        let key = Oid::hash_object(ObjectType::Blob, self.name.as_encoded_bytes())?;
+        let (private, saved) = self.displace().map_err(failed)?;
+        self.remove_isolated(repo, private, &saved, Some(blob))
+    }
+
+    #[cfg(unix)]
+    fn displace(&self) -> io::Result<(Dir, std::path::PathBuf)> {
+        let key = Oid::hash_object(ObjectType::Blob, self.name.as_encoded_bytes())
+            .map_err(io::Error::other)?;
         let directory = format!(".trunk-discard-{key}");
         let original = OsStr::new("original");
         let saved = self.path.with_file_name(&directory).join(original);
@@ -238,23 +362,33 @@ impl<'a> Entry<'a> {
             .create_dir_with(&directory, &builder)
             .map_err(|error| {
                 if error.kind() == io::ErrorKind::AlreadyExists {
-                    return TrunkError::new(
-                        "line_apply_failed",
+                    return io::Error::new(
+                        error.kind(),
                         format!(
                             "Check {} for a previous discard before retrying.",
                             saved.display()
                         ),
                     );
                 }
-
-                failed(error)
+                error
             })?;
-        let private = self.parent.open_dir_nofollow(&directory).map_err(failed)?;
+        let private = self.parent.open_dir_nofollow(&directory)?;
         if let Err(error) = self.isolate(&private, original) {
-            private.remove_open_dir().map_err(failed)?;
-            return Err(failed(error));
+            private.remove_open_dir()?;
+            return Err(error);
         }
+        Ok((private, saved))
+    }
 
+    #[cfg(unix)]
+    fn remove_isolated(
+        self,
+        repo: &Repository,
+        private: Dir,
+        saved: &Path,
+        blob: Option<Oid>,
+    ) -> Result<(), TrunkError> {
+        let original = OsStr::new("original");
         let result = self.remove_if_unchanged(repo, &private, original, blob);
         if let Err(error) = &result
             && move_without_replacing(&private, original, &self.parent, self.name).is_err()
@@ -288,16 +422,50 @@ impl<'a> Entry<'a> {
         repo: &Repository,
         private: &Dir,
         original: &OsStr,
-        blob: Oid,
+        blob: Option<Oid>,
     ) -> Result<(), TrunkError> {
         let parent = self.parent.dir_metadata().map_err(failed)?;
         let current = open_parent(repo, self.path).and_then(|dir| dir.dir_metadata());
-        if !current.is_ok_and(|dir| dir.dev() == parent.dev() && dir.ino() == parent.ino())
-            || raw_blob(private, original, &self.before).ok() != Some(blob)
+        let stale = || stale_hunk(self.path.as_os_str().as_encoded_bytes());
+        if !current.is_ok_and(|dir| dir.dev() == parent.dev() && dir.ino() == parent.ino()) {
+            return Err(stale());
+        }
+        if self.before.is_file() {
+            let file = open_regular(private, original, &self.before).map_err(|_| stale())?;
+            // A writer can follow the rename through its open descriptor. Check
+            // before the last read so a save followed by close cannot slip past it.
+            #[cfg(target_os = "macos")]
+            {
+                let opened = file.metadata().map_err(failed)?;
+                macos::require_only_open(&file).map_err(failed)?;
+                if !same_file(&self.before, &opened)
+                    || !stable_during_diff(&opened, &file.metadata().map_err(failed)?)
+                {
+                    return Err(stale());
+                }
+            }
+            if let Some(expected) = blob
+                && hash_file(file, self.before.len()).ok() != Some(expected)
+            {
+                return Err(stale());
+            }
+        } else if !private
+            .symlink_metadata(original)
+            .is_ok_and(|now| same_file(&self.before, &now))
+            || blob.is_some_and(|expected| {
+                raw_blob(private, original, &self.before).ok() != Some(expected)
+            })
         {
-            return Err(stale_hunk(self.path.as_os_str().as_encoded_bytes()));
+            return Err(stale());
         }
 
+        #[cfg(target_os = "macos")]
+        if blob.is_some() {
+            match macos::unlink_if_idle(private, original) {
+                Err(error) if error.raw_os_error() == Some(libc::EINVAL) => {}
+                result => return result.map_err(failed),
+            }
+        }
         private.remove_file(original).map_err(failed)
     }
 }
