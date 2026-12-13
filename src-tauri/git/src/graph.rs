@@ -553,11 +553,27 @@ mod tests {
         .unwrap()
     }
 
+    fn generated_history(seed: u64) -> (tempfile::TempDir, git2::Repository) {
+        let (directory, repo) = crate::test_repo::fixture();
+        populate_history(&repo, seed);
+
+        (directory, repo)
+    }
+
+    fn walk_history(seed: u64) -> (tempfile::TempDir, git2::Repository) {
+        let (directory, repo) = crate::test_repo::fixture();
+        let objects = git2::Odb::new().unwrap();
+        objects.add_new_mempack_backend(1).unwrap();
+        repo.set_odb(&objects).unwrap();
+
+        populate_history(&repo, seed);
+
+        (directory, repo)
+    }
+
     /// A history of merges, forks and commits sharing a second or going back in time, with
     /// branches, remote branches, lightweight and annotated tags on random commits.
-    fn generated_history(seed: u64) -> (tempfile::TempDir, git2::Repository) {
-        let directory = tempfile::tempdir().unwrap();
-        let repo = git2::Repository::init(directory.path()).unwrap();
+    fn populate_history(repo: &git2::Repository, seed: u64) {
         let tree_oid = repo.treebuilder(None).unwrap().write().unwrap();
         let tree = repo.find_tree(tree_oid).unwrap();
         let mut random = Seeded(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
@@ -640,8 +656,6 @@ mod tests {
                     .unwrap();
             }
         }
-        drop(tree);
-        (directory, repo)
     }
 
     fn libgit2_order(repo: &git2::Repository, stashes: &[git2::Oid]) -> Vec<git2::Oid> {
@@ -670,7 +684,7 @@ mod tests {
     #[test]
     fn the_walk_orders_commits_as_libgit2s_topological_time_walk_does() {
         for seed in 1..=100 {
-            let (_directory, repo) = generated_history(seed);
+            let (_directory, repo) = walk_history(seed);
 
             let ported = ported_order(&repo, &[]);
 
@@ -681,7 +695,7 @@ mod tests {
     #[test]
     fn the_walk_starts_from_the_same_tips_as_libgit2s_globs_and_pushes() {
         for seed in 1..=40 {
-            let (_directory, repo) = generated_history(seed);
+            let (_directory, repo) = walk_history(seed);
             let main = repo.refname_to_id("refs/heads/main").unwrap();
             let head = repo.find_commit(main).unwrap();
             let tree = head.tree().unwrap();
