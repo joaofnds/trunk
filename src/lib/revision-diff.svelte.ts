@@ -85,6 +85,12 @@ export class RevisionDiff<Source> {
 		this.#loaded = noLoadedDiffs();
 	}
 
+	async open(path: string, options: DiffRequestOptions) {
+		if (this.#path === path || this.reuse(path, options)) return;
+
+		await this.reload(path, options);
+	}
+
 	reuse(path: string, options: DiffRequestOptions) {
 		const loaded = loadedDiffFor(this.#loaded, {
 			source: this.view.source(),

@@ -63,6 +63,21 @@ describe("RepoView comparison selection", () => {
 		]);
 	});
 
+	it("keeps the comparison when shift-clicking the selection anchor", async () => {
+		await host.openForwardDiff();
+		await fireEvent.click(screen.getByLabelText("Close diff"));
+
+		await fireEvent.click(commitRow("first"), { shiftKey: true });
+
+		expect(screen.getByTestId("compare-header")).toHaveTextContent(
+			/first change.*third change/,
+		);
+		await fireEvent.click(screen.getByText("shared.txt"));
+		expect(await screen.findByText("forward diff")).toBeVisible();
+		expect(host.comparedPairs).toHaveLength(1);
+		expect(host.count("diff_compare_file")).toBe(1);
+	});
+
 	it("reads the selected file once against the displayed base and target", async () => {
 		await host.openComparison();
 

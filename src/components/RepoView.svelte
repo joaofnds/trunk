@@ -28,8 +28,8 @@ import {
 	type SelectionState,
 	type SelectModifiers,
 	shiftClick,
-	swapCompare,
 } from "../lib/compare-select.js";
+import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
@@ -83,10 +83,8 @@ import {
 } from "../lib/review-session.svelte.js";
 import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import {
-	type LoadedComparison,
 	RevisionDetails,
 	readCommitDetails,
-	readComparison,
 } from "../lib/revision-details.svelte.js";
 import {
 	fileFromCurrentRead,
@@ -796,23 +794,11 @@ const unlistedDrafts = $derived.by(() => {
 		);
 });
 
-// Compare selection (TRUNK-1): the Base → Target pair picked in the graph.
-// The graph highlights the requested pair immediately. File clicks, reads
-// and comments stay with the header and list that are still on screen.
-let requestedCompare = $state.raw<ComparePair | null>(null);
-const comparison = new RevisionDetails();
-const compare = $derived(comparison.pair);
-const compareBaseDetail = $derived(comparison.base);
-const compareTargetDetail = $derived(comparison.detail);
-const compareFileDiffs = $derived(comparison.files);
-const compareDiff = new RevisionDiff({
-	repository: activeRepository,
-	source: () => compare,
-	files: () => compareFileDiffs,
-	read: requestCompareFileDiff,
-});
+const comparison = new Comparison(activeRepository, buildDiffOptions);
+const requestedCompare = $derived(comparison.requested);
+const compare = $derived(comparison.details.pair);
+const compareDiff = comparison.diff;
 const selectedCompareFile = $derived(compareDiff.path);
-let compareGeneration = 0;
 let compareOids = $derived<ReadonlySet<string>>(
 	new Set(requestedCompare?.picked ?? []),
 );
@@ -1318,7 +1304,6 @@ const dirtyCountsRefresh = createCoalescedTask(scheduler, loadDirtyCounts);
 
 onDestroy(() => {
 	repoViewActive = false;
-	compareGeneration += 1;
 	currentFileGeneration += 1;
 	repoNotification.dispose();
 	displayedDiffNotification.dispose();
@@ -1483,21 +1468,6 @@ function requestCommitFileDiff({
 	});
 }
 
-function requestCompareFileDiff({
-	repository,
-	source,
-	path,
-	options,
-}: RevisionFileRequest<ComparePair>): Promise<FileDiff[]> {
-	return safeInvoke<FileDiff[]>("diff_compare_file", {
-		path: repository,
-		baseOid: source.baseOid,
-		targetOid: source.targetOid,
-		filePath: gitPathArgument(path),
-		options,
-	});
-}
-
 async function loadFullFileForComment(
 	filePath: string,
 ): Promise<FileDiff | null> {
@@ -1539,7 +1509,7 @@ function loadErrorMessage(error: unknown): string {
 
 /** WIP row clicked -- switch to staging view and auto-open right pane if collapsed. */
 function handleWipClick() {
-	if (requestedCompare !== null) clearCompare();
+	if (requestedCompare !== null) comparison.close();
 	clearCommit();
 	// Auto-open right pane if collapsed (LAYOUT-01)
 	if (rightPaneCollapsed) {
@@ -1672,7 +1642,7 @@ async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
 	// dissolves — otherwise the compare pane keeps rendering over the target.
 	// applySelection starts this read before publishing its comparison, so the
 	// reset happens in the same turn as the gesture that requested it.
-	if (requestedCompare !== null) clearCompare();
+	if (requestedCompare !== null) comparison.close();
 
 	// Auto-open right pane if collapsed (LAYOUT-01). Review mode has none to open.
 	if (rightPaneCollapsed && !reviewMode) {
@@ -1835,47 +1805,23 @@ async function readCommitFileAhead(
 	}
 }
 
-function clearCompare() {
-	requestedCompare = null;
-	comparison.show(null);
-	compareDiff.reset();
-	compareGeneration++;
-}
-
 function handleCompareClose() {
 	navigationIntent += 1;
-	clearCompare();
+	comparison.close();
 }
 
-// Resolves true when the pair's files loaded and the pair is still the one shown.
-async function applyCompare(pair: ComparePair | null): Promise<boolean> {
+function applyCompare(pair: ComparePair | null) {
+	if (pair === requestedCompare) return;
+
 	navigationIntent += 1;
 	if (pair === null) {
-		if (requestedCompare !== null) clearCompare();
-		return false;
+		comparison.close();
+		return;
 	}
-	requestedCompare = pair;
-	compareDiff.close();
-	const gen = ++compareGeneration;
-	if (rightPaneCollapsed) {
-		onrightpanecollapsedchange(false);
-	}
-	if (!repoPath) return false;
-	try {
-		const loaded = await readComparison(repoPath, pair);
-		if (gen !== compareGeneration) return false;
 
-		comparison.show(loaded);
-		void compareDiff.reconcile(buildDiffOptions());
+	if (rightPaneCollapsed) onrightpanecollapsedchange(false);
 
-		return true;
-	} catch (e) {
-		if (gen !== compareGeneration) return false;
-
-		reportErrorToast(e, "Failed to load comparison");
-		clearCompare();
-		return false;
-	}
+	return comparison.select(pair);
 }
 
 async function applySelection(next: SelectionState) {
@@ -1899,88 +1845,16 @@ function firstParentOfLoaded(oid: string): string | null {
 	return graphDisplayItems.find((c) => c.oid === oid)?.parent_oids[0] ?? null;
 }
 
-// The pair a swap still loading will show, so a second swap turns back from it.
-let pendingSwap: { gen: number; pair: ComparePair } | null = null;
-
-// The open file stays open across a swap, now diffed the other way. A rename
-// lists under its new name in one direction and its old name in the other.
-// The pair on screen stays until the swapped list and the open file's swapped
-// diff have both loaded, so the swap lands in one step.
-async function handleCompareSwap() {
-	const from =
-		pendingSwap?.gen === compareGeneration ? pendingSwap.pair : compare;
-	const pair = swapCompare({
-		selectedOid: requestedCommitOid,
-		compare: from,
-	}).compare;
-	if (pair === null || !repoPath) return;
-
+function handleCompareSwap() {
 	navigationIntent += 1;
-	const repo = repoPath;
-	const gen = ++compareGeneration;
-	pendingSwap = { gen, pair };
-	const fileUnchanged = compareDiff.beginSwap();
-	const swappedPath = (files: FileDiff[], path: string | null) => {
-		const file = path === null ? undefined : atEitherPath(files, path);
-		return file ? fileKey(file) : null;
-	};
-	let loaded: LoadedComparison;
-	try {
-		loaded = await readComparison(repo, pair);
-	} catch (e) {
-		if (gen !== compareGeneration) return;
 
-		reportErrorToast(e, "Failed to load comparison");
-		clearCompare();
-		return;
-	}
-	if (gen !== compareGeneration) return;
-
-	const openPath = swappedPath(loaded.files, selectedCompareFile);
-	const options = buildDiffOptions();
-	let opened: LoadedDiff | { error: string } | null = null;
-	if (openPath !== null && fileUnchanged()) {
-		try {
-			const [diff] = await requestCompareFileDiff({
-				repository: repo,
-				source: pair,
-				path: openPath,
-				options,
-			});
-			opened = { diff, options };
-		} catch (error) {
-			opened = { error: loadErrorMessage(error) };
-		}
-		if (gen !== compareGeneration) return;
-	}
-
-	const settled = fileUnchanged();
-	pendingSwap = null;
-	requestedCompare = pair;
-	comparison.show(loaded);
-	const reopened = settled
-		? openPath
-		: swappedPath(loaded.files, selectedCompareFile);
-	if (reopened === null) {
-		if (selectedCompareFile !== null) compareDiff.close();
-		return;
-	}
-	if (settled && opened) {
-		compareDiff.show({ source: pair, path: reopened }, opened);
-	} else {
-		await reloadCompareFile(reopened);
-	}
+	return comparison.swap(requestedCommitOid);
 }
 
-function reloadCompareFile(path: string) {
-	return compareDiff.reload(path, buildDiffOptions());
-}
-
-async function handleCompareFileSelect(path: string) {
+function handleCompareFileSelect(path: string) {
 	navigationIntent += 1;
-	if (selectedCompareFile === path) return;
 
-	await reloadCompareFile(path);
+	return compareDiff.open(path, buildDiffOptions());
 }
 
 // Graph clicks: a plain click selects the commit, the selected one included,
@@ -2556,18 +2430,12 @@ async function handleRebaseFocusChange(oid: string) {
 	}
 }
 
-function reloadRebaseFile(path: string, options: DiffRequestOptions) {
-	return rebaseDiff.reload(path, options);
-}
-
 function loadRebaseFullFileForComment(filePath: string) {
 	return rebaseDiff.fullFile(filePath, buildDiffOptions());
 }
 
-async function handleRebaseFileSelect(path: string) {
-	if (rebaseDiffFile === path) return;
-
-	await reloadRebaseFile(path, buildDiffOptions());
+function handleRebaseFileSelect(path: string) {
+	return rebaseDiff.open(path, buildDiffOptions());
 }
 
 // Closing a comparison or rebase reveals the file underneath without another
@@ -2837,7 +2705,7 @@ async function handleRebaseStart(
 										!reviewPanelShown}
 									fileDiffs={currentDiffFiles}
 									commitDetail={selectedCompareFile
-										? compareTargetDetail
+										? comparison.details.detail
 										: commitDetail}
 									compareBaseOid={selectedCompareFile
 										? compare?.baseOid
@@ -2949,8 +2817,8 @@ async function handleRebaseStart(
 				hidden={reviewMode}
 				{@attach inertWhile(rightPaneCollapsed)}
 			>
-				{#if compare && compareTargetDetail}
-					{@const comparisonTarget = compareTargetDetail}
+				{#if compare && comparison.details.detail}
+					{@const comparisonTarget = comparison.details.detail}
 					<LazyView
 						load={panels.ComparePanel}
 						label="comparison"
@@ -2958,12 +2826,12 @@ async function handleRebaseStart(
 					>
 						{#snippet children(ComparePanel)}
 							<ComparePanel
-								base={compareBaseDetail}
+								base={comparison.details.base}
 								{repoPath}
 								onhistory={openPathHistory}
 								target={comparisonTarget}
-								fileDiffs={compareFileDiffs}
-								stat={comparison.stat}
+								fileDiffs={comparison.details.files}
+								stat={comparison.details.stat}
 								selectedFile={selectedCompareFile}
 								onfileselect={handleCompareFileSelect}
 								onswap={handleCompareSwap}
@@ -3120,7 +2988,10 @@ async function handleRebaseStart(
 									onloadfullfile={loadRebaseFullFileForComment}
 									onretry={() => {
 										if (rebaseDiffFile)
-											void reloadRebaseFile(rebaseDiffFile, buildDiffOptions());
+											void rebaseDiff.reload(
+												rebaseDiffFile,
+												buildDiffOptions(),
+											);
 									}}
 									onclose={handleRebaseDiffClose}
 								/>

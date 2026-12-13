@@ -21,6 +21,18 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView comparisons", () => {
+	it("reopens a comparison file without reading its diff again", async () => {
+		await host.openComparison([hunkless("comparison")]);
+		await host.openComparisonFile("comparison", "compared content");
+		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
+		expect(screen.queryByText("compared content")).toBeNull();
+
+		await fireEvent.click(screen.getByText("comparison.txt"));
+
+		expect(await screen.findByText("compared content")).toBeVisible();
+		expect(host.count("diff_compare_file")).toBe(1);
+	});
+
 	it("opens a comparison file before totals arrive and keeps it open if they fail", async () => {
 		await host.openAnchor();
 		const totals = host.holdNextReply("compare_stat");

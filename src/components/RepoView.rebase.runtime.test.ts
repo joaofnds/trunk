@@ -187,7 +187,7 @@ describe("interactive rebase preview", () => {
 		expect(host.count("diff_commit_file")).toBe(1);
 	});
 
-	it("opens a rebase file again with one click after its diff is closed", async () => {
+	it("reopens a rebase file with one click without reading its diff again", async () => {
 		await openRebaseDiff();
 		await fireEvent.click(screen.getByRole("button", { name: "Close diff" }));
 		expect(screen.queryByText("second file content")).toBeNull();
@@ -195,6 +195,7 @@ describe("interactive rebase preview", () => {
 		await fireEvent.click(screen.getByText("second.txt"));
 
 		expect(await screen.findByText("second file content")).toBeVisible();
+		expect(host.count("diff_commit_file")).toBe(1);
 	});
 
 	it("closes a rebase file's diff on Escape and keeps the plan", async () => {
