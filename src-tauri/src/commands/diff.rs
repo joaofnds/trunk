@@ -464,22 +464,26 @@ pub fn enrich_file_diffs(file_diffs: &mut [FileDiff], sides: &[SideContent]) {
         let ext = syntax::extension_from_path(&fd.path);
 
         let new_available = side.new.is_some();
-        let old_needed = collect_linenos(&fd.hunks, |l| match token_source(l, new_available) {
-            Some(TokenSource::Old(n)) => Some(n),
-            _ => None,
-        });
-        let new_needed = collect_linenos(&fd.hunks, |l| match token_source(l, new_available) {
-            Some(TokenSource::New(n)) => Some(n),
-            _ => None,
-        });
         let old_text = side.old.as_deref().map(String::from_utf8_lossy);
         let new_text = side.new.as_deref().map(String::from_utf8_lossy);
-        let old_lines = old_text
-            .as_deref()
-            .map(|text| build_side_lines(text, ext, &old_needed));
-        let new_lines = new_text
-            .as_deref()
-            .map(|text| build_side_lines(text, ext, &new_needed));
+        let old_lines = old_text.as_deref().map(|text| {
+            let needed =
+                collect_linenos(&fd.hunks, |line| match token_source(line, new_available) {
+                    Some(TokenSource::Old(n)) => Some(n),
+                    _ => None,
+                });
+
+            build_side_lines(text, ext, &needed)
+        });
+        let new_lines = new_text.as_deref().map(|text| {
+            let needed =
+                collect_linenos(&fd.hunks, |line| match token_source(line, new_available) {
+                    Some(TokenSource::New(n)) => Some(n),
+                    _ => None,
+                });
+
+            build_side_lines(text, ext, &needed)
+        });
 
         let word_diff_deadline = crate::word_spans::word_diff_budget();
         for hunk in &mut fd.hunks {
@@ -1205,7 +1209,7 @@ fn build_current_file_diff(file_path: &str, bytes: Vec<u8>) -> FileDiff {
         }]
     };
 
-    let mut file_diffs = vec![FileDiff {
+    let mut file = FileDiff {
         path: file_path.to_string(),
         path_bytes: None,
         old_path: None,
@@ -1217,15 +1221,21 @@ fn build_current_file_diff(file_path: &str, bytes: Vec<u8>) -> FileDiff {
         old_id: None,
         new_id: None,
         hunks,
-    }];
-    let sides = vec![SideContent {
+    };
+    if count == 0
+        || count > MAX_SYNTAX_PARSE_LINES
+        || !syntax::can_highlight_extension(syntax::extension_from_path(file_path))
+    {
+        return file;
+    }
+
+    let side = SideContent {
         old: None,
         new: Some(bytes),
-    }];
+    };
+    enrich_file_diffs(std::slice::from_mut(&mut file), &[side]);
 
-    enrich_file_diffs(&mut file_diffs, &sides);
-
-    file_diffs.remove(0)
+    file
 }
 
 /// The 1-based line number for a 0-based index, saturating rather than wrapping

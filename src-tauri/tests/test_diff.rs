@@ -814,7 +814,7 @@ fn syntax_tokens_populated_for_rust_file() {
 }
 
 #[test]
-fn syntax_extension_detection_unknown_ext_no_syntax() {
+fn an_unknown_extension_keeps_word_emphasis_without_syntax_colors() {
     let ctx = TestContext::builder()
         .with_file("data.xyz123", "some content\n")
         .with_commit("Initial commit")
@@ -822,22 +822,22 @@ fn syntax_extension_detection_unknown_ext_no_syntax() {
 
     std::fs::write(ctx.repo_path().join("data.xyz123"), "different content\n").unwrap();
 
-    let file_diffs = ctx
-        .diff_unstaged_enriched("data.xyz123")
-        .expect("diff failed");
-    assert_ne!(file_diffs, [] as [trunk_lib::types::FileDiff; 0]);
-    let hunk = &file_diffs[0].hunks[0];
+    let files = ctx.diff_unstaged("data.xyz123").unwrap();
 
-    // Unknown extension: spans should exist (covering content) but all with empty syntax_class
-    for line in &hunk.lines {
-        for span in &line.spans {
-            assert!(
-                span.syntax_class.is_empty(),
-                "Unknown extension should have empty syntax_class, got '{}'",
-                span.syntax_class
-            );
-        }
-    }
+    let lines = &files[0].hunks[0].lines;
+    let emphasized: Vec<_> = lines
+        .iter()
+        .flat_map(|line| &line.spans)
+        .filter(|span| span.emphasized)
+        .map(|span| (span.start, span.end))
+        .collect();
+    assert_eq!(emphasized, [(0, 4), (0, 9)]);
+    assert!(
+        lines
+            .iter()
+            .flat_map(|line| &line.spans)
+            .all(|span| span.syntax_class.is_empty())
+    );
 }
 
 #[test]
