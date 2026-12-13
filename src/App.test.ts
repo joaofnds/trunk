@@ -174,6 +174,8 @@ describe("App", () => {
 					checked: true,
 					revision: 1,
 				});
+			case "get_commit_stats":
+				return Promise.resolve({});
 			case "list_refs":
 				return Promise.resolve({
 					local: [],

@@ -1,25 +1,23 @@
 import { render, screen } from "@testing-library/svelte";
-import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
-import ButtonGroup from "./ButtonGroup.svelte";
-
-const buttons = createRawSnippet(() => ({
-	render: () => "<button>Pull</button><button>Options</button>",
-}));
+import JoinedButtons from "../../__tests__/helpers/joined-buttons.svelte";
 
 describe("ButtonGroup", () => {
-	it("draws one neutral frame around its buttons unless a tone is named", () => {
-		render(ButtonGroup, { props: { children: buttons } });
+	it("groups both actions inside one neutral frame", () => {
+		render(JoinedButtons);
 
 		const group = screen.getByRole("group");
 		expect(group).toHaveClass("ring-border", "divide-border");
 		expect(group).toContainElement(
 			screen.getByRole("button", { name: "Pull" }),
 		);
+		expect(group).toContainElement(
+			screen.getByRole("button", { name: "Options" }),
+		);
 	});
 
 	it("stands at the control height its joined buttons gave up", () => {
-		render(ButtonGroup, { props: { children: buttons } });
+		render(JoinedButtons);
 
 		expect(screen.getByRole("group")).toHaveClass("h-control", "items-stretch");
 	});
@@ -33,7 +31,7 @@ describe("ButtonGroup", () => {
 	] as const)(
 		"stands at the %s control height when that size is named",
 		(size, height) => {
-			render(ButtonGroup, { props: { size, children: buttons } });
+			render(JoinedButtons, { props: { size } });
 
 			expect(screen.getByRole("group")).toHaveClass(height);
 		},

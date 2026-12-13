@@ -132,6 +132,8 @@ async function renderGraph(fixture: LayoutExport, wipCount: number) {
 					revision: 1,
 					checked: true,
 				});
+			case "get_commit_stats":
+				return Promise.resolve({});
 			case "list_stashes":
 				return Promise.resolve([]);
 			default:

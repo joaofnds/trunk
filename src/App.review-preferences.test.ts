@@ -279,6 +279,8 @@ class StatefulAppHost implements HostChannel {
 					checked: true,
 					revision: 1,
 				};
+			case "get_commit_stats":
+				return {};
 			case "get_commit_detail":
 				return commitDiff ? commitDetail(commitDiff.oid) : null;
 			case "list_commit_files":
