@@ -14,6 +14,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import RepoView from "../../components/RepoView.svelte";
+import type { repoPanels } from "../../components/repo-panels.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
@@ -50,6 +51,7 @@ export class RepoViewHost extends RepositoryReadHost {
 
 	async openRepository(
 		options: {
+			panels?: typeof repoPanels;
 			rightPaneCollapsed?: boolean;
 			reviewActive?: boolean;
 			contentMode?: ContentMode;
@@ -73,6 +75,7 @@ export class RepoViewHost extends RepositoryReadHost {
 		});
 		const view = render(RepoView, {
 			props: {
+				panels: options.panels,
 				repoPath: options.repoPath ?? "/repo",
 				diffPreferences: DiffPreferences.defaults(),
 				remoteState: createRemoteState(),

@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
 import {
 	commitRow,
 	detailFor,
@@ -7,14 +8,13 @@ import {
 	fileDiff,
 	hunkless,
 	loadedFile,
-	RepoViewHost,
 } from "../__tests__/helpers/repo-view-host.js";
 import { toasts } from "../lib/toast.svelte.js";
 
-let host: RepoViewHost;
+let host: RepoViewComparisons;
 
 beforeEach(() => {
-	host = new RepoViewHost();
+	host = new RepoViewComparisons();
 	host.install();
 });
 
@@ -22,9 +22,7 @@ afterEach(() => host.dispose());
 
 describe("RepoView comparisons", () => {
 	it("opens a comparison file before totals arrive and keeps it open if they fail", async () => {
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		await host.openAnchor();
 		const totals = host.holdNextReply("compare_stat");
 
 		await host.compareCommit("first", "third", [hunkless("comparison")]);
@@ -37,18 +35,13 @@ describe("RepoView comparisons", () => {
 	});
 
 	it("keeps the reversed totals when the original comparison finishes last", async () => {
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		await host.openAnchor();
 		const forward = host.holdNextReply("compare_stat");
 		await host.compareCommit("first", "third", [hunkless("comparison")]);
 
 		host.seedComparison([hunkless("reversed")]);
 		const reversed = host.holdNextReply("compare_stat");
-		host.seedCommitDetails("third", "first");
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Swap comparison direction" }),
-		);
+		await host.swap();
 		expect(await reversed.entered).toMatchObject({
 			baseOid: "third",
 			targetOid: "first",
@@ -65,9 +58,7 @@ describe("RepoView comparisons", () => {
 	});
 
 	it("opens a shared file against the visible pair and switches it with the new header", async () => {
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		await host.openAnchor();
 		await host.compareCommit("first", "second", [hunkless("shared")]);
 		const files = host.holdNextReply("list_compare_files");
 		host.seedCommitDetails("first", "third");
@@ -98,9 +89,7 @@ describe("RepoView comparisons", () => {
 	});
 
 	it("skips line counts when the comparison closes before the list arrives", async () => {
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		await host.openAnchor();
 		const list = host.holdNextReply("list_compare_files");
 		await fireEvent.click(commitRow("second"), { metaKey: true });
 		await list.entered;
@@ -114,9 +103,7 @@ describe("RepoView comparisons", () => {
 	});
 
 	it("skips comparison totals after the repository closes", async () => {
-		const view = await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		const view = await host.openAnchor();
 		const files = host.holdNextReply("list_compare_files");
 		host.seedCommitDetails("first", "third");
 		await fireEvent.click(commitRow("third"), { metaKey: true });
@@ -130,15 +117,9 @@ describe("RepoView comparisons", () => {
 	});
 
 	it("ignores a failed comparison swap after the repository closes", async () => {
-		const view = await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
-		await host.compareCommit("first", "third");
+		const view = await host.openComparison([]);
 		const files = host.holdNextReply("list_compare_files");
-		host.seedCommitDetails("third", "first");
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Swap comparison direction" }),
-		);
+		await host.swap();
 		await files.entered;
 
 		view.unmount();
@@ -150,9 +131,7 @@ describe("RepoView comparisons", () => {
 
 	it("keeps a newer comparison after an older ref lookup resolves", async () => {
 		host.seedBranch();
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
+		await host.openAnchor();
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
@@ -172,10 +151,7 @@ describe("RepoView comparisons", () => {
 
 	it("keeps a newer comparison-file selection after an older ref lookup resolves", async () => {
 		host.seedBranch();
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
-		await host.compareCommit("first", "third", [fileDiff("comparison")]);
+		await host.openComparison([fileDiff("comparison")]);
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
@@ -195,10 +171,7 @@ describe("RepoView comparisons", () => {
 
 	describe("comparison file content mode", () => {
 		it("offers a retry when the file read fails without a message", async () => {
-			await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
-			await host.compareCommit("first", "third", [hunkless("compare")]);
+			await host.openComparison([hunkless("compare")]);
 			const read = host.holdNextReply("diff_compare_file");
 			await fireEvent.click(screen.getByText("compare.txt"));
 			await read.entered;
@@ -213,9 +186,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("shows the commit file in the mode chosen while a comparison covered it", async () => {
-			const view = await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
+			const view = await host.openAnchor();
 			const files = host.holdNextReply("list_compare_files");
 			host.seedComparison();
 			host.seedCommitDetails("first", "third");
@@ -245,9 +216,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("renders from the empty tree when the selected range includes the root", async () => {
-			await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
+			await host.openAnchor();
 			const markdown = { ...fileDiff("guide"), path: "guide.md" };
 			host.seedComparison([markdown]);
 			host.seedResponse("get_commit_detail", {
@@ -276,10 +245,7 @@ describe("RepoView comparisons", () => {
 				]);
 				host.seedResponse("open_current_file", [fileDiff("current")]);
 				host.seedResponse("diff_compare_file", [markdown]);
-				const view = await host.openRepository();
-				await host.selectCommit("first");
-				await screen.findByText("first.txt");
-				await host.compareCommit("first", "third", [markdown]);
+				const view = await host.openComparison([markdown]);
 
 				await view.rerender({ reviewActive: true });
 				await fireEvent.click(await screen.findByText(/Comment on a file/));
@@ -314,10 +280,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("hides a retained comparison hunk payload while that file's full content loads", async () => {
-			const view = await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
-			await host.compareCommit("first", "third", [
+			const view = await host.openComparison([
 				hunkless("one"),
 				hunkless("two"),
 			]);
@@ -336,10 +299,7 @@ describe("RepoView comparisons", () => {
 		});
 
 		it("keeps a comparison file on screen while it reloads in the same mode", async () => {
-			await host.openRepository();
-			await host.selectCommit("first");
-			await screen.findByText("first.txt");
-			await host.compareCommit("first", "third", [hunkless("one")]);
+			await host.openComparison([hunkless("one")]);
 			await host.openComparisonFile("one", "one original");
 			const pending = host.holdNextReply("diff_compare_file");
 
@@ -352,17 +312,11 @@ describe("RepoView comparisons", () => {
 
 	it("keeps a comparison swap after an older ref lookup resolves", async () => {
 		host.seedBranch();
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
-		await host.compareCommit("first", "third");
+		await host.openComparison([]);
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;
-		host.seedCommitDetails("third", "first");
-		await fireEvent.click(
-			screen.getByRole("button", { name: "Swap comparison direction" }),
-		);
+		await host.swap();
 		await drainReplies();
 
 		host.seedCommit("second");
@@ -372,18 +326,15 @@ describe("RepoView comparisons", () => {
 		expect(screen.getByTestId("compare-header")).toHaveTextContent(
 			"third change",
 		);
-		expect(
-			host.requests.filter(({ cmd }) => cmd === "list_compare_files").at(-1)
-				?.args,
-		).toMatchObject({ baseOid: "third", targetOid: "first" });
+		expect(host.comparedPairs.at(-1)).toMatchObject({
+			baseOid: "third",
+			targetOid: "first",
+		});
 	});
 
 	it("keeps a comparison closed after an older ref lookup resolves", async () => {
 		host.seedBranch();
-		await host.openRepository();
-		await host.selectCommit("first");
-		await screen.findByText("first.txt");
-		await host.compareCommit("first", "third");
+		await host.openComparison([]);
 		const ref = host.holdNextReply("resolve_ref");
 		await fireEvent.click(await screen.findByText("topic"));
 		await ref.entered;

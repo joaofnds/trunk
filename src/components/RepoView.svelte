@@ -149,6 +149,7 @@ import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
 import PathHistory from "./PathHistory.svelte";
 import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
+import { repoPanels } from "./repo-panels.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 interface DirtyCounts {
@@ -163,6 +164,7 @@ interface DirtyCounts {
 }
 
 interface Props {
+	panels?: typeof repoPanels;
 	onready?: () => void;
 	onrecoveryready?: (error: string | null) => void;
 	ondirtychange?: (counts: { staged: number; unstaged: number }) => void;
@@ -220,6 +222,7 @@ interface Props {
 }
 
 let {
+	panels = repoPanels,
 	repoPath,
 	remoteState,
 	leftPaneWidth,
@@ -1719,7 +1722,7 @@ function startCommitRead(
 // Why the browser could not read the code is nothing a user can act on, so
 // the read fails with no reason of its own and says only that it failed.
 function commitDetailView() {
-	return import("./CommitDetail.svelte").catch(() => Promise.reject());
+	return panels.CommitDetail().catch(() => Promise.reject());
 }
 
 // A press whose read lost its connection is read once more, at once while the
@@ -2712,7 +2715,7 @@ async function handleRebaseStart(
 					style:width="{sidePanes.sidebar.width}px"
 					bind:this={reviewListPane}
 				>
-					<LazyView load={() => import("./ReviewList.svelte")} label="reviews">
+					<LazyView load={panels.ReviewList} label="reviews">
 						{#snippet children(ReviewList)}
 							<ReviewList {repoPath} {reviewComments} />
 						{/snippet}
@@ -2749,7 +2752,7 @@ async function handleRebaseStart(
 						<LazyView
 							{onready}
 							active={reviewPanelVisible}
-							load={() => import("./ReviewPanel.svelte")}
+							load={panels.ReviewPanel}
 							label="review"
 						>
 							{#snippet children(ReviewPanel)}
@@ -2788,7 +2791,7 @@ async function handleRebaseStart(
 						<LazyView
 							active={!reviewPanelShown}
 							{onready}
-							load={() => import("./MergeEditor.svelte")}
+							load={panels.MergeEditor}
 							label="merge editor"
 						>
 							{#snippet children(MergeEditor)}
@@ -2822,7 +2825,7 @@ async function handleRebaseStart(
 						<LazyView
 							{onready}
 							active={!reviewPanelShown}
-							load={() => import("./DiffPanel.svelte")}
+							load={panels.DiffPanel}
 							label="diff"
 						>
 							{#snippet children(DiffPanel)}
@@ -2949,7 +2952,7 @@ async function handleRebaseStart(
 				{#if compare && compareTargetDetail}
 					{@const comparisonTarget = compareTargetDetail}
 					<LazyView
-						load={() => import("./ComparePanel.svelte")}
+						load={panels.ComparePanel}
 						label="comparison"
 						oncancel={handleCompareClose}
 					>
@@ -3060,7 +3063,7 @@ async function handleRebaseStart(
 						<LazyView
 							{onready}
 							active={!rebaseDiffFile}
-							load={() => import("./RebaseEditor.svelte")}
+							load={panels.RebaseEditor}
 							label="rebase editor"
 							oncancel={handleRebaseEditorClose}
 						>
@@ -3082,7 +3085,7 @@ async function handleRebaseStart(
 						<LazyView
 							{onready}
 							oncancel={handleRebaseDiffClose}
-							load={() => import("./DiffPanel.svelte")}
+							load={panels.DiffPanel}
 							label="diff"
 						>
 							{#snippet children(DiffPanel)}
@@ -3143,7 +3146,7 @@ async function handleRebaseStart(
 					{#if visibleRebaseDetail}
 						{@const focusedDetail = visibleRebaseDetail}
 						<LazyView
-							load={() => import("./CommitDetail.svelte")}
+							load={panels.CommitDetail}
 							label="commit details"
 							oncancel={handleRebaseDetailClose}
 						>

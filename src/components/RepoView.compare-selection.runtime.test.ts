@@ -1,0 +1,183 @@
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { makeCommit } from "../__tests__/helpers/factories.js";
+import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
+import {
+	commitRow,
+	drainReplies,
+} from "../__tests__/helpers/repo-view-host.js";
+import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
+import { aThread } from "../__tests__/helpers/thread-fixture.js";
+
+let host: RepoViewComparisons;
+
+beforeEach(() => {
+	host = new RepoViewComparisons();
+	host.install();
+});
+
+afterEach(() => host.dispose());
+
+describe("RepoView comparison selection", () => {
+	it("uses the first pick as the base when command-clicking a second commit", async () => {
+		await host.openAnchor();
+
+		await host.compareCommit("first", "third");
+
+		expect(host.comparedPairs).toEqual([
+			{ path: "/repo", baseOid: "first", targetOid: "third" },
+		]);
+		expect(screen.getByTestId("compare-header")).toHaveTextContent(
+			/first change.*third change/,
+		);
+	});
+
+	it("includes the oldest commit in a shift-clicked range by comparing from its parent", async () => {
+		await host.openRepository({
+			commits: [
+				makeCommit({
+					oid: "third",
+					summary: "third change",
+					parent_oids: ["second"],
+				}),
+				makeCommit({
+					oid: "second",
+					summary: "second change",
+					parent_oids: ["first"],
+				}),
+				makeCommit({ oid: "first", summary: "first change" }),
+			],
+		});
+		await host.selectCommit("third");
+		await screen.findByText("third.txt");
+		host.seedComparison();
+		host.seedCommitDetails("first", "third");
+
+		await fireEvent.click(commitRow("second"), { shiftKey: true });
+
+		expect(await screen.findByTestId("compare-header")).toHaveTextContent(
+			/first change.*third change/,
+		);
+		expect(host.comparedPairs).toEqual([
+			{ path: "/repo", baseOid: "first", targetOid: "third" },
+		]);
+	});
+
+	it("reads the selected file once against the displayed base and target", async () => {
+		await host.openComparison();
+
+		await host.openComparisonFile("shared", "compared text");
+
+		expect(host.count("diff_compare_file")).toBe(1);
+		expect(
+			host.requests.find(({ cmd }) => cmd === "diff_compare_file")?.args,
+		).toMatchObject({
+			baseOid: "first",
+			targetOid: "third",
+			filePath: "shared.txt",
+		});
+	});
+
+	it("keeps the diff open without another read when its row is clicked again", async () => {
+		await host.openForwardDiff();
+
+		await fireEvent.click(screen.getByRole("option", { name: /shared\.txt/ }));
+		await drainReplies();
+
+		expect(screen.getByText("forward diff")).toBeVisible();
+		expect(host.count("diff_compare_file")).toBe(1);
+	});
+
+	it("returns to the selected commit on Escape", async () => {
+		await host.openComparison();
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(await screen.findByText("first.txt")).toBeVisible();
+		expect(screen.queryByTestId("compare-header")).toBeNull();
+	});
+
+	it("replaces the comparison with the details of a plain-clicked commit", async () => {
+		await host.openComparison();
+
+		await host.selectCommit("second");
+
+		expect(await screen.findByText("second.txt")).toBeVisible();
+		expect(screen.queryByTestId("compare-header")).toBeNull();
+	});
+
+	it("returns to staging when the work in progress row is clicked", async () => {
+		host.seedResponse("get_dirty_counts", {
+			staged: 1,
+			unstaged: 0,
+			conflicted: 0,
+		});
+		await host.openComparison();
+
+		await fireEvent.click(await screen.findByText("// WIP"));
+
+		expect(await screen.findByRole("button", { name: "Commit" })).toBeVisible();
+		expect(screen.queryByTestId("compare-header")).toBeNull();
+	});
+
+	it("closes the comparison when a review jumps to a commit", async () => {
+		host.seedResponse("list_session_commits", [
+			aSessionCommit({
+				oid: "second",
+				short_oid: "second",
+				summary: "second change",
+			}),
+		]);
+		const view = await host.openComparison();
+		host.seedCommit("second");
+		await view.rerender({
+			reviewActive: true,
+			onleavereview: () => void view.rerender({ reviewActive: false }),
+		});
+
+		await fireEvent.click(
+			await screen.findByLabelText("Jump to commit second"),
+		);
+
+		expect(await screen.findByText("second.txt")).toBeVisible();
+		expect(screen.queryByTestId("compare-header")).toBeNull();
+	});
+
+	it("hides the file comment action on a comparison diff", async () => {
+		await host.openComparison();
+
+		await host.openComparisonFile("shared", "compared text");
+
+		expect(screen.queryByRole("button", { name: "Comment File" })).toBeNull();
+	});
+
+	it("preserves the comparison and its diff when another tab receives Escape", async () => {
+		const view = await host.openForwardDiff();
+		await view.rerender({ tabActive: false });
+
+		await fireEvent.keyDown(window, { key: "Escape" });
+
+		expect(screen.getByText("forward diff")).toBeVisible();
+		expect(screen.getByTestId("compare-header")).toBeVisible();
+	});
+
+	it("clears the commit comment badge while a comparison is open", async () => {
+		host.seedResponse("get_active_review", "r1");
+		host.seedResponse("list_threads", [
+			aThread({ review_id: "r1", text: "a note", commit_oid: "first" }),
+		]);
+		const view = await host.openRepository();
+		let count: number | undefined;
+		await view.rerender({
+			oncommentcountschange: (counts) => {
+				count = counts.view;
+			},
+		});
+		await host.selectCommit("first");
+		await waitFor(() => expect(count).toBe(1));
+
+		await host.compareCommit("first", "third");
+
+		expect(count).toBe(0);
+	});
+});

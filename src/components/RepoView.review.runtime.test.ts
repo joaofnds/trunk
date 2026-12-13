@@ -50,6 +50,23 @@ describe("RepoView review jumps", () => {
 		host.seedResponse("resolve_threads", []);
 	});
 
+	it("keeps the detail pane collapsed when a review jump opens the thread's code", async () => {
+		const view = await host.openRepository({
+			reviewActive: true,
+			rightPaneCollapsed: true,
+		});
+		host.seedCommit("second");
+		const read = host.holdNextReply("diff_commit_file");
+
+		await jumpToReviewLine(1);
+		await read.entered;
+		read.release([fileDiff("second")]);
+		await vi.dynamicImportSettled();
+
+		expect(await screen.findByText("second file content")).toBeVisible();
+		expect(view.rightPaneChanges).toEqual([]);
+	});
+
 	it("opens the thread's file once its machine reconnects", async () => {
 		const view = await host.openRepository({
 			repoPath: "tailnet://delta/repo",
