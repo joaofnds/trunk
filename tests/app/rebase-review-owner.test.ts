@@ -55,10 +55,11 @@ const FOUR_VERSIONS: RepoSpec = {
 describe("an interactive-rebase diff comment", () => {
 	afterEach(teardown);
 
-	it("retains its text and target through hiding and reopening", async () => {
+	it("retains its text and focused target over a different commit with the same file", async () => {
 		const app = await setup({ repo: FOUR_VERSIONS });
 		await app.repo.open();
 		const commit = app.repo.shaOf("C3");
+		await app.repo.selectCommit("C2");
 		await app.repo.contextMenu("C2");
 		app.contextMenu.choose("Interactive Rebase...");
 		await app.rebaseEditor.focus("C3");
@@ -86,8 +87,12 @@ describe("an interactive-rebase diff comment", () => {
 			text: DRAFT,
 			range: "Comment on line 8",
 		});
+		const submission = app.holdNextCommandReply("add_thread");
 		await app.review.submit();
+		await submission.entered;
+		await app.rebaseEditor.closeDiff();
 		await app.rebaseEditor.cancel();
+		submission.release();
 		await app.review.openPanel();
 		await waitFor("the submitted rebase thread", () =>
 			app.review.threads().length === 1 ? true : null,

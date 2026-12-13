@@ -9,7 +9,7 @@ interface StagingActionCompletion {
 </script>
 
 <script lang="ts">
-import { flushSync, untrack } from "svelte";
+import { flushSync, onDestroy, untrack } from "svelte";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -463,9 +463,14 @@ async function confirmComposerReplacement(): Promise<boolean> {
 	return true;
 }
 
+let disposed = false;
+onDestroy(() => {
+	disposed = true;
+});
+
 function closeComposerFor(session: ReviewComposerSession) {
 	session.close();
-	if (session !== activeComposerSession) return;
+	if (disposed || session !== activeComposerSession) return;
 
 	workingTreeSnapshotOid = null;
 	clearSelection();

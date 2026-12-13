@@ -9,11 +9,11 @@ const MESSAGE = ".rebase-cell-message";
 const TOOLBAR = ".rebase-toolbar-meta";
 const START = "Start Rebase";
 const CANCEL = 'button[aria-label="Cancel rebase preview"]';
-const FILE_ROW = '[data-testid="staging-file"]';
-const DETAIL_SUMMARY =
-	'section[aria-label="Interactive rebase"] .commit-message .summary';
-const DIFF_PATH = '[data-testid="diff-path"]';
-const CLOSE_DIFF = '[aria-label="Close diff"]';
+const PREVIEW = 'section[aria-label="Interactive rebase"]';
+const FILE_ROW = `${PREVIEW} [data-testid="staging-file"]`;
+const DETAIL_SUMMARY = `${PREVIEW} .commit-message .summary`;
+const DIFF_PATH = `${PREVIEW} [data-testid="diff-path"]`;
+const CLOSE_DIFF = `${PREVIEW} [aria-label="Close diff"]`;
 
 /** The interactive-rebase plan, in the gestures the editor offers: rows read
  *  newest first, the way the graph shows them. */
