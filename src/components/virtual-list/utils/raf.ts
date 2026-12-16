@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Creates a requestAnimationFrame (RAF) scheduler for debouncing animation frame callbacks.
  *
@@ -26,29 +25,29 @@
  * </script>
  * <div on:scroll={onScroll}> ... </div>
  *
- * @returns {((fn: () => void) => void) & { cancel: () => void }} A scheduler function. Call with a callback to schedule it for the next animation frame; `cancel` drops the pending frame.
+ * @returns A scheduler function. Call with a callback to schedule it for the next animation frame; `cancel` drops the pending frame.
  *
  * @see https://developer.mozilla.org/en-US/docs/Web/API/window/requestAnimationFrame
  */
 export const createRafScheduler = () => {
-  let frame = null;
-  let callback = null;
-  const schedule = (_fn) => {
-    callback = _fn;
-    if (frame === null) {
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        if (callback) {
-          callback();
-          callback = null;
-        }
-      });
-    }
-  };
-  schedule.cancel = () => {
-    if (frame !== null) cancelAnimationFrame(frame);
-    frame = null;
-    callback = null;
-  };
-  return schedule;
+	let frame: number | null = null;
+	let callback: (() => void) | null = null;
+	const schedule = (fn: () => void) => {
+		callback = fn;
+		if (frame === null) {
+			frame = requestAnimationFrame(() => {
+				frame = null;
+				if (callback) {
+					callback();
+					callback = null;
+				}
+			});
+		}
+	};
+	schedule.cancel = () => {
+		if (frame !== null) cancelAnimationFrame(frame);
+		frame = null;
+		callback = null;
+	};
+	return schedule;
 };

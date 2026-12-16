@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Utility functions for detecting significant height changes in virtual list items.
  *
@@ -13,12 +12,12 @@
  * and determines if the difference exceeds the specified margin of error. Items with
  * no previous measurement are always considered significant.
  *
- * @param {number} itemIndex - The index of the item in the virtual list.
- * @param {number} newHeight - The new measured height in pixels.
- * @param {Record<number, number>} heightCache - Cache of previously measured item heights.
- * @param {number} [marginOfError=1] - Height difference threshold in pixels. Changes
+ * @param itemIndex - The index of the item in the virtual list.
+ * @param newHeight - The new measured height in pixels.
+ * @param heightCache - Cache of previously measured item heights.
+ * @param marginOfError - Height difference threshold in pixels. Changes
  *     smaller than this value are considered insignificant.
- * @returns {boolean} Returns true if the height change exceeds the margin of error
+ * @returns Returns true if the height change exceeds the margin of error
  *     or if this is the first measurement for the item.
  *
  * @example
@@ -35,12 +34,17 @@
  * isSignificantHeightChange(0, 40.5, heightCache); // false
  * ```
  */
-export const isSignificantHeightChange = (itemIndex, newHeight, heightCache, marginOfError = 1) => {
-  const previousHeight = heightCache[itemIndex];
-  if (previousHeight === undefined) {
-    // First time seeing this item, mark as significant
-    return true;
-  }
-  const heightDifference = Math.abs(newHeight - previousHeight);
-  return heightDifference > marginOfError;
+export const isSignificantHeightChange = (
+	itemIndex: number,
+	newHeight: number,
+	heightCache: Record<number, number>,
+	marginOfError = 1,
+): boolean => {
+	const previousHeight = heightCache[itemIndex];
+	if (previousHeight === undefined) {
+		// First time seeing this item, mark as significant
+		return true;
+	}
+	const heightDifference = Math.abs(newHeight - previousHeight);
+	return heightDifference > marginOfError;
 };

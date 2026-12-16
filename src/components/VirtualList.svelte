@@ -14,35 +14,24 @@ import { ReactiveListManager } from "./virtual-list/reactive-list-manager/Reacti
 import { calculateAverageHeightDebounced } from "./virtual-list/utils/heightCalculation.js";
 import { isSignificantHeightChange } from "./virtual-list/utils/heightChangeDetection.js";
 import { createRafScheduler } from "./virtual-list/utils/raf.js";
-import { calculateScrollTarget } from "./virtual-list/utils/scrollCalculation.js";
+import {
+	calculateScrollTarget,
+	type ScrollAlign,
+} from "./virtual-list/utils/scrollCalculation.js";
 import { createAdvancedThrottledCallback } from "./virtual-list/utils/throttle.js";
 import {
+	type AverageHeightResult,
 	calculateTransformY,
 	calculateVisibleRange,
 	clampValue,
+	type VisibleRange,
 } from "./virtual-list/utils/virtualList.js";
-
-type VisibleRange = { start: number; end: number };
 
 interface ScrollOptions {
 	index: number;
 	smoothScroll?: boolean;
 	shouldThrowOnBounds?: boolean;
-	align?: "auto" | "top" | "bottom" | "nearest";
-}
-
-interface HeightChange {
-	index: number;
-	oldHeight: number;
-	newHeight: number;
-	delta: number;
-}
-
-interface HeightUpdate {
-	newHeight: number;
-	newLastMeasuredIndex: number;
-	newValidCount: number;
-	heightChanges: HeightChange[];
+	align?: ScrollAlign;
 }
 
 const rafSchedule = createRafScheduler();
@@ -220,7 +209,7 @@ const updateHeight = () => {
 		heightManager.getHeightCache(),
 		lastMeasuredIndex,
 		heightManager.averageHeight,
-		(result: HeightUpdate) => {
+		(result: AverageHeightResult) => {
 			if (result.newValidCount !== 1) {
 				heightManager.itemHeight = result.newHeight;
 			}

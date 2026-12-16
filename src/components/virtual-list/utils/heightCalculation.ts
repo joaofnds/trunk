@@ -1,7 +1,10 @@
-// @ts-nocheck
-
 import { BROWSER } from "esm-env";
-import { calculateAverageHeight } from "./virtualList.js";
+import {
+	type AverageHeightResult,
+	calculateAverageHeight,
+	type HeightCache,
+	type VisibleRange,
+} from "./virtualList.js";
 /**
  * Calculates and updates the average height of visible items with debouncing.
  *
@@ -72,51 +75,51 @@ import { calculateAverageHeight } from "./virtualList.js";
  * @returns Timeout object or null if calculation was skipped
  */
 export const calculateAverageHeightDebounced = (
-  isCalculatingHeight,
-  heightUpdateTimeout,
-  visibleItems,
-  itemElements,
-  heightCache,
-  lastMeasuredIndex,
-  calculatedItemHeight,
-  onUpdate,
-  debounceTime,
-  dirtyItems,
-  currentTotalHeight = 0,
-  currentValidCount = 0,
-) => {
-  if (!BROWSER || isCalculatingHeight) return null;
-  const currentIndex = visibleItems.start;
-  if (currentIndex === lastMeasuredIndex && dirtyItems.size === 0) return null;
-  if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
-  return setTimeout(() => {
-    const {
-      newHeight,
-      newLastMeasuredIndex,
-      updatedHeightCache,
-      clearedDirtyItems,
-      newTotalHeight,
-      newValidCount,
-      heightChanges,
-    } = calculateAverageHeight(
-      itemElements,
-      visibleItems,
-      heightCache,
-      calculatedItemHeight,
-      dirtyItems,
-      currentTotalHeight,
-      currentValidCount,
-    );
-    if (Math.abs(newHeight - calculatedItemHeight) > 1 || dirtyItems.size > 0) {
-      onUpdate({
-        newHeight,
-        newLastMeasuredIndex,
-        updatedHeightCache,
-        clearedDirtyItems,
-        newTotalHeight,
-        newValidCount,
-        heightChanges,
-      });
-    }
-  }, debounceTime);
+	isCalculatingHeight: boolean,
+	heightUpdateTimeout: ReturnType<typeof setTimeout> | null,
+	visibleItems: VisibleRange,
+	itemElements: ReadonlyArray<HTMLElement | null | undefined>,
+	heightCache: HeightCache,
+	lastMeasuredIndex: number,
+	calculatedItemHeight: number,
+	onUpdate: (result: AverageHeightResult) => void,
+	debounceTime: number,
+	dirtyItems: ReadonlySet<number>,
+	currentTotalHeight = 0,
+	currentValidCount = 0,
+): ReturnType<typeof setTimeout> | null => {
+	if (!BROWSER || isCalculatingHeight) return null;
+	const currentIndex = visibleItems.start;
+	if (currentIndex === lastMeasuredIndex && dirtyItems.size === 0) return null;
+	if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
+	return setTimeout(() => {
+		const {
+			newHeight,
+			newLastMeasuredIndex,
+			updatedHeightCache,
+			clearedDirtyItems,
+			newTotalHeight,
+			newValidCount,
+			heightChanges,
+		} = calculateAverageHeight(
+			itemElements,
+			visibleItems,
+			heightCache,
+			calculatedItemHeight,
+			dirtyItems,
+			currentTotalHeight,
+			currentValidCount,
+		);
+		if (Math.abs(newHeight - calculatedItemHeight) > 1 || dirtyItems.size > 0) {
+			onUpdate({
+				newHeight,
+				newLastMeasuredIndex,
+				updatedHeightCache,
+				clearedDirtyItems,
+				newTotalHeight,
+				newValidCount,
+				heightChanges,
+			});
+		}
+	}, debounceTime);
 };
