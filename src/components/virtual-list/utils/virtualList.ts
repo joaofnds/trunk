@@ -33,12 +33,6 @@ export interface AverageHeightResult {
  * @param height - The height value to validate
  * @param fallback - The fallback value to use if height is invalid
  * @returns The validated height or the fallback value
- *
- * @example
- * ```typescript
- * const height = getValidHeight(heightCache[i], calculatedItemHeight)
- * // Returns heightCache[i] if valid, otherwise calculatedItemHeight
- * ```
  */
 export const getValidHeight = (
 	height: number | undefined,
@@ -57,12 +51,6 @@ export const getValidHeight = (
  * @param min - The minimum allowed value
  * @param max - The maximum allowed value
  * @returns The clamped value
- *
- * @example
- * ```typescript
- * const scrollTop = clampValue(targetScrollTop, 0, maxScrollTop)
- * // Ensures scrollTop is between 0 and maxScrollTop
- * ```
  */
 export const clampValue = (value: number, min: number, max: number): number =>
 	Math.max(min, Math.min(max, value));
@@ -153,14 +141,6 @@ export const calculateTransformY = (
  * @param currentItemHeight - Current average item height being used
  *
  * @returns The new average height, last measured index, updated cache and the height changes
- *
- * @example
- * const result = calculateAverageHeight(
- *   itemElements,
- *   { start: 0 },
- *   {},
- *   40
- * )
  */
 export const calculateAverageHeight = (
 	itemElements: ReadonlyArray<HTMLElement | null | undefined>,

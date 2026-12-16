@@ -1,11 +1,4 @@
 /**
- * Utility functions for detecting significant height changes in virtual list items.
- *
- * @fileoverview Provides height change detection utilities for virtual list optimization.
- * These functions help determine when item height changes are significant enough to
- * trigger recalculations, preventing unnecessary updates for sub-pixel variations.
- */
-/**
  * Checks if a height change is significant enough to warrant marking an item as dirty.
  *
  * This function compares the new measured height against the cached height for an item
@@ -19,20 +12,6 @@
  *     smaller than this value are considered insignificant.
  * @returns Returns true if the height change exceeds the margin of error
  *     or if this is the first measurement for the item.
- *
- * @example
- * ```typescript
- * const heightCache = { 0: 40, 1: 50 };
- *
- * // First-time measurement (no cache entry)
- * isSignificantHeightChange(2, 45, heightCache); // true
- *
- * // Significant change (exceeds 1px threshold)
- * isSignificantHeightChange(0, 45, heightCache); // true
- *
- * // Insignificant change (within 1px threshold)
- * isSignificantHeightChange(0, 40.5, heightCache); // false
- * ```
  */
 export const isSignificantHeightChange = (
 	itemIndex: number,

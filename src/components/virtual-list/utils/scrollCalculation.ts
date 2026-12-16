@@ -66,13 +66,6 @@ export const alignToEdge = (
  * @param scrollTop - Current scroll position in pixels
  * @param viewportHeight - Height of the viewport in pixels
  * @returns The scroll target position aligned to nearest edge
- *
- * @example
- * ```typescript
- * // For a visible item, align to whichever edge is closer
- * const scrollTarget = alignVisibleToNearestEdge(400, 450, 200, 400)
- * viewportElement.scrollTo({ top: scrollTarget })
- * ```
  */
 export const alignVisibleToNearestEdge = (
 	itemTop: number,

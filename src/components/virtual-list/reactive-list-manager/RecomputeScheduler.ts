@@ -3,28 +3,6 @@
  *
  * This class provides efficient batching of recompute operations by scheduling
  * them to run on the next animation frame.
- *
- * Key features:
- * - Coalesces multiple schedule() calls into a single recompute
- * - Supports temporary blocking during critical sections
- * - Handles nested block/unblock calls with depth tracking
- *
- * @example
- * ```typescript
- * const scheduler = new RecomputeScheduler(() => {
- *     console.log('Recomputing derived state');
- * });
- *
- * // Multiple calls within the same frame are coalesced
- * scheduler.schedule();
- * scheduler.schedule();
- * scheduler.schedule(); // Only one recompute will run
- *
- * // Block during critical sections
- * scheduler.block();
- * scheduler.schedule(); // Marked as pending, won't run yet
- * scheduler.unblock();  // Runs immediately if pending
- * ```
  */
 export class RecomputeScheduler {
 	/** Callback function to execute on recompute. */
