@@ -45,7 +45,6 @@ import {
 } from "../lib/review-comment-actions.js";
 import {
 	createReviewComposerSession,
-	type ReviewComposerContext,
 	type ReviewComposerSession,
 	type ReviewComposerTarget,
 	reviewComposerTargetsEqual,
@@ -116,7 +115,6 @@ interface Props {
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	composerSession?: ReviewComposerSession;
-	composerContext?: ReviewComposerContext;
 	composerTarget?: ReviewComposerTarget;
 	refreshToken?: number;
 	emptyCommit?: boolean;
@@ -151,7 +149,6 @@ let {
 	viewComments = [],
 	editorSessionForThread,
 	composerSession,
-	composerContext = "normal",
 	composerTarget,
 	refreshToken = 0,
 	keysActive = true,
@@ -275,14 +272,6 @@ const selectedStatus = $derived(
 const localComposerSession = createReviewComposerSession();
 const activeComposerSession = $derived(composerSession ?? localComposerSession);
 const defaultComposerTarget = $derived.by((): ReviewComposerTarget => {
-	if (composerContext === "rebase")
-		return {
-			context: "rebase",
-			kind: "commit",
-			commitOid: commitDetail?.oid ?? null,
-			compareBaseOid: null,
-			filePath: selectedPath,
-		};
 	if (diffKind === "commit")
 		return {
 			context: "normal",

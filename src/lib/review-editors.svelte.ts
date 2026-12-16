@@ -39,7 +39,6 @@ export interface ReviewNoteEditorSession {
 }
 
 export type ReviewComposerMode = "diff" | "full-file";
-export type ReviewComposerContext = "normal" | "rebase";
 
 /** The navigation identity that owns one diff composer session. */
 type NormalCommitComposerTarget = {
