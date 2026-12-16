@@ -100,13 +100,8 @@ const isCalculatingHeight = $state(false);
  *  it. Reactive state here re-invalidates that effect from inside its own body,
  *  so it re-runs without bound and the thread never yields (TRUNK-147). */
 let isLoadingMore = false;
-let isScrolling = $state(false);
-/** Height change above the viewport held back while a scroll is in flight. */
-let pendingHeightAdjustment = 0;
-let scrollIdleTimer: number | null = null;
 
 let lastMeasuredIndex = $state(-1);
-let lastScrollTopSnapshot = $state(0);
 
 /**
  * Timers and Observers
@@ -143,45 +138,6 @@ const syncScrollTop = (value: number, round = false) => {
 	heightManager.scrollTop = scrollValue;
 };
 
-/**
- * Handles scroll position corrections when item heights change.
- */
-const handleHeightChangesScrollCorrection = (
-	heightChanges: Array<{
-		index: number;
-		oldHeight: number;
-		newHeight: number;
-		delta: number;
-	}>,
-) => {
-	if (!heightManager.viewportElement || !heightManager.initialized) {
-		return;
-	}
-	let heightChangeAboveViewport = pendingHeightAdjustment;
-	for (const change of heightChanges) {
-		if (change.index < visibleItems.start) {
-			heightChangeAboveViewport += change.delta;
-		}
-	}
-	// Coalesce adjustments during active scroll; apply on idle
-	if (isScrolling) {
-		pendingHeightAdjustment = heightChangeAboveViewport;
-		return;
-	}
-	pendingHeightAdjustment = 0;
-
-	const currentScrollTop = heightManager.viewport.scrollTop;
-	const maxScrollTop = Math.max(0, totalHeight - height);
-	if (Math.abs(heightChangeAboveViewport) > 2) {
-		const newScrollTop = clampValue(
-			currentScrollTop + heightChangeAboveViewport,
-			0,
-			maxScrollTop,
-		);
-		syncScrollTop(newScrollTop);
-	}
-};
-
 // Throttled height update function
 const triggerHeightUpdate = createAdvancedThrottledCallback(
 	() => {
@@ -205,7 +161,6 @@ $effect(() => {
 // Keep height manager synchronized with items length
 $effect(() => {
 	heightManager.updateItemLength(items.length);
-	stabilizedContentHeight = 0;
 });
 
 // Expose measured average height to parent (for SVG overlay alignment at non-100% zoom)
@@ -294,8 +249,6 @@ const updateHeight = () => {
 	);
 };
 
-let programmaticScrollInProgress = $state(false);
-
 const totalHeight = $derived(heightManager.totalHeight);
 
 let lastVisibleRange: SvelteVirtualListPreviousVisibleRange | null = null;
@@ -382,18 +335,12 @@ const visibleItems = $derived.by((): SvelteVirtualListPreviousVisibleRange => {
 	return lastVisibleRange;
 });
 
-let stabilizedContentHeight = 0;
-
 $effect(() => {
 	const { start, end } = visibleItems;
 	untrack(() => onrangechange?.(start, end));
 });
 
-const contentHeight = $derived.by(() => {
-	const raw = Math.max(height, totalHeight);
-	stabilizedContentHeight = raw;
-	return raw;
-});
+const contentHeight = $derived(Math.max(height, totalHeight));
 
 /** The rows paint inside a surface that stays at the viewport, so the native
  *  scroller cannot carry them out of view before the next render. It spans the
@@ -447,20 +394,10 @@ const displayItems = $derived.by(() => {
 const handleScroll = () => {
 	if (!BROWSER || !heightManager.viewportElement) return;
 
-	isScrolling = true;
-	if (scrollIdleTimer) {
-		clearTimeout(scrollIdleTimer);
-		scrollIdleTimer = null;
-	}
-	scrollIdleTimer = window.setTimeout(() => {
-		isScrolling = false;
-	}, 250);
-
 	rafSchedule(() => {
 		if (!heightManager.isReady) return;
 
 		const current = heightManager.viewport.scrollTop;
-		lastScrollTopSnapshot = current;
 		heightManager.scrollTop = current;
 		const scrollDelta = Math.abs(current - lastProcessedScrollTop);
 		const threshold = heightManager.averageHeight * 0.5;
@@ -596,8 +533,6 @@ export const scroll = async (
 		return;
 	}
 
-	programmaticScrollInProgress = true;
-
 	heightManager.viewport.scrollTo({
 		top: scrollTarget,
 		behavior: smoothScroll ? "smooth" : "auto",
@@ -606,13 +541,6 @@ export const scroll = async (
 	requestFrame(() => {
 		heightManager.scrollTop = scrollTarget;
 	});
-
-	setTimeout(
-		() => {
-			programmaticScrollInProgress = false;
-		},
-		smoothScroll ? 500 : 100,
-	);
 };
 
 /**
@@ -675,7 +603,7 @@ function autoObserveItemResize(element: HTMLElement) {
 						)}
 					{/if}
 					<div class="virtual-list-items" style:top="{itemsTop}px">
-						{#each displayItems as currentItemWithIndex, _i (currentItemWithIndex.originalIndex)}
+						{#each displayItems as currentItemWithIndex (currentItemWithIndex.originalIndex)}
 							<div
 								bind:this={itemElements[currentItemWithIndex.sliceIndex]}
 								use:autoObserveItemResize
