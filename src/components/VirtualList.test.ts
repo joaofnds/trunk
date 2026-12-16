@@ -19,12 +19,6 @@ import VirtualList from "./VirtualList.svelte";
 // Shared Tauri mock
 import "../__tests__/helpers/tauri-mock";
 
-// Mock esm-env — BROWSER must be true for VirtualList to initialize
-vi.mock("esm-env", () => ({
-	BROWSER: true,
-	DEV: false,
-}));
-
 describe("VirtualList", () => {
 	// jsdom limitations:
 	// - scrollTop, offsetHeight, scrollHeight are all 0 in jsdom

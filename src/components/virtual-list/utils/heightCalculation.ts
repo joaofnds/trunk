@@ -1,4 +1,3 @@
-import { BROWSER } from "esm-env";
 import {
 	type AverageHeightResult,
 	calculateAverageHeight,
@@ -19,7 +18,6 @@ export const calculateAverageHeightDebounced = (
 	currentTotalHeight = 0,
 	currentValidCount = 0,
 ): ReturnType<typeof setTimeout> | null => {
-	if (!BROWSER) return heightUpdateTimeout;
 	const currentIndex = visibleItems.start;
 	if (currentIndex === lastMeasuredIndex && dirtyItems.size === 0)
 		return heightUpdateTimeout;

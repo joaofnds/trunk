@@ -7,7 +7,6 @@
 -->
 
 <script lang="ts" generics="TItem = unknown">
-import { BROWSER } from "esm-env";
 import type { Snippet } from "svelte";
 import { onMount, tick, untrack } from "svelte";
 import { ReactiveListManager } from "./virtual-list/reactive-list-manager/ReactiveListManager.svelte.js";
@@ -109,7 +108,6 @@ let lastMeasuredIndex = $state(-1);
  */
 let heightUpdateTimeout: ReturnType<typeof setTimeout> | null = null;
 let resizeObserver: ResizeObserver | null = null;
-let itemResizeObserver: ResizeObserver | null = null;
 
 /**
  * Performance Optimization State
@@ -142,7 +140,7 @@ const syncScrollTop = (value: number, round = false) => {
 // Throttled height update function
 const triggerHeightUpdate = createAdvancedThrottledCallback(
 	() => {
-		if (BROWSER && dirtyItemsCount > 0) {
+		if (dirtyItemsCount > 0) {
 			heightManager.startDynamicUpdate();
 			updateHeight();
 		}
@@ -181,7 +179,7 @@ $effect(() => {
 	const range = visibleItems;
 	const loaded = items.length;
 
-	if (!BROWSER || !onLoadMore || !hasMore || isLoadingMore) return;
+	if (!onLoadMore || !hasMore || isLoadingMore) return;
 
 	const atLoadingEdge = range.end >= loaded - loadMoreThreshold;
 	const insufficientItems =
@@ -292,7 +290,7 @@ function recordViewport(): ViewportBox | null {
 
 // Update container height continuously
 $effect(() => {
-	if (BROWSER && heightManager.isReady) {
+	if (heightManager.isReady) {
 		const box = recordViewport();
 		if (box) height = box.contentHeight;
 	}
@@ -300,7 +298,7 @@ $effect(() => {
 
 // One-time fallback measurement when height hasn't been established yet
 $effect(() => {
-	if (BROWSER && height === 0 && heightManager.isReady) {
+	if (height === 0 && heightManager.isReady) {
 		const box = recordViewport();
 		if (box) measuredFallbackHeight = box.contentHeight;
 	}
@@ -393,7 +391,7 @@ const displayItems = $derived.by(() => {
  * Handles scroll events in the viewport using requestAnimationFrame.
  */
 const handleScroll = () => {
-	if (!BROWSER || !heightManager.viewportElement) return;
+	if (!heightManager.viewportElement) return;
 
 	rafSchedule(() => {
 		if (!heightManager.isReady) return;
@@ -408,85 +406,78 @@ const handleScroll = () => {
 	});
 };
 
-// Create itemResizeObserver immediately when in browser
-if (BROWSER) {
-	itemResizeObserver = new ResizeObserver((entries) => {
-		rafSchedule(() => {
-			let shouldRecalculate = false;
-			void visibleItems;
+const itemResizeObserver = new ResizeObserver((entries) => {
+	rafSchedule(() => {
+		let shouldRecalculate = false;
+		void visibleItems;
 
-			for (const entry of entries) {
-				const element = entry.target as HTMLElement;
-				const elementIndex = itemElements.indexOf(element);
-				const actualIndex = parseInt(element.dataset.originalIndex || "-1", 10);
+		for (const entry of entries) {
+			const element = entry.target as HTMLElement;
+			const elementIndex = itemElements.indexOf(element);
+			const actualIndex = parseInt(element.dataset.originalIndex || "-1", 10);
 
-				if (elementIndex !== -1) {
-					if (actualIndex >= 0) {
-						const currentHeight = element.getBoundingClientRect().height;
-						const isSignificant = isSignificantHeightChange(
-							actualIndex,
-							currentHeight,
-							heightManager.getHeightCache(),
-						);
+			if (elementIndex !== -1) {
+				if (actualIndex >= 0) {
+					const currentHeight = element.getBoundingClientRect().height;
+					const isSignificant = isSignificantHeightChange(
+						actualIndex,
+						currentHeight,
+						heightManager.getHeightCache(),
+					);
 
-						if (isSignificant) {
-							dirtyItems.add(actualIndex);
-							dirtyItemsCount = dirtyItems.size;
-							shouldRecalculate = true;
-						}
+					if (isSignificant) {
+						dirtyItems.add(actualIndex);
+						dirtyItemsCount = dirtyItems.size;
+						shouldRecalculate = true;
 					}
 				}
 			}
+		}
 
-			if (shouldRecalculate) {
-				updateHeight();
-			}
-		});
+		if (shouldRecalculate) {
+			updateHeight();
+		}
 	});
-}
+});
 
 // Setup and cleanup
 onMount(() => {
-	if (BROWSER) {
-		tick().then(() =>
-			requestFrame(() =>
-				requestFrame(() => {
-					updateHeight();
-				}),
-			),
-		);
+	tick().then(() =>
+		requestFrame(() =>
+			requestFrame(() => {
+				updateHeight();
+			}),
+		),
+	);
 
-		resizeObserver = new ResizeObserver(() => {
-			// Always update height when container resizes — even before initialized.
-			const box = recordViewport();
-			if (box) height = box.contentHeight;
+	resizeObserver = new ResizeObserver(() => {
+		// Always update height when container resizes — even before initialized.
+		const box = recordViewport();
+		if (box) height = box.contentHeight;
 
-			const { containerElement, viewportElement } = heightManager;
-			if (!heightManager.initialized || !containerElement || !viewportElement)
-				return;
-			height = containerElement.getBoundingClientRect().height;
-		});
+		const { containerElement, viewportElement } = heightManager;
+		if (!heightManager.initialized || !containerElement || !viewportElement)
+			return;
+		height = containerElement.getBoundingClientRect().height;
+	});
 
-		if (heightManager.isReady) {
-			resizeObserver.observe(heightManager.container);
-		}
-
-		return () => {
-			tornDown = true;
-			if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
-			heightManager.cancelPendingRecompute();
-			triggerHeightUpdate.cancel();
-			rafSchedule.cancel();
-			for (const frame of pendingFrames) cancelAnimationFrame(frame);
-			pendingFrames.clear();
-			if (resizeObserver) {
-				resizeObserver.disconnect();
-			}
-			if (itemResizeObserver) {
-				itemResizeObserver.disconnect();
-			}
-		};
+	if (heightManager.isReady) {
+		resizeObserver.observe(heightManager.container);
 	}
+
+	return () => {
+		tornDown = true;
+		if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
+		heightManager.cancelPendingRecompute();
+		triggerHeightUpdate.cancel();
+		rafSchedule.cancel();
+		for (const frame of pendingFrames) cancelAnimationFrame(frame);
+		pendingFrames.clear();
+		if (resizeObserver) {
+			resizeObserver.disconnect();
+		}
+		itemResizeObserver.disconnect();
+	};
 });
 
 /**
@@ -551,15 +542,11 @@ export const scroll = async (options: ScrollOptions): Promise<void> => {
  * Custom Svelte action to automatically observe item elements for size changes.
  */
 function autoObserveItemResize(element: HTMLElement) {
-	if (itemResizeObserver) {
-		itemResizeObserver.observe(element);
-	}
+	itemResizeObserver.observe(element);
 
 	return {
 		destroy() {
-			if (itemResizeObserver) {
-				itemResizeObserver.unobserve(element);
-			}
+			itemResizeObserver.unobserve(element);
 		},
 	};
 }

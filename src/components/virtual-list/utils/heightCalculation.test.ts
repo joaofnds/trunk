@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { calculateAverageHeightDebounced } from "./heightCalculation.js";
-
-vi.mock("esm-env", () => ({ BROWSER: true, DEV: false }));
 
 describe("a measurement asked for while one is pending", () => {
 	it("keeps the pending one when nothing has changed since the last", () => {

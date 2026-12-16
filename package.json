@@ -20,7 +20,6 @@
 		"@tauri-apps/plugin-dialog": "^2.8.4",
 		"@tauri-apps/plugin-opener": "^2.7.2",
 		"@tauri-apps/plugin-window-state": "^2.5.0",
-		"esm-env": "^1.2.2",
 		"fzf": "0.5.2",
 		"sortablejs": "^1.15.7"
 	},
