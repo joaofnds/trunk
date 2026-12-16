@@ -97,10 +97,6 @@ const itemElements = $state<HTMLElement[]>([]);
  */
 let height = $state(0);
 
-/**
- * State Flags and Control
- */
-const isCalculatingHeight = $state(false);
 /** Re-entrancy latch for the load-more effect below, which both reads and writes
  *  it. Reactive state here re-invalidates that effect from inside its own body,
  *  so it re-runs without bound and the thread never yields (TRUNK-147). */
@@ -202,7 +198,6 @@ $effect(() => {
 const updateHeight = () => {
 	prevTotalHeightForScrollCorrection = heightManager.totalHeight;
 	heightUpdateTimeout = calculateAverageHeightDebounced(
-		isCalculatingHeight,
 		heightUpdateTimeout,
 		visibleItems,
 		itemElements,
