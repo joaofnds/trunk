@@ -69,7 +69,7 @@ Tauri 2 shell, Svelte 5 frontend (runes, Tailwind CSS 4), Rust backend. Trunk us
 just          # list every recipe
 just dev      # run Vite + Tauri in watch mode
 just build    # production build
-just check    # fmt, biome, svelte-check, clippy, cargo test, vitest
+just check    # all checks, from formatting to the visual baselines
 ```
 
 Run `just check` before you commit.
