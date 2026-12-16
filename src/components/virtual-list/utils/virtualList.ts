@@ -199,7 +199,6 @@ export const calculateAverageHeight = (
 			const element = validElements[elementIndex];
 			if (element && elementIndex >= 0 && elementIndex < validElements.length) {
 				try {
-					// await tick()
 					void element.offsetHeight;
 					const height = element.getBoundingClientRect().height;
 					const oldHeight = newHeightCache[itemIndex];
