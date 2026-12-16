@@ -93,7 +93,6 @@
 	--accent-hi: oklch(0.84 0.15 245);
 	--accent-lo: oklch(0.5 0.11 245);
 	--accent-fg: oklch(0.14 0.03 245);
-	--accent-soft: oklch(0.3 0.08 245);
 
 	/* ── Semantic status ── */
 	--ok: oklch(0.74 0.12 150);
