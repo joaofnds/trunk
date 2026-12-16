@@ -12,7 +12,7 @@
 import { BROWSER } from "esm-env";
 import type { Snippet } from "svelte";
 import { onMount, tick, untrack } from "svelte";
-import { ReactiveListManager } from "./virtual-list/reactive-list-manager/index.js";
+import { ReactiveListManager } from "./virtual-list/reactive-list-manager/ReactiveListManager.svelte.js";
 import {
 	DEFAULT_SCROLL_OPTIONS,
 	type SvelteVirtualListPreviousVisibleRange,
@@ -29,10 +29,6 @@ import {
 	clampValue,
 	updateHeightAndScroll as utilsUpdateHeightAndScroll,
 } from "./virtual-list/utils/virtualList.js";
-import {
-	createDebugInfo,
-	shouldShowDebugInfo,
-} from "./virtual-list/utils/virtualListDebug.js";
 
 const rafSchedule = createRafScheduler();
 // The frames the list requests outside rafSchedule, cancelled with the list so
@@ -53,7 +49,6 @@ const mode = "topToBottom" as const;
 interface Props {
 	items?: TItem[];
 	defaultEstimatedItemHeight?: number;
-	debug?: boolean;
 	renderItem: Snippet<[TItem, number]>;
 	bufferSize?: number;
 	onLoadMore?: () => void | Promise<void>;
@@ -78,7 +73,6 @@ interface Props {
 let {
 	items = [],
 	defaultEstimatedItemHeight = 40,
-	debug = false,
 	renderItem,
 	bufferSize = 20,
 	onLoadMore,
@@ -129,10 +123,6 @@ let dirtyItemsCount = $state(0);
 let measuredFallbackHeight = $state(0);
 let lastProcessedScrollTop = $state(0);
 
-let prevVisibleRange = $state<SvelteVirtualListPreviousVisibleRange | null>(
-	null,
-);
-let prevHeight = $state<number>(0);
 let prevTotalHeightForScrollCorrection = $state<number>(0);
 
 /**
@@ -143,17 +133,6 @@ const heightManager = new ReactiveListManager({
 	itemHeight: untrack(() => defaultEstimatedItemHeight),
 	internalDebug: false,
 });
-
-// Centralized debug logger
-const log = (tag: string, payload?: unknown) => {
-	if (!debug) return;
-	try {
-		const ts = new Date().toISOString().split("T")[1]?.replace("Z", "");
-		console.info(`[VL] ${ts} ${tag}`, payload ?? "");
-	} catch {
-		// no-op
-	}
-};
 
 /**
  * Synchronizes the scroll position between the viewport element and internal state.
@@ -642,33 +621,6 @@ onMount(() => {
 			}
 		};
 	}
-});
-
-// Debug info effect
-$effect(() => {
-	if (!debug) return;
-	const currentVisibleRange = visibleItems;
-	if (
-		!shouldShowDebugInfo(
-			prevVisibleRange,
-			currentVisibleRange,
-			prevHeight,
-			heightManager.averageHeight,
-		)
-	)
-		return;
-
-	const info = createDebugInfo(
-		currentVisibleRange,
-		items.length,
-		Object.keys(heightManager.getHeightCache()).length,
-		heightManager.averageHeight,
-		heightManager.scrollTop,
-		height || 0,
-		totalHeight,
-	);
-
-	console.info("Virtual List Debug:", info);
 });
 
 /**
