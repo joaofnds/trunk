@@ -3,8 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { mount, tick, unmount } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
 import { safeInvoke, type TrunkError } from "../lib/invoke.js";
-import { reactiveProps } from "../lib/reactive-props.svelte.js";
 import { runRemoteOp, whileRemoteRuns } from "../lib/remote-op.js";
 import {
 	createRemoteState,

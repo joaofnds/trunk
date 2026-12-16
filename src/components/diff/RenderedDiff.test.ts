@@ -8,9 +8,9 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { reactiveProps } from "../../__tests__/helpers/reactive-props.svelte.js";
 import type { DiffComposer } from "../../lib/diff-rows.js";
 import type { DiffRow, MarkdownDiff } from "../../lib/markdown.js";
-import { reactiveProps } from "../../lib/reactive-props.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import RenderedDiff from "./RenderedDiff.svelte";
 
