@@ -103,9 +103,9 @@ impl RevSpec {
 ///
 /// Returns `not_found` for the empty rev or a path absent at that revision,
 /// `bare_repo` when a working-tree read has no working tree, `invalid_oid` when
-/// a commit rev will not parse, `not_a_blob` when the path is not a file, and
-/// `io_error` when a working-tree file will not read or escapes the repository
-/// root.
+/// a commit rev will not parse, `not_a_blob` when the path is not a file,
+/// `path_escape` when a working-tree path resolves outside the repository root,
+/// and `io_error` when a working-tree file will not resolve or read.
 pub fn read_file_at_inner(
     repo: &git2::Repository,
     file_path: &str,
@@ -145,10 +145,14 @@ fn read_working_tree_file(repo: &git2::Repository, file_path: &str) -> Result<Ve
     let root = workdir
         .canonicalize()
         .map_err(|e| TrunkError::new("io_error", e.to_string()))?;
-    let target = root
-        .join(file_path)
-        .canonicalize()
-        .map_err(|e| TrunkError::new("not_found", format!("{file_path}: {e}")))?;
+    let target = root.join(file_path).canonicalize().map_err(|e| {
+        let code = if e.kind() == std::io::ErrorKind::NotFound {
+            "not_found"
+        } else {
+            "io_error"
+        };
+        TrunkError::new(code, format!("{file_path}: {e}"))
+    })?;
     if !target.starts_with(&root) {
         return Err(TrunkError::new(
             "path_escape",
@@ -717,6 +721,27 @@ mod tests {
         let bytes = read_file_at_inner(&repo, "link.md", &RevSpec::WorkingTree).unwrap();
 
         assert_eq!(bytes, b"linked target");
+    }
+
+    #[test]
+    fn a_missing_working_tree_file_reads_as_not_found() {
+        let (_dir, repo, _oid) = with_three_revs();
+
+        let err = read_file_at_inner(&repo, "gone.md", &RevSpec::WorkingTree).unwrap_err();
+
+        assert_eq!(err.code, "not_found", "{err:?}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_working_tree_file_the_os_cannot_resolve_is_an_io_error() {
+        let (dir, repo, _oid) = with_three_revs();
+        std::os::unix::fs::symlink("loop_b.md", dir.path().join("loop_a.md")).unwrap();
+        std::os::unix::fs::symlink("loop_a.md", dir.path().join("loop_b.md")).unwrap();
+
+        let err = read_file_at_inner(&repo, "loop_a.md", &RevSpec::WorkingTree).unwrap_err();
+
+        assert_eq!(err.code, "io_error", "{err:?}");
     }
 
     #[test]
