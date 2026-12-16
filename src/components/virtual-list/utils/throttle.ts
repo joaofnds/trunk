@@ -5,20 +5,6 @@
  * particularly useful for preventing excessive reactive effect triggers and debounced function calls.
  */
 /**
- * Uses performance.now() for high precision timing, falling back to Date.now()
- * where it is missing.
- */
-const timeProvider = {
-	now: () => {
-		// Use performance.now() for high precision in production
-		if (typeof performance !== "undefined" && performance.now) {
-			return performance.now();
-		}
-		// Fallback to Date.now() (mainly for testing or older environments)
-		return Date.now();
-	},
-};
-/**
  * Creates a throttled callback with leading and trailing execution options, which
  * control whether the function executes on the leading edge (immediately) and/or the
  * trailing edge (after delay).
@@ -51,11 +37,11 @@ export const createAdvancedThrottledCallback = <Args extends unknown[]>(
 	let lastArgs: Args | null = null;
 	let isFirstCall = true;
 	const execute = (args: Args) => {
-		lastExecutionTime = timeProvider.now();
+		lastExecutionTime = performance.now();
 		callback(...args);
 	};
-	return (...args: Args) => {
-		const now = timeProvider.now();
+	const throttled = (...args: Args) => {
+		const now = performance.now();
 		const timeSinceLastExecution = isFirstCall
 			? delay
 			: now - lastExecutionTime;
@@ -96,4 +82,10 @@ export const createAdvancedThrottledCallback = <Args extends unknown[]>(
 			}
 		}
 	};
+	throttled.cancel = () => {
+		if (trailingTimeoutId) clearTimeout(trailingTimeoutId);
+		trailingTimeoutId = null;
+	};
+
+	return throttled;
 };

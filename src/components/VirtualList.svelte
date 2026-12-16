@@ -475,6 +475,7 @@ onMount(() => {
 			tornDown = true;
 			if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
 			heightManager.cancelPendingRecompute();
+			triggerHeightUpdate.cancel();
 			rafSchedule.cancel();
 			for (const frame of pendingFrames) cancelAnimationFrame(frame);
 			pendingFrames.clear();
