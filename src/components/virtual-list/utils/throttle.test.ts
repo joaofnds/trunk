@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createAdvancedThrottledCallback } from "./throttle.js";
+import { throttle } from "./throttle.js";
 
 describe("a throttled call cancelled before its trailing run", () => {
 	afterEach(() => {
@@ -11,10 +11,7 @@ describe("a throttled call cancelled before its trailing run", () => {
 			toFake: ["setTimeout", "clearTimeout", "performance"],
 		});
 		const callback = vi.fn();
-		const throttled = createAdvancedThrottledCallback(callback, 16, {
-			leading: true,
-			trailing: true,
-		});
+		const throttled = throttle(callback, 16);
 		throttled();
 		throttled();
 
@@ -30,10 +27,7 @@ describe("a throttled call cancelled before its trailing run", () => {
 			toFake: ["setTimeout", "clearTimeout", "performance"],
 		});
 		const callback = vi.fn();
-		const throttled = createAdvancedThrottledCallback(callback, 16, {
-			leading: true,
-			trailing: true,
-		});
+		const throttled = throttle(callback, 16);
 		throttled();
 		throttled();
 

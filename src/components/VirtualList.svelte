@@ -17,7 +17,7 @@ import {
 	calculateScrollTarget,
 	type ScrollAlign,
 } from "./virtual-list/utils/scrollCalculation.js";
-import { createAdvancedThrottledCallback } from "./virtual-list/utils/throttle.js";
+import { throttle } from "./virtual-list/utils/throttle.js";
 import {
 	type AverageHeightResult,
 	calculateTransformY,
@@ -138,19 +138,12 @@ const syncScrollTop = (value: number, round = false) => {
 };
 
 // Throttled height update function
-const triggerHeightUpdate = createAdvancedThrottledCallback(
-	() => {
-		if (dirtyItemsCount > 0) {
-			heightManager.startDynamicUpdate();
-			updateHeight();
-		}
-	},
-	16,
-	{
-		leading: true,
-		trailing: true,
-	},
-);
+const triggerHeightUpdate = throttle(() => {
+	if (dirtyItemsCount > 0) {
+		heightManager.startDynamicUpdate();
+		updateHeight();
+	}
+}, 16);
 
 // Trigger height calculation when dirty items are added
 $effect(() => {
