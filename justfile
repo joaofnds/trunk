@@ -336,31 +336,6 @@ file-events: cargo-test-file-events app-test-file-events
 cargo-test-cov:
     {{scrubbed_env}} cargo llvm-cov nextest {{tests_without_home}} --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
 
-# Repeat the Rust workspace under coverage the way CI runs it (`just flake-hunt-cov 5`)
-flake-hunt-cov runs="10":
-    #!/usr/bin/env bash
-    # Hunts test_reviewdb's intermittent failure (TRUNK-180). Plain `nextest run
-    # --test test_reviewdb` passes 10/10 on the runner that fails CI, so the
-    # coverage instrumentation and the workspace-wide concurrency are both part
-    # of the condition and neither can be dropped to make this cheaper.
-    set -uo pipefail
-    failures=0
-    for i in $(seq {{runs}}); do
-        if ! {{scrubbed_env}} cargo llvm-cov nextest {{tests_without_home}} --workspace \
-            --manifest-path {{manifest}} --no-fail-fast \
-            >/tmp/flake-cov-$i.log 2>&1; then
-            failures=$((failures + 1))
-            echo "::group::coverage run $i failed"
-            cat /tmp/flake-cov-$i.log
-            echo "::endgroup::"
-        fi
-    done
-    echo "{{runs}} coverage runs, $failures failed"
-    if [ "$failures" -ne 0 ]; then
-        echo "::error::the workspace failed $failures time(s) over {{runs}} coverage runs; read TRUNK-180 (backlog task 180 --plain) before investigating, it records what is already ruled out."
-        exit 1
-    fi
-
 # Run frontend tests
 vitest:
     bun run test
@@ -387,32 +362,6 @@ visual:
 # Accept changed visual baselines, recording why (refuses without a reason; only at the user's direction)
 visual-accept reason="":
     scripts/visual-accept.sh {{quote(reason)}}
-
-# Repeat the frontend suites to catch a wait that only fails sometimes (`just flake-hunt 20`)
-flake-hunt runs="10":
-    #!/usr/bin/env bash
-    set -uo pipefail
-    cargo build {{workspace}} --example app_host --bin trunk
-    failures=0
-    for i in $(seq {{runs}}); do
-        if ! TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app >/tmp/flake-app-$i.log 2>&1; then
-            failures=$((failures + 1))
-            echo "::group::app-test run $i failed"
-            cat /tmp/flake-app-$i.log
-            echo "::endgroup::"
-        fi
-        if ! bun run test >/tmp/flake-vitest-$i.log 2>&1; then
-            failures=$((failures + 1))
-            echo "::group::vitest run $i failed"
-            cat /tmp/flake-vitest-$i.log
-            echo "::endgroup::"
-        fi
-    done
-    echo "{{runs}} runs of each suite, $failures failed"
-    if [ "$failures" -ne 0 ]; then
-        echo "::error::a suite failed $failures time(s) over {{runs}} runs; a wait that fails under contention is the defect, not the runner. Read TRUNK-62 (frontend suites) and TRUNK-180 (test_reviewdb) before investigating: they record what is already ruled out."
-        exit 1
-    fi
 
 # Serve the real app to a browser so its rendered DOM can be measured (jsdom has no layout)
 measure:
