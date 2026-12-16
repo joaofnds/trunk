@@ -7,8 +7,7 @@ a long-running process's output, as it arrives or from a file the process writes
 this, Claude Code among them.
 
 1. Install Trunk with `brew install --cask joaofnds/tap/trunk`. The cask puts `trunk`
-   on your `PATH`. `trunk review guide` arrives in the first release after 0.59.0, and
-   `trunk --version` shows which one you have.
+   on your `PATH`.
 2. Start your agent in the repository, for example `cd ~/code/my-project && claude`.
 3. Tell it: "Run `trunk review guide` and follow what it prints."
 
