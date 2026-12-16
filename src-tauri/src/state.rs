@@ -137,15 +137,6 @@ impl OpenRepos {
         trunk_git::write_gate::hold_for_git(&self.open(path)?, body)
     }
 
-    /// Where `path` lives on disk, or `None` when no such repository is open.
-    ///
-    /// For callers that treat a closed repository as nothing to do rather than
-    /// as an error, such as the background fetch.
-    #[must_use]
-    pub fn location_of(&self, path: &str) -> Option<&Path> {
-        self.0.get(path).map(OpenRepo::location)
-    }
-
     /// Whether the frontend's `path` names a repository this app has open.
     #[must_use]
     pub fn is_open(&self, path: &str) -> bool {
