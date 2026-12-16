@@ -33,8 +33,8 @@ export class ReactiveListManager {
   _totalHeight = $state(0);
   _initialized = $state(false);
   _scrollTop = $state(0);
-  _containerElement = $state(null);
-  _viewportElement = $state(null);
+  _containerElement = $state(/** @type {HTMLElement | null} */ (null));
+  _viewportElement = $state(/** @type {HTMLElement | null} */ (null));
   _isReady = $state(false);
   _dynamicUpdateDepth = $state(0);
   // Internal cache of measured heights by index
@@ -114,6 +114,7 @@ export class ReactiveListManager {
   get containerElement() {
     return this._containerElement;
   }
+  /** @returns {HTMLElement} */
   get container() {
     if (!this._isReady) {
       throw new Error("ReactiveListManager: container is not ready");
@@ -138,6 +139,7 @@ export class ReactiveListManager {
   get viewportElement() {
     return this._viewportElement;
   }
+  /** @returns {HTMLElement} */
   get viewport() {
     if (!this._isReady) {
       throw new Error("ReactiveListManager: viewport is not ready");

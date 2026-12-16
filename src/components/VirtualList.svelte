@@ -7,17 +7,10 @@
 -->
 
 <script lang="ts" generics="TItem = unknown">
-// @ts-nocheck -- vendored virtual list, not our code
-
 import { BROWSER } from "esm-env";
 import type { Snippet } from "svelte";
 import { onMount, tick, untrack } from "svelte";
 import { ReactiveListManager } from "./virtual-list/reactive-list-manager/ReactiveListManager.svelte.js";
-import {
-	DEFAULT_SCROLL_OPTIONS,
-	type SvelteVirtualListPreviousVisibleRange,
-	type SvelteVirtualListScrollOptions,
-} from "./virtual-list/types.js";
 import { calculateAverageHeightDebounced } from "./virtual-list/utils/heightCalculation.js";
 import { isSignificantHeightChange } from "./virtual-list/utils/heightChangeDetection.js";
 import { createRafScheduler } from "./virtual-list/utils/raf.js";
@@ -28,6 +21,29 @@ import {
 	calculateVisibleRange,
 	clampValue,
 } from "./virtual-list/utils/virtualList.js";
+
+type VisibleRange = { start: number; end: number };
+
+interface ScrollOptions {
+	index: number;
+	smoothScroll?: boolean;
+	shouldThrowOnBounds?: boolean;
+	align?: "auto" | "top" | "bottom" | "nearest";
+}
+
+interface HeightChange {
+	index: number;
+	oldHeight: number;
+	newHeight: number;
+	delta: number;
+}
+
+interface HeightUpdate {
+	newHeight: number;
+	newLastMeasuredIndex: number;
+	newValidCount: number;
+	heightChanges: HeightChange[];
+}
 
 const rafSchedule = createRafScheduler();
 // The frames the list requests outside rafSchedule, cancelled with the list so
@@ -204,7 +220,7 @@ const updateHeight = () => {
 		heightManager.getHeightCache(),
 		lastMeasuredIndex,
 		heightManager.averageHeight,
-		(result) => {
+		(result: HeightUpdate) => {
 			if (result.newValidCount !== 1) {
 				heightManager.itemHeight = result.newHeight;
 			}
@@ -251,7 +267,7 @@ const updateHeight = () => {
 
 const totalHeight = $derived(heightManager.totalHeight);
 
-let lastVisibleRange: SvelteVirtualListPreviousVisibleRange | null = null;
+let lastVisibleRange: VisibleRange | null = null;
 
 interface ViewportBox {
 	/** The space the content actually gets: the viewport's content box, which is
@@ -308,9 +324,8 @@ $effect(() => {
 /**
  * Calculates the range of items that should be rendered.
  */
-const visibleItems = $derived.by((): SvelteVirtualListPreviousVisibleRange => {
-	if (!items.length)
-		return { start: 0, end: 0 } as SvelteVirtualListPreviousVisibleRange;
+const visibleItems = $derived.by((): VisibleRange => {
+	if (!items.length) return { start: 0, end: 0 } as VisibleRange;
 	const viewportHeight = height || 0;
 
 	// Scroll delta threshold optimization
@@ -322,7 +337,7 @@ const visibleItems = $derived.by((): SvelteVirtualListPreviousVisibleRange => {
 		return lastVisibleRange;
 	}
 
-	lastVisibleRange = calculateVisibleRange(
+	const range: VisibleRange = calculateVisibleRange(
 		heightManager.scrollTop,
 		viewportHeight,
 		heightManager.averageHeight,
@@ -331,8 +346,9 @@ const visibleItems = $derived.by((): SvelteVirtualListPreviousVisibleRange => {
 		totalHeight,
 		heightManager.getHeightCache(),
 	);
+	lastVisibleRange = range;
 
-	return lastVisibleRange;
+	return range;
 });
 
 $effect(() => {
@@ -488,13 +504,13 @@ onMount(() => {
 /**
  * Scrolls the virtual list to the item at the given index.
  */
-export const scroll = async (
-	options: SvelteVirtualListScrollOptions,
-): Promise<void> => {
-	const { index, smoothScroll, shouldThrowOnBounds, align } = {
-		...DEFAULT_SCROLL_OPTIONS,
-		...options,
-	};
+export const scroll = async (options: ScrollOptions): Promise<void> => {
+	const {
+		index,
+		smoothScroll = true,
+		shouldThrowOnBounds = true,
+		align = "auto",
+	} = options;
 
 	if (!items.length) return;
 	if (!heightManager.viewportElement) {
@@ -519,7 +535,7 @@ export const scroll = async (
 	const { start: firstVisibleIndex, end: lastVisibleIndex } = visibleItems;
 
 	const scrollTarget = calculateScrollTarget({
-		align: align || "auto",
+		align,
 		targetIndex,
 		calculatedItemHeight: heightManager.averageHeight,
 		height,

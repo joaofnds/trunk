@@ -317,7 +317,7 @@ let listRef = $state<{
 	scroll: (opts: {
 		index: number;
 		smoothScroll?: boolean;
-		align?: string;
+		align?: "auto" | "top" | "bottom" | "nearest";
 	}) => Promise<void>;
 } | null>(null);
 let scrolledToHead = false;
