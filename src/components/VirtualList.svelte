@@ -103,6 +103,8 @@ const isCalculatingHeight = $state(false);
  *  so it re-runs without bound and the thread never yields (TRUNK-147). */
 let isLoadingMore = false;
 let isScrolling = $state(false);
+/** Height change above the viewport held back while a scroll is in flight. */
+let pendingHeightAdjustment = 0;
 let scrollIdleTimer: number | null = null;
 
 let lastMeasuredIndex = $state(-1);
@@ -157,51 +159,21 @@ const handleHeightChangesScrollCorrection = (
 	if (!heightManager.viewportElement || !heightManager.initialized) {
 		return;
 	}
-	// Coalesce adjustments during active scroll; apply on idle
-	if (isScrolling) {
-		let pending = 0;
-		const currentVisibleRange = visibleItems;
-		for (const change of heightChanges) {
-			if (change.index < currentVisibleRange.start) pending += change.delta;
-		}
-		if (pending !== 0) {
-			const key = "__svl_pendingHeightAdj__" as unknown as keyof HTMLElement;
-			const prev = (
-				heightManager.viewport as unknown as Record<string, number>
-			)[key as string] as number | undefined;
-			(heightManager.viewport as unknown as Record<string, number>)[
-				key as string
-			] = (prev ?? 0) + pending;
-		}
-		return;
-	}
-
-	const currentScrollTop = heightManager.viewport.scrollTop;
-	const maxScrollTop = Math.max(0, totalHeight - height);
-
-	let heightChangeAboveViewport = 0;
-	const currentVisibleRange = visibleItems;
-
+	let heightChangeAboveViewport = pendingHeightAdjustment;
 	for (const change of heightChanges) {
-		if (change.index < currentVisibleRange.start) {
+		if (change.index < visibleItems.start) {
 			heightChangeAboveViewport += change.delta;
 		}
 	}
-
-	// Include any pending coalesced delta
-	{
-		const key = "__svl_pendingHeightAdj__" as unknown as keyof HTMLElement;
-		const pending =
-			(heightManager.viewport as unknown as Record<string, number>)[
-				key as string
-			] ?? 0;
-		if (pending) {
-			heightChangeAboveViewport += pending;
-			(heightManager.viewport as unknown as Record<string, number>)[
-				key as string
-			] = 0;
-		}
+	// Coalesce adjustments during active scroll; apply on idle
+	if (isScrolling) {
+		pendingHeightAdjustment = heightChangeAboveViewport;
+		return;
 	}
+	pendingHeightAdjustment = 0;
+
+	const currentScrollTop = heightManager.viewport.scrollTop;
+	const maxScrollTop = Math.max(0, totalHeight - height);
 	if (Math.abs(heightChangeAboveViewport) > 2) {
 		const newScrollTop = clampValue(
 			currentScrollTop + heightChangeAboveViewport,
