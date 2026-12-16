@@ -1,6 +1,6 @@
 //! Case 04: HEAD-lane placement, one repository per shape (behind, ahead, diverged,
 //! detached, tag-only chains, two remotes), with a bare remote beside each one that
-//! pushes. Transcribed from cases/04-graph-lanes/build.sh.
+//! pushes.
 
 use std::path::{Path, PathBuf};
 

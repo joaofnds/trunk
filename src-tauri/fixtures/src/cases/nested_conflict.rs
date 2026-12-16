@@ -1,7 +1,6 @@
 //! Case 10: a merge stopped across four directory levels, plus one file git calls
 //! resolved that still holds diff3 markers. No generator survived for the original, so
 //! each commit's tree is replayed from the snapshots under content/nested-conflict.
-//! Transcribed from cases/10-nested-conflict/build.sh.
 
 use std::path::{Path, PathBuf};
 

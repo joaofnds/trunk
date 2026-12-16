@@ -1,7 +1,7 @@
 //! Case 07: the checkout and create-branch walk against a real origin carrying two
 //! remote-only branches, with an uncommitted edit to a tracked file none of the
-//! branches touch. Transcribed from cases/07-remote-branch/build.sh. The shell dated
-//! its commits in local time; the port pins them to UTC (doc-45 §1, decision 3).
+//! branches touch. Its commits are dated in UTC, so the build does not depend on the
+//! machine's time zone.
 
 use std::path::Path;
 

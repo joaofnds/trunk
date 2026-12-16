@@ -1,7 +1,7 @@
 //! Case 09: every graph shape at once. Eighteen branches, five tags of both kinds, three
 //! stashes, an orphan root, a criss-cross merge, a fast-forward, and a dirty worktree.
-//! Transcribed from cases/09-kitchen-sink/build.sh, whose running day counter advances
-//! after every commit, merge and stash and is read by the annotated tags as it stands.
+//! A running day counter advances after every commit, merge and stash, and the annotated
+//! tags read it as it stands.
 
 use std::path::Path;
 

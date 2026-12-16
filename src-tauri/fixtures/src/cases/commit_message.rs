@@ -1,6 +1,5 @@
 //! Case 01: one repository per path where Trunk decides whether to open a message editor,
-//! what to pre-fill it with, and what an empty message does. Transcribed from
-//! cases/01-commit-message/build.sh.
+//! what to pre-fill it with, and what an empty message does.
 
 use std::path::Path;
 

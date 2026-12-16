@@ -1,7 +1,6 @@
 //! Case 02: one diff-rendering scenario per commit. Each commit's subject names the
 //! scenario and its body says what the diff views should show; the working tree ends
-//! with one staged and two unstaged edits. Transcribed from
-//! cases/02-diff-scenarios/build.py.
+//! with one staged and two unstaged edits.
 
 use std::path::Path;
 

@@ -1,5 +1,5 @@
 //! Case 05: merge, multi-branch, ordering and column-pressure shapes, including the
-//! octopus and the criss-cross. Transcribed from cases/05-graph-merges/build.sh.
+//! octopus and the criss-cross.
 
 use std::path::Path;
 

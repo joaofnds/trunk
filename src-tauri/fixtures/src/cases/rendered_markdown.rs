@@ -1,7 +1,6 @@
 //! Case 11: the rendered-markdown diff defects, one commit pair each: an unchanged image
 //! beside changed words, a markup-only edit, the fold inside a list and inside a
-//! blockquote, a quote that stops being a container, and a task list. Transcribed from
-//! cases/11-rendered-markdown/build.sh.
+//! blockquote, a quote that stops being a container, and a task list.
 
 use std::path::Path;
 

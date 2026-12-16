@@ -1,6 +1,5 @@
 //! Case 06: stash-vs-WIP lane placement, one repository per flavour of dirtiness, plus
-//! orphan, detached, bare and backdated stashes. Transcribed from
-//! cases/06-stash-lanes/build.sh.
+//! orphan, detached, bare and backdated stashes.
 
 use std::path::Path;
 

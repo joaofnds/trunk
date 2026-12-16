@@ -1,7 +1,6 @@
 //! Case 08: a merge left stopped with five conflicting lines in three regions of one long
 //! file, so the merge editor's header bars can be compared against each other.
-//! Transcribed from cases/08-merge-conflict/build.sh. The shell dated its commits in
-//! local time; the port pins them to UTC (doc-45 §1, decision 3).
+//! Its commits are dated in UTC, so the build does not depend on the machine's time zone.
 
 use std::path::Path;
 
