@@ -367,7 +367,7 @@ $effect(() => {
 	};
 });
 
-// Global layout state (D-01, D-02, D-03)
+// Global layout state
 const zoomLevel = loadedPreference(1);
 const leftPaneWidth = loadedPreference(DEFAULT_LEFT_PANE_WIDTH);
 const leftPaneCollapsed = loadedPreference(false);
@@ -383,7 +383,7 @@ interface RepositoryPicker {
 
 let picker = $state.raw<RepositoryPicker | null>(null);
 
-// Review panel toggle (Phase 65, D-12 throwaway stub) — flipped by the View-menu
+// Review panel toggle, flipped by the View-menu
 // "Start/End Code Review" item via the review-toggle event.
 let reviewPanelOpen = $state(false);
 // Whether the active review tab's center pane is showing the review panel (vs. a
@@ -1241,7 +1241,7 @@ function closeTabInto(
 function forceCloseTab(tabId: string) {
 	closeTabInto(tabId, removeTab(strip, tabId), (tab) => {
 		tabStates.delete(tab.id);
-		// Force close on backend (D-11)
+		// Force close on backend
 		if (tab.repoPath)
 			void closeRepositoryBackend(tab.repoPath, "force_close_repo");
 	});

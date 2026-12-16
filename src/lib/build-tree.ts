@@ -130,8 +130,8 @@ function finishTree(
 const fileNameOrder = new Intl.Collator(undefined, { sensitivity: "base" });
 
 /**
- * Sort nodes: directories before files (D-06),
- * alphabetically case-insensitive within each group (D-07).
+ * Sort nodes: directories before files,
+ * alphabetically case-insensitive within each group.
  */
 function sortNodes(nodes: TreeNode[]): void {
 	nodes.sort((a, b) => {

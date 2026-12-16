@@ -245,7 +245,7 @@
 	--color-hover: var(--bg-hover);
 	--color-backdrop: rgba(0, 0, 0, 0.5);
 
-	/* Code-review commit markers (Phase 66). A commit in the review session
+	/* Code-review commit markers. A commit in the review session
 	   washes its whole row in the accent, since a bar along one edge reads as
 	   cheap; the pending base takes the warning tint and a full warning ring. */
 	--color-review-session: color-mix(in oklch, var(--accent) 8%, transparent);
@@ -340,7 +340,7 @@
 	);
 	--color-diff-phantom-bg: color-mix(in oklch, var(--fg-3) 5%, transparent);
 
-	/* Syntax highlighting (Phase 61) — VSCode-dark base, lifted for contrast.
+	/* Syntax highlighting: a VSCode-dark base, lifted for contrast.
 	   The six dim hues (keyword, string, comment, punctuation, tag, regex) were
 	   brightened so every token clears WCAG AAA (7:1) on context, add, delete,
 	   and selected lines; the nine already-passing hues are unchanged. Punctuation
@@ -417,13 +417,13 @@
 	/* Hunk highlight flash */
 	--color-hunk-flash: color-mix(in oklch, var(--info) 30%, transparent);
 
-	/* Invisible character markers (Phase 63 — WHSP-03). Opaque, not a translucent
+	/* Invisible character markers. Opaque, not a translucent
 	   fill: a <1-alpha glyph composites toward the diff-line tint and can't hold
 	   AAA. L0.78 clears 7:1 on every single-tint diff line while staying dimmer
 	   than body text. */
 	--color-invisible: oklch(0.78 0.006 260);
 
-	/* Trailing whitespace warning (Phase 63 — D-12). The ·/→ substitution glyphs
+	/* Trailing whitespace warning. The ·/→ substitution glyphs
 	   sit on the red trailing-ws tint stacked over a diff-line tint, so they need
 	   a brighter opaque foreground than ordinary invisibles to clear AAA on the
 	   worst (selected delete) stack. Inside a word patch the span keeps the

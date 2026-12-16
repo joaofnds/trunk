@@ -233,7 +233,7 @@ let collapsedFiles = $derived.by(() => {
 	return new Set<string>();
 });
 
-// Commit-diff comment composer host state (Phase 67). `commitOid` and `isMerge`
+// Commit-diff comment composer host state. `commitOid` and `isMerge`
 // derive from the threaded commitDetail; the composer opens for a specific
 // (file, hunk) when the user clicks the Comment affordance.
 //
@@ -322,11 +322,11 @@ const diffCaptured = $derived(
 );
 let composer = $state<CommentComposer | null>(null);
 
-// Full-file capture host state (Phase 68). The selection lives in FullFileView;
+// Full-file capture host state. The selection lives in FullFileView;
 // the host receives the chosen flat indices on the Comment affordance click and
-// builds the captured FullFile anchor + plain excerpt via the 68-01 adapter,
+// builds the captured FullFile anchor + plain excerpt via buildFullFileAnchor,
 // then reuses CommentComposer with that injected result. Merge commits ARE valid
-// here (L-05) — no isMerge guard, unlike the diff path.
+// here, so there is no isMerge guard, unlike the diff path.
 let fullFileView = $state<FullFileView | null>(null);
 // Navigation's handle, from whichever virtualized view is mounted.
 const nav = $derived<DiffNav | null>(diffNav ?? fullFileView);
@@ -634,7 +634,7 @@ async function handleCommentHunk(filePath: string, hunkIndex: number) {
 	await openDiffComposer(fd, hunkIndex, hunkSelectableIndices(hunk));
 }
 
-// Full-file analog. NO isMerge guard (merge commits are valid for full-file, L-05),
+// Full-file analog. NO isMerge guard (merge commits are valid for full-file),
 // NO Old-side guard (full-file is always New-side, buildFullFileAnchor). Establishes
 // nothing on open (see openDiffComposer); the EXPENSIVE working-tree snapshot stays
 // deferred to submit (resolveCommentCommitOid).
@@ -799,7 +799,7 @@ function lineIndexIn(lines: DiffLine[], startLine: number, side: Side): number {
 	);
 }
 
-// Jump-to-range (Phase 69 / D-07): scroll to and transiently highlight a
+// Jump-to-range: scroll to and transiently highlight a
 // comment's anchored line. A line no hunk shows lands on the comment row drawn
 // between the hunks for it, and a line drawn nowhere falls back to the first
 // hunk, so the file is at least brought into view.
@@ -1168,7 +1168,7 @@ async function handleLineClick(
 	if (e.shiftKey && extendComposerTo(filePath, hunkIdx, lineIndex, hunkLines))
 		return;
 
-	// D-02: switching to a new range while an open composer holds a dirty draft
+	// Switching to a new range while an open composer holds a dirty draft
 	// prompts a discard confirmation. On cancel, keep the current selection and
 	// composer; on confirm (or empty draft), close the composer and proceed.
 	if (composerOpen && !(await confirmComposerReplacement())) return;
@@ -1278,7 +1278,7 @@ async function handleLineMouseDown(
 	if (e.shiftKey && extendComposerTo(filePath, hunkIdx, lineIndex, hunkLines))
 		return;
 
-	// D-02: switching to a new range while an open composer holds a dirty draft
+	// Switching to a new range while an open composer holds a dirty draft
 	// prompts a discard confirmation. On cancel, keep selection and composer.
 	if (composerOpen && !(await confirmComposerReplacement())) return;
 

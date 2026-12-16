@@ -3,19 +3,19 @@
  * selection over the flat full-file line list into a stable source-coordinate
  * `Anchor` plus a plain-content `cachedExcerpt`.
  *
- * Sibling of `buildDiffAnchor`, deliberately divergent (CONTEXT D-02/D-03/D-04):
+ * Sibling of `buildDiffAnchor`, deliberately divergent:
  * - Operates on the flat list `file.hunks.flatMap(h => h.lines)`, not a single
  *   hunk — the full-file view is one continuous document with no hunk boundaries.
  * - `side` is the constant "New" and `source` is the constant "FullFile": the
  *   full-file frame is "the file AS IT EXISTS at the commit", so coordinates are
- *   absolute 1-based blob line numbers on the new side only (L-01).
+ *   absolute 1-based blob line numbers on the new side only.
  * - The range covers only new-side lines; lines with no new-side number (the
- *   removed lines) are excluded from both the range and the excerpt (D-02).
+ *   removed lines) are excluded from both the range and the excerpt.
  * - `cachedExcerpt` is plain code content (each line's text, less its newline), with
- *   NO diff prefix characters — Phase 70 renders it language-fenced, not
- *   diff-fenced (D-04).
+ *   NO diff prefix characters, since the review document renders it
+ *   language-fenced, not diff-fenced.
  * - A selection straddling a dropped region keeps a correct monotonic range and
- *   inserts a "… N lines unchanged …" marker at the gap (D-03).
+ *   inserts a "… N lines unchanged …" marker at the gap.
  *
  * All functions are pure: no IPC, no mutation of inputs, no Svelte.
  */
@@ -69,7 +69,7 @@ export function buildFullFileAnchor(
 	const orderedIndices = Array.from(selectedIndices).sort((a, b) => a - b);
 
 	// Keep only new-side lines (the removed lines carry no new-side number and are
-	// excluded from both the range and the excerpt — D-02).
+	// excluded from both the range and the excerpt).
 	const survivors = orderedIndices
 		.map((i) => allLines[i])
 		.filter((l): l is DiffLine => l.new_lineno !== null);

@@ -86,10 +86,10 @@ let {
 	folds,
 }: Props = $props();
 
-// Net-new contiguous selection state (D-01): a click sets a single-line anchor;
+// Net-new contiguous selection state: a click sets a single-line anchor;
 // shift-click extends the focus, and the selected span is the inclusive range
 // anchorIndex..focusIndex over the active file's flat line list. Only new-side
-// lines (new_lineno != null) are valid endpoints (D-02). Scoped to one file at a
+// lines (new_lineno != null) are valid endpoints. Scoped to one file at a
 // time via selectedPath.
 let selectedPath = $state<string | null>(null);
 let anchorIndex = $state<number | null>(null);
@@ -218,7 +218,7 @@ function selectLine(
 	index: number,
 	shift: boolean,
 ) {
-	// D-02: only new-side lines are valid selection endpoints. A click on a Delete
+	// Only new-side lines are valid selection endpoints. A click on a Delete
 	// line (new_lineno === null) is a no-op.
 	if (line.new_lineno === null) return;
 
@@ -267,7 +267,7 @@ function extendDrag(e: MouseEvent) {
 		return;
 	}
 
-	// D-02 again: a Delete line is not a valid endpoint, so the span stops at
+	// A Delete line is not a valid endpoint here either, so the span stops at
 	// the last new-side row the pointer crossed rather than snapping to it.
 	const { linePath, newSide } = row.dataset;
 	const index = Number(row.dataset.flatIndex);

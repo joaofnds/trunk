@@ -46,9 +46,9 @@ interface Props {
 	isCurrentMatch?: boolean;
 	/** True when any search is active (for dimming non-matches) */
 	isSearchActive?: boolean;
-	/** True when this commit is in the active review session (D-04 membership marker) */
+	/** True when this commit is in the active review session */
 	inSession?: boolean;
-	/** True when this commit is the transient range-base highlight (D-01 support) */
+	/** True when this commit is the transient range-base highlight */
 	isPendingBase?: boolean;
 	/** Review-comment count anchored to this commit (line comments + notes).
 	 *  Parent zeroes it to enforce the toggle/active gate; badge self-hides at 0. */

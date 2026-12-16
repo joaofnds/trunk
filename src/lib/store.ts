@@ -807,7 +807,7 @@ export function changeHiddenFoldersShown(shown: boolean): Promise<void> {
 	return sharedHiddenFolders.update(() => shown);
 }
 
-// Diff display preferences (global, shared across tabs — per D-06)
+// Diff display preferences, global and shared across tabs
 const DIFF_CONTEXT_LINES_KEY = "diff_context_lines";
 const DIFF_IGNORE_WHITESPACE_KEY = "diff_ignore_whitespace";
 

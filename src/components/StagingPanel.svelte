@@ -84,9 +84,7 @@ interface Props {
 	onstatuschange?: (status: WorkingTreeStatus) => void;
 	treeViewEnabled?: boolean;
 	ontreeviewtoggle?: () => void;
-	// Threaded from RepoView (76-03); consumed by the merge-continue / revert
-	// flows in Plan 04. Declared here so RepoView can pass it without a
-	// svelte-check unknown-prop error in the interim wave seam.
+	// Asks for the merge commit message and resolves to null when it is cancelled.
 	onopenmessageeditor?: (
 		defaultValue: string,
 		title: string,
@@ -1004,10 +1002,10 @@ async function resolveFiles(filePaths: string[]) {
 let mergeRunning = $state<"continue" | "abort" | null>(null);
 
 // Route the merge-continue commit through the single host-owned MessageEditor.
-// The default comes verbatim from git's MERGE_MSG (MSG-04 — never constructed in
-// the frontend); cancel/empty returns null and makes no commit (D-02 — the
+// The default comes verbatim from git's MERGE_MSG and is never constructed in
+// the frontend. Cancel or empty returns null and makes no commit, and the
 // in-progress merge stays visible and recoverable, so this button is also the
-// clean-merge retry affordance).
+// clean-merge retry affordance.
 async function runMergeContinue() {
 	mergeRunning = "continue";
 	try {

@@ -46,7 +46,7 @@ export interface ReviewSessionManager {
 	setReviewActive(active: boolean): void;
 	showPanel(): void;
 	showDiff(): void;
-	// Phase 72: calls `generate_review_doc` IPC and returns the markdown of the
+	// Calls the `generate_review_doc` IPC and returns the markdown of the
 	// threads `threadIds` names. State is untouched; the caller composes the
 	// result (e.g. writeText for clipboard). Rejection propagates verbatim.
 	generate(

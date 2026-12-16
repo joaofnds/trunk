@@ -41,8 +41,8 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: single file in directory (no compression per D-05) ---
-	describe("single file in directory (D-05: no compression when single child is file)", () => {
+	// --- Group: single file in directory (no compression) ---
+	describe("single file in directory (no compression when single child is file)", () => {
 		it("wraps file in directory node without compression", () => {
 			const result = buildTree([makeFile("src/index.ts")]);
 			expect(result).toHaveLength(1);
@@ -65,8 +65,8 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: path compression (D-04, TREE-07) ---
-	describe("path compression (D-04)", () => {
+	// --- Group: path compression ---
+	describe("path compression", () => {
 		it("compresses single-child directory chains", () => {
 			const result = buildTree([makeFile("src/lib/utils/helper.ts")]);
 			expect(result).toHaveLength(1);
@@ -115,9 +115,9 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: sorting (D-06, D-07) ---
+	// --- Group: sorting ---
 	describe("sorting", () => {
-		it("sorts directories before files (D-06)", () => {
+		it("sorts directories before files", () => {
 			const result = buildTree([makeFile("zebra.ts"), makeFile("src/app.ts")]);
 			expect(result[0].type).toBe("directory");
 			expect(result[0].name).toBe("src");
@@ -125,7 +125,7 @@ describe("buildTree", () => {
 			expect(result[1].name).toBe("zebra.ts");
 		});
 
-		it("sorts alphabetically case-insensitive within type (D-07)", () => {
+		it("sorts alphabetically case-insensitive within type", () => {
 			const result = buildTree([
 				makeFile("Banana.ts"),
 				makeFile("apple.ts"),
@@ -154,8 +154,8 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: directory path field (D-03) ---
-	describe("directory path field (D-03)", () => {
+	// --- Group: directory path field ---
+	describe("directory path field", () => {
 		it("directory nodes carry full relative path for compressed dirs", () => {
 			const result = buildTree([makeFile("src/lib/file.ts")]);
 			const dir = result[0] as DirectoryNode;
@@ -172,8 +172,8 @@ describe("buildTree", () => {
 		});
 	});
 
-	// --- Group: file node carries FileStatus (D-01) ---
-	describe("file node carries FileStatus (D-01)", () => {
+	// --- Group: file node carries FileStatus ---
+	describe("file node carries FileStatus", () => {
 		it("file node carries original FileStatus", () => {
 			const file: FileStatus = {
 				path: "test.txt",

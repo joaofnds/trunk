@@ -120,7 +120,7 @@ export { diffLineText };
 	color: var(--color-invisible);
 }
 
-/* Trailing whitespace warning (Phase 63 -- D-12) */
+/* Trailing whitespace warning */
 .trailing-ws {
 	background-color: var(--color-trailing-ws-bg);
 	color: var(--color-trailing-ws-fg);

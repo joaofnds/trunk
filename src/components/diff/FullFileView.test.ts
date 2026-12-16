@@ -369,7 +369,7 @@ describe("FullFileView", () => {
 		);
 	});
 
-	it("V6/D-02: a Delete line (new_lineno=null) is not selectable and not an endpoint", async () => {
+	it("a Delete line (new_lineno=null) is not selectable and not an endpoint", async () => {
 		render(FullFileView, { props: defaultProps() });
 
 		const deleteRow = screen

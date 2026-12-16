@@ -49,7 +49,7 @@ interface Continuation {
 // Continue asks the backend first, which ends an operation whose resolution left
 // nothing to commit. Only a resolution that changes something opens the host-owned
 // MessageEditor (default verbatim from MERGE_MSG), and cancelling it (null) makes no
-// commit and leaves the operation recoverable (D-02).
+// commit and leaves the operation recoverable.
 async function continueOperation(continuation: Continuation) {
 	const { command, noun, completed, editorTitle } = continuation;
 	running = "continue";

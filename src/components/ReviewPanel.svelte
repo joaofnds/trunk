@@ -1,9 +1,9 @@
 <script lang="ts">
 import { registerUpdateBlocker } from "../lib/updates-context.js";
 // Renders the shown review grouped by branch, then commit, then file, with a per-commit
-// "Add note" affordance (D-02), inline edit (D-10), delete-with-confirm (D-05),
-// and jump-to-anchor with read-only orphan rows (D-07 / D-08). The panel lives
-// in the center pane (UI-SPEC:133); jump is driven by the host via onJump.
+// "Add note" affordance, inline edit, delete-with-confirm,
+// and jump-to-anchor with read-only orphan rows. The panel lives
+// in the center pane; jump is driven by the host via onJump.
 
 import Archive from "@lucide/svelte/icons/archive";
 import ClipboardCheck from "@lucide/svelte/icons/clipboard-check";
@@ -103,7 +103,7 @@ import ThreadCard from "./ThreadCard.svelte";
 interface Props {
 	repoPath: string;
 	// The review-session rune (owned by RepoView, threaded in so the panel can
-	// drive panel-internal swaps and call the Phase 70 Generate IPC via the rune).
+	// drive panel-internal swaps and call the Generate IPC via the rune).
 	session: ReviewSessionManager;
 	// The review session itself: lifecycle state, commits and comments. Owned by
 	// RepoView, which outlives this panel: leaving review mode destroys it.
@@ -244,7 +244,7 @@ const ORPHAN_LABEL: Record<OrphanReason, string> = {
 	ContentGone: "code gone",
 };
 
-// Resolution lookup by id (D-08): a comment is an orphan when its resolution
+// Resolution lookup by id: a comment is an orphan when its resolution
 // exists and resolvable is false.
 const resolutionById = $derived(new Map(resolutions.map((r) => [r.id, r])));
 
@@ -421,7 +421,7 @@ function orphanLabel(c: Thread): string | null {
 }
 
 // A resolvable comment on lines, of a commit or of a file as it stands, is
-// jumpable; commit-level and orphaned comments are not (D-07 / D-08).
+// jumpable; commit-level and orphaned comments are not.
 function isJumpable(c: Thread): boolean {
 	return (c.anchor !== null || c.content_pin != null) && !isOrphan(c);
 }

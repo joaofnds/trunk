@@ -354,7 +354,7 @@ $effect(() => {
 	return () => unlisten?.();
 });
 
-// DiffPanel ref for jump-to-range scroll+highlight (Phase 69 / D-07).
+// DiffPanel ref for jump-to-range scroll+highlight.
 let diffPanelRef = $state<{
 	openFind(): void;
 	jumpToThread: (
@@ -2330,8 +2330,8 @@ $effect(() => {
 	return () => window.removeEventListener("keydown", handleKeydown);
 });
 
-// Single MessageEditor instance hosted here (D-04). The title is a $props on
-// MessageEditor set BEFORE open() (D-03), so we flip a reactive $state var per
+// Single MessageEditor instance hosted here. The title is a $props on
+// MessageEditor set BEFORE open(), so we flip a reactive $state var per
 // operation: "Merge commit message" for merge, "Revert commit message" for revert.
 let messageEditorRef = $state<MessageEditor | null>(null);
 let editorTitle = $state("Merge commit message");
@@ -2608,7 +2608,7 @@ async function handleRebaseStart(
              mounted, hidden, while that diff shows, so closing the diff returns to the
              thread the jump left from rather than to the top of a fresh panel. Wrapper uses
              height:100% (not flex:1) so the ReviewPanel scroll body has a constrained
-             height — its parent .flex-1 is a flex *child* (Phase 72 gap closure). -->
+             height — its parent .flex-1 is a flex *child*. -->
 					<div
 						class="flex flex-col h-full min-h-0 overflow-hidden"
 						hidden={!reviewPanelShown}
@@ -3061,6 +3061,6 @@ async function handleRebaseStart(
 	/>
 {/if}
 
-<!-- Single MessageEditor host (D-04). Renders nothing until open() is called;
+<!-- Single MessageEditor host. Renders nothing until open() is called;
      the threaded onopenmessageeditor callback drives merge/revert message edits. -->
 <MessageEditor bind:this={messageEditorRef} title={editorTitle} />

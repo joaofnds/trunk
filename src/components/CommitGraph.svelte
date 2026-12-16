@@ -754,7 +754,7 @@ const searchDimmingActive = $derived(searchMatchOids.size > 0);
 // gestures are always available because a gesture with no active review creates
 // one (this is NOT the panel-open flag, A1).
 const reviewOids = $derived(reviewComments?.oids ?? EMPTY_OIDS);
-// Transient D-01 range base — set by "Set as review base", cleared after the
+// Transient range base, set by "Set as review base", cleared after the
 // range is added or cancelled, and whenever the active review changes.
 let pendingBase = $state<string | null>(null);
 
@@ -1035,7 +1035,7 @@ async function handleRevert(commit: GraphCommit) {
 	try {
 		// Two-step: begin stages the revert and emits repo-changed, then the user
 		// edits the message in the host MessageEditor. A null return (cancel/empty)
-		// leaves the repo in its recoverable in-progress state — no continue (D-02).
+		// leaves the repo in its recoverable in-progress state with no continue.
 		const result = await safeInvoke<{ message: string | null }>(
 			"revert_commit_begin",
 			{ path: repoPath, oid: commit.oid },
@@ -1227,10 +1227,10 @@ async function showCommitContextMenu(e: MouseEvent, commit: GraphCommit) {
 		);
 	}
 
-	// Review selection items (D-01 range gesture + D-06 Add/Remove toggle).
+	// Review selection items: the range gesture and the Add/Remove toggle.
 	// Always injected: "Add to review" creates the active review when the repo
 	// has none, the same way a comment submit does, so there is nothing to gate
-	// on. NO `enabled: !commit.is_merge` gate — merges ARE selectable (D-08),
+	// on. NO `enabled: !commit.is_merge` gate — merges ARE selectable,
 	// unlike the Cherry-pick/Revert items below.
 	const reviewItems: (
 		| Awaited<ReturnType<typeof MenuItem.new>>

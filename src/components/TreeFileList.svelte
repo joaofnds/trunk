@@ -197,7 +197,7 @@ $effect(() => {
 	if (!keepViewport) untrack(() => revealRow(idx));
 });
 
-// Focus preservation on data change (D-13)
+// Focus preservation on data change
 $effect(() => {
 	// Track files array changes
 	void files.length;

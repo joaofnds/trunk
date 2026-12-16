@@ -641,7 +641,7 @@ async function requestDeleteReply(replyId: string) {
 			</div>
 		{/if}
 
-		<!-- Comment text stays strong even when orphaned (D-08), and dims only once
+		<!-- Comment text stays strong even when orphaned, and dims only once
 	     the thread is dismissed. -->
 		<ThreadMessage
 			channel={thread.channel}

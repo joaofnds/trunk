@@ -408,7 +408,7 @@ export interface DiffStat {
 	files_changed: number;
 }
 
-// Overlay types — global grid coordinate system for SVG overlay (Phase 20+)
+// Overlay types — global grid coordinate system for SVG overlay
 export interface OverlayNode {
 	oid: string;
 	x: number; // swimlane index (column)
@@ -501,7 +501,7 @@ export type RebaseBase =
 	| { kind: "commit"; oid: string }
 	| { kind: "root" };
 
-// Review session schema (mirrors src-tauri/review/src/types.rs Phase 65 keystone)
+// Review session schema (mirrors src-tauri/review/src/types.rs)
 // String-for-string with the Rust on-wire shape: PascalCase enum strings,
 // snake_case fields, nullable optionals for Rust Option<T>.
 export type Source = "Diff" | "FullFile";
@@ -689,7 +689,7 @@ export interface ReviewSnapshots {
 }
 
 // A commit hand-picked into the active review session (mirrors the Rust
-// SessionCommit struct from Plan 66-01, Serialize-default snake_case fields).
+// SessionCommit struct, Serialize-default snake_case fields).
 export interface SessionCommit {
 	oid: string;
 	short_oid: string;
