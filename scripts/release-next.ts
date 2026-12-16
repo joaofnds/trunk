@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Prints the version a `major`, `minor` or `patch` bump would release, for
- * `just release-{major,minor,patch}`.
+ * `just release-bump`.
  *
  * Usage:
  *   bun run scripts/release-next.ts <major | minor | patch>
