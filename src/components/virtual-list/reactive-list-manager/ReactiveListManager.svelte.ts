@@ -27,16 +27,6 @@ export class ReactiveListManager {
 		this._isReady = !!this._containerElement && !!this._viewportElement;
 	}
 	scheduleRecomputeDerivedHeights() {
-		// In jsdom/unit tests, recompute synchronously for determinism
-		const isJsdom =
-			typeof navigator !== "undefined" &&
-			typeof navigator.userAgent === "string"
-				? /jsdom/i.test(navigator.userAgent)
-				: false;
-		if (typeof window === "undefined" || isJsdom) {
-			this.recomputeDerivedHeights();
-			return;
-		}
 		if (this._dynamicUpdateDepth > 0) {
 			this._scheduler.block();
 			return;
