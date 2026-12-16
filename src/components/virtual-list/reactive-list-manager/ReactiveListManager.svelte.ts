@@ -1,34 +1,14 @@
+import type { HeightChange } from "../utils/virtualList.js";
 import { RecomputeScheduler } from "./RecomputeScheduler.js";
+
 /**
- * ReactiveListManager - A standalone reactive height calculation system
- *
- * Efficiently manages height calculations for virtualized lists by:
- * - Tracking measured vs unmeasured items incrementally
- * - Processing only dirty/changed items (O(dirty) instead of O(all))
- * - Providing reactive state updates using Svelte 5 runes
- * - Maintaining accurate total height calculations
- *
- * @example
- * ```typescript
- * const manager = new ReactiveListManager({ itemLength: 10000, itemHeight: 40 })
- *
- * // Process height changes incrementally
- * manager.processDirtyHeights(dirtyResults)
- *
- * // Update calculated item height
- * manager.calculatedItemHeight = 42
- *
- * // Get reactive total height (automatically updates)
- * const totalHeight = manager.totalHeight
- * ```
+ * Reactive height state for a virtualized list: the measured height of each row it
+ * has seen, and a total height estimated from the average row height.
  */
 export class ReactiveListManager {
 	// Reactive state using Svelte 5 runes
-	_totalMeasuredHeight = $state(0);
-	_measuredCount = $state(0);
 	_itemLength = $state(0);
 	_itemHeight = $state(40);
-	_averageHeight = $state(40);
 	_totalHeight = $state(0);
 	_initialized = $state(false);
 	_scrollTop = $state(0);
@@ -41,13 +21,7 @@ export class ReactiveListManager {
 	// Recompute scheduling
 	_scheduler = new RecomputeScheduler(() => this.recomputeDerivedHeights());
 	recomputeDerivedHeights() {
-		const average =
-			this._measuredCount > 0
-				? this._totalMeasuredHeight / this._measuredCount
-				: this._itemHeight;
-		this._averageHeight = average;
-		const unmeasuredCount = this._itemLength - this._measuredCount;
-		this._totalHeight = this._totalMeasuredHeight + unmeasuredCount * average;
+		this._totalHeight = this._itemLength * this._itemHeight;
 	}
 	recomputeIsReady() {
 		this._isReady = !!this._containerElement && !!this._viewportElement;
@@ -187,17 +161,9 @@ export class ReactiveListManager {
 			this._scheduler.unblock();
 		}
 	}
-	/**
-	 * Get the calculated average height of measured items
-	 * Falls back to itemHeight if no items have been measured yet
-	 */
 	get averageHeight() {
-		return this._averageHeight;
+		return this._itemHeight;
 	}
-	/**
-	 * Get the reactive total height of all items (measured + estimated)
-	 * This automatically updates when any dependencies change
-	 */
 	get totalHeight() {
 		return this._totalHeight;
 	}
@@ -217,62 +183,10 @@ export class ReactiveListManager {
 		this._itemHeight = config.itemHeight;
 		this.recomputeDerivedHeights();
 	}
-	/**
-	 * Process height changes incrementally - O(dirty items) instead of O(all items)
-	 *
-	 * This is the core optimization: instead of recalculating totals for all items,
-	 * we only process the items that have changed, maintaining running totals.
-	 *
-	 * Accepts any object that has index, oldHeight, and newHeight properties,
-	 * allowing consumers to pass objects with additional fields.
-	 *
-	 * @param dirtyResults - Array of height changes to process
-	 */
-	processDirtyHeights(
-		dirtyResults: ReadonlyArray<{
-			index: number;
-			oldHeight?: number;
-			newHeight?: number;
-		}>,
-	) {
-		if (dirtyResults.length === 0) return;
-		// Batch calculate changes to trigger reactivity only once
-		let heightDelta = 0;
-		let countDelta = 0;
-		for (const change of dirtyResults) {
-			const { index, oldHeight, newHeight } = change;
-			// Remove old contribution if it existed
-			if (oldHeight !== undefined) {
-				heightDelta -= oldHeight;
-				countDelta -= 1;
-			}
-			// Add new contribution
-			if (newHeight !== undefined) {
-				heightDelta += newHeight;
-				countDelta += 1;
-				this._heightCache[index] = newHeight;
-			} else {
-				// Unset measurement
-				delete this._heightCache[index];
-			}
+	processDirtyHeights(changes: ReadonlyArray<HeightChange>) {
+		for (const { index, newHeight } of changes) {
+			this._heightCache[index] = newHeight;
 		}
-		// IDK... no one can explain it to me,.. but its here like this... it cannot be:
-		//  if (heightDelta === 0 && countDelta === 0) return
-		const isJsdom =
-			typeof navigator !== "undefined" &&
-			typeof navigator.userAgent === "string"
-				? /jsdom/i.test(navigator.userAgent)
-				: false;
-		const isNonBrowser = typeof window === "undefined" || isJsdom;
-		if (isNonBrowser) {
-			if (heightDelta === 0 && countDelta === 0) return;
-		} else {
-			if (countDelta === 0) return;
-		}
-		// Apply all changes at once - triggers reactivity only once
-		this._totalMeasuredHeight += heightDelta;
-		this._measuredCount += countDelta;
-		this.scheduleRecomputeDerivedHeights();
 	}
 	/**
 	 * Update when items array length changes
