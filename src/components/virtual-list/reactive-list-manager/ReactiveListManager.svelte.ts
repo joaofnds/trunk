@@ -30,10 +30,6 @@ export class ReactiveListManager {
 		this._isReady = !!this._containerElement && !!this._viewportElement;
 	}
 	scheduleRecomputeDerivedHeights() {
-		if (this._dynamicUpdateDepth > 0) {
-			this._scheduler.block();
-			return;
-		}
 		this._scheduler.schedule();
 	}
 	/**
@@ -122,7 +118,8 @@ export class ReactiveListManager {
 	}
 	/**
 	 * Begin a dynamic update. Handles nested calls: the first call ensures UA scroll anchoring
-	 * is disabled, subsequent calls just increment depth. Safe to call when not wired; styles
+	 * is disabled and holds back total height recomputes until the update ends, subsequent
+	 * calls just increment depth. Safe to call when not wired; styles
 	 * are only set when both container and viewport are ready.
 	 *
 	 * Note: overflow-anchor is kept permanently as 'none' to prevent browser scroll anchoring
@@ -132,6 +129,7 @@ export class ReactiveListManager {
 		const isOuter = this._dynamicUpdateDepth === 0;
 		this._dynamicUpdateDepth += 1;
 		if (isOuter) {
+			this._scheduler.block();
 			if (this._isReady && this._viewportElement) {
 				this._viewportElement.style.setProperty("overflow-anchor", "none");
 			}
@@ -139,7 +137,8 @@ export class ReactiveListManager {
 	}
 	/**
 	 * End a dynamic update started by `startDynamicUpdate`. Handles nesting: only the final
-	 * corresponding end call completes the update. overflow-anchor remains 'none' permanently.
+	 * corresponding end call completes the update and runs a held-back recompute.
+	 * overflow-anchor remains 'none' permanently.
 	 * Guards against underflow.
 	 */
 	endDynamicUpdate() {
