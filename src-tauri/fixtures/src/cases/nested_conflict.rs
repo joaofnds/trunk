@@ -195,7 +195,7 @@ Both sides are real: `main` added AbortSignal support, an owner role, Intl
 currency and timezone-aware dates; `feature/refactor-nested-modules` added
 locale parameters, session management and new roles to the same functions.
 
-Rebuild at any time with `cases/10-nested-conflict/build.sh` — that also
+Rebuild at any time with `just fixtures nested-conflict`, which also
 resets a partly-resolved merge back to the stopped state."##
     )
 }

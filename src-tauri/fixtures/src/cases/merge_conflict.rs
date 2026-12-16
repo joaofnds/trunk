@@ -148,10 +148,10 @@ a bar rendering one pixel shorter than its neighbours, which is invisible
 against a single header and obvious once two sit in the same viewport — which
 is why the conflicts are spread down one long file rather than bunched.
 
-Every automated check this project has runs in jsdom, which computes no layout,
-so this one is looked at by a person.
+No automated check compares these bars' heights, so this one is looked at by a
+person.
 
-Rebuild at any time with `./build 08-merge-conflict` — that also resets a
+Rebuild at any time with `just fixtures merge-conflict`, which also resets a
 partly-resolved merge back to the stopped state.
 "
     )

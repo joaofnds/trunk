@@ -87,11 +87,6 @@ carries a `WALKTHROUGH.md` beside its repository. `tests/catalogue.rs` fails whe
 builds a repository without its document; a new case that documents itself at corpus
 level is added to that test's lists.
 
-Three scenarios still name the retired repository's commands inside their repositories:
-the untracked `SCENARIO.md` of `08`, `09` and `10` say `./build 08-merge-conflict` or
-`cases/…/build.sh`. Their bytes are part of the oracle captured from that repository, so
-the text stays as captured; the command is `just fixtures <case>`.
-
 For a change to the graph pipeline, `scripts/qa-stash-probe.sh` dumps every stash-lanes
 fixture's layout as one text file: capture a baseline before the change and one after,
 and `diff -r` the two directories to see which fixtures moved.

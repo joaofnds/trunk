@@ -343,5 +343,5 @@ What is in here, and what each part is for:
 | Three stashes | one of them carrying untracked files |
 | Dirty worktree | `CHANGELOG.md` staged, `src/uncommitted.ts` untracked |
 
-Rebuild at any time with `cases/09-kitchen-sink/build.sh`. The repo is
+Rebuild at any time with `just fixtures kitchen-sink`. The repo is
 disposable — edit it freely."##;

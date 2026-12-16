@@ -29,5 +29,5 @@ stash 1 6a296eaaff7526d2d546078ab13ec2ccf1a08367 On main: WIP: another experimen
 stash 2 548bdccc980c4c8fe62bc389fcdd9f1f123e4618 On main: WIP: experimental feature
 state clean
 status M. CHANGELOG.md 666f7cf2ae5a8a19c0997a233d9499852351b28d 666f7cf2ae5a8a19c0997a233d9499852351b28d
-status ?? SCENARIO.md - ee6d6c63895da10f135b4d285181ec9a8c995f4a
+status ?? SCENARIO.md - a054bf88c3786e977f99fdb5d4c1dba3df54df38
 status ?? src/uncommitted.ts - f3111dc7b9a067940b05e0f70b5c9adf494fdaf1
