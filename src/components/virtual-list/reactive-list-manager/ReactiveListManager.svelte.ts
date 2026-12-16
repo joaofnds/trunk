@@ -23,6 +23,9 @@ export class ReactiveListManager {
 	recomputeDerivedHeights() {
 		this._totalHeight = this._itemLength * this._itemHeight;
 	}
+	cancelPendingRecompute() {
+		this._scheduler.cancel();
+	}
 	recomputeIsReady() {
 		this._isReady = !!this._containerElement && !!this._viewportElement;
 	}

@@ -1,7 +1,15 @@
 import { fireEvent, render } from "@testing-library/svelte";
 import type { Snippet } from "svelte";
 import { createRawSnippet, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 import {
 	restoreVirtualListLayout,
 	stubVirtualListLayout,
@@ -217,6 +225,28 @@ describe("VirtualList torn down between a scroll and the next frame", () => {
 		unmount();
 
 		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("leaves no height recompute pending once the list is gone", async () => {
+		stubVirtualListLayout({ viewportHeight: 200, rowHeight: 20 });
+		onTestFinished(() => restoreVirtualListLayout());
+		const pending = fakeFrames();
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { unmount } = render(VirtualList, {
+			props: {
+				items: Array.from({ length: 50 }, (_, i) => `item ${i}`),
+				renderItem: (() => {}) as unknown as Snippet,
+				defaultEstimatedItemHeight: 40,
+			},
+		});
+		await tick();
+		runFrames(pending);
+		vi.runOnlyPendingTimers();
+		expect(pending.size).toBeGreaterThan(0);
+
+		unmount();
+
+		expect(pending.size).toBe(0);
 	});
 
 	/** Runs every pending frame, and the frames those request, until none is left. */
