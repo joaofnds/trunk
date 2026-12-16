@@ -505,3 +505,11 @@ Two selection color roles, --color-selection and --color-selection-inactive, joi
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-16
+
+The Tag primitive is gone, since nothing outside the catalog drew it. The capture loses its section and is otherwise identical.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

@@ -90,7 +90,6 @@ import StatusPill from "./StatusPill.svelte";
 import Switch from "./Switch.svelte";
 import Tab from "./Tab.svelte";
 import TabStrip from "./TabStrip.svelte";
-import Tag from "./Tag.svelte";
 import TextArea from "./TextArea.svelte";
 import TextField from "./TextField.svelte";
 import ToastCard from "./ToastCard.svelte";
@@ -512,19 +511,6 @@ const SECTIONS = [
 			<span class="flex" style:--lane="var(--lane-4)">
 				<Radio variant="swatch" checked={false} aria-label="Green" />
 			</span>
-		</div>
-	</section>
-
-	<section class="flex flex-col gap-3">
-		<h2 data-catalog-text class="text-title font-semibold text-text-strong"
-			>Tag</h2
-		>
-		<div class="flex items-center gap-2">
-			<Tag><span data-catalog-text>Lines 10–11</span></Tag>
-			<Tag disabled><span data-catalog-text>Line 4</span></Tag>
-			<Tag dashed variant="label"
-				><span data-catalog-text>Whole commit</span></Tag
-			>
 		</div>
 	</section>
 
