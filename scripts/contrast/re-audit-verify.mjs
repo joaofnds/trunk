@@ -53,19 +53,20 @@ check("selected", "var(--fg-2)", PANEL, { layers: [REPO_SELECTION] });
 check("current-search-match (transient)", "var(--fg-2)", PANEL, { layers: ["var(--color-search-current)"], target: 4.5 });
 
 section("Word patch (TRUNK-166): text on it is forced to --color-diff-text, so that is what must clear AAA");
-for (const [origin, line, sel, word] of [
-	["add", "var(--diff-add-bg)", "var(--diff-add-hi)", "var(--color-diff-word-add-bg)"],
-	["del", "var(--diff-del-bg)", "var(--diff-del-hi)", "var(--color-diff-word-delete-bg)"],
+for (const [origin, line, word] of [
+	["add", "var(--diff-add-bg)", "var(--color-diff-word-add-bg)"],
+	["del", "var(--diff-del-bg)", "var(--color-diff-word-delete-bg)"],
 ]) {
+	const sel = [line, "var(--color-selected-lines)"];
 	check(`${origin} line + word`, "var(--color-diff-text)", PANEL, { layers: [line, word] });
-	check(`${origin} selected + word`, "var(--color-diff-text)", PANEL, { layers: [sel, word] });
+	check(`${origin} selected + word`, "var(--color-diff-text)", PANEL, { layers: [...sel, word] });
 	checkSurfaces(`${origin} word patch stands apart from its line`, PANEL, [line], [line, word], 2);
-	checkSurfaces(`${origin} word patch stands apart from its selected line`, PANEL, [sel], [sel, word], 2);
+	checkSurfaces(`${origin} word patch stands apart from its selected line`, PANEL, sel, [...sel, word], 2);
 }
 
 section("Syntax hues off the patch: every token AAA on context, add, delete and selected lines (2026-06-22 audit, held)");
 const SYN = ["keyword", "string", "comment", "number", "type", "function", "variable", "punctuation", "attribute", "property"];
-const LINE_TINTS = { context: [], add: ["var(--diff-add-bg)"], del: ["var(--diff-del-bg)"], "selected add": ["var(--diff-add-hi)"], "selected del": ["var(--diff-del-hi)"] };
+const LINE_TINTS = { context: [], add: ["var(--diff-add-bg)"], del: ["var(--diff-del-bg)"], "selected add": ["var(--diff-add-bg)", "var(--color-selected-lines)"], "selected del": ["var(--diff-del-bg)", "var(--color-selected-lines)"] };
 let worstSyn = { r: Infinity, label: "" };
 for (const hue of SYN) {
 	for (const [tint, layers] of Object.entries(LINE_TINTS)) {
@@ -205,12 +206,12 @@ for (const [origin, word, rule] of [
 section("invisible-char marker (translucent fg-3 -> opaque L0.78): single diff tints AAA");
 check("context", "var(--color-invisible)", PANEL);
 check("resting add", "var(--color-invisible)", PANEL, { layers: ["var(--diff-add-bg)"] });
-check("selected add", "var(--color-invisible)", PANEL, { layers: ["var(--diff-add-hi)"] });
-check("selected del", "var(--color-invisible)", PANEL, { layers: ["var(--diff-del-hi)"] });
+check("selected add", "var(--color-invisible)", PANEL, { layers: ["var(--diff-add-bg)", "var(--color-selected-lines)"] });
+check("selected del", "var(--color-invisible)", PANEL, { layers: ["var(--diff-del-bg)", "var(--color-selected-lines)"] });
 
 section("trailing-ws glyph (new --color-trailing-ws-fg L0.90): stacks AAA");
 check("context + tws", "var(--color-trailing-ws-fg)", PANEL, { layers: ["var(--color-trailing-ws-bg)"] });
-check("selected del + tws", "var(--color-trailing-ws-fg)", PANEL, { layers: ["var(--diff-del-hi)", "var(--color-trailing-ws-bg)"] });
+check("selected del + tws", "var(--color-trailing-ws-fg)", PANEL, { layers: ["var(--diff-del-bg)", "var(--color-selected-lines)", "var(--color-trailing-ws-bg)"] });
 
 section("Danger buttons (--err 0.72 -> 0.76 lifts --color-danger): AAA on tinted chrome");
 check("Abort (banner info tint + danger-bg)", "var(--color-danger)", PANEL, { layers: ["var(--color-banner-info-bg)", "var(--color-danger-bg)"] });

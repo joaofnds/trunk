@@ -521,3 +521,11 @@ Five syntax colors (constant, operator, tag, regex, escape) are gone, since the 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-16
+
+Three unused color tokens are gone (the two selected diff line tints and the strong danger fill), and the deleted-word tint rises from 35% to 36% so it stands apart from a selected deleted line. The swatch grid loses three cells and one cell is a shade darker.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

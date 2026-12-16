@@ -109,9 +109,7 @@
 	   lines; the add/delete signal is carried by the colored left-border rail,
 	   not by a heavy wash. */
 	--diff-add-bg: color-mix(in oklch, var(--ok) 11%, transparent);
-	--diff-add-hi: color-mix(in oklch, var(--ok) 18%, transparent);
 	--diff-del-bg: color-mix(in oklch, var(--err) 11%, transparent);
-	--diff-del-hi: color-mix(in oklch, var(--err) 18%, transparent);
 
 	/* ── Graph lanes — equal-chroma across hues ──
 	   lane-5 and lane-7 were lifted from L0.70 to the sibling L0.76 so ref-pill
@@ -265,8 +263,6 @@
 	--color-diff-add-bg: var(--diff-add-bg);
 	--color-diff-delete: var(--err);
 	--color-diff-delete-bg: var(--diff-del-bg);
-	--color-diff-add-bg-selected: var(--diff-add-hi);
-	--color-diff-delete-bg-selected: var(--diff-del-hi);
 
 	/* Word-level diff highlights. The patch stacks on the line tint and the
 	   diff views force text on it to --color-diff-text, so no syntax hue ever
@@ -274,7 +270,7 @@
 	   Numbers and floors: scripts/contrast/re-audit-verify.mjs; the reasoning:
 	   docs/decisions/2026-09-05-text-on-a-word-patch-is-the-primary-color.md. */
 	--color-diff-word-add-bg: color-mix(in oklch, var(--ok) 35%, transparent);
-	--color-diff-word-delete-bg: color-mix(in oklch, var(--err) 35%, transparent);
+	--color-diff-word-delete-bg: color-mix(in oklch, var(--err) 36%, transparent);
 	/* The rendered markdown pair. A merged rendered block drops its wash by
 	   design, so these sit alone on the page; 38% puts them at the same 2:1
 	   step the source-view patch has against its line. Text on them is forced
@@ -369,8 +365,6 @@
 	/* Faint fill behind red danger-button/alert text; kept low so the red-on-red
 	   pair (err text over its own tint) clears AAA on panels. */
 	--color-danger-bg: color-mix(in oklch, var(--err) 9%, transparent);
-	/* armed/hover danger fill — still dark enough for light text */
-	--color-danger-bg-strong: color-mix(in oklch, var(--err) 30%, transparent);
 	--color-danger-border: color-mix(in oklch, var(--err) 30%, transparent);
 	--color-danger-bg-subtle: color-mix(in oklch, var(--err) 8%, transparent);
 	/* Toasts float over arbitrary content, so the danger tint is composited onto the

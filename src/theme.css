@@ -130,8 +130,6 @@
 	--color-diff-add-bg: var(--color-diff-add-bg);
 	--color-diff-delete: var(--color-diff-delete);
 	--color-diff-delete-bg: var(--color-diff-delete-bg);
-	--color-diff-add-bg-selected: var(--color-diff-add-bg-selected);
-	--color-diff-delete-bg-selected: var(--color-diff-delete-bg-selected);
 	--color-diff-word-add-bg: var(--color-diff-word-add-bg);
 	--color-diff-word-delete-bg: var(--color-diff-word-delete-bg);
 	--color-md-word-add-bg: var(--color-md-word-add-bg);
@@ -164,7 +162,6 @@
 	--color-success-border: var(--color-success-border);
 	--color-danger: var(--color-danger);
 	--color-danger-bg: var(--color-danger-bg);
-	--color-danger-bg-strong: var(--color-danger-bg-strong);
 	--color-danger-border: var(--color-danger-border);
 	--color-danger-bg-subtle: var(--color-danger-bg-subtle);
 	--color-toast-error-bg: var(--color-toast-error-bg);
