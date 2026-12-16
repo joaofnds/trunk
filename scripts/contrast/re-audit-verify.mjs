@@ -64,7 +64,7 @@ for (const [origin, line, sel, word] of [
 }
 
 section("Syntax hues off the patch: every token AAA on context, add, delete and selected lines (2026-06-22 audit, held)");
-const SYN = ["keyword", "string", "comment", "number", "type", "function", "variable", "constant", "operator", "punctuation", "attribute", "tag", "property", "regex", "escape"];
+const SYN = ["keyword", "string", "comment", "number", "type", "function", "variable", "punctuation", "attribute", "property"];
 const LINE_TINTS = { context: [], add: ["var(--diff-add-bg)"], del: ["var(--diff-del-bg)"], "selected add": ["var(--diff-add-hi)"], "selected del": ["var(--diff-del-hi)"] };
 let worstSyn = { r: Infinity, label: "" };
 for (const hue of SYN) {

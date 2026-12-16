@@ -513,3 +513,11 @@ The Tag primitive is gone, since nothing outside the catalog drew it. The captur
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-16
+
+Five syntax colors (constant, operator, tag, regex, escape) are gone, since the highlighter never emits their classes and the markdown sanitizer strips them. The swatch grid loses those five cells and is otherwise identical.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

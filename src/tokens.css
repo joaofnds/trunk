@@ -354,14 +354,9 @@
 	--color-syn-type: oklch(0.76 0.115 177.2);
 	--color-syn-function: oklch(0.882 0.066 107.7);
 	--color-syn-variable: oklch(0.863 0.08 232.1);
-	--color-syn-constant: oklch(0.772 0.135 236.2);
-	--color-syn-operator: oklch(0.87 0 0);
 	--color-syn-punctuation: oklch(0.845 0 0);
 	--color-syn-attribute: oklch(0.863 0.08 232.1);
-	--color-syn-tag: oklch(0.742 0.112 246.3);
 	--color-syn-property: oklch(0.863 0.08 232.1);
-	--color-syn-regex: oklch(0.76 0.132 20.6);
-	--color-syn-escape: oklch(0.8 0.086 85.1);
 
 	/* Semantic status */
 	--color-success: var(--ok);
