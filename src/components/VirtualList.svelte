@@ -196,6 +196,7 @@ $effect(() => {
 });
 
 const updateHeight = () => {
+	if (tornDown) return;
 	prevTotalHeightForScrollCorrection = heightManager.totalHeight;
 	heightUpdateTimeout = calculateAverageHeightDebounced(
 		heightUpdateTimeout,
@@ -472,6 +473,7 @@ onMount(() => {
 
 		return () => {
 			tornDown = true;
+			if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
 			rafSchedule.cancel();
 			for (const frame of pendingFrames) cancelAnimationFrame(frame);
 			pendingFrames.clear();

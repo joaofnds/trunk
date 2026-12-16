@@ -98,6 +98,7 @@ describe("VirtualList torn down between a scroll and the next frame", () => {
 	const frames: FrameRequestCallback[] = [];
 
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 		frames.length = 0;
 	});
@@ -198,6 +199,24 @@ describe("VirtualList torn down between a scroll and the next frame", () => {
 		unmount();
 
 		expect(pending.size).toBe(0);
+	});
+
+	it("leaves no measurement pending once the list is gone", async () => {
+		const pending = fakeFrames();
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		const { unmount } = render(VirtualList, {
+			props: {
+				items: ["a", "b", "c"],
+				renderItem: (() => {}) as unknown as Snippet,
+			},
+		});
+		await tick();
+		runFrames(pending);
+		expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+		unmount();
+
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	/** Runs every pending frame, and the frames those request, until none is left. */

@@ -19,9 +19,11 @@ export const calculateAverageHeightDebounced = (
 	currentTotalHeight = 0,
 	currentValidCount = 0,
 ): ReturnType<typeof setTimeout> | null => {
-	if (!BROWSER) return null;
+	if (!BROWSER) return heightUpdateTimeout;
 	const currentIndex = visibleItems.start;
-	if (currentIndex === lastMeasuredIndex && dirtyItems.size === 0) return null;
+	if (currentIndex === lastMeasuredIndex && dirtyItems.size === 0)
+		return heightUpdateTimeout;
+
 	if (heightUpdateTimeout) clearTimeout(heightUpdateTimeout);
 	return setTimeout(() => {
 		const result = calculateAverageHeight(
