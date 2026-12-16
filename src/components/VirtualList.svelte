@@ -27,7 +27,6 @@ import {
 	calculateTransformY,
 	calculateVisibleRange,
 	clampValue,
-	updateHeightAndScroll as utilsUpdateHeightAndScroll,
 } from "./virtual-list/utils/virtualList.js";
 
 const rafSchedule = createRafScheduler();
@@ -44,7 +43,6 @@ function requestFrame(run: () => void) {
 	});
 	pendingFrames.add(frame);
 }
-const mode = "topToBottom" as const;
 
 interface Props {
 	items?: TItem[];
@@ -188,7 +186,6 @@ const handleHeightChangesScrollCorrection = (
 const triggerHeightUpdate = createAdvancedThrottledCallback(
 	() => {
 		if (BROWSER && dirtyItemsCount > 0) {
-			wasAtBottomBeforeHeightChange = atBottom;
 			heightManager.startDynamicUpdate();
 			updateHeight();
 		}
@@ -287,7 +284,6 @@ const updateHeight = () => {
 			untrack(() => {
 				dirtyItems.clear();
 				dirtyItemsCount = 0;
-				wasAtBottomBeforeHeightChange = false;
 			});
 			heightManager.endDynamicUpdate();
 		},
@@ -295,7 +291,6 @@ const updateHeight = () => {
 		dirtyItems,
 		0,
 		0,
-		mode,
 	);
 };
 
@@ -303,8 +298,6 @@ let programmaticScrollInProgress = $state(false);
 
 const totalHeight = $derived(heightManager.totalHeight);
 
-const atBottom = $derived(heightManager.scrollTop >= totalHeight - height - 1);
-let wasAtBottomBeforeHeightChange = false;
 let lastVisibleRange: SvelteVirtualListPreviousVisibleRange | null = null;
 
 interface ViewportBox {
@@ -382,10 +375,6 @@ const visibleItems = $derived.by((): SvelteVirtualListPreviousVisibleRange => {
 		heightManager.averageHeight,
 		items.length,
 		bufferSize,
-		mode,
-		atBottom,
-		wasAtBottomBeforeHeightChange,
-		lastVisibleRange,
 		totalHeight,
 		heightManager.getHeightCache(),
 	);
@@ -428,21 +417,15 @@ const renderedScrollTop = $derived(
 );
 
 const itemsTop = $derived.by(() => {
-	const viewportHeight = height || measuredFallbackHeight || 0;
-	const visibleRange = visibleItems;
-	const effectiveHeight = viewportHeight === 0 ? 400 : viewportHeight;
+	// The height cache is a plain object the manager mutates in place. Without
+	// this read, the offset goes stale when a measurement above the view lands.
+	void totalHeight;
 
 	return Math.round(
 		calculateTransformY(
-			mode,
-			items.length,
-			visibleRange.end,
-			visibleRange.start,
+			visibleItems.start,
 			heightManager.averageHeight,
-			effectiveHeight,
-			totalHeight,
 			heightManager.getHeightCache(),
-			measuredFallbackHeight,
 		),
 	);
 });
@@ -487,32 +470,6 @@ const handleScroll = () => {
 	});
 };
 
-/**
- * Updates the height and scroll position of the virtual list.
- */
-const updateHeightAndScroll = (immediate = false) => {
-	utilsUpdateHeightAndScroll(
-		{
-			initialized: heightManager.initialized,
-			mode,
-			containerElement: heightManager.containerElement,
-			viewportElement: heightManager.viewportElement,
-			calculatedItemHeight: heightManager.averageHeight,
-			height,
-			scrollTop: heightManager.scrollTop,
-		},
-		{
-			setHeight: (h) => (height = h),
-			setScrollTop: (st) => (heightManager.scrollTop = st),
-			setInitialized: (i) => {
-				if (i && heightManager.initialized) return;
-				heightManager.initialized = i;
-			},
-		},
-		immediate,
-	);
-};
-
 // Create itemResizeObserver immediately when in browser
 if (BROWSER) {
 	itemResizeObserver = new ResizeObserver((entries) => {
@@ -535,10 +492,6 @@ if (BROWSER) {
 						);
 
 						if (isSignificant) {
-							if (dirtyItemsCount === 0) {
-								wasAtBottomBeforeHeightChange = atBottom;
-							}
-
 							dirtyItems.add(actualIndex);
 							dirtyItemsCount = dirtyItems.size;
 							shouldRecalculate = true;
@@ -557,7 +510,6 @@ if (BROWSER) {
 // Setup and cleanup
 onMount(() => {
 	if (BROWSER) {
-		updateHeightAndScroll();
 		tick().then(() =>
 			requestFrame(() =>
 				requestFrame(() => {
@@ -571,8 +523,10 @@ onMount(() => {
 			const box = recordViewport();
 			if (box) height = box.contentHeight;
 
-			if (!heightManager.initialized) return;
-			updateHeightAndScroll(true);
+			const { containerElement, viewportElement } = heightManager;
+			if (!heightManager.initialized || !containerElement || !viewportElement)
+				return;
+			height = containerElement.getBoundingClientRect().height;
 		});
 
 		if (heightManager.isReady) {
@@ -628,10 +582,8 @@ export const scroll = async (
 	const { start: firstVisibleIndex, end: lastVisibleIndex } = visibleItems;
 
 	const scrollTarget = calculateScrollTarget({
-		mode,
 		align: align || "auto",
 		targetIndex,
-		itemsLength: items.length,
 		calculatedItemHeight: heightManager.averageHeight,
 		height,
 		scrollTop: heightManager.scrollTop,

@@ -39,8 +39,8 @@ export const clampValue = (value, min, max) => Math.max(min, Math.min(max, value
 /**
  * Determines the range of items that should be rendered in the virtual list.
  *
- * This function calculates which items should be visible based on the current scroll position,
- * viewport size, and scroll direction. It includes a buffer zone to enable smooth scrolling
+ * This function calculates which items should be visible based on the current scroll position
+ * and viewport size. It includes a buffer zone to enable smooth scrolling
  * and prevent visible gaps during rapid scroll movements.
  *
  * @param {number} scrollTop - Current scroll position in pixels
@@ -48,7 +48,6 @@ export const clampValue = (value, min, max) => Math.max(min, Math.min(max, value
  * @param {number} itemHeight - Height of each list item in pixels
  * @param {number} totalItems - Total number of items in the list
  * @param {number} bufferSize - Number of items to render outside the visible area
- * @param {SvelteVirtualListMode} mode - Scroll direction mode
  * @returns {SvelteVirtualListPreviousVisibleRange} Range of indices to render
  */
 export const calculateVisibleRange = (
@@ -57,149 +56,55 @@ export const calculateVisibleRange = (
   itemHeight,
   totalItems,
   bufferSize,
-  mode,
-  _atBottom,
-  _wasAtBottomBeforeHeightChange,
-  _lastVisibleRange,
   totalContentHeight,
   heightCache,
 ) => {
-  if (mode === "bottomToTop") {
-    const visibleCount = Math.ceil(viewportHeight / itemHeight) + 1;
-    // In bottomToTop mode, scrollTop represents distance from the total content end
-    // scrollTop = 0 means we're at the beginning (showing first items)
-    // scrollTop = maxScrollTop means we're at the end (showing last items)
-    const totalHeight = totalContentHeight ?? totalItems * itemHeight;
-    const maxScrollTop = Math.max(0, totalHeight - viewportHeight);
-    // Convert scrollTop to "distance from start" for bottomToTop
-    const distanceFromStart = maxScrollTop - scrollTop;
-    const startIndex = Math.floor(distanceFromStart / itemHeight);
-    // Safeguard: handle edge cases
-    if (startIndex < 0) {
-      // We're scrolled beyond the maximum (showing first items)
-      const start = 0;
-      const end = Math.min(totalItems, visibleCount + bufferSize * 2);
-      return { start, end };
+  const start = Math.floor(scrollTop / itemHeight);
+  const end = Math.min(totalItems, start + Math.ceil(viewportHeight / itemHeight) + 1);
+  // Safeguard: ensure last item is fully visible when at max scroll
+  const totalHeight = totalContentHeight ?? totalItems * itemHeight;
+  const maxScrollTop = Math.max(0, totalHeight - viewportHeight);
+  // Use strict tolerance to avoid premature bottom anchoring that leaves a visible gap
+  const tolerance = Math.max(1, Math.floor(itemHeight * 0.25)); // pixels, adaptive for wrong initial sizes
+  const isAtBottom = Math.abs(scrollTop - maxScrollTop) <= tolerance;
+  if (isAtBottom) {
+    // Pack from the end using measured heights when available: walk backward until viewport filled
+    const adjustedEnd = totalItems;
+    let startCore = adjustedEnd;
+    let acc = 0;
+    const getH = (i) => getValidHeight(heightCache ? heightCache[i] : undefined, itemHeight);
+    while (startCore > 0 && acc < viewportHeight) {
+      const h = getH(startCore - 1);
+      acc += h;
+      startCore -= 1;
     }
-    // Add buffer to both ends
-    const start = Math.max(0, startIndex - bufferSize);
-    const end = Math.min(totalItems, startIndex + visibleCount + bufferSize);
-    return { start, end };
-  } else {
-    const start = Math.floor(scrollTop / itemHeight);
-    const end = Math.min(totalItems, start + Math.ceil(viewportHeight / itemHeight) + 1);
-    // Safeguard for topToBottom: ensure last item is fully visible when at max scroll
-    const totalHeight = totalContentHeight ?? totalItems * itemHeight;
-    const maxScrollTop = Math.max(0, totalHeight - viewportHeight);
-    // Use strict tolerance to avoid premature bottom anchoring that leaves a visible gap
-    const tolerance = Math.max(1, Math.floor(itemHeight * 0.25)); // pixels, adaptive for wrong initial sizes
-    const isAtBottom = Math.abs(scrollTop - maxScrollTop) <= tolerance;
-    if (isAtBottom) {
-      // Pack from the end using measured heights when available: walk backward until viewport filled
-      const adjustedEnd = totalItems;
-      let startCore = adjustedEnd;
-      let acc = 0;
-      const getH = (i) => getValidHeight(heightCache ? heightCache[i] : undefined, itemHeight);
-      while (startCore > 0 && acc < viewportHeight) {
-        const h = getH(startCore - 1);
-        acc += h;
-        startCore -= 1;
-      }
-      return {
-        start: Math.max(0, startCore - bufferSize),
-        end: adjustedEnd,
-      };
-    }
-    // Add buffer to both ends
-    const finalStart = Math.max(0, start - bufferSize);
-    const finalEnd = Math.min(totalItems, end + bufferSize);
     return {
-      start: finalStart,
-      end: finalEnd,
+      start: Math.max(0, startCore - bufferSize),
+      end: adjustedEnd,
     };
   }
+  // Add buffer to both ends
+  const finalStart = Math.max(0, start - bufferSize);
+  const finalEnd = Math.min(totalItems, end + bufferSize);
+  return {
+    start: finalStart,
+    end: finalEnd,
+  };
 };
 /**
- * Calculates the CSS transform value for positioning the virtual list items.
+ * Calculates the vertical offset that positions the rendered items within the
+ * list, from the measured heights when available.
  *
- * This function determines the vertical offset needed to position the visible items
- * correctly within the viewport, accounting for the scroll direction and current
- * visible range.
- *
- * @param {SvelteVirtualListMode} mode - Scroll direction mode
- * @param {number} totalItems - Total number of items in the list
- * @param {number} visibleEnd - Index of the last visible item
- * @param {number} visibleStart - Index of the first visible item
+ * @param {number} visibleStart - Index of the first rendered item
  * @param {number} itemHeight - Height of each list item in pixels
- * @param {number} viewportHeight - Height of the viewport in pixels
  * @returns {number} The calculated transform Y value in pixels
  */
-export const calculateTransformY = (
-  mode,
-  totalItems,
-  visibleEnd,
-  visibleStart,
-  itemHeight,
-  viewportHeight,
-  totalContentHeight,
-  heightCache,
-  measuredFallbackHeight,
-) => {
-  const effectiveViewport = viewportHeight || measuredFallbackHeight || 0;
-  if (mode === "bottomToTop") {
-    // In bottomToTop mode, position items so they stack from bottom up
-    const actualTotalHeight = totalContentHeight ?? totalItems * itemHeight;
-    // Calculate transform to position visible items correctly.
-    // Use measured heights when available to avoid oscillation caused by
-    // averageHeight changes shifting (totalItems - visibleEnd) * avg.
-    let basicTransform;
-    if (heightCache) {
-      const offsetToVisibleEnd = getScrollOffsetForIndex(heightCache, itemHeight, visibleEnd);
-      basicTransform = actualTotalHeight - offsetToVisibleEnd;
-    } else {
-      basicTransform = (totalItems - visibleEnd) * itemHeight;
-    }
-    // When content is smaller than viewport, push to bottom
-    const bottomOffset = Math.max(0, effectiveViewport - actualTotalHeight);
-    // Snap to integer pixels to avoid subpixel oscillation
-    return Math.round(basicTransform + bottomOffset);
-  } else {
-    // For topToBottom, prefer precise offset using measured heights when available
-    if (heightCache) {
-      const offset = getScrollOffsetForIndex(heightCache, itemHeight, visibleStart);
-      return Math.max(0, Math.round(offset));
-    }
-    return Math.round(visibleStart * itemHeight);
+export const calculateTransformY = (visibleStart, itemHeight, heightCache) => {
+  if (heightCache) {
+    const offset = getScrollOffsetForIndex(heightCache, itemHeight, visibleStart);
+    return Math.max(0, Math.round(offset));
   }
-};
-/**
- * Updates the virtual list's height and scroll position when necessary.
- *
- * This function handles dynamic updates to the virtual list's dimensions and scroll
- * position, particularly important when the container size changes or when switching
- * scroll directions. When immediate is true, it forces an immediate update of the
- * height and scroll position.
- *
- * @param {VirtualListState} state - Current state of the virtual list
- * @param {VirtualListSetters} setters - State setters for updating list properties
- * @param {boolean} immediate - Whether to perform the update immediately
- */
-export const updateHeightAndScroll = (state, setters, immediate = false) => {
-  const { initialized, mode, containerElement, viewportElement, calculatedItemHeight, scrollTop } =
-    state;
-  const { setHeight, setScrollTop } = setters;
-  if (immediate) {
-    if (containerElement && viewportElement && initialized) {
-      const newHeight = containerElement.getBoundingClientRect().height;
-      setHeight(newHeight);
-      if (mode === "bottomToTop") {
-        const visibleIndex = Math.floor(scrollTop / calculatedItemHeight);
-        const newScrollTop = visibleIndex * calculatedItemHeight;
-        viewportElement.scrollTop = newScrollTop;
-        setScrollTop(newScrollTop);
-      }
-    }
-  }
+  return Math.round(visibleStart * itemHeight);
 };
 /**
  * Calculates the average height of visible items in a virtual list.
@@ -236,7 +141,6 @@ export const calculateAverageHeight = (
   dirtyItems,
   currentTotalHeight = 0,
   currentValidCount = 0,
-  mode = "topToBottom",
 ) => {
   const validElements = itemElements.filter((el) => el);
   if (validElements.length === 0) {
@@ -260,16 +164,7 @@ export const calculateAverageHeight = (
   if (dirtyItems.size > 0) {
     // Process only dirty items
     dirtyItems.forEach((itemIndex) => {
-      // Map original item index to position in itemElements array
-      let elementIndex;
-      if (mode === "bottomToTop") {
-        // In bottomToTop, itemElements is reversed relative to the visible range
-        // elementIndex should be based on position within the actual array, not theoretical end
-        elementIndex = validElements.length - 1 - (itemIndex - visibleRange.start);
-      } else {
-        // In topToBottom, itemElements is normal: [item0, item1, ..., item44, item45]
-        elementIndex = itemIndex - visibleRange.start;
-      }
+      const elementIndex = itemIndex - visibleRange.start;
       const element = validElements[elementIndex];
       if (element && elementIndex >= 0 && elementIndex < validElements.length) {
         try {
@@ -313,10 +208,7 @@ export const calculateAverageHeight = (
   } else {
     // Original behavior: process all visible items
     validElements.forEach((el, i) => {
-      const itemIndex =
-        mode === "bottomToTop"
-          ? Math.max(0, (visibleRange.end ?? visibleRange.start + validElements.length) - 1 - i)
-          : visibleRange.start + i;
+      const itemIndex = visibleRange.start + i;
       if (!newHeightCache[itemIndex]) {
         try {
           const height = el.getBoundingClientRect().height;

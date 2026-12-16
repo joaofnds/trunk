@@ -79,13 +79,11 @@ export const calculateAverageHeightDebounced = (
   heightCache,
   lastMeasuredIndex,
   calculatedItemHeight,
-  /* trunk-ignore(eslint/no-unused-vars) */
   onUpdate,
   debounceTime,
   dirtyItems,
   currentTotalHeight = 0,
   currentValidCount = 0,
-  mode = "topToBottom",
 ) => {
   if (!BROWSER || isCalculatingHeight) return null;
   const currentIndex = visibleItems.start;
@@ -108,7 +106,6 @@ export const calculateAverageHeightDebounced = (
       dirtyItems,
       currentTotalHeight,
       currentValidCount,
-      mode,
     );
     if (Math.abs(newHeight - calculatedItemHeight) > 1 || dirtyItems.size > 0) {
       onUpdate({
