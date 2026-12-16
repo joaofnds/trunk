@@ -50,8 +50,7 @@ interface Props {
 	shownHeadOid: string | null;
 	reviewActive: boolean;
 	// Whether the active review tab's center pane shows the review panel (vs. a diff).
-	// Defaults true so a consumer that only sets reviewActive still styles correctly
-	// (260531-l02e).
+	// Defaults true so a consumer that only sets reviewActive still styles correctly.
 	reviewPanelShowing?: boolean;
 	// Hides review threads in the graph and the diff. The review panel keeps them.
 	reviewThreadsHidden?: boolean;

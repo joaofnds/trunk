@@ -37,7 +37,7 @@ interface Props {
 	hunkIdx?: number;
 	selectedLineIndices?: Set<number>;
 	commitOid: string;
-	// Deferred commit_oid resolver (260531-l02 lag fix). When present, submit calls it
+	// Deferred commit_oid resolver, which fixed a lag. When present, submit calls it
 	// to get the anchor's real commit_oid — for the working tree this starts the
 	// session and creates/reuses the snapshot commit, work kept OFF the open path so
 	// the composer appears instantly. Returns null on failure (submit aborts, draft

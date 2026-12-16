@@ -6,7 +6,7 @@
 //! 2026-08-12).
 //!
 //! Each member row stores the commit's subject at add time: the doc renders
-//! from stored rows with no repository open (D13), and a snapshot commit that
+//! from stored rows with no repository open, and a snapshot commit that
 //! gc later collects keeps the label it was added under (ruling 2026-08-31).
 //! A member a rebase or amend rewrites takes its copy's oid and subject.
 

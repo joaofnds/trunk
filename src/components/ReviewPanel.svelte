@@ -236,7 +236,7 @@ $effect(() => {
 		editorNoteSessionFor?.(activeReviewId, "review-note") ?? localNoteSession;
 });
 
-// LOCKED OrphanReason → badge label map (UI-SPEC § Copywriting Contract).
+// OrphanReason → badge label map.
 const ORPHAN_LABEL: Record<OrphanReason, string> = {
 	CommitGone: "commit gone",
 	FileGone: "file gone",

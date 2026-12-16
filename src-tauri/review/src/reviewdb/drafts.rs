@@ -1,8 +1,8 @@
-//! The per-repo draft row (D6).
+//! The per-repo draft row.
 //!
 //! A draft has no review foreign key, and that is the whole point: the composer
 //! autosaves from the first keystroke while the review is still created at
-//! submit, so a cancelled composer strands nothing. Regression 260531-l02c is
+//! submit, so a cancelled composer strands nothing. An earlier regression is
 //! why this cannot be solved by moving auto-creation back to composer open.
 
 use super::{anchor, repo_key, sqlite_error};

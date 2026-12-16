@@ -193,7 +193,7 @@ interface Props {
 	// Reports whether the active review tab's center pane is showing the review PANEL
 	// (vs. a diff) up to App, so the Toolbar Review button shares one source of truth
 	// with what's rendered: it's lit only when the panel shows, and a click while a
-	// diff is up returns to the panel rather than ending the session (260531-l02e).
+	// diff is up returns to the panel rather than ending the session.
 	onreviewpanelshowingchange: (showing: boolean) => void;
 	// Reports both Toolbar badge counts up to App: `view` is the current view's
 	// comment count (show-comments toggle badge), `total` is the whole session's
@@ -1621,8 +1621,8 @@ async function handleFileSelect(
 		return;
 	}
 	cancelPendingCommitSelection();
-	// Close the review panel (swap to diff) so the clicked file is visible
-	// (260531-l02d), the open one included, which stays mounted under the panel.
+	// Close the review panel (swap to diff) so the clicked file is visible,
+	// the open one included, which stays mounted under the panel.
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 	if (selectedFile?.path === path && selectedFile?.kind === kind) return;
 
@@ -1646,7 +1646,7 @@ async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
 	}
 
 	// Selecting a commit/ref while the review panel is open swaps the center pane to
-	// the diff so the user sees what they clicked (260531-l02d). showDiff is also what
+	// the diff so the user sees what they clicked. showDiff is also what
 	// the jump gesture does, so this is consistent (and harmless when review is off).
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 
@@ -1945,7 +1945,7 @@ async function selectCommitFileIdempotent(path: string) {
 	diffInViewPath = path;
 	if (selectedCommitFile === path) return;
 
-	// Close the review panel (swap to diff) so the clicked file is visible (260531-l02d).
+	// Close the review panel (swap to diff) so the clicked file is visible.
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 
 	const options = buildDiffOptions();
@@ -2598,13 +2598,13 @@ async function handleRebaseStart(
 			/>
 			<div class="flex-1 overflow-hidden relative">
 				{#if reviewMode}
-					<!-- Review panel claims the center pane (UI-SPEC:133). When the user selects a
+					<!-- Review panel claims the center pane. When the user selects a
              commit/file/ref (or jumps from a comment), rightPaneMode flips to 'diff' and
              the SAME full DiffPanel below renders — with the correct per-source diffKind
              and the complete handler set — rather than a separate stripped mount. The old
              diffKind="commit" clone here rendered every review diff (including dirty files
              reached via the panel→diff swap) as a commit diff, which dropped the staging
-             buttons and mis-resolved comment anchors (260531-l02e). The panel stays
+             buttons and mis-resolved comment anchors. The panel stays
              mounted, hidden, while that diff shows, so closing the diff returns to the
              thread the jump left from rather than to the top of a fresh panel. Wrapper uses
              height:100% (not flex:1) so the ReviewPanel scroll body has a constrained
@@ -2676,7 +2676,7 @@ async function handleRebaseStart(
 					</div>
 				{:else if showDiff}
 					<!-- Single DiffPanel mount, shared by normal and review mode. In review mode
-             rightPaneMode==='diff' routes here (260531-l02e); bind:this exposes the
+             rightPaneMode==='diff' routes here; bind:this exposes the
              jump-to-comment scroll seam, and onclose returns to the review panel.
              While the review panel holds the pane the diff stays mounted under it,
              hidden and inert, the way the graph does, so ending the review returns

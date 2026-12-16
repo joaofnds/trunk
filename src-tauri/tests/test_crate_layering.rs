@@ -3,7 +3,7 @@
 //! `trunk-git` and `trunk-review` are what the CLI runs on before any Tauri machinery
 //! starts, so neither may depend on Tauri. Nor may `trunk-watch`, which trunk-tui
 //! watches a repository with. `trunk-review` also renders the review document without
-//! highlighting its code fences (L-10), so neither it nor `trunk-git`, which it builds
+//! highlighting its code fences, so neither it nor `trunk-git`, which it builds
 //! on, may depend on a highlighter. The compiler refuses a `use` of any
 //! of these only while the crate's manifest does not declare it, and this suite is what
 //! stops the manifest from declaring it.

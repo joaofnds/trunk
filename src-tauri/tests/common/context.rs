@@ -14,7 +14,7 @@ pub struct TestContext {
 }
 
 impl TestContext {
-    /// Entry point for building test fixtures (D-04)
+    /// Entry point for building test fixtures
     pub const fn builder() -> crate::common::builder::TestContextBuilder {
         crate::common::builder::TestContextBuilder::new()
     }

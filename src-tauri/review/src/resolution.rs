@@ -1,17 +1,17 @@
-//! Comment resolvability (Phase 69, Plan 03): eager orphan classification.
+//! Comment resolvability: eager orphan classification.
 //!
-//! The panel needs orphan badges at load time (D-06), so every comment is
+//! The panel needs orphan badges at load time, so every comment is
 //! resolved up-front against the live object DB — a frontend "is the oid in
 //! session.commits" check can't catch a deleted/renamed file or an
 //! out-of-bounds range. The classifier mirrors `intersect_graph_order`: pure,
-//! one entry per input, never drops, never panics (D-08, threat T-69-10).
+//! one entry per input, never drops, never panics.
 
 use crate::types::Comment;
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::blob_reader::WorkingTreeFile;
 
-/// Why a comment no longer resolves against the repo (D-08).
+/// Why a comment no longer resolves against the repo.
 ///
 /// `PascalCase` strings, NO `rename_all`, mirroring `Source`/`Side`
 /// (`types.rs:295-305`); the TS `OrphanReason` union (`types.ts:311`) mirrors these
@@ -30,7 +30,7 @@ pub enum OrphanReason {
     ContentGone,
 }
 
-/// Per-comment resolvability (D-08).
+/// Per-comment resolvability.
 ///
 /// Serialize, `snake_case` fields; `reason` is `None` (JSON `null`) when resolvable.
 /// Mirrors the TS `CommentResolution` interface (`types.ts:315-319`) — do NOT
@@ -58,7 +58,7 @@ pub(crate) fn classify_anchor(
         .find_commit(oid)
         .map_err(|_| OrphanReason::CommitGone)?;
 
-    // Side semantics (RESEARCH Pitfall 4): New reads the commit's own tree; Old
+    // Side semantics: New reads the commit's own tree; Old
     // reads the parent's tree, and a root commit (no parent) is FileGone on Old.
     let tree = match anchor.side {
         Side::New => commit.tree().map_err(|_| OrphanReason::FileGone)?,
@@ -76,7 +76,7 @@ pub(crate) fn classify_anchor(
         .find_blob(entry.id())
         .map_err(|_| OrphanReason::FileGone)?;
 
-    // 1-based inclusive bounds matching Phase 67/68 capture (RESEARCH A2). `str::lines()`
+    // 1-based inclusive bounds matching the diff and full-file capture. `str::lines()`
     // does NOT count a trailing newline as a final empty line, so a comment on the
     // exact last line (end_line == line_count) is in-range.
     let line_count =
@@ -131,7 +131,7 @@ fn classify_pin(
 }
 
 /// Resolve every comment against the repo, returning exactly one `CommentResolution`
-/// per input (count in == count out) — never dropping or panicking (D-06/D-08).
+/// per input (count in == count out) — never dropping or panicking.
 ///
 /// A current-file comment is classified against the working-tree file its pin
 /// names. Commit-level comments (`anchor: None`) only need the commit to exist;
@@ -202,7 +202,7 @@ mod tests {
             .unwrap()
     }
 
-    // ── Phase 69 Plan 03: resolve_all classifier (eager orphan detection) ─────
+    // ── resolve_all classifier (eager orphan detection) ──────────────────────
     // Real git2 commits/trees/blobs via make_file_repo (classical TDD, no mocks).
     // make_repo's empty-tree commits can't exercise FileGone/LineOutOfRange, so a
     // sibling helper commits a known-line-count file; make_repo stays untouched.

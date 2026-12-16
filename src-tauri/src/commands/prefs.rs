@@ -21,7 +21,7 @@
 //! The on-disk contract is unchanged from the plugin: a flat JSON object
 //! (`{"key": value, ...}`) at the same name and location, so existing user
 //! prefs load as-is. An unparseable file is quarantined to a `.corrupt`
-//! sidecar — never deleted — and the store proceeds empty (D-15 posture).
+//! sidecar — never deleted — and the store proceeds empty.
 
 use super::resolve_data_dir;
 use crate::activity::{Activity, ActivityState};

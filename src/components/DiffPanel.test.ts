@@ -839,7 +839,7 @@ describe("DiffPanel", () => {
 		expect(style.boxSizing).toBe("border-box");
 	});
 
-	// Regression (260531-l02): opening a whole-hunk comment captures the anchor
+	// Regression: opening a whole-hunk comment captures the anchor
 	// up-front. A working-tree comment writes a snapshot commit, which fires a
 	// repo-changed → diff refetch → clearSelection mid-compose. Previously the
 	// composer re-derived its range from the now-empty selection → Math.min(...[])
@@ -3802,8 +3802,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 
 	// Opening the composer establishes NOTHING. The draft row has no review
 	// foreign key, so autosave always has a home, and the review is created at
-	// SUBMIT — which is what makes a cancelled composer strand nothing
-	// (criterion 3; 260531-l02c's substance kept by D6).
+	// SUBMIT — which is what makes a cancelled composer strand nothing.
 	function mockStoreCommands() {
 		vi.mocked(safeInvoke).mockClear();
 		vi.mocked(safeInvoke).mockImplementation(() => Promise.resolve(undefined));

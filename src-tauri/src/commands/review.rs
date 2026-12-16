@@ -1722,7 +1722,7 @@ pub async fn add_review_commit<R: Runtime>(
 /// The subject a commit-set member is stored under: a current snapshot's
 /// synthetic label, a real commit's summary, or '' when neither resolves.
 /// Resolved once, at add time — the doc renders from the stored value with no
-/// repository open (D13), and a snapshot gc later collects keeps the label it
+/// repository open, and a snapshot gc later collects keeps the label it
 /// was added under (ruling 2026-08-31).
 fn member_subject(repo: &git2::Repository, snaps: &snapshots::RepoSnapshots, oid: &str) -> String {
     use trunk_review::snapshot::SnapshotKind;
@@ -2277,7 +2277,7 @@ pub fn generate_review_doc_inner(
 ) -> Result<String, TrunkError> {
     // The repository contributes two path facts and nothing else — content
     // (subjects, excerpts) is stored, which is what lets the CLI render the
-    // same doc with the repo closed (D13).
+    // same doc with the repo closed.
     let repo = git2::Repository::open(repo_path).map_err(TrunkError::from)?;
 
     trunk_review::doc::render_review_doc(

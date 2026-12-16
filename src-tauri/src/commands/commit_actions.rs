@@ -443,8 +443,8 @@ pub fn revert_abort_inner(
 ) -> Result<crate::state::GraphRead, TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |_| {
-        // The MSG-06 recovery path for revert: clears REVERT_HEAD + restores a clean
-        // tree. Without it a cancelled revert traps the user (RESEARCH finding 4).
+        // The recovery path for revert: clears REVERT_HEAD + restores a clean
+        // tree. Without it a cancelled revert traps the user.
         UserGit::in_dir(path_buf)
             .args(["revert", "--abort"])
             .run("revert_error")
@@ -672,7 +672,7 @@ pub async fn revert_commit_begin<R: Runtime>(
 
     // begin mutated the repo (REVERT_HEAD set + staged) before the editor opens, so the
     // rebuilt graph is cached and repo-changed emitted below — a later cancel must still
-    // surface the in-progress banner (RESEARCH Pitfall 2/4).
+    // surface the in-progress banner.
     let (graph, message) = rebuild
         .rebuild_carrying(path.clone(), move || {
             revert_commit_begin_inner(&path_clone, &oid, &state_map)

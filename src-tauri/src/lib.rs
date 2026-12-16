@@ -451,7 +451,7 @@ fn build_menu<R: tauri::Runtime>(
 
     // View → Start/End Code Review menu item; emits `review-toggle` so the
     // frontend can flip review mode. No keyboard accelerator — user UAT
-    // surfaced a clash with launcher-tool shortcuts (Phase 72 gap closure).
+    // surfaced a clash with launcher-tool shortcuts.
     let review_item =
         MenuItemBuilder::with_id("review-toggle", "Toggle Review Panel").build(app)?;
 

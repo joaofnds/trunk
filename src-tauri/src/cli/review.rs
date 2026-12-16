@@ -3,8 +3,8 @@
 //! declaration instead of being hand-maintained (TRUNK-182.3).
 //!
 //! The CLI reads the store, never the repository — repo *discovery* may touch
-//! the filesystem to find and canonicalize the repo root, rendering may not
-//! (D13). Discovery must canonicalize exactly like the app
+//! the filesystem to find and canonicalize the repo root, rendering may not.
+//! Discovery must canonicalize exactly like the app
 //! (`std::fs::canonicalize`) or the `repo_path` keys miss.
 
 use crate::cli::lookup::{RepoPaths, discover_repo, visible_review, visible_thread};

@@ -1,5 +1,5 @@
 //! Integration tests: Multi-step git workflow sequences
-//! Per D-04, these compose existing Phase 53 drivers into realistic user flows.
+//! These compose the existing drivers into realistic user flows.
 //! Individual commands are already unit-tested; these verify correct composition.
 
 mod common;

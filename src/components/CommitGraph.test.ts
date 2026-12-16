@@ -84,7 +84,7 @@ if (typeof Element.prototype.scrollIntoView === "undefined") {
 }
 
 // Mock safeInvoke at the wrapper layer so tests can dispatch by command name and
-// reject with TrunkError shapes for the WR-02 error branching tests.
+// reject with TrunkError shapes for the error branching tests.
 vi.mock("../lib/invoke.js", async () => {
 	const actual =
 		await vi.importActual<typeof import("../lib/invoke.js")>(

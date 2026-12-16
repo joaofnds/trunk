@@ -202,7 +202,7 @@ pub fn snapshot(repo: &git2::Repository, kind: SnapshotKind) -> Result<git2::Oid
 
     // 6. `None` target ref => the commit is created dangling. The session command
     //    (ensure_review_snapshot) then pins it via keep_snapshot_ref so gc can't
-    //    prune a snapshot that still has comments anchored to it (260531-l02 C3).
+    //    prune a snapshot that still has comments anchored to it.
     let oid = repo.commit(None, &sig, &sig, msg, &tree, &parents)?;
     Ok(oid)
 }
@@ -253,7 +253,7 @@ pub fn snapshot_working_tree(repo: &git2::Repository) -> Result<git2::Oid, Trunk
 /// the branch/commit graph.
 pub const SNAPSHOT_REF_PREFIX: &str = "refs/trunk/review-snapshots/";
 
-/// Pin a snapshot commit with a keepalive ref (260531-l02 C3).
+/// Pin a snapshot commit with a keepalive ref.
 ///
 /// Without it the snapshot is a dangling commit that gc prunes, silently orphaning
 /// every comment anchored to it. Named by the oid so re-pinning a reused snapshot is
@@ -559,7 +559,7 @@ mod tests {
         repo.find_blob(entry.id()).unwrap().content().to_vec()
     }
 
-    // 260531-l02b: the INDEX snapshot captures staged content, NOT the working tree.
+    // The INDEX snapshot captures staged content, NOT the working tree.
     // For a partially-staged file the two diverge — this is exactly why staged comments
     // anchor to the index snapshot, not the workdir one. Capture the index snapshot
     // FIRST: workdir_tree_oid swaps a throwaway index into the repo handle, after which
@@ -597,7 +597,7 @@ mod tests {
         );
     }
 
-    // 260531-l02b: decide_snapshot(Index) reuses when the index is unchanged.
+    // decide_snapshot(Index) reuses when the index is unchanged.
     #[test]
     fn decide_snapshot_index_reuses_when_index_unchanged() {
         let (dir, repo) = repo_with_initial_commit();

@@ -1,4 +1,4 @@
-//! Selection core (Phase 66, Plan 01): pure, testable range/selection helpers.
+//! Selection core: pure, testable range/selection helpers.
 //!
 //! These take a `&git2::Repository` (no Tauri state) so the range/validation
 //! logic is provable against an in-process test repo; `commands/review.rs`
@@ -7,10 +7,10 @@
 use crate::types::SessionCommit;
 use trunk_git::error::TrunkError;
 
-/// Validate that `[base..tip]` is a meaningful inclusive range (SEL-01).
+/// Validate that `[base..tip]` is a meaningful inclusive range.
 ///
 /// Order matters: `graph_descendant_of(x, x)` is `false`, so the `base == tip`
-/// case (valid under D-02 inclusive semantics → set `{base}`) MUST short-circuit
+/// case (valid under inclusive semantics → set `{base}`) MUST short-circuit
 /// before the descendant check.
 ///
 /// # Errors
@@ -40,13 +40,13 @@ pub fn validate_range(
     Ok(())
 }
 
-/// Compute the OIDs in the inclusive range `[base..tip]` (SEL-01, D-02).
+/// Compute the OIDs in the inclusive range `[base..tip]`.
 ///
 /// Walks `push(tip)` then hides EVERY parent of `base` so `base` itself stays in
 /// the set while none of its ancestors do. Hiding all parents (not just the
 /// first) matters when `base` is a merge commit: hiding only `parent(0)` would
 /// leave the second-parent side branch reachable from `tip` and leak it into the
-/// selection (CR-01). A root-commit base (`parent_count() == 0`) hides nothing,
+/// selection. A root-commit base (`parent_count() == 0`) hides nothing,
 /// mirroring the verified `interactive_rebase.rs` fallback, so it never panics.
 ///
 /// # Errors
@@ -76,13 +76,13 @@ pub fn compute_range_oids(
         .collect()
 }
 
-/// Order the session set by the full cached graph order, deduped, as the SEL-04
-/// list.
+/// Order the session set by the full cached graph order, deduped, as the session's
+/// commit list.
 ///
 /// OIDs present in the cached `graph` come first in graph order; any
 /// selected OID absent from the graph is appended via `repo.find_commit`, and an
 /// OID that even `find_commit` can't resolve is included with an `(unavailable)`
-/// summary rather than silently dropped (Phase 65 "never silently destroy").
+/// summary rather than silently dropped.
 #[must_use]
 pub fn intersect_graph_order(
     commits: &[String],
@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn merge_commit_selectable() {
         let t = make_repo();
-        // D-08: a merge commit can be the tip and appears in the computed range,
+        // A merge commit can be the tip and appears in the computed range,
         // with no is_merge gate filtering it out.
         let oids = compute_range_oids(&t.repo, t.b, t.merge).unwrap();
         assert!(
@@ -319,10 +319,10 @@ mod tests {
     #[test]
     fn seed_range_merge_base_excludes_side_branch() {
         let t = make_repo();
-        // D-02 + D-08: when the range BASE is a merge commit, [base..tip] includes
+        // When the range BASE is a merge commit, [base..tip] includes
         // base but excludes ALL of base's ancestors — including the second-parent
-        // side branch. Regression for CR-01 (hiding only parent_id(0) leaked the
-        // side branch into the selection).
+        // side branch. Hiding only parent_id(0) once leaked the
+        // side branch into the selection.
         let top = commit(&t.repo, "top of merge", &[t.merge]);
         let oids = compute_range_oids(&t.repo, t.merge, top).unwrap();
         assert!(oids.contains(&top.to_string()), "tip must be included");
@@ -340,7 +340,7 @@ mod tests {
         );
     }
 
-    // ── Task 3: Graph-ordered intersection (SEL-04) ──────────────────────────
+    // ── Graph-ordered intersection ────────────────────────────────────
 
     /// A minimal `GraphCommit` for fixtures — only the fields `SessionCommit`
     /// copies (oid, `short_oid`, summary) carry meaning; the rest are inert.

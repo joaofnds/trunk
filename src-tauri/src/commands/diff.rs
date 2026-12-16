@@ -1,5 +1,3 @@
-// Diff commands — Phase 6 implementation
-
 use crate::state::{OpenRepos, RepoState};
 use crate::syntax;
 use crate::types::{

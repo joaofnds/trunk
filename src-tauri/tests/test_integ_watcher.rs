@@ -1,6 +1,5 @@
 //! Integration tests: Filesystem watcher with real notify events
-//! Per D-05, uses real filesystem events with generous timeouts.
-//! Per D-06, uses `tauri::test::mock_app()` for `AppHandle` instances.
+//! Uses real filesystem events with generous timeouts, and uses `tauri::test::mock_app()` for `AppHandle` instances.
 
 mod common;
 
@@ -14,8 +13,8 @@ use trunk_lib::state::{
 use trunk_lib::watcher::{RepoChanged, WatcherState, watch_in_background};
 use trunk_watch::changes::Paths;
 
-/// How long a test waits for an event before calling it absent. Generous per
-/// D-05: it bounds a failure, never a pass.
+/// How long a test waits for an event before calling it absent. Generous, since
+/// it bounds a failure, never a pass.
 const EVENT_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// How long a test waits for a watch to go live. macOS registers the watch through

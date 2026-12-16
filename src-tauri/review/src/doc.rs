@@ -1,13 +1,13 @@
-//! Phase 70: pure markdown renderer for review sessions, plus the store-backed
+//! Pure markdown renderer for review sessions, plus the store-backed
 //! assembly that feeds it.
 //!
 //! [`render`] and [`render_thread_section`] are pure Rust logic: take
-//! `&RenderInput`, return a single `String`. They cannot use Tauri (L-01) or
-//! syntax highlighting (L-10), since this crate depends on neither, and they
-//! never panic (L-04). No repository access at all (D13): everything the doc
+//! `&RenderInput`, return a single `String`. They cannot use Tauri or
+//! syntax highlighting, since this crate depends on neither, and they
+//! never panic. No repository access at all: everything the doc
 //! says comes from stored rows plus the two path facts in the input, so the CLI
 //! renders it with the repo closed. All resolution failures are routed INTO the
-//! returned markdown (per L-04 + L-09); these two NEVER return an error.
+//! returned markdown; these two NEVER return an error.
 //!
 //! [`render_review_doc`] is the exception: it reads a `reviewdb::Store` to
 //! build the `RenderInput` those two render, and can fail (`not_found`,
@@ -71,7 +71,7 @@ impl Shown<'_> {
 /// One `## Commits` bullet: the oid plus the subject stored at add time.
 ///
 /// Stored, not resolved: a snapshot commit gc has collected keeps the label
-/// it was added under, and the CLI needs no repository (D13).
+/// it was added under, and the CLI needs no repository.
 pub struct DocCommit {
     pub oid: String,
     pub subject: String,
@@ -84,7 +84,7 @@ pub struct DocCommit {
 /// in one crate is a defect waiting to happen.
 ///
 /// Every excerpt comes from `excerpt`; no repository lookup decides which section a
-/// thread renders in (D8/D13).
+/// thread renders in.
 pub struct DocThread {
     pub id: String,
     pub text: String,
@@ -128,15 +128,15 @@ fn longest_backtick_run(s: &str) -> usize {
     longest
 }
 
-/// L-03: fence length is `max(3, longest_contiguous_backtick_run + 1)`.
+/// Fence length is `max(3, longest_contiguous_backtick_run + 1)`.
 /// `CommonMark` §4.5 requires the opening fence be strictly longer than any
 /// inner backtick run.
 pub(crate) fn fence_length(body: &str) -> usize {
     std::cmp::max(3, longest_backtick_run(body) + 1)
 }
 
-/// L-07: extension → markdown fence language tag for `Source::FullFile`
-/// excerpts. Hand-rolled per L-10 (no syntect call): these are markdown fence
+/// Extension → markdown fence language tag for `Source::FullFile`
+/// excerpts. Hand-rolled, with no syntect call: these are markdown fence
 /// tags, not syntect syntax lookups.
 pub(crate) fn fence_language(file_path: &str) -> &'static str {
     let ext = std::path::Path::new(file_path)
@@ -163,7 +163,7 @@ pub(crate) fn fence_language(file_path: &str) -> &'static str {
     }
 }
 
-/// L-04-safe 7-char short SHA: returns at most the first 7 chars, never
+/// Panic-free 7-char short SHA: returns at most the first 7 chars, never
 /// panicking on a shorter input. `Option::unwrap_or` is NOT `Result::unwrap`.
 #[must_use]
 pub fn short_sha(oid: &str) -> &str {
@@ -257,7 +257,7 @@ fn commit_subject(session: &RenderInput, oid_str: &str) -> String {
 }
 
 /// Emit a fenced code block — fence length scales to the body's longest
-/// backtick run per L-03. `info` is the language tag (or "diff" for Diff
+/// backtick run. `info` is the language tag (or "diff" for Diff
 /// sources, "text" fallback for `FullFile`).
 fn emit_fence(out: &mut String, body: &str, info: &str) {
     use std::fmt::Write;
@@ -613,7 +613,7 @@ fn emit_trailer_format(out: &mut String, count: usize) {
 
 /// Keeps the `render` partitioning code declarative — match on the variant,
 /// not on nested Options. No repository lookup decides which variant a
-/// thread gets, nor which section it renders in (D8/D13): an anchored
+/// thread gets, nor which section it renders in: an anchored
 /// thread's excerpt is whatever the store has, and a commit-level thread
 /// renders in its section whether or not the commit still exists.
 enum ThreadTarget<'c> {
@@ -686,7 +686,7 @@ pub fn render_thread_section(session: &RenderInput, thread: &DocThread) -> Strin
     out
 }
 
-/// D-06: excerpt FIRST, comment text after — straight from the stored row,
+/// Excerpt FIRST, comment text after — straight from the stored row,
 /// never re-resolved from the repository. A thread whose excerpt is missing
 /// says so rather than rendering an empty fence a reader would take for empty
 /// code.
@@ -815,8 +815,7 @@ fn emit_thread_section(out: &mut String, session: &RenderInput, target: &ThreadT
 /// comment, and the app renders the threads its panel shows.
 ///
 /// `workdir` and `repo_dir` are the caller's two path facts: the app takes them from
-/// its open repo, the CLI from discovery — neither reads repository content for the doc
-/// (D13).
+/// its open repo, the CLI from discovery — neither reads repository content for the doc.
 ///
 /// The excerpt source still replays diffs live; flipping it to the stored
 /// excerpt rows is milestone 2's, paired with the ref pruning that needs it.
@@ -914,10 +913,10 @@ fn as_doc_threads(
         .collect()
 }
 
-/// Top-level pure renderer (L-01, L-04, L-09, L-10).
+/// Top-level pure renderer.
 ///
-/// Returns a single `String` containing the full markdown document; never panics. Per
-/// D-11, the caller is responsible for the ≥1 thread gate — render does NOT defend
+/// Returns a single `String` containing the full markdown document; never panics. The
+/// caller is responsible for the ≥1 thread gate — render does NOT defend
 /// against zero threads (it just produces a doc with empty sections).
 pub fn render(session: &RenderInput) -> String {
     use std::fmt::Write;
@@ -927,7 +926,7 @@ pub fn render(session: &RenderInput) -> String {
 
     let mut out = String::new();
 
-    // ── 2. Header: H1 + framing + commit refs (D-03 + D-07 + D-08) ─────
+    // ── 2. Header: H1 + framing + commit refs ──────────────────────────
     emit_header(&mut out, session);
     if !session.commits.is_empty() {
         let _ = writeln!(out, "## Commits");
@@ -945,8 +944,7 @@ pub fn render(session: &RenderInput) -> String {
         let _ = writeln!(out);
     }
 
-    // ── 3. Anchored per-(file, commit) sections (D-04 + D-05 + D-06 +
-    //     L-08 + L-05) ─────────────────────────────────────────────────
+    // ── 3. Anchored per-(file, commit) sections ────────────────────────
     // Group keys: (file_path, commit_oid). We collect references then sort
     // for deterministic output.
     let mut groups: std::collections::BTreeMap<(String, String), Vec<&ThreadTarget>> =
@@ -1006,7 +1004,7 @@ pub fn render(session: &RenderInput) -> String {
         }
     }
 
-    // ── 4. Commit-level section (D-04 middle slot) ─────────────────────
+    // ── 4. Commit-level section ────────────────────────────────────────
     let commit_levels: Vec<&ThreadTarget> = resolved
         .iter()
         .filter(|r| matches!(r, ThreadTarget::CommitLevel { .. }))
@@ -1024,7 +1022,7 @@ pub fn render(session: &RenderInput) -> String {
         }
     }
 
-    // ── 5. No-target section (D-04 trailing slot) ───────────────────────
+    // ── 5. No-target section ────────────────────────────────────────────
     let no_targets: Vec<&ThreadTarget> = resolved
         .iter()
         .filter(|r| matches!(r, ThreadTarget::NoTarget { .. }))
@@ -1219,7 +1217,7 @@ mod tests {
         }
     }
 
-    // ── Task 1: fence_length unit tests (L-03) ────────────────────────────
+    // ── fence_length unit tests ───────────────────────────────────────────
 
     #[test]
     fn fence_length_floor_with_no_backticks() {
@@ -1258,7 +1256,7 @@ mod tests {
         assert_eq!(fence_length("a\nbbb`````ccc\nd"), 6);
     }
 
-    // ── Task 3: render() doc assembly (D-03..D-10, 14 goldens) ────────────
+    // ── render() doc assembly ─────────────────────────────────────────────
 
     // fixture builder: arg count is intentional
     fn line_comment(
@@ -1405,8 +1403,8 @@ mod tests {
     }
 
     #[test]
-    fn render_emits_all_sections_in_d04_order() {
-        // D-04 section order: H1 + framing + refs (top) → anchored per-(file,
+    fn render_emits_all_sections_in_order() {
+        // Section order: H1 + framing + refs (top) → anchored per-(file,
         // commit) → commit-level → no-target. All four buckets present.
         let (_dir, repo) = make_repo();
         let parent = commit_with_file(&repo, "A", &[], "foo.rs", b"hello\nworld\n");
@@ -1466,7 +1464,7 @@ mod tests {
 
         let md = render(&session);
         let title_pos = md.find("# Code review:").expect("doc has H1 title");
-        // Commit refs list comes after the title (D-03/D-07).
+        // Commit refs list comes after the title.
         let refs_pos = md
             .find(&short(parent))
             .or_else(|| md.find(&short(child)))
@@ -1491,7 +1489,7 @@ mod tests {
         );
     }
 
-    // ── Milestone 2, Task 9: excerpt flip ──────────────────────────────────
+    // ── Excerpt flip ───────────────────────────────────────────────────────
 
     #[test]
     fn a_gcd_snapshot_anchor_still_prints_its_excerpt() {
@@ -1797,7 +1795,7 @@ mod tests {
 
     #[test]
     fn anchor_heading_uses_path_lstart_lend_shortsha_shape() {
-        // L-08 + D-08: per-anchor heading is `path:Lstart-Lend (sha)`.
+        // The per-anchor heading is `path:Lstart-Lend (sha)`.
         // git2::TreeBuilder inserts at one level only, so a nested file path
         // requires building the inner tree first and inserting it under the
         // root tree as a Tree entry.
@@ -1878,7 +1876,7 @@ mod tests {
         );
     }
 
-    // ── Milestone 2, Task 8: doc renders thread state + replies ───────────
+    // ── Doc renders thread state + replies ────────────────────────────────
 
     #[test]
     fn a_current_file_thread_names_its_file_and_shows_its_code() {
@@ -2113,12 +2111,12 @@ mod tests {
 
     #[test]
     fn commit_refs_list_shape() {
-        // D-07 + D-08: each session.commits OID renders as a bullet line with
+        // Each session.commits OID renders as a bullet line with
         // 7-char short SHA + commit subject.
         let (_dir, repo) = make_repo();
         let a = commit_with_file(&repo, "Add feature X", &[], "x.rs", b"x\n");
         let b = commit_with_file(&repo, "Fix bug Y", &[a], "x.rs", b"y\n");
-        // Need at least one comment so the doc is rendered (per D-11).
+        // Need at least one comment so the doc is rendered.
         let session = make_session(
             &repo,
             vec![a.to_string(), b.to_string()],
@@ -2150,7 +2148,7 @@ mod tests {
 
     #[test]
     fn excerpt_before_comment_text_within_anchor_block() {
-        // D-06: inside a resolvable anchor block, the fenced excerpt appears
+        // Inside a resolvable anchor block, the fenced excerpt appears
         // BEFORE the comment text.
         let (_dir, repo) = make_repo();
         let b = commit_with_file(&repo, "B", &[], "foo.rs", b"hello\nworld\n");
@@ -2178,13 +2176,13 @@ mod tests {
             .expect("comment text in output");
         assert!(
             excerpt_pos < comment_pos,
-            "D-06: excerpt before comment text; got excerpt@{excerpt_pos} text@{comment_pos} in {md}"
+            "excerpt before comment text; got excerpt@{excerpt_pos} text@{comment_pos} in {md}"
         );
     }
 
     #[test]
     fn doc_starts_with_h1() {
-        // D-03: the doc starts with `# Code review: <repo-name>` followed by
+        // The doc starts with `# Code review: <repo-name>` followed by
         // a brief framing paragraph.
         let (_dir, repo) = make_repo();
         let b = commit_with_file(&repo, "B", &[], "f.rs", b"x\n");

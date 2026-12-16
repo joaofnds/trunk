@@ -91,7 +91,7 @@ CREATE INDEX replies_by_thread ON replies(thread_id, created_at);
 ";
 
 /// The commit's subject line, stored at add time so the doc renders with no
-/// repository open (D13) and a gc'd snapshot commit keeps its label. Rows
+/// repository open and a gc'd snapshot commit keeps its label. Rows
 /// from before v3 carry '' and render as "(no subject)".
 const V3: &str = r"
 ALTER TABLE review_commits ADD COLUMN subject TEXT NOT NULL DEFAULT '';

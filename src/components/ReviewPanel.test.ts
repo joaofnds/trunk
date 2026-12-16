@@ -318,7 +318,7 @@ describe("ReviewPanel", () => {
 		).not.toBeNull();
 	});
 
-	// 260531-l02d: an auto-added snapshot with no comments is noise — hide it. An empty
+	// An auto-added snapshot with no comments is noise — hide it. An empty
 	// hand-picked commit stays so its per-commit "Add note" affordance remains.
 	it("hides empty snapshot sections but keeps empty hand-picked sections", async () => {
 		installReads({

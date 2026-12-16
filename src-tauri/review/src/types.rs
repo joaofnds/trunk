@@ -145,8 +145,8 @@ pub enum Delivery {
     Hold,
 }
 
-/// A single commit in the review session, rendered by the panel (D-05) and consumed as
-/// a membership set by the graph (D-04/D-06).
+/// A single commit in the review session, rendered by the panel and consumed as
+/// a membership set by the graph.
 ///
 /// Serialize-default `snake_case` matches `GraphCommit`, whose fields it copies 1:1.
 #[derive(Debug, Serialize, Clone)]
@@ -156,7 +156,7 @@ pub struct SessionCommit {
     pub summary: String,
     /// True when this commit is an auto-created review snapshot (working-tree or
     /// index), not a commit the user hand-picked. The panel hides EMPTY snapshot
-    /// sections (260531-l02d) while keeping empty hand-picked sections (their
+    /// sections while keeping empty hand-picked sections (their
     /// per-commit "Add note" affordance). Set by `list_session_commits`.
     #[serde(default)]
     pub is_snapshot: bool,
@@ -173,14 +173,14 @@ pub struct SessionCommit {
     pub picked: bool,
 }
 
-// ── Review session schema (Phase 65 keystone) ────────────────────────────────
+// ── Review session schema ────────────────────────────────────────────────────
 // Persisted to disk and read back, so every type derives Deserialize (unlike the
 // write-only DTOs in `trunk_git::types` and the app's `types`, and like the app's
 // `DiffStatus`). Enums serialize as
 // PascalCase strings with NO rename_all (like `trunk_git::types::RefType`). Struct fields
 // stay snake_case.
-// The Anchor NEVER carries hunk_index/line_index/context_lines/ignore_whitespace
-// (D-01): it stores source coordinates only, never diff-array positions.
+// The Anchor NEVER carries hunk_index/line_index/context_lines/ignore_whitespace.
+// It stores source coordinates only, never diff-array positions.
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub enum Source {
@@ -226,7 +226,7 @@ pub struct ContentPin {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Comment {
-    // Stable id generated on write (D-03); edit/delete target by id, never by
+    // Stable id generated on write; edit/delete target by id, never by
     // list position. `#[serde(default)]` makes a v1 file lacking `id` deserialize
     // to "" (the migration-shape-A sentinel backfilled at load time) instead of
     // failing from_value.
@@ -235,7 +235,7 @@ pub struct Comment {
     pub text: String,
     pub anchor: Option<Anchor>,
     pub cached_excerpt: Option<String>,
-    // Commit-level comment target (D-01, written in Plan 02). A missing field
+    // Commit-level comment target. A missing field
     // maps to None automatically for Option, so no #[serde(default)] is needed.
     pub commit_oid: Option<String>,
     // A current-file comment's target: the file's content rather than a commit.

@@ -237,7 +237,7 @@ let collapsedFiles = $derived.by(() => {
 // derive from the threaded commitDetail; the composer opens for a specific
 // (file, hunk) when the user clicks the Comment affordance.
 //
-// Working-tree (unstaged) commenting (260531-k4j): the anchor's commit_oid is the
+// Working-tree (unstaged) commenting: the anchor's commit_oid is the
 // get-or-create snapshot OID returned by ensure_working_tree_snapshot, not a
 // commitDetail oid (commitDetail is null for the working tree). Scope commitOid
 // to the mode so a stale snapshot oid can never leak into staged/commit views.
@@ -316,7 +316,7 @@ const composerReviewId = $derived(activeComposerSession.originatingReviewId);
 // reactively from selectedLineIndices. The commit_oid is left empty here and filled at
 // submit by resolveCommentCommitOid. Capturing up-front keeps the range immune to a
 // later selection clear (e.g. a repo-changed-driven diff refetch), which otherwise
-// recomputed it over an emptied selection → Math.min(...[]) = Infinity (260531-l02).
+// recomputed it over an emptied selection → Math.min(...[]) = Infinity.
 const diffCaptured = $derived(
 	composerOpen ? activeComposerSession.captured : null,
 );
@@ -487,8 +487,8 @@ const composerOnClose = $derived.by(() => {
 // the .git write (+ its self-inflicted reload) during compose. Opening establishes
 // NOTHING: the draft row has no review foreign key, so the composer's first-keystroke
 // autosave always has a home, and the review is created at submit — which is what
-// makes a cancelled composer strand nothing (260531-l02c's substance, kept by D6).
-// Working-tree (unstaged) scope guard (260531-k4j): New-side only this pass. It
+// makes a cancelled composer strand nothing.
+// Working-tree (unstaged) scope guard: New-side only this pass. It
 // uses the SAME resolveSide buildDiffAnchor uses, so guard and anchor agree on
 // the mixed Add+Delete → New edge case. Commit-mode + staged are NOT guarded
 // (staged anchors to the index snapshot whose parent is HEAD, so Old resolves too).
@@ -535,7 +535,7 @@ async function openDiffComposer(
 	return true;
 }
 
-// Deferred submit-time resolution (260531-l02 lag fix): start the review session and,
+// Deferred submit-time resolution, which fixed a lag: start the review session and,
 // for the working tree, create/reuse the snapshot commit — returning the anchor's
 // commit_oid. Runs ONLY when the user submits, so opening is instant and Cancel is
 // free. Returns null on failure; the composer stays open so the draft isn't lost.
@@ -624,7 +624,7 @@ function commentOnSelection() {
 		void handleCommentLines(selectionComment.path, selectionComment.hunkIdx);
 }
 
-// Whole-hunk Comment affordance (260531-l02): comment a hunk without first
+// Whole-hunk Comment affordance: comment a hunk without first
 // selecting lines. Synthesize the hunk's selectable (non-context) indices and open
 // the composer with that stable set. Does NOT mutate the visible selection.
 async function handleCommentHunk(filePath: string, hunkIndex: number) {
@@ -706,7 +706,7 @@ async function loadFullFileForComment(
 	}
 }
 
-// One-click whole-file Comment (260531-l02e): comment every change in the file
+// One-click whole-file Comment: comment every change in the file
 // without first selecting lines or switching to full-file view — the file-level
 // analog of "Comment Hunk". Synthesizes the file's new-side line set and reuses
 // the full-file composer path (Source=FullFile, New-side, snapshot-resolved at

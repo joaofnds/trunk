@@ -389,7 +389,7 @@ let reviewPanelOpen = $state(false);
 // Whether the active review tab's center pane is showing the review panel (vs. a
 // diff), reported up by RepoView. Drives the Toolbar Review button: lit only while
 // the panel is up, and a click while on a diff returns to the panel instead of
-// ending review (260531-l02e). Defaults true (panel shows on review entry).
+// ending review. Defaults true (panel shows on review entry).
 let activeReviewPanelShowing = $state(true);
 
 // Review presentation: App owns the thread filter, which the review panel

@@ -1,7 +1,7 @@
 //! Single-shot temp-editor helper for `GIT_EDITOR` plumbing.
 //!
 //! Builds a shell script + message file pair under `std::env::temp_dir()` so
-//! Phase 76 callers (`merge --continue`, `merge <branch>`, `revert <oid>`) can
+//! callers (`merge --continue`, `merge <branch>`, `revert <oid>`) can
 //! hand git a pre-filled commit message via `GIT_EDITOR=<script>`. The
 //! returned [`EditorHandle`] owns both files and removes them on `Drop` —
 //! including the early-return path where the handle leaves scope on `?`.
@@ -10,7 +10,7 @@
 //! git decides how many times the editor runs and for which commit, so the
 //! message cannot be chosen up front.
 //!
-//! # Usage (Phase 76)
+//! # Usage
 //!
 //! ```ignore
 //! let handle = trunk_git::editor::prepare("Merge branch 'foo'")?;
@@ -29,7 +29,7 @@ use crate::error::TrunkError;
 ///
 /// `Drop` removes both files unconditionally so the early-return path
 /// (`prepare()?` followed by an immediate `?` on the next call) leaves no
-/// orphan temp files (MSG-05, D-07).
+/// orphan temp files.
 pub struct EditorHandle {
     script_path: PathBuf,
     msg_path: PathBuf,
@@ -43,7 +43,7 @@ impl EditorHandle {
     }
 
     /// Internal accessor for the message file. Tests assert on its contents.
-    /// Not part of the Phase 76 public API.
+    /// Not part of the public API.
     #[cfg(test)]
     pub(crate) fn msg_path(&self) -> &Path {
         &self.msg_path
@@ -62,8 +62,8 @@ impl Drop for EditorHandle {
 /// Build the script + message file pair, returning a handle that owns cleanup.
 ///
 /// The message file contains `message` verbatim — no whitespace stripping, no
-/// comment-line removal. Phase 76 callers build the default backend-side and
-/// hand it to git via the shell script's `cp <msg> "$1"` invocation (MSG-04).
+/// comment-line removal. Callers build the default backend-side and
+/// hand it to git via the shell script's `cp <msg> "$1"` invocation.
 ///
 /// On any internal failure, partial state is cleaned up before returning
 /// `Err` — the `Drop` impl only runs once `EditorHandle` is constructed, so
@@ -250,7 +250,7 @@ mod tests {
                 .permissions()
                 .mode()
                 & 0o777;
-            assert_eq!(mode, 0o755, "script file must be chmod 0o755 (D-09)");
+            assert_eq!(mode, 0o755, "script file must be chmod 0o755");
         }
     }
 
@@ -334,7 +334,7 @@ mod tests {
         let written = fs::read_to_string(handle.msg_path()).unwrap();
         assert_eq!(
             written, payload,
-            "message file must contain payload verbatim (MSG-04: defaults flow through unchanged)",
+            "message file must contain payload verbatim, so defaults flow through unchanged",
         );
     }
 
@@ -356,19 +356,13 @@ mod tests {
 
         drop(handle);
 
-        assert!(
-            !script_path.exists(),
-            "script file must be removed on Drop (MSG-05)",
-        );
-        assert!(
-            !msg_path.exists(),
-            "msg file must be removed on Drop (MSG-05)",
-        );
+        assert!(!script_path.exists(), "script file must be removed on Drop");
+        assert!(!msg_path.exists(), "msg file must be removed on Drop");
     }
 
     #[test]
     fn drop_removes_both_files_when_handle_leaves_scope() {
-        // Models Phase 76's `?` early-return path: the handle is constructed
+        // Models a caller's `?` early-return path: the handle is constructed
         // and immediately goes out of scope when the next call returns Err.
         let (script_path, msg_path) = {
             let handle = prepare("x").expect("prepare() must succeed");
@@ -429,7 +423,7 @@ mod tests {
         );
     }
 
-    // Note on the partial-cleanup invariant (D-07):
+    // Note on the partial-cleanup invariant:
     //
     // `prepare()` must clean up partially-created files if it fails mid-way
     // (e.g. msg write succeeds but script write fails). The `Drop` impl only

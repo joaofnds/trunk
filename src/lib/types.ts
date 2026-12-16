@@ -695,7 +695,7 @@ export interface SessionCommit {
 	short_oid: string;
 	summary: string;
 	// True for an auto-created review snapshot (working-tree/index), not a
-	// hand-picked commit. The panel hides EMPTY snapshot sections (260531-l02d).
+	// hand-picked commit. The panel hides EMPTY snapshot sections.
 	is_snapshot: boolean;
 	/** The ref naming the line of history the graph drew this commit on; null off the graph. */
 	lane_ref: RefLabel | null;

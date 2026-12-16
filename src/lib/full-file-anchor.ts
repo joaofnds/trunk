@@ -42,7 +42,7 @@ export function gapLength(line: string): number | null {
  * line in the file — i.e. each line that survives on the new side (new_lineno !=
  * null). Used to synthesize a whole-file selection when commenting on an entire
  * file without first picking lines: feeding this set to `buildFullFileAnchor`
- * yields a New-side range spanning all the file's changes (260531-l02e). An
+ * yields a New-side range spanning all the file's changes. An
  * empty result means the file is pure-deletion (no new side), which the caller
  * treats as the deferred Old-side case — same convention as the diff path's
  * resolveSide guard.

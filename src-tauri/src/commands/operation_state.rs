@@ -11,7 +11,7 @@ use trunk_git::graph_input::GraphSnapshot;
 /// Outcome of a two-step merge begin.
 ///
 /// The async wrapper emits `repo-changed` for every variant (the repo is mutated before
-/// the editor opens). The frontend (Plan 03) discriminates on the serialized `kind`
+/// the editor opens). The frontend discriminates on the serialized `kind`
 /// tag.
 #[derive(Debug, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -234,7 +234,7 @@ pub fn merge_continue_inner(
     state_map.hold_for_git(path, |_| {
         // The editor flow always supplies a message (frontend aborts on null and
         // never invokes). --cleanup=strip drops git's `# Conflicts:` comment block
-        // so conflicted-merge bodies stay clean (MSG-01 fidelity).
+        // so conflicted-merge bodies stay clean.
         let msg = message.ok_or_else(|| {
             TrunkError::new("merge_error", "merge_continue requires a commit message")
         })?;
@@ -441,7 +441,7 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
         )
     })?;
 
-    // 1. Probe fast-forward (RESEARCH OQ-1). `--ff-only` succeeds silently on an
+    // 1. Probe fast-forward. `--ff-only` succeeds silently on an
     //    ff-able or already-up-to-date merge (no MERGE_HEAD, no merge commit) and
     //    fails clean on a non-ff merge (exit 128, MERGE_HEAD absent, tree clean).
     let probe = UserGit::in_dir(work_tree)
@@ -730,7 +730,7 @@ pub async fn merge_branch_begin<R: Runtime>(
     // The begin mutated the repo before the editor opens (ff commit, staged
     // merge, or conflict markers), so cache the rebuilt graph and emit
     // repo-changed on EVERY outcome — a later cancel must still surface the
-    // in-progress UI (RESEARCH finding 7 / Pitfall 4).
+    // in-progress UI.
     let (graph, outcome) = rebuild
         .rebuild_carrying(path.clone(), move || {
             merge_branch_begin_inner(&path_clone, &branch, &state_map)
