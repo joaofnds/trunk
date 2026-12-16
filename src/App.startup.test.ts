@@ -159,6 +159,23 @@ describe("App startup", () => {
 		expect(app.paths("get_commit_graph")).toEqual(["/active"]);
 	});
 
+	it("marks a prepared tab dirty when a conflict is its only change", async () => {
+		app = new StartupHarness(savedTabs, "active");
+		app.start();
+		await screen.findByText("restored history");
+		await app.settle();
+		app.host.seedResponse("get_dirty_counts", {
+			staged: 0,
+			unstaged: 0,
+			conflicted: 1,
+		});
+
+		app.clock.advanceBy(0);
+		await app.settle();
+
+		expect(app.dirty("first")).toBe(true);
+	});
+
 	it("bounds dirty-count refreshes for a prepared tab that has never been selected", async () => {
 		app = new StartupHarness(savedTabs, "active");
 		app.start();
@@ -178,8 +195,12 @@ describe("App startup", () => {
 			app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		}
 		expect(app.paths("get_dirty_counts")).toHaveLength(before + 1);
-		app.host.seedResponse("get_dirty_counts", { staged: 0, unstaged: 1 });
-		read.release({ staged: 0, unstaged: 0 });
+		app.host.seedResponse("get_dirty_counts", {
+			staged: 0,
+			unstaged: 1,
+			conflicted: 0,
+		});
+		read.release({ staged: 0, unstaged: 0, conflicted: 0 });
 		await app.settle();
 		app.clock.advanceBy(REPO_CHANGE_DELAY_MS);
 		await waitFor(() => expect(app.dirty("first")).toBe(true));

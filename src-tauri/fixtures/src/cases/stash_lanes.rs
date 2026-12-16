@@ -463,11 +463,8 @@ exists to catch.
 ### Edge cases
 
 - [ ] **05-dirty-conflicted** — mid-merge with one conflicted file and nothing else
-      dirty. WIP row shows and the stash branches to column 1.
-      **KNOWN DEFERRED DEFECT:** the tab shows **no dirty dot**, because the tab
-      computes `staged + unstaged` and drops `conflicted`, while the WIP row uses
-      all three. Verified here as `staged=0 unstaged=0 conflicted=1`. Tracked in
-      `docs/known-issues/2026-08-02-tab-dirty-dot-ignores-conflicted.md`.
+      dirty. WIP row shows, the stash branches to column 1, and the tab shows its
+      dirty dot.
 - [ ] **13-detached-head** — HEAD detached on the stash's parent, e.g. mid-rebase.
       Clean: inline at column 0. Dirty: column 1 with a fork. The WIP row anchors on
       the head chain, so it must still appear even with no branch checked out.

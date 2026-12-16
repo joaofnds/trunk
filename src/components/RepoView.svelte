@@ -136,6 +136,7 @@ import Splitter from "../lib/ui/Splitter.svelte";
 import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
+import { type UncommittedCounts, uncommittedCount } from "../lib/wip-row.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 import type CommitDetail from "./CommitDetail.svelte";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
@@ -150,10 +151,7 @@ import PushRecoveryPrompt from "./PushRecoveryPrompt.svelte";
 import { repoPanels } from "./repo-panels.js";
 import StagingPanel from "./StagingPanel.svelte";
 
-interface DirtyCounts {
-	staged: number;
-	unstaged: number;
-	conflicted: number;
+interface DirtyCounts extends UncommittedCounts {
 	modified: number;
 	new: number;
 	deleted: number;
@@ -165,7 +163,7 @@ interface Props {
 	panels?: typeof repoPanels;
 	onready?: () => void;
 	onrecoveryready?: (error: string | null) => void;
-	ondirtychange?: (counts: { staged: number; unstaged: number }) => void;
+	ondirtychange?: (counts: UncommittedCounts) => void;
 	repoPath: string;
 	remoteState: RemoteState;
 	leftPaneWidth: number;
@@ -904,9 +902,7 @@ const rebaseDiffError = $derived(rebaseDiff.error);
 const rebaseDiffMode = $derived(rebaseDiff.mode);
 const rebaseShownDiff = $derived(rebaseDiff.shown);
 
-const wipCount = $derived(
-	dirtyCounts.staged + dirtyCounts.unstaged + dirtyCounts.conflicted,
-);
+const wipCount = $derived(uncommittedCount(dirtyCounts));
 
 const wipStats = $derived<WipStats>({
 	modified: dirtyCounts.modified,

@@ -485,7 +485,7 @@ describe("App update controls", () => {
 			).toBeVisible();
 			expect(app.frozen()).toBe(false);
 			expect(app.host.count("updates_prepare")).toBe(0);
-			refresh.release({ staged: 0, unstaged: 1 });
+			refresh.release({ staged: 0, unstaged: 1, conflicted: 0 });
 			await app.untilRestartBegins();
 			await install.entered;
 			install.release(undefined);
@@ -534,7 +534,7 @@ describe("App update controls", () => {
 			await app.advanceFetches(2);
 
 			expect(app.host.count("git_fetch_background")).toBe(fetchesBefore);
-			refresh.release({ staged: 0, unstaged: 1 });
+			refresh.release({ staged: 0, unstaged: 1, conflicted: 0 });
 			await app.untilRestartBegins();
 			await install.entered;
 			install.release(undefined);
@@ -547,7 +547,7 @@ describe("App update controls", () => {
 			const closed =
 				screen.queryByRole("region", { name: "Trunk updates" }) === null;
 
-			refresh.release({ staged: 0, unstaged: 1 });
+			refresh.release({ staged: 0, unstaged: 1, conflicted: 0 });
 			await app.untilRestartBegins();
 			await install.entered;
 
@@ -596,7 +596,7 @@ describe("App update controls", () => {
 			await fireEvent.click(
 				screen.getByRole("button", { name: "Cancel restart" }),
 			);
-			refresh.release({ staged: 0, unstaged: 1 });
+			refresh.release({ staged: 0, unstaged: 1, conflicted: 0 });
 			await app.settle();
 
 			expect(

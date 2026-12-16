@@ -1,5 +1,17 @@
 import type { EdgeType, GraphCommit } from "./types.js";
 
+/** A repository's uncommitted paths, by the part of the status they sit in. */
+export interface UncommittedCounts {
+	staged: number;
+	unstaged: number;
+	conflicted: number;
+}
+
+/** How many uncommitted paths the WIP row and the tab's dirty dot stand for. */
+export function uncommittedCount(counts: UncommittedCounts): number {
+	return counts.staged + counts.unstaged + counts.conflicted;
+}
+
 function makeWipItem(msg: string, col: number, colorIdx: number): GraphCommit {
 	return {
 		oid: "__wip__",

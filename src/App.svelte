@@ -131,6 +131,7 @@ import { releaseUrl, type UpdateStatus, updates } from "./lib/updates.js";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
 import { setUpdateFrozen, UpdatePreparation } from "./lib/updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./lib/updates-scheduler.js";
+import { type UncommittedCounts, uncommittedCount } from "./lib/wip-row.js";
 
 provideFileLabelStyle();
 provideMachineConnections();
@@ -501,10 +502,9 @@ const repositories = new RepositoryTabs(scheduler, {
 	close: closeUnusedRepository,
 	loadUnvisitedBadge: async ({ id, repoPath: path }) => {
 		try {
-			const counts = await safeInvoke<{ staged: number; unstaged: number }>(
-				"get_dirty_counts",
-				{ path },
-			);
+			const counts = await safeInvoke<UncommittedCounts>("get_dirty_counts", {
+				path,
+			});
 			const tab = tabs.find((tab) => tab.id === id && tab.repoPath === path);
 			if (tab && !isRepoViewMounted(tab)) updateDirtyBadge(tab, counts);
 		} catch {
@@ -1682,11 +1682,8 @@ function isRepoViewMounted(tab: TabInfo): boolean {
 	return diffSettingsLoaded && repositories.wasVisited(tab);
 }
 
-function updateDirtyBadge(
-	tab: TabInfo,
-	counts: { staged: number; unstaged: number },
-) {
-	tab.dirty = counts.staged + counts.unstaged > 0;
+function updateDirtyBadge(tab: TabInfo, counts: UncommittedCounts) {
+	tab.dirty = uncommittedCount(counts) > 0;
 }
 
 // Unvisited tabs have no RepoView to publish counts for their badges.
@@ -1715,11 +1712,9 @@ $effect(() => {
 			const tab = tabs.find((candidate) => candidate.repoPath === repoPath);
 			if (!tab) return;
 			try {
-				const counts = await safeInvoke<{
-					staged: number;
-					unstaged: number;
-					conflicted: number;
-				}>("get_dirty_counts", { path: repoPath });
+				const counts = await safeInvoke<UncommittedCounts>("get_dirty_counts", {
+					path: repoPath,
+				});
 				if (tabs.includes(tab) && !isRepoViewMounted(tab)) {
 					updateDirtyBadge(tab, counts);
 				}
