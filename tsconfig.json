@@ -31,10 +31,5 @@
 		"scripts/**/*.ts",
 		"tests/**/*.ts"
 	],
-	"exclude": [
-		"node_modules",
-		"build",
-		".svelte-kit",
-		"src/components/virtual-list/**/*.js"
-	]
+	"exclude": ["node_modules", "src/components/virtual-list/**/*.js"]
 }

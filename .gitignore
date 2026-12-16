@@ -1,15 +1,10 @@
-/.svelte-kit
-/build
 /dist
 # The drive build's frontend (just drive-build)
 /dist-drive
-/package
-!.env.example
 .DS_Store
 .env
 .env.*
 node_modules
-vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 /coverage
 /rust-coverage-html
