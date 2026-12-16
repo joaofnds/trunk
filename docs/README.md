@@ -80,8 +80,7 @@ color token.
 ## Known issues
 
 [known-issues/](known-issues/) holds open bugs that are reproduced and understood but not yet
-fixed, one file each. Delete the file when the fix lands. Paid-down and pending *debt* lives in
-`TECH_DEBT.md` at the repo root instead — these are behavioral defects, not debt.
+fixed, one file each. Delete the file when the fix lands.
 
 ## History
 
