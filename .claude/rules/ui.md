@@ -49,7 +49,7 @@ Svelte or CSS file open, so a change there is a change here.
   border in a state color outside the rails it names.
 - Grey a disabled control's text with the disabled text color and keep its
   frame plain, and give one that is filled at rest the muted fill, as `Button`
-  and `Tag` do. Give a framed text field nobody can type in, disabled or
+  does. Give a framed text field nobody can type in, disabled or
   read-only, the muted fill in place of the page color inside the same frame,
   as the framed variants of `TextField` and `TextArea` do, because a frame of
   the page color is what says a field takes typing. A read-only field keeps its

@@ -25,7 +25,7 @@ so a change here is a change there.
   visual` writes masks the text and shows each primitive at rest, so it cannot
   stand in for those screenshots.
 - Ring the keyboard focus with a 2px solid accent outline. Draw it 1px outside a
-  control that stands alone, framed or not, as `Button` and `Tag` do, and 2px
+  control that stands alone, framed or not, as `Button` does, and 2px
   inside one that runs to its container's edges, as a list row and a tab do. A
   list that keeps the focus while the arrow keys move its selection takes the
   `keyed-list` class instead, as `SectionList` and the palette do. It fills the
@@ -53,7 +53,7 @@ so a change here is a change there.
   border in a state color outside the rails it names.
 - Grey a disabled control's text with the disabled text color and keep its
   frame plain, and give one that is filled at rest the muted fill, as `Button`
-  and `Tag` do. Give a framed text field nobody can type in, disabled or
+  does. Give a framed text field nobody can type in, disabled or
   read-only, the muted fill in place of the page color inside the same frame,
   as the framed variants of `TextField` and `TextArea` do, because a frame of
   the page color is what says a field takes typing. A read-only field keeps its
