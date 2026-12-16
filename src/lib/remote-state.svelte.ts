@@ -28,6 +28,3 @@ export function createRemoteState(
 	});
 	return state;
 }
-
-// DEPRECATED: singleton for backward compat until Plan 02 updates consumers
-export const remoteState: RemoteState = createRemoteState();
