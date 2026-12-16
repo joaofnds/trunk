@@ -131,7 +131,6 @@ let prevTotalHeightForScrollCorrection = $state<number>(0);
 const heightManager = new ReactiveListManager({
 	itemLength: untrack(() => items.length),
 	itemHeight: untrack(() => defaultEstimatedItemHeight),
-	internalDebug: false,
 });
 
 /**

@@ -37,23 +37,6 @@ export const getValidHeight = (height, fallback) =>
  */
 export const clampValue = (value, min, max) => Math.max(min, Math.min(max, value));
 /**
- * Calculates the maximum scroll position for a virtual list.
- *
- * This function determines the maximum scrollable distance by computing the difference
- * between the total content height and the visible container height. This is crucial
- * for maintaining proper scroll boundaries in virtual lists.
- *
- * @param {number} totalItems - The total number of items in the list
- * @param {number} itemHeight - The height of each individual item in pixels
- * @param {number} containerHeight - The visible height of the container in pixels
- * @returns {number} The maximum scroll position in pixels
- */
-export const calculateScrollPosition = (totalItems, itemHeight, containerHeight) => {
-  if (totalItems === 0) return 0;
-  const totalHeight = totalItems * itemHeight;
-  return Math.max(0, totalHeight - containerHeight);
-};
-/**
  * Determines the range of items that should be rendered in the virtual list.
  *
  * This function calculates which items should be visible based on the current scroll position,
@@ -361,140 +344,18 @@ export const calculateAverageHeight = (
   };
 };
 /**
- * Processes large arrays in chunks to prevent UI blocking.
- *
- * This function implements a progressive processing strategy that:
- * 1. Breaks down large arrays into manageable chunks
- * 2. Processes each chunk asynchronously
- * 3. Reports progress after each chunk
- * 4. Yields to the main thread between chunks
- *
- * @param {any[]} items - Array of items to process
- * @param {number} chunkSize - Number of items to process in each chunk
- * @param {(processed: number) => void} onProgress - Callback for progress updates
- * @param {() => void} onComplete - Callback when all processing is complete
- *
- * @returns {Promise<void>} Resolves when all chunks have been processed
- *
- * @example
- * await processChunked(
- *   largeArray,
- *   50,
- *   (processed) => console.log(`Processed ${processed} items`),
- *   () => console.log('All items processed')
- * )
- */
-export const processChunked = async (
-  items, // eslint-disable-line @typescript-eslint/no-explicit-any
-  chunkSize,
-  onProgress, // eslint-disable-line no-unused-vars
-  onComplete,
-) => {
-  if (!items.length) {
-    onComplete();
-    return;
-  }
-  const processChunk = async (startIdx) => {
-    const endIdx = Math.min(startIdx + chunkSize, items.length);
-    onProgress(endIdx);
-    if (endIdx < items.length) {
-      setTimeout(() => processChunk(endIdx), 0);
-    } else {
-      onComplete();
-    }
-  };
-  await processChunk(0);
-};
-/**
  * Calculates the scroll offset (in pixels) needed to bring a specific item into view in a virtual list.
- *
- * Uses block memoization for efficient O(b) offset calculation, where b = block size (default 1000).
- * For very large lists, this avoids O(n) iteration for every scroll.
- *
- * - For indices >= blockSize, sums the block prefix, then only iterates the tail within the block.
- * - For small indices, falls back to the original logic.
  *
  * @param {HeightCache} heightCache - Map of measured item heights with dirty tracking
  * @param {number} calculatedItemHeight - Estimated height for unmeasured items
  * @param {number} idx - The index to scroll to (exclusive)
- * @param {number[]} [blockSums] - Optional precomputed block sums (for repeated queries)
- * @param {number} [blockSize=1000] - Block size for memoization
  * @returns {number} The total offset in pixels from the top of the list to the start of the item at idx.
- *
- * @example
- * // For best performance with repeated queries:
- * const blockSums = buildBlockSums(heightCache, calculatedItemHeight, items.length);
- * const offset = getScrollOffsetForIndex(heightCache, calculatedItemHeight, 12345, blockSums);
  */
-export const getScrollOffsetForIndex = (
-  heightCache,
-  calculatedItemHeight,
-  idx,
-  blockSums,
-  blockSize = 1000,
-) => {
-  // normalize and clamp index
+export const getScrollOffsetForIndex = (heightCache, calculatedItemHeight, idx) => {
   const safeIdx = Math.max(0, Math.floor(idx));
-  if (safeIdx <= 0) return 0;
-  if (!blockSums) {
-    // Fallback: O(n) for a single query
-    let offset = 0;
-    for (let i = 0; i < safeIdx; i++) {
-      offset += getValidHeight(heightCache[i], calculatedItemHeight);
-    }
-    return offset;
-  }
-  const blockIdx = Math.floor(safeIdx / blockSize);
-  let offsetBase = 0;
-  if (blockIdx > 0) {
-    const base = blockSums[blockIdx - 1];
-    offsetBase = Number.isFinite(base) ? base : 0;
-  }
-  let offset = offsetBase;
-  const start = blockIdx * blockSize;
-  for (let i = start; i < safeIdx; i++) {
+  let offset = 0;
+  for (let i = 0; i < safeIdx; i++) {
     offset += getValidHeight(heightCache[i], calculatedItemHeight);
   }
   return offset;
-};
-/**
- * Builds block prefix sums for heightCache to accelerate offset queries.
- *
- * This function precomputes cumulative height sums for blocks of items, enabling
- * O(blockSize) offset calculations instead of O(n). The returned array contains
- * the total height of all items up to and including each completed block.
- *
- * For example, with blockSize=1000:
- * - Entry 0: sum of heights for items 0-999
- * - Entry 1: sum of heights for items 0-1999
- * - Entry 2: sum of heights for items 0-2999
- *
- * @param {Record<number, number>} heightCache - Cache of measured item heights.
- * @param {number} calculatedItemHeight - Estimated height for unmeasured items.
- * @param {number} totalItems - Total number of items in the list.
- * @param {number} [blockSize=1000] - Number of items per block for memoization.
- * @returns {number[]} Array of cumulative height sums for each completed block.
- *
- * @example
- * ```typescript
- * const heightCache = { 0: 40, 1: 50, 2: 45 };
- * const blockSums = buildBlockSums(heightCache, 40, 5000, 1000);
- *
- * // Use with getScrollOffsetForIndex for efficient lookups
- * const offset = getScrollOffsetForIndex(heightCache, 40, 2500, blockSums);
- * ```
- */
-export const buildBlockSums = (heightCache, calculatedItemHeight, totalItems, blockSize = 1000) => {
-  const blocks = Math.ceil(totalItems / blockSize);
-  const sums = new Array(Math.max(0, blocks - 1));
-  let running = 0;
-  for (let b = 0; b < blocks - 1; b++) {
-    const start = b * blockSize;
-    const end = start + blockSize;
-    for (let i = start; i < end; i++) {
-      running += getValidHeight(heightCache[i], calculatedItemHeight);
-    }
-    sums[b] = running;
-  }
-  return sums;
 };

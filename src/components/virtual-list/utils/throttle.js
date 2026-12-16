@@ -6,11 +6,10 @@
  * particularly useful for preventing excessive reactive effect triggers and debounced function calls.
  */
 /**
- * Time provider abstraction that can be mocked in tests.
- * Uses performance.now() in production for high precision timing,
- * but can fallback to Date.now() for testing environments.
+ * Uses performance.now() for high precision timing, falling back to Date.now()
+ * where it is missing.
  */
-export const timeProvider = {
+const timeProvider = {
   now: () => {
     // Use performance.now() for high precision in production
     if (typeof performance !== "undefined" && performance.now) {
@@ -21,69 +20,9 @@ export const timeProvider = {
   },
 };
 /**
- * Creates a throttled version of a callback function that limits execution frequency.
- *
- * The throttled function will execute immediately on first call, then ignore subsequent
- * calls until the specified delay has elapsed. This is different from debouncing, which
- * delays execution until after calls stop coming.
- *
- * @template T - The type of the callback function
- * @param callback - The function to throttle
- * @param delay - Minimum time between executions in milliseconds (default: 16ms ≈ 60fps)
- * @returns A throttled version of the callback function
- *
- * @example
- * ```typescript
- * // Basic usage
- * const throttledLog = createThrottledCallback(
- *   (message: string) => console.log(message),
- *   100
- * );
- *
- * // Called immediately
- * throttledLog("First call");
- *
- * // Ignored (within 100ms)
- * throttledLog("Second call");
- *
- * // After 100ms, this would execute
- * setTimeout(() => throttledLog("Third call"), 150);
- * ```
- *
- * @example
- * ```typescript
- * // Throttling reactive effects in Svelte
- * const throttledUpdate = createThrottledCallback(() => {
- *   if (BROWSER && dirtyItemsCount > 0) {
- *     updateHeight();
- *   }
- * }, 16); // ~60fps
- *
- * $effect(() => {
- *   throttledUpdate();
- * });
- * ```
- */
-export const createThrottledCallback = (
-  callback,
-  delay = 16, // ~60fps default for smooth UI updates
-) => {
-  let lastExecutionTime = 0;
-  let isFirstCall = true;
-  return (...args) => {
-    const now = timeProvider.now();
-    if (isFirstCall || now - lastExecutionTime >= delay) {
-      isFirstCall = false;
-      lastExecutionTime = now;
-      callback(...args);
-    }
-  };
-};
-/**
- * Creates a throttled callback with leading and trailing execution options.
- *
- * Unlike the basic throttle, this version allows control over whether the function
- * executes on the leading edge (immediately) and/or trailing edge (after delay).
+ * Creates a throttled callback with leading and trailing execution options, which
+ * control whether the function executes on the leading edge (immediately) and/or the
+ * trailing edge (after delay).
  *
  * @template T - The type of the callback function
  * @param callback - The function to throttle
