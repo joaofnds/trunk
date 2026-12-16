@@ -28,9 +28,6 @@ interface Props {
 	contentWidth: string;
 	/** Space after the last row, for what hangs below it. */
 	trailingSpace: number;
-	horizontal?: boolean;
-	/** Runway either side, in pixels. Defaults to one viewport height. */
-	overscanPx?: number;
 	renderItem: Snippet<[TItem, number, string | null]>;
 }
 
@@ -40,8 +37,6 @@ let {
 	heights,
 	contentWidth,
 	trailingSpace,
-	horizontal = true,
-	overscanPx,
 	renderItem,
 }: Props = $props();
 
@@ -103,12 +98,11 @@ const contentHeight = $derived(
 			: 0
 		: lastExtent,
 );
-const runway = $derived(overscanPx ?? viewportHeight);
 const renderedScrollTop = $derived(
 	Math.max(0, Math.min(scrollTop, Math.max(0, contentHeight - viewportHeight))),
 );
 const shown = $derived(
-	windowFor(offsets, renderedScrollTop, viewportHeight, runway),
+	windowFor(offsets, renderedScrollTop, viewportHeight, viewportHeight),
 );
 // The rows holding the ends of a selection in the list stay mounted while
 // the window moves, since a selection whose end leaves the page loses it.
@@ -641,9 +635,7 @@ async function revealFocused(target: HTMLElement) {
 <section
 	data-testid="diff-viewport"
 	aria-label="Diff content"
-	class="exact-virtual-viewport absolute inset-0 overflow-y-auto overscroll-x-none"
-	class:overflow-x-auto={horizontal}
-	class:overflow-x-hidden={!horizontal}
+	class="exact-virtual-viewport absolute inset-0 overflow-x-auto overflow-y-auto overscroll-x-none"
 	tabindex="-1"
 	bind:this={viewport}
 	{onscroll}
