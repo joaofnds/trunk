@@ -55,6 +55,10 @@ const MASKED_TEXT =
  *  the controls the catalog draws. */
 const MAX_TAB_STOPS = 1000;
 
+/** Tab presses between two asks whether the walk came back round. Each ask is
+ *  a round trip to the page, which a loaded runner makes slow. */
+const TAB_STOPS_PER_CHECK = 25;
+
 /** Captures that differ this many times running mean the page never settled. */
 const SETTLE_ATTEMPTS = 5;
 
@@ -502,14 +506,18 @@ export class CatalogHarness {
 		const misdrawn = await catalog.evaluate(browserRings);
 
 		const rest = await catalog.evaluateHandle(restingMarks);
-		const reached = await this.page.evaluateHandle(() => new Set<Element>());
-		for (let stop = 0; stop < MAX_TAB_STOPS; stop++) {
-			await this.page.keyboard.press("Alt+Tab");
-			const mark = await catalog.evaluate(focusMark, [rest, reached] as const);
-			if (mark === null) {
-				return [...misdrawn, ...(await catalog.evaluate(unreached, reached))];
+		const walk = await catalog.evaluateHandle(recordFocusMarks, rest);
+		for (let stop = 0; stop < MAX_TAB_STOPS; stop += TAB_STOPS_PER_CHECK) {
+			for (let press = 0; press < TAB_STOPS_PER_CHECK; press++)
+				await this.page.keyboard.press("Alt+Tab");
+			if (await walk.evaluate((focus) => focus.cameBackRound)) {
+				const reached = await walk.evaluateHandle((focus) => focus.reached);
+				return [
+					...misdrawn,
+					...(await walk.evaluate((focus) => focus.misdrawn)),
+					...(await catalog.evaluate(unreached, reached)),
+				];
 			}
-			if (mark !== "") misdrawn.push(mark);
 		}
 
 		return [...misdrawn, `Tab never came back round in ${MAX_TAB_STOPS} stops`];
@@ -1815,73 +1823,104 @@ function unreached(root: Element, reached: Set<Element>): string[] {
 		});
 }
 
-/** Runs in the page, after a Tab: null once Tab comes back to a stop it reached
- *  before, else what is wrong with the mark the focus draws in its section, or
- *  nothing. The mark is what changed from rest: a 2px solid accent outline, an
- *  accent shadow, or the neutral key fill a keyed list lifts its selected
- *  entry to while it holds the focus. A field the user
- *  types into shows its caret instead, and a field with a frame of its own
- *  steps the frame up to the edge a control draws. */
-function focusMark(
+/** What the focus walk has seen so far, kept in the page. */
+interface FocusWalk {
+	reached: Set<Element>;
+	misdrawn: string[];
+	cameBackRound: boolean;
+}
+
+/** Runs in the page: from here on, each time the focus lands it records the
+ *  stop and what is wrong with the mark it draws, so the walk asks the page
+ *  once per batch of Tabs instead of once per stop. Focus styles are CSS, so
+ *  they apply as the focus lands. */
+function recordFocusMarks(
 	root: Element,
-	[rest, reached]: readonly [Map<Element, string>, Set<Element>],
-): string | null {
-	const focused = document.activeElement;
-	if (focused === null || focused === document.body || reached.has(focused))
-		return null;
-	reached.add(focused);
-
-	const tone = (role: string): string => {
-		const probe = root.appendChild(document.createElement("span"));
-		probe.style.color = `var(${role})`;
-		const color = getComputedStyle(probe).color;
-		probe.remove();
-		return color;
+	rest: Map<Element, string>,
+): FocusWalk {
+	const walk: FocusWalk = {
+		reached: new Set(),
+		misdrawn: [],
+		cameBackRound: false,
 	};
-	const accent = tone("--color-accent");
-	const key = tone("--color-selected-row-key");
 
-	const scope = focused.closest("section") ?? root;
-	const drawn = [scope, ...scope.querySelectorAll("*")]
-		.map((element) => ({ element, style: getComputedStyle(element) }))
-		.filter(
-			({ element, style }) =>
-				rest.get(element) !==
+	document.addEventListener("focusin", () => {
+		const mark = focusMark();
+		if (mark === null) walk.cameBackRound = true;
+		else if (mark !== "") walk.misdrawn.push(mark);
+	});
+
+	return walk;
+
+	/** Null once Tab comes back to a stop it reached before, else what is
+	 *  wrong with the mark the focus draws in its section, or nothing. The mark
+	 *  is what changed from rest: a 2px solid accent outline, an accent shadow,
+	 *  or the neutral key fill a keyed list lifts its selected entry to while it
+	 *  holds the focus. A field the user types into shows its caret instead,
+	 *  and a field with a frame of its own steps the frame up to the edge a
+	 *  control draws. */
+	function focusMark(): string | null {
+		const focused = document.activeElement;
+		if (
+			focused === null ||
+			focused === document.body ||
+			walk.reached.has(focused)
+		)
+			return null;
+		walk.reached.add(focused);
+
+		const tone = (role: string): string => {
+			const probe = root.appendChild(document.createElement("span"));
+			probe.style.color = `var(${role})`;
+			const color = getComputedStyle(probe).color;
+			probe.remove();
+			return color;
+		};
+		const accent = tone("--color-accent");
+		const key = tone("--color-selected-row-key");
+
+		const scope = focused.closest("section") ?? root;
+		const drawn = [scope, ...scope.querySelectorAll("*")]
+			.map((element) => ({ element, style: getComputedStyle(element) }))
+			.filter(
+				({ element, style }) =>
+					rest.get(element) !==
+					`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
+			);
+		const name =
+			focused.getAttribute("aria-label") ??
+			focused.textContent?.trim().slice(0, 40);
+		const stop = `<${focused.localName}${focused.hasAttribute("role") ? ` role=${focused.getAttribute("role")}` : ""}> "${name}"`;
+
+		if (drawn.some(({ style }) => style.outlineStyle === "auto"))
+			return `${stop} draws the browser's ring`;
+		const ringed = drawn.some(
+			({ style }) =>
+				(style.outlineStyle === "solid" &&
+					style.outlineWidth === "2px" &&
+					style.outlineColor === accent) ||
+				style.boxShadow.includes(accent) ||
+				style.backgroundColor === key,
+		);
+		if (focused.matches(":read-write")) {
+			if (ringed)
+				return `${stop} rings a field the user types into, which shows the focus by its caret`;
+			const framed = rest.get(focused)?.includes(tone("--color-field-border"));
+			const stepped = getComputedStyle(focused).boxShadow.includes(
+				tone("--color-border-control"),
+			);
+			if (framed && !stepped)
+				return `${stop} keeps its resting frame while it has the focus`;
+			return "";
+		}
+		if (ringed) return "";
+
+		const others = drawn.map(
+			({ style }) =>
 				`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
 		);
-	const name =
-		focused.getAttribute("aria-label") ??
-		focused.textContent?.trim().slice(0, 40);
-	const stop = `<${focused.localName}${focused.hasAttribute("role") ? ` role=${focused.getAttribute("role")}` : ""}> "${name}"`;
-
-	if (drawn.some(({ style }) => style.outlineStyle === "auto"))
-		return `${stop} draws the browser's ring`;
-	const ringed = drawn.some(
-		({ style }) =>
-			(style.outlineStyle === "solid" &&
-				style.outlineWidth === "2px" &&
-				style.outlineColor === accent) ||
-			style.boxShadow.includes(accent) ||
-			style.backgroundColor === key,
-	);
-	if (focused.matches(":read-write")) {
-		if (ringed)
-			return `${stop} rings a field the user types into, which shows the focus by its caret`;
-		const framed = rest.get(focused)?.includes(tone("--color-field-border"));
-		const stepped = getComputedStyle(focused).boxShadow.includes(
-			tone("--color-border-control"),
-		);
-		if (framed && !stepped)
-			return `${stop} keeps its resting frame while it has the focus`;
-		return "";
+		return `${stop} draws no accent ring${others.length > 0 ? `, only ${others.join("; ")}` : ""}`;
 	}
-	if (ringed) return "";
-
-	const others = drawn.map(
-		({ style }) =>
-			`${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.boxShadow} ${style.backgroundColor}`,
-	);
-	return `${stop} draws no accent ring${others.length > 0 ? `, only ${others.join("; ")}` : ""}`;
 }
 
 /** Decodes both images in the browser and counts the pixels with a channel
