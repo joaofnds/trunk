@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { CAPTURES_AT_ONCE } from "./tests/visual/captures.js";
 
 // The visual suite: the real application in Playwright's WebKit, its commit
 // graph captured and compared with committed baselines (docs/visual-regression.md).
@@ -10,5 +11,6 @@ export default defineConfig({
 		environment: "node",
 		testTimeout: 20_000,
 		hookTimeout: 60_000,
+		maxConcurrency: CAPTURES_AT_ONCE,
 	},
 });

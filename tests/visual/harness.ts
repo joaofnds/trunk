@@ -14,6 +14,7 @@ import type { TabGroup } from "../../src/lib/tab-groups.js";
 import type { Thread } from "../../src/lib/types.js";
 import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
+import { CAPTURES_AT_ONCE } from "./captures.js";
 import { DiffTextDriver, type DiffTextView } from "./diff-text-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
@@ -65,12 +66,10 @@ const WARM_UP_REPOSITORY = "kitchen-sink";
  *  waits ends at Playwright's own timeout. */
 const NEVER_ABANDONED = new AbortController().signal;
 
-/** Pages capturing at once. Each capture mostly waits on its host and its page,
- *  so a few overlap well. vitest runs at most five tests at once, so a sixth
- *  page would never be borrowed (docs/visual-regression.md). */
-const PAGES = pageCount(process.env.TRUNK_VISUAL_PAGES ?? "5");
-
-const GRAPH_SHAPE: HarnessShape = { cases: GRAPH_CASES, pages: PAGES };
+const GRAPH_SHAPE: HarnessShape = {
+	cases: GRAPH_CASES,
+	pages: CAPTURES_AT_ONCE,
+};
 
 /** The id of the one tab a page restores, for prefs that name it. */
 export const RESTORED_TAB_ID = "visual";
@@ -1943,15 +1942,6 @@ async function launchWebKit(): Promise<Browser> {
 
 function unanswered(): Promise<never> {
 	return new Promise(() => {});
-}
-
-function pageCount(setting: string): number {
-	const pages = Number(setting);
-	if (!Number.isInteger(pages) || pages < 1)
-		throw new Error(
-			`TRUNK_VISUAL_PAGES must be a whole number of at least 1, not "${setting}"`,
-		);
-	return pages;
 }
 
 async function comparePixels([baseline, capture, tolerance]: readonly [

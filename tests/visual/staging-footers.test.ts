@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { RepoSpec } from "../app/harness/host-client.js";
 import { mismatch } from "./baseline.js";
+import { CAPTURES_AT_ONCE } from "./captures.js";
 import { SuiteHarness, type VisualHarness } from "./harness.js";
 
 /** The narrowest the detail pane gets (`DETAIL_PANE` in
@@ -17,10 +18,10 @@ describe.concurrent("staging panel footers at the detail pane's floor", () => {
 			cases: ["01-commit-message", "10-nested-conflict", "kitchen-sink"],
 			// One page for each test vitest runs at once, since a test that waits
 			// for a page spends its own timeout waiting.
-			pages: 5,
+			pages: CAPTURES_AT_ONCE,
 			runsUsersGit: true,
 		});
-		// The five pages would otherwise take their first capture at once,
+		// The pages would otherwise take their first capture at once,
 		// inside the tests' own timeouts, and a runner's first capture costs
 		// several times a later one (docs/visual-regression.md).
 		await harness.warmUp();

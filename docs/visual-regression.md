@@ -31,8 +31,11 @@ once:
 mise exec -- bunx playwright install webkit
 ```
 
-`TRUNK_VISUAL_PAGES` sets how many pages capture at once (default 5). vitest runs at most five
-tests at once, so a sixth page is opened and never used.
+Each test file captures on as many pages at once as vitest runs its tests at once: one fewer
+than the machine's cores, and at most five (`tests/visual/captures.ts`). `TRUNK_VISUAL_PAGES`
+sets the number for both. On GitHub's macOS runner, with five captures at once in each, the
+graph and footer tests took about eleven times as long as on this Mac, while the files that
+capture one at a time took two to three times as long (joaofnds/boards#483).
 
 One Vite server, started in the run's global setup (`tests/visual/global-setup.ts`), serves
 every test file's pages from the project's own `vite.config.ts`, so a change to how the app is
@@ -103,8 +106,8 @@ What it does not cover). The text still lays out, so a label that grows still wi
 button and moves the capture, as a font metric change would.
 
 The file sets up its own harness, which builds only those two cases and `kitchen-sink`,
-and captures on five pages, one for each test vitest runs at once. It warms the pages up
-as the graph file does, because without it the five pages took their first capture at once
+and captures on a page for each test vitest runs at once. It warms the pages up as the
+graph file does, because without it the five pages it then had took their first capture at once
 inside the tests' 20-second timeouts, and on two runners all of them crossed it (runs
 48769787953 and 48776055651, joaofnds/boards#483). vitest runs it beside the graph file.
 
