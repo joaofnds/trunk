@@ -67,41 +67,6 @@ describe("App startup", () => {
 		expect(app.host.count("updates_ready")).toBe(1);
 	});
 
-	it("keeps the legacy repository preference when its replacement cannot be saved", async () => {
-		const legacy = { path: "/legacy", name: "legacy" };
-		app = new StartupHarness([], "missing");
-		app.host.preferences.set("open_repo", legacy);
-		const migration = app.host.holdNextReply("prefs_set_tabs");
-		app.start();
-		await migration.entered;
-
-		migration.reject({ code: "io", message: "Disk full" });
-		await screen.findByText("restored history");
-
-		expect(
-			screen.getByRole("tab", { name: "legacy", selected: true }),
-		).toBeInTheDocument();
-		expect(app.host.preferences.get("open_repo")).toEqual(legacy);
-		expect(app.host.preferences.get("open_tabs")).toEqual([]);
-	});
-
-	it("keeps a malformed legacy repository and opens a blank tab", async () => {
-		const malformed = { path: 42, name: "legacy" };
-		app = new StartupHarness([], "missing");
-		app.host.preferences.set("open_repo", malformed);
-
-		app.start();
-		await app.settle();
-
-		expect(app.host.preferences.get("open_repo")).toEqual(malformed);
-		expect(app.host.preferences.get("open_tabs")).toEqual([
-			expect.objectContaining({ repoPath: null, repoName: "New Tab" }),
-		]);
-		expect(
-			screen.getByRole("tab", { name: "New Tab", selected: true }),
-		).toBeInTheDocument();
-	});
-
 	it("reads initial refs and dirty counts once for the visible repository", async () => {
 		app = new StartupHarness(savedTabs, "active");
 
@@ -614,21 +579,6 @@ describe("App startup", () => {
 			"true",
 		);
 		expect(app.paths("get_commit_graph")).toEqual(["/first"]);
-	});
-
-	it("restores the legacy repository and clears its old preference", async () => {
-		app = new StartupHarness([], "missing");
-		app.host.preferences.set("open_repo", { path: "/legacy", name: "legacy" });
-
-		app.start();
-		await screen.findByText("restored history");
-
-		expect(app.paths("open_repo")).toEqual(["/legacy"]);
-		expect(app.host.preferences.get("open_repo")).toBeNull();
-		expect(screen.getByRole("tab", { name: "legacy" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
 	});
 
 	it("returns to the welcome screen when the only repository is missing", async () => {

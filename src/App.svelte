@@ -76,7 +76,6 @@ import {
 	getLeftPaneCollapsed,
 	getLeftPaneWidth,
 	getMachineGrouping,
-	getOpenRepo,
 	getReviewLeftPaneCollapsed,
 	getReviewThreadsHidden,
 	getRightPaneCollapsed,
@@ -89,7 +88,6 @@ import {
 	refVisibilityWritesSettled,
 	setDiffContentMode,
 	setLeftPaneCollapsed,
-	setOpenRepo,
 	setReviewLeftPaneCollapsed,
 	setReviewThreadsHidden,
 	setRightPaneCollapsed,
@@ -1321,32 +1319,7 @@ async function restoreTabs() {
 		]);
 		if (repositoryTabsDisposed) return;
 		tabSession = session;
-		let { tabs: restored, activeTabId: savedActive } = session;
-
-		// Legacy migration: if no tabs but old open_repo exists
-		if (restored.length === 0) {
-			const legacy = await getOpenRepo();
-			if (legacy) {
-				const id = createTabId();
-				restored = [{ id, repoPath: legacy.path, repoName: legacy.name }];
-				savedActive = id;
-				if (repositoryTabsDisposed) return;
-				try {
-					await session.save({
-						tabs: restored,
-						groups: [],
-						closed: [],
-						machines: NO_MACHINES,
-						activeTabId: id,
-					});
-					await setOpenRepo(null);
-				} catch (error) {
-					if (!repositoryTabsDisposed) reportTabSaveFailure(error);
-				}
-			}
-		}
-
-		if (repositoryTabsDisposed) return;
+		const { tabs: restored, activeTabId: savedActive } = session;
 
 		// A backend path has one tab, including when older saved tabs contain duplicates.
 		const activePath = repositoryPathKey(

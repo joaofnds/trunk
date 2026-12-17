@@ -158,28 +158,6 @@ export async function setRightPaneCollapsed(collapsed: boolean): Promise<void> {
 	await setPref(RIGHT_PANE_COLLAPSED_KEY, collapsed);
 }
 
-const OPEN_REPO_KEY = "open_repo";
-
-export async function getOpenRepo(): Promise<RecentRepo | null> {
-	const repo = await getPref<unknown>(OPEN_REPO_KEY);
-	if (
-		repo === null ||
-		typeof repo !== "object" ||
-		!("path" in repo) ||
-		typeof repo.path !== "string" ||
-		repo.path === "" ||
-		!("name" in repo) ||
-		typeof repo.name !== "string"
-	)
-		return null;
-
-	return { path: repo.path, name: repo.name };
-}
-
-export async function setOpenRepo(repo: RecentRepo | null): Promise<void> {
-	await setPref(OPEN_REPO_KEY, repo);
-}
-
 export type { ColumnWidths };
 
 const LEGACY_COLUMN_WIDTHS_KEY = "column_widths";
