@@ -46,12 +46,13 @@ it("lists the file's changes through its rename, with the path at each step", as
 	app.contextMenu.choose("Show file history");
 
 	expect(await app.fileHistory.changes()).toEqual([
-		{ summary: "scale the last value", event: null },
+		{ summary: "scale the last value", event: null, path: "src/math-util.ts" },
 		{
 			summary: "rename a file and edit one line",
 			event: "Renamed from src/util.ts, and edited",
+			path: "src/math-util.ts",
 		},
-		{ summary: "add util", event: "Added, at src/util.ts" },
+		{ summary: "add util", event: "Added", path: "src/util.ts" },
 	]);
 });
 
@@ -126,7 +127,8 @@ it("lists the shown file's history in place of another file's", async () => {
 		{
 			summary: "rename a file and edit one line",
 			event: "Renamed from src/util.ts, and edited",
+			path: "src/math-util.ts",
 		},
-		{ summary: "add util", event: "Added, at src/util.ts" },
+		{ summary: "add util", event: "Added", path: "src/util.ts" },
 	]);
 });

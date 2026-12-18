@@ -9,11 +9,13 @@ const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 
-/** One change the file history lists: its commit's subject, and what it did to
- *  the file beyond its text, or null where it only edited the text. */
+/** One change the file history lists: its commit's subject, what it did to
+ *  the file beyond its text, or null where it only edited the text, and the
+ *  path the file had there, which the row shows on hover. */
 export interface ListedChange {
 	summary: string;
 	event: string | null;
+	path: string | null;
 }
 
 /** A version of the file: the path it had in that commit, and every line it
@@ -39,6 +41,7 @@ export class FileHistoryDriver {
 		return rows.map((row) => ({
 			summary: textOf(row.querySelector(SUMMARY)) ?? "",
 			event: textOf(row.querySelector(EVENT)),
+			path: row.title.split("\n").at(-1) ?? null,
 		}));
 	}
 

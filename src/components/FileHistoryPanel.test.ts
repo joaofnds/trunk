@@ -1,11 +1,16 @@
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
+
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
+	writeText: vi.fn().mockResolvedValue(undefined),
+}));
 
 const TIP = "c0ffee0000000000000000000000000000000000";
 const RETRY = { commit: TIP, path: "src/retry.ts" };
@@ -25,6 +30,7 @@ describe("FileHistoryPanel", () => {
 	const histories = new FakeFileHistories();
 
 	beforeEach(() => {
+		vi.mocked(writeText).mockClear();
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, RENAME, OLDEST]);
 	});
@@ -37,17 +43,73 @@ describe("FileHistoryPanel", () => {
 	}
 
 	function changes(): HTMLElement {
-		return screen.getByRole("listbox", { name: "Changes to src/retry.ts" });
+		return screen.getByRole("listbox", { name: "Versions of src/retry.ts" });
 	}
 
-	it("lists each change with its subject, author and commit", async () => {
+	it("lists each change with its subject and author", async () => {
 		await opened();
 
 		const newest = within(changes()).getAllByRole("option")[0];
 
 		expect(newest).toHaveTextContent("Retry with jitter");
 		expect(newest).toHaveTextContent("Ana Lima");
-		expect(newest).toHaveTextContent("c0ffee0");
+	});
+
+	it("copies a change's full SHA without choosing its version", async () => {
+		const visit = await opened();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Copy SHA 5eed000" }),
+		);
+
+		expect(vi.mocked(writeText)).toHaveBeenCalledWith(RENAME.commit);
+		expect(visit.version).toBeNull();
+	});
+
+	it("copies the full SHA of the commit the history starts from", async () => {
+		await opened();
+
+		await fireEvent.click(
+			screen.getByRole("button", {
+				name: "Copy SHA c0ffee0, where the history starts",
+			}),
+		);
+
+		expect(vi.mocked(writeText)).toHaveBeenCalledWith(TIP);
+	});
+
+	it("counts the version the reader reads among those listed", async () => {
+		const visit = await opened();
+
+		visit.show(RENAME);
+
+		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
+	});
+
+	it("announces the version the reader steps to", async () => {
+		const visit = await opened();
+		visit.show(NEWEST);
+
+		await fireEvent.keyDown(changes(), { key: "ArrowDown" });
+
+		expect(
+			await screen.findByText(
+				"Name the module for what it does. src/retry.ts. Version 2 of 3.",
+			),
+		).toBeInTheDocument();
+	});
+
+	it("marks where the file's history begins once every change is read", async () => {
+		await opened();
+
+		expect(screen.getByText("Beginning of file history")).toBeInTheDocument();
+	});
+
+	it("leaves the beginning unmarked while older changes remain", async () => {
+		histories.pageSize = 2;
+		await opened();
+
+		expect(screen.queryByText("Beginning of file history")).toBeNull();
 	});
 
 	it("names where a renamed file came from", async () => {
@@ -58,12 +120,16 @@ describe("FileHistoryPanel", () => {
 		expect(rename).toHaveTextContent("Renamed from src/backoff.ts");
 	});
 
-	it("names the path the file had in a change before its rename", async () => {
+	it("names the path the file had before its rename only on the rename", async () => {
 		await opened();
 
 		const oldest = within(changes()).getAllByRole("option")[2];
 
-		expect(oldest).toHaveTextContent("src/backoff.ts");
+		expect(oldest).not.toHaveTextContent("src/backoff.ts");
+		expect(oldest).toHaveAttribute(
+			"title",
+			expect.stringMatching(/\nsrc\/backoff\.ts$/),
+		);
 	});
 
 	it("shows the version of the change the reader presses", async () => {

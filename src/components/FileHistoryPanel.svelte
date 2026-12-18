@@ -3,16 +3,21 @@ import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
+import History from "@lucide/svelte/icons/history";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
+import { copySha } from "../lib/clipboard.js";
 import { changeEvent, type FileChange } from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
+import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
+import Avatar from "./Avatar.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -23,6 +28,8 @@ let { visit }: Props = $props();
 let list: HTMLDivElement | undefined = $state();
 
 const path = $derived(visit.file ? displayPath(visit.file.path) : "");
+const named = $derived(splitFilePath(path));
+const start = $derived(visit.file?.commit ?? "");
 const loading = $derived(visit.status.status === "loading");
 const failure = $derived(
 	visit.status.status === "failed" ? visit.status.message : null,
@@ -33,26 +40,50 @@ const empty = $derived(
 		? nothing
 		: undefined,
 );
+/** The oldest change is listed once the history is read and no page is left. */
+const whole = $derived(
+	visit.status.status === "ready" && !visit.more && visit.changes.length > 0,
+);
+/** How many versions are listed, marked as a floor while older pages remain. */
+const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
+const chosen = $derived(
+	visit.version === null ? null : visit.changes[visit.chosen],
+);
+/** Names the version the reader moved to, for a screen reader, which hears
+ *  nothing else when the arrows step the list. */
+const news = $derived(
+	chosen == null
+		? ""
+		: `${chosen.summary}. ${displayPath(chosen.path)}. Version ${visit.chosen + 1} of ${total}.`,
+);
 
 onMount(() => list?.focus());
 
 const PANEL = "flex size-full min-h-0 flex-col bg-surface";
 const BAR =
 	"min-h-bar shadow-hairline py-1 px-1 flex items-center gap-1 shrink-0";
-const TITLE = "flex-1 min-w-0 px-2 truncate text-callout font-medium";
-const PATH = "shrink-0 px-3 pt-2 pb-1 font-mono text-callout break-all";
-const SCROLL = "min-h-0 flex-1 overflow-y-auto px-2 pb-2 flex flex-col gap-2";
+const TITLE =
+	"flex flex-1 min-w-0 items-center gap-2 px-2 text-callout font-medium";
+const BAND = "shrink-0 flex flex-col gap-1 px-3 py-2 shadow-hairline";
+const BAND_LINE = "flex min-w-0 items-center gap-1";
+const NAME =
+	"min-w-0 flex-1 truncate text-callout font-medium text-text-strong";
+const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
+const DIRECTORY =
+	"min-w-0 flex-1 truncate font-mono text-small text-text-muted";
+const SCROLL = "min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
 const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
-const DETAIL = "flex min-w-0 flex-col gap-1 text-small text-text-muted";
+const ENTRY = "flex min-w-0 flex-1 items-start gap-2";
+const LINES = "flex min-w-0 flex-col gap-1";
+const SUBJECT = "text-callout line-clamp-2 wrap-anywhere";
+const META = "truncate text-small text-text-muted";
+const END = "flex justify-center text-small text-text-muted";
 
-/** What the change did to the file beyond its text, and the path it had there
- *  when that is not the listed one. */
-function eventOf(change: FileChange): string | null {
-	const event = changeEvent(change.change);
-	const listed = visit.file?.path;
-	const elsewhere = change.path !== listed ? displayPath(change.path) : null;
-	if (event !== null && elsewhere !== null) return `${event}, at ${elsewhere}`;
-	return event ?? elsewhere;
+/** What a row hides past its two lines: the whole subject, the exact time, and
+ *  the path the file had in that change, which the row names only where a rename
+ *  or a copy changed it, so the rows under a rename do not each repeat it. */
+function hoverOf(change: FileChange): string {
+	return `${change.summary}\n${change.authorName} · ${exactLabel(change.authorTime)}\n${displayPath(change.path)}`;
 }
 
 /** Steps through the versions with the arrows, and leaves with Escape: to the
@@ -77,11 +108,15 @@ function keyed(event: KeyboardEvent) {
 <!--
 	A file's history, newest first, through its renames. A press on a change
 	shows the file as that change left it; the arrows step to the next version
-	either way, and Back and Forward retrace the versions read.
+	either way, and Back and Forward retrace the versions read. Each change's
+	SHA copies itself beside its row, so copying it leaves the version alone.
 -->
 <section aria-label="File history" class={PANEL}>
 	<div class={BAR}>
-		<span class={TITLE}>File history</span>
+		<span class={TITLE}
+			><History size={14} aria-hidden="true" />
+			<span class="truncate">File history</span></span
+		>
 		<Button
 			icon
 			size="sm"
@@ -106,74 +141,115 @@ function keyed(event: KeyboardEvent) {
 			icon
 			size="sm"
 			variant="ghost"
-			aria-label="Newer version"
-			tooltip="Newer version"
-			disabled={!visit.canStepNewer}
-			onclick={() => visit.newer()}
-			><ChevronUp size={14} aria-hidden="true" /></Button
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Older version"
-			tooltip="Older version"
-			disabled={!visit.canStepOlder}
-			onclick={() => void visit.older()}
-			><ChevronDown size={14} aria-hidden="true" /></Button
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
 			aria-label="Close file history"
 			tooltip="Close file history"
 			onclick={() => visit.close()}
 			><X size={14} aria-hidden="true" /></Button
 		>
 	</div>
-	<p class={PATH}>{path}</p>
+	<div class={BAND}>
+		<div class={BAND_LINE}>
+			<span class={NAME} title={path}>{named.name}</span>
+			{#if chosen != null}
+				<span class={COUNT}
+					><span aria-hidden="true">{visit.chosen + 1} / {total}</span
+					><span class="sr-only"
+						>Version {visit.chosen + 1} of {total}</span
+					></span
+				>
+			{:else if visit.changes.length > 0}
+				<span class={COUNT}
+					>{total} {total === "1" ? "version" : "versions"}</span
+				>
+			{/if}
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Newer version"
+				tooltip="Newer version"
+				disabled={!visit.canStepNewer}
+				onclick={() => visit.newer()}
+				><ChevronUp size={14} aria-hidden="true" /></Button
+			>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Older version"
+				tooltip="Older version"
+				disabled={!visit.canStepOlder}
+				onclick={() => void visit.older()}
+				><ChevronDown size={14} aria-hidden="true" /></Button
+			>
+		</div>
+		<div class={BAND_LINE}>
+			<span class={DIRECTORY} title={path}>{named.directory}</span>
+			{#if start !== ""}
+				<span class="shrink-0 text-small text-text-muted">From</span>
+				<Badge
+					title="Copy SHA"
+					aria-label="Copy SHA {start.slice(0, 7)}, where the history starts"
+					onclick={() => void copySha(start)}
+					>{start.slice(0, 7)}</Badge
+				>
+			{/if}
+		</div>
+	</div>
 	<div class={SCROLL}>
 		<div
 			bind:this={list}
 			role="listbox"
 			tabindex="0"
-			aria-label="Changes to {path}"
+			aria-label="Versions of {path}"
 			class={LIST}
 			onkeydown={keyed}
 		>
 			{#each visit.changes as change, at (change.commit)}
-				{@const event = eventOf(change)}
+				{@const event = changeEvent(change.change)}
+				{@const short = change.commit.slice(0, 7)}
 				<Row
 					variant="entry"
 					role="option"
 					tabindex={-1}
+					reveal="always"
 					selected={at === visit.chosen}
+					title={hoverOf(change)}
 					onfocus={() => list?.focus()}
 					onclick={() => visit.show(change)}
-					><span
-						data-testid="file-change-summary"
-						class="text-callout wrap-anywhere"
-						>{change.summary}</span
-					>
-					{#snippet detail()}
-						<span class={DETAIL}>
+					><span class={ENTRY}
+						><Avatar
+							name={change.authorName}
+							size={20}
+							checked={at === visit.chosen}
+						/><span class={LINES}
+							><span data-testid="file-change-summary" class={SUBJECT}
+								>{change.summary}</span
+							>
 							{#if event !== null}
 								<span
 									data-testid="file-change-event"
-									class="text-text wrap-anywhere"
+									class="text-small text-text wrap-anywhere"
 									>{event}</span
 								>
 							{/if}
-							<span class="truncate"
+							<span class={META}
 								>{change.authorName} ·
-								<time title={exactLabel(change.authorTime)}
+								<time
+									datetime={new Date(change.authorTime * 1000).toISOString()}
 									>{relativeLabel(change.authorTime, currentMinute())}</time
-								>
-								·
-								<span class="font-mono">{change.commit.slice(0, 7)}</span></span
-							>
-						</span>
+								></span
+							></span
+						></span
+					>
+					{#snippet actions()}
+						<Badge
+							tabindex={-1}
+							title="Copy SHA"
+							aria-label="Copy SHA {short}"
+							onclick={() => void copySha(change.commit)}
+							>{short}</Badge
+						>
 					{/snippet}
 				</Row>
 			{/each}
@@ -184,6 +260,8 @@ function keyed(event: KeyboardEvent) {
 					>Show older changes</Button
 				>
 			</span>
+		{:else if whole}
+			<span class={END}>Beginning of file history</span>
 		{/if}
 		<StatusLine
 			tone={failure !== null ? "fault" : loading ? "busy" : undefined}
@@ -191,6 +269,7 @@ function keyed(event: KeyboardEvent) {
 			action={failure !== null ? retry : undefined}
 		/>
 	</div>
+	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
 
 {#snippet failed()}
