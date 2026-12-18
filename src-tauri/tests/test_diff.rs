@@ -1565,6 +1565,84 @@ fn pure_rename_has_no_hunks() {
     );
 }
 
+fn renamed_without_an_edit() -> TestContext {
+    let content = (1..=20).fold(String::new(), |mut out, n| {
+        let _ = writeln!(out, "export const value{n} = {n};");
+        out
+    });
+
+    TestContext::builder()
+        .with_file("util.ts", &content)
+        .with_commit("add util.ts")
+        .with_removed_file("util.ts")
+        .with_file("renamed.ts", &content)
+        .with_commit("rename with no edit")
+        .build()
+}
+
+#[test]
+fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
+    let ctx = renamed_without_an_edit();
+    let oid = head_oid(&ctx);
+    let whole = DiffRequestOptions {
+        show_full_file: true,
+        ..Default::default()
+    };
+
+    let version = ctx
+        .file_version(&oid, "renamed.ts", &whole)
+        .expect("file_version failed");
+
+    assert_eq!(version.len(), 1);
+    assert_eq!(version[0].status, DiffStatus::Renamed);
+    assert_eq!(version[0].old_path.as_deref(), Some("util.ts"));
+    let lines: Vec<_> = version[0].hunks.iter().flat_map(|h| &h.lines).collect();
+    assert_eq!(lines.len(), 20, "every line of the file the commit left");
+    assert!(
+        lines.iter().all(|line| line.origin == DiffOrigin::Context),
+        "the commit changed none of them"
+    );
+    assert_eq!(lines[19].content, "export const value20 = 20;\n");
+    assert_eq!(
+        (lines[19].old_lineno, lines[19].new_lineno),
+        (Some(20), Some(20))
+    );
+}
+
+#[test]
+fn a_version_read_by_its_hunks_shows_a_rename_without_an_edit_as_no_change() {
+    let ctx = renamed_without_an_edit();
+    let oid = head_oid(&ctx);
+
+    let version = ctx
+        .file_version(&oid, "renamed.ts", &DiffRequestOptions::default())
+        .expect("file_version failed");
+
+    assert!(
+        version[0].hunks.is_empty(),
+        "without a full-file read, a rename changes no line to show"
+    );
+}
+
+#[test]
+fn a_version_of_an_edited_file_is_the_commits_diff_of_it() {
+    let ctx = renamed_with_one_edit();
+    let oid = head_oid(&ctx);
+    let whole = DiffRequestOptions {
+        show_full_file: true,
+        ..Default::default()
+    };
+    let path = ctx.list_commit_files(&oid).unwrap()[0].path.clone();
+
+    let version = ctx.file_version(&oid, &path, &whole).unwrap();
+
+    assert_eq!(
+        version,
+        ctx.diff_commit_file_with_options(&oid, &path, &whole)
+            .unwrap()
+    );
+}
+
 /// The builder replays a commit's index edits in declaration order. Removing a
 /// path and writing it again in one commit is a rewrite, and applying every
 /// removal last would drop the file from the tree while leaving it on disk.

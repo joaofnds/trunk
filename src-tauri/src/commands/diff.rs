@@ -608,6 +608,42 @@ pub fn diff_commit_file_inner(
     diff_one_file(&diff, &repo, file_path.as_ref(), DiffSource::Commit)
 }
 
+/// One file as a commit left it, so a version always shows the file.
+///
+/// It is the commit's diff of the file against its first parent. Where a
+/// full-file read finds that diff changes no line of a text file the commit
+/// kept, as a rename or a mode change does, it holds every line of the file
+/// unchanged instead.
+///
+/// # Errors
+///
+/// Returns what [`diff_commit_file_inner`] returns, and the git error when the
+/// file's content cannot be read.
+pub fn file_version_inner(
+    path: &str,
+    oid: &str,
+    file_path: impl AsRef<[u8]>,
+    state_map: &OpenRepos,
+    options: &DiffRequestOptions,
+) -> Result<Vec<FileDiff>, TrunkError> {
+    let mut files = diff_commit_file_inner(path, oid, file_path, state_map, options)?;
+    let Some(file) = files.first_mut() else {
+        return Ok(files);
+    };
+    if !options.show_full_file || !file.hunks.is_empty() || file.is_binary {
+        return Ok(files);
+    }
+    let Some(id) = file.new_id.as_deref() else {
+        return Ok(files);
+    };
+
+    let repo = state_map.open(path)?;
+    let id = git2::Oid::from_str(id).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
+    let blob = repo.find_blob(id)?;
+    file.hunks = build_current_file_diff(&file.path, blob.content().to_vec()).hunks;
+    Ok(files)
+}
+
 /// Resolve a commit OID to its tree for a compare side; `None` is the empty
 /// tree, which the range gesture needs when its oldest commit is a root.
 fn compare_tree<'r>(
@@ -839,6 +875,31 @@ pub async fn diff_commit_file(
         .spawn_blocking(move || {
             diff_commit_file_inner(&path, &oid, &file_path, &state_map, &options)
         })
+        .await
+        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
+        .map_err(|e| e.to_json())
+}
+
+/// # Errors
+///
+/// Returns the inner error as JSON, which is what the frontend parses, or
+/// `spawn_error` when the blocking task cannot be joined.
+///
+/// # Panics
+///
+/// Panics when one of the shared state locks it takes is poisoned.
+#[tauri::command]
+pub async fn file_version(
+    activity: crate::activity::Activity,
+    path: String,
+    oid: String,
+    file_path: GitPath,
+    options: DiffRequestOptions,
+    state: State<'_, RepoState>,
+) -> Result<Vec<FileDiff>, String> {
+    let state_map = state.snapshot();
+    activity
+        .spawn_blocking(move || file_version_inner(&path, &oid, &file_path, &state_map, &options))
         .await
         .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
         .map_err(|e| e.to_json())

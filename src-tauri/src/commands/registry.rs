@@ -122,6 +122,7 @@ command_set! {
     commands::diff::diff_compare_file,
     commands::diff::compare_stat,
     commands::diff::diff_commit_file,
+    commands::diff::file_version,
     commands::diff::get_commit_detail,
     commands::diff::list_tracked_files,
     commands::diff::open_current_file,

@@ -70,6 +70,15 @@ impl TestContext {
         diff::diff_commit_file_inner(self.path(), oid, file_path, self.state_map(), options)
     }
 
+    pub fn file_version(
+        &self,
+        oid: &str,
+        file_path: &str,
+        options: &DiffRequestOptions,
+    ) -> Result<Vec<FileDiff>, TrunkError> {
+        diff::file_version_inner(self.path(), oid, file_path, self.state_map(), options)
+    }
+
     /// Diff with enrichment (syntax + word diff). `diff_unstaged_inner` already
     /// enriches its output, so this is an alias — kept for its ten call sites.
     pub fn diff_unstaged_enriched(&self, file_path: &str) -> Result<Vec<FileDiff>, TrunkError> {
