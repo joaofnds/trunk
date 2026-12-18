@@ -1,0 +1,86 @@
+# Blame answers the line the reader clicks
+
+A diff shows no authors until the reader asks. Clicking a line of code shows who last
+changed it in a muted credit at the right edge of that line. Clicking the credit adds
+a blame column beside the line numbers, and asking for a line's history opens it next
+to the diff without leaving it. João chose this on 2026-12-18 from prototypes of
+several layouts, after rejecting a version that tinted lines by age.
+
+## Reading a line
+
+A completed primary click on code with nothing selected, or moving to a line with the
+keyboard, makes it the current line. Moving the pointer, dragging, the context menu,
+the line-number grip, a Find result and scrolling do not, so reading and selecting
+never start a blame.
+
+The current line gets one credit, the author's name and the relative author date, in
+space the line already has at the right edge. Its exact local time with offset, the
+commit's SHA and subject, and the path and line the text came from show on hover and
+focus. The credit never widens the scrollable area, changes a row's height or covers
+the line's text. Where the line leaves no room, the credit shows outside the row.
+
+A setting turns the credit off, and then no blame runs at all. Blaming a file or a
+selection on purpose stays available.
+
+## Which version a line belongs to
+
+A removed line is credited in the version before the change, at the first parent and
+the old path. An added line is credited in the selected commit at the new path. An
+unchanged line in the unified layout is credited after the change, and in the split
+layout it follows the side the reader clicked. A comparison blames its own base and
+target, which need not be parent and child. A root commit's removed side and an
+absent file have no earlier version, so nothing is credited there.
+
+## Scanning and investigating
+
+Clicking the credit adds a blame column beside the line numbers, which groups
+adjacent lines changed by the same commit and repeats the credit at the top after a
+scroll. It leaves the change rail, word highlights, syntax colors and comment markers
+as they are, and it colors nothing by age. Closing it removes every mark, and the
+next file opens without it.
+
+A line's history, and later a range's or a selected piece of text's, opens in the
+right pane where commit details show. It opens below the code instead when the right
+pane is too narrow or holds work in progress, such as a draft comment, staging
+controls or a conflict being resolved. The reader returns to the same diff, scroll
+position and selection in one action.
+
+## Revisions the repository asks blame to skip
+
+When the user's Git configuration names a file of revisions to ignore, blame applies
+it at once and marks each line whose credit passed over an ignored commit, so the
+reader can still see the commit that last touched the text. A `.git-blame-ignore-revs`
+file at the root that no configuration names is offered, and applies only when the
+reader turns it on. Git itself reads the file only when configured to, so applying it
+unasked would show credits the user's terminal disagrees with.
+
+## What the established clients do
+
+Checked on 2026-12-18:
+
+- Zed shows blame for the current line inline, with a setting to delay it or turn it
+  off (https://zed.dev/docs/git). Its users report that the inline credit forms a
+  solid block of text on short lines between long ones
+  (https://github.com/zed-industries/zed/issues/10555), adds horizontal scrolling
+  with soft wrap (https://github.com/zed-industries/zed/issues/24752), and is hidden
+  past the edge on long lines
+  (https://github.com/zed-industries/zed/issues/18702). Zed follows the editor's
+  caret, which Trunk's read-only diff does not have, so a click sets the line here.
+- VS Code added blame as editor decorations and a status bar item that the user
+  enables in settings, with commit details on hover
+  (https://code.visualstudio.com/updates/v1_96).
+- JetBrains IDEs annotate with blame from the gutter's context menu, in the editor and
+  in the diff viewer, close the annotations from the same menu, and offer the previous
+  revision's annotation and the history of a selection or the current line
+  (https://www.jetbrains.com/help/idea/investigate-changes.html).
+- Tower opens blame from a file's context menu, shows the commit behind a line from
+  the right column, and switches revisions from a navigation bar
+  (https://www.git-tower.com/help/guides/commit-history/blame/mac).
+- GitHub's web blame steps to the blame before a change and applies a root
+  `.git-blame-ignore-revs` with a banner saying so
+  (https://docs.github.com/en/repositories/working-with-files/using-files/viewing-and-understanding-files).
+- A Sublime Merge user found a line's history only by blaming the line, then finding
+  that commit in the file's history (https://forum.sublimetext.com/t/feature-request-line-history/39746),
+  so a credit here leads straight to the line's history.
+- Fork users reported that Fork ignored a configured `blame.ignoreRevsFile`
+  (https://github.com/fork-dev/TrackerWin/issues/1104).
