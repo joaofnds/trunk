@@ -14,8 +14,8 @@ import { createPathFilter } from "../lib/path-filter.js";
 import { STATUS_BADGES } from "../lib/status-badges.js";
 import type { FileStatus } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
-import FilePalette from "./FilePalette.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
+import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -192,12 +192,13 @@ async function keyed(event: KeyboardEvent) {
 {/if}
 
 {#if finding && visit.version}
-	<FilePalette
+	<FindPalette
 		title="{counted} in {visit.version.commit.slice(0, 7)}"
 		label="Find a file this commit changed"
 		placeholder="Filter files by name or path…"
 		listLabel="Matching files"
 		find={findFile}
+		keyOf={(file) => file.path}
 		empty="No file this commit changed matches"
 		rowLabel={described}
 		onchoose={chose}
@@ -214,7 +215,7 @@ async function keyed(event: KeyboardEvent) {
 				match={file.match}
 			/>
 		{/snippet}
-	</FilePalette>
+	</FindPalette>
 {/if}
 
 <style>

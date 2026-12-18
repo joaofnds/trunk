@@ -10,8 +10,8 @@ import { createFileFinder } from "../lib/file-finder.js";
 import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
 import type { ReviewTally, TrackedFile } from "../lib/types.js";
 import CommentBadge from "./CommentBadge.svelte";
-import FilePalette from "./FilePalette.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
+import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	files: TrackedFile[] | null;
@@ -50,12 +50,13 @@ function rowLabel(file: TrackedFile): string {
 }
 </script>
 
-<FilePalette
+<FindPalette
 	title="Comment on a file"
 	label="Find a tracked file to comment on"
 	placeholder="Comment on a file…"
 	listLabel="Tracked files"
 	find={findFiles}
+	keyOf={(file) => file.path}
 	empty={files === null ? "Loading tracked files…" : "No tracked file matches"}
 	{rowLabel}
 	onchoose={(file) => onselect(file.path)}
@@ -80,7 +81,7 @@ function rowLabel(file: TrackedFile): string {
 			</span>
 		{/if}
 	{/snippet}
-</FilePalette>
+</FindPalette>
 
 <style>
 .dot-slot {

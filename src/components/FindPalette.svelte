@@ -1,7 +1,7 @@
-<script lang="ts" generics="F extends { path: string }">
-// A palette that finds one file in a list as the user types: a field that
+<script lang="ts" generics="T">
+// A palette that finds one entry in a list as the user types: a field that
 // narrows the list, arrow and page keys that move the selection, Enter or a
-// click that reports the file chosen, and Escape that reports a cancel. It
+// click that reports the entry chosen, and Escape that reports a cancel. It
 // mounts only the rows near the viewport, since a list can hold every file of
 // a repository.
 
@@ -18,14 +18,16 @@ interface Props {
 	placeholder: string;
 	/** The list's name for assistive tech. */
 	listLabel: string;
-	/** The files that match a query, best first. */
-	find: (query: string) => readonly F[];
-	/** What the palette says where no file matches. */
+	/** The entries that match a query, best first. */
+	find: (query: string) => readonly T[];
+	/** What tells an entry from every other in the list. */
+	keyOf: (entry: T) => string;
+	/** What the palette says where no entry matches. */
 	empty: string;
 	/** A row's name for assistive tech. */
-	rowLabel: (file: F) => string;
-	row: Snippet<[F]>;
-	onchoose: (file: F) => void;
+	rowLabel: (entry: T) => string;
+	row: Snippet<[T]>;
+	onchoose: (entry: T) => void;
 	oncancel: () => void;
 }
 
@@ -35,6 +37,7 @@ let {
 	placeholder,
 	listLabel,
 	find,
+	keyOf,
 	empty,
 	rowLabel,
 	row,
@@ -42,7 +45,7 @@ let {
 	oncancel,
 }: Props = $props();
 
-const listId = `file-palette-list-${crypto.randomUUID()}`;
+const listId = `find-palette-list-${crypto.randomUUID()}`;
 const statusId = `${listId}-status`;
 let query = $state("");
 let selectedIndex = $state(0);
@@ -122,9 +125,9 @@ function cancel(e: Event) {
 	oncancel();
 }
 
-function choose(file: F) {
+function choose(entry: T) {
 	inputEl?.closest("dialog")?.close();
-	onchoose(file);
+	onchoose(entry);
 }
 
 function keepSelectionVisible() {
@@ -246,19 +249,18 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 		class="finder-list flex-auto min-h-0 my-1 overflow-y-auto text-callout leading-normal"
 	>
 		<div aria-hidden="true" style:height={`${shown.start * rowHeight}px`}></div>
-		{#each visible as file, offset (file.path)}
+		{#each visible as entry, offset (keyOf(entry))}
 			{@const index = shown.start + offset}
 			<ListOption
 				id={optionId(index)}
-				data-path={file.path}
 				tabindex={-1}
 				selected={index === selectedIndex}
-				aria-label={rowLabel(file)}
+				aria-label={rowLabel(entry)}
 				aria-posinset={index + 1}
 				aria-setsize={matches.length}
-				onclick={() => choose(file)}
+				onclick={() => choose(entry)}
 			>
-				{@render row(file)}
+				{@render row(entry)}
 			</ListOption>
 		{/each}
 		<div
