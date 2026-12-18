@@ -29,9 +29,18 @@ export interface DiffNav {
 	 *  and flashes it: a hunk while the view shows hunks, a run of changed lines
 	 *  while it shows the file whole. Stays put when there is none that way. */
 	step(direction: 1 | -1): void;
+	position(): StopPosition | null;
 	/** The line at the top of the view, where a view replacing it opens. */
 	readingLine(): ReadingLine | null;
 	readingThread(): ThreadReadingPosition | null;
+}
+
+export interface StopPosition {
+	/** Count reached, zero while above the first change. */
+	readonly current: number;
+	readonly total: number;
+	readonly previous: number;
+	readonly next: number;
 }
 
 /** Where the last jump left the view: the stop it went to, and the row that
@@ -57,12 +66,37 @@ export function adjacentStop(
 	direction: 1 | -1,
 	last: StopJump | null,
 ): number {
-	if (last !== null && last.top === top) {
-		const next = last.ordinal + direction;
-		return next >= 0 && next < stops.length ? next : -1;
+	const position = stopPosition(stops, top, last);
+	return direction === 1 ? position.next : position.previous;
+}
+
+export function stopPosition(
+	stops: readonly number[],
+	top: number,
+	last: StopJump | null,
+): StopPosition {
+	const total = stops.length;
+	if (last !== null && last.top === top && last.ordinal < total) {
+		const current = last.ordinal + 1;
+		return {
+			current,
+			total,
+			previous: last.ordinal - 1,
+			next: current < total ? current : -1,
+		};
 	}
 
-	return direction === 1
-		? stops.findIndex((row) => row > top)
-		: stops.findLastIndex((row) => row < top);
+	// Scrolling updates the toolbar every frame, even on a file with thousands of stops.
+	let low = 0;
+	let high = total;
+	while (low < high) {
+		const mid = Math.floor((low + high) / 2);
+		if (stops[mid] <= top) low = mid + 1;
+		else high = mid;
+	}
+
+	let previous = low - 1;
+	while (previous >= 0 && stops[previous] === top) previous--;
+
+	return { current: low, total, previous, next: low < total ? low : -1 };
 }

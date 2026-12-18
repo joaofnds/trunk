@@ -288,6 +288,7 @@ export const scrollToThread = vd.scrollToThread;
 export const scrollToRangeThread = vd.scrollToRangeThread;
 
 export const step = vd.step;
+export const position = vd.position;
 
 export function hasSelection(): boolean {
 	return anchorIndex !== null;
@@ -352,7 +353,11 @@ export function clearSelection() {
 			data-line-path={item.path}
 			data-flat-index={item.flatIdx}
 			data-new-side={isSelectable ? "" : undefined}
-			><ThreadMarker marker={item.marker} width={vd.markerW} />
+			><ThreadMarker
+				marker={item.marker}
+				width={vd.markerW}
+				origin={line.origin}
+			/>
 			{#if isSelectable}
 				<GutterGrip
 					aria-label={gripLabel(line)}
@@ -522,6 +527,10 @@ export function clearSelection() {
 	padding-right: var(--space-2);
 }
 
+:global([data-gutter-grip]:is(:hover, :focus-visible)) .gutter-num {
+	color: var(--color-text-strong);
+}
+
 /* The code fills the rest of the row, every pixel of it, so a press anywhere
    beside a line's text lands on that line. */
 .diff-line-content {
@@ -533,7 +542,7 @@ export function clearSelection() {
 /* Faint full-row tint while hovering a selectable gutter — signals the line
      number arms selection, not the code. z-index:-1 overlay so it tints over the
      inline diff background without hiding it. */
-.diff-line:has(:global([data-gutter-grip]:hover))::after {
+.diff-line:has(:global([data-gutter-grip]:is(:hover, :focus-visible)))::after {
 	content: "";
 	position: absolute;
 	inset: 0;

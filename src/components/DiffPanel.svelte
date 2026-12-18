@@ -29,6 +29,7 @@ import {
 	buildFullFileAnchor,
 	fileSelectableIndices,
 } from "../lib/full-file-anchor.js";
+import { HunkContext } from "../lib/hunk-context.svelte.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
 import {
@@ -124,7 +125,7 @@ interface Props {
 }
 
 let {
-	fileDiffs,
+	fileDiffs: sourceFiles,
 	commitDetail,
 	compareBaseOid,
 	selectedPath: selectedKey = null,
@@ -155,6 +156,41 @@ let {
 	emptyCommit = false,
 }: Props = $props();
 const connections = machineConnections();
+const context = $derived.by((): HunkContext | undefined => {
+	const file = selectedFile;
+	const read = onloadfullfile;
+	if (
+		!file ||
+		!read ||
+		byteEscapedPath ||
+		contentMode !== "hunk" ||
+		file.is_binary
+	)
+		return;
+
+	const owner = new HunkContext(file, read, (index, by) => {
+		if (context !== owner || selectedHunkKey !== `${file.path}-${index}`)
+			return;
+
+		stopDrag();
+		selectedLineIndices = new Set(
+			Array.from(selectedLineIndices, (i) => i + by).filter((i) => i >= 0),
+		);
+		if (lastClickedIndex !== null)
+			lastClickedIndex =
+				lastClickedIndex + by < 0 ? null : lastClickedIndex + by;
+	});
+	return owner;
+});
+const fileDiffs = $derived.by(() => {
+	if (!context) return sourceFiles;
+
+	const expanded = context.expanded;
+	return expanded === context.file
+		? sourceFiles
+		: sourceFiles.map((file) => (file === context?.file ? expanded : file));
+});
+
 /** The write each staging action sends, as the band names it when its
  *  connection ends before it is answered. */
 const WRITES = { stage: STAGING, unstage: UNSTAGING, discard: DISCARD };
@@ -183,19 +219,23 @@ let renderedView = $state<RenderedDiff | null>(null);
 const folds = new ThreadFolds();
 
 // A selection names lines by their index in the diff it was made on, so each part
-// of it starts over the moment the diff reloads. An effect clearing it would run
+// of it starts over when the diff reloads or leaves its expanded view.
+// An effect clearing it would run
 // only after everything derived from it had read the old indices against the new
 // diff, past the end of a hunk that shrank.
 let selectedHunkKey = $derived.by((): string | null => {
-	fileDiffs;
+	sourceFiles;
+	context;
 	return null;
 });
 let selectedLineIndices = $derived.by((): Set<number> => {
-	fileDiffs;
+	sourceFiles;
+	context;
 	return new Set();
 });
 let lastClickedIndex = $derived.by((): number | null => {
-	fileDiffs;
+	sourceFiles;
+	context;
 	return null;
 });
 let selectedCount = $derived(selectedLineIndices.size);
@@ -226,7 +266,7 @@ let dragSide: Side | null = null;
 let pressHeld = $state(false);
 
 let collapsedFiles = $derived.by(() => {
-	fileDiffs;
+	sourceFiles;
 	return new Set<string>();
 });
 
@@ -254,7 +294,7 @@ const selectedPath = $derived(
 const selectedFile = $derived(
 	selectedKey === null
 		? undefined
-		: fileDiffs.find((file) => fileKey(file) === selectedKey),
+		: sourceFiles.find((file) => fileKey(file) === selectedKey),
 );
 // Review anchors and auxiliary previews store paths as UTF-8 text.
 const byteEscapedPath = $derived(
@@ -972,7 +1012,7 @@ function discardSuccess(
 // What a hunk or line action names: the hunk as this render shows it, taken at the
 // click, because the diff can reload before the action runs.
 function shownHunk(filePath: string, hunkIndex: number): ShownHunk {
-	const hunk = fileDiffs.find((fd) => fd.path === filePath)?.hunks[hunkIndex];
+	const hunk = sourceFiles.find((fd) => fd.path === filePath)?.hunks[hunkIndex];
 	if (!hunk?.fingerprint)
 		throw new Error(`${filePath} shows no actionable hunk ${hunkIndex}`);
 
@@ -997,7 +1037,12 @@ async function changeStaging(
 		if (isCurrent() && selectedLineIndices === selectedLines) clearSelection();
 	};
 	const { unit } = target;
-	const lineIndices = unit === "lines" ? selectedChanges : undefined;
+	const offset =
+		target.unit === "lines" && context?.file.path === filePath
+			? context.offset(target.hunkIndex)
+			: 0;
+	const lineIndices =
+		unit === "lines" ? selectedChanges.map((i) => i - offset) : undefined;
 	const lineCount = lineIndices?.length ?? 0;
 
 	hunkOperationInFlight = true;
@@ -1369,6 +1414,7 @@ function extendDrag(e: MouseEvent) {
 	class="h-full flex flex-col overflow-hidden bg-surface"
 >
 	<DiffToolbar
+		navigation={diffKind === "current_file" ? null : nav}
 		{contentMode}
 		layoutMode={diffPreferences.layoutMode}
 		{renderMode}
@@ -1408,6 +1454,7 @@ function extendDrag(e: MouseEvent) {
 		layoutMode={diffPreferences.layoutMode}
 		{renderMode}
 		{fileDiffs}
+		{context}
 		{commitDetail}
 		{compareBaseOid}
 		{selectedPath}

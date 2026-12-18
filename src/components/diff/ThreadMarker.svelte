@@ -1,16 +1,17 @@
 <script lang="ts">
-// The threads starting on a diff line, counted in the state of the most urgent,
-// in the column the row model reserves on every diff line. A line with none
-// draws the empty column, so every row's code starts at the same place.
+import Minus from "@lucide/svelte/icons/minus";
+import Plus from "@lucide/svelte/icons/plus";
 import type { LineMarker } from "../../lib/diff-rows.js";
 import { threadToneColor } from "../../lib/review-filter.js";
+import type { DiffOrigin } from "../../lib/types.js";
 
 interface Props {
 	marker: LineMarker | null;
 	width: string;
+	origin: DiffOrigin;
 }
 
-let { marker, width }: Props = $props();
+let { marker, width, origin }: Props = $props();
 </script>
 
 <span class="thread-marker-cell" style:width={width}
@@ -21,6 +22,14 @@ let { marker, width }: Props = $props();
 			style:--thread-tone={threadToneColor(marker.tone)}
 			>{marker.count}</span
 		>
+	{:else if origin === "Add" || origin === "Delete"}
+		<span class="change-sign" aria-hidden="true">
+			{#if origin === "Add"}
+				<Plus size={12} class="text-diff-add" />
+			{:else}
+				<Minus size={12} class="text-diff-delete" />
+			{/if}
+		</span>
 	{/if}</span
 >
 
@@ -33,6 +42,12 @@ let { marker, width }: Props = $props();
 	align-self: stretch;
 	align-items: center;
 	user-select: none;
+}
+.change-sign {
+	display: flex;
+	align-items: center;
+	align-self: flex-start;
+	height: 1lh;
 }
 .thread-marker {
 	min-width: calc(4 * var(--u));

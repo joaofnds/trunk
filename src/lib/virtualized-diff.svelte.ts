@@ -10,7 +10,7 @@
  * component init. The view `bind:this`es the pane and metrics probe.
  */
 import { onMount, tick, untrack } from "svelte";
-import { adjacentStop, type DiffNav, type StopJump } from "./diff-nav.js";
+import { type DiffNav, type StopJump, stopPosition } from "./diff-nav.js";
 import {
 	type ComposerPlace,
 	changeRunEnd,
@@ -341,19 +341,31 @@ export function createVirtualizedDiff(
 		drawnLine = readingLineAt(model, top);
 	});
 
-	// Derived rather than built with the rows, and so computed only when a step
-	// reads it.
 	const steps = $derived(stepRows(model, deps.content()));
 
 	// Tied to the rows it was taken over: a refetch rebuilds them, and the step
 	// at an ordinal of the old rows is not the step at that ordinal now.
-	let lastJump:
+	let lastJump = $state.raw<
 		| (StopJump & {
 				model: DiffRowModel;
 				list: DiffListHandle;
 				scrollRevision: number;
 		  })
-		| null = null;
+		| null
+	>(null);
+
+	const position = $derived.by(() => {
+		const list = deps.list();
+		if (!list?.isReady()) return null;
+
+		const precedingJump =
+			lastJump?.model === model &&
+			lastJump.list === list &&
+			lastJump.scrollRevision === list.verticalScrollRevision()
+				? lastJump
+				: null;
+		return stopPosition(steps, list.topIndex(), precedingJump);
+	});
 
 	// A jump lights a hunk's header while the rows show hunks. A file shown
 	// whole has no headers, so a step there lights the run of changed lines it
@@ -430,22 +442,14 @@ export function createVirtualizedDiff(
 			deps.list()?.scrollToIndex(rowIndex);
 			return true;
 		},
+		position() {
+			return position;
+		},
 		step(direction) {
 			const list = deps.list();
-			if (!list) return;
+			if (!list || !position) return;
 
-			const precedingJump =
-				lastJump?.model === model &&
-				lastJump.list === list &&
-				lastJump.scrollRevision === list.verticalScrollRevision()
-					? lastJump
-					: null;
-			const ordinal = adjacentStop(
-				steps,
-				list.topIndex(),
-				direction,
-				precedingJump,
-			);
+			const ordinal = direction === 1 ? position.next : position.previous;
 			if (ordinal < 0) return;
 
 			const start = steps[ordinal];

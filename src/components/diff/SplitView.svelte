@@ -19,6 +19,7 @@ import {
 	splitSide,
 	takesNewComment,
 } from "../../lib/diff-utils.js";
+import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -44,6 +45,7 @@ import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
+import HunkHeading from "./HunkHeading.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 	type SelectionCommentPlace,
@@ -51,6 +53,7 @@ import SelectionComment, {
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
+	context?: HunkContext;
 	activeMatch?: DiffMatch | null;
 	contentMode: ContentMode;
 	fileDiffs: FileDiff[];
@@ -108,6 +111,7 @@ let {
 	activeMatch = null,
 	contentMode,
 	fileDiffs,
+	context,
 	selectedPath,
 	diffKind,
 	hunkOperationInFlight,
@@ -228,6 +232,7 @@ export const scrollToThread = vd.scrollToThread;
 export const scrollToRangeThread = vd.scrollToRangeThread;
 
 export const step = vd.step;
+export const position = vd.position;
 
 function originClass(origin: string): string {
 	if (origin === "Add") return "diff-line-add";
@@ -272,7 +277,7 @@ function originClass(origin: string): string {
 	side: Side,
 )}
 	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
-	<ThreadMarker {marker} width={vd.markerW} />
+	<ThreadMarker {marker} width={vd.markerW} origin={line.origin} />
 	{#if selectable(line)}
 		<GutterGrip
 			aria-label={gripLabel(line)}
@@ -426,7 +431,11 @@ function originClass(origin: string): string {
 			class:hunk-highlight={vd.flashLit(index)}
 			aria-label="Actions for {item.header}"
 		>
-			<span class="split-hunk-header-text">{item.header}</span>
+			<HunkHeading
+				header={item.header}
+				index={item.hunkIdx}
+				context={context?.file.path === item.path ? context : undefined}
+			/>
 			<HunkActions
 				path={item.path}
 				hunkIdx={item.hunkIdx}
@@ -625,6 +634,10 @@ function originClass(origin: string): string {
 	-webkit-user-select: none;
 }
 
+:global([data-gutter-grip]:is(:hover, :focus-visible)) .split-gutter {
+	color: var(--color-text-strong);
+}
+
 .split-phantom {
 	background: var(--color-diff-phantom-bg);
 }
@@ -643,17 +656,8 @@ function originClass(origin: string): string {
 	gap: var(--space-2);
 	padding-inline: var(--space-2);
 	height: var(--diff-hunk-header-height);
+	box-shadow: inset 0 -1px 0 var(--color-border);
 	z-index: 1;
-}
-.split-hunk-header-text {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: color-mix(in oklch, var(--color-info) 70%, var(--color-text-subtle));
-	font-size: var(--text-small);
-	font-family: var(--font-mono);
 }
 
 .binary-row {
@@ -717,7 +721,7 @@ function originClass(origin: string): string {
 /* Faint full-cell tint while hovering the selectable (right) gutter — signals
      that the line number, not the code, arms staging. z-index:-1 overlay so it
      tints over the inline diff background without hiding it. */
-.diff-line:has(:global([data-gutter-grip]:hover))::after {
+.diff-line:has(:global([data-gutter-grip]:is(:hover, :focus-visible)))::after {
 	content: "";
 	position: absolute;
 	inset: 0;

@@ -350,6 +350,262 @@ const testDiffWithMergedSpans: FileDiff = {
 	],
 };
 
+describe("unchanged lines above a hunk", () => {
+	const file = shiftDiffLines(testDiff, 2);
+	file.hunks[0].header = "@@ -3,3 +3,4 @@";
+	const full = {
+		...testDiff,
+		hunks: [
+			{
+				...testDiff.hunks[0],
+				old_lines: 5,
+				new_lines: 6,
+				lines: [
+					{
+						origin: "Context",
+						old_lineno: 1,
+						new_lineno: 1,
+						content: "first",
+						spans: [],
+					},
+					{
+						origin: "Context",
+						old_lineno: 2,
+						new_lineno: 2,
+						content: "second",
+						spans: [],
+					},
+					...file.hunks[0].lines,
+				],
+			},
+		],
+	} satisfies FileDiff;
+
+	function open(
+		load: () => Promise<FileDiff>,
+		layout: "inline" | "split" = "inline",
+		source = file,
+	) {
+		const diffPreferences = DiffPreferences.defaults();
+		diffPreferences.changeLayoutMode(layout);
+		return render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences,
+				fileDiffs: [source],
+				selectedPath: source.path,
+				commitDetail: null,
+				diffKind: "unstaged",
+				repoPath: "/repo",
+				onloadfullfile: load,
+				onclose: vi.fn(),
+			},
+		});
+	}
+
+	function expand() {
+		return fireEvent.click(
+			screen.getByRole("button", { name: "Show 2 unchanged lines above" }),
+		);
+	}
+
+	it.each(["inline", "split"] as const)(
+		"reveals and folds context on demand in %s",
+		async (layout) => {
+			const load = vi.fn(async () => full);
+			open(load, layout);
+			expect(load).not.toHaveBeenCalled();
+			expect(screen.getByText("@@ -3,3 +3,4 @@")).toBeVisible();
+
+			await expand();
+			expect(screen.getByText("@@ -1,5 +1,6 @@")).toBeVisible();
+			expect(screen.getAllByText("second")).toHaveLength(
+				layout === "split" ? 2 : 1,
+			);
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Collapse unchanged lines" }),
+			);
+			expect(screen.queryByText("second")).toBeNull();
+
+			await expand();
+			expect(load).toHaveBeenCalledTimes(1);
+		},
+	);
+
+	it("pages only the gap between hunks and keeps split partners together", async () => {
+		const gap = Array.from({ length: 21 }, (_, i) => ({
+			origin: "Context" as const,
+			old_lineno: i + 4,
+			new_lineno: i + 5,
+			content: `gap ${i + 1}`,
+			spans: [],
+		}));
+		const second = {
+			header: "@@ -25 +26,2 @@",
+			fingerprint: "second",
+			old_start: 25,
+			old_lines: 1,
+			new_start: 26,
+			new_lines: 2,
+			lines: [
+				{
+					origin: "Delete",
+					old_lineno: 25,
+					new_lineno: null,
+					content: "user.name",
+					spans: [],
+					pairing: { kind: "partner", line: 2 },
+				},
+				{
+					origin: "Add",
+					old_lineno: null,
+					new_lineno: 26,
+					content: "user.id",
+					spans: [],
+					pairing: { kind: "alone" },
+				},
+				{
+					origin: "Add",
+					old_lineno: null,
+					new_lineno: 27,
+					content: "user.fullName",
+					spans: [],
+					pairing: { kind: "partner", line: 0 },
+				},
+			],
+		} satisfies FileDiff["hunks"][number];
+		const first = testDiff.hunks[0];
+		const source = { ...testDiff, hunks: [first, second] };
+		const whole = {
+			...testDiff,
+			hunks: [
+				{
+					...first,
+					old_lines: 25,
+					new_lines: 27,
+					lines: [...first.lines, ...gap, ...second.lines],
+				},
+			],
+		};
+		open(async () => whole, "split", source);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
+		);
+		expect(screen.queryByText("gap 1")).toBeNull();
+		expect(screen.getAllByText("gap 2")).toHaveLength(2);
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 1 unchanged line above" }),
+		);
+
+		expect(screen.getByText("@@ -4,22 +5,23 @@")).toBeVisible();
+		expect(screen.getAllByText("gap 1")).toHaveLength(2);
+		expect(
+			screen.getByText("user.name").closest(".split-row"),
+		).toHaveTextContent("user.fullName");
+		expect(
+			screen.queryByRole("button", { name: /Show .* unchanged/ }),
+		).toBeNull();
+	});
+
+	it("keeps keyboard focus while fetching and after showing the last lines", async () => {
+		const read = Promise.withResolvers<FileDiff>();
+		open(() => read.promise);
+		const button = screen.getByRole("button", {
+			name: "Show 2 unchanged lines above",
+		});
+		button.focus();
+
+		await expand();
+		expect(button).toBeEnabled();
+		expect(button).toHaveAttribute("aria-busy", "true");
+		read.resolve(full);
+
+		await waitFor(() =>
+			expect(
+				screen.getByRole("button", { name: "Collapse unchanged lines" }),
+			).toHaveFocus(),
+		);
+	});
+
+	it("reveals nearby lines when the full diff omits the beginning of a large file", async () => {
+		open(
+			async () => shiftDiffLines(full, 120000),
+			"inline",
+			shiftDiffLines(file, 120000),
+		);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show 20 unchanged lines above" }),
+		);
+
+		expect(screen.getByText("second")).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Collapse unchanged lines" }),
+		).toBeEnabled();
+	});
+
+	it("keeps the selection on the changed line while unfolding above it", async () => {
+		open(async () => full);
+		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+		await fireEvent.mouseUp(window);
+
+		await expand();
+
+		expect(screen.getByText("const x = 2;").closest(".diff-line")).toHaveClass(
+			"in-selection",
+		);
+	});
+
+	it("drops expanded indices when another tab switches the content mode", async () => {
+		const { rerender } = open(async () => full);
+		await expand();
+		await fireEvent.mouseDown(gutterOf("const y = 3;"));
+		await fireEvent.mouseUp(window);
+		expect(
+			screen.getByRole("button", { name: "Stage Lines (1)" }),
+		).toBeEnabled();
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
+
+		await rerender({ contentMode: "full", payloadStale: true });
+		await rerender({ contentMode: "hunk", payloadStale: false });
+
+		expect(
+			screen.queryByRole("button", { name: "Stage Lines (1)" }),
+		).toBeNull();
+		expect(screen.getByRole("button", { name: "Stage Hunk" })).toBeEnabled();
+	});
+
+	it("stages the original line index and fingerprint after expansion", async () => {
+		open(async () => full);
+		await expand();
+		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+		await fireEvent.mouseUp(window);
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Stage Lines (1)" }),
+		);
+
+		expect(safeInvoke).toHaveBeenCalledWith(
+			"stage_lines",
+			expect.objectContaining({
+				hunk: { old_start: 3, fingerprint: "main" },
+				lineIndices: [2],
+			}),
+		);
+	});
+
+	it("keeps context from a different revision out of the view", async () => {
+		open(async () => ({ ...full, new_id: "different" }));
+
+		await expand();
+
+		expect(screen.queryByText("first")).toBeNull();
+	});
+});
+
 describe("DiffPanel", () => {
 	it("renders hunk header", async () => {
 		render(DiffPanel, {
@@ -374,7 +630,12 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("const x = 2;")).toBeInTheDocument();
+		expect(
+			screen
+				.getByText("const x = 2;")
+				.closest(".diff-line")
+				?.querySelector(".lucide-plus"),
+		).toBeInTheDocument();
 	});
 
 	it("renders deleted lines with - marker", async () => {
@@ -387,7 +648,12 @@ describe("DiffPanel", () => {
 			},
 		});
 		await flushPrefs();
-		expect(screen.getByText("const x = 1;")).toBeInTheDocument();
+		expect(
+			screen
+				.getByText("const x = 1;")
+				.closest(".diff-line")
+				?.querySelector(".lucide-minus"),
+		).toBeInTheDocument();
 	});
 
 	it("renders context lines", async () => {
@@ -4951,6 +5217,37 @@ describe("DiffPanel hunk navigation", () => {
 		).toBeVisible();
 	});
 
+	it("steps through hunks with the toolbar and reports the destination", async () => {
+		const { container, ready } = renderNav();
+		await ready;
+		const next = screen.getByRole("button", { name: "Next hunk" });
+
+		await fireEvent.click(next);
+
+		expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
+		expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
+			"2 / 2",
+		);
+		expect(next).toHaveAttribute("aria-disabled", "true");
+	});
+
+	it("follows a manual scroll when stepping back with the toolbar", async () => {
+		const { container, ready } = renderNav();
+		await ready;
+		const viewport = viewportOf(container);
+		viewport.scrollTop = secondHunkTop;
+		await fireEvent.scroll(viewport);
+		const previous = screen.getByRole("button", { name: "Previous hunk" });
+		const position = screen.getByRole("status", { name: "Hunk" });
+		expect(position).toHaveTextContent("2 / 2");
+
+		await fireEvent.click(previous);
+
+		expect(viewport.scrollTop).toBe(0);
+		expect(position).toHaveTextContent("1 / 2");
+		expect(previous).toHaveAttribute("aria-disabled", "true");
+	});
+
 	it("scrolls the list to the next hunk's row on ]", async () => {
 		const { container, ready } = renderNav();
 		await ready;
@@ -4977,6 +5274,9 @@ describe("DiffPanel hunk navigation", () => {
 			await tick();
 
 			expect(viewportOf(container).scrollTop).toBe(secondHunkTop);
+			expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
+				"2 / 2",
+			);
 			expect(
 				screen.getByText("@@ -10,3 +10,2 @@").closest(".split-hunk-header")
 					?.className,
@@ -5090,6 +5390,9 @@ describe("DiffPanel hunk navigation", () => {
 		await fireEvent.keyDown(window, { key: "]" });
 		await fireEvent.scroll(viewport);
 		expect(viewport.scrollTop).toBe(bottom);
+		expect(screen.getByRole("status", { name: "Hunk" })).toHaveTextContent(
+			"2 / 2",
+		);
 		expect(lastHeader).toHaveClass("hunk-highlight");
 		vi.advanceTimersByTime(600);
 		await tick();
@@ -5170,6 +5473,22 @@ describe("DiffPanel hunk navigation", () => {
 				Promise.resolve("inline"),
 			);
 		});
+
+		it.each(["inline", "split"] as const)(
+			"reaches a lone change in the %s view from the toolbar",
+			async (layout) => {
+				const { container } = await renderWhole(layout);
+				const position = screen.getByRole("status", { name: "Change" });
+				expect(position).toHaveTextContent("0 / 1");
+
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Next change" }),
+				);
+
+				expect(viewportOf(container).scrollTop).toBe(3 * 18);
+				expect(position).toHaveTextContent("1 / 1");
+			},
+		);
 
 		it.each(["inline", "split"] as const)(
 			"scrolls the %s view to the next run of changed lines on ]",

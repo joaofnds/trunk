@@ -1,5 +1,7 @@
 <script lang="ts">
+import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import Code2 from "@lucide/svelte/icons/code-2";
 import Columns2 from "@lucide/svelte/icons/columns-2";
 import Eye from "@lucide/svelte/icons/eye";
@@ -10,6 +12,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
+import type { DiffNav } from "../../lib/diff-nav.js";
 import { fileStatusOf } from "../../lib/file-status.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
@@ -33,6 +36,7 @@ import DiffActionGroup from "./DiffActionGroup.svelte";
 import DiffTextControls from "./DiffTextControls.svelte";
 
 interface Props {
+	navigation?: Pick<DiffNav, "position" | "step"> | null;
 	contentMode: ContentMode;
 	layoutMode: LayoutMode;
 	renderMode: RenderMode;
@@ -65,6 +69,7 @@ interface Props {
 }
 
 let {
+	navigation = null,
 	contentMode,
 	layoutMode,
 	renderMode,
@@ -145,6 +150,9 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 }
 
 const compactBack = $derived(toolbarWidth < 488);
+const position = $derived(navigation?.position());
+const minimumStops = $derived(contentMode === "hunk" ? 2 : 1);
+const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 </script>
 
 <div class="toolbar-container">
@@ -193,6 +201,44 @@ const compactBack = $derived(toolbarWidth < 488);
 				{/if}
 				<CommentBadge count={commentCount} tally={commentTally} />
 			</span>
+			{#if position && position.total >= minimumStops}
+				<fieldset
+					class="pager inline-flex shrink-0 items-center"
+					aria-label="Diff navigation"
+				>
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						aria-label="Previous {unit}"
+						aria-keyshortcuts="["
+						tooltip="Previous {unit}  ["
+						aria-disabled={position.previous < 0}
+						onclick={() => navigation?.step(-1)}
+					>
+						<ChevronUp size={14} aria-hidden="true" />
+					</Button>
+					<span
+						role="status"
+						aria-label={contentMode === "hunk" ? "Hunk" : "Change"}
+						class="pager-position text-caption text-text-muted tabular-nums"
+						><span>{position.current}</span> /
+						<span>{position.total}</span></span
+					>
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						aria-label="Next {unit}"
+						aria-keyshortcuts="]"
+						tooltip="Next {unit}  ]"
+						aria-disabled={position.next < 0}
+						onclick={() => navigation?.step(1)}
+					>
+						<ChevronDown size={14} aria-hidden="true" />
+					</Button>
+				</fieldset>
+			{/if}
 		</div>
 		{#if markdownFile || showsLines}
 			<fieldset class="view-controls" aria-label="Diff view controls">
@@ -370,6 +416,13 @@ const compactBack = $derived(toolbarWidth < 488);
 	min-width: 0;
 }
 
+.pager-position {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	column-gap: var(--space-1);
+	text-align: end;
+}
+
 .view-controls {
 	grid-area: view;
 	display: flex;
@@ -411,12 +464,25 @@ const compactBack = $derived(toolbarWidth < 488);
 	}
 }
 
+@container diff-toolbar (min-width: 272px) and (max-width: 552px) {
+	.toolbar:has(.pager) {
+		grid-template-columns: minmax(0, 1fr) auto var(--control-sm-h);
+		grid-template-areas:
+			"identity identity close"
+			"view actions actions";
+	}
+}
+
 /* Below two rows' usable width, scroll the controls instead of pushing the
    diff and its comment editor out of a short pane. */
 @container diff-toolbar (max-width: 272px) {
 	.toolbar {
 		overflow-x: auto;
 		scrollbar-width: thin;
+	}
+	.toolbar:has(.pager) {
+		grid-template-columns: minmax(16em, 1fr) repeat(3, auto);
+		grid-template-areas: "identity view actions close";
 	}
 }
 

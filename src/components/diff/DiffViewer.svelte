@@ -5,6 +5,7 @@ import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { type DiffComposer, diffHoldsComposer } from "../../lib/diff-rows.js";
+import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -32,6 +33,7 @@ import type { SelectionCommentPlace } from "./SelectionComment.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
+	context?: HunkContext;
 	children?: Snippet;
 	activeMatch?: DiffMatch | null;
 	contentMode: ContentMode;
@@ -125,6 +127,7 @@ let {
 	layoutMode,
 	renderMode,
 	fileDiffs,
+	context,
 	commitDetail,
 	compareBaseOid,
 	selectedPath,
@@ -429,6 +432,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			</div>
 		{:else if pane === "hunk"}
 			<HunkView
+				{context}
 				{activeMatch}
 				{folds}
 				bind:this={diffNav}
@@ -487,6 +491,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			/>
 		{:else}
 			<SplitView
+				{context}
 				{activeMatch}
 				{folds}
 				bind:this={diffNav}

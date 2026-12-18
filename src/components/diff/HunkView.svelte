@@ -16,6 +16,7 @@ import {
 	lineBackground,
 	takesNewComment,
 } from "../../lib/diff-utils.js";
+import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -39,6 +40,7 @@ import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
+import HunkHeading from "./HunkHeading.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 	type SelectionCommentPlace,
@@ -46,6 +48,7 @@ import SelectionComment, {
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
+	context?: HunkContext;
 	activeMatch?: DiffMatch | null;
 	fileDiffs: FileDiff[];
 	selectedPath: string | null;
@@ -101,6 +104,7 @@ interface Props {
 let {
 	activeMatch = null,
 	fileDiffs,
+	context,
 	selectedPath,
 	diffKind,
 	hunkOperationInFlight,
@@ -196,6 +200,7 @@ export const scrollToThread = vd.scrollToThread;
 export const scrollToRangeThread = vd.scrollToRangeThread;
 
 export const step = vd.step;
+export const position = vd.position;
 </script>
 
 {#snippet lineNumbers(line: DiffLine)}
@@ -251,7 +256,11 @@ export const step = vd.step;
 			data-line-path={item.path}
 			data-hunk-index={item.hunkIdx}
 			data-line-index={item.lineIdx}
-			><ThreadMarker marker={item.marker} width={vd.markerW} />
+			><ThreadMarker
+				marker={item.marker}
+				width={vd.markerW}
+				origin={line.origin}
+			/>
 			{#if isSelectable}
 				<GutterGrip
 					aria-label={gripLabel(line)}
@@ -306,7 +315,11 @@ export const step = vd.step;
 			class:hunk-highlight={vd.flashLit(index)}
 			aria-label="Actions for {item.header}"
 		>
-			<span class="hunk-header-text">{item.header}</span>
+			<HunkHeading
+				header={item.header}
+				index={item.hunkIdx}
+				context={context?.file.path === item.path ? context : undefined}
+			/>
 			<HunkActions
 				path={item.path}
 				hunkIdx={item.hunkIdx}
@@ -437,16 +450,6 @@ export const step = vd.step;
 	box-sizing: border-box;
 	z-index: 1;
 }
-.hunk-header-text {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: color-mix(in oklch, var(--color-info) 70%, var(--color-text-subtle));
-	font-size: var(--text-small);
-	font-family: var(--font-mono);
-}
 .binary-row {
 	height: var(--diff-binary-row-height);
 	box-sizing: border-box;
@@ -499,6 +502,10 @@ export const step = vd.step;
 	padding-right: var(--space-2);
 }
 
+:global([data-gutter-grip]:is(:hover, :focus-visible)) .gutter-num {
+	color: var(--color-text-strong);
+}
+
 /* The code fills the rest of the row, every pixel of it, so a press anywhere
    beside a line's text lands on that line. */
 .diff-line-content {
@@ -510,7 +517,7 @@ export const step = vd.step;
 /* Faint full-row tint while hovering a selectable gutter — the affordance that
      the line number, not the code, arms staging. Painted as a z-index:-1 overlay
      so it tints over the inline diff background without hiding it. */
-.diff-line:has(:global([data-gutter-grip]:hover))::after {
+.diff-line:has(:global([data-gutter-grip]:is(:hover, :focus-visible)))::after {
 	content: "";
 	position: absolute;
 	inset: 0;

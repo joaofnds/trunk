@@ -175,13 +175,24 @@ fn refine_run(
     let diff = similar::TextDiffConfig::default()
         .deadline(deadline)
         .diff_slices(old, new);
-    let mut options = similar::InlineChangeOptions::new();
-    options.semantic_cleanup(true);
-
+    let mut retained = vec![0; starts.1 + new.len() - starts.0];
     for op in diff.ops() {
+        if Instant::now() >= deadline {
+            break;
+        }
+
         let mut refined = false;
-        let mut op_spans: Vec<(usize, Vec<WordSpan>)> = Vec::new();
         let mut changed_bytes = 0;
+        let before = op.old_range().map(|i| starts.0 + i);
+        let after = op.new_range().map(|i| starts.1 + i);
+        let mut options = similar::InlineChangeOptions::new();
+        options.semantic_cleanup(true);
+        if before.len() == 1 && after.len() == 1 {
+            // A dotted path may be a single Unicode word. Judge the edit
+            // after narrowing its members, even with no other tokens in common.
+            options.min_ratio(0.0);
+        }
+
         for change in diff.iter_inline_changes_with_options_deadline(op, options, Some(deadline)) {
             let (line_idx, line) = match change.tag() {
                 ChangeTag::Delete => {
@@ -210,20 +221,55 @@ fn refine_run(
                         end: offset + len,
                         emphasized: true,
                     });
+                } else {
+                    retained[line_idx - starts.0] += segment.trim().len();
                 }
                 offset += len;
             }
 
-            op_spans.push((line_idx, polish_spans(spans, line)));
+            result.spans[line_idx] = polish_spans(spans, line);
         }
 
-        let accepted = refined && emphasis_within(&op_spans, changed_bytes);
-        if accepted {
-            for (index, spans) in op_spans {
-                result.spans[index] = spans;
+        pair_op_lines(op, refined, old, new, starts, deadline, &mut result.pairing);
+        if !refined {
+            continue;
+        }
+
+        // The run-level diff can carry unchanged words across a line break.
+        // Narrow marks only when every pair retains its own share of the text.
+        let indices = before.clone().chain(after);
+        let aligned = indices.clone().all(|index| {
+            let kept = retained[index - starts.0];
+            match result.pairing[index] {
+                LinePairing::Partner { line } => kept == retained[line as usize - starts.0],
+                _ => kept == 0,
+            }
+        });
+        if aligned {
+            for index in before {
+                if let LinePairing::Partner { line } = result.pairing[index] {
+                    let partner = line as usize;
+                    let (left, right) = result.spans.split_at_mut(partner);
+                    narrow_members(
+                        old[index - starts.0],
+                        new[partner - starts.1],
+                        &mut left[index],
+                        &mut right[0],
+                    );
+                }
             }
         }
-        pair_op_lines(op, accepted, old, new, starts, &mut result.pairing);
+
+        let marked = indices.clone().flat_map(|i| &result.spans[i]);
+        let accepted = emphasis_within(marked, changed_bytes);
+        for index in indices {
+            if !accepted {
+                result.pairing[index] = LinePairing::Alone;
+            }
+            if !accepted || aligned && result.pairing[index] == LinePairing::Alone {
+                result.spans[index].clear();
+            }
+        }
     }
     if deadline <= Instant::now() {
         // A deadline-cut verdict depends on machine timing. Use positional rows.
@@ -232,64 +278,146 @@ fn refine_run(
     }
 }
 
-/// Keep homologous lines on one row. An insertion or deletion in a replacement
-/// can shift the remaining pairs. On a mismatch consume the surplus side first.
+// Unicode word boundaries keep dotted paths together. Within an aligned
+// edit, leave matching path components in the ordinary syntax color.
+fn narrow_members(old: &str, new: &str, left: &mut Vec<WordSpan>, right: &mut Vec<WordSpan>) {
+    if left.len() != right.len() {
+        return;
+    }
+
+    let (mut i, mut j) = (0, 0);
+    for (a, b) in left.iter_mut().zip(right.iter_mut()) {
+        if old[i..a.start as usize] != new[j..b.start as usize] {
+            break;
+        }
+
+        (i, j) = (a.end as usize, b.end as usize);
+        let mut x = &old[a.start as usize..i];
+        let mut y = &new[b.start as usize..j];
+        while let (Some((l, tail)), Some((r, rest))) = (x.split_once('.'), y.split_once('.'))
+            && l == r
+        {
+            let len = u32::try_from(l.len() + 1).expect("line fits in 500 bytes");
+            a.start += len;
+            b.start += len;
+            (x, y) = (tail, rest);
+        }
+        while let (Some((head, l)), Some((base, r))) = (x.rsplit_once('.'), y.rsplit_once('.'))
+            && l == r
+        {
+            let len = u32::try_from(l.len() + 1).expect("line fits in 500 bytes");
+            a.end -= len;
+            b.end -= len;
+            (x, y) = (head, base);
+        }
+    }
+    left.retain(|span| span.start < span.end);
+    right.retain(|span| span.start < span.end);
+}
+
+/// Keep the strongest set of pairs that preserves source order. The first
+/// plausible line can be an insertion sharing the same boilerplate.
 fn pair_op_lines(
     op: &similar::DiffOp,
-    accepted: bool,
+    refined: bool,
     old_lines: &[&str],
     new_lines: &[&str],
     starts: (usize, usize),
+    deadline: Instant,
     pairing: &mut [LinePairing],
 ) {
-    let mut old = op.old_range();
-    let mut new = op.new_range();
+    let old = op.old_range();
+    let new = op.new_range();
     pairing[starts.0 + old.start..starts.0 + old.end].fill(LinePairing::Alone);
     pairing[starts.1 + new.start..starts.1 + new.end].fill(LinePairing::Alone);
-    if op.tag() != DiffTag::Equal && !accepted {
+
+    let mut pair = |i: usize, j: usize| {
+        let o = starts.0 + i;
+        let n = starts.1 + j;
+        pairing[o] = LinePairing::Partner {
+            line: u32::try_from(n).unwrap_or(u32::MAX),
+        };
+        pairing[n] = LinePairing::Partner {
+            line: u32::try_from(o).unwrap_or(u32::MAX),
+        };
+    };
+    if op.tag() == DiffTag::Equal {
+        for (i, j) in old.zip(new) {
+            pair(i, j);
+        }
+    } else if refined {
+        align(
+            &old_lines[old.clone()],
+            &new_lines[new.clone()],
+            deadline,
+            |i, j| {
+                pair(old.start + i, new.start + j);
+            },
+        );
+    }
+}
+
+fn align(old: &[&str], new: &[&str], deadline: Instant, mut pair: impl FnMut(usize, usize)) {
+    // Limit the score table to 64 KiB. Larger replacements keep the
+    // linear scan, skipping the surplus side first on a mismatch.
+    let width = new.len() + 1;
+    let cells = (old.len() + 1) * width;
+    if cells > 16_384 || (old.len() == 1 && new.len() == 1) {
+        let (mut i, mut j) = (0, 0);
+        while i < old.len() && j < new.len() && Instant::now() < deadline {
+            if similarity(&word_multiset(old[i]), &word_multiset(new[j])) > 0 {
+                pair(i, j);
+                i += 1;
+                j += 1;
+            } else {
+                let order = (old.len() - i).cmp(&(new.len() - j));
+                i += usize::from(!order.is_lt());
+                j += usize::from(!order.is_gt());
+            }
+        }
         return;
     }
-    while !old.is_empty() && !new.is_empty() {
-        if op.tag() == DiffTag::Equal || lines_similar(old_lines[old.start], new_lines[new.start]) {
-            let o = starts.0 + old.start;
-            let n = starts.1 + new.start;
-            pairing[o] = LinePairing::Partner {
-                line: u32::try_from(n).unwrap_or(u32::MAX),
-            };
-            pairing[n] = LinePairing::Partner {
-                line: u32::try_from(o).unwrap_or(u32::MAX),
-            };
-            old.start += 1;
-            new.start += 1;
+
+    let before: Vec<_> = old.iter().map(|line| word_multiset(line)).collect();
+    let after: Vec<_> = new.iter().map(|line| word_multiset(line)).collect();
+    let mut scores = vec![0; cells];
+    for (i, left) in before.iter().enumerate().rev() {
+        if Instant::now() >= deadline {
+            return;
+        }
+
+        for (j, right) in after.iter().enumerate().rev() {
+            let at = i * width + j;
+            let matched = similarity(left, right) + scores[at + width + 1];
+            scores[at] = matched.max(scores[at + width]).max(scores[at + 1]);
+        }
+    }
+
+    let (mut i, mut j) = (0, 0);
+    while i < old.len() && j < new.len() {
+        let at = i * width + j;
+        if scores[at] == scores[at + width] {
+            i += 1;
+        } else if scores[at] == scores[at + 1] {
+            j += 1;
         } else {
-            let order = old.len().cmp(&new.len());
-            if !order.is_lt() {
-                old.start += 1;
-            }
-            if !order.is_gt() {
-                new.start += 1;
-            }
+            pair(i, j);
+            i += 1;
+            j += 1;
         }
     }
 }
 
-/// The direct check behind a positional pair: the two lines share at least
-/// 40% of the smaller side's word bytes (multiset intersection of their
-/// words). Words, not characters — English lines share most of their
-/// letters while sharing nothing. Lines with no words on either side
-/// (punctuation, braces) pair; a worded line never pairs with a wordless
-/// one.
-fn lines_similar(old: &str, new: &str) -> bool {
-    let old_words = word_multiset(old);
-    let new_words = word_multiset(new);
-    let old_total: usize = word_bytes(&old_words);
-    let new_total: usize = word_bytes(&new_words);
+type Words<'a> = std::collections::HashMap<&'a str, u32>;
 
+/// Require 40% word overlap with the smaller side. Rank by shared word
+/// bytes first, then by proportion. Proportion alone lets a short insertion
+/// beat a field whose value grew longer.
+fn similarity(old_words: &Words<'_>, new_words: &Words<'_>) -> u32 {
+    let old_total = word_bytes(old_words);
+    let new_total = word_bytes(new_words);
     if old_total == 0 && new_total == 0 {
-        return true;
-    }
-    if old_total == 0 || new_total == 0 {
-        return false;
+        return 1;
     }
 
     let shared: usize = old_words
@@ -300,11 +428,16 @@ fn lines_similar(old: &str, new: &str) -> bool {
         })
         .sum();
 
-    shared * 5 >= old_total.min(new_total) * 2
+    if shared * 5 < old_total.min(new_total) * 2 {
+        return 0;
+    }
+
+    let proportion = 1_000 * shared / (old_total + new_total);
+    u32::try_from(1_000 * shared + proportion).expect("line fits in 500 bytes")
 }
 
-fn word_multiset(content: &str) -> std::collections::HashMap<&str, u32> {
-    let mut words: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
+fn word_multiset(content: &str) -> Words<'_> {
+    let mut words = Words::new();
     for word in content
         .split(|c: char| !c.is_alphanumeric())
         .filter(|w| !w.is_empty())
@@ -314,7 +447,7 @@ fn word_multiset(content: &str) -> std::collections::HashMap<&str, u32> {
     words
 }
 
-fn word_bytes(words: &std::collections::HashMap<&str, u32>) -> usize {
+fn word_bytes(words: &Words<'_>) -> usize {
     words
         .iter()
         .map(|(word, count)| word.len() * *count as usize)
@@ -327,12 +460,8 @@ fn word_bytes(words: &std::collections::HashMap<&str, u32>) -> usize {
 /// The edit-vs-rewrite verdict asks this once per op, so a run keeps either
 /// coherent emphasis on every changed region or plain coloring throughout,
 /// never marked lines beside unmarked more-changed ones.
-fn emphasis_within(op_spans: &[(usize, Vec<WordSpan>)], changed: usize) -> bool {
-    let emphasized: u32 = op_spans
-        .iter()
-        .flat_map(|(_, spans)| spans)
-        .map(|s| s.end - s.start)
-        .sum();
+fn emphasis_within<'a>(spans: impl Iterator<Item = &'a WordSpan>, changed: usize) -> bool {
+    let emphasized: u32 = spans.map(|s| s.end - s.start).sum();
 
     if changed == 0 {
         return true;
@@ -611,6 +740,144 @@ mod word_span_tests {
 
     fn pairings(lines: &[DiffLine], deadline: Instant) -> Vec<LinePairing> {
         compute_word_spans_for_hunk(lines, deadline).pairing
+    }
+
+    #[test]
+    fn an_inserted_field_leaves_the_following_edits_aligned() {
+        use LinePairing::{Alone, Partner};
+        let lines = [
+            del("const name = user.name;\n"),
+            del("const email = user.email;\n"),
+            add("const id = user.id;\n"),
+            add("const name = user.fullName;\n"),
+            add("const email = user.primaryEmail;\n"),
+        ];
+
+        let pairs = pairings(&lines, word_diff_budget());
+
+        assert_eq!(
+            pairs,
+            [
+                Partner { line: 3 },
+                Partner { line: 4 },
+                Alone,
+                Partner { line: 0 },
+                Partner { line: 1 },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_new_field_gets_a_plain_line_and_renamed_members_keep_their_receiver() {
+        let lines = [
+            del("const name = user.name;\n"),
+            del("const email = user.email;\n"),
+            add("const id = user.id;\n"),
+            add("const name = user.fullName;\n"),
+            add("const email = user.primaryEmail;\n"),
+        ];
+
+        let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+
+        assert_eq!(
+            all_emphasized(&lines, &diff.spans),
+            [
+                vec!["name"],
+                vec!["email"],
+                vec![],
+                vec!["fullName"],
+                vec!["primaryEmail"]
+            ]
+        );
+    }
+
+    #[test]
+    fn a_longer_member_rename_stays_aligned_before_a_short_insertion() {
+        use LinePairing::{Alone, Partner};
+        let lines = [
+            del("const email = user.email;\n"),
+            add("const email = user.primaryNotificationEmail;\n"),
+            add("const id = user.id;\n"),
+        ];
+
+        let pairs = pairings(&lines, word_diff_budget());
+
+        assert_eq!(pairs, [Partner { line: 1 }, Partner { line: 0 }, Alone]);
+    }
+
+    #[test]
+    fn a_longer_member_rename_stays_aligned_after_a_short_insertion() {
+        use LinePairing::{Alone, Partner};
+        let lines = [
+            del("const email = user.email;\n"),
+            add("const id = user.id;\n"),
+            add("const email = user.primaryNotificationEmail;\n"),
+        ];
+
+        let pairs = pairings(&lines, word_diff_budget());
+
+        assert_eq!(pairs, [Partner { line: 2 }, Alone, Partner { line: 0 }]);
+    }
+
+    #[test]
+    fn a_removed_field_stays_alone_even_if_the_next_field_grows_longer() {
+        use LinePairing::{Alone, Partner};
+        let lines = [
+            del("const name = user.name;\n"),
+            del("const id = user.id;\n"),
+            del("const email = user.email;\n"),
+            add("const name = user.fullName;\n"),
+            add("const email = user.primaryNotificationEmail;\n"),
+        ];
+
+        let pairs = pairings(&lines, word_diff_budget());
+
+        assert_eq!(
+            pairs,
+            [
+                Partner { line: 3 },
+                Alone,
+                Partner { line: 4 },
+                Partner { line: 0 },
+                Partner { line: 2 },
+            ]
+        );
+    }
+
+    #[test]
+    fn an_operator_change_remains_visible_after_reindentation() {
+        let lines = [
+            del("  return value < limit;\n"),
+            add("    return value > limit;\n"),
+        ];
+
+        let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+
+        assert_eq!(all_emphasized(&lines, &diff.spans), [vec!["<"], vec![">"]]);
+    }
+
+    #[test]
+    fn a_member_rename_at_eof_keeps_the_receiver_quiet_without_a_final_newline() {
+        let lines = [del("user.name"), eofnl(), add("user.fullName"), eofnl()];
+
+        let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+
+        assert_eq!(
+            all_emphasized(&lines, &diff.spans),
+            [vec!["name"], vec![], vec!["fullName"], vec![]]
+        );
+    }
+
+    #[test]
+    fn a_changed_member_keeps_its_common_path_on_both_sides() {
+        let lines = [del("user.home.city\n"), add("user.work.city\n")];
+
+        let diff = compute_word_spans_for_hunk(&lines, word_diff_budget());
+
+        assert_eq!(
+            all_emphasized(&lines, &diff.spans),
+            [vec!["home"], vec!["work"]]
+        );
     }
 
     #[test]

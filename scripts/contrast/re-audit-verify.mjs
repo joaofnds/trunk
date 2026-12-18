@@ -242,11 +242,21 @@ const inlineDiff = readFileSync(new URL("../../src/components/diff/HunkView.svel
 const splitDiff = readFileSync(new URL("../../src/components/diff/SplitView.svelte", import.meta.url), "utf8");
 const diffActionGroup = readFileSync(new URL("../../src/components/diff/DiffActionGroup.svelte", import.meta.url), "utf8");
 const button = readFileSync(new URL("../../src/lib/ui/Button.svelte", import.meta.url), "utf8");
-const actionRows = [
-	["File", PANEL],
+const hunkRows = [
 	["inline Hunk", paintOf(inlineDiff, ".hunk-toolbar", "background")],
 	["split Hunk", paintOf(splitDiff, ".split-hunk-header", "background")],
 ];
+for (const [name, surface] of hunkRows) {
+	check(`${name} location`, "var(--color-text)", surface);
+	check(`${name} scope`, "var(--color-text-muted)", surface, { target: 4.5 });
+}
+check("File location", "var(--color-text-muted)", PANEL, { target: 4.5 });
+check("File name", "var(--color-text)", PANEL);
+for (const side of ["add", "delete"]) {
+	const layers = [`var(--color-diff-${side}-bg)`, "var(--color-selected-lines)", t("var(--color-hover)", 60)];
+	check(`${side} gutter sign`, `var(--color-diff-${side})`, PAGE, { layers, target: 3 });
+	check(`${side} active gutter number`, "var(--color-text-strong)", PAGE, { layers });
+}
 const actionGroup = paintOf(diffActionGroup, ".header::before", "background");
 const actionHover = paintOf(button, ".compact-header", "--color-hover");
 check("header scope label", "var(--color-text)", actionGroup);
@@ -254,7 +264,7 @@ check("selected lines scope label", "var(--color-text-muted)", "var(--color-surf
 for (const [action, tone] of [["Comment", "accent"], ["Discard", "danger"], ["Stage", "success"], ["Unstage", "warning"]]) {
 	const glyph = `var(--color-${tone})`;
 	check(`${action} on its group`, glyph, actionGroup, { target: 3 });
-	for (const [scope, surface] of [["group", actionGroup], ...actionRows]) {
+	for (const [scope, surface] of [["group", actionGroup], ["File", PANEL], ...hunkRows]) {
 		check(`${action} ${scope} hover`, glyph, surface, { layers: [actionHover], target: 3 });
 		check(`${action} ${scope} pressed`, glyph, surface, { layers: ["var(--color-selected-segment)"], target: 3 });
 	}

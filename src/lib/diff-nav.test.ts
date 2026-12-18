@@ -29,6 +29,10 @@ describe("adjacentStop", () => {
 		expect(adjacentStop(stops, 2, 1, { ordinal: 2, top: 15 })).toBe(1);
 	});
 
+	it("stays within the remaining stops after the last jump disappears", () => {
+		expect(adjacentStop([], 0, -1, { ordinal: 2, top: 0 })).toBe(-1);
+	});
+
 	it("has nowhere to go past either end", () => {
 		expect(adjacentStop(stops, 20, 1, null)).toBe(-1);
 		expect(adjacentStop(stops, 0, -1, null)).toBe(-1);
