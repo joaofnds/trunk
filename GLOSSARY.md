@@ -349,6 +349,20 @@ their revs, parsed into blocks, and shown as one document with the changed block
 or word-marked, rather than as source lines. One fetch per file and rev pair; every
 layout (inline/split × hunk/full) is a projection of the returned rows.
 
+## Blame and history (2026-12-18, being built)
+
+**Blame**: for each line of a file at one revision, the commit that last changed it,
+with its author and date. A line the working tree or the index changed reads as not
+committed yet. With ignored revisions, a line is credited to the commit before the
+ignored one.
+
+**Line history**: every commit that changed a chosen range of lines, newest first,
+following the lines as they move inside the file, each showing only its change to them.
+
+**Character history**: the commits that changed a chosen piece of text inside a line,
+back to the commit that introduced it, read from the line history by comparing each
+version's text below the line.
+
 ## Dates (trunk-55)
 
 **Relative date** — the compact age label (`5m ago`, `2d ago`, `just now`) produced by
