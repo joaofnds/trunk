@@ -115,6 +115,7 @@
 	--color-selected-row-key: var(--color-selected-row-key);
 	--color-selected-lines: var(--color-selected-lines);
 	--color-selection: var(--color-selection);
+	--color-selection-word: var(--color-selection-word);
 	--color-selection-inactive: var(--color-selection-inactive);
 	--color-selected-segment: var(--color-selected-segment);
 	--color-hover: var(--color-hover);
@@ -157,6 +158,16 @@
 	--color-syn-punctuation: var(--color-syn-punctuation);
 	--color-syn-attribute: var(--color-syn-attribute);
 	--color-syn-property: var(--color-syn-property);
+	--color-word-syn-keyword: var(--color-word-syn-keyword);
+	--color-word-syn-string: var(--color-word-syn-string);
+	--color-word-syn-comment: var(--color-word-syn-comment);
+	--color-word-syn-number: var(--color-word-syn-number);
+	--color-word-syn-type: var(--color-word-syn-type);
+	--color-word-syn-function: var(--color-word-syn-function);
+	--color-word-syn-variable: var(--color-word-syn-variable);
+	--color-word-syn-punctuation: var(--color-word-syn-punctuation);
+	--color-word-syn-attribute: var(--color-word-syn-attribute);
+	--color-word-syn-property: var(--color-word-syn-property);
 	--color-success: var(--color-success);
 	--color-success-bg: var(--color-success-bg);
 	--color-success-border: var(--color-success-border);

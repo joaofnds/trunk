@@ -1,50 +1,61 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/svelte";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import DiffLine from "../../__tests__/helpers/diff-line.svelte";
 
-/* The three source views share DiffLineText. The AAA argument for the
-   word patch rests on one rule in its stylesheet: text
-   on a patch is --color-diff-text, whatever its syntax class or marker role.
-   jsdom does not cascade a scoped <style>, and scripts/contrast/re-audit-verify.mjs
-   measures --color-diff-text on the patch without knowing the views put it
-   there, so this reads the stylesheets as text, the way app.css.test.ts does.
-   The scoped rule outranks global syntax colors. It wins its ties with
-   .invisible-char and .trailing-ws by source order. */
+describe("DiffLineText", () => {
+	const styles = document.createElement("style");
 
-const css = readFileSync(
-	resolve(process.cwd(), "src/components/diff/DiffLineText.svelte"),
-	"utf8",
-);
-
-function lastIndexOfAll(css: string, pattern: RegExp): number {
-	const indices = [...css.matchAll(pattern)].map((m) => m.index);
-	if (indices.length === 0) throw new Error(`no match for ${pattern}`);
-	return Math.max(...indices);
-}
-
-describe("DiffLineText styles", () => {
-	const patchText = css.match(/\.word-add,\s*\.word-delete\s*\{([^}]*)\}/);
-
-	it("draws everything on a word patch in the primary diff color", () => {
-		expect(patchText).not.toBeNull();
-		expect(patchText?.[1]).toMatch(/color:\s*var\(--color-diff-text\)/);
+	beforeAll(() => {
+		const palette = readFileSync("src/tokens.css", "utf8");
+		const css = readFileSync("src/app.css", "utf8");
+		styles.textContent = palette + css.replace(/^@import.*$/gm, "");
+		document.head.prepend(styles);
 	});
+	afterAll(() => styles.remove());
 
-	it("places that rule after every color rule it ties with on specificity", () => {
-		const ruleAt = patchText?.index ?? -1;
-		expect(ruleAt).toBeGreaterThanOrEqual(0);
-		expect(lastIndexOfAll(css, /^\.invisible-char \{/gm)).toBeLessThan(ruleAt);
-		expect(
-			lastIndexOfAll(css, /^\.trailing-ws \{[^}]*\scolor:/gm),
-		).toBeLessThan(ruleAt);
-	});
+	it.each([
+		{ origin: "Add", fill: "--color-diff-word-add-bg" },
+		{ origin: "Delete", fill: "--color-diff-word-delete-bg" },
+	] as const)(
+		"keeps syntax colors across a continuous $origin highlight",
+		({ origin, fill }) => {
+			const line = {
+				origin,
+				content: "const author ",
+				old_lineno: null,
+				new_lineno: null,
+				spans: [
+					{ start: 0, end: 5, syntax_class: "syn-keyword", emphasized: true },
+					{ start: 5, end: 6, syntax_class: "", emphasized: true },
+					{ start: 6, end: 12, syntax_class: "syn-variable", emphasized: true },
+					{ start: 12, end: 13, syntax_class: "", emphasized: true },
+				],
+			};
 
-	it("keeps the patch color under trailing whitespace instead of stacking a third tint", () => {
-		expect(css).toMatch(
-			/\.word-add\.trailing-ws\s*\{\s*background-color:\s*var\(--color-diff-word-add-bg\)/,
-		);
-		expect(css).toMatch(
-			/\.word-delete\.trailing-ws\s*\{\s*background-color:\s*var\(--color-diff-word-delete-bg\)/,
-		);
-	});
+			const { container } = render(DiffLine, { props: { line } });
+			container.style.backgroundColor = `var(${fill})`;
+			const [space, trailing] = screen.getAllByText("·");
+			const tokens = [
+				screen.getByText("const"),
+				space,
+				screen.getByText("author"),
+				trailing,
+			].map((element) => getComputedStyle(element));
+			const theme = getComputedStyle(document.documentElement);
+
+			expect(tokens.map((token) => token.color)).toEqual([
+				theme.getPropertyValue("--color-word-syn-keyword"),
+				theme.getPropertyValue("--color-diff-text"),
+				theme.getPropertyValue("--color-word-syn-variable"),
+				theme.getPropertyValue("--color-diff-text"),
+			]);
+			expect(new Set(tokens.map((token) => token.borderRadius))).toEqual(
+				new Set(["0px"]),
+			);
+			expect(new Set(tokens.map((token) => token.backgroundColor))).toEqual(
+				new Set([getComputedStyle(container).backgroundColor]),
+			);
+		},
+	);
 });

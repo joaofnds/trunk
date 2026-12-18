@@ -1,6 +1,8 @@
 # Text on a word patch is the primary diff color
 
-Status: decided (João, 2026-09-05, TRUNK-166)
+Status: retained for rendered Markdown (João, 2026-09-05, TRUNK-166).
+[Syntax on changed words](2026-12-18-syntax-on-changed-words.md) supersedes
+the source view decision and its measurements.
 
 ## The problem
 

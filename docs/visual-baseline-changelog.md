@@ -529,3 +529,11 @@ Three unused color tokens are gone (the two selected diff line tints and the str
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-18
+
+The catalog now shows the revised diff tints, lighter syntax colors for changed words and a stronger text selection over those words. The eleven new swatches add two rows.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

@@ -104,12 +104,10 @@
 	--err: oklch(0.76 0.16 25);
 	--info: oklch(0.72 0.1 235);
 
-	/* ── Diff backgrounds — calm color-mix ──
-	   Kept low so syntax-colored text stays above WCAG AAA (7:1) on tinted
-	   lines; the add/delete signal is carried by the colored left-border rail,
-	   not by a heavy wash. */
-	--diff-add-bg: color-mix(in oklch, var(--ok) 11%, transparent);
-	--diff-del-bg: color-mix(in oklch, var(--err) 11%, transparent);
+	--diff-green: oklch(0.62 0.145 154);
+	--diff-red: oklch(0.63 0.19 17);
+	--diff-add-bg: color-mix(in oklch, var(--diff-green) 11%, transparent);
+	--diff-del-bg: color-mix(in oklch, var(--diff-red) 12%, transparent);
 
 	/* ── Graph lanes — equal-chroma across hues ──
 	   lane-5 and lane-7 were lifted from L0.70 to the sibling L0.76 so ref-pill
@@ -237,6 +235,7 @@
 	   text the user selects inside them keeps its contrast. */
 	--color-selected-lines: color-mix(in oklch, var(--fg-0) 5%, transparent);
 	--color-selection: color-mix(in oklch, var(--accent-lo) 43%, transparent);
+	--color-selection-word: oklch(0.84 0.095 245 / 0.23);
 	--color-selection-inactive: color-mix(in oklch, var(--fg-0) 12%, transparent);
 	/* The selected segment of a segmented strip, raised on its sunken track. */
 	--color-selected-segment: color-mix(in oklch, var(--fg-0) 14%, transparent);
@@ -263,18 +262,16 @@
 	--color-diff-add-bg: var(--diff-add-bg);
 	--color-diff-delete: var(--err);
 	--color-diff-delete-bg: var(--diff-del-bg);
-
-	/* Word-level diff highlights. The patch stacks on the line tint and the
-	   diff views force text on it to --color-diff-text, so no syntax hue ever
-	   meets it. That is what lets it sit at 35%, a 2:1 step against its line.
-	   Numbers and floors: scripts/contrast/re-audit-verify.mjs; the reasoning:
-	   docs/decisions/2026-09-05-text-on-a-word-patch-is-the-primary-color.md. */
-	--color-diff-word-add-bg: color-mix(in oklch, var(--ok) 35%, transparent);
-	--color-diff-word-delete-bg: color-mix(in oklch, var(--err) 36%, transparent);
-	/* The rendered markdown pair. A merged rendered block drops its wash by
-	   design, so these sit alone on the page; 38% puts them at the same 2:1
-	   step the source-view patch has against its line. Text on them is forced
-	   to --color-diff-text like the source view. Same gate, same record. */
+	--color-diff-word-add-bg: color-mix(
+		in oklch,
+		var(--diff-green) 44.5%,
+		transparent
+	);
+	--color-diff-word-delete-bg: color-mix(
+		in oklch,
+		var(--diff-red) 49%,
+		transparent
+	);
 	--color-md-word-add-bg: color-mix(in oklch, var(--ok) 38%, transparent);
 	--color-md-word-delete-bg: color-mix(in oklch, var(--err) 38%, transparent);
 	/* The merge editor's two sides: current in the accent, incoming in the
@@ -321,7 +318,7 @@
 	);
 	--color-merge-current-word: color-mix(
 		in oklch,
-		var(--color-merge-current) 35%,
+		var(--color-merge-current) 34%,
 		transparent
 	);
 	--color-merge-incoming-line: color-mix(
@@ -331,28 +328,32 @@
 	);
 	--color-merge-incoming-word: color-mix(
 		in oklch,
-		var(--color-merge-incoming) 35%,
+		var(--color-merge-incoming) 35.5%,
 		transparent
 	);
 	--color-diff-phantom-bg: color-mix(in oklch, var(--fg-3) 5%, transparent);
 
-	/* Syntax highlighting: a VSCode-dark base, lifted for contrast.
-	   The six dim hues (keyword, string, comment, punctuation, tag, regex) were
-	   brightened so every token clears WCAG AAA (7:1) on context, add, delete,
-	   and selected lines; the nine already-passing hues are unchanged. Punctuation
-	   was lifted further, to L 0.845, for a word-patch stack that no longer exists
-	   (text on a patch is --color-diff-text now); it stays because lowering it
-	   is a design change with no reason behind it yet. */
-	--color-syn-keyword: oklch(0.742 0.112 246.3);
-	--color-syn-string: oklch(0.752 0.083 43.7);
-	--color-syn-comment: oklch(0.734 0.109 137);
-	--color-syn-number: oklch(0.823 0.059 134.9);
-	--color-syn-type: oklch(0.76 0.115 177.2);
-	--color-syn-function: oklch(0.882 0.066 107.7);
-	--color-syn-variable: oklch(0.863 0.08 232.1);
-	--color-syn-punctuation: oklch(0.845 0 0);
-	--color-syn-attribute: oklch(0.863 0.08 232.1);
-	--color-syn-property: oklch(0.863 0.08 232.1);
+	--color-syn-keyword: oklch(0.823 0.1 304);
+	--color-syn-string: oklch(0.826 0.099 55);
+	--color-syn-comment: oklch(0.747 0.071 141);
+	--color-syn-number: oklch(0.837 0.137 86);
+	--color-syn-type: oklch(0.817 0.119 176);
+	--color-syn-function: oklch(0.886 0.107 105);
+	--color-syn-variable: oklch(0.864 0.08 223);
+	--color-syn-punctuation: oklch(0.84 0.01 260);
+	--color-syn-attribute: oklch(0.81 0.1 330);
+	--color-syn-property: oklch(0.81 0.095 252);
+
+	--color-word-syn-keyword: oklch(0.96 0.053 304);
+	--color-word-syn-string: oklch(0.98 0.077 55);
+	--color-word-syn-comment: oklch(0.94 0.104 141);
+	--color-word-syn-number: oklch(0.971 0.126 86);
+	--color-word-syn-type: oklch(0.944 0.095 176);
+	--color-word-syn-function: oklch(0.95 0.128 105);
+	--color-word-syn-variable: oklch(0.95 0.08 223);
+	--color-word-syn-punctuation: oklch(0.95 0.01 260);
+	--color-word-syn-attribute: oklch(0.975 0.069 330);
+	--color-word-syn-property: oklch(0.96 0.083 252);
 
 	/* Semantic status */
 	--color-success: var(--ok);

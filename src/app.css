@@ -357,6 +357,24 @@ a.review-commit-link:focus-visible {
 .markdown-body del {
 	color: var(--color-text-muted);
 }
+:where(.merge-word) {
+	color: inherit;
+}
+:is(.word-add, .word-delete, .merge-word) {
+	--color-selection: var(--color-selection-word);
+	--color-syn-keyword: var(--color-word-syn-keyword);
+	--color-syn-string: var(--color-word-syn-string);
+	--color-syn-comment: var(--color-word-syn-comment);
+	--color-syn-number: var(--color-word-syn-number);
+	--color-syn-type: var(--color-word-syn-type);
+	--color-syn-function: var(--color-word-syn-function);
+	--color-syn-variable: var(--color-word-syn-variable);
+	--color-syn-punctuation: var(--color-word-syn-punctuation);
+	--color-syn-attribute: var(--color-word-syn-attribute);
+	--color-syn-property: var(--color-word-syn-property);
+	--color-invisible: var(--color-diff-text);
+	--color-trailing-ws-fg: var(--color-diff-text);
+}
 .syn-keyword {
 	color: var(--color-syn-keyword);
 }
@@ -565,9 +583,7 @@ li.md-removed::before {
 	text-decoration: none;
 }
 /* Text on a mark is the primary diff color, whatever it is: body text, a link,
-   a code span, .markdown-body del's muted strikethrough. The same rule the
-   source views apply to a word patch, for the same reason: the patch is strong
-   enough that no other hue in the theme clears AAA on it. Descendants too, so
+   a code span, .markdown-body del's muted strikethrough. Descendants too, so
    a marked link does not keep its accent. */
 .markdown-body .md-word-delete,
 .markdown-body .md-word-add,

@@ -1079,7 +1079,7 @@ registerUpdateBlocker(
 			{#each spans as span}
 				{@const token = text.slice(span.start, span.end)}
 				{#if span.emphasized}
-					<mark class="merge-word"
+					<mark class="merge-word {span.syntax_class}"
 						><MergeText
 							text={token}
 							showInvisibles={diffPreferences.showInvisibles}
@@ -1751,10 +1751,7 @@ registerUpdateBlocker(
 }
 
 .merge-word {
-	--color-invisible: var(--color-diff-text);
-	--color-trailing-ws-fg: var(--color-diff-text);
 	--color-trailing-ws-bg: transparent;
-	color: var(--color-diff-text);
 	background: var(--merge-word-bg);
 }
 

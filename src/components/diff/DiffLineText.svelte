@@ -107,11 +107,9 @@ export { diffLineText };
 
 .word-add {
 	background-color: var(--color-diff-word-add-bg);
-	border-radius: var(--radius);
 }
 .word-delete {
 	background-color: var(--color-diff-word-delete-bg);
-	border-radius: var(--radius);
 }
 
 /* Each space or tab shows as one glyph, · or →, in the line's text, so a selection
@@ -126,12 +124,6 @@ export { diffLineText };
 	color: var(--color-trailing-ws-fg);
 }
 
-/* The primary diff color clears AAA on a word patch. The scoped rule
-   outweighs the global syntax classes and comes after the whitespace colors. */
-.word-add,
-.word-delete {
-	color: var(--color-diff-text);
-}
 /* Trailing whitespace inside a word patch keeps the patch color: its own red
      tint on top would take the glyph below AAA on a selected line, and the
      patch plus the marker glyph already say everything the tint said. */

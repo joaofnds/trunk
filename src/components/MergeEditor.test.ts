@@ -401,6 +401,7 @@ describe("MergeEditor", () => {
 		] as const) {
 			expect(within(pane).getByText("const")).toHaveClass("syn-keyword");
 			const mark = within(pane).getByRole("mark");
+			expect(mark).toHaveClass("syn-string");
 			expect(mark.textContent).toBe(key);
 			expect(mark.parentElement?.textContent).toBe(`${text}\t`);
 		}

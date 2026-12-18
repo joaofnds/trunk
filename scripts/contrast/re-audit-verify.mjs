@@ -52,20 +52,44 @@ check("hover", "var(--fg-2)", "var(--bg-hover)");
 check("selected", "var(--fg-2)", PANEL, { layers: [REPO_SELECTION] });
 check("current-search-match (transient)", "var(--fg-2)", PANEL, { layers: ["var(--color-search-current)"], target: 4.5 });
 
-section("Word patch (TRUNK-166): text on it is forced to --color-diff-text, so that is what must clear AAA");
-for (const [origin, line, word] of [
-	["add", "var(--diff-add-bg)", "var(--color-diff-word-add-bg)"],
-	["del", "var(--diff-del-bg)", "var(--color-diff-word-delete-bg)"],
-]) {
-	const sel = [line, "var(--color-selected-lines)"];
-	check(`${origin} line + word`, "var(--color-diff-text)", PANEL, { layers: [line, word] });
-	check(`${origin} selected + word`, "var(--color-diff-text)", PANEL, { layers: [...sel, word] });
-	checkSurfaces(`${origin} word patch stands apart from its line`, PANEL, [line], [line, word], 2);
-	checkSurfaces(`${origin} word patch stands apart from its selected line`, PANEL, sel, [...sel, word], 2);
+const SYN = ["keyword", "string", "comment", "number", "type", "function", "variable", "punctuation", "attribute", "property"];
+const SELECTION_BAND = { active: 1.4, inactive: 1.25 };
+const wordSelector = ":is(.word-add, .word-delete, .merge-word)";
+const wordInks = SYN.map((hue) => [hue, paintOf(appCss, wordSelector, `--color-syn-${hue}`)]);
+wordInks.push(
+	["plain text", "var(--color-diff-text)"],
+	["whitespace", paintOf(appCss, wordSelector, "--color-invisible")],
+	["trailing whitespace", paintOf(appCss, wordSelector, "--color-trailing-ws-fg")],
+);
+
+function checkWord(name, base, layers, word) {
+	const patch = [...layers, word];
+	checkSurfaces(`${name} word stands apart from its line`, base, layers, patch, 2);
+	for (const [role, ink] of wordInks) {
+		check(`${name} ${role} on word`, ink, base, { layers: patch });
+	}
+
+	for (const [state, fill] of [
+		["active", paintOf(appCss, wordSelector, "--color-selection")],
+		["inactive", "var(--color-selection-inactive)"],
+	]) {
+		const selected = [...patch, fill];
+		checkSurfaces(`${state} selection against ${name} word`, base, patch, selected, SELECTION_BAND[state]);
+		for (const [role, ink] of wordInks) {
+			check(`${name} ${role} on word in ${state} selection`, ink, base, { layers: selected, target: 4.5 });
+		}
+	}
 }
 
-section("Syntax hues off the patch: every token AAA on context, add, delete and selected lines (2026-06-22 audit, held)");
-const SYN = ["keyword", "string", "comment", "number", "type", "function", "variable", "punctuation", "attribute", "property"];
+section("Changed words in source diffs");
+for (const origin of ["add", "delete"]) {
+	const line = `var(--color-diff-${origin}-bg)`;
+	const word = `var(--color-diff-word-${origin}-bg)`;
+	checkWord(origin, PANEL, [line], word);
+	checkWord(`selected ${origin}`, PANEL, [line, "var(--color-selected-lines)"], word);
+}
+
+section("Syntax hues on context, add, delete and selected lines");
 const LINE_TINTS = { context: [], add: ["var(--diff-add-bg)"], del: ["var(--diff-del-bg)"], "selected add": ["var(--diff-add-bg)", "var(--color-selected-lines)"], "selected del": ["var(--diff-del-bg)", "var(--color-selected-lines)"] };
 let worstSyn = { r: Infinity, label: "" };
 for (const hue of SYN) {
@@ -81,7 +105,6 @@ section("Text selection keeps each token's own ink over a translucent band");
 // Every ink stays AA over the band, and the band takes what is left: no
 // translucent fill reaches WCAG 1.4.11's 3:1 against these lines while the
 // syntax hues it keeps stay AA. docs/decisions/2026-12-10-text-selection-paint.md
-const SELECTION_BAND = { active: 1.4, inactive: 1.25 };
 const markdownLinkInk = appCss.match(
 	/^(?:\.markdown-body a,\s*a\.review-commit-link|a\.review-commit-link,\s*\.markdown-body a)\s*\{[^}]*?\bcolor:\s*([^;]+);/m,
 )?.[1];
@@ -125,13 +148,10 @@ for (const [state, fill] of [
 		check(`${state} selection on stale ${origin} excerpt`, "var(--color-text-subtle)", PAGE, { layers: [...LINE_TINTS[origin], fill], target: 4.5 });
 	}
 	for (const [mark, base, layers, ink] of [
-		["added word", PANEL, [...LINE_TINTS["selected add"], "var(--color-diff-word-add-bg)", fill], "var(--color-diff-text)"],
-		["removed word", PANEL, [...LINE_TINTS["selected del"], "var(--color-diff-word-delete-bg)", fill], "var(--color-diff-text)"],
 		["rendered addition", PAGE, ["var(--color-md-word-add-bg)", fill], "var(--color-text)"],
 		["rendered deletion", PAGE, ["var(--color-md-word-delete-bg)", fill], "var(--color-text)"],
 		["Find match", PANEL, ["var(--color-accent)", fill], "var(--color-on-accent)"],
 		["inline code", "var(--color-comment-card-bg)", ["var(--color-muted-bg)", fill], "var(--color-text)"],
-		["merge word", PAGE, ["var(--color-merge-current-line)", "var(--color-merge-current-word)", fill], "var(--color-diff-text)"],
 		["trailing whitespace", PANEL, [...LINE_TINTS["selected del"], "var(--color-trailing-ws-bg)", fill], "var(--color-trailing-ws-fg)"],
 	]) {
 		check(`${state} selection on ${mark}`, ink, base, { layers, target: 4.5 });
@@ -156,11 +176,11 @@ for (const [side, accent] of [["current", "var(--color-merge-current)"], ["incom
 	}
 	check(`${side} line number`, "var(--color-text-muted)", PAGE, { layers: [line] });
 	check(`${side} line rail`, accent, PAGE, { layers: [line], target: 3 });
-	check(`${side} text on word`, "var(--color-diff-text)", PAGE, { layers: [line, word] });
 	check(`${side} whitespace on line`, "var(--color-invisible)", PAGE, { layers: [line] });
 	check(`${side} trailing whitespace on line`, "var(--color-trailing-ws-fg)", PAGE, { layers: [line, "var(--color-trailing-ws-bg)"] });
-	checkSurfaces(`${side} word stands apart from its line`, PAGE, [line], [line, word], 2);
 	const faint = `var(--color-merge-${side}-line-faint)`;
+	checkWord(side, PAGE, [line], word);
+	checkWord(`untaken ${side}`, PAGE, [faint], word);
 	for (const hue of SYN) check(`${side} untaken syntax ${hue}`, `var(--color-syn-${hue})`, PAGE, { layers: [faint] });
 	check(`${side} untaken plain conflict text`, "var(--color-diff-text)", PAGE, { layers: [faint] });
 	check(`${side} untaken line number`, "var(--color-text-muted)", PAGE, { layers: [faint] });
@@ -192,7 +212,7 @@ check("chooser Take Current", "var(--color-merge-current)", "var(--color-surface
 check("chooser Take Both", "var(--color-text)", "var(--color-surface-raised)");
 check("chooser Take Incoming", "var(--color-merge-incoming)", "var(--color-surface-raised)", { layers: ["var(--color-merge-incoming-bg)"] });
 
-section("Rendered markdown marks (TRUNK-166): same rule, mark sits alone on the page");
+section("Rendered markdown marks (TRUNK-166): primary text on a mark sitting alone on the page");
 for (const [origin, word, rule] of [
 	["add", "var(--color-md-word-add-bg)", "var(--ok)"],
 	["del", "var(--color-md-word-delete-bg)", "var(--err)"],
