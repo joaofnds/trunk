@@ -79,25 +79,29 @@ $effect(() => {
 		?.scrollIntoView({ block: "nearest" });
 });
 
-const PANEL = "flex size-full min-h-0 flex-col bg-surface";
+const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
+const LAYOUT = "history-layout flex min-h-0 flex-1 flex-col";
 const BAR =
-	"min-h-bar shadow-hairline py-1 px-1 flex items-center gap-1 shrink-0";
+	"history-bar min-h-bar shadow-hairline py-1 px-1 flex items-center gap-1 shrink-0";
 const TITLE =
 	"flex flex-1 min-w-0 items-center gap-2 px-2 text-callout font-medium";
-const BAND = "shrink-0 flex flex-col gap-1 px-3 py-2 shadow-hairline";
+const BAND =
+	"history-band shrink-0 flex flex-col gap-1 px-3 py-2 shadow-hairline";
 const BAND_LINE = "flex min-w-0 items-center gap-1";
 const NAME =
-	"min-w-0 flex-1 truncate text-callout font-medium text-text-strong";
+	"history-name min-w-0 flex-1 truncate text-callout font-medium text-text-strong";
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
 const DIRECTORY =
-	"min-w-0 flex-1 truncate font-mono text-small text-text-muted";
-const RETURN_SHA = "font-mono text-small text-text-muted";
-const SCROLL = "min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
+	"history-directory min-w-0 flex-1 truncate font-mono text-small text-text-muted";
+const RETURN_SHA = "history-return-sha font-mono text-small text-text-muted";
+const SCROLL =
+	"history-scroll min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
 const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
-const ENTRY = "flex min-w-0 flex-1 items-start gap-2";
-const LINES = "flex min-w-0 flex-col gap-1";
-const SUBJECT = "text-callout line-clamp-2 wrap-anywhere";
-const META = "truncate text-small text-text-muted";
+const ENTRY = "history-entry flex min-w-0 flex-1 items-start gap-2";
+const LINES = "history-lines flex min-w-0 flex-col gap-1";
+const SUBJECT = "history-subject text-callout line-clamp-2 wrap-anywhere";
+const EVENT = "history-event text-small text-text wrap-anywhere";
+const META = "history-meta truncate text-small text-text-muted";
 const END = "flex justify-center text-small text-text-muted";
 const RULE = "w-px self-stretch bg-border";
 const FOUND = "min-w-0 flex-1 truncate";
@@ -199,192 +203,195 @@ function keyed(event: KeyboardEvent) {
 	class={PANEL}
 	use:filterShortcut={() => (finding = true)}
 >
-	<div class={BAR}>
-		<span class={TITLE}
-			><History size={14} aria-hidden="true" />
-			<span class="truncate">File history</span></span
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Back"
-			tooltip="Back"
-			disabled={!visit.canGoBack}
-			onclick={() => void visit.back()}
-			><ArrowLeft size={14} aria-hidden="true" /></Button
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Forward"
-			tooltip="Forward"
-			disabled={!visit.canGoForward}
-			onclick={() => void visit.forward()}
-			><ArrowRight size={14} aria-hidden="true" /></Button
-		>
-		<span class={RULE} aria-hidden="true"></span>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Find a version"
-			aria-haspopup="dialog"
-			aria-keyshortcuts="/"
-			tooltip="Find a version (/)"
-			onclick={() => (finding = true)}
-			><Search size={14} aria-hidden="true" /></Button
-		>
-		<Button
-			icon
-			size="sm"
-			variant="ghost"
-			aria-label="Close file history"
-			tooltip="Close file history"
-			onclick={() => visit.close()}
-			><X size={14} aria-hidden="true" /></Button
-		>
-	</div>
-	<div class={BAND}>
-		{#if visit.followedFrom}
-			{@const from = displayPath(visit.followedFrom.path)}
-			{@const sha = visit.followedFrom.commit.slice(0, 7)}
+	<div class={LAYOUT}>
+		<div class={BAR}>
+			<span class={TITLE}
+				><History size={14} aria-hidden="true" />
+				<span class="truncate">File history</span></span
+			>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Back"
+				tooltip="Back"
+				disabled={!visit.canGoBack}
+				onclick={() => void visit.back()}
+				><ArrowLeft size={14} aria-hidden="true" /></Button
+			>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Forward"
+				tooltip="Forward"
+				disabled={!visit.canGoForward}
+				onclick={() => void visit.forward()}
+				><ArrowRight size={14} aria-hidden="true" /></Button
+			>
+			<span class={RULE} aria-hidden="true"></span>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Find a version"
+				aria-haspopup="dialog"
+				aria-keyshortcuts="/"
+				tooltip="Find a version (/)"
+				onclick={() => (finding = true)}
+				><Search size={14} aria-hidden="true" /></Button
+			>
+			<Button
+				icon
+				size="sm"
+				variant="ghost"
+				aria-label="Close file history"
+				tooltip="Close file history"
+				onclick={() => visit.close()}
+				><X size={14} aria-hidden="true" /></Button
+			>
+		</div>
+		<div class={BAND}>
+			{#if visit.followedFrom}
+				{@const from = displayPath(visit.followedFrom.path)}
+				{@const sha = visit.followedFrom.commit.slice(0, 7)}
+				<div class={BAND_LINE}>
+					<Button
+						size="sm"
+						variant="ghost"
+						tooltip="Return to {from} at {sha}"
+						onclick={() => void visit.backToFollowedFrom()}
+					>
+						<CornerUpLeft size={14} aria-hidden="true" />
+						Back to {splitFilePath(from).name}
+						<span class={RETURN_SHA}>{sha}</span>
+					</Button>
+				</div>
+			{/if}
 			<div class={BAND_LINE}>
-				<Button
-					size="sm"
-					variant="ghost"
-					tooltip="Return to {from} at {sha}"
-					onclick={() => void visit.backToFollowedFrom()}
-				>
-					<CornerUpLeft size={14} aria-hidden="true" />
-					Back to {splitFilePath(from).name}
-					<span class={RETURN_SHA}>{sha}</span>
-				</Button>
-			</div>
-		{/if}
-		<div class={BAND_LINE}>
-			<span class={NAME} title={path}>{named.name}</span>
-			{#if chosen != null}
-				<span class={COUNT}
-					><span aria-hidden="true">{visit.chosen + 1} / {total}</span
-					><span class="sr-only"
-						>Version {visit.chosen + 1} of {total}</span
-					></span
-				>
-			{:else if visit.changes.length > 0}
-				<span class={COUNT}
-					>{total} {total === "1" ? "version" : "versions"}</span
-				>
-			{/if}
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Newer version"
-				tooltip="Newer version"
-				disabled={!visit.canStepNewer}
-				onclick={() => void visit.newer()}
-				><ChevronUp size={14} aria-hidden="true" /></Button
-			>
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Older version"
-				tooltip="Older version"
-				disabled={!visit.canStepOlder}
-				onclick={() => void visit.older()}
-				><ChevronDown size={14} aria-hidden="true" /></Button
-			>
-		</div>
-		<div class={BAND_LINE}>
-			<span class={DIRECTORY} title={path}>{named.directory}</span>
-			{#if start !== ""}
-				<span class="shrink-0 text-small text-text-muted">From</span>
-				<Badge
-					title="Copy SHA"
-					aria-label="Copy SHA {start.slice(0, 7)}, where the history starts"
-					onclick={() => void copySha(start)}
-					>{start.slice(0, 7)}</Badge
-				>
-			{/if}
-		</div>
-	</div>
-	<div class={SCROLL}>
-		<div
-			bind:this={list}
-			role="listbox"
-			tabindex="0"
-			aria-label="Versions of {path}"
-			class={LIST}
-			onkeydown={keyed}
-		>
-			{#each visit.changes as change, at (change.commit)}
-				{@const event = changeEvent(change.change)}
-				{@const short = change.commit.slice(0, 7)}
-				<Row
-					variant="entry"
-					role="option"
-					tabindex={-1}
-					reveal="always"
-					selected={at === visit.chosen}
-					title={hoverOf(change)}
-					onfocus={() => list?.focus()}
-					onclick={() => void visit.show(change)}
-					ondblclick={() => onshowcommit(change.commit)}
-					oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
-					><span class={ENTRY}
-						><Avatar
-							name={change.authorName}
-							size={20}
-							checked={at === visit.chosen}
-						/><span class={LINES}
-							><span data-testid="file-change-summary" class={SUBJECT}
-								>{change.summary}</span
-							>
-							{#if event !== null}
-								<span
-									data-testid="file-change-event"
-									class="text-small text-text wrap-anywhere"
-									>{event}</span
-								>
-							{/if}
-							<span class={META}
-								>{change.authorName} ·
-								<time
-									datetime={new Date(change.authorTime * 1000).toISOString()}
-									>{relativeLabel(change.authorTime, currentMinute())}</time
-								></span
-							></span
+				<span class={NAME} title={path}>{named.name}</span>
+				{#if chosen != null}
+					<span class={COUNT}
+						><span aria-hidden="true">{visit.chosen + 1} / {total}</span
+						><span class="sr-only"
+							>Version {visit.chosen + 1} of {total}</span
 						></span
 					>
-					{#snippet actions()}
-						<Badge
-							tabindex={-1}
-							title="Copy SHA"
-							aria-label="Copy SHA {short}"
-							onclick={() => void copySha(change.commit)}
-							>{short}</Badge
-						>
-					{/snippet}
-				</Row>
-			{/each}
-		</div>
-		{#if visit.more}
-			<span class="flex justify-center">
-				<Button size="sm" busy={loading} onclick={() => void visit.loadOlder()}
-					>Show older changes</Button
+				{:else if visit.changes.length > 0}
+					<span class={COUNT}
+						>{total} {total === "1" ? "version" : "versions"}</span
+					>
+				{/if}
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Newer version"
+					tooltip="Newer version"
+					disabled={!visit.canStepNewer}
+					onclick={() => void visit.newer()}
+					><ChevronUp size={14} aria-hidden="true" /></Button
 				>
-			</span>
-		{:else if whole}
-			<span class={END}>Beginning of file history</span>
-		{/if}
-		<StatusLine
-			tone={failure !== null ? "fault" : loading ? "busy" : undefined}
-			children={failure !== null ? failed : loading ? reading : empty}
-			action={failure !== null ? retry : undefined}
-		/>
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Older version"
+					tooltip="Older version"
+					disabled={!visit.canStepOlder}
+					onclick={() => void visit.older()}
+					><ChevronDown size={14} aria-hidden="true" /></Button
+				>
+			</div>
+			<div class={BAND_LINE}>
+				<span class={DIRECTORY} title={path}>{named.directory}</span>
+				{#if start !== ""}
+					<span class="shrink-0 text-small text-text-muted">From</span>
+					<Badge
+						title="Copy SHA"
+						aria-label="Copy SHA {start.slice(0, 7)}, where the history starts"
+						onclick={() => void copySha(start)}
+						>{start.slice(0, 7)}</Badge
+					>
+				{/if}
+			</div>
+		</div>
+		<div class={SCROLL}>
+			<div
+				bind:this={list}
+				role="listbox"
+				tabindex="0"
+				aria-label="Versions of {path}"
+				class={LIST}
+				onkeydown={keyed}
+			>
+				{#each visit.changes as change, at (change.commit)}
+					{@const event = changeEvent(change.change)}
+					{@const short = change.commit.slice(0, 7)}
+					<Row
+						variant="entry"
+						role="option"
+						tabindex={-1}
+						reveal="always"
+						selected={at === visit.chosen}
+						title={hoverOf(change)}
+						onfocus={() => list?.focus()}
+						onclick={() => void visit.show(change)}
+						ondblclick={() => onshowcommit(change.commit)}
+						oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
+						><span class={ENTRY}
+							><Avatar
+								name={change.authorName}
+								size={20}
+								checked={at === visit.chosen}
+							/><span class={LINES}
+								><span data-testid="file-change-summary" class={SUBJECT}
+									>{change.summary}</span
+								>
+								{#if event !== null}
+									<span data-testid="file-change-event" class={EVENT}
+										>{event}</span
+									>
+								{/if}
+								<span class={META}
+									>{change.authorName} ·
+									<time
+										datetime={new Date(change.authorTime * 1000).toISOString()}
+										>{relativeLabel(change.authorTime, currentMinute())}</time
+									></span
+								></span
+							></span
+						>
+						{#snippet actions()}
+							<Badge
+								tabindex={-1}
+								title="Copy SHA"
+								aria-label="Copy SHA {short}"
+								onclick={() => void copySha(change.commit)}
+								>{short}</Badge
+							>
+						{/snippet}
+					</Row>
+				{/each}
+			</div>
+			{#if visit.more}
+				<span class="flex justify-center">
+					<Button
+						size="sm"
+						busy={loading}
+						onclick={() => void visit.loadOlder()}
+						>Show older changes</Button
+					>
+				</span>
+			{:else if whole}
+				<span class={END}>Beginning of file history</span>
+			{/if}
+			<StatusLine
+				tone={failure !== null ? "fault" : loading ? "busy" : undefined}
+				children={failure !== null ? failed : loading ? reading : empty}
+				action={failure !== null ? retry : undefined}
+			/>
+		</div>
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
@@ -439,3 +446,63 @@ function keyed(event: KeyboardEvent) {
 {#snippet retry()}
 	<Button size="sm" onclick={() => void visit.retry()}>Retry</Button>
 {/snippet}
+
+<style>
+.history {
+	container: file-history / inline-size;
+}
+
+@container file-history (min-width: 640px) {
+	.history-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.history-bar {
+		grid-area: 1 / 2;
+	}
+	.history-band {
+		grid-area: 1 / 1;
+		flex-direction: row;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.history-name {
+		flex: 0 1 auto;
+	}
+	.history-directory,
+	.history-return-sha {
+		display: none;
+	}
+	.history-scroll {
+		grid-area: 2 / 1 / 3 / -1;
+	}
+	.history-entry {
+		align-items: center;
+	}
+	.history-lines {
+		display: grid;
+		flex: 1;
+		grid-template-columns: minmax(0, 1fr) minmax(0, auto) 22ch;
+		align-items: center;
+		column-gap: var(--space-3);
+	}
+	.history-subject {
+		grid-column: 1;
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.history-event {
+		grid-column: 2;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.history-meta {
+		grid-column: 3;
+		text-align: end;
+	}
+}
+</style>

@@ -363,6 +363,18 @@ export class VisualHarness {
 		);
 	}
 
+	inspectFileHistory<T>(
+		repo: RepoSpec,
+		file: string,
+		viewport: { width: number; height: number },
+		test: CaptureTest,
+		measure: (history: Element) => T,
+	): Promise<T> {
+		return this.onPage(test, (page) =>
+			page.inspectFileHistory(repo, file, viewport, test.signal, measure),
+		);
+	}
+
 	difference(baseline: Buffer, capture: Buffer): Promise<Difference> {
 		return pixelDifference(this.browser, baseline, capture);
 	}
@@ -1006,6 +1018,39 @@ class AppPage {
 			await this.idle(abandoned);
 
 			return await editor.evaluate(measure, undefined, options);
+		} finally {
+			await this.page.setViewportSize(VIEWPORT);
+		}
+	}
+
+	/** Opens the history of `file` from its draft in the working tree, which
+	 *  docks it below the code, in a window of `viewport`. */
+	async inspectFileHistory<T>(
+		repo: RepoSpec,
+		file: string,
+		viewport: { width: number; height: number },
+		abandoned: AbortSignal,
+		measure: (history: Element) => T,
+	): Promise<T> {
+		const options = { signal: abandoned };
+		try {
+			await this.page.setViewportSize(viewport);
+			await this.openRepository(repo, {}, abandoned);
+			await this.page
+				.getByTestId("staging-unstaged-section")
+				.getByTitle(file, { exact: true })
+				.click(options);
+			await this.page
+				.getByRole("button", { name: "File history", exact: true })
+				.click(options);
+			const history = this.page.getByRole("region", {
+				name: "File history",
+				exact: true,
+			});
+			await history.getByRole("option").first().waitFor(options);
+			await this.idle(abandoned);
+
+			return await history.evaluate(measure, undefined, options);
 		} finally {
 			await this.page.setViewportSize(VIEWPORT);
 		}

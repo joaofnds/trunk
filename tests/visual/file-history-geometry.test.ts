@@ -1,0 +1,109 @@
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import type { RepoSpec } from "../app/harness/host-client.js";
+import { SuiteHarness, type VisualHarness } from "./harness.js";
+
+const FILE = "src/retry.ts";
+
+const SUBJECTS = [
+	"Add retry",
+	"Back off between attempts so a struggling server gets room to recover before the next request arrives",
+	"Cap the attempts",
+];
+
+/** A file three commits changed, edited again in the working tree, so its
+ *  history docks below the code. */
+const DRAFTED: RepoSpec = {
+	steps: [
+		...SUBJECTS.flatMap((message, at) => [
+			{
+				step: "file" as const,
+				path: FILE,
+				content: `export const step = ${at};\n`,
+			},
+			{ step: "commit" as const, message },
+		]),
+		{ step: "file", path: FILE, content: "export const step = 3;\n" },
+	],
+};
+
+describe("file history docked below a draft", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	test("lists each version on one line under one header line in a wide dock", async (context) => {
+		const layout = await harness.inspectFileHistory(
+			DRAFTED,
+			FILE,
+			{ width: 1440, height: 900 },
+			context,
+			measureLines,
+		);
+
+		expect(layout).toEqual({
+			header: 0,
+			versions: [
+				{ date: 0, sha: 0 },
+				{ date: 0, sha: 0 },
+				{ date: 0, sha: 0 },
+			],
+		});
+	});
+
+	test("stacks each version's author and date under its subject in a narrow dock", async (context) => {
+		const layout = await harness.inspectFileHistory(
+			DRAFTED,
+			FILE,
+			{ width: 900, height: 900 },
+			context,
+			measureLines,
+		);
+
+		expect(layout.versions.map(({ date }) => date > 0)).toEqual([
+			true,
+			true,
+			true,
+		]);
+	});
+});
+
+/** How many lines below the file's name the Close button sits, and below each
+ *  version's subject its date and its SHA sit, where 0 is the same line. */
+function measureLines(history: Element) {
+	function find(scope: Element | null, selector: string): Element {
+		const match = scope?.querySelector(selector);
+		if (!match) throw new Error(`Missing file history element: ${selector}`);
+		return match;
+	}
+
+	function linesBelow(element: Element, line: Element) {
+		const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
+		const box = line.getBoundingClientRect();
+		const offset = middle(element.getBoundingClientRect()) - middle(box);
+		return Math.round(offset / box.height);
+	}
+
+	const name = [...history.querySelectorAll("span")].find(
+		(span) => span.textContent === "retry.ts",
+	);
+	if (!name) throw new Error("Missing the file's name in its history");
+	const close = find(history, 'button[aria-label="Close file history"]');
+
+	return {
+		header: linesBelow(close, name),
+		versions: [...history.querySelectorAll('[role="option"]')].map((option) => {
+			const subject = find(option, '[data-testid="file-change-summary"]');
+			return {
+				date: linesBelow(find(option, "time"), subject),
+				sha: linesBelow(
+					find(option.parentElement, 'button[aria-label^="Copy SHA"]'),
+					subject,
+				),
+			};
+		}),
+	};
+}
