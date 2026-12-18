@@ -77,6 +77,32 @@ describe("tooltip", () => {
 		}
 	});
 
+	it("hides when a pane scrolls its trigger out of view", () => {
+		const pane = document.createElement("div");
+		pane.style.overflow = "auto";
+		node.before(pane);
+		pane.appendChild(node);
+		const paneBounds = vi
+			.spyOn(pane, "getBoundingClientRect")
+			.mockReturnValue(new DOMRect(0, 0, 200, 50));
+		const bounds = vi
+			.spyOn(node, "getBoundingClientRect")
+			.mockReturnValue(new DOMRect(20, 10, 24, 24));
+		try {
+			node.dispatchEvent(new FocusEvent("focus"));
+			vi.advanceTimersByTime(SHOW_DELAY_MS);
+
+			bounds.mockReturnValue(new DOMRect(20, 60, 24, 24));
+			pane.dispatchEvent(new Event("scroll"));
+
+			expect(popup()).toBeNull();
+		} finally {
+			bounds.mockRestore();
+			paneBounds.mockRestore();
+			pane.remove();
+		}
+	});
+
 	it("opens above a trigger at the bottom of the window", () => {
 		const top = window.innerHeight - 28;
 		vi.spyOn(node, "getBoundingClientRect").mockReturnValue(

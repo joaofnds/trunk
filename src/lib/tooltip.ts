@@ -112,8 +112,29 @@ function attachTooltip(
 		removePopup();
 	}
 
+	/** Moves the tooltip with its trigger as a pane holding it scrolls, and
+	 *  hides it once the pane scrolls the trigger out of view, where it would
+	 *  float beside the pane with nothing under it. */
 	function followScroll(event: Event) {
-		if (event.target instanceof Node && event.target.contains(node)) place();
+		const pane = event.target;
+		if (!(pane instanceof Node) || !pane.contains(node)) return;
+
+		if (pane instanceof Element && clipsOut(pane)) hide();
+		else place();
+	}
+
+	function clipsOut(pane: Element): boolean {
+		const { overflowX, overflowY } = getComputedStyle(pane);
+		if (overflowX === "visible" && overflowY === "visible") return false;
+
+		const view = pane.getBoundingClientRect();
+		const trigger = node.getBoundingClientRect();
+		return (
+			trigger.right <= view.left ||
+			trigger.left >= view.right ||
+			trigger.bottom <= view.top ||
+			trigger.top >= view.bottom
+		);
 	}
 
 	function leave(event: MouseEvent) {
