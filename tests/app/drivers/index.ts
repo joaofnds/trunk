@@ -18,7 +18,7 @@ import { waitFor } from "../harness/wait.js";
 import { AgentDriver } from "./agent.js";
 import { BranchesDriver } from "./branches.js";
 import { DiffPaneDriver } from "./diff-pane.js";
-import { pressButton } from "./dom.js";
+import { outsideInert, pressButton } from "./dom.js";
 import { EventsDriver } from "./events.js";
 import { FileHistoryDriver } from "./file-history.js";
 import { MergeEditorDriver } from "./merge-editor.js";
@@ -60,7 +60,7 @@ export interface NotConnected {
 function shownBand(): HTMLElement | null {
 	return (
 		[...document.querySelectorAll<HTMLElement>(NOT_CONNECTED)].find(
-			(band) => band.closest("[inert]") === null,
+			outsideInert,
 		) ?? null
 	);
 }

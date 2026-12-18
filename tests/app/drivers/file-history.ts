@@ -1,4 +1,5 @@
 import { waitFor } from "../harness/wait.js";
+import { outsideInert } from "./dom.js";
 
 const PANEL = 'section[aria-label="File history"]';
 const CHANGE = `${PANEL} [role="option"]`;
@@ -116,9 +117,7 @@ export class FileHistoryDriver {
 }
 
 function shown<E extends Element = Element>(selector: string): E[] {
-	return [...document.querySelectorAll<E>(selector)].filter(
-		(element) => element.closest("[inert]") === null,
-	);
+	return [...document.querySelectorAll<E>(selector)].filter(outsideInert);
 }
 
 function textOf(element: Element | null): string | null {
