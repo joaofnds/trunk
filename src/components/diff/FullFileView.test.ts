@@ -124,6 +124,8 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		diffKind: "commit" as const,
 		keysActive: true,
 		oncommentfullfile: vi.fn(),
+		credit: null,
+		onopencredit: () => {},
 		...overrides,
 	};
 }

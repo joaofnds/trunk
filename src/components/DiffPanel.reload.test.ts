@@ -36,6 +36,7 @@ describe("DiffPanel", () => {
 						ignoreWhitespace: false,
 						showInvisibles: false,
 						wordWrap: false,
+						lineCredit: true,
 					}),
 					oncontentmodechange: () => {},
 					onclose: () => {},

@@ -19,6 +19,10 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import {
+	drawTextAt,
+	forgetTextBoxes,
+} from "../__tests__/helpers/text-layout.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { FIXED_ROW_HEIGHTS } from "../lib/diff-rows.js";
@@ -134,6 +138,7 @@ vi.mock("../lib/store.js", () => {
 	let currentIgnoreWhitespace = false;
 	let currentShowInvisibles = false;
 	let currentWordWrap = false;
+	let currentLineCredit = true;
 	let currentRenderMode = "source";
 	let currentRenderedStyle = "copies";
 	return {
@@ -173,6 +178,11 @@ vi.mock("../lib/store.js", () => {
 		getDiffWordWrap: vi.fn(() => Promise.resolve(currentWordWrap)),
 		setDiffWordWrap: vi.fn((v: boolean) => {
 			currentWordWrap = v;
+			return Promise.resolve(undefined);
+		}),
+		getDiffLineCredit: vi.fn(() => Promise.resolve(currentLineCredit)),
+		setDiffLineCredit: vi.fn((shown: boolean) => {
+			currentLineCredit = shown;
 			return Promise.resolve(undefined);
 		}),
 		addRecentRepo: vi.fn().mockResolvedValue(undefined),
@@ -688,6 +698,7 @@ describe("DiffPanel", () => {
 				ignoreWhitespace: false,
 				showInvisibles: false,
 				wordWrap: false,
+				lineCredit: true,
 			});
 			render(DiffPanel, {
 				context: new Map([[FILE_LABEL_STYLE, { current: style }]]),
@@ -5733,6 +5744,7 @@ describe("DiffPanel hunk navigation", () => {
 					ignoreWhitespace: false,
 					showInvisibles: false,
 					wordWrap: false,
+					lineCredit: true,
 				}),
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				commitDetail: null,
@@ -5865,6 +5877,7 @@ describe("DiffPanel hunk navigation", () => {
 			ignoreWhitespace: false,
 			showInvisibles: false,
 			wordWrap: false,
+			lineCredit: true,
 		});
 		const thread = aThread({
 			id: "later-markdown-thread",
@@ -6286,5 +6299,137 @@ describe("DiffPanel diff settings", () => {
 		);
 
 		expect(within(other.container).getByTitle("Show source")).toBeTruthy();
+	});
+});
+
+describe("line credit", () => {
+	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+
+	beforeEach(() => {
+		vi.mocked(safeInvoke).mockImplementation((command: string) =>
+			command === "blame_lines"
+				? Promise.resolve({
+						runs: [
+							{
+								line: 2,
+								count: 1,
+								commit: "5eed",
+								source_path: "src/old-main.ts",
+								source_line: 7,
+								credit: "changed",
+							},
+						],
+						commits: {
+							"5eed": {
+								summary: "Back off before retrying",
+								author_name: "Ana Lima",
+								author_email: "ana@example.com",
+								author_timestamp: 1_765_000_000,
+								committer_name: "Ana Lima",
+								committer_email: "ana@example.com",
+								committer_timestamp: 1_765_000_000,
+								boundary: false,
+							},
+						},
+					})
+				: backendReply(command),
+		);
+		drawTextAt([]);
+	});
+	afterEach(() => {
+		vi.mocked(safeInvoke).mockImplementation(backendReply);
+		forgetTextBoxes();
+	});
+
+	function renderCommit(onopencommit = (_oid: string, _path: string) => {}) {
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: DiffPreferences.defaults(),
+				fileDiffs: [testDiff],
+				commitDetail: nonMergeCommit,
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+				selectedPath: "src/main.ts",
+				onopencommit,
+			},
+		});
+	}
+
+	function blameReads(): number {
+		return vi
+			.mocked(safeInvoke)
+			.mock.calls.filter(([command]) => command === "blame_lines").length;
+	}
+
+	it("opens the commit and file its credit names", async () => {
+		const opened: [string, string][] = [];
+		renderCommit((oid, path) => opened.push([oid, path]));
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+
+		expect(opened).toEqual([["5eed", "src/old-main.ts"]]);
+	});
+
+	it("reads no line once the reader switches the credit off", async () => {
+		renderCommit();
+		const before = blameReads();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show who changed a clicked line" }),
+		);
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await tick();
+
+		expect(blameReads()).toBe(before);
+	});
+
+	it("puts the credit away on Escape", async () => {
+		renderCommit();
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		await fireEvent.keyDown(document.body, { key: "Escape" });
+
+		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
+	});
+
+	it("tells a screen reader who last changed the clicked line", async () => {
+		renderCommit();
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+
+		const news = await screen.findByText(
+			/^After, line 2, last changed by Ana Lima, /,
+		);
+		expect(news.closest("[aria-live=polite]")).not.toBeNull();
+	});
+
+	it("tells a screen reader when it cannot read who changed the line", async () => {
+		vi.mocked(safeInvoke).mockImplementation((command: string) =>
+			command === "blame_lines"
+				? Promise.reject(new Error("git is missing"))
+				: backendReply(command),
+		);
+		renderCommit();
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+
+		const news = await screen.findByText(
+			"After, line 2, could not read who last changed it: git is missing",
+		);
+		expect(news.closest("[aria-live=polite]")).not.toBeNull();
+	});
+
+	it("names the line in the toolbar where the code leaves the row no room", async () => {
+		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 400 }]);
+		renderCommit();
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		expect(screen.getByText("After · line 2")).toBeInTheDocument();
 	});
 });

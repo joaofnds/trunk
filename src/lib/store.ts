@@ -866,6 +866,16 @@ export async function setDiffShowInvisibles(show: boolean): Promise<void> {
 	await setPref(DIFF_SHOW_INVISIBLES_KEY, show);
 }
 
+const DIFF_LINE_CREDIT_KEY = "diff_line_credit";
+
+export async function getDiffLineCredit(): Promise<boolean> {
+	return (await getPref<boolean>(DIFF_LINE_CREDIT_KEY)) ?? true;
+}
+
+export async function setDiffLineCredit(shown: boolean): Promise<void> {
+	await setPref(DIFF_LINE_CREDIT_KEY, shown);
+}
+
 const DIFF_WORD_WRAP_KEY = "diff_word_wrap";
 
 export async function getDiffWordWrap(): Promise<boolean> {

@@ -25,6 +25,9 @@ const baseProps = {
 	onignorewhitespacechange: () => {},
 	onshowinvisibleschange: () => {},
 	onwordwrapchange: () => {},
+	lineCredit: true,
+	offersLineCredit: true,
+	onlinecreditchange: () => {},
 	onstagefile: () => {},
 	onunstagefile: () => {},
 	ondiscardfile: () => {},
@@ -171,6 +174,53 @@ describe("DiffToolbar invisibles toggle", () => {
 		const btn = screen.getByTitle("Show invisible characters");
 		expect(btn).toBeEnabled();
 		expect(btn.textContent?.trim()).toBe("");
+	});
+});
+
+describe("DiffToolbar line credit switch", () => {
+	it.each([true, false])(
+		"shows whether a clicked line's author is shown (%s)",
+		(shown) => {
+			render(DiffToolbar, {
+				props: { ...baseProps, selectedPath: "src/main.rs", lineCredit: shown },
+			});
+
+			expect(
+				screen.getByRole("button", { name: "Show who changed a clicked line" }),
+			).toHaveAttribute("aria-pressed", String(shown));
+		},
+	);
+
+	it("asks to turn the credit off while it is on", async () => {
+		const asked: boolean[] = [];
+		render(DiffToolbar, {
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				lineCredit: true,
+				onlinecreditchange: (shown: boolean) => asked.push(shown),
+			},
+		});
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Show who changed a clicked line" }),
+		);
+
+		expect(asked).toEqual([false]);
+	});
+
+	it("offers no switch where the diff credits no line", () => {
+		render(DiffToolbar, {
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				offersLineCredit: false,
+			},
+		});
+
+		expect(
+			screen.queryByRole("button", { name: "Show who changed a clicked line" }),
+		).not.toBeInTheDocument();
 	});
 });
 

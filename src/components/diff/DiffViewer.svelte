@@ -6,6 +6,8 @@ import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { type DiffComposer, diffHoldsComposer } from "../../lib/diff-rows.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -112,6 +114,10 @@ interface Props {
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
+	/** Who last changed the line the reader clicks, or null where the diff
+	 *  credits no line. */
+	credit: LineCredit | null;
+	onopencredit: (author: LineAuthor) => void;
 	fullFileView?: import("./FullFileView.svelte").default | null;
 	/** Set by the mounted virtualized view, null when none is. */
 	diffNav?: DiffNav | null;
@@ -173,6 +179,8 @@ let {
 	onextendcomment,
 	selectionComment,
 	oncommentselection,
+	credit,
+	onopencredit,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
 	renderedView = $bindable(null),
@@ -462,6 +470,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionComment}
 				{oncommentselection}
+				{credit}
+				{onopencredit}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}
@@ -473,6 +483,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 			<FullFileView
 				{activeMatch}
 				{folds}
+				{credit}
+				{onopencredit}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -522,6 +534,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionComment}
 				{oncommentselection}
+				{credit}
+				{onopencredit}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}

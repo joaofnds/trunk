@@ -32,6 +32,8 @@ import {
 import { HunkContext } from "../lib/hunk-context.svelte.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
+import { GitLineAuthors, type LineAuthor } from "../lib/line-author.js";
+import { LineCredit } from "../lib/line-credit.svelte.js";
 import {
 	DISCARD,
 	machineConnections,
@@ -40,6 +42,7 @@ import {
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
 import { isMarkdownPath } from "../lib/markdown.js";
+import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import {
 	askToDiscardComment,
 	deleteDraft,
@@ -71,6 +74,7 @@ import type {
 	Thread,
 } from "../lib/types.js";
 import CommentComposer from "./diff/CommentComposer.svelte";
+import CreditLink from "./diff/CreditLink.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
 import DiffToolbar from "./diff/DiffToolbar.svelte";
 import DiffViewer from "./diff/DiffViewer.svelte";
@@ -122,6 +126,9 @@ interface Props {
 	/** Whether this panel's tab is on screen. Visited tabs stay mounted, so a
 	 *  hidden panel's window keys would act on a diff the user cannot see. */
 	keysActive?: boolean;
+	/** Opens a commit with one of its files, as a line's credit names them.
+	 *  Without it the diff credits no line. */
+	onopencommit?: (oid: string, path: string) => void;
 }
 
 let {
@@ -154,6 +161,7 @@ let {
 	refreshToken = 0,
 	keysActive = true,
 	emptyCommit = false,
+	onopencommit,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -368,6 +376,39 @@ const sourceSubject = $derived(
 		{ compareBaseOid },
 	]),
 );
+
+const credit = $derived(
+	onopencommit
+		? new LineCredit({
+				authors: new GitLineAuthors(repoPath),
+				enabled: () => diffPreferences.lineCredit,
+				sides: () => ({
+					before: beforeRev(
+						diffKind,
+						commitDetail?.parent_oids[0] ?? null,
+						compareBaseOid,
+					),
+					after: afterRev(diffKind, commitDetail?.oid ?? ""),
+				}),
+				capacity: 200,
+			})
+		: null,
+);
+const creditOutsideRow = $derived(
+	credit !== null &&
+		!credit.drawnInRow &&
+		(credit.answer.status === "ready" || credit.answer.status === "failed"),
+);
+
+$effect(() => {
+	void sourceSubject;
+	untrack(() => credit?.clear());
+});
+
+function openCredit(author: LineAuthor) {
+	onopencommit?.(author.commit, author.sourcePath);
+}
+
 let sourceJump = $derived.by(
 	(): {
 		pending: { startLine: number; side: Side; threadId?: string } | null;
@@ -914,10 +955,14 @@ $effect(() => {
 		if (!keysActive || e.defaultPrevented) return;
 		if (keyChord(e) !== "Escape") return;
 		if (focusInEditable(document.activeElement)) return;
-		if (selectedCount === 0 && !fullFileView?.hasSelection()) return;
 
-		e.preventDefault();
-		clearSelection();
+		if (selectedCount > 0 || fullFileView?.hasSelection()) {
+			e.preventDefault();
+			clearSelection();
+		} else if (credit?.chosenLine) {
+			e.preventDefault();
+			credit.clear();
+		}
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -1371,6 +1416,20 @@ function extendDrag(e: MouseEvent) {
 }
 </script>
 
+{#snippet toolbarCredit()}
+	{#if credit?.chosenLine}
+		<span class="text-text-subtle"
+			>{credit.chosenLine.side === "old" ? "Before" : "After"} · line
+			{credit.chosenLine.number}</span
+		>
+		<CreditLink
+			answer={credit.answer}
+			onopen={openCredit}
+			onretry={() => credit?.retry()}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet composerCard(placement: ComposerPlacement)}
 	{#if composerOpen && diffCaptured}
 		<CommentComposer
@@ -1444,7 +1503,14 @@ function extendDrag(e: MouseEvent) {
 		{onclose}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
+		lineCredit={diffPreferences.lineCredit}
+		offersLineCredit={credit !== null && diffKind === "commit"}
+		onlinecreditchange={(shown) => diffPreferences.changeLineCredit(shown)}
+		credit={creditOutsideRow ? toolbarCredit : null}
 	/>
+	{#if credit}
+		<span class="sr-only" aria-live="polite">{credit.news}</span>
+	{/if}
 	<DiffViewer
 		activeMatch={find?.currentMatch()}
 		{folds}
@@ -1503,6 +1569,8 @@ function extendDrag(e: MouseEvent) {
 			held: pressHeld,
 		}}
 		oncommentselection={commentOnSelection}
+		{credit}
+		onopencredit={openCredit}
 		{commitOid}
 		{repoPath}
 		{takesComments}

@@ -2741,6 +2741,7 @@ async function handleRebaseStart(
 											}
 										: handleDiffClose}
 									backLabel={reviewMode ? "Review" : null}
+									onopencommit={openHistoryCommit}
 								/>
 							{/snippet}
 						</LazyView>

@@ -1,0 +1,368 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../__tests__/helpers/fake-line-authors.js";
+import type { DiffSides } from "./blame-target.js";
+import { LineCredit } from "./line-credit.svelte.js";
+import type { DiffLine, FileDiff } from "./types.js";
+
+const SHOWN = "c0ffee0000000000000000000000000000000000";
+const PARENT = "decade0000000000000000000000000000000000";
+const COMMIT_DIFF: DiffSides = {
+	before: { type: "commit", oid: PARENT },
+	after: { type: "commit", oid: SHOWN },
+};
+const FILE: FileDiff = {
+	path: "src/backoff.ts",
+	old_path: null,
+	status: "Modified",
+	is_binary: false,
+	old_size: null,
+	new_size: null,
+	old_id: null,
+	new_id: null,
+	hunks: [],
+};
+
+function added(line: number): DiffLine {
+	return {
+		origin: "Add",
+		content: "retry(2500)",
+		old_lineno: null,
+		new_lineno: line,
+		spans: [],
+	};
+}
+
+describe("LineCredit", () => {
+	let authors: FakeLineAuthors;
+	let enabled: boolean;
+	let sides: DiffSides;
+
+	function lineCredit(capacity = 100): LineCredit {
+		return new LineCredit({
+			authors,
+			enabled: () => enabled,
+			sides: () => sides,
+			capacity,
+		});
+	}
+
+	beforeEach(() => {
+		authors = new FakeLineAuthors();
+		enabled = true;
+		sides = COMMIT_DIFF;
+	});
+
+	it("shows who last changed the line the reader chose", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const line = added(12);
+
+		await credit.choose(FILE, line, "new");
+
+		expect(credit.isCurrent(FILE, line, "new")).toBe(true);
+		expect(credit.answer).toEqual({
+			status: "ready",
+			author: aLineAuthor("Ana Lima"),
+		});
+	});
+
+	it("is loading while the author is being read", () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+
+		void credit.choose(FILE, added(12), "new");
+
+		expect(credit.answer).toEqual({ status: "loading" });
+	});
+
+	it("asks for a line once, however often the reader returns to it", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		authors.seed(13, aLineAuthor("Bo Chen"));
+		const credit = lineCredit();
+
+		await credit.choose(FILE, added(12), "new");
+		await credit.choose(FILE, added(13), "new");
+		await credit.choose(FILE, added(12), "new");
+
+		expect(authors.asked.map((target) => target.line)).toEqual([12, 13]);
+		expect(credit.answer).toEqual({
+			status: "ready",
+			author: aLineAuthor("Ana Lima"),
+		});
+	});
+
+	it("reads only the newest line chosen while a read is under way", async () => {
+		for (const line of [12, 13, 14]) authors.seed(line, aLineAuthor(`${line}`));
+		const credit = lineCredit();
+
+		void credit.choose(FILE, added(12), "new");
+		void credit.choose(FILE, added(13), "new");
+		await credit.choose(FILE, added(14), "new");
+
+		expect(authors.asked.map((target) => target.line)).toEqual([12, 14]);
+		expect(credit.answer).toEqual({
+			status: "ready",
+			author: aLineAuthor("14"),
+		});
+	});
+
+	it("keeps as many authors as its capacity", async () => {
+		for (const line of [12, 13]) authors.seed(line, aLineAuthor(`${line}`));
+		const credit = lineCredit(2);
+
+		await credit.choose(FILE, added(12), "new");
+		await credit.choose(FILE, added(13), "new");
+		await credit.choose(FILE, added(12), "new");
+
+		expect(authors.asked.map((target) => target.line)).toEqual([12, 13]);
+	});
+
+	it("forgets the least recently read author past its capacity", async () => {
+		for (const line of [12, 13, 14]) authors.seed(line, aLineAuthor(`${line}`));
+		const credit = lineCredit(2);
+
+		await credit.choose(FILE, added(12), "new");
+		await credit.choose(FILE, added(13), "new");
+		await credit.choose(FILE, added(14), "new");
+		await credit.choose(FILE, added(12), "new");
+
+		expect(authors.asked.map((target) => target.line)).toEqual([
+			12, 13, 14, 12,
+		]);
+	});
+
+	describe("when the read fails", () => {
+		it("says why", async () => {
+			authors.failOn(12, "git blame timed out");
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+
+			expect(credit.answer).toEqual({
+				status: "failed",
+				message: "git blame timed out",
+			});
+		});
+
+		it("reads the line again when the reader returns to it", async () => {
+			authors.failOn(12, "git blame timed out");
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+			await credit.choose(FILE, added(12), "new");
+
+			expect(authors.asked).toHaveLength(2);
+		});
+
+		it("is loading again while the line is read again", async () => {
+			authors.failOn(12, "git blame timed out");
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+
+			void credit.choose(FILE, added(12), "new");
+
+			expect(credit.answer).toEqual({ status: "loading" });
+		});
+
+		it("reads the reader's line again when asked to retry", async () => {
+			authors.failOn(12, "git blame timed out");
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+
+			await credit.retry();
+
+			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+		});
+	});
+
+	it("reads nothing on a retry before the reader chooses a line", async () => {
+		const credit = lineCredit();
+
+		await credit.retry();
+
+		expect(authors.asked).toEqual([]);
+	});
+
+	describe("when the credit is turned off", () => {
+		it("reads nothing and marks no line", async () => {
+			enabled = false;
+			const credit = lineCredit();
+			const line = added(12);
+
+			await credit.choose(FILE, line, "new");
+
+			expect(authors.asked).toEqual([]);
+			expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+		});
+
+		it("stops marking the line it was showing", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			const line = added(12);
+			await credit.choose(FILE, line, "new");
+
+			enabled = false;
+
+			expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+		});
+	});
+
+	it("reads nothing for a line no commit holds", async () => {
+		sides = { before: { type: "index" }, after: { type: "workingTree" } };
+		const credit = lineCredit();
+		const line = added(3);
+
+		await credit.choose(FILE, line, "new");
+
+		expect(authors.asked).toEqual([]);
+		expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+	});
+
+	it("moves off its line when the reader chooses one no commit holds", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const line = added(12);
+		const marker: DiffLine = {
+			origin: "NoNewline",
+			content: "",
+			old_lineno: null,
+			new_lineno: null,
+			spans: [],
+		};
+		await credit.choose(FILE, line, "new");
+
+		await credit.choose(FILE, marker, "new");
+
+		expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+	});
+
+	it("marks only the line the reader chose", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+
+		await credit.choose(FILE, added(12), "new");
+
+		expect(credit.isCurrent(FILE, added(13), "new")).toBe(false);
+	});
+
+	it("keeps marking its line when the diff is read again", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		await credit.choose(FILE, added(12), "new");
+
+		const reread = added(12);
+
+		expect(credit.isCurrent(FILE, reread, "new")).toBe(true);
+	});
+
+	it("marks the line only in the file the reader chose it in", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const line = added(12);
+
+		await credit.choose(FILE, line, "new");
+
+		const other = { ...FILE, path: "src/retry.ts" };
+		expect(credit.isCurrent(other, line, "new")).toBe(false);
+	});
+
+	it("marks only the side of the line the reader chose", async () => {
+		authors.seed(5, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const unchanged: DiffLine = {
+			origin: "Context",
+			content: "retry(2500)",
+			old_lineno: 4,
+			new_lineno: 5,
+			spans: [],
+		};
+
+		await credit.choose(FILE, unchanged, "new");
+
+		expect(credit.isCurrent(FILE, unchanged, "old")).toBe(false);
+	});
+
+	it("marks no line once cleared", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const line = added(12);
+		await credit.choose(FILE, line, "new");
+
+		credit.clear();
+
+		expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+	});
+
+	it("names the side and number of the line the reader chose", async () => {
+		const credit = lineCredit();
+		const removed: DiffLine = { ...added(0), old_lineno: 7, new_lineno: null };
+
+		await credit.choose(FILE, removed, "old");
+
+		expect(credit.chosenLine).toEqual({ side: "old", number: 7 });
+	});
+
+	it("names no line before the reader chooses one", () => {
+		const credit = lineCredit();
+
+		expect(credit.chosenLine).toBeNull();
+	});
+
+	it("names no line while the credit is turned off", async () => {
+		const credit = lineCredit();
+		await credit.choose(FILE, added(12), "new");
+
+		enabled = false;
+
+		expect(credit.chosenLine).toBeNull();
+	});
+
+	describe("where it is drawn", () => {
+		it("is drawn outside the rows until a row draws it", () => {
+			const credit = lineCredit();
+
+			expect(credit.drawnInRow).toBe(false);
+		});
+
+		it("is drawn in the row that has room for it", () => {
+			const credit = lineCredit();
+
+			credit.drawInRow({}, true);
+
+			expect(credit.drawnInRow).toBe(true);
+		});
+
+		it("is drawn outside the rows when its row has no room for it", () => {
+			const credit = lineCredit();
+
+			credit.drawInRow({}, false);
+
+			expect(credit.drawnInRow).toBe(false);
+		});
+
+		it("stays in its row when a row it left lets go of it", () => {
+			const credit = lineCredit();
+			const left = {};
+			const reached = {};
+			credit.drawInRow(left, true);
+			credit.drawInRow(reached, true);
+
+			credit.drawInRow(left, false);
+
+			expect(credit.drawnInRow).toBe(true);
+		});
+
+		it("is drawn outside the rows once the row drawing it lets go", () => {
+			const credit = lineCredit();
+			const row = {};
+			credit.drawInRow(row, true);
+
+			credit.drawInRow(row, false);
+
+			expect(credit.drawnInRow).toBe(false);
+		});
+	});
+});

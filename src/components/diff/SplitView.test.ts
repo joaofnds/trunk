@@ -10,16 +10,26 @@ import {
 	vi,
 } from "vitest";
 import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../../__tests__/helpers/fake-line-authors.js";
+import {
 	restoreLayout,
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
+import {
+	drawTextAt,
+	forgetTextBoxes,
+} from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
+import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
+import { LineCredit } from "../../lib/line-credit.svelte.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import SplitView from "./SplitView.svelte";
@@ -136,6 +146,8 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		oncommentlines: vi.fn(),
 		selectionComment: null,
 		oncommentselection: vi.fn(),
+		credit: null,
+		onopencredit: () => {},
 		oncommenthunk: vi.fn(),
 		repoPath: "/repo",
 		takesComments: true,
@@ -741,6 +753,69 @@ describe("SplitView selection comment", () => {
 				cell.querySelector("[data-gutter-grip]"),
 			),
 		).toEqual([null, null]);
+	});
+});
+
+describe("SplitView line credit", () => {
+	const PARENT = "decade0000000000000000000000000000000000";
+	const SHOWN = "c0ffee0000000000000000000000000000000000";
+	const SIDES: DiffSides = {
+		before: { type: "commit", oid: PARENT },
+		after: { type: "commit", oid: SHOWN },
+	};
+	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+	let authors: FakeLineAuthors;
+	let credit: LineCredit;
+
+	beforeEach(() => {
+		authors = new FakeLineAuthors();
+		authors.seed(10, aLineAuthor("Ana Lima"));
+		credit = new LineCredit({
+			authors,
+			enabled: () => true,
+			sides: () => SIDES,
+			capacity: 10,
+		});
+		drawTextAt([]);
+	});
+	afterEach(forgetTextBoxes);
+
+	function halfOf(text: string, side: "left" | "right"): HTMLElement {
+		const [left, right] = screen
+			.getAllByText(text)
+			.map((node) => node.closest(".split-cell") as HTMLElement);
+		return side === "left" ? left : right;
+	}
+
+	it("reads a line clicked in the old half in the commit before the change", async () => {
+		render(SplitView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(
+			within(halfOf("context before", "left")).getByText("context before"),
+		);
+
+		expect(authors.asked).toEqual([
+			{ commit: PARENT, path: "src/main.ts", line: 10 },
+		]);
+	});
+
+	it("credits the line in the half the reader clicked", async () => {
+		render(SplitView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(
+			within(halfOf("context before", "right")).getByText("context before"),
+		);
+
+		expect(
+			await within(halfOf("context before", "right")).findByRole("button", {
+				name: CREDIT,
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(halfOf("context before", "left")).queryByRole("button", {
+				name: CREDIT,
+			}),
+		).toBeNull();
 	});
 });
 

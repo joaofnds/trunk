@@ -62,6 +62,8 @@ const {
 	setDiffContextLines,
 	getDiffIgnoreWhitespace,
 	setDiffIgnoreWhitespace,
+	getDiffLineCredit,
+	setDiffLineCredit,
 	getDiffContentMode,
 	setDiffContentMode,
 	getDiffLayoutMode,
@@ -303,6 +305,18 @@ describe("store", () => {
 			await setDiffIgnoreWhitespace(true);
 			const ignore = await getDiffIgnoreWhitespace();
 			expect(ignore).toBe(true);
+		});
+	});
+
+	describe("line credit shown", () => {
+		it("shows the credit when the preference is absent", async () => {
+			expect(await getDiffLineCredit()).toBe(true);
+		});
+
+		it.each([true, false])("persists shown as %s", async (shown) => {
+			await setDiffLineCredit(shown);
+
+			expect(await getDiffLineCredit()).toBe(shown);
 		});
 	});
 

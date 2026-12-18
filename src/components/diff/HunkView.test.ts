@@ -1,13 +1,24 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
+import {
+	drawTextAt,
+	forgetTextBoxes,
+} from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
+import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import { LineCredit } from "../../lib/line-credit.svelte.js";
 import {
 	disablePerf,
 	enablePerf,
@@ -114,6 +125,8 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		oncommenthunk: vi.fn(),
 		selectionComment: null,
 		oncommentselection: vi.fn(),
+		credit: null,
+		onopencredit: () => {},
 		repoPath: "/repo",
 		takesComments: true,
 		viewComments: [],
@@ -662,5 +675,125 @@ describe("HunkView selection comment", () => {
 		expect(
 			rowOf("context before").querySelector("[data-gutter-grip]"),
 		).toBeNull();
+	});
+});
+
+describe("HunkView line credit", () => {
+	const SHOWN = "c0ffee0000000000000000000000000000000000";
+	const SIDES: DiffSides = {
+		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
+		after: { type: "commit", oid: SHOWN },
+	};
+	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+	let authors: FakeLineAuthors;
+	let credit: LineCredit;
+
+	beforeEach(() => {
+		authors = new FakeLineAuthors();
+		authors.seed(11, aLineAuthor("Ana Lima"));
+		credit = new LineCredit({
+			authors,
+			enabled: () => true,
+			sides: () => SIDES,
+			capacity: 10,
+		});
+		drawTextAt([]);
+	});
+	afterEach(forgetTextBoxes);
+
+	function rowOf(text: string): HTMLElement {
+		return screen.getByText(text).closest(".diff-line") as HTMLElement;
+	}
+
+	it("credits the line the reader clicks on that line's row", async () => {
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		expect(
+			await within(rowOf("added one")).findByRole("button", { name: CREDIT }),
+		).toBeInTheDocument();
+	});
+
+	it("reads the clicked line in the commit the diff shows", async () => {
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		expect(authors.asked).toEqual([
+			{ commit: SHOWN, path: "src/main.ts", line: 11 },
+		]);
+	});
+
+	it("opens the commit its credit names", async () => {
+		const opened: LineAuthor[] = [];
+		render(HunkView, {
+			props: defaultProps({
+				credit,
+				onopencredit: (author: LineAuthor) => opened.push(author),
+			}),
+		});
+		await fireEvent.click(screen.getByText("added one"));
+
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+
+		expect(opened).toEqual([aLineAuthor("Ana Lima")]);
+	});
+
+	it("leaves the credit to the toolbar where the code reaches under it", async () => {
+		// The layout stub puts every box, the credit's included, at the top left.
+		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 16 }]);
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+		await vi.waitFor(() => expect(credit.answer.status).toBe("ready"));
+
+		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
+		expect(credit.drawnInRow).toBe(false);
+	});
+
+	it("says it draws the credit beside the line where the code leaves room", async () => {
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		expect(credit.drawnInRow).toBe(true);
+	});
+
+	it("draws the credit beside a short line though its break mark runs under it", async () => {
+		drawTextAt((range) =>
+			Array.from(document.querySelectorAll(".line-end")).some((mark) =>
+				range.intersectsNode(mark),
+			)
+				? [{ left: 0, right: 900, top: 0, bottom: 16 }]
+				: [],
+		);
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		expect(
+			await screen.findByRole("button", { name: CREDIT }),
+		).toBeInTheDocument();
+	});
+
+	it("leaves the row holding the selection's Comment action to that action", async () => {
+		render(HunkView, {
+			props: defaultProps({
+				credit,
+				selectionComment: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					count: 1,
+					held: false,
+				},
+			}),
+		});
+
+		await fireEvent.click(screen.getByText("added one"));
+		await vi.waitFor(() => expect(credit.answer.status).toBe("ready"));
+
+		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
 	});
 });

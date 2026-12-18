@@ -117,6 +117,8 @@ const baseProps = {
 	oncommentlines: noop,
 	selectionComment: null,
 	oncommentselection: noop,
+	credit: null,
+	onopencredit: noop,
 	oncommenthunk: noop,
 	commitOid: "",
 	repoPath: "/repo",

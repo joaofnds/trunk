@@ -1,0 +1,150 @@
+import { invoke } from "@tauri-apps/api/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	creditDetail,
+	creditLabel,
+	GitLineAuthors,
+	type LineAuthor,
+} from "./line-author.js";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+
+const SHOWN = "c0ffee0000000000000000000000000000000000";
+const AUTHORED = "5eed000000000000000000000000000000000000";
+const TARGET = { commit: SHOWN, path: "src/backoff.ts", line: 12 };
+
+function blameOfOneLine(overrides: { credit?: string } = {}) {
+	return {
+		runs: [
+			{
+				line: 12,
+				count: 1,
+				commit: AUTHORED,
+				source_path: "src/retry.ts",
+				source_line: 9,
+				credit: overrides.credit ?? "changed",
+			},
+		],
+		commits: {
+			[AUTHORED]: {
+				summary: "Back off before retrying",
+				author_name: "Ana Lima",
+				author_email: "ana@example.com",
+				author_timestamp: 1_765_000_000,
+				committer_name: "Bo Chen",
+				committer_email: "bo@example.com",
+				committer_timestamp: 1_765_100_000,
+				boundary: false,
+			},
+		},
+	};
+}
+
+describe("GitLineAuthors", () => {
+	beforeEach(() => {
+		vi.mocked(invoke).mockReset();
+	});
+
+	it("names who last changed the line, when, in which commit and where the text stood", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+
+		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(author).toEqual({
+			commit: AUTHORED,
+			summary: "Back off before retrying",
+			name: "Ana Lima",
+			time: 1_765_000_000,
+			sourcePath: "src/retry.ts",
+			sourceLine: 9,
+			credit: "changed",
+			boundary: false,
+		});
+	});
+
+	it("asks git about that one line of the file as the target's commit holds it", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+
+		await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(invoke).toHaveBeenCalledWith("blame_lines", {
+			path: "/repo",
+			commit: SHOWN,
+			filePath: "src/backoff.ts",
+			first: 12,
+			last: 12,
+		});
+	});
+
+	it("keeps that the credit passed over a commit the repository ignores", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(
+			blameOfOneLine({ credit: "passed_over_ignored" }),
+		);
+
+		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(author.credit).toBe("passed_over_ignored");
+	});
+});
+
+describe("creditLabel", () => {
+	const NOW_MINUTE = Math.floor(1_765_000_000 / 60) + 3 * 24 * 60;
+
+	it("names the author and how long ago they wrote the line", () => {
+		expect(creditLabel(anAuthor(), NOW_MINUTE)).toBe("Ana Lima, 3d ago");
+	});
+});
+
+describe("creditDetail", () => {
+	it("gives the exact time, the commit and where the text stood, a line each", () => {
+		const lines = creditDetail(anAuthor(), {
+			timeZone: "UTC",
+			locale: "en-GB",
+		});
+
+		expect(lines.split("\n")).toEqual([
+			"Ana Lima, 6 Dec 2025, 05:46:40 UTC",
+			"5eed000 Back off before retrying",
+			"src/retry.ts, line 9",
+		]);
+	});
+
+	it.each([
+		[
+			"passed_over_ignored",
+			"Passed back over a later commit the repository's ignore list names.",
+		],
+		[
+			"unblamable",
+			"The repository's ignore list names this commit, and no earlier one holds the line.",
+		],
+	] as const)("says why a %s commit holds the credit", (credit, why) => {
+		const lines = creditDetail(anAuthor({ credit }), { timeZone: "UTC" });
+
+		expect(lines.split("\n").at(-1)).toBe(why);
+	});
+
+	it("says the line may be older where history ends at the commit", () => {
+		const lines = creditDetail(anAuthor({ boundary: true }), {
+			timeZone: "UTC",
+		});
+
+		expect(lines.split("\n").at(-1)).toBe(
+			"History ends at this commit, so the line may be older.",
+		);
+	});
+});
+
+function anAuthor(overrides: Partial<LineAuthor> = {}): LineAuthor {
+	return {
+		commit: AUTHORED,
+		summary: "Back off before retrying",
+		name: "Ana Lima",
+		time: 1_765_000_000,
+		sourcePath: "src/retry.ts",
+		sourceLine: 9,
+		credit: "changed",
+		boundary: false,
+		...overrides,
+	};
+}

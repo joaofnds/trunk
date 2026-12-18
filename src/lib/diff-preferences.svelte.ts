@@ -2,11 +2,13 @@ import {
 	getDiffContextLines,
 	getDiffIgnoreWhitespace,
 	getDiffLayoutMode,
+	getDiffLineCredit,
 	getDiffShowInvisibles,
 	getDiffWordWrap,
 	getRenderMode,
 	setDiffIgnoreWhitespace,
 	setDiffLayoutMode,
+	setDiffLineCredit,
 	setDiffShowInvisibles,
 	setDiffWordWrap,
 	setRenderMode,
@@ -26,6 +28,8 @@ export interface DiffSettings {
 	readonly ignoreWhitespace: boolean;
 	readonly showInvisibles: boolean;
 	readonly wordWrap: boolean;
+	/** Whether choosing a line of code shows who last changed it. */
+	readonly lineCredit: boolean;
 }
 
 const DEFAULT_SETTINGS: DiffSettings = {
@@ -35,6 +39,7 @@ const DEFAULT_SETTINGS: DiffSettings = {
 	ignoreWhitespace: false,
 	showInvisibles: false,
 	wordWrap: false,
+	lineCredit: true,
 };
 
 /**
@@ -48,6 +53,7 @@ export class DiffPreferences {
 	#ignoreWhitespace = $state(DEFAULT_SETTINGS.ignoreWhitespace);
 	#showInvisibles = $state(DEFAULT_SETTINGS.showInvisibles);
 	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
+	#lineCredit = $state(DEFAULT_SETTINGS.lineCredit);
 
 	constructor(settings: DiffSettings) {
 		this.#layoutMode = settings.layoutMode;
@@ -56,6 +62,7 @@ export class DiffPreferences {
 		this.#ignoreWhitespace = settings.ignoreWhitespace;
 		this.#showInvisibles = settings.showInvisibles;
 		this.#wordWrap = settings.wordWrap;
+		this.#lineCredit = settings.lineCredit;
 	}
 
 	static defaults(): DiffPreferences {
@@ -73,6 +80,7 @@ export class DiffPreferences {
 				ignoreWhitespace,
 				showInvisibles,
 				wordWrap,
+				lineCredit,
 			] = await Promise.all([
 				getDiffLayoutMode(),
 				getRenderMode(),
@@ -80,6 +88,7 @@ export class DiffPreferences {
 				getDiffIgnoreWhitespace(),
 				getDiffShowInvisibles(),
 				getDiffWordWrap(),
+				getDiffLineCredit(),
 			]);
 
 			return new DiffPreferences({
@@ -89,6 +98,7 @@ export class DiffPreferences {
 				ignoreWhitespace,
 				showInvisibles,
 				wordWrap,
+				lineCredit,
 			});
 		} catch {
 			showToast("Could not load diff settings", "error");
@@ -118,6 +128,10 @@ export class DiffPreferences {
 
 	get wordWrap(): boolean {
 		return this.#wordWrap;
+	}
+
+	get lineCredit(): boolean {
+		return this.#lineCredit;
 	}
 
 	/** The options a diff read for `contentMode` is made with. */
@@ -152,6 +166,11 @@ export class DiffPreferences {
 	changeWordWrap(wrap: boolean): void {
 		this.#wordWrap = wrap;
 		save(setDiffWordWrap(wrap));
+	}
+
+	changeLineCredit(shown: boolean): void {
+		this.#lineCredit = shown;
+		save(setDiffLineCredit(shown));
 	}
 }
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+import { inlineSide } from "../../lib/blame-target.js";
+import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
@@ -12,6 +14,8 @@ import {
 } from "../../lib/diff-rows.js";
 import { codeLine, gripLabel, lineBackground } from "../../lib/diff-utils.js";
 import { focusInEditable, keyChord } from "../../lib/keyboard.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -33,6 +37,7 @@ import {
 import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
+import RowCredit from "./RowCredit.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 } from "./SelectionComment.svelte";
@@ -65,6 +70,10 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
+	/** Who last changed the line the reader clicks, or null where the diff
+	 *  credits no line. */
+	credit: LineCredit | null;
+	onopencredit: (author: LineAuthor) => void;
 }
 
 let {
@@ -84,6 +93,8 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
+	credit,
+	onopencredit,
 }: Props = $props();
 
 // Net-new contiguous selection state: a click sets a single-line anchor;
@@ -143,6 +154,18 @@ const codeOf: CodeText = (row) => {
 	const item = model.rows[row];
 	return item?.kind === "line" ? codeLine(item.line) : undefined;
 };
+
+function fileAt(path: string): FileDiff | undefined {
+	return fileDiffs.find((fd) => fd.path === path);
+}
+
+function creditRow(row: number) {
+	const item = model.rows[row];
+	if (item?.kind !== "line") return;
+
+	const file = fileAt(item.path);
+	if (file) void credit?.choose(file, item.line, inlineSide(item.line));
+}
 
 // A file shown whole holds no change, so its old and new numbers agree and one
 // column of them says it all.
@@ -324,6 +347,7 @@ export function clearSelection() {
 )}
 	{#if item.kind === "line"}
 		{@const line = item.line}
+		{@const file = fileAt(item.path)}
 		{@const isSelectable = line.new_lineno !== null}
 		{@const isSelected = inSelection(item.path, item.flatIdx)}
 		{@const holdsAction =
@@ -384,6 +408,8 @@ export function clearSelection() {
 					held={pressHeld}
 					oncomment={commentOnSelection}
 				/>
+			{:else if file && credit?.isCurrent(file, line, inlineSide(line))}
+				<RowCredit {credit} onopen={onopencredit} />
 			{/if}</div
 		>
 	{:else if item.kind === "comment"}
@@ -427,6 +453,7 @@ export function clearSelection() {
 		style:--code-tab-stop={vd.codeTabStop}
 		data-code-selection
 		{@attach codeText(codeOf)}
+		{@attach codeClicks(creditRow)}
 		bind:this={vd.pane}
 	>
 		{#if vd.ready}

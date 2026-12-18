@@ -9,8 +9,9 @@ import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import Rows2 from "@lucide/svelte/icons/rows-2";
 import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
+import UserRound from "@lucide/svelte/icons/user-round";
 import X from "@lucide/svelte/icons/x";
-import { onMount } from "svelte";
+import { onMount, type Snippet } from "svelte";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { fileStatusOf } from "../../lib/file-status.js";
@@ -58,6 +59,13 @@ interface Props {
 	onignorewhitespacechange: (value: boolean) => void;
 	onshowinvisibleschange: (value: boolean) => void;
 	onwordwrapchange: (value: boolean) => void;
+	/** Whether a click on a line of code shows who last changed it. */
+	lineCredit: boolean;
+	/** Whether this diff names who changed its lines at all. */
+	offersLineCredit: boolean;
+	onlinecreditchange: (shown: boolean) => void;
+	/** The credit of the reader's line, while its row has no room for it. */
+	credit?: Snippet | null;
 	onstagefile: () => void;
 	onunstagefile: () => void;
 	ondiscardfile: () => void;
@@ -90,6 +98,10 @@ let {
 	onignorewhitespacechange,
 	onshowinvisibleschange,
 	onwordwrapchange,
+	lineCredit,
+	offersLineCredit,
+	onlinecreditchange,
+	credit = null,
 	onstagefile,
 	onunstagefile,
 	ondiscardfile,
@@ -201,6 +213,9 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 				{/if}
 				<CommentBadge count={commentCount} tally={commentTally} />
 			</span>
+			{#if credit}
+				<span class="line-credit">{@render credit()}</span>
+			{/if}
 			{#if position && position.total >= minimumStops}
 				<fieldset
 					class="pager inline-flex shrink-0 items-center"
@@ -319,6 +334,19 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						{onshowinvisibleschange}
 						{onwordwrapchange}
 					/>
+					{#if offersLineCredit}
+						<Button
+							icon
+							size="sm"
+							variant="ghost"
+							aria-label="Show who changed a clicked line"
+							aria-pressed={lineCredit}
+							tooltip="Show who changed a clicked line"
+							onclick={() => onlinecreditchange(!lineCredit)}
+						>
+							<UserRound size={14} aria-hidden="true" />
+						</Button>
+					{/if}
 				{/if}
 			</fieldset>
 		{/if}
@@ -495,6 +523,19 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 	font-size: var(--text-small);
 	color: var(--color-text);
 	text-align: left;
+}
+
+/* The reader's line and who last changed it, beside the path, which keeps at
+   least half the room. */
+.line-credit {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-1);
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 50%;
+	font-size: var(--text-small);
+	white-space: nowrap;
 }
 
 .status-badge {

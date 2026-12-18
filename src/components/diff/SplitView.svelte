@@ -1,4 +1,6 @@
 <script lang="ts">
+import type { LineSide } from "../../lib/blame-target.js";
+import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
@@ -20,6 +22,8 @@ import {
 	takesNewComment,
 } from "../../lib/diff-utils.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import type { LineCredit } from "../../lib/line-credit.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -46,6 +50,7 @@ import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
+import RowCredit from "./RowCredit.svelte";
 import SelectionComment, {
 	SELECTION_COMMENT_CLEARANCE,
 	type SelectionCommentPlace,
@@ -77,6 +82,10 @@ interface Props {
 	/** Where the selection's Comment action sits, or null while it shows none. */
 	selectionComment: SelectionCommentPlace | null;
 	oncommentselection: () => void;
+	/** Who last changed the line the reader clicks, or null where the diff
+	 *  credits no line. */
+	credit: LineCredit | null;
+	onopencredit: (author: LineAuthor) => void;
 	isMerge: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
@@ -144,6 +153,8 @@ let {
 	folds,
 	selectionComment,
 	oncommentselection,
+	credit,
+	onopencredit,
 }: Props = $props();
 
 // Whether a line can take a new comment here, as the hunk's Comment action can.
@@ -216,8 +227,22 @@ const vd = createVirtualizedDiff({
 	content: () => contentMode,
 });
 
+function fileAt(path: string): FileDiff | undefined {
+	return fileDiffs.find((fd) => fd.path === path);
+}
+
 function hunkLinesOf(path: string, hunkIdx: number): DiffLine[] {
-	return fileDiffs.find((fd) => fd.path === path)?.hunks[hunkIdx]?.lines ?? [];
+	return fileAt(path)?.hunks[hunkIdx]?.lines ?? [];
+}
+
+function creditCell(row: number, cellSide: string) {
+	const item = model.rows[row];
+	if (item?.kind !== "pair") return;
+
+	const side: LineSide = cellSide === "old" ? "old" : "new";
+	const half = side === "old" ? item.row.left : item.row.right;
+	const file = fileAt(item.path);
+	if (half && file) void credit?.choose(file, half.line, side);
 }
 
 export const searchRows = vd.searchRows;
@@ -320,6 +345,7 @@ function originClass(origin: string): string {
          the viewport's left edge and spans one viewport, and the two halves
          translate inside it. -->
 		{@const heldOn = actionSide(hunkKey, item.row)}
+		{@const file = fileAt(item.path)}
 		<div
 			class="split-row pan-pinned flex"
 			class:holds-action={heldOn !== null}
@@ -364,6 +390,9 @@ function originClass(origin: string): string {
 							{@render cellContent(line, "old", index)}
 						</div>
 					</div>
+					{#if file && heldOn !== "Old" && credit?.isCurrent(file, line, "old")}
+						<RowCredit {credit} onopen={onopencredit} />
+					{/if}
 				</div>
 			{:else}
 				<div class="split-cell split-cell-left split-phantom"></div>
@@ -406,6 +435,9 @@ function originClass(origin: string): string {
 							{@render cellContent(line, "new", index)}
 						</div>
 					</div>
+					{#if file && heldOn !== "New" && credit?.isCurrent(file, line, "new")}
+						<RowCredit {credit} onopen={onopencredit} />
+					{/if}
 				</div>
 			{:else}
 				<div class="split-cell split-phantom"></div>
@@ -503,6 +535,7 @@ function originClass(origin: string): string {
 	style:--code-tab-stop={vd.codeTabStop}
 	data-code-selection
 	{@attach codeText(codeOf)}
+	{@attach codeClicks(creditCell)}
 	bind:this={vd.pane}
 >
 	{#if vd.ready}
