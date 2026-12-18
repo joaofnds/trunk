@@ -71,6 +71,14 @@ const news = $derived(
 
 onMount(() => list?.focus());
 
+$effect(() => {
+	if (visit.chosen < 0) return;
+
+	list
+		?.querySelector('[aria-selected="true"]')
+		?.scrollIntoView({ block: "nearest" });
+});
+
 const PANEL = "flex size-full min-h-0 flex-col bg-surface";
 const BAR =
 	"min-h-bar shadow-hairline py-1 px-1 flex items-center gap-1 shrink-0";

@@ -13,6 +13,10 @@ import {
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import {
+	recordReveals,
+	restoreReveals,
+} from "../__tests__/helpers/reveal-recorder.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
@@ -36,12 +40,18 @@ const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 
 describe("FileHistoryPanel", () => {
 	const histories = new FakeFileHistories();
+	let revealed: readonly Element[] = [];
 
 	beforeEach(() => {
 		vi.mocked(writeText).mockClear();
 		onshowcommit.mockClear();
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, RENAME, OLDEST]);
+		revealed = recordReveals();
+	});
+
+	afterEach(() => {
+		restoreReveals();
 	});
 
 	const onshowcommit = vi.fn();
@@ -160,6 +170,27 @@ describe("FileHistoryPanel", () => {
 		await fireEvent.keyDown(changes(), { key: "ArrowDown" });
 
 		expect(visit.version?.commit).toBe(RENAME.commit);
+	});
+
+	describe("keeping the chosen version in view", () => {
+		it("brings the version stepped to into view", async () => {
+			const visit = await opened();
+			await visit.show(NEWEST);
+
+			await fireEvent.keyDown(changes(), { key: "ArrowDown" });
+
+			await screen.findByText("Version 2 of 3");
+			expect(revealed.at(-1)).toBe(within(changes()).getAllByRole("option")[1]);
+		});
+
+		it("brings a version chosen elsewhere into view", async () => {
+			const visit = await opened();
+
+			await visit.show(OLDEST);
+
+			await screen.findByText("Version 3 of 3");
+			expect(revealed.at(-1)).toBe(within(changes()).getAllByRole("option")[2]);
+		});
 	});
 
 	describe("left and right arrows", () => {
