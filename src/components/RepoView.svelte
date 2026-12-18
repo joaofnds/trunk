@@ -1158,8 +1158,15 @@ const diffFileAtCommit = $derived.by((): FileAtCommit | null => {
 		: null;
 });
 
-function openDiffFileHistory() {
-	if (diffFileAtCommit !== null) openFileHistory(diffFileAtCommit);
+const diffHistoryOpen = $derived(
+	diffFileAtCommit !== null && fileHistory.lists(diffFileAtCommit),
+);
+
+function toggleDiffFileHistory() {
+	if (diffFileAtCommit === null) return;
+
+	if (diffHistoryOpen) fileHistory.close();
+	else openFileHistory(diffFileAtCommit);
 }
 
 const currentSourceMode = $derived(
@@ -2857,7 +2864,8 @@ async function handleRebaseStart(
 												void fileHistory.beforeChange(author)}
 											onfilehistory={diffFileAtCommit === null
 												? undefined
-												: openDiffFileHistory}
+												: toggleDiffFileHistory}
+											fileHistoryOpen={diffHistoryOpen}
 										/>
 									{/snippet}
 								</LazyView>

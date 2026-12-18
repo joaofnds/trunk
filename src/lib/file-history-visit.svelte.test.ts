@@ -115,6 +115,34 @@ describe("FileHistoryVisit", () => {
 		await olderOfLeft;
 	});
 
+	describe("lists", () => {
+		it("the file whose history it opened", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY);
+
+			expect(visit.lists(RETRY)).toBe(true);
+		});
+
+		it("no other file, nor the same file from another commit", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY);
+
+			expect(visit.lists(BACKOFF)).toBe(false);
+			expect(visit.lists(EARLIER)).toBe(false);
+		});
+
+		it("no file once closed", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			visit.close();
+
+			expect(visit.lists(RETRY)).toBe(false);
+		});
+	});
+
 	describe("when the history cannot be read", () => {
 		it("says why", async () => {
 			histories.failOn(RETRY, "git exited with status 128");

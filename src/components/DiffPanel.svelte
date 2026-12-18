@@ -132,9 +132,11 @@ interface Props {
 	/** Shows the change that last touched a credited line, at that line, in its
 	 *  file's history. Without it the diff credits no line. */
 	onbeforechange?: (author: LineAuthor) => void;
-	/** Lists the shown file's changes from the revision shown back. Without it
-	 *  the toolbar offers no history. */
+	/** Opens the shown file's history from the revision shown back, or closes
+	 *  it while it is open. Without it the toolbar offers no history. */
 	onfilehistory?: () => void;
+	/** Whether the history open is the shown file's. */
+	fileHistoryOpen?: boolean;
 }
 
 let {
@@ -170,6 +172,7 @@ let {
 	emptyCommit = false,
 	onbeforechange,
 	onfilehistory,
+	fileHistoryOpen = false,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -1510,6 +1513,7 @@ function extendDrag(e: MouseEvent) {
 		oncommentfile={handleCommentFile}
 		{onclose}
 		{onfilehistory}
+		{fileHistoryOpen}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}

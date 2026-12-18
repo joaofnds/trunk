@@ -58,6 +58,16 @@ export class FileHistoryVisit {
 		return this.#file;
 	}
 
+	/** Whether the listed history is `file`'s, read back from its commit. */
+	lists(file: FileAtCommit): boolean {
+		const listed = this.#file;
+		return (
+			listed !== null &&
+			listed.commit === file.commit &&
+			listed.path === file.path
+		);
+	}
+
 	get changes(): readonly FileChange[] {
 		return this.#changes;
 	}

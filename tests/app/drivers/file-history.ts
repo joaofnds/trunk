@@ -5,6 +5,7 @@ const CHANGE = `${PANEL} [role="option"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
+const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 
@@ -76,6 +77,33 @@ export class FileHistoryDriver {
 		await waitFor("the version to close", () =>
 			shown(BACK_TO_DIFF).length === 0 ? true : null,
 		);
+	}
+
+	/** Presses the File history button in the diff's toolbar, and waits until
+	 *  the button shows whether the history is now open. */
+	async pressFromDiff(): Promise<void> {
+		const button = await waitFor(
+			"the diff's File history button",
+			() => shown<HTMLButtonElement>(FROM_DIFF)[0] ?? null,
+		);
+		const before = button.getAttribute("aria-pressed");
+
+		button.click();
+		await waitFor("the File history button to take the press", () =>
+			shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") !== before
+				? true
+				: null,
+		);
+	}
+
+	/** Whether the diff's File history button shows its file's history open. */
+	fromDiffPressed(): boolean {
+		return shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === "true";
+	}
+
+	/** Whether a file's history is on screen. */
+	listed(): boolean {
+		return shown(PANEL).length > 0;
 	}
 
 	/** The path the header of the diff or version on screen names. */

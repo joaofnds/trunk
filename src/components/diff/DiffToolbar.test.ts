@@ -246,6 +246,24 @@ describe("DiffToolbar file history", () => {
 		expect(opened).toBe(1);
 	});
 
+	it.each([true, false])(
+		"shows whether the file's history is open (%s)",
+		(open) => {
+			render(DiffToolbar, {
+				props: {
+					...baseProps,
+					selectedPath: "src/main.rs",
+					onfilehistory: () => {},
+					fileHistoryOpen: open,
+				},
+			});
+
+			expect(
+				screen.getByRole("button", { name: "File history" }),
+			).toHaveAttribute("aria-pressed", String(open));
+		},
+	);
+
 	it("offers no history where the diff has none to list", () => {
 		render(DiffToolbar, {
 			props: { ...baseProps, selectedPath: "src/main.rs" },

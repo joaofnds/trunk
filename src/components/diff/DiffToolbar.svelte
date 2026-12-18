@@ -72,9 +72,12 @@ interface Props {
 	ondiscardfile: () => void;
 	oncommentfile: () => void;
 	onclose: () => void;
-	/** Lists the file's changes from the revision shown back, through its
-	 *  renames. Without it the toolbar offers no history. */
+	/** Opens the file's history from the revision shown back, through its
+	 *  renames, or closes it while it is open. Without it the toolbar offers no
+	 *  history. */
 	onfilehistory?: () => void;
+	/** Whether the history open is this file's. */
+	fileHistoryOpen?: boolean;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
 	showsLines?: boolean;
@@ -112,6 +115,7 @@ let {
 	oncommentfile,
 	onclose,
 	onfilehistory,
+	fileHistoryOpen = false,
 	backLabel = null,
 	showsLines = true,
 }: Props = $props();
@@ -359,6 +363,7 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						size="sm"
 						variant="ghost"
 						aria-label="File history"
+						aria-pressed={fileHistoryOpen}
 						tooltip="File history"
 						onclick={onfilehistory}
 					>
