@@ -1,0 +1,274 @@
+import { errorMessage } from "./error-report.js";
+import type {
+	FileAtCommit,
+	FileChange,
+	FileHistories,
+} from "./file-history.js";
+import type { LineAuthor } from "./line-author.js";
+
+/** Where the read of the listed history stands. */
+export type HistoryStatus =
+	| { readonly status: "loading" }
+	| { readonly status: "ready" }
+	| { readonly status: "failed"; readonly message: string };
+
+/** A version of a file the reader reads: the file as one commit holds it, with
+ *  that commit's change to it, at a line or from its top. */
+export interface FileVersion {
+	readonly commit: string;
+	/** The file's path key in that commit. */
+	readonly path: string;
+	readonly line: number | null;
+}
+
+/** One version the reader read and the history listed beside it. */
+interface Visited {
+	readonly file: FileAtCommit;
+	readonly version: FileVersion;
+}
+
+/**
+ * A reader's visit to a file's history: the changes listed for one file, the
+ * version of the file they are reading, and the versions they read before it.
+ */
+export class FileHistoryVisit {
+	readonly #histories: FileHistories;
+	#file = $state.raw<FileAtCommit | null>(null);
+	#changes = $state.raw<readonly FileChange[]>([]);
+	#more = $state(false);
+	#status = $state.raw<HistoryStatus>({ status: "loading" });
+	/** Counts the histories opened, so a page read for one the reader has left is dropped. */
+	#listing = 0;
+	#readingOlder: {
+		readonly listing: number;
+		readonly read: Promise<void>;
+	} | null = null;
+	#version = $state.raw<FileVersion | null>(null);
+	#back = $state.raw<readonly Visited[]>([]);
+	#forward = $state.raw<readonly Visited[]>([]);
+	/** The history listed when the reader left the diff, which Back to diff lists again. */
+	#listedBefore: FileAtCommit | null = null;
+
+	constructor(props: { histories: FileHistories }) {
+		this.#histories = props.histories;
+	}
+
+	/** The file whose history is listed, or null while no history is open. */
+	get file(): FileAtCommit | null {
+		return this.#file;
+	}
+
+	get changes(): readonly FileChange[] {
+		return this.#changes;
+	}
+
+	/** Whether changes older than the listed ones follow them. */
+	get more(): boolean {
+		return this.#more;
+	}
+
+	get status(): HistoryStatus {
+		return this.#status;
+	}
+
+	/** The version the reader reads, or null while they read the diff they came from. */
+	get version(): FileVersion | null {
+		return this.#version;
+	}
+
+	/** Where the version read stands among the listed changes, or -1 where it is not one of them. */
+	get chosen(): number {
+		const version = this.#version;
+		if (version === null) return -1;
+
+		return this.#changes.findIndex(
+			(change) => change.commit === version.commit,
+		);
+	}
+
+	get canStepOlder(): boolean {
+		const chosen = this.chosen;
+		return chosen >= 0 && (chosen < this.#changes.length - 1 || this.#more);
+	}
+
+	get canStepNewer(): boolean {
+		return this.chosen > 0;
+	}
+
+	get canGoBack(): boolean {
+		return this.#back.length > 0;
+	}
+
+	get canGoForward(): boolean {
+		return this.#forward.length > 0;
+	}
+
+	/** Lists `file`'s changes from its commit back. */
+	open(file: FileAtCommit): Promise<void> {
+		this.#file = file;
+		this.#changes = [];
+		this.#more = false;
+
+		return this.#readPage(file, 0);
+	}
+
+	/** Reads the listed file's history again, as after a read that failed. */
+	retry(): Promise<void> {
+		const file = this.#file;
+		if (file === null) return Promise.resolve();
+
+		return this.open(file);
+	}
+
+	/** Lists the changes older than the listed ones. */
+	loadOlder(): Promise<void> {
+		const file = this.#file;
+		if (file === null || !this.#more) return Promise.resolve();
+
+		const reading = this.#readingOlder;
+		if (reading?.listing === this.#listing) return reading.read;
+
+		const read = this.#readPage(file, this.#changes.length).finally(() => {
+			if (this.#readingOlder?.read === read) this.#readingOlder = null;
+		});
+		this.#readingOlder = { listing: this.#listing, read };
+		return read;
+	}
+
+	async #readPage(file: FileAtCommit, skip: number): Promise<void> {
+		const listing = skip === 0 ? ++this.#listing : this.#listing;
+		this.#status = { status: "loading" };
+
+		try {
+			const page = await this.#histories.pageOf(file, skip);
+			if (listing !== this.#listing) return;
+
+			this.#changes = [...this.#changes, ...page.changes];
+			this.#more = page.more;
+			this.#status = { status: "ready" };
+		} catch (e) {
+			if (listing !== this.#listing) return;
+
+			const message = errorMessage(e, "Could not read the file's history");
+			this.#status = { status: "failed", message };
+		}
+	}
+
+	/** Shows the file as `change` left it, from its top. */
+	show(change: FileChange): void {
+		this.#visit({ commit: change.commit, path: change.path, line: null });
+	}
+
+	/** Shows the change listed before the chosen one, reading older changes to reach it. */
+	async older(): Promise<void> {
+		const chosen = this.chosen;
+		if (chosen < 0) return;
+
+		if (chosen === this.#changes.length - 1) await this.loadOlder();
+		const next = this.#changes[chosen + 1];
+		if (next !== undefined) this.show(next);
+	}
+
+	/** Shows the change listed after the chosen one. */
+	newer(): void {
+		const next = this.#changes[this.chosen - 1];
+		if (this.chosen > 0 && next !== undefined) this.show(next);
+	}
+
+	/** Shows the commit that last changed the credited line, at that line, with the
+	 *  file's history from that commit unless the listed one holds it. */
+	beforeChange(author: LineAuthor): Promise<void> {
+		this.#visit({
+			commit: author.commit,
+			path: author.sourcePath,
+			line: author.sourceLine,
+		});
+		if (this.#file !== null && this.chosen >= 0) return Promise.resolve();
+
+		return this.open({ commit: author.commit, path: author.sourcePath });
+	}
+
+	/** Returns to the version read before this one. */
+	back(): Promise<void> {
+		const previous = this.#back.at(-1);
+		const current = this.#visited();
+		if (previous === undefined || current === null) return Promise.resolve();
+
+		this.#back = this.#back.slice(0, -1);
+		this.#forward = [...this.#forward, current];
+		return this.#return(previous);
+	}
+
+	/** Goes again to the version the reader came back from. */
+	forward(): Promise<void> {
+		const next = this.#forward.at(-1);
+		const current = this.#visited();
+		if (next === undefined || current === null) return Promise.resolve();
+
+		this.#forward = this.#forward.slice(0, -1);
+		this.#back = [...this.#back, current];
+		return this.#return(next);
+	}
+
+	/** Ends the visit on the diff the reader came from, with the history they had listed then. */
+	backToDiff(): Promise<void> {
+		const listed = this.#listedBefore;
+		this.#endVisit();
+		if (listed === null) {
+			this.close();
+			return Promise.resolve();
+		}
+
+		if (sameFile(listed, this.#file)) return Promise.resolve();
+		return this.open(listed);
+	}
+
+	/** Closes the history, and ends the visit on the diff the reader came from. */
+	close(): void {
+		this.#endVisit();
+		this.#listing++;
+		this.#file = null;
+		this.#changes = [];
+		this.#more = false;
+	}
+
+	#visit(version: FileVersion): void {
+		const current = this.#visited();
+		if (current !== null && sameVersion(current.version, version)) return;
+
+		if (this.#version === null) this.#listedBefore = this.#file;
+		if (current !== null) this.#back = [...this.#back, current];
+		this.#forward = [];
+		this.#version = version;
+	}
+
+	#visited(): Visited | null {
+		const file = this.#file;
+		const version = this.#version;
+		if (file === null || version === null) return null;
+
+		return { file, version };
+	}
+
+	#return(visited: Visited): Promise<void> {
+		this.#version = visited.version;
+		if (sameFile(visited.file, this.#file)) return Promise.resolve();
+
+		return this.open(visited.file);
+	}
+
+	#endVisit(): void {
+		this.#version = null;
+		this.#back = [];
+		this.#forward = [];
+		this.#listedBefore = null;
+	}
+}
+
+function sameFile(a: FileAtCommit, b: FileAtCommit | null): boolean {
+	return b !== null && a.commit === b.commit && a.path === b.path;
+}
+
+function sameVersion(a: FileVersion, b: FileVersion): boolean {
+	return a.commit === b.commit && a.path === b.path && a.line === b.line;
+}

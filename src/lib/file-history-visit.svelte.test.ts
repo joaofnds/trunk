@@ -1,0 +1,366 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+	aFileChange,
+	FakeFileHistories,
+} from "../__tests__/helpers/fake-file-histories.js";
+import { FileHistoryVisit } from "./file-history-visit.svelte.js";
+import type { LineAuthor } from "./line-author.js";
+
+const TIP = "c0ffee0000000000000000000000000000000000";
+const RETRY = { commit: TIP, path: "src/retry.ts" };
+const NEWEST = aFileChange(TIP);
+const MIDDLE = aFileChange("5eed000000000000000000000000000000000000");
+const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
+	change: { kind: "added" },
+});
+const EARLIER = { commit: MIDDLE.commit, path: "src/retry.ts" };
+
+function creditTo(change: { commit: string }, line: number): LineAuthor {
+	return {
+		commit: change.commit,
+		summary: "Back off before retrying",
+		name: "Ana Lima",
+		time: 1_765_000_000,
+		sourcePath: "src/retry.ts",
+		sourceLine: line,
+		credit: "changed",
+		boundary: false,
+	};
+}
+
+const BACKOFF = { commit: TIP, path: "src/backoff.ts" };
+const RENAME = aFileChange(TIP, {
+	path: "src/backoff.ts",
+	change: { kind: "renamed", oldPath: "src/retry.ts", edited: false },
+});
+
+describe("FileHistoryVisit", () => {
+	const histories = new FakeFileHistories();
+
+	beforeEach(() => {
+		histories.reset();
+		histories.seed(RETRY, [NEWEST, MIDDLE, OLDEST]);
+		histories.seed(BACKOFF, [RENAME]);
+	});
+
+	it("lists the file's changes from its commit back", async () => {
+		const visit = new FileHistoryVisit({ histories });
+
+		await visit.open(RETRY);
+
+		expect(visit.file).toEqual(RETRY);
+		expect(visit.status).toEqual({ status: "ready" });
+		expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
+	});
+
+	it("is loading while another file's history is read", async () => {
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY);
+		histories.hold();
+
+		void visit.open(BACKOFF);
+
+		expect(visit.status).toEqual({ status: "loading" });
+		expect(visit.changes).toEqual([]);
+	});
+
+	it("reads older changes after the ones listed", async () => {
+		histories.pageSize = 2;
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY);
+
+		await visit.loadOlder();
+
+		expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
+		expect(visit.more).toBe(false);
+	});
+
+	it("says older changes follow a page that does not reach the first one", async () => {
+		histories.pageSize = 2;
+		const visit = new FileHistoryVisit({ histories });
+
+		await visit.open(RETRY);
+
+		expect(visit.more).toBe(true);
+	});
+
+	it("drops the history of a file the reader moved on from", async () => {
+		const visit = new FileHistoryVisit({ histories });
+		histories.hold();
+		const left = visit.open(RETRY);
+		const opened = visit.open(BACKOFF);
+
+		histories.releaseLatestFirst();
+		await Promise.all([left, opened]);
+
+		expect(visit.file).toEqual(BACKOFF);
+		expect(visit.changes).toEqual([RENAME]);
+	});
+
+	it("reads older changes of a file opened while another's were read", async () => {
+		histories.pageSize = 1;
+		histories.seed(EARLIER, [MIDDLE, OLDEST]);
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY);
+		histories.hold();
+		const olderOfLeft = visit.loadOlder();
+		const opened = visit.open(EARLIER);
+		histories.releaseLatest();
+		await opened;
+
+		void visit.loadOlder();
+
+		expect(histories.asked.at(-1)).toEqual({ file: EARLIER, skip: 1 });
+		histories.release();
+		await olderOfLeft;
+	});
+
+	describe("when the history cannot be read", () => {
+		it("says why", async () => {
+			histories.failOn(RETRY, "git exited with status 128");
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY);
+
+			expect(visit.status).toEqual({
+				status: "failed",
+				message: "git exited with status 128",
+			});
+		});
+
+		it("reads it again on retry", async () => {
+			histories.failOn(RETRY, "git exited with status 128");
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			histories.reset();
+			histories.seed(RETRY, [NEWEST]);
+
+			await visit.retry();
+
+			expect(visit.changes).toEqual([NEWEST]);
+		});
+	});
+
+	describe("show", () => {
+		it("shows the version the reader chose, from its top", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			visit.show(MIDDLE);
+
+			expect(visit.version).toEqual({
+				commit: MIDDLE.commit,
+				path: "src/retry.ts",
+				line: null,
+			});
+			expect(visit.chosen).toBe(1);
+		});
+
+		it("shows no version until the reader chooses one", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY);
+
+			expect(visit.version).toBeNull();
+			expect(visit.chosen).toBe(-1);
+		});
+	});
+
+	describe("older", () => {
+		it("shows the change before the chosen one", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+
+			await visit.older();
+
+			expect(visit.version?.commit).toBe(MIDDLE.commit);
+		});
+
+		it("reads the next page to step past the last listed change", async () => {
+			histories.pageSize = 2;
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(MIDDLE);
+
+			await visit.older();
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+		});
+
+		it("stays at the change that added the file", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(OLDEST);
+
+			await visit.older();
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+			expect(visit.canStepOlder).toBe(false);
+		});
+	});
+
+	describe("newer", () => {
+		it("shows the change after the chosen one", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(OLDEST);
+
+			visit.newer();
+
+			expect(visit.version?.commit).toBe(MIDDLE.commit);
+		});
+
+		it("stays at the newest change", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+
+			visit.newer();
+
+			expect(visit.version?.commit).toBe(NEWEST.commit);
+			expect(visit.canStepNewer).toBe(false);
+		});
+	});
+
+	describe("beforeChange", () => {
+		it("shows the commit that last changed the line, at that line", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.beforeChange(creditTo(MIDDLE, 12));
+
+			expect(visit.version).toEqual({
+				commit: MIDDLE.commit,
+				path: "src/retry.ts",
+				line: 12,
+			});
+		});
+
+		it("lists the file's history from that commit", async () => {
+			histories.seed(EARLIER, [MIDDLE, OLDEST]);
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.beforeChange(creditTo(MIDDLE, 12));
+
+			expect(visit.file).toEqual(EARLIER);
+			expect(visit.chosen).toBe(0);
+		});
+
+		it("keeps a listed history that holds the commit", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.beforeChange(creditTo(MIDDLE, 12));
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.chosen).toBe(1);
+		});
+	});
+
+	describe("back", () => {
+		it("returns to the version shown before", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+			visit.show(OLDEST);
+
+			await visit.back();
+
+			expect(visit.version?.commit).toBe(NEWEST.commit);
+		});
+
+		it("lists again the history the reader was in", async () => {
+			histories.seed(EARLIER, [MIDDLE, OLDEST]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(BACKOFF);
+			visit.show(RENAME);
+			await visit.beforeChange(creditTo(MIDDLE, 12));
+
+			await visit.back();
+
+			expect(visit.file).toEqual(BACKOFF);
+			expect(visit.changes).toEqual([RENAME]);
+		});
+
+		it("has nowhere to go from the first version", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			visit.show(NEWEST);
+
+			expect(visit.canGoBack).toBe(false);
+		});
+	});
+
+	describe("forward", () => {
+		it("goes again to the version the reader came back from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+			visit.show(OLDEST);
+			await visit.back();
+
+			await visit.forward();
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+		});
+
+		it("forgets where it could go once the reader chooses another version", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+			visit.show(OLDEST);
+			await visit.back();
+
+			visit.show(MIDDLE);
+
+			expect(visit.canGoForward).toBe(false);
+		});
+	});
+
+	describe("backToDiff", () => {
+		it("shows the diff again and forgets the versions read", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+			visit.show(OLDEST);
+
+			await visit.backToDiff();
+
+			expect(visit.version).toBeNull();
+			expect(visit.canGoBack).toBe(false);
+		});
+
+		it("closes a history the visit opened", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.beforeChange(creditTo(NEWEST, 3));
+
+			await visit.backToDiff();
+
+			expect(visit.file).toBeNull();
+		});
+
+		it("lists again the history the reader opened before the visit", async () => {
+			histories.seed(EARLIER, [MIDDLE, OLDEST]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(BACKOFF);
+			await visit.beforeChange(creditTo(MIDDLE, 12));
+
+			await visit.backToDiff();
+
+			expect(visit.file).toEqual(BACKOFF);
+			expect(visit.changes).toEqual([RENAME]);
+		});
+	});
+
+	it("closes the history and the version the reader was reading", async () => {
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY);
+		visit.show(NEWEST);
+
+		visit.close();
+
+		expect(visit.file).toBeNull();
+		expect(visit.version).toBeNull();
+	});
+});

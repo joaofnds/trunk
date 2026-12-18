@@ -20,6 +20,7 @@ import { BranchesDriver } from "./branches.js";
 import { DiffPaneDriver } from "./diff-pane.js";
 import { pressButton } from "./dom.js";
 import { EventsDriver } from "./events.js";
+import { FileHistoryDriver } from "./file-history.js";
 import { MergeEditorDriver } from "./merge-editor.js";
 import { MessageEditorDriver } from "./message-editor.js";
 import { RebaseEditorDriver } from "./rebase-editor.js";
@@ -88,6 +89,7 @@ export class AppDriver {
 	readonly toolbar: ToolbarDriver;
 	readonly messageEditor: MessageEditorDriver;
 	readonly diffPane: DiffPaneDriver;
+	readonly fileHistory: FileHistoryDriver;
 	readonly mergeEditor: MergeEditorDriver;
 	readonly search: SearchDriver;
 	readonly events: EventsDriver;
@@ -122,6 +124,7 @@ export class AppDriver {
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
 		this.diffPane = new DiffPaneDriver();
+		this.fileHistory = new FileHistoryDriver();
 		this.mergeEditor = new MergeEditorDriver(fakes.menu);
 		this.search = new SearchDriver();
 		this.events = new EventsDriver(host, internals);

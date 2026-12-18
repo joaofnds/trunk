@@ -16,6 +16,8 @@ interface Props {
 	/** Left/old side of the compare; null is the empty tree (root-based range). */
 	base: CommitDetail | null;
 	repoPath?: string;
+	/** Lists a file's changes through its renames, from the commit shown. */
+	onfilehistory?: (path: string) => void;
 	onhistory?: (path: string) => void;
 	/** Right/new side of the compare. */
 	target: CommitDetail;
@@ -33,6 +35,7 @@ interface Props {
 let {
 	base,
 	repoPath = "",
+	onfilehistory,
 	onhistory,
 	target,
 	fileDiffs,
@@ -123,6 +126,7 @@ let {
 		<ChangedFileList
 			fill
 			{repoPath}
+			{onfilehistory}
 			{onhistory}
 			{fileDiffs}
 			{stat}

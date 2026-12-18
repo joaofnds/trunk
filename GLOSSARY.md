@@ -361,6 +361,14 @@ following the file through its renames. A rename is an entry of its own, and eac
 names the path the file had in that commit. Merge commits are left out, as `git log
 --follow` leaves them out in the user's terminal.
 
+**Version** (of a file): the whole file as one commit in its history left it, with that
+commit's change marked and the text it replaced on the removed side. The reader steps
+from a version to the next older or newer one in the file history.
+
+**Before this change**: from a line's credit, the version the credited commit left, at
+that line, so the text the commit replaced is beside it. Back and Forward retrace the
+versions read, and Back to diff returns to the diff the reader started from.
+
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file, each showing only its change to them.
 

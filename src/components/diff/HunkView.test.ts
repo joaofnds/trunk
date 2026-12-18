@@ -684,7 +684,7 @@ describe("HunkView line credit", () => {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: SHOWN },
 	};
-	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	let authors: FakeLineAuthors;
 	let credit: LineCredit;
 
@@ -779,8 +779,7 @@ describe("HunkView line credit", () => {
 	});
 
 	describe("from the keyboard", () => {
-		const CONTEXT_CREDIT =
-			/^Open the commit that last changed this line\. Bo Chen/;
+		const CONTEXT_CREDIT = /^Show where this line last changed\. Bo Chen/;
 
 		beforeEach(() => {
 			authors.seed(10, aLineAuthor("Bo Chen"));

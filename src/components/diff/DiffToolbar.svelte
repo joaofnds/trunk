@@ -6,6 +6,7 @@ import Code2 from "@lucide/svelte/icons/code-2";
 import Columns2 from "@lucide/svelte/icons/columns-2";
 import Eye from "@lucide/svelte/icons/eye";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
+import History from "@lucide/svelte/icons/history";
 import Rows2 from "@lucide/svelte/icons/rows-2";
 import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
@@ -71,6 +72,9 @@ interface Props {
 	ondiscardfile: () => void;
 	oncommentfile: () => void;
 	onclose: () => void;
+	/** Lists the file's changes from the revision shown back, through its
+	 *  renames. Without it the toolbar offers no history. */
+	onfilehistory?: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
 	showsLines?: boolean;
@@ -107,6 +111,7 @@ let {
 	ondiscardfile,
 	oncommentfile,
 	onclose,
+	onfilehistory,
 	backLabel = null,
 	showsLines = true,
 }: Props = $props();
@@ -347,6 +352,18 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 							<UserRound size={14} aria-hidden="true" />
 						</Button>
 					{/if}
+				{/if}
+				{#if onfilehistory}
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						aria-label="File history"
+						tooltip="File history"
+						onclick={onfilehistory}
+					>
+						<History size={14} aria-hidden="true" />
+					</Button>
 				{/if}
 			</fieldset>
 		{/if}

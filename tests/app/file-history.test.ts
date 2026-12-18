@@ -1,0 +1,87 @@
+import { afterEach, expect, it } from "vitest";
+import type { RepoSpec } from "./harness/host-client.js";
+import { setup, teardown } from "./harness/index.js";
+
+afterEach(teardown);
+
+const ADDED = Array.from(
+	{ length: 20 },
+	(_, at) => `export const value${at + 1} = ${at + 1};`,
+);
+const EDITED = "export const value7 = 7 + offset;";
+const MOVED = ADDED.map((line) =>
+	line === "export const value7 = 7;" ? EDITED : line,
+);
+const LAST = "export const value20 = 20 * scale;";
+const NEWEST = [...MOVED.slice(0, -1), LAST];
+
+/** A file added at one path, moved to another with one line changed, so git
+ *  follows it through a rename that is also an edit, and then edited again. */
+const MOVED_AND_EDITED: RepoSpec = {
+	steps: [
+		{ step: "file", path: "src/util.ts", content: `${ADDED.join("\n")}\n` },
+		{ step: "commit", message: "add util" },
+		{ step: "removeFile", path: "src/util.ts" },
+		{
+			step: "file",
+			path: "src/math-util.ts",
+			content: `${MOVED.join("\n")}\n`,
+		},
+		{ step: "commit", message: "rename a file and edit one line" },
+		{
+			step: "file",
+			path: "src/math-util.ts",
+			content: `${NEWEST.join("\n")}\n`,
+		},
+		{ step: "commit", message: "scale the last value" },
+	],
+};
+
+it("lists the file's changes through its rename, with the path at each step", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+
+	app.contextMenu.choose("Show file history");
+
+	expect(await app.fileHistory.changes()).toEqual([
+		{ summary: "scale the last value", event: null },
+		{
+			summary: "rename a file and edit one line",
+			event: "Renamed from src/util.ts, and edited",
+		},
+		{ summary: "add util", event: "Added, at src/util.ts" },
+	]);
+});
+
+it("shows the whole file as an older change left it", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+
+	await app.fileHistory.choose("rename a file and edit one line");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.ts",
+		lines: MOVED,
+	});
+});
+
+it("returns from a version to the diff the reader left", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([LAST]);
+});

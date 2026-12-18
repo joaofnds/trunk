@@ -33,6 +33,9 @@ import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
+import { type FileAtCommit, GitFileHistories } from "../lib/file-history.js";
+import { historyPlacement } from "../lib/file-history-placement.js";
+import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import {
 	atEitherPath,
 	displayPath,
@@ -40,6 +43,7 @@ import {
 	gitPathArgument,
 	listsSameFiles,
 } from "../lib/file-status.js";
+import { GitFileVersions } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
@@ -143,6 +147,7 @@ import CommitDetailLoading from "./CommitDetailLoading.svelte";
 import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
+import FileHistoryPanel from "./FileHistoryPanel.svelte";
 import LazyView from "./LazyView.svelte";
 import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
@@ -713,6 +718,20 @@ async function openHistoryCommit(oid: string, path: string) {
 	await selectCommitIdempotent(oid, { kind: "history", path });
 }
 
+// A file's history through its renames, and the version of the file the reader
+// stepped to in it, which takes the center over the diff they came from.
+const fileHistory = $derived(
+	new FileHistoryVisit({ histories: new GitFileHistories(repoPath) }),
+);
+const fileVersions = $derived(new GitFileVersions(repoPath));
+const versionShown = $derived(fileHistory.version !== null);
+let fileVersionView = $state<{ openFind(): void } | null>(null);
+
+function openFileHistory(file: FileAtCommit) {
+	historyPath = null;
+	void fileHistory.open(file);
+}
+
 async function openRequestedCommitFile(request: CommitFileRequest) {
 	if (request.kind === "review") {
 		await openReviewFile(request.thread, request.target);
@@ -978,11 +997,56 @@ let showMergeEditor = $derived(selectedFile?.kind === "conflicted");
 // The graph stays mounted under whatever covers the center pane, as a background
 // tab stays mounted under the active one, so closing a diff returns to the rows
 // and scroll position the user left rather than to the top of a fresh first page.
-const graphCovered = $derived(reviewPanelShown || showDiff || showRebaseEditor);
+const graphCovered = $derived(
+	reviewPanelShown || showDiff || showRebaseEditor || versionShown,
+);
+
+const historyPlace = $derived(
+	historyPlacement({
+		holds:
+			compare && comparison.details.detail
+				? "comparison"
+				: loadingCommitOid || (selectedCommitOid && commitDetail)
+					? "commit"
+					: "draft",
+		open: !rightPaneCollapsed && !reviewMode,
+		width: sidePanes.detailPane.width,
+		resolvingConflict: showMergeEditor,
+	}),
+);
+const historyBeside = $derived(
+	fileHistory.file !== null && historyPlace === "beside",
+);
+const historyBelow = $derived(
+	fileHistory.file !== null && historyPlace === "below",
+);
+const HISTORY_MIN = 160;
+const HISTORY_MAX = 600;
+let historyHeight = $state(280);
+
+function resizeHistory(height: number) {
+	historyHeight = Math.max(HISTORY_MIN, Math.min(HISTORY_MAX, height));
+}
+
+function startHistoryResize(e: MouseEvent) {
+	e.preventDefault();
+	const startY = e.clientY;
+	const startHeight = historyHeight;
+
+	function onMouseMove(ev: MouseEvent) {
+		resizeHistory(startHeight + startY - ev.clientY);
+	}
+	function onMouseUp() {
+		window.removeEventListener("mousemove", onMouseMove);
+		window.removeEventListener("mouseup", onMouseUp);
+	}
+	window.addEventListener("mousemove", onMouseMove);
+	window.addEventListener("mouseup", onMouseUp);
+}
 
 // The view the Find command searches, named apart from its component so a Find
 // pressed while that component's code still loads can wait for it.
-type FindRoute = "graph" | "rebase-diff" | "rebase-plan" | "diff";
+type FindRoute = "graph" | "rebase-diff" | "rebase-plan" | "version" | "diff";
 const findRoute = $derived<FindRoute | null>(
 	!graphCovered
 		? "graph"
@@ -990,9 +1054,11 @@ const findRoute = $derived<FindRoute | null>(
 			? rebaseDiffFile
 				? "rebase-diff"
 				: "rebase-plan"
-			: reviewPanelShown
-				? null
-				: "diff",
+			: versionShown
+				? "version"
+				: reviewPanelShown
+					? null
+					: "diff",
 );
 let pendingFind = $state<FindRoute | null>(null);
 
@@ -1000,6 +1066,7 @@ function findTarget(route: FindRoute | null): { openFind(): void } | null {
 	if (route === "graph") return commitGraphRef;
 	if (route === "rebase-diff") return rebaseDiffPanel;
 	if (route === "rebase-plan") return rebasePlan;
+	if (route === "version") return fileVersionView;
 	if (route === "diff") return diffPanelRef;
 	return null;
 }
@@ -1073,6 +1140,27 @@ const diffKind = $derived.by<PanelDiffKind>(() => {
 let selectedDiffPath = $derived(
 	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
 );
+
+// The file in the diff on show, at the commit its history lists back from: the
+// commit or the comparison's target it is read at, and HEAD for a file in the
+// working tree.
+const diffFileAtCommit = $derived.by((): FileAtCommit | null => {
+	if (selectedCompareFile !== null) {
+		const target = compare?.targetOid;
+		return target ? { commit: target, path: selectedCompareFile } : null;
+	}
+	if (selectedCommitFile !== null && selectedCommitOid !== null)
+		return { commit: selectedCommitOid, path: selectedCommitFile };
+
+	const path = selectedFile?.path ?? selectedCurrentFile;
+	return path != null && shownHead !== null
+		? { commit: shownHead, path }
+		: null;
+});
+
+function openDiffFileHistory() {
+	if (diffFileAtCommit !== null) openFileHistory(diffFileAtCommit);
+}
 
 const currentSourceMode = $derived(
 	shownRevisionDiff
@@ -1276,8 +1364,11 @@ $effect(() => {
 
 // The topmost row of HEAD's chain is HEAD itself, detached or not, as the WIP
 // row's anchor reads it.
+const shownHead = $derived(
+	graphDisplayItems.find((c) => c.in_head_chain)?.oid ?? null,
+);
 $effect(() => {
-	const oid = graphDisplayItems.find((c) => c.in_head_chain)?.oid ?? null;
+	const oid = shownHead;
 	untrack(() => onshownheadchange?.(oid));
 });
 
@@ -2304,6 +2395,13 @@ $effect(() => {
 		if (e.defaultPrevented || keyInDialog(e)) return;
 		// An Escape typed into a field, the merge output included, is the field's.
 		if (focusInEditable(document.activeElement)) return;
+		// A version of the file covers the diff the reader came from, and Escape
+		// returns to that diff.
+		if (versionShown && !showRebaseEditor) {
+			e.preventDefault();
+			void fileHistory.backToDiff();
+			return;
+		}
 		// The diff or merge editor under the review panel is the one ending the
 		// review returns to, so an Escape on the panel leaves it.
 		if (reviewPanelShown) return;
@@ -2596,206 +2694,260 @@ async function handleRebaseStart(
 				ontoggle={sidePanes.sidebar.toggle}
 				onmousedown={sidePanes.sidebar.startResize}
 			/>
-			<div class="flex-1 overflow-hidden relative">
-				{#if reviewMode}
-					<!-- Review panel claims the center pane. When the user selects a
-             commit/file/ref (or jumps from a comment), rightPaneMode flips to 'diff' and
-             the SAME full DiffPanel below renders — with the correct per-source diffKind
-             and the complete handler set — rather than a separate stripped mount. The old
-             diffKind="commit" clone here rendered every review diff (including dirty files
-             reached via the panel→diff swap) as a commit diff, which dropped the staging
-             buttons and mis-resolved comment anchors. The panel stays
-             mounted, hidden, while that diff shows, so closing the diff returns to the
-             thread the jump left from rather than to the top of a fresh panel. Wrapper uses
-             height:100% (not flex:1) so the ReviewPanel scroll body has a constrained
-             height — its parent .flex-1 is a flex *child*. -->
-					<div
-						class="flex flex-col h-full min-h-0 overflow-hidden"
-						hidden={!reviewPanelShown}
-					>
-						<LazyView
-							{onready}
-							active={reviewPanelVisible}
-							load={panels.ReviewPanel}
-							label="review"
-						>
-							{#snippet children(ReviewPanel)}
-								<ReviewPanel
-									{repoPath}
-									session={reviewSession}
-									{reviewComments}
-									{threadFilter}
-									{onthreadfilterchange}
-									editorSessionForThread={editorSessionForPanelThread}
-									{editorNoteSessionFor}
-									onJump={handleReviewJump}
-									onJumpToCommit={handleReviewJumpToCommit}
-									oncommentonfile={openFileFinder}
-									onopenfile={openCurrentFile}
-									headBranch={headBranch ?? null}
-									{tabActive}
-									shown={reviewPanelShown}
-									keysActive={reviewPanelVisible}
-									{windowFocused}
-									reviewList={reviewListPane}
-								/>
-							{/snippet}
-						</LazyView>
-					</div>
-				{/if}
-				{#if showMergeEditor && selectedFile}
-					{@const conflictedFile = selectedFile}
-					<!-- Kept mounted under the review panel like the diff below, so the
-             sides taken and the text typed survive the review. -->
+			<!-- The code and, where the pane beside it has no room, the file's history
+			     under it. A version of the file the reader stepped to in that history
+			     covers the code, which stays mounted under it, hidden and inert, so
+			     Back to diff returns to the file, scroll and selection the reader left. -->
+			<div class="flex-1 overflow-hidden flex flex-col">
+				<div class="flex-1 min-h-0 overflow-hidden relative">
 					<div
 						class="absolute inset-0"
-						class:invisible={reviewPanelShown}
-						{@attach inertWhile(reviewPanelShown)}
+						class:invisible={versionShown}
+						{@attach inertWhile(versionShown)}
 					>
-						<LazyView
-							active={!reviewPanelShown}
-							{onready}
-							load={panels.MergeEditor}
-							label="merge editor"
+						{#if reviewMode}
+							<!-- Review panel claims the center pane. When the user selects a
+		             commit/file/ref (or jumps from a comment), rightPaneMode flips to 'diff' and
+		             the SAME full DiffPanel below renders — with the correct per-source diffKind
+		             and the complete handler set — rather than a separate stripped mount. The old
+		             diffKind="commit" clone here rendered every review diff (including dirty files
+		             reached via the panel→diff swap) as a commit diff, which dropped the staging
+		             buttons and mis-resolved comment anchors. The panel stays
+		             mounted, hidden, while that diff shows, so closing the diff returns to the
+		             thread the jump left from rather than to the top of a fresh panel. Wrapper uses
+		             height:100% (not flex:1) so the ReviewPanel scroll body has a constrained
+		             height — its parent .flex-1 is a flex *child*. -->
+							<div
+								class="flex flex-col h-full min-h-0 overflow-hidden"
+								hidden={!reviewPanelShown}
+							>
+								<LazyView
+									{onready}
+									active={reviewPanelVisible}
+									load={panels.ReviewPanel}
+									label="review"
+								>
+									{#snippet children(ReviewPanel)}
+										<ReviewPanel
+											{repoPath}
+											session={reviewSession}
+											{reviewComments}
+											{threadFilter}
+											{onthreadfilterchange}
+											editorSessionForThread={editorSessionForPanelThread}
+											{editorNoteSessionFor}
+											onJump={handleReviewJump}
+											onJumpToCommit={handleReviewJumpToCommit}
+											oncommentonfile={openFileFinder}
+											onopenfile={openCurrentFile}
+											headBranch={headBranch ?? null}
+											{tabActive}
+											shown={reviewPanelShown}
+											keysActive={reviewPanelVisible && !versionShown}
+											{windowFocused}
+											reviewList={reviewListPane}
+										/>
+									{/snippet}
+								</LazyView>
+							</div>
+						{/if}
+						{#if showMergeEditor && selectedFile}
+							{@const conflictedFile = selectedFile}
+							<!-- Kept mounted under the review panel like the diff below, so the
+		             sides taken and the text typed survive the review. -->
+							<div
+								class="absolute inset-0"
+								class:invisible={reviewPanelShown}
+								{@attach inertWhile(reviewPanelShown)}
+							>
+								<LazyView
+									active={!reviewPanelShown}
+									{onready}
+									load={panels.MergeEditor}
+									label="merge editor"
+								>
+									{#snippet children(MergeEditor)}
+										<MergeEditor
+											{diffPreferences}
+											keysActive={tabActive &&
+												!showRebaseEditor &&
+												!reviewPanelShown &&
+												!versionShown}
+											{repoPath}
+											filePath={conflictedFile.path}
+											unlistedDraft={unlistedDrafts.includes(
+												conflictedFile.path,
+											)}
+											onclose={handleDiffClose}
+											onresolved={handleFileResolved}
+											picks={mergePicks}
+										/>
+									{/snippet}
+								</LazyView>
+							</div>
+						{:else if showDiff}
+							<!-- Single DiffPanel mount, shared by normal and review mode. In review mode
+		             rightPaneMode==='diff' routes here; bind:this exposes the
+		             jump-to-comment scroll seam, and onclose returns to the review panel.
+		             While the review panel holds the pane the diff stays mounted under it,
+		             hidden and inert, the way the graph does, so ending the review returns
+		             to the line the user left rather than to the top of a fresh mount. -->
+							<div
+								class="absolute inset-0"
+								class:invisible={reviewPanelShown}
+								{@attach inertWhile(reviewPanelShown)}
+							>
+								<LazyView
+									{onready}
+									active={!reviewPanelShown}
+									load={panels.DiffPanel}
+									label="diff"
+								>
+									{#snippet children(DiffPanel)}
+										<DiffPanel
+											bind:this={diffPanelRef}
+											{diffPreferences}
+											keysActive={tabActive &&
+												!showRebaseEditor &&
+												!reviewPanelShown &&
+												!versionShown}
+											fileDiffs={currentDiffFiles}
+											commitDetail={selectedCompareFile
+												? comparison.details.detail
+												: commitDetail}
+											compareBaseOid={selectedCompareFile
+												? compare?.baseOid
+												: undefined}
+											selectedPath={selectedCompareFile ?? selectedDiffPath}
+											{diffKind}
+											emptyCommit={commitEmpty}
+											{repoPath}
+											takesComments={diffTakesComments({
+												compare: selectedCompareFile !== null,
+												reviewMode,
+												threadsHidden: reviewThreadsHidden,
+											})}
+											{reviewFilter}
+											{viewComments}
+											activeReviewId={reviewComments.activeReviewId}
+											activeReview={reviewComments.activeReview}
+											editorSessionForThread={editorSessionForDiffThread}
+											composerSession={diffComposerSession}
+											composerTarget={diffComposerTarget}
+											refreshToken={diffRefreshToken}
+											{contentMode}
+											{oncontentmodechange}
+											loading={currentSourceLoading}
+											payloadStale={currentSourcePayloadStale}
+											superseded={currentSourceSuperseded}
+											loadError={currentSourceError}
+											onloadfullfile={loadFullFileForComment}
+											onretry={() => {
+												void retryVisibleDiff();
+											}}
+											onstagingaction={beginStagingAction}
+											onclose={reviewSession.state.reviewActive
+												? () => {
+														handleDiffClose();
+														reviewSession.showPanel();
+													}
+												: handleDiffClose}
+											backLabel={reviewMode ? "Review" : null}
+											onbeforechange={(author) =>
+												void fileHistory.beforeChange(author)}
+											onfilehistory={diffFileAtCommit === null
+												? undefined
+												: openDiffFileHistory}
+										/>
+									{/snippet}
+								</LazyView>
+							</div>
+						{/if}
+						<div
+							class="absolute inset-0"
+							class:invisible={graphCovered}
+							{@attach inertWhile(graphCovered)}
 						>
-							{#snippet children(MergeEditor)}
-								<MergeEditor
-									{diffPreferences}
-									keysActive={tabActive &&
-										!showRebaseEditor &&
-										!reviewPanelShown}
-									{repoPath}
-									filePath={conflictedFile.path}
-									unlistedDraft={unlistedDrafts.includes(conflictedFile.path)}
-									onclose={handleDiffClose}
-									onresolved={handleFileResolved}
-									picks={mergePicks}
-								/>
-							{/snippet}
-						</LazyView>
+							<CommitGraph
+								{onready}
+								{remoteState}
+								bind:this={commitGraphRef}
+								{repoPath}
+								{headBranch}
+								oncommitselect={handleCommitSelect}
+								oncomparecommits={handleCompareCommits}
+								oncommitnavigate={selectCommitIdempotent}
+								{snapshotNavigationIntent}
+								oncommitschange={(items, hasMore) => {
+									graphDisplayItems = items;
+									graphHasMore = hasMore;
+								}}
+								{wipCount}
+								wipMessage={commitFormSession.draftSubject.trim()}
+								{wipStats}
+								onWipClick={handleWipClick}
+								onFocusDraftSummary={focusDraftSummary}
+								{draftSummaryFocused}
+								refreshSignal={graphRefreshSignal}
+								consumedRefreshSignal={consumedGraphRefreshSignal}
+								onrefreshconsumed={(generation) => {
+									consumedGraphRefreshSignal = Math.max(
+										consumedGraphRefreshSignal,
+										generation,
+									);
+								}}
+								wipRefreshSignal={worktreeRefreshSignal}
+								{cachedGraphRevision}
+								{refreshImmediately}
+								{selectedCommitOid}
+								navigationCommitOid={requestedCommitOid}
+								onopenrebaseeditor={handleOpenRebaseEditor}
+								onopenmessageeditor={handleOpenMessageEditor}
+								tabActive={tabActive && !graphCovered}
+								commentCounts={presentation.byCommit}
+								commentTallies={presentation.tallyByCommit}
+								{reviewComments}
+								{compareOids}
+								visibilityResolved={refVisibilityResolved}
+								{repoListenerSettled}
+							/>
+						</div>
 					</div>
-				{:else if showDiff}
-					<!-- Single DiffPanel mount, shared by normal and review mode. In review mode
-             rightPaneMode==='diff' routes here; bind:this exposes the
-             jump-to-comment scroll seam, and onclose returns to the review panel.
-             While the review panel holds the pane the diff stays mounted under it,
-             hidden and inert, the way the graph does, so ending the review returns
-             to the line the user left rather than to the top of a fresh mount. -->
-					<div
-						class="absolute inset-0"
-						class:invisible={reviewPanelShown}
-						{@attach inertWhile(reviewPanelShown)}
-					>
-						<LazyView
-							{onready}
-							active={!reviewPanelShown}
-							load={panels.DiffPanel}
-							label="diff"
-						>
-							{#snippet children(DiffPanel)}
-								<DiffPanel
-									bind:this={diffPanelRef}
-									{diffPreferences}
-									keysActive={tabActive &&
-										!showRebaseEditor &&
-										!reviewPanelShown}
-									fileDiffs={currentDiffFiles}
-									commitDetail={selectedCompareFile
-										? comparison.details.detail
-										: commitDetail}
-									compareBaseOid={selectedCompareFile
-										? compare?.baseOid
-										: undefined}
-									selectedPath={selectedCompareFile ?? selectedDiffPath}
-									{diffKind}
-									emptyCommit={commitEmpty}
-									{repoPath}
-									takesComments={diffTakesComments({
-										compare: selectedCompareFile !== null,
-										reviewMode,
-										threadsHidden: reviewThreadsHidden,
-									})}
-									{reviewFilter}
-									{viewComments}
-									activeReviewId={reviewComments.activeReviewId}
-									activeReview={reviewComments.activeReview}
-									editorSessionForThread={editorSessionForDiffThread}
-									composerSession={diffComposerSession}
-									composerTarget={diffComposerTarget}
-									refreshToken={diffRefreshToken}
-									{contentMode}
-									{oncontentmodechange}
-									loading={currentSourceLoading}
-									payloadStale={currentSourcePayloadStale}
-									superseded={currentSourceSuperseded}
-									loadError={currentSourceError}
-									onloadfullfile={loadFullFileForComment}
-									onretry={() => {
-										void retryVisibleDiff();
-									}}
-									onstagingaction={beginStagingAction}
-									onclose={reviewSession.state.reviewActive
-										? () => {
-												handleDiffClose();
-												reviewSession.showPanel();
-											}
-										: handleDiffClose}
-									backLabel={reviewMode ? "Review" : null}
-									onopencommit={openHistoryCommit}
-								/>
-							{/snippet}
-						</LazyView>
-					</div>
-				{/if}
-				<div
-					class="absolute inset-0"
-					class:invisible={graphCovered}
-					{@attach inertWhile(graphCovered)}
-				>
-					<CommitGraph
-						{onready}
-						{remoteState}
-						bind:this={commitGraphRef}
-						{repoPath}
-						{headBranch}
-						oncommitselect={handleCommitSelect}
-						oncomparecommits={handleCompareCommits}
-						oncommitnavigate={selectCommitIdempotent}
-						{snapshotNavigationIntent}
-						oncommitschange={(items, hasMore) => {
-							graphDisplayItems = items;
-							graphHasMore = hasMore;
-						}}
-						{wipCount}
-						wipMessage={commitFormSession.draftSubject.trim()}
-						{wipStats}
-						onWipClick={handleWipClick}
-						onFocusDraftSummary={focusDraftSummary}
-						{draftSummaryFocused}
-						refreshSignal={graphRefreshSignal}
-						consumedRefreshSignal={consumedGraphRefreshSignal}
-						onrefreshconsumed={(generation) => {
-							consumedGraphRefreshSignal = Math.max(
-								consumedGraphRefreshSignal,
-								generation,
-							);
-						}}
-						wipRefreshSignal={worktreeRefreshSignal}
-						{cachedGraphRevision}
-						{refreshImmediately}
-						{selectedCommitOid}
-						navigationCommitOid={requestedCommitOid}
-						onopenrebaseeditor={handleOpenRebaseEditor}
-						onopenmessageeditor={handleOpenMessageEditor}
-						tabActive={tabActive && !graphCovered}
-						commentCounts={presentation.byCommit}
-						commentTallies={presentation.tallyByCommit}
-						{reviewComments}
-						{compareOids}
-						visibilityResolved={refVisibilityResolved}
-						{repoListenerSettled}
-					/>
+					{#if versionShown}
+						<div class="absolute inset-0">
+							<LazyView load={panels.FileVersionView} label="file version">
+								{#snippet children(FileVersionView)}
+									<FileVersionView
+										bind:this={fileVersionView}
+										visit={fileHistory}
+										versions={fileVersions}
+										{repoPath}
+										{diffPreferences}
+										{reviewFilter}
+										keysActive={tabActive && !showRebaseEditor}
+									/>
+								{/snippet}
+							</LazyView>
+						</div>
+					{/if}
 				</div>
+				{#if historyBelow}
+					<Splitter
+						variant="bar"
+						aria-label="Resize file history"
+						value={historyHeight}
+						min={HISTORY_MIN}
+						max={HISTORY_MAX}
+						onstep={(delta) => resizeHistory(historyHeight - delta)}
+						onmousedown={startHistoryResize}
+					/>
+					<div
+						class="shrink-0 overflow-hidden"
+						style:height="{historyHeight}px"
+					>
+						<FileHistoryPanel visit={fileHistory} />
+					</div>
+				{/if}
 			</div>
 			<Splitter
 				variant="pane"
@@ -2809,107 +2961,133 @@ async function handleRebaseStart(
 				onmousedown={sidePanes.detailPane.startResize}
 			/>
 			<div
-				class="shrink-0 overflow-hidden flex flex-col"
+				class="relative shrink-0 overflow-hidden flex flex-col"
 				style:width="{sidePanes.detailPane.width}px"
 				hidden={reviewMode}
 				{@attach inertWhile(rightPaneCollapsed)}
 			>
-				{#if compare && comparison.details.detail}
-					{@const comparisonTarget = comparison.details.detail}
-					<LazyView
-						load={panels.ComparePanel}
-						label="comparison"
-						oncancel={handleCompareClose}
-					>
-						{#snippet children(ComparePanel)}
-							<ComparePanel
-								base={comparison.details.base}
-								{repoPath}
-								onhistory={openPathHistory}
-								target={comparisonTarget}
-								fileDiffs={comparison.details.files}
-								stat={comparison.details.stat}
-								selectedFile={selectedCompareFile}
-								onfileselect={handleCompareFileSelect}
-								onswap={handleCompareSwap}
-								onclose={handleCompareClose}
-								{treeViewEnabled}
-								ontreeviewtoggle={handleTreeViewToggle}
-							/>
-						{/snippet}
-					</LazyView>
-				{:else if loadingCommitOid}
-					<CommitDetailLoading
-						oid={loadingCommitOid}
-						awaiting={commitReadAwaits}
-						onclose={clearCommit}
-						nav={requestedCommitNav}
-						onnavigate={navigateToCommit}
-						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-					/>
-				{:else if selectedCommitOid && commitDetail && CommitDetailView}
-					<CommitDetailView
-						{commitDetail}
-						onhistory={openPathHistory}
-						stat={historyDetails.stat}
-						fileDiffs={commitFileDiffs}
-						selectedFile={selectedCommitFile}
-						onfileselect={handleCommitFileSelect}
-						onclose={clearCommit}
-						{repoPath}
-						{reviewComments}
-						{reviewFilter}
-						commentCounts={presentation.byFile}
-						commentTallies={presentation.tallyByFile}
-						activeReviewId={reviewComments.activeReviewId}
-						editorSessionForThread={editorSessionForCommitNoteThread}
-						{editorDraftFor}
-						{treeViewEnabled}
-						ontreeviewtoggle={handleTreeViewToggle}
-						nav={commitNav}
-						navigationNav={requestedCommitNav}
-						pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
-						onnavigate={navigateToCommit}
-					/>
-				{:else if draftLoaded}
-					{#if unlistedDrafts.length}
-						<section
-							aria-label="Recover merge drafts"
-							class="flex max-h-dropdown-max shrink-0 flex-col items-start gap-1 overflow-auto p-2"
+				<!-- The file's history takes this pane where it has room and holds
+				     no draft, over the details it covers, which stay mounted. -->
+				<div
+					class="flex min-h-0 flex-1 flex-col overflow-hidden"
+					class:invisible={historyBeside}
+					{@attach inertWhile(historyBeside)}
+				>
+					{#if compare && comparison.details.detail}
+						{@const comparisonTarget = comparison.details.detail}
+						<LazyView
+							load={panels.ComparePanel}
+							label="comparison"
+							oncancel={handleCompareClose}
 						>
-							{#each unlistedDrafts as path (path)}
-								<Button
-									size="sm"
-									onclick={() => handleFileSelect(path, "conflicted")}
-									>Recover draft for {path}</Button
-								>
-							{/each}
-						</section>
+							{#snippet children(ComparePanel)}
+								<ComparePanel
+									base={comparison.details.base}
+									{repoPath}
+									onhistory={openPathHistory}
+									onfilehistory={(path) =>
+										openFileHistory({ commit: comparisonTarget.oid, path })}
+									target={comparisonTarget}
+									fileDiffs={comparison.details.files}
+									stat={comparison.details.stat}
+									selectedFile={selectedCompareFile}
+									onfileselect={handleCompareFileSelect}
+									onswap={handleCompareSwap}
+									onclose={handleCompareClose}
+									{treeViewEnabled}
+									ontreeviewtoggle={handleTreeViewToggle}
+								/>
+							{/snippet}
+						</LazyView>
+					{:else if loadingCommitOid}
+						<CommitDetailLoading
+							oid={loadingCommitOid}
+							awaiting={commitReadAwaits}
+							onclose={clearCommit}
+							nav={requestedCommitNav}
+							onnavigate={navigateToCommit}
+							pagerKeys={tabActive &&
+								!reviewMode &&
+								!showRebaseEditor &&
+								!historyBeside}
+						/>
+					{:else if selectedCommitOid && commitDetail && CommitDetailView}
+						<CommitDetailView
+							{commitDetail}
+							onhistory={openPathHistory}
+							onfilehistory={(path) =>
+								openFileHistory({ commit: commitDetail.oid, path })}
+							stat={historyDetails.stat}
+							fileDiffs={commitFileDiffs}
+							selectedFile={selectedCommitFile}
+							onfileselect={handleCommitFileSelect}
+							onclose={clearCommit}
+							{repoPath}
+							{reviewComments}
+							{reviewFilter}
+							commentCounts={presentation.byFile}
+							commentTallies={presentation.tallyByFile}
+							activeReviewId={reviewComments.activeReviewId}
+							editorSessionForThread={editorSessionForCommitNoteThread}
+							{editorDraftFor}
+							{treeViewEnabled}
+							ontreeviewtoggle={handleTreeViewToggle}
+							nav={commitNav}
+							navigationNav={requestedCommitNav}
+							pagerKeys={tabActive &&
+								!reviewMode &&
+								!showRebaseEditor &&
+								!historyBeside}
+							onnavigate={navigateToCommit}
+						/>
+					{:else if draftLoaded}
+						{#if unlistedDrafts.length}
+							<section
+								aria-label="Recover merge drafts"
+								class="flex max-h-dropdown-max shrink-0 flex-col items-start gap-1 overflow-auto p-2"
+							>
+								{#each unlistedDrafts as path (path)}
+									<Button
+										size="sm"
+										onclick={() => handleFileSelect(path, "conflicted")}
+										>Recover draft for {path}</Button
+									>
+								{/each}
+							</section>
+						{/if}
+						<StagingPanel
+							{mergePicks}
+							bind:this={stagingPanelRef}
+							{repoPath}
+							currentBranch={headBranch}
+							{commitFormSession}
+							onfileselect={handleFileSelect}
+							ondraftsummaryfocuschange={(focused) =>
+								(draftSummaryFocused = focused)}
+							onfileadvance={(path, kind) => {
+								if (
+									selectedFile?.path === path &&
+									selectedFile?.kind === kind
+								) {
+									advanceToNextFile(path, kind);
+								}
+							}}
+							selectedPath={selectedFile?.path ?? null}
+							selectedKind={selectedFile?.kind ?? null}
+							onstatuschange={handleStatusChange}
+							{treeViewEnabled}
+							ontreeviewtoggle={handleTreeViewToggle}
+							onopenmessageeditor={handleOpenMessageEditor}
+							{reviewComments}
+							commentCounts={presentation.byFile}
+							commentTallies={presentation.tallyByFile}
+						/>
 					{/if}
-					<StagingPanel
-						{mergePicks}
-						bind:this={stagingPanelRef}
-						{repoPath}
-						currentBranch={headBranch}
-						{commitFormSession}
-						onfileselect={handleFileSelect}
-						ondraftsummaryfocuschange={(focused) =>
-							(draftSummaryFocused = focused)}
-						onfileadvance={(path, kind) => {
-							if (selectedFile?.path === path && selectedFile?.kind === kind) {
-								advanceToNextFile(path, kind);
-							}
-						}}
-						selectedPath={selectedFile?.path ?? null}
-						selectedKind={selectedFile?.kind ?? null}
-						onstatuschange={handleStatusChange}
-						{treeViewEnabled}
-						ontreeviewtoggle={handleTreeViewToggle}
-						onopenmessageeditor={handleOpenMessageEditor}
-						{reviewComments}
-						commentCounts={presentation.byFile}
-						commentTallies={presentation.tallyByFile}
-					/>
+				</div>
+				{#if historyBeside}
+					<div class="absolute inset-0">
+						<FileHistoryPanel visit={fileHistory} />
+					</div>
 				{/if}
 			</div>
 		</div>

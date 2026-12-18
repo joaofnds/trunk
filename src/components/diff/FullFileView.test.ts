@@ -1151,8 +1151,8 @@ describe("FullFileView line credit", () => {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
 	};
-	const ANA = /^Open the commit that last changed this line\. Ana Lima/;
-	const BO = /^Open the commit that last changed this line\. Bo Chen/;
+	const ANA = /^Show where this line last changed\. Ana Lima/;
+	const BO = /^Show where this line last changed\. Bo Chen/;
 	let credit: LineCredit;
 
 	beforeEach(() => {

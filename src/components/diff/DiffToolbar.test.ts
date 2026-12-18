@@ -224,6 +224,33 @@ describe("DiffToolbar line credit switch", () => {
 	});
 });
 
+describe("DiffToolbar file history", () => {
+	it("opens the file's history", async () => {
+		let opened = 0;
+		render(DiffToolbar, {
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				onfilehistory: () => opened++,
+			},
+		});
+
+		await fireEvent.click(screen.getByRole("button", { name: "File history" }));
+
+		expect(opened).toBe(1);
+	});
+
+	it("offers no history where the diff has none to list", () => {
+		render(DiffToolbar, {
+			props: { ...baseProps, selectedPath: "src/main.rs" },
+		});
+
+		expect(
+			screen.queryByRole("button", { name: "File history" }),
+		).not.toBeInTheDocument();
+	});
+});
+
 describe("DiffToolbar toggles", () => {
 	it("marks the toggles that are on as pressed", () => {
 		render(DiffToolbar, {

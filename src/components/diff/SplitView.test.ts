@@ -764,7 +764,7 @@ describe("SplitView line credit", () => {
 		before: { type: "commit", oid: PARENT },
 		after: { type: "commit", oid: SHOWN },
 	};
-	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	let authors: FakeLineAuthors;
 	let credit: LineCredit;
 

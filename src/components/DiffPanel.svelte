@@ -89,6 +89,9 @@ interface Props {
 	// rename pairing was computed against (TRUNK-163).
 	compareBaseOid?: string | null;
 	selectedPath?: string | null;
+	/** The line of the file's new side another file or commit opens at, in
+	 *  place of its top. */
+	openAtLine?: number | null;
 	onclose: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
@@ -126,9 +129,12 @@ interface Props {
 	/** Whether this panel's tab is on screen. Visited tabs stay mounted, so a
 	 *  hidden panel's window keys would act on a diff the user cannot see. */
 	keysActive?: boolean;
-	/** Opens a commit with one of its files, as a line's credit names them.
-	 *  Without it the diff credits no line. */
-	onopencommit?: (oid: string, path: string) => void;
+	/** Shows the change that last touched a credited line, at that line, in its
+	 *  file's history. Without it the diff credits no line. */
+	onbeforechange?: (author: LineAuthor) => void;
+	/** Lists the shown file's changes from the revision shown back. Without it
+	 *  the toolbar offers no history. */
+	onfilehistory?: () => void;
 }
 
 let {
@@ -136,6 +142,7 @@ let {
 	commitDetail,
 	compareBaseOid,
 	selectedPath: selectedKey = null,
+	openAtLine = null,
 	onclose,
 	backLabel = null,
 	diffKind = "commit",
@@ -161,7 +168,8 @@ let {
 	refreshToken = 0,
 	keysActive = true,
 	emptyCommit = false,
-	onopencommit,
+	onbeforechange,
+	onfilehistory,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -378,7 +386,7 @@ const sourceSubject = $derived(
 );
 
 const credit = $derived(
-	onopencommit
+	onbeforechange
 		? new LineCredit({
 				authors: new GitLineAuthors(repoPath),
 				enabled: () => diffPreferences.lineCredit && diffKind === "commit",
@@ -406,7 +414,7 @@ $effect(() => {
 });
 
 function openCredit(author: LineAuthor) {
-	onopencommit?.(author.commit, author.sourcePath);
+	onbeforechange?.(author);
 }
 
 let sourceJump = $derived.by(
@@ -1501,6 +1509,7 @@ function extendDrag(e: MouseEvent) {
 		ondiscardfile={() => changeSelectedFile("discard")}
 		oncommentfile={handleCommentFile}
 		{onclose}
+		{onfilehistory}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}
@@ -1524,6 +1533,7 @@ function extendDrag(e: MouseEvent) {
 		{commitDetail}
 		{compareBaseOid}
 		{selectedPath}
+		{openAtLine}
 		{diffKind}
 		{emptyCommit}
 		{loading}

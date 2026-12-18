@@ -33,6 +33,7 @@ import {
 } from "../lib/diff-utils.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
+import type { LineAuthor } from "../lib/line-author.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -6303,7 +6304,7 @@ describe("DiffPanel diff settings", () => {
 });
 
 describe("line credit", () => {
-	const CREDIT = /^Open the commit that last changed this line\. Ana Lima/;
+	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 
 	beforeEach(() => {
 		vi.mocked(safeInvoke).mockImplementation((command: string) =>
@@ -6341,7 +6342,7 @@ describe("line credit", () => {
 		forgetTextBoxes();
 	});
 
-	function renderCommit(onopencommit = (_oid: string, _path: string) => {}) {
+	function renderCommit(onbeforechange = (_author: LineAuthor) => {}) {
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6352,7 +6353,7 @@ describe("line credit", () => {
 				diffKind: "commit",
 				repoPath: "/repo",
 				selectedPath: "src/main.ts",
-				onopencommit,
+				onbeforechange,
 			},
 		});
 	}
@@ -6363,14 +6364,16 @@ describe("line credit", () => {
 			.mock.calls.filter(([command]) => command === "blame_lines").length;
 	}
 
-	it("opens the commit and file its credit names", async () => {
-		const opened: [string, string][] = [];
-		renderCommit((oid, path) => opened.push([oid, path]));
+	it("shows the change its credit names, at the line", async () => {
+		const opened: [string, string, number][] = [];
+		renderCommit((author) =>
+			opened.push([author.commit, author.sourcePath, author.sourceLine]),
+		);
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
 
-		expect(opened).toEqual([["5eed", "src/old-main.ts"]]);
+		expect(opened).toEqual([["5eed", "src/old-main.ts", 7]]);
 	});
 
 	it("reads no line once the reader switches the credit off", async () => {
@@ -6452,7 +6455,7 @@ describe("line credit", () => {
 					diffKind,
 					repoPath: "/repo",
 					selectedPath: "src/main.ts",
-					onopencommit: () => {},
+					onbeforechange: () => {},
 				},
 			});
 

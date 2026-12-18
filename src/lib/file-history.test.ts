@@ -1,0 +1,171 @@
+import { invoke } from "@tauri-apps/api/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { changeEvent, GitFileHistories } from "./file-history.js";
+import { pathKey } from "./file-status.js";
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+
+const TIP = "c0ffee0000000000000000000000000000000000";
+const CHANGED = "5eed000000000000000000000000000000000000";
+const LATIN1_NAME = [99, 97, 102, 233, 46, 116, 115];
+
+function pageOf(change: Record<string, unknown>, more = false) {
+	return {
+		changes: [
+			{
+				commit: CHANGED,
+				parents: ["decade0000000000000000000000000000000000"],
+				summary: "Back off before retrying",
+				author_name: "Ana Lima",
+				author_email: "ana@example.com",
+				author_timestamp: 1_765_000_000,
+				committer_name: "Bo Chen",
+				committer_email: "bo@example.com",
+				committer_timestamp: 1_765_100_000,
+				path: "src/retry.ts",
+				kind: "edited",
+				...change,
+			},
+		],
+		more,
+	};
+}
+
+describe("GitFileHistories", () => {
+	beforeEach(() => {
+		vi.mocked(invoke).mockReset();
+	});
+
+	it("names each change's commit, author, time and the path the file had there", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(pageOf({}, true));
+
+		const page = await new GitFileHistories("/repo").pageOf(
+			{ commit: TIP, path: "src/retry.ts" },
+			0,
+		);
+
+		expect(page).toEqual({
+			changes: [
+				{
+					commit: CHANGED,
+					summary: "Back off before retrying",
+					authorName: "Ana Lima",
+					authorEmail: "ana@example.com",
+					authorTime: 1_765_000_000,
+					path: "src/retry.ts",
+					change: { kind: "edited" },
+				},
+			],
+			more: true,
+		});
+	});
+
+	it("asks git for the file's changes from its commit, after the ones already shown", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(pageOf({}));
+
+		await new GitFileHistories("/repo").pageOf(
+			{ commit: TIP, path: "src/retry.ts" },
+			100,
+		);
+
+		expect(invoke).toHaveBeenCalledWith("file_history", {
+			path: "/repo",
+			commit: TIP,
+			filePath: "src/retry.ts",
+			skip: 100,
+		});
+	});
+
+	it("keeps where a renamed file came from and whether its text changed too", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(
+			pageOf({ kind: "renamed", old_path: "src/backoff.ts", edited: false }),
+		);
+
+		const page = await new GitFileHistories("/repo").pageOf(
+			{ commit: TIP, path: "src/retry.ts" },
+			0,
+		);
+
+		expect(page.changes[0]?.change).toEqual({
+			kind: "renamed",
+			oldPath: "src/backoff.ts",
+			edited: false,
+		});
+	});
+
+	describe("when git holds a path as bytes", () => {
+		const shown = "caf\\351.ts";
+
+		it("asks for the file by those bytes", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(pageOf({}));
+
+			await new GitFileHistories("/repo").pageOf(
+				{ commit: TIP, path: pathKey(shown, LATIN1_NAME) },
+				0,
+			);
+
+			expect(invoke).toHaveBeenCalledWith(
+				"file_history",
+				expect.objectContaining({ filePath: LATIN1_NAME }),
+			);
+		});
+
+		it("keys the path each change names by its bytes", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(
+				pageOf({
+					path: shown,
+					path_bytes: LATIN1_NAME,
+					kind: "copied",
+					old_path: shown,
+					old_path_bytes: LATIN1_NAME,
+					edited: true,
+				}),
+			);
+
+			const page = await new GitFileHistories("/repo").pageOf(
+				{ commit: TIP, path: "src/retry.ts" },
+				0,
+			);
+
+			expect(page.changes[0]).toMatchObject({
+				path: pathKey(shown, LATIN1_NAME),
+				change: {
+					kind: "copied",
+					oldPath: pathKey(shown, LATIN1_NAME),
+					edited: true,
+				},
+			});
+		});
+	});
+});
+
+describe("changeEvent", () => {
+	it.each([
+		[{ kind: "added" }, "Added"],
+		[{ kind: "deleted" }, "Deleted"],
+		[{ kind: "mode_changed" }, "Mode changed"],
+		[{ kind: "type_changed" }, "Type changed"],
+		[
+			{ kind: "renamed", oldPath: "src/backoff.ts", edited: false },
+			"Renamed from src/backoff.ts",
+		],
+		[
+			{ kind: "renamed", oldPath: "src/backoff.ts", edited: true },
+			"Renamed from src/backoff.ts, and edited",
+		],
+		[
+			{ kind: "copied", oldPath: "src/backoff.ts", edited: false },
+			"Copied from src/backoff.ts",
+		],
+		[
+			{ kind: "copied", oldPath: pathKey("caf\\351.ts", [233]), edited: true },
+			"Copied from caf\\351.ts, and edited",
+		],
+	] as const)("names %j as %s", (change, event) => {
+		expect(changeEvent(change)).toBe(event);
+	});
+
+	it("names nothing for an edit, the change most commits make", () => {
+		expect(changeEvent({ kind: "edited" })).toBeNull();
+	});
+});

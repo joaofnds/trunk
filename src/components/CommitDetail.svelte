@@ -36,6 +36,8 @@ interface Props {
 	onfileselect: (path: string) => void;
 	onclose: () => void;
 	repoPath?: string;
+	/** Lists a file's changes through its renames, from the commit shown. */
+	onfilehistory?: (path: string) => void;
 	onhistory?: (path: string) => void;
 	treeViewEnabled?: boolean;
 	ontreeviewtoggle?: () => void;
@@ -68,6 +70,7 @@ let {
 	onfileselect,
 	onclose,
 	repoPath = "",
+	onfilehistory,
 	onhistory,
 	treeViewEnabled = false,
 	ontreeviewtoggle,
@@ -190,6 +193,7 @@ let commitNotes = $derived(
 				{treeViewEnabled}
 				{ontreeviewtoggle}
 				{repoPath}
+				{onfilehistory}
 				{onhistory}
 				commentCounts={fileCommentCounts}
 				commentTallies={fileCommentTallies}

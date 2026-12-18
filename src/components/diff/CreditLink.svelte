@@ -25,7 +25,7 @@ let { answer, onopen, onretry }: Props = $props();
 	<LinkButton
 		tone="muted"
 		truncate
-		aria-label="Open the commit that last changed this line. {detail.replaceAll(
+		aria-label="Show where this line last changed. {detail.replaceAll(
 			"\n",
 			". ",
 		)}"
