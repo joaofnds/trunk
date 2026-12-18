@@ -4,7 +4,11 @@ import { isImagePath } from "../../lib/binary-file.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
-import { type DiffComposer, diffHoldsComposer } from "../../lib/diff-rows.js";
+import {
+	type DiffComposer,
+	diffHoldsComposer,
+	type ReadingLine,
+} from "../../lib/diff-rows.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
@@ -49,6 +53,9 @@ interface Props {
 	// (TRUNK-163).
 	compareBaseOid?: string | null;
 	selectedPath: string | null;
+	/** The line of the file's new side another file or commit opens at, in
+	 *  place of its top. */
+	openAtLine?: number | null;
 	diffKind: PanelDiffKind;
 	emptyCommit?: boolean;
 	loading: boolean;
@@ -137,6 +144,7 @@ let {
 	commitDetail,
 	compareBaseOid,
 	selectedPath,
+	openAtLine = null,
 	diffKind,
 	emptyCommit = false,
 	loading,
@@ -249,7 +257,8 @@ const pane = $derived.by(() => {
 
 // Read the outgoing view before it updates or unmounts. A mode change carries
 // its reading line over once the new rows arrive. A subject change explicitly
-// starts at the top, since cached rows can reuse the same viewport.
+// starts at the line it is asked to open at, or at the top, since cached rows
+// can reuse the same viewport.
 let readingAnchor = $state.raw<ReadingAnchor | null>(null);
 let shownView: string | null = null;
 let shownSubject: string | null = null;
@@ -267,7 +276,7 @@ $effect.pre(() => {
 			: null;
 	untrack(() => {
 		if (shownSubject !== null && subject !== shownSubject) {
-			readingAnchor = { line: null };
+			readingAnchor = { line: openingLine() };
 		} else if (view !== shownView && shownView !== null) {
 			const outgoing = diffNav ?? fullFileView;
 			const line = outgoing?.readingLine() ?? null;
@@ -278,6 +287,12 @@ $effect.pre(() => {
 		shownView = view;
 	});
 });
+
+function openingLine(): ReadingLine | null {
+	if (openAtLine === null || selectedPath === null) return null;
+
+	return { path: selectedPath, oldLine: null, newLine: openAtLine };
+}
 
 const imageBefore = $derived(
 	diffKind === "current_file"

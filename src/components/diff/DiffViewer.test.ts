@@ -879,6 +879,18 @@ describe("DiffViewer when the reader switches view", () => {
 		expect(screen.queryAllByText("line 3003")).toHaveLength(0);
 	});
 
+	it("opens another commit's file at the line it is asked to open at", async () => {
+		const inCommit = { ...props, diffKind: "commit" as const };
+		const { container, rerender } = render(DiffViewer, {
+			props: { ...inCommit, commitOid: "aaaa" },
+		});
+
+		await rerender({ ...inCommit, commitOid: "bbbb", openAtLine: 3003 });
+
+		expect(await screen.findAllByText("line 3003")).not.toHaveLength(0);
+		expect(viewportOf(container).scrollTop).toBe(line3003InHunks);
+	});
+
 	it("opens each cached file at the top of the reused viewport", async () => {
 		const inBeta = {
 			...props,
