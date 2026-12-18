@@ -8,6 +8,7 @@ import {
 	fileRowAt,
 	firstMatching,
 	openContextMenu,
+	outsideInert,
 } from "./dom.js";
 
 const RECENT_ENTRY = "li button[title]";
@@ -136,6 +137,17 @@ export class RepoDriver {
 				.querySelector('[data-testid="commit-detail-pending"] [role="status"]')
 				?.textContent?.trim() ?? null
 		);
+	}
+
+	/** The subject of the commit the graph shows selected, or null while
+	 *  something covers the graph or no commit is selected. */
+	selectedInShownGraph(): string | null {
+		const row = document.querySelector<HTMLElement>(
+			`${COMMIT_ROW}[aria-selected="true"]`,
+		);
+		if (row === null || !outsideInert(row)) return null;
+
+		return row.querySelector(COMMIT_SUMMARY)?.textContent?.trim() ?? null;
 	}
 
 	/** Whether the graph shows a commit's row as the selected one. */

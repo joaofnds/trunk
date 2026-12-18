@@ -148,6 +148,7 @@ import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
+import HistoryReturn from "./HistoryReturn.svelte";
 import LazyView from "./LazyView.svelte";
 import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
@@ -730,6 +731,69 @@ let fileVersionView = $state<{ openFind(): void } | null>(null);
 function openFileHistory(file: FileAtCommit) {
 	historyPath = null;
 	void fileHistory.open(file);
+}
+
+function showVersionInGraph(commit: string) {
+	const diff = shownDiff();
+	fileHistory.leave(() =>
+		diff === null ? Promise.resolve() : reopenDiff(diff),
+	);
+	handleDiffClose();
+	if (reviewMode) void handleReviewJumpToCommit(commit);
+	else void navigateToCommit(commit);
+}
+
+/** A diff the center shows, by what opens it again. */
+type ShownDiff =
+	| {
+			readonly kind: "comparison";
+			readonly selection: SelectionState;
+			readonly path: string;
+	  }
+	| { readonly kind: "commit"; readonly commit: string; readonly path: string }
+	| { readonly kind: "working tree"; readonly selection: StagingFileSelection }
+	| { readonly kind: "current file"; readonly path: string };
+
+function shownDiff(): ShownDiff | null {
+	if (selectedCompareFile !== null && requestedCompare !== null) {
+		const selection = {
+			selectedOid: requestedCommitOid,
+			compare: requestedCompare,
+		};
+		return { kind: "comparison", selection, path: selectedCompareFile };
+	}
+	if (selectedCommitFile !== null && selectedCommitOid !== null)
+		return {
+			kind: "commit",
+			commit: selectedCommitOid,
+			path: selectedCommitFile,
+		};
+	if (selectedFile !== null)
+		return { kind: "working tree", selection: selectedFile };
+	if (selectedCurrentFile !== null)
+		return { kind: "current file", path: selectedCurrentFile };
+
+	return null;
+}
+
+async function reopenDiff(diff: ShownDiff): Promise<void> {
+	switch (diff.kind) {
+		case "comparison":
+			await applySelection(diff.selection);
+			await handleCompareFileSelect(diff.path);
+			return;
+		case "commit":
+			await selectCommitIdempotent(diff.commit, {
+				kind: "history",
+				path: diff.path,
+			});
+			return;
+		case "working tree":
+			await handleFileSelect(diff.selection.path, diff.selection.kind);
+			return;
+		case "current file":
+			await openCurrentFile(diff.path);
+	}
 }
 
 async function openRequestedCommitFile(request: CommitFileRequest) {
@@ -2706,6 +2770,7 @@ async function handleRebaseStart(
 			     covers the code, which stays mounted under it, hidden and inert, so
 			     Back to diff returns to the file, scroll and selection the reader left. -->
 			<div class="flex-1 overflow-hidden flex flex-col">
+				<HistoryReturn visit={fileHistory} />
 				<div class="flex-1 min-h-0 overflow-hidden relative">
 					<div
 						class="absolute inset-0"
@@ -2933,6 +2998,7 @@ async function handleRebaseStart(
 										{diffPreferences}
 										{reviewFilter}
 										keysActive={tabActive && !showRebaseEditor}
+										onshowcommit={showVersionInGraph}
 									/>
 								{/snippet}
 							</LazyView>
@@ -2953,7 +3019,10 @@ async function handleRebaseStart(
 						class="shrink-0 overflow-hidden"
 						style:height="{historyHeight}px"
 					>
-						<FileHistoryPanel visit={fileHistory} />
+						<FileHistoryPanel
+							visit={fileHistory}
+							onshowcommit={showVersionInGraph}
+						/>
 					</div>
 				{/if}
 			</div>
@@ -3094,7 +3163,10 @@ async function handleRebaseStart(
 				</div>
 				{#if historyBeside}
 					<div class="absolute inset-0">
-						<FileHistoryPanel visit={fileHistory} />
+						<FileHistoryPanel
+							visit={fileHistory}
+							onshowcommit={showVersionInGraph}
+						/>
 					</div>
 				{/if}
 			</div>

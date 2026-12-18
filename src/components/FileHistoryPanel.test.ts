@@ -31,14 +31,17 @@ describe("FileHistoryPanel", () => {
 
 	beforeEach(() => {
 		vi.mocked(writeText).mockClear();
+		onshowcommit.mockClear();
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, RENAME, OLDEST]);
 	});
 
+	const onshowcommit = vi.fn();
+
 	async function opened(): Promise<FileHistoryVisit> {
 		const visit = new FileHistoryVisit({ histories });
 		await visit.open(RETRY);
-		render(FileHistoryPanel, { visit });
+		render(FileHistoryPanel, { visit, onshowcommit });
 		return visit;
 	}
 
@@ -164,6 +167,33 @@ describe("FileHistoryPanel", () => {
 		).toBeInTheDocument();
 	});
 
+	describe("show in graph", () => {
+		it("shows the chosen version's commit on Enter", async () => {
+			const visit = await opened();
+			visit.show(RENAME);
+
+			await fireEvent.keyDown(changes(), { key: "Enter" });
+
+			expect(onshowcommit).toHaveBeenCalledWith(RENAME.commit);
+		});
+
+		it("shows nothing on Enter before a version is chosen", async () => {
+			await opened();
+
+			await fireEvent.keyDown(changes(), { key: "Enter" });
+
+			expect(onshowcommit).not.toHaveBeenCalled();
+		});
+
+		it("shows a version's commit on a double-click", async () => {
+			await opened();
+
+			await fireEvent.dblClick(within(changes()).getAllByRole("option")[2]);
+
+			expect(onshowcommit).toHaveBeenCalledWith(OLDEST.commit);
+		});
+	});
+
 	describe("Escape", () => {
 		it("returns to the diff from the version the reader reads", async () => {
 			const visit = await opened();
@@ -188,7 +218,7 @@ describe("FileHistoryPanel", () => {
 			histories.failOn(RETRY, "git exited with status 128");
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
-			render(FileHistoryPanel, { visit });
+			render(FileHistoryPanel, { visit, onshowcommit });
 			histories.reset();
 			histories.seed(RETRY, [NEWEST]);
 

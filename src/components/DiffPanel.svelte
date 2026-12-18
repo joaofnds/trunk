@@ -9,7 +9,7 @@ interface StagingActionCompletion {
 </script>
 
 <script lang="ts">
-import { flushSync, onDestroy, untrack } from "svelte";
+import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -95,6 +95,9 @@ interface Props {
 	onclose: () => void;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
+	/** Drawn between the toolbar and the code, as the commit a version of a
+	 *  file comes from is. */
+	lead?: Snippet;
 	diffKind?: PanelDiffKind;
 	repoPath?: string;
 	onstagingaction?: (
@@ -147,6 +150,7 @@ let {
 	openAtLine = null,
 	onclose,
 	backLabel = null,
+	lead,
 	diffKind = "commit",
 	repoPath = "",
 	onstagingaction,
@@ -1524,6 +1528,7 @@ function extendDrag(e: MouseEvent) {
 	{#if credit}
 		<span class="sr-only" aria-live="polite">{credit.news}</span>
 	{/if}
+	{@render lead?.()}
 	<DiffViewer
 		activeMatch={find?.currentMatch()}
 		{folds}

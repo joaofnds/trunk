@@ -27,6 +27,20 @@ interface Visited {
 	readonly version: FileVersion;
 }
 
+/** What the history showed when the reader left it to look at a commit
+ *  elsewhere, for the reader to come back to as they left it. */
+interface LeftHistory {
+	readonly file: FileAtCommit;
+	readonly changes: readonly FileChange[];
+	readonly more: boolean;
+	readonly read: boolean;
+	readonly version: FileVersion | null;
+	readonly back: readonly Visited[];
+	readonly forward: readonly Visited[];
+	readonly listedBefore: FileAtCommit | null;
+	readonly reopen: () => Promise<void>;
+}
+
 /**
  * A reader's visit to a file's history: the changes listed for one file, the
  * version of the file they are reading, and the versions they read before it.
@@ -48,6 +62,7 @@ export class FileHistoryVisit {
 	#forward = $state.raw<readonly Visited[]>([]);
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
 	#listedBefore: FileAtCommit | null = null;
+	#left = $state.raw<LeftHistory | null>(null);
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
@@ -113,8 +128,15 @@ export class FileHistoryVisit {
 		return this.#forward.length > 0;
 	}
 
+	/** The file whose history the reader left to look at a commit elsewhere,
+	 *  which `returnToHistory` lists again, or null. */
+	get left(): FileAtCommit | null {
+		return this.#left?.file ?? null;
+	}
+
 	/** Lists `file`'s changes from its commit back. */
 	open(file: FileAtCommit): Promise<void> {
+		this.#left = null;
 		this.#file = file;
 		this.#changes = [];
 		this.#more = false;
@@ -240,6 +262,56 @@ export class FileHistoryVisit {
 		this.#file = null;
 		this.#changes = [];
 		this.#more = false;
+	}
+
+	/** Closes the history and keeps what it showed, for `returnToHistory` to
+	 *  bring back over what `reopen` opens again: the diff it lay over, which the
+	 *  reader closes on the way out. */
+	leave(reopen: () => Promise<void>): void {
+		const file = this.#file;
+		if (file === null) return;
+
+		const left = {
+			file,
+			changes: this.#changes,
+			more: this.#more,
+			read: this.#status.status === "ready",
+			version: this.#version,
+			back: this.#back,
+			forward: this.#forward,
+			listedBefore: this.#listedBefore,
+			reopen,
+		};
+		this.close();
+		this.#left = left;
+	}
+
+	/** Opens again what the history lay over, then shows what the history
+	 *  showed when the reader left it, with the pages they had read, reading the
+	 *  history again only where it had not been read. */
+	async returnToHistory(): Promise<void> {
+		const left = this.#left;
+		if (left === null) return;
+
+		this.#left = null;
+		await left.reopen();
+
+		this.#version = left.version;
+		this.#back = left.back;
+		this.#forward = left.forward;
+		this.#listedBefore = left.listedBefore;
+		if (!left.read) return this.open(left.file);
+
+		this.#listing++;
+		this.#file = left.file;
+		this.#changes = left.changes;
+		this.#more = left.more;
+		this.#status = { status: "ready" };
+	}
+
+	/** Forgets the history the reader left, so nothing offers the way back to it. */
+	dropReturn(): void {
+		this.#left = null;
 	}
 
 	#visit(version: FileVersion): void {

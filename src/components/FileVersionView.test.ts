@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeFileHistories } from "../__tests__/helpers/fake-file-histories.js";
 import {
 	aVersionContent,
@@ -64,10 +64,41 @@ describe("FileVersionView", () => {
 				diffPreferences: DiffPreferences.defaults(),
 				reviewFilter: "none",
 				keysActive: true,
+				onshowcommit: () => {},
 			},
 		});
 
 		expect(await screen.findAllByText("row 3003")).not.toHaveLength(0);
 		expect(screen.queryAllByText("row 1")).toHaveLength(0);
+	});
+
+	it("leads from the commit a version comes from to that commit in the graph", async () => {
+		const versions = new FakeFileVersions();
+		versions.seed(TABLE, aTableOf(3));
+		const visit = new FileHistoryVisit({ histories: new FakeFileHistories() });
+		void visit.beforeChange({
+			...aLineAuthor("Bo Chen"),
+			commit: COMMIT,
+			sourcePath: TABLE.path,
+			sourceLine: 1,
+		});
+		const onshowcommit = vi.fn();
+		render(FileVersionView, {
+			props: {
+				visit,
+				versions,
+				repoPath: "/repo",
+				diffPreferences: DiffPreferences.defaults(),
+				reviewFilter: "none",
+				keysActive: true,
+				onshowcommit,
+			},
+		});
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Change 7ab1e00" }),
+		);
+
+		expect(onshowcommit).toHaveBeenCalledWith(COMMIT);
 	});
 });

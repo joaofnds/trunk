@@ -8,6 +8,8 @@ const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
+const SHOW_IN_GRAPH =
+	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 
 /** One change the file history lists: its commit's subject, what it did to
@@ -80,6 +82,36 @@ export class FileHistoryDriver {
 		back.click();
 		await waitFor("the version to close", () =>
 			shown(BACK_TO_DIFF).length === 0 ? true : null,
+		);
+	}
+
+	/** Presses the subject of the commit the version on screen comes from, and
+	 *  waits until the version no longer covers the graph. */
+	async showCommitInGraph(): Promise<void> {
+		const subject = await waitFor(
+			"the subject of the version's commit",
+			() => shown<HTMLButtonElement>(SHOW_IN_GRAPH)[0] ?? null,
+		);
+
+		subject.click();
+		await waitFor("the version to step aside", () =>
+			shown(BACK_TO_DIFF).length === 0 ? true : null,
+		);
+	}
+
+	/** Presses Back to history, and waits until the history lists again. */
+	async backToHistory(): Promise<void> {
+		const back = await waitFor(
+			"the Back to history button",
+			() =>
+				shown<HTMLButtonElement>("button").find(
+					(button) => textOf(button) === "Back to history",
+				) ?? null,
+		);
+
+		back.click();
+		await waitFor("the history to list again", () =>
+			this.listed() ? true : null,
 		);
 	}
 

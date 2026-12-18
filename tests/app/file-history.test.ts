@@ -37,6 +37,20 @@ const MOVED_AND_EDITED: RepoSpec = {
 	],
 };
 
+const DRAFT = "export const value1 = 1 * draft;";
+
+/** The same history, with the file edited again in the working tree. */
+const DRAFTED: RepoSpec = {
+	steps: [
+		...MOVED_AND_EDITED.steps,
+		{
+			step: "file",
+			path: "src/math-util.ts",
+			content: `${[DRAFT, ...NEWEST.slice(1)].join("\n")}\n`,
+		},
+	],
+};
+
 it("lists the file's changes through its rename, with the path at each step", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
@@ -85,6 +99,101 @@ it("returns from a version to the diff the reader left", async () => {
 
 	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
 	expect(app.staging.addedLines()).toEqual([LAST]);
+});
+
+it("shows the commit a version comes from in the graph, and comes back to the version", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+
+	await app.fileHistory.showCommitInGraph();
+
+	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
+	expect(app.fileHistory.listed()).toBe(false);
+
+	await app.fileHistory.backToHistory();
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/util.ts",
+		lines: ADDED,
+	});
+});
+
+it("returns from the graph to the commit's diff the reader left", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.backToHistory();
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([LAST]);
+});
+
+it("returns from the graph to the working-tree diff the reader left", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.backToHistory();
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([DRAFT]);
+});
+
+it("returns from the graph to the comparison's diff the reader left", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCompare(
+		"rename a file and edit one line",
+		"scale the last value",
+	);
+	await app.repo.openCompareFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.backToHistory();
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([LAST]);
+});
+
+it("returns from the graph to the file the reader left", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.review.openPanel();
+	await app.openTrackedFile("math-util");
+	await app.fileHistory.pressFromDiff();
+	await app.fileHistory.choose("add util");
+	await app.fileHistory.version();
+	await app.fileHistory.showCommitInGraph();
+	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
+	await app.fileHistory.backToHistory();
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.diffPane.contextLines()).toContain(LAST);
 });
 
 it("presses the diff's history button while the history lists its file", async () => {

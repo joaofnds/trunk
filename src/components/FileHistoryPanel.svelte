@@ -11,6 +11,7 @@ import { changeEvent, type FileChange } from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
+import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
 import Badge from "../lib/ui/Badge.svelte";
@@ -21,9 +22,11 @@ import Avatar from "./Avatar.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
+	/** Shows a version's commit in the graph. */
+	onshowcommit: (commit: string) => void;
 }
 
-let { visit }: Props = $props();
+let { visit, onshowcommit }: Props = $props();
 
 let list: HTMLDivElement | undefined = $state();
 
@@ -86,8 +89,36 @@ function hoverOf(change: FileChange): string {
 	return `${change.summary}\n${change.authorName} · ${exactLabel(change.authorTime)}\n${displayPath(change.path)}`;
 }
 
-/** Steps through the versions with the arrows, and leaves with Escape: to the
- *  diff from a version, and out of the history from the diff. */
+/** Offers a row's commit to the graph and its SHA to the clipboard, from any
+ *  row, so the reader need not choose a version to reach its commit. */
+async function showMenu(event: MouseEvent, change: FileChange) {
+	event.preventDefault();
+	const { Menu, MenuItem } = await nativeMenu();
+	const items = await Promise.all([
+		MenuItem.new({
+			text: "Show in graph",
+			action: () => onshowcommit(change.commit),
+		}),
+		MenuItem.new({
+			text: "Copy SHA",
+			action: () => void copySha(change.commit),
+		}),
+	]);
+	try {
+		const menu = await Menu.new({ items });
+		try {
+			await menu.popup();
+		} finally {
+			await menu.close();
+		}
+	} finally {
+		await Promise.all(items.map((item) => item.close()));
+	}
+}
+
+/** Steps through the versions with the arrows, shows the chosen version's
+ *  commit in the graph with Enter, and leaves with Escape: to the diff from a
+ *  version, and out of the history from the diff. */
 function keyed(event: KeyboardEvent) {
 	if (event.key === "ArrowDown") {
 		event.preventDefault();
@@ -97,6 +128,10 @@ function keyed(event: KeyboardEvent) {
 	} else if (event.key === "ArrowUp") {
 		event.preventDefault();
 		visit.newer();
+	} else if (event.key === "Enter") {
+		if (chosen == null) return;
+		event.preventDefault();
+		onshowcommit(chosen.commit);
 	} else if (event.key === "Escape") {
 		event.preventDefault();
 		if (visit.version !== null) void visit.backToDiff();
@@ -217,6 +252,8 @@ function keyed(event: KeyboardEvent) {
 					title={hoverOf(change)}
 					onfocus={() => list?.focus()}
 					onclick={() => visit.show(change)}
+					ondblclick={() => onshowcommit(change.commit)}
+					oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
 					><span class={ENTRY}
 						><Avatar
 							name={change.authorName}

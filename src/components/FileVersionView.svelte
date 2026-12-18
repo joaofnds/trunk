@@ -4,6 +4,7 @@ import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { type FileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import type { ContentMode, ReviewFilter } from "../lib/types.js";
 import DiffPanel from "./DiffPanel.svelte";
+import VersionCommit from "./VersionCommit.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -12,6 +13,8 @@ interface Props {
 	diffPreferences: DiffPreferences;
 	reviewFilter: ReviewFilter;
 	keysActive: boolean;
+	/** Shows the commit the version comes from in the graph. */
+	onshowcommit: (commit: string) => void;
 }
 
 let {
@@ -21,12 +24,16 @@ let {
 	diffPreferences,
 	reviewFilter,
 	keysActive,
+	onshowcommit,
 }: Props = $props();
 
 const read = $derived(new VersionRead({ versions }));
 // A version opens on the whole file, which is what the reader came to read.
 let contentMode = $state<ContentMode>("full");
 let panel = $state<DiffPanel | null>(null);
+// The message stays folded or open from one version to the next, as the reader
+// left it.
+let messageOpen = $state(true);
 const files = $derived(read.content ? [...read.content.files] : []);
 
 $effect(() => {
@@ -64,4 +71,15 @@ export function openFind() {
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
 	onbeforechange={(author) => void visit.beforeChange(author)}
-/>
+>
+	{#snippet lead()}
+		{@const detail = read.content?.detail}
+		{#if detail}
+			<VersionCommit
+				{detail}
+				bind:open={messageOpen}
+				onshowcommit={() => onshowcommit(detail.oid)}
+			/>
+		{/if}
+	{/snippet}
+</DiffPanel>
