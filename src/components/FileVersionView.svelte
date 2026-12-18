@@ -5,6 +5,7 @@ import { type FileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import type { ContentMode, ReviewFilter } from "../lib/types.js";
 import DiffPanel from "./DiffPanel.svelte";
 import VersionCommit from "./VersionCommit.svelte";
+import VersionFiles from "./VersionFiles.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -81,5 +82,6 @@ export function openFind() {
 				onshowcommit={() => onshowcommit(detail.oid)}
 			/>
 		{/if}
+		<VersionFiles {visit} />
 	{/snippet}
 </DiffPanel>

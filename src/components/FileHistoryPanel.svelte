@@ -116,18 +116,27 @@ async function showMenu(event: MouseEvent, change: FileChange) {
 	}
 }
 
-/** Steps through the versions with the arrows, shows the chosen version's
- *  commit in the graph with Enter, and leaves with Escape: to the diff from a
- *  version, and out of the history from the diff. */
+/** Steps through the versions with the up and down arrows and through the
+ *  files the chosen version's commit changed with the left and right ones,
+ *  shows the chosen version's commit in the graph with Enter, and leaves with
+ *  Escape: to the diff from a version, and out of the history from the diff. */
 function keyed(event: KeyboardEvent) {
 	if (event.key === "ArrowDown") {
 		event.preventDefault();
 		const newest = visit.changes[0];
-		if (visit.chosen < 0 && newest !== undefined) visit.show(newest);
+		if (visit.chosen < 0 && newest !== undefined) void visit.show(newest);
 		else void visit.older();
 	} else if (event.key === "ArrowUp") {
 		event.preventDefault();
-		visit.newer();
+		void visit.newer();
+	} else if (event.key === "ArrowRight") {
+		if (visit.version === null) return;
+		event.preventDefault();
+		void visit.nextFile();
+	} else if (event.key === "ArrowLeft") {
+		if (visit.version === null) return;
+		event.preventDefault();
+		void visit.previousFile();
 	} else if (event.key === "Enter") {
 		if (chosen == null) return;
 		event.preventDefault();
@@ -204,7 +213,7 @@ function keyed(event: KeyboardEvent) {
 				aria-label="Newer version"
 				tooltip="Newer version"
 				disabled={!visit.canStepNewer}
-				onclick={() => visit.newer()}
+				onclick={() => void visit.newer()}
 				><ChevronUp size={14} aria-hidden="true" /></Button
 			>
 			<Button
@@ -251,7 +260,7 @@ function keyed(event: KeyboardEvent) {
 					selected={at === visit.chosen}
 					title={hoverOf(change)}
 					onfocus={() => list?.focus()}
-					onclick={() => visit.show(change)}
+					onclick={() => void visit.show(change)}
 					ondblclick={() => onshowcommit(change.commit)}
 					oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
 					><span class={ENTRY}

@@ -4,12 +4,20 @@ import type {
 	FileChange,
 	FileHistories,
 } from "./file-history.js";
+import { fileKey } from "./file-status.js";
 import type { LineAuthor } from "./line-author.js";
+import type { FileDiff } from "./types.js";
 
 /** Where the read of the listed history stands. */
 export type HistoryStatus =
 	| { readonly status: "loading" }
 	| { readonly status: "ready" }
+	| { readonly status: "failed"; readonly message: string };
+
+/** Where the read of the files the version's commit changed stands. */
+export type ChangedFiles =
+	| { readonly status: "loading" }
+	| { readonly status: "ready"; readonly files: readonly FileDiff[] }
 	| { readonly status: "failed"; readonly message: string };
 
 /** A version of a file the reader reads: the file as one commit holds it, with
@@ -63,6 +71,14 @@ export class FileHistoryVisit {
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
 	#listedBefore: FileAtCommit | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
+	#changedFiles = $state.raw<ChangedFiles | null>(null);
+	/** The commit whose files are listed or being read, and that read. */
+	#listingFiles: {
+		readonly commit: string;
+		readonly read: Promise<void>;
+	} | null = null;
+	/** Counts the reads of a commit's files, so one the reader moved on from is dropped. */
+	#filesRead = 0;
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
@@ -118,6 +134,21 @@ export class FileHistoryVisit {
 
 	get canStepNewer(): boolean {
 		return this.chosen > 0;
+	}
+
+	/** The files the commit of the version read changed, or null while the
+	 *  reader reads the diff they came from. */
+	get changedFiles(): ChangedFiles | null {
+		return this.#changedFiles;
+	}
+
+	get canStepNextFile(): boolean {
+		const files = this.#listedFiles();
+		return files.length > 0 && this.#shownFile(files) < files.length - 1;
+	}
+
+	get canStepPreviousFile(): boolean {
+		return this.#shownFile(this.#listedFiles()) > 0;
 	}
 
 	get canGoBack(): boolean {
@@ -187,8 +218,12 @@ export class FileHistoryVisit {
 	}
 
 	/** Shows the file as `change` left it, from its top. */
-	show(change: FileChange): void {
-		this.#visit({ commit: change.commit, path: change.path, line: null });
+	show(change: FileChange): Promise<void> {
+		return this.#visit({
+			commit: change.commit,
+			path: change.path,
+			line: null,
+		});
 	}
 
 	/** Shows the change listed before the chosen one, reading older changes to reach it. */
@@ -198,26 +233,80 @@ export class FileHistoryVisit {
 
 		if (chosen === this.#changes.length - 1) await this.loadOlder();
 		const next = this.#changes[chosen + 1];
-		if (next !== undefined) this.show(next);
+		if (next !== undefined) await this.show(next);
 	}
 
 	/** Shows the change listed after the chosen one. */
-	newer(): void {
+	newer(): Promise<void> {
 		const next = this.#changes[this.chosen - 1];
-		if (this.chosen > 0 && next !== undefined) this.show(next);
+		if (this.chosen > 0 && next !== undefined) return this.show(next);
+		return Promise.resolve();
+	}
+
+	/** Shows the file at `path` as the commit of the version read left it, from
+	 *  its top, with the history still listing the file it lists. */
+	showFile(path: string): Promise<void> {
+		const version = this.#version;
+		if (version === null) return Promise.resolve();
+
+		return this.#visit({ commit: version.commit, path, line: null });
+	}
+
+	/** Shows the file the commit changed that is listed after the one shown. */
+	nextFile(): Promise<void> {
+		const files = this.#listedFiles();
+		return this.#showListed(files[this.#shownFile(files) + 1]);
+	}
+
+	/** Shows the file the commit changed that is listed before the one shown. */
+	previousFile(): Promise<void> {
+		const files = this.#listedFiles();
+		const shown = this.#shownFile(files);
+		return this.#showListed(shown > 0 ? files[shown - 1] : undefined);
+	}
+
+	/** Reads again the files the commit of the version read changed, as after a
+	 *  read that failed. */
+	retryChangedFiles(): Promise<void> {
+		const version = this.#version;
+		if (version === null) return Promise.resolve();
+
+		this.#listingFiles = null;
+		return this.#listFiles(version.commit);
 	}
 
 	/** Shows the commit that last changed the credited line, at that line, with the
 	 *  file's history from that commit unless the listed one holds it. */
-	beforeChange(author: LineAuthor): Promise<void> {
-		this.#visit({
+	async beforeChange(author: LineAuthor): Promise<void> {
+		const listed = this.#visit({
 			commit: author.commit,
 			path: author.sourcePath,
 			line: author.sourceLine,
 		});
-		if (this.#file !== null && this.chosen >= 0) return Promise.resolve();
+		if (this.#file !== null && this.chosen >= 0) return listed;
 
-		return this.open({ commit: author.commit, path: author.sourcePath });
+		await Promise.all([
+			listed,
+			this.open({ commit: author.commit, path: author.sourcePath }),
+		]);
+	}
+
+	#showListed(file: FileDiff | undefined): Promise<void> {
+		if (file === undefined) return Promise.resolve();
+		return this.showFile(fileKey(file));
+	}
+
+	#listedFiles(): readonly FileDiff[] {
+		const listed = this.#changedFiles;
+		return listed?.status === "ready" ? listed.files : [];
+	}
+
+	/** Where the file shown stands among `files`, or -1 where it is not one of them. */
+	#shownFile(files: readonly FileDiff[]): number {
+		const version = this.#version;
+		if (version === null) return -1;
+
+		return files.findIndex((file) => fileKey(file) === version.path);
 	}
 
 	/** Returns to the version read before this one. */
@@ -296,17 +385,21 @@ export class FileHistoryVisit {
 		this.#left = null;
 		await left.reopen();
 
-		this.#version = left.version;
+		const files = this.#setVersion(left.version);
 		this.#back = left.back;
 		this.#forward = left.forward;
 		this.#listedBefore = left.listedBefore;
-		if (!left.read) return this.open(left.file);
+		if (!left.read) {
+			await Promise.all([files, this.open(left.file)]);
+			return;
+		}
 
 		this.#listing++;
 		this.#file = left.file;
 		this.#changes = left.changes;
 		this.#more = left.more;
 		this.#status = { status: "ready" };
+		await files;
 	}
 
 	/** Forgets the history the reader left, so nothing offers the way back to it. */
@@ -314,14 +407,53 @@ export class FileHistoryVisit {
 		this.#left = null;
 	}
 
-	#visit(version: FileVersion): void {
+	#visit(version: FileVersion): Promise<void> {
 		const current = this.#visited();
-		if (current !== null && sameVersion(current.version, version)) return;
+		if (current !== null && sameVersion(current.version, version))
+			return this.#listFiles(version.commit);
 
 		if (this.#version === null) this.#listedBefore = this.#file;
 		if (current !== null) this.#back = [...this.#back, current];
 		this.#forward = [];
+		return this.#setVersion(version);
+	}
+
+	/** Shows `version`, and lists the files its commit changed where they are
+	 *  not listed already. */
+	#setVersion(version: FileVersion | null): Promise<void> {
 		this.#version = version;
+		if (version !== null) return this.#listFiles(version.commit);
+
+		this.#filesRead++;
+		this.#listingFiles = null;
+		this.#changedFiles = null;
+		return Promise.resolve();
+	}
+
+	#listFiles(commit: string): Promise<void> {
+		const listing = this.#listingFiles;
+		if (listing?.commit === commit) return listing.read;
+
+		const read = this.#readFiles(commit);
+		this.#listingFiles = { commit, read };
+		return read;
+	}
+
+	async #readFiles(commit: string): Promise<void> {
+		const read = ++this.#filesRead;
+		this.#changedFiles = { status: "loading" };
+
+		try {
+			const files = await this.#histories.filesOf(commit);
+			if (read !== this.#filesRead) return;
+
+			this.#changedFiles = { status: "ready", files };
+		} catch (e) {
+			if (read !== this.#filesRead) return;
+
+			const message = errorMessage(e, "Could not list the commit's files");
+			this.#changedFiles = { status: "failed", message };
+		}
 	}
 
 	#visited(): Visited | null {
@@ -332,15 +464,15 @@ export class FileHistoryVisit {
 		return { file, version };
 	}
 
-	#return(visited: Visited): Promise<void> {
-		this.#version = visited.version;
-		if (sameFile(visited.file, this.#file)) return Promise.resolve();
+	async #return(visited: Visited): Promise<void> {
+		const files = this.#setVersion(visited.version);
+		if (sameFile(visited.file, this.#file)) return files;
 
-		return this.open(visited.file);
+		await Promise.all([files, this.open(visited.file)]);
 	}
 
 	#endVisit(): void {
-		this.#version = null;
+		void this.#setVersion(null);
 		this.#back = [];
 		this.#forward = [];
 		this.#listedBefore = null;

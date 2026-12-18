@@ -37,6 +37,24 @@ const MOVED_AND_EDITED: RepoSpec = {
 	],
 };
 
+const TESTED = [
+	'import { value20 } from "./math-util";',
+	"expect(value20).toBe(20 * scale);",
+];
+
+/** The same history, with the last change also writing the file's test. */
+const WITH_ITS_TEST: RepoSpec = {
+	steps: [
+		...MOVED_AND_EDITED.steps.slice(0, -1),
+		{
+			step: "file",
+			path: "src/math-util.test.ts",
+			content: `${TESTED.join("\n")}\n`,
+		},
+		{ step: "commit", message: "scale the last value" },
+	],
+};
+
 const DRAFT = "export const value1 = 1 * draft;";
 
 /** The same history, with the file edited again in the working tree. */
@@ -83,6 +101,41 @@ it("shows the whole file as an older change left it", async () => {
 		path: "src/math-util.ts",
 		lines: MOVED,
 	});
+});
+
+it("shows another file the version's commit changed", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.version();
+
+	await app.fileHistory.showChangedFile("src/math-util.test.ts");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.test.ts",
+		lines: TESTED,
+	});
+});
+
+it("keeps the history on its file while another file of the commit shows", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.version();
+
+	await app.fileHistory.showChangedFile("src/math-util.test.ts");
+
+	expect((await app.fileHistory.changes()).map(({ path }) => path)).toEqual([
+		"src/math-util.ts",
+		"src/math-util.ts",
+		"src/util.ts",
+	]);
 });
 
 it("returns from a version to the diff the reader left", async () => {

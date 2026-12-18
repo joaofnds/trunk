@@ -11,6 +11,7 @@ const DIFF_PATH = '[data-testid="diff-path"]';
 const SHOW_IN_GRAPH =
 	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
+const CHANGED_FILES = 'fieldset[aria-label="Files changed in this commit"]';
 
 /** One change the file history lists: its commit's subject, what it did to
  *  the file beyond its text, or null where it only edited the text, and the
@@ -112,6 +113,23 @@ export class FileHistoryDriver {
 		back.click();
 		await waitFor("the history to list again", () =>
 			this.listed() ? true : null,
+		);
+	}
+
+	/** Presses the file at `path` among the files the version's commit changed,
+	 *  and waits until the version on screen is that file's. */
+	async showChangedFile(path: string): Promise<void> {
+		const file = await waitFor(
+			`${path} among the commit's files`,
+			() =>
+				shown<HTMLButtonElement>(`${CHANGED_FILES} button`).find((button) =>
+					button.getAttribute("aria-label")?.startsWith(`${path},`),
+				) ?? null,
+		);
+
+		file.click();
+		await waitFor(`the version of ${path}`, () =>
+			this.shownPath() === path ? true : null,
 		);
 	}
 

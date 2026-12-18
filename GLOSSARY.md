@@ -365,6 +365,11 @@ names the path the file had in that commit. Merge commits are left out, as `git 
 commit's change marked and the text it replaced on the removed side. The reader steps
 from a version to the next older or newer one in the file history.
 
+**Changed files** (of a version): every file the version's commit changed, the one the
+history follows among them. The reader steps to another to read it as that commit left
+it, and the file history stays on its own file, so stepping back up or down the history
+returns to it.
+
 **Before this change**: from a line's credit, the version the credited commit left, at
 that line, so the text the commit replaced is beside it. Back and Forward retrace the
 versions read, and Back to diff returns to the diff the reader started from.

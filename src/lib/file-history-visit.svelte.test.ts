@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+	aChangedFile,
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
@@ -36,6 +37,12 @@ const RENAME = aFileChange(TIP, {
 	change: { kind: "renamed", oldPath: "src/retry.ts", edited: false },
 });
 
+const IMPLEMENTATION = aChangedFile("src/retry.ts");
+const TEST = aChangedFile("src/retry.test.ts");
+const NOTES = aChangedFile("docs/retry.md", "Added");
+const FILES_AT_TIP = [NOTES, IMPLEMENTATION, TEST];
+const FILES_EARLIER = [IMPLEMENTATION];
+
 describe("FileHistoryVisit", () => {
 	const histories = new FakeFileHistories();
 
@@ -43,6 +50,8 @@ describe("FileHistoryVisit", () => {
 		histories.reset();
 		histories.seed(RETRY, [NEWEST, MIDDLE, OLDEST]);
 		histories.seed(BACKOFF, [RENAME]);
+		histories.seedFiles(TIP, FILES_AT_TIP);
+		histories.seedFiles(MIDDLE.commit, FILES_EARLIER);
 	});
 
 	it("lists the file's changes from its commit back", async () => {
@@ -250,6 +259,235 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.version?.commit).toBe(NEWEST.commit);
 			expect(visit.canStepNewer).toBe(false);
+		});
+	});
+
+	describe("changedFiles", () => {
+		it("lists the files the commit of the version read changed", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.show(NEWEST);
+
+			expect(visit.changedFiles).toEqual({
+				status: "ready",
+				files: FILES_AT_TIP,
+			});
+		});
+
+		it("lists none while the reader reads the diff they came from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY);
+
+			expect(visit.changedFiles).toBeNull();
+		});
+
+		it("is loading while the commit's files are read", async () => {
+			histories.holdFiles();
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			void visit.show(NEWEST);
+
+			expect(visit.changedFiles).toEqual({ status: "loading" });
+		});
+
+		it("lists those of the commit the reader steps to", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.older();
+
+			expect(visit.changedFiles).toEqual({
+				status: "ready",
+				files: FILES_EARLIER,
+			});
+		});
+
+		it("drops the files of a commit the reader moved on from", async () => {
+			histories.holdFiles();
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			const tip = visit.show(NEWEST);
+			const earlier = visit.show(MIDDLE);
+
+			histories.releaseFilesLatestFirst();
+			await Promise.all([tip, earlier]);
+
+			expect(visit.changedFiles).toEqual({
+				status: "ready",
+				files: FILES_EARLIER,
+			});
+		});
+
+		it("reads a commit's files once while the reader moves among them", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.showFile("src/retry.test.ts");
+
+			expect(histories.askedFiles).toEqual([TIP]);
+		});
+
+		it("lists none once the reader is back on the diff", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.backToDiff();
+
+			expect(visit.changedFiles).toBeNull();
+		});
+
+		describe("when they cannot be read", () => {
+			it("says why", async () => {
+				histories.failFilesOf(TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+
+				await visit.show(NEWEST);
+
+				expect(visit.changedFiles).toEqual({
+					status: "failed",
+					message: "object not found",
+				});
+			});
+
+			it("reads them again on retry", async () => {
+				histories.failFilesOf(TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.show(NEWEST);
+				histories.reset();
+				histories.seedFiles(TIP, FILES_AT_TIP);
+
+				await visit.retryChangedFiles();
+
+				expect(visit.changedFiles).toEqual({
+					status: "ready",
+					files: FILES_AT_TIP,
+				});
+			});
+		});
+	});
+
+	describe("showFile", () => {
+		it("shows another file the commit changed, from its top", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.showFile("src/retry.test.ts");
+
+			expect(visit.version).toEqual({
+				commit: TIP,
+				path: "src/retry.test.ts",
+				line: null,
+			});
+		});
+
+		it("keeps the history listed with the commit's version chosen", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.showFile("src/retry.test.ts");
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.chosen).toBe(0);
+		});
+
+		it("steps back to the history's own file in an older version", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile("src/retry.test.ts");
+
+			await visit.older();
+
+			expect(visit.version?.path).toBe("src/retry.ts");
+		});
+
+		it("is a visit Back returns from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile("src/retry.test.ts");
+
+			await visit.back();
+
+			expect(visit.version?.path).toBe("src/retry.ts");
+		});
+
+		it("shows nothing while the reader reads the diff they came from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.showFile("src/retry.test.ts");
+
+			expect(visit.version).toBeNull();
+		});
+	});
+
+	describe("nextFile", () => {
+		it("shows the file listed after the one shown", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.nextFile();
+
+			expect(visit.version?.path).toBe("src/retry.test.ts");
+		});
+
+		it("stays at the last file", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile("src/retry.test.ts");
+
+			await visit.nextFile();
+
+			expect(visit.version?.path).toBe("src/retry.test.ts");
+			expect(visit.canStepNextFile).toBe(false);
+		});
+	});
+
+	describe("previousFile", () => {
+		it("shows the file listed before the one shown", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.previousFile();
+
+			expect(visit.version?.path).toBe("docs/retry.md");
+		});
+
+		it("stays at the first file", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile("docs/retry.md");
+
+			await visit.previousFile();
+
+			expect(visit.version?.path).toBe("docs/retry.md");
+			expect(visit.canStepPreviousFile).toBe(false);
+		});
+
+		it("has no file to step to while the commit's files are read", async () => {
+			histories.holdFiles();
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			void visit.show(NEWEST);
+
+			expect(visit.canStepPreviousFile).toBe(false);
+			expect(visit.canStepNextFile).toBe(false);
 		});
 	});
 

@@ -4,6 +4,7 @@ import type {
 	FileHistories,
 	FileHistoryPage,
 } from "../../lib/file-history.js";
+import type { DiffStatus, FileDiff } from "../../lib/types.js";
 
 interface Asked {
 	readonly file: FileAtCommit;
@@ -11,13 +12,19 @@ interface Asked {
 }
 
 /** Histories it was seeded with, served `pageSize` changes at a time, and every
- *  page it was asked for. Held reads wait until the test lets them go. */
+ *  page it was asked for. Held reads wait until the test lets them go. It lists
+ *  the files of the commits it was seeded with, and every commit it was asked
+ *  about, and holds those reads apart from the pages. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
+	readonly askedFiles: string[] = [];
 	pageSize = 100;
 	readonly #histories = new Map<string, readonly FileChange[]>();
 	readonly #failures = new Map<string, string>();
 	#held: (() => void)[] | null = null;
+	readonly #files = new Map<string, readonly FileDiff[]>();
+	readonly #filesFailures = new Map<string, string>();
+	#heldFiles: (() => void)[] | null = null;
 
 	seed(file: FileAtCommit, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
@@ -51,12 +58,36 @@ export class FakeFileHistories implements FileHistories {
 		for (const answer of held.reverse()) answer();
 	}
 
+	seedFiles(commit: string, files: readonly FileDiff[]): void {
+		this.#files.set(commit, files);
+	}
+
+	failFilesOf(commit: string, message: string): void {
+		this.#filesFailures.set(commit, message);
+	}
+
+	/** Makes every read of a commit's files from now on wait for `releaseFilesLatestFirst`. */
+	holdFiles(): void {
+		this.#heldFiles ??= [];
+	}
+
+	/** Answers the held reads of a commit's files, the last one asked first. */
+	releaseFilesLatestFirst(): void {
+		const held = this.#heldFiles ?? [];
+		this.#heldFiles = null;
+		for (const answer of held.reverse()) answer();
+	}
+
 	reset(): void {
 		this.asked.length = 0;
+		this.askedFiles.length = 0;
 		this.pageSize = 100;
 		this.#histories.clear();
 		this.#failures.clear();
 		this.#held = null;
+		this.#files.clear();
+		this.#filesFailures.clear();
+		this.#heldFiles = null;
 	}
 
 	async pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage> {
@@ -72,6 +103,17 @@ export class FakeFileHistories implements FileHistories {
 			changes: changes.slice(skip, skip + this.pageSize),
 			more: skip + this.pageSize < changes.length,
 		};
+	}
+
+	async filesOf(commit: string): Promise<readonly FileDiff[]> {
+		this.askedFiles.push(commit);
+		const held = this.#heldFiles;
+		if (held !== null) await new Promise<void>((answer) => held.push(answer));
+
+		const failure = this.#filesFailures.get(commit);
+		if (failure !== undefined) throw new Error(failure);
+
+		return this.#files.get(commit) ?? [];
 	}
 }
 
@@ -94,5 +136,24 @@ export function aFileChange(
 		path: "src/retry.ts",
 		change: { kind: "edited" },
 		...overrides,
+	};
+}
+
+/** A file a commit changed, as a commit's file list holds it, with no content
+ *  read, so a test names only its path and what the commit did to it. */
+export function aChangedFile(
+	path: string,
+	status: DiffStatus = "Modified",
+): FileDiff {
+	return {
+		path,
+		old_path: null,
+		status,
+		is_binary: false,
+		old_size: null,
+		new_size: null,
+		old_id: null,
+		new_id: null,
+		hunks: [],
 	};
 }

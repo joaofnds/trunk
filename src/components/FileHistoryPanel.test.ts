@@ -2,6 +2,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	aChangedFile,
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
@@ -152,6 +153,46 @@ describe("FileHistoryPanel", () => {
 		await fireEvent.keyDown(changes(), { key: "ArrowDown" });
 
 		expect(visit.version?.commit).toBe(RENAME.commit);
+	});
+
+	describe("left and right arrows", () => {
+		beforeEach(() => {
+			histories.seedFiles(TIP, [
+				aChangedFile("src/retry.test.ts"),
+				aChangedFile("src/retry.ts"),
+				aChangedFile("src/timer.ts"),
+			]);
+		});
+
+		it("step to the next file the chosen version's commit changed", async () => {
+			const visit = await opened();
+			await visit.show(NEWEST);
+
+			await fireEvent.keyDown(changes(), { key: "ArrowRight" });
+
+			expect(visit.version?.path).toBe("src/timer.ts");
+		});
+
+		it("step to the previous one", async () => {
+			const visit = await opened();
+			await visit.show(NEWEST);
+
+			await fireEvent.keyDown(changes(), { key: "ArrowLeft" });
+
+			expect(visit.version?.path).toBe("src/retry.test.ts");
+		});
+
+		it("keep the version chosen in the list", async () => {
+			const visit = await opened();
+			await visit.show(NEWEST);
+
+			await fireEvent.keyDown(changes(), { key: "ArrowRight" });
+
+			expect(within(changes()).getAllByRole("option")[0]).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
 	});
 
 	it("reads older changes on request", async () => {
