@@ -2,6 +2,11 @@
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
+import {
+	codeKeys,
+	inlineCreditKeys,
+	type RowLine,
+} from "../../lib/code-keys.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -192,12 +197,17 @@ function fileAt(path: string): FileDiff | undefined {
 	return fileDiffs.find((fd) => fd.path === path);
 }
 
-function creditRow(row: number) {
+function lineAt(row: number): RowLine | undefined {
 	const item = model.rows[row];
-	if (item?.kind !== "line") return;
+	if (item?.kind !== "line") return undefined;
 
 	const file = fileAt(item.path);
-	if (file) void credit?.choose(file, item.line, inlineSide(item.line));
+	return file && { file, line: item.line };
+}
+
+function creditRow(row: number) {
+	const at = lineAt(row);
+	if (at) void credit?.choose(at.file, at.line, inlineSide(at.line));
 }
 
 const vd = createVirtualizedDiff({
@@ -254,6 +264,9 @@ export const position = vd.position;
 			selectionComment.lineIndex === item.lineIdx}
 		{@const file = fileAt(item.path)}
 		{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
+		{@const credited =
+			file !== undefined &&
+			(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
 		<div
 			class="diff-line flex items-start px-2 text-diff-text {line.origin ===
 			"Add"
@@ -271,6 +284,7 @@ export const position = vd.position;
 			class:selection-last={isSelected &&
 				!inSelection(hunkKey, item.lineIdx + 1)}
 			class:holds-action={holdsAction}
+			class:credited-line={credited}
 			style:font-family={DIFF_ROW_FONT.fontFamily}
 			style:font-size={DIFF_ROW_FONT.fontSize}
 			style:line-height={DIFF_ROW_FONT.lineHeight}
@@ -327,7 +341,7 @@ export const position = vd.position;
 					held={selectionComment.held}
 					oncomment={oncommentselection}
 				/>
-			{:else if file && credit?.isCurrent(file, line, inlineSide(line))}
+			{:else if credited && credit}
 				<RowCredit {credit} onopen={onopencredit} />
 			{/if}</div
 		>
@@ -409,6 +423,17 @@ export const position = vd.position;
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditRow)}
+	{@attach credit?.enabled &&
+		codeKeys(
+			inlineCreditKeys({
+				credit,
+				rowCount: () => model.rows.length,
+				lineAt,
+				topRow: () => list?.topIndex() ?? 0,
+				reveal: (row) => list?.revealIndex(row),
+				onopen: onopencredit,
+			}),
+		)}
 	bind:this={vd.pane}
 >
 	{#if vd.ready}

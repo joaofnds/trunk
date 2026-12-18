@@ -130,6 +130,19 @@ export class LineCredit {
 		return this.#read(chosen);
 	}
 
+	/** Opens who last changed the reader's line, or reads it again where the
+	 *  read failed, as a press on its credit does. */
+	open(onopen: (author: LineAuthor) => void): void {
+		const answer = this.answer;
+		if (answer.status === "ready") onopen(answer.author);
+		else if (answer.status === "failed") void this.retry();
+	}
+
+	/** Whether this diff's lines can be credited and the reader has the credit on, so a line they move to is read. */
+	get enabled(): boolean {
+		return this.#enabled();
+	}
+
 	clear(): void {
 		this.#chosen = null;
 	}

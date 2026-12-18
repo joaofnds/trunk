@@ -778,6 +778,169 @@ describe("HunkView line credit", () => {
 		).toBeInTheDocument();
 	});
 
+	describe("from the keyboard", () => {
+		const CONTEXT_CREDIT =
+			/^Open the commit that last changed this line\. Bo Chen/;
+
+		beforeEach(() => {
+			authors.seed(10, aLineAuthor("Bo Chen"));
+		});
+
+		function code(): HTMLElement {
+			return screen.getByRole("textbox", { name: "Code" });
+		}
+
+		it("credits the first line in view on Down", async () => {
+			render(HunkView, { props: defaultProps({ credit }) });
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(
+				await within(rowOf("context before")).findByRole("button", {
+					name: CONTEXT_CREDIT,
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("moves the credit to the next line on Down", async () => {
+			render(HunkView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("context before"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(
+				await within(rowOf("added one")).findByRole("button", { name: CREDIT }),
+			).toBeInTheDocument();
+		});
+
+		it("moves the credit to the line above on Up", async () => {
+			render(HunkView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("added one"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowUp" });
+
+			expect(
+				await within(rowOf("context before")).findByRole("button", {
+					name: CONTEXT_CREDIT,
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("keeps the credit on the first line when Up finds no line above", async () => {
+			render(HunkView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("context before"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowUp" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+		});
+
+		it("moves the credit up past the header between two hunks", async () => {
+			const [above] = fileOf("src/main.ts", contextLines(2, 1)).hunks;
+			const [below] = fileOf("src/main.ts", contextLines(2, 20)).hunks;
+			const twoHunks = {
+				...fileOf("src/main.ts", []),
+				hunks: [above, { ...below, header: "@@ -20,2 +20,2 @@" }],
+			};
+			render(HunkView, {
+				props: defaultProps({ credit, fileDiffs: [twoHunks] }),
+			});
+			await fireEvent.click(screen.getByText("line 20"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowUp" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 2 });
+		});
+
+		it("moves the credit onto a removed line in its old version", async () => {
+			const change = fileOf("src/main.ts", [
+				...contextLines(1, 10),
+				{
+					origin: "Delete",
+					content: "removed one",
+					old_lineno: 11,
+					new_lineno: null,
+					spans: [],
+				},
+			]);
+			render(HunkView, {
+				props: defaultProps({ credit, fileDiffs: [change] }),
+			});
+			await fireEvent.click(screen.getByText("line 10"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+		});
+
+		it("credits the first line in view of a scrolled diff on Down", async () => {
+			const long = fileOf("src/main.ts", contextLines(3000));
+			const view = render(HunkView, {
+				props: defaultProps({ credit, fileDiffs: [long] }),
+			});
+			scrollTo(view.container, FIXED_ROW_HEIGHTS.hunkHeader + 999 * 18);
+			await tick();
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 1000 });
+		});
+
+		it("scrolls the line the keys move to back into view", async () => {
+			const long = fileOf("src/main.ts", contextLines(3000));
+			const view = render(HunkView, {
+				props: defaultProps({ credit, fileDiffs: [long] }),
+			});
+			await fireEvent.click(screen.getByText("line 1"));
+			scrollTo(view.container, FIXED_ROW_HEIGHTS.hunkHeader + 2000 * 18);
+			await tick();
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(await screen.findByText("line 2")).toBeInTheDocument();
+		});
+
+		it.each(["ArrowLeft", "ArrowRight"])(
+			"leaves %s to the browser, which scrolls the code sideways",
+			async (key) => {
+				render(HunkView, { props: defaultProps({ credit }) });
+				await fireEvent.click(screen.getByText("context before"));
+
+				const scrolls = await fireEvent.keyDown(code(), { key });
+
+				expect(scrolls).toBe(true);
+			},
+		);
+
+		it("opens the commit that last changed the line on Enter", async () => {
+			const opened: LineAuthor[] = [];
+			render(HunkView, {
+				props: defaultProps({
+					credit,
+					onopencredit: (author: LineAuthor) => opened.push(author),
+				}),
+			});
+			await fireEvent.click(screen.getByText("added one"));
+			await screen.findByRole("button", { name: CREDIT });
+
+			await fireEvent.keyDown(code(), { key: "Enter" });
+
+			expect(opened).toEqual([aLineAuthor("Ana Lima")]);
+		});
+
+		it("gives the code no stop in the Tab order while the credit is off", () => {
+			const off = new LineCredit({
+				authors,
+				enabled: () => false,
+				sides: () => SIDES,
+				capacity: 10,
+			});
+			render(HunkView, { props: defaultProps({ credit: off }) });
+
+			expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+		});
+	});
+
 	it("leaves the row holding the selection's Comment action to that action", async () => {
 		render(HunkView, {
 			props: defaultProps({

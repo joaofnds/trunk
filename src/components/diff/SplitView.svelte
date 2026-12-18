@@ -2,6 +2,11 @@
 import type { LineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
+import {
+	codeKeys,
+	type SideLine,
+	splitCreditKeys,
+} from "../../lib/code-keys.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -235,14 +240,19 @@ function hunkLinesOf(path: string, hunkIdx: number): DiffLine[] {
 	return fileAt(path)?.hunks[hunkIdx]?.lines ?? [];
 }
 
-function creditCell(row: number, cellSide: string) {
+function lineAt(row: number, side: LineSide): SideLine | undefined {
 	const item = model.rows[row];
-	if (item?.kind !== "pair") return;
+	if (item?.kind !== "pair") return undefined;
 
-	const side: LineSide = cellSide === "old" ? "old" : "new";
 	const half = side === "old" ? item.row.left : item.row.right;
 	const file = fileAt(item.path);
-	if (half && file) void credit?.choose(file, half.line, side);
+	if (half === null || file === undefined) return undefined;
+	return { file, line: half.line, side };
+}
+
+function creditCell(row: number, cellSide: string) {
+	const at = lineAt(row, cellSide === "old" ? "old" : "new");
+	if (at) void credit?.choose(at.file, at.line, at.side);
 }
 
 export const searchRows = vd.searchRows;
@@ -355,10 +365,13 @@ function originClass(origin: string): string {
 				{@const line = item.row.left.line}
 				{@const lineIdx = item.row.left.lineIdx}
 				{@const isSelected = inSelection(hunkKey, lineIdx)}
+				{@const credited =
+					file !== undefined && (credit?.isCurrent(file, line, "old") ?? false)}
 				<div
 					class="split-cell split-cell-left diff-line text-diff-text {originClass(
 						line.origin,
 					)}"
+					class:credited-line={credited}
 					style:font-family={DIFF_ROW_FONT.fontFamily}
 					style:font-size={DIFF_ROW_FONT.fontSize}
 					style:line-height={DIFF_ROW_FONT.lineHeight}
@@ -390,7 +403,7 @@ function originClass(origin: string): string {
 							{@render cellContent(line, "old", index)}
 						</div>
 					</div>
-					{#if file && heldOn !== "Old" && credit?.isCurrent(file, line, "old")}
+					{#if credited && credit && heldOn !== "Old"}
 						<RowCredit {credit} onopen={onopencredit} />
 					{/if}
 				</div>
@@ -402,8 +415,11 @@ function originClass(origin: string): string {
 				{@const line = item.row.right.line}
 				{@const lineIdx = item.row.right.lineIdx}
 				{@const isSelected = inSelection(hunkKey, lineIdx)}
+				{@const credited =
+					file !== undefined && (credit?.isCurrent(file, line, "new") ?? false)}
 				<div
 					class="split-cell diff-line text-diff-text {originClass(line.origin)}"
+					class:credited-line={credited}
 					style:font-family={DIFF_ROW_FONT.fontFamily}
 					style:font-size={DIFF_ROW_FONT.fontSize}
 					style:line-height={DIFF_ROW_FONT.lineHeight}
@@ -435,7 +451,7 @@ function originClass(origin: string): string {
 							{@render cellContent(line, "new", index)}
 						</div>
 					</div>
-					{#if file && heldOn !== "New" && credit?.isCurrent(file, line, "new")}
+					{#if credited && credit && heldOn !== "New"}
 						<RowCredit {credit} onopen={onopencredit} />
 					{/if}
 				</div>
@@ -536,6 +552,17 @@ function originClass(origin: string): string {
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditCell)}
+	{@attach credit?.enabled &&
+		codeKeys(
+			splitCreditKeys({
+				credit,
+				rowCount: () => model.rows.length,
+				lineAt,
+				topRow: () => list?.topIndex() ?? 0,
+				reveal: (row) => list?.revealIndex(row),
+				onopen: onopencredit,
+			}),
+		)}
 	bind:this={vd.pane}
 >
 	{#if vd.ready}

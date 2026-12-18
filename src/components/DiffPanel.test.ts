@@ -6432,4 +6432,31 @@ describe("line credit", () => {
 
 		expect(screen.getByText("After · line 2")).toBeInTheDocument();
 	});
+
+	it("lets the keys move the credit through a commit's code", () => {
+		renderCommit();
+
+		expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
+	});
+
+	it.each(["unstaged", "staged", "current_file"] as const)(
+		"gives the code of a %s diff, which no commit holds yet, no stop for the keys",
+		(diffKind) => {
+			render(DiffPanel, {
+				props: {
+					...commentingDiff,
+					diffPreferences: DiffPreferences.defaults(),
+					fileDiffs: [testDiff],
+					commitDetail: null,
+					onclose: vi.fn(),
+					diffKind,
+					repoPath: "/repo",
+					selectedPath: "src/main.ts",
+					onopencommit: () => {},
+				},
+			});
+
+			expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+		},
+	);
 });

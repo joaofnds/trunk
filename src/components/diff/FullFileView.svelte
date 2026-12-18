@@ -2,6 +2,11 @@
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
+import {
+	codeKeys,
+	inlineCreditKeys,
+	type RowLine,
+} from "../../lib/code-keys.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -159,12 +164,17 @@ function fileAt(path: string): FileDiff | undefined {
 	return fileDiffs.find((fd) => fd.path === path);
 }
 
-function creditRow(row: number) {
+function lineAt(row: number): RowLine | undefined {
 	const item = model.rows[row];
-	if (item?.kind !== "line") return;
+	if (item?.kind !== "line") return undefined;
 
 	const file = fileAt(item.path);
-	if (file) void credit?.choose(file, item.line, inlineSide(item.line));
+	return file && { file, line: item.line };
+}
+
+function creditRow(row: number) {
+	const at = lineAt(row);
+	if (at) void credit?.choose(at.file, at.line, inlineSide(at.line));
 }
 
 // A file shown whole holds no change, so its old and new numbers agree and one
@@ -352,6 +362,9 @@ export function clearSelection() {
 		{@const isSelected = inSelection(item.path, item.flatIdx)}
 		{@const holdsAction =
 			selectedPath === item.path && actionIndex === item.flatIdx}
+		{@const credited =
+			file !== undefined &&
+			(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
 		<div
 			class="diff-line flex items-start px-2 text-diff-text {line.origin ===
 			"Add"
@@ -369,6 +382,7 @@ export function clearSelection() {
 			class:selection-last={isSelected &&
 				!inSelection(item.path, item.flatIdx + 1)}
 			class:holds-action={holdsAction}
+			class:credited-line={credited}
 			class:run-flash={vd.flashLit(index)}
 			style:font-family={DIFF_ROW_FONT.fontFamily}
 			style:font-size={DIFF_ROW_FONT.fontSize}
@@ -408,7 +422,7 @@ export function clearSelection() {
 					held={pressHeld}
 					oncomment={commentOnSelection}
 				/>
-			{:else if file && credit?.isCurrent(file, line, inlineSide(line))}
+			{:else if credited && credit}
 				<RowCredit {credit} onopen={onopencredit} />
 			{/if}</div
 		>
@@ -454,6 +468,17 @@ export function clearSelection() {
 		data-code-selection
 		{@attach codeText(codeOf)}
 		{@attach codeClicks(creditRow)}
+		{@attach credit?.enabled &&
+			codeKeys(
+				inlineCreditKeys({
+					credit,
+					rowCount: () => model.rows.length,
+					lineAt,
+					topRow: () => list?.topIndex() ?? 0,
+					reveal: (row) => list?.revealIndex(row),
+					onopen: onopencredit,
+				}),
+			)}
 		bind:this={vd.pane}
 	>
 		{#if vd.ready}

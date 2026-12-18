@@ -2,15 +2,26 @@ import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../../__tests__/helpers/fake-line-authors.js";
+import {
 	restoreLayout,
 	setLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
+import {
+	drawTextAt,
+	forgetTextBoxes,
+} from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
+import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { safeInvoke } from "../../lib/invoke.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import { LineCredit } from "../../lib/line-credit.svelte.js";
 import {
 	disablePerf,
 	enablePerf,
@@ -1132,5 +1143,86 @@ describe("FullFileView composer", () => {
 		});
 
 		expect(screen.getByText("the composer card")).toBeInTheDocument();
+	});
+});
+
+describe("FullFileView line credit", () => {
+	const SIDES: DiffSides = {
+		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
+		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
+	};
+	const ANA = /^Open the commit that last changed this line\. Ana Lima/;
+	const BO = /^Open the commit that last changed this line\. Bo Chen/;
+	let credit: LineCredit;
+
+	beforeEach(() => {
+		const authors = new FakeLineAuthors();
+		authors.seed(11, aLineAuthor("Ana Lima"));
+		authors.seed(12, aLineAuthor("Bo Chen"));
+		credit = new LineCredit({
+			authors,
+			enabled: () => true,
+			sides: () => SIDES,
+			capacity: 10,
+		});
+		drawTextAt([]);
+	});
+	afterEach(forgetTextBoxes);
+
+	function rowOf(text: string): HTMLElement {
+		return screen.getByText(text).closest(".diff-line") as HTMLElement;
+	}
+
+	it("credits the line the reader clicks on that line's row", async () => {
+		render(FullFileView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		expect(
+			await within(rowOf("added one")).findByRole("button", { name: ANA }),
+		).toBeInTheDocument();
+	});
+
+	it("moves the credit to the next line on Down", async () => {
+		render(FullFileView, { props: defaultProps({ credit }) });
+		await fireEvent.click(screen.getByText("added one"));
+
+		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
+			key: "ArrowDown",
+		});
+
+		expect(
+			await within(rowOf("added two")).findByRole("button", { name: BO }),
+		).toBeInTheDocument();
+	});
+
+	it("opens the commit that last changed the line on Enter", async () => {
+		const opened: LineAuthor[] = [];
+		render(FullFileView, {
+			props: defaultProps({
+				credit,
+				onopencredit: (author: LineAuthor) => opened.push(author),
+			}),
+		});
+		await fireEvent.click(screen.getByText("added one"));
+		await screen.findByRole("button", { name: ANA });
+
+		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
+			key: "Enter",
+		});
+
+		expect(opened).toEqual([aLineAuthor("Ana Lima")]);
+	});
+
+	it("gives the code no stop in the Tab order while the credit is off", () => {
+		const off = new LineCredit({
+			authors: new FakeLineAuthors(),
+			enabled: () => false,
+			sides: () => SIDES,
+			capacity: 10,
+		});
+		render(FullFileView, { props: defaultProps({ credit: off }) });
+
+		expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
 	});
 });

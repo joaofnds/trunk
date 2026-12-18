@@ -178,6 +178,50 @@ describe("LineCredit", () => {
 		});
 	});
 
+	describe("opening the reader's line", () => {
+		function opener() {
+			const opened: string[] = [];
+			return {
+				opened,
+				open: (author: { name: string }) => opened.push(author.name),
+			};
+		}
+
+		it("opens who last changed it", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+			const { opened, open } = opener();
+
+			credit.open(open);
+
+			expect(opened).toEqual(["Ana Lima"]);
+		});
+
+		it("reads it again where the read failed", async () => {
+			authors.failOn(12, "git blame timed out");
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+			const { opened, open } = opener();
+
+			credit.open(open);
+
+			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+			expect(opened).toEqual([]);
+		});
+
+		it("opens nothing while the line is read", () => {
+			const credit = lineCredit();
+			void credit.choose(FILE, added(12), "new");
+			const { opened, open } = opener();
+
+			credit.open(open);
+
+			expect(opened).toEqual([]);
+			expect(authors.asked).toHaveLength(1);
+		});
+	});
+
 	it("reads nothing on a retry before the reader chooses a line", async () => {
 		const credit = lineCredit();
 
@@ -187,6 +231,16 @@ describe("LineCredit", () => {
 	});
 
 	describe("when the credit is turned off", () => {
+		it("says so", () => {
+			const credit = lineCredit();
+			const wasOn = credit.enabled;
+
+			enabled = false;
+
+			expect(wasOn).toBe(true);
+			expect(credit.enabled).toBe(false);
+		});
+
 		it("reads nothing and marks no line", async () => {
 			enabled = false;
 			const credit = lineCredit();

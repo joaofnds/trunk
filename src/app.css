@@ -649,3 +649,17 @@ li.md-removed::before {
 .holds-action {
 	z-index: 2;
 }
+
+/* ── The line the keys are on ──
+   Ringed like any keyboard focus, 2px inside since a line runs to the pane's
+   edges, while the code holds the focus and a key moved its credit last, so a
+   click leaves no ring. Without a credited line the code rings itself. Global
+   because the unified, split and full-file views all paint it. */
+[data-keyed]:focus .credited-line {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -2px;
+}
+[role="textbox"][data-code-selection]:focus-visible:not(:has(.credited-line)) {
+	outline: 2px solid var(--color-accent);
+	outline-offset: -2px;
+}

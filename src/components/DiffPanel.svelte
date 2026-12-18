@@ -381,7 +381,7 @@ const credit = $derived(
 	onopencommit
 		? new LineCredit({
 				authors: new GitLineAuthors(repoPath),
-				enabled: () => diffPreferences.lineCredit,
+				enabled: () => diffPreferences.lineCredit && diffKind === "commit",
 				sides: () => ({
 					before: beforeRev(
 						diffKind,

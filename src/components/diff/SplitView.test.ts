@@ -29,6 +29,7 @@ import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
+import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
@@ -816,6 +817,116 @@ describe("SplitView line credit", () => {
 				name: CREDIT,
 			}),
 		).toBeNull();
+	});
+
+	describe("from the keyboard", () => {
+		function code(): HTMLElement {
+			return screen.getByRole("textbox", { name: "Code" });
+		}
+
+		async function clickHalf(text: string, side: "left" | "right") {
+			await fireEvent.click(within(halfOf(text, side)).getByText(text));
+		}
+
+		it("credits the first line in view in the new half on Down", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+		});
+
+		it("moves the credit down its own half on Down", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await clickHalf("context before", "left");
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+		});
+
+		it("moves the credit up its own half on Up", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("added one"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowUp" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+		});
+
+		it("keeps the credit where it is when its half has no line below", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("added one"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowDown" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 11 });
+		});
+
+		it("moves the credit to the old half of its row on Left", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("added one"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowLeft" });
+
+			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+		});
+
+		it("moves the credit to the new half of its row on Right", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await clickHalf("context before", "left");
+
+			await fireEvent.keyDown(code(), { key: "ArrowRight" });
+
+			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+		});
+
+		it("keeps the credit where it is when the other half of its row is empty", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+			await fireEvent.click(screen.getByText("removed two"));
+
+			await fireEvent.keyDown(code(), { key: "ArrowRight" });
+
+			expect(credit.chosenLine).toEqual({ side: "old", number: 12 });
+		});
+
+		it("credits the first line in view in the old half on Left", async () => {
+			render(SplitView, { props: defaultProps({ credit }) });
+
+			await fireEvent.keyDown(code(), { key: "ArrowLeft" });
+
+			expect(credit.chosenLine).toEqual({ side: "old", number: 10 });
+		});
+
+		it("opens the commit that last changed the line on Enter", async () => {
+			const opened: LineAuthor[] = [];
+			render(SplitView, {
+				props: defaultProps({
+					credit,
+					onopencredit: (author: LineAuthor) => opened.push(author),
+				}),
+			});
+			await clickHalf("context before", "right");
+			await within(halfOf("context before", "right")).findByRole("button", {
+				name: CREDIT,
+			});
+
+			await fireEvent.keyDown(code(), { key: "Enter" });
+
+			expect(opened).toEqual([aLineAuthor("Ana Lima")]);
+		});
+
+		it("gives the code no stop in the Tab order while the credit is off", () => {
+			const off = new LineCredit({
+				authors,
+				enabled: () => false,
+				sides: () => SIDES,
+				capacity: 10,
+			});
+			render(SplitView, { props: defaultProps({ credit: off }) });
+
+			expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+		});
 	});
 });
 
