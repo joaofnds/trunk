@@ -63,7 +63,7 @@ jobs:
       # Installs bun at the mise.toml pin; rust is handled below by
       # dtolnay/rust-toolchain instead, per the comment on that step.
       - &mise
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.11.5
           install_args: bun
@@ -78,7 +78,7 @@ jobs:
       # build on the pinned version, which does not have them. Keep the version
       # here in lockstep with rust-toolchain.toml and mise.toml.
       - &rust-toolchain
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           toolchain: 1.99.1
           targets: ${{ matrix.rust_target }}
