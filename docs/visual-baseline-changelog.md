@@ -537,3 +537,11 @@ The catalog now shows the revised diff tints, lighter syntax colors for changed 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-18
+
+Softer red and green backgrounds keep the edits clear while blue keywords, warm strings, green numbers and gold functions remain distinct on changed words.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png

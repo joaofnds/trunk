@@ -104,8 +104,8 @@
 	--err: oklch(0.76 0.16 25);
 	--info: oklch(0.72 0.1 235);
 
-	--diff-green: oklch(0.62 0.145 154);
-	--diff-red: oklch(0.63 0.19 17);
+	--diff-green: oklch(0.64 0.11 157);
+	--diff-red: oklch(0.645 0.125 19);
 	--diff-add-bg: color-mix(in oklch, var(--diff-green) 11%, transparent);
 	--diff-del-bg: color-mix(in oklch, var(--diff-red) 12%, transparent);
 
@@ -264,12 +264,12 @@
 	--color-diff-delete-bg: var(--diff-del-bg);
 	--color-diff-word-add-bg: color-mix(
 		in oklch,
-		var(--diff-green) 44.5%,
+		var(--diff-green) 43%,
 		transparent
 	);
 	--color-diff-word-delete-bg: color-mix(
 		in oklch,
-		var(--diff-red) 49%,
+		var(--diff-red) 45.5%,
 		transparent
 	);
 	--color-md-word-add-bg: color-mix(in oklch, var(--ok) 38%, transparent);
@@ -333,27 +333,27 @@
 	);
 	--color-diff-phantom-bg: color-mix(in oklch, var(--fg-3) 5%, transparent);
 
-	--color-syn-keyword: oklch(0.823 0.1 304);
-	--color-syn-string: oklch(0.826 0.099 55);
-	--color-syn-comment: oklch(0.747 0.071 141);
-	--color-syn-number: oklch(0.837 0.137 86);
-	--color-syn-type: oklch(0.817 0.119 176);
-	--color-syn-function: oklch(0.886 0.107 105);
-	--color-syn-variable: oklch(0.864 0.08 223);
-	--color-syn-punctuation: oklch(0.84 0.01 260);
-	--color-syn-attribute: oklch(0.81 0.1 330);
-	--color-syn-property: oklch(0.81 0.095 252);
+	--color-syn-keyword: oklch(0.755 0.123 249);
+	--color-syn-string: oklch(0.79 0.092 43);
+	--color-syn-comment: oklch(0.745 0.042 145);
+	--color-syn-number: oklch(0.842 0.091 133);
+	--color-syn-type: oklch(0.808 0.112 166);
+	--color-syn-function: oklch(0.884 0.077 95);
+	--color-syn-variable: oklch(0.862 0.075 220);
+	--color-syn-punctuation: oklch(0.845 0.009 255);
+	--color-syn-attribute: oklch(0.832 0.082 355);
+	--color-syn-property: oklch(0.865 0.051 295);
 
-	--color-word-syn-keyword: oklch(0.96 0.053 304);
-	--color-word-syn-string: oklch(0.98 0.077 55);
-	--color-word-syn-comment: oklch(0.94 0.104 141);
-	--color-word-syn-number: oklch(0.971 0.126 86);
-	--color-word-syn-type: oklch(0.944 0.095 176);
-	--color-word-syn-function: oklch(0.95 0.128 105);
-	--color-word-syn-variable: oklch(0.95 0.08 223);
-	--color-word-syn-punctuation: oklch(0.95 0.01 260);
-	--color-word-syn-attribute: oklch(0.975 0.069 330);
-	--color-word-syn-property: oklch(0.96 0.083 252);
+	--color-word-syn-keyword: oklch(0.955 0.062 249);
+	--color-word-syn-string: oklch(0.984 0.072 43);
+	--color-word-syn-comment: oklch(0.947 0.05 145);
+	--color-word-syn-number: oklch(0.948 0.114 133);
+	--color-word-syn-type: oklch(0.95 0.1 166);
+	--color-word-syn-function: oklch(0.962 0.095 95);
+	--color-word-syn-variable: oklch(0.95 0.088 220);
+	--color-word-syn-punctuation: oklch(0.96 0.006 255);
+	--color-word-syn-attribute: oklch(0.977 0.057 355);
+	--color-word-syn-property: oklch(0.96 0.054 295);
 
 	/* Semantic status */
 	--color-success: var(--ok);

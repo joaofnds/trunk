@@ -16,8 +16,12 @@ uses the same syntax treatment on both.
 
 Each syntax class reads its usual color token. A changed span supplies a
 lighter color with the same OKLCH hue, leaving the class in charge of the
-foreground. This also distinguishes properties from variables, which shared
-one blue. Plain code and visible whitespace on the stronger fill use the
+foreground. Blue keywords and warm strings anchor the palette. In
+`dto.author`, the variable stays cyan and the property is pale violet.
+Numbers use green because yellow numbers and gold function names looked
+nearly identical on a changed word.
+
+Plain code and visible whitespace on the stronger fill use the
 primary diff color. A trailing space takes only one background, so the warning
 tint cannot stack on the word. [Rendered Markdown marks](2026-09-05-text-on-a-word-patch-is-the-primary-color.md)
 retain their underline or strike and primary text.
@@ -34,8 +38,8 @@ diff lines and both taken and untaken merge lines. The 2:1 step is Trunk's
 target for finding an edit.
 
 On a deleted word in a selected row, the ordinary blue text selection has
-only 1.02:1 contrast against the word. The lighter blue of
-`--color-selection-word` brings that to 1.44:1. The inactive window keeps its
+only 1.07:1 contrast against the word. The lighter blue of
+`--color-selection-word` brings that to 1.49:1. The inactive window keeps its
 usual grey. Both meet the [selection targets](2026-12-10-text-selection-paint.md)
 of 1.4:1 active and 1.25:1 inactive on every word background.
 
