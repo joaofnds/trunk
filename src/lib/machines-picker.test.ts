@@ -170,19 +170,29 @@ describe("what the picker says of the Macs as a whole", () => {
 
 describe("what the picker lists", () => {
 	const recents = [{ name: "trunk", path: "/Users/me/trunk" }];
+	const asSaved = (path: string) => path;
 
 	it("lists the recent repositories alone where there are no Macs", () => {
 		expect(
-			pickerItems({ kind: "all" }, "", recents, { kind: "no_tailscale" }, {}),
-		).toEqual([{ kind: "local", repo: recents[0] }]);
+			pickerItems(
+				{ kind: "all" },
+				"",
+				recents,
+				asSaved,
+				{ kind: "no_tailscale" },
+				{},
+			),
+		).toEqual([{ kind: "local", repo: recents[0], marks: [] }]);
 	});
 
 	it("lists the Macs below the recent repositories", () => {
 		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
 
-		expect(pickerItems({ kind: "all" }, "", recents, macs, {})).toEqual([
+		expect(
+			pickerItems({ kind: "all" }, "", recents, asSaved, macs, {}),
+		).toEqual([
 			{ kind: "section", label: "Recent" },
-			{ kind: "local", repo: recents[0] },
+			{ kind: "local", repo: recents[0], marks: [] },
 			{ kind: "section", label: "Machines" },
 			{ kind: "mac", mac: m5p },
 			{ kind: "mac", mac: uscca },
@@ -191,10 +201,17 @@ describe("what the picker lists", () => {
 
 	it("says why under Machines where it lists none", () => {
 		expect(
-			pickerItems({ kind: "all" }, "", recents, { kind: "tagged" }, {}),
+			pickerItems(
+				{ kind: "all" },
+				"",
+				recents,
+				asSaved,
+				{ kind: "tagged" },
+				{},
+			),
 		).toEqual([
 			{ kind: "section", label: "Recent" },
-			{ kind: "local", repo: recents[0] },
+			{ kind: "local", repo: recents[0], marks: [] },
 			{ kind: "section", label: "Machines" },
 			{
 				kind: "notice",
@@ -206,7 +223,9 @@ describe("what the picker lists", () => {
 	it("filters the Macs by the search as it filters the repositories", () => {
 		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
 
-		expect(pickerItems({ kind: "all" }, "usc", recents, macs, {})).toEqual([
+		expect(
+			pickerItems({ kind: "all" }, "usc", recents, asSaved, macs, {}),
+		).toEqual([
 			{ kind: "section", label: "Machines" },
 			{ kind: "mac", mac: uscca },
 		]);
@@ -214,12 +233,54 @@ describe("what the picker lists", () => {
 
 	it("lists a sharing Mac's recent repositories once it is chosen", () => {
 		expect(
-			pickerItems({ kind: "machine", machine: "m5p" }, "tru", recents, null, {
-				m5p: sharing,
-			}),
+			pickerItems(
+				{ kind: "machine", machine: "m5p" },
+				"tru",
+				recents,
+				asSaved,
+				null,
+				{
+					m5p: sharing,
+				},
+			),
 		).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
-			{ kind: "there", repo: sharing.repositories[1] },
+			{ kind: "there", repo: sharing.repositories[1], marks: [11, 12, 13] },
+			{ kind: "browse", machine: "m5p" },
+		]);
+	});
+
+	it("matches the recent repositories fuzzily on the path it shows, and marks the letters", () => {
+		const lms = { name: "api", path: "/Users/me/code/livefire/lms/api" };
+		const fromHome = (path: string) => path.replace("/Users/me", "~");
+
+		expect(
+			pickerItems(
+				{ kind: "all" },
+				"lf api",
+				[...recents, lms],
+				fromHome,
+				null,
+				{},
+			),
+		).toEqual([{ kind: "local", repo: lms, marks: [7, 11, 20, 21, 22] }]);
+	});
+
+	it("matches a chosen Mac's recent repositories fuzzily, and marks the letters", () => {
+		expect(
+			pickerItems(
+				{ kind: "machine", machine: "m5p" },
+				"atls",
+				recents,
+				asSaved,
+				null,
+				{
+					m5p: sharing,
+				},
+			),
+		).toEqual([
+			{ kind: "section", label: "Recent on m5p" },
+			{ kind: "there", repo: sharing.repositories[0], marks: [11, 12, 13, 15] },
 			{ kind: "browse", machine: "m5p" },
 		]);
 	});
@@ -228,9 +289,16 @@ describe("what the picker lists", () => {
 		const none: Recent = { kind: "sharing", repositories: [], dropped: 0 };
 
 		expect(
-			pickerItems({ kind: "machine", machine: "m5p" }, "", recents, null, {
-				m5p: none,
-			}),
+			pickerItems(
+				{ kind: "machine", machine: "m5p" },
+				"",
+				recents,
+				asSaved,
+				null,
+				{
+					m5p: none,
+				},
+			),
 		).toEqual([
 			{ kind: "section", label: "Recent on m5p" },
 			{ kind: "notice", text: "Trunk there has opened no repository yet" },

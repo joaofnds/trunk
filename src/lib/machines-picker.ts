@@ -5,7 +5,7 @@ import { Fzf, type FzfResultItem } from "fzf";
 import { isTrunkError } from "./invoke.js";
 import { folderName } from "./path.js";
 import { displayPositions } from "./path-filter.js";
-import { filterRecents } from "./recent-filter.js";
+import { matchRecents } from "./recent-filter.js";
 import { relativeLabel } from "./relative-time.js";
 import type { RecentRepo } from "./store.js";
 import type { StatusDotTone } from "./ui/StatusDot.svelte";
@@ -108,9 +108,11 @@ export type View =
 export type Item =
 	| { kind: "section"; label: string }
 	| { kind: "notice"; text: string }
-	| { kind: "local"; repo: RecentRepo }
+	/** A recent repository, with where the search's letters are in the path
+	 *  it shows. */
+	| { kind: "local"; repo: RecentRepo; marks: readonly number[] }
 	| { kind: "mac"; mac: Mac }
-	| { kind: "there"; repo: RepositoryThere }
+	| { kind: "there"; repo: RepositoryThere; marks: readonly number[] }
 	| { kind: "browse"; machine: string }
 	/** The folder listed, which is a repository the window opens as `name`. */
 	| { kind: "here"; name: string }
@@ -284,12 +286,13 @@ function machineSection(macs: Macs | null, query: string): Item[] {
 }
 
 /** The run of items the picker lists in `view` for `query`: this Mac's recent
- *  repositories with the Macs below them, or a chosen Mac's recent
- *  repositories. */
+ *  repositories with the Macs below them, matched on the path `shownPath`
+ *  writes for each, or a chosen Mac's recent repositories. */
 export function pickerItems(
 	view: Exclude<View, { kind: "folder" }>,
 	query: string,
 	recents: readonly RecentRepo[],
+	shownPath: (path: string) => string,
 	macs: Macs | null,
 	asked: Readonly<Record<string, Recent>>,
 ): Item[] {
@@ -297,9 +300,7 @@ export function pickerItems(
 		const recent = asked[view.machine];
 		const repositories =
 			recent?.kind === "sharing"
-				? recent.repositories.filter((repo) =>
-						matches(`${folderName(repo.path)} ${repo.path}`, query),
-					)
+				? matchRecents(recent.repositories, (repo) => repo.path, query)
 				: [];
 		const header: Item = {
 			kind: "section",
@@ -314,16 +315,23 @@ export function pickerItems(
 			];
 		return [
 			header,
-			...repositories.map((repo): Item => ({ kind: "there", repo })),
+			...repositories.map(
+				({ repo, marks }): Item => ({
+					kind: "there",
+					repo,
+					marks,
+				}),
+			),
 			browse,
 		];
 	}
 
 	const machines = machineSection(macs, query);
-	const locals: Item[] = filterRecents([...recents], query).map((repo) => ({
-		kind: "local",
-		repo,
-	}));
+	const locals: Item[] = matchRecents(
+		recents,
+		(repo) => shownPath(repo.path),
+		query,
+	).map(({ repo, marks }) => ({ kind: "local", repo, marks }));
 	if (machines.length === 0) return locals;
 
 	return locals.length

@@ -151,6 +151,38 @@ describe("RecentReposPicker", () => {
 		expect(onpick).toHaveBeenCalledWith(twoRepos[1]);
 	});
 
+	it("finds a recent repository by the letters of its folders and name, as fzf does", async () => {
+		const lms = { name: "api", path: "/Users/test/code/livefire/lms/api" };
+		vi.mocked(getRecentRepos).mockResolvedValue([...twoRepos, lms]);
+		mount();
+		const field = await screen.findByRole("textbox", {
+			name: "Search recent repositories",
+		});
+		await screen.findAllByRole("option");
+
+		await fireEvent.input(field, { target: { value: "livefire api" } });
+
+		expect(
+			screen.getAllByRole("option").map((option) => option.textContent),
+		).toEqual([expect.stringContaining("livefire/lms/api")]);
+	});
+
+	it("marks the letters the search matches in a recent repository's name and path", async () => {
+		vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+		mount();
+		const field = await screen.findByRole("textbox", {
+			name: "Search recent repositories",
+		});
+		await screen.findAllByRole("option");
+
+		await fireEvent.input(field, { target: { value: "trk" } });
+
+		const marked = screen.getByRole("option", { name: /trunk/ });
+		expect(
+			[...marked.querySelectorAll("mark")].map((mark) => mark.textContent),
+		).toEqual(["tr", "k", "tr", "k"]);
+	});
+
 	it("requests a folder choice when its Open Repository button is clicked", async () => {
 		vi.mocked(getRecentRepos).mockResolvedValue([]);
 		const onpick = vi.fn();
@@ -248,6 +280,23 @@ describe("RecentReposPicker", () => {
 				name: "atlas on m5p",
 				path: "tailnet://m5p/Users/ada/atlas",
 			});
+		});
+
+		it("marks the letters the search matches in a sharing Mac's repository", async () => {
+			vi.mocked(getRecentRepos).mockResolvedValue(twoRepos);
+			answering(twoMacs);
+			mount();
+			await fireEvent.click(
+				await screen.findByRole("option", { name: /m5p.*Sharing/ }),
+			);
+			const search = await screen.findByRole("textbox", { name: "Search m5p" });
+
+			await fireEvent.input(search, { target: { value: "atls" } });
+
+			const marked = screen.getByRole("option", { name: /atlas/ });
+			expect(
+				[...marked.querySelectorAll("mark")].map((mark) => mark.textContent),
+			).toEqual(["atl", "s", "atl", "s"]);
 		});
 
 		it("goes back to every Mac on Backspace in an empty search, and stays open", async () => {

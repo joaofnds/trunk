@@ -86,7 +86,7 @@ const typedFolder = $derived(typedPath?.folder ?? null);
 const items = $derived(
 	view.kind === "folder"
 		? fieldItems(typedPath, folder, showHidden)
-		: pickerItems(view, query, recents, macs, asked),
+		: pickerItems(view, query, recents, shownRecentPath, macs, asked),
 );
 const choices = $derived(items.filter(isChoice));
 const nowMinute = $derived(currentMinute());
@@ -101,6 +101,16 @@ const shownFolder = $derived(
 );
 const labels = $derived(viewLabels(view, shownFolder));
 const keys = $derived(folderKeys(choices[highlightedIdx], typedPath));
+
+function shownRecentPath(path: string): string {
+	return resolvedPaths[path] ?? path;
+}
+
+/** Where `name` starts in `path`, which ends with it, so the marks the search
+ *  left in the path also mark the name. */
+function nameStart(name: string, path: string): number {
+	return path.endsWith(name) ? path.length - name.length : path.length;
+}
 
 function isChoice(item: Item): boolean {
 	return item.kind !== "section" && item.kind !== "notice";
@@ -434,7 +444,7 @@ function handleKeydown(e: KeyboardEvent) {
 						{:else if item.kind === "notice"}
 							<p class="px-3 py-2 text-callout text-text-subtle">{item.text}</p>
 						{:else if item.kind === "local"}
-							{@const dp = resolvedPaths[item.repo.path] ?? item.repo.path}
+							{@const dp = shownRecentPath(item.repo.path)}
 							<ListOption
 								layout="stack"
 								selected={choice === highlightedIdx}
@@ -442,9 +452,15 @@ function handleKeydown(e: KeyboardEvent) {
 								onclick={() => choose(item)}
 							>
 								<span class="text-body font-semibold truncate text-text"
-									>{item.repo.name}</span
+									><PathMatchText
+										text={item.repo.name}
+										positions={item.marks}
+										offset={nameStart(item.repo.name, dp)}
+									/></span
 								>
-								<span class="text-callout truncate text-text-muted">{dp}</span>
+								<span class="text-callout truncate text-text-muted"
+									><PathMatchText text={dp} positions={item.marks} /></span
+								>
 							</ListOption>
 						{:else if item.kind === "mac"}
 							{@const standing = standingOf(
@@ -487,10 +503,17 @@ function handleKeydown(e: KeyboardEvent) {
 								onclick={() => choose(item)}
 							>
 								<span class="text-body font-semibold truncate text-text"
-									>{nameThere(item.repo)}</span
+									><PathMatchText
+										text={nameThere(item.repo)}
+										positions={item.marks}
+										offset={nameStart(nameThere(item.repo), item.repo.path)}
+									/></span
 								>
 								<span class="text-callout truncate text-text-muted"
-									>{item.repo.path}</span
+									><PathMatchText
+										text={item.repo.path}
+										positions={item.marks}
+									/></span
 								>
 							</ListOption>
 						{:else}
