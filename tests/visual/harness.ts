@@ -845,6 +845,17 @@ class AppPage {
 				.getByRole("button", { name: "Comment on a file…" })
 				.click(options);
 			await this.page.getByRole("option", { name: file }).click(options);
+		} else if (view === "commit") {
+			const commit = repo.steps.findLast((step) => step.step === "commit");
+			if (commit?.step !== "commit")
+				throw new Error(
+					"A commit view needs a repository that ends in a commit.",
+				);
+			await this.page
+				.getByRole("option", { name: commit.message })
+				.first()
+				.click(options);
+			await this.page.getByTitle(file, { exact: true }).first().click(options);
 		} else {
 			await this.page
 				.getByTestId("staging-unstaged-section")

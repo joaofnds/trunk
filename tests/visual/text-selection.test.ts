@@ -633,6 +633,41 @@ describe("prose selection", () => {
 		});
 	});
 
+	const COMMITTED: RepoSpec = {
+		steps: [
+			...EDITED.steps,
+			{ step: "commit", message: "rename the previous constant" },
+		],
+	};
+	const LAST_PARAGRAPH = "Should the name say what it holds?";
+
+	test("selects only the paragraph a triple click lands on in a comment, with the commit message after the diff", async (context) => {
+		const selected = await harness.readDiffText(
+			COMMITTED,
+			FILE,
+			"commit",
+			context,
+			async (diff) => {
+				await diff.commentOnHunk(`Renamed it.\n\n${LAST_PARAGRAPH}`);
+				return diff.tripleClickProse(LAST_PARAGRAPH);
+			},
+		);
+
+		expect(selected).toBe(LAST_PARAGRAPH);
+	});
+
+	test("selects only the line a triple click lands on, with the commit message after the diff", async (context) => {
+		const selected = await harness.readDiffText(
+			COMMITTED,
+			FILE,
+			"commit",
+			context,
+			(diff) => diff.tripleClickLine("const start = 1;"),
+		);
+
+		expect(selected.trimEnd()).toBe("const start = 1;");
+	});
+
 	test("selects a comment's text natively, keeping its own color under the selection fill", async (context) => {
 		const selection = await harness.readReviewExcerpt(
 			EDITED,

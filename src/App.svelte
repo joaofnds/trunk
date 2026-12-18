@@ -42,6 +42,7 @@ import {
 } from "./lib/machine-groups.js";
 import { nativeMenu } from "./lib/native-menu.js";
 import { createOwnedTimer } from "./lib/owned-timer.js";
+import { installParagraphSelection } from "./lib/paragraph-selection.js";
 import { machineOf, repositoryName } from "./lib/path.js";
 import { perfEnabled, record } from "./lib/perf.js";
 import { visibilityJobsSettled } from "./lib/ref-visibility-jobs.js";
@@ -135,6 +136,7 @@ provideFileLabelStyle();
 provideMachineConnections();
 onMount(() => installCodeCopy(document));
 onMount(() => installSideLock(document));
+onMount(() => installParagraphSelection(document));
 
 let updateStatus = $state<UpdateStatus | null>(null);
 let updateOpen = $state(false);

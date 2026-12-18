@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 
-export type DiffTextView = "inline" | "split" | "file";
+export type DiffTextView = "inline" | "split" | "file" | "commit";
 
 /** Reads and drives the code text of the diff open in `viewport`. */
 export class DiffTextDriver {
@@ -273,6 +273,47 @@ export class DiffTextDriver {
 			this.page.getByText(text, { exact: true }).first(),
 			this.signal,
 		);
+	}
+
+	/** Comments on the first hunk with `text`, which may hold several
+	 *  paragraphs, and waits for its card to show the text's last paragraph. */
+	async commentOnHunk(text: string): Promise<void> {
+		const options = { signal: this.signal };
+		await this.viewport
+			.getByRole("button", { name: "Comment Hunk", exact: true })
+			.click(options);
+		await this.viewport
+			.getByRole("textbox", { name: "Comment", exact: true })
+			.fill(text, options);
+		await this.viewport
+			.getByRole("button", { name: "Add comment", exact: true })
+			.click(options);
+		await this.viewport
+			.getByText(text.split("\n").at(-1) ?? text, { exact: true })
+			.waitFor(options);
+	}
+
+	/** Clicks three times on the first `text` outside the code, the way a
+	 *  reader selects a paragraph, and reads what it selected. */
+	tripleClickProse(text: string): Promise<string> {
+		return this.tripleClick(
+			this.viewport.getByText(text, { exact: true }).first(),
+		);
+	}
+
+	/** Clicks three times on the code of `line`, the way a reader selects a
+	 *  line, and reads what it selected. */
+	tripleClickLine(line: string): Promise<string> {
+		return this.tripleClick(this.line(line));
+	}
+
+	private async tripleClick(target: Locator): Promise<string> {
+		await target.click({
+			clickCount: 3,
+			position: { x: 8, y: 4 },
+			signal: this.signal,
+		});
+		return this.page.evaluate(() => document.getSelection()?.toString() ?? "");
 	}
 
 	/** Scrolls the code to its last row, as a reader does with the wheel, and
