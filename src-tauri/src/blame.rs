@@ -1,0 +1,705 @@
+//! Blame read from the user's git, so it honors their ignore list, mailmap and marking
+//! settings as their terminal does
+//! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
+
+use std::collections::{BTreeMap, HashMap};
+use std::ops::RangeInclusive;
+use std::path::Path;
+use std::time::Duration;
+
+use serde::Serialize;
+use trunk_git::error::TrunkError;
+
+use crate::user_git::{UserGit, refusal};
+
+/// Lines of one file as it stood at one commit, numbered from 1, both ends included.
+pub struct BlameQuery<'a> {
+    pub commit: git2::Oid,
+    pub path: &'a [u8],
+    pub lines: RangeInclusive<u32>,
+}
+
+/// Blames `query` in the repository at `dir` with the user's git, so their ignore
+/// list and mailmap apply.
+///
+/// # Errors
+///
+/// Returns `blame_error` with git's reason when git will not start or refuses,
+/// `blame_timeout` when git runs past its deadline, and `blame_output` when its
+/// output breaks the porcelain format.
+pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
+    let path = trunk_git::staging::git_path(query.path)?;
+    let mut git = UserGit::in_dir(dir);
+    // Without the markers a run cannot say an ignored commit moved its credit, and
+    // without `--root` the first commit reads as the edge of history.
+    git.args(["-c", "blame.markIgnoredLines=true"])
+        .args(["-c", "blame.markUnblamableLines=true"])
+        .args(["blame", "--porcelain", "--root"])
+        .arg(format!("-L{},{}", query.lines.start(), query.lines.end()))
+        .arg(query.commit.to_string())
+        .arg("--")
+        .arg(path);
+
+    let output = git
+        .spawn()
+        .map_err(|e| TrunkError::new("blame_error", e.to_string()))?
+        .wait_bounded(DEADLINE)
+        .await
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::TimedOut => TrunkError::new(
+                "blame_timeout",
+                format!(
+                    "git blame ran past {} seconds and was stopped.",
+                    DEADLINE.as_secs()
+                ),
+            ),
+            _ => TrunkError::new("blame_error", e.to_string()),
+        })?;
+    if !output.status.success() {
+        return Err(TrunkError::new("blame_error", refusal(&output)));
+    }
+
+    parse_porcelain(&output.stdout)
+}
+
+const DEADLINE: Duration = Duration::from_secs(10);
+
+/// The commit that last changed each line of a range, and what Trunk shows of it.
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+pub struct Blame {
+    pub runs: Vec<BlameRun>,
+    /// Each commit a run credits, by its full oid.
+    pub commits: BTreeMap<String, BlameCommit>,
+}
+
+/// Consecutive lines one commit last changed, which also stood together in that commit.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct BlameRun {
+    /// The run's first line in the blamed file, numbered from 1.
+    pub line: u32,
+    pub count: u32,
+    pub commit: String,
+    /// Where the lines stood in that commit, which differs from the blamed file's
+    /// path and line when the file was renamed or the lines moved since.
+    pub source_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_path_bytes: Option<Vec<u8>>,
+    pub source_line: u32,
+    pub credit: Credit,
+}
+
+/// Why the run's commit holds the credit.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Credit {
+    /// The commit changed these lines.
+    Changed,
+    /// A commit the ignore list names changed them later, and the credit passed back
+    /// over it to this one.
+    PassedOverIgnored,
+    /// The ignore list names this commit, but no earlier commit holds these lines.
+    Unblamable,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct BlameCommit {
+    pub summary: String,
+    pub author_name: String,
+    pub author_email: String,
+    pub author_timestamp: i64,
+    pub committer_name: String,
+    pub committer_email: String,
+    pub committer_timestamp: i64,
+    /// History stops at this commit, as at a shallow clone's edge, so the lines may be
+    /// older than it.
+    pub boundary: bool,
+}
+
+/// Reads `git blame --porcelain` output.
+///
+/// Each run opens with a header naming its line count, then the commit's details the
+/// first time that commit appears, then the run's metadata. Every line, the run's
+/// first included, ends with its text after a tab.
+///
+/// # Errors
+///
+/// Returns `blame_output` when the output breaks that format.
+pub fn parse_porcelain(output: &[u8]) -> Result<Blame, TrunkError> {
+    let mut blame = Blame::default();
+    // Git names a commit's file once, unless the commit's lines come from several.
+    let mut paths: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut lines = output.split(|byte| *byte == b'\n');
+
+    while let Some(header) = lines.next() {
+        if header.is_empty() {
+            continue;
+        }
+        let header = Header::parse(header)?;
+
+        let mut fields = Fields::default();
+        loop {
+            let line = lines
+                .next()
+                .ok_or_else(|| malformed("a line ends before its text"))?;
+            if line.first() == Some(&b'\t') {
+                break;
+            }
+            fields.read(line)?;
+        }
+
+        let Some(count) = header.count else {
+            continue;
+        };
+        if let Some(commit) = fields.commit()? {
+            blame.commits.insert(header.oid.clone(), commit);
+        }
+        if let Some(filename) = fields.filename.take() {
+            paths.insert(header.oid.clone(), filename);
+        }
+        let filename = paths
+            .get(&header.oid)
+            .ok_or_else(|| malformed(&format!("the run at line {} names no file", header.line)))?;
+        blame.runs.push(fields.run(header, count, filename));
+    }
+
+    if let Some(run) = blame
+        .runs
+        .iter()
+        .find(|run| !blame.commits.contains_key(&run.commit))
+    {
+        return Err(malformed(&format!("no details for commit {}", run.commit)));
+    }
+
+    Ok(blame)
+}
+
+struct Header {
+    oid: String,
+    source_line: u32,
+    line: u32,
+    /// Present on a run's first line only.
+    count: Option<u32>,
+}
+
+impl Header {
+    fn parse(line: &[u8]) -> Result<Self, TrunkError> {
+        let text = std::str::from_utf8(line).map_err(|_| malformed("a header is not text"))?;
+        let mut parts = text.split(' ');
+        let oid = parts
+            .next()
+            .filter(|oid| {
+                matches!(oid.len(), 40 | 64) && oid.bytes().all(|b| b.is_ascii_hexdigit())
+            })
+            .ok_or_else(|| malformed(&format!("a header names no commit: {text}")))?;
+        let source_line = number(parts.next(), text)?;
+        let line = number(parts.next(), text)?;
+        let count = parts
+            .next()
+            .map(|count| number(Some(count), text))
+            .transpose()?;
+
+        Ok(Self {
+            oid: oid.to_owned(),
+            source_line,
+            line,
+            count,
+        })
+    }
+}
+
+fn number(part: Option<&str>, header: &str) -> Result<u32, TrunkError> {
+    part.and_then(|part| part.parse().ok())
+        .ok_or_else(|| malformed(&format!("a header holds no line number: {header}")))
+}
+
+/// The metadata between a header and its line's text.
+#[derive(Default)]
+struct Fields {
+    summary: Option<String>,
+    author_name: Option<String>,
+    author_email: Option<String>,
+    author_timestamp: Option<i64>,
+    committer_name: Option<String>,
+    committer_email: Option<String>,
+    committer_timestamp: Option<i64>,
+    boundary: bool,
+    filename: Option<Vec<u8>>,
+    credit: Option<Credit>,
+}
+
+impl Fields {
+    /// Keeps the fields Trunk shows and passes over the rest, which a newer git may add.
+    fn read(&mut self, line: &[u8]) -> Result<(), TrunkError> {
+        let mut parts = line.splitn(2, |byte| *byte == b' ');
+        let key = parts.next().unwrap_or_default();
+        let value = parts.next().unwrap_or_default();
+        let text = || String::from_utf8_lossy(value).into_owned();
+
+        match key {
+            b"summary" => self.summary = Some(text()),
+            b"author" => self.author_name = Some(text()),
+            b"author-mail" => self.author_email = Some(email(&text())),
+            b"author-time" => self.author_timestamp = Some(timestamp(&text())?),
+            b"committer" => self.committer_name = Some(text()),
+            b"committer-mail" => self.committer_email = Some(email(&text())),
+            b"committer-time" => self.committer_timestamp = Some(timestamp(&text())?),
+            b"boundary" => self.boundary = true,
+            b"filename" => self.filename = Some(unquote(value)?),
+            b"ignored" => self.credit = Some(Credit::PassedOverIgnored),
+            b"unblamable" => self.credit = Some(Credit::Unblamable),
+            _ => {}
+        }
+
+        Ok(())
+    }
+
+    /// The commit's details, which git prints the first time a commit appears.
+    fn commit(&mut self) -> Result<Option<BlameCommit>, TrunkError> {
+        let Some(author_name) = self.author_name.take() else {
+            return Ok(None);
+        };
+        let missing = |field: &str| malformed(&format!("a commit's details lack its {field}"));
+
+        Ok(Some(BlameCommit {
+            summary: self.summary.take().ok_or_else(|| missing("summary"))?,
+            author_name,
+            author_email: self
+                .author_email
+                .take()
+                .ok_or_else(|| missing("author-mail"))?,
+            author_timestamp: self
+                .author_timestamp
+                .ok_or_else(|| missing("author-time"))?,
+            committer_name: self
+                .committer_name
+                .take()
+                .ok_or_else(|| missing("committer"))?,
+            committer_email: self
+                .committer_email
+                .take()
+                .ok_or_else(|| missing("committer-mail"))?,
+            committer_timestamp: self
+                .committer_timestamp
+                .ok_or_else(|| missing("committer-time"))?,
+            boundary: self.boundary,
+        }))
+    }
+
+    fn run(self, header: Header, count: u32, filename: &[u8]) -> BlameRun {
+        let (source_path, source_path_bytes) = trunk_git::repository::display_git_path(filename);
+
+        BlameRun {
+            line: header.line,
+            count,
+            commit: header.oid,
+            source_path,
+            source_path_bytes,
+            source_line: header.source_line,
+            credit: self.credit.unwrap_or(Credit::Changed),
+        }
+    }
+}
+
+fn email(field: &str) -> String {
+    field
+        .strip_prefix('<')
+        .and_then(|inner| inner.strip_suffix('>'))
+        .unwrap_or(field)
+        .to_owned()
+}
+
+fn timestamp(field: &str) -> Result<i64, TrunkError> {
+    field
+        .parse()
+        .map_err(|_| malformed(&format!("a time is not a number: {field}")))
+}
+
+/// A path as the porcelain prints it: in double quotes with C escapes when it holds a
+/// byte that needs one, else as it is.
+fn unquote(field: &[u8]) -> Result<Vec<u8>, TrunkError> {
+    let Some(quoted) = field.strip_prefix(b"\"") else {
+        return Ok(field.to_vec());
+    };
+    let quoted = quoted
+        .strip_suffix(b"\"")
+        .ok_or_else(|| malformed("a quoted path has no closing quote"))?;
+
+    let mut path = Vec::with_capacity(quoted.len());
+    let mut bytes = quoted.iter().copied();
+    while let Some(byte) = bytes.next() {
+        if byte != b'\\' {
+            path.push(byte);
+            continue;
+        }
+        let escape = bytes
+            .next()
+            .ok_or_else(|| malformed("a quoted path ends in a backslash"))?;
+        let decoded = match escape {
+            b'a' => 0x07,
+            b'b' => 0x08,
+            b't' => b'\t',
+            b'n' => b'\n',
+            b'v' => 0x0b,
+            b'f' => 0x0c,
+            b'r' => b'\r',
+            b'"' | b'\\' => escape,
+            b'0'..=b'3' => {
+                let mut value = escape - b'0';
+                for _ in 0..2 {
+                    let digit = bytes
+                        .next()
+                        .filter(u8::is_ascii_digit)
+                        .filter(|digit| *digit < b'8')
+                        .ok_or_else(|| malformed("a quoted path holds a broken octal escape"))?;
+                    value = value * 8 + (digit - b'0');
+                }
+                value
+            }
+            _ => return Err(malformed("a quoted path holds an unknown escape")),
+        };
+        path.push(decoded);
+    }
+
+    Ok(path)
+}
+
+fn malformed(what: &str) -> TrunkError {
+    TrunkError::new(
+        "blame_output",
+        format!("git blame printed output Trunk cannot read: {what}."),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LEO: &str = "1111111111111111111111111111111111111111";
+    const MIA: &str = "2222222222222222222222222222222222222222";
+
+    fn details(oid: &str, header: &str, name: &str, summary: &str) -> String {
+        format!(
+            "{oid} {header}\n\
+             author {name}\n\
+             author-mail <{name}@example.invalid>\n\
+             author-time 1700000000\n\
+             author-tz +0100\n\
+             committer Ci\n\
+             committer-mail <ci@example.invalid>\n\
+             committer-time 1700000100\n\
+             committer-tz +0000\n\
+             summary {summary}\n"
+        )
+    }
+
+    fn commit(name: &str, summary: &str) -> BlameCommit {
+        BlameCommit {
+            summary: summary.to_owned(),
+            author_name: name.to_owned(),
+            author_email: format!("{name}@example.invalid"),
+            author_timestamp: 1_700_000_000,
+            committer_name: "Ci".to_owned(),
+            committer_email: "ci@example.invalid".to_owned(),
+            committer_timestamp: 1_700_000_100,
+            boundary: false,
+        }
+    }
+
+    fn run(line: u32, count: u32, oid: &str, source_line: u32) -> BlameRun {
+        BlameRun {
+            line,
+            count,
+            commit: oid.to_owned(),
+            source_path: "retry.ts".to_owned(),
+            source_path_bytes: None,
+            source_line,
+            credit: Credit::Changed,
+        }
+    }
+
+    #[test]
+    fn a_run_credits_its_commit_with_the_author_and_summary_git_printed() {
+        let output = format!(
+            "{}filename retry.ts\n\tbaseMs: 200,\n{LEO} 12 11\n\tmaxMs: 2500,\n",
+            details(LEO, "11 10 2", "Leo", "Give busy servers more time"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(
+            blame,
+            Blame {
+                runs: vec![run(10, 2, LEO, 11)],
+                commits: BTreeMap::from([(
+                    LEO.to_owned(),
+                    commit("Leo", "Give busy servers more time")
+                )]),
+            }
+        );
+    }
+
+    #[test]
+    fn a_commit_seen_before_is_credited_without_its_details_or_path_again() {
+        let output = format!(
+            "{}filename retry.ts\n\tone\n{}filename retry.ts\n\ttwo\n\
+             {LEO} 7 3 1\n\tthree\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+            details(MIA, "2 2 1", "Mia", "Wait"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(
+            blame,
+            Blame {
+                runs: vec![run(1, 1, LEO, 1), run(2, 1, MIA, 2), run(3, 1, LEO, 7)],
+                commits: BTreeMap::from([
+                    (LEO.to_owned(), commit("Leo", "Retry")),
+                    (MIA.to_owned(), commit("Mia", "Wait")),
+                ]),
+            }
+        );
+    }
+
+    #[test]
+    fn a_quoted_path_reads_back_as_the_name_git_holds() {
+        let output = format!(
+            "{}filename \"src/we ird\\\"\\tcaf\\303\\251.ts\"\n\tline\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(blame.runs[0].source_path, "src/we ird\"\tcafé.ts");
+        assert_eq!(blame.runs[0].source_path_bytes, None);
+    }
+
+    #[test]
+    fn a_path_that_is_not_utf8_keeps_its_bytes() {
+        let output = format!(
+            "{}filename \"caf\\351.ts\"\n\tline\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(blame.runs[0].source_path, "caf\\xe9.ts");
+        assert_eq!(
+            blame.runs[0].source_path_bytes,
+            Some(b"caf\xe9.ts".to_vec())
+        );
+    }
+
+    #[test]
+    fn a_run_says_when_its_credit_passed_over_an_ignored_commit() {
+        let output = format!(
+            "{}filename retry.ts\nignored\n\tone\n{}filename retry.ts\nunblamable\n\ttwo\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+            details(MIA, "2 2 1", "Mia", "Reformat"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        let credits: Vec<Credit> = blame.runs.iter().map(|run| run.credit).collect();
+        assert_eq!(credits, [Credit::PassedOverIgnored, Credit::Unblamable]);
+    }
+
+    #[test]
+    fn a_commit_at_the_edge_of_history_is_marked_as_a_boundary() {
+        let output = format!(
+            "{}boundary\nfilename retry.ts\n\tline\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert!(blame.commits[LEO].boundary);
+    }
+
+    #[test]
+    fn a_run_whose_commit_never_got_its_details_is_refused() {
+        let output = format!("{LEO} 1 1 1\nfilename retry.ts\n\tline\n");
+
+        let error = parse_porcelain(output.as_bytes()).unwrap_err();
+
+        assert_eq!(error.code, "blame_output");
+    }
+}
+
+#[cfg(test)]
+mod engine_tests {
+    use super::*;
+    use git2::{Repository, Signature, Time};
+    use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
+
+    fn by(name: &str, seconds: i64) -> Signature<'static> {
+        Signature::new(
+            name,
+            &format!("{name}@example.invalid"),
+            &Time::new(seconds, 0),
+        )
+        .unwrap()
+    }
+
+    /// Blames `path` at HEAD of the repository in `dir`, opened here so the future
+    /// holds no borrowed repository across the wait.
+    async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
+        let query = BlameQuery {
+            commit: head_commit(&Repository::open(dir).unwrap()),
+            path: path.as_bytes(),
+            lines,
+        };
+
+        blame(dir, &query).await.unwrap()
+    }
+
+    fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
+        blame
+            .runs
+            .iter()
+            .map(|run| {
+                (
+                    run.line,
+                    run.count,
+                    blame.commits[&run.commit].author_name.as_str(),
+                )
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn each_line_is_credited_to_the_commit_that_last_changed_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\nc\nd\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nB\nC\nd\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 1..=4).await;
+
+        assert_eq!(
+            authors(&blame),
+            [(1, 1, "Mia"), (2, 2, "Leo"), (4, 1, "Mia")]
+        );
+        let leo = &blame.commits[&blame.runs[1].commit];
+        assert_eq!((leo.summary.as_str(), leo.author_timestamp), ("Wait", 200));
+    }
+
+    #[tokio::test]
+    async fn only_the_asked_lines_are_blamed() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\nc\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nB\nc\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 2..=2).await;
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+        assert_eq!(blame.commits.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_line_older_than_a_rename_names_the_path_it_stood_at() {
+        let (dir, repo) = fixture();
+        let before = "one\ntwo\nthree\nfour\nfive\nsix\n";
+        let after = "one\ntwo\nthree\nfour\nfive\nSIX\n";
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some(before))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", None), ("backoff.ts", Some(after))],
+            &by("Leo", 200),
+            "Rename",
+        );
+
+        let blame = blame_at_head(dir.path(), "backoff.ts", 1..=1).await;
+
+        assert_eq!(authors(&blame), [(1, 1, "Mia")]);
+        assert_eq!(blame.runs[0].source_path, "retry.ts");
+    }
+
+    #[tokio::test]
+    async fn a_commit_the_repository_ignores_passes_its_credit_back() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb  \nc\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\nc\n"))],
+            &by("Leo", 200),
+            "Format",
+        );
+        let format = head_commit(&repo);
+        std::fs::write(dir.path().join("ignored-revs"), format!("{format}\n")).unwrap();
+        repo.config()
+            .unwrap()
+            .set_str("blame.ignoreRevsFile", "ignored-revs")
+            .unwrap();
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 2..=2).await;
+
+        assert_eq!(authors(&blame), [(2, 1, "Mia")]);
+        assert_eq!(blame.runs[0].credit, Credit::PassedOverIgnored);
+    }
+
+    #[tokio::test]
+    async fn the_first_commit_is_not_taken_for_the_edge_of_history() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
+
+        assert!(!blame.commits[&blame.runs[0].commit].boundary);
+    }
+
+    #[tokio::test]
+    async fn a_path_the_commit_lacks_is_refused_in_gits_words() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        let query = BlameQuery {
+            commit: head_commit(&repo),
+            path: b"gone.ts",
+            lines: 1..=1,
+        };
+
+        let error = blame(dir.path(), &query).await.unwrap_err();
+
+        assert_eq!(error.code, "blame_error");
+        assert!(error.message.contains("gone.ts"), "{}", error.message);
+    }
+}

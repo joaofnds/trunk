@@ -43,6 +43,7 @@ pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, 
     Ok(resolved)
 }
 
+pub mod blame;
 pub mod branches;
 pub mod commit;
 pub mod commit_actions;

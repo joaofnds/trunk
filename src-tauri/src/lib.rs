@@ -2,6 +2,7 @@ pub mod activity;
 mod app_identity;
 mod asset;
 pub mod background_fetch;
+pub mod blame;
 pub mod cli;
 pub mod commands;
 #[cfg(feature = "drive")]
