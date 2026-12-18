@@ -14,20 +14,20 @@ between two edits keeps its line tint. This needs no extra boxes, padding or
 second pass over the text. The merge editor keeps its blue and pink sides and
 uses the same syntax treatment on both.
 
-Each syntax class reads its usual color token. A changed span supplies a
-lighter color with the same OKLCH hue, leaving the class in charge of the
-foreground. Blue keywords and warm strings anchor the palette. In
-`dto.author`, the variable stays cyan and the property is pale violet.
-Numbers use green because yellow numbers and gold function names looked
-nearly identical on a changed word.
+Code uses the v0.80.1 syntax palette. Variables, properties and attributes
+share the same cyan, so both names in `dto.author` read as they do outside
+the diff. On a changed word, only OKLCH lightness increases. Each role
+keeps its hue and chroma. The lightness needed for contrast varies by
+role, from 0.94 for comments to 0.99 for strings.
 
 Plain code and visible whitespace on the stronger fill use the
 primary diff color. A trailing space takes only one background, so the warning
 tint cannot stack on the word. [Rendered Markdown marks](2026-09-05-text-on-a-word-patch-is-the-primary-color.md)
 retain their underline or strike and primary text.
 
-Keeping the original foregrounds on the old fills gave keywords just 3.83:1
-on an added word. Weakening the fill until every color passed would bring back
+An ordinary keyword on an added word has 4.02:1 contrast. Raising its
+lightness from 0.742 to 0.96 brings that to 7.83:1.
+Weakening the fill until every color passed would bring back
 the [missed rename](2026-09-05-text-on-a-word-patch-is-the-primary-color.md).
 The trade-off is that colors on changed words are paler than elsewhere.
 

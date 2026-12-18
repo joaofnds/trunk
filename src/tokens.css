@@ -333,27 +333,27 @@
 	);
 	--color-diff-phantom-bg: color-mix(in oklch, var(--fg-3) 5%, transparent);
 
-	--color-syn-keyword: oklch(0.755 0.123 249);
-	--color-syn-string: oklch(0.79 0.092 43);
-	--color-syn-comment: oklch(0.745 0.042 145);
-	--color-syn-number: oklch(0.842 0.091 133);
-	--color-syn-type: oklch(0.808 0.112 166);
-	--color-syn-function: oklch(0.884 0.077 95);
-	--color-syn-variable: oklch(0.862 0.075 220);
-	--color-syn-punctuation: oklch(0.845 0.009 255);
-	--color-syn-attribute: oklch(0.832 0.082 355);
-	--color-syn-property: oklch(0.865 0.051 295);
+	--color-syn-keyword: oklch(0.742 0.112 246.3);
+	--color-syn-string: oklch(0.752 0.083 43.7);
+	--color-syn-comment: oklch(0.734 0.109 137);
+	--color-syn-number: oklch(0.823 0.059 134.9);
+	--color-syn-type: oklch(0.76 0.115 177.2);
+	--color-syn-function: oklch(0.882 0.066 107.7);
+	--color-syn-variable: oklch(0.863 0.08 232.1);
+	--color-syn-punctuation: oklch(0.845 0 0);
+	--color-syn-attribute: oklch(0.863 0.08 232.1);
+	--color-syn-property: oklch(0.863 0.08 232.1);
 
-	--color-word-syn-keyword: oklch(0.955 0.062 249);
-	--color-word-syn-string: oklch(0.984 0.072 43);
-	--color-word-syn-comment: oklch(0.947 0.05 145);
-	--color-word-syn-number: oklch(0.948 0.114 133);
-	--color-word-syn-type: oklch(0.95 0.1 166);
-	--color-word-syn-function: oklch(0.962 0.095 95);
-	--color-word-syn-variable: oklch(0.95 0.088 220);
-	--color-word-syn-punctuation: oklch(0.96 0.006 255);
-	--color-word-syn-attribute: oklch(0.977 0.057 355);
-	--color-word-syn-property: oklch(0.96 0.054 295);
+	--color-word-syn-keyword: oklch(0.96 0.112 246.3);
+	--color-word-syn-string: oklch(0.99 0.083 43.7);
+	--color-word-syn-comment: oklch(0.94 0.109 137);
+	--color-word-syn-number: oklch(0.945 0.059 134.9);
+	--color-word-syn-type: oklch(0.98 0.115 177.2);
+	--color-word-syn-function: oklch(0.945 0.066 107.7);
+	--color-word-syn-variable: oklch(0.95 0.08 232.1);
+	--color-word-syn-punctuation: oklch(0.95 0 0);
+	--color-word-syn-attribute: oklch(0.95 0.08 232.1);
+	--color-word-syn-property: oklch(0.95 0.08 232.1);
 
 	/* Semantic status */
 	--color-success: var(--ok);

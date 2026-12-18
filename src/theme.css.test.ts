@@ -18,6 +18,20 @@ function declared(css: string, prefix: string): string[] {
 	);
 }
 
+function syntaxColor(name: string) {
+	const match = tokens.match(
+		new RegExp(
+			String.raw`^\t${name}: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\);`,
+			"m",
+		),
+	);
+	if (!match) throw new Error(`Missing OKLCH color for ${name}`);
+
+	const [lightness, chroma, hue] = match.slice(1).map(Number);
+
+	return { lightness, chroma, hue };
+}
+
 function mapped(namespace: string): Map<string, string> {
 	return new Map(
 		[
@@ -27,6 +41,20 @@ function mapped(namespace: string): Map<string, string> {
 		].map(([, name, value]) => [name, value]),
 	);
 }
+
+describe("syntax colors", () => {
+	it.each(declared(tokens, "--color-syn-"))(
+		"changes only the lightness of %s on highlighted words",
+		(name) => {
+			const base = syntaxColor(name);
+
+			const word = syntaxColor(name.replace("--color-", "--color-word-"));
+
+			expect(word).toMatchObject({ chroma: base.chroma, hue: base.hue });
+			expect(word.lightness).toBeGreaterThan(base.lightness);
+		},
+	);
+});
 
 describe("theme.css", () => {
 	it("declares the theme inline, so a utility reads the token directly", () => {

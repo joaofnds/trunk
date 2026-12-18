@@ -545,3 +545,11 @@ Softer red and green backgrounds keep the edits clear while blue keywords, warm 
 Changed baselines:
 
     tests/visual/baselines/catalog.png
+
+## 2026-12-18
+
+Restore the v0.80.1 syntax palette and raise only lightness on changed words so their hue and chroma stay consistent with surrounding code.
+
+Changed baselines:
+
+    tests/visual/baselines/catalog.png
