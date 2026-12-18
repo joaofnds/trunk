@@ -1,4 +1,5 @@
 import type { BlameTarget } from "./blame-target.js";
+import { displayPath, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
 
@@ -15,6 +16,7 @@ export interface LineAuthor {
 	readonly name: string;
 	/** The author date, in seconds since the epoch. */
 	readonly time: number;
+	/** The path key the file had in that commit. */
 	readonly sourcePath: string;
 	readonly sourceLine: number;
 	readonly credit: BlameCredit;
@@ -46,7 +48,7 @@ export function creditDetail(
 	const lines = [
 		`${author.name}, ${exactLabel(author.time, zone)}`,
 		`${author.commit.slice(0, 7)} ${author.summary}`,
-		`${author.sourcePath}, line ${author.sourceLine}`,
+		`${displayPath(author.sourcePath)}, line ${author.sourceLine}`,
 	];
 
 	const why = WHY_CREDITED[author.credit];
@@ -90,7 +92,7 @@ export class GitLineAuthors implements LineAuthors {
 			summary: commit.summary,
 			name: commit.author_name,
 			time: commit.author_timestamp,
-			sourcePath: run.source_path,
+			sourcePath: pathKey(run.source_path, run.source_path_bytes),
 			sourceLine: run.source_line,
 			credit: run.credit,
 			boundary: commit.boundary,

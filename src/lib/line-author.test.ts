@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { pathKey } from "./file-status.js";
 import {
 	creditDetail,
 	creditLabel,
@@ -13,7 +14,9 @@ const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
 const TARGET = { commit: SHOWN, path: "src/backoff.ts", line: 12 };
 
-function blameOfOneLine(overrides: { credit?: string } = {}) {
+function blameOfOneLine(
+	overrides: { credit?: string; source_path_bytes?: number[] } = {},
+) {
 	return {
 		runs: [
 			{
@@ -23,6 +26,7 @@ function blameOfOneLine(overrides: { credit?: string } = {}) {
 				source_path: "src/retry.ts",
 				source_line: 9,
 				credit: overrides.credit ?? "changed",
+				source_path_bytes: overrides.source_path_bytes,
 			},
 		],
 		commits: {
@@ -85,6 +89,17 @@ describe("GitLineAuthors", () => {
 
 		expect(author.credit).toBe("passed_over_ignored");
 	});
+
+	it("keys where the text stood by the bytes git holds that path as", async () => {
+		const bytes = [99, 97, 102, 233, 46, 116, 115];
+		vi.mocked(invoke).mockResolvedValueOnce(
+			blameOfOneLine({ source_path_bytes: bytes }),
+		);
+
+		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(author.sourcePath).toBe(pathKey("src/retry.ts", bytes));
+	});
 });
 
 describe("creditLabel", () => {
@@ -107,6 +122,14 @@ describe("creditDetail", () => {
 			"5eed000 Back off before retrying",
 			"src/retry.ts, line 9",
 		]);
+	});
+
+	it("names where the text stood by its path's text", () => {
+		const author = anAuthor({ sourcePath: pathKey("caf\\351.ts", [233]) });
+
+		const lines = creditDetail(author, { timeZone: "UTC" });
+
+		expect(lines.split("\n")[2]).toBe("caf\\351.ts, line 9");
 	});
 
 	it.each([
