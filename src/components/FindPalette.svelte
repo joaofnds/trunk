@@ -27,6 +27,9 @@ interface Props {
 	/** A row's name for assistive tech. */
 	rowLabel: (entry: T) => string;
 	row: Snippet<[T]>;
+	/** What sits under the list, such as a way to widen the search. It is
+	 *  handed a function that moves the keys back into the search field. */
+	footer?: Snippet<[() => void]>;
 	onchoose: (entry: T) => void;
 	oncancel: () => void;
 }
@@ -41,9 +44,13 @@ let {
 	empty,
 	rowLabel,
 	row,
+	footer,
 	onchoose,
 	oncancel,
 }: Props = $props();
+
+const FOOTER =
+	"flex min-h-bar shrink-0 items-center gap-2 border-t border-border px-3 py-1 text-small text-text-muted";
 
 const listId = `find-palette-list-${crypto.randomUUID()}`;
 const statusId = `${listId}-status`;
@@ -56,12 +63,16 @@ let inputEl = $state<HTMLInputElement | null>(null);
 let listEl: HTMLDivElement | undefined;
 let rowProbe: HTMLDivElement | undefined;
 
+function focusSearch() {
+	inputEl?.focus({ preventScroll: true });
+}
+
 onMount(() => {
 	const list = listEl;
 	const probe = rowProbe;
 	if (!inputEl || !list || !probe) return;
 
-	inputEl.focus({ preventScroll: true });
+	focusSearch();
 
 	const measure = () => {
 		rowHeight = probe.getBoundingClientRect().height;
@@ -276,6 +287,9 @@ function handleScroll(e: Event & { currentTarget: HTMLDivElement }) {
 		>
 			{empty}
 		</div>
+	{/if}
+	{#if footer}
+		<div class={FOOTER}>{@render footer(focusSearch)}</div>
 	{/if}
 </Dialog>
 

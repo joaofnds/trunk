@@ -58,6 +58,22 @@ export interface FileChange {
 	readonly change: Change;
 }
 
+/** The changes whose subject, author or SHA holds the query, ignoring case and
+ *  the spaces around it, in the order given. A blank query keeps them all. */
+export function changesMatching(
+	query: string,
+	changes: readonly FileChange[],
+): readonly FileChange[] {
+	const sought = query.trim().toLowerCase();
+	if (sought === "") return changes;
+
+	return changes.filter((change) =>
+		[change.summary, change.authorName, change.commit].some((field) =>
+			field.toLowerCase().includes(sought),
+		),
+	);
+}
+
 /** A run of a file's changes, newest first, and whether older ones follow it. */
 export interface FileHistoryPage {
 	readonly changes: readonly FileChange[];

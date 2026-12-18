@@ -14,6 +14,8 @@ const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const CHANGED_FILES = 'fieldset[aria-label="Files changed in this commit"]';
 const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
 const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
+const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
+const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 
 /** One change the file history lists: its commit's subject, what it did to
  *  the file beyond its text, or null where it only edited the text, and the
@@ -159,6 +161,30 @@ export class FileHistoryDriver {
 
 		await waitFor(`the version of ${path}`, () =>
 			this.shownPath() === path ? true : null,
+		);
+	}
+
+	/** Opens Find a version from the history's bar, types `query` into it,
+	 *  and presses Enter, which shows the first version it finds and closes
+	 *  the search. */
+	async findVersion(query: string): Promise<void> {
+		const find = await waitFor(
+			"the Find a version button",
+			() => shown<HTMLButtonElement>(FIND_VERSION)[0] ?? null,
+		);
+		find.click();
+
+		const field = await waitFor("the search of the file's versions", () =>
+			document.querySelector<HTMLInputElement>(VERSION_SEARCH),
+		);
+		field.value = query;
+		field.dispatchEvent(new Event("input", { bubbles: true }));
+		field.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+		);
+
+		await waitFor("the search of the file's versions to close", () =>
+			document.querySelector(VERSION_SEARCH) === null ? true : null,
 		);
 	}
 

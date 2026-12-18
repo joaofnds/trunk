@@ -5,13 +5,19 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
 import History from "@lucide/svelte/icons/history";
+import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
 import { copySha } from "../lib/clipboard.js";
-import { changeEvent, type FileChange } from "../lib/file-history.js";
+import {
+	changeEvent,
+	changesMatching,
+	type FileChange,
+} from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
+import { filterShortcut } from "../lib/filter-shortcut.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
@@ -20,6 +26,7 @@ import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import Avatar from "./Avatar.svelte";
+import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -30,6 +37,7 @@ interface Props {
 let { visit, onshowcommit }: Props = $props();
 
 let list: HTMLDivElement | undefined = $state();
+let finding = $state(false);
 
 const path = $derived(visit.file ? displayPath(visit.file.path) : "");
 const named = $derived(splitFilePath(path));
@@ -83,6 +91,27 @@ const LINES = "flex min-w-0 flex-col gap-1";
 const SUBJECT = "text-callout line-clamp-2 wrap-anywhere";
 const META = "truncate text-small text-text-muted";
 const END = "flex justify-center text-small text-text-muted";
+const RULE = "w-px self-stretch bg-border";
+const FOUND = "min-w-0 flex-1 truncate";
+const FOUND_BY = "shrink-0 text-small text-text-muted";
+const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
+const SEARCHED = "min-w-0 flex-1 truncate";
+
+function described(change: FileChange): string {
+	return `${change.summary}, ${change.authorName}, ${change.commit.slice(0, 7)}`;
+}
+
+/** Reads the next older page, then hands the keys back to the search, since
+ *  the button they were on goes once the oldest version is read. */
+async function searchOlder(focusSearch: () => void) {
+	await visit.loadOlder();
+	focusSearch();
+}
+
+function chose(change: FileChange) {
+	finding = false;
+	void visit.show(change);
+}
 
 /** What a row hides past its two lines: the whole subject, the exact time, and
  *  the path the file had in that change, which the row names only where a rename
@@ -157,7 +186,11 @@ function keyed(event: KeyboardEvent) {
 	either way, and Back and Forward retrace the versions read. Each change's
 	SHA copies itself beside its row, so copying it leaves the version alone.
 -->
-<section aria-label="File history" class={PANEL}>
+<section
+	aria-label="File history"
+	class={PANEL}
+	use:filterShortcut={() => (finding = true)}
+>
 	<div class={BAR}>
 		<span class={TITLE}
 			><History size={14} aria-hidden="true" />
@@ -182,6 +215,18 @@ function keyed(event: KeyboardEvent) {
 			disabled={!visit.canGoForward}
 			onclick={() => void visit.forward()}
 			><ArrowRight size={14} aria-hidden="true" /></Button
+		>
+		<span class={RULE} aria-hidden="true"></span>
+		<Button
+			icon
+			size="sm"
+			variant="ghost"
+			aria-label="Find a version"
+			aria-haspopup="dialog"
+			aria-keyshortcuts="/"
+			tooltip="Find a version (/)"
+			onclick={() => (finding = true)}
+			><Search size={14} aria-hidden="true" /></Button
 		>
 		<Button
 			icon
@@ -335,6 +380,41 @@ function keyed(event: KeyboardEvent) {
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
+
+{#if finding}
+	<FindPalette
+		title="Find a version of {named.name}"
+		label="Search subjects, authors or SHA"
+		placeholder="Search subjects, authors or SHA…"
+		listLabel="Matching versions"
+		find={(query) => changesMatching(query, visit.changes)}
+		keyOf={(change) => change.commit}
+		empty={visit.more ? "No version read so far matches" : "No version matches"}
+		rowLabel={described}
+		onchoose={chose}
+		oncancel={() => (finding = false)}
+	>
+		{#snippet row(change)}
+			<span class={FOUND}>{change.summary}</span>
+			<span class={FOUND_BY}>{change.authorName}</span>
+			<span class={FOUND_SHA}>{change.commit.slice(0, 7)}</span>
+		{/snippet}
+		{#snippet footer(focusSearch)}
+			{#if visit.more}
+				<span class={SEARCHED} role="status"
+					>{failure ??
+						`Searched the ${visit.changes.length} newest versions`}</span
+				>
+				<Button
+					size="sm"
+					busy={loading}
+					onclick={() => void searchOlder(focusSearch)}
+					>Search older versions</Button
+				>
+			{/if}
+		{/snippet}
+	</FindPalette>
+{/if}
 
 {#snippet failed()}
 	{failure}

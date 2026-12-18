@@ -1,11 +1,18 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	aChangedFile,
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
@@ -251,6 +258,139 @@ describe("FileHistoryPanel", () => {
 			await fireEvent.keyDown(changes(), { key: "Escape" });
 
 			expect(visit.file).toBeNull();
+		});
+	});
+
+	describe("finding a version", () => {
+		beforeEach(() => {
+			stubLayout({
+				height: 120,
+				measure: (el) =>
+					el.matches(".finder-row-probe") ? { height: 30 } : undefined,
+			});
+		});
+
+		afterEach(() => {
+			restoreLayout();
+		});
+
+		async function finding(): Promise<FileHistoryVisit> {
+			const visit = await opened();
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Find a version" }),
+			);
+			return visit;
+		}
+
+		function search(): HTMLElement {
+			return screen.getByRole("combobox", {
+				name: "Search subjects, authors or SHA",
+			});
+		}
+
+		function found(): string[] {
+			return within(screen.getByRole("listbox", { name: "Matching versions" }))
+				.getAllByRole("option")
+				.map((option) => option.getAttribute("aria-label") ?? "");
+		}
+
+		it("opens from the history's bar, named for the file", async () => {
+			await finding();
+
+			expect(
+				screen.getByRole("dialog", { name: "Find a version of retry.ts" }),
+			).toBeInTheDocument();
+		});
+
+		it("opens with a slash on the versions", async () => {
+			await opened();
+
+			await fireEvent.keyDown(changes(), { key: "/" });
+
+			expect(search()).toBeInTheDocument();
+		});
+
+		it("narrows the versions to those whose subject, author or SHA holds the query", async () => {
+			await finding();
+
+			await fireEvent.input(search(), { target: { value: "bo chen" } });
+
+			expect(found()).toEqual([
+				"Name the module for what it does, Bo Chen, 5eed000",
+			]);
+		});
+
+		it("shows the version chosen", async () => {
+			const visit = await finding();
+			await fireEvent.input(search(), { target: { value: "back off" } });
+
+			await fireEvent.keyDown(search(), { key: "Enter" });
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+		});
+
+		it("offers no older versions once every one is read", async () => {
+			await finding();
+
+			expect(
+				screen.queryByRole("button", { name: "Search older versions" }),
+			).not.toBeInTheDocument();
+		});
+
+		describe("while older versions remain", () => {
+			beforeEach(() => {
+				histories.pageSize = 2;
+			});
+
+			it("says how many versions it searched", async () => {
+				await finding();
+
+				expect(
+					screen.getByText("Searched the 2 newest versions"),
+				).toBeInTheDocument();
+			});
+
+			it("searches older versions on request", async () => {
+				await finding();
+				await fireEvent.input(search(), { target: { value: "back off" } });
+
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Search older versions" }),
+				);
+
+				await screen.findByRole("listbox", { name: "Matching versions" });
+				expect(found()).toEqual([
+					"Back off before retrying, Ana Lima, decade0",
+				]);
+			});
+
+			it("returns to the search once the oldest versions are read", async () => {
+				await finding();
+				const older = screen.getByRole("button", {
+					name: "Search older versions",
+				});
+				older.focus();
+
+				await fireEvent.click(older);
+
+				await waitFor(() => expect(search()).toHaveFocus());
+			});
+
+			it("says why older versions could not be read", async () => {
+				await finding();
+				histories.failOn(RETRY, "git exited with status 128");
+
+				await fireEvent.click(
+					screen.getByRole("button", { name: "Search older versions" }),
+				);
+
+				expect(
+					await within(
+						screen.getByRole("dialog", { name: "Find a version of retry.ts" }),
+					).findByRole("status"),
+				).toHaveTextContent("git exited with status 128");
+			});
 		});
 	});
 
