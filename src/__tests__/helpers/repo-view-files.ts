@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
@@ -45,6 +45,7 @@ export class RepoViewFiles extends RepoViewHost {
 		const view = await this.openRepository(options);
 
 		await fireEvent.click(await screen.findByTitle(file.path));
+		await vi.dynamicImportSettled();
 		await screen.findByText(file.hunks[0].lines[0].content);
 
 		return view;
