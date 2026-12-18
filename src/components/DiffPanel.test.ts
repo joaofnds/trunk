@@ -6381,7 +6381,9 @@ describe("line credit", () => {
 		const before = blameReads();
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Show who changed a clicked line" }),
+			screen.getByRole("button", {
+				name: "Show who changed the line you're on",
+			}),
 		);
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await tick();

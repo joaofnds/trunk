@@ -44,16 +44,14 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 			code.toggleAttribute("data-keyed", true);
 		}
 
-		function forgetKeys() {
-			code.removeAttribute("data-keyed");
-		}
+		const forget = () => forgetKeys(code);
 
 		code.addEventListener("keydown", handle);
-		code.addEventListener("pointerdown", forgetKeys);
+		code.addEventListener("pointerdown", forget);
 		return () => {
 			code.removeEventListener("keydown", handle);
-			code.removeEventListener("pointerdown", forgetKeys);
-			forgetKeys();
+			code.removeEventListener("pointerdown", forget);
+			forget();
 			for (const name of [
 				"tabindex",
 				"role",
@@ -64,6 +62,12 @@ export function codeKeys(keys: LineKeys): Attachment<HTMLElement> {
 				code.removeAttribute(name);
 		};
 	};
+}
+
+/** Takes the mark of the keys off the code, for a pointer that has moved its
+ *  line since. */
+export function forgetKeys(code: Element): void {
+	code.removeAttribute("data-keyed");
 }
 
 /** The first row from `start`, going down (1) or up (-1), that holds a line. */

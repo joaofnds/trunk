@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
@@ -19,6 +20,7 @@ import { aThread } from "../../__tests__/helpers/thread-fixture";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
+import { POINTER_REST_MS } from "../../lib/code-hover.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
@@ -28,6 +30,7 @@ import {
 	flushPerf,
 	type PerfSink,
 } from "../../lib/perf.js";
+import { SCHEDULER } from "../../lib/scheduler.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import FullFileView from "./FullFileView.svelte";
@@ -1177,6 +1180,21 @@ describe("FullFileView line credit", () => {
 		render(FullFileView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));
+
+		expect(
+			await within(rowOf("added one")).findByRole("button", { name: ANA }),
+		).toBeInTheDocument();
+	});
+
+	it("credits the line the pointer rests on", async () => {
+		const scheduler = new FakeScheduler();
+		render(FullFileView, {
+			props: defaultProps({ credit }),
+			context: new Map([[SCHEDULER, scheduler]]),
+		});
+
+		await fireEvent.mouseMove(screen.getByText("added one"), { clientX: 1 });
+		scheduler.advanceBy(POINTER_REST_MS);
 
 		expect(
 			await within(rowOf("added one")).findByRole("button", { name: ANA }),

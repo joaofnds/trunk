@@ -186,7 +186,9 @@ describe("DiffToolbar line credit switch", () => {
 			});
 
 			expect(
-				screen.getByRole("button", { name: "Show who changed a clicked line" }),
+				screen.getByRole("button", {
+					name: "Show who changed the line you're on",
+				}),
 			).toHaveAttribute("aria-pressed", String(shown));
 		},
 	);
@@ -203,7 +205,9 @@ describe("DiffToolbar line credit switch", () => {
 		});
 
 		await fireEvent.click(
-			screen.getByRole("button", { name: "Show who changed a clicked line" }),
+			screen.getByRole("button", {
+				name: "Show who changed the line you're on",
+			}),
 		);
 
 		expect(asked).toEqual([false]);
@@ -219,7 +223,9 @@ describe("DiffToolbar line credit switch", () => {
 		});
 
 		expect(
-			screen.queryByRole("button", { name: "Show who changed a clicked line" }),
+			screen.queryByRole("button", {
+				name: "Show who changed the line you're on",
+			}),
 		).not.toBeInTheDocument();
 	});
 });

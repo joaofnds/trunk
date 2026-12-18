@@ -2,6 +2,7 @@
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
+import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
 	inlineCreditKeys,
@@ -30,6 +31,7 @@ import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
 	DiffLine,
@@ -205,9 +207,16 @@ function lineAt(row: number): RowLine | undefined {
 	return file && { file, line: item.line };
 }
 
+const scheduler = getScheduler();
+
 function creditRow(row: number) {
 	const at = lineAt(row);
 	if (at) void credit?.choose(at.file, at.line, inlineSide(at.line));
+}
+
+function pointAtRow(row: number) {
+	const at = lineAt(row);
+	if (at) void credit?.point(at.file, at.line, inlineSide(at.line));
 }
 
 const vd = createVirtualizedDiff({
@@ -423,6 +432,7 @@ export const position = vd.position;
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditRow)}
+	{@attach credit?.enabled && codeHovers(pointAtRow, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(
 			inlineCreditKeys({

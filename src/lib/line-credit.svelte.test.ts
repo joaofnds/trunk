@@ -78,6 +78,40 @@ describe("LineCredit", () => {
 		expect(credit.answer).toEqual({ status: "loading" });
 	});
 
+	it("tells a screen reader who last changed the line the reader chose", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+
+		await credit.choose(FILE, added(12), "new");
+
+		expect(credit.news).toMatch(/^After, line 12, last changed by Ana Lima, /);
+	});
+
+	describe("the line the pointer rests on", () => {
+		it("shows who last changed it", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			const line = added(12);
+
+			await credit.point(FILE, line, "new");
+
+			expect(credit.isCurrent(FILE, line, "new")).toBe(true);
+			expect(credit.answer).toEqual({
+				status: "ready",
+				author: aLineAuthor("Ana Lima"),
+			});
+		});
+
+		it("tells a screen reader nothing of it", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+
+			await credit.point(FILE, added(12), "new");
+
+			expect(credit.news).toBe("");
+		});
+	});
+
 	it("asks for a line once, however often the reader returns to it", async () => {
 		authors.seed(12, aLineAuthor("Ana Lima"));
 		authors.seed(13, aLineAuthor("Bo Chen"));

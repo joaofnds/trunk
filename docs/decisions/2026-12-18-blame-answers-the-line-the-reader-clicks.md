@@ -1,17 +1,25 @@
-# Blame answers the line the reader clicks
+# Blame answers the line the reader is on
 
-A diff shows no authors until the reader asks. Clicking a line of code shows who last
-changed it in a muted credit at the right edge of that line. Clicking the credit adds
-a blame column beside the line numbers, and asking for a line's history opens it next
-to the diff without leaving it. João chose this on 2026-12-18 from prototypes of
-several layouts, after rejecting a version that tinted lines by age.
+A diff shows no authors until the reader asks. Resting the pointer on a line of code,
+or clicking it, shows who last changed it in a muted credit at the right edge of that
+line. Clicking the credit adds a blame column beside the line numbers, and asking for
+a line's history opens it next to the diff without leaving it. João chose this on
+2026-12-18 from prototypes of several layouts, after rejecting a version that tinted
+lines by age. On the same day João asked for the credit to follow the pointer without
+a click.
 
 ## Reading a line
 
-A completed primary click on code with nothing selected, or moving to a line with the
-keyboard, makes it the current line. Moving the pointer, dragging, the context menu,
-the line-number grip, a Find result and scrolling do not, so reading and selecting
-never start a blame.
+The pointer resting on a line of code for 300 ms, a completed primary click on code
+with nothing selected, or moving to a line with the keyboard makes it the current
+line. The rest is the hover delay VS Code and Zed ship, so a pointer crossing the code
+on its way elsewhere starts no blame. Moving along one line keeps counting, and
+leaving the code, pressing a button or dragging cancels the count, so selecting text
+never starts a blame. The code scrolling under a pointer that stays put, the context
+menu, the line-number grip and a Find result do not change the current line either.
+The credit stays on its line after the pointer leaves the code, and a screen reader
+hears the credit of a line clicked or reached with the keys, never of one the pointer
+only rested on.
 
 The current line gets one credit, the author's name and the relative author date, in
 space the line already has at the right edge. Its exact local time with offset, the
@@ -65,10 +73,20 @@ Checked on 2026-12-18:
   with soft wrap (https://github.com/zed-industries/zed/issues/24752), and is hidden
   past the edge on long lines
   (https://github.com/zed-industries/zed/issues/18702). Zed follows the editor's
-  caret, which Trunk's read-only diff does not have, so a click sets the line here.
+  caret, which Trunk's read-only diff does not have, so the pointer and a click set
+  the line here. Zed's inline blame waits `inline_blame.delay_ms` after the caret
+  stops, 0 by default, and its hover popover waits `hover_popover_delay`, 300 by
+  default (https://github.com/zed-industries/zed/blob/main/assets/settings/default.json,
+  checked 2026-12-18).
+- GitLens can show its current-line hover anywhere on the line rather than only over
+  the annotation, through `gitlens.hovers.currentLine.over`
+  (https://help.gitkraken.com/gitlens/gitlens-settings/).
 - VS Code added blame as editor decorations and a status bar item that the user
   enables in settings, with commit details on hover
-  (https://code.visualstudio.com/updates/v1_96).
+  (https://code.visualstudio.com/updates/v1_96). Its hover waits `editor.hover.delay`,
+  300 ms by default
+  (https://github.com/microsoft/vscode/blob/main/src/vs/editor/common/config/editorOptions.ts,
+  checked 2026-12-18).
 - JetBrains IDEs annotate with blame from the gutter's context menu, in the editor and
   in the diff viewer, close the annotations from the same menu, and offer the previous
   revision's annotation and the history of a selection or the current line

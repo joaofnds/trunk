@@ -28,6 +28,9 @@ interface Chosen {
 	readonly side: LineSide;
 	readonly target: BlameTarget;
 	readonly key: string;
+	/** Whether a screen reader hears its credit, which a line the pointer only
+	 *  rests on keeps quiet. */
+	readonly heard: boolean;
 }
 
 /**
@@ -89,6 +92,22 @@ export class LineCredit {
 	/** Makes `line`, shown on `side` of `file`, the reader's line, and settles
 	 *  once its author and any line chosen after it are read. */
 	choose(file: FileDiff, line: DiffLine, side: LineSide): Promise<void> {
+		return this.#choose(file, line, side, true);
+	}
+
+	/** Makes the line the pointer rests on the reader's line, as `choose` does,
+	 *  without telling a screen reader, since that line follows the pointer
+	 *  rather than a choice. */
+	point(file: FileDiff, line: DiffLine, side: LineSide): Promise<void> {
+		return this.#choose(file, line, side, false);
+	}
+
+	#choose(
+		file: FileDiff,
+		line: DiffLine,
+		side: LineSide,
+		heard: boolean,
+	): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
 		const target = blameTarget(this.#sides(), file, line, side);
@@ -97,7 +116,7 @@ export class LineCredit {
 			return Promise.resolve();
 		}
 
-		const chosen = { side, target, key: keyOf(target) };
+		const chosen = { side, target, key: keyOf(target), heard };
 		this.#chosen = chosen;
 		if (this.#found.get(chosen.key)?.status === "ready")
 			return Promise.resolve();
@@ -109,7 +128,7 @@ export class LineCredit {
 	get news(): string {
 		const line = this.chosenLine;
 		const answer = this.answer;
-		if (line === null) return "";
+		if (line === null || !this.#chosen?.heard) return "";
 
 		const where = `${line.side === "old" ? "Before" : "After"}, line ${line.number}`;
 		switch (answer.status) {

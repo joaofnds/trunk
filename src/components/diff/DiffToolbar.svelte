@@ -344,9 +344,9 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 							icon
 							size="sm"
 							variant="ghost"
-							aria-label="Show who changed a clicked line"
+							aria-label="Show who changed the line you're on"
 							aria-pressed={lineCredit}
-							tooltip="Show who changed a clicked line"
+							tooltip="Show who changed the line you're on"
 							onclick={() => onlinecreditchange(!lineCredit)}
 						>
 							<UserRound size={14} aria-hidden="true" />

@@ -2,6 +2,7 @@
 import type { LineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
+import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
 	type SideLine,
@@ -33,6 +34,7 @@ import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { getScheduler } from "../../lib/scheduler.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
 	ContentMode,
@@ -250,9 +252,16 @@ function lineAt(row: number, side: LineSide): SideLine | undefined {
 	return { file, line: half.line, side };
 }
 
+const scheduler = getScheduler();
+
 function creditCell(row: number, cellSide: string) {
 	const at = lineAt(row, cellSide === "old" ? "old" : "new");
 	if (at) void credit?.choose(at.file, at.line, at.side);
+}
+
+function pointAtCell(row: number, cellSide: string) {
+	const at = lineAt(row, cellSide === "old" ? "old" : "new");
+	if (at) void credit?.point(at.file, at.line, at.side);
 }
 
 export const searchRows = vd.searchRows;
@@ -552,6 +561,7 @@ function originClass(origin: string): string {
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditCell)}
+	{@attach credit?.enabled && codeHovers(pointAtCell, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(
 			splitCreditKeys({
