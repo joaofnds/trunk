@@ -162,6 +162,44 @@ export class FileHistoryDriver {
 		);
 	}
 
+	/** Presses Follow file in the version's toolbar, and waits until the
+	 *  history lists the file the version shows. */
+	async followFile(): Promise<void> {
+		const follow = await waitFor(
+			"the Follow file button",
+			() =>
+				shown<HTMLButtonElement>("button").find(
+					(button) => textOf(button) === "Follow file",
+				) ?? null,
+		);
+		const path = this.shownPath();
+
+		follow.click();
+		await waitFor(`the history of ${path}`, () =>
+			shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0
+				? true
+				: null,
+		);
+	}
+
+	/** Presses the way back above a followed history, named for the file the
+	 *  history was followed from, and waits until the version shows that file
+	 *  at `path`. */
+	async backToFollowedFrom(name: string, path: string): Promise<void> {
+		const back = await waitFor(
+			`the Back to ${name} button`,
+			() =>
+				shown<HTMLButtonElement>(`${PANEL} button`).find((button) =>
+					textOf(button)?.startsWith(`Back to ${name}`),
+				) ?? null,
+		);
+
+		back.click();
+		await waitFor(`the version of ${path}`, () =>
+			this.shownPath() === path ? true : null,
+		);
+	}
+
 	/** Presses the File history button in the diff's toolbar, and waits until
 	 *  the button shows whether the history is now open. */
 	async pressFromDiff(): Promise<void> {

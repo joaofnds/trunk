@@ -1,3 +1,13 @@
+<script lang="ts" module>
+/** The toolbar's way into the history of the file shown, where the history
+ *  open lists another. */
+export interface FollowFile {
+	/** Names the file and the commit the history would start from. */
+	readonly title: string;
+	readonly onfollow: () => void;
+}
+</script>
+
 <script lang="ts">
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronLeft from "@lucide/svelte/icons/chevron-left";
@@ -78,6 +88,9 @@ interface Props {
 	onfilehistory?: () => void;
 	/** Whether the history open is this file's. */
 	fileHistoryOpen?: boolean;
+	/** Lists the history of the file shown in place of the one listed, named
+	 *  by `title`. The toolbar offers it in place of the history toggle. */
+	followFile?: FollowFile | null;
 	/** Names the view the diff covers, where closing it returns to. */
 	backLabel?: string | null;
 	showsLines?: boolean;
@@ -116,6 +129,7 @@ let {
 	onclose,
 	onfilehistory,
 	fileHistoryOpen = false,
+	followFile = null,
 	backLabel = null,
 	showsLines = true,
 }: Props = $props();
@@ -357,7 +371,17 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						</Button>
 					{/if}
 				{/if}
-				{#if onfilehistory}
+				{#if followFile}
+					<Button
+						size="sm"
+						variant="ghost"
+						tooltip={followFile.title}
+						onclick={followFile.onfollow}
+					>
+						<History size={14} aria-hidden="true" />
+						Follow file
+					</Button>
+				{:else if onfilehistory}
 					<Button
 						icon
 						size="sm"

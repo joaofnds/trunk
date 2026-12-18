@@ -3,6 +3,7 @@ import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
+import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
 import History from "@lucide/svelte/icons/history";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
@@ -74,6 +75,7 @@ const NAME =
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
 const DIRECTORY =
 	"min-w-0 flex-1 truncate font-mono text-small text-text-muted";
+const RETURN_SHA = "font-mono text-small text-text-muted";
 const SCROLL = "min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
 const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
 const ENTRY = "flex min-w-0 flex-1 items-start gap-2";
@@ -192,6 +194,22 @@ function keyed(event: KeyboardEvent) {
 		>
 	</div>
 	<div class={BAND}>
+		{#if visit.followedFrom}
+			{@const from = displayPath(visit.followedFrom.path)}
+			{@const sha = visit.followedFrom.commit.slice(0, 7)}
+			<div class={BAND_LINE}>
+				<Button
+					size="sm"
+					variant="ghost"
+					tooltip="Return to {from} at {sha}"
+					onclick={() => void visit.backToFollowedFrom()}
+				>
+					<CornerUpLeft size={14} aria-hidden="true" />
+					Back to {splitFilePath(from).name}
+					<span class={RETURN_SHA}>{sha}</span>
+				</Button>
+			</div>
+		{/if}
 		<div class={BAND_LINE}>
 			<span class={NAME} title={path}>{named.name}</span>
 			{#if chosen != null}

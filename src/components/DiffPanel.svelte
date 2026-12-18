@@ -76,7 +76,7 @@ import type {
 import CommentComposer from "./diff/CommentComposer.svelte";
 import CreditLink from "./diff/CreditLink.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
-import DiffToolbar from "./diff/DiffToolbar.svelte";
+import DiffToolbar, { type FollowFile } from "./diff/DiffToolbar.svelte";
 import DiffViewer from "./diff/DiffViewer.svelte";
 import type FullFileView from "./diff/FullFileView.svelte";
 import type RenderedDiff from "./diff/RenderedDiff.svelte";
@@ -140,6 +140,8 @@ interface Props {
 	onfilehistory?: () => void;
 	/** Whether the history open is the shown file's. */
 	fileHistoryOpen?: boolean;
+	/** Lists the history of the file shown in place of the one listed. */
+	followFile?: FollowFile | null;
 }
 
 let {
@@ -177,6 +179,7 @@ let {
 	onbeforechange,
 	onfilehistory,
 	fileHistoryOpen = false,
+	followFile = null,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -1518,6 +1521,7 @@ function extendDrag(e: MouseEvent) {
 		{onclose}
 		{onfilehistory}
 		{fileHistoryOpen}
+		{followFile}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}

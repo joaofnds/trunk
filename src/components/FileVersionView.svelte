@@ -1,9 +1,12 @@
 <script lang="ts">
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import { splitFilePath } from "../lib/file-path.js";
+import { displayPath } from "../lib/file-status.js";
 import { type FileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import type { ContentMode, ReviewFilter } from "../lib/types.js";
 import DiffPanel from "./DiffPanel.svelte";
+import type { FollowFile } from "./diff/DiffToolbar.svelte";
 import VersionCommit from "./VersionCommit.svelte";
 import VersionFiles from "./VersionFiles.svelte";
 
@@ -36,6 +39,18 @@ let panel = $state<DiffPanel | null>(null);
 // left it.
 let messageOpen = $state(true);
 const files = $derived(read.content ? [...read.content.files] : []);
+/** Where the version shows another file of its commit than the history lists,
+ *  the way into that file's own history from this commit. */
+const followFile = $derived.by((): FollowFile | null => {
+	const version = visit.version;
+	if (version === null || visit.showsListedFile) return null;
+
+	const { name } = splitFilePath(displayPath(version.path));
+	return {
+		title: `Follow ${name} from ${version.commit.slice(0, 7)}`,
+		onfollow: () => void visit.follow(),
+	};
+});
 
 $effect(() => {
 	const version = visit.version;
@@ -72,6 +87,9 @@ export function openFind() {
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
 	onbeforechange={(author) => void visit.beforeChange(author)}
+	onfilehistory={() => visit.close()}
+	fileHistoryOpen={visit.showsListedFile}
+	{followFile}
 >
 	{#snippet lead()}
 		{@const detail = read.content?.detail}

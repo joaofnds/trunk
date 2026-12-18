@@ -254,6 +254,47 @@ describe("FileHistoryPanel", () => {
 		});
 	});
 
+	describe("a history followed from another file", () => {
+		const RETRY_TEST = { commit: TIP, path: "src/retry.test.ts" };
+
+		beforeEach(() => {
+			histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+			histories.seedFiles(TIP, [
+				aChangedFile(RETRY.path),
+				aChangedFile(RETRY_TEST.path),
+			]);
+		});
+
+		async function followed(): Promise<FileHistoryVisit> {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile(RETRY_TEST.path);
+			await visit.follow();
+			render(FileHistoryPanel, { visit, onshowcommit });
+			return visit;
+		}
+
+		it("leads back to the file it was followed from", async () => {
+			const visit = await followed();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Back to retry.ts c0ffee0" }),
+			);
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.version).toEqual({ ...RETRY, line: null });
+		});
+
+		it("offers no way back from a history opened on its own", async () => {
+			await opened();
+
+			expect(
+				screen.queryByRole("button", { name: /^Back to/ }),
+			).not.toBeInTheDocument();
+		});
+	});
+
 	describe("when the history cannot be read", () => {
 		it("says why, and reads it again on request", async () => {
 			histories.failOn(RETRY, "git exited with status 128");

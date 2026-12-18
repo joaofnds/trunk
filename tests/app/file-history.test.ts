@@ -155,6 +155,53 @@ it("keeps the history on its file while another file of the commit shows", async
 	]);
 });
 
+it("follows another file of the version's commit into a history of its own", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.showChangedFile("src/math-util.test.ts");
+
+	await app.fileHistory.followFile();
+
+	expect(await app.fileHistory.changes()).toEqual([
+		{
+			summary: "scale the last value",
+			event: "Added",
+			path: "src/math-util.test.ts",
+		},
+	]);
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.test.ts",
+		lines: TESTED,
+	});
+});
+
+it("returns from a followed history to the file it was followed from", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.showChangedFile("src/math-util.test.ts");
+	await app.fileHistory.followFile();
+
+	await app.fileHistory.backToFollowedFrom("math-util.ts", "src/math-util.ts");
+
+	expect((await app.fileHistory.changes()).map(({ path }) => path)).toEqual([
+		"src/math-util.ts",
+		"src/math-util.ts",
+		"src/util.ts",
+	]);
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.ts",
+		lines: NEWEST,
+	});
+});
+
 it("returns from a version to the diff the reader left", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();

@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeFileHistories } from "../__tests__/helpers/fake-file-histories.js";
+import {
+	aChangedFile,
+	aFileChange,
+	FakeFileHistories,
+} from "../__tests__/helpers/fake-file-histories.js";
 import {
 	aVersionContent,
 	FakeFileVersions,
@@ -16,6 +20,43 @@ import "../__tests__/helpers/tauri-mock";
 
 const COMMIT = "7ab1e00000000000000000000000000000000000";
 const TABLE = { commit: COMMIT, path: "src/table.ts" };
+
+const TIP = "c0ffee0000000000000000000000000000000000";
+const RETRY = { commit: TIP, path: "src/retry.ts" };
+const RETRY_TEST = { commit: TIP, path: "src/retry.test.ts" };
+
+/** A visit reading the version of src/retry.ts at TIP, a commit that also
+ *  changed its test. */
+async function readingTheImplementation() {
+	const histories = new FakeFileHistories();
+	histories.seed(RETRY, [aFileChange(TIP)]);
+	histories.seed(RETRY_TEST, [aFileChange(TIP, { path: RETRY_TEST.path })]);
+	histories.seedFiles(TIP, [
+		aChangedFile(RETRY.path),
+		aChangedFile(RETRY_TEST.path),
+	]);
+	const versions = new FakeFileVersions();
+	versions.seed(RETRY);
+	versions.seed(RETRY_TEST);
+	const visit = new FileHistoryVisit({ histories });
+	await visit.open(RETRY);
+	await visit.show(aFileChange(TIP));
+	return { visit, versions };
+}
+
+function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
+	render(FileVersionView, {
+		props: {
+			visit,
+			versions,
+			repoPath: "/repo",
+			diffPreferences: DiffPreferences.defaults(),
+			reviewFilter: "none",
+			keysActive: true,
+			onshowcommit: () => {},
+		},
+	});
+}
 
 function aTableOf(rows: number) {
 	const content = aVersionContent(TABLE);
@@ -42,8 +83,16 @@ function aTableOf(rows: number) {
 }
 
 describe("FileVersionView", () => {
-	beforeEach(() => stubLayout({ width: 900, height: 600 }));
-	afterEach(restoreLayout);
+	beforeEach(() => {
+		stubLayout({ width: 900, height: 600 });
+		Element.prototype.scrollIntoView = () => {};
+	});
+
+	afterEach(() => {
+		restoreLayout();
+		// jsdom has no scrollIntoView of its own to put back.
+		Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+	});
 
 	it("opens the version a credit leads to at the credited line", async () => {
 		const versions = new FakeFileVersions();
@@ -100,5 +149,39 @@ describe("FileVersionView", () => {
 		);
 
 		expect(onshowcommit).toHaveBeenCalledWith(COMMIT);
+	});
+
+	it("shows the history open while the version shows the history's file", async () => {
+		const { visit, versions } = await readingTheImplementation();
+
+		viewOf(visit, versions);
+
+		expect(
+			await screen.findByRole("button", { name: "File history" }),
+		).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("closes the history from the toolbar", async () => {
+		const { visit, versions } = await readingTheImplementation();
+		viewOf(visit, versions);
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "File history" }),
+		);
+
+		expect(visit.file).toBeNull();
+	});
+
+	it("follows another file of the version's commit into a history of its own", async () => {
+		const { visit, versions } = await readingTheImplementation();
+		await visit.showFile(RETRY_TEST.path);
+		viewOf(visit, versions);
+
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Follow file" }),
+		);
+
+		expect(visit.file).toEqual(RETRY_TEST);
+		expect(visit.followedFrom).toEqual({ ...RETRY, line: null });
 	});
 });

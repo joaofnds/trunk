@@ -33,6 +33,9 @@ export interface FileVersion {
 interface Visited {
 	readonly file: FileAtCommit;
 	readonly version: FileVersion;
+	/** Where the reader was when they followed another file of a commit into
+	 *  its own history, which `backToFollowedFrom` returns to. */
+	readonly followedFrom: Visited | null;
 }
 
 /** What the history showed when the reader left it to look at a commit
@@ -46,6 +49,7 @@ interface LeftHistory {
 	readonly back: readonly Visited[];
 	readonly forward: readonly Visited[];
 	readonly listedBefore: FileAtCommit | null;
+	readonly followedFrom: Visited | null;
 	readonly reopen: () => Promise<void>;
 }
 
@@ -71,6 +75,7 @@ export class FileHistoryVisit {
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
 	#listedBefore: FileAtCommit | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
+	#followedFrom = $state.raw<Visited | null>(null);
 	#changedFiles = $state.raw<ChangedFiles | null>(null);
 	/** The commit whose files are listed or being read, and that read. */
 	#listingFiles: {
@@ -151,6 +156,24 @@ export class FileHistoryVisit {
 		return this.#shownFile(this.#listedFiles()) > 0;
 	}
 
+	/** Whether the version read is of the file the history lists, or of the
+	 *  file it starts from while that history is read. */
+	get showsListedFile(): boolean {
+		const version = this.#version;
+		const file = this.#file;
+		if (version === null || file === null) return false;
+		if (file.commit === version.commit && file.path === version.path)
+			return true;
+
+		return this.#changes[this.chosen]?.path === version.path;
+	}
+
+	/** The version of the file the reader followed the listed one from, which
+	 *  `backToFollowedFrom` shows again, or null. */
+	get followedFrom(): FileVersion | null {
+		return this.#followedFrom?.version ?? null;
+	}
+
 	get canGoBack(): boolean {
 		return this.#back.length > 0;
 	}
@@ -167,6 +190,11 @@ export class FileHistoryVisit {
 
 	/** Lists `file`'s changes from its commit back. */
 	open(file: FileAtCommit): Promise<void> {
+		this.#followedFrom = null;
+		return this.#list(file);
+	}
+
+	#list(file: FileAtCommit): Promise<void> {
 		this.#left = null;
 		this.#file = file;
 		this.#changes = [];
@@ -180,7 +208,7 @@ export class FileHistoryVisit {
 		const file = this.#file;
 		if (file === null) return Promise.resolve();
 
-		return this.open(file);
+		return this.#list(file);
 	}
 
 	/** Lists the changes older than the listed ones. */
@@ -275,6 +303,49 @@ export class FileHistoryVisit {
 		return this.#listFiles(version.commit);
 	}
 
+	/** Lists the history of the file shown from the commit it is read in, with
+	 *  the version kept in place, where that file is not the one the history
+	 *  lists. Keeps the way back to the listed file as the reader read it in
+	 *  that commit. */
+	follow(): Promise<void> {
+		const current = this.#visited();
+		if (current === null || this.showsListedFile) return Promise.resolve();
+
+		this.#followedFrom = this.#listedFileIn(current);
+		this.#back = [...this.#back, current];
+		this.#forward = [];
+		const { commit, path } = current.version;
+		return this.#list({ commit, path });
+	}
+
+	/** Shows again the version of the file the reader followed the listed one
+	 *  from, with that file's history listed, as a visit Back returns from. */
+	backToFollowedFrom(): Promise<void> {
+		const followed = this.#followedFrom;
+		const current = this.#visited();
+		if (followed === null || current === null) return Promise.resolve();
+
+		this.#back = [...this.#back, current];
+		this.#forward = [];
+		return this.#return(followed);
+	}
+
+	/** The listed file in the commit of `current`'s version, at the line the
+	 *  reader last read it at there. A version not yet among the listed changes
+	 *  is in the commit the history is being read from. */
+	#listedFileIn(current: Visited): Visited {
+		const { commit } = current.version;
+		const path = this.#changes[this.chosen]?.path ?? current.file.path;
+
+		const read = this.#back.findLast(
+			(visited) =>
+				sameFile(visited.file, current.file) &&
+				visited.version.commit === commit &&
+				visited.version.path === path,
+		);
+		return read ?? { ...current, version: { commit, path, line: null } };
+	}
+
 	/** Shows the commit that last changed the credited line, at that line, with the
 	 *  file's history from that commit unless the listed one holds it. */
 	async beforeChange(author: LineAuthor): Promise<void> {
@@ -287,7 +358,7 @@ export class FileHistoryVisit {
 
 		await Promise.all([
 			listed,
-			this.open({ commit: author.commit, path: author.sourcePath }),
+			this.#list({ commit: author.commit, path: author.sourcePath }),
 		]);
 	}
 
@@ -369,6 +440,7 @@ export class FileHistoryVisit {
 			back: this.#back,
 			forward: this.#forward,
 			listedBefore: this.#listedBefore,
+			followedFrom: this.#followedFrom,
 			reopen,
 		};
 		this.close();
@@ -389,8 +461,9 @@ export class FileHistoryVisit {
 		this.#back = left.back;
 		this.#forward = left.forward;
 		this.#listedBefore = left.listedBefore;
+		this.#followedFrom = left.followedFrom;
 		if (!left.read) {
-			await Promise.all([files, this.open(left.file)]);
+			await Promise.all([files, this.#list(left.file)]);
 			return;
 		}
 
@@ -461,14 +534,15 @@ export class FileHistoryVisit {
 		const version = this.#version;
 		if (file === null || version === null) return null;
 
-		return { file, version };
+		return { file, version, followedFrom: this.#followedFrom };
 	}
 
 	async #return(visited: Visited): Promise<void> {
 		const files = this.#setVersion(visited.version);
+		this.#followedFrom = visited.followedFrom;
 		if (sameFile(visited.file, this.#file)) return files;
 
-		await Promise.all([files, this.open(visited.file)]);
+		await Promise.all([files, this.#list(visited.file)]);
 	}
 
 	#endVisit(): void {
@@ -476,6 +550,7 @@ export class FileHistoryVisit {
 		this.#back = [];
 		this.#forward = [];
 		this.#listedBefore = null;
+		this.#followedFrom = null;
 	}
 }
 
