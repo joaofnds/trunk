@@ -356,6 +356,11 @@ with its author and date. A line the working tree or the index changed reads as 
 committed yet. With ignored revisions, a line is credited to the commit before the
 ignored one.
 
+**File history**: every commit that changed a file, from a revision back, newest first,
+following the file through its renames. A rename is an entry of its own, and each entry
+names the path the file had in that commit. Merge commits are left out, as `git log
+--follow` leaves them out in the user's terminal.
+
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file, each showing only its change to them.
 

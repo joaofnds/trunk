@@ -48,6 +48,7 @@ pub mod branches;
 pub mod commit;
 pub mod commit_actions;
 pub mod diff;
+pub mod file_history;
 pub mod history;
 pub mod interactive_rebase;
 pub mod machine;

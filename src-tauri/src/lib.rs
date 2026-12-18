@@ -7,6 +7,7 @@ pub mod cli;
 pub mod commands;
 #[cfg(feature = "drive")]
 mod drive;
+pub mod file_history;
 #[cfg(all(feature = "drive", not(target_os = "macos")))]
 compile_error!("the drive route reaches into AppKit and builds on macOS only");
 #[cfg(any(feature = "drive", all(test, unix)))]
