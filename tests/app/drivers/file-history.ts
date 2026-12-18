@@ -12,6 +12,8 @@ const SHOW_IN_GRAPH =
 	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const CHANGED_FILES = 'fieldset[aria-label="Files changed in this commit"]';
+const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
+const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
 
 /** One change the file history lists: its commit's subject, what it did to
  *  the file beyond its text, or null where it only edited the text, and the
@@ -128,6 +130,33 @@ export class FileHistoryDriver {
 		);
 
 		file.click();
+		await waitFor(`the version of ${path}`, () =>
+			this.shownPath() === path ? true : null,
+		);
+	}
+
+	/** Opens the list of the files the version's commit changed from its
+	 *  count, types `query` into it, presses Enter, and waits until the
+	 *  version on screen is the file at `path`. */
+	async findChangedFile(query: string, path: string): Promise<void> {
+		const count = await waitFor(
+			"the count of the commit's files",
+			() =>
+				shown<HTMLButtonElement>(FIND_CHANGED_FILE).find((button) =>
+					/^\d+ files?$/.test(textOf(button) ?? ""),
+				) ?? null,
+		);
+		count.click();
+
+		const field = await waitFor("the search of the commit's files", () =>
+			document.querySelector<HTMLInputElement>(CHANGED_FILE_SEARCH),
+		);
+		field.value = query;
+		field.dispatchEvent(new Event("input", { bubbles: true }));
+		field.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+		);
+
 		await waitFor(`the version of ${path}`, () =>
 			this.shownPath() === path ? true : null,
 		);

@@ -5,6 +5,7 @@ import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import VersionFiles from "./VersionFiles.svelte";
 
@@ -201,6 +202,85 @@ describe("VersionFiles", () => {
 			await fireEvent.keyDown(file("src/retry.ts"), { key: "ArrowLeft" });
 
 			expect(file("docs/retry.md")).toHaveFocus();
+		});
+	});
+
+	describe("finding a file among them", () => {
+		beforeEach(() => {
+			stubLayout({
+				height: 120,
+				measure: (el) =>
+					el.matches(".finder-row-probe") ? { height: 30 } : undefined,
+			});
+		});
+
+		afterEach(() => {
+			restoreLayout();
+		});
+
+		async function finding(): Promise<FileHistoryVisit> {
+			const visit = await reading();
+			await fireEvent.click(screen.getByRole("button", { name: "3 files" }));
+			return visit;
+		}
+
+		function search(): HTMLElement {
+			return screen.getByRole("combobox", {
+				name: "Find a file this commit changed",
+			});
+		}
+
+		function listed(): string[] {
+			return within(screen.getByRole("listbox", { name: "Matching files" }))
+				.getAllByRole("option")
+				.map((option) => option.getAttribute("aria-label") ?? "");
+		}
+
+		it("lists every file the commit changed, with what it did to each", async () => {
+			await finding();
+
+			expect(listed()).toEqual([
+				"docs/retry.md, Added",
+				"src/retry.ts, Modified",
+				"src/retry.test.ts, Modified",
+			]);
+		});
+
+		it("narrows the list to the files whose path matches", async () => {
+			await finding();
+
+			await fireEvent.input(search(), { target: { value: "test" } });
+
+			expect(listed()).toEqual(["src/retry.test.ts, Modified"]);
+		});
+
+		it("shows the file chosen with Enter", async () => {
+			const visit = await finding();
+			await fireEvent.input(search(), { target: { value: "test" } });
+
+			await fireEvent.keyDown(search(), { key: "Enter" });
+
+			expect(visit.version?.path).toBe("src/retry.test.ts");
+			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+		});
+
+		it("shows the file clicked", async () => {
+			const visit = await finding();
+
+			await fireEvent.click(
+				screen.getByRole("option", { name: "docs/retry.md, Added" }),
+			);
+
+			expect(visit.version?.path).toBe("docs/retry.md");
+		});
+
+		it("leaves the file shown when it closes with Escape", async () => {
+			const visit = await finding();
+
+			await fireEvent.keyDown(search(), { key: "Escape" });
+
+			expect(visit.version?.path).toBe("src/retry.ts");
+			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 		});
 	});
 

@@ -120,6 +120,23 @@ it("shows another file the version's commit changed", async () => {
 	});
 });
 
+it("finds another file the version's commit changed by its name", async () => {
+	const app = await setup({ repo: WITH_ITS_TEST });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.version();
+
+	await app.fileHistory.findChangedFile("test", "src/math-util.test.ts");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.test.ts",
+		lines: TESTED,
+	});
+});
+
 it("keeps the history on its file while another file of the commit shows", async () => {
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();

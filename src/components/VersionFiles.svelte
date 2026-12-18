@@ -4,9 +4,18 @@ import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import { tick } from "svelte";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { distinctFileNames } from "../lib/file-names.js";
-import { displayPath, fileKey, fileStatusOf } from "../lib/file-status.js";
+import {
+	displayPath,
+	fileKey,
+	fileStatusOf,
+	toFileStatusList,
+} from "../lib/file-status.js";
+import { createPathFilter } from "../lib/path-filter.js";
 import { STATUS_BADGES } from "../lib/status-badges.js";
+import type { FileStatus } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
+import FilePalette from "./FilePalette.svelte";
+import FilePathLabel from "./FilePathLabel.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -19,6 +28,11 @@ const listed = $derived(visit.changedFiles);
 const files = $derived(listed?.status === "ready" ? listed.files : []);
 const names = $derived(distinctFileNames(files.map(fileKey)));
 const shown = $derived(visit.version?.path ?? null);
+const counted = $derived(
+	`${files.length} ${files.length === 1 ? "file" : "files"}`,
+);
+const findFile = $derived(createPathFilter(toFileStatusList(files)));
+let finding = $state(false);
 // The strip takes one Tab stop, on the file shown, or on the first file where
 // the file shown is not one the commit changed.
 const tabStop = $derived(
@@ -30,7 +44,7 @@ const tabStop = $derived(
 
 const ROW =
 	"shrink-0 flex min-w-0 items-center gap-1 px-3 py-1 shadow-hairline";
-const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
+const COUNT = "tabular-nums text-text-muted";
 const RULE = "w-px self-stretch bg-border";
 const STRIP = "files flex min-w-0 flex-1 items-center gap-1 overflow-x-auto";
 const LETTER = "shrink-0 font-mono text-caption";
@@ -64,6 +78,15 @@ function measure() {
 
 function pressed(): HTMLElement | null {
 	return strip?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? null;
+}
+
+function described(file: FileStatus): string {
+	return `${displayPath(fileKey(file))}, ${STATUS_BADGES[file.status].title}`;
+}
+
+function chose(file: FileStatus) {
+	finding = false;
+	void visit.showFile(fileKey(file));
 }
 
 /** Steps through the files with the arrows, as a tab list does, keeping the
@@ -101,8 +124,13 @@ async function keyed(event: KeyboardEvent) {
 			>
 		{:else}
 			{#if listed.status === "ready"}
-				<span class={COUNT}
-					>{files.length} {files.length === 1 ? "file" : "files"}</span
+				<Button
+					variant="ghost"
+					size="sm"
+					aria-haspopup="dialog"
+					tooltip="Find a file this commit changed"
+					onclick={() => (finding = true)}
+					><span class={COUNT}>{counted}</span></Button
 				>
 				<span class={RULE} aria-hidden="true"></span>
 			{/if}
@@ -161,6 +189,32 @@ async function keyed(event: KeyboardEvent) {
 			>
 		{/if}
 	</div>
+{/if}
+
+{#if finding && visit.version}
+	<FilePalette
+		title="{counted} in {visit.version.commit.slice(0, 7)}"
+		label="Find a file this commit changed"
+		placeholder="Filter files by name or path…"
+		listLabel="Matching files"
+		find={findFile}
+		empty="No file this commit changed matches"
+		rowLabel={described}
+		onchoose={chose}
+		oncancel={() => (finding = false)}
+	>
+		{#snippet row(file)}
+			{@const badge = STATUS_BADGES[file.status]}
+			<span class={LETTER} style:color={badge.color} aria-hidden="true"
+				>{badge.letter}</span
+			>
+			<FilePathLabel
+				path={file.path}
+				oldPath={file.old_path}
+				match={file.match}
+			/>
+		{/snippet}
+	</FilePalette>
 {/if}
 
 <style>

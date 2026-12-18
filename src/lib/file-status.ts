@@ -56,7 +56,7 @@ export function gitPathArgument(key: string): string | number[] {
 	return delimiter < 0 ? key : JSON.parse(key.slice(delimiter + 1));
 }
 
-export function toFileStatusList(fileDiffs: FileDiff[]): FileStatus[] {
+export function toFileStatusList(fileDiffs: readonly FileDiff[]): FileStatus[] {
 	return fileDiffs.map((fd) => ({
 		path: fd.path,
 		old_path: fd.old_path,
