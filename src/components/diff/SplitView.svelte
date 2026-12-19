@@ -99,8 +99,6 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
-	/** Lists the commits that changed the selected lines. */
-	onhistoryselection: () => void;
 	/** Follows the characters the text selection holds in a line's code, or
 	 *  null where the diff follows none. */
 	charactersHistory?: CharactersHistory | null;
@@ -186,7 +184,6 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
-	onhistoryselection,
 	charactersHistory = null,
 	credit,
 	onopencredit,
@@ -582,11 +579,10 @@ function originClass(origin: string): string {
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
 					<SelectionActions
 						commentCount={lineActions?.commentCount ?? null}
-						history={lineActions?.history ?? false}
+						history={lineActions?.history ?? null}
 						held={lineActions?.held ?? false}
 						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
-						onhistory={onhistoryselection}
 						oncharacters={textHistory?.follow ?? null}
 					/>
 				</div>

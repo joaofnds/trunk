@@ -128,7 +128,6 @@ const baseProps = {
 	oncommentlines: noop,
 	selectionActions: null,
 	oncommentselection: noop,
-	onhistoryselection: noop,
 	credit: null,
 	onopencredit: noop,
 	oncommenthunk: noop,

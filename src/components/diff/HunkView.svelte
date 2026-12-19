@@ -120,8 +120,6 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
-	/** Lists the commits that changed the selected lines. */
-	onhistoryselection: () => void;
 	/** Follows the characters the text selection holds in a line's code, or
 	 *  null where the diff follows none. */
 	charactersHistory?: CharactersHistory | null;
@@ -174,7 +172,6 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
-	onhistoryselection,
 	charactersHistory = null,
 	credit,
 	onopencredit,
@@ -378,10 +375,9 @@ export const position = vd.position;
 		>{#if lineActions || textHistory}
 			<SelectionActions
 				commentCount={lineActions?.commentCount ?? null}
-				history={lineActions?.history ?? false}
+				history={lineActions?.history ?? null}
 				held={lineActions?.held ?? false}
 				oncomment={oncommentselection}
-				onhistory={onhistoryselection}
 				oncharacters={textHistory}
 			/>
 		{:else if credited && credit}

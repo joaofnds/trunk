@@ -129,8 +129,6 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
-	/** Lists the commits that changed the lines selected in a hunk. */
-	onhistoryselection: () => void;
 	/** Lists the commits that changed the lines selected in the whole file. */
 	linesHistory?: LinesHistory;
 	/** Follows the characters the text selection holds in a line's code, or
@@ -218,7 +216,6 @@ let {
 	onextendcomment,
 	selectionActions,
 	oncommentselection,
-	onhistoryselection,
 	linesHistory,
 	charactersHistory = null,
 	onblockcontextmenu,
@@ -527,7 +524,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
-				{onhistoryselection}
 				{charactersHistory}
 				{credit}
 				{onopencredit}
@@ -602,7 +598,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
-				{onhistoryselection}
 				{charactersHistory}
 				{credit}
 				{onopencredit}

@@ -1980,11 +1980,10 @@ function extendDrag(e: MouseEvent) {
 			hunkKey: `${selectionActions.path}-${selectionActions.hunkIdx}`,
 			lineIndex: selectionActions.lineIndex,
 			commentCount: selectionActions.commentCount,
-			history: selectionActions.history !== null,
+			history: selectionActions.history,
 			held: pressHeld,
 		}}
 		oncommentselection={commentOnSelection}
-		onhistoryselection={() => selectionActions?.history?.()}
 		{linesHistory}
 		{charactersHistory}
 		onblockcontextmenu={showBlockMenu}

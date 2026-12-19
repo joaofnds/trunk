@@ -28,8 +28,8 @@ export interface SelectionActionsPlace {
 	/** The lines a comment on the selection covers, or null where the
 	 *  selection takes no comment. */
 	commentCount: number | null;
-	/** Whether the selected lines' history can be listed. */
-	history: boolean;
+	/** Lists the selected lines' history, or null where nothing can. */
+	history: (() => void) | null;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 }
@@ -58,9 +58,8 @@ interface Props {
 	 *  selection takes no comment. */
 	commentCount: number | null;
 	oncomment: () => void;
-	/** Whether the selected lines' history can be listed. */
-	history: boolean;
-	onhistory: () => void;
+	/** Lists the selected lines' history, or null where nothing can. */
+	history: (() => void) | null;
 	/** Follows the characters selected in the line's code, or null where the
 	 *  line holds no text selection whose history can be followed. */
 	oncharacters?: (() => void) | null;
@@ -73,7 +72,6 @@ let {
 	commentCount,
 	oncomment,
 	history,
-	onhistory,
 	oncharacters = null,
 	held,
 	safeEnd = false,
@@ -98,7 +96,7 @@ let {
 				</Button>
 			{/if}
 			{#if history}
-				<Button joined onclick={onhistory}>
+				<Button joined onclick={history}>
 					<span class="inline-flex items-center gap-2">
 						<History size={14} aria-hidden="true" />
 						Line history

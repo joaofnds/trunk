@@ -487,10 +487,9 @@ export function clearSelection() {
 		>{#if holdsLineActions || textHistory}
 			<SelectionActions
 				commentCount={holdsLineActions && commentable ? commentCount : null}
-				history={holdsLineActions && historyOfSelection !== null}
+				history={holdsLineActions ? historyOfSelection : null}
 				held={holdsLineActions && pressHeld}
 				oncomment={commentOnSelection}
-				onhistory={() => historyOfSelection?.()}
 				oncharacters={textHistory}
 			/>
 		{:else if credited && credit}
