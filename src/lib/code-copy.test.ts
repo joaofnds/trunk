@@ -1,36 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { codeText, copiedCode } from "./code-copy.js";
+import {
+	type CodeSelectionFixture,
+	selectCode,
+} from "../__tests__/helpers/selected-code.js";
+import { copiedCode, selectedCode } from "./code-copy.js";
 
 afterEach(() => {
 	document.getSelection()?.removeAllRanges();
 	document.body.replaceChildren();
 });
 
-interface Fixture {
-	/** The surface's markup. `data-start` and `data-end` mark the elements
-	 *  whose first text node holds each end of the selection. */
-	markup: string;
-	/** Each row's text by side, "" for a one-column surface. */
-	rows: Record<string, string>[];
-	start: number;
-	end: number;
-	backward?: boolean;
-}
-
-function copy({ markup, rows, start, end, backward = false }: Fixture) {
-	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
-	const surface = document.querySelector<HTMLElement>("[data-code-selection]");
-	const anchor = document.querySelector("[data-start]")?.firstChild;
-	const focus = document.querySelector("[data-end]")?.firstChild;
-	const selection = document.getSelection();
-	if (!surface || !anchor || !focus || !selection)
-		throw new Error("Missing selection fixture");
-
-	codeText((row, side) => rows[row]?.[side])(surface);
-	if (backward) selection.setBaseAndExtent(focus, end, anchor, start);
-	else selection.setBaseAndExtent(anchor, start, focus, end);
-
-	return copiedCode(selection);
+function copy(fixture: CodeSelectionFixture) {
+	return copiedCode(selectCode(fixture).selection);
 }
 
 describe(copiedCode, () => {
@@ -152,6 +133,131 @@ describe(copiedCode, () => {
 			const text = copy({ markup, rows: [{ "": "source" }], start, end });
 
 			expect(text).toBeUndefined();
+		});
+	});
+});
+
+describe(selectedCode, () => {
+	it("holds the stretch of the row's text the selection covers", () => {
+		const { surface, selection } = selectCode({
+			markup: `<span data-code-line data-row="0">const min = 1;</span>
+			<span data-code-line data-row="1" data-start data-end>const max = 2500;</span>`,
+			rows: [{ "": "const min = 1;" }, { "": "const max = 2500;" }],
+			start: 12,
+			end: 16,
+		});
+
+		const selected = selectedCode(selection, surface);
+
+		expect(selected).toEqual({ row: 1, side: "", from: 12, to: 16 });
+	});
+
+	it.each([false, true])(
+		"holds the stretch on the split side the selection was made in (backward: %s)",
+		(backward) => {
+			const { surface, selection } = selectCode({
+				markup: `<div><span data-code-line="old" data-row="0">const max = 1500;</span><span data-code-line="new" data-row="0" data-start data-end>const max = 2500;</span></div>`,
+				rows: [{ old: "const max = 1500;", new: "const max = 2500;" }],
+				start: 12,
+				end: 13,
+				backward,
+			});
+
+			const selected = selectedCode(selection, surface);
+
+			expect(selected).toEqual({ row: 0, side: "new", from: 12, to: 13 });
+		},
+	);
+
+	it("holds the row through the end of its text when the selection runs to the next row's start", () => {
+		const { surface, selection } = selectCode({
+			markup: `<span data-code-line data-row="0" data-start>first</span>
+			<span data-code-line data-row="1" data-end>second</span>`,
+			rows: [{ "": "first" }, { "": "second" }],
+			start: 0,
+			end: 0,
+		});
+
+		const selected = selectedCode(selection, surface);
+
+		expect(selected).toEqual({ row: 0, side: "", from: 0, to: 5 });
+	});
+
+	it("holds the last row through the end of its text when the selection runs past every row", () => {
+		const { surface, selection } = selectCode({
+			markup: `<span data-code-line data-row="0" data-start>first</span><p data-end>after</p>`,
+			rows: [{ "": "first" }],
+			start: 2,
+			end: 1,
+		});
+
+		const selected = selectedCode(selection, surface);
+
+		expect(selected).toEqual({ row: 0, side: "", from: 2, to: 5 });
+	});
+
+	describe("when the selection holds no stretch of one row's text", () => {
+		it.each([
+			{
+				name: "a selection over two rows' text",
+				markup: `<span data-code-line data-row="0" data-start>first</span><span data-code-line data-row="1" data-end>second</span>`,
+				start: 1,
+				end: 2,
+			},
+			{
+				name: "a selection of a line's break alone",
+				markup: `<span data-code-line data-row="0" data-start>first</span><span data-code-line data-row="1" data-end>second</span>`,
+				start: 5,
+				end: 0,
+			},
+			{
+				name: "a collapsed selection",
+				markup: `<span data-code-line data-row="0" data-start data-end>first</span>`,
+				start: 2,
+				end: 2,
+			},
+			{
+				name: "a selection that starts outside code",
+				markup: `<p data-start>heading</p><span data-code-line data-row="0" data-end>first</span>`,
+				start: 0,
+				end: 2,
+			},
+			{
+				name: "a selection that ends in prose",
+				markup: `<span data-code-line data-row="0" data-start>first</span><p data-prose-selection data-end>comment</p>`,
+				start: 0,
+				end: 2,
+			},
+			{
+				name: "a selection that runs on to the start of a later row",
+				markup: `<span data-code-line data-row="0" data-start>first</span><span data-code-line data-row="1">second</span><span data-code-line data-row="2" data-end>third</span>`,
+				start: 1,
+				end: 0,
+			},
+		])("holds nothing for $name", ({ markup, start, end }) => {
+			const { surface, selection } = selectCode({
+				markup,
+				rows: [{ "": "first" }, { "": "second" }, { "": "third" }],
+				start,
+				end,
+			});
+
+			const selected = selectedCode(selection, surface);
+
+			expect(selected).toBeUndefined();
+		});
+
+		it("holds nothing for a selection made in another surface", () => {
+			const { selection } = selectCode({
+				markup: `<span data-code-line data-row="0" data-start data-end>first</span>`,
+				rows: [{ "": "first" }],
+				start: 0,
+				end: 2,
+			});
+
+			const selected = selectedCode(selection, document.createElement("div"));
+
+			expect(selected).toBeUndefined();
 		});
 	});
 });

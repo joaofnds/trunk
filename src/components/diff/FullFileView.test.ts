@@ -13,6 +13,10 @@ import {
 } from "../../__tests__/helpers/layout-stub";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
+	nextSelectionChange,
+	selectText,
+} from "../../__tests__/helpers/selected-code.js";
+import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
@@ -35,6 +39,7 @@ import { SCHEDULER } from "../../lib/scheduler.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import FullFileView from "./FullFileView.svelte";
+import type { CharactersHistory } from "./SelectionActions.svelte";
 
 // Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
 // the threaded comment actions route through safeInvoke via
@@ -1081,6 +1086,106 @@ describe("FullFileView selection comment", () => {
 		await fireEvent.click(gutterGrip("added one"));
 
 		expect(queryCommentAction()).toBeNull();
+	});
+});
+
+describe("FullFileView character history", () => {
+	const followed: unknown[] = [];
+	const charactersHistory: CharactersHistory =
+		(file, line, side, range) => () =>
+			followed.push({
+				path: file.path,
+				line: line.content,
+				side,
+				from: range.from,
+				to: range.to,
+			});
+
+	beforeEach(() => {
+		followed.splice(0);
+	});
+
+	afterEach(() => {
+		document.getSelection()?.removeAllRanges();
+	});
+
+	function rowOf(text: string): HTMLElement {
+		return screen.getByText(text).closest(".diff-line") as HTMLElement;
+	}
+
+	async function selectIn(text: string, range: { from: number; to: number }) {
+		selectText(rowOf(text).querySelector("[data-code-line]") as Element, range);
+		await nextSelectionChange();
+		await tick();
+	}
+
+	function characterHistory(text: string): HTMLElement | null {
+		return within(rowOf(text)).queryByRole("button", {
+			name: "Character history",
+		});
+	}
+
+	it("follows the selected characters from the action on their line", async () => {
+		render(FullFileView, { props: defaultProps({ charactersHistory }) });
+		await selectIn("added one", { from: 6, to: 9 });
+
+		await fireEvent.click(characterHistory("added one") as HTMLElement);
+
+		expect(followed).toEqual([
+			{ path: "src/main.ts", line: "added one", side: "new", from: 6, to: 9 },
+		]);
+	});
+
+	it("follows a removed line's characters in the version before", async () => {
+		render(FullFileView, { props: defaultProps({ charactersHistory }) });
+		await selectIn("removed one", { from: 0, to: 7 });
+
+		await fireEvent.click(characterHistory("removed one") as HTMLElement);
+
+		expect(followed).toEqual([
+			{ path: "src/main.ts", line: "removed one", side: "old", from: 0, to: 7 },
+		]);
+	});
+
+	it("offers it on the line the text is selected in alone", async () => {
+		render(FullFileView, { props: defaultProps({ charactersHistory }) });
+
+		await selectIn("added one", { from: 6, to: 9 });
+
+		expect(characterHistory("added two")).toBeNull();
+	});
+
+	it("offers it beside the actions of lines selected to the same line", async () => {
+		render(FullFileView, { props: defaultProps({ charactersHistory }) });
+		await fireEvent.click(gutterGrip("added one"));
+
+		await selectIn("added one", { from: 6, to: 9 });
+
+		const row = within(rowOf("added one"));
+		expect(
+			row.getByRole("button", { name: "Comment on 1 line" }),
+		).toBeVisible();
+		expect(
+			row.getByRole("button", { name: "Character history" }),
+		).toBeVisible();
+	});
+
+	it("offers it alone where no lines are selected", async () => {
+		render(FullFileView, { props: defaultProps({ charactersHistory }) });
+
+		await selectIn("added one", { from: 6, to: 9 });
+
+		expect(queryCommentAction()).toBeNull();
+	});
+
+	it("offers none where no version holds the line", async () => {
+		render(FullFileView, {
+			props: defaultProps({ charactersHistory: () => null }),
+		});
+
+		await selectIn("added one", { from: 6, to: 9 });
+
+		expect(characterHistory("added one")).toBeNull();
 	});
 });
 

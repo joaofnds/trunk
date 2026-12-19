@@ -21,6 +21,10 @@ import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import {
+	nextSelectionChange,
+	selectText,
+} from "../__tests__/helpers/selected-code.js";
+import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../__tests__/helpers/text-layout.js";
@@ -4370,6 +4374,115 @@ describe("DiffPanel line history of selected lines", () => {
 					commit: nonMergeCommit.parent_oids[0],
 					path: "src/main.ts",
 					lines: { first: 2, last: 2 },
+				},
+			]);
+		});
+	});
+});
+
+describe("DiffPanel character history of selected text", () => {
+	let asked: HistoryScope[] = [];
+	const SECOND = {
+		commit: nonMergeCommit.oid,
+		path: "src/main.ts",
+		characters: { line: 3, text: "const y = 3;", from: 6, to: 7 },
+	};
+
+	beforeEach(() => {
+		asked = [];
+	});
+
+	afterEach(() => {
+		document.getSelection()?.removeAllRanges();
+	});
+
+	function renderCommit(overrides: Record<string, unknown> = {}) {
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [testDiff],
+				commitDetail: nonMergeCommit,
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+				onlinehistory: (scope: HistoryScope) => asked.push(scope),
+				...overrides,
+			},
+		});
+		return flushPrefs();
+	}
+
+	async function selectIn(text: string, range: { from: number; to: number }) {
+		const code = screen.getByText(text).closest("[data-code-line]");
+		selectText(code as Element, range);
+		await nextSelectionChange();
+		await tick();
+	}
+
+	function characterHistory(): HTMLElement | null {
+		return screen.queryByRole("button", { name: "Character history" });
+	}
+
+	it("follows the characters selected in a line of the commit shown", async () => {
+		await renderCommit();
+		await selectIn("const y = 3;", { from: 6, to: 7 });
+
+		await fireEvent.click(characterHistory() as HTMLElement);
+
+		expect(asked).toEqual([SECOND]);
+	});
+
+	it("follows the characters selected in the whole file", async () => {
+		await renderCommit({ selectedPath: "src/main.ts", contentMode: "full" });
+		await selectIn("const y = 3;", { from: 6, to: 7 });
+
+		await fireEvent.click(characterHistory() as HTMLElement);
+
+		expect(asked).toEqual([SECOND]);
+	});
+
+	it("offers none where nothing follows the history", async () => {
+		await renderCommit({ onlinehistory: undefined });
+
+		await selectIn("const y = 3;", { from: 6, to: 7 });
+
+		expect(characterHistory()).toBeNull();
+	});
+
+	it("offers none for lines no commit holds yet", async () => {
+		await renderCommit({ diffKind: "unstaged", commitDetail: null });
+
+		await selectIn("const y = 3;", { from: 6, to: 7 });
+
+		expect(characterHistory()).toBeNull();
+	});
+
+	describe("in the split layout", () => {
+		beforeEach(async () => {
+			const store = await import("../lib/store.js");
+			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
+				Promise.resolve("split"),
+			);
+		});
+
+		afterEach(async () => {
+			const store = await import("../lib/store.js");
+			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
+				Promise.resolve("inline"),
+			);
+		});
+
+		it("follows the characters of a removed line from the parent", async () => {
+			await renderCommit();
+			await selectIn("const x = 1;", { from: 10, to: 11 });
+
+			await fireEvent.click(characterHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{
+					commit: nonMergeCommit.parent_oids[0],
+					path: "src/main.ts",
+					characters: { line: 2, text: "const x = 1;", from: 10, to: 11 },
 				},
 			]);
 		});

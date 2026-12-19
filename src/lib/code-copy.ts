@@ -85,11 +85,20 @@ function before(a: Point, b: Point) {
 	return a.row < b.row || (a.row === b.row && a.column <= b.column);
 }
 
-/** The text a copy of `selection` puts on the clipboard, read from the rows of
- *  the code surface it starts in and only from the side it starts on.
- *  Undefined where copy is the page's own: a selection that starts outside
- *  code, or one that reaches past its surface or into prose. */
-export function copiedCode(selection: Selection): string | undefined {
+/** Where a selection made in a code surface starts and ends on the side it
+ *  starts on, in reading order. */
+interface SelectedEnds {
+	surface: HTMLElement;
+	source: CodeText;
+	side: string;
+	start: Point;
+	end: Point;
+}
+
+/** The ends of `selection` in the rows of the code surface it starts in.
+ *  Undefined where it starts outside code, or reaches past its surface or
+ *  into prose. */
+function endsOf(selection: Selection): SelectedEnds | undefined {
 	const { anchorNode, focusNode } = selection;
 	if (selection.isCollapsed || !anchorNode || !focusNode) return;
 
@@ -111,17 +120,60 @@ export function copiedCode(selection: Selection): string | undefined {
 		? [anchor, focus]
 		: [focus, anchor];
 
+	return { surface, source, side, start, end };
+}
+
+/** The text a copy of `selection` puts on the clipboard, read from the rows of
+ *  the code surface it starts in and only from the side it starts on.
+ *  Undefined where copy is the page's own: a selection that starts outside
+ *  code, or one that reaches past its surface or into prose. */
+export function copiedCode(selection: Selection): string | undefined {
+	const ends = endsOf(selection);
+	if (!ends) return;
+
+	const { source, side, start, end } = ends;
 	let text = "";
 	for (let row = start.row; row <= end.row; row++) {
 		if (source(row, side) === undefined) continue;
 
-		const line = measure(row);
+		const line = lineOf(source, side, row);
 		const from = row === start.row ? start.column : 0;
 		const to = row === end.row ? end.column : line.length;
 		text += line.slice(from, to);
 	}
 
 	return text;
+}
+
+/** A stretch of one row's code on one side, `from` to `to` in the UTF-16
+ *  units of the row's text. */
+export interface SelectedCode {
+	row: number;
+	side: string;
+	from: number;
+	to: number;
+}
+
+/** The stretch of one row's code `selection` holds in `surface`. A selection
+ *  that runs on to the start of the next row holds its row through the end of
+ *  its text. Undefined where it holds none, or text on more than one row. */
+export function selectedCode(
+	selection: Selection,
+	surface: HTMLElement,
+): SelectedCode | undefined {
+	const ends = endsOf(selection);
+	if (ends?.surface !== surface) return;
+
+	const { source, side, start, end } = ends;
+	const text = source(start.row, side);
+	const oneRow = end.row === start.row;
+	const toNextRow = end.row === start.row + 1 && end.column === 0;
+	if (text === undefined || !(oneRow || toNextRow)) return;
+
+	const to = oneRow ? Math.min(end.column, text.length) : text.length;
+	if (start.column >= to) return;
+
+	return { row: start.row, side, from: start.column, to };
 }
 
 function editable(target: EventTarget | null) {

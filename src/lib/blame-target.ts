@@ -1,3 +1,5 @@
+import type { TextRange } from "./character-history.js";
+import { codeLine } from "./diff-utils.js";
 import type { HistoryScope } from "./file-history.js";
 import { fileKey, pathKey } from "./file-status.js";
 import type { RevSpec } from "./rev-spec.js";
@@ -122,6 +124,32 @@ export function lineHistoryOf(
 		commit: rev.oid,
 		path: keyOn(file, side),
 		lines: { first: Math.min(...numbers), last: Math.max(...numbers) },
+	};
+}
+
+/** The characters `range` covers of `line`, shown on `side`, in the commit that
+ *  holds them, whose history reads back from there. Null where that version is
+ *  no commit, or the line has no number in it. */
+export function charactersHistoryOf(
+	sides: DiffSides,
+	file: FileDiff,
+	line: DiffLine,
+	side: LineSide,
+	range: TextRange,
+): HistoryScope | null {
+	const rev = side === "old" ? sides.before : sides.after;
+	const number = side === "old" ? line.old_lineno : line.new_lineno;
+	if (rev.type !== "commit" || number === null) return null;
+
+	return {
+		commit: rev.oid,
+		path: keyOn(file, side),
+		characters: {
+			line: number,
+			text: codeLine(line),
+			from: range.from,
+			to: range.to,
+		},
 	};
 }
 

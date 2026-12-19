@@ -12,7 +12,12 @@ interface StagingActionCompletion {
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
-import { type LineSide, lineHistoryOf } from "../lib/blame-target.js";
+import {
+	charactersHistoryOf,
+	type LineSide,
+	lineHistoryOf,
+} from "../lib/blame-target.js";
+import type { TextRange } from "../lib/character-history.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -837,6 +842,21 @@ function linesHistory(
 ): (() => void) | null {
 	const list = onlinehistory;
 	const scope = list ? lineHistoryOf(diffSides(), file, lines) : null;
+	return list && scope ? () => list(scope) : null;
+}
+
+// What follows the characters selected in a line's code, from the revision its
+// side of the diff shows, or null where no commit holds them yet.
+function charactersHistory(
+	file: FileDiff,
+	line: DiffLine,
+	side: LineSide,
+	range: TextRange,
+): (() => void) | null {
+	const list = onlinehistory;
+	const scope = list
+		? charactersHistoryOf(diffSides(), file, line, side, range)
+		: null;
 	return list && scope ? () => list(scope) : null;
 }
 
@@ -1773,6 +1793,7 @@ function extendDrag(e: MouseEvent) {
 		oncommentselection={commentOnSelection}
 		onhistoryselection={() => selectionActions?.history?.()}
 		{linesHistory}
+		{charactersHistory}
 		{credit}
 		onopencredit={pressCredit}
 		{blame}

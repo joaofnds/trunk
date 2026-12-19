@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { creditSource, inlineSide, lineHistoryOf } from "./blame-target.js";
+import {
+	charactersHistoryOf,
+	creditSource,
+	inlineSide,
+	lineHistoryOf,
+} from "./blame-target.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -314,6 +319,74 @@ describe("lineHistoryOf", () => {
 			const marker = line("NoNewline", null, null);
 
 			expect(lineHistoryOf(COMMIT_DIFF, file(), [marker])).toBeNull();
+		});
+	});
+});
+
+describe("charactersHistoryOf", () => {
+	const NUMBER = { from: 6, to: 10 };
+
+	it("follows characters of an added line from the commit shown, on the line without its break", () => {
+		const added = { ...line("Add", null, 12), content: "retry(2500)\n" };
+
+		expect(
+			charactersHistoryOf(COMMIT_DIFF, file(), added, "new", NUMBER),
+		).toEqual({
+			commit: SHOWN,
+			path: "src/backoff.ts",
+			characters: { line: 12, text: "retry(2500)", from: 6, to: 10 },
+		});
+	});
+
+	it("follows characters of a removed line from the version before, at the path it had there", () => {
+		const removed = line("Delete", 9, null);
+		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+
+		expect(
+			charactersHistoryOf(COMMIT_DIFF, renamed, removed, "old", NUMBER),
+		).toEqual({
+			commit: PARENT,
+			path: "src/retry.ts",
+			characters: { line: 9, text: "retry(2500)", from: 6, to: 10 },
+		});
+	});
+
+	it("follows characters of an unchanged line on the side they were selected on", () => {
+		const unchanged = line("Context", 4, 5);
+
+		expect(
+			charactersHistoryOf(COMMIT_DIFF, file(), unchanged, "old", NUMBER),
+		).toEqual({
+			commit: PARENT,
+			path: "src/backoff.ts",
+			characters: { line: 4, text: "retry(2500)", from: 6, to: 10 },
+		});
+	});
+
+	describe("opens no history", () => {
+		it("in a version no commit holds yet", () => {
+			const staged = {
+				before: { type: "head" },
+				after: { type: "index" },
+			} as const;
+
+			expect(
+				charactersHistoryOf(
+					staged,
+					file(),
+					line("Add", null, 3),
+					"new",
+					NUMBER,
+				),
+			).toBeNull();
+		});
+
+		it("for a line with no number on the side selected", () => {
+			const marker = line("NoNewline", null, null);
+
+			expect(
+				charactersHistoryOf(COMMIT_DIFF, file(), marker, "new", NUMBER),
+			).toBeNull();
 		});
 	});
 });

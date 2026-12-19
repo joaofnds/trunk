@@ -6,13 +6,18 @@ import {
 } from "../../lib/blame-column.svelte.js";
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
-import { type CodeText, codeText } from "../../lib/code-copy.js";
+import {
+	type CodeText,
+	codeText,
+	type SelectedCode,
+} from "../../lib/code-copy.js";
 import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
 	inlineCreditKeys,
 	type RowLine,
 } from "../../lib/code-keys.js";
+import { codeSelections } from "../../lib/code-selections.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -52,6 +57,7 @@ import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import RowCredit from "./RowCredit.svelte";
 import SelectionActions, {
+	type CharactersHistory,
 	type LinesHistory,
 	SELECTION_ACTIONS_CLEARANCE,
 } from "./SelectionActions.svelte";
@@ -96,6 +102,9 @@ interface Props {
 	onopenchange?: (author: LineAuthor) => void;
 	/** Lists the commits that changed the selected lines. */
 	linesHistory?: LinesHistory;
+	/** Follows the characters the text selection holds in a line's code, or
+	 *  null where the view follows none. */
+	charactersHistory?: CharactersHistory | null;
 }
 
 let {
@@ -121,6 +130,7 @@ let {
 	blame = null,
 	onopenchange = () => {},
 	linesHistory = () => null,
+	charactersHistory = null,
 }: Props = $props();
 
 // Net-new contiguous selection state: a click sets a single-line anchor;
@@ -191,6 +201,16 @@ function lineAt(row: number): RowLine | undefined {
 
 	const file = fileAt(item.path);
 	return file && { file, line: item.line };
+}
+
+// The stretch of one line's code the text selection holds, once it settles.
+let selectedText = $state<SelectedCode>();
+
+function textHistoryAt(row: number): (() => void) | null {
+	const at = selectedText?.row === row ? lineAt(row) : undefined;
+	if (!at || !selectedText || !charactersHistory) return null;
+
+	return charactersHistory(at.file, at.line, inlineSide(at.line), selectedText);
 }
 
 const scheduler = getScheduler();
@@ -408,8 +428,9 @@ export function clearSelection() {
 	{@const file = fileAt(item.path)}
 	{@const isSelectable = line.new_lineno !== null}
 	{@const isSelected = inSelection(item.path, item.flatIdx)}
-	{@const holdsAction =
+	{@const holdsLineActions =
 		selectedPath === item.path && actionIndex === item.flatIdx}
+	{@const textHistory = textHistoryAt(index)}
 	{@const credited =
 		file !== undefined &&
 		(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
@@ -428,7 +449,7 @@ export function clearSelection() {
 			!inSelection(item.path, item.flatIdx - 1)}
 		class:selection-last={isSelected &&
 			!inSelection(item.path, item.flatIdx + 1)}
-		class:holds-action={holdsAction}
+		class:holds-action={holdsLineActions || textHistory !== null}
 		class:credited-line={credited}
 		class:run-flash={vd.flashLit(index)}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
@@ -463,13 +484,14 @@ export function clearSelection() {
 				showInvisibles,
 				activeMatch?.row === index ? activeMatch : null,
 			)}</span
-		>{#if holdsAction}
+		>{#if holdsLineActions || textHistory}
 			<SelectionActions
-				commentCount={commentable ? commentCount : null}
-				history={historyOfSelection !== null}
-				held={pressHeld}
+				commentCount={holdsLineActions && commentable ? commentCount : null}
+				history={holdsLineActions && historyOfSelection !== null}
+				held={holdsLineActions && pressHeld}
 				oncomment={commentOnSelection}
 				onhistory={() => historyOfSelection?.()}
+				oncharacters={textHistory}
 			/>
 		{:else if credited && credit}
 			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
@@ -540,6 +562,8 @@ export function clearSelection() {
 		data-code-selection
 		{@attach codeText(codeOf)}
 		{@attach codeClicks(creditRow)}
+		{@attach charactersHistory &&
+			codeSelections((selected) => (selectedText = selected))}
 		{@attach credit?.enabled && codeHovers(pointAtRow, scheduler)}
 		{@attach credit?.enabled &&
 			codeKeys(
