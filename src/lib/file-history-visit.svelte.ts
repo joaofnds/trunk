@@ -1,3 +1,4 @@
+import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage } from "./error-report.js";
 import type {
 	FileAtCommit,
@@ -12,12 +13,6 @@ import type { FileDiff } from "./types.js";
 export type HistoryStatus =
 	| { readonly status: "loading" }
 	| { readonly status: "ready" }
-	| { readonly status: "failed"; readonly message: string };
-
-/** Where the read of the files the version's commit changed stands. */
-export type ChangedFiles =
-	| { readonly status: "loading" }
-	| { readonly status: "ready"; readonly files: readonly FileDiff[] }
 	| { readonly status: "failed"; readonly message: string };
 
 /** A version of a file the reader reads: the file as one commit holds it, with
@@ -76,17 +71,14 @@ export class FileHistoryVisit {
 	#listedBefore: FileAtCommit | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
 	#followedFrom = $state.raw<Visited | null>(null);
-	#changedFiles = $state.raw<ChangedFiles | null>(null);
-	/** The commit whose files are listed or being read, and that read. */
-	#listingFiles: {
-		readonly commit: string;
-		readonly read: Promise<void>;
-	} | null = null;
-	/** Counts the reads of a commit's files, so one the reader moved on from is dropped. */
-	#filesRead = 0;
+	readonly #changedFiles: CommitFiles<FileDiff>;
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
+		this.#changedFiles = new CommitFiles({
+			read: (commit) => props.histories.filesOf(commit),
+			failure: "Could not list the commit's files",
+		});
 	}
 
 	/** The file whose history is listed, or null while no history is open. */
@@ -143,8 +135,8 @@ export class FileHistoryVisit {
 
 	/** The files the commit of the version read changed, or null while the
 	 *  reader reads the diff they came from. */
-	get changedFiles(): ChangedFiles | null {
-		return this.#changedFiles;
+	get changedFiles(): FilesRead<FileDiff> | null {
+		return this.#changedFiles.state;
 	}
 
 	get canStepNextFile(): boolean {
@@ -299,8 +291,7 @@ export class FileHistoryVisit {
 		const version = this.#version;
 		if (version === null) return Promise.resolve();
 
-		this.#listingFiles = null;
-		return this.#listFiles(version.commit);
+		return this.#changedFiles.retry(version.commit);
 	}
 
 	/** Lists the history of the file shown from the commit it is read in, with
@@ -368,7 +359,7 @@ export class FileHistoryVisit {
 	}
 
 	#listedFiles(): readonly FileDiff[] {
-		const listed = this.#changedFiles;
+		const listed = this.#changedFiles.state;
 		return listed?.status === "ready" ? listed.files : [];
 	}
 
@@ -483,7 +474,7 @@ export class FileHistoryVisit {
 	#visit(version: FileVersion): Promise<void> {
 		const current = this.#visited();
 		if (current !== null && sameVersion(current.version, version))
-			return this.#listFiles(version.commit);
+			return this.#changedFiles.list(version.commit);
 
 		if (this.#version === null) this.#listedBefore = this.#file;
 		if (current !== null) this.#back = [...this.#back, current];
@@ -495,38 +486,10 @@ export class FileHistoryVisit {
 	 *  not listed already. */
 	#setVersion(version: FileVersion | null): Promise<void> {
 		this.#version = version;
-		if (version !== null) return this.#listFiles(version.commit);
+		if (version !== null) return this.#changedFiles.list(version.commit);
 
-		this.#filesRead++;
-		this.#listingFiles = null;
-		this.#changedFiles = null;
+		this.#changedFiles.clear();
 		return Promise.resolve();
-	}
-
-	#listFiles(commit: string): Promise<void> {
-		const listing = this.#listingFiles;
-		if (listing?.commit === commit) return listing.read;
-
-		const read = this.#readFiles(commit);
-		this.#listingFiles = { commit, read };
-		return read;
-	}
-
-	async #readFiles(commit: string): Promise<void> {
-		const read = ++this.#filesRead;
-		this.#changedFiles = { status: "loading" };
-
-		try {
-			const files = await this.#histories.filesOf(commit);
-			if (read !== this.#filesRead) return;
-
-			this.#changedFiles = { status: "ready", files };
-		} catch (e) {
-			if (read !== this.#filesRead) return;
-
-			const message = errorMessage(e, "Could not list the commit's files");
-			this.#changedFiles = { status: "failed", message };
-		}
 	}
 
 	#visited(): Visited | null {
