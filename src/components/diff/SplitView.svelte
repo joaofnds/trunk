@@ -307,6 +307,7 @@ function textHistoryAt(
 	const follow =
 		at && charactersHistory(at.file, at.line, at.side, selectedText);
 	if (!at || !follow) return null;
+
 	return { side: at.side === "old" ? "Old" : "New", follow };
 }
 
