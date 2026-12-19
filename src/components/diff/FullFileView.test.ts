@@ -1233,6 +1233,23 @@ describe("FullFileView blame column", () => {
 		});
 	});
 
+	it("marks each line whose credit passed over an ignored commit", async () => {
+		const passedOver: LineAuthor = { ...ANA, credit: "passed_over_ignored" };
+		const authors = new FakeLineAuthors();
+		authors.seedAt(SIDES.before, 10, BO);
+		authors.seedAt(SIDES.before, 11, passedOver);
+		authors.seedAt(SIDES.after, 10, BO);
+		authors.seedAt(SIDES.after, 11, passedOver);
+		authors.seedAt(SIDES.after, 12, passedOver);
+		authors.seedAt(SIDES.after, 13, passedOver);
+		const skipping = new BlameColumn({ authors, sides: () => SIDES });
+		await skipping.open(modifiedFile);
+
+		render(FullFileView, { props: defaultProps({ blame: skipping }) });
+
+		expect(document.querySelectorAll(".lucide-eye-off")).toHaveLength(4);
+	});
+
 	it("draws no column once it closes", async () => {
 		render(FullFileView, { props: defaultProps({ blame }) });
 
@@ -1303,6 +1320,21 @@ describe("FullFileView line credit", () => {
 		);
 
 		expect(shown).toEqual([edited]);
+	});
+
+	it("marks a credit that passed over an ignored commit", async () => {
+		authors.seed(11, {
+			...aLineAuthor("Ana Lima"),
+			credit: "passed_over_ignored",
+		});
+		render(FullFileView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		await within(rowOf("added one")).findByRole("button", { name: ANA });
+		expect(
+			rowOf("added one").querySelector(".lucide-eye-off"),
+		).toBeInTheDocument();
 	});
 
 	it("credits the line the pointer rests on", async () => {

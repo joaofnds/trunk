@@ -354,7 +354,7 @@ layout (inline/split × hunk/full) is a projection of the returned rows.
 **Blame**: for each line of a file at one revision, the commit that last changed it,
 with its author and date. A line the working tree or the index changed reads as not
 committed yet. With ignored revisions, a line is credited to the commit before the
-ignored one.
+ignored one, and the credit marks that it passed over one.
 
 **File history**: every commit that changed a file, from a revision back, newest first,
 following the file through its renames. A rename is an entry of its own, and each entry

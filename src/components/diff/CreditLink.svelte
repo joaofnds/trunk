@@ -1,4 +1,5 @@
 <script lang="ts">
+import EyeOff from "@lucide/svelte/icons/eye-off";
 import StepBack from "@lucide/svelte/icons/step-back";
 import { fromAction } from "svelte/attachments";
 import {
@@ -35,6 +36,9 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 	{:else}
 		{@const detail = creditDetail(change)}
 		<span class={ACTIONS}>
+			{#if change.credit === "passed_over_ignored"}
+				<EyeOff size={12} aria-hidden="true" class="shrink-0 text-text-muted" />
+			{/if}
 			<LinkButton
 				tone="muted"
 				truncate

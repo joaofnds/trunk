@@ -1,10 +1,15 @@
 <script lang="ts">
+import EyeOff from "@lucide/svelte/icons/eye-off";
 import { fromAction } from "svelte/attachments";
 import type {
 	BlameColumn,
 	BlameCell as Cell,
 } from "../../lib/blame-column.svelte.js";
-import { creditDetail, type LineAuthor } from "../../lib/line-author.js";
+import {
+	type BlameCredit,
+	creditDetail,
+	type LineAuthor,
+} from "../../lib/line-author.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
@@ -31,11 +36,18 @@ const marked = $derived(
 );
 </script>
 
-{#snippet label(name: string, age: string)}
-	{#if cell.kind === "start" || atTop}
+{#snippet label(name: string, age: string, credit: BlameCredit)}
+	{@const named = cell.kind === "start" || atTop}
+	{@const passedOver = credit === "passed_over_ignored"}
+	{#if named || passedOver}
 		<span class="blame-label">
-			<span class="blame-name">{name}</span>
-			<span class="blame-age">{age}</span>
+			{#if named}
+				<span class="blame-name">{name}</span>
+				<span class="blame-age">{age}</span>
+			{/if}
+			{#if passedOver}
+				<span class="blame-mark"><EyeOff size={12} aria-hidden="true" /></span>
+			{/if}
 		</span>
 	{/if}
 {/snippet}
@@ -52,7 +64,7 @@ const marked = $derived(
 	{#if cell.kind !== "none"}
 		{@const change = cell.change}
 		{#if change.commit === null}
-			{@render label("Uncommitted", change.layer)}
+			{@render label("Uncommitted", change.layer, "changed")}
 		{:else}
 			{@const detail = creditDetail(change)}
 			<HitArea
@@ -66,7 +78,11 @@ const marked = $derived(
 				onpointerleave={() => column.point(null)}
 				{@attach fromAction(tooltip, () => detail)}
 			>
-				{@render label(change.name, compactLabel(change.time, currentMinute()))}
+				{@render label(
+					change.name,
+					compactLabel(change.time, currentMinute()),
+					change.credit,
+				)}
 			</HitArea>
 		{/if}
 	{/if}
@@ -107,11 +123,21 @@ const marked = $derived(
 	overflow: hidden;
 	text-overflow: ellipsis;
 	min-width: 0;
+	margin-right: auto;
 	color: var(--color-text);
 }
 .blame-age {
 	flex: none;
+	color: var(--color-text-muted);
+}
+.blame-mark {
+	display: flex;
+	flex: none;
+	align-self: center;
 	margin-left: auto;
 	color: var(--color-text-muted);
+}
+.blame-age + .blame-mark {
+	margin-left: 0;
 }
 </style>
