@@ -59,10 +59,10 @@ import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
 import RowCredit from "./RowCredit.svelte";
-import SelectionComment, {
-	SELECTION_COMMENT_CLEARANCE,
-	type SelectionCommentPlace,
-} from "./SelectionComment.svelte";
+import SelectionActions, {
+	SELECTION_ACTIONS_CLEARANCE,
+	type SelectionActionsPlace,
+} from "./SelectionActions.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
@@ -114,8 +114,8 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	/** Where the selection's Comment action sits, or null while it shows none. */
-	selectionComment: SelectionCommentPlace | null;
+	/** Where the selection's actions sit, or null while it shows none. */
+	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
@@ -163,7 +163,7 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
-	selectionComment,
+	selectionActions,
 	oncommentselection,
 	credit,
 	onopencredit,
@@ -292,8 +292,8 @@ export const position = vd.position;
 	{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 	{@const isSelected = inSelection(hunkKey, item.lineIdx)}
 	{@const holdsAction =
-		selectionComment?.hunkKey === hunkKey &&
-		selectionComment.lineIndex === item.lineIdx}
+		selectionActions?.hunkKey === hunkKey &&
+		selectionActions.lineIndex === item.lineIdx}
 	{@const file = fileAt(item.path)}
 	{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
 	{@const credited =
@@ -359,10 +359,10 @@ export const position = vd.position;
 				showInvisibles,
 				activeMatch?.row === index ? activeMatch : null,
 			)}</span
-		>{#if holdsAction && selectionComment}
-			<SelectionComment
-				count={selectionComment.count}
-				held={selectionComment.held}
+		>{#if holdsAction && selectionActions}
+			<SelectionActions
+				count={selectionActions.count}
+				held={selectionActions.held}
 				oncomment={oncommentselection}
 			/>
 		{:else if credited && credit}
@@ -491,7 +491,7 @@ export const position = vd.position;
 			rangeEdgeAt={vd.rangeEdgeAt}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
-			trailingSpace={SELECTION_COMMENT_CLEARANCE}
+			trailingSpace={SELECTION_ACTIONS_CLEARANCE}
 			renderItem={diffRow}
 		/>
 	{/if}

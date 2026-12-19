@@ -298,7 +298,7 @@ let dragHunkKey: string | null = null;
 // In the split layout a drag stays on the side it started from, so a removed
 // line's drag never paints the added lines beside it.
 let dragSide: Side | null = null;
-// Reactive, so the selection's Comment action lets the pointer through to the
+// Reactive, so the selection's actions let the pointer through to the
 // lines under it while the press that is making the selection is held.
 let pressHeld = $state(false);
 
@@ -817,10 +817,10 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
-// Where the selection's Comment action sits: its last line, from the press
+// Where the selection's actions sit: its last line, from the press
 // that starts the range, while no composer is open and the composer would take
 // the selected lines.
-const selectionComment = $derived.by(() => {
+const selectionActions = $derived.by(() => {
 	if (!linesTakeComments || composerOpen) return null;
 
 	const hunk = selectedHunk();
@@ -840,8 +840,8 @@ const selectionComment = $derived.by(() => {
 });
 
 function commentOnSelection() {
-	if (selectionComment)
-		void handleCommentLines(selectionComment.path, selectionComment.hunkIdx);
+	if (selectionActions)
+		void handleCommentLines(selectionActions.path, selectionActions.hunkIdx);
 }
 
 // Whole-hunk Comment affordance: comment a hunk without first
@@ -1124,7 +1124,7 @@ $effect(() => {
 
 		const chord = keyChord(e);
 		// The range a held press is dragging is not final until the release.
-		if (chord === "c" && selectionComment && !pressHeld) {
+		if (chord === "c" && selectionActions && !pressHeld) {
 			e.preventDefault();
 			commentOnSelection();
 			return;
@@ -1732,10 +1732,10 @@ function extendDrag(e: MouseEvent) {
 			changeStaging(filePath, "discard", { unit: "lines", hunkIndex })}
 		oncommentlines={handleCommentLines}
 		oncommenthunk={handleCommentHunk}
-		selectionComment={selectionComment && {
-			hunkKey: `${selectionComment.path}-${selectionComment.hunkIdx}`,
-			lineIndex: selectionComment.lineIndex,
-			count: selectionComment.count,
+		selectionActions={selectionActions && {
+			hunkKey: `${selectionActions.path}-${selectionActions.hunkIdx}`,
+			lineIndex: selectionActions.lineIndex,
+			count: selectionActions.count,
 			held: pressHeld,
 		}}
 		oncommentselection={commentOnSelection}

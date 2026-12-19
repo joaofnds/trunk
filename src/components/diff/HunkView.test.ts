@@ -126,7 +126,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		ondiscardlines: vi.fn(),
 		oncommentlines: vi.fn(),
 		oncommenthunk: vi.fn(),
-		selectionComment: null,
+		selectionActions: null,
 		oncommentselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
@@ -598,7 +598,7 @@ describe("HunkView selection comment", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([0, 1]),
-				selectionComment: {
+				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
 					count: 2,
@@ -618,7 +618,7 @@ describe("HunkView selection comment", () => {
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([1]),
-				selectionComment: {
+				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
 					count: 1,
@@ -1014,7 +1014,7 @@ describe("HunkView line credit", () => {
 		render(HunkView, {
 			props: defaultProps({
 				credit,
-				selectionComment: {
+				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
 					count: 1,

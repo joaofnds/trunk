@@ -148,7 +148,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		onunstagelines: vi.fn(),
 		ondiscardlines: vi.fn(),
 		oncommentlines: vi.fn(),
-		selectionComment: null,
+		selectionActions: null,
 		oncommentselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
@@ -660,7 +660,7 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([0, 3]),
 				selectedCount: 2,
-				selectionComment: {
+				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 3,
 					count: 2,
@@ -683,7 +683,7 @@ describe("SplitView selection comment", () => {
 				selectedHunkKey: "src/main.ts-0",
 				selectedLineIndices: new Set([3]),
 				selectedCount: 1,
-				selectionComment: {
+				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 3,
 					count: 1,

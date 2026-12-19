@@ -63,10 +63,10 @@ import ExactVirtualList from "./ExactVirtualList.svelte";
 import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
 import RowCredit from "./RowCredit.svelte";
-import SelectionComment, {
-	SELECTION_COMMENT_CLEARANCE,
-	type SelectionCommentPlace,
-} from "./SelectionComment.svelte";
+import SelectionActions, {
+	SELECTION_ACTIONS_CLEARANCE,
+	type SelectionActionsPlace,
+} from "./SelectionActions.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
@@ -91,8 +91,8 @@ interface Props {
 	startAt?: ReadingAnchor | null;
 	/** Which threads are folded, shared with the views the diff switches to. */
 	folds: ThreadFolds;
-	/** Where the selection's Comment action sits, or null while it shows none. */
-	selectionComment: SelectionCommentPlace | null;
+	/** Where the selection's actions sit, or null while it shows none. */
+	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
@@ -171,7 +171,7 @@ let {
 	composer = null,
 	startAt = null,
 	folds,
-	selectionComment,
+	selectionActions,
 	oncommentselection,
 	credit,
 	onopencredit,
@@ -195,13 +195,13 @@ function inSelection(hunkKey: string, lineIdx: number): boolean {
 	return selectedHunkKey === hunkKey && selectedLineIndices.has(lineIdx);
 }
 
-// The side of a pair row the selection's Comment action sits on, the side its
+// The side of a pair row the selection's actions sit on, the side its
 // last line belongs to, or null when the row does not hold it.
 function actionSide(hunkKey: string, pair: PairedRow): Side | null {
-	if (selectionComment?.hunkKey !== hunkKey) return null;
+	if (selectionActions?.hunkKey !== hunkKey) return null;
 
 	for (const cell of [pair.left, pair.right]) {
-		if (cell?.lineIdx === selectionComment.lineIndex)
+		if (cell?.lineIdx === selectionActions.lineIndex)
 			return splitSide(cell.line);
 	}
 	return null;
@@ -553,13 +553,13 @@ function originClass(origin: string): string {
 			{@render half("old", item, index, hunkKey, heldOn, file)}
 
 			{@render half("new", item, index, hunkKey, heldOn, file)}
-			{#if heldOn && selectionComment}
+			{#if heldOn && selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
-					<SelectionComment
-						count={selectionComment.count}
-						held={selectionComment.held}
+					<SelectionActions
+						count={selectionActions.count}
+						held={selectionActions.held}
 						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
 					/>
@@ -674,7 +674,7 @@ function originClass(origin: string): string {
 			rangeEdgeAt={vd.rangeEdgeAt}
 			heights={vd.heights}
 			contentWidth={vd.contentWidth}
-			trailingSpace={SELECTION_COMMENT_CLEARANCE}
+			trailingSpace={SELECTION_ACTIONS_CLEARANCE}
 			renderItem={splitRow}
 		/>
 	{/if}

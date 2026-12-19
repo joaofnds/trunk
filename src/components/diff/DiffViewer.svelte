@@ -37,7 +37,7 @@ import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
 import InlineThread from "./InlineThread.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
-import type { SelectionCommentPlace } from "./SelectionComment.svelte";
+import type { SelectionActionsPlace } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
@@ -120,8 +120,8 @@ interface Props {
 	folds: ThreadFolds;
 	oncommentfullfile: (filePath: string, selectedIndices: Set<number>) => void;
 	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
-	/** Where the selection's Comment action sits, or null while it shows none. */
-	selectionComment: SelectionCommentPlace | null;
+	/** Where the selection's actions sit, or null while it shows none. */
+	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
@@ -195,7 +195,7 @@ let {
 	folds,
 	oncommentfullfile,
 	onextendcomment,
-	selectionComment,
+	selectionActions,
 	oncommentselection,
 	credit,
 	onopencredit,
@@ -497,7 +497,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{ondiscardlines}
 				{oncommentlines}
 				{oncommenthunk}
-				{selectionComment}
+				{selectionActions}
 				{oncommentselection}
 				{credit}
 				{onopencredit}
@@ -567,7 +567,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{ondiscardlines}
 				{oncommentlines}
 				{oncommenthunk}
-				{selectionComment}
+				{selectionActions}
 				{oncommentselection}
 				{credit}
 				{onopencredit}

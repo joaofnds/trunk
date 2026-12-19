@@ -126,7 +126,7 @@ const baseProps = {
 	onunstagelines: noop,
 	ondiscardlines: noop,
 	oncommentlines: noop,
-	selectionComment: null,
+	selectionActions: null,
 	oncommentselection: noop,
 	credit: null,
 	onopencredit: noop,

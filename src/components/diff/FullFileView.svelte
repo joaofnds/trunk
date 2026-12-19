@@ -51,9 +51,9 @@ import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import RowCredit from "./RowCredit.svelte";
-import SelectionComment, {
-	SELECTION_COMMENT_CLEARANCE,
-} from "./SelectionComment.svelte";
+import SelectionActions, {
+	SELECTION_ACTIONS_CLEARANCE,
+} from "./SelectionActions.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";
 
 interface Props {
@@ -130,7 +130,7 @@ let focusIndex = $state<number | null>(null);
 
 let list = $state<DiffListHandle | null>(null);
 
-// Reactive, so the selection's Comment action lets the pointer through to the
+// Reactive, so the selection's actions let the pointer through to the
 // lines under it while the press that is making the selection is held.
 let pressHeld = $state(false);
 
@@ -243,7 +243,7 @@ function inSelection(path: string, index: number): boolean {
 	return selectedPath === path && selectedIndices.has(index);
 }
 
-// The line the selection's Comment action sits on, its last, from the press
+// The line the selection's actions sit on, its last, from the press
 // that starts the selection and while no composer is open.
 const actionIndex = $derived(
 	commentable && composer === null && commentCount > 0
@@ -448,7 +448,7 @@ export function clearSelection() {
 				activeMatch?.row === index ? activeMatch : null,
 			)}</span
 		>{#if holdsAction}
-			<SelectionComment
+			<SelectionActions
 				count={commentCount}
 				held={pressHeld}
 				oncomment={commentOnSelection}
@@ -543,7 +543,7 @@ export function clearSelection() {
 				rangeEdgeAt={vd.rangeEdgeAt}
 				heights={vd.heights}
 				contentWidth={vd.contentWidth}
-				trailingSpace={SELECTION_COMMENT_CLEARANCE}
+				trailingSpace={SELECTION_ACTIONS_CLEARANCE}
 				renderItem={diffRow}
 			/>
 		{/if}

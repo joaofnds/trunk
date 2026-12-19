@@ -1,9 +1,9 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 
-/** The line the selection's Comment action sits on, and whether the press
+/** The line the selection's actions sit on, and whether the press
  *  that is making the selection is still held. */
-export interface SelectionCommentPlace {
+export interface SelectionActionsPlace {
 	hunkKey: string;
 	lineIndex: number;
 	count: number;
@@ -13,7 +13,7 @@ export interface SelectionCommentPlace {
 
 /** The space a diff keeps after its last line for the part of the button that
  *  hangs below it. */
-export const SELECTION_COMMENT_CLEARANCE = CONTROL_SM_HEIGHT;
+export const SELECTION_ACTIONS_CLEARANCE = CONTROL_SM_HEIGHT;
 </script>
 
 <script lang="ts">
@@ -35,8 +35,8 @@ interface Props {
 let { oncomment, count, held, safeEnd = false }: Props = $props();
 </script>
 
-<div class="selection-comment-track" class:safe-end={safeEnd}>
-	<div class="selection-comment rounded bg-surface-raised" class:held>
+<div class="selection-actions-track" class:safe-end={safeEnd}>
+	<div class="selection-actions rounded bg-surface-raised" class:held>
 		<Button size="md" aria-keyshortcuts="C" onclick={oncomment}>
 			<span class="inline-flex items-center gap-2 font-medium text-text-strong">
 				<MessageSquareText size={14} class="text-accent" aria-hidden="true" />
@@ -50,7 +50,7 @@ let { oncomment, count, held, safeEnd = false }: Props = $props();
 /* Sticky against the scrollport's right edge, so a line wider than the view
    keeps its action in reach; with no width and no height it changes nothing
    the row model measured. */
-.selection-comment-track {
+.selection-actions-track {
 	position: sticky;
 	right: var(--space-4);
 	align-self: flex-end;
@@ -61,7 +61,7 @@ let { oncomment, count, held, safeEnd = false }: Props = $props();
 /* Straddles the line's bottom edge, at its right, where it covers the end of
    a line rather than its code. It appears at once, since it shows on every
    selection and a fade would only slow the hand. */
-.selection-comment {
+.selection-actions {
 	position: absolute;
 	right: 0;
 	bottom: 0;
@@ -80,7 +80,7 @@ let { oncomment, count, held, safeEnd = false }: Props = $props();
 	justify-content: safe flex-end;
 	width: 100%;
 }
-.safe-end .selection-comment {
+.safe-end .selection-actions {
 	position: static;
 	flex: none;
 	align-self: flex-end;
@@ -90,7 +90,7 @@ let { oncomment, count, held, safeEnd = false }: Props = $props();
    line below the range's last one. While that press is held, the pointer
    passes through it to the line under it, so the drag can still reach that
    line. */
-.selection-comment.held {
+.selection-actions.held {
 	pointer-events: none;
 }
 </style>
