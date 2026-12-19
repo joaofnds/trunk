@@ -14,7 +14,7 @@ import {
 	IgnoreListRefused,
 	type IgnoreLists,
 	type LineAuthor,
-	StashedLineAuthors,
+	LocalLineAuthors,
 } from "./line-author.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -360,12 +360,12 @@ describe("creditLabel", () => {
 	});
 });
 
-describe("StashedLineAuthors", () => {
+describe("LocalLineAuthors", () => {
 	const SAVED_TREE = "57a5000000000000000000000000000000000000";
 	const SAVED_INDEX = "1de5000000000000000000000000000000000000";
 	const STASH = new Map([
-		[SAVED_TREE, "unstaged"],
-		[SAVED_INDEX, "staged"],
+		[SAVED_TREE, { commit: null, layer: "unstaged", stashed: true }],
+		[SAVED_INDEX, { commit: null, layer: "staged", stashed: true }],
 	] as const);
 
 	function changedIn(commit: string): LineAuthor {
@@ -373,7 +373,7 @@ describe("StashedLineAuthors", () => {
 	}
 
 	function stashedOver(authors: FakeLineAuthors) {
-		return new StashedLineAuthors(authors, () => STASH);
+		return new LocalLineAuthors(authors, () => STASH);
 	}
 
 	it("reads a line the stash saved from the working tree as stashed and unstaged", async () => {

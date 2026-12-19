@@ -175,20 +175,20 @@ export class GitLineAuthors implements LineAuthors {
 	}
 }
 
-/** The layer each of a stash's own commits saved, by oid: the working tree
- *  and the index. */
-export type StashCommits = ReadonlyMap<string, UncommittedChange["layer"]>;
+/** The change no commit holds that each commit keeping local work stands
+ *  for, by oid, as a stash's own commits keep the working tree and the index. */
+export type LocalCommits = ReadonlyMap<string, UncommittedChange>;
 
-/** Authors as `authors` names them, save that a line one of a stash's own
- *  commits holds reads as stashed in the layer that commit saved. Git records
- *  who made the stash and when, which says nothing of who wrote the line. */
-export class StashedLineAuthors implements LineAuthors {
+/** Authors as `authors` names them, save that a line a commit keeping local
+ *  work holds reads as the change that commit stands for. Git records who made
+ *  such a commit and when, which says nothing of who wrote the line. */
+export class LocalLineAuthors implements LineAuthors {
 	readonly #authors: LineAuthors;
-	readonly #stash: () => StashCommits;
+	readonly #local: () => LocalCommits;
 
-	constructor(authors: LineAuthors, stash: () => StashCommits) {
+	constructor(authors: LineAuthors, local: () => LocalCommits) {
 		this.#authors = authors;
-		this.#stash = stash;
+		this.#local = local;
 	}
 
 	async authorOf(target: BlameTarget): Promise<LastChange> {
@@ -203,10 +203,7 @@ export class StashedLineAuthors implements LineAuthors {
 	#placed(change: LastChange): LastChange {
 		if (change.commit === null) return change;
 
-		const layer = this.#stash().get(change.commit);
-		return layer === undefined
-			? change
-			: { commit: null, layer, stashed: true };
+		return this.#local().get(change.commit) ?? change;
 	}
 }
 
