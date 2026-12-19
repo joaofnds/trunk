@@ -4,8 +4,11 @@ import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { hunkOf } from "../__tests__/helpers/hunk-of.js";
+import type { FileAtCommit } from "./file-history.js";
 import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { LineAuthor } from "./line-author.js";
+import { _resetToasts, toasts } from "./toast.svelte.js";
 
 const TIP = "c0ffee0000000000000000000000000000000000";
 const RETRY = { commit: TIP, path: "src/retry.ts" };
@@ -16,16 +19,21 @@ const OLDEST = aFileChange("decade0000000000000000000000000000000000", {
 });
 const EARLIER = { commit: MIDDLE.commit, path: "src/retry.ts" };
 
-function creditTo(change: { commit: string }, line: number): LineAuthor {
+function creditTo(
+	change: { commit: string; path: string },
+	line: number,
+	before: FileAtCommit | null = null,
+): LineAuthor {
 	return {
 		commit: change.commit,
 		summary: "Back off before retrying",
 		name: "Ana Lima",
 		time: 1_765_000_000,
-		sourcePath: "src/retry.ts",
+		sourcePath: change.path,
 		sourceLine: line,
 		credit: "changed",
 		boundary: false,
+		before,
 	};
 }
 
@@ -974,6 +982,153 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.chosen).toBe(1);
+		});
+	});
+
+	describe("showBeforeChange", () => {
+		const PARENT_OF_TIP = {
+			commit: "fade000000000000000000000000000000000000",
+			path: "src/retry.ts",
+		};
+		const FOUR_LINES_FOR_TWO = [hunkOf("@@ -3,2 +3,4 @@")];
+
+		beforeEach(() => {
+			_resetToasts();
+			histories.seed(PARENT_OF_TIP, [MIDDLE, OLDEST]);
+			histories.seedHunks(PARENT_OF_TIP.commit, RETRY, FOUR_LINES_FOR_TWO);
+		});
+
+		it("shows the version before the change, at the line there", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+
+			expect(visit.version).toEqual({
+				commit: MIDDLE.commit,
+				path: "src/retry.ts",
+				line: 7,
+			});
+		});
+
+		it("follows the file to the path it had before a rename", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.showBeforeChange(creditTo(RENAME, 9, PARENT_OF_TIP));
+
+			expect(visit.version?.path).toBe("src/retry.ts");
+		});
+
+		it("lists the file's history from the version before", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+
+			expect(visit.file).toEqual(PARENT_OF_TIP);
+			expect(visit.changes).toEqual([MIDDLE, OLDEST]);
+			expect(visit.chosen).toBe(0);
+		});
+
+		it("keeps a listed history that holds the version before", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+
+			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.chosen).toBe(1);
+		});
+
+		it("is a visit Back returns from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(NEWEST);
+			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+
+			await visit.back();
+
+			expect(visit.version).toEqual({
+				commit: NEWEST.commit,
+				path: "src/retry.ts",
+				line: null,
+			});
+		});
+
+		it("stays where it is for a change with no version before it", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.show(OLDEST);
+
+			await visit.showBeforeChange(creditTo(OLDEST, 9));
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+			expect(visit.canGoBack).toBe(false);
+		});
+
+		it("drops the answer once the reader moves on", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			histories.hold();
+			const reading = visit.showBeforeChange(
+				creditTo(NEWEST, 9, PARENT_OF_TIP),
+			);
+
+			visit.show(OLDEST);
+			histories.release();
+			await reading;
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+		});
+
+		it("drops the answer to an earlier ask once the reader asks again", async () => {
+			const parentOfMiddle = {
+				...PARENT_OF_TIP,
+				commit: "0dd0000000000000000000000000000000000000",
+			};
+			histories.seed(parentOfMiddle, [OLDEST]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			histories.hold();
+			const first = visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+			const second = visit.showBeforeChange(
+				creditTo(MIDDLE, 4, parentOfMiddle),
+			);
+
+			histories.release();
+			await Promise.all([first, second]);
+
+			expect(visit.version?.commit).toBe(OLDEST.commit);
+			expect(visit.canGoBack).toBe(false);
+		});
+
+		it("says nothing of a failed read the reader moved on from", async () => {
+			histories.failOn(PARENT_OF_TIP, "git exited with status 128");
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			histories.hold();
+			const reading = visit.showBeforeChange(
+				creditTo(NEWEST, 9, PARENT_OF_TIP),
+			);
+
+			visit.show(OLDEST);
+			histories.release();
+			await reading;
+
+			expect(toasts.items).toEqual([]);
+		});
+
+		it("says why where the version before cannot be read", async () => {
+			histories.failOn(PARENT_OF_TIP, "git exited with status 128");
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.showBeforeChange(creditTo(NEWEST, 9, PARENT_OF_TIP));
+
+			expect(toasts.items).toEqual([
+				expect.objectContaining({
+					message: "git exited with status 128",
+					kind: "error",
+				}),
+			]);
 		});
 	});
 

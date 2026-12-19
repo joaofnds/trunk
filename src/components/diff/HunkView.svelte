@@ -115,6 +115,7 @@ interface Props {
 	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
+	onopenbefore?: (author: LineAuthor) => void;
 }
 
 let {
@@ -155,6 +156,7 @@ let {
 	oncommentselection,
 	credit,
 	onopencredit,
+	onopenbefore,
 }: Props = $props();
 
 // Whether a line can take a new comment here, as the hunk's Comment action can.
@@ -351,7 +353,7 @@ export const position = vd.position;
 					oncomment={oncommentselection}
 				/>
 			{:else if credited && credit}
-				<RowCredit {credit} onopen={onopencredit} />
+				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
 			{/if}</div
 		>
 	{:else if item.kind === "hunk-header"}

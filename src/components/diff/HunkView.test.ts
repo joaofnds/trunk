@@ -688,6 +688,11 @@ describe("HunkView line credit", () => {
 		after: { type: "commit", oid: SHOWN },
 	};
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
+	const BEFORE = "Show the file before this change";
+	const PARENT_FILE = {
+		commit: "fade000000000000000000000000000000000000",
+		path: "src/backoff.ts",
+	};
 	let authors: FakeLineAuthors;
 	let credit: LineCredit;
 
@@ -756,6 +761,34 @@ describe("HunkView line credit", () => {
 		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
 
 		expect(opened).toEqual([aLineAuthor("Ana Lima")]);
+	});
+
+	it("shows the file before the change its credit names", async () => {
+		const edited = aLineAuthor("Ana Lima", PARENT_FILE);
+		authors.seed(11, edited);
+		const shown: LineAuthor[] = [];
+		render(HunkView, {
+			props: defaultProps({
+				credit,
+				onopenbefore: (author: LineAuthor) => shown.push(author),
+			}),
+		});
+		await fireEvent.click(screen.getByText("added one"));
+
+		await fireEvent.click(await screen.findByRole("button", { name: BEFORE }));
+
+		expect(shown).toEqual([edited]);
+	});
+
+	it("offers nothing before a change that added the file", async () => {
+		render(HunkView, {
+			props: defaultProps({ credit, onopenbefore: () => {} }),
+		});
+
+		await fireEvent.click(screen.getByText("added one"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		expect(screen.queryByRole("button", { name: BEFORE })).toBeNull();
 	});
 
 	it("leaves the credit to the toolbar where the code reaches under it", async () => {

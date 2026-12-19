@@ -31,6 +31,7 @@ import {
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../lib/diff-utils.js";
+import type { FileAtCommit } from "../lib/file-history.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { LineAuthor } from "../lib/line-author.js";
@@ -6305,6 +6306,7 @@ describe("DiffPanel diff settings", () => {
 
 describe("line credit", () => {
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
+	const BEFORE = "Show the file before this change";
 
 	beforeEach(() => {
 		vi.mocked(safeInvoke).mockImplementation((command: string) =>
@@ -6318,6 +6320,7 @@ describe("line credit", () => {
 								source_path: "src/old-main.ts",
 								source_line: 7,
 								credit: "changed",
+								before: { commit: "fade", path: "src/main.ts" },
 							},
 						],
 						commits: {
@@ -6342,7 +6345,12 @@ describe("line credit", () => {
 		forgetTextBoxes();
 	});
 
-	function renderCommit(onopencredit = (_author: LineAuthor) => {}) {
+	function renderCommit(
+		credits: {
+			onopencredit?: (author: LineAuthor) => void;
+			onopenbefore?: (author: LineAuthor) => void;
+		} = {},
+	) {
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6353,7 +6361,8 @@ describe("line credit", () => {
 				diffKind: "commit",
 				repoPath: "/repo",
 				selectedPath: "src/main.ts",
-				onopencredit,
+				onopencredit: () => {},
+				...credits,
 			},
 		});
 	}
@@ -6366,14 +6375,25 @@ describe("line credit", () => {
 
 	it("shows the change its credit names, at the line", async () => {
 		const opened: [string, string, number][] = [];
-		renderCommit((author) =>
-			opened.push([author.commit, author.sourcePath, author.sourceLine]),
-		);
+		renderCommit({
+			onopencredit: (author) =>
+				opened.push([author.commit, author.sourcePath, author.sourceLine]),
+		});
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
 
 		expect(opened).toEqual([["5eed", "src/old-main.ts", 7]]);
+	});
+
+	it("shows the file before the change its credit names", async () => {
+		const shown: (FileAtCommit | null)[] = [];
+		renderCommit({ onopenbefore: (author) => shown.push(author.before) });
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await fireEvent.click(await screen.findByRole("button", { name: BEFORE }));
+
+		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});
 
 	it("reads no line once the reader switches the credit off", async () => {
@@ -6436,6 +6456,18 @@ describe("line credit", () => {
 		await screen.findByRole("button", { name: CREDIT });
 
 		expect(screen.getByText("After · line 2")).toBeInTheDocument();
+	});
+
+	it("shows the file before the change from the toolbar", async () => {
+		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 400 }]);
+		const shown: (FileAtCommit | null)[] = [];
+		renderCommit({ onopenbefore: (author) => shown.push(author.before) });
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await screen.findByText("After · line 2");
+
+		await fireEvent.click(screen.getByRole("button", { name: BEFORE }));
+
+		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});
 
 	it("lets the keys move the credit through a commit's code", () => {

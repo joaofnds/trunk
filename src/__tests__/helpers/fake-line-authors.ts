@@ -1,4 +1,5 @@
 import type { BlameTarget } from "../../lib/blame-target.js";
+import type { FileAtCommit } from "../../lib/file-history.js";
 import type { LineAuthor, LineAuthors } from "../../lib/line-author.js";
 
 /** Authors it was seeded with by line number, answered at once, and every line
@@ -28,8 +29,12 @@ export class FakeLineAuthors implements LineAuthors {
 	}
 }
 
-/** A line's author with every field filled in, so a test names only who. */
-export function aLineAuthor(name: string): LineAuthor {
+/** A line's author with every field filled in, so a test names only who and,
+ *  where it matters, the file before the change. */
+export function aLineAuthor(
+	name: string,
+	before: FileAtCommit | null = null,
+): LineAuthor {
 	return {
 		commit: "5eed000000000000000000000000000000000000",
 		summary: "Back off before retrying",
@@ -39,5 +44,6 @@ export function aLineAuthor(name: string): LineAuthor {
 		sourceLine: 12,
 		credit: "changed",
 		boundary: false,
+		before,
 	};
 }

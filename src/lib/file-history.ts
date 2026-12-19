@@ -1,6 +1,6 @@
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { FileDiff, RevisionFile } from "./types.js";
+import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** A file as one commit holds it. */
 export interface FileAtCommit {
@@ -88,6 +88,9 @@ export interface FileHistories {
 	filesOf(commit: string): Promise<readonly FileDiff[]>;
 	/** Every file the tree of `commit` holds, sorted by path. */
 	filesAt(commit: string): Promise<readonly RevisionFile[]>;
+	/** The hunks that take the file from how `base` held it, under its path there,
+	 *  to `file`, read with no context lines. None where its text reads the same. */
+	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
 }
 
 /** File histories as the user's own git follows them in the repository at `repoPath`. */
@@ -121,6 +124,25 @@ export class GitFileHistories implements FileHistories {
 			path: this.#repoPath,
 			commit,
 		});
+	}
+
+	async hunksBetween(
+		base: string,
+		file: FileAtCommit,
+	): Promise<readonly DiffHunk[]> {
+		const [diff] = await safeInvoke<FileDiff[]>("diff_compare_file", {
+			path: this.#repoPath,
+			baseOid: base,
+			targetOid: file.commit,
+			filePath: gitPathArgument(file.path),
+			options: {
+				contextLines: 0,
+				ignoreWhitespace: false,
+				showFullFile: false,
+			},
+		});
+
+		return diff?.hunks ?? [];
 	}
 }
 

@@ -103,6 +103,36 @@ it("shows the whole file as an older change left it", async () => {
 	});
 });
 
+it("shows the file before the change that wrote a line, under the path it had", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("rename a file and edit one line");
+	await app.repo.openCommitFile("src/math-util.ts");
+
+	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/util.ts",
+		lines: ADDED,
+	});
+});
+
+it("goes back from the file before a change to the version it was asked from", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.showBeforeChangeOf(LAST, "src/math-util.ts");
+	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
+
+	await app.fileHistory.back("src/math-util.ts");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.ts",
+		lines: MOVED,
+	});
+});
+
 it("shows another file the version's commit changed", async () => {
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();

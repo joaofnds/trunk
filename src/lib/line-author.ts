@@ -1,4 +1,5 @@
 import type { BlameTarget } from "./blame-target.js";
+import type { FileAtCommit } from "./file-history.js";
 import { displayPath, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
@@ -23,6 +24,9 @@ export interface LineAuthor {
 	/** History ends at this commit, as at a shallow clone's edge, so the line may
 	 *  be older than it. */
 	readonly boundary: boolean;
+	/** The file as it stood in the parent the commit changed it from, or null where
+	 *  the commit added the file or has no parent. */
+	readonly before: FileAtCommit | null;
 }
 
 /** The author and how long ago they wrote the line, as the credit shows it. */
@@ -96,8 +100,18 @@ export class GitLineAuthors implements LineAuthors {
 			sourceLine: run.source_line,
 			credit: run.credit,
 			boundary: commit.boundary,
+			before: fileBefore(run.before),
 		};
 	}
+}
+
+function fileBefore(before: FileBefore | undefined): FileAtCommit | null {
+	if (before === undefined) return null;
+
+	return {
+		commit: before.commit,
+		path: pathKey(before.path, before.path_bytes),
+	};
 }
 
 /** What `blame_lines` returns. */
@@ -114,6 +128,13 @@ interface BlameRun {
 	source_path_bytes?: number[];
 	source_line: number;
 	credit: BlameCredit;
+	before?: FileBefore;
+}
+
+interface FileBefore {
+	commit: string;
+	path: string;
+	path_bytes?: number[];
 }
 
 interface BlameCommit {

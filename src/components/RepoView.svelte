@@ -2927,6 +2927,8 @@ async function handleRebaseStart(
 											backLabel={reviewMode ? "Review" : null}
 											onopencredit={(author) =>
 												void fileHistory.showLastChange(author)}
+											onopenbefore={(author) =>
+												void fileHistory.showBeforeChange(author)}
 											onfilehistory={diffFileAtCommit === null
 												? undefined
 												: toggleDiffFileHistory}

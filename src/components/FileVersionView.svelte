@@ -87,6 +87,7 @@ export function openFind() {
 	backLabel="Back to diff"
 	onclose={() => void visit.backToDiff()}
 	onopencredit={(author) => void visit.showLastChange(author)}
+	onopenbefore={(author) => void visit.showBeforeChange(author)}
 	onfilehistory={() => visit.close()}
 	fileHistoryOpen={visit.showsListedFile}
 	{followFile}

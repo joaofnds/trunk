@@ -375,9 +375,11 @@ history follows among them. The reader steps to another to read it as that commi
 it, and the file history stays on its own file, so stepping back up or down the history
 returns to it.
 
-**Before this change**: from a line's credit, the version the credited commit left, at
-that line, so the text the commit replaced is beside it. Back and Forward retrace the
-versions read, and Back to diff returns to the diff the reader started from.
+**Before this change**: from a line's credit, the file as it stood just before the
+credited commit, under the path it had then, at the line that stood where the credited
+line is. Pressing the credit itself shows the version the credited commit left. Back and
+Forward retrace the versions read, and Back to diff returns to the diff the reader
+started from.
 
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file, each showing only its change to them.

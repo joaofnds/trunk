@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aFileChange } from "../__tests__/helpers/fake-file-histories.js";
+import { hunkOf } from "../__tests__/helpers/hunk-of.js";
 import {
 	changeEvent,
 	changesMatching,
@@ -157,6 +158,52 @@ describe("GitFileHistories", () => {
 			commit: TIP,
 		});
 		expect(files).toEqual(held);
+	});
+
+	describe("hunksBetween", () => {
+		const BASE = "decade0000000000000000000000000000000000";
+		const FILE = { commit: CHANGED, path: "src/backoff.ts" };
+
+		it("asks git for the file's change from the base with no context lines", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce([]);
+
+			await new GitFileHistories("/repo").hunksBetween(BASE, FILE);
+
+			expect(invoke).toHaveBeenCalledWith("diff_compare_file", {
+				path: "/repo",
+				baseOid: BASE,
+				targetOid: CHANGED,
+				filePath: "src/backoff.ts",
+				options: {
+					contextLines: 0,
+					ignoreWhitespace: false,
+					showFullFile: false,
+				},
+			});
+		});
+
+		it("returns the hunks of the file's change", async () => {
+			const hunk = hunkOf("@@ -3,2 +3,4 @@");
+			vi.mocked(invoke).mockResolvedValueOnce([{ hunks: [hunk] }]);
+
+			const hunks = await new GitFileHistories("/repo").hunksBetween(
+				BASE,
+				FILE,
+			);
+
+			expect(hunks).toEqual([hunk]);
+		});
+
+		it("returns none where the file reads the same in both", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce([]);
+
+			const hunks = await new GitFileHistories("/repo").hunksBetween(
+				BASE,
+				FILE,
+			);
+
+			expect(hunks).toEqual([]);
+		});
 	});
 });
 

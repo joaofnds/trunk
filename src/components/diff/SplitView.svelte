@@ -93,6 +93,7 @@ interface Props {
 	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
+	onopenbefore?: (author: LineAuthor) => void;
 	isMerge: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
@@ -162,6 +163,7 @@ let {
 	oncommentselection,
 	credit,
 	onopencredit,
+	onopenbefore,
 }: Props = $props();
 
 // Whether a line can take a new comment here, as the hunk's Comment action can.
@@ -413,7 +415,7 @@ function originClass(origin: string): string {
 						</div>
 					</div>
 					{#if credited && credit && heldOn !== "Old"}
-						<RowCredit {credit} onopen={onopencredit} />
+						<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
 					{/if}
 				</div>
 			{:else}
@@ -461,7 +463,7 @@ function originClass(origin: string): string {
 						</div>
 					</div>
 					{#if credited && credit && heldOn !== "New"}
-						<RowCredit {credit} onopen={onopencredit} />
+						<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
 					{/if}
 				</div>
 			{:else}

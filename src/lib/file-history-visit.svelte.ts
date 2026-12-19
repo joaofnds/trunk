@@ -1,13 +1,15 @@
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
-import { errorMessage } from "./error-report.js";
+import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
 	FileAtCommit,
 	FileChange,
 	FileHistories,
+	FileHistoryPage,
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor } from "./line-author.js";
-import type { FileDiff, RevisionFile } from "./types.js";
+import { lineBeforeChange } from "./line-before-change.js";
+import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** Where the read of the listed history stands. */
 export type HistoryStatus =
@@ -71,6 +73,9 @@ export class FileHistoryVisit {
 	#listedBefore: FileAtCommit | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
 	#followedFrom = $state.raw<Visited | null>(null);
+	/** Counts the asks for the version before a change, so the answer to one
+	 *  the reader asked again over is dropped. */
+	#askedBefore = 0;
 	readonly #changedFiles: CommitFiles<FileDiff>;
 	readonly #filesAtStart: CommitFiles<RevisionFile>;
 
@@ -243,6 +248,16 @@ export class FileHistoryVisit {
 		return this.#list(file);
 	}
 
+	/** Lists `file`'s history from a first page already read. */
+	#listRead(file: FileAtCommit, page: FileHistoryPage): void {
+		this.#listing++;
+		this.#left = null;
+		this.#file = file;
+		this.#changes = page.changes;
+		this.#more = page.more;
+		this.#status = { status: "ready" };
+	}
+
 	#list(file: FileAtCommit): Promise<void> {
 		this.#left = null;
 		this.#file = file;
@@ -412,6 +427,51 @@ export class FileHistoryVisit {
 		]);
 	}
 
+	/** Shows the version of the file before the commit that last changed the
+	 *  credited line, at the line that stood there in its place, with the file's
+	 *  history from that version unless the listed one holds it. Stays where it is
+	 *  for a commit with no version before it, and where the reader moved on
+	 *  before the answer came. */
+	async showBeforeChange(author: LineAuthor): Promise<void> {
+		const before = author.before;
+		if (before === null) return;
+
+		const asked = ++this.#askedBefore;
+		const version = this.#version;
+		const file = this.#file;
+		const movedOn = () =>
+			asked !== this.#askedBefore ||
+			version !== this.#version ||
+			file !== this.#file;
+
+		let page: FileHistoryPage;
+		let hunks: readonly DiffHunk[];
+		try {
+			[page, hunks] = await Promise.all([
+				this.#histories.pageOf(before, 0),
+				this.#histories.hunksBetween(before.commit, {
+					commit: author.commit,
+					path: author.sourcePath,
+				}),
+			]);
+		} catch (e) {
+			if (!movedOn())
+				reportErrorToast(e, "Could not read the file before this change");
+			return;
+		}
+
+		const newest = page.changes[0];
+		if (movedOn() || newest === undefined) return;
+
+		const shown = this.#visit({
+			commit: newest.commit,
+			path: newest.path,
+			line: lineBeforeChange(hunks, author.sourceLine),
+		});
+		if (this.chosen < 0) this.#listRead(before, page);
+		await shown;
+	}
+
 	#showListed(file: FileDiff | undefined): Promise<void> {
 		if (file === undefined) return Promise.resolve();
 		return this.showFile(fileKey(file));
@@ -517,11 +577,7 @@ export class FileHistoryVisit {
 			return;
 		}
 
-		this.#listing++;
-		this.#file = left.file;
-		this.#changes = left.changes;
-		this.#more = left.more;
-		this.#status = { status: "ready" };
+		this.#listRead(left.file, left);
 		await files;
 	}
 

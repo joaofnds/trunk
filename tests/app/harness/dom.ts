@@ -25,6 +25,7 @@ export function installDomPolyfills(options: DomOptions = {}): void {
 	installScrolling();
 	installLayout(options);
 	installTextMeasurement();
+	installTextBoxes();
 	installIntersection();
 }
 
@@ -155,6 +156,14 @@ function installTextMeasurement(): void {
 			};
 		}
 	} as unknown as typeof OffscreenCanvas;
+}
+
+/** jsdom has no `Range.getClientRects`. It lays out nothing, so a range's
+ *  text is drawn nowhere, and a line's credit always finds room beside it. */
+function installTextBoxes(): void {
+	if (typeof Range.prototype.getClientRects === "function") return;
+
+	Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 }
 
 function measure(text: string): number {

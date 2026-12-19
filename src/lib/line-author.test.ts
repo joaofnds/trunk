@@ -12,10 +12,15 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
+const PARENT = "decade0000000000000000000000000000000000";
 const TARGET = { commit: SHOWN, path: "src/backoff.ts", line: 12 };
 
 function blameOfOneLine(
-	overrides: { credit?: string; source_path_bytes?: number[] } = {},
+	overrides: {
+		credit?: string;
+		source_path_bytes?: number[];
+		before?: { commit: string; path: string; path_bytes?: number[] };
+	} = {},
 ) {
 	return {
 		runs: [
@@ -25,8 +30,9 @@ function blameOfOneLine(
 				commit: AUTHORED,
 				source_path: "src/retry.ts",
 				source_line: 9,
-				credit: overrides.credit ?? "changed",
-				source_path_bytes: overrides.source_path_bytes,
+				credit: "changed",
+				before: { commit: PARENT, path: "src/retry.ts" },
+				...overrides,
 			},
 		],
 		commits: {
@@ -63,6 +69,7 @@ describe("GitLineAuthors", () => {
 			sourceLine: 9,
 			credit: "changed",
 			boundary: false,
+			before: { commit: PARENT, path: "src/retry.ts" },
 		});
 	});
 
@@ -99,6 +106,32 @@ describe("GitLineAuthors", () => {
 		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
 
 		expect(author.sourcePath).toBe(pathKey("src/retry.ts", bytes));
+	});
+
+	it("keys the file before the change by the bytes git holds its path as", async () => {
+		const bytes = [99, 97, 102, 233, 46, 116, 115];
+		vi.mocked(invoke).mockResolvedValueOnce(
+			blameOfOneLine({
+				before: { commit: PARENT, path: "caf\\xe9.ts", path_bytes: bytes },
+			}),
+		);
+
+		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(author.before).toEqual({
+			commit: PARENT,
+			path: pathKey("caf\\xe9.ts", bytes),
+		});
+	});
+
+	it("names no file before a line whose commit added the file", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(
+			blameOfOneLine({ before: undefined }),
+		);
+
+		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
+
+		expect(author.before).toBeNull();
 	});
 });
 
@@ -168,6 +201,7 @@ function anAuthor(overrides: Partial<LineAuthor> = {}): LineAuthor {
 		sourceLine: 9,
 		credit: "changed",
 		boundary: false,
+		before: null,
 		...overrides,
 	};
 }

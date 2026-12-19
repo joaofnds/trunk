@@ -135,6 +135,9 @@ interface Props {
 	/** Shows the change that last touched a credited line, at that line, in its
 	 *  file's history. Without it the diff credits no line. */
 	onopencredit?: (author: LineAuthor) => void;
+	/** Shows the file as it stood just before the change that last touched a
+	 *  credited line. Without it the credit offers no way there. */
+	onopenbefore?: (author: LineAuthor) => void;
 	/** Opens the shown file's history from the revision shown back, or closes
 	 *  it while it is open. Without it the toolbar offers no history. */
 	onfilehistory?: () => void;
@@ -177,6 +180,7 @@ let {
 	keysActive = true,
 	emptyCommit = false,
 	onopencredit,
+	onopenbefore,
 	onfilehistory,
 	fileHistoryOpen = false,
 	followFile = null,
@@ -1443,6 +1447,7 @@ function extendDrag(e: MouseEvent) {
 		<CreditLink
 			answer={credit.answer}
 			onopen={openCredit}
+			onbefore={onopenbefore}
 			onretry={() => credit?.retry()}
 		/>
 	{/if}
@@ -1594,6 +1599,7 @@ function extendDrag(e: MouseEvent) {
 		oncommentselection={commentOnSelection}
 		{credit}
 		onopencredit={openCredit}
+		{onopenbefore}
 		{commitOid}
 		{repoPath}
 		{takesComments}

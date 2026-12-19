@@ -86,6 +86,19 @@ pub struct BlameRun {
     pub source_path_bytes: Option<Vec<u8>>,
     pub source_line: u32,
     pub credit: Credit,
+    /// The file as it stood in the parent the run's commit changed it from, or none
+    /// where that commit added the file or has no parent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub before: Option<FileAtCommit>,
+}
+
+/// A file as one commit holds it.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct FileAtCommit {
+    pub commit: String,
+    pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path_bytes: Option<Vec<u8>>,
 }
 
 /// Why the run's commit holds the credit.
@@ -127,7 +140,7 @@ pub struct BlameCommit {
 pub fn parse_porcelain(output: &[u8]) -> Result<Blame, TrunkError> {
     let mut blame = Blame::default();
     // Git names a commit's file once, unless the commit's lines come from several.
-    let mut paths: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut files: HashMap<String, File> = HashMap::new();
     let mut lines = output.split(|byte| *byte == b'\n');
 
     while let Some(header) = lines.next() {
@@ -153,13 +166,14 @@ pub fn parse_porcelain(output: &[u8]) -> Result<Blame, TrunkError> {
         if let Some(commit) = fields.commit()? {
             blame.commits.insert(header.oid.clone(), commit);
         }
-        if let Some(filename) = fields.filename.take() {
-            paths.insert(header.oid.clone(), filename);
+        if let Some(path) = fields.filename.take() {
+            let before = fields.previous.take();
+            files.insert(header.oid.clone(), File { path, before });
         }
-        let filename = paths
+        let file = files
             .get(&header.oid)
             .ok_or_else(|| malformed(&format!("the run at line {} names no file", header.line)))?;
-        blame.runs.push(fields.run(header, count, filename));
+        blame.runs.push(fields.run(header, count, file));
     }
 
     if let Some(run) = blame
@@ -207,6 +221,13 @@ impl Header {
     }
 }
 
+/// The file a commit's lines came from, and where they stood before that commit,
+/// which git prints together.
+struct File {
+    path: Vec<u8>,
+    before: Option<(String, Vec<u8>)>,
+}
+
 fn number(part: Option<&str>, header: &str) -> Result<u32, TrunkError> {
     part.and_then(|part| part.parse().ok())
         .ok_or_else(|| malformed(&format!("a header holds no line number: {header}")))
@@ -224,6 +245,7 @@ struct Fields {
     committer_timestamp: Option<i64>,
     boundary: bool,
     filename: Option<Vec<u8>>,
+    previous: Option<(String, Vec<u8>)>,
     credit: Option<Credit>,
 }
 
@@ -245,6 +267,7 @@ impl Fields {
             b"committer-time" => self.committer_timestamp = Some(timestamp(&text())?),
             b"boundary" => self.boundary = true,
             b"filename" => self.filename = Some(unquote(value)?),
+            b"previous" => self.previous = Some(previous(value)?),
             b"ignored" => self.credit = Some(Credit::PassedOverIgnored),
             b"unblamable" => self.credit = Some(Credit::Unblamable),
             _ => {}
@@ -285,8 +308,16 @@ impl Fields {
         }))
     }
 
-    fn run(self, header: Header, count: u32, filename: &[u8]) -> BlameRun {
-        let (source_path, source_path_bytes) = trunk_git::repository::display_git_path(filename);
+    fn run(self, header: Header, count: u32, file: &File) -> BlameRun {
+        let (source_path, source_path_bytes) = trunk_git::repository::display_git_path(&file.path);
+        let before = file.before.as_ref().map(|(commit, path)| {
+            let (path, path_bytes) = trunk_git::repository::display_git_path(path);
+            FileAtCommit {
+                commit: commit.clone(),
+                path,
+                path_bytes,
+            }
+        });
 
         BlameRun {
             line: header.line,
@@ -296,8 +327,20 @@ impl Fields {
             source_path_bytes,
             source_line: header.source_line,
             credit: self.credit.unwrap_or(Credit::Changed),
+            before,
         }
     }
+}
+
+/// The commit and path a `previous` line names, split at the space after the oid.
+fn previous(field: &[u8]) -> Result<(String, Vec<u8>), TrunkError> {
+    let mut parts = field.splitn(2, |byte| *byte == b' ');
+    let commit = parts.next().unwrap_or_default();
+    let path = parts
+        .next()
+        .ok_or_else(|| malformed("a previous line names no path"))?;
+
+    Ok((String::from_utf8_lossy(commit).into_owned(), unquote(path)?))
 }
 
 fn email(field: &str) -> String {
@@ -414,6 +457,7 @@ mod tests {
             source_path_bytes: None,
             source_line,
             credit: Credit::Changed,
+            before: None,
         }
     }
 
@@ -459,6 +503,50 @@ mod tests {
                 ]),
             }
         );
+    }
+
+    #[test]
+    fn a_run_names_the_file_as_it_stood_before_its_commit_changed_it() {
+        let output = format!(
+            "{}previous {MIA} src/retry.ts\nfilename retry.ts\n\tline\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(
+            blame.runs[0].before,
+            Some(FileAtCommit {
+                commit: MIA.to_owned(),
+                path: "src/retry.ts".to_owned(),
+                path_bytes: None,
+            })
+        );
+    }
+
+    #[test]
+    fn a_commit_seen_again_still_names_the_file_before_it() {
+        let output = format!(
+            "{}previous {MIA} retry.ts\nfilename retry.ts\n\tone\n{LEO} 3 3 1\n\tthree\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(blame.runs[1].before, blame.runs[0].before);
+    }
+
+    #[test]
+    fn the_file_before_reads_back_as_the_name_git_holds() {
+        let output = format!(
+            "{}previous {MIA} \"caf\\303\\251 \\\"x\\\".ts\"\nfilename retry.ts\n\tline\n",
+            details(LEO, "1 1 1", "Leo", "Retry"),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        let before = blame.runs[0].before.as_ref().unwrap();
+        assert_eq!(before.path, "café \"x\".ts");
     }
 
     #[test]
@@ -637,6 +725,74 @@ mod engine_tests {
 
         assert_eq!(authors(&blame), [(1, 1, "Mia")]);
         assert_eq!(blame.runs[0].source_path, "retry.ts");
+    }
+
+    #[tokio::test]
+    async fn a_line_names_the_file_as_it_stood_before_the_commit_that_changed_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        let first = head_commit(&repo);
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nB\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 2..=2).await;
+
+        assert_eq!(
+            blame.runs[0].before,
+            Some(FileAtCommit {
+                commit: first.to_string(),
+                path: "retry.ts".to_owned(),
+                path_bytes: None,
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_line_changed_in_a_rename_names_the_old_path_before_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("one\ntwo\nthree\nfour\nfive\nsix\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[
+                ("retry.ts", None),
+                ("backoff.ts", Some("one\ntwo\nthree\nfour\nfive\nSIX\n")),
+            ],
+            &by("Leo", 200),
+            "Rename",
+        );
+
+        let blame = blame_at_head(dir.path(), "backoff.ts", 6..=6).await;
+
+        assert_eq!(blame.runs[0].before.as_ref().unwrap().path, "retry.ts");
+    }
+
+    #[tokio::test]
+    async fn a_line_the_first_commit_wrote_names_nothing_before_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+
+        let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
+
+        assert_eq!(blame.runs[0].before, None);
     }
 
     #[tokio::test]

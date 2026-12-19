@@ -125,6 +125,7 @@ interface Props {
 	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
+	onopenbefore?: (author: LineAuthor) => void;
 	fullFileView?: import("./FullFileView.svelte").default | null;
 	/** Set by the mounted virtualized view, null when none is. */
 	diffNav?: DiffNav | null;
@@ -189,6 +190,7 @@ let {
 	oncommentselection,
 	credit,
 	onopencredit,
+	onopenbefore,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
 	renderedView = $bindable(null),
@@ -487,6 +489,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommentselection}
 				{credit}
 				{onopencredit}
+				{onopenbefore}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}
@@ -500,6 +503,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{folds}
 				{credit}
 				{onopencredit}
+				{onopenbefore}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -551,6 +555,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommentselection}
 				{credit}
 				{onopencredit}
+				{onopenbefore}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}

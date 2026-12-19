@@ -1156,10 +1156,11 @@ describe("FullFileView line credit", () => {
 	};
 	const ANA = /^Show where this line last changed\. Ana Lima/;
 	const BO = /^Show where this line last changed\. Bo Chen/;
+	let authors: FakeLineAuthors;
 	let credit: LineCredit;
 
 	beforeEach(() => {
-		const authors = new FakeLineAuthors();
+		authors = new FakeLineAuthors();
 		authors.seed(11, aLineAuthor("Ana Lima"));
 		authors.seed(12, aLineAuthor("Bo Chen"));
 		credit = new LineCredit({
@@ -1184,6 +1185,30 @@ describe("FullFileView line credit", () => {
 		expect(
 			await within(rowOf("added one")).findByRole("button", { name: ANA }),
 		).toBeInTheDocument();
+	});
+
+	it("shows the file before the change its credit names", async () => {
+		const edited = aLineAuthor("Ana Lima", {
+			commit: "fade000000000000000000000000000000000000",
+			path: "src/backoff.ts",
+		});
+		authors.seed(11, edited);
+		const shown: LineAuthor[] = [];
+		render(FullFileView, {
+			props: defaultProps({
+				credit,
+				onopenbefore: (author: LineAuthor) => shown.push(author),
+			}),
+		});
+		await fireEvent.click(screen.getByText("added one"));
+
+		await fireEvent.click(
+			await within(rowOf("added one")).findByRole("button", {
+				name: "Show the file before this change",
+			}),
+		);
+
+		expect(shown).toEqual([edited]);
 	});
 
 	it("credits the line the pointer rests on", async () => {

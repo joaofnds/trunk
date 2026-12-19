@@ -842,6 +842,34 @@ describe("SplitView line credit", () => {
 		).toBeInTheDocument();
 	});
 
+	it.each(["left", "right"] as const)(
+		"shows the file before the change its credit names in the %s half",
+		async (side) => {
+			const edited = aLineAuthor("Ana Lima", {
+				commit: "fade000000000000000000000000000000000000",
+				path: "src/backoff.ts",
+			});
+			authors.seed(10, edited);
+			const shown: LineAuthor[] = [];
+			render(SplitView, {
+				props: defaultProps({
+					credit,
+					onopenbefore: (author: LineAuthor) => shown.push(author),
+				}),
+			});
+			const half = halfOf("context before", side);
+			await fireEvent.click(within(half).getByText("context before"));
+
+			await fireEvent.click(
+				await within(half).findByRole("button", {
+					name: "Show the file before this change",
+				}),
+			);
+
+			expect(shown).toEqual([edited]);
+		},
+	);
+
 	describe("from the keyboard", () => {
 		function code(): HTMLElement {
 			return screen.getByRole("textbox", { name: "Code" });

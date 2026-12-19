@@ -2,16 +2,27 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../../__tests__/helpers/fake-line-authors.js";
+import {
 	restoreLayout,
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
+import {
+	drawTextAt,
+	forgetTextBoxes,
+} from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
+import type { DiffSides } from "../../lib/blame-target.js";
 import {
 	type ComposerPlacement,
 	FIXED_ROW_HEIGHTS,
 } from "../../lib/diff-rows.js";
+import type { LineAuthor } from "../../lib/line-author.js";
+import { LineCredit } from "../../lib/line-credit.svelte.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { CommitDetail, FileDiff } from "../../lib/types.js";
 import DiffViewer from "./DiffViewer.svelte";
@@ -1112,4 +1123,62 @@ describe("DiffViewer when the reader switches view", () => {
 			},
 		);
 	});
+});
+
+describe("DiffViewer's line credit", () => {
+	const SIDES: DiffSides = {
+		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
+		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
+	};
+	const EDITED = aLineAuthor("Ana Lima", {
+		commit: "fade000000000000000000000000000000000000",
+		path: "README.md",
+	});
+
+	beforeEach(() => {
+		stubLayout({ width: 900, height: 600 });
+		drawTextAt([]);
+	});
+	afterEach(() => {
+		restoreLayout();
+		forgetTextBoxes();
+	});
+
+	it.each([
+		{ layoutMode: "inline", contentMode: "hunk" },
+		{ layoutMode: "inline", contentMode: "full" },
+		{ layoutMode: "split", contentMode: "hunk" },
+	] as const)(
+		"shows the file before the credited change in the $layoutMode $contentMode view",
+		async ({ layoutMode, contentMode }) => {
+			const authors = new FakeLineAuthors();
+			authors.seed(1, EDITED);
+			const credit = new LineCredit({
+				authors,
+				enabled: () => true,
+				sides: () => SIDES,
+				capacity: 10,
+			});
+			const shown: LineAuthor[] = [];
+			render(DiffViewer, {
+				props: {
+					...baseProps,
+					fileDiffs: [modifiedReadme],
+					layoutMode,
+					contentMode,
+					credit,
+					onopenbefore: (author: LineAuthor) => shown.push(author),
+				},
+			});
+			await fireEvent.click(screen.getByText("STABLE CONTENT"));
+
+			await fireEvent.click(
+				await screen.findByRole("button", {
+					name: "Show the file before this change",
+				}),
+			);
+
+			expect(shown).toEqual([EDITED]);
+		},
+	);
 });

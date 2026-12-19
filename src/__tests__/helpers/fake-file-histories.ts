@@ -4,7 +4,12 @@ import type {
 	FileHistories,
 	FileHistoryPage,
 } from "../../lib/file-history.js";
-import type { DiffStatus, FileDiff, RevisionFile } from "../../lib/types.js";
+import type {
+	DiffHunk,
+	DiffStatus,
+	FileDiff,
+	RevisionFile,
+} from "../../lib/types.js";
 
 interface Asked {
 	readonly file: FileAtCommit;
@@ -15,7 +20,9 @@ interface Asked {
  *  page it was asked for. Held reads wait until the test lets them go. It lists
  *  the files of the commits it was seeded with, and every commit it was asked
  *  about, and holds those reads apart from the pages. It lists the files the
- *  revisions it was seeded with hold, and holds those reads apart as well. */
+ *  revisions it was seeded with hold, and holds those reads apart as well. A
+ *  file's hunks between two commits are the ones it was seeded with, and none
+ *  where it was not, as for a file whose text reads the same. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
@@ -30,6 +37,7 @@ export class FakeFileHistories implements FileHistories {
 	readonly #filesAt = new Map<string, readonly RevisionFile[]>();
 	readonly #filesAtFailures = new Map<string, string>();
 	#heldFilesAt: (() => void)[] | null = null;
+	readonly #hunks = new Map<string, readonly DiffHunk[]>();
 
 	seed(file: FileAtCommit, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
@@ -103,6 +111,14 @@ export class FakeFileHistories implements FileHistories {
 		for (const answer of held) answer();
 	}
 
+	seedHunks(
+		base: string,
+		file: FileAtCommit,
+		hunks: readonly DiffHunk[],
+	): void {
+		this.#hunks.set(hunksKeyOf(base, file), hunks);
+	}
+
 	reset(): void {
 		this.asked.length = 0;
 		this.askedFiles.length = 0;
@@ -117,6 +133,7 @@ export class FakeFileHistories implements FileHistories {
 		this.#filesAt.clear();
 		this.#filesAtFailures.clear();
 		this.#heldFilesAt = null;
+		this.#hunks.clear();
 	}
 
 	async pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage> {
@@ -155,10 +172,21 @@ export class FakeFileHistories implements FileHistories {
 
 		return this.#filesAt.get(commit) ?? [];
 	}
+
+	async hunksBetween(
+		base: string,
+		file: FileAtCommit,
+	): Promise<readonly DiffHunk[]> {
+		return this.#hunks.get(hunksKeyOf(base, file)) ?? [];
+	}
 }
 
 function keyOf(file: FileAtCommit): string {
 	return JSON.stringify([file.commit, file.path]);
+}
+
+function hunksKeyOf(base: string, file: FileAtCommit): string {
+	return JSON.stringify([base, file.commit, file.path]);
 }
 
 /** A change to `src/retry.ts` in `commit`, with every field filled in, so a test

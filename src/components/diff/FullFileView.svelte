@@ -81,6 +81,7 @@ interface Props {
 	 *  credits no line. */
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
+	onopenbefore?: (author: LineAuthor) => void;
 }
 
 let {
@@ -102,6 +103,7 @@ let {
 	folds,
 	credit,
 	onopencredit,
+	onopenbefore,
 }: Props = $props();
 
 // Net-new contiguous selection state: a click sets a single-line anchor;
@@ -432,7 +434,7 @@ export function clearSelection() {
 					oncomment={commentOnSelection}
 				/>
 			{:else if credited && credit}
-				<RowCredit {credit} onopen={onopencredit} />
+				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
 			{/if}</div
 		>
 	{:else if item.kind === "comment"}

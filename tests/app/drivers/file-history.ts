@@ -16,6 +16,8 @@ const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
 const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
 const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
 const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
+const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
+const BACK = `${PANEL} button[aria-label="Back"]`;
 
 /** One change the file history lists: its commit's subject, what it did to
  *  the file beyond its text, or null where it only edited the text, and the
@@ -75,6 +77,43 @@ export class FileHistoryDriver {
 
 			return open && path !== null && lines.length > 0 ? { path, lines } : null;
 		});
+	}
+
+	/** Presses the line that reads `text` in the diff or version on screen,
+	 *  then the way its credit offers to the file before the change that wrote
+	 *  it, and waits until a version of the file at `path` shows. */
+	async showBeforeChangeOf(text: string, path: string): Promise<void> {
+		const line = await waitFor(
+			`the line ${text}`,
+			() =>
+				shown<HTMLElement>(NEW_SIDE_LINE).find(
+					(candidate) => textOf(candidate) === text,
+				) ?? null,
+		);
+		line.click();
+		const before = await waitFor(
+			"the way to the file before the change",
+			() => shown<HTMLButtonElement>(BEFORE_CHANGE)[0] ?? null,
+		);
+
+		before.click();
+		await waitFor(`a version of ${path}`, () =>
+			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
+		);
+	}
+
+	/** Presses Back in the history's bar, and waits until the version shows
+	 *  the file at `path`. */
+	async back(path: string): Promise<void> {
+		const back = await waitFor(
+			"the history's Back button",
+			() => shown<HTMLButtonElement>(BACK)[0] ?? null,
+		);
+
+		back.click();
+		await waitFor(`the version of ${path}`, () =>
+			this.shownPath() === path ? true : null,
+		);
 	}
 
 	/** Leaves the version, and waits until it no longer covers the diff. */

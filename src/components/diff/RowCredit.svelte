@@ -6,9 +6,10 @@ import CreditLink from "./CreditLink.svelte";
 interface Props {
 	credit: LineCredit;
 	onopen: (author: LineAuthor) => void;
+	onbefore?: (author: LineAuthor) => void;
 }
 
-let { credit, onopen }: Props = $props();
+let { credit, onopen, onbefore }: Props = $props();
 
 let track = $state<HTMLElement | null>(null);
 let box = $state<HTMLElement | null>(null);
@@ -77,6 +78,7 @@ $effect(() => {
 		<CreditLink
 			answer={credit.answer}
 			{onopen}
+			{onbefore}
 			onretry={() => credit.retry()}
 		/>
 	</div>
