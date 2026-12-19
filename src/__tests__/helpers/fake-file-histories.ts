@@ -200,7 +200,6 @@ export function aFileChange(
 		commit,
 		summary: `Change ${commit.slice(0, 7)}`,
 		authorName: "Ana Lima",
-		authorEmail: "ana@example.com",
 		authorTime: 1_765_000_000,
 		path: "src/retry.ts",
 		change: { kind: "edited" },

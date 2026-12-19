@@ -56,7 +56,6 @@ describe("GitFileHistories", () => {
 					commit: CHANGED,
 					summary: "Back off before retrying",
 					authorName: "Ana Lima",
-					authorEmail: "ana@example.com",
 					authorTime: 1_765_000_000,
 					path: "src/retry.ts",
 					change: { kind: "edited" },

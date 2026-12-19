@@ -72,7 +72,6 @@ export interface FileChange {
 	readonly commit: string;
 	readonly summary: string;
 	readonly authorName: string;
-	readonly authorEmail: string;
 	/** The author date, in seconds since the epoch. */
 	readonly authorTime: number;
 	readonly path: string;
@@ -205,7 +204,6 @@ function changeIn(wire: WireChange): Omit<FileChange, "lines"> {
 		commit: wire.commit,
 		summary: wire.summary,
 		authorName: wire.author_name,
-		authorEmail: wire.author_email,
 		authorTime: wire.author_timestamp,
 		path: pathKey(wire.path, wire.path_bytes),
 		change: changeOf(wire),
