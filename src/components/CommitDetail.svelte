@@ -118,8 +118,12 @@ let commitNotes = $derived(
 );
 
 // A merge's files changed against its first parent, as git shows a merge, and
-// each later parent's changes open as a comparison with the merge.
-const laterParents = $derived(commitDetail.parent_oids.slice(1));
+// each later parent's changes open as a comparison with the merge. A stash's
+// later parents hold the index and the untracked files it saved, which are no
+// branch to compare with.
+const laterParents = $derived(
+	commitDetail.is_stash ? [] : commitDetail.parent_oids.slice(1),
+);
 </script>
 
 {#snippet againstParent()}

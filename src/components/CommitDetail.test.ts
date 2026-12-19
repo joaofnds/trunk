@@ -203,6 +203,14 @@ describe("CommitDetail", () => {
 				screen.queryByText("Changes against the first parent,"),
 			).not.toBeInTheDocument();
 		});
+
+		it("names no parent for a stash, whose later parents hold what it saved", () => {
+			renderMerge({ ...merge, is_stash: true });
+
+			expect(
+				screen.queryByText("Changes against the first parent,"),
+			).not.toBeInTheDocument();
+		});
 	});
 
 	describe("pager", () => {
