@@ -1,6 +1,8 @@
 <script lang="ts">
 import { type Snippet, untrack } from "svelte";
 import { isImagePath } from "../../lib/binary-file.js";
+import type { BlameColumn } from "../../lib/blame-column.svelte.js";
+import type { LineSide } from "../../lib/blame-target.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
@@ -126,6 +128,13 @@ interface Props {
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
+	/** Who last changed each line of one file, beside its line numbers, or
+	 *  null where the diff offers no column. */
+	blame?: BlameColumn | null;
+	/** The half the blame column credits in the split layout. */
+	blameHalf?: LineSide;
+	/** Shows the change that last touched a run of the column's lines. */
+	onopenchange?: (author: LineAuthor) => void;
 	fullFileView?: import("./FullFileView.svelte").default | null;
 	/** Set by the mounted virtualized view, null when none is. */
 	diffNav?: DiffNav | null;
@@ -191,6 +200,9 @@ let {
 	credit,
 	onopencredit,
 	onopenbefore,
+	blame = null,
+	blameHalf = "new",
+	onopenchange,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
 	renderedView = $bindable(null),
@@ -490,6 +502,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{credit}
 				{onopencredit}
 				{onopenbefore}
+				{blame}
+				{onopenchange}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}
@@ -504,6 +518,8 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{credit}
 				{onopencredit}
 				{onopenbefore}
+				{blame}
+				{onopenchange}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -556,6 +572,9 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{credit}
 				{onopencredit}
 				{onopenbefore}
+				{blame}
+				{blameHalf}
+				{onopenchange}
 				{repoPath}
 				{takesComments}
 				{reviewFilter}

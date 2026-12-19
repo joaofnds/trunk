@@ -1,4 +1,9 @@
 <script lang="ts">
+import {
+	type BlameColumn,
+	type BlameCell as Cell,
+	inlineShownLines,
+} from "../../lib/blame-column.svelte.js";
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
@@ -41,6 +46,7 @@ import {
 	type ReadingAnchor,
 	TAB_SIZE,
 } from "../../lib/virtualized-diff.svelte.js";
+import BlameCell from "./BlameCell.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
@@ -82,6 +88,11 @@ interface Props {
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
+	/** Who last changed each line of one file, beside its line numbers, or
+	 *  null where the diff offers no column. */
+	blame?: BlameColumn | null;
+	/** Shows the change that last touched a run of the column's lines. */
+	onopenchange?: (author: LineAuthor) => void;
 }
 
 let {
@@ -104,6 +115,8 @@ let {
 	credit,
 	onopencredit,
 	onopenbefore,
+	blame = null,
+	onopenchange = () => {},
 }: Props = $props();
 
 // Net-new contiguous selection state: a click sets a single-line anchor;
@@ -178,6 +191,18 @@ function lineAt(row: number): RowLine | undefined {
 
 const scheduler = getScheduler();
 
+type LineRow = Extract<DiffRow, { kind: "line" }>;
+
+const NO_CELL: Cell = { kind: "none" };
+
+const blameCells = $derived.by((): Cell[] => {
+	const path = blame?.file?.path;
+	if (!blame || path === undefined) return [];
+
+	return blame.cells(inlineShownLines(model.rows, path));
+});
+const topRow = $derived(blame?.file ? (list?.firstWholeIndex() ?? 0) : 0);
+
 function creditRow(row: number) {
 	const at = lineAt(row);
 	if (at) void credit?.choose(at.file, at.line, inlineSide(at.line));
@@ -201,6 +226,7 @@ const vd = createVirtualizedDiff({
 	startAt: () => startAt,
 	content: () => "full",
 	numberColumns: () => (showsWholeFile ? 1 : 2),
+	blameColumn: () => blame?.file != null,
 });
 
 // An allowlist, not a denylist: a diff kind the store cannot anchor a thread
@@ -361,82 +387,97 @@ export function clearSelection() {
 	>
 {/snippet}
 
+{#snippet lineRow(item: LineRow, index: number)}
+	{@const line = item.line}
+	{@const file = fileAt(item.path)}
+	{@const isSelectable = line.new_lineno !== null}
+	{@const isSelected = inSelection(item.path, item.flatIdx)}
+	{@const holdsAction =
+		selectedPath === item.path && actionIndex === item.flatIdx}
+	{@const credited =
+		file !== undefined &&
+		(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
+	<div
+		class="diff-line flex items-start px-2 text-diff-text {line.origin === "Add"
+			? "diff-line-add"
+			: line.origin === "Delete"
+				? "diff-line-delete"
+				: "diff-line-context"}"
+		class:whitespace-pre-wrap={vd.wrapActive}
+		class:whitespace-pre={!vd.wrapActive}
+		class:break-all={vd.wrapActive}
+		class:break-normal={!vd.wrapActive}
+		class:in-selection={isSelected}
+		class:selection-first={isSelected &&
+			!inSelection(item.path, item.flatIdx - 1)}
+		class:selection-last={isSelected &&
+			!inSelection(item.path, item.flatIdx + 1)}
+		class:holds-action={holdsAction}
+		class:credited-line={credited}
+		class:run-flash={vd.flashLit(index)}
+		style:font-family={DIFF_ROW_FONT.fontFamily}
+		style:font-size={DIFF_ROW_FONT.fontSize}
+		style:line-height={DIFF_ROW_FONT.lineHeight}
+		style:background={lineBackground(line.origin)}
+		data-line-path={item.path}
+		data-flat-index={item.flatIdx}
+		data-new-side={isSelectable ? "" : undefined}
+		><ThreadMarker
+			marker={item.marker}
+			width={vd.markerW}
+			origin={line.origin}
+		/>
+		{#if isSelectable}
+			<GutterGrip
+				aria-label={gripLabel(line)}
+				onmousedown={(e) => startDrag(item.path, line, item.flatIdx, e)}
+				onclick={(e) => selectLine(item.path, line, item.flatIdx, e.shiftKey)}
+				>{@render lineNumbers(line)}</GutterGrip
+			>
+		{:else}
+			<span class="inline-flex shrink-0 select-none"
+				>{@render lineNumbers(line)}</span
+			>
+		{/if}<span
+			class="diff-line-content select-text cursor-text"
+			data-code-line
+			data-row={index}
+			>{@render diffLineText(
+				line,
+				showInvisibles,
+				activeMatch?.row === index ? activeMatch : null,
+			)}</span
+		>{#if holdsAction}
+			<SelectionComment
+				count={commentCount}
+				held={pressHeld}
+				oncomment={commentOnSelection}
+			/>
+		{:else if credited && credit}
+			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
+		{/if}</div
+	>
+{/snippet}
+
 {#snippet diffRow(
 	item: DiffRow,
 	index: number,
 	activeRangeThreadId: string | null,
 )}
 	{#if item.kind === "line"}
-		{@const line = item.line}
-		{@const file = fileAt(item.path)}
-		{@const isSelectable = line.new_lineno !== null}
-		{@const isSelected = inSelection(item.path, item.flatIdx)}
-		{@const holdsAction =
-			selectedPath === item.path && actionIndex === item.flatIdx}
-		{@const credited =
-			file !== undefined &&
-			(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
-		<div
-			class="diff-line flex items-start px-2 text-diff-text {line.origin ===
-			"Add"
-				? "diff-line-add"
-				: line.origin === "Delete"
-					? "diff-line-delete"
-					: "diff-line-context"}"
-			class:whitespace-pre-wrap={vd.wrapActive}
-			class:whitespace-pre={!vd.wrapActive}
-			class:break-all={vd.wrapActive}
-			class:break-normal={!vd.wrapActive}
-			class:in-selection={isSelected}
-			class:selection-first={isSelected &&
-				!inSelection(item.path, item.flatIdx - 1)}
-			class:selection-last={isSelected &&
-				!inSelection(item.path, item.flatIdx + 1)}
-			class:holds-action={holdsAction}
-			class:credited-line={credited}
-			class:run-flash={vd.flashLit(index)}
-			style:font-family={DIFF_ROW_FONT.fontFamily}
-			style:font-size={DIFF_ROW_FONT.fontSize}
-			style:line-height={DIFF_ROW_FONT.lineHeight}
-			style:background={lineBackground(line.origin)}
-			data-line-path={item.path}
-			data-flat-index={item.flatIdx}
-			data-new-side={isSelectable ? "" : undefined}
-			><ThreadMarker
-				marker={item.marker}
-				width={vd.markerW}
-				origin={line.origin}
-			/>
-			{#if isSelectable}
-				<GutterGrip
-					aria-label={gripLabel(line)}
-					onmousedown={(e) => startDrag(item.path, line, item.flatIdx, e)}
-					onclick={(e) => selectLine(item.path, line, item.flatIdx, e.shiftKey)}
-					>{@render lineNumbers(line)}</GutterGrip
-				>
-			{:else}
-				<span class="inline-flex shrink-0 select-none"
-					>{@render lineNumbers(line)}</span
-				>
-			{/if}<span
-				class="diff-line-content select-text cursor-text"
-				data-code-line
-				data-row={index}
-				>{@render diffLineText(
-					line,
-					showInvisibles,
-					activeMatch?.row === index ? activeMatch : null,
-				)}</span
-			>{#if holdsAction}
-				<SelectionComment
-					count={commentCount}
-					held={pressHeld}
-					oncomment={commentOnSelection}
-				/>
-			{:else if credited && credit}
-				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
-			{/if}</div
-		>
+		{#if blame?.file}
+			<div class="blamed-row">
+				<BlameCell
+					column={blame}
+					cell={blameCells[index] ?? NO_CELL}
+					atTop={index === topRow}
+					width={vd.blameW}
+					onopen={onopenchange}
+				/>{@render lineRow(item, index)}
+			</div>
+		{:else}
+			{@render lineRow(item, index)}
+		{/if}
 	{:else if item.kind === "comment"}
 		<div
 			class="pan-pinned"
@@ -460,6 +501,8 @@ export function clearSelection() {
 <div
 	class="full-file"
 	style:--diff-flash-duration={FLASH_DURATION}
+	style:--blame-inset-old={vd.blameW}
+	style:--blame-inset-new={vd.blameW}
 	style:--diff-file-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-file-header-height"
 	]}
@@ -637,5 +680,14 @@ export function clearSelection() {
 	height: var(--diff-composer-row-height);
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 	box-sizing: border-box;
+}
+
+/* The blame column sits outside the line's change rail, which stays against
+   the line's numbers and code. */
+.blamed-row {
+	display: flex;
+}
+.blamed-row > .diff-line {
+	flex: 1;
 }
 </style>

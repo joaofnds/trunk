@@ -10,6 +10,8 @@ interface StagingActionCompletion {
 
 <script lang="ts">
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
+import { BlameColumn } from "../lib/blame-column.svelte.js";
+import type { LineSide } from "../lib/blame-target.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -399,23 +401,44 @@ const sourceSubject = $derived(
 	]),
 );
 
+function diffSides() {
+	return {
+		before: beforeRev(
+			diffKind,
+			commitDetail?.parent_oids[0] ?? null,
+			compareBaseOid,
+		),
+		after: afterRev(diffKind, commitDetail?.oid ?? ""),
+	};
+}
+// The credit and the column hold what the reader chose, so they are built anew
+// only when the repository or the way to show a change comes or goes. A parent
+// that hands its props through one object signals every prop when any moves,
+// and a derived passes a change on only when its value changes.
+const showsChanges = $derived(onopencredit !== undefined);
+const authorsRepo = $derived(repoPath);
 const credit = $derived(
-	onopencredit
+	showsChanges
 		? new LineCredit({
-				authors: new GitLineAuthors(repoPath),
+				authors: new GitLineAuthors(authorsRepo),
 				enabled: () => diffPreferences.lineCredit && diffKind === "commit",
-				sides: () => ({
-					before: beforeRev(
-						diffKind,
-						commitDetail?.parent_oids[0] ?? null,
-						compareBaseOid,
-					),
-					after: afterRev(diffKind, commitDetail?.oid ?? ""),
-				}),
+				sides: diffSides,
 				capacity: 200,
 			})
 		: null,
 );
+const blame = $derived(
+	showsChanges
+		? new BlameColumn({
+				authors: new GitLineAuthors(authorsRepo),
+				sides: diffSides,
+			})
+		: null,
+);
+const offersBlame = $derived(
+	blame !== null && diffKind === "commit" && diffPreferences.lineCredit,
+);
+let blameHalf = $state<LineSide>("new");
 const creditOutsideRow = $derived(
 	credit !== null &&
 		!credit.drawnInRow &&
@@ -424,11 +447,49 @@ const creditOutsideRow = $derived(
 
 $effect(() => {
 	void sourceSubject;
-	untrack(() => credit?.clear());
+	untrack(() => {
+		credit?.clear();
+		blame?.close();
+	});
+});
+
+$effect(() => {
+	if (!offersBlame) untrack(() => blame?.close());
 });
 
 function openCredit(author: LineAuthor) {
 	onopencredit?.(author);
+}
+
+/** The line credit's press: it opens the blame column from the reader's line
+ *  while the column is closed, and the change that last touched the line once
+ *  it is open. */
+function pressCredit(author: LineAuthor) {
+	const line = credit?.chosenLine;
+	if (offersBlame && blame && !blame.file && line) {
+		blameHalf = line.side;
+		void blame.open(line.file);
+		return;
+	}
+	openCredit(author);
+}
+
+function changeBlame(open: boolean) {
+	if (!blame) return;
+	if (!open) {
+		blame.close();
+		return;
+	}
+
+	const line = credit?.chosenLine;
+	const file = line?.file ?? selectedFile;
+	if (!file) return;
+	blameHalf = line?.side ?? (file.status === "Deleted" ? "old" : "new");
+	void blame.open(file);
+}
+
+function retryBlame() {
+	if (blame?.file) void blame.open(blame.file);
 }
 
 let sourceJump = $derived.by(
@@ -984,6 +1045,9 @@ $effect(() => {
 		} else if (credit?.chosenLine) {
 			e.preventDefault();
 			credit.clear();
+		} else if (blame?.file) {
+			e.preventDefault();
+			blame.close();
 		}
 	}
 
@@ -1446,7 +1510,7 @@ function extendDrag(e: MouseEvent) {
 		>
 		<CreditLink
 			answer={credit.answer}
-			onopen={openCredit}
+			onopen={pressCredit}
 			onbefore={onopenbefore}
 			onretry={() => credit?.retry()}
 		/>
@@ -1532,6 +1596,16 @@ function extendDrag(e: MouseEvent) {
 		lineCredit={diffPreferences.lineCredit}
 		offersLineCredit={credit !== null && diffKind === "commit"}
 		onlinecreditchange={(shown) => diffPreferences.changeLineCredit(shown)}
+		{offersBlame}
+		blameOpen={blame?.file != null}
+		blameBusy={blame?.status.kind === "loading"}
+		blameFailure={blame?.status.kind === "failed" ? blame.status.message : null}
+		onblamechange={changeBlame}
+		onblameretry={retryBlame}
+		{blameHalf}
+		onblamehalfchange={(half) => {
+			blameHalf = half;
+		}}
 		credit={creditOutsideRow ? toolbarCredit : null}
 	/>
 	{#if credit}
@@ -1598,7 +1672,10 @@ function extendDrag(e: MouseEvent) {
 		}}
 		oncommentselection={commentOnSelection}
 		{credit}
-		onopencredit={openCredit}
+		onopencredit={pressCredit}
+		{blame}
+		{blameHalf}
+		onopenchange={openCredit}
 		{onopenbefore}
 		{commitOid}
 		{repoPath}

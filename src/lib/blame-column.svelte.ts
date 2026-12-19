@@ -2,8 +2,10 @@ import {
 	type BlameSpan,
 	blameTarget,
 	type DiffSides,
+	inlineSide,
 	type LineSide,
 } from "./blame-target.js";
+import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import type { LineAuthor, LineAuthors } from "./line-author.js";
 import type { DiffLine, FileDiff } from "./types.js";
@@ -12,6 +14,19 @@ import type { DiffLine, FileDiff } from "./types.js";
 export interface ShownLine {
 	readonly line: DiffLine;
 	readonly side: LineSide;
+}
+
+/** The line of the file at `path` each row of the unified layout shows, read
+ *  from the side its change leaves it on, or null where a row shows none. */
+export function inlineShownLines(
+	rows: readonly DiffRow[],
+	path: string,
+): (ShownLine | null)[] {
+	return rows.map((row) =>
+		row.kind === "line" && row.path === path
+			? { line: row.line, side: inlineSide(row.line) }
+			: null,
+	);
 }
 
 /** What the blame column shows beside one row. The first row of a run of rows
@@ -45,8 +60,10 @@ const NOTHING_READ: SideAuthors = { first: 0, authors: [] };
 export class BlameColumn {
 	readonly #authors: LineAuthors;
 	readonly #sides: () => DiffSides;
+	#file = $state.raw<FileDiff | null>(null);
 	#read = $state.raw<Record<LineSide, SideAuthors> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
+	#pointed = $state.raw<string | null>(null);
 	/** The read whose answer the column shows when it comes, if any. */
 	#reading: object | null = null;
 
@@ -59,10 +76,26 @@ export class BlameColumn {
 		return this.#status;
 	}
 
+	/** The commit of the run the pointer rests on, whose runs the column marks. */
+	get pointed(): string | null {
+		return this.#pointed;
+	}
+
+	point(commit: string | null): void {
+		this.#pointed = commit;
+	}
+
+	/** The file the column credits, or null while it is closed. */
+	get file(): FileDiff | null {
+		return this.#file;
+	}
+
 	/** Reads who last changed the lines `file` shows. */
 	async open(file: FileDiff): Promise<void> {
 		const reading = {};
 		this.#reading = reading;
+		this.#file = file;
+		this.#read = null;
 		this.#status = { kind: "loading" };
 
 		try {
@@ -84,17 +117,19 @@ export class BlameColumn {
 
 	close(): void {
 		this.#reading = null;
+		this.#pointed = null;
+		this.#file = null;
 		this.#read = null;
 		this.#status = { kind: "closed" };
 	}
 
-	/** The cell beside each of `rows`, shown in that order from `file`, where a
-	 *  null row holds no line of it. */
-	cells(file: FileDiff, rows: readonly (ShownLine | null)[]): BlameCell[] {
+	/** The cell beside each of `rows`, shown in that order from the column's
+	 *  file, where a null row holds no line of it. */
+	cells(rows: readonly (ShownLine | null)[]): BlameCell[] {
 		let previous: Credit | null = null;
 
 		return rows.map((row) => {
-			const credit = row === null ? null : this.#creditOf(file, row);
+			const credit = row === null ? null : this.#creditOf(row);
 			const continues =
 				credit !== null && previous !== null && sameRun(previous, credit);
 			previous = credit;
@@ -116,10 +151,13 @@ export class BlameColumn {
 		return { first: span.first, authors };
 	}
 
-	#creditOf(file: FileDiff, row: ShownLine): Credit | null {
-		const target = blameTarget(this.#sides(), file, row.line, row.side);
+	#creditOf(row: ShownLine): Credit | null {
+		const file = this.#file;
 		const read = this.#read;
-		if (target === null || read === null) return null;
+		if (file === null || read === null) return null;
+
+		const target = blameTarget(this.#sides(), file, row.line, row.side);
+		if (target === null) return null;
 
 		const side = read[row.side];
 		const author = side.authors[target.line - side.first];

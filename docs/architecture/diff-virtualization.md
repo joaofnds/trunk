@@ -131,6 +131,9 @@ Each side's pan ceiling is that side's **full** width, `(sideGutterChars + colum
 charWidthPx + SPLIT_ROW_CHROME_PX`, where `sideGutterChars` is the line-number gutter
 plus the thread-marker column (`markerChars`), because both are pinned outside the
 translated window. A ceiling built from text columns alone stops short of the widest line's tail.
+While the blame column shows, both gutters also count its `BLAME_COLUMN_CHARS` columns of
+the row font. Each split half counts it, though only one half holds it, since a ceiling
+too wide only leaves room past the tail and one too narrow cuts the tail off.
 The list's content width is the widest side plus one half, since a half only ever shows
 `50cqi` of it.
 

@@ -101,6 +101,7 @@ interface HostProps {
 	comments?: Thread[];
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
+	blameColumn?: boolean;
 	onready: (vd: InlineVirtualizedDiff | SplitVirtualizedDiff) => void;
 }
 
@@ -174,6 +175,36 @@ describe("createVirtualizedDiff", () => {
 		const { vd } = mount();
 
 		expect(vd.gutterW).toBe("3ch");
+	});
+
+	describe("while the blame column shows", () => {
+		it("wraps the code into the pane less the column", () => {
+			const { vd } = mount({ layout: "inline", blameColumn: true });
+
+			// The 87 columns the pane holds without it, less the column's 24.
+			expect(vd.availableColumns).toBe(63);
+		});
+
+		it("widens every inline row by the column", () => {
+			const { vd } = mount({ blameColumn: true });
+
+			// The 242px the rows take without it, and 24 columns at 9px.
+			expect(vd.contentWidth).toBe(`${242 + 24 * 9}px`);
+		});
+
+		it("gives each split side the column before its code", () => {
+			const { vd } = mount({ layout: "split", blameColumn: true });
+
+			// Half the pane less 28px chrome, the column, one gutter and the
+			// marker column, at 9px.
+			expect(vd.availableColumns).toBe(16);
+		});
+
+		it("reports the column's width in pixels", () => {
+			const { vd } = mount({ blameColumn: true });
+
+			expect(vd.blameW).toBe(`${24 * 9}px`);
+		});
 	});
 
 	it("builds every height from character arithmetic and reports the build as a named observation", async () => {

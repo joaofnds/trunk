@@ -55,12 +55,17 @@ const GUTTER_GAP_PX = 8;
 // gutter gaps here; a split half has one.
 const SPLIT_ROW_CHROME_PX = 28;
 
+// The blame column's width in the diff row's columns, so it fits a short name
+// and how long ago it changed the line.
+const BLAME_COLUMN_CHARS = 24;
+
 export interface DiffListHandle {
 	isReady(): boolean;
 	readingThread(): ThreadReadingPosition | null;
 	restoreThread(position: ThreadReadingPosition): boolean;
 	preservePosition(update: () => void): void;
 	topIndex(): number;
+	firstWholeIndex(): number;
 	verticalScrollRevision(): number;
 	anchorTo(index: number): void;
 	revealIndex(index: number): void;
@@ -86,6 +91,8 @@ export interface VirtualizedDiffDeps {
 	/** Whether the rows show hunks or the file whole, which decides what `]`
 	 *  and `[` step between. */
 	content: () => ContentMode;
+	/** Whether each row draws the blame column before its code. */
+	blameColumn: () => boolean;
 }
 
 export interface InlineVirtualizedDiffDeps extends VirtualizedDiffDeps {
@@ -114,6 +121,8 @@ export interface InlineVirtualizedDiff extends DiffNav {
 	readonly codeTabStop: number;
 	readonly gutterW: string;
 	readonly markerW: string;
+	/** The blame column's width, in pixels since it draws in the app's font. */
+	readonly blameW: string;
 	/** Whether row `index` is lit by the flash of the last jump. */
 	flashLit(index: number): boolean;
 	rangeEdgeAt(
@@ -162,13 +171,16 @@ export function createVirtualizedDiff(
 	const numberColumns = $derived(
 		deps.layout === "inline" ? deps.numberColumns() : 1,
 	);
+	const blameChars = $derived(deps.blameColumn() ? BLAME_COLUMN_CHARS : 0);
 	const inlineGutterChars = $derived(
-		numberColumns * model.gutterChars + model.markerChars,
+		numberColumns * model.gutterChars + model.markerChars + blameChars,
 	);
 	const inlineChromePx = $derived(
 		ROW_CHROME_PX - (2 - numberColumns) * GUTTER_GAP_PX,
 	);
-	const sideGutterChars = $derived(model.gutterChars + model.markerChars);
+	const sideGutterChars = $derived(
+		model.gutterChars + model.markerChars + blameChars,
+	);
 
 	const availableColumns = $derived.by(() => {
 		const measured = state.metrics;
@@ -243,6 +255,9 @@ export function createVirtualizedDiff(
 	const codeTabStop = $derived(lineEndTabStop(Math.max(0, ...model.columns)));
 	const gutterW = $derived(`${model.gutterChars}ch`);
 	const markerW = $derived(`${model.markerChars}ch`);
+	const blameW = $derived(
+		`${blameChars * (state.metrics?.charWidthPx ?? 0)}px`,
+	);
 
 	onMount(() => {
 		if (state.metricsProbe) {
@@ -511,6 +526,9 @@ export function createVirtualizedDiff(
 		},
 		get markerW() {
 			return markerW;
+		},
+		get blameW() {
+			return blameW;
 		},
 		get maxLeftPx() {
 			return maxLeftPx;

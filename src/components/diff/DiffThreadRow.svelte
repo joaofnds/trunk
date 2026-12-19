@@ -69,6 +69,12 @@ const others = $derived(
 <style>
 .range-card {
 	padding: 0 var(--space-2) var(--space-2);
+	/* Past the blame column, where one shows, so the card's rail goes on down
+	   from the range's edge. Both sides share one inset in the inline layout. */
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset-new));
+}
+.range-card:where([data-range-side="Old"]) {
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset-old));
 }
 /* The range's edge goes on down beside the card as a stroke of its own, which
    the diff list draws as it draws the edge over the code rows. A border on the

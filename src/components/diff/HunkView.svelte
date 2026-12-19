@@ -1,4 +1,9 @@
 <script lang="ts">
+import {
+	type BlameColumn,
+	type BlameCell as Cell,
+	inlineShownLines,
+} from "../../lib/blame-column.svelte.js";
 import { inlineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
@@ -46,6 +51,7 @@ import {
 	type ReadingAnchor,
 	TAB_SIZE,
 } from "../../lib/virtualized-diff.svelte.js";
+import BlameCell from "./BlameCell.svelte";
 import DiffFileHeader from "./DiffFileHeader.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
@@ -116,6 +122,11 @@ interface Props {
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
+	/** Who last changed each line of one file, beside its line numbers, or
+	 *  null where the diff offers no column. */
+	blame?: BlameColumn | null;
+	/** Shows the change that last touched a run of the column's lines. */
+	onopenchange?: (author: LineAuthor) => void;
 }
 
 let {
@@ -157,6 +168,8 @@ let {
 	credit,
 	onopencredit,
 	onopenbefore,
+	blame = null,
+	onopenchange = () => {},
 }: Props = $props();
 
 // Whether a line can take a new comment here, as the hunk's Comment action can.
@@ -211,6 +224,18 @@ function lineAt(row: number): RowLine | undefined {
 
 const scheduler = getScheduler();
 
+type LineRow = Extract<DiffRow, { kind: "line" }>;
+
+const NO_CELL: Cell = { kind: "none" };
+
+const blameCells = $derived.by((): Cell[] => {
+	const path = blame?.file?.path;
+	if (!blame || path === undefined) return [];
+
+	return blame.cells(inlineShownLines(model.rows, path));
+});
+const topRow = $derived(blame?.file ? (list?.firstWholeIndex() ?? 0) : 0);
+
 function creditRow(row: number) {
 	const at = lineAt(row);
 	if (at) void credit?.choose(at.file, at.line, inlineSide(at.line));
@@ -230,6 +255,7 @@ const vd = createVirtualizedDiff({
 	startAt: () => startAt,
 	content: () => "hunk",
 	numberColumns: () => 2,
+	blameColumn: () => blame?.file != null,
 });
 
 export const searchRows = vd.searchRows;
@@ -255,107 +281,115 @@ export const position = vd.position;
 	>
 {/snippet}
 
+{#snippet lineRow(item: LineRow, index: number)}
+	{@const line = item.line}
+	{@const isSelectable =
+		line.origin === "Add" ||
+		line.origin === "Delete" ||
+		(line.origin === "Context" &&
+			commentable &&
+			takesNewComment(diffKind, line))}
+	{@const hunkKey = `${item.path}-${item.hunkIdx}`}
+	{@const isSelected = inSelection(hunkKey, item.lineIdx)}
+	{@const holdsAction =
+		selectionComment?.hunkKey === hunkKey &&
+		selectionComment.lineIndex === item.lineIdx}
+	{@const file = fileAt(item.path)}
+	{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
+	{@const credited =
+		file !== undefined &&
+		(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
+	<div
+		class="diff-line flex items-start px-2 text-diff-text {line.origin === "Add"
+			? "diff-line-add"
+			: line.origin === "Delete"
+				? "diff-line-delete"
+				: "diff-line-context"}"
+		class:whitespace-pre-wrap={vd.wrapActive}
+		class:whitespace-pre={!vd.wrapActive}
+		class:break-all={vd.wrapActive}
+		class:break-normal={!vd.wrapActive}
+		class:in-selection={isSelected}
+		class:selection-first={isSelected &&
+			!inSelection(hunkKey, item.lineIdx - 1)}
+		class:selection-last={isSelected && !inSelection(hunkKey, item.lineIdx + 1)}
+		class:holds-action={holdsAction}
+		class:credited-line={credited}
+		style:font-family={DIFF_ROW_FONT.fontFamily}
+		style:font-size={DIFF_ROW_FONT.fontSize}
+		style:line-height={DIFF_ROW_FONT.lineHeight}
+		style:background={lineBackground(line.origin)}
+		data-line-path={item.path}
+		data-hunk-index={item.hunkIdx}
+		data-line-index={item.lineIdx}
+		><ThreadMarker
+			marker={item.marker}
+			width={vd.markerW}
+			origin={line.origin}
+		/>
+		{#if isSelectable}
+			<GutterGrip
+				aria-label={gripLabel(line)}
+				onmousedown={(e) =>
+					onlinemousedown(item.path, item.hunkIdx, item.lineIdx, hunkLines, e)}
+				onkeydown={(e) => {
+					if (e.key === "Enter" || e.key === " ") {
+						e.preventDefault();
+						onlineclick(
+							item.path,
+							item.hunkIdx,
+							item.lineIdx,
+							hunkLines,
+							new MouseEvent("click", { shiftKey: e.shiftKey }),
+						);
+					}
+				}}
+				>{@render lineNumbers(line)}</GutterGrip
+			>
+		{:else}
+			<span class="inline-flex shrink-0 select-none"
+				>{@render lineNumbers(line)}</span
+			>
+		{/if}<span
+			class="diff-line-content select-text cursor-text"
+			data-code-line
+			data-row={index}
+			>{@render diffLineText(
+				line,
+				showInvisibles,
+				activeMatch?.row === index ? activeMatch : null,
+			)}</span
+		>{#if holdsAction && selectionComment}
+			<SelectionComment
+				count={selectionComment.count}
+				held={selectionComment.held}
+				oncomment={oncommentselection}
+			/>
+		{:else if credited && credit}
+			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
+		{/if}</div
+	>
+{/snippet}
+
 {#snippet diffRow(
 	item: DiffRow,
 	index: number,
 	activeRangeThreadId: string | null,
 )}
 	{#if item.kind === "line"}
-		{@const line = item.line}
-		{@const isSelectable =
-			line.origin === "Add" ||
-			line.origin === "Delete" ||
-			(line.origin === "Context" &&
-				commentable &&
-				takesNewComment(diffKind, line))}
-		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
-		{@const isSelected = inSelection(hunkKey, item.lineIdx)}
-		{@const holdsAction =
-			selectionComment?.hunkKey === hunkKey &&
-			selectionComment.lineIndex === item.lineIdx}
-		{@const file = fileAt(item.path)}
-		{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
-		{@const credited =
-			file !== undefined &&
-			(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
-		<div
-			class="diff-line flex items-start px-2 text-diff-text {line.origin ===
-			"Add"
-				? "diff-line-add"
-				: line.origin === "Delete"
-					? "diff-line-delete"
-					: "diff-line-context"}"
-			class:whitespace-pre-wrap={vd.wrapActive}
-			class:whitespace-pre={!vd.wrapActive}
-			class:break-all={vd.wrapActive}
-			class:break-normal={!vd.wrapActive}
-			class:in-selection={isSelected}
-			class:selection-first={isSelected &&
-				!inSelection(hunkKey, item.lineIdx - 1)}
-			class:selection-last={isSelected &&
-				!inSelection(hunkKey, item.lineIdx + 1)}
-			class:holds-action={holdsAction}
-			class:credited-line={credited}
-			style:font-family={DIFF_ROW_FONT.fontFamily}
-			style:font-size={DIFF_ROW_FONT.fontSize}
-			style:line-height={DIFF_ROW_FONT.lineHeight}
-			style:background={lineBackground(line.origin)}
-			data-line-path={item.path}
-			data-hunk-index={item.hunkIdx}
-			data-line-index={item.lineIdx}
-			><ThreadMarker
-				marker={item.marker}
-				width={vd.markerW}
-				origin={line.origin}
-			/>
-			{#if isSelectable}
-				<GutterGrip
-					aria-label={gripLabel(line)}
-					onmousedown={(e) =>
-						onlinemousedown(
-							item.path,
-							item.hunkIdx,
-							item.lineIdx,
-							hunkLines,
-							e,
-						)}
-					onkeydown={(e) => {
-						if (e.key === "Enter" || e.key === " ") {
-							e.preventDefault();
-							onlineclick(
-								item.path,
-								item.hunkIdx,
-								item.lineIdx,
-								hunkLines,
-								new MouseEvent("click", { shiftKey: e.shiftKey }),
-							);
-						}
-					}}
-					>{@render lineNumbers(line)}</GutterGrip
-				>
-			{:else}
-				<span class="inline-flex shrink-0 select-none"
-					>{@render lineNumbers(line)}</span
-				>
-			{/if}<span
-				class="diff-line-content select-text cursor-text"
-				data-code-line
-				data-row={index}
-				>{@render diffLineText(
-					line,
-					showInvisibles,
-					activeMatch?.row === index ? activeMatch : null,
-				)}</span
-			>{#if holdsAction && selectionComment}
-				<SelectionComment
-					count={selectionComment.count}
-					held={selectionComment.held}
-					oncomment={oncommentselection}
-				/>
-			{:else if credited && credit}
-				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
-			{/if}</div
-		>
+		{#if blame?.file}
+			<div class="blamed-row">
+				<BlameCell
+					column={blame}
+					cell={blameCells[index] ?? NO_CELL}
+					atTop={index === topRow}
+					width={vd.blameW}
+					onopen={onopenchange}
+				/>{@render lineRow(item, index)}
+			</div>
+		{:else}
+			{@render lineRow(item, index)}
+		{/if}
 	{:else if item.kind === "hunk-header"}
 		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 		{@const hasSelection = selectedHunkKey === hunkKey && selectedCount > 0}
@@ -418,6 +452,8 @@ export const position = vd.position;
 <div
 	class="hunk-view"
 	style:--diff-flash-duration={FLASH_DURATION}
+	style:--blame-inset-old={vd.blameW}
+	style:--blame-inset-new={vd.blameW}
 	style:--diff-file-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-file-header-height"
 	]}
@@ -604,5 +640,14 @@ export const position = vd.position;
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 	width: 100cqi;
 	box-sizing: border-box;
+}
+
+/* The blame column sits outside the line's change rail, which stays against
+   the line's numbers and code. */
+.blamed-row {
+	display: flex;
+}
+.blamed-row > .diff-line {
+	flex: 1;
 }
 </style>

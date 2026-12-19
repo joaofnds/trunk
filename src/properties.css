@@ -82,6 +82,18 @@
 	initial-value: 0px;
 }
 
+/* ── Diff views: the blame column's width before each side's line numbers ── */
+@property --blame-inset-old {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --blame-inset-new {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+
 /* ── Rendered markdown: the inset a container pads its prose with ── */
 @property --md-prose-inset {
 	syntax: "*";

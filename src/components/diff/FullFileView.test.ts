@@ -18,6 +18,7 @@ import {
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
+import { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { POINTER_REST_MS } from "../../lib/code-hover.js";
@@ -1146,6 +1147,70 @@ describe("FullFileView composer", () => {
 		});
 
 		expect(screen.getByText("the composer card")).toBeInTheDocument();
+	});
+});
+
+describe("FullFileView blame column", () => {
+	const BEFORE = "decade0000000000000000000000000000000000";
+	const AFTER = "c0ffee0000000000000000000000000000000000";
+	const SIDES: DiffSides = {
+		before: { type: "commit", oid: BEFORE },
+		after: { type: "commit", oid: AFTER },
+	};
+	const ANA = {
+		...aLineAuthor("Ana Lima"),
+		commit: "a1a1000000000000000000000000000000000000",
+	};
+	const BO = {
+		...aLineAuthor("Bo Chen"),
+		commit: "b0b0000000000000000000000000000000000000",
+	};
+	const RUN = /^Show where these lines last changed\./;
+	let blame: BlameColumn;
+
+	beforeEach(async () => {
+		const authors = new FakeLineAuthors();
+		authors.seedAt(BEFORE, 10, BO);
+		authors.seedAt(BEFORE, 11, ANA);
+		authors.seedAt(AFTER, 10, BO);
+		authors.seedAt(AFTER, 11, ANA);
+		authors.seedAt(AFTER, 12, ANA);
+		authors.seedAt(AFTER, 13, ANA);
+		blame = new BlameColumn({ authors, sides: () => SIDES });
+		await blame.open(modifiedFile);
+		drawTextAt([]);
+	});
+	afterEach(forgetTextBoxes);
+
+	it("names who last changed a run once, at its first line", () => {
+		render(FullFileView, { props: defaultProps({ blame }) });
+
+		expect(screen.getAllByText("Bo Chen")).toHaveLength(1);
+		expect(screen.getAllByText("Ana Lima")).toHaveLength(3);
+	});
+
+	it("shows the change a run names", async () => {
+		const opened: LineAuthor[] = [];
+		render(FullFileView, {
+			props: defaultProps({
+				blame,
+				onopenchange: (author: LineAuthor) => opened.push(author),
+			}),
+		});
+
+		const [first] = screen.getAllByRole("button", { name: RUN });
+		await fireEvent.click(first);
+
+		expect(opened).toEqual([BO]);
+	});
+
+	it("draws no column once it closes", async () => {
+		render(FullFileView, { props: defaultProps({ blame }) });
+
+		blame.close();
+		await tick();
+
+		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
 	});
 });
 

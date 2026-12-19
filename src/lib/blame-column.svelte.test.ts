@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { makeLineRow } from "../__tests__/helpers/factories.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
-import { BlameColumn } from "./blame-column.svelte.js";
+import { BlameColumn, inlineShownLines } from "./blame-column.svelte.js";
 import type { DiffSides } from "./blame-target.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -113,7 +114,7 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(
-			column.cells(FILE, [
+			column.cells([
 				{ line: ADDED, side: "new" },
 				{ line: ADDED_NEXT, side: "new" },
 			]),
@@ -129,7 +130,7 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(
-			column.cells(FILE, [
+			column.cells([
 				{ line: CONTEXT_BEFORE, side: "new" },
 				{ line: ADDED, side: "new" },
 			]),
@@ -146,7 +147,7 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(
-			column.cells(FILE, [
+			column.cells([
 				{ line: CONTEXT_BEFORE, side: "new" },
 				{ line: REMOVED, side: "old" },
 			]),
@@ -161,7 +162,7 @@ describe("BlameColumn", () => {
 
 		await column.open(FILE);
 
-		expect(column.cells(FILE, [{ line: REMOVED, side: "old" }])).toEqual([
+		expect(column.cells([{ line: REMOVED, side: "old" }])).toEqual([
 			{ kind: "start", author: CY },
 		]);
 	});
@@ -183,7 +184,7 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(
-			column.cells(FILE, [
+			column.cells([
 				{ line: ADDED, side: "new" },
 				null,
 				{ line: ADDED_NEXT, side: "new" },
@@ -200,9 +201,9 @@ describe("BlameColumn", () => {
 
 		await column.open(FILE);
 
-		expect(
-			column.cells(FILE, [{ line: CONTEXT_FURTHER_ON, side: "new" }]),
-		).toEqual([{ kind: "none" }]);
+		expect(column.cells([{ line: CONTEXT_FURTHER_ON, side: "new" }])).toEqual([
+			{ kind: "none" },
+		]);
 	});
 
 	it("shows nothing while the column reads", () => {
@@ -211,7 +212,19 @@ describe("BlameColumn", () => {
 
 		void column.open(FILE);
 
-		expect(column.cells(FILE, [{ line: ADDED, side: "new" }])).toEqual([
+		expect(column.cells([{ line: ADDED, side: "new" }])).toEqual([
+			{ kind: "none" },
+		]);
+	});
+
+	it("shows nothing from an earlier read while it reads again", async () => {
+		const column = blameColumn();
+		await column.open(FILE);
+		authors.hold();
+
+		void column.open(FILE);
+
+		expect(column.cells([{ line: ADDED, side: "new" }])).toEqual([
 			{ kind: "none" },
 		]);
 	});
@@ -224,9 +237,72 @@ describe("BlameColumn", () => {
 		column.close();
 		void column.open(FILE);
 
-		expect(column.cells(FILE, [{ line: ADDED, side: "new" }])).toEqual([
+		expect(column.cells([{ line: ADDED, side: "new" }])).toEqual([
 			{ kind: "none" },
 		]);
+	});
+
+	describe("file", () => {
+		it("is none until the column opens", () => {
+			expect(blameColumn().file).toBeNull();
+		});
+
+		it("is the file the column opened on while it reads", () => {
+			const column = blameColumn();
+			authors.hold();
+
+			void column.open(FILE);
+
+			expect(column.file).toBe(FILE);
+		});
+
+		it("is none again once the column closes", async () => {
+			const column = blameColumn();
+			await column.open(FILE);
+
+			column.close();
+
+			expect(column.file).toBeNull();
+		});
+	});
+
+	describe("the commit the pointer rests on", () => {
+		it("is none until the pointer rests on a run", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(column.pointed).toBeNull();
+		});
+
+		it("is the commit of the run the pointer rests on", async () => {
+			const column = blameColumn();
+			await column.open(FILE);
+
+			column.point(ANA.commit);
+
+			expect(column.pointed).toBe(ANA.commit);
+		});
+
+		it("is none once the pointer leaves the runs", async () => {
+			const column = blameColumn();
+			await column.open(FILE);
+			column.point(ANA.commit);
+
+			column.point(null);
+
+			expect(column.pointed).toBeNull();
+		});
+
+		it("is none once the column closes", async () => {
+			const column = blameColumn();
+			await column.open(FILE);
+			column.point(ANA.commit);
+
+			column.close();
+
+			expect(column.pointed).toBeNull();
+		});
 	});
 
 	describe("status", () => {
@@ -311,7 +387,7 @@ describe("BlameColumn", () => {
 			await column.open(FILE);
 
 			expect(
-				column.cells(FILE, [
+				column.cells([
 					{ line: REMOVED, side: "old" },
 					{ line: ADDED, side: "new" },
 				]),
@@ -327,5 +403,45 @@ describe("BlameColumn", () => {
 				{ commit: PARENT, path: "src/backoff.ts", first: 10, last: 12 },
 			]);
 		});
+	});
+});
+
+describe("inlineShownLines", () => {
+	const FILE = "src/backoff.ts";
+
+	it("reads a removed line before the change and an added one after it", () => {
+		const rows = [makeLineRow(FILE, REMOVED), makeLineRow(FILE, ADDED)];
+
+		const shown = inlineShownLines(rows, FILE);
+
+		expect(shown).toEqual([
+			{ line: REMOVED, side: "old" },
+			{ line: ADDED, side: "new" },
+		]);
+	});
+
+	it("reads an unchanged line after the change", () => {
+		const shown = inlineShownLines([makeLineRow(FILE, CONTEXT_BEFORE)], FILE);
+
+		expect(shown).toEqual([{ line: CONTEXT_BEFORE, side: "new" }]);
+	});
+
+	it("holds no line for a row of another file", () => {
+		const shown = inlineShownLines([makeLineRow("src/other.ts", ADDED)], FILE);
+
+		expect(shown).toEqual([null]);
+	});
+
+	it("holds no line for a row that shows no line", () => {
+		const header = {
+			kind: "hunk-header",
+			path: FILE,
+			hunkIdx: 0,
+			header: "@@ -10,2 +10,2 @@",
+		} as const;
+
+		const shown = inlineShownLines([header], FILE);
+
+		expect(shown).toEqual([null]);
 	});
 });

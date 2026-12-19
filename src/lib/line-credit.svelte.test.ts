@@ -384,13 +384,13 @@ describe("LineCredit", () => {
 		expect(credit.isCurrent(FILE, line, "new")).toBe(false);
 	});
 
-	it("names the side and number of the line the reader chose", async () => {
+	it("names the file, side and number of the line the reader chose", async () => {
 		const credit = lineCredit();
 		const removed: DiffLine = { ...added(0), old_lineno: 7, new_lineno: null };
 
 		await credit.choose(FILE, removed, "old");
 
-		expect(credit.chosenLine).toEqual({ side: "old", number: 7 });
+		expect(credit.chosenLine).toEqual({ file: FILE, side: "old", number: 7 });
 	});
 
 	it("names no line before the reader chooses one", () => {

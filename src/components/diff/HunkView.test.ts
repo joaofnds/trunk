@@ -882,7 +882,7 @@ describe("HunkView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowUp" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
 		});
 
 		it("moves the credit up past the header between two hunks", async () => {
@@ -899,7 +899,7 @@ describe("HunkView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowUp" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 2 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 2 });
 		});
 
 		it("moves the credit onto a removed line in its old version", async () => {
@@ -920,7 +920,7 @@ describe("HunkView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
-			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+			expect(credit.chosenLine).toMatchObject({ side: "old", number: 11 });
 		});
 
 		it("credits the first line in view of a scrolled diff on Down", async () => {
@@ -933,7 +933,7 @@ describe("HunkView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 1000 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 1000 });
 		});
 
 		it("scrolls the line the keys move to back into view", async () => {

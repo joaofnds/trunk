@@ -884,7 +884,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
 		});
 
 		it("moves the credit down its own half on Down", async () => {
@@ -893,7 +893,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
-			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+			expect(credit.chosenLine).toMatchObject({ side: "old", number: 11 });
 		});
 
 		it("moves the credit up its own half on Up", async () => {
@@ -902,7 +902,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowUp" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
 		});
 
 		it("keeps the credit where it is when its half has no line below", async () => {
@@ -911,7 +911,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowDown" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 11 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 11 });
 		});
 
 		it("moves the credit to the old half of its row on Left", async () => {
@@ -920,7 +920,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowLeft" });
 
-			expect(credit.chosenLine).toEqual({ side: "old", number: 11 });
+			expect(credit.chosenLine).toMatchObject({ side: "old", number: 11 });
 		});
 
 		it("moves the credit to the new half of its row on Right", async () => {
@@ -929,7 +929,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowRight" });
 
-			expect(credit.chosenLine).toEqual({ side: "new", number: 10 });
+			expect(credit.chosenLine).toMatchObject({ side: "new", number: 10 });
 		});
 
 		it("keeps the credit where it is when the other half of its row is empty", async () => {
@@ -938,7 +938,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowRight" });
 
-			expect(credit.chosenLine).toEqual({ side: "old", number: 12 });
+			expect(credit.chosenLine).toMatchObject({ side: "old", number: 12 });
 		});
 
 		it("credits the first line in view in the old half on Left", async () => {
@@ -946,7 +946,7 @@ describe("SplitView line credit", () => {
 
 			await fireEvent.keyDown(code(), { key: "ArrowLeft" });
 
-			expect(credit.chosenLine).toEqual({ side: "old", number: 10 });
+			expect(credit.chosenLine).toMatchObject({ side: "old", number: 10 });
 		});
 
 		it("opens the commit that last changed the line on Enter", async () => {

@@ -25,6 +25,7 @@ const NONE: CreditAnswer = { status: "none" };
 const LOADING: CreditAnswer = { status: "loading" };
 
 interface Chosen {
+	readonly file: FileDiff;
 	readonly side: LineSide;
 	readonly target: BlameTarget;
 	readonly key: string;
@@ -72,12 +73,17 @@ export class LineCredit {
 		return this.#found.get(chosen.key) ?? LOADING;
 	}
 
-	/** The side and number of the reader's line, in the version that side shows. */
-	get chosenLine(): { side: LineSide; number: number } | null {
+	/** The file of the reader's line, and the line's side and number in the
+	 *  version that side shows. */
+	get chosenLine(): {
+		file: FileDiff;
+		side: LineSide;
+		number: number;
+	} | null {
 		const chosen = this.#current();
 		if (chosen === null) return null;
 
-		return { side: chosen.side, number: chosen.target.line };
+		return { file: chosen.file, side: chosen.side, number: chosen.target.line };
 	}
 
 	/** Whether `line`, shown on `side` of `file`, is the reader's line. */
@@ -116,7 +122,7 @@ export class LineCredit {
 			return Promise.resolve();
 		}
 
-		const chosen = { side, target, key: keyOf(target), heard };
+		const chosen = { file, side, target, key: keyOf(target), heard };
 		this.#chosen = chosen;
 		if (this.#found.get(chosen.key)?.status === "ready")
 			return Promise.resolve();

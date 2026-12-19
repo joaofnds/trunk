@@ -20,6 +20,7 @@ interface Props {
 	comments?: Thread[];
 	list?: DiffListHandle | null;
 	numberColumns?: 1 | 2;
+	blameColumn?: boolean;
 	onready: (vd: InlineVirtualizedDiff | SplitVirtualizedDiff) => void;
 }
 
@@ -30,6 +31,7 @@ let {
 	comments = [],
 	list = null,
 	numberColumns = 2,
+	blameColumn = false,
 	onready,
 }: Props = $props();
 
@@ -56,6 +58,7 @@ const deps = {
 	list: () => list,
 	startAt: () => null,
 	content: () => buildOptions.content,
+	blameColumn: () => blameColumn,
 };
 
 // The factory is created once, from the initial layout: a view states its

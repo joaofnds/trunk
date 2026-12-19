@@ -1,4 +1,6 @@
+import type { DiffRow } from "$lib/diff-rows";
 import type {
+	DiffLine,
 	FileStatus,
 	GraphCommit,
 	GraphEdge,
@@ -41,6 +43,23 @@ export function makeEdge(
 		edge_type: overrides.edge_type,
 		color_index: overrides.color_index ?? 0,
 		dashed: overrides.dashed ?? false,
+	};
+}
+
+/** A row of the unified layout that shows `line` of the file at `path`. */
+export function makeLineRow(
+	path: string,
+	line: DiffLine,
+): Extract<DiffRow, { kind: "line" }> {
+	return {
+		kind: "line",
+		path,
+		hunkIdx: 0,
+		lineIdx: 0,
+		flatIdx: 0,
+		line,
+		columns: line.content.length,
+		marker: null,
 	};
 }
 

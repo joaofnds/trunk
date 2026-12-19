@@ -310,7 +310,7 @@ const activeRangeNumber = paintOf(rangeListSource, ".exact-virtual-viewport", "-
 	.replace("var(--comment-range-active)", activeRangeEdge);
 const flashRangeNumber = paintOf(
 	rangeListSource,
-	".range-edge-row:has(> :global(.run-flash))",
+	".range-edge-row:has(:global(.run-flash))",
 	"--range-number-color",
 );
 for (const [line, layers] of Object.entries(LINE_TINTS)) {

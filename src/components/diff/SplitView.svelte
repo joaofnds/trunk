@@ -1,4 +1,8 @@
 <script lang="ts">
+import type {
+	BlameColumn,
+	BlameCell as Cell,
+} from "../../lib/blame-column.svelte.js";
 import type { LineSide } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
@@ -51,6 +55,7 @@ import {
 	type ReadingAnchor,
 	TAB_SIZE,
 } from "../../lib/virtualized-diff.svelte.js";
+import BlameCell from "./BlameCell.svelte";
 import DiffFileHeader from "./DiffFileHeader.svelte";
 import { diffLineText } from "./DiffLineText.svelte";
 import DiffThreadRow from "./DiffThreadRow.svelte";
@@ -94,6 +99,13 @@ interface Props {
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
+	/** Who last changed each line of one file, beside its line numbers, or
+	 *  null where the diff offers no column. */
+	blame?: BlameColumn | null;
+	/** The half the blame column credits, before the change or after it. */
+	blameHalf?: LineSide;
+	/** Shows the change that last touched a run of the column's lines. */
+	onopenchange?: (author: LineAuthor) => void;
 	isMerge: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
@@ -164,6 +176,9 @@ let {
 	credit,
 	onopencredit,
 	onopenbefore,
+	blame = null,
+	blameHalf = "new",
+	onopenchange = () => {},
 }: Props = $props();
 
 // Whether a line can take a new comment here, as the hunk's Comment action can.
@@ -234,7 +249,29 @@ const vd = createVirtualizedDiff({
 	list: () => list,
 	startAt: () => startAt,
 	content: () => contentMode,
+	// Both halves count the column. The half without it then pans a little
+	// further and wraps a little sooner than it needs, which clips no code.
+	blameColumn: () => blame?.file != null,
 });
+
+type PairRow = Extract<DiffRow, { kind: "pair" }>;
+
+const NO_CELL: Cell = { kind: "none" };
+
+const blameCells = $derived.by((): Cell[] => {
+	const path = blame?.file?.path;
+	if (!blame || path === undefined) return [];
+
+	return blame.cells(
+		model.rows.map((row) => {
+			if (row.kind !== "pair" || row.path !== path) return null;
+
+			const half = blameHalf === "old" ? row.row.left : row.row.right;
+			return half && { line: half.line, side: blameHalf };
+		}),
+	);
+});
+const topRow = $derived(blame?.file ? (list?.firstWholeIndex() ?? 0) : 0);
 
 function fileAt(path: string): FileDiff | undefined {
 	return fileDiffs.find((fd) => fd.path === path);
@@ -355,6 +392,147 @@ function originClass(origin: string): string {
 	{/if}
 {/snippet}
 
+<!-- One half of a pair row. The blame column, on the half it credits, sits
+     outside the half's change rail, which stays against its number and code. -->
+{#snippet half(
+	side: LineSide,
+	item: PairRow,
+	index: number,
+	hunkKey: string,
+	heldOn: Side | null,
+	file: FileDiff | undefined,
+)}
+	{#if blame?.file && blameHalf === side}
+		<div class="split-half">
+			<BlameCell
+				column={blame}
+				cell={blameCells[index] ?? NO_CELL}
+				atTop={index === topRow}
+				width={vd.blameW}
+				onopen={onopenchange}
+			/>{#if side === "old"}
+				{@render leftHalf(item, index, hunkKey, heldOn, file)}
+			{:else}
+				{@render rightHalf(item, index, hunkKey, heldOn, file)}
+			{/if}
+		</div>
+	{:else if side === "old"}
+		{@render leftHalf(item, index, hunkKey, heldOn, file)}
+	{:else}
+		{@render rightHalf(item, index, hunkKey, heldOn, file)}
+	{/if}
+{/snippet}
+
+{#snippet leftHalf(
+	item: PairRow,
+	index: number,
+	hunkKey: string,
+	heldOn: Side | null,
+	file: FileDiff | undefined,
+)}
+	{#if item.row.left}
+		{@const line = item.row.left.line}
+		{@const lineIdx = item.row.left.lineIdx}
+		{@const isSelected = inSelection(hunkKey, lineIdx)}
+		{@const credited =
+			file !== undefined && (credit?.isCurrent(file, line, "old") ?? false)}
+		<div
+			class="split-cell split-cell-left diff-line text-diff-text {originClass(
+				line.origin,
+			)}"
+			class:credited-line={credited}
+			style:font-family={DIFF_ROW_FONT.fontFamily}
+			style:font-size={DIFF_ROW_FONT.fontSize}
+			style:line-height={DIFF_ROW_FONT.lineHeight}
+			class:in-selection={isSelected}
+			class:selection-first={isSelected && !inSelection(hunkKey, lineIdx - 1)}
+			class:selection-last={isSelected && !inSelection(hunkKey, lineIdx + 1)}
+			style:background={lineBackground(line.origin)}
+			data-line-path={item.path}
+			data-hunk-index={item.hunkIdx}
+			data-line-index={lineIdx}
+		>
+			{@render cellGutter(
+				item.path,
+				item.hunkIdx,
+				line,
+				lineIdx,
+				item.markerLeft,
+				line.old_lineno,
+				"Old",
+			)}
+			<div class="split-window overflow-clip">
+				<div
+					class="split-pan pan-left min-w-full"
+					class:w-full={vd.wrapActive}
+					class:w-max={!vd.wrapActive}
+				>
+					{@render cellContent(line, "old", index)}
+				</div>
+			</div>
+			{#if credited && credit && heldOn !== "Old"}
+				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
+			{/if}
+		</div>
+	{:else}
+		<div class="split-cell split-cell-left split-phantom"></div>
+	{/if}
+{/snippet}
+
+{#snippet rightHalf(
+	item: PairRow,
+	index: number,
+	hunkKey: string,
+	heldOn: Side | null,
+	file: FileDiff | undefined,
+)}
+	{#if item.row.right}
+		{@const line = item.row.right.line}
+		{@const lineIdx = item.row.right.lineIdx}
+		{@const isSelected = inSelection(hunkKey, lineIdx)}
+		{@const credited =
+			file !== undefined && (credit?.isCurrent(file, line, "new") ?? false)}
+		<div
+			class="split-cell diff-line text-diff-text {originClass(line.origin)}"
+			class:credited-line={credited}
+			style:font-family={DIFF_ROW_FONT.fontFamily}
+			style:font-size={DIFF_ROW_FONT.fontSize}
+			style:line-height={DIFF_ROW_FONT.lineHeight}
+			class:in-selection={isSelected}
+			class:selection-first={isSelected && !inSelection(hunkKey, lineIdx - 1)}
+			class:selection-last={isSelected && !inSelection(hunkKey, lineIdx + 1)}
+			style:background={lineBackground(line.origin)}
+			data-line-path={item.path}
+			data-hunk-index={item.hunkIdx}
+			data-line-index={lineIdx}
+		>
+			{@render cellGutter(
+				item.path,
+				item.hunkIdx,
+				line,
+				lineIdx,
+				item.markerRight,
+				line.new_lineno,
+				"New",
+			)}
+			<div class="split-window overflow-clip">
+				<div
+					class="split-pan pan-right min-w-full"
+					class:w-full={vd.wrapActive}
+					class:w-max={!vd.wrapActive}
+				>
+					{@render cellContent(line, "new", index)}
+				</div>
+			</div>
+			{#if credited && credit && heldOn !== "New"}
+				<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
+			{/if}
+		</div>
+	{:else}
+		<div class="split-cell split-phantom"></div>
+	{/if}
+{/snippet}
+
 {#snippet splitRow(
 	item: DiffRow,
 	index: number,
@@ -372,103 +550,9 @@ function originClass(origin: string): string {
 			class:holds-action={heldOn !== null}
 			class:run-flash={vd.flashLit(index)}
 		>
-			{#if item.row.left}
-				{@const line = item.row.left.line}
-				{@const lineIdx = item.row.left.lineIdx}
-				{@const isSelected = inSelection(hunkKey, lineIdx)}
-				{@const credited =
-					file !== undefined && (credit?.isCurrent(file, line, "old") ?? false)}
-				<div
-					class="split-cell split-cell-left diff-line text-diff-text {originClass(
-						line.origin,
-					)}"
-					class:credited-line={credited}
-					style:font-family={DIFF_ROW_FONT.fontFamily}
-					style:font-size={DIFF_ROW_FONT.fontSize}
-					style:line-height={DIFF_ROW_FONT.lineHeight}
-					class:in-selection={isSelected}
-					class:selection-first={isSelected &&
-						!inSelection(hunkKey, lineIdx - 1)}
-					class:selection-last={isSelected &&
-						!inSelection(hunkKey, lineIdx + 1)}
-					style:background={lineBackground(line.origin)}
-					data-line-path={item.path}
-					data-hunk-index={item.hunkIdx}
-					data-line-index={lineIdx}
-				>
-					{@render cellGutter(
-						item.path,
-						item.hunkIdx,
-						line,
-						lineIdx,
-						item.markerLeft,
-						line.old_lineno,
-						"Old",
-					)}
-					<div class="split-window overflow-clip">
-						<div
-							class="split-pan pan-left min-w-full"
-							class:w-full={vd.wrapActive}
-							class:w-max={!vd.wrapActive}
-						>
-							{@render cellContent(line, "old", index)}
-						</div>
-					</div>
-					{#if credited && credit && heldOn !== "Old"}
-						<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
-					{/if}
-				</div>
-			{:else}
-				<div class="split-cell split-cell-left split-phantom"></div>
-			{/if}
+			{@render half("old", item, index, hunkKey, heldOn, file)}
 
-			{#if item.row.right}
-				{@const line = item.row.right.line}
-				{@const lineIdx = item.row.right.lineIdx}
-				{@const isSelected = inSelection(hunkKey, lineIdx)}
-				{@const credited =
-					file !== undefined && (credit?.isCurrent(file, line, "new") ?? false)}
-				<div
-					class="split-cell diff-line text-diff-text {originClass(line.origin)}"
-					class:credited-line={credited}
-					style:font-family={DIFF_ROW_FONT.fontFamily}
-					style:font-size={DIFF_ROW_FONT.fontSize}
-					style:line-height={DIFF_ROW_FONT.lineHeight}
-					class:in-selection={isSelected}
-					class:selection-first={isSelected &&
-						!inSelection(hunkKey, lineIdx - 1)}
-					class:selection-last={isSelected &&
-						!inSelection(hunkKey, lineIdx + 1)}
-					style:background={lineBackground(line.origin)}
-					data-line-path={item.path}
-					data-hunk-index={item.hunkIdx}
-					data-line-index={lineIdx}
-				>
-					{@render cellGutter(
-						item.path,
-						item.hunkIdx,
-						line,
-						lineIdx,
-						item.markerRight,
-						line.new_lineno,
-						"New",
-					)}
-					<div class="split-window overflow-clip">
-						<div
-							class="split-pan pan-right min-w-full"
-							class:w-full={vd.wrapActive}
-							class:w-max={!vd.wrapActive}
-						>
-							{@render cellContent(line, "new", index)}
-						</div>
-					</div>
-					{#if credited && credit && heldOn !== "New"}
-						<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
-					{/if}
-				</div>
-			{:else}
-				<div class="split-cell split-phantom"></div>
-			{/if}
+			{@render half("new", item, index, hunkKey, heldOn, file)}
 			{#if heldOn && selectionComment}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
@@ -545,6 +629,12 @@ function originClass(origin: string): string {
 <div
 	class="split-view"
 	style:--diff-flash-duration={FLASH_DURATION}
+	style:--blame-inset-old={blame?.file && blameHalf === "old"
+		? vd.blameW
+		: "0px"}
+	style:--blame-inset-new={blame?.file && blameHalf === "new"
+		? vd.blameW
+		: "0px"}
 	style:--diff-file-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-file-header-height"
 	]}
@@ -613,7 +703,7 @@ function originClass(origin: string): string {
 		margin-inline-start: 50cqi;
 	}
 	.split-view :global(.range-edge-pin[data-range-side="New"]) {
-		padding-inline-start: calc(50cqi + var(--space-2));
+		padding-inline-start: calc(50cqi + var(--space-2) + var(--blame-inset-new));
 	}
 }
 
@@ -744,18 +834,6 @@ function originClass(origin: string): string {
 .hunk-highlight {
 	animation: hunk-flash var(--diff-flash-duration) ease-out;
 }
-/* Over each half, since the halves paint their own backgrounds above the row's. */
-.run-flash > * {
-	animation: run-flash var(--diff-flash-duration) ease-out;
-}
-/* Under reduced motion the flash holds its colour and clears at once, so the
-   place a jump landed is still marked. */
-@media (prefers-reduced-motion: reduce) {
-	.hunk-highlight,
-	.run-flash > * {
-		animation-timing-function: step-end;
-	}
-}
 /* An inset spread fills a box whose shorter side is under twice it, and a row is one line. */
 @keyframes run-flash {
 	0% {
@@ -814,5 +892,33 @@ function originClass(origin: string): string {
 	height: var(--diff-composer-row-height);
 	padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 	box-sizing: border-box;
+}
+
+/* The half the blame column credits: the column, then the half's own cell in
+   the room left. */
+.split-half {
+	display: flex;
+	width: 50cqi;
+}
+.split-half > .split-cell {
+	flex: 1;
+	width: auto;
+	min-width: 0;
+}
+
+/* Over each half, and over the cell past the blame column in the half that
+   holds one, since the halves paint their own backgrounds above the row's. */
+.run-flash > :not(.split-half),
+.run-flash > .split-half > .split-cell {
+	animation: run-flash var(--diff-flash-duration) ease-out;
+}
+/* Under reduced motion the flash holds its colour and clears at once, so the
+   place a jump landed is still marked. */
+@media (prefers-reduced-motion: reduce) {
+	.hunk-highlight,
+	.run-flash > :not(.split-half),
+	.run-flash > .split-half > .split-cell {
+		animation-timing-function: step-end;
+	}
 }
 </style>

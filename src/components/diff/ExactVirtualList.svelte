@@ -353,6 +353,14 @@ export function topIndex(): number {
 	return windowFor(offsets, scrollTop, viewportHeight, 0).start;
 }
 
+/** The first row the viewport shows from its top edge, which is the row below
+ *  the top one where the viewport cuts that one, unless the list ends there. */
+export function firstWholeIndex(): number {
+	const top = topIndex();
+	const cut = offsets[top] < scrollTop;
+	return cut && top + 1 < items.length ? top + 1 : top;
+}
+
 export function isReady(): boolean {
 	return dimensions.ready;
 }
@@ -721,6 +729,14 @@ async function revealFocused(target: HTMLElement) {
 	pointer-events: none;
 	z-index: 1;
 }
+/* Past the blame column, where one shows, so the edge keeps beside the line
+   numbers. The side's own rule in the split layout outranks these. */
+.range-edge-pin:where([data-range-side="Old"]) {
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset-old));
+}
+.range-edge-pin:where([data-range-side="New"]) {
+	padding-inline-start: calc(var(--space-2) + var(--blame-inset-new));
+}
 .range-edge {
 	box-sizing: content-box;
 	width: 0;
@@ -731,7 +747,7 @@ async function revealFocused(target: HTMLElement) {
 	border-start-start-radius: var(--radius);
 }
 .range-edge-pin[data-active-range] .range-edge,
-.range-edge-row:has(> :global(.run-flash)) .range-edge {
+.range-edge-row:has(:global(.run-flash)) .range-edge {
 	border-color: var(--comment-range-active);
 }
 .exact-virtual-viewport {
@@ -764,7 +780,7 @@ async function revealFocused(target: HTMLElement) {
 	color: var(--range-number-color);
 	font-weight: var(--weight-semibold);
 }
-.range-edge-row:has(> :global(.run-flash)) {
+.range-edge-row:has(:global(.run-flash)) {
 	--range-number-color: var(--color-diff-text);
 }
 </style>

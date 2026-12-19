@@ -6307,36 +6307,42 @@ describe("DiffPanel diff settings", () => {
 describe("line credit", () => {
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	const BEFORE = "Show the file before this change";
+	const RUN = /^Show where these lines last changed\. Ana Lima/;
+	/** The lines the inline layout shows, each with its cell in the column. */
+	const SHOWN_LINES = 5;
+	const BLAME = "Show who last changed each line";
 
 	beforeEach(() => {
-		vi.mocked(safeInvoke).mockImplementation((command: string) =>
-			command === "blame_lines"
-				? Promise.resolve({
-						runs: [
-							{
-								line: 2,
-								count: 1,
-								commit: "5eed",
-								source_path: "src/old-main.ts",
-								source_line: 7,
-								credit: "changed",
-								before: { commit: "fade", path: "src/main.ts" },
+		// git answers a read of lines first to last with runs that cover them all.
+		vi.mocked(safeInvoke).mockImplementation(
+			(command: string, args?: Record<string, unknown>) =>
+				command === "blame_lines"
+					? Promise.resolve({
+							runs: [
+								{
+									line: Number(args?.first),
+									count: Number(args?.last) - Number(args?.first) + 1,
+									commit: "5eed",
+									source_path: "src/old-main.ts",
+									source_line: 7,
+									credit: "changed",
+									before: { commit: "fade", path: "src/main.ts" },
+								},
+							],
+							commits: {
+								"5eed": {
+									summary: "Back off before retrying",
+									author_name: "Ana Lima",
+									author_email: "ana@example.com",
+									author_timestamp: 1_765_000_000,
+									committer_name: "Ana Lima",
+									committer_email: "ana@example.com",
+									committer_timestamp: 1_765_000_000,
+									boundary: false,
+								},
 							},
-						],
-						commits: {
-							"5eed": {
-								summary: "Back off before retrying",
-								author_name: "Ana Lima",
-								author_email: "ana@example.com",
-								author_timestamp: 1_765_000_000,
-								committer_name: "Ana Lima",
-								committer_email: "ana@example.com",
-								committer_timestamp: 1_765_000_000,
-								boundary: false,
-							},
-						},
-					})
-				: backendReply(command),
+						})
+					: backendReply(command),
 		);
 		drawTextAt([]);
 	});
@@ -6346,12 +6352,14 @@ describe("line credit", () => {
 	});
 
 	function renderCommit(
-		credits: {
+		overrides: {
 			onopencredit?: (author: LineAuthor) => void;
 			onopenbefore?: (author: LineAuthor) => void;
+			diffPreferences?: DiffPreferences;
+			fileDiffs?: FileDiff[];
 		} = {},
 	) {
-		render(DiffPanel, {
+		return render(DiffPanel, {
 			props: {
 				...commentingDiff,
 				diffPreferences: DiffPreferences.defaults(),
@@ -6362,7 +6370,7 @@ describe("line credit", () => {
 				repoPath: "/repo",
 				selectedPath: "src/main.ts",
 				onopencredit: () => {},
-				...credits,
+				...overrides,
 			},
 		});
 	}
@@ -6373,17 +6381,155 @@ describe("line credit", () => {
 			.mock.calls.filter(([command]) => command === "blame_lines").length;
 	}
 
-	it("shows the change its credit names, at the line", async () => {
+	it("opens the blame column from the credit of the reader's line", async () => {
+		const opened: string[] = [];
+		renderCommit({ onopencredit: (author) => opened.push(author.commit) });
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+
+		expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
+			SHOWN_LINES,
+		);
+		expect(opened).toEqual([]);
+	});
+
+	it("shows the change its credit names, at the line, once the column is open", async () => {
 		const opened: [string, string, number][] = [];
 		renderCommit({
 			onopencredit: (author) =>
 				opened.push([author.commit, author.sourcePath, author.sourceLine]),
 		});
-
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.click(screen.getByRole("button", { name: CREDIT }));
 
 		expect(opened).toEqual([["5eed", "src/old-main.ts", 7]]);
+	});
+
+	it("shows the change a run of the column names", async () => {
+		const opened: string[] = [];
+		renderCommit({ onopencredit: (author) => opened.push(author.commit) });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+		const [run] = await screen.findAllByRole("button", { name: RUN });
+		await fireEvent.click(run);
+
+		expect(opened).toEqual(["5eed"]);
+	});
+
+	it("opens the blame column from the toolbar", async () => {
+		renderCommit();
+
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+		await screen.findAllByRole("button", { name: RUN });
+		expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
+			SHOWN_LINES,
+		);
+		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+	});
+
+	it("closes the blame column from the toolbar", async () => {
+		renderCommit();
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
+	});
+
+	it("closes the blame column on Escape once the reader's line is put away", async () => {
+		renderCommit();
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.keyDown(document.body, { key: "Escape" });
+		await fireEvent.keyDown(document.body, { key: "Escape" });
+
+		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
+	});
+
+	it("keeps the blame column while Escape puts the reader's line away", async () => {
+		renderCommit();
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.keyDown(document.body, { key: "Escape" });
+
+		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(
+			SHOWN_LINES,
+		);
+	});
+
+	it("closes the blame column once the reader switches the credit off", async () => {
+		renderCommit();
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.click(
+			screen.getByRole("button", {
+				name: "Show who changed the line you're on",
+			}),
+		);
+
+		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
+		expect(screen.queryByRole("button", { name: BLAME })).toBeNull();
+	});
+
+	it("offers to try again when it cannot read who changed the lines", async () => {
+		vi.mocked(safeInvoke).mockImplementation((command: string) =>
+			command === "blame_lines"
+				? Promise.reject(new Error("git is missing"))
+				: backendReply(command),
+		);
+		renderCommit();
+
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+		expect(
+			await screen.findByRole("button", {
+				name: "Could not read who last changed these lines: git is missing. Try again.",
+			}),
+		).toBeInTheDocument();
+	});
+
+	it("closes the blame column once the diff shows another file", async () => {
+		const other: FileDiff = { ...testDiff, path: "src/other.ts" };
+		const { rerender } = renderCommit({ fileDiffs: [testDiff, other] });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await rerender({ selectedPath: "src/other.ts" });
+
+		expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+	});
+
+	it("credits one half of the split layout, the one the reader picks", async () => {
+		const preferences = DiffPreferences.defaults();
+		preferences.changeLayoutMode("split");
+		renderCommit({ diffPreferences: preferences });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		await screen.findAllByRole("button", { name: RUN });
+
+		await fireEvent.click(screen.getByRole("button", { name: "Before" }));
+
+		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
+		expect(screen.getByRole("button", { name: "Before" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 	});
 
 	it("shows the file before the change its credit names", async () => {

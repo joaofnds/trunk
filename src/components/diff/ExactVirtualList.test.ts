@@ -476,6 +476,41 @@ describe("revealIndex", () => {
 	});
 });
 
+describe("firstWholeIndex", () => {
+	it("is the top row when the viewport starts at its top edge", async () => {
+		const { container, component } = mountList(5000);
+		const viewport = viewportOf(container);
+
+		viewport.scrollTop = 300 * ROW_HEIGHT;
+		viewport.dispatchEvent(new Event("scroll"));
+		await tick();
+
+		expect(component.firstWholeIndex()).toBe(300);
+	});
+
+	it("is the row below a top row the viewport cuts", async () => {
+		const { container, component } = mountList(5000);
+		const viewport = viewportOf(container);
+
+		viewport.scrollTop = 300 * ROW_HEIGHT + 5;
+		viewport.dispatchEvent(new Event("scroll"));
+		await tick();
+
+		expect(component.firstWholeIndex()).toBe(301);
+	});
+
+	it("is the last row when the viewport cuts it at the end of the list", async () => {
+		const { container, component } = mountHeights([ROW_HEIGHT, 400]);
+		const viewport = viewportOf(container);
+
+		viewport.scrollTop = ROW_HEIGHT + 5;
+		viewport.dispatchEvent(new Event("scroll"));
+		await tick();
+
+		expect(component.firstWholeIndex()).toBe(1);
+	});
+});
+
 describe("anchorTo", () => {
 	it("restores a row to the top after every height has changed", async () => {
 		const { container, component, rerender } = mountList(5000);

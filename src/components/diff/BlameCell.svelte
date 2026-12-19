@@ -1,0 +1,109 @@
+<script lang="ts">
+import { fromAction } from "svelte/attachments";
+import type {
+	BlameColumn,
+	BlameCell as Cell,
+} from "../../lib/blame-column.svelte.js";
+import { creditDetail, type LineAuthor } from "../../lib/line-author.js";
+import { currentMinute } from "../../lib/now.svelte.js";
+import { compactLabel } from "../../lib/relative-time.js";
+import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
+import { tooltip } from "../../lib/tooltip.js";
+import HitArea from "../../lib/ui/HitArea.svelte";
+
+interface Props {
+	column: BlameColumn;
+	cell: Cell;
+	/** Whether the row is the first the reader sees whole, which names its
+	 *  run's author even where the run started above it. */
+	atTop: boolean;
+	width: string;
+	/** Shows the change that last touched the run's lines. */
+	onopen: (author: LineAuthor) => void;
+}
+
+let { column, cell, atTop, width, onopen }: Props = $props();
+
+const marked = $derived(
+	cell.kind !== "none" && column.pointed === cell.author.commit,
+);
+</script>
+
+<!-- Out of the Tab order, since a keyboard reader reaches the same change
+     through the credit of the line the arrow keys move to. -->
+<span
+	class="blame-cell"
+	class:run-start={cell.kind === "start"}
+	class:marked
+	style:width
+	style:line-height={DIFF_ROW_FONT.lineHeight}
+>
+	{#if cell.kind !== "none"}
+		{@const author = cell.author}
+		{@const detail = creditDetail(author)}
+		<HitArea
+			cursor="pointer"
+			aria-label="Show where these lines last changed. {detail.replaceAll(
+				"\n",
+				". ",
+			)}"
+			onclick={() => onopen(author)}
+			onpointerenter={() => column.point(author.commit)}
+			onpointerleave={() => column.point(null)}
+			{@attach fromAction(tooltip, () => detail)}
+		>
+			{#if cell.kind === "start" || atTop}
+				<span class="blame-label">
+					<span class="blame-name">{author.name}</span>
+					<span class="blame-age"
+						>{compactLabel(author.time, currentMinute())}</span
+					>
+				</span>
+			{/if}
+		</HitArea>
+	{/if}
+</span>
+
+<style>
+/* Its width is counted in the row's columns, and it fills the row's height, so
+   a wrapped line's run reaches its last row. */
+.blame-cell {
+	display: flex;
+	flex: none;
+	align-self: stretch;
+	border-right: 1px solid var(--color-border);
+	user-select: none;
+}
+.run-start {
+	box-shadow: inset 0 1px 0 var(--color-border);
+}
+.marked {
+	background: var(--color-hover);
+}
+
+/* One line of the row's height, at the top of the cell however tall the row
+   wraps. */
+.blame-label {
+	display: flex;
+	align-self: flex-start;
+	align-items: baseline;
+	gap: var(--space-2);
+	width: 100%;
+	min-width: 0;
+	padding-inline: var(--space-2);
+	font-family: var(--font-sans);
+	font-size: var(--text-small);
+	white-space: nowrap;
+}
+.blame-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+	color: var(--color-text);
+}
+.blame-age {
+	flex: none;
+	margin-left: auto;
+	color: var(--color-text-muted);
+}
+</style>

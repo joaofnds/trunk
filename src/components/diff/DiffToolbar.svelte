@@ -21,8 +21,11 @@ import Rows2 from "@lucide/svelte/icons/rows-2";
 import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import UserRound from "@lucide/svelte/icons/user-round";
+import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
 import { onMount, type Snippet } from "svelte";
+import { fromAction } from "svelte/attachments";
+import type { LineSide } from "../../lib/blame-target.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { fileStatusOf } from "../../lib/file-status.js";
@@ -33,6 +36,7 @@ import {
 	STATUS_BADGES,
 	UNKNOWN_STATUS_BADGE,
 } from "../../lib/status-badges.js";
+import { tooltip } from "../../lib/tooltip.js";
 import type {
 	ContentMode,
 	DiffStatus,
@@ -41,6 +45,8 @@ import type {
 	ReviewTally,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
+import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
+import LinkButton from "../../lib/ui/LinkButton.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
 import DiffActionButton from "./DiffActionButton.svelte";
@@ -75,6 +81,19 @@ interface Props {
 	/** Whether this diff names who changed its lines at all. */
 	offersLineCredit: boolean;
 	onlinecreditchange: (shown: boolean) => void;
+	/** Whether this diff can show who last changed each line beside its numbers. */
+	offersBlame?: boolean;
+	/** Whether the blame column shows. */
+	blameOpen?: boolean;
+	/** Whether the column is reading who changed the lines. */
+	blameBusy?: boolean;
+	/** Why the column could not read who changed the lines, if it could not. */
+	blameFailure?: string | null;
+	onblamechange?: (open: boolean) => void;
+	onblameretry?: () => void;
+	/** The half the blame column credits in split layout. */
+	blameHalf?: LineSide;
+	onblamehalfchange?: (half: LineSide) => void;
 	/** The credit of the reader's line, while its row has no room for it. */
 	credit?: Snippet | null;
 	onstagefile: () => void;
@@ -121,6 +140,14 @@ let {
 	lineCredit,
 	offersLineCredit,
 	onlinecreditchange,
+	offersBlame = false,
+	blameOpen = false,
+	blameBusy = false,
+	blameFailure = null,
+	onblamechange = () => {},
+	onblameretry = () => {},
+	blameHalf = "new",
+	onblamehalfchange = () => {},
 	credit = null,
 	onstagefile,
 	onunstagefile,
@@ -369,6 +396,52 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						>
 							<UserRound size={14} aria-hidden="true" />
 						</Button>
+					{/if}
+					{#if offersBlame}
+						<Button
+							icon
+							size="sm"
+							variant="ghost"
+							aria-label="Show who last changed each line"
+							aria-pressed={blameOpen}
+							busy={blameBusy}
+							tooltip="Show who last changed each line"
+							onclick={() => onblamechange(!blameOpen)}
+						>
+							<UsersRound size={14} aria-hidden="true" />
+						</Button>
+						{#if blameFailure}
+							<LinkButton
+								tone="muted"
+								aria-label="Could not read who last changed these lines: {blameFailure}. Try again."
+								onclick={onblameretry}
+								{@attach fromAction(
+									tooltip,
+									() => `${blameFailure}\nClick to try again.`,
+								)}
+								>Authors unknown</LinkButton
+							>
+						{/if}
+						{#if blameOpen && layoutMode === "split"}
+							<ButtonGroup size="sm">
+								<Button
+									joined
+									size="sm"
+									aria-pressed={blameHalf === "old"}
+									tooltip="Blame the lines before the change"
+									onclick={() => onblamehalfchange("old")}
+									>Before</Button
+								>
+								<Button
+									joined
+									size="sm"
+									aria-pressed={blameHalf === "new"}
+									tooltip="Blame the lines after the change"
+									onclick={() => onblamehalfchange("new")}
+									>After</Button
+								>
+							</ButtonGroup>
+						{/if}
 					{/if}
 				{/if}
 				{#if followFile}
