@@ -487,10 +487,13 @@ $effect(() => {
 	});
 });
 
-// The blame options change who git credits for every line, so nothing read
-// under the earlier ones still holds.
+// The blame options change who git credits for every line, and a commit moves
+// what the index held into HEAD while the diff stays the same, so nothing read
+// before either still holds. A commit's own diff reads no local version.
+const localHead = $derived(diffKind === "commit" ? null : headCommit);
 $effect(() => {
 	void blameOptions;
+	void localHead;
 	untrack(() => {
 		credit?.reread();
 		reopenBlame(sourceFiles);

@@ -5,7 +5,7 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/svelte";
-import { type ComponentProps, tick } from "svelte";
+import { type ComponentProps, mount, tick, unmount } from "svelte";
 import {
 	afterEach,
 	beforeEach,
@@ -20,6 +20,7 @@ import { blameReply } from "../__tests__/helpers/blame-reply.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
+import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
 import {
 	nextSelectionChange,
 	selectText,
@@ -6779,6 +6780,8 @@ describe("line credit", () => {
 	/** The lines the inline layout shows, each with its cell in the column. */
 	const SHOWN_LINES = 5;
 	const BLAME = "Show who last changed each line";
+	const HEAD = "1111111111111111111111111111111111111111";
+	const NEXT_HEAD = "2222222222222222222222222222222222222222";
 
 	/** Has git answer every read of lines with one run over all of them, by a
 	 *  commit `author` wrote, or by no commit where `author` is null. */
@@ -6800,44 +6803,64 @@ describe("line credit", () => {
 		forgetTextBoxes();
 	});
 
-	function renderCommit(
+	function commitProps(
 		overrides: {
 			onopencredit?: (author: LineAuthor) => void;
 			onopenbefore?: (author: LineAuthor) => void;
 			diffPreferences?: DiffPreferences;
 			fileDiffs?: FileDiff[];
 		} = {},
-	) {
-		return render(DiffPanel, {
-			props: {
-				...commentingDiff,
-				diffPreferences: DiffPreferences.defaults(),
-				fileDiffs: [testDiff],
-				commitDetail: nonMergeCommit,
-				onclose: vi.fn(),
-				diffKind: "commit",
-				repoPath: "/repo",
-				selectedPath: "src/main.ts",
-				onopencredit: () => {},
-				...overrides,
-			},
-		});
+	): ComponentProps<typeof DiffPanel> {
+		return {
+			...commentingDiff,
+			diffPreferences: DiffPreferences.defaults(),
+			fileDiffs: [testDiff],
+			commitDetail: nonMergeCommit,
+			onclose: vi.fn(),
+			diffKind: "commit",
+			repoPath: "/repo",
+			selectedPath: "src/main.ts",
+			onopencredit: () => {},
+			...overrides,
+		};
+	}
+
+	function renderCommit(overrides: Parameters<typeof commitProps>[0] = {}) {
+		return render(DiffPanel, { props: commitProps(overrides) });
+	}
+
+	function workingProps(
+		diffKind: "staged" | "unstaged",
+	): ComponentProps<typeof DiffPanel> {
+		return {
+			...commentingDiff,
+			diffPreferences: DiffPreferences.defaults(),
+			fileDiffs: [testDiff],
+			commitDetail: null,
+			onclose: vi.fn(),
+			diffKind,
+			repoPath: "/repo",
+			selectedPath: "src/main.ts",
+			onopencredit: () => {},
+		};
 	}
 
 	function renderWorking(diffKind: "staged" | "unstaged") {
-		return render(DiffPanel, {
-			props: {
-				...commentingDiff,
-				diffPreferences: DiffPreferences.defaults(),
-				fileDiffs: [testDiff],
-				commitDetail: null,
-				onclose: vi.fn(),
-				diffKind,
-				repoPath: "/repo",
-				selectedPath: "src/main.ts",
-				onopencredit: () => {},
-			},
+		return render(DiffPanel, { props: workingProps(diffKind) });
+	}
+
+	/** Mounts the panel with HEAD at `HEAD`, where setting `headCommit` on what
+	 *  it returns signals that prop alone, as a commit does in the app. A
+	 *  rerender signals every prop, which reloads the diff as well. */
+	function mountAtHead(props: ComponentProps<typeof DiffPanel>) {
+		const shown = reactiveProps({ ...props, headCommit: HEAD });
+		const target = document.body.appendChild(document.createElement("div"));
+		const app = mount(DiffPanel, { target, props: shown });
+		onTestFinished(() => {
+			unmount(app);
+			target.remove();
 		});
+		return shown;
 	}
 
 	function blameReads(): number {
@@ -7195,6 +7218,18 @@ describe("line credit", () => {
 		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});
 
+	it("leaves the credit of a commit as read when HEAD moves", async () => {
+		const props = mountAtHead(commitProps());
+		await fireEvent.click(await screen.findByText("const x = 2;"));
+		await screen.findByRole("button", { name: CREDIT });
+		const before = blameReads();
+
+		props.headCommit = NEXT_HEAD;
+		await tick();
+
+		expect(blameReads()).toBe(before);
+	});
+
 	it("reads no line once the reader switches the credit off", async () => {
 		renderCommit();
 		const before = blameReads();
@@ -7324,6 +7359,21 @@ describe("line credit", () => {
 			);
 		});
 
+		it("reads the reader's line afresh once HEAD moves", async () => {
+			const props = mountAtHead(workingProps("staged"));
+			await fireEvent.click(await screen.findByText("const x = 2;"));
+			await screen.findByRole("button", { name: CREDIT });
+			answerBlame("Bo Chen");
+
+			props.headCommit = NEXT_HEAD;
+
+			expect(
+				await screen.findByRole("button", {
+					name: /^Show where this line last changed\. Bo Chen/,
+				}),
+			).toBeInTheDocument();
+		});
+
 		it("reads the reader's line afresh once the diff reloads", async () => {
 			const { rerender } = renderWorking("staged");
 			await fireEvent.click(screen.getByText("const x = 2;"));
@@ -7350,6 +7400,37 @@ describe("line credit", () => {
 			expect(
 				await screen.findByText("Uncommitted, unstaged"),
 			).toBeInTheDocument();
+		});
+
+		it("reads the reader's line afresh once a commit moves HEAD", async () => {
+			answerBlame(null);
+			const props = mountAtHead(workingProps("unstaged"));
+			await fireEvent.click(
+				await screen.findByText("import { foo } from 'bar';"),
+			);
+			await screen.findByText("Uncommitted, staged");
+			answerBlame("Ana Lima");
+
+			props.headCommit = NEXT_HEAD;
+
+			expect(
+				await screen.findByRole("button", { name: CREDIT }),
+			).toBeInTheDocument();
+		});
+
+		it("reads the lines of the blame column again once a commit moves HEAD", async () => {
+			const props = mountAtHead(workingProps("unstaged"));
+			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
+			await screen.findAllByRole("button", { name: RUN });
+			answerBlame("Bo Chen");
+
+			props.headCommit = NEXT_HEAD;
+
+			expect(
+				await screen.findAllByRole("button", {
+					name: /^Show where these lines last changed\. Bo Chen/,
+				}),
+			).toHaveLength(3);
 		});
 
 		it("reads the lines of the blame column again once the diff reloads", async () => {
