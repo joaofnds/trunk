@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type BlameOptions, GIT_BLAME_OPTIONS } from "./blame-options.js";
+import { GIT_BLAME_OPTIONS } from "./blame-options.js";
+import type { BlameOptions } from "./line-author.js";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
 
@@ -14,6 +15,7 @@ const { DiffPreferences } = await import("./diff-preferences.svelte.js");
 
 const WITHOUT_LISTS: BlameOptions = {
 	ignoreLists: { configured: false, root: false },
+	detection: GIT_BLAME_OPTIONS.detection,
 };
 
 describe("DiffPreferences", () => {

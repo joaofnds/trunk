@@ -1,13 +1,13 @@
 use tauri::State;
 use trunk_git::blob_reader::RevSpec;
 
-use crate::blame::{Blame, BlameQuery, BlameRev, IgnoreLists, blame, ignore_lists_in};
+use crate::blame::{Blame, BlameQuery, BlameRev, Detection, IgnoreLists, blame, ignore_lists_in};
 use crate::state::RepoState;
 use crate::types::GitPath;
 use trunk_git::error::TrunkError;
 
 /// Blames lines `first` to `last` of `file_path` as `rev` holds it, passing over the
-/// commits `ignore_lists` name.
+/// commits `ignore_lists` name and looking past the changes `detection` names.
 ///
 /// # Errors
 ///
@@ -23,6 +23,7 @@ pub async fn blame_lines(
     first: u32,
     last: u32,
     ignore_lists: IgnoreLists,
+    detection: Detection,
     state: State<'_, RepoState>,
 ) -> Result<Blame, String> {
     let rev = BlameRev::try_from(rev).map_err(|e| e.to_json())?;
@@ -36,6 +37,7 @@ pub async fn blame_lines(
         path: file_path.as_ref(),
         lines: first..=last,
         ignore_lists,
+        detection,
     };
 
     blame(&dir, &query).await.map_err(|e| e.to_json())

@@ -6596,12 +6596,12 @@ describe("line credit", () => {
 			);
 		}
 
-		/** The ignore lists of the blame reads asked so far, in order. */
-		function listsRead(): unknown[] {
+		/** The `option` of each blame read asked so far, in order. */
+		function optionsRead(option: "ignoreLists" | "detection"): unknown[] {
 			return vi
 				.mocked(safeInvoke)
 				.mock.calls.filter(([command]) => command === "blame_lines")
-				.map(([, args]) => args?.ignoreLists);
+				.map(([, args]) => args?.[option]);
 		}
 
 		/** The native menu module as the menus built here see it, the mocked one. */
@@ -6650,7 +6650,27 @@ describe("line credit", () => {
 			await chooseOption(ROOT_LIST);
 
 			await waitFor(() =>
-				expect(listsRead()).toContainEqual({ configured: true, root: true }),
+				expect(optionsRead("ignoreLists")).toContainEqual({
+					configured: true,
+					root: true,
+				}),
+			);
+		});
+
+		it("look past whitespace once the reader turns that on", async () => {
+			offerLists({ configured: false, root: false });
+			renderCommit();
+			await openOptions();
+			vi.mocked(safeInvoke).mockClear();
+
+			await chooseOption("Ignore whitespace");
+
+			await waitFor(() =>
+				expect(optionsRead("detection")).toContainEqual({
+					ignoreWhitespace: true,
+					moves: false,
+					copies: false,
+				}),
 			);
 		});
 

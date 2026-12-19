@@ -1,26 +1,24 @@
 import { fileMenuPosition } from "./file-menu.js";
-import type { IgnoreLists } from "./line-author.js";
+import type { BlameOptions, Detection, IgnoreLists } from "./line-author.js";
 import {
 	type CheckMenuItem,
 	type MenuItem,
 	nativeMenu,
+	type PredefinedMenuItem,
 } from "./native-menu.js";
 
-/** How blame reads the lines of one repository, as the reader set it there. */
-export interface BlameOptions {
-	readonly ignoreLists: IgnoreLists;
-}
-
-/** The options of a repository the reader has set none in: the lists the
- *  user's git applies in their terminal. */
+/** The options of a repository the reader has set none in: the user's git
+ *  blame in their terminal, with the lists it applies and nothing looked past. */
 export const GIT_BLAME_OPTIONS: BlameOptions = {
 	ignoreLists: { configured: true, root: false },
+	detection: { ignoreWhitespace: false, moves: false, copies: false },
 };
 
 /** One choice the blame options menu offers, and the options it leaves. */
 export interface BlameOptionEntry {
 	readonly text: string;
 	readonly checked: boolean;
+	readonly enabled: boolean;
 	readonly chosen: BlameOptions;
 }
 
@@ -39,9 +37,41 @@ export function storedBlameOptions(
 	return options;
 }
 
-/** The choices the options menu offers where the repository has the lists
+/** The changes the options menu offers to look past where the reader has set
+ *  `options`. Git detects moves within the file wherever it detects copies from
+ *  other files, so that choice holds while copies are detected. */
+export function detectionEntries(options: BlameOptions): BlameOptionEntry[] {
+	const detection = options.detection;
+	const choosing = (changed: Partial<Detection>): BlameOptions => ({
+		...options,
+		detection: { ...detection, ...changed },
+	});
+
+	return [
+		{
+			text: "Ignore whitespace",
+			checked: detection.ignoreWhitespace,
+			enabled: true,
+			chosen: choosing({ ignoreWhitespace: !detection.ignoreWhitespace }),
+		},
+		{
+			text: "Detect lines moved within the file",
+			checked: detection.moves || detection.copies,
+			enabled: !detection.copies,
+			chosen: choosing({ moves: !detection.moves }),
+		},
+		{
+			text: "Detect lines moved or copied from other files",
+			checked: detection.copies,
+			enabled: true,
+			chosen: choosing({ copies: !detection.copies }),
+		},
+	];
+}
+
+/** The ignore lists the options menu offers where the repository has the lists
  *  `offered` names and the reader has set `options`. */
-export function blameOptionEntries(
+export function ignoreListEntries(
 	offered: IgnoreLists,
 	options: BlameOptions,
 ): BlameOptionEntry[] {
@@ -51,6 +81,7 @@ export function blameOptionEntries(
 		entries.push({
 			text: "Skip commits listed in blame.ignoreRevsFile",
 			checked: lists.configured,
+			enabled: true,
 			chosen: {
 				...options,
 				ignoreLists: { ...lists, configured: !lists.configured },
@@ -60,6 +91,7 @@ export function blameOptionEntries(
 		entries.push({
 			text: "Skip commits listed in .git-blame-ignore-revs",
 			checked: lists.root,
+			enabled: true,
 			chosen: { ...options, ignoreLists: { ...lists, root: !lists.root } },
 		});
 
@@ -80,18 +112,22 @@ export async function showBlameOptionsMenu({
 	onchange: (chosen: BlameOptions) => void;
 }): Promise<void> {
 	const api = await nativeMenu();
-	const items: (CheckMenuItem | MenuItem)[] = [];
-	try {
-		const entries = blameOptionEntries(offered, options);
-		for (const { text, checked, chosen } of entries)
+	const items: (CheckMenuItem | MenuItem | PredefinedMenuItem)[] = [];
+	const checkItems = async (entries: readonly BlameOptionEntry[]) => {
+		for (const { chosen, ...entry } of entries)
 			items.push(
 				await api.CheckMenuItem.new({
-					text,
-					checked,
+					...entry,
 					action: () => onchange(chosen),
 				}),
 			);
-		if (entries.length === 0)
+	};
+	try {
+		await checkItems(detectionEntries(options));
+		items.push(await api.PredefinedMenuItem.new({ item: "Separator" }));
+		const lists = ignoreListEntries(offered, options);
+		await checkItems(lists);
+		if (lists.length === 0)
 			items.push(
 				await api.MenuItem.new({
 					text: "No ignore list in this repository",
@@ -128,12 +164,21 @@ export function retryOffer(listRefused: boolean): RetryOffer {
 
 function optionsFrom(held: Record<string, unknown>): BlameOptions {
 	const lists = isRecord(held.ignoreLists) ? held.ignoreLists : {};
-	const defaults = GIT_BLAME_OPTIONS.ignoreLists;
+	const detection = isRecord(held.detection) ? held.detection : {};
+	const defaults = GIT_BLAME_OPTIONS;
 
 	return {
 		ignoreLists: {
-			configured: booleanOr(lists.configured, defaults.configured),
-			root: booleanOr(lists.root, defaults.root),
+			configured: booleanOr(lists.configured, defaults.ignoreLists.configured),
+			root: booleanOr(lists.root, defaults.ignoreLists.root),
+		},
+		detection: {
+			ignoreWhitespace: booleanOr(
+				detection.ignoreWhitespace,
+				defaults.detection.ignoreWhitespace,
+			),
+			moves: booleanOr(detection.moves, defaults.detection.moves),
+			copies: booleanOr(detection.copies, defaults.detection.copies),
 		},
 	};
 }

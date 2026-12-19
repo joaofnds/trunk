@@ -20,6 +20,20 @@ pub struct BlameQuery<'a> {
     pub path: &'a [u8],
     pub lines: RangeInclusive<u32>,
     pub ignore_lists: IgnoreLists,
+    pub detection: Detection,
+}
+
+/// The changes blame looks past to the commit that wrote a line's text, each off as
+/// in a plain `git blame`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Detection {
+    /// Changes that only changed whitespace (`-w`).
+    pub ignore_whitespace: bool,
+    /// Lines moved or copied within the file (`-M`).
+    pub moves: bool,
+    /// Lines moved or copied from other files the same commit changed (`-C`).
+    pub copies: bool,
 }
 
 /// The lists of commits blame passes over, crediting each line they changed to the
@@ -179,6 +193,15 @@ async fn run(
         .args(["-c", "blame.markUnblamableLines=true"])
         .args(["blame", "--porcelain", "--root"])
         .arg(format!("-L{},{}", query.lines.start(), query.lines.end()));
+    if query.detection.ignore_whitespace {
+        git.arg("-w");
+    }
+    if query.detection.moves {
+        git.arg("-M");
+    }
+    if query.detection.copies {
+        git.arg("-C");
+    }
     if !ignore_lists.configured {
         git.arg("--no-ignore-revs-file");
     }
@@ -920,6 +943,12 @@ mod engine_tests {
         root: false,
     };
 
+    const PLAIN: Detection = Detection {
+        ignore_whitespace: false,
+        moves: false,
+        copies: false,
+    };
+
     /// Blames `path` at HEAD of the repository in `dir`, opened here so the future
     /// holds no borrowed repository across the wait.
     async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
@@ -928,6 +957,7 @@ mod engine_tests {
             path: path.as_bytes(),
             lines,
             ignore_lists: CONFIGURED,
+            detection: PLAIN,
         };
 
         blame(dir, &query).await.unwrap()
@@ -940,6 +970,7 @@ mod engine_tests {
             path: path.as_bytes(),
             lines,
             ignore_lists: CONFIGURED,
+            detection: PLAIN,
         };
 
         blame(dir, &query).await.unwrap()
@@ -984,6 +1015,7 @@ mod engine_tests {
             path: b"retry.ts",
             lines: 2..=2,
             ignore_lists,
+            detection: PLAIN,
         };
 
         blame(dir, &query).await
@@ -1003,6 +1035,106 @@ mod engine_tests {
                 )
             })
             .collect()
+    }
+
+    /// Blames `path` at HEAD of the repository in `dir`, looking past the changes
+    /// `detection` names.
+    async fn blame_detecting(
+        dir: &Path,
+        path: &str,
+        lines: RangeInclusive<u32>,
+        detection: Detection,
+    ) -> Blame {
+        let query = BlameQuery {
+            rev: BlameRev::Head,
+            path: path.as_bytes(),
+            lines,
+            ignore_lists: CONFIGURED,
+            detection,
+        };
+
+        blame(dir, &query).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_reindented_line_is_credited_to_its_author_where_whitespace_is_ignored() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("if (done) {\nreturn;\n}\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("if (done) {\n    return;\n}\n"))],
+            &by("Leo", 200),
+            "Indent",
+        );
+        let detection = Detection {
+            ignore_whitespace: true,
+            ..PLAIN
+        };
+
+        let blame = blame_detecting(dir.path(), "retry.ts", 2..=2, detection).await;
+
+        assert_eq!(authors(&blame), [(2, 1, "Mia")]);
+    }
+
+    #[tokio::test]
+    async fn a_line_moved_within_its_file_is_credited_to_its_author_where_moves_are_detected() {
+        let (dir, repo) = fixture();
+        let moved = "const attempts = computeRetryAttempts(configuration);\n";
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some(&format!("{moved}a\nb\nc\n")))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some(&format!("a\nb\nc\n{moved}")))],
+            &by("Leo", 200),
+            "Move",
+        );
+        let detection = Detection {
+            moves: true,
+            ..PLAIN
+        };
+
+        let blame = blame_detecting(dir.path(), "retry.ts", 4..=4, detection).await;
+
+        assert_eq!(authors(&blame), [(4, 1, "Mia")]);
+    }
+
+    #[tokio::test]
+    async fn a_line_moved_from_another_file_names_that_file_where_copies_are_detected() {
+        let (dir, repo) = fixture();
+        let helper = "export function backOff(attempt: number): number {\n  return Math.min(30_000, 2 ** attempt * 100);\n}\n";
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n")), ("backoff.ts", Some(helper))],
+            &by("Mia", 100),
+            "Back off",
+        );
+        commit_files_as(
+            &repo,
+            &[
+                ("retry.ts", Some(&format!("a\n{helper}"))),
+                ("backoff.ts", None),
+            ],
+            &by("Leo", 200),
+            "Inline the back-off",
+        );
+        let detection = Detection {
+            copies: true,
+            ..PLAIN
+        };
+
+        let blame = blame_detecting(dir.path(), "retry.ts", 2..=4, detection).await;
+
+        assert_eq!(authors(&blame), [(2, 3, "Mia")]);
+        assert_eq!(blame.runs[0].source_path, "backoff.ts");
     }
 
     #[tokio::test]
@@ -1371,6 +1503,7 @@ mod engine_tests {
             path: b"gone.ts",
             lines: 1..=1,
             ignore_lists: CONFIGURED,
+            detection: PLAIN,
         };
 
         let error = blame(dir.path(), &query).await.unwrap_err();
@@ -1393,6 +1526,7 @@ mod engine_tests {
             path: b"retry.ts",
             lines: 1..=1,
             ignore_lists: CONFIGURED,
+            detection: PLAIN,
         };
 
         let blame = blame(dir.path(), &query).await.unwrap();

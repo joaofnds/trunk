@@ -54,6 +54,11 @@ vi.mock("@tauri-apps/api/menu", () => ({
 			.fn()
 			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
 	},
+	PredefinedMenuItem: {
+		new: vi
+			.fn()
+			.mockResolvedValue({ close: vi.fn().mockResolvedValue(undefined) }),
+	},
 	Submenu: {
 		new: vi.fn().mockResolvedValue({}),
 	},

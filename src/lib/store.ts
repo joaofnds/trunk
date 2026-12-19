@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { type BlameOptions, storedBlameOptions } from "./blame-options.js";
+import { storedBlameOptions } from "./blame-options.js";
 import {
 	type ColumnFloors,
 	type ColumnWidths,
@@ -9,6 +9,7 @@ import {
 	sanitizeUserWidths,
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
+import type { BlameOptions } from "./line-author.js";
 import {
 	type MachineGroup,
 	type MachineMemory,

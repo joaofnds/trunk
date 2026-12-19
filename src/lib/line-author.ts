@@ -91,6 +91,24 @@ export interface IgnoreLists {
 	readonly root: boolean;
 }
 
+/** The changes blame looks past to the commit that wrote a line's text, each
+ *  off as in a plain `git blame`. */
+export interface Detection {
+	/** Changes that only changed whitespace. */
+	readonly ignoreWhitespace: boolean;
+	/** Lines moved or copied within the file. */
+	readonly moves: boolean;
+	/** Lines moved or copied from other files the same commit changed. */
+	readonly copies: boolean;
+}
+
+/** How blame reads the lines of one repository: the ignore lists it applies and
+ *  the changes it looks past. */
+export interface BlameOptions {
+	readonly ignoreLists: IgnoreLists;
+	readonly detection: Detection;
+}
+
 /** Git refused an ignore list, as one it cannot open or read, and would blame
  *  without the lists. */
 export class IgnoreListRefused extends Error {}
@@ -103,14 +121,14 @@ export interface LineAuthors {
 }
 
 /** Authors as the user's own git blames them in the repository at `repoPath`,
- *  passing over the commits the lists `ignoreLists` gives when asked name. */
+ *  with the options `options` gives when asked. */
 export class GitLineAuthors implements LineAuthors {
 	readonly #repoPath: string;
-	readonly #ignoreLists: () => IgnoreLists;
+	readonly #options: () => BlameOptions;
 
-	constructor(repoPath: string, ignoreLists: () => IgnoreLists) {
+	constructor(repoPath: string, options: () => BlameOptions) {
 		this.#repoPath = repoPath;
-		this.#ignoreLists = ignoreLists;
+		this.#options = options;
 	}
 
 	async authorOf(target: BlameTarget): Promise<LastChange> {
@@ -126,13 +144,15 @@ export class GitLineAuthors implements LineAuthors {
 	}
 
 	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
+		const { ignoreLists, detection } = this.#options();
 		const blame = await safeInvoke<Blame>("blame_lines", {
 			path: this.#repoPath,
 			rev: span.rev,
 			filePath: span.path,
 			first: span.first,
 			last: span.last,
-			ignoreLists: this.#ignoreLists(),
+			ignoreLists,
+			detection,
 		}).catch((e: unknown) => {
 			if (isTrunkError(e) && e.code === "blame_ignore_list")
 				throw new IgnoreListRefused(e.message);

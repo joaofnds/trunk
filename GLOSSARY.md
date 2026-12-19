@@ -354,7 +354,18 @@ layout (inline/split × hunk/full) is a projection of the returned rows.
 **Blame**: for each line of a file at one revision, the commit that last changed it,
 with its author and date. A line the working tree or the index changed reads as not
 committed yet. With ignored revisions, a line is credited to the commit before the
-ignored one, and the credit marks that it passed over one.
+ignored one, and the credit marks that it passed over one. Once the reader turns on
+ignoring whitespace, a line whose last change only touched whitespace is credited to the
+commit before that change. Each of these choices holds per repository.
+
+**Moved line**: a line a commit moved to another place in the same file without
+changing it. Blame credits it to the commit that moved it until the reader turns on
+detecting moves, which credits the commit that wrote it.
+
+**Copied line**: a line a commit moved or copied from another file that the same commit
+changed. Once the reader turns on detecting copies, blame credits the commit that wrote
+the line in that file, and the credit names the file. Detecting copies detects moves too,
+as git does.
 
 **Ignore list**: a file of commits blame passes over, one SHA a line, such as the
 commits that only reformatted the code. Git applies the lists `blame.ignoreRevsFile`

@@ -427,10 +427,7 @@ const diffCreditsLines = $derived(diffKind !== "current_file");
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
-				authors: new GitLineAuthors(
-					authorsRepo,
-					() => blameOptions.ignoreLists,
-				),
+				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
 				enabled: () => diffPreferences.lineCredit && diffCreditsLines,
 				sides: diffSides,
 				capacity: 200,
@@ -441,10 +438,7 @@ const credit = $derived(
 const blame = $derived(
 	showsChanges
 		? new BlameColumn({
-				authors: new GitLineAuthors(
-					authorsRepo,
-					() => blameOptions.ignoreLists,
-				),
+				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
 				sides: diffSides,
 			})
 		: null,

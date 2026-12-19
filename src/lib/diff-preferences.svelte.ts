@@ -1,4 +1,5 @@
-import { type BlameOptions, GIT_BLAME_OPTIONS } from "./blame-options.js";
+import { GIT_BLAME_OPTIONS } from "./blame-options.js";
+import type { BlameOptions } from "./line-author.js";
 import {
 	getBlameOptions,
 	getDiffContextLines,

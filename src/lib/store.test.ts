@@ -329,8 +329,14 @@ describe("store", () => {
 
 		it("keeps each repository's options", async () => {
 			const options = {
-				"/a": { ignoreLists: { configured: false, root: false } },
-				"/b": { ignoreLists: { configured: true, root: true } },
+				"/a": {
+					ignoreLists: { configured: false, root: false },
+					detection: { ignoreWhitespace: true, moves: false, copies: false },
+				},
+				"/b": {
+					ignoreLists: { configured: true, root: true },
+					detection: { ignoreWhitespace: false, moves: true, copies: true },
+				},
 			};
 
 			await setBlameOptions(options);

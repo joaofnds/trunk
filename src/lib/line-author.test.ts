@@ -2,8 +2,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pathKey } from "./file-status.js";
 import {
+	type BlameOptions,
 	creditDetail,
 	creditLabel,
+	type Detection,
 	GitLineAuthors,
 	IgnoreListRefused,
 	type IgnoreLists,
@@ -17,6 +19,12 @@ const AUTHORED = "5eed000000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
 const AT_SHOWN = { type: "commit", oid: SHOWN } as const;
 const CONFIGURED: IgnoreLists = { configured: true, root: false };
+const PLAIN: Detection = {
+	ignoreWhitespace: false,
+	moves: false,
+	copies: false,
+};
+const GIT_OPTIONS: BlameOptions = { ignoreLists: CONFIGURED, detection: PLAIN };
 const TARGET = {
 	kind: "blame",
 	rev: AT_SHOWN,
@@ -67,9 +75,10 @@ describe("GitLineAuthors", () => {
 	it("names who last changed the line, when, in which commit and where the text stood", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
 
-		const author = await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(
-			TARGET,
-		);
+		const author = await new GitLineAuthors(
+			"/repo",
+			() => GIT_OPTIONS,
+		).authorOf(TARGET);
 
 		expect(author).toEqual({
 			commit: AUTHORED,
@@ -87,7 +96,7 @@ describe("GitLineAuthors", () => {
 	it("asks git about that one line of the file as the target's commit holds it", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
 
-		await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(TARGET);
+		await new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(TARGET);
 
 		expect(invoke).toHaveBeenCalledWith("blame_lines", {
 			path: "/repo",
@@ -96,13 +105,17 @@ describe("GitLineAuthors", () => {
 			first: 12,
 			last: 12,
 			ignoreLists: CONFIGURED,
+			detection: PLAIN,
 		});
 	});
 
 	it("passes over the ignore lists chosen when it asks", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
 		let lists = CONFIGURED;
-		const authors = new GitLineAuthors("/repo", () => lists);
+		const authors = new GitLineAuthors("/repo", () => ({
+			ignoreLists: lists,
+			detection: PLAIN,
+		}));
 		lists = { configured: false, root: true };
 
 		await authors.authorOf(TARGET);
@@ -115,6 +128,25 @@ describe("GitLineAuthors", () => {
 		);
 	});
 
+	it("looks past the changes chosen when it asks", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+		let detection = PLAIN;
+		const authors = new GitLineAuthors("/repo", () => ({
+			ignoreLists: CONFIGURED,
+			detection,
+		}));
+		detection = { ignoreWhitespace: true, moves: false, copies: true };
+
+		await authors.authorOf(TARGET);
+
+		expect(invoke).toHaveBeenCalledWith(
+			"blame_lines",
+			expect.objectContaining({
+				detection: { ignoreWhitespace: true, moves: false, copies: true },
+			}),
+		);
+	});
+
 	it("fails as a refused ignore list with git's reason when git refuses one", async () => {
 		const reason = "fatal: could not open object name list: missing-revs";
 		vi.mocked(invoke).mockRejectedValueOnce({
@@ -122,7 +154,9 @@ describe("GitLineAuthors", () => {
 			message: reason,
 		});
 
-		const read = new GitLineAuthors("/repo", () => CONFIGURED).authorOf(TARGET);
+		const read = new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(
+			TARGET,
+		);
 
 		await expect(read).rejects.toBeInstanceOf(IgnoreListRefused);
 		await expect(read).rejects.toThrow(reason);
@@ -132,7 +166,9 @@ describe("GitLineAuthors", () => {
 		const refusal = { code: "blame_error", message: "fatal: no such path" };
 		vi.mocked(invoke).mockRejectedValueOnce(refusal);
 
-		const read = new GitLineAuthors("/repo", () => CONFIGURED).authorOf(TARGET);
+		const read = new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(
+			TARGET,
+		);
 
 		await expect(read).rejects.toEqual(refusal);
 	});
@@ -142,9 +178,10 @@ describe("GitLineAuthors", () => {
 			blameOfOneLine({ credit: "passed_over_ignored" }),
 		);
 
-		const author = await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(
-			TARGET,
-		);
+		const author = await new GitLineAuthors(
+			"/repo",
+			() => GIT_OPTIONS,
+		).authorOf(TARGET);
 
 		expect(author).toMatchObject({ credit: "passed_over_ignored" });
 	});
@@ -155,9 +192,10 @@ describe("GitLineAuthors", () => {
 			blameOfOneLine({ source_path_bytes: bytes }),
 		);
 
-		const author = await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(
-			TARGET,
-		);
+		const author = await new GitLineAuthors(
+			"/repo",
+			() => GIT_OPTIONS,
+		).authorOf(TARGET);
 
 		expect(author).toMatchObject({
 			sourcePath: pathKey("src/retry.ts", bytes),
@@ -172,9 +210,10 @@ describe("GitLineAuthors", () => {
 			}),
 		);
 
-		const author = await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(
-			TARGET,
-		);
+		const author = await new GitLineAuthors(
+			"/repo",
+			() => GIT_OPTIONS,
+		).authorOf(TARGET);
 
 		expect(author).toMatchObject({
 			before: { commit: PARENT, path: pathKey("caf\\xe9.ts", bytes) },
@@ -186,9 +225,10 @@ describe("GitLineAuthors", () => {
 			blameOfOneLine({ before: undefined }),
 		);
 
-		const author = await new GitLineAuthors("/repo", () => CONFIGURED).authorOf(
-			TARGET,
-		);
+		const author = await new GitLineAuthors(
+			"/repo",
+			() => GIT_OPTIONS,
+		).authorOf(TARGET);
 
 		expect(author).toMatchObject({ before: null });
 	});
@@ -236,7 +276,7 @@ describe("GitLineAuthors", () => {
 
 			const authors = await new GitLineAuthors(
 				"/repo",
-				() => CONFIGURED,
+				() => GIT_OPTIONS,
 			).authorsOf(SPAN);
 
 			expect(authors).toMatchObject([
@@ -264,7 +304,7 @@ describe("GitLineAuthors", () => {
 
 			const changes = await new GitLineAuthors(
 				"/repo",
-				() => CONFIGURED,
+				() => GIT_OPTIONS,
 			).authorsOf(staged);
 
 			expect(changes).toEqual([
@@ -276,7 +316,7 @@ describe("GitLineAuthors", () => {
 		it("asks git about the span's lines of the file as its commit holds it", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
 
-			await new GitLineAuthors("/repo", () => CONFIGURED).authorsOf(SPAN);
+			await new GitLineAuthors("/repo", () => GIT_OPTIONS).authorsOf(SPAN);
 
 			expect(invoke).toHaveBeenCalledWith("blame_lines", {
 				path: "/repo",
@@ -285,6 +325,7 @@ describe("GitLineAuthors", () => {
 				first: 3,
 				last: 5,
 				ignoreLists: CONFIGURED,
+				detection: PLAIN,
 			});
 		});
 	});
