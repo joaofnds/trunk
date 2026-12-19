@@ -2032,6 +2032,19 @@ async function handleCompareCommits(baseOid: string, targetOid: string) {
 	});
 }
 
+// A merge compared with a later parent stays the selected commit, so closing
+// the comparison returns to the merge.
+async function handleCompareParent(mergeOid: string, parentOid: string) {
+	await applySelection({
+		selectedOid: mergeOid,
+		compare: {
+			baseOid: parentOid,
+			targetOid: mergeOid,
+			picked: [mergeOid, parentOid],
+		},
+	});
+}
+
 function firstParentOfLoaded(oid: string): string | null {
 	return graphDisplayItems.find((c) => c.oid === oid)?.parent_oids[0] ?? null;
 }
@@ -3101,6 +3114,8 @@ async function handleRebaseStart(
 							onhistory={openPathHistory}
 							onfilehistory={(path) =>
 								openFileHistory({ commit: commitDetail.oid, path })}
+							oncompareparent={(parentOid) =>
+								handleCompareParent(commitDetail.oid, parentOid)}
 							stat={historyDetails.stat}
 							fileDiffs={commitFileDiffs}
 							selectedFile={selectedCommitFile}

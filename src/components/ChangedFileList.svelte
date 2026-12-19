@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { Snippet } from "svelte";
 import { showFilePathMenu } from "../lib/file-menu.js";
 import { fileKey, toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
@@ -26,6 +27,7 @@ let {
 	commentCounts,
 	commentTallies,
 	fill = false,
+	basis,
 }: {
 	fileDiffs: FileDiff[];
 	stat: DiffStat | null;
@@ -39,6 +41,9 @@ let {
 	commentCounts?: Map<string, number>;
 	commentTallies?: Map<string, ReviewTally>;
 	fill?: boolean;
+	/** Says what the files changed against, under the count, where that is
+	 *  not plain, as for a merge. */
+	basis?: Snippet;
 } = $props();
 
 let query = $state("");
@@ -126,6 +131,7 @@ function showContextMenu(
 			/>
 		</div>
 	</div>
+	{@render basis?.()}
 	{#if query && !matches.length}
 		<p class="px-3 py-2 text-small text-text-muted">No matching files</p>
 	{/if}

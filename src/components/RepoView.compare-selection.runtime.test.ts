@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import { RepoViewComparisons } from "../__tests__/helpers/repo-view-comparisons.js";
 import {
+	clickCommit,
 	commitRow,
+	detailFor,
 	drainReplies,
 } from "../__tests__/helpers/repo-view-host.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
@@ -19,6 +21,53 @@ beforeEach(() => {
 afterEach(() => host.dispose());
 
 describe("RepoView comparison selection", () => {
+	async function openMerge() {
+		await host.openRepository({
+			commits: [
+				makeCommit({
+					oid: "merge",
+					summary: "merge change",
+					parent_oids: ["first", "second"],
+				}),
+				makeCommit({ oid: "second", summary: "second change" }),
+				makeCommit({ oid: "first", summary: "first change" }),
+			],
+		});
+		host.seedCommit("merge");
+		host.seedResponse("get_commit_detail", {
+			...detailFor("merge"),
+			parent_oids: ["first", "second"],
+		});
+		await clickCommit("merge");
+		host.seedComparison();
+		host.seedCommitDetails("second", "merge");
+		await fireEvent.click(
+			await screen.findByRole("button", { name: "Compare with second" }),
+		);
+	}
+
+	it("compares a merge with the later parent the merge offers", async () => {
+		await openMerge();
+
+		expect(await screen.findByTestId("compare-header")).toHaveTextContent(
+			/second change.*merge change/,
+		);
+		expect(host.comparedPairs).toEqual([
+			{ path: "/repo", baseOid: "second", targetOid: "merge" },
+		]);
+	});
+
+	it("returns to the merge when its comparison with a later parent closes", async () => {
+		await openMerge();
+		await screen.findByTestId("compare-header");
+
+		await fireEvent.click(screen.getByLabelText("Close comparison"));
+
+		expect(
+			await screen.findByText("Changes against the first parent,"),
+		).toBeVisible();
+	});
+
 	it("uses the first pick as the base when command-clicking a second commit", async () => {
 		await host.openAnchor();
 

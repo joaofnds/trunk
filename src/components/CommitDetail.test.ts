@@ -145,6 +145,65 @@ describe("CommitDetail", () => {
 		expect(onnavigate).toHaveBeenCalledWith("parent1abc");
 	});
 
+	describe("a merge", () => {
+		const merge: CommitDetail = {
+			...detail,
+			parent_oids: ["first00aaa", "second0bbb", "third00ccc"],
+		};
+
+		function renderMerge(commitDetail = merge) {
+			const oncompareparent = vi.fn();
+			render(CommitDetailComponent, {
+				props: {
+					...uncountedReview(),
+					commitDetail,
+					fileDiffs,
+					selectedFile: null,
+					onfileselect: vi.fn(),
+					onclose: vi.fn(),
+					oncompareparent,
+				},
+			});
+			return oncompareparent;
+		}
+
+		it("names the first parent its changes are against", () => {
+			renderMerge();
+
+			expect(
+				screen.getByText("Changes against the first parent,"),
+			).toHaveTextContent("Changes against the first parent, first00");
+		});
+
+		it("offers to compare it with each parent but the first", () => {
+			renderMerge();
+
+			expect(
+				screen
+					.getAllByRole("button", { name: /^Compare with/ })
+					.map((button) => button.textContent?.trim()),
+			).toEqual(["Compare with second0", "Compare with third00"]);
+		});
+
+		it("compares it with the parent a button names", async () => {
+			const oncompareparent = renderMerge();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Compare with third00" }),
+			);
+
+			expect(oncompareparent).toHaveBeenCalledWith("third00ccc");
+		});
+
+		it("names no parent for a commit with one", () => {
+			renderMerge(detail);
+
+			expect(
+				screen.queryByText("Changes against the first parent,"),
+			).not.toBeInTheDocument();
+		});
+	});
+
 	describe("pager", () => {
 		const nav = {
 			index: 12,

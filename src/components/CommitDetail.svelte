@@ -39,6 +39,9 @@ interface Props {
 	/** Lists a file's changes through its renames, from the commit shown. */
 	onfilehistory?: (path: string) => void;
 	onhistory?: (path: string) => void;
+	/** Shows how a merge changed its files against one of its parents other
+	 *  than the first. */
+	oncompareparent?: (parentOid: string) => void;
 	treeViewEnabled?: boolean;
 	ontreeviewtoggle?: () => void;
 	nav?: CommitNav | null;
@@ -72,6 +75,7 @@ let {
 	repoPath = "",
 	onfilehistory,
 	onhistory,
+	oncompareparent,
 	treeViewEnabled = false,
 	ontreeviewtoggle,
 	nav = null,
@@ -112,7 +116,30 @@ let commitNotes = $derived(
 		(t) => t.anchor === null && t.commit_oid === commitDetail.oid,
 	),
 );
+
+// A merge's files changed against its first parent, as git shows a merge, and
+// each later parent's changes open as a comparison with the merge.
+const laterParents = $derived(commitDetail.parent_oids.slice(1));
 </script>
+
+{#snippet againstParent()}
+	<div
+		class="py-1 px-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-muted"
+	>
+		<p>
+			Changes against the first parent,
+			<span class="font-mono">{commitDetail.parent_oids[0]?.slice(0, 7)}</span>
+		</p>
+		{#if oncompareparent}
+			{#each laterParents as parentOid (parentOid)}
+				<Button size="xs" onclick={() => oncompareparent(parentOid)}
+					>Compare with
+					<span class="font-mono">{parentOid.slice(0, 7)}</span></Button
+				>
+			{/each}
+		{/if}
+	</div>
+{/snippet}
 
 <div
 	data-testid="commit-detail"
@@ -197,6 +224,7 @@ let commitNotes = $derived(
 				{onhistory}
 				commentCounts={fileCommentCounts}
 				commentTallies={fileCommentTallies}
+				basis={laterParents.length > 0 ? againstParent : undefined}
 			/>
 		{/key}
 	</div>
