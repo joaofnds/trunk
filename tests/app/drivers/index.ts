@@ -124,7 +124,7 @@ export class AppDriver {
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
 		this.diffPane = new DiffPaneDriver();
-		this.fileHistory = new FileHistoryDriver();
+		this.fileHistory = new FileHistoryDriver(fakes.menu);
 		this.mergeEditor = new MergeEditorDriver(fakes.menu);
 		this.search = new SearchDriver();
 		this.events = new EventsDriver(host, internals);

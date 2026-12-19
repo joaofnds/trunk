@@ -31,7 +31,10 @@ import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
-import { nativeMenu } from "../lib/native-menu.js";
+import {
+	type MenuItem as NativeMenuItem,
+	nativeMenu,
+} from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { createPathFilter } from "../lib/path-filter.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
@@ -46,8 +49,8 @@ import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
-	/** Shows a version's commit in the graph. */
-	onshowcommit: (commit: string) => void;
+	/** Shows a version's commit in the graph, where a graph can show it. */
+	onshowcommit?: (commit: string) => void;
 }
 
 let { visit, onshowcommit }: Props = $props();
@@ -360,21 +363,28 @@ function hoverOf(change: FileChange): string {
 	return `${change.summary}\n${change.authorName} · ${exactLabel(change.authorTime)}\n${displayPath(change.path)}`;
 }
 
-/** Offers a row's commit to the graph and its SHA to the clipboard, from any
- *  row, so the reader need not choose a version to reach its commit. */
+/** Offers a row's commit to the graph, where a graph can show it, and its SHA
+ *  to the clipboard, from any row, so the reader need not choose a version to
+ *  reach its commit. */
 async function showMenu(event: MouseEvent, change: FileChange) {
 	event.preventDefault();
 	const { Menu, MenuItem } = await nativeMenu();
-	const items = await Promise.all([
-		MenuItem.new({
-			text: "Show in graph",
-			action: () => onshowcommit(change.commit),
-		}),
+	const offers: Promise<NativeMenuItem>[] = [];
+	if (onshowcommit !== undefined) {
+		offers.push(
+			MenuItem.new({
+				text: "Show in graph",
+				action: () => onshowcommit(change.commit),
+			}),
+		);
+	}
+	offers.push(
 		MenuItem.new({
 			text: "Copy SHA",
 			action: () => void copySha(change.commit),
 		}),
-	]);
+	);
+	const items = await Promise.all(offers);
 	try {
 		const menu = await Menu.new({ items });
 		try {
@@ -409,7 +419,7 @@ function keyed(event: KeyboardEvent) {
 		event.preventDefault();
 		void visit.previousFile();
 	} else if (event.key === "Enter") {
-		if (chosen == null) return;
+		if (chosen == null || onshowcommit === undefined) return;
 		event.preventDefault();
 		onshowcommit(chosen.commit);
 	} else if (event.key === "Escape") {
@@ -681,7 +691,7 @@ function keyed(event: KeyboardEvent) {
 						title={hoverOf(change)}
 						onfocus={() => list?.focus()}
 						onclick={() => void visit.show(change)}
-						ondblclick={() => onshowcommit(change.commit)}
+						ondblclick={() => onshowcommit?.(change.commit)}
 						oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
 						><span class={ENTRY}
 							><Avatar

@@ -1,5 +1,6 @@
+import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
-import { outsideInert } from "./dom.js";
+import { openContextMenu, outsideInert } from "./dom.js";
 
 const PANEL = 'section[aria-label="File history"]';
 const CHANGE = `${PANEL} [role="option"]`;
@@ -41,6 +42,8 @@ export interface ShownVersion {
  * here skips what an inert region holds.
  */
 export class FileHistoryDriver {
+	constructor(private readonly menu: FakeMenu) {}
+
 	/** The changes the history lists, newest first, once it has read them. */
 	async changes(): Promise<ListedChange[]> {
 		const rows = await waitFor("the file's history", () => {
@@ -66,6 +69,20 @@ export class FileHistoryDriver {
 		);
 
 		row.click();
+	}
+
+	/** Right-clicks the listed change whose commit has this subject, returning
+	 *  once the menu it opens is on screen. */
+	async contextMenu(summary: string): Promise<void> {
+		const row = await waitFor(
+			`the ${summary} change`,
+			() =>
+				shown<HTMLElement>(CHANGE).find(
+					(candidate) => textOf(candidate.querySelector(SUMMARY)) === summary,
+				) ?? null,
+		);
+
+		await openContextMenu(row, this.menu, summary);
 	}
 
 	/** The version on screen, once its lines are read. */
@@ -127,6 +144,33 @@ export class FileHistoryDriver {
 		await waitFor("the version to close", () =>
 			shown(BACK_TO_DIFF).length === 0 ? true : null,
 		);
+	}
+
+	/** Presses Escape over the version with the focus on no control, as after a
+	 *  press on its code, and waits until the version no longer covers the
+	 *  diff. */
+	async escapeToDiff(): Promise<void> {
+		await waitFor("a version of the file", () =>
+			shown(BACK_TO_DIFF).length > 0 ? true : null,
+		);
+		if (document.activeElement instanceof HTMLElement)
+			document.activeElement.blur();
+
+		document.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		await waitFor("the version to close", () =>
+			shown(BACK_TO_DIFF).length === 0 ? true : null,
+		);
+	}
+
+	/** Whether the version on screen offers a way to its commit in the graph. */
+	offersGraph(): boolean {
+		return shown(SHOW_IN_GRAPH).length > 0;
 	}
 
 	/** Presses the subject of the commit the version on screen comes from, and
@@ -285,6 +329,12 @@ export class FileHistoryDriver {
 	/** Whether the diff's File history button shows its file's history open. */
 	fromDiffPressed(): boolean {
 		return shown(FROM_DIFF)[0]?.getAttribute("aria-pressed") === "true";
+	}
+
+	/** How many versions of the file are mounted, a covered one included, since
+	 *  each one answers the keys the reader types over the version on screen. */
+	mountedVersions(): number {
+		return document.querySelectorAll(BACK_TO_DIFF).length;
 	}
 
 	/** Whether a file's history is on screen. */

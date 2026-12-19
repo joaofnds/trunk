@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories.js";
+import { insideInert } from "../__tests__/helpers/inert.js";
 import {
 	commitRow,
 	detailFor,
@@ -8,6 +9,7 @@ import {
 	hunkless,
 	loadedFile,
 	RepoViewHost,
+	selectChangedLine,
 } from "../__tests__/helpers/repo-view-host.js";
 
 let host: RepoViewHost;
@@ -213,6 +215,59 @@ describe("interactive rebase preview", () => {
 		await fireEvent.keyDown(window, { key: "Escape" });
 
 		expect(plan).toBeVisible();
+	});
+
+	it("lists a rebase file's history once, within the preview, and keeps the plan", async () => {
+		const plan = await openRebaseDiff();
+		host.seedResponse("file_history", { changes: [], more: false });
+		const preview = screen.getByRole("region", { name: "Interactive rebase" });
+
+		await fireEvent.click(
+			within(preview).getByRole("button", { name: "File history" }),
+		);
+
+		expect(
+			await screen.findAllByRole("region", { name: "File history" }),
+		).toEqual([within(preview).getByRole("region", { name: "File history" })]);
+		expect(plan).toBeInTheDocument();
+	});
+
+	it("puts the commit's details out of reach under the file's history", async () => {
+		await openRebaseDiff();
+		host.seedResponse("file_history", { changes: [], more: false });
+		const preview = screen.getByRole("region", { name: "Interactive rebase" });
+
+		await fireEvent.click(
+			within(preview).getByRole("button", { name: "File history" }),
+		);
+		await within(preview).findByRole("region", { name: "File history" });
+
+		expect(
+			insideInert(screen.getByRole("button", { name: "Close commit detail" })),
+		).toBe(true);
+	});
+
+	it("offers who last changed each line of a rebase file", async () => {
+		await openRebaseDiff();
+
+		const preview = screen.getByRole("region", { name: "Interactive rebase" });
+
+		expect(
+			within(preview).getByRole("button", {
+				name: "Show who last changed each line",
+			}),
+		).toBeVisible();
+	});
+
+	it("offers the history of a rebase file's selected line", async () => {
+		await openRebaseDiff();
+
+		await selectChangedLine("second file content");
+
+		const preview = screen.getByRole("region", { name: "Interactive rebase" });
+		expect(
+			within(preview).getByRole("button", { name: "Line history" }),
+		).toBeVisible();
 	});
 
 	it("shows pending totals after reopening details for the same commit", async () => {

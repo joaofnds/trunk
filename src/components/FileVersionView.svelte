@@ -17,8 +17,9 @@ interface Props {
 	diffPreferences: DiffPreferences;
 	reviewFilter: ReviewFilter;
 	keysActive: boolean;
-	/** Shows the commit the version comes from in the graph. */
-	onshowcommit: (commit: string) => void;
+	/** Shows the commit the version comes from in the graph, where a graph can
+	 *  show it. */
+	onshowcommit?: (commit: string) => void;
 }
 
 let {
@@ -98,7 +99,7 @@ export function openFind() {
 			<VersionCommit
 				{detail}
 				bind:open={messageOpen}
-				onshowcommit={() => onshowcommit(detail.oid)}
+				onshowcommit={onshowcommit && (() => onshowcommit(detail.oid))}
 			/>
 		{/if}
 		<VersionFiles {visit} />

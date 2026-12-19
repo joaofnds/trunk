@@ -962,6 +962,9 @@ let rebasePreview = $state.raw<{
 	branchName: string;
 } | null>(null);
 const showRebaseEditor = $derived(rebasePreview !== null);
+// The rebase preview covers the graph, so a history read there offers no way
+// to a commit in it.
+const showInGraph = $derived(showRebaseEditor ? undefined : showVersionInGraph);
 let rebaseOpenSeq = 0;
 const rebaseFocus = new RevisionDetails();
 const rebaseFocusedCommitDetail = $derived(rebaseFocus.detail);
@@ -1082,11 +1085,28 @@ const historyPlace = $derived(
 		resolvingConflict: showMergeEditor,
 	}),
 );
+// The rebase preview covers the view and holds a history of its own, in its
+// detail pane or below its plan.
+const rebaseHistoryPlace = $derived(
+	historyPlacement({
+		holds: "commit",
+		open: !rightPaneCollapsed,
+		width: sidePanes.rebaseDetailPane.width,
+		resolvingConflict: false,
+	}),
+);
+const historyShown = $derived(fileHistory.file !== null);
 const historyBeside = $derived(
-	fileHistory.file !== null && historyPlace === "beside",
+	historyShown && !showRebaseEditor && historyPlace === "beside",
 );
 const historyBelow = $derived(
-	fileHistory.file !== null && historyPlace === "below",
+	historyShown && !showRebaseEditor && historyPlace === "below",
+);
+const rebaseHistoryBeside = $derived(
+	historyShown && rebaseHistoryPlace === "beside",
+);
+const rebaseHistoryBelow = $derived(
+	historyShown && rebaseHistoryPlace === "below",
 );
 const HISTORY_MIN = 160;
 const HISTORY_MAX = 600;
@@ -1118,12 +1138,12 @@ type FindRoute = "graph" | "rebase-diff" | "rebase-plan" | "version" | "diff";
 const findRoute = $derived<FindRoute | null>(
 	!graphCovered
 		? "graph"
-		: showRebaseEditor
-			? rebaseDiffFile
-				? "rebase-diff"
-				: "rebase-plan"
-			: versionShown
-				? "version"
+		: versionShown
+			? "version"
+			: showRebaseEditor
+				? rebaseDiffFile
+					? "rebase-diff"
+					: "rebase-plan"
 				: reviewPanelShown
 					? null
 					: "diff",
@@ -1231,10 +1251,19 @@ const diffHistoryOpen = $derived(
 );
 
 function toggleDiffFileHistory() {
-	if (diffFileAtCommit === null) return;
+	if (diffFileAtCommit !== null) toggleFileHistory(diffFileAtCommit);
+}
 
-	if (diffHistoryOpen) fileHistory.close();
-	else openFileHistory(diffFileAtCommit);
+// The file in the rebase preview's diff, at the commit the plan focuses.
+const rebaseFileAtCommit = $derived(
+	rebaseFocusedOid === null || rebaseDiffFile === null
+		? null
+		: { commit: rebaseFocusedOid, path: rebaseDiffFile },
+);
+
+function toggleFileHistory(file: FileAtCommit) {
+	if (fileHistory.lists(file)) fileHistory.close();
+	else openFileHistory(file);
 }
 
 const currentSourceMode = $derived(
@@ -2472,7 +2501,7 @@ $effect(() => {
 		if (focusInEditable(document.activeElement)) return;
 		// A version of the file covers the diff the reader came from, and Escape
 		// returns to that diff.
-		if (versionShown && !showRebaseEditor) {
+		if (versionShown) {
 			e.preventDefault();
 			void fileHistory.backToDiff();
 			return;
@@ -2545,6 +2574,7 @@ async function handleOpenRebaseEditor(target: RebasePreviewTarget) {
 		}
 
 		clearRebaseFocus();
+		fileHistory.close();
 		rebasePreview = { todo, base: rebaseOnto(todo), branchName };
 	} catch (e) {
 		if (isCurrent()) reportErrorToast(e, "Failed to load commits for rebase");
@@ -2555,6 +2585,7 @@ function handleRebaseEditorClose() {
 	rebaseOpenSeq++;
 	rebasePreview = null;
 	clearRebaseFocus();
+	fileHistory.close();
 }
 
 function clearRebaseFocus() {
@@ -2993,44 +3024,12 @@ async function handleRebaseStart(
 							/>
 						</div>
 					</div>
-					{#if versionShown}
-						<div class="absolute inset-0">
-							<LazyView load={panels.FileVersionView} label="file version">
-								{#snippet children(FileVersionView)}
-									<FileVersionView
-										bind:this={fileVersionView}
-										visit={fileHistory}
-										versions={fileVersions}
-										{repoPath}
-										{diffPreferences}
-										{reviewFilter}
-										keysActive={tabActive && !showRebaseEditor}
-										onshowcommit={showVersionInGraph}
-									/>
-								{/snippet}
-							</LazyView>
-						</div>
+					{#if versionShown && !showRebaseEditor}
+						{@render fileVersion()}
 					{/if}
 				</div>
 				{#if historyBelow}
-					<Splitter
-						variant="bar"
-						aria-label="Resize file history"
-						value={historyHeight}
-						min={HISTORY_MIN}
-						max={HISTORY_MAX}
-						onstep={(delta) => resizeHistory(historyHeight - delta)}
-						onmousedown={startHistoryResize}
-					/>
-					<div
-						class="shrink-0 overflow-hidden"
-						style:height="{historyHeight}px"
-					>
-						<FileHistoryPanel
-							visit={fileHistory}
-							onshowcommit={showVersionInGraph}
-						/>
-					</div>
+					{@render historyUnder()}
 				{/if}
 			</div>
 			<Splitter
@@ -3169,12 +3168,7 @@ async function handleRebaseStart(
 					{/if}
 				</div>
 				{#if historyBeside}
-					<div class="absolute inset-0">
-						<FileHistoryPanel
-							visit={fileHistory}
-							onshowcommit={showVersionInGraph}
-						/>
-					</div>
+					{@render historyOver()}
 				{/if}
 			</div>
 		</div>
@@ -3184,81 +3178,105 @@ async function handleRebaseStart(
 				aria-label="Interactive rebase"
 				class="absolute inset-0 flex overflow-hidden"
 			>
-				<div class="flex-1 overflow-hidden">
-					<div
-						class="h-full flex-col"
-						class:flex={!rebaseDiffFile}
-						class:hidden={rebaseDiffFile}
-					>
-						<LazyView
-							{onready}
-							active={!rebaseDiffFile}
-							load={panels.RebaseEditor}
-							label="rebase editor"
-							oncancel={handleRebaseEditorClose}
+				<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+					<div class="relative min-h-0 flex-1 overflow-hidden">
+						<div
+							class="absolute inset-0"
+							class:invisible={versionShown}
+							{@attach inertWhile(versionShown)}
 						>
-							{#snippet children(RebaseEditor)}
-								<RebaseEditor
-									bind:this={rebasePlan}
-									{repoPath}
-									commits={preview.todo.items}
-									branchName={preview.branchName}
-									base={preview.base}
-									onclose={handleRebaseEditorClose}
-									onstart={handleRebaseStart}
-									onfocuschange={handleRebaseFocusChange}
-								/>
-							{/snippet}
-						</LazyView>
+							<div
+								class="h-full flex-col"
+								class:flex={!rebaseDiffFile}
+								class:hidden={rebaseDiffFile}
+							>
+								<LazyView
+									{onready}
+									active={!rebaseDiffFile}
+									load={panels.RebaseEditor}
+									label="rebase editor"
+									oncancel={handleRebaseEditorClose}
+								>
+									{#snippet children(RebaseEditor)}
+										<RebaseEditor
+											bind:this={rebasePlan}
+											{repoPath}
+											commits={preview.todo.items}
+											branchName={preview.branchName}
+											base={preview.base}
+											onclose={handleRebaseEditorClose}
+											onstart={handleRebaseStart}
+											onfocuschange={handleRebaseFocusChange}
+										/>
+									{/snippet}
+								</LazyView>
+							</div>
+							{#if rebaseDiffFile}
+								<LazyView
+									{onready}
+									oncancel={handleRebaseDiffClose}
+									load={panels.DiffPanel}
+									label="diff"
+								>
+									{#snippet children(DiffPanel)}
+										<DiffPanel
+											bind:this={rebaseDiffPanel}
+											{diffPreferences}
+											keysActive={tabActive && !versionShown}
+											fileDiffs={rebaseShownDiff}
+											commitDetail={rebaseFocusedCommitDetail}
+											selectedPath={rebaseDiffFile}
+											diffKind="commit"
+											{repoPath}
+											takesComments={diffTakesComments({
+												compare: false,
+												reviewMode: false,
+												threadsHidden: reviewThreadsHidden,
+											})}
+											{reviewFilter}
+											viewComments={rebaseViewComments}
+											activeReviewId={reviewComments.activeReviewId}
+											activeReview={reviewComments.activeReview}
+											editorSessionForThread={editorSessionForDiffThread}
+											composerSession={diffComposerSession}
+											composerTarget={diffComposerTarget}
+											{contentMode}
+											{oncontentmodechange}
+											loading={rebaseDiffLoading}
+											payloadStale={rebaseDiffFile !== null &&
+												!rebaseDiffError &&
+												rebaseDiffMode !== contentMode}
+											loadError={rebaseDiffError}
+											onloadfullfile={loadRebaseFullFileForComment}
+											onretry={() => {
+												if (rebaseDiffFile)
+													void rebaseDiff.reload(
+														rebaseDiffFile,
+														buildDiffOptions(),
+													);
+											}}
+											onclose={handleRebaseDiffClose}
+											onopencredit={(author) =>
+												void fileHistory.showLastChange(author)}
+											onopenbefore={(author) =>
+												void fileHistory.showBeforeChange(author)}
+											onfilehistory={rebaseFileAtCommit === null
+												? undefined
+												: () => toggleFileHistory(rebaseFileAtCommit)}
+											fileHistoryOpen={rebaseFileAtCommit !== null &&
+												fileHistory.lists(rebaseFileAtCommit)}
+											onlinehistory={openFileHistory}
+										/>
+									{/snippet}
+								</LazyView>
+							{/if}
+						</div>
+						{#if versionShown}
+							{@render fileVersion()}
+						{/if}
 					</div>
-					{#if rebaseDiffFile}
-						<LazyView
-							{onready}
-							oncancel={handleRebaseDiffClose}
-							load={panels.DiffPanel}
-							label="diff"
-						>
-							{#snippet children(DiffPanel)}
-								<DiffPanel
-									bind:this={rebaseDiffPanel}
-									{diffPreferences}
-									keysActive={tabActive}
-									fileDiffs={rebaseShownDiff}
-									commitDetail={rebaseFocusedCommitDetail}
-									selectedPath={rebaseDiffFile}
-									diffKind="commit"
-									{repoPath}
-									takesComments={diffTakesComments({
-										compare: false,
-										reviewMode: false,
-										threadsHidden: reviewThreadsHidden,
-									})}
-									{reviewFilter}
-									viewComments={rebaseViewComments}
-									activeReviewId={reviewComments.activeReviewId}
-									activeReview={reviewComments.activeReview}
-									editorSessionForThread={editorSessionForDiffThread}
-									composerSession={diffComposerSession}
-									composerTarget={diffComposerTarget}
-									{contentMode}
-									{oncontentmodechange}
-									loading={rebaseDiffLoading}
-									payloadStale={rebaseDiffFile !== null &&
-										!rebaseDiffError &&
-										rebaseDiffMode !== contentMode}
-									loadError={rebaseDiffError}
-									onloadfullfile={loadRebaseFullFileForComment}
-									onretry={() => {
-										if (rebaseDiffFile)
-											void rebaseDiff.reload(
-												rebaseDiffFile,
-												buildDiffOptions(),
-											);
-									}}
-									onclose={handleRebaseDiffClose}
-								/>
-							{/snippet}
-						</LazyView>
+					{#if rebaseHistoryBelow}
+						{@render historyUnder()}
 					{/if}
 				</div>
 				<Splitter
@@ -3272,50 +3290,101 @@ async function handleRebaseStart(
 					onmousedown={sidePanes.rebaseDetailPane.startResize}
 				/>
 				<div
-					class="shrink-0 overflow-hidden flex flex-col"
+					class="relative shrink-0 overflow-hidden flex flex-col"
 					style:width="{sidePanes.rebaseDetailPane.width}px"
 					{@attach inertWhile(rightPaneCollapsed)}
 				>
-					{#if visibleRebaseDetail}
-						{@const focusedDetail = visibleRebaseDetail}
-						<LazyView
-							load={panels.CommitDetail}
-							label="commit details"
-							oncancel={handleRebaseDetailClose}
-						>
-							{#snippet children(CommitDetail)}
-								<CommitDetail
-									commitDetail={focusedDetail}
-									stat={rebaseFocus.stat}
-									fileDiffs={rebaseFocusedFileDiffs}
-									selectedFile={rebaseFocusedFileSelected}
-									onfileselect={handleRebaseFileSelect}
-									onclose={handleRebaseDetailClose}
-									{repoPath}
-									{reviewComments}
-									{reviewFilter}
-									commentCounts={presentation.byFile}
-									commentTallies={presentation.tallyByFile}
-									activeReviewId={reviewComments.activeReviewId}
-									editorSessionForThread={editorSessionForCommitNoteThread}
-									{editorDraftFor}
-									{treeViewEnabled}
-									ontreeviewtoggle={handleTreeViewToggle}
-								/>
-							{/snippet}
-						</LazyView>
-					{:else}
-						<div
-							class="flex items-center justify-center h-full text-text-muted text-body"
-						>
-							Select a commit to view details
-						</div>
+					<div
+						class="flex min-h-0 flex-1 flex-col overflow-hidden"
+						class:invisible={rebaseHistoryBeside}
+						{@attach inertWhile(rebaseHistoryBeside)}
+					>
+						{#if visibleRebaseDetail}
+							{@const focusedDetail = visibleRebaseDetail}
+							<LazyView
+								load={panels.CommitDetail}
+								label="commit details"
+								oncancel={handleRebaseDetailClose}
+							>
+								{#snippet children(CommitDetail)}
+									<CommitDetail
+										commitDetail={focusedDetail}
+										stat={rebaseFocus.stat}
+										fileDiffs={rebaseFocusedFileDiffs}
+										selectedFile={rebaseFocusedFileSelected}
+										onfileselect={handleRebaseFileSelect}
+										onclose={handleRebaseDetailClose}
+										{repoPath}
+										{reviewComments}
+										{reviewFilter}
+										commentCounts={presentation.byFile}
+										commentTallies={presentation.tallyByFile}
+										activeReviewId={reviewComments.activeReviewId}
+										editorSessionForThread={editorSessionForCommitNoteThread}
+										{editorDraftFor}
+										{treeViewEnabled}
+										ontreeviewtoggle={handleTreeViewToggle}
+									/>
+								{/snippet}
+							</LazyView>
+						{:else}
+							<div
+								class="flex items-center justify-center h-full text-text-muted text-body"
+							>
+								Select a commit to view details
+							</div>
+						{/if}
+					</div>
+					{#if rebaseHistoryBeside}
+						{@render historyOver()}
 					{/if}
 				</div>
 			</section>
 		{/if}
 	</main>
 </div>
+
+<!-- The version a history shows, over the code the reader came from, which
+     stays mounted under it. -->
+{#snippet fileVersion()}
+	<div class="absolute inset-0">
+		<LazyView load={panels.FileVersionView} label="file version">
+			{#snippet children(FileVersionView)}
+				<FileVersionView
+					bind:this={fileVersionView}
+					visit={fileHistory}
+					versions={fileVersions}
+					{repoPath}
+					{diffPreferences}
+					{reviewFilter}
+					keysActive={tabActive}
+					onshowcommit={showInGraph}
+				/>
+			{/snippet}
+		</LazyView>
+	</div>
+{/snippet}
+
+{#snippet historyOver()}
+	<div class="absolute inset-0">
+		<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
+	</div>
+{/snippet}
+
+{#snippet historyUnder()}
+	<Splitter
+		variant="bar"
+		aria-label="Resize file history"
+		value={historyHeight}
+		min={HISTORY_MIN}
+		max={HISTORY_MAX}
+		onstep={(delta) => resizeHistory(historyHeight - delta)}
+		onmousedown={startHistoryResize}
+	/>
+	<div class="shrink-0 overflow-hidden" style:height="{historyHeight}px">
+		<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
+	</div>
+{/snippet}
 
 {#if finder && finderShown}
 	<FileFinder

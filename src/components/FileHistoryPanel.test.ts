@@ -283,6 +283,19 @@ describe("FileHistoryPanel", () => {
 
 			expect(onshowcommit).toHaveBeenCalledWith(OLDEST.commit);
 		});
+
+		describe("where no graph can show the commit", () => {
+			it("leaves Enter alone", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				render(FileHistoryPanel, { visit });
+				visit.show(RENAME);
+
+				const unhandled = await fireEvent.keyDown(changes(), { key: "Enter" });
+
+				expect(unhandled).toBe(true);
+			});
+		});
 	});
 
 	describe("Escape", () => {

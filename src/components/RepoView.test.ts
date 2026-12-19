@@ -13,6 +13,7 @@ import RepoView from "../__tests__/helpers/controlled-repo-view.svelte";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { holdLazyModule } from "../__tests__/helpers/hold-lazy-module.js";
+import { insideInert } from "../__tests__/helpers/inert.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { drainReplies } from "../__tests__/helpers/repo-view-host.js";
 import { aReview } from "../__tests__/helpers/review-fixture.js";
@@ -2758,15 +2759,6 @@ describe("RepoView", () => {
 			if (waitForEditor)
 				await screen.findByRole("listbox", { name: "Commits to rebase" });
 			return view;
-		}
-
-		// Under jsdom the inert region carries the property and no attribute a
-		// selector could find, so this reads the property.
-		function insideInert(el: HTMLElement): boolean {
-			for (let node: HTMLElement | null = el; node; node = node.parentElement)
-				if ((node as HTMLElement & { inert?: boolean }).inert) return true;
-
-			return false;
 		}
 
 		function editorsDetailDivider(): HTMLElement {

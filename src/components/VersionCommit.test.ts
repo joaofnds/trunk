@@ -104,4 +104,20 @@ describe("VersionCommit", () => {
 
 		expect(screen.queryByRole("button", { name: "Full message" })).toBeNull();
 	});
+
+	describe("where no graph can show the commit", () => {
+		it("names its subject without leading to the graph", () => {
+			render(VersionCommit, { detail: DETAIL });
+
+			expect(screen.getByRole("heading", { level: 2 })).toHaveAccessibleName(
+				"Give busy servers more time",
+			);
+			expect(
+				screen.queryByRole("button", { name: "Give busy servers more time" }),
+			).toBeNull();
+			expect(
+				screen.queryByRole("button", { name: "Show in graph" }),
+			).toBeNull();
+		});
+	});
 });

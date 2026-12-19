@@ -17,7 +17,8 @@ interface Props {
 	/** Whether the message shows under the subject, kept by the caller so it
 	 *  holds from one version to the next. */
 	open?: boolean;
-	onshowcommit: () => void;
+	/** Shows the commit in the graph, where a graph can show it. */
+	onshowcommit?: () => void;
 }
 
 let { detail, open = $bindable(true), onshowcommit }: Props = $props();
@@ -44,28 +45,33 @@ const BODY = "whitespace-pre-wrap wrap-anywhere";
 
 <!--
 	The commit a version of the file comes from, above its code: its subject,
-	which leads to the commit in the graph, who wrote it and when, its SHA, which
-	copies itself, and the first line of its message, which opens whole.
+	which leads to the commit in the graph where a graph can show it, who wrote it
+	and when, its SHA, which copies itself, and the first line of its message,
+	which opens whole.
 -->
 <section aria-label="Commit {short}" class={HEADER}>
 	<Avatar name={detail.author_name} size={20} />
 	<div class={TEXT}>
 		<div class={LINE}>
 			<h2 class={SUBJECT}>
-				<span class="min-w-0"
-					><LinkButton truncate title="Show in graph" onclick={onshowcommit}
-						>{detail.summary}</LinkButton
-					></span
-				>
-				<RowAction
-					tone="muted"
-					size="compact"
-					tabindex={-1}
-					aria-label="Show in graph"
-					title="Show in graph"
-					onclick={onshowcommit}
-					><GitGraph size={12} aria-hidden="true" /></RowAction
-				>
+				{#if onshowcommit === undefined}
+					<span class="min-w-0 truncate">{detail.summary}</span>
+				{:else}
+					<span class="min-w-0"
+						><LinkButton truncate title="Show in graph" onclick={onshowcommit}
+							>{detail.summary}</LinkButton
+						></span
+					>
+					<RowAction
+						tone="muted"
+						size="compact"
+						tabindex={-1}
+						aria-label="Show in graph"
+						title="Show in graph"
+						onclick={onshowcommit}
+						><GitGraph size={12} aria-hidden="true" /></RowAction
+					>
+				{/if}
 			</h2>
 			<Badge
 				title="Copy SHA"
