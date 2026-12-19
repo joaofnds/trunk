@@ -98,7 +98,7 @@ describe("FileVersionView", () => {
 		const versions = new FakeFileVersions();
 		versions.seed(TABLE, aTableOf(4000));
 		const visit = new FileHistoryVisit({ histories: new FakeFileHistories() });
-		void visit.beforeChange({
+		void visit.showLastChange({
 			...aLineAuthor("Bo Chen"),
 			commit: COMMIT,
 			sourcePath: TABLE.path,
@@ -125,7 +125,7 @@ describe("FileVersionView", () => {
 		const versions = new FakeFileVersions();
 		versions.seed(TABLE, aTableOf(3));
 		const visit = new FileHistoryVisit({ histories: new FakeFileHistories() });
-		void visit.beforeChange({
+		void visit.showLastChange({
 			...aLineAuthor("Bo Chen"),
 			commit: COMMIT,
 			sourcePath: TABLE.path,

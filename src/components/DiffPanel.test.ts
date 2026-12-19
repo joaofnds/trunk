@@ -6342,7 +6342,7 @@ describe("line credit", () => {
 		forgetTextBoxes();
 	});
 
-	function renderCommit(onbeforechange = (_author: LineAuthor) => {}) {
+	function renderCommit(onopencredit = (_author: LineAuthor) => {}) {
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -6353,7 +6353,7 @@ describe("line credit", () => {
 				diffKind: "commit",
 				repoPath: "/repo",
 				selectedPath: "src/main.ts",
-				onbeforechange,
+				onopencredit,
 			},
 		});
 	}
@@ -6457,7 +6457,7 @@ describe("line credit", () => {
 					diffKind,
 					repoPath: "/repo",
 					selectedPath: "src/main.ts",
-					onbeforechange: () => {},
+					onopencredit: () => {},
 				},
 			});
 

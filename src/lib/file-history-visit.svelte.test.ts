@@ -566,7 +566,7 @@ describe("FileHistoryVisit", () => {
 		it("keeps the way back while the history it leaves is still read", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			histories.hold();
-			void visit.beforeChange(creditTo(NEWEST, 12));
+			void visit.showLastChange(creditTo(NEWEST, 12));
 			await visit.showFile("src/retry.test.ts");
 
 			void visit.follow();
@@ -581,7 +581,7 @@ describe("FileHistoryVisit", () => {
 		it("keeps the way back to the line the reader read there", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
-			await visit.beforeChange(creditTo(NEWEST, 12));
+			await visit.showLastChange(creditTo(NEWEST, 12));
 			await visit.showFile("src/retry.test.ts");
 
 			await visit.follow();
@@ -797,7 +797,7 @@ describe("FileHistoryVisit", () => {
 			it("keeps the way back to the version read", async () => {
 				const visit = new FileHistoryVisit({ histories });
 				await visit.open(RETRY);
-				await visit.beforeChange(creditTo(MIDDLE, 12));
+				await visit.showLastChange(creditTo(MIDDLE, 12));
 
 				await visit.chooseFile("README.md");
 
@@ -943,11 +943,11 @@ describe("FileHistoryVisit", () => {
 		});
 	});
 
-	describe("beforeChange", () => {
+	describe("showLastChange", () => {
 		it("shows the commit that last changed the line, at that line", async () => {
 			const visit = new FileHistoryVisit({ histories });
 
-			await visit.beforeChange(creditTo(MIDDLE, 12));
+			await visit.showLastChange(creditTo(MIDDLE, 12));
 
 			expect(visit.version).toEqual({
 				commit: MIDDLE.commit,
@@ -960,7 +960,7 @@ describe("FileHistoryVisit", () => {
 			histories.seed(EARLIER, [MIDDLE, OLDEST]);
 			const visit = new FileHistoryVisit({ histories });
 
-			await visit.beforeChange(creditTo(MIDDLE, 12));
+			await visit.showLastChange(creditTo(MIDDLE, 12));
 
 			expect(visit.file).toEqual(EARLIER);
 			expect(visit.chosen).toBe(0);
@@ -970,7 +970,7 @@ describe("FileHistoryVisit", () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
 
-			await visit.beforeChange(creditTo(MIDDLE, 12));
+			await visit.showLastChange(creditTo(MIDDLE, 12));
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.chosen).toBe(1);
@@ -994,7 +994,7 @@ describe("FileHistoryVisit", () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(BACKOFF);
 			visit.show(RENAME);
-			await visit.beforeChange(creditTo(MIDDLE, 12));
+			await visit.showLastChange(creditTo(MIDDLE, 12));
 
 			await visit.back();
 
@@ -1053,7 +1053,7 @@ describe("FileHistoryVisit", () => {
 
 		it("closes a history the visit opened", async () => {
 			const visit = new FileHistoryVisit({ histories });
-			await visit.beforeChange(creditTo(NEWEST, 3));
+			await visit.showLastChange(creditTo(NEWEST, 3));
 
 			await visit.backToDiff();
 
@@ -1064,7 +1064,7 @@ describe("FileHistoryVisit", () => {
 			histories.seed(EARLIER, [MIDDLE, OLDEST]);
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(BACKOFF);
-			await visit.beforeChange(creditTo(MIDDLE, 12));
+			await visit.showLastChange(creditTo(MIDDLE, 12));
 
 			await visit.backToDiff();
 

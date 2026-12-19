@@ -134,7 +134,7 @@ interface Props {
 	keysActive?: boolean;
 	/** Shows the change that last touched a credited line, at that line, in its
 	 *  file's history. Without it the diff credits no line. */
-	onbeforechange?: (author: LineAuthor) => void;
+	onopencredit?: (author: LineAuthor) => void;
 	/** Opens the shown file's history from the revision shown back, or closes
 	 *  it while it is open. Without it the toolbar offers no history. */
 	onfilehistory?: () => void;
@@ -176,7 +176,7 @@ let {
 	refreshToken = 0,
 	keysActive = true,
 	emptyCommit = false,
-	onbeforechange,
+	onopencredit,
 	onfilehistory,
 	fileHistoryOpen = false,
 	followFile = null,
@@ -396,7 +396,7 @@ const sourceSubject = $derived(
 );
 
 const credit = $derived(
-	onbeforechange
+	onopencredit
 		? new LineCredit({
 				authors: new GitLineAuthors(repoPath),
 				enabled: () => diffPreferences.lineCredit && diffKind === "commit",
@@ -424,7 +424,7 @@ $effect(() => {
 });
 
 function openCredit(author: LineAuthor) {
-	onbeforechange?.(author);
+	onopencredit?.(author);
 }
 
 let sourceJump = $derived.by(

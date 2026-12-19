@@ -398,7 +398,7 @@ export class FileHistoryVisit {
 
 	/** Shows the commit that last changed the credited line, at that line, with the
 	 *  file's history from that commit unless the listed one holds it. */
-	async beforeChange(author: LineAuthor): Promise<void> {
+	async showLastChange(author: LineAuthor): Promise<void> {
 		const listed = this.#visit({
 			commit: author.commit,
 			path: author.sourcePath,
