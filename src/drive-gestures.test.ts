@@ -246,6 +246,19 @@ describe("click", () => {
 
 		expect(document.activeElement).toBe(button);
 	});
+
+	it("leaves focus where it was when the press's default is cancelled", () => {
+		document.body.innerHTML =
+			'<input aria-label="Summary"><button>Commit</button>';
+		const field = findByRole("textbox", "Summary") as HTMLElement;
+		const button = findByRole("button", "Commit") as HTMLElement;
+		button.addEventListener("mousedown", (event) => event.preventDefault());
+		field.focus();
+
+		click(button);
+
+		expect(document.activeElement).toBe(field);
+	});
 });
 
 describe("isEnabled", () => {

@@ -250,8 +250,9 @@ export function click(element: HTMLElement): void {
 	const pointer = { bubbles: true, cancelable: true, button: 0 };
 
 	element.dispatchEvent(new PointerEvent("pointerdown", pointer));
-	element.dispatchEvent(new MouseEvent("mousedown", pointer));
-	element.focus();
+	if (element.dispatchEvent(new MouseEvent("mousedown", pointer))) {
+		element.focus();
+	}
 	element.dispatchEvent(new PointerEvent("pointerup", pointer));
 	element.dispatchEvent(new MouseEvent("mouseup", pointer));
 	element.dispatchEvent(new MouseEvent("click", pointer));
