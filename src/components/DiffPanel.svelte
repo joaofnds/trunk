@@ -892,19 +892,21 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
-// What the index changed in each file the unstaged diff shows, so a line there
-// that HEAD holds lists its history from HEAD's line. A file not read yet offers
-// no history, since its lines' place in HEAD is unknown until then. The read
-// follows deriveds of the props, so a parent that signals every prop at once
-// asks git nothing.
+// What the index changed in each file the unstaged diff or a file shown whole
+// shows, so a line there that HEAD holds lists its history from HEAD's line. A
+// file not read yet offers no history, since its lines' place in HEAD is
+// unknown until then. The read follows deriveds of the props, so a parent that
+// signals every prop at once asks git nothing.
 let stagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(new Map());
-const unstagedHead = $derived(
-	diffKind === "unstaged" && onlinehistory ? headCommit : null,
+const headBelowIndex = $derived(
+	(diffKind === "unstaged" || diffKind === "current_file") && onlinehistory
+		? headCommit
+		: null,
 );
-const stagedFiles = $derived(unstagedHead === null ? NO_FILES : sourceFiles);
+const stagedFiles = $derived(headBelowIndex === null ? NO_FILES : sourceFiles);
 
 $effect(() => {
-	void unstagedHead;
+	void headBelowIndex;
 	const files = stagedFiles;
 	const repo = authorsRepo;
 	let current = true;

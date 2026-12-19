@@ -529,6 +529,53 @@ describe("lineHistoryOf", () => {
 		});
 	});
 
+	describe("in a file shown whole", () => {
+		/** HEAD where the index adds the file's second line, and the working
+		 *  tree adds its first two above that. */
+		const LAYERED = {
+			...headStaging(hunk([1, 0], [2, 1], [line("Add", null, 2)])),
+			unstaged: file({
+				hunks: [
+					hunk([0, 0], [1, 2], [line("Add", null, 1), line("Add", null, 2)]),
+				],
+			}),
+		};
+
+		it("follows a line from where HEAD holds it where the index and the working tree hold the file as HEAD does", () => {
+			const layers = { ...HEAD_AS_INDEX, unstaged: null };
+
+			expect(
+				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 3, 3)], layers),
+			).toEqual({
+				commit: HEAD,
+				path: "src/backoff.ts",
+				lines: { first: 3, last: 3 },
+			});
+		});
+
+		it("follows a line from where HEAD holds it, past the lines the index and the working tree added", () => {
+			expect(
+				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 6, 6)], LAYERED),
+			).toEqual({
+				commit: HEAD,
+				path: "src/backoff.ts",
+				lines: { first: 3, last: 3 },
+			});
+		});
+
+		it("opens none for a line only the working tree holds", () => {
+			expect(
+				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 2, 2)], LAYERED),
+			).toBeNull();
+		});
+
+		it("opens none for a line the index added", () => {
+			expect(
+				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 4, 4)], LAYERED),
+			).toBeNull();
+		});
+	});
+
 	describe("opens no history", () => {
 		it("before a root commit", () => {
 			const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
@@ -550,19 +597,11 @@ describe("lineHistoryOf", () => {
 			).toBeNull();
 		});
 
-		it("in a file shown as the working tree holds it", () => {
-			const currentFile = {
-				before: { type: "workingTree" },
-				after: { type: "workingTree" },
-			} as const;
+		it("in a file shown whole before what the working tree changes in it is read", () => {
+			const selected = [line("Context", 3, 3)];
 
 			expect(
-				lineHistoryOf(
-					currentFile,
-					file(),
-					[line("Context", 3, 3)],
-					HEAD_AS_INDEX,
-				),
+				lineHistoryOf(CURRENT_FILE, file(), selected, HEAD_AS_INDEX),
 			).toBeNull();
 		});
 
@@ -640,6 +679,30 @@ describe("charactersHistoryOf", () => {
 			commit: HEAD,
 			path: "src/backoff.ts",
 			characters: { line: 3, text: "retry(2500)", from: 6, to: 10 },
+		});
+	});
+
+	it("follows characters of a line shown whole from where HEAD holds it", () => {
+		const layers = {
+			...HEAD_AS_INDEX,
+			unstaged: file({
+				hunks: [hunk([0, 0], [1, 1], [line("Add", null, 1)])],
+			}),
+		};
+
+		expect(
+			charactersHistoryOf(
+				CURRENT_FILE,
+				file(),
+				line("Context", 5, 5),
+				"new",
+				NUMBER,
+				layers,
+			),
+		).toEqual({
+			commit: HEAD,
+			path: "src/backoff.ts",
+			characters: { line: 4, text: "retry(2500)", from: 6, to: 10 },
 		});
 	});
 

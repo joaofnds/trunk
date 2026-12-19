@@ -291,6 +291,32 @@ const twoLinesStagedAtTop: FileDiff = {
 	],
 };
 
+/** The file as the working tree holds it, shown whole. */
+const testFileShownWhole: FileDiff = {
+	...testDiff,
+	hunks: [
+		{
+			header: "@@ -1,4 +1,4 @@",
+			old_start: 1,
+			old_lines: 4,
+			new_start: 1,
+			new_lines: 4,
+			lines: [
+				"import { foo } from 'bar';",
+				"const x = 1;",
+				"const x = 2;",
+				"export { x };",
+			].map((content, index) => ({
+				origin: "Context",
+				content,
+				old_lineno: index + 1,
+				new_lineno: index + 1,
+				spans: [],
+			})),
+		},
+	],
+};
+
 function shiftDiffLines(file: FileDiff, offset: number): FileDiff {
 	return {
 		...file,
@@ -4461,6 +4487,30 @@ describe("DiffPanel line history of selected lines", () => {
 			]);
 		});
 
+		it("lists the history of a line shown whole from where HEAD holds it", async () => {
+			vi.mocked(safeInvoke).mockImplementation((command) => {
+				if (command === "diff_staged")
+					return Promise.resolve([twoLinesStagedAtTop]);
+				if (command === "diff_unstaged") return Promise.resolve([]);
+				return backendReply(command);
+			});
+			await renderCommit({
+				diffKind: "current_file",
+				commitDetail: null,
+				headCommit: HEAD,
+				fileDiffs: [testFileShownWhole],
+				selectedPath: "src/main.ts",
+			});
+			await flushPrefs();
+
+			await fireEvent.click(fullFileGutterOf("export { x };"));
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{ commit: HEAD, path: "src/main.ts", lines: { first: 2, last: 2 } },
+			]);
+		});
+
 		it("says why when the staged change cannot be read", async () => {
 			const { showToast } = await import("../lib/toast.svelte.js");
 			vi.mocked(showToast).mockClear();
@@ -4628,6 +4678,38 @@ describe("DiffPanel character history of selected text", () => {
 		await selectIn("const y = 3;", { from: 6, to: 7 });
 
 		expect(characterHistory()).toBeNull();
+	});
+
+	it("follows the characters of a line shown whole from where HEAD holds it", async () => {
+		const head = "facade0000000000000000000000000000000000";
+		vi.mocked(safeInvoke).mockImplementation((command) => {
+			if (command === "diff_staged")
+				return Promise.resolve([twoLinesStagedAtTop]);
+			if (command === "diff_unstaged") return Promise.resolve([]);
+			return backendReply(command);
+		});
+		onTestFinished(() => {
+			vi.mocked(safeInvoke).mockImplementation(backendReply);
+		});
+		await renderCommit({
+			diffKind: "current_file",
+			commitDetail: null,
+			headCommit: head,
+			fileDiffs: [testFileShownWhole],
+			selectedPath: "src/main.ts",
+		});
+		await flushPrefs();
+		await selectIn("export { x };", { from: 9, to: 10 });
+
+		await fireEvent.click(characterHistory() as HTMLElement);
+
+		expect(asked).toEqual([
+			{
+				commit: head,
+				path: "src/main.ts",
+				characters: { line: 2, text: "export { x };", from: 9, to: 10 },
+			},
+		]);
 	});
 
 	it("follows the characters of an unchanged staged line from HEAD", async () => {

@@ -108,16 +108,22 @@ function inShownWhole(
 ): CreditSource | null {
 	if (unstaged === undefined) return null;
 
-	const inIndex =
-		unstaged === null ? number : lineBefore(unstaged.hunks, number);
-	if (inIndex === null) return { kind: "unstaged", line: number };
+	const held = inIndex(unstaged, number);
+	if (held === null) return { kind: "unstaged", line: number };
 
 	return {
 		kind: "blame",
 		rev: { type: "index" },
 		path: pathOn(file, "new"),
-		line: inIndex,
+		line: held,
 	};
+}
+
+/** The line of the index's version of a file that `line` of the working
+ *  tree's is, where `unstaged` takes the one to the other, or null where the
+ *  working tree added it. */
+function inIndex(unstaged: FileDiff | null, line: number): number | null {
+	return unstaged === null ? line : lineBefore(unstaged.hunks, line);
 }
 
 function pathOn(file: FileDiff, side: LineSide): string | number[] {
@@ -214,9 +220,10 @@ function committedLinesOf(
 }
 
 /** Where a commit holds `line`, shown on `side`. A line shown as the index or
- *  the working tree holds it reads where the side before holds it, and a line
- *  of the index reads where HEAD holds it. Null where only the index or the
- *  working tree holds it. */
+ *  the working tree holds it reads where the side before holds it, a line of a
+ *  file shown whole reads where the index holds it, and a line of the index
+ *  reads where HEAD holds it. Null where only the index or the working tree
+ *  holds it. */
 function committedLineOf(
 	sides: DiffSides,
 	file: FileDiff,
@@ -240,9 +247,11 @@ function committedLineOf(
 	}
 
 	if (side === "new") return committedLineOf(sides, file, line, "old", layers);
-	if (rev.type === "workingTree") return null;
+	if (rev.type === "index") return inHead(layers, file, number);
+	if (layers.unstaged === undefined) return null;
 
-	return inHead(layers, file, number);
+	const held = inIndex(layers.unstaged, number);
+	return held === null ? null : inHead(layers, file, held);
 }
 
 /** Where HEAD holds `line` of the index's version of `file`, or null where the
