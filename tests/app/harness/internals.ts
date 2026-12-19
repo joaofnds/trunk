@@ -327,13 +327,16 @@ export class TauriInternals {
 		const { path: _path, ...named } = args;
 		const detail = Object.keys(named).length ? ` ${JSON.stringify(named)}` : "";
 		this.record(`sent ${cmd}${detail}`);
-		const answered = (value?: unknown) => {
-			this.record(`answered ${cmd}${graphContent(value)}`);
+		const answered = (entry: string) => {
+			this.record(entry);
 			setTimeout(() => {
 				this.inFlight -= 1;
 			});
 		};
-		answer.then(answered, () => answered());
+		answer.then(
+			(value) => answered(`answered ${cmd}${graphContent(value)}`),
+			(error) => answered(`refused ${cmd} ${refusal(error)}`),
+		);
 		return answer;
 	}
 
@@ -399,6 +402,12 @@ function graphContent(value: unknown): string {
 	const subjects = commits.map((commit) => commit.summary);
 
 	return ` ${JSON.stringify({ revision, checked, subjects })}`;
+}
+
+/** Why the host refused a command, so a refused write reads differently in the
+ *  trail from one that went through. */
+function refusal(error: unknown): string {
+	return JSON.stringify(error instanceof Error ? error.message : error) ?? "";
 }
 
 function pluginOf(cmd: string): string {

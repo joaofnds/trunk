@@ -65,6 +65,27 @@ describe("TauriInternals", () => {
 		);
 	});
 
+	it("describes a command the host refused with the reason it gave", async () => {
+		const host = new FakeHostChannel();
+		internals = new TauriInternals(host);
+		internals.install();
+		const invoke = window.__TAURI_INTERNALS__?.invoke as (
+			cmd: string,
+			args: Record<string, unknown>,
+		) => Promise<unknown>;
+		const discard = invoke("discard_all", { path: "/repo" });
+
+		host.fail({ code: "io_error", message: "Close the file." });
+		await discard.catch(() => {});
+
+		expect(internals.describeTrail()).toBe(
+			[
+				"sent discard_all",
+				'refused discard_all {"code":"io_error","message":"Close the file."}',
+			].join("\n"),
+		);
+	});
+
 	it("counts a command as pending in the turn its answer is read", async () => {
 		const host = new FakeHostChannel();
 		internals = new TauriInternals(host);
