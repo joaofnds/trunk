@@ -90,6 +90,15 @@ describe("the history of a file local work keeps as a commit", () => {
 		expect(await summaries(app)).toEqual(BELOW);
 	});
 
+	it("lists a stashed file's changes from its file list from the commit the stash was taken on", async () => {
+		const app = await stashed(REVISED_NOTES, "notes.txt");
+		await app.repo.commitFileContextMenu("notes.txt");
+
+		app.contextMenu.choose("Show file history");
+
+		expect(await summaries(app)).toEqual(BELOW);
+	});
+
 	it("lists a stashed line's changes from the commit the stash was taken on", async () => {
 		const app = await stashed(REVISED_NOTES, "notes.txt");
 

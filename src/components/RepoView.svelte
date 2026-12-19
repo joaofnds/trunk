@@ -3185,8 +3185,10 @@ async function handleRebaseStart(
 						<CommitDetailView
 							{commitDetail}
 							onhistory={openPathHistory}
-							onfilehistory={(path) =>
-								openFileHistory({ commit: commitDetail.oid, path })}
+							onfilehistory={(path) => {
+								const file = belowLocalWork(commitDetail, path);
+								if (file !== null) openFileHistory(file);
+							}}
 							oncompareparent={(parentOid) =>
 								handleCompareParent(commitDetail.oid, parentOid)}
 							stat={historyDetails.stat}
