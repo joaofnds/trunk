@@ -78,6 +78,45 @@ pub fn head_commit(repo: &Repository) -> Oid {
     repo.head().unwrap().peel_to_commit().unwrap().id()
 }
 
+/// A signed copy of the commit HEAD points at, which no ref names, in a repository set
+/// to show signatures in its log through a gpg that accepts any signature.
+///
+/// # Panics
+///
+/// When HEAD names no commit with a parent, or a write fails.
+#[cfg(unix)]
+#[must_use]
+pub fn signed_head_shown_in_log(repo: &Repository) -> Oid {
+    let unsigned = repo.find_commit(head_commit(repo)).unwrap();
+    let content = repo
+        .commit_create_buffer(
+            &unsigned.author(),
+            &unsigned.committer(),
+            unsigned.message().unwrap(),
+            &unsigned.tree().unwrap(),
+            &[&unsigned.parent(0).unwrap()],
+        )
+        .unwrap();
+    let signed = repo
+        .commit_signed(
+            content.as_str().unwrap(),
+            "-----BEGIN PGP SIGNATURE-----\n\nsigned\n-----END PGP SIGNATURE-----",
+            None,
+        )
+        .unwrap();
+
+    let gpg = repo.workdir().unwrap().join("gpg");
+    fs::write(&gpg, "#!/bin/sh\necho 'gpg: Good signature' >&2\n").unwrap();
+    fs::set_permissions(&gpg, fs::Permissions::from_mode(0o755)).unwrap();
+    let mut config = repo.config().unwrap();
+    config.set_bool("log.showSignature", true).unwrap();
+    config
+        .set_str("gpg.program", gpg.to_str().unwrap())
+        .unwrap();
+
+    signed
+}
+
 /// Writes each `(name, contents)` and stages it.
 ///
 /// # Panics

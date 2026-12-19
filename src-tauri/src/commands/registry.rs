@@ -83,6 +83,7 @@ command_set! {
     commands::blame::blame_ignore_lists,
     commands::file_history::file_history,
     commands::file_history::list_revision_files,
+    commands::file_history::line_history,
     commands::branches::list_refs,
     commands::branches::resolve_ref,
     commands::branches::resolve_commit_hashes,

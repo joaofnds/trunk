@@ -3,6 +3,7 @@ use trunk_git::error::TrunkError;
 use trunk_git::revision_files::{RevisionFile, files_at};
 
 use crate::file_history::{FileHistory, FileHistoryQuery};
+use crate::line_history::{LineHistory, LineHistoryQuery};
 use crate::state::RepoState;
 use crate::types::GitPath;
 
@@ -39,6 +40,46 @@ pub async fn file_history(
     };
 
     crate::file_history::file_history(&dir, &query)
+        .await
+        .map_err(|e| e.to_json())
+}
+
+/// One page of the changes to lines `first` through `last` of `file_path`, numbered
+/// from 1 in `commit`, from `commit` back through the file's renames, after the `skip`
+/// newest changes that earlier pages showed.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `commit`
+/// is not an object id, and otherwise what [`crate::line_history::line_history`] returns.
+#[tauri::command]
+pub async fn line_history(
+    _activity: crate::activity::Activity,
+    path: String,
+    commit: String,
+    file_path: GitPath,
+    first: u32,
+    last: u32,
+    skip: u32,
+    state: State<'_, RepoState>,
+) -> Result<LineHistory, String> {
+    let commit = git2::Oid::from_str(&commit)
+        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
+    let dir = state
+        .snapshot()
+        .path_for(&path)
+        .map_err(|e| e.to_json())?
+        .to_path_buf();
+    let query = LineHistoryQuery {
+        commit,
+        path: file_path.as_ref(),
+        first,
+        last,
+        skip,
+        limit: PAGE,
+    };
+
+    crate::line_history::line_history(&dir, &query)
         .await
         .map_err(|e| e.to_json())
 }

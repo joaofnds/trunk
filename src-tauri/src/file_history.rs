@@ -362,7 +362,10 @@ fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {
         })
 }
 
-fn malformed(what: &str) -> TrunkError {
+/// The error for `git log` output that breaks the format Trunk asked for, saying
+/// `what` broke it.
+#[must_use]
+pub fn malformed(what: &str) -> TrunkError {
     TrunkError::new(
         "file_history_output",
         format!("git log printed output Trunk cannot read: {what}."),
@@ -373,6 +376,8 @@ fn malformed(what: &str) -> TrunkError {
 mod engine_tests {
     use super::*;
     use git2::{Repository, Signature, Time};
+    #[cfg(unix)]
+    use trunk_git::test_repo::signed_head_shown_in_log;
     use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
 
     fn by(name: &str, seconds: i64) -> Signature<'static> {
@@ -667,8 +672,6 @@ mod engine_tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn a_user_who_shows_signatures_in_their_log_still_gets_the_history() {
-        use std::os::unix::fs::PermissionsExt as _;
-
         let (dir, repo) = fixture();
         commit_files_as(
             &repo,
@@ -677,31 +680,7 @@ mod engine_tests {
             "Retry",
         );
         commit_files_as(&repo, &[("retry.ts", Some("b\n"))], &by("Leo", 200), "Wait");
-        let unsigned = repo.find_commit(head_commit(&repo)).unwrap();
-        let content = repo
-            .commit_create_buffer(
-                &unsigned.author(),
-                &unsigned.committer(),
-                "Wait",
-                &unsigned.tree().unwrap(),
-                &[&unsigned.parent(0).unwrap()],
-            )
-            .unwrap();
-        let signed = repo
-            .commit_signed(
-                content.as_str().unwrap(),
-                "-----BEGIN PGP SIGNATURE-----\n\nsigned\n-----END PGP SIGNATURE-----",
-                None,
-            )
-            .unwrap();
-        let gpg = dir.path().join("gpg");
-        std::fs::write(&gpg, "#!/bin/sh\necho 'gpg: Good signature' >&2\n").unwrap();
-        std::fs::set_permissions(&gpg, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let mut config = repo.config().unwrap();
-        config.set_bool("log.showSignature", true).unwrap();
-        config
-            .set_str("gpg.program", gpg.to_str().unwrap())
-            .unwrap();
+        let signed = signed_head_shown_in_log(&repo);
         let query = FileHistoryQuery {
             commit: signed,
             path: b"retry.ts",
