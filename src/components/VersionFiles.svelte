@@ -139,7 +139,7 @@ async function keyed(event: KeyboardEvent) {
 				class={STRIP}
 				class:fades-start={fades.start}
 				class:fades-end={fades.end}
-				aria-label="Files changed in this commit"
+				aria-label="Changed files"
 				data-scroll-thumb="none"
 				onscroll={measure}
 			>

@@ -44,7 +44,7 @@ describe("VersionFiles", () => {
 	}
 
 	function files(): HTMLElement {
-		return screen.getByRole("group", { name: "Files changed in this commit" });
+		return screen.getByRole("group", { name: "Changed files" });
 	}
 
 	function file(path: string): HTMLElement {

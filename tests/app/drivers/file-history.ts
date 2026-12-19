@@ -11,7 +11,7 @@ const DIFF_PATH = '[data-testid="diff-path"]';
 const SHOW_IN_GRAPH =
 	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
-const CHANGED_FILES = 'fieldset[aria-label="Files changed in this commit"]';
+const CHANGED_FILES = 'fieldset[aria-label="Changed files"]';
 const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
 const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
 const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
