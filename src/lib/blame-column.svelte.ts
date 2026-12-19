@@ -3,6 +3,7 @@ import {
 	creditSource,
 	type DiffSides,
 	inlineSide,
+	type Layers,
 	type LineSide,
 } from "./blame-target.js";
 import type { DiffRow } from "./diff-rows.js";
@@ -70,6 +71,7 @@ interface VersionChanges {
 export class BlameColumn {
 	readonly #authors: LineAuthors;
 	readonly #sides: () => DiffSides;
+	readonly #layers: (file: FileDiff) => Layers;
 	#file = $state.raw<FileDiff | null>(null);
 	#read = $state.raw<ReadonlyMap<string, VersionChanges> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
@@ -77,9 +79,16 @@ export class BlameColumn {
 	/** The read whose answer the column shows when it comes, if any. */
 	#reading: object | null = null;
 
-	constructor(props: { authors: LineAuthors; sides: () => DiffSides }) {
+	constructor(props: {
+		authors: LineAuthors;
+		sides: () => DiffSides;
+		/** What the index and the working tree change in a file, which place
+		 *  a line of the file shown whole in the index. */
+		layers: (file: FileDiff) => Layers;
+	}) {
 		this.#authors = props.authors;
 		this.#sides = props.sides;
+		this.#layers = props.layers;
 	}
 
 	get status(): BlameColumnStatus {
@@ -109,7 +118,7 @@ export class BlameColumn {
 		this.#status = { kind: "loading" };
 
 		try {
-			const spans = spansOf(this.#sides(), file);
+			const spans = spansOf(this.#sides(), file, this.#layers(file));
 			const read = await Promise.all(spans.map((span) => this.#readSpan(span)));
 			if (this.#reading !== reading) return;
 
@@ -165,7 +174,13 @@ export class BlameColumn {
 		const read = this.#read;
 		if (file === null || read === null) return null;
 
-		const source = creditSource(this.#sides(), file, row.line, row.side);
+		const source = creditSource(
+			this.#sides(),
+			file,
+			row.line,
+			row.side,
+			this.#layers(file),
+		);
 		if (source === null) return null;
 		if (source.kind === "unstaged")
 			return { change: UNSTAGED_CHANGE, side: row.side };
@@ -203,13 +218,17 @@ function changeKey(change: LastChange): string {
  *  lines it shows, lowest to highest. Both halves can show lines from one
  *  version, as the unstaged diff shows the index's on either side, and that
  *  version is read once. */
-function spansOf(sides: DiffSides, file: FileDiff): BlameSpan[] {
+function spansOf(
+	sides: DiffSides,
+	file: FileDiff,
+	layers: Layers,
+): BlameSpan[] {
 	const lines = file.hunks.flatMap((hunk) => hunk.lines);
 	const spans = new Map<string, BlameSpan>();
 
 	for (const side of ["old", "new"] as const) {
 		for (const line of lines) {
-			const source = creditSource(sides, file, line, side);
+			const source = creditSource(sides, file, line, side, layers);
 			if (source === null || source.kind === "unstaged") continue;
 
 			const key = versionKey(source);

@@ -3,7 +3,7 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
-import type { DiffSides } from "./blame-target.js";
+import type { DiffSides, Layers } from "./blame-target.js";
 import { LineCredit } from "./line-credit.svelte.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -39,6 +39,7 @@ describe("LineCredit", () => {
 	let authors: FakeLineAuthors;
 	let enabled: boolean;
 	let sides: DiffSides;
+	let layers: Layers;
 	let listsLeftOut: number;
 
 	function lineCredit(capacity = 100): LineCredit {
@@ -46,6 +47,7 @@ describe("LineCredit", () => {
 			authors,
 			enabled: () => enabled,
 			sides: () => sides,
+			layers: () => layers,
 			capacity,
 			leaveListsOut: () => {
 				listsLeftOut += 1;
@@ -57,6 +59,7 @@ describe("LineCredit", () => {
 		authors = new FakeLineAuthors();
 		enabled = true;
 		sides = COMMIT_DIFF;
+		layers = {};
 		listsLeftOut = 0;
 	});
 
@@ -266,6 +269,16 @@ describe("LineCredit", () => {
 			});
 		});
 
+		it("tells a screen reader nothing of a line the pointer rests on", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.point(FILE, added(12), "new");
+
+			await credit.reread();
+
+			expect(credit.news).toBe("");
+		});
+
 		it("reads a line read before it again once the reader returns to it", async () => {
 			authors.seed(12, aLineAuthor("Ana Lima"));
 			authors.seed(13, aLineAuthor("Ana Lima"));
@@ -365,6 +378,98 @@ describe("LineCredit", () => {
 			enabled = false;
 
 			expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+		});
+	});
+
+	describe("in a file shown whole", () => {
+		/** The working tree's change to the file, which adds its first line. */
+		const ADDS_TOP: FileDiff = {
+			...FILE,
+			hunks: [
+				{
+					header: "@@ -0,0 +1 @@",
+					old_start: 0,
+					old_lines: 0,
+					new_start: 1,
+					new_lines: 1,
+					lines: [added(1)],
+				},
+			],
+		};
+
+		function shown(line: number): DiffLine {
+			return {
+				origin: "Context",
+				content: "retry(2500)",
+				old_lineno: line,
+				new_lineno: line,
+				spans: [],
+			};
+		}
+
+		beforeEach(() => {
+			sides = {
+				before: { type: "workingTree" },
+				after: { type: "workingTree" },
+			};
+			layers = { unstaged: ADDS_TOP };
+		});
+
+		it("credits a line as the index holds it, past the lines the working tree added", async () => {
+			authors.seed(3, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+
+			await credit.choose(FILE, shown(4), "new");
+
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: aLineAuthor("Ana Lima"),
+			});
+		});
+
+		it("knows the line it credits as the reader's", async () => {
+			authors.seed(3, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+
+			await credit.choose(FILE, shown(4), "new");
+
+			expect(credit.isCurrent(FILE, shown(4), "new")).toBe(true);
+		});
+
+		it("reads a line the working tree added as unstaged, without asking git", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(FILE, shown(1), "new");
+
+			expect(authors.asked).toEqual([]);
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: { commit: null, layer: "unstaged" },
+			});
+		});
+
+		it("reads the reader's line again where what the working tree changes now places it", async () => {
+			authors.seed(1, aLineAuthor("Ana Lima"));
+			layers = { unstaged: null };
+			const credit = lineCredit();
+			await credit.choose(FILE, shown(1), "new");
+			layers = { unstaged: ADDS_TOP };
+
+			await credit.reread();
+
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: { commit: null, layer: "unstaged" },
+			});
+		});
+
+		it("credits no line before what the working tree changes is read", async () => {
+			layers = {};
+			const credit = lineCredit();
+
+			await credit.choose(FILE, shown(4), "new");
+
+			expect(credit.answer).toEqual({ status: "none" });
 		});
 	});
 

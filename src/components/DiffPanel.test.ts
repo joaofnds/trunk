@@ -6869,6 +6869,22 @@ describe("line credit", () => {
 			.mock.calls.filter(([command]) => command === "blame_lines").length;
 	}
 
+	function unstagedReads(): number {
+		return vi
+			.mocked(safeInvoke)
+			.mock.calls.filter(([command]) => command === "diff_unstaged").length;
+	}
+
+	it("asks nothing of the working tree to credit a commit's lines", async () => {
+		render(DiffPanel, { props: commitProps() });
+		await flushPrefs();
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		expect(unstagedReads()).toBe(0);
+	});
+
 	it("opens the blame column from the credit of the reader's line", async () => {
 		const opened: string[] = [];
 		renderCommit({ onopencredit: (author) => opened.push(author.commit) });
@@ -7319,22 +7335,301 @@ describe("line credit", () => {
 		},
 	);
 
-	it("gives the code of a file shown whole, which no diff splits, no stop for the keys", () => {
-		render(DiffPanel, {
-			props: {
+	describe("in a file shown whole", () => {
+		const WHOLE: FileDiff = {
+			...testDiff,
+			hunks: [
+				{
+					header: "@@ -1,3 +1,3 @@",
+					fingerprint: "whole",
+					old_start: 1,
+					old_lines: 3,
+					new_start: 1,
+					new_lines: 3,
+					lines: [
+						"import { foo } from 'bar';",
+						"const x = 2;",
+						"export { x };",
+					].map((content, index) => ({
+						origin: "Context",
+						content,
+						old_lineno: index + 1,
+						new_lineno: index + 1,
+						spans: [],
+					})),
+				},
+			],
+		};
+		/** The working tree's change to the file, which adds its first line. */
+		const ADDS_TOP: FileDiff = {
+			...WHOLE,
+			hunks: [
+				{
+					header: "@@ -0,0 +1 @@",
+					fingerprint: "top",
+					old_start: 0,
+					old_lines: 0,
+					new_start: 1,
+					new_lines: 1,
+					lines: [
+						{
+							origin: "Add",
+							content: "import { foo } from 'bar';",
+							old_lineno: null,
+							new_lineno: 1,
+							spans: [],
+						},
+					],
+				},
+			],
+		};
+
+		/** Has git answer what the working tree changes in the file with
+		 *  `unstaged`, or with no change where it is null, and every read of
+		 *  lines with one run by Ana Lima. */
+		function answerWhole(unstaged: FileDiff | null) {
+			const changes = unstaged === null ? [] : [unstaged];
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) => {
+					if (command === "diff_unstaged") return Promise.resolve(changes);
+					if (command === "blame_lines")
+						return Promise.resolve(blameReply(args, "Ana Lima"));
+					return backendReply(command);
+				},
+			);
+		}
+
+		function wholeProps(): ComponentProps<typeof DiffPanel> {
+			return {
 				...commentingDiff,
 				diffPreferences: DiffPreferences.defaults(),
-				fileDiffs: [testDiff],
+				fileDiffs: [WHOLE],
 				commitDetail: null,
 				onclose: vi.fn(),
 				diffKind: "current_file",
 				repoPath: "/repo",
 				selectedPath: "src/main.ts",
 				onopencredit: () => {},
-			},
+			};
+		}
+
+		/** Mounts the file shown whole, where setting `refreshToken` on what it
+		 *  returns signals that prop alone, as a write to the repository does. */
+		function mountWhole() {
+			const shown = reactiveProps({ ...wholeProps(), refreshToken: 0 });
+			const target = document.body.appendChild(document.createElement("div"));
+			const app = mount(DiffPanel, { target, props: shown });
+			onTestFinished(() => {
+				unmount(app);
+				target.remove();
+			});
+			return shown;
+		}
+
+		it("credits a line where the index holds it", async () => {
+			answerWhole(null);
+			render(DiffPanel, { props: wholeProps() });
+			await flushPrefs();
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(
+				await screen.findByRole("button", { name: CREDIT }),
+			).toBeInTheDocument();
 		});
 
-		expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+		it("names a line the working tree added as uncommitted and unstaged", async () => {
+			answerWhole(ADDS_TOP);
+			render(DiffPanel, { props: wholeProps() });
+			await flushPrefs();
+
+			await fireEvent.click(screen.getByText("import { foo } from 'bar';"));
+
+			expect(
+				await screen.findByText("Uncommitted, unstaged"),
+			).toBeInTheDocument();
+		});
+
+		it("credits no line until what the working tree changes is read", async () => {
+			vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				command === "diff_unstaged"
+					? new Promise(() => {})
+					: backendReply(command),
+			);
+			render(DiffPanel, { props: wholeProps() });
+			await flushPrefs();
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+			await tick();
+
+			expect(blameReads()).toBe(0);
+		});
+
+		it("reads the reader's line afresh once what the working tree changes moves", async () => {
+			answerWhole(null);
+			const props = mountWhole();
+			await flushPrefs();
+			await fireEvent.click(
+				await screen.findByText("import { foo } from 'bar';"),
+			);
+			await screen.findByRole("button", { name: CREDIT });
+			answerWhole(ADDS_TOP);
+
+			props.refreshToken = 1;
+
+			expect(
+				await screen.findByText("Uncommitted, unstaged"),
+			).toBeInTheDocument();
+		});
+
+		it("reads the lines of the blame column again once what the working tree changes moves", async () => {
+			answerWhole(null);
+			const props = mountWhole();
+			await fireEvent.click(await screen.findByRole("button", { name: BLAME }));
+			await waitFor(() =>
+				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3),
+			);
+			answerWhole(ADDS_TOP);
+
+			props.refreshToken = 1;
+
+			await waitFor(() =>
+				expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2),
+			);
+		});
+
+		it("leaves the credit as read when a refresh finds the same change", async () => {
+			answerWhole(null);
+			const props = mountWhole();
+			await flushPrefs();
+			await fireEvent.click(await screen.findByText("const x = 2;"));
+			await screen.findByRole("button", { name: CREDIT });
+			const before = blameReads();
+
+			props.refreshToken = 1;
+			await waitFor(() => expect(unstagedReads()).toBe(2));
+			await flushPrefs();
+
+			expect(blameReads()).toBe(before);
+		});
+
+		it("reads the change once while a parent hands down the same props", async () => {
+			answerWhole(null);
+			const props = wholeProps();
+			const { rerender } = render(DiffPanel, { props });
+			await flushPrefs();
+
+			await rerender(props);
+			await flushPrefs();
+
+			expect(unstagedReads()).toBe(1);
+		});
+
+		it("keeps a newer read of the change over an older one that lands late", async () => {
+			let landOlder: (changes: FileDiff[]) => void = () => {};
+			const reads: Promise<FileDiff[]>[] = [
+				new Promise((resolve) => {
+					landOlder = resolve;
+				}),
+				Promise.resolve([]),
+			];
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) => {
+					if (command === "diff_unstaged")
+						return reads.shift() ?? Promise.resolve([]);
+					if (command === "blame_lines")
+						return Promise.resolve(blameReply(args, "Ana Lima"));
+					return backendReply(command);
+				},
+			);
+			const props = mountWhole();
+			await flushPrefs();
+			props.refreshToken = 1;
+			await fireEvent.click(
+				await screen.findByText("import { foo } from 'bar';"),
+			);
+			await screen.findByRole("button", { name: CREDIT });
+
+			landOlder([ADDS_TOP]);
+			await flushPrefs();
+
+			expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();
+		});
+
+		it("credits no line of a file shown again until its change is read afresh", async () => {
+			answerWhole(ADDS_TOP);
+			const props = mountWhole();
+			await flushPrefs();
+			props.fileDiffs = [];
+			await flushPrefs();
+			vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				command === "diff_unstaged"
+					? new Promise(() => {})
+					: backendReply(command),
+			);
+
+			props.fileDiffs = [WHOLE];
+			await fireEvent.click(
+				await screen.findByText("import { foo } from 'bar';"),
+			);
+			await tick();
+
+			expect(
+				screen.queryByText("Uncommitted, unstaged"),
+			).not.toBeInTheDocument();
+		});
+
+		it("says why when what the working tree changes cannot be read", async () => {
+			const { showToast } = await import("../lib/toast.svelte.js");
+			vi.mocked(showToast).mockClear();
+			vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				command === "diff_unstaged"
+					? Promise.reject({ code: "git_error", message: "index locked" })
+					: backendReply(command),
+			);
+
+			render(DiffPanel, { props: wholeProps() });
+
+			await waitFor(() =>
+				expect(vi.mocked(showToast)).toHaveBeenCalledWith(
+					"index locked",
+					"error",
+				),
+			);
+		});
+
+		it("says nothing of an older read that fails after a newer one", async () => {
+			const { showToast } = await import("../lib/toast.svelte.js");
+			vi.mocked(showToast).mockClear();
+			let failOlder: (error: unknown) => void = () => {};
+			const reads: Promise<FileDiff[]>[] = [
+				new Promise((_, reject) => {
+					failOlder = reject;
+				}),
+				Promise.resolve([]),
+			];
+			vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				command === "diff_unstaged"
+					? (reads.shift() ?? Promise.resolve([]))
+					: backendReply(command),
+			);
+			const props = mountWhole();
+			await flushPrefs();
+			props.refreshToken = 1;
+			await flushPrefs();
+
+			failOlder({ code: "git_error", message: "index locked" });
+			await flushPrefs();
+
+			expect(vi.mocked(showToast)).not.toHaveBeenCalled();
+		});
+
+		it("lets the keys move the credit through its code", () => {
+			answerWhole(null);
+			render(DiffPanel, { props: wholeProps() });
+
+			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
+		});
 	});
 
 	describe("in the staged diff", () => {

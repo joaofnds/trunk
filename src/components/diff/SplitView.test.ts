@@ -935,6 +935,7 @@ describe("SplitView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
+			layers: () => ({}),
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -1135,6 +1136,7 @@ describe("SplitView line credit", () => {
 				authors,
 				enabled: () => false,
 				sides: () => SIDES,
+				layers: () => ({}),
 				capacity: 10,
 				leaveListsOut: () => {},
 			});

@@ -22,6 +22,11 @@ const UNSTAGED = {
 	before: { type: "index" },
 	after: { type: "workingTree" },
 } as const;
+/** A file shown whole, as the working tree holds it. */
+const CURRENT_FILE = {
+	before: { type: "workingTree" },
+	after: { type: "workingTree" },
+} as const;
 /** HEAD where the index holds the file as HEAD does. */
 const HEAD_AS_INDEX = { head: HEAD, staged: null };
 
@@ -174,14 +179,55 @@ describe("creditSource", () => {
 			expect(creditSource(rootDiff, file(), removed, "old")).toBeNull();
 		});
 
-		it("credits nothing in a file shown as the working tree holds it", () => {
+		it("credits nothing in a file shown whole before what the working tree changes in it is read", () => {
 			const unchanged = line("Context", 4, 4);
-			const currentFile = {
-				before: { type: "workingTree" },
-				after: { type: "workingTree" },
-			} as const;
 
-			expect(creditSource(currentFile, file(), unchanged, "new")).toBeNull();
+			expect(creditSource(CURRENT_FILE, file(), unchanged, "new")).toBeNull();
+		});
+	});
+
+	describe("in a file shown whole", () => {
+		/** The working tree's change to the file, which adds its first two lines. */
+		const ADDS_TWO_ABOVE = {
+			unstaged: file({
+				hunks: [
+					hunk([0, 0], [1, 2], [line("Add", null, 1), line("Add", null, 2)]),
+				],
+			}),
+		};
+
+		it("credits a line where the index holds it, where the working tree holds the file as the index does", () => {
+			const shown = line("Context", 4, 4);
+
+			expect(
+				creditSource(CURRENT_FILE, file(), shown, "new", { unstaged: null }),
+			).toEqual({
+				kind: "blame",
+				rev: { type: "index" },
+				path: "src/backoff.ts",
+				line: 4,
+			});
+		});
+
+		it("credits a line where the index holds it, past the lines the working tree added", () => {
+			const shown = line("Context", 5, 5);
+
+			expect(
+				creditSource(CURRENT_FILE, file(), shown, "new", ADDS_TWO_ABOVE),
+			).toEqual({
+				kind: "blame",
+				rev: { type: "index" },
+				path: "src/backoff.ts",
+				line: 3,
+			});
+		});
+
+		it("reads a line the working tree added as unstaged", () => {
+			const shown = line("Context", 2, 2);
+
+			expect(
+				creditSource(CURRENT_FILE, file(), shown, "new", ADDS_TWO_ABOVE),
+			).toEqual({ kind: "unstaged", line: 2 });
 		});
 	});
 

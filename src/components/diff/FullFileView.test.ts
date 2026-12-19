@@ -1281,7 +1281,11 @@ describe("FullFileView blame column", () => {
 		authors.seedAt(SIDES.after, 11, ANA);
 		authors.seedAt(SIDES.after, 12, ANA);
 		authors.seedAt(SIDES.after, 13, ANA);
-		blame = new BlameColumn({ authors, sides: () => SIDES });
+		blame = new BlameColumn({
+			authors,
+			sides: () => SIDES,
+			layers: () => ({}),
+		});
 		await blame.open(modifiedFile);
 		drawTextAt([]);
 	});
@@ -1320,7 +1324,11 @@ describe("FullFileView blame column", () => {
 			const authors = new FakeLineAuthors();
 			authors.seedAt(UNSTAGED.before, 10, BO);
 			authors.seedAt(UNSTAGED.before, 11, ANA);
-			unstaged = new BlameColumn({ authors, sides: () => UNSTAGED });
+			unstaged = new BlameColumn({
+				authors,
+				sides: () => UNSTAGED,
+				layers: () => ({}),
+			});
 			await unstaged.open(modifiedFile);
 		});
 
@@ -1347,7 +1355,11 @@ describe("FullFileView blame column", () => {
 		authors.seedAt(SIDES.after, 11, passedOver);
 		authors.seedAt(SIDES.after, 12, passedOver);
 		authors.seedAt(SIDES.after, 13, passedOver);
-		const skipping = new BlameColumn({ authors, sides: () => SIDES });
+		const skipping = new BlameColumn({
+			authors,
+			sides: () => SIDES,
+			layers: () => ({}),
+		});
 		await skipping.open(modifiedFile);
 
 		render(FullFileView, { props: defaultProps({ blame: skipping }) });
@@ -1383,6 +1395,7 @@ describe("FullFileView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
+			layers: () => ({}),
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -1494,6 +1507,7 @@ describe("FullFileView line credit", () => {
 			authors: new FakeLineAuthors(),
 			enabled: () => false,
 			sides: () => SIDES,
+			layers: () => ({}),
 			capacity: 10,
 			leaveListsOut: () => {},
 		});

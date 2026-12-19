@@ -916,6 +916,7 @@ describe("HunkView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
+			layers: () => ({}),
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -1214,6 +1215,7 @@ describe("HunkView line credit", () => {
 				authors,
 				enabled: () => false,
 				sides: () => SIDES,
+				layers: () => ({}),
 				capacity: 10,
 				leaveListsOut: () => {},
 			});

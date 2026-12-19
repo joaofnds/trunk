@@ -48,6 +48,7 @@ import {
 	type LineAuthor,
 } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
+import { stagedChangeOf, unstagedChangeOf } from "../lib/local-changes.js";
 import {
 	DISCARD,
 	machineConnections,
@@ -69,7 +70,7 @@ import {
 	type ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
-import { stagedChangeOf } from "../lib/staged-change.js";
+import { sameData } from "../lib/same-data.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
@@ -439,13 +440,13 @@ function diffSides() {
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
 const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
-const diffCreditsLines = $derived(diffKind !== "current_file");
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
 				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
-				enabled: () => diffPreferences.lineCredit && diffCreditsLines,
+				enabled: () => diffPreferences.lineCredit,
 				sides: diffSides,
+				layers: layersOf,
 				capacity: 200,
 				leaveListsOut,
 			})
@@ -456,12 +457,11 @@ const blame = $derived(
 		? new BlameColumn({
 				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
 				sides: diffSides,
+				layers: layersOf,
 			})
 		: null,
 );
-const offersBlame = $derived(
-	blame !== null && diffCreditsLines && diffPreferences.lineCredit,
-);
+const offersBlame = $derived(blame !== null && diffPreferences.lineCredit);
 let blameHalf = $state<LineSide>("new");
 const creditOutsideRow = $derived(
 	credit !== null &&
@@ -487,13 +487,62 @@ $effect(() => {
 	});
 });
 
-// The blame options change who git credits for every line, and a commit moves
-// what the index held into HEAD while the diff stays the same, so nothing read
-// before either still holds. A commit's own diff reads no local version.
+// What the working tree changes in each file shown whole, so a line there is
+// credited where the index holds it. A file not read yet credits no line. A
+// refresh keeps the last read until a newer one differs, so a write elsewhere
+// in the repository leaves the credit and the blame column as they are. The
+// read follows deriveds of the props, so a parent that signals every prop at
+// once asks git nothing.
+let unstagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(
+	new Map(),
+);
+const NO_FILES: readonly FileDiff[] = [];
+const wholeFiles = $derived(
+	diffKind === "current_file" ? sourceFiles : NO_FILES,
+);
+const writes = $derived(refreshToken);
+
+$effect(() => {
+	void writes;
+	const files = wholeFiles;
+	const repo = authorsRepo;
+	let current = true;
+	untrack(() => keepOnly(files));
+
+	for (const { path } of files)
+		unstagedChangeOf(repo, path).then(
+			(change) => {
+				if (!current || sameData(unstagedChanges.get(path), change)) return;
+				unstagedChanges = new Map(unstagedChanges).set(path, change);
+			},
+			(error) => {
+				if (current)
+					reportErrorToast(error, "Could not read the unstaged change");
+			},
+		);
+
+	return () => {
+		current = false;
+	};
+});
+
+/** Drops what was read of any file `files` no longer hold. */
+function keepOnly(files: readonly FileDiff[]) {
+	const paths = new Set(files.map(({ path }) => path));
+	const kept = [...unstagedChanges].filter(([path]) => paths.has(path));
+	if (kept.length < unstagedChanges.size) unstagedChanges = new Map(kept);
+}
+
+// The blame options change who git credits for every line, a commit moves what
+// the index held into HEAD while the diff stays the same, and what the working
+// tree changes places each line of a file shown whole in the index, so nothing
+// read before any of them still holds. A commit's own diff reads no local
+// version.
 const localHead = $derived(diffKind === "commit" ? null : headCommit);
 $effect(() => {
 	void blameOptions;
 	void localHead;
+	void unstagedChanges;
 	untrack(() => {
 		credit?.reread();
 		reopenBlame(sourceFiles);
@@ -876,7 +925,11 @@ $effect(() => {
 function layersOf(file: FileDiff): Layers {
 	const head = headCommit ?? undefined;
 
-	return { head, staged: stagedChanges.get(file.path) };
+	return {
+		head,
+		staged: stagedChanges.get(file.path),
+		unstaged: unstagedChanges.get(file.path),
+	};
 }
 
 // What lists the commits that changed these lines, from the revision their
@@ -1759,7 +1812,7 @@ function extendDrag(e: MouseEvent) {
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}
-		offersLineCredit={credit !== null && diffCreditsLines}
+		offersLineCredit={credit !== null}
 		onlinecreditchange={(shown) => diffPreferences.changeLineCredit(shown)}
 		{offersBlame}
 		blameOpen={blame?.file != null}

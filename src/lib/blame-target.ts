@@ -62,6 +62,7 @@ export function creditSource(
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
+	layers: Layers = {},
 ): CreditSource | null {
 	const rev = side === "old" ? sides.before : sides.after;
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
@@ -73,24 +74,50 @@ export function creditSource(
 		case "index":
 			return { kind: "blame", rev, path: pathOn(file, side), line: number };
 		case "workingTree":
-			return inWorkingTree(sides, file, line, number);
+			return inWorkingTree(sides, file, line, number, layers);
 		case "empty":
 			return null;
 	}
 }
 
 /** Beside the index, a line the working tree added is only there, and any other
- *  is the index's line. Beside the working tree itself nothing tells them apart. */
+ *  is the index's line. In a file shown whole, what the working tree changes
+ *  tells them apart, and nothing does until it is read. */
 function inWorkingTree(
 	sides: DiffSides,
 	file: FileDiff,
 	line: DiffLine,
 	number: number,
+	layers: Layers,
 ): CreditSource | null {
-	if (sides.before.type !== "index") return null;
-	if (line.origin === "Add") return { kind: "unstaged", line: number };
+	switch (sides.before.type) {
+		case "index":
+			if (line.origin === "Add") return { kind: "unstaged", line: number };
+			return creditSource(sides, file, line, "old", layers);
+		case "workingTree":
+			return inShownWhole(file, number, layers);
+		default:
+			return null;
+	}
+}
 
-	return creditSource(sides, file, line, "old");
+function inShownWhole(
+	file: FileDiff,
+	number: number,
+	{ unstaged }: Layers,
+): CreditSource | null {
+	if (unstaged === undefined) return null;
+
+	const inIndex =
+		unstaged === null ? number : lineBefore(unstaged.hunks, number);
+	if (inIndex === null) return { kind: "unstaged", line: number };
+
+	return {
+		kind: "blame",
+		rev: { type: "index" },
+		path: pathOn(file, "new"),
+		line: inIndex,
+	};
 }
 
 function pathOn(file: FileDiff, side: LineSide): string | number[] {
@@ -100,14 +127,17 @@ function pathOn(file: FileDiff, side: LineSide): string | number[] {
 	return file.path_bytes ?? file.path;
 }
 
-/** The commit HEAD names, and what the index changes in the file a diff shows,
- *  which together place a line of the index in that commit. A part not read
- *  yet is absent, and places no line. */
+/** The commit HEAD names, and what the index and the working tree change in
+ *  the file a diff shows, which together place a line of either in that commit.
+ *  A part not read yet is absent, and places no line. */
 export interface Layers {
 	readonly head?: string;
 	/** What takes HEAD's version of the file to the index's, or null where the
 	 *  index holds the file as HEAD does. */
 	readonly staged?: FileDiff | null;
+	/** What takes the index's version of the file to the working tree's, or
+	 *  null where the working tree holds the file as the index does. */
+	readonly unstaged?: FileDiff | null;
 }
 
 /** One line of a file as a commit holds it. */

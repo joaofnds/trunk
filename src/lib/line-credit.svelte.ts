@@ -3,6 +3,7 @@ import {
 	type CreditSource,
 	creditSource,
 	type DiffSides,
+	type Layers,
 	type LineSide,
 } from "./blame-target.js";
 import { errorMessage } from "./error-report.js";
@@ -38,6 +39,7 @@ const LOADING: CreditAnswer = { status: "loading" };
 
 interface Chosen {
 	readonly file: FileDiff;
+	readonly line: DiffLine;
 	readonly side: LineSide;
 	/** The line's number in the version its side shows. */
 	readonly number: number;
@@ -58,6 +60,7 @@ export class LineCredit {
 	readonly #authors: LineAuthors;
 	readonly #enabled: () => boolean;
 	readonly #sides: () => DiffSides;
+	readonly #layers: (file: FileDiff) => Layers;
 	readonly #capacity: number;
 	readonly #leaveListsOut: () => void;
 	#chosen = $state.raw<Chosen | null>(null);
@@ -75,6 +78,9 @@ export class LineCredit {
 		authors: LineAuthors;
 		enabled: () => boolean;
 		sides: () => DiffSides;
+		/** What the index and the working tree change in a file, which place
+		 *  a line of the file shown whole in the index. */
+		layers: (file: FileDiff) => Layers;
 		/** How many lines' reads are kept for a reader returning to one. */
 		capacity: number;
 		/** Blames without the ignore lists, as a retry does where git refused
@@ -84,6 +90,7 @@ export class LineCredit {
 		this.#authors = props.authors;
 		this.#enabled = props.enabled;
 		this.#sides = props.sides;
+		this.#layers = props.layers;
 		this.#capacity = props.capacity;
 		this.#leaveListsOut = props.leaveListsOut;
 	}
@@ -113,7 +120,13 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return false;
 
-		const source = creditSource(this.#sides(), file, line, side);
+		const source = creditSource(
+			this.#sides(),
+			file,
+			line,
+			side,
+			this.#layers(file),
+		);
 		return source !== null && keyOf(source, side) === chosen.key;
 	}
 
@@ -138,7 +151,13 @@ export class LineCredit {
 	): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
-		const source = creditSource(this.#sides(), file, line, side);
+		const source = creditSource(
+			this.#sides(),
+			file,
+			line,
+			side,
+			this.#layers(file),
+		);
 		const number = side === "old" ? line.old_lineno : line.new_lineno;
 		if (source === null || number === null) {
 			this.#chosen = null;
@@ -146,7 +165,7 @@ export class LineCredit {
 		}
 
 		const key = keyOf(source, side);
-		const chosen = { file, side, number, source, key, heard };
+		const chosen = { file, line, side, number, source, key, heard };
 		this.#chosen = chosen;
 		if (this.#found.get(chosen.key)?.status === "ready")
 			return Promise.resolve();
@@ -187,14 +206,18 @@ export class LineCredit {
 	}
 
 	/** Forgets every line read and reads the reader's line again, as once the
-	 *  way blame reads them changes. */
+	 *  way blame reads them, or where the versions a diff shows hold them,
+	 *  changes. */
 	reread(): Promise<void> {
 		this.#wanted = null;
 		this.#found.clear();
 		this.#forgotten += 1;
 
 		const chosen = this.#current();
-		return chosen === null ? Promise.resolve() : this.#read(chosen);
+		if (chosen === null) return Promise.resolve();
+
+		const { file, line, side, heard } = chosen;
+		return this.#choose(file, line, side, heard);
 	}
 
 	/** Opens the commit that last changed the reader's line, or reads it again
