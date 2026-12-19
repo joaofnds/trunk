@@ -115,6 +115,8 @@ interface Props {
 	commitOid: string;
 	repoPath: string;
 	takesComments: boolean;
+	/** Whether a press on a line's number selects the line. */
+	selectsLine: (line: DiffLine) => boolean;
 	reviewFilter: ReviewFilter;
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -206,6 +208,7 @@ let {
 	commitOid,
 	repoPath,
 	takesComments,
+	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -533,6 +536,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{onopenchange}
 				{repoPath}
 				{takesComments}
+				{selectsLine}
 				{reviewFilter}
 				{viewComments}
 				{editorSessionForThread}
@@ -608,6 +612,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{onopenchange}
 				{repoPath}
 				{takesComments}
+				{selectsLine}
 				{reviewFilter}
 				{viewComments}
 				{editorSessionForThread}

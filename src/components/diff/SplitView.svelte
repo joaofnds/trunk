@@ -34,7 +34,6 @@ import {
 	lineBackground,
 	type PairedRow,
 	splitSide,
-	takesNewComment,
 } from "../../lib/diff-utils.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
@@ -144,6 +143,8 @@ interface Props {
 	oncommenthunk: (filePath: string, hunkIndex: number) => void;
 	repoPath?: string;
 	takesComments: boolean;
+	/** Whether a press on a line's number selects the line. */
+	selectsLine: (line: DiffLine) => boolean;
 	viewComments?: Thread[];
 }
 
@@ -176,6 +177,7 @@ let {
 	oncommenthunk,
 	repoPath = "",
 	takesComments,
+	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -193,16 +195,6 @@ let {
 	blameHalf = "new",
 	onopenchange = () => {},
 }: Props = $props();
-
-// Whether a line can take a new comment here, as the hunk's Comment action can.
-const commentable = $derived(takesComments && !isMerge);
-
-function selectable(line: DiffLine): boolean {
-	return (
-		line.origin !== "Context" ||
-		(commentable && takesNewComment(diffKind, line))
-	);
-}
 
 function inSelection(hunkKey: string, lineIdx: number): boolean {
 	return selectedHunkKey === hunkKey && selectedLineIndices.has(lineIdx);
@@ -389,7 +381,7 @@ function originClass(origin: string): string {
 )}
 	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
 	<ThreadMarker {marker} width={vd.markerW} origin={line.origin} />
-	{#if selectable(line)}
+	{#if selectsLine(line)}
 		<GutterGrip
 			aria-label={gripLabel(line)}
 			onmousedown={(e) => onlinemousedown(path, hunkIdx, lineIdx, hunkLines, e)}

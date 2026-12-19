@@ -28,12 +28,7 @@ import {
 	type DiffRow,
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
-import {
-	codeLine,
-	gripLabel,
-	lineBackground,
-	takesNewComment,
-} from "../../lib/diff-utils.js";
+import { codeLine, gripLabel, lineBackground } from "../../lib/diff-utils.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
@@ -111,6 +106,8 @@ interface Props {
 	oncommenthunk: (filePath: string, hunkIndex: number) => void;
 	repoPath?: string;
 	takesComments: boolean;
+	/** Whether a press on a line's number selects the line. */
+	selectsLine: (line: DiffLine) => boolean;
 	reviewFilter: ReviewFilter;
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -168,6 +165,7 @@ let {
 	oncommenthunk,
 	repoPath = "",
 	takesComments,
+	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -184,9 +182,6 @@ let {
 	blame = null,
 	onopenchange = () => {},
 }: Props = $props();
-
-// Whether a line can take a new comment here, as the hunk's Comment action can.
-const commentable = $derived(takesComments && !isMerge);
 
 function inSelection(hunkKey: string, lineIdx: number): boolean {
 	return selectedHunkKey === hunkKey && selectedLineIndices.has(lineIdx);
@@ -306,12 +301,7 @@ export const position = vd.position;
 
 {#snippet lineRow(item: LineRow, index: number)}
 	{@const line = item.line}
-	{@const isSelectable =
-		line.origin === "Add" ||
-		line.origin === "Delete" ||
-		(line.origin === "Context" &&
-			commentable &&
-			takesNewComment(diffKind, line))}
+	{@const isSelectable = selectsLine(line)}
 	{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 	{@const isSelected = inSelection(hunkKey, item.lineIdx)}
 	{@const lineActions =

@@ -134,6 +134,7 @@ const baseProps = {
 	oncommenthunk: noop,
 	commitOid: "",
 	repoPath: "/repo",
+	selectsLine: () => true,
 	oncommentfullfile: noop,
 	onignorewhitespacechange: noop,
 };

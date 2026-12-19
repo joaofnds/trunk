@@ -103,6 +103,8 @@ const oneHunk = fileOf("src/main.ts", [
 	},
 ]);
 
+const changesOnly = (line: DiffLine) => line.origin !== "Context";
+
 function defaultProps(overrides: Record<string, unknown> = {}) {
 	return {
 		...commentingLeaf,
@@ -138,6 +140,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		onopencredit: () => {},
 		repoPath: "/repo",
 		takesComments: true,
+		selectsLine: () => true,
 		viewComments: [],
 		...overrides,
 	};
@@ -314,8 +317,8 @@ describe("HunkView", () => {
 });
 
 describe("HunkView gutter grip", () => {
-	it("offers none on a context line where comments are not taken", () => {
-		render(HunkView, { props: defaultProps({ takesComments: false }) });
+	it("offers none on a line the diff does not select", () => {
+		render(HunkView, { props: defaultProps({ selectsLine: changesOnly }) });
 
 		const row = screen
 			.getByText("context before")
@@ -324,7 +327,7 @@ describe("HunkView gutter grip", () => {
 		expect(within(row).queryByRole("button")).toBeNull();
 	});
 
-	it("offers one on a context line where comments are taken", () => {
+	it("offers one on a line the diff selects", () => {
 		render(HunkView, { props: defaultProps() });
 
 		const row = screen
@@ -343,34 +346,6 @@ describe("HunkView gutter grip", () => {
 			?.querySelector("[data-gutter-grip]");
 
 		expect(grip).toHaveAccessibleName("Select added line 11");
-	});
-
-	it("offers none on the marker for a missing final newline", () => {
-		const noFinalNewline = fileOf("src/main.ts", [
-			{
-				origin: "Add",
-				content: "last line",
-				old_lineno: null,
-				new_lineno: 1,
-				spans: [],
-			},
-			{
-				origin: "NoNewline",
-				content: "\\ No newline at end of file",
-				old_lineno: null,
-				new_lineno: null,
-				spans: [],
-			},
-		]);
-
-		render(HunkView, {
-			props: defaultProps({ fileDiffs: [noFinalNewline] }),
-		});
-
-		const marker = screen
-			.getByText("\\ No newline at end of file", { exact: false })
-			.closest(".diff-line") as HTMLElement;
-		expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
 	});
 });
 
@@ -877,7 +852,7 @@ describe("HunkView selection comment", () => {
 		expect(rowOf("added one")).toHaveClass("in-selection", "selection-last");
 	});
 
-	it("selects a context line from its line number where the diff takes comments", () => {
+	it("selects a context line from its line number where the diff selects it", () => {
 		render(HunkView, { props: defaultProps() });
 
 		expect(
@@ -885,8 +860,8 @@ describe("HunkView selection comment", () => {
 		).not.toBeNull();
 	});
 
-	it("draws no line number control on a context line where the diff takes no comments", () => {
-		render(HunkView, { props: defaultProps({ takesComments: false }) });
+	it("draws no line number control on a line the diff does not select", () => {
+		render(HunkView, { props: defaultProps({ selectsLine: changesOnly }) });
 
 		expect(
 			rowOf("context before").querySelector("[data-gutter-grip]"),

@@ -1985,6 +1985,7 @@ function extendDrag(e: MouseEvent) {
 		{commitOid}
 		{repoPath}
 		{takesComments}
+		selectsLine={selects}
 		{reviewFilter}
 		{viewComments}
 		{editorSessionForThread}

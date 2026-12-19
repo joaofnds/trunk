@@ -3799,7 +3799,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 	});
 
-	it("counts only the two changed lines across a missing-newline marker", async () => {
+	async function renderAcrossMissingNewline() {
 		const hunk = testDiff.hunks[0];
 		const replacement: FileDiff = {
 			...testDiff,
@@ -3831,12 +3831,26 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			},
 		});
 		await flushPrefs();
+	}
+
+	it("counts only the two changed lines across a missing-newline marker", async () => {
+		await renderAcrossMissingNewline();
 
 		await selectLines("const x = 1;", "const x = 2;");
 
 		expect(
 			screen.getByRole("button", { name: "Discard Lines (2)" }),
 		).toBeTruthy();
+	});
+
+	it("draws no line number control on the marker for a missing final newline", async () => {
+		await renderAcrossMissingNewline();
+
+		const marker = screen
+			.getByText("\\ No newline at end of file", { exact: false })
+			.closest(".diff-line") as HTMLElement;
+
+		expect(marker.querySelector("[data-gutter-grip]")).toBeNull();
 	});
 
 	describe("when the selection holds context lines", () => {

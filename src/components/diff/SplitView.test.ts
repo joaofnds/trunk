@@ -161,6 +161,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		oncommenthunk: vi.fn(),
 		repoPath: "/repo",
 		takesComments: true,
+		selectsLine: () => true,
 		viewComments: [],
 		...overrides,
 	};
@@ -906,8 +907,12 @@ describe("SplitView selection comment", () => {
 		);
 	});
 
-	it("draws no line number control on a context line where the diff takes no comments", () => {
-		render(SplitView, { props: defaultProps({ takesComments: false }) });
+	it("draws no line number control on a line the diff does not select", () => {
+		render(SplitView, {
+			props: defaultProps({
+				selectsLine: (line: DiffLine) => line.origin !== "Context",
+			}),
+		});
 
 		expect(
 			cellsOf("context before").map((cell) =>
