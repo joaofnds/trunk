@@ -9,6 +9,10 @@ import type { DiffHunk, DiffLine, FileDiff } from "./types.js";
 export interface DiffSides {
 	readonly before: RevSpec;
 	readonly after: RevSpec;
+	/** Whether the version after is local work a commit keeps, as a stash or a
+	 *  review's snapshot does, which no history holds. Its lines read where the
+	 *  version before holds them, and a line it added reads nowhere. */
+	readonly afterIsLocalWork: boolean;
 }
 
 /** The half of a diff a line is shown on: the version before or after it. */
@@ -257,11 +261,11 @@ function committedLinesOf(
 	});
 }
 
-/** Where a commit holds `line`, shown on `side`. A line shown as the index or
- *  the working tree holds it reads where the side before holds it, a line of a
- *  file shown whole reads where the index holds it, and a line of the index
- *  reads where HEAD holds it. Null where only the index or the working tree
- *  holds it. */
+/** Where a commit holds `line`, shown on `side`. A line shown as the index,
+ *  the working tree or local work a commit keeps holds it reads where the side
+ *  before holds it, a line of a file shown whole reads where the index holds
+ *  it, and a line of the index reads where HEAD holds it. Null where only the
+ *  index, the working tree or that local work holds it. */
 function committedLineOf(
 	sides: DiffSides,
 	file: FileDiff,
@@ -275,6 +279,7 @@ function committedLineOf(
 
 	switch (rev.type) {
 		case "commit":
+			if (side === "new" && sides.afterIsLocalWork) break;
 			return { commit: rev.oid, path: keyOn(file, side), line: number };
 		case "head":
 			return layers.head === undefined

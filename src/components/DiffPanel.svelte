@@ -14,6 +14,7 @@ import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import {
 	charactersHistoryOf,
+	type DiffSides,
 	type Layers,
 	type LineSide,
 	lineHistoryOf,
@@ -433,14 +434,16 @@ const sourceSubject = $derived(
 	]),
 );
 
-function diffSides() {
+function diffSides(): DiffSides {
+	const after = afterRev(diffKind, commitDetail?.oid ?? "");
 	return {
 		before: beforeRev(
 			diffKind,
 			commitDetail?.parent_oids[0] ?? null,
 			compareBaseOid,
 		),
-		after: afterRev(diffKind, commitDetail?.oid ?? ""),
+		after,
+		afterIsLocalWork: after.type === "commit" && localCommits().has(after.oid),
 	};
 }
 // The credit and the column hold what the reader chose, so they are built anew

@@ -15,6 +15,7 @@ const RECENT_ENTRY = "li button[title]";
 const COMMIT_ROW = '[data-testid="commit-row"]';
 const COMMIT_SUMMARY = '[data-testid="commit-row-summary"]';
 const COMMIT_SHA = '[title="Copy SHA"]';
+const COMMIT_DETAIL = '[data-testid="commit-detail"]';
 const COMMIT_DETAIL_SHA = '[data-testid="commit-detail"] [title="Copy SHA"]';
 const REF_PILL = "g.overlay-pills foreignObject > span";
 const OVERFLOW_BADGE = /^\+\d+$/;
@@ -94,6 +95,28 @@ export class RepoDriver {
 			document
 				.querySelector<HTMLElement>(COMMIT_DETAIL_SHA)
 				?.textContent?.trim() === expectedSha &&
+			document.querySelector<HTMLElement>(FILE_ROW)
+				? true
+				: null,
+		);
+	}
+
+	/** Selects the stash the graph shows, whose summary git writes from the
+	 *  branch and the commit it was taken on, returning once the detail pane
+	 *  is listing its files. A stash row shows no SHA, so the pane is matched
+	 *  by that summary. */
+	async selectStash(): Promise<void> {
+		const cell = await waitFor("a stash in the graph", () =>
+			firstMatching(COMMIT_SUMMARY, (text) => text.startsWith("WIP on ")),
+		);
+		const summary = cell.textContent?.trim() ?? "";
+
+		found("the stash row", cell.closest<HTMLElement>(COMMIT_ROW)).click();
+
+		await waitFor(`the files ${summary} touched`, () =>
+			document
+				.querySelector<HTMLElement>(COMMIT_DETAIL)
+				?.textContent?.includes(summary) &&
 			document.querySelector<HTMLElement>(FILE_ROW)
 				? true
 				: null,

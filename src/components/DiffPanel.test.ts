@@ -4303,6 +4303,49 @@ describe("DiffPanel line history of selected lines", () => {
 		).toBeNull();
 	});
 
+	describe("of local work kept as a commit", () => {
+		const STASH: CommitDetail = {
+			...nonMergeCommit,
+			oid: "57a5000000000000000000000000000000000000",
+			parent_oids: [
+				...nonMergeCommit.parent_oids,
+				"1de5000000000000000000000000000000000000",
+			],
+			is_stash: true,
+		};
+		const SNAPSHOTS = new Set([nonMergeCommit.oid]);
+		const BELOW = {
+			commit: "parent1",
+			path: "src/main.ts",
+			lines: { first: 3, last: 3 },
+		};
+
+		it("offers none on lines only a stash holds", async () => {
+			await renderCommit({ commitDetail: STASH });
+
+			await selectLines("const x = 2;", "const y = 3;");
+
+			expect(lineHistory()).toBeNull();
+		});
+
+		it("lists a review snapshot's lines from the commit below it", async () => {
+			await renderCommit({ reviewSnapshots: SNAPSHOTS });
+			await selectLines("const x = 2;", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([BELOW]);
+		});
+
+		it("offers none on lines only a review snapshot holds", async () => {
+			await renderCommit({ reviewSnapshots: SNAPSHOTS });
+
+			await selectLines("const x = 2;", "const y = 3;");
+
+			expect(lineHistory()).toBeNull();
+		});
+	});
+
 	it("offers none where nothing lists the history", async () => {
 		await renderCommit({ onlinehistory: undefined });
 

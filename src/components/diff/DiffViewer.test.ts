@@ -1133,6 +1133,7 @@ describe("DiffViewer's line credit", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
+		afterIsLocalWork: false,
 	};
 	const EDITED = aLineAuthor("Ana Lima", {
 		commit: "fade000000000000000000000000000000000000",

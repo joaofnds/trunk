@@ -14,6 +14,7 @@ const PARENT = "decade0000000000000000000000000000000000";
 const COMMIT_DIFF: DiffSides = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
+	afterIsLocalWork: false,
 };
 
 const CONTEXT_BEFORE: DiffLine = {
@@ -410,7 +411,7 @@ describe("BlameColumn", () => {
 
 	describe("in the staged diff", () => {
 		beforeEach(() => {
-			sides = { before: HEAD, after: INDEX };
+			sides = { before: HEAD, after: INDEX, afterIsLocalWork: false };
 			authors.seedAt(HEAD, 10, BO);
 			authors.seedAt(HEAD, 11, CY);
 			authors.seedAt(HEAD, 12, BO);
@@ -439,7 +440,11 @@ describe("BlameColumn", () => {
 
 	describe("in the unstaged diff", () => {
 		beforeEach(() => {
-			sides = { before: INDEX, after: { type: "workingTree" } };
+			sides = {
+				before: INDEX,
+				after: { type: "workingTree" },
+				afterIsLocalWork: false,
+			};
 			authors.seedAt(INDEX, 10, STAGED);
 			authors.seedAt(INDEX, 11, CY);
 			authors.seedAt(INDEX, 12, BO);
@@ -542,7 +547,11 @@ describe("BlameColumn", () => {
 		}
 
 		beforeEach(() => {
-			sides = { before: WORKING_TREE, after: WORKING_TREE };
+			sides = {
+				before: WORKING_TREE,
+				after: WORKING_TREE,
+				afterIsLocalWork: false,
+			};
 			layers = { unstaged: ADDS_TOP };
 			authors.seedAt(INDEX, 1, BO);
 			authors.seedAt(INDEX, 2, STAGED);
@@ -588,7 +597,11 @@ describe("BlameColumn", () => {
 
 	describe("when one side of the diff holds no commit", () => {
 		beforeEach(() => {
-			sides = { before: COMMIT_DIFF.before, after: { type: "workingTree" } };
+			sides = {
+				before: COMMIT_DIFF.before,
+				after: { type: "workingTree" },
+				afterIsLocalWork: false,
+			};
 		});
 
 		it("shows nothing beside the rows read from that side", async () => {

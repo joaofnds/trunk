@@ -14,19 +14,25 @@ const HEAD = "facade0000000000000000000000000000000000";
 const COMMIT_DIFF = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
+	afterIsLocalWork: false,
 } as const;
 const STAGED = {
 	before: { type: "head" },
 	after: { type: "index" },
+	afterIsLocalWork: false,
 } as const;
 const UNSTAGED = {
 	before: { type: "index" },
 	after: { type: "workingTree" },
+	afterIsLocalWork: false,
 } as const;
+/** A stash or a review's snapshot, which keeps local work as a commit. */
+const LOCAL_WORK_DIFF = { ...COMMIT_DIFF, afterIsLocalWork: true } as const;
 /** A file shown whole, as the working tree holds it. */
 const CURRENT_FILE = {
 	before: { type: "workingTree" },
 	after: { type: "workingTree" },
+	afterIsLocalWork: false,
 } as const;
 /** HEAD where the index holds the file as HEAD does. */
 const HEAD_AS_INDEX = { head: HEAD, staged: null };
@@ -612,6 +618,46 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(COMMIT_DIFF, file(), [marker])).toBeNull();
 		});
 	});
+
+	describe("of local work kept as a commit", () => {
+		it("follows unchanged lines from the commit below it, at their numbers there", () => {
+			const selected = [line("Context", 11, 12)];
+
+			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toEqual({
+				commit: PARENT,
+				path: "src/backoff.ts",
+				lines: { first: 11, last: 11 },
+			});
+		});
+
+		it("follows the unchanged lines of a selection past the lines only it holds", () => {
+			const selected = [line("Context", 11, 12), line("Add", null, 13)];
+
+			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toEqual({
+				commit: PARENT,
+				path: "src/backoff.ts",
+				lines: { first: 11, last: 11 },
+			});
+		});
+
+		it("follows unchanged lines of a file it renamed from the path the commit below holds", () => {
+			const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+
+			expect(
+				lineHistoryOf(LOCAL_WORK_DIFF, renamed, [line("Context", 11, 12)]),
+			).toEqual({
+				commit: PARENT,
+				path: "src/retry.ts",
+				lines: { first: 11, last: 11 },
+			});
+		});
+
+		it("opens no history for lines only it holds", () => {
+			const selected = [line("Add", null, 12), line("Add", null, 13)];
+
+			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toBeNull();
+		});
+	});
 });
 
 describe("charactersHistoryOf", () => {
@@ -729,6 +775,25 @@ describe("charactersHistoryOf", () => {
 			).toBeNull();
 		});
 	});
+	it("follows characters of an unchanged line local work keeps from the commit below it", () => {
+		const unchanged = line("Context", 4, 5);
+
+		expect(
+			charactersHistoryOf(LOCAL_WORK_DIFF, file(), unchanged, "new", NUMBER),
+		).toEqual({
+			commit: PARENT,
+			path: "src/backoff.ts",
+			characters: { line: 4, text: "retry(2500)", from: 6, to: 10 },
+		});
+	});
+
+	it("follows no characters of a line only local work holds", () => {
+		const added = line("Add", null, 12);
+
+		expect(
+			charactersHistoryOf(LOCAL_WORK_DIFF, file(), added, "new", NUMBER),
+		).toBeNull();
+	});
 });
 
 describe("spanHistoryOf", () => {
@@ -834,5 +899,20 @@ describe("spanHistoryOf", () => {
 				HEAD_AS_INDEX,
 			),
 		).toBeNull();
+	});
+	it("follows lines of local work from the commit below it, past the lines it added", () => {
+		const shown = file({
+			hunks: [
+				hunk([1, 0], [2, 2], [line("Add", null, 2), line("Add", null, 3)]),
+			],
+		});
+
+		expect(
+			spanHistoryOf(LOCAL_WORK_DIFF, shown, "new", { first: 4, last: 9 }),
+		).toEqual({
+			commit: PARENT,
+			path: "src/backoff.ts",
+			lines: { first: 2, last: 7 },
+		});
 	});
 });

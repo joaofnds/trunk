@@ -5,6 +5,7 @@ import { openContextMenu, outsideInert } from "./dom.js";
 const PANEL =
 	'section:is([aria-label="File history"], [aria-label="Line history"], [aria-label="Character history"])';
 const CHANGE = `${PANEL} [role="option"]`;
+const STATUS = `${PANEL} [role="status"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
@@ -412,6 +413,14 @@ export class FileHistoryDriver {
 	/** Whether a file's history is on screen. */
 	listed(): boolean {
 		return shown(PANEL).length > 0;
+	}
+
+	/** What the history says in its status line once it has read. */
+	async says(): Promise<string> {
+		return waitFor("the history to read", () => {
+			const said = textOf(shown(STATUS)[0] ?? null);
+			return said && !said.startsWith("Reading") ? said : null;
+		});
 	}
 
 	/** The path the header of the diff or version on screen names. */

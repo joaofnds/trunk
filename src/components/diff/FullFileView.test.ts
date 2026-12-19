@@ -1261,6 +1261,7 @@ describe("FullFileView blame column", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: BEFORE },
 		after: { type: "commit", oid: AFTER },
+		afterIsLocalWork: false,
 	};
 	const ANA = {
 		...aLineAuthor("Ana Lima"),
@@ -1322,6 +1323,7 @@ describe("FullFileView blame column", () => {
 		const UNSTAGED: DiffSides = {
 			before: { type: "index" },
 			after: { type: "workingTree" },
+			afterIsLocalWork: false,
 		};
 		let unstaged: BlameColumn;
 
@@ -1402,6 +1404,7 @@ describe("FullFileView line credit", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: "c0ffee0000000000000000000000000000000000" },
+		afterIsLocalWork: false,
 	};
 	const ANA = /^Show where this line last changed\. Ana Lima/;
 	const BO = /^Show where this line last changed\. Bo Chen/;

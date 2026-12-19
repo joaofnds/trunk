@@ -48,6 +48,7 @@ import {
 	gitPathArgument,
 	listsSameFiles,
 	pathAtHead,
+	pathKey,
 } from "../lib/file-status.js";
 import { GitFileVersions } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
@@ -124,6 +125,7 @@ import {
 import { diffTakesComments } from "../lib/takes-comments.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
+	CommitDetail as CommitDetailData,
 	ContentMode,
 	DiffRequestOptions,
 	FileDiff,
@@ -1284,14 +1286,37 @@ const diffFileAtCommit = $derived.by((): FileAtCommit | null => {
 		const target = compare?.targetOid;
 		return target ? { commit: target, path: selectedCompareFile } : null;
 	}
-	if (selectedCommitFile !== null && selectedCommitOid !== null)
-		return { commit: selectedCommitOid, path: selectedCommitFile };
+	if (selectedCommitFile !== null && commitDetail !== null)
+		return belowLocalWork(commitDetail, selectedCommitFile);
 
 	const path = selectedFile?.path ?? selectedCurrentFile;
 	return path != null && shownHead !== null
 		? { commit: shownHead, path: headPathOf(path) }
 		: null;
 });
+
+// Local work a commit keeps, a stash or a review's snapshot, is no change of
+// the file's history, which lists back from the commit it was taken on, under
+// the path the file had there.
+function belowLocalWork(
+	detail: CommitDetailData,
+	path: string,
+): FileAtCommit | null {
+	if (!detail.is_stash && !reviewSnapshots.has(detail.oid))
+		return { commit: detail.oid, path };
+
+	const below = detail.parent_oids[0];
+	const diff = atEitherPath(commitFileDiffs, path);
+	if (below === undefined || diff === undefined) return null;
+
+	return {
+		commit: below,
+		path:
+			diff.old_path === null
+				? fileKey(diff)
+				: pathKey(diff.old_path, diff.old_path_bytes),
+	};
+}
 
 const diffHistoryOpen = $derived(
 	diffFileAtCommit !== null && fileHistory.lists(diffFileAtCommit),

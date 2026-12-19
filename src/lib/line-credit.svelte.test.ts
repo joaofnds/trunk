@@ -12,6 +12,7 @@ const PARENT = "decade0000000000000000000000000000000000";
 const COMMIT_DIFF: DiffSides = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
+	afterIsLocalWork: false,
 };
 const FILE: FileDiff = {
 	path: "src/backoff.ts",
@@ -429,6 +430,7 @@ describe("LineCredit", () => {
 			sides = {
 				before: { type: "workingTree" },
 				after: { type: "workingTree" },
+				afterIsLocalWork: false,
 			};
 			layers = { unstaged: ADDS_TOP };
 		});
@@ -501,7 +503,11 @@ describe("LineCredit", () => {
 		};
 
 		beforeEach(() => {
-			sides = { before: { type: "index" }, after: { type: "workingTree" } };
+			sides = {
+				before: { type: "index" },
+				after: { type: "workingTree" },
+				afterIsLocalWork: false,
+			};
 		});
 
 		it("reads a line only the working tree holds as unstaged, without asking git", async () => {

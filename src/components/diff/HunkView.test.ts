@@ -899,6 +899,7 @@ describe("HunkView line credit", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: SHOWN },
+		afterIsLocalWork: false,
 	};
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	const BEFORE = "Show the file before this change";
