@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 
-use crate::user_git::{UserGit, refusal};
+use crate::user_git::{UserGit, refusal, unquote};
 
 /// Lines of one version of a file, numbered from 1, both ends included.
 pub struct BlameQuery<'a> {
@@ -503,7 +503,7 @@ impl Fields {
             b"committer-mail" => self.committer_email = Some(email(&text())),
             b"committer-time" => self.committer_timestamp = Some(timestamp(&text())?),
             b"boundary" => self.boundary = true,
-            b"filename" => self.filename = Some(unquote(value)?),
+            b"filename" => self.filename = Some(unquote(value).map_err(malformed)?),
             b"previous" => self.previous = Some(previous(value)?),
             b"ignored" => self.credit = Some(Credit::PassedOverIgnored),
             b"unblamable" => self.credit = Some(Credit::Unblamable),
@@ -577,7 +577,10 @@ fn previous(field: &[u8]) -> Result<(String, Vec<u8>), TrunkError> {
         .next()
         .ok_or_else(|| malformed("a previous line names no path"))?;
 
-    Ok((String::from_utf8_lossy(commit).into_owned(), unquote(path)?))
+    Ok((
+        String::from_utf8_lossy(commit).into_owned(),
+        unquote(path).map_err(malformed)?,
+    ))
 }
 
 fn email(field: &str) -> String {
@@ -592,55 +595,6 @@ fn timestamp(field: &str) -> Result<i64, TrunkError> {
     field
         .parse()
         .map_err(|_| malformed(&format!("a time is not a number: {field}")))
-}
-
-/// A path as the porcelain prints it: in double quotes with C escapes when it holds a
-/// byte that needs one, else as it is.
-fn unquote(field: &[u8]) -> Result<Vec<u8>, TrunkError> {
-    let Some(quoted) = field.strip_prefix(b"\"") else {
-        return Ok(field.to_vec());
-    };
-    let quoted = quoted
-        .strip_suffix(b"\"")
-        .ok_or_else(|| malformed("a quoted path has no closing quote"))?;
-
-    let mut path = Vec::with_capacity(quoted.len());
-    let mut bytes = quoted.iter().copied();
-    while let Some(byte) = bytes.next() {
-        if byte != b'\\' {
-            path.push(byte);
-            continue;
-        }
-        let escape = bytes
-            .next()
-            .ok_or_else(|| malformed("a quoted path ends in a backslash"))?;
-        let decoded = match escape {
-            b'a' => 0x07,
-            b'b' => 0x08,
-            b't' => b'\t',
-            b'n' => b'\n',
-            b'v' => 0x0b,
-            b'f' => 0x0c,
-            b'r' => b'\r',
-            b'"' | b'\\' => escape,
-            b'0'..=b'3' => {
-                let mut value = escape - b'0';
-                for _ in 0..2 {
-                    let digit = bytes
-                        .next()
-                        .filter(u8::is_ascii_digit)
-                        .filter(|digit| *digit < b'8')
-                        .ok_or_else(|| malformed("a quoted path holds a broken octal escape"))?;
-                    value = value * 8 + (digit - b'0');
-                }
-                value
-            }
-            _ => return Err(malformed("a quoted path holds an unknown escape")),
-        };
-        path.push(decoded);
-    }
-
-    Ok(path)
 }
 
 fn malformed(what: &str) -> TrunkError {

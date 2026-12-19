@@ -56,6 +56,24 @@ pub async fn file_history(
         .arg("--")
         .arg(path);
 
+    let output = run_log(git).await?;
+
+    let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
+    let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
+    let mut changes: Vec<FileChange> = parse_log(&output)?.into_iter().skip(skip).collect();
+
+    let more = changes.len() > limit;
+    changes.truncate(limit);
+    Ok(FileHistory { changes, more })
+}
+
+/// What `git` printed, once it exits within its deadline.
+///
+/// # Errors
+///
+/// Returns `file_history_error` with git's reason when git will not start or refuses,
+/// and `file_history_timeout` when git runs past its deadline.
+pub async fn run_log(git: UserGit) -> Result<Vec<u8>, TrunkError> {
     let output = git
         .spawn()
         .map_err(|e| TrunkError::new("file_history_error", e.to_string()))?
@@ -75,20 +93,37 @@ pub async fn file_history(
         return Err(TrunkError::new("file_history_error", refusal(&output)));
     }
 
-    let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
-    let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
-    let mut changes: Vec<FileChange> = parse_log(&output.stdout)?.into_iter().skip(skip).collect();
-
-    let more = changes.len() > limit;
-    changes.truncate(limit);
-    Ok(FileHistory { changes, more })
+    Ok(output.stdout)
 }
 
 const DEADLINE: Duration = Duration::from_secs(10);
 
 /// Each commit opens with a record separator and lists its fields apart by NULs, so
-/// no name or subject can be read as the start of the next.
-const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
+/// no name or subject can be read as the start of the next. [`read_fields`] reads
+/// them back.
+pub const FORMAT: &str = "%x1e%H%x00%P%x00%aN%x00%aE%x00%at%x00%cN%x00%cE%x00%ct%x00%s";
+
+/// The fields [`FORMAT`] prints for one commit, in its order.
+pub type CommitFields<'a> = [&'a [u8]; 9];
+
+/// The fields of the commit `record` starts with, after its record separator, and
+/// what follows them.
+///
+/// # Errors
+///
+/// Returns `file_history_output` when `record` does not start a commit or a field
+/// has no end.
+pub fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkError> {
+    let mut rest = record
+        .strip_prefix(b"\x1e")
+        .ok_or_else(|| malformed("a commit does not start where the last one ended"))?;
+    let mut fields: CommitFields<'_> = [&[]; 9];
+    for field in &mut fields {
+        (*field, rest) = until_nul(rest)?;
+    }
+
+    Ok((fields, rest))
+}
 
 /// One page of a file's history.
 #[derive(Debug, Default, Serialize, PartialEq, Eq)]
@@ -160,13 +195,8 @@ pub fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
     let mut rest = output;
 
     while !rest.is_empty() {
-        rest = rest
-            .strip_prefix(b"\x1e")
-            .ok_or_else(|| malformed("a commit does not start where the last one ended"))?;
-        let mut fields: [&[u8]; 9] = [&[]; 9];
-        for field in &mut fields {
-            (*field, rest) = until_nul(rest)?;
-        }
+        let fields;
+        (fields, rest) = read_fields(rest)?;
         rest = rest
             .strip_prefix(b"\n:")
             .ok_or_else(|| malformed("a commit names no change to the file"))?;
@@ -182,7 +212,8 @@ pub fn parse_log(output: &[u8]) -> Result<Vec<FileChange>, TrunkError> {
         } else {
             None
         };
-        changes.push(change(fields, &raw, path, old_path)?);
+        let (path, change) = change(&raw, path, old_path)?;
+        changes.push(FileChange::new(fields, path, change)?);
     }
 
     Ok(changes)
@@ -226,23 +257,12 @@ impl<'a> Raw<'a> {
     }
 }
 
-fn change(
-    [
-        commit,
-        parents,
-        author_name,
-        author_email,
-        author_time,
-        committer_name,
-        committer_email,
-        committer_time,
-        summary,
-    ]: [&[u8]; 9],
+/// What the `--raw` line says the commit did, and the file's path after it.
+fn change<'a>(
     raw: &Raw<'_>,
-    path: &[u8],
-    renamed: Option<(&[u8], &[u8])>,
-) -> Result<FileChange, TrunkError> {
-    let text = |field: &[u8]| String::from_utf8_lossy(field).into_owned();
+    path: &'a [u8],
+    renamed: Option<(&'a [u8], &'a [u8])>,
+) -> Result<(&'a [u8], Change), TrunkError> {
     let (path, change) = match (raw.status, renamed) {
         (b'A', None) => (path, Change::Added),
         (b'M', None) if raw.edited() => (path, Change::Edited),
@@ -280,26 +300,54 @@ fn change(
             )));
         }
     };
-    let (path, path_bytes) = display_git_path(path);
 
-    Ok(FileChange {
-        commit: text(commit),
-        parents: parents
-            .split(|byte| *byte == b' ')
-            .filter(|parent| !parent.is_empty())
-            .map(text)
-            .collect(),
-        summary: text(summary),
-        author_name: text(author_name),
-        author_email: text(author_email),
-        author_timestamp: timestamp(author_time)?,
-        committer_name: text(committer_name),
-        committer_email: text(committer_email),
-        committer_timestamp: timestamp(committer_time)?,
-        path,
-        path_bytes,
-        change,
-    })
+    Ok((path, change))
+}
+
+impl FileChange {
+    /// The change a commit made to the file at `path`, from the commit's fields as
+    /// [`FORMAT`] printed them.
+    ///
+    /// # Errors
+    ///
+    /// Returns `file_history_output` when a time is not a number.
+    pub fn new(
+        [
+            commit,
+            parents,
+            author_name,
+            author_email,
+            author_time,
+            committer_name,
+            committer_email,
+            committer_time,
+            summary,
+        ]: CommitFields<'_>,
+        path: &[u8],
+        change: Change,
+    ) -> Result<Self, TrunkError> {
+        let text = |field: &[u8]| String::from_utf8_lossy(field).into_owned();
+        let (path, path_bytes) = display_git_path(path);
+
+        Ok(Self {
+            commit: text(commit),
+            parents: parents
+                .split(|byte| *byte == b' ')
+                .filter(|parent| !parent.is_empty())
+                .map(text)
+                .collect(),
+            summary: text(summary),
+            author_name: text(author_name),
+            author_email: text(author_email),
+            author_timestamp: timestamp(author_time)?,
+            committer_name: text(committer_name),
+            committer_email: text(committer_email),
+            committer_timestamp: timestamp(committer_time)?,
+            path,
+            path_bytes,
+            change,
+        })
+    }
 }
 
 fn timestamp(field: &[u8]) -> Result<i64, TrunkError> {

@@ -241,6 +241,57 @@ pub fn refusal(output: &Output) -> String {
         .map_or_else(|| silent_refusal(output.status), str::to_owned)
 }
 
+/// A path as git prints it in its porcelain and patch headers: in double quotes with C
+/// escapes when it holds a byte that needs one, else as it is.
+///
+/// # Errors
+///
+/// Returns what breaks the quoting, for the caller to name in its own error.
+pub fn unquote(field: &[u8]) -> Result<Vec<u8>, &'static str> {
+    let Some(quoted) = field.strip_prefix(b"\"") else {
+        return Ok(field.to_vec());
+    };
+    let quoted = quoted
+        .strip_suffix(b"\"")
+        .ok_or("a quoted path has no closing quote")?;
+
+    let mut path = Vec::with_capacity(quoted.len());
+    let mut bytes = quoted.iter().copied();
+    while let Some(byte) = bytes.next() {
+        if byte != b'\\' {
+            path.push(byte);
+            continue;
+        }
+        let escape = bytes.next().ok_or("a quoted path ends in a backslash")?;
+        let decoded = match escape {
+            b'a' => 0x07,
+            b'b' => 0x08,
+            b't' => b'\t',
+            b'n' => b'\n',
+            b'v' => 0x0b,
+            b'f' => 0x0c,
+            b'r' => b'\r',
+            b'"' | b'\\' => escape,
+            b'0'..=b'3' => {
+                let mut value = escape - b'0';
+                for _ in 0..2 {
+                    let digit = bytes
+                        .next()
+                        .filter(u8::is_ascii_digit)
+                        .filter(|digit| *digit < b'8')
+                        .ok_or("a quoted path holds a broken octal escape")?;
+                    value = value * 8 + (digit - b'0');
+                }
+                value
+            }
+            _ => return Err("a quoted path holds an unknown escape"),
+        };
+        path.push(decoded);
+    }
+
+    Ok(path)
+}
+
 fn silent_refusal(status: ExitStatus) -> String {
     status.code().map_or_else(
         || "git was stopped by a signal and printed no reason.".to_owned(),
