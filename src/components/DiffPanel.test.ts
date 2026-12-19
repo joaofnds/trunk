@@ -4886,6 +4886,26 @@ describe("DiffPanel history of a rendered block", () => {
 		);
 	});
 
+	it("offers it unavailable, giving no reason, until HEAD is read", async () => {
+		renderedRows({
+			kind: "unchanged",
+			blockKind: "paragraph",
+			html: aMarkup("<p>kept prose</p>"),
+			afterStart: 4,
+			afterEnd: 4,
+		});
+		await renderDocument({ diffKind: "staged", commitDetail: null });
+
+		await openMenuOn("kept prose");
+
+		expect(await menuItems()).toContainEqual(
+			expect.objectContaining({
+				text: "Show history in source",
+				enabled: false,
+			}),
+		);
+	});
+
 	it("keeps Copy, set apart, for the text the reader selected", async () => {
 		renderedRows(added);
 		await renderDocument();

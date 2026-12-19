@@ -150,6 +150,10 @@ export interface Layers {
 	readonly unstaged?: FileDiff | null;
 }
 
+/** Why no commit's history reads lines: no commit holds them yet, or a part
+ *  of what places them in one is not read yet. */
+export type NoHistory = "uncommitted" | "unread";
+
 /** A line of a diff by its numbers on each side, null on a side without it. */
 type NumberedLine = Pick<DiffLine, "old_lineno" | "new_lineno">;
 
@@ -163,43 +167,45 @@ interface CommittedLine {
 /** The lines `selected` covers in the commit that holds them, whose line history
  *  reads back from there: the version after the change, or the one before it
  *  where no commit holds any line selected after it. A line the index or the
- *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
- *  where no commit holds a line selected. */
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. */
 export function lineHistoryOf(
 	sides: DiffSides,
 	file: FileDiff,
 	selected: readonly DiffLine[],
 	layers: Layers = {},
-): HistoryScope | null {
-	const after = committedLinesOf(sides, file, selected, "new", layers);
-	const held =
-		after.length > 0
-			? after
-			: committedLinesOf(sides, file, selected, "old", layers);
-	return historyOfLines(held);
+): HistoryScope | NoHistory {
+	const after = placedLinesOf(sides, file, selected, "new", layers);
+	if (after.some(isHeld)) return historyOfLines(after);
+
+	return historyOfLines(placedLinesOf(sides, file, selected, "old", layers));
 }
 
 /** Lines `first` to `last` of `side` of `file`, such as a block of a rendered
  *  document spans, in the commit that holds them, whose line history reads
  *  back from there. The diff need not show them. A line the index or the
- *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
- *  where no commit holds any of them. */
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. */
 export function spanHistoryOf(
 	sides: DiffSides,
 	file: FileDiff,
 	side: LineSide,
 	span: { readonly first: number; readonly last: number },
 	layers: Layers = {},
-): HistoryScope | null {
+): HistoryScope | NoHistory {
 	const lines: NumberedLine[] = [];
 	for (let number = span.first; number <= span.last; number++)
 		lines.push(numberedOn(file, side, number));
 
-	return historyOfLines(committedLinesOf(sides, file, lines, side, layers));
+	return historyOfLines(placedLinesOf(sides, file, lines, side, layers));
 }
 
-function historyOfLines(held: readonly CommittedLine[]): HistoryScope | null {
-	if (held.length === 0) return null;
+/** The span of the lines `placed` puts in a commit, or why none is: a line
+ *  not placed yet waits on what is not read, before any is called uncommitted. */
+function historyOfLines(
+	placed: readonly (CommittedLine | NoHistory)[],
+): HistoryScope | NoHistory {
+	const held = placed.filter(isHeld);
+	if (held.length === 0)
+		return placed.includes("unread") ? "unread" : "uncommitted";
 
 	const numbers = held.map((line) => line.line);
 	return {
@@ -223,8 +229,7 @@ function numberedOn(
 
 /** The characters `range` covers of `line`, shown on `side`, in the commit that
  *  holds them, whose history reads back from there. A line the index or the
- *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
- *  where no commit holds the line. */
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. */
 export function charactersHistoryOf(
 	sides: DiffSides,
 	file: FileDiff,
@@ -232,9 +237,9 @@ export function charactersHistoryOf(
 	side: LineSide,
 	range: TextRange,
 	layers: Layers = {},
-): HistoryScope | null {
+): HistoryScope | NoHistory {
 	const held = committedLineOf(sides, file, line, side, layers);
-	if (held === null) return null;
+	if (!isHeld(held)) return held;
 
 	return {
 		commit: held.commit,
@@ -248,34 +253,38 @@ export function charactersHistoryOf(
 	};
 }
 
-function committedLinesOf(
+function placedLinesOf(
 	sides: DiffSides,
 	file: FileDiff,
 	selected: readonly NumberedLine[],
 	side: LineSide,
 	layers: Layers,
-): CommittedLine[] {
-	return selected.flatMap((line) => {
-		const held = committedLineOf(sides, file, line, side, layers);
-		return held === null ? [] : [held];
-	});
+): (CommittedLine | NoHistory)[] {
+	return selected.map((line) =>
+		committedLineOf(sides, file, line, side, layers),
+	);
+}
+
+function isHeld(placed: CommittedLine | NoHistory): placed is CommittedLine {
+	return typeof placed !== "string";
 }
 
 /** Where a commit holds `line`, shown on `side`. A line shown as the index,
  *  the working tree or local work a commit keeps holds it reads where the side
  *  before holds it, a line of a file shown whole reads where the index holds
- *  it, and a line of the index reads where HEAD holds it. Null where only the
- *  index, the working tree or that local work holds it. */
+ *  it, and a line of the index reads where HEAD holds it. Uncommitted where
+ *  only the index, the working tree or that local work holds it, or `side`
+ *  does not, and unread until the `layers` that place it are read. */
 function committedLineOf(
 	sides: DiffSides,
 	file: FileDiff,
 	line: NumberedLine,
 	side: LineSide,
 	layers: Layers,
-): CommittedLine | null {
+): CommittedLine | NoHistory {
 	const rev = side === "old" ? sides.before : sides.after;
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
-	if (number === null) return null;
+	if (number === null) return "uncommitted";
 
 	switch (rev.type) {
 		case "commit":
@@ -283,34 +292,33 @@ function committedLineOf(
 			return { commit: rev.oid, path: keyOn(file, side), line: number };
 		case "head":
 			return layers.head === undefined
-				? null
+				? "unread"
 				: { commit: layers.head, path: keyOn(file, side), line: number };
 		case "empty":
-			return null;
+			return "uncommitted";
 	}
 
 	if (side === "new") return committedLineOf(sides, file, line, "old", layers);
 	if (rev.type === "index") return inHead(layers, file, number);
-	if (layers.unstaged === undefined) return null;
+	if (layers.unstaged === undefined) return "unread";
 
 	const held = inIndex(layers.unstaged, number);
-	return held === null ? null : inHead(layers, file, held);
+	return held === null ? "uncommitted" : inHead(layers, file, held);
 }
 
-/** Where HEAD holds `line` of the index's version of `file`, or null where the
- *  index added it or `layers` do not place it. */
+/** Where HEAD holds `line` of the index's version of `file`. */
 function inHead(
 	layers: Layers,
 	file: FileDiff,
 	line: number,
-): CommittedLine | null {
+): CommittedLine | NoHistory {
 	const { head, staged } = layers;
-	if (head === undefined || staged === undefined) return null;
+	if (head === undefined || staged === undefined) return "unread";
 	if (staged === null) return { commit: head, path: keyOn(file, "old"), line };
 
 	const number = lineBefore(staged.hunks, line);
 	return number === null
-		? null
+		? "uncommitted"
 		: { commit: head, path: keyOn(staged, "old"), line: number };
 }
 

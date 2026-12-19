@@ -409,7 +409,9 @@ describe("lineHistoryOf", () => {
 		it("opens no history for lines only the index holds", () => {
 			const selected = [line("Add", null, 3)];
 
-			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toBeNull();
+			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toBe(
+				"uncommitted",
+			);
 		});
 	});
 
@@ -524,15 +526,15 @@ describe("lineHistoryOf", () => {
 
 			expect(
 				lineHistoryOf(UNSTAGED, file(), [line("Context", 2, 2)], head),
-			).toBeNull();
+			).toBe("uncommitted");
 		});
 
 		it("opens no history for lines only the working tree holds", () => {
 			const selected = [line("Add", null, 3)];
 
-			expect(
-				lineHistoryOf(UNSTAGED, file(), selected, HEAD_AS_INDEX),
-			).toBeNull();
+			expect(lineHistoryOf(UNSTAGED, file(), selected, HEAD_AS_INDEX)).toBe(
+				"uncommitted",
+			);
 		});
 	});
 
@@ -573,13 +575,13 @@ describe("lineHistoryOf", () => {
 		it("opens none for a line only the working tree holds", () => {
 			expect(
 				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 2, 2)], LAYERED),
-			).toBeNull();
+			).toBe("uncommitted");
 		});
 
 		it("opens none for a line the index added", () => {
 			expect(
 				lineHistoryOf(CURRENT_FILE, file(), [line("Context", 4, 4)], LAYERED),
-			).toBeNull();
+			).toBe("uncommitted");
 		});
 	});
 
@@ -587,35 +589,37 @@ describe("lineHistoryOf", () => {
 		it("before a root commit", () => {
 			const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
 
-			expect(
-				lineHistoryOf(rootDiff, file(), [line("Delete", 1, null)]),
-			).toBeNull();
+			expect(lineHistoryOf(rootDiff, file(), [line("Delete", 1, null)])).toBe(
+				"uncommitted",
+			);
 		});
 
-		it("where HEAD names no commit", () => {
-			expect(lineHistoryOf(STAGED, file(), [line("Context", 3, 3)])).toBeNull();
+		it("until HEAD is read", () => {
+			expect(lineHistoryOf(STAGED, file(), [line("Context", 3, 3)])).toBe(
+				"unread",
+			);
 		});
 
-		it("for a line of the index where HEAD names no commit", () => {
+		it("for a line of the index until HEAD is read", () => {
 			const selected = [line("Context", 3, 3)];
 
-			expect(
-				lineHistoryOf(UNSTAGED, file(), selected, { staged: null }),
-			).toBeNull();
+			expect(lineHistoryOf(UNSTAGED, file(), selected, { staged: null })).toBe(
+				"unread",
+			);
 		});
 
-		it("in a file shown whole before what the working tree changes in it is read", () => {
+		it("in a file shown whole until what the working tree changes in it is read", () => {
 			const selected = [line("Context", 3, 3)];
 
-			expect(
-				lineHistoryOf(CURRENT_FILE, file(), selected, HEAD_AS_INDEX),
-			).toBeNull();
+			expect(lineHistoryOf(CURRENT_FILE, file(), selected, HEAD_AS_INDEX)).toBe(
+				"unread",
+			);
 		});
 
 		it("for a selection that holds no numbered line", () => {
 			const marker = line("NoNewline", null, null);
 
-			expect(lineHistoryOf(COMMIT_DIFF, file(), [marker])).toBeNull();
+			expect(lineHistoryOf(COMMIT_DIFF, file(), [marker])).toBe("uncommitted");
 		});
 	});
 
@@ -655,7 +659,9 @@ describe("lineHistoryOf", () => {
 		it("opens no history for lines only it holds", () => {
 			const selected = [line("Add", null, 12), line("Add", null, 13)];
 
-			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toBeNull();
+			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toBe(
+				"uncommitted",
+			);
 		});
 	});
 });
@@ -764,7 +770,7 @@ describe("charactersHistoryOf", () => {
 					NUMBER,
 					{ head: HEAD },
 				),
-			).toBeNull();
+			).toBe("uncommitted");
 		});
 
 		it("for a line with no number on the side selected", () => {
@@ -772,7 +778,7 @@ describe("charactersHistoryOf", () => {
 
 			expect(
 				charactersHistoryOf(COMMIT_DIFF, file(), marker, "new", NUMBER),
-			).toBeNull();
+			).toBe("uncommitted");
 		});
 	});
 	it("follows characters of an unchanged line local work keeps from the commit below it", () => {
@@ -792,7 +798,7 @@ describe("charactersHistoryOf", () => {
 
 		expect(
 			charactersHistoryOf(LOCAL_WORK_DIFF, file(), added, "new", NUMBER),
-		).toBeNull();
+		).toBe("uncommitted");
 	});
 });
 
@@ -898,7 +904,7 @@ describe("spanHistoryOf", () => {
 				{ first: 2, last: 3 },
 				HEAD_AS_INDEX,
 			),
-		).toBeNull();
+		).toBe("uncommitted");
 	});
 	it("follows lines of local work from the commit below it, past the lines it added", () => {
 		const shown = file({

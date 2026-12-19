@@ -982,10 +982,10 @@ function linesHistory(
 	lines: readonly DiffLine[],
 ): (() => void) | null {
 	const list = onlinehistory;
-	const scope = list
-		? lineHistoryOf(diffSides(), file, lines, layersOf(file))
-		: null;
-	return list && scope ? () => list(scope) : null;
+	if (list === undefined) return null;
+
+	const scope = lineHistoryOf(diffSides(), file, lines, layersOf(file));
+	return typeof scope === "string" ? null : () => list(scope);
 }
 
 // What follows the characters selected in a line's code, from the revision its
@@ -997,10 +997,17 @@ function charactersHistory(
 	range: TextRange,
 ): (() => void) | null {
 	const list = onlinehistory;
-	const scope = list
-		? charactersHistoryOf(diffSides(), file, line, side, range, layersOf(file))
-		: null;
-	return list && scope ? () => list(scope) : null;
+	if (list === undefined) return null;
+
+	const scope = charactersHistoryOf(
+		diffSides(),
+		file,
+		line,
+		side,
+		range,
+		layersOf(file),
+	);
+	return typeof scope === "string" ? null : () => list(scope);
 }
 
 // The actions on the source lines a block of a rendered document shows: their
@@ -1022,11 +1029,12 @@ function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
 
 	showBlockSourceMenu({
 		history:
-			scope &&
-			(() => {
-				show();
-				list(scope);
-			}),
+			typeof scope === "string"
+				? scope
+				: () => {
+						show();
+						list(scope);
+					},
 		show,
 		copies: !(window.getSelection()?.isCollapsed ?? true),
 	}).catch((error) => reportErrorToast(error, "Could not show the menu"));
