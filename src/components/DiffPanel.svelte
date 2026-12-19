@@ -18,6 +18,7 @@ import {
 	type Layers,
 	type LineSide,
 	lineHistoryOf,
+	type NoHistory,
 	spanHistoryOf,
 } from "../lib/blame-target.js";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
@@ -980,12 +981,12 @@ function layersOf(file: FileDiff): Layers {
 function linesHistory(
 	file: FileDiff,
 	lines: readonly DiffLine[],
-): (() => void) | null {
+): (() => void) | NoHistory | null {
 	const list = onlinehistory;
 	if (list === undefined) return null;
 
 	const scope = lineHistoryOf(diffSides(), file, lines, layersOf(file));
-	return typeof scope === "string" ? null : () => list(scope);
+	return typeof scope === "string" ? scope : () => list(scope);
 }
 
 // What follows the characters selected in a line's code, from the revision its
@@ -995,7 +996,7 @@ function charactersHistory(
 	line: DiffLine,
 	side: LineSide,
 	range: TextRange,
-): (() => void) | null {
+): (() => void) | NoHistory | null {
 	const list = onlinehistory;
 	if (list === undefined) return null;
 
@@ -1007,7 +1008,7 @@ function charactersHistory(
 		range,
 		layersOf(file),
 	);
-	return typeof scope === "string" ? null : () => list(scope);
+	return typeof scope === "string" ? scope : () => list(scope);
 }
 
 // The actions on the source lines a block of a rendered document shows: their

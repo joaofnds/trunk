@@ -3,7 +3,7 @@ import type {
 	BlameColumn,
 	BlameCell as Cell,
 } from "../../lib/blame-column.svelte.js";
-import type { LineSide } from "../../lib/blame-target.js";
+import type { LineSide, NoHistory } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import {
 	type CodeText,
@@ -298,7 +298,9 @@ let selectedText = $state<SelectedCode>();
 
 // What follows the characters the text selection holds in a half of this row,
 // and the half they sit in, or null where the row holds none to follow.
-function textHistoryAt(row: number): { side: Side; follow: () => void } | null {
+function textHistoryAt(
+	row: number,
+): { side: Side; follow: (() => void) | NoHistory } | null {
 	if (selectedText?.row !== row || !charactersHistory) return null;
 
 	const at = lineAt(row, selectedText.side === "old" ? "old" : "new");

@@ -4368,12 +4368,15 @@ describe("DiffPanel line history of selected lines", () => {
 			expect(asked).toEqual([BELOW]);
 		});
 
-		it("offers none on lines only a stash holds", async () => {
+		it("offers it unavailable, saying why, on lines only a stash holds", async () => {
 			await renderCommit({ commitDetail: STASH });
 
 			await selectLines("const x = 2;", "const y = 3;");
 
-			expect(lineHistory()).toBeNull();
+			expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+			expect(lineHistory()).toHaveAccessibleDescription(
+				"No history until these lines are committed",
+			);
 		});
 
 		it("lists a review snapshot's lines from the commit below it", async () => {
@@ -4385,12 +4388,15 @@ describe("DiffPanel line history of selected lines", () => {
 			expect(asked).toEqual([BELOW]);
 		});
 
-		it("offers none on lines only a review snapshot holds", async () => {
+		it("offers it unavailable, saying why, on lines only a review snapshot holds", async () => {
 			await renderCommit({ reviewSnapshots: SNAPSHOTS });
 
 			await selectLines("const x = 2;", "const y = 3;");
 
-			expect(lineHistory()).toBeNull();
+			expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+			expect(lineHistory()).toHaveAccessibleDescription(
+				"No history until these lines are committed",
+			);
 		});
 	});
 
@@ -4423,12 +4429,24 @@ describe("DiffPanel line history of selected lines", () => {
 		expect(screen.queryByRole("textbox")).toBeNull();
 	});
 
-	it("offers none for lines no commit holds yet", async () => {
+	it("offers it unavailable, saying why, for lines no commit holds yet", async () => {
 		await renderCommit({ diffKind: "unstaged", commitDetail: null });
 
 		await selectLines("const x = 2;", "const y = 3;");
 
-		expect(lineHistory()).toBeNull();
+		expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+		expect(lineHistory()).toHaveAccessibleDescription(
+			"No history until these lines are committed",
+		);
+	});
+
+	it("lists nothing when its unavailable history is pressed", async () => {
+		await renderCommit({ diffKind: "unstaged", commitDetail: null });
+		await selectLines("const x = 2;", "const y = 3;");
+
+		await fireEvent.click(lineHistory() as HTMLElement);
+
+		expect(asked).toEqual([]);
 	});
 
 	it("lists the history of lines selected in the whole file", async () => {
@@ -4476,7 +4494,7 @@ describe("DiffPanel line history of selected lines", () => {
 		expect(screen.queryByRole("textbox")).toBeNull();
 	});
 
-	it("offers only the comment on whole-file lines no commit holds yet", async () => {
+	it("offers the comment, and the history unavailable, on whole-file lines no commit holds yet", async () => {
 		await renderCommit({
 			selectedPath: "src/main.ts",
 			contentMode: "full",
@@ -4486,7 +4504,10 @@ describe("DiffPanel line history of selected lines", () => {
 
 		await fireEvent.click(fullFileGutterOf("const x = 2;"));
 
-		expect(lineHistory()).toBeNull();
+		expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+		expect(lineHistory()).toHaveAccessibleDescription(
+			"No history until these lines are committed",
+		);
 		expect(
 			screen.getByRole("button", { name: "Comment on 1 line" }),
 		).toBeInTheDocument();
@@ -4620,16 +4641,17 @@ describe("DiffPanel line history of selected lines", () => {
 			);
 		});
 
-		it("offers none for an unstaged line until the staged change is read", async () => {
+		it("offers it unavailable, giving no reason, for an unstaged line until the staged change is read", async () => {
 			indexReads();
 			await renderUnstaged();
 
 			await selectLines("export { x };", "export { x };");
 
-			expect(lineHistory()).toBeNull();
+			expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+			expect(lineHistory()).not.toHaveAccessibleDescription();
 		});
 
-		it("offers none for an unstaged line while a reload's staged change is read", async () => {
+		it("offers it unavailable, giving no reason, for an unstaged line while a reload's staged change is read", async () => {
 			indexReads(Promise.resolve([twoLinesStagedAtTop]));
 			const { rerender } = await renderUnstaged();
 			await flushPrefs();
@@ -4637,7 +4659,8 @@ describe("DiffPanel line history of selected lines", () => {
 
 			await selectLines("export { x };", "export { x };");
 
-			expect(lineHistory()).toBeNull();
+			expect(lineHistory()).toHaveAttribute("aria-disabled", "true");
+			expect(lineHistory()).not.toHaveAccessibleDescription();
 		});
 
 		it("places an unstaged line by the staged change read for the diff on screen", async () => {
@@ -5021,12 +5044,24 @@ describe("DiffPanel character history of selected text", () => {
 		expect(characterHistory()).toBeNull();
 	});
 
-	it("offers none for lines no commit holds yet", async () => {
+	it("offers it unavailable, saying why, for a line no commit holds yet", async () => {
 		await renderCommit({ diffKind: "unstaged", commitDetail: null });
 
 		await selectIn("const y = 3;", { from: 6, to: 7 });
 
-		expect(characterHistory()).toBeNull();
+		expect(characterHistory()).toHaveAttribute("aria-disabled", "true");
+		expect(characterHistory()).toHaveAccessibleDescription(
+			"No history until this line is committed",
+		);
+	});
+
+	it("offers it unavailable, giving no reason, until HEAD is read", async () => {
+		await renderCommit({ diffKind: "staged", commitDetail: null });
+
+		await selectIn("import { foo } from 'bar';", { from: 9, to: 12 });
+
+		expect(characterHistory()).toHaveAttribute("aria-disabled", "true");
+		expect(characterHistory()).not.toHaveAccessibleDescription();
 	});
 
 	it("follows the characters of a line shown whole from where HEAD holds it", async () => {

@@ -4,7 +4,7 @@ import {
 	type BlameCell as Cell,
 	inlineShownLines,
 } from "../../lib/blame-column.svelte.js";
-import { inlineSide } from "../../lib/blame-target.js";
+import { inlineSide, type NoHistory } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import {
 	type CodeText,
@@ -230,7 +230,7 @@ function lineAt(row: number): RowLine | undefined {
 // The stretch of one line's code the text selection holds, once it settles.
 let selectedText = $state<SelectedCode>();
 
-function textHistoryAt(row: number): (() => void) | null {
+function textHistoryAt(row: number): (() => void) | NoHistory | null {
 	const at = selectedText?.row === row ? lineAt(row) : undefined;
 	if (!at || !selectedText || !charactersHistory) return null;
 
