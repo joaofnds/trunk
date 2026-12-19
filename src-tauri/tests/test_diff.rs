@@ -271,6 +271,59 @@ fn commit_detail_includes_committer_fields() {
     );
 }
 
+fn stash_a_staged_file(ctx: &TestContext) -> String {
+    std::fs::write(ctx.repo_path().join("file.txt"), "hello").unwrap();
+    {
+        let repo = ctx.repo();
+        let mut index = repo.index().unwrap();
+        index.add_path(std::path::Path::new("file.txt")).unwrap();
+        index.write().unwrap();
+    }
+    ctx.stash_save("my stash").unwrap();
+
+    ctx.top_stash_oid()
+}
+
+#[test]
+fn commit_detail_says_a_stash_is_a_stash() {
+    let ctx = TestContext::builder()
+        .with_file("README.md", "hello")
+        .with_commit("Initial commit")
+        .build();
+    let stash = stash_a_staged_file(&ctx);
+
+    let detail = ctx.get_commit_detail(&stash).unwrap();
+
+    assert!(detail.is_stash);
+}
+
+#[test]
+fn commit_detail_says_a_commit_a_stash_was_made_on_is_no_stash() {
+    let ctx = TestContext::builder()
+        .with_file("README.md", "hello")
+        .with_commit("Initial commit")
+        .build();
+    let head_oid = ctx.resolve_ref("HEAD").unwrap();
+    stash_a_staged_file(&ctx);
+
+    let detail = ctx.get_commit_detail(&head_oid).unwrap();
+
+    assert!(!detail.is_stash);
+}
+
+#[test]
+fn reading_a_commit_detail_without_a_stash_writes_no_stash_log() {
+    let ctx = TestContext::builder()
+        .with_file("README.md", "hello")
+        .with_commit("Initial commit")
+        .build();
+    let head_oid = ctx.resolve_ref("HEAD").unwrap();
+
+    ctx.get_commit_detail(&head_oid).unwrap();
+
+    assert!(!ctx.repo().path().join("logs/refs/stash").exists());
+}
+
 // -- DiffRequestOptions tests --
 
 #[test]

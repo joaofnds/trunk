@@ -760,10 +760,11 @@ pub fn get_commit_detail_inner(
     oid: &str,
     state_map: &OpenRepos,
 ) -> Result<CommitDetail, TrunkError> {
-    let repo = state_map.open(path)?;
+    let mut repo = state_map.open(path)?;
     let oid =
         git2::Oid::from_str(oid).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
     let commit = Commit::of(&repo.find_commit(oid)?);
+    let is_stash = trunk_git::repository::stash_position(&mut repo, oid)?.is_some();
     let oid = commit.oid.to_string();
 
     Ok(CommitDetail {
@@ -779,6 +780,7 @@ pub fn get_commit_detail_inner(
         committer_email: commit.committer.email,
         committer_timestamp: commit.committer.time,
         parent_oids: commit.parents.iter().map(ToString::to_string).collect(),
+        is_stash,
     })
 }
 

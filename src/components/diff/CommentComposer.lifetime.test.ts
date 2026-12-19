@@ -346,6 +346,7 @@ describe("composer operation lifetime", () => {
 			committer_email: "test@example.com",
 			committer_timestamp: 0,
 			parent_oids: [],
+			is_stash: false,
 		};
 		const session = createReviewComposerSession();
 		const p = {

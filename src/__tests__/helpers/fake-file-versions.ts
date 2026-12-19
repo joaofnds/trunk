@@ -94,6 +94,7 @@ export function aVersionContent(file: FileAtCommit): VersionContent {
 			committer_email: "ana@example.com",
 			committer_timestamp: 1_765_000_000,
 			parent_oids: [],
+			is_stash: false,
 		},
 		files: [diff],
 	};

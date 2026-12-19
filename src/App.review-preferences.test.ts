@@ -1414,6 +1414,7 @@ function commitDetail(oid: string): CommitDetail {
 		committer_email: "test@example.com",
 		committer_timestamp: 0,
 		parent_oids: [],
+		is_stash: false,
 	};
 }
 

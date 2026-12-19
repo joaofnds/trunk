@@ -1181,6 +1181,7 @@ describe("RepoView", () => {
 				committer_email: "test@test.com",
 				committer_timestamp: 0,
 				parent_oids: [],
+				is_stash: false,
 			};
 			const file: FileDiff = {
 				path: "src/a.ts",
@@ -1473,6 +1474,7 @@ describe("RepoView", () => {
 			committer_email: "test@test.com",
 			committer_timestamp: 0,
 			parent_oids: [],
+			is_stash: false,
 		};
 		const doneNote = aThread({
 			id: "done-note",
@@ -1821,6 +1823,7 @@ describe("RepoView", () => {
 				committer_email: "test@test.com",
 				committer_timestamp: 0,
 				parent_oids: parentOids,
+				is_stash: false,
 			};
 		}
 
@@ -2638,6 +2641,7 @@ describe("RepoView", () => {
 				committer_email: "test@test.com",
 				committer_timestamp: 0,
 				parent_oids: [PARENT_OID],
+				is_stash: false,
 			};
 		}
 
@@ -3522,6 +3526,7 @@ describe("RepoView", () => {
 				committer_email: "test@test.com",
 				committer_timestamp: 0,
 				parent_oids: [PARENT_OID],
+				is_stash: false,
 			};
 			const thread = aThread({
 				id: "rebase-thread",

@@ -377,6 +377,8 @@ export interface CommitDetail {
 	committer_email: string;
 	committer_timestamp: number;
 	parent_oids: string[];
+	/** A stash entry, whose own commits record who stashed and when. */
+	is_stash: boolean;
 }
 
 // Graph display settings — user-configurable layout constants for the commit graph.

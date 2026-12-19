@@ -27,6 +27,7 @@ function detail(oid: string, summary: string): CommitDetail {
 		committer_email: "test@test.com",
 		committer_timestamp: 1700000000,
 		parent_oids: [],
+		is_stash: false,
 	};
 }
 

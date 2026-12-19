@@ -88,7 +88,11 @@ const CY = {
 	...aLineAuthor("Cy Park"),
 	commit: "c1c1000000000000000000000000000000000000",
 };
-const STAGED: UncommittedChange = { commit: null, layer: "staged" };
+const STAGED: UncommittedChange = {
+	commit: null,
+	layer: "staged",
+	stashed: false,
+};
 const HEAD = { type: "head" } as const;
 const INDEX = { type: "index" } as const;
 

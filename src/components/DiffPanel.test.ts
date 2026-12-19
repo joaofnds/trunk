@@ -2746,6 +2746,7 @@ const nonMergeCommit: CommitDetail = {
 	committer_email: "a@example.com",
 	committer_timestamp: 0,
 	parent_oids: ["parent1"],
+	is_stash: false,
 };
 
 const mergeCommit: CommitDetail = {
@@ -6941,6 +6942,7 @@ describe("line credit", () => {
 			onopenbefore?: (author: LineAuthor) => void;
 			diffPreferences?: DiffPreferences;
 			fileDiffs?: FileDiff[];
+			commitDetail?: CommitDetail;
 		} = {},
 	): ComponentProps<typeof DiffPanel> {
 		return {
@@ -7006,6 +7008,68 @@ describe("line credit", () => {
 			.mocked(safeInvoke)
 			.mock.calls.filter(([command]) => command === "diff_unstaged").length;
 	}
+
+	describe("of a stash", () => {
+		const SAVED_TREE = "57a5000000000000000000000000000000000000";
+		const SAVED_INDEX = "1de5000000000000000000000000000000000000";
+		const stashDetail: CommitDetail = {
+			...nonMergeCommit,
+			oid: SAVED_TREE,
+			parent_oids: [...nonMergeCommit.parent_oids, SAVED_INDEX],
+			is_stash: true,
+		};
+
+		/** Has git credit every line it reads to `commit`, which Ana Lima
+		 *  made. */
+		function answerBlameBy(commit: string) {
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) => {
+					if (command !== "blame_lines") return backendReply(command);
+					const reply = blameReply(args, "Ana Lima");
+					return Promise.resolve({
+						runs: reply.runs.map((run) => ({ ...run, commit })),
+						commits: { [commit]: reply.commits["5eed"] },
+					});
+				},
+			);
+		}
+
+		it("credits a line it saved from the working tree as stashed and unstaged", async () => {
+			answerBlameBy(SAVED_TREE);
+			renderCommit({ commitDetail: stashDetail });
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(await screen.findByText("Stashed, unstaged")).toBeVisible();
+		});
+
+		it("credits a line it saved from the index as stashed and staged", async () => {
+			answerBlameBy(SAVED_INDEX);
+			renderCommit({ commitDetail: stashDetail });
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(await screen.findByText("Stashed, staged")).toBeVisible();
+		});
+
+		it("names the stash's runs in the blame column as stashed", async () => {
+			answerBlameBy(SAVED_TREE);
+			renderCommit({ commitDetail: stashDetail });
+
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+			expect(await screen.findAllByText("Stashed")).not.toHaveLength(0);
+		});
+
+		it("credits a commit's own line to its author where the commit is no stash", async () => {
+			answerBlameBy(SAVED_TREE);
+			renderCommit({ commitDetail: { ...stashDetail, is_stash: false } });
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(await screen.findByRole("button", { name: CREDIT })).toBeVisible();
+		});
+	});
 
 	it("asks nothing of the working tree to credit a commit's lines", async () => {
 		render(DiffPanel, { props: commitProps() });

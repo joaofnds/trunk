@@ -46,6 +46,8 @@ import {
 	GitLineAuthors,
 	type IgnoreLists,
 	type LineAuthor,
+	type StashCommits,
+	StashedLineAuthors,
 } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
 import { stagedChangeOf, unstagedChangeOf } from "../lib/local-changes.js";
@@ -440,10 +442,27 @@ function diffSides() {
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
 const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
+// A stash saves the working tree as its own commit and the index as its
+// second parent, so a line either holds reads as stashed in that layer.
+function stashCommits(): StashCommits {
+	const commits = new Map<string, "staged" | "unstaged">();
+	if (!commitDetail?.is_stash) return commits;
+
+	commits.set(commitDetail.oid, "unstaged");
+	const savedIndex = commitDetail.parent_oids[1];
+	if (savedIndex !== undefined) commits.set(savedIndex, "staged");
+	return commits;
+}
+function lineAuthors() {
+	return new StashedLineAuthors(
+		new GitLineAuthors(authorsRepo, () => blameOptions),
+		stashCommits,
+	);
+}
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
-				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
+				authors: lineAuthors(),
 				enabled: () => diffPreferences.lineCredit,
 				sides: diffSides,
 				layers: layersOf,
@@ -455,7 +474,7 @@ const credit = $derived(
 const blame = $derived(
 	showsChanges
 		? new BlameColumn({
-				authors: new GitLineAuthors(authorsRepo, () => blameOptions),
+				authors: lineAuthors(),
 				sides: diffSides,
 				layers: layersOf,
 			})

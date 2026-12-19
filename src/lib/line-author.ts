@@ -29,11 +29,12 @@ export interface LineAuthor {
 	readonly before: FileAtCommit | null;
 }
 
-/** A change to a line that no commit holds yet: staged in the index, or only
- *  in the working tree. */
+/** A change to a line that no commit holds: staged in the index, or only in
+ *  the working tree, as the repository holds it now or as a stash saved it. */
 export interface UncommittedChange {
 	readonly commit: null;
 	readonly layer: "staged" | "unstaged";
+	readonly stashed: boolean;
 }
 
 /** The last change to a line: the commit that made it, with its author, or a
@@ -43,13 +44,24 @@ export type LastChange = LineAuthor | UncommittedChange;
 export const UNSTAGED_CHANGE: UncommittedChange = {
 	commit: null,
 	layer: "unstaged",
+	stashed: false,
 };
-const STAGED_CHANGE: UncommittedChange = { commit: null, layer: "staged" };
+const STAGED_CHANGE: UncommittedChange = {
+	commit: null,
+	layer: "staged",
+	stashed: false,
+};
+
+/** What holds a change no commit does, as the credit names it. */
+export function uncommittedName(change: UncommittedChange): string {
+	return change.stashed ? "Stashed" : "Uncommitted";
+}
 
 /** The author and how long ago they wrote the line, as the credit shows it, or
- *  the layer of a change no commit holds yet. */
+ *  the layer of a change no commit holds. */
 export function creditLabel(change: LastChange, nowMinute: number): string {
-	if (change.commit === null) return `Uncommitted, ${change.layer}`;
+	if (change.commit === null)
+		return `${uncommittedName(change)}, ${change.layer}`;
 
 	return `${change.name}, ${relativeLabel(change.time, nowMinute)}`;
 }
@@ -160,6 +172,41 @@ export class GitLineAuthors implements LineAuthors {
 		});
 
 		return blame.runs.flatMap((run) => linesOf(run, blame.commits));
+	}
+}
+
+/** The layer each of a stash's own commits saved, by oid: the working tree
+ *  and the index. */
+export type StashCommits = ReadonlyMap<string, UncommittedChange["layer"]>;
+
+/** Authors as `authors` names them, save that a line one of a stash's own
+ *  commits holds reads as stashed in the layer that commit saved. Git records
+ *  who made the stash and when, which says nothing of who wrote the line. */
+export class StashedLineAuthors implements LineAuthors {
+	readonly #authors: LineAuthors;
+	readonly #stash: () => StashCommits;
+
+	constructor(authors: LineAuthors, stash: () => StashCommits) {
+		this.#authors = authors;
+		this.#stash = stash;
+	}
+
+	async authorOf(target: BlameTarget): Promise<LastChange> {
+		return this.#placed(await this.#authors.authorOf(target));
+	}
+
+	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
+		const changes = await this.#authors.authorsOf(span);
+		return changes.map((change) => this.#placed(change));
+	}
+
+	#placed(change: LastChange): LastChange {
+		if (change.commit === null) return change;
+
+		const layer = this.#stash().get(change.commit);
+		return layer === undefined
+			? change
+			: { commit: null, layer, stashed: true };
 	}
 }
 

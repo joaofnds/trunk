@@ -50,6 +50,7 @@ const detail: CommitDetail = {
 	committer_email: "test@test.com",
 	committer_timestamp: 1700000000,
 	parent_oids: ["parent1abc"],
+	is_stash: false,
 };
 
 const fileDiffs: FileDiff[] = [

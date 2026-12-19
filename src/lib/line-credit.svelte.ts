@@ -13,6 +13,7 @@ import {
 	type LineAuthor,
 	type LineAuthors,
 	UNSTAGED_CHANGE,
+	uncommittedName,
 } from "./line-author.js";
 import { exactLabel } from "./relative-time.js";
 import type { DiffLine, FileDiff } from "./types.js";
@@ -316,7 +317,8 @@ function keyOf(source: CreditSource, side: LineSide): string {
 
 /** Who last changed a line and when, or that no commit holds its change yet. */
 function lastChanged(change: LastChange): string {
-	if (change.commit === null) return `uncommitted, ${change.layer}`;
+	if (change.commit === null)
+		return `${uncommittedName(change).toLowerCase()}, ${change.layer}`;
 
 	return `last changed by ${change.name}, ${exactLabel(change.time)}`;
 }

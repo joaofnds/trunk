@@ -1001,7 +1001,7 @@ describe("HunkView line credit", () => {
 	});
 
 	it("names a change no commit holds yet as text with nothing to open", async () => {
-		authors.seed(11, { commit: null, layer: "staged" });
+		authors.seed(11, { commit: null, layer: "staged", stashed: false });
 		render(HunkView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));

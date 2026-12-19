@@ -353,7 +353,9 @@ layout (inline/split × hunk/full) is a projection of the returned rows.
 
 **Blame**: for each line of a file at one revision, the commit that last changed it,
 with its author and date. A line the working tree or the index changed reads as not
-committed yet. With ignored revisions, a line is credited to the commit before the
+committed yet. A line a stash saved reads as stashed, with the staged or unstaged layer
+it was saved from, since the stash's own commits record who stashed it and when rather
+than who wrote it. With ignored revisions, a line is credited to the commit before the
 ignored one, and the credit marks that it passed over one. Once the reader turns on
 ignoring whitespace, a line whose last change only touched whitespace is credited to the
 commit before that change. Each of these choices holds per repository.
@@ -405,7 +407,8 @@ unstaged changes, in a column before the line numbers. Adjacent lines one commit
 changed on the same side of the change form a run, named once at its first line and
 again at the top of the view when the run starts above it. Pressing a run shows the
 version its commit left. Lines no commit holds yet form runs of their own, named
-Uncommitted with the staged or unstaged layer they sit in, and open nothing. The column
+Uncommitted, or Stashed in a stash, with the staged or unstaged layer they sit in, and
+open nothing. The column
 credits one file, one half of it in the split layout, reads it again when the diff
 reloads, and closes when the diff moves to another file.
 

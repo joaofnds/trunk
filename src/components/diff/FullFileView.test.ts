@@ -1314,6 +1314,11 @@ describe("FullFileView blame column", () => {
 	});
 
 	describe("in the unstaged diff", () => {
+		const STASHED = {
+			commit: null,
+			layer: "staged",
+			stashed: true,
+		} as const;
 		const UNSTAGED: DiffSides = {
 			before: { type: "index" },
 			after: { type: "workingTree" },
@@ -1337,6 +1342,22 @@ describe("FullFileView blame column", () => {
 
 			const [run] = screen.getAllByText("Uncommitted");
 			expect(run.parentElement).toHaveTextContent("Uncommitted unstaged");
+		});
+
+		it("names a run a stash saved as stashed, in its layer", async () => {
+			const authors = new FakeLineAuthors();
+			authors.seedAt(UNSTAGED.before, 10, STASHED);
+			authors.seedAt(UNSTAGED.before, 11, STASHED);
+			const stash = new BlameColumn({
+				authors,
+				sides: () => UNSTAGED,
+				layers: () => ({}),
+			});
+			await stash.open(modifiedFile);
+			render(FullFileView, { props: defaultProps({ blame: stash }) });
+
+			const [run] = screen.getAllByText("Stashed");
+			expect(run.parentElement).toHaveTextContent("Stashed staged");
 		});
 
 		it("offers nothing to open on a run no commit holds yet", () => {

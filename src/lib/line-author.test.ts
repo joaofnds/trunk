@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	aLineAuthor,
+	FakeLineAuthors,
+} from "../__tests__/helpers/fake-line-authors.js";
 import { pathKey } from "./file-status.js";
 import {
 	type BlameOptions,
@@ -10,6 +14,7 @@ import {
 	IgnoreListRefused,
 	type IgnoreLists,
 	type LineAuthor,
+	StashedLineAuthors,
 } from "./line-author.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -308,8 +313,8 @@ describe("GitLineAuthors", () => {
 			).authorsOf(staged);
 
 			expect(changes).toEqual([
-				{ commit: null, layer: "staged" },
-				{ commit: null, layer: "staged" },
+				{ commit: null, layer: "staged", stashed: false },
+				{ commit: null, layer: "staged", stashed: false },
 			]);
 		});
 
@@ -339,9 +344,81 @@ describe("creditLabel", () => {
 	});
 
 	it("names the layer of a change no commit holds yet, and no author or time", () => {
-		const unstaged = { commit: null, layer: "unstaged" } as const;
+		const unstaged = {
+			commit: null,
+			layer: "unstaged",
+			stashed: false,
+		} as const;
 
 		expect(creditLabel(unstaged, NOW_MINUTE)).toBe("Uncommitted, unstaged");
+	});
+
+	it("names the layer of a change a stash saved, and no author or time", () => {
+		const staged = { commit: null, layer: "staged", stashed: true } as const;
+
+		expect(creditLabel(staged, NOW_MINUTE)).toBe("Stashed, staged");
+	});
+});
+
+describe("StashedLineAuthors", () => {
+	const SAVED_TREE = "57a5000000000000000000000000000000000000";
+	const SAVED_INDEX = "1de5000000000000000000000000000000000000";
+	const STASH = new Map([
+		[SAVED_TREE, "unstaged"],
+		[SAVED_INDEX, "staged"],
+	] as const);
+
+	function changedIn(commit: string): LineAuthor {
+		return { ...aLineAuthor("Ana Lima"), commit };
+	}
+
+	function stashedOver(authors: FakeLineAuthors) {
+		return new StashedLineAuthors(authors, () => STASH);
+	}
+
+	it("reads a line the stash saved from the working tree as stashed and unstaged", async () => {
+		const git = new FakeLineAuthors();
+		git.seed(12, changedIn(SAVED_TREE));
+
+		const change = await stashedOver(git).authorOf(TARGET);
+
+		expect(change).toEqual({ commit: null, layer: "unstaged", stashed: true });
+	});
+
+	it("reads a line the stash saved from the index as stashed and staged", async () => {
+		const git = new FakeLineAuthors();
+		git.seed(12, changedIn(SAVED_INDEX));
+
+		const change = await stashedOver(git).authorOf(TARGET);
+
+		expect(change).toEqual({ commit: null, layer: "staged", stashed: true });
+	});
+
+	it("names who last changed a line a commit outside the stash holds", async () => {
+		const git = new FakeLineAuthors();
+		git.seed(12, changedIn(AUTHORED));
+
+		const change = await stashedOver(git).authorOf(TARGET);
+
+		expect(change).toEqual(changedIn(AUTHORED));
+	});
+
+	it("reads each line of a span the stash saved as stashed, in line order", async () => {
+		const git = new FakeLineAuthors();
+		git.seedAt(AT_SHOWN, 1, changedIn(AUTHORED));
+		git.seedAt(AT_SHOWN, 2, changedIn(SAVED_TREE));
+
+		const changes = await stashedOver(git).authorsOf({
+			rev: AT_SHOWN,
+			path: "src/backoff.ts",
+			first: 1,
+			last: 2,
+		});
+
+		expect(changes).toEqual([
+			changedIn(AUTHORED),
+			{ commit: null, layer: "unstaged", stashed: true },
+		]);
 	});
 });
 

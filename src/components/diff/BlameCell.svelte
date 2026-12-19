@@ -9,6 +9,7 @@ import {
 	type BlameCredit,
 	creditDetail,
 	type LineAuthor,
+	uncommittedName,
 } from "../../lib/line-author.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
@@ -64,7 +65,7 @@ const marked = $derived(
 	{#if cell.kind !== "none"}
 		{@const change = cell.change}
 		{#if change.commit === null}
-			{@render label("Uncommitted", change.layer, "changed")}
+			{@render label(uncommittedName(change), change.layer, "changed")}
 		{:else}
 			{@const detail = creditDetail(change)}
 			<HitArea

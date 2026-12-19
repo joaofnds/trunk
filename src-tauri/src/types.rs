@@ -322,6 +322,9 @@ pub struct CommitDetail {
     pub committer_email: String,
     pub committer_timestamp: i64,
     pub parent_oids: Vec<String>,
+    /// The commit is a stash entry, whose own commits record who stashed the changes
+    /// and when rather than who wrote them.
+    pub is_stash: bool,
 }
 
 #[derive(Debug, Serialize, Clone)]

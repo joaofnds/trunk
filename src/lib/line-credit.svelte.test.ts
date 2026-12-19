@@ -95,6 +95,15 @@ describe("LineCredit", () => {
 		expect(credit.news).toMatch(/^After, line 12, last changed by Ana Lima, /);
 	});
 
+	it("tells a screen reader a line a stash saved is stashed, and in which layer", async () => {
+		authors.seed(12, { commit: null, layer: "staged", stashed: true });
+		const credit = lineCredit();
+
+		await credit.choose(FILE, added(12), "new");
+
+		expect(credit.news).toBe("After, line 12, stashed, staged");
+	});
+
 	describe("the line the pointer rests on", () => {
 		it("shows who last changed it", async () => {
 			authors.seed(12, aLineAuthor("Ana Lima"));
@@ -444,7 +453,7 @@ describe("LineCredit", () => {
 			expect(authors.asked).toEqual([]);
 			expect(credit.answer).toEqual({
 				status: "ready",
-				change: { commit: null, layer: "unstaged" },
+				change: { commit: null, layer: "unstaged", stashed: false },
 			});
 		});
 
@@ -459,7 +468,7 @@ describe("LineCredit", () => {
 
 			expect(credit.answer).toEqual({
 				status: "ready",
-				change: { commit: null, layer: "unstaged" },
+				change: { commit: null, layer: "unstaged", stashed: false },
 			});
 		});
 
@@ -496,7 +505,7 @@ describe("LineCredit", () => {
 			expect(credit.isCurrent(FILE, line, "new")).toBe(true);
 			expect(credit.answer).toEqual({
 				status: "ready",
-				change: { commit: null, layer: "unstaged" },
+				change: { commit: null, layer: "unstaged", stashed: false },
 			});
 		});
 

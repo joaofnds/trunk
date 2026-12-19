@@ -347,6 +347,7 @@ describe("DiffViewer once what it shows is superseded", () => {
 		committer_email: "a@example.com",
 		committer_timestamp: 0,
 		parent_oids: [],
+		is_stash: false,
 	};
 	const held: {
 		what: string;
@@ -402,6 +403,7 @@ describe("DiffViewer on a binary image", () => {
 		committer_email: "",
 		committer_timestamp: 0,
 		parent_oids: [oid],
+		is_stash: false,
 	});
 
 	beforeEach(() => stubLayout({ width: 900, height: 600 }));
@@ -634,6 +636,7 @@ describe("DiffViewer on a file the selected commit does not change", () => {
 		committer_email: "a@example.com",
 		committer_timestamp: 0,
 		parent_oids: [],
+		is_stash: false,
 	};
 	const onDroppedFile = aThread({
 		id: "t-dropped",
