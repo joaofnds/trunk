@@ -1,35 +1,35 @@
 use tauri::State;
-use trunk_git::error::TrunkError;
+use trunk_git::blob_reader::RevSpec;
 
-use crate::blame::{Blame, BlameQuery, blame};
+use crate::blame::{Blame, BlameQuery, BlameRev, blame};
 use crate::state::RepoState;
 use crate::types::GitPath;
 
-/// Blames lines `first` to `last` of `file_path` as it stood at `commit`.
+/// Blames lines `first` to `last` of `file_path` as `rev` holds it.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `commit`
-/// is not an object id, and otherwise what [`blame`] returns.
+/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `rev`
+/// names a commit by something that is not an object id, `blame_rev` when `rev` is
+/// no version blame reads, and otherwise what [`blame`] returns.
 #[tauri::command]
 pub async fn blame_lines(
     _activity: crate::activity::Activity,
     path: String,
-    commit: String,
+    rev: RevSpec,
     file_path: GitPath,
     first: u32,
     last: u32,
     state: State<'_, RepoState>,
 ) -> Result<Blame, String> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
+    let rev = BlameRev::try_from(rev).map_err(|e| e.to_json())?;
     let dir = state
         .snapshot()
         .path_for(&path)
         .map_err(|e| e.to_json())?
         .to_path_buf();
     let query = BlameQuery {
-        commit,
+        rev,
         path: file_path.as_ref(),
         lines: first..=last,
     };

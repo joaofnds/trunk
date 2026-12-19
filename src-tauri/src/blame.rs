@@ -3,20 +3,54 @@
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
 use std::collections::{BTreeMap, HashMap};
+use std::io::{Seek, Write};
 use std::ops::RangeInclusive;
 use std::path::Path;
 use std::time::Duration;
 
 use serde::Serialize;
+use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 
 use crate::user_git::{UserGit, refusal};
 
-/// Lines of one file as it stood at one commit, numbered from 1, both ends included.
+/// Lines of one version of a file, numbered from 1, both ends included.
 pub struct BlameQuery<'a> {
-    pub commit: git2::Oid,
+    pub rev: BlameRev,
     pub path: &'a [u8],
     pub lines: RangeInclusive<u32>,
+}
+
+/// The version of the file blame reads.
+pub enum BlameRev {
+    Commit(git2::Oid),
+    /// The commit the current branch points at.
+    Head,
+    /// The file as staged, whose lines no commit holds yet read as not committed.
+    Index,
+}
+
+impl TryFrom<RevSpec> for BlameRev {
+    type Error = TrunkError;
+
+    /// Reads the side of a diff a line is shown on. The working tree has no side
+    /// of its own to blame, since its lines are the index's or not committed yet.
+    fn try_from(rev: RevSpec) -> Result<Self, TrunkError> {
+        match rev {
+            RevSpec::Commit { oid } => git2::Oid::from_str(&oid)
+                .map(Self::Commit)
+                .map_err(|e| TrunkError::new("invalid_oid", e.to_string())),
+            RevSpec::Head => Ok(Self::Head),
+            RevSpec::Index => Ok(Self::Index),
+            RevSpec::WorkingTree | RevSpec::Empty => Err(TrunkError::new(
+                "blame_rev",
+                format!(
+                    "Blame reads a commit, HEAD or the index, not {}.",
+                    rev.to_url_token()
+                ),
+            )),
+        }
+    }
 }
 
 /// Blames `query` in the repository at `dir` with the user's git, so their ignore
@@ -24,7 +58,8 @@ pub struct BlameQuery<'a> {
 ///
 /// # Errors
 ///
-/// Returns `blame_error` with git's reason when git will not start or refuses,
+/// Returns `blame_error` with git's reason when git will not start or refuses, or
+/// when the file is not staged where the index is blamed,
 /// `blame_timeout` when git runs past its deadline, and `blame_output` when its
 /// output breaks the porcelain format.
 pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
@@ -35,10 +70,22 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
     git.args(["-c", "blame.markIgnoredLines=true"])
         .args(["-c", "blame.markUnblamableLines=true"])
         .args(["blame", "--porcelain", "--root"])
-        .arg(format!("-L{},{}", query.lines.start(), query.lines.end()))
-        .arg(query.commit.to_string())
-        .arg("--")
-        .arg(path);
+        .arg(format!("-L{},{}", query.lines.start(), query.lines.end()));
+    match query.rev {
+        BlameRev::Commit(commit) => {
+            git.arg(commit.to_string());
+        }
+        BlameRev::Head => {
+            git.arg("HEAD");
+        }
+        BlameRev::Index => {
+            let Some(staged) = staged_text(dir, path)? else {
+                return Ok(not_committed(query));
+            };
+            git.args(["--contents", "-", "HEAD"]).stdin(staged.into());
+        }
+    }
+    git.arg("--").arg(path);
 
     let output = git
         .spawn()
@@ -64,6 +111,48 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
 
 const DEADLINE: Duration = Duration::from_secs(10);
 
+/// The file at `path` as the index of the repository at `dir` stages it, ready for
+/// git to read, or none before the first commit, when no commit holds any line.
+fn staged_text(dir: &Path, path: &Path) -> Result<Option<std::fs::File>, TrunkError> {
+    let repo = git2::Repository::open(dir)?;
+    match repo.head() {
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => return Ok(None),
+        head => head?,
+    };
+
+    let entry = repo.index()?.get_path(path, 0).ok_or_else(|| {
+        TrunkError::new("blame_error", format!("{} is not staged.", path.display()))
+    })?;
+    let blob = repo.find_blob(entry.id)?;
+
+    let mut text =
+        tempfile::tempfile().map_err(|e| TrunkError::new("blame_error", e.to_string()))?;
+    text.write_all(blob.content())
+        .and_then(|()| text.rewind())
+        .map_err(|e| TrunkError::new("blame_error", e.to_string()))?;
+
+    Ok(Some(text))
+}
+
+/// The lines `query` asks for, none of which a commit holds.
+fn not_committed(query: &BlameQuery<'_>) -> Blame {
+    let (source_path, source_path_bytes) = trunk_git::repository::display_git_path(query.path);
+
+    Blame {
+        runs: vec![BlameRun {
+            line: *query.lines.start(),
+            count: query.lines.end() - query.lines.start() + 1,
+            commit: None,
+            source_path,
+            source_path_bytes,
+            source_line: *query.lines.start(),
+            credit: Credit::Changed,
+            before: None,
+        }],
+        commits: BTreeMap::new(),
+    }
+}
+
 /// The commit that last changed each line of a range, and what Trunk shows of it.
 #[derive(Debug, Default, Serialize, PartialEq, Eq)]
 pub struct Blame {
@@ -78,7 +167,8 @@ pub struct BlameRun {
     /// The run's first line in the blamed file, numbered from 1.
     pub line: u32,
     pub count: u32,
-    pub commit: String,
+    /// The commit that last changed the lines, or none where they are not committed yet.
+    pub commit: Option<String>,
     /// Where the lines stood in that commit, which differs from the blamed file's
     /// path and line when the file was renamed or the lines moved since.
     pub source_path: String,
@@ -163,7 +253,9 @@ pub fn parse_porcelain(output: &[u8]) -> Result<Blame, TrunkError> {
         let Some(count) = header.count else {
             continue;
         };
-        if let Some(commit) = fields.commit()? {
+        if let Some(commit) = fields.commit()?
+            && header.committed()
+        {
             blame.commits.insert(header.oid.clone(), commit);
         }
         if let Some(path) = fields.filename.take() {
@@ -179,9 +271,10 @@ pub fn parse_porcelain(output: &[u8]) -> Result<Blame, TrunkError> {
     if let Some(run) = blame
         .runs
         .iter()
-        .find(|run| !blame.commits.contains_key(&run.commit))
+        .filter_map(|run| run.commit.as_ref())
+        .find(|commit| !blame.commits.contains_key(*commit))
     {
-        return Err(malformed(&format!("no details for commit {}", run.commit)));
+        return Err(malformed(&format!("no details for commit {run}")));
     }
 
     Ok(blame)
@@ -218,6 +311,12 @@ impl Header {
             line,
             count,
         })
+    }
+
+    /// Git names lines it took from the contents it was given, which no commit
+    /// holds yet, with an oid of zeros.
+    fn committed(&self) -> bool {
+        self.oid.bytes().any(|digit| digit != b'0')
     }
 }
 
@@ -322,7 +421,7 @@ impl Fields {
         BlameRun {
             line: header.line,
             count,
-            commit: header.oid,
+            commit: header.committed().then_some(header.oid),
             source_path,
             source_path_bytes,
             source_line: header.source_line,
@@ -452,7 +551,7 @@ mod tests {
         BlameRun {
             line,
             count,
-            commit: oid.to_owned(),
+            commit: Some(oid.to_owned()),
             source_path: "retry.ts".to_owned(),
             source_path_bytes: None,
             source_line,
@@ -612,13 +711,85 @@ mod tests {
 
         assert_eq!(error.code, "blame_output");
     }
+
+    #[test]
+    fn a_diff_side_names_the_version_blame_reads() {
+        let commit = RevSpec::Commit {
+            oid: LEO.to_owned(),
+        };
+
+        let revs = [commit, RevSpec::Head, RevSpec::Index].map(BlameRev::try_from);
+
+        assert!(matches!(
+            revs,
+            [Ok(BlameRev::Commit(oid)), Ok(BlameRev::Head), Ok(BlameRev::Index)]
+                if oid.to_string() == LEO
+        ));
+    }
+
+    #[test]
+    fn a_side_no_commit_can_stand_for_is_refused() {
+        let refusals = [RevSpec::WorkingTree, RevSpec::Empty].map(BlameRev::try_from);
+
+        assert!(matches!(
+            refusals,
+            [Err(TrunkError { ref code, .. }), Err(TrunkError { code: ref other, .. })]
+                if code == "blame_rev" && other == "blame_rev"
+        ));
+    }
+
+    #[test]
+    fn a_commit_that_is_no_object_id_is_refused() {
+        let rev = RevSpec::Commit {
+            oid: "main".to_owned(),
+        };
+
+        let error = BlameRev::try_from(rev).err().unwrap();
+
+        assert_eq!(error.code, "invalid_oid");
+    }
+
+    #[test]
+    fn lines_not_committed_yet_credit_no_commit() {
+        const NOT_COMMITTED: &str = "0000000000000000000000000000000000000000";
+        let output = format!(
+            "{}previous {LEO} retry.ts
+filename retry.ts
+	maxMs: 2500,
+",
+            details(
+                NOT_COMMITTED,
+                "2 2 1",
+                "External file (--contents)",
+                "Version of retry.ts from standard input"
+            ),
+        );
+
+        let blame = parse_porcelain(output.as_bytes()).unwrap();
+
+        assert_eq!(
+            blame,
+            Blame {
+                runs: vec![BlameRun {
+                    commit: None,
+                    before: Some(FileAtCommit {
+                        commit: LEO.to_owned(),
+                        path: "retry.ts".to_owned(),
+                        path_bytes: None,
+                    }),
+                    ..run(2, 1, LEO, 2)
+                }],
+                commits: BTreeMap::new(),
+            }
+        );
+    }
 }
 
 #[cfg(test)]
 mod engine_tests {
     use super::*;
     use git2::{Repository, Signature, Time};
-    use trunk_git::test_repo::{commit_files_as, fixture, head_commit};
+    use trunk_git::test_repo::{commit_files_as, fixture, head_commit, stage, stage_move};
 
     fn by(name: &str, seconds: i64) -> Signature<'static> {
         Signature::new(
@@ -633,7 +804,18 @@ mod engine_tests {
     /// holds no borrowed repository across the wait.
     async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
         let query = BlameQuery {
-            commit: head_commit(&Repository::open(dir).unwrap()),
+            rev: BlameRev::Commit(head_commit(&Repository::open(dir).unwrap())),
+            path: path.as_bytes(),
+            lines,
+        };
+
+        blame(dir, &query).await.unwrap()
+    }
+
+    /// Blames `path` as the index of the repository in `dir` holds it.
+    async fn blame_staged(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
+        let query = BlameQuery {
+            rev: BlameRev::Index,
             path: path.as_bytes(),
             lines,
         };
@@ -649,7 +831,9 @@ mod engine_tests {
                 (
                     run.line,
                     run.count,
-                    blame.commits[&run.commit].author_name.as_str(),
+                    run.commit.as_ref().map_or("not committed yet", |commit| {
+                        blame.commits[commit].author_name.as_str()
+                    }),
                 )
             })
             .collect()
@@ -677,7 +861,7 @@ mod engine_tests {
             authors(&blame),
             [(1, 1, "Mia"), (2, 2, "Leo"), (4, 1, "Mia")]
         );
-        let leo = &blame.commits[&blame.runs[1].commit];
+        let leo = &blame.commits[blame.runs[1].commit.as_ref().unwrap()];
         assert_eq!((leo.summary.as_str(), leo.author_timestamp), ("Wait", 200));
     }
 
@@ -835,7 +1019,7 @@ mod engine_tests {
 
         let blame = blame_at_head(dir.path(), "retry.ts", 1..=1).await;
 
-        assert!(!blame.commits[&blame.runs[0].commit].boundary);
+        assert!(!blame.commits[blame.runs[0].commit.as_ref().unwrap()].boundary);
     }
 
     #[tokio::test]
@@ -848,7 +1032,7 @@ mod engine_tests {
             "Retry",
         );
         let query = BlameQuery {
-            commit: head_commit(&repo),
+            rev: BlameRev::Commit(head_commit(&repo)),
             path: b"gone.ts",
             lines: 1..=1,
         };
@@ -857,5 +1041,115 @@ mod engine_tests {
 
         assert_eq!(error.code, "blame_error");
         assert!(error.message.contains("gone.ts"), "{}", error.message);
+    }
+
+    #[tokio::test]
+    async fn head_is_the_commit_the_branch_points_at() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        let query = BlameQuery {
+            rev: BlameRev::Head,
+            path: b"retry.ts",
+            lines: 1..=1,
+        };
+
+        let blame = blame(dir.path(), &query).await.unwrap();
+
+        assert_eq!(authors(&blame), [(1, 1, "Mia")]);
+    }
+
+    #[tokio::test]
+    async fn a_staged_line_is_not_committed_yet() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\nc\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        stage(&repo, &[("retry.ts", "a\nB\nc\nd\n")]);
+
+        let blame = blame_staged(dir.path(), "retry.ts", 1..=4).await;
+
+        assert_eq!(
+            authors(&blame),
+            [
+                (1, 1, "Mia"),
+                (2, 1, "not committed yet"),
+                (3, 1, "Mia"),
+                (4, 1, "not committed yet")
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_staged_line_names_the_committed_file_before_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        stage(&repo, &[("retry.ts", "a\nB\n")]);
+
+        let blame = blame_staged(dir.path(), "retry.ts", 2..=2).await;
+
+        assert_eq!(
+            blame.runs[0].before,
+            Some(FileAtCommit {
+                commit: head_commit(&repo).to_string(),
+                path: "retry.ts".to_owned(),
+                path_bytes: None,
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn the_index_is_blamed_without_the_working_tree_edits() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        std::fs::write(dir.path().join("retry.ts"), "a\nX\n").unwrap();
+
+        let blame = blame_staged(dir.path(), "retry.ts", 2..=2).await;
+
+        assert_eq!(authors(&blame), [(2, 1, "Mia")]);
+    }
+
+    #[tokio::test]
+    async fn a_staged_rename_keeps_the_credit_of_the_lines_it_moved() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        stage_move(&repo, "retry.ts", "backoff.ts");
+
+        let blame = blame_staged(dir.path(), "backoff.ts", 1..=2).await;
+
+        assert_eq!(authors(&blame), [(1, 2, "Mia")]);
+        assert_eq!(blame.runs[0].source_path, "retry.ts");
+    }
+
+    #[tokio::test]
+    async fn every_staged_line_is_not_committed_yet_before_the_first_commit() {
+        let (dir, repo) = fixture();
+        stage(&repo, &[("retry.ts", "a\nb\n")]);
+
+        let blame = blame_staged(dir.path(), "retry.ts", 1..=2).await;
+
+        assert_eq!(authors(&blame), [(1, 2, "not committed yet")]);
     }
 }

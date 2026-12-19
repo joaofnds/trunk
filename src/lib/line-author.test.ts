@@ -80,7 +80,7 @@ describe("GitLineAuthors", () => {
 
 		expect(invoke).toHaveBeenCalledWith("blame_lines", {
 			path: "/repo",
-			commit: SHOWN,
+			rev: { type: "commit", oid: SHOWN },
 			filePath: "src/backoff.ts",
 			first: 12,
 			last: 12,
@@ -191,7 +191,7 @@ describe("GitLineAuthors", () => {
 
 			expect(invoke).toHaveBeenCalledWith("blame_lines", {
 				path: "/repo",
-				commit: SHOWN,
+				rev: { type: "commit", oid: SHOWN },
 				filePath: "src/backoff.ts",
 				first: 3,
 				last: 5,

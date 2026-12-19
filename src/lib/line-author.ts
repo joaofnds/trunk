@@ -93,7 +93,7 @@ export class GitLineAuthors implements LineAuthors {
 	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
 		const blame = await safeInvoke<Blame>("blame_lines", {
 			path: this.#repoPath,
-			commit: span.commit,
+			rev: { type: "commit", oid: span.commit },
 			filePath: span.path,
 			first: span.first,
 			last: span.last,
@@ -108,12 +108,15 @@ function linesOf(
 	run: BlameRun,
 	commits: Record<string, BlameCommit>,
 ): LineAuthor[] {
-	const commit = commits[run.commit];
-	if (commit === undefined)
-		throw new Error(`git named no commit ${run.commit}`);
+	const oid = run.commit;
+	if (oid === null)
+		throw new Error("git blamed a commit's lines as not committed yet");
+
+	const commit = commits[oid];
+	if (commit === undefined) throw new Error(`git named no commit ${oid}`);
 
 	return Array.from({ length: run.count }, (_, offset) => ({
-		commit: run.commit,
+		commit: oid,
 		summary: commit.summary,
 		name: commit.author_name,
 		time: commit.author_timestamp,
@@ -143,7 +146,7 @@ interface Blame {
 interface BlameRun {
 	line: number;
 	count: number;
-	commit: string;
+	commit: string | null;
 	source_path: string;
 	source_path_bytes?: number[];
 	source_line: number;
