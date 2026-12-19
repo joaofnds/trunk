@@ -20,11 +20,14 @@ import {
 } from "../__tests__/helpers/reveal-recorder.js";
 import type {
 	CharacterHistory,
+	ChosenReading,
+	FollowedMatch,
 	PossibleMatch,
 	StopReason,
 	TextEdit,
 	TraceStop,
 } from "../lib/character-history.js";
+import type { HistoryScope } from "../lib/file-history.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
@@ -795,11 +798,12 @@ describe("FileHistoryPanel", () => {
 		async function tracing(
 			trace = TRACED,
 			changes = [LEO_CHANGE, MIA_CHANGE],
+			scope: HistoryScope = RETRY_TEXT,
 		): Promise<FileHistoryVisit> {
-			histories.seed(RETRY_TEXT, changes);
-			histories.seedTrace(RETRY_TEXT, trace);
+			histories.seed(scope, changes);
+			histories.seedTrace(scope, trace);
 			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY_TEXT);
+			await visit.open(scope);
 			render(FileHistoryPanel, { visit, onshowcommit });
 			return visit;
 		}
@@ -973,6 +977,172 @@ describe("FileHistoryPanel", () => {
 				expect(leo).toHaveTextContent(
 					"Possible match for 2: 2 on line 13, column 13; 2 on line 13, column 14; written by this commit",
 				);
+			});
+
+			it("offers to follow each reading, named for where it takes the characters", async () => {
+				await tracing(MATCHED);
+
+				const follows = within(
+					screen.getByRole("list", { name: "Possible matches" }),
+				).getAllByRole("button");
+
+				expect(
+					follows.map((follow) => follow.getAttribute("aria-label")),
+				).toEqual([
+					"Follow this match: 2 from line 13, column 13",
+					"Follow this match: 2 from line 13, column 14",
+					"Follow this match: 2 as written in 1e00000",
+				]);
+			});
+
+			it("shows each reading within the line it reads the characters from", async () => {
+				await tracing(MATCHED);
+
+				const readings = within(
+					screen.getByRole("list", { name: "Possible matches" }),
+				).getAllByRole("listitem");
+
+				expect(readings[1]).toHaveTextContent(
+					"Line 13, column 13 const max = 2200; Follow this match",
+				);
+				expect(readings[3]).toHaveTextContent(
+					"Written in 1e00000 const max = 2500; Follow this match",
+				);
+			});
+
+			it("leaves the indent out of the line around a reading", async () => {
+				const indented: PossibleMatch = {
+					...LEO_MATCHED,
+					readings: [
+						{
+							kind: "earlier",
+							line: 13,
+							lineText: "    const max = 2200;",
+							from: 16,
+							to: 17,
+						},
+						{ kind: "written" },
+					],
+				};
+				await tracing({
+					runs: [{ text: "2", origin: indented }],
+					events: [indented],
+				});
+
+				const reading = within(
+					screen.getByRole("list", { name: "Possible matches" }),
+				).getAllByRole("listitem")[1];
+
+				expect(
+					within(reading).getByText(
+						(_, element) => element?.textContent === "const max = 2200;",
+					),
+				).toBeInTheDocument();
+			});
+
+			it("follows the reading chosen", async () => {
+				const visit = await tracing(MATCHED);
+
+				await fireEvent.click(
+					screen.getByRole("button", {
+						name: "Follow this match: 2 from line 13, column 14",
+					}),
+				);
+
+				expect(visit.file?.chosen).toEqual([
+					{ match: LEO_MATCHED, reading: LEO_MATCHED.readings[1] },
+				]);
+			});
+
+			it("hands the keys back to the versions once it follows a reading", async () => {
+				await tracing(MATCHED);
+				const follow = screen.getByRole("button", {
+					name: "Follow this match: 2 from line 13, column 14",
+				});
+				follow.focus();
+
+				await fireEvent.click(follow);
+
+				expect(
+					screen.getByRole("listbox", {
+						name: "Versions of “2500” on line 13 of src/retry.ts",
+					}),
+				).toHaveFocus();
+			});
+		});
+
+		describe("where the reader followed a possible match", () => {
+			const LEO_MATCHED: PossibleMatch = {
+				kind: "possible_match",
+				author: LEO_REPLACED.author,
+				line: "const max = 2500;",
+				characters: { from: 12, to: 13 },
+				readings: [
+					{
+						kind: "earlier",
+						line: 13,
+						lineText: "const max = 2200;",
+						from: 13,
+						to: 14,
+					},
+					{ kind: "written" },
+				],
+			};
+			const CHOICE: ChosenReading = {
+				match: LEO_MATCHED,
+				reading: LEO_MATCHED.readings[0],
+			};
+			const FOLLOWED: FollowedMatch = {
+				kind: "followed_match",
+				author: LEO_REPLACED.author,
+				line: "const max = 2500;",
+				characters: { from: 12, to: 13 },
+				choice: CHOICE,
+			};
+			const FOLLOWING = { ...RETRY_TEXT, chosen: [CHOICE] };
+			const FOLLOWED_TRACE: CharacterHistory = {
+				runs: [{ text: "2500", origin: MIA_WROTE }],
+				events: [FOLLOWED, MIA_WROTE],
+			};
+
+			it("says which reading the trace followed, at the commit it was chosen at", async () => {
+				await tracing(FOLLOWED_TRACE, [LEO_CHANGE, MIA_CHANGE], FOLLOWING);
+
+				const leo = versions()[0];
+
+				expect(leo).toHaveTextContent("Followed 2 from line 13, column 14");
+			});
+
+			it("stops following the match on Stop here", async () => {
+				const visit = await tracing(
+					FOLLOWED_TRACE,
+					[LEO_CHANGE, MIA_CHANGE],
+					FOLLOWING,
+				);
+
+				await fireEvent.click(
+					screen.getByRole("button", {
+						name: "Stop here: 2 from line 13, column 14",
+					}),
+				);
+
+				expect(visit.file?.chosen).toEqual([]);
+			});
+
+			it("hands the keys back to the versions once it stops following", async () => {
+				await tracing(FOLLOWED_TRACE, [LEO_CHANGE, MIA_CHANGE], FOLLOWING);
+				const stop = screen.getByRole("button", {
+					name: "Stop here: 2 from line 13, column 14",
+				});
+				stop.focus();
+
+				await fireEvent.click(stop);
+
+				expect(
+					screen.getByRole("listbox", {
+						name: "Versions of “2500” on line 13 of src/retry.ts",
+					}),
+				).toHaveFocus();
 			});
 		});
 

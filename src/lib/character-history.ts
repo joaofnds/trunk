@@ -98,14 +98,33 @@ export interface TraceStop {
 	readonly reason: StopReason;
 }
 
-/** What the trace met at one commit. */
-export type TraceEvent = TextEdit | PossibleMatch | TraceStop;
+/** A possible match the reader chose a reading of, which the trace followed. */
+export interface FollowedMatch {
+	readonly kind: "followed_match";
+	readonly author: LineAuthor;
+	readonly line: string;
+	readonly characters: TextRange;
+	/** The choice followed, the very one the trace was given. */
+	readonly choice: ChosenReading;
+}
 
-/** Adjacent selected characters whose trace ended on the same event: the edit
- *  that wrote them, a possible match, or a stop. */
+/** A reading the reader chose for a possible match, for the trace to follow. */
+export interface ChosenReading {
+	readonly match: PossibleMatch;
+	readonly reading: Reading;
+}
+
+/** Where the trace of a character ended: the edit that wrote it, a possible
+ *  match, or a stop. */
+export type TraceEnd = TextEdit | PossibleMatch | TraceStop;
+
+/** What the trace met at one commit. */
+export type TraceEvent = TraceEnd | FollowedMatch;
+
+/** Adjacent selected characters whose trace ended on the same event. */
 export interface CharacterRun {
 	readonly text: string;
-	readonly origin: TraceEvent;
+	readonly origin: TraceEnd;
 }
 
 export interface CharacterHistory {
@@ -186,17 +205,19 @@ export interface TraceSources {
 }
 
 /** The history of each character of `selected`, back through the changes to
- *  its line to the commit that wrote it. */
+ *  its line to the commit that wrote it, following each reading in `chosen`
+ *  where the trace meets its possible match, in the order they were chosen. */
 export async function traceCharacters(
 	selected: SelectedText,
 	sources: TraceSources,
+	chosen: readonly ChosenReading[] = [],
 ): Promise<CharacterHistory> {
 	const characters = spotsOf([
 		{ number: selected.line, text: selected.text },
 	]).filter((spot) => spot.from < selected.to && spot.to > selected.from);
 	if (characters.length === 0) return { runs: [], events: [] };
 
-	const origins: TraceEvent[] = [];
+	const origins: TraceEnd[] = [];
 	const events: TraceEvent[] = [];
 
 	let strands: readonly Strand[] = [
@@ -212,7 +233,7 @@ export async function traceCharacters(
 	];
 	while (strands.length > 0) {
 		const steps = await Promise.all(
-			strands.map((strand) => stepBack(strand, sources)),
+			strands.map((strand) => stepBack(strand, sources, chosen)),
 		);
 		for (const step of steps) {
 			events.push(...step.events);
@@ -248,11 +269,15 @@ interface Traced {
  *  follow into the file before the commit. */
 interface Step {
 	readonly events: readonly TraceEvent[];
-	readonly ended: readonly (readonly [number, TraceEvent])[];
+	readonly ended: readonly (readonly [number, TraceEnd])[];
 	readonly earlier: readonly Strand[];
 }
 
-async function stepBack(strand: Strand, sources: TraceSources): Promise<Step> {
+async function stepBack(
+	strand: Strand,
+	sources: TraceSources,
+	chosen: readonly ChosenReading[],
+): Promise<Step> {
 	const author = await lastChangeOf(strand, sources.authors);
 	if (author.boundary) return stopped(strand, author, "history_ends");
 
@@ -278,13 +303,16 @@ async function stepBack(strand: Strand, sources: TraceSources): Promise<Step> {
 	if ((older.length + 1) * (newer.length + 1) > ALIGNMENT_LIMIT)
 		return stopped(strand, author, "too_large");
 
-	const alignment = align(
-		older.map((spot) => spot.text),
-		newer.map((spot) => spot.text),
-	);
+	const alignment = align(textsOf(older), textsOf(newer), NO_PINS);
 	const start = newer.findIndex((spot) => spot.line === author.sourceLine);
+	const change = { older, newer, alignment, start };
 
-	return compared(strand, author, before, { older, newer, alignment, start });
+	return compared(
+		strand,
+		author,
+		before,
+		underChoices(strand, author, change, chosen),
+	);
 }
 
 async function lastChangeOf(
@@ -355,16 +383,117 @@ interface Fated {
 	readonly fates: readonly Fate[];
 }
 
+/** The change aligned under each chosen reading of a possible match it
+ *  leaves, aligned again after each one, and the matches the trace followed. */
+interface Followed {
+	readonly change: Compared;
+	readonly followed: readonly FollowedMatch[];
+}
+
+function underChoices(
+	strand: Strand,
+	author: LineAuthor,
+	change: Compared,
+	chosen: readonly ChosenReading[],
+): Followed {
+	const pins = new Map<number, Fate>();
+	const followed: FollowedMatch[] = [];
+	let current = change;
+	for (const choice of chosen) {
+		const pick = pickFor(choice, strand, author, current);
+		if (pick === undefined) continue;
+
+		for (const [newer, fate] of pick.pins) pins.set(newer, fate);
+		followed.push(pick.followed);
+		const alignment = align(textsOf(change.older), textsOf(change.newer), pins);
+		current = { ...current, alignment };
+	}
+
+	return { change: current, followed };
+}
+
+/** A chosen reading the change leaves open: the fate it gives each newer
+ *  character it covers, by their place, and the match it follows. */
+interface Pick {
+	readonly pins: readonly (readonly [number, Fate])[];
+	readonly followed: FollowedMatch;
+}
+
+function pickFor(
+	choice: ChosenReading,
+	strand: Strand,
+	author: LineAuthor,
+	change: Compared,
+): Pick | undefined {
+	const { match } = choice;
+	if (
+		match.author.commit !== author.commit ||
+		match.author.sourceLine !== author.sourceLine
+	)
+		return undefined;
+
+	const run = runsOfAmbiguous(fatedOf(strand, change)).find(
+		(run) => change.newer[run[0].newer].from === match.characters.from,
+	);
+	if (run === undefined) return undefined;
+
+	const fate = run[0].fates.find((fate) =>
+		sameReading(readingOf(fate, run, change.older), choice.reading),
+	);
+	if (fate === undefined) return undefined;
+
+	const { characters } = possibleMatch(run, author, strand.text, change);
+	return {
+		pins: pinsOf(fate, run),
+		followed: {
+			kind: "followed_match",
+			author,
+			line: strand.text,
+			characters,
+			choice,
+		},
+	};
+}
+
+/** The fates a reading gives the characters it covers: written gives each
+ *  character of the run that fate, and earlier text carries each character it
+ *  could have kept side by side from that text. */
+function pinsOf(
+	fate: Fate,
+	run: readonly Fated[],
+): (readonly [number, Fate])[] {
+	if (fate.kind === "written")
+		return run.map((character) => [character.newer, WRITTEN]);
+
+	return run
+		.slice(0, keptOf(fate, run))
+		.map((character, offset) => [
+			character.newer,
+			{ kind: "carried", older: fate.older + offset },
+		]);
+}
+
+function sameReading(one: Reading, other: Reading): boolean {
+	if (one.kind === "written" || other.kind === "written")
+		return one.kind === other.kind;
+
+	return one.line === other.line && one.from === other.from;
+}
+
+function fatedOf(strand: Strand, change: Compared): Fated[] {
+	return strand.traced.map((traced) => {
+		const newer = change.start + traced.at;
+		return { traced, newer, fates: change.alignment.fates[newer] };
+	});
+}
+
 function compared(
 	strand: Strand,
 	author: LineAuthor,
 	before: FileAtCommit,
-	change: Compared,
+	{ change, followed }: Followed,
 ): Step {
-	const fated = strand.traced.map((traced) => {
-		const newer = change.start + traced.at;
-		return { traced, newer, fates: change.alignment.fates[newer] };
-	});
+	const fated = fatedOf(strand, change);
 	const settled = new Map(
 		fated
 			.filter((character) => character.fates.length === 1)
@@ -380,7 +509,7 @@ function compared(
 		match: possibleMatch(run, author, strand.text, change),
 	}));
 
-	const ended: (readonly [number, TraceEvent])[] = [];
+	const ended: (readonly [number, TraceEnd])[] = [];
 	for (const character of fated) {
 		if (settled.get(character.newer)?.kind === "written")
 			ended.push([character.traced.character, edit]);
@@ -393,6 +522,7 @@ function compared(
 	return {
 		events: [
 			...(changes.length > 0 ? [edit] : []),
+			...followed,
 			...matches.map(({ match }) => match),
 		],
 		ended,
@@ -517,14 +647,7 @@ function readingOf(
 ): Reading {
 	if (fate.kind === "written") return WRITTEN_READING;
 
-	const kept = run.findIndex(
-		(character, offset) =>
-			!character.fates.some(
-				(other) =>
-					other.kind === "carried" && other.older === fate.older + offset,
-			),
-	);
-	const length = kept < 0 ? run.length : kept;
+	const length = keptOf(fate, run);
 	const first = older[fate.older];
 	return {
 		kind: "earlier",
@@ -536,6 +659,20 @@ function readingOf(
 }
 
 const WRITTEN_READING: Reading = { kind: "written" };
+
+/** How many of the run's characters, from its first, could have kept standing
+ *  side by side in the earlier text `fate` carries the first from. */
+function keptOf(fate: Carried, run: readonly Fated[]): number {
+	const kept = run.findIndex(
+		(character, offset) =>
+			!character.fates.some(
+				(other) =>
+					other.kind === "carried" && other.older === fate.older + offset,
+			),
+	);
+
+	return kept < 0 ? run.length : kept;
+}
 
 /** The strands that follow the characters the change carried, one for each
  *  line they stood on before it, in the order of those lines. */
@@ -585,7 +722,7 @@ function sideOf(
 
 function runsOf(
 	characters: readonly Spot[],
-	origins: readonly TraceEvent[],
+	origins: readonly TraceEnd[],
 ): CharacterRun[] {
 	const runs: CharacterRun[] = [];
 	characters.forEach((character, index) => {
@@ -596,6 +733,10 @@ function runsOf(
 		else runs.push({ text: character.text, origin });
 	});
 	return runs;
+}
+
+function textsOf(spots: readonly Spot[]): string[] {
+	return spots.map((spot) => spot.text);
 }
 
 interface NumberedLine {
@@ -649,11 +790,57 @@ function spotsOf(lines: readonly NumberedLine[]): Spot[] {
 
 /** What one alignment does with a newer character: carries the older
  *  character at `older` into it, or writes it. */
-type Fate =
-	| { readonly kind: "carried"; readonly older: number }
-	| { readonly kind: "written" };
+type Fate = Carried | { readonly kind: "written" };
+
+interface Carried {
+	readonly kind: "carried";
+	readonly older: number;
+}
 
 const WRITTEN: Fate = { kind: "written" };
+
+/** Fates the reader chose for some newer characters, by their place, which
+ *  every alignment gives them. */
+type Pins = ReadonlyMap<number, Fate>;
+
+const NO_PINS: Pins = new Map();
+
+const ANY = -1;
+const NONE = -2;
+
+/** The steps an alignment may take, with every pinned fate kept. A pin that
+ *  carries an older character into a newer one also keeps that older
+ *  character from any other, since an alignment carries each once and in
+ *  order. */
+class Steps {
+	/** For each newer character, the one older character it may carry, or
+	 *  NONE, or ANY. */
+	private readonly takes: Int32Array;
+
+	constructor(
+		private readonly older: readonly string[],
+		private readonly newer: readonly string[],
+		pins: Pins,
+	) {
+		this.takes = new Int32Array(newer.length).fill(ANY);
+		for (const [newerAt, fate] of pins)
+			this.takes[newerAt] = fate.kind === "carried" ? fate.older : NONE;
+	}
+
+	/** Whether the older character at `i` can be carried into the newer one at
+	 *  `j`. */
+	carries(i: number, j: number): boolean {
+		return (
+			this.older[i] === this.newer[j] &&
+			(this.takes[j] === ANY || this.takes[j] === i)
+		);
+	}
+
+	/** Whether the newer character at `j` can be written. */
+	writes(j: number): boolean {
+		return this.takes[j] === ANY || this.takes[j] === NONE;
+	}
+}
 
 interface Alignment {
 	/** Every fate some best alignment gives each newer character, the carried
@@ -665,11 +852,16 @@ interface Alignment {
 
 const UNREACHED = -(2 ** 30);
 
-/** The best alignments of `older` with `newer`: those that carry the most
- *  characters, and of them, those that carry them in the fewest runs, as an
- *  edit tends to leave whole stretches of text as they were. */
-function align(older: readonly string[], newer: readonly string[]): Alignment {
-	const grid = gridOf(older, newer);
+/** The best alignments of `older` with `newer` that keep every pinned fate:
+ *  those that carry the most characters, and of them, those that carry them in
+ *  the fewest runs, as an edit tends to leave whole stretches of text as they
+ *  were. */
+function align(
+	older: readonly string[],
+	newer: readonly string[],
+	pins: Pins,
+): Alignment {
+	const grid = gridOf(older, newer, new Steps(older, newer, pins));
 
 	return { fates: fatesIn(grid), carried: onePathThrough(grid) };
 }
@@ -682,6 +874,7 @@ function align(older: readonly string[], newer: readonly string[]): Alignment {
 interface Grid {
 	readonly older: readonly string[];
 	readonly newer: readonly string[];
+	readonly steps: Steps;
 	readonly width: number;
 	readonly carry: number;
 	/** The best score of a way into each cell whose last step carried no
@@ -696,7 +889,11 @@ interface Grid {
 	readonly best: number;
 }
 
-function gridOf(older: readonly string[], newer: readonly string[]): Grid {
+function gridOf(
+	older: readonly string[],
+	newer: readonly string[],
+	steps: Steps,
+): Grid {
 	const width = newer.length + 1;
 	const cells = (older.length + 1) * width;
 	const carry = Math.min(older.length, newer.length) + 1;
@@ -713,13 +910,13 @@ function gridOf(older: readonly string[], newer: readonly string[]): Grid {
 					toApart[cell - width],
 					toCarried[cell - width],
 				);
-			if (j > 0)
+			if (j > 0 && steps.writes(j - 1))
 				toApart[cell] = Math.max(
 					toApart[cell],
 					toApart[cell - 1],
 					toCarried[cell - 1],
 				);
-			if (i > 0 && j > 0 && older[i - 1] === newer[j - 1]) {
+			if (i > 0 && j > 0 && steps.carries(i - 1, j - 1)) {
 				const diagonal = cell - width - 1;
 				toCarried[cell] = Math.max(
 					toApart[diagonal] + carry - 1,
@@ -736,9 +933,10 @@ function gridOf(older: readonly string[], newer: readonly string[]): Grid {
 			const cell = i * width + j;
 			let apart = i === older.length && j === newer.length ? 0 : UNREACHED;
 			if (i < older.length) apart = Math.max(apart, fromApart[cell + width]);
-			if (j < newer.length) apart = Math.max(apart, fromApart[cell + 1]);
+			if (j < newer.length && steps.writes(j))
+				apart = Math.max(apart, fromApart[cell + 1]);
 			let paired = UNREACHED;
-			if (i < older.length && j < newer.length && older[i] === newer[j])
+			if (i < older.length && j < newer.length && steps.carries(i, j))
 				paired = fromCarried[cell + width + 1] + carry;
 			fromApart[cell] = Math.max(apart, paired - 1);
 			fromCarried[cell] = Math.max(apart, paired);
@@ -748,6 +946,7 @@ function gridOf(older: readonly string[], newer: readonly string[]): Grid {
 	return {
 		older,
 		newer,
+		steps,
 		width,
 		carry,
 		toApart,
@@ -760,17 +959,18 @@ function gridOf(older: readonly string[], newer: readonly string[]): Grid {
 
 /** Every fate some best alignment gives each newer character. */
 function fatesIn(grid: Grid): Fate[][] {
-	const { older, width, carry, toApart, toCarried, fromApart, fromCarried } =
-		grid;
+	const { older, steps, width, carry } = grid;
+	const { toApart, toCarried, fromApart, fromCarried } = grid;
 
-	return grid.newer.map((character, j) => {
+	return grid.newer.map((_, j) => {
 		const found: Fate[] = [];
 		let written = false;
 		for (let i = 0; i <= older.length; i++) {
 			const cell = i * width + j;
 			const reached = Math.max(toApart[cell], toCarried[cell]);
-			if (reached + fromApart[cell + 1] === grid.best) written = true;
-			if (i === older.length || older[i] !== character) continue;
+			if (steps.writes(j) && reached + fromApart[cell + 1] === grid.best)
+				written = true;
+			if (i === older.length || !steps.carries(i, j)) continue;
 
 			const carried = Math.max(
 				toApart[cell] + carry - 1,
@@ -788,7 +988,8 @@ function fatesIn(grid: Grid): Fate[][] {
  *  older one, so each carried character comes from the first place in the
  *  older text a best alignment allows. */
 function onePathThrough(grid: Grid): [number, number][] {
-	const { older, newer, width, carry, fromApart, fromCarried, best } = grid;
+	const { older, newer, steps, width, carry, fromApart, fromCarried, best } =
+		grid;
 	const carried: [number, number][] = [];
 	let i = 0;
 	let j = 0;
@@ -796,7 +997,7 @@ function onePathThrough(grid: Grid): [number, number][] {
 	let carrying = false;
 	while (i < older.length || j < newer.length) {
 		const cell = i * width + j;
-		const pairs = i < older.length && j < newer.length && older[i] === newer[j];
+		const pairs = i < older.length && j < newer.length && steps.carries(i, j);
 		const paired = score + carry - (carrying ? 0 : 1);
 		if (pairs && paired + fromCarried[cell + width + 1] === best) {
 			carried.push([i, j]);
@@ -804,7 +1005,11 @@ function onePathThrough(grid: Grid): [number, number][] {
 			j++;
 			score = paired;
 			carrying = true;
-		} else if (j < newer.length && score + fromApart[cell + 1] === best) {
+		} else if (
+			j < newer.length &&
+			steps.writes(j) &&
+			score + fromApart[cell + 1] === best
+		) {
 			j++;
 			carrying = false;
 		} else {

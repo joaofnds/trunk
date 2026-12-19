@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aFileChange } from "../__tests__/helpers/fake-file-histories.js";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
+import { aHunkOf } from "../__tests__/helpers/made-up-history.js";
+import type { PossibleMatch } from "./character-history.js";
 import {
 	changeEvent,
 	changesMatching,
@@ -279,6 +281,76 @@ describe("GitFileHistories", () => {
 				more: false,
 				trace: { runs: [{ text: "2500", origin: wrote }], events: [wrote] },
 			});
+		});
+
+		it("follows the readings chosen for the trace's possible matches", async () => {
+			const base = "decade0000000000000000000000000000000000";
+			const blamedAtBase = {
+				runs: [
+					{
+						line: 9,
+						count: 1,
+						commit: base,
+						source_path: "src/retry.ts",
+						source_line: 9,
+						credit: "changed",
+					},
+				],
+				commits: {
+					[base]: { ...blameNaming().commits[CHANGED], summary: "Add sum" },
+				},
+			};
+			vi.mocked(invoke)
+				.mockResolvedValueOnce(
+					blameNaming({ commit: base, path: "src/retry.ts" }),
+				)
+				.mockResolvedValueOnce([
+					{
+						hunks: [
+							aHunkOf(
+								{ start: 9, lines: ["  sum(a);"] },
+								{ start: 9, lines: ["  sum(a, a);"] },
+							),
+						],
+					},
+				])
+				.mockResolvedValueOnce(blamedAtBase);
+			const doubled = {
+				commit: TIP,
+				path: "src/retry.ts",
+				characters: { line: 12, text: "  sum(a, a);", from: 6, to: 10 },
+			};
+			const author = {
+				commit: CHANGED,
+				summary: "Back off before retrying",
+				name: "Ana Lima",
+				time: 1_765_000_000,
+				sourcePath: "src/retry.ts",
+				sourceLine: 9,
+				credit: "changed" as const,
+				boundary: false,
+				before: { commit: base, path: "src/retry.ts" },
+			};
+			const first: PossibleMatch = {
+				kind: "possible_match",
+				author,
+				line: "  sum(a, a);",
+				characters: { from: 6, to: 7 },
+				readings: [
+					{ kind: "earlier", line: 9, lineText: "  sum(a);", from: 6, to: 7 },
+					{ kind: "written" },
+				],
+			};
+
+			const page = await new GitFileHistories("/repo").pageOf(
+				{
+					...doubled,
+					chosen: [{ match: first, reading: first.readings[1] }],
+				},
+				0,
+			);
+
+			expect(page.trace?.runs.map((run) => run.text)).toEqual(["a, ", "a"]);
 		});
 	});
 

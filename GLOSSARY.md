@@ -426,7 +426,9 @@ does not hold the line its blame names.
 
 **Possible match**: chosen characters an edit could have kept from more than one earlier
 text, or could have kept or written. Character history stops there and names each way
-the characters could have come about, and the reader chooses which to follow.
+the characters could have come about, and the reader chooses which to follow. A choice
+holds for that visit to the history, and Stop here drops it along with every choice made
+after it.
 
 ## Dates (trunk-55)
 

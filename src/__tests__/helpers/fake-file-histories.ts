@@ -192,7 +192,13 @@ export class FakeFileHistories implements FileHistories {
 }
 
 function keyOf(file: HistoryScope): string {
-	return JSON.stringify([file.commit, file.path, file.lines, file.characters]);
+	return JSON.stringify([
+		file.commit,
+		file.path,
+		file.lines,
+		file.characters,
+		file.chosen ?? [],
+	]);
 }
 
 function hunksKeyOf(base: string, file: FileAtCommit): string {

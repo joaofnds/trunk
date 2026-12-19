@@ -12,6 +12,9 @@ import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
 import {
 	eventsByCommit,
+	type FollowedMatch,
+	type PossibleMatch,
+	type Reading,
 	type StopReason,
 	type TextRange,
 	type TraceEvent,
@@ -110,6 +113,19 @@ const noFileAtStart = $derived(
 const traced = $derived(
 	visit.trace === undefined ? undefined : eventsByCommit(visit.trace),
 );
+/** The places the trace met two or more earlier texts that fit, for the reader
+ *  to choose the one to follow. */
+const matches = $derived(
+	visit.trace?.events.filter(
+		(event): event is PossibleMatch => event.kind === "possible_match",
+	) ?? [],
+);
+/** The places the trace followed the earlier text the reader chose. */
+const followedMatches = $derived(
+	visit.trace?.events.filter(
+		(event): event is FollowedMatch => event.kind === "followed_match",
+	) ?? [],
+);
 const loading = $derived(visit.status.status === "loading");
 const failure = $derived(
 	visit.status.status === "failed" ? visit.status.message : null,
@@ -196,6 +212,14 @@ const CREDITS_TITLE = "px-3 text-small text-text-muted";
 const CREDIT = "flex min-w-0 flex-1 items-baseline gap-2";
 const CREDIT_BY = "min-w-0 flex-1 truncate text-callout";
 const CREDIT_SHA = "shrink-0 font-mono text-small text-text-muted";
+const MATCH = "flex flex-col gap-1 px-3";
+const READINGS = "flex flex-col gap-1";
+const READING = "flex min-w-0 items-center gap-2";
+const FOLLOWED = "flex min-w-0 items-center gap-2 px-3";
+const READ = "flex min-w-0 flex-1 flex-col";
+const WHERE = "text-small text-text-muted";
+const CONTEXT =
+	"font-mono text-small text-text-muted whitespace-pre-wrap wrap-anywhere";
 const RULE = "w-px self-stretch bg-border";
 const FOUND = "min-w-0 flex-1 truncate";
 const FOUND_BY = "shrink-0 text-small text-text-muted";
@@ -234,6 +258,51 @@ function creditOf(origin: TraceEvent): string {
 
 function written(line: string, range: TextRange): string {
 	return line.slice(range.from, range.to);
+}
+
+/** A line split around `range`, its indent left out, for the range to show
+ *  among the text around it. */
+function around(line: string, range: TextRange): [string, string, string] {
+	return [
+		line.slice(0, range.from).trimStart(),
+		line.slice(range.from, range.to),
+		line.slice(range.to),
+	];
+}
+
+/** The line a reading reads a possible match's characters from, and the
+ *  range they take there. */
+function readFrom(match: PossibleMatch, reading: Reading): [string, TextRange] {
+	if (reading.kind === "written") return [match.line, match.characters];
+	return [reading.lineText, reading];
+}
+
+/** Where a reading takes a possible match's characters from, in words. */
+function readingNamed(match: PossibleMatch, reading: Reading): string {
+	if (reading.kind === "written")
+		return `as written in ${match.author.commit.slice(0, 7)}`;
+	return `from line ${reading.line}, column ${reading.from + 1}`;
+}
+
+/** Where a reading takes the characters from, as a heading over its line. */
+function whereNamed(match: PossibleMatch, reading: Reading): string {
+	if (reading.kind === "written")
+		return `Written in ${match.author.commit.slice(0, 7)}`;
+	return `Line ${reading.line}, column ${reading.from + 1}`;
+}
+
+/** Follows a reading with the keys back on the versions, since the button
+ *  pressed goes with the match once the history is read again. */
+function followMatch(match: PossibleMatch, reading: Reading) {
+	list?.focus();
+	void visit.followMatch(match, reading);
+}
+
+/** Stops following a match with the keys back on the versions, since the
+ *  button pressed goes with the followed match. */
+function stopAt(followed: FollowedMatch) {
+	list?.focus();
+	void visit.stopAt(followed);
 }
 
 function described(change: FileChange): string {
@@ -516,6 +585,82 @@ function keyed(event: KeyboardEvent) {
 					</ul>
 				</div>
 			{/if}
+			{#if matches.length > 0}
+				<div class={CREDITS}>
+					<span id="{uid}-matches" class={CREDITS_TITLE}>Possible matches</span>
+					<ul aria-labelledby="{uid}-matches" class={CREDITS}>
+						{#each matches as match, at (at)}
+							{@const text = written(match.line, match.characters)}
+							<li class={MATCH}>
+								<span class={TRACED_LINE}
+									><span class={TEXT}>{text}</span> in
+									<span class={CREDIT_SHA}
+										>{match.author.commit.slice(0, 7)}</span
+									></span
+								>
+								<ul class={READINGS}>
+									{#each match.readings as reading, at (at)}
+										{@const [line, range] = readFrom(match, reading)}
+										{@const [before, inside, after] = around(line, range)}
+										<li class={READING}>
+											<span class={READ}>
+												<span class={WHERE}>{whereNamed(match, reading)}</span>
+												<span class={CONTEXT}
+													><span>{before}</span
+													><span class={TEXT}>{inside}</span
+													><span>{after}</span></span
+												>
+											</span>
+											<Button
+												size="xs"
+												aria-label="Follow this match: {text} {readingNamed(
+													match,
+													reading,
+												)}"
+												onclick={() => followMatch(match, reading)}
+												>Follow this match</Button
+											>
+										</li>
+									{/each}
+								</ul>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+			{#if followedMatches.length > 0}
+				<div class={CREDITS}>
+					<span id="{uid}-followed" class={CREDITS_TITLE}
+						>Followed matches</span
+					>
+					<ul aria-labelledby="{uid}-followed" class={CREDITS}>
+						{#each followedMatches as followed, at (at)}
+							{@const text = written(followed.line, followed.characters)}
+							{@const where = readingNamed(
+								followed.choice.match,
+								followed.choice.reading,
+							)}
+							<li class={FOLLOWED}>
+								<span class={[READ, TRACED_LINE]}
+									><span
+										><span class={TEXT}>{text}</span> in
+										<span class={CREDIT_SHA}
+											>{followed.author.commit.slice(0, 7)}</span
+										>
+										{where}</span
+									></span
+								>
+								<Button
+									size="xs"
+									aria-label="Stop here: {text} {where}"
+									onclick={() => stopAt(followed)}
+									>Stop here</Button
+								>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			<div
 				bind:this={list}
 				role="listbox"
@@ -718,6 +863,12 @@ function keyed(event: KeyboardEvent) {
 					written by this commit
 				{/if}
 			{/each}</span
+		>
+	{:else if met.kind === "followed_match"}
+		<span class={TRACED_LINE}
+			>Followed
+			<span class={TEXT}>{written(met.line, met.characters)}</span>
+			{readingNamed(met.choice.match, met.choice.reading)}</span
 		>
 	{:else}
 		<span class={TRACED_LINE}>{STOPS[met.reason]}</span>

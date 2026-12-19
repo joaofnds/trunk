@@ -1,4 +1,9 @@
-import type { CharacterHistory } from "./character-history.js";
+import type {
+	CharacterHistory,
+	FollowedMatch,
+	PossibleMatch,
+	Reading,
+} from "./character-history.js";
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
@@ -275,6 +280,31 @@ export class FileHistoryVisit {
 		this.#trace = undefined;
 
 		return this.#readPage(file, 0);
+	}
+
+	/** Lists the history of the listed characters again, following `reading`
+	 *  where their trace meets `match`, after the readings already chosen. */
+	followMatch(match: PossibleMatch, reading: Reading): Promise<void> {
+		const file = this.#file;
+		if (file?.characters === undefined) return Promise.resolve();
+
+		return this.#list({
+			...file,
+			chosen: [...(file.chosen ?? []), { match, reading }],
+		});
+	}
+
+	/** Lists the history of the listed characters again, no longer following
+	 *  the match `followed` names, nor any chosen after it. */
+	stopAt(followed: FollowedMatch): Promise<void> {
+		const file = this.#file;
+		if (file?.characters === undefined) return Promise.resolve();
+
+		const chosen = file.chosen ?? [];
+		const at = chosen.indexOf(followed.choice);
+		if (at < 0) return Promise.resolve();
+
+		return this.#list({ ...file, chosen: chosen.slice(0, at) });
 	}
 
 	/** Reads the listed file's history again, as after a read that failed. */

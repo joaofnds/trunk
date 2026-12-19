@@ -1,5 +1,6 @@
 import {
 	type CharacterHistory,
+	type ChosenReading,
 	changesOf,
 	type SelectedCharacters,
 	traceCharacters,
@@ -24,11 +25,20 @@ export interface LineSpan {
 
 /** What a history lists the changes to: a file as one commit holds it, from that
  *  commit back, and only the changes to `lines` of it, or to `characters` of
- *  one line, where it names them. */
+ *  one line, where it names them, following the readings `chosen` for the
+ *  possible matches their trace meets. */
 export type HistoryScope = FileAtCommit &
 	(
-		| { readonly lines?: LineSpan; readonly characters?: undefined }
-		| { readonly lines?: undefined; readonly characters: SelectedCharacters }
+		| {
+				readonly lines?: LineSpan;
+				readonly characters?: undefined;
+				readonly chosen?: undefined;
+		  }
+		| {
+				readonly lines?: undefined;
+				readonly characters: SelectedCharacters;
+				readonly chosen?: readonly ChosenReading[];
+		  }
 	);
 
 /** One line a line history follows, as a change left it. */
@@ -155,6 +165,7 @@ export class GitFileHistories implements FileHistories {
 					authors: new GitLineAuthors(this.#repoPath, () => PLAIN_BLAME),
 					histories: this,
 				},
+				scope.chosen,
 			);
 			return { changes: changesOf(trace), more: false, trace };
 		}

@@ -8,6 +8,8 @@ import {
 	ALIGNMENT_LIMIT,
 	changesOf,
 	NoCommitBlamed,
+	type PossibleMatch,
+	type Reading,
 	type SelectedText,
 	type TextEdit,
 	type TraceStop,
@@ -855,6 +857,379 @@ describe(traceCharacters, () => {
 				events: [match, creating],
 			});
 		});
+	});
+
+	describe("when the reader follows a possible match", () => {
+		const SUM_TEXT = "  return f(x) + f(x);";
+		const RETURNED = aChange({
+			commit: "base",
+			path: RETRY,
+			line: 7,
+			before: null,
+			time: 1,
+		});
+		const SUMMED = aChange({
+			commit: "sum",
+			path: RETRY,
+			line: 7,
+			before: { commit: "base", path: RETRY },
+			time: 2,
+		});
+		const EARLIER_CALL: Reading = {
+			kind: "earlier",
+			line: 7,
+			lineText: "  return f(x);",
+			from: 9,
+			to: 13,
+		};
+		const WRITTEN: Reading = { kind: "written" };
+		const SECOND_CALL = selecting("f(x);", {
+			commit: "sum",
+			path: RETRY,
+			line: 7,
+			text: SUM_TEXT,
+		});
+		const SECOND_CALL_ONLY = { ...SECOND_CALL, to: SECOND_CALL.to - 1 };
+		const SUM_MATCH: PossibleMatch = {
+			kind: "possible_match",
+			author: SUMMED,
+			line: SUM_TEXT,
+			characters: { from: 16, to: 20 },
+			readings: [EARLIER_CALL, WRITTEN],
+		};
+
+		/** The line returned `f(x)` from the start, and `sum` made it return
+		 *  `f(x) + f(x)`. */
+		function summedHistory(): MadeUpHistory {
+			const history = new MadeUpHistory();
+			history.blames(
+				"sum",
+				7,
+				SUMMED,
+				aHunkOf(
+					{ start: 7, lines: ["  return f(x);"] },
+					{ start: 7, lines: [SUM_TEXT] },
+				),
+			);
+			history.blames("base", 7, RETURNED);
+			return history;
+		}
+
+		it("follows the characters into the earlier text chosen", async () => {
+			const choice = { match: SUM_MATCH, reading: EARLIER_CALL };
+
+			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+				choice,
+			]);
+
+			const followed = {
+				kind: "followed_match",
+				author: SUMMED,
+				line: SUM_TEXT,
+				characters: { from: 16, to: 20 },
+				choice,
+			};
+			const created = {
+				kind: "edit",
+				author: RETURNED,
+				line: "  return f(x);",
+				changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
+			};
+			expect(traced).toEqual({
+				runs: [{ text: "f(x)", origin: created }],
+				events: [followed, created],
+			});
+		});
+
+		it("follows a choice listed after choices it never meets", async () => {
+			const elsewhere = {
+				...SUM_MATCH,
+				author: { ...SUMMED, commit: "other" },
+			};
+
+			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+				{ match: elsewhere, reading: EARLIER_CALL },
+				{ match: SUM_MATCH, reading: EARLIER_CALL },
+			]);
+
+			expect(traced.runs).toEqual([
+				{
+					text: "f(x)",
+					origin: {
+						kind: "edit",
+						author: RETURNED,
+						line: "  return f(x);",
+						changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
+					},
+				},
+			]);
+		});
+
+		it("credits the commit with the characters chosen as written by it", async () => {
+			const choice = { match: SUM_MATCH, reading: WRITTEN };
+
+			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+				choice,
+			]);
+
+			const wrote = {
+				kind: "edit",
+				author: SUMMED,
+				line: SUM_TEXT,
+				changes: [{ wrote: { from: 16, to: 20 }, earlier: null }],
+			};
+			const followed = {
+				kind: "followed_match",
+				author: SUMMED,
+				line: SUM_TEXT,
+				characters: { from: 16, to: 20 },
+				choice,
+			};
+			expect(traced).toEqual({
+				runs: [{ text: "f(x)", origin: wrote }],
+				events: [wrote, followed],
+			});
+		});
+
+		describe("where one choice settles another match", () => {
+			const DOUBLED_TEXT = "  sum(a, a);";
+			const CREATED = aChange({
+				commit: "base",
+				path: RETRY,
+				line: 7,
+				before: null,
+				time: 1,
+			});
+			const DOUBLED = aChange({
+				commit: "double",
+				path: RETRY,
+				line: 7,
+				before: { commit: "base", path: RETRY },
+				time: 2,
+			});
+			const EARLIER_A: Reading = {
+				kind: "earlier",
+				line: 7,
+				lineText: "  sum(a);",
+				from: 6,
+				to: 7,
+			};
+			const FIRST_A: PossibleMatch = {
+				kind: "possible_match",
+				author: DOUBLED,
+				line: DOUBLED_TEXT,
+				characters: { from: 6, to: 7 },
+				readings: [EARLIER_A, WRITTEN],
+			};
+			const SECOND_A: PossibleMatch = {
+				...FIRST_A,
+				characters: { from: 9, to: 10 },
+			};
+			const FIRST_CALL: PossibleMatch = {
+				...SUM_MATCH,
+				characters: { from: 9, to: 13 },
+			};
+			/** Selected with the first call, the second one's match takes in the
+			 *  space before it, which the earlier line also had. */
+			const SPACED_SECOND_CALL: PossibleMatch = {
+				...SUM_MATCH,
+				characters: { from: 15, to: 20 },
+				readings: [{ ...EARLIER_CALL, from: 8 }, WRITTEN],
+			};
+
+			/** The line called `sum(a)` from the start, and `double` made it
+			 *  call `sum(a, a)`. */
+			function doubledHistory(): MadeUpHistory {
+				const history = new MadeUpHistory();
+				history.blames(
+					"double",
+					7,
+					DOUBLED,
+					aHunkOf(
+						{ start: 7, lines: ["  sum(a);"] },
+						{ start: 7, lines: [DOUBLED_TEXT] },
+					),
+				);
+				history.blames("base", 7, CREATED);
+				return history;
+			}
+
+			it.each([
+				["the first argument as written", FIRST_A, WRITTEN],
+				["the second argument as the earlier one", SECOND_A, EARLIER_A],
+			])(
+				"compares the change again when the choice names %s",
+				async (_what, match, reading) => {
+					const choice = { match, reading };
+					const selected = selecting("a, a", {
+						commit: "double",
+						path: RETRY,
+						line: 7,
+						text: DOUBLED_TEXT,
+					});
+
+					const traced = await traceCharacters(selected, doubledHistory(), [
+						choice,
+					]);
+
+					const wrote = {
+						kind: "edit",
+						author: DOUBLED,
+						line: DOUBLED_TEXT,
+						changes: [{ wrote: { from: 6, to: 9 }, earlier: null }],
+					};
+					const followed = {
+						kind: "followed_match",
+						author: DOUBLED,
+						line: DOUBLED_TEXT,
+						characters: match.characters,
+						choice,
+					};
+					const creating = {
+						kind: "edit",
+						author: CREATED,
+						line: "  sum(a);",
+						changes: [{ wrote: { from: 6, to: 7 }, earlier: null }],
+					};
+					expect(traced).toEqual({
+						runs: [
+							{ text: "a, ", origin: wrote },
+							{ text: "a", origin: creating },
+						],
+						events: [wrote, followed, creating],
+					});
+				},
+			);
+
+			it.each([
+				["the first call as the earlier one", FIRST_CALL, EARLIER_CALL],
+				["the second call as written", SPACED_SECOND_CALL, WRITTEN],
+			])(
+				"settles both calls when the choice names %s",
+				async (_what, match, reading) => {
+					const selected = selecting("f(x) + f(x)", {
+						commit: "sum",
+						path: RETRY,
+						line: 7,
+						text: SUM_TEXT,
+					});
+
+					const traced = await traceCharacters(selected, summedHistory(), [
+						{ match, reading },
+					]);
+
+					expect(traced.runs).toEqual([
+						{
+							text: "f(x)",
+							origin: {
+								kind: "edit",
+								author: RETURNED,
+								line: "  return f(x);",
+								changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
+							},
+						},
+						{
+							text: " + f(x)",
+							origin: {
+								kind: "edit",
+								author: SUMMED,
+								line: SUM_TEXT,
+								changes: [{ wrote: { from: 13, to: 20 }, earlier: null }],
+							},
+						},
+					]);
+				},
+			);
+
+			it("reports the stretches the commit wrote under the alignment chosen", async () => {
+				const shuffled = aChange({
+					commit: "shuffle",
+					path: RETRY,
+					line: 7,
+					before: { commit: "base", path: RETRY },
+					time: 2,
+				});
+				const history = new MadeUpHistory();
+				history.blames(
+					"shuffle",
+					7,
+					shuffled,
+					aHunkOf(
+						{ start: 7, lines: ["bac"] },
+						{ start: 7, lines: ["axcbya"] },
+					),
+				);
+				history.blames("base", 7, CREATED);
+				const selected = selecting("axcbya", {
+					commit: "shuffle",
+					path: RETRY,
+					line: 7,
+					text: "axcbya",
+				});
+				const first: PossibleMatch = {
+					kind: "possible_match",
+					author: shuffled,
+					line: "axcbya",
+					characters: { from: 0, to: 1 },
+					readings: [
+						{ kind: "earlier", line: 7, lineText: "bac", from: 1, to: 2 },
+						WRITTEN,
+					],
+				};
+
+				const traced = await traceCharacters(selected, history, [
+					{ match: first, reading: first.readings[0] },
+				]);
+
+				expect(traced.events[0]).toEqual({
+					kind: "edit",
+					author: shuffled,
+					line: "axcbya",
+					changes: [
+						{ wrote: { from: 1, to: 2 }, earlier: null },
+						{ wrote: { from: 3, to: 6 }, earlier: null },
+					],
+				});
+			});
+		});
+
+		it.each([
+			[
+				"another stretch of the line",
+				{ ...SUM_MATCH, characters: { from: 9, to: 13 } },
+				EARLIER_CALL,
+			],
+			[
+				"another line the commit left",
+				{ ...SUM_MATCH, author: { ...SUMMED, sourceLine: 8 } },
+				EARLIER_CALL,
+			],
+			[
+				"another commit",
+				{ ...SUM_MATCH, author: { ...SUMMED, commit: "other" } },
+				EARLIER_CALL,
+			],
+			[
+				"a reading the match does not offer",
+				SUM_MATCH,
+				{ ...EARLIER_CALL, from: 2, to: 6 },
+			],
+			["earlier text on another line", SUM_MATCH, { ...EARLIER_CALL, line: 6 }],
+		])(
+			"still stops where the choice names %s",
+			async (_what, match, reading) => {
+				const traced = await traceCharacters(
+					SECOND_CALL_ONLY,
+					summedHistory(),
+					[{ match, reading }],
+				);
+
+				expect(traced).toEqual({
+					runs: [{ text: "f(x)", origin: SUM_MATCH }],
+					events: [SUM_MATCH],
+				});
+			},
+		);
 	});
 
 	describe("where the trace cannot go further", () => {

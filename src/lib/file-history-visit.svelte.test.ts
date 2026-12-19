@@ -5,7 +5,13 @@ import {
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
-import type { CharacterHistory, TextEdit } from "./character-history.js";
+import type {
+	CharacterHistory,
+	ChosenReading,
+	FollowedMatch,
+	PossibleMatch,
+	TextEdit,
+} from "./character-history.js";
 import type { FileAtCommit } from "./file-history.js";
 import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { LineAuthor } from "./line-author.js";
@@ -93,6 +99,53 @@ const TRACE: CharacterHistory = {
 	runs: [{ text: "2500", origin: WROTE_2500 }],
 	events: [WROTE_2500],
 };
+const MATCH: PossibleMatch = {
+	kind: "possible_match",
+	author: creditTo(RETRY, 13),
+	line: "const max = 2500;",
+	characters: { from: 12, to: 16 },
+	readings: [
+		{
+			kind: "earlier",
+			line: 13,
+			lineText: "const max = 1500;",
+			from: 12,
+			to: 16,
+		},
+		{ kind: "written" },
+	],
+};
+const FOLLOWED_EARLIER: ChosenReading = {
+	match: MATCH,
+	reading: MATCH.readings[0],
+};
+const FOLLOWED_WRITTEN: ChosenReading = {
+	match: { ...MATCH, characters: { from: 12, to: 13 } },
+	reading: { kind: "written" },
+};
+
+function followedOf(choice: ChosenReading): FollowedMatch {
+	return {
+		kind: "followed_match",
+		author: choice.match.author,
+		line: choice.match.line,
+		characters: choice.match.characters,
+		choice,
+	};
+}
+
+const FOLLOWING_EARLIER = {
+	...RETRY_CHARACTERS,
+	chosen: [FOLLOWED_EARLIER],
+};
+const FOLLOWING_BOTH = {
+	...RETRY_CHARACTERS,
+	chosen: [FOLLOWED_EARLIER, FOLLOWED_WRITTEN],
+};
+const TRACE_FOLLOWED: CharacterHistory = {
+	runs: [{ text: "2500", origin: WROTE_2500 }],
+	events: [followedOf(FOLLOWED_EARLIER), WROTE_2500],
+};
 
 const README_AT_TIP = { commit: TIP, path: "README.md" };
 const README_ADDED = aFileChange("ba5e000000000000000000000000000000000000", {
@@ -127,6 +180,7 @@ describe("FileHistoryVisit", () => {
 		histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
 		histories.seed(RETRY_CHARACTERS, [LINES_WRITTEN]);
 		histories.seedTrace(RETRY_CHARACTERS, TRACE);
+		histories.seedTrace(FOLLOWING_EARLIER, TRACE_FOLLOWED);
 	});
 
 	it("lists the changes to a run of the file's lines from its commit back", async () => {
@@ -786,6 +840,66 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.followedFrom).toBeNull();
+		});
+	});
+
+	describe("followMatch", () => {
+		it("lists the history again, following the reading chosen", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY_CHARACTERS);
+
+			await visit.followMatch(MATCH, MATCH.readings[0]);
+
+			expect(visit.file).toEqual(FOLLOWING_EARLIER);
+			expect(visit.trace).toEqual(TRACE_FOLLOWED);
+		});
+
+		it("follows the readings already chosen ahead of the new one", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(FOLLOWING_EARLIER);
+
+			await visit.followMatch(FOLLOWED_WRITTEN.match, { kind: "written" });
+
+			expect(visit.file?.chosen).toEqual(FOLLOWING_BOTH.chosen);
+		});
+
+		it("lists the same history where it follows no characters", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY_LINES);
+
+			await visit.followMatch(MATCH, MATCH.readings[0]);
+
+			expect(visit.file).toEqual(RETRY_LINES);
+		});
+	});
+
+	describe("stopAt", () => {
+		it("stops following the match, and every one chosen after it", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(FOLLOWING_BOTH);
+
+			await visit.stopAt(followedOf(FOLLOWED_EARLIER));
+
+			expect(visit.file?.chosen).toEqual([]);
+			expect(visit.trace).toEqual(TRACE);
+		});
+
+		it("keeps following the matches chosen before it", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(FOLLOWING_BOTH);
+
+			await visit.stopAt(followedOf(FOLLOWED_WRITTEN));
+
+			expect(visit.file?.chosen).toEqual([FOLLOWED_EARLIER]);
+		});
+
+		it("lists the same history where the match followed is not one it chose", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(FOLLOWING_EARLIER);
+
+			await visit.stopAt(followedOf({ ...FOLLOWED_EARLIER }));
+
+			expect(visit.file).toBe(FOLLOWING_EARLIER);
 		});
 	});
 
