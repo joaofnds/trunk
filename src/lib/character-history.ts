@@ -1,3 +1,4 @@
+import { codeLine } from "./diff-utils.js";
 import type {
 	Change,
 	FileAtCommit,
@@ -267,7 +268,7 @@ async function stepBack(strand: Strand, sources: TraceSources): Promise<Step> {
 			(line) =>
 				line.origin === "Add" &&
 				line.new_lineno === author.sourceLine &&
-				line.content === strand.text,
+				codeLine(line) === strand.text,
 		),
 	);
 	if (hunk === undefined) return stopped(strand, author, "unmatched");
@@ -578,7 +579,7 @@ function sideOf(
 		const number = origin === "Add" ? line.new_lineno : line.old_lineno;
 		if (line.origin !== origin || number === null) return [];
 
-		return [{ number, text: line.content }];
+		return [{ number, text: codeLine(line) }];
 	});
 }
 

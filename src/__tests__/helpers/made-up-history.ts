@@ -59,18 +59,19 @@ interface Side {
 }
 
 /** The hunk, read with no context lines, that takes the `older` lines to the
- *  `newer` ones, each side numbered from its `start`. */
+ *  `newer` ones, each side numbered from its `start` and each line ending in
+ *  the break git's diff keeps. */
 export function aHunkOf(older: Side, newer: Side): DiffHunk {
 	const removed = older.lines.map((content, at) => ({
 		origin: "Delete" as const,
-		content,
+		content: `${content}\n`,
 		old_lineno: older.start + at,
 		new_lineno: null,
 		spans: [],
 	}));
 	const added = newer.lines.map((content, at) => ({
 		origin: "Add" as const,
-		content,
+		content: `${content}\n`,
 		old_lineno: null,
 		new_lineno: newer.start + at,
 		spans: [],
