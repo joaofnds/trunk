@@ -4428,6 +4428,56 @@ describe("DiffPanel line history of selected lines", () => {
 			]);
 		});
 
+		it("reads the staged change once while a parent hands down the same props", async () => {
+			indexReads(Promise.resolve([twoLinesStagedAtTop]));
+			const { rerender } = await renderUnstaged();
+
+			await rerender({});
+			await flushPrefs();
+
+			expect(
+				vi
+					.mocked(safeInvoke)
+					.mock.calls.filter(([command]) => command === "diff_staged"),
+			).toHaveLength(1);
+		});
+
+		it("lists an unstaged line's history from where HEAD holds it once a commit moves HEAD", async () => {
+			const NEXT_HEAD = "beef000000000000000000000000000000000000";
+			indexReads(Promise.resolve([twoLinesStagedAtTop]), Promise.resolve([]));
+			const { rerender } = await renderUnstaged();
+
+			await rerender({ headCommit: NEXT_HEAD });
+			await flushPrefs();
+			await selectLines("export { x };", "export { x };");
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{
+					commit: NEXT_HEAD,
+					path: "src/main.ts",
+					lines: { first: 3, last: 3 },
+				},
+			]);
+		});
+
+		it("says why when the staged change cannot be read", async () => {
+			const { showToast } = await import("../lib/toast.svelte.js");
+			vi.mocked(showToast).mockClear();
+			indexReads(
+				Promise.reject({ code: "git_error", message: "index locked" }),
+			);
+
+			await renderUnstaged();
+
+			await waitFor(() =>
+				expect(vi.mocked(showToast)).toHaveBeenCalledWith(
+					"index locked",
+					"error",
+				),
+			);
+		});
+
 		it("offers none for an unstaged line until the staged change is read", async () => {
 			indexReads();
 			await renderUnstaged();
