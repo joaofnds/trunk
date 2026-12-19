@@ -18,6 +18,7 @@ pub const APP: &[&str] = &[
     "settings-open",
     "search-toggle",
     "review-toggle",
+    "file-history-find",
     "file-label-style-changed",
     "file-label-style-save-failed",
     "machine-connection-changed",

@@ -413,6 +413,8 @@ fn setup_app<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn s
             let _ = app.emit("search-toggle", ());
         } else if event.id().as_ref() == "review-toggle" {
             let _ = app.emit("review-toggle", ());
+        } else if event.id().as_ref() == "file-history-find" {
+            let _ = app.emit("file-history-find", ());
         }
     });
 
@@ -458,6 +460,10 @@ fn build_menu<R: tauri::Runtime>(
     let review_item =
         MenuItemBuilder::with_id("review-toggle", "Toggle Review Panel").build(app)?;
 
+    let file_history_item = MenuItemBuilder::with_id("file-history-find", "File History…")
+        .accelerator("CmdOrCtrl+Shift+H")
+        .build(app)?;
+
     let settings_item = MenuItemBuilder::with_id("settings-open", "Settings…")
         .accelerator("CmdOrCtrl+,")
         .build(app)?;
@@ -487,6 +493,7 @@ fn build_menu<R: tauri::Runtime>(
     let view_menu = SubmenuBuilder::new(app, "View")
         .item(&file_labels)
         .item(&review_item)
+        .item(&file_history_item)
         .fullscreen()
         .build()?;
 

@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeFile, makeMergeSides } from "../__tests__/helpers/factories.js";
 import {
@@ -10,6 +11,8 @@ import {
 	drainReplies,
 	loadedFile,
 } from "../__tests__/helpers/repo-view-host.js";
+import { toasts } from "../lib/toast.svelte.js";
+import { setUpdateFrozen } from "../lib/updates-lifecycle.js";
 
 let host: RepoViewFiles;
 
@@ -22,6 +25,11 @@ afterEach(() => host.dispose());
 
 describe("RepoView file finder", () => {
 	beforeEach(() => host.seedResponse("get_active_review", "r1"));
+	afterEach(() => {
+		setUpdateFrozen(false);
+		for (const dialog of document.querySelectorAll("body > dialog"))
+			dialog.remove();
+	});
 	const file = loadedFile("notes", "file behind the finder");
 
 	it("keeps the file the finder was opened over when Escape dismisses the finder", async () => {
@@ -39,6 +47,53 @@ describe("RepoView file finder", () => {
 		await rerender({ reviewActive: false });
 
 		expect(await screen.findByText("file behind the finder")).toBeVisible();
+	});
+
+	it("opens the file history finder in the tab the reader looks at", async () => {
+		await host.openRepository();
+		host.seedResponse("list_tracked_files", []);
+
+		await host.emit("file-history-find", null);
+
+		expect(
+			await screen.findByRole("dialog", { name: "File history" }),
+		).toBeVisible();
+	});
+
+	it("leaves the file history finder shut in a tab the reader is not looking at", async () => {
+		const { rerender } = await host.openRepository();
+		await rerender({ tabActive: false });
+		host.seedResponse("list_tracked_files", []);
+
+		await host.emit("file-history-find", null);
+		await tick();
+
+		expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
+	});
+
+	it("answers the file history command with nothing while an update holds the window", async () => {
+		await host.openRepository();
+		host.seedResponse("list_tracked_files", []);
+		setUpdateFrozen(true);
+
+		await host.emit("file-history-find", null);
+		await drainReplies();
+
+		expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
+		expect(toasts.items).toEqual([]);
+	});
+
+	it("leaves the file history finder shut over another dialog", async () => {
+		await host.openRepository();
+		host.seedResponse("list_tracked_files", []);
+		const other = document.body.appendChild(document.createElement("dialog"));
+		other.setAttribute("open", "");
+		other.appendChild(document.createElement("button")).focus();
+
+		await host.emit("file-history-find", null);
+		await tick();
+
+		expect(screen.queryByRole("dialog", { name: "File history" })).toBeNull();
 	});
 
 	it("closes the file on Escape with no overlay up", async () => {

@@ -6,7 +6,7 @@
 // ignored files cannot appear here at all. The finder never reads the filesystem
 // itself; picking a row reports the path and the host opens it.
 
-import { createFileFinder } from "../lib/file-finder.js";
+import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
 import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
 import type { ReviewTally, TrackedFile } from "../lib/types.js";
 import CommentBadge from "./CommentBadge.svelte";
@@ -15,6 +15,7 @@ import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	files: TrackedFile[] | null;
+	purpose: FinderPurpose;
 	// How many current-file comments each path already carries, so a user sees
 	// where the discussion already is before opening anything.
 	commentCounts?: Map<string, number>;
@@ -25,12 +26,30 @@ interface Props {
 
 let {
 	files,
+	purpose,
 	commentCounts = new Map<string, number>(),
 	commentTallies = new Map<string, ReviewTally>(),
 	onselect,
 	onclose,
 }: Props = $props();
 
+const WORDS: Record<
+	FinderPurpose,
+	{ title: string; label: string; placeholder: string }
+> = {
+	comment: {
+		title: "Comment on a file",
+		label: "Find a tracked file to comment on",
+		placeholder: "Comment on a file…",
+	},
+	history: {
+		title: "File history",
+		label: "Find a tracked file to see its history",
+		placeholder: "Find a file's history…",
+	},
+};
+
+const words = $derived(WORDS[purpose]);
 const findFiles = $derived(createFileFinder(files ?? []));
 
 function rowLabel(file: TrackedFile): string {
@@ -51,9 +70,9 @@ function rowLabel(file: TrackedFile): string {
 </script>
 
 <FindPalette
-	title="Comment on a file"
-	label="Find a tracked file to comment on"
-	placeholder="Comment on a file…"
+	title={words.title}
+	label={words.label}
+	placeholder={words.placeholder}
 	listLabel="Tracked files"
 	find={findFiles}
 	keyOf={(file) => file.path}

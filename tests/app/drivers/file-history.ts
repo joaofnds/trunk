@@ -23,6 +23,9 @@ const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
 const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
 const BACK = `${PANEL} button[aria-label="Back"]`;
+const FIND_TRACKED_FILE =
+	'[aria-label="Find a tracked file to see its history"]';
+const TRACKED_FILE = '[aria-label="Tracked files"] [role="option"]';
 
 /** One change the file history lists: its commit's subject, what it did to
  *  the file beyond its text, or null where it only edited the text, and the
@@ -60,6 +63,27 @@ export class FileHistoryDriver {
 			event: textOf(row.querySelector(EVENT)),
 			path: row.title.split("\n").at(-1) ?? null,
 		}));
+	}
+
+	/** Types `query` into the open file finder and picks the one tracked file
+	 *  it narrows the list to. */
+	async findFile(query: string): Promise<void> {
+		const field = await waitFor("the file history finder", () =>
+			document.querySelector<HTMLInputElement>(FIND_TRACKED_FILE),
+		);
+		field.value = query;
+		field.dispatchEvent(new Event("input", { bubbles: true }));
+		const row = await waitFor(`the one file ${query} names`, () => {
+			const rows = document.querySelectorAll<HTMLButtonElement>(TRACKED_FILE);
+			return rows.length === 1 && !rows[0].disabled ? rows[0] : null;
+		});
+
+		row.click();
+	}
+
+	/** Whether the file finder that leads to a file's history is open. */
+	finderOpen(): boolean {
+		return document.querySelector(FIND_TRACKED_FILE) !== null;
 	}
 
 	/** Presses the listed change whose commit has this subject. */

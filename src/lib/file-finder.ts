@@ -1,6 +1,10 @@
 import { createPathFilter } from "./path-filter.js";
 import type { TrackedFile } from "./types.js";
 
+/** What picking a file in the finder opens: a comment on it, in a review, or
+ *  its history. */
+export type FinderPurpose = "comment" | "history";
+
 /** The review picker groups changed files first, then ranks each group by query. */
 export function createFileFinder(files: TrackedFile[]) {
 	const sorted = files.toSorted((a, b) => a.path.localeCompare(b.path));

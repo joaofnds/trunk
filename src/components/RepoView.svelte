@@ -33,6 +33,7 @@ import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
+import type { FinderPurpose } from "../lib/file-finder.js";
 import {
 	type FileAtCommit,
 	GitFileHistories,
@@ -550,6 +551,7 @@ let stagingPanelRef = $state<StagingPanel | null>(null);
 interface FileFinderRequest {
 	repo: string;
 	files: TrackedFile[] | null;
+	purpose: FinderPurpose;
 }
 
 interface FileFinderReview {
@@ -592,10 +594,11 @@ function restoredFinderReview(): FileFinderReview | null {
 }
 
 function finderScopeMatches(request: FileFinderRequest): boolean {
+	if (!repoViewActive || request.repo !== repoPath) return false;
+	if (request.purpose === "history") return historyFinderAvailable;
+
 	return (
-		repoViewActive &&
 		finderAvailable &&
-		request.repo === repoPath &&
 		(finderReview === null ||
 			(finderReview.activeReviewId === reviewComments.activeReviewId &&
 				finderReview.shownReviewId === reviewComments.shownReviewId))
@@ -607,12 +610,15 @@ function closeFileFinder() {
 	finderReview = null;
 }
 
-async function openFileFinder() {
-	if (!finderAvailable || finder !== null) return;
+async function openFileFinder(purpose: FinderPurpose) {
+	const available =
+		purpose === "history" ? historyFinderAvailable : finderAvailable;
+	if (!available || finder !== null) return;
 
 	const request: FileFinderRequest = {
 		repo: repoPath,
 		files: null,
+		purpose,
 	};
 	finderReview = restoredFinderReview();
 	finder = request;
@@ -682,6 +688,12 @@ function prepareCurrentFileRead(path: string, cause: ReadCause): void {
 	};
 	currentFileLoading = true;
 	if (cause !== "repository changed") currentFileError = null;
+}
+
+function openFoundFile(path: string, purpose: FinderPurpose) {
+	if (purpose === "history" && shownHead !== null)
+		openFileHistory({ commit: shownHead, path });
+	void openCurrentFile(path);
 }
 
 async function openCurrentFile(filePath: string) {
@@ -1052,6 +1064,7 @@ const reviewPanelVisible = $derived(
 const finderAvailable = $derived(
 	tabActive && reviewActive && reviewPanelShown && !showRebaseEditor,
 );
+const historyFinderAvailable = $derived(tabActive && !showRebaseEditor);
 const finderShown = $derived(finder !== null && finderScopeMatches(finder));
 
 $effect(() => {
@@ -1174,6 +1187,22 @@ $effect(() => {
 
 	pendingFind = null;
 	untrack(() => target.openFind());
+});
+
+onMount(() => {
+	let mounted = true;
+	const registration = listen("file-history-find", () => {
+		if (!mounted || isUpdateFrozen() || keyInDialog()) return;
+
+		void openFileFinder("history");
+	}).catch((error: unknown) => {
+		reportErrorToast(error, "Could not register the File History command");
+	});
+
+	return () => {
+		mounted = false;
+		void registration.then((unlisten) => unlisten?.());
+	};
 });
 
 onMount(() => {
@@ -2858,7 +2887,7 @@ async function handleRebaseStart(
 											{editorNoteSessionFor}
 											onJump={handleReviewJump}
 											onJumpToCommit={handleReviewJumpToCommit}
-											oncommentonfile={openFileFinder}
+											oncommentonfile={() => void openFileFinder("comment")}
 											onopenfile={openCurrentFile}
 											headBranch={headBranch ?? null}
 											{tabActive}
@@ -3403,11 +3432,13 @@ async function handleRebaseStart(
 {/snippet}
 
 {#if finder && finderShown}
+	{@const purpose = finder.purpose}
 	<FileFinder
 		files={finder.files}
 		commentCounts={presentation.byCurrentFile}
 		commentTallies={presentation.tallyByCurrentFile}
-		onselect={openCurrentFile}
+		{purpose}
+		onselect={(path) => openFoundFile(path, purpose)}
 		onclose={closeFileFinder}
 	/>
 {/if}

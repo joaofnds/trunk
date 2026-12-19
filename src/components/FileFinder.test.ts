@@ -6,6 +6,7 @@ import {
 	setLayout,
 	stubLayout,
 } from "../__tests__/helpers/layout-stub.js";
+import type { FinderPurpose } from "../lib/file-finder.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import type { ReviewTally, TrackedFile } from "../lib/types.js";
 import FileFinder from "./FileFinder.svelte";
@@ -28,12 +29,13 @@ function open(
 		files: TrackedFile[];
 		commentCounts: Map<string, number>;
 		commentTallies: Map<string, ReviewTally>;
+		purpose: FinderPurpose;
 	}> = {},
 ) {
 	const onselect = vi.fn();
 	const onclose = vi.fn();
 	const result = render(FileFinder, {
-		props: { files: FILES, onselect, onclose, ...props },
+		props: { files: FILES, purpose: "comment", onselect, onclose, ...props },
 	});
 	return { ...result, onselect, onclose };
 }
@@ -64,6 +66,18 @@ describe("FileFinder", () => {
 		expect(
 			screen.getByRole("dialog", { name: "Comment on a file" }),
 		).toHaveAttribute("open");
+	});
+
+	it("names itself for the history it opens", () => {
+		open({ purpose: "history" });
+
+		expect(
+			screen.getByRole("dialog", { name: "File history" }),
+		).toContainElement(
+			screen.getByRole("combobox", {
+				name: "Find a tracked file to see its history",
+			}),
+		);
 	});
 
 	it("closes when the dialog is cancelled", async () => {
@@ -119,7 +133,12 @@ describe("FileFinder", () => {
 	it("shows repository-relative paths when Full Path is selected", () => {
 		render(FileFinder, {
 			context: new Map([[FILE_LABEL_STYLE, { current: "full-path" }]]),
-			props: { files: FILES, onselect: vi.fn(), onclose: vi.fn() },
+			props: {
+				files: FILES,
+				purpose: "comment",
+				onselect: vi.fn(),
+				onclose: vi.fn(),
+			},
 		});
 
 		expect(rowLabels()).toEqual([

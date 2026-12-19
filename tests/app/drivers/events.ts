@@ -54,6 +54,14 @@ export class EventsDriver {
 		await this.host.emit("search-toggle", null);
 	}
 
+	/** View > File History…, or its Shift+Cmd+H accelerator: a native menu
+	 *  item registered in Rust emits `file-history-find`, so the harness's
+	 *  stand-in is the host making the same emit. */
+	async fileHistoryChosen(): Promise<void> {
+		await this.internals.registrationsSettled();
+		await this.host.emit("file-history-find", null);
+	}
+
 	/** Trunk > Settings…: a native menu item registered in Rust emits
 	 *  `settings-open`, so the harness's stand-in is the host making the same
 	 *  emit. */
