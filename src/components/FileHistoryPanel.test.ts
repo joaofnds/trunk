@@ -12,11 +12,19 @@ import {
 	aFileChange,
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
+import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
+import type {
+	CharacterHistory,
+	PossibleMatch,
+	StopReason,
+	TextEdit,
+	TraceStop,
+} from "../lib/character-history.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
@@ -734,6 +742,292 @@ describe("FileHistoryPanel", () => {
 			expect(
 				screen.getByRole("button", { name: "Close line history" }),
 			).toBeInTheDocument();
+		});
+	});
+
+	describe("a history of text selected on one of the file's lines", () => {
+		const LEO = "1e00000000000000000000000000000000000000";
+		const MIA = "3a1a000000000000000000000000000000000000";
+		const RETRY_TEXT = {
+			...RETRY,
+			characters: { line: 13, text: "const max = 2500;", from: 12, to: 16 },
+		};
+		const LEO_REPLACED: TextEdit = {
+			kind: "edit",
+			author: { ...aLineAuthor("Leo Park"), commit: LEO, sourceLine: 13 },
+			line: "const max = 2500;",
+			changes: [
+				{
+					wrote: { from: 12, to: 13 },
+					earlier: {
+						text: "1",
+						line: 13,
+						lineText: "const max = 1500;",
+						from: 12,
+					},
+				},
+			],
+		};
+		const MIA_WROTE: TextEdit = {
+			kind: "edit",
+			author: { ...aLineAuthor("Mia Rossi"), commit: MIA, sourceLine: 9 },
+			line: "const max = 1500;",
+			changes: [{ wrote: { from: 13, to: 16 }, earlier: null }],
+		};
+		const TRACED: CharacterHistory = {
+			runs: [
+				{ text: "2", origin: LEO_REPLACED },
+				{ text: "500", origin: MIA_WROTE },
+			],
+			events: [LEO_REPLACED, MIA_WROTE],
+		};
+		const LEO_CHANGE = aFileChange(LEO, {
+			summary: "Raise the retry cap",
+			authorName: "Leo Park",
+			lines: [{ number: 13, text: "const max = 2500;", written: true }],
+		});
+		const MIA_CHANGE = aFileChange(MIA, {
+			summary: "Cap the retries",
+			authorName: "Mia Rossi",
+			lines: [{ number: 9, text: "const max = 1500;", written: true }],
+		});
+
+		async function tracing(
+			trace = TRACED,
+			changes = [LEO_CHANGE, MIA_CHANGE],
+		): Promise<FileHistoryVisit> {
+			histories.seed(RETRY_TEXT, changes);
+			histories.seedTrace(RETRY_TEXT, trace);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY_TEXT);
+			render(FileHistoryPanel, { visit, onshowcommit });
+			return visit;
+		}
+
+		function versions(): HTMLElement[] {
+			return within(
+				screen.getByRole("listbox", {
+					name: "Versions of “2500” on line 13 of src/retry.ts",
+				}),
+			).getAllByRole("option");
+		}
+
+		it("names itself for the characters it follows, on their line", async () => {
+			await tracing();
+
+			const pane = screen.getByRole("region", { name: "Character history" });
+
+			expect(pane).toHaveTextContent("Line 13");
+		});
+
+		it("credits each run of the selected text to the commit that last changed it", async () => {
+			await tracing();
+
+			const credits = within(
+				screen.getByRole("list", { name: "Last changed by" }),
+			).getAllByRole("button");
+
+			expect(credits).toHaveLength(2);
+			expect(credits[0]).toHaveTextContent("2 Leo Park 1e00000");
+			expect(credits[1]).toHaveTextContent("500 Mia Rossi 3a1a000");
+		});
+
+		it("shows the version a credited commit left on a press", async () => {
+			const visit = await tracing();
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: /^500 Mia Rossi/ }),
+			);
+
+			expect(visit.version?.commit).toBe(MIA);
+		});
+
+		it("says what a commit wrote over the text that stood there, in place of its line", async () => {
+			await tracing();
+
+			const leo = versions()[0];
+
+			expect(leo).toHaveTextContent("2 replaced 1");
+			expect(leo).not.toHaveTextContent("const max");
+		});
+
+		it("says what a commit wrote where nothing stood before", async () => {
+			await tracing();
+
+			const mia = versions()[1];
+
+			expect(mia).toHaveTextContent("Wrote 500");
+		});
+
+		it("says what a commit removed from between the characters", async () => {
+			const removal: TextEdit = {
+				...LEO_REPLACED,
+				changes: [
+					{
+						wrote: { from: 13, to: 13 },
+						earlier: {
+							text: "0",
+							line: 13,
+							lineText: "const max = 20500;",
+							from: 13,
+						},
+					},
+				],
+			};
+			await tracing({
+				runs: [{ text: "2500", origin: removal }],
+				events: [removal],
+			});
+
+			const leo = versions()[0];
+
+			expect(leo).toHaveTextContent("Removed 0");
+		});
+
+		it("marks where the characters' history begins once it reaches the commit that wrote each one", async () => {
+			await tracing();
+
+			expect(
+				screen.getByText("Beginning of character history"),
+			).toBeInTheDocument();
+		});
+
+		it("says it is reading the characters' history", async () => {
+			histories.seed(RETRY_TEXT, [LEO_CHANGE]);
+			histories.seedTrace(RETRY_TEXT, TRACED);
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const reading = visit.open(RETRY_TEXT);
+			render(FileHistoryPanel, { visit, onshowcommit });
+
+			const status = screen.getByRole("status");
+
+			expect(status).toHaveTextContent("Reading the characters' history…");
+			histories.release();
+			await reading;
+		});
+
+		it("says when no commit changed the characters", async () => {
+			await tracing({ runs: [], events: [] }, []);
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"No commit changed these characters.",
+			);
+		});
+
+		describe("where two earlier texts fit the same characters", () => {
+			const LEO_MATCHED: PossibleMatch = {
+				kind: "possible_match",
+				author: LEO_REPLACED.author,
+				line: "const max = 2500;",
+				characters: { from: 12, to: 13 },
+				readings: [
+					{
+						kind: "earlier",
+						line: 13,
+						lineText: "const max = 2200;",
+						from: 12,
+						to: 13,
+					},
+					{
+						kind: "earlier",
+						line: 13,
+						lineText: "const max = 2200;",
+						from: 13,
+						to: 14,
+					},
+					{ kind: "written" },
+				],
+			};
+			const MATCHED: CharacterHistory = {
+				runs: [
+					{ text: "2", origin: LEO_MATCHED },
+					{ text: "500", origin: MIA_WROTE },
+				],
+				events: [LEO_MATCHED, MIA_WROTE],
+			};
+
+			it("credits the characters to no author", async () => {
+				await tracing(MATCHED);
+
+				const credits = within(
+					screen.getByRole("list", { name: "Last changed by" }),
+				).getAllByRole("button");
+
+				expect(credits[0]).toHaveTextContent("2 Possible match 1e00000");
+			});
+
+			it("leaves the beginning of the history unmarked", async () => {
+				await tracing(MATCHED);
+
+				expect(
+					screen.queryByText("Beginning of character history"),
+				).not.toBeInTheDocument();
+			});
+
+			it("names every earlier text that fits them, and the commit writing them", async () => {
+				await tracing(MATCHED);
+
+				const leo = versions()[0];
+
+				expect(leo).toHaveTextContent(
+					"Possible match for 2: 2 on line 13, column 13; 2 on line 13, column 14; written by this commit",
+				);
+			});
+		});
+
+		describe("where the trace stops short of the commit that wrote the characters", () => {
+			function stoppedFor(reason: StopReason): CharacterHistory {
+				const stop: TraceStop = {
+					kind: "stopped",
+					author: LEO_REPLACED.author,
+					line: "const max = 2500;",
+					reason,
+				};
+				return { runs: [{ text: "2500", origin: stop }], events: [stop] };
+			}
+
+			it("credits the characters to no author", async () => {
+				await tracing(stoppedFor("too_large"), [LEO_CHANGE]);
+
+				const credits = within(
+					screen.getByRole("list", { name: "Last changed by" }),
+				).getAllByRole("button");
+
+				expect(credits[0]).toHaveTextContent("2500 Trace stops 1e00000");
+			});
+
+			it("leaves the beginning of the history unmarked", async () => {
+				await tracing(stoppedFor("history_ends"), [LEO_CHANGE]);
+
+				expect(
+					screen.queryByText("Beginning of character history"),
+				).not.toBeInTheDocument();
+			});
+
+			it("says the history ends at a shallow clone's edge, so the characters may be older", async () => {
+				await tracing(stoppedFor("history_ends"), [LEO_CHANGE]);
+
+				expect(versions()[0]).toHaveTextContent(
+					"History ends here, at the edge of a shallow clone, so these characters may be older.",
+				);
+			});
+
+			it("says the change is too large to compare", async () => {
+				await tracing(stoppedFor("too_large"), [LEO_CHANGE]);
+
+				expect(versions()[0]).toHaveTextContent(
+					"This change is too large to compare, so the trace stops here.",
+				);
+			});
+
+			it("says git's diff of the change does not hold the line", async () => {
+				await tracing(stoppedFor("unmatched"), [LEO_CHANGE]);
+
+				expect(versions()[0]).toHaveTextContent(
+					"Git's diff of this change does not hold the line, so the trace stops here.",
+				);
+			});
 		});
 	});
 

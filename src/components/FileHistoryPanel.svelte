@@ -10,11 +10,18 @@ import History from "@lucide/svelte/icons/history";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { onMount } from "svelte";
+import {
+	eventsByCommit,
+	type StopReason,
+	type TextRange,
+	type TraceEvent,
+} from "../lib/character-history.js";
 import { copySha } from "../lib/clipboard.js";
 import {
 	changeEvent,
 	changesMatching,
 	type FileChange,
+	type HistoryScope,
 	type LineSpan,
 } from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
@@ -41,18 +48,48 @@ interface Props {
 }
 
 let { visit, onshowcommit }: Props = $props();
+const uid = $props.id();
+
+/** What a history follows: a whole file, a run of its lines, or text selected
+ *  on one of them. */
+type Followed = "file" | "lines" | "characters";
+
+/** How the pane names the history and says how its reading stands. */
+const WORDS: Record<
+	Followed,
+	{ title: string; reading: string; nothing: string }
+> = {
+	file: {
+		title: "File history",
+		reading: "Reading the file's history…",
+		nothing: "No commit changed this file.",
+	},
+	lines: {
+		title: "Line history",
+		reading: "Reading the lines' history…",
+		nothing: "No commit changed these lines.",
+	},
+	characters: {
+		title: "Character history",
+		reading: "Reading the characters' history…",
+		nothing: "No commit changed these characters.",
+	},
+};
 
 let list: HTMLDivElement | undefined = $state();
 let finding = $state(false);
 let choosingFile = $state(false);
 
 const path = $derived(visit.file ? displayPath(visit.file.path) : "");
-/** The lines the history follows, or undefined while it lists the whole file. */
+/** The lines the history follows, or undefined while it lists the whole file
+ *  or text selected on a line. */
 const span = $derived(visit.file?.lines);
-const title = $derived(span === undefined ? "File history" : "Line history");
-const versionsOf = $derived(
-	span === undefined ? path : `${linesNamed(span, "line")} of ${path}`,
-);
+/** The text the history follows on one line, or undefined while it follows
+ *  lines or the whole file. */
+const characters = $derived(visit.file?.characters);
+const words = $derived(WORDS[followedBy(visit.file)]);
+const title = $derived(words.title);
+const versionsOf = $derived(versionsNamed(visit.file, path));
 const named = $derived(splitFilePath(path));
 const start = $derived(visit.file?.commit ?? "");
 const startShort = $derived(start.slice(0, 7));
@@ -69,6 +106,10 @@ const noFileAtStart = $derived(
 			? "No file matches"
 			: "Reading the files…",
 );
+/** What the trace met at each listed commit, while the history follows text. */
+const traced = $derived(
+	visit.trace === undefined ? undefined : eventsByCommit(visit.trace),
+);
 const loading = $derived(visit.status.status === "loading");
 const failure = $derived(
 	visit.status.status === "failed" ? visit.status.message : null,
@@ -79,9 +120,14 @@ const empty = $derived(
 		? nothing
 		: undefined,
 );
-/** The oldest change is listed once the history is read and no page is left. */
+/** The oldest change is listed once the history is read and no page is left,
+ *  and, for selected text, once the trace reached the edit that wrote each of
+ *  its characters. */
 const whole = $derived(
-	visit.status.status === "ready" && !visit.more && visit.changes.length > 0,
+	visit.status.status === "ready" &&
+		!visit.more &&
+		visit.changes.length > 0 &&
+		(visit.trace?.runs.every((run) => run.origin.kind === "edit") ?? true),
 );
 /** How many versions are listed, marked as a floor while older pages remain. */
 const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
@@ -133,6 +179,23 @@ const SUBJECT = "history-subject text-callout line-clamp-2 wrap-anywhere";
 const EVENT = "history-event text-small text-text wrap-anywhere";
 const META = "history-meta truncate text-small text-text-muted";
 const END = "flex justify-center text-small text-text-muted";
+/** Why the trace stops at a commit, in place of what the commit wrote. */
+const STOPS: Record<StopReason, string> = {
+	history_ends:
+		"History ends here, at the edge of a shallow clone, so these characters may be older.",
+	too_large: "This change is too large to compare, so the trace stops here.",
+	unmatched:
+		"Git's diff of this change does not hold the line, so the trace stops here.",
+};
+const TRACED = "history-traced flex flex-col gap-1";
+const TRACED_LINE = "text-small text-text wrap-anywhere";
+const TEXT =
+	"rounded bg-surface-chip px-1 font-mono text-small text-text-strong whitespace-pre-wrap wrap-anywhere";
+const CREDITS = "flex flex-col gap-1";
+const CREDITS_TITLE = "px-3 text-small text-text-muted";
+const CREDIT = "flex min-w-0 flex-1 items-baseline gap-2";
+const CREDIT_BY = "min-w-0 flex-1 truncate text-callout";
+const CREDIT_SHA = "shrink-0 font-mono text-small text-text-muted";
 const RULE = "w-px self-stretch bg-border";
 const FOUND = "min-w-0 flex-1 truncate";
 const FOUND_BY = "shrink-0 text-small text-text-muted";
@@ -144,6 +207,33 @@ function linesNamed(lines: LineSpan, word: "line" | "Line"): string {
 	if (lines.first === lines.last) return `${word} ${lines.first}`;
 
 	return `${word}s ${lines.first}–${lines.last}`;
+}
+
+function followedBy(file: HistoryScope | null): Followed {
+	if (file?.characters !== undefined) return "characters";
+	if (file?.lines !== undefined) return "lines";
+	return "file";
+}
+
+/** Names what the history's versions are of, for a screen reader. */
+function versionsNamed(file: HistoryScope | null, path: string): string {
+	if (file?.characters !== undefined)
+		return `“${file.characters.text.slice(file.characters.from, file.characters.to)}” on line ${file.characters.line} of ${path}`;
+	if (file?.lines !== undefined)
+		return `${linesNamed(file.lines, "line")} of ${path}`;
+	return path;
+}
+
+/** Who a run of the selected text is credited to: the author of the edit
+ *  that wrote it, and no one where the trace could not tell. */
+function creditOf(origin: TraceEvent): string {
+	if (origin.kind === "possible_match") return "Possible match";
+	if (origin.kind === "stopped") return "Trace stops";
+	return origin.author.name;
+}
+
+function written(line: string, range: TextRange): string {
+	return line.slice(range.from, range.to);
 }
 
 function described(change: FileChange): string {
@@ -160,6 +250,14 @@ async function searchOlder(focusSearch: () => void) {
 function chose(change: FileChange) {
 	finding = false;
 	void visit.show(change);
+}
+
+/** Shows the version the commit an event of the trace was met at left. */
+function showChangeBy(event: TraceEvent) {
+	const change = visit.changes.find(
+		(listed) => listed.commit === event.author.commit,
+	);
+	if (change !== undefined) void visit.show(change);
 }
 
 function chooseAnotherFile() {
@@ -381,7 +479,9 @@ function keyed(event: KeyboardEvent) {
 			</div>
 			<div class={BAND_LINE}>
 				<span class={DIRECTORY} title={path}>{named.directory}</span>
-				{#if span !== undefined}
+				{#if characters !== undefined}
+					<span class={SPAN}>Line {characters.line}</span>
+				{:else if span !== undefined}
 					<span class={SPAN}>{linesNamed(span, "Line")}</span>
 				{/if}
 				{#if start !== ""}
@@ -396,6 +496,26 @@ function keyed(event: KeyboardEvent) {
 			</div>
 		</div>
 		<div class={SCROLL}>
+			{#if visit.trace !== undefined}
+				<div class={CREDITS}>
+					<span id="{uid}-credits" class={CREDITS_TITLE}>Last changed by</span>
+					<ul aria-labelledby="{uid}-credits" class={CREDITS}>
+						{#each visit.trace.runs as run, at (at)}
+							<li
+								><Row variant="entry" onclick={() => showChangeBy(run.origin)}
+									><span class={CREDIT}
+										><span class={["min-w-0", TEXT]}>{run.text}</span>
+										<span class={CREDIT_BY}>{creditOf(run.origin)}</span>
+										<span class={CREDIT_SHA}
+											>{run.origin.author.commit.slice(0, 7)}</span
+										></span
+									></Row
+								></li
+							>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			<div
 				bind:this={list}
 				role="listbox"
@@ -432,7 +552,13 @@ function keyed(event: KeyboardEvent) {
 										>{event}</span
 									>
 								{/if}
-								{#if change.lines !== null}
+								{#if traced !== undefined}
+									<span class={TRACED}>
+										{#each traced.get(change.commit) ?? [] as met, at (at)}
+											{@render metAt(met)}
+										{/each}
+									</span>
+								{:else if change.lines !== null}
 									{@const wrote = change.lines.find((line) => line.written)}
 									{#if wrote !== undefined}
 										<span class={EXCERPT}>{wrote.text}</span>
@@ -548,15 +674,54 @@ function keyed(event: KeyboardEvent) {
 {/snippet}
 
 {#snippet reading()}
-	{span === undefined
-		? "Reading the file's history…"
-		: "Reading the lines' history…"}
+	{words.reading}
 {/snippet}
 
 {#snippet nothing()}
-	{span === undefined
-		? "No commit changed this file."
-		: "No commit changed these lines."}
+	{words.nothing}
+{/snippet}
+
+<!-- What the trace met at one commit, in place of the line it wrote. -->
+{#snippet metAt(met: TraceEvent)}
+	{#if met.kind === "edit"}
+		{#each met.changes as edit, at (at)}
+			{#if edit.earlier === null}
+				<span class={TRACED_LINE}
+					>Wrote
+					<span class={TEXT}>{written(met.line, edit.wrote)}</span></span
+				>
+			{:else if edit.wrote.from === edit.wrote.to}
+				<span class={TRACED_LINE}
+					>Removed
+					<span class={TEXT}>{edit.earlier.text}</span></span
+				>
+			{:else}
+				<span class={TRACED_LINE}
+					><span class={TEXT}>{written(met.line, edit.wrote)}</span>
+					replaced
+					<span class={TEXT}>{edit.earlier.text}</span></span
+				>
+			{/if}
+		{/each}
+	{:else if met.kind === "possible_match"}
+		<span class={TRACED_LINE}
+			>Possible match for
+			<span class={TEXT}>{written(met.line, met.characters)}</span>:
+			{#each met.readings as reading, at (at)}
+				{#if at > 0}
+					;
+				{/if}
+				{#if reading.kind === "earlier"}
+					<span class={TEXT}>{written(reading.lineText, reading)}</span>
+					on line {reading.line}, column {reading.from + 1}
+				{:else}
+					written by this commit
+				{/if}
+			{/each}</span
+		>
+	{:else}
+		<span class={TRACED_LINE}>{STOPS[met.reason]}</span>
+	{/if}
 {/snippet}
 
 {#snippet retry()}
@@ -627,7 +792,8 @@ function keyed(event: KeyboardEvent) {
 		grid-column: 3;
 		text-align: end;
 	}
-	.history-excerpt {
+	.history-excerpt,
+	.history-traced {
 		grid-column: 1 / -1;
 	}
 }

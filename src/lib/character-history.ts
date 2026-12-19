@@ -117,6 +117,14 @@ export interface CharacterHistory {
 /** The commits the trace met, newest first and each once, as a file's history
  *  lists them, with the lines the trace followed through each. */
 export function changesOf(history: CharacterHistory): readonly FileChange[] {
+	return [...eventsByCommit(history).values()].map(changeMet);
+}
+
+/** What the trace met at each commit, keyed by the commit's SHA, the newest
+ *  commit first. */
+export function eventsByCommit(
+	history: CharacterHistory,
+): ReadonlyMap<string, readonly TraceEvent[]> {
 	const byCommit = new Map<string, TraceEvent[]>();
 	for (const event of history.events) {
 		const met = byCommit.get(event.author.commit);
@@ -124,7 +132,7 @@ export function changesOf(history: CharacterHistory): readonly FileChange[] {
 		else met.push(event);
 	}
 
-	return [...byCommit.values()].map(changeMet);
+	return byCommit;
 }
 
 function changeMet(events: readonly TraceEvent[]): FileChange {
