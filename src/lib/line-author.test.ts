@@ -133,6 +133,71 @@ describe("GitLineAuthors", () => {
 
 		expect(author.before).toBeNull();
 	});
+
+	describe("authorsOf", () => {
+		const EARLIER = "ea41e40000000000000000000000000000000000";
+		const SPAN = { commit: SHOWN, path: "src/backoff.ts", first: 3, last: 5 };
+		const details = (summary: string, name: string) => ({
+			summary,
+			author_name: name,
+			author_email: "dev@example.com",
+			author_timestamp: 1_765_000_000,
+			committer_name: name,
+			committer_email: "dev@example.com",
+			committer_timestamp: 1_765_000_000,
+			boundary: false,
+		});
+		const BLAME_OF_SPAN = {
+			runs: [
+				{
+					line: 3,
+					count: 2,
+					commit: AUTHORED,
+					source_path: "src/retry.ts",
+					source_line: 9,
+					credit: "changed",
+				},
+				{
+					line: 5,
+					count: 1,
+					commit: EARLIER,
+					source_path: "src/backoff.ts",
+					source_line: 5,
+					credit: "changed",
+				},
+			],
+			commits: {
+				[AUTHORED]: details("Back off before retrying", "Ana Lima"),
+				[EARLIER]: details("Add the backoff", "Bo Chen"),
+			},
+		};
+
+		it("names who last changed each line of the span, in line order", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
+
+			const authors = await new GitLineAuthors("/repo").authorsOf(SPAN);
+
+			expect(authors).toMatchObject([
+				{ commit: AUTHORED, name: "Ana Lima", sourceLine: 9 },
+				{ commit: AUTHORED, name: "Ana Lima", sourceLine: 10 },
+				{ commit: EARLIER, name: "Bo Chen", sourceLine: 5 },
+			]);
+		});
+
+		it("asks git about the span's lines of the file as its commit holds it", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
+
+			await new GitLineAuthors("/repo").authorsOf(SPAN);
+
+			expect(invoke).toHaveBeenCalledWith("blame_lines", {
+				path: "/repo",
+				commit: SHOWN,
+				filePath: "src/backoff.ts",
+				first: 3,
+				last: 5,
+			});
+		});
+	});
 });
 
 describe("creditLabel", () => {

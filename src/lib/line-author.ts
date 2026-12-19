@@ -1,4 +1,4 @@
-import type { BlameTarget } from "./blame-target.js";
+import type { BlameSpan, BlameTarget } from "./blame-target.js";
 import type { FileAtCommit } from "./file-history.js";
 import { displayPath, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
@@ -63,9 +63,11 @@ export function creditDetail(
 	return lines.join("\n");
 }
 
-/** Where the author of a line is looked up. */
+/** Where the authors of lines are looked up. */
 export interface LineAuthors {
 	authorOf(target: BlameTarget): Promise<LineAuthor>;
+	/** Who last changed each line of `span`, in line order. */
+	authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]>;
 }
 
 /** Authors as the user's own git blames them in the repository at `repoPath`. */
@@ -77,32 +79,50 @@ export class GitLineAuthors implements LineAuthors {
 	}
 
 	async authorOf(target: BlameTarget): Promise<LineAuthor> {
-		const blame = await safeInvoke<Blame>("blame_lines", {
-			path: this.#repoPath,
+		const [author] = await this.authorsOf({
 			commit: target.commit,
-			filePath: target.path,
+			path: target.path,
 			first: target.line,
 			last: target.line,
 		});
-		const [run] = blame.runs;
-		if (run === undefined) throw new Error("git blamed no line");
+		if (author === undefined) throw new Error("git blamed no line");
 
-		const commit = blame.commits[run.commit];
-		if (commit === undefined)
-			throw new Error(`git named no commit ${run.commit}`);
-
-		return {
-			commit: run.commit,
-			summary: commit.summary,
-			name: commit.author_name,
-			time: commit.author_timestamp,
-			sourcePath: pathKey(run.source_path, run.source_path_bytes),
-			sourceLine: run.source_line,
-			credit: run.credit,
-			boundary: commit.boundary,
-			before: fileBefore(run.before),
-		};
+		return author;
 	}
+
+	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
+		const blame = await safeInvoke<Blame>("blame_lines", {
+			path: this.#repoPath,
+			commit: span.commit,
+			filePath: span.path,
+			first: span.first,
+			last: span.last,
+		});
+
+		return blame.runs.flatMap((run) => linesOf(run, blame.commits));
+	}
+}
+
+/** The author of each line of `run`, whose text stood on consecutive lines. */
+function linesOf(
+	run: BlameRun,
+	commits: Record<string, BlameCommit>,
+): LineAuthor[] {
+	const commit = commits[run.commit];
+	if (commit === undefined)
+		throw new Error(`git named no commit ${run.commit}`);
+
+	return Array.from({ length: run.count }, (_, offset) => ({
+		commit: run.commit,
+		summary: commit.summary,
+		name: commit.author_name,
+		time: commit.author_timestamp,
+		sourcePath: pathKey(run.source_path, run.source_path_bytes),
+		sourceLine: run.source_line + offset,
+		credit: run.credit,
+		boundary: commit.boundary,
+		before: fileBefore(run.before),
+	}));
 }
 
 function fileBefore(before: FileBefore | undefined): FileAtCommit | null {

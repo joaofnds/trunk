@@ -1,20 +1,42 @@
-import type { BlameTarget } from "../../lib/blame-target.js";
+import type { BlameSpan, BlameTarget } from "../../lib/blame-target.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
 import type { LineAuthor, LineAuthors } from "../../lib/line-author.js";
 
-/** Authors it was seeded with by line number, answered at once, and every line
- *  it was asked about. */
+/** Authors it was seeded with, by line number alone or by commit and line,
+ *  and every line and span it was asked about. Held reads of a span wait until
+ *  the test lets them go, and the rest are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
 	readonly asked: BlameTarget[] = [];
+	readonly askedSpans: BlameSpan[] = [];
 	readonly #authors = new Map<number, LineAuthor>();
+	readonly #authorsAt = new Map<string, LineAuthor>();
 	readonly #failures = new Map<number, string>();
+	#held: (() => void)[] | null = null;
 
 	seed(line: number, author: LineAuthor): void {
 		this.#authors.set(line, author);
 	}
 
+	/** Seeds the author of `line` in the file as `commit` holds it, which only
+	 *  a read of a span answers. */
+	seedAt(commit: string, line: number, author: LineAuthor): void {
+		this.#authorsAt.set(`${commit}:${line}`, author);
+	}
+
 	failOn(line: number, message: string): void {
 		this.#failures.set(line, message);
+	}
+
+	/** Makes every read of a span from now on wait for `release`. */
+	hold(): void {
+		this.#held ??= [];
+	}
+
+	/** Answers the held reads in the order they were asked. */
+	release(): void {
+		const held = this.#held ?? [];
+		this.#held = null;
+		for (const answer of held) answer();
 	}
 
 	async authorOf(target: BlameTarget): Promise<LineAuthor> {
@@ -24,6 +46,30 @@ export class FakeLineAuthors implements LineAuthors {
 
 		const author = this.#authors.get(target.line);
 		if (author === undefined) throw new Error(`no author for ${target.line}`);
+
+		return author;
+	}
+
+	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
+		this.askedSpans.push(span);
+		const held = this.#held;
+		if (held !== null) await new Promise<void>((answer) => held.push(answer));
+
+		const lines = Array.from(
+			{ length: span.last - span.first + 1 },
+			(_, offset) => span.first + offset,
+		);
+
+		return lines.map((line) => this.#authorAt(span.commit, line));
+	}
+
+	#authorAt(commit: string, line: number): LineAuthor {
+		const failure = this.#failures.get(line);
+		if (failure !== undefined) throw new Error(failure);
+
+		const author = this.#authorsAt.get(`${commit}:${line}`);
+		if (author === undefined)
+			throw new Error(`no author for ${line} at ${commit}`);
 
 		return author;
 	}

@@ -18,6 +18,15 @@ export interface BlameTarget {
 	readonly line: number;
 }
 
+/** Consecutive lines of a file as one commit holds it, `first` to `last`. */
+export interface BlameSpan {
+	readonly commit: string;
+	/** The path in that commit, as bytes where git holds it as bytes. */
+	readonly path: string | number[];
+	readonly first: number;
+	readonly last: number;
+}
+
 /** The half a line of the unified layout belongs to. A removed line exists only
  *  before the change, and every other line is read after it. */
 export function inlineSide(line: DiffLine): LineSide {
