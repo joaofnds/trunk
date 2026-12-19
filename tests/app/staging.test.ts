@@ -210,11 +210,9 @@ describe("discarding every change", () => {
 		);
 
 		await app.staging.discardEverything();
-		await app.elapseUntil("the discard to restore the file", () =>
-			app.repo.workingTreeFileIfPresent(FILE) === COMMITTED ? true : null,
-		);
-		await app.settled();
+		await app.settledAfterQuestions(1);
 
+		expect(app.repo.workingTreeFile(FILE)).toBe(COMMITTED);
 		expect(app.dialog.questions).toEqual([
 			"Discard all changes to 2 files? This deletes 1 untracked file and cannot be undone.",
 		]);
@@ -232,12 +230,7 @@ describe("discarding every change", () => {
 		app.dialog.confirms();
 
 		await app.staging.discardSelectedLines();
-		await app.elapseUntil("the discard to restore the file", () =>
-			app.repo.workingTreeFileIfPresent(FILE) === fileOf(NUMBERED)
-				? true
-				: null,
-		);
-		await app.settled();
+		await app.settledAfterQuestions(1);
 
 		expect(app.repo.showsWorkingTreeRow()).toBe(false);
 	});

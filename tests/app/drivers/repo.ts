@@ -438,8 +438,8 @@ export class RepoDriver {
 		return readFileSync(join(this.path, relativePath), "utf8");
 	}
 
-	/** The same file, or null while it is absent. A discard rewrites the file,
-	 *  and a poll has landed in the moment it was missing (ENOENT). */
+	/** The same file, or null when it is absent, as a discarded untracked
+	 *  file is. */
 	workingTreeFileIfPresent(relativePath: string): string | null {
 		try {
 			return this.workingTreeFile(relativePath);

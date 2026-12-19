@@ -693,6 +693,19 @@ export class AppDriver {
 	}
 
 	/**
+	 * Waits until the application has put `count` questions to the user, then
+	 * settles what the answers started. The dialog plugin loads on the first
+	 * question, and no command the harness counts covers that load, so
+	 * `settled()` alone can return before the question is asked.
+	 */
+	async settledAfterQuestions(count: number): Promise<void> {
+		await this.elapseUntil(`question ${count} to be asked`, () =>
+			this.dialog.questions.length >= count ? true : null,
+		);
+		await this.settled();
+	}
+
+	/**
 	 * Scrolls the commit graph to the end of history, the way a user does: to the
 	 * bottom, let what that asks for arrive, and again, until a scroll to the
 	 * bottom brings back nothing new.

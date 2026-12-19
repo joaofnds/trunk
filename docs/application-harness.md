@@ -478,6 +478,14 @@ along the way. No wall-clock window outlasts it, so a test advances it deliberat
   test asserts on the state it wants rather than counting emits it does not control.
 - `app.settled()` runs every refresh out. Use it before a gesture a re-render would disturb:
   a refresh landing mid-selection discards the selection.
+- `app.settledAfterQuestions(count)` waits until the app has asked `count` questions, then
+  settles. Use it after a gesture that asks first. The dialog plugin loads on the first
+  question, outside any command the harness counts, so `settled()` alone can return before
+  the question is asked.
+
+Read a working-tree file only after the write that changes it has settled, never in a poll
+waiting for that write. On macOS a discard refuses a file another process holds open, so the
+poll's own read can make the discard fail.
 
 A negative assertion that no foreground work was scheduled reads
 `app.scheduler.pendingForeground`; `pending` counts background timers too. After
