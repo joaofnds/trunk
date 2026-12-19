@@ -60,6 +60,7 @@ describe("GitFileHistories", () => {
 					authorTime: 1_765_000_000,
 					path: "src/retry.ts",
 					change: { kind: "edited" },
+					lines: null,
 				},
 			],
 			more: true,
@@ -141,6 +142,54 @@ describe("GitFileHistories", () => {
 					edited: true,
 				},
 			});
+		});
+	});
+
+	describe("for a range of the file's lines", () => {
+		const LINES = {
+			commit: TIP,
+			path: "src/retry.ts",
+			lines: { first: 12, last: 14 },
+		};
+
+		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(pageOf({ ranges: [] }));
+
+			await new GitFileHistories("/repo").pageOf(LINES, 100);
+
+			expect(invoke).toHaveBeenCalledWith("line_history", {
+				path: "/repo",
+				commit: TIP,
+				filePath: "src/retry.ts",
+				first: 12,
+				last: 14,
+				skip: 100,
+			});
+		});
+
+		it("numbers the lines as each change left them and marks the ones it wrote", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(
+				pageOf({
+					ranges: [
+						{
+							start: 12,
+							lines: [
+								{ text: "const base = 100;", changed: false },
+								{ text: "const max = 2500;", changed: true },
+							],
+						},
+						{ start: 30, lines: [{ text: "}", changed: false }] },
+					],
+				}),
+			);
+
+			const page = await new GitFileHistories("/repo").pageOf(LINES, 0);
+
+			expect(page.changes[0]?.lines).toEqual([
+				{ number: 12, text: "const base = 100;", written: false },
+				{ number: 13, text: "const max = 2500;", written: true },
+				{ number: 30, text: "}", written: false },
+			]);
 		});
 	});
 

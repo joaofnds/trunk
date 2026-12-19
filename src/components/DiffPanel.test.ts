@@ -32,7 +32,7 @@ import {
 	splitInvisibles,
 	trailingWhitespaceStart,
 } from "../lib/diff-utils.js";
-import type { FileAtCommit } from "../lib/file-history.js";
+import type { FileAtCommit, HistoryScope } from "../lib/file-history.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { IgnoreLists, LineAuthor } from "../lib/line-author.js";
@@ -4166,6 +4166,213 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		await submitComposer("note while hidden");
 
 		expect(calledCommands()).toContain("add_thread");
+	});
+});
+
+describe("DiffPanel line history of selected lines", () => {
+	let asked: HistoryScope[] = [];
+
+	beforeEach(() => {
+		asked = [];
+	});
+
+	function renderCommit(overrides: Record<string, unknown> = {}) {
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [testDiff],
+				commitDetail: nonMergeCommit,
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+				onlinehistory: (scope: HistoryScope) => asked.push(scope),
+				...overrides,
+			},
+		});
+		return flushPrefs();
+	}
+
+	async function selectLines(from: string, to: string) {
+		await fireEvent.mouseDown(gutterOf(from));
+		await fireEvent.mouseOver(screen.getByText(to), { buttons: 1 });
+		await fireEvent.mouseUp(window);
+	}
+
+	function lineHistory(): HTMLElement | null {
+		return screen.queryByRole("button", { name: "Line history" });
+	}
+
+	it("lists the history of the selected lines from the commit shown", async () => {
+		await renderCommit();
+		await selectLines("const x = 2;", "const y = 3;");
+
+		await fireEvent.click(lineHistory() as HTMLElement);
+
+		expect(asked).toEqual([
+			{
+				commit: nonMergeCommit.oid,
+				path: "src/main.ts",
+				lines: { first: 2, last: 3 },
+			},
+		]);
+	});
+
+	it("offers it beside the comment on the selection's last line", async () => {
+		await renderCommit();
+
+		await selectLines("const x = 2;", "const y = 3;");
+
+		const last = screen.getByText("const y = 3;").closest("[data-line-index]");
+		expect(last).toContainElement(lineHistory());
+		expect(last).toContainElement(
+			screen.getByRole("button", { name: "Comment on 2 lines" }),
+		);
+	});
+
+	it("offers it alone where the diff takes no comments", async () => {
+		await renderCommit({ takesComments: false });
+
+		await selectLines("const x = 2;", "const y = 3;");
+
+		expect(lineHistory()).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+		).toBeNull();
+	});
+
+	it("offers none where nothing lists the history", async () => {
+		await renderCommit({ onlinehistory: undefined });
+
+		await selectLines("const x = 2;", "const y = 3;");
+
+		expect(lineHistory()).toBeNull();
+	});
+
+	it("draws no action on lines that take neither a comment nor a history", async () => {
+		await renderCommit({ takesComments: false, onlinehistory: undefined });
+
+		await selectLines("const x = 2;", "const y = 3;");
+
+		const last = screen
+			.getByText("const y = 3;")
+			.closest("[data-line-index]") as HTMLElement;
+		expect(within(last).queryByRole("group")).toBeNull();
+	});
+
+	it("opens no comment when C is pressed on lines that take none", async () => {
+		await renderCommit({ takesComments: false });
+		await selectLines("const x = 2;", "const y = 3;");
+
+		await fireEvent.keyDown(window, { key: "c" });
+		await tick();
+
+		expect(screen.queryByRole("textbox")).toBeNull();
+	});
+
+	it("offers none for lines no commit holds yet", async () => {
+		await renderCommit({ diffKind: "unstaged", commitDetail: null });
+
+		await selectLines("const x = 2;", "const y = 3;");
+
+		expect(lineHistory()).toBeNull();
+	});
+
+	it("lists the history of lines selected in the whole file", async () => {
+		await renderCommit({ selectedPath: "src/main.ts", contentMode: "full" });
+		await fireEvent.click(fullFileGutterOf("const x = 2;"));
+		await fireEvent.click(fullFileGutterOf("const y = 3;"), { shiftKey: true });
+
+		await fireEvent.click(lineHistory() as HTMLElement);
+
+		expect(asked).toEqual([
+			{
+				commit: nonMergeCommit.oid,
+				path: "src/main.ts",
+				lines: { first: 2, last: 3 },
+			},
+		]);
+	});
+
+	it("offers it alone on lines selected in a whole file that takes no comments", async () => {
+		await renderCommit({
+			selectedPath: "src/main.ts",
+			contentMode: "full",
+			takesComments: false,
+		});
+
+		await fireEvent.click(fullFileGutterOf("const x = 2;"));
+
+		expect(lineHistory()).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /^Comment on \d+ lines?$/ }),
+		).toBeNull();
+	});
+
+	it("opens no comment when C is pressed on whole-file lines that take none", async () => {
+		await renderCommit({
+			selectedPath: "src/main.ts",
+			contentMode: "full",
+			takesComments: false,
+		});
+		await fireEvent.click(fullFileGutterOf("const x = 2;"));
+
+		await fireEvent.keyDown(window, { key: "c" });
+		await tick();
+
+		expect(screen.queryByRole("textbox")).toBeNull();
+	});
+
+	it("offers only the comment on whole-file lines no commit holds yet", async () => {
+		await renderCommit({
+			selectedPath: "src/main.ts",
+			contentMode: "full",
+			diffKind: "unstaged",
+			commitDetail: null,
+		});
+
+		await fireEvent.click(fullFileGutterOf("const x = 2;"));
+
+		expect(lineHistory()).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Comment on 1 line" }),
+		).toBeInTheDocument();
+	});
+
+	describe("in the split layout", () => {
+		beforeEach(async () => {
+			const store = await import("../lib/store.js");
+			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
+				Promise.resolve("split"),
+			);
+		});
+
+		afterEach(async () => {
+			const store = await import("../lib/store.js");
+			vi.mocked(store.getDiffLayoutMode).mockImplementation(() =>
+				Promise.resolve("inline"),
+			);
+		});
+
+		it("lists the history of the lines removed on the old side from the parent", async () => {
+			await renderCommit();
+			const removed = screen
+				.getByText("const x = 1;")
+				.closest("[data-line-index]") as HTMLElement;
+			await fireEvent.mouseDown(
+				removed.querySelector("[data-gutter-grip]") as HTMLElement,
+			);
+			await fireEvent.mouseUp(window);
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{
+					commit: nonMergeCommit.parent_oids[0],
+					path: "src/main.ts",
+					lines: { first: 2, last: 2 },
+				},
+			]);
+		});
 	});
 });
 

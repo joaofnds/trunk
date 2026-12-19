@@ -94,6 +94,8 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
+	/** Lists the commits that changed the selected lines. */
+	onhistoryselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -173,6 +175,7 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
+	onhistoryselection,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -558,10 +561,12 @@ function originClass(origin: string): string {
 				     overflows it and the action straddles the line's bottom edge. -->
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
 					<SelectionActions
-						count={selectionActions.count}
+						commentCount={selectionActions.commentCount}
+						history={selectionActions.history}
 						held={selectionActions.held}
 						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
+						onhistory={onhistoryselection}
 					/>
 				</div>
 			{/if}

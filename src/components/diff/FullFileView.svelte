@@ -52,6 +52,7 @@ import DiffThreadRow from "./DiffThreadRow.svelte";
 import ExactVirtualList from "./ExactVirtualList.svelte";
 import RowCredit from "./RowCredit.svelte";
 import SelectionActions, {
+	type LinesHistory,
 	SELECTION_ACTIONS_CLEARANCE,
 } from "./SelectionActions.svelte";
 import ThreadMarker from "./ThreadMarker.svelte";
@@ -93,6 +94,8 @@ interface Props {
 	blame?: BlameColumn | null;
 	/** Shows the change that last touched a run of the column's lines. */
 	onopenchange?: (author: LineAuthor) => void;
+	/** Lists the commits that changed the selected lines. */
+	linesHistory?: LinesHistory;
 }
 
 let {
@@ -117,6 +120,7 @@ let {
 	onopenbefore,
 	blame = null,
 	onopenchange = () => {},
+	linesHistory = () => null,
 }: Props = $props();
 
 // Net-new contiguous selection state: a click sets a single-line anchor;
@@ -243,10 +247,21 @@ function inSelection(path: string, index: number): boolean {
 	return selectedPath === path && selectedIndices.has(index);
 }
 
+const historyOfSelection = $derived(
+	selectedFile === undefined || selectedFileLines === undefined
+		? null
+		: linesHistory(
+				selectedFile,
+				[...selectedIndices].map((index) => selectedFileLines[index]),
+			),
+);
+
 // The line the selection's actions sit on, its last, from the press
 // that starts the selection and while no composer is open.
 const actionIndex = $derived(
-	commentable && composer === null && commentCount > 0
+	(commentable || historyOfSelection !== null) &&
+		composer === null &&
+		commentCount > 0
 		? Math.max(...selectedIndices)
 		: null,
 );
@@ -259,7 +274,8 @@ $effect(() => {
 	function handleKeydown(e: KeyboardEvent) {
 		if (!keysActive || focusInEditable(document.activeElement)) return;
 		// The range a held press is dragging is not final until the release.
-		if (keyChord(e) !== "c" || actionIndex === null || pressHeld) return;
+		const commentKey = keyChord(e) === "c" && commentable;
+		if (!commentKey || actionIndex === null || pressHeld) return;
 
 		e.preventDefault();
 		commentOnSelection();
@@ -449,9 +465,11 @@ export function clearSelection() {
 			)}</span
 		>{#if holdsAction}
 			<SelectionActions
-				count={commentCount}
+				commentCount={commentable ? commentCount : null}
+				history={historyOfSelection !== null}
 				held={pressHeld}
 				oncomment={commentOnSelection}
+				onhistory={() => historyOfSelection?.()}
 			/>
 		{:else if credited && credit}
 			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />

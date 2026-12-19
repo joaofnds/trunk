@@ -37,7 +37,10 @@ import HunkView from "./HunkView.svelte";
 import ImageDiff from "./ImageDiff.svelte";
 import InlineThread from "./InlineThread.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
-import type { SelectionActionsPlace } from "./SelectionActions.svelte";
+import type {
+	LinesHistory,
+	SelectionActionsPlace,
+} from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 interface Props {
@@ -123,6 +126,10 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
+	/** Lists the commits that changed the lines selected in a hunk. */
+	onhistoryselection: () => void;
+	/** Lists the commits that changed the lines selected in the whole file. */
+	linesHistory?: LinesHistory;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -197,6 +204,8 @@ let {
 	onextendcomment,
 	selectionActions,
 	oncommentselection,
+	onhistoryselection,
+	linesHistory,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -499,6 +508,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
+				{onhistoryselection}
 				{credit}
 				{onopencredit}
 				{onopenbefore}
@@ -529,6 +539,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{repoPath}
 				{diffKind}
 				{oncommentfullfile}
+				{linesHistory}
 				{onextendcomment}
 				{takesComments}
 				{reviewFilter}
@@ -569,6 +580,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
+				{onhistoryselection}
 				{credit}
 				{onopencredit}
 				{onopenbefore}

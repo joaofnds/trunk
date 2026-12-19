@@ -410,7 +410,10 @@ credits one file, one half of it in the split layout, reads it again when the di
 reloads, and closes when the diff moves to another file.
 
 **Line history**: every commit that changed a chosen range of lines, newest first,
-following the lines as they move inside the file, each showing only its change to them.
+following the lines as they move inside the file and through its renames, each showing
+only its change to them. The reader asks for it from lines selected in a commit's diff,
+read at the side of the diff they were selected on, so removed lines are read from the
+commit before. A commit that only removed lines inside the range is listed, and says so.
 
 **Character history**: the commits that changed a chosen piece of text inside a line,
 back to the commit that introduced it, read from the line history by comparing each

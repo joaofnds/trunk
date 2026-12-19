@@ -150,6 +150,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		oncommentlines: vi.fn(),
 		selectionActions: null,
 		oncommentselection: vi.fn(),
+		onhistoryselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
 		oncommenthunk: vi.fn(),
@@ -663,7 +664,8 @@ describe("SplitView selection comment", () => {
 				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 3,
-					count: 2,
+					commentCount: 2,
+					history: false,
 					held: false,
 				},
 			}),
@@ -676,6 +678,48 @@ describe("SplitView selection comment", () => {
 		).toBeVisible();
 	});
 
+	it("lists the selected lines' history from the action", async () => {
+		const listed: string[] = [];
+		render(SplitView, {
+			props: defaultProps({
+				selectedHunkKey: "src/main.ts-0",
+				selectedLineIndices: new Set([3]),
+				selectedCount: 1,
+				selectionActions: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 3,
+					commentCount: 1,
+					history: true,
+					held: false,
+				},
+				onhistoryselection: () => listed.push("history"),
+			}),
+		});
+
+		await fireEvent.click(screen.getByRole("button", { name: "Line history" }));
+
+		expect(listed).toEqual(["history"]);
+	});
+
+	it("offers no history where the selected lines have none to list", () => {
+		render(SplitView, {
+			props: defaultProps({
+				selectedHunkKey: "src/main.ts-0",
+				selectedLineIndices: new Set([3]),
+				selectedCount: 1,
+				selectionActions: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 3,
+					commentCount: 1,
+					history: false,
+					held: false,
+				},
+			}),
+		});
+
+		expect(screen.queryByRole("button", { name: "Line history" })).toBeNull();
+	});
+
 	it("comments on the selection from the action", async () => {
 		const oncommentselection = vi.fn();
 		render(SplitView, {
@@ -686,7 +730,8 @@ describe("SplitView selection comment", () => {
 				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 3,
-					count: 1,
+					commentCount: 1,
+					history: false,
 					held: false,
 				},
 				oncommentselection,

@@ -33,7 +33,11 @@ import { Comparison } from "../lib/comparison.svelte.js";
 import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
-import { type FileAtCommit, GitFileHistories } from "../lib/file-history.js";
+import {
+	type FileAtCommit,
+	GitFileHistories,
+	type HistoryScope,
+} from "../lib/file-history.js";
 import { historyPlacement } from "../lib/file-history-placement.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import {
@@ -728,9 +732,9 @@ const fileVersions = $derived(new GitFileVersions(repoPath));
 const versionShown = $derived(fileHistory.version !== null);
 let fileVersionView = $state<{ openFind(): void } | null>(null);
 
-function openFileHistory(file: FileAtCommit) {
+function openFileHistory(scope: HistoryScope) {
 	historyPath = null;
-	void fileHistory.open(file);
+	void fileHistory.open(scope);
 }
 
 function showVersionInGraph(commit: string) {
@@ -2933,6 +2937,7 @@ async function handleRebaseStart(
 												? undefined
 												: toggleDiffFileHistory}
 											fileHistoryOpen={diffHistoryOpen}
+											onlinehistory={openFileHistory}
 										/>
 									{/snippet}
 								</LazyView>

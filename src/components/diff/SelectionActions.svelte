@@ -1,12 +1,24 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
+import type { DiffLine, FileDiff } from "../../lib/types.js";
 
-/** The line the selection's actions sit on, and whether the press
- *  that is making the selection is still held. */
+/** What lists the commits that changed these lines of a file, or null where
+ *  nothing can. */
+export type LinesHistory = (
+	file: FileDiff,
+	lines: readonly DiffLine[],
+) => (() => void) | null;
+
+/** The line the selection's actions sit on, which of them the selection
+ *  takes, and whether the press that is making the selection is still held. */
 export interface SelectionActionsPlace {
 	hunkKey: string;
 	lineIndex: number;
-	count: number;
+	/** The lines a comment on the selection covers, or null where the
+	 *  selection takes no comment. */
+	commentCount: number | null;
+	/** Whether the selected lines' history can be listed. */
+	history: boolean;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 }
@@ -17,32 +29,65 @@ export const SELECTION_ACTIONS_CLEARANCE = CONTROL_SM_HEIGHT;
 </script>
 
 <script lang="ts">
-// The one control that starts a comment on the selected lines, on the bottom
-// edge of the selection's last line. It holds no width in the line, so the
-// line's code wraps and measures as it would without it, and it stays inside
-// the viewport's right edge while a wide line pans.
+// The actions on the selected lines, on the bottom edge of the selection's last
+// line: a comment on them, and the list of commits that changed them. It holds
+// no width in the line, so the line's code wraps and measures as it would
+// without it, and it stays inside the viewport's right edge while a wide line
+// pans.
+import History from "@lucide/svelte/icons/history";
 import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import Button from "../../lib/ui/Button.svelte";
+import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 
 interface Props {
+	/** The lines a comment on the selection covers, or null where the
+	 *  selection takes no comment. */
+	commentCount: number | null;
 	oncomment: () => void;
-	count: number;
+	/** Whether the selected lines' history can be listed. */
+	history: boolean;
+	onhistory: () => void;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 	safeEnd?: boolean;
 }
 
-let { oncomment, count, held, safeEnd = false }: Props = $props();
+let {
+	commentCount,
+	oncomment,
+	history,
+	onhistory,
+	held,
+	safeEnd = false,
+}: Props = $props();
 </script>
 
 <div class="selection-actions-track" class:safe-end={safeEnd}>
 	<div class="selection-actions rounded bg-surface-raised" class:held>
-		<Button size="md" aria-keyshortcuts="C" onclick={oncomment}>
-			<span class="inline-flex items-center gap-2 font-medium text-text-strong">
-				<MessageSquareText size={14} class="text-accent" aria-hidden="true" />
-				Comment on {count} {count === 1 ? "line" : "lines"}
-			</span>
-		</Button>
+		<ButtonGroup>
+			{#if commentCount !== null}
+				<Button joined aria-keyshortcuts="C" onclick={oncomment}>
+					<span
+						class="inline-flex items-center gap-2 font-medium text-text-strong"
+					>
+						<MessageSquareText
+							size={14}
+							class="text-accent"
+							aria-hidden="true"
+						/>
+						Comment on {commentCount} {commentCount === 1 ? "line" : "lines"}
+					</span>
+				</Button>
+			{/if}
+			{#if history}
+				<Button joined onclick={onhistory}>
+					<span class="inline-flex items-center gap-2">
+						<History size={14} aria-hidden="true" />
+						Line history
+					</span>
+				</Button>
+			{/if}
+		</ButtonGroup>
 	</div>
 </div>
 

@@ -1,3 +1,5 @@
+import type { HistoryScope } from "./file-history.js";
+import { fileKey, pathKey } from "./file-status.js";
 import type { RevSpec } from "./rev-spec.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -94,4 +96,38 @@ function pathOn(file: FileDiff, side: LineSide): string | number[] {
 		return file.old_path_bytes ?? file.old_path;
 
 	return file.path_bytes ?? file.path;
+}
+
+/** The lines `selected` covers in the commit that holds them, whose line history
+ *  reads back from there: the version after the change, or the one before it
+ *  where the change removed every line selected. Null where that version is no
+ *  commit, or no line selected has a number in it. */
+export function lineHistoryOf(
+	sides: DiffSides,
+	file: FileDiff,
+	selected: readonly DiffLine[],
+): HistoryScope | null {
+	const side = selected.some(
+		(line) => line.origin === "Add" || line.origin === "Context",
+	)
+		? "new"
+		: "old";
+	const rev = side === "old" ? sides.before : sides.after;
+	const numbers = selected
+		.map((line) => (side === "old" ? line.old_lineno : line.new_lineno))
+		.filter((number) => number !== null);
+	if (rev.type !== "commit" || numbers.length === 0) return null;
+
+	return {
+		commit: rev.oid,
+		path: keyOn(file, side),
+		lines: { first: Math.min(...numbers), last: Math.max(...numbers) },
+	};
+}
+
+function keyOn(file: FileDiff, side: LineSide): string {
+	if (side === "old" && file.old_path !== null)
+		return pathKey(file.old_path, file.old_path_bytes);
+
+	return fileKey(file);
 }

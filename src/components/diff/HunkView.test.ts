@@ -128,6 +128,7 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		oncommenthunk: vi.fn(),
 		selectionActions: null,
 		oncommentselection: vi.fn(),
+		onhistoryselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
 		repoPath: "/repo",
@@ -601,7 +602,8 @@ describe("HunkView selection comment", () => {
 				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
-					count: 2,
+					commentCount: 2,
+					history: false,
 					held: false,
 				},
 			}),
@@ -621,7 +623,8 @@ describe("HunkView selection comment", () => {
 				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
-					count: 1,
+					commentCount: 1,
+					history: false,
 					held: false,
 				},
 				oncommentselection,
@@ -633,6 +636,69 @@ describe("HunkView selection comment", () => {
 		);
 
 		expect(oncommentselection).toHaveBeenCalledTimes(1);
+	});
+
+	it("lists the selected lines' history from the action", async () => {
+		const listed: string[] = [];
+		render(HunkView, {
+			props: defaultProps({
+				...selecting([0, 1]),
+				selectionActions: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					commentCount: 2,
+					history: true,
+					held: false,
+				},
+				onhistoryselection: () => listed.push("history"),
+			}),
+		});
+
+		await fireEvent.click(
+			within(rowOf("added one")).getByRole("button", { name: "Line history" }),
+		);
+
+		expect(listed).toEqual(["history"]);
+	});
+
+	it("offers only the history where the selection takes no comment", () => {
+		render(HunkView, {
+			props: defaultProps({
+				...selecting([0, 1]),
+				selectionActions: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					commentCount: null,
+					history: true,
+					held: false,
+				},
+			}),
+		});
+
+		const row = within(rowOf("added one"));
+		expect(row.getByRole("button", { name: "Line history" })).toBeVisible();
+		expect(row.queryByRole("button", { name: /^Comment on/ })).toBeNull();
+	});
+
+	it("offers only the comment where the lines have no history to list", () => {
+		render(HunkView, {
+			props: defaultProps({
+				...selecting([0, 1]),
+				selectionActions: {
+					hunkKey: "src/main.ts-0",
+					lineIndex: 1,
+					commentCount: 2,
+					history: false,
+					held: false,
+				},
+			}),
+		});
+
+		expect(
+			within(rowOf("added one")).queryByRole("button", {
+				name: "Line history",
+			}),
+		).toBeNull();
 	});
 
 	it("draws no action where none is placed", () => {
@@ -1017,7 +1083,8 @@ describe("HunkView line credit", () => {
 				selectionActions: {
 					hunkKey: "src/main.ts-0",
 					lineIndex: 1,
-					count: 1,
+					commentCount: 1,
+					history: false,
 					held: false,
 				},
 			}),

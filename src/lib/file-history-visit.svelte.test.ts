@@ -63,6 +63,21 @@ const THE_IMPLEMENTATION_AT_TIP = {
 	line: null,
 };
 
+const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 13 } };
+const LINES_WRITTEN = aFileChange(TIP, {
+	lines: [
+		{ number: 12, text: "const base = 100;", written: false },
+		{ number: 13, text: "const max = 2500;", written: true },
+	],
+});
+const LINES_CUT = aFileChange(MIDDLE.commit, {
+	lines: [
+		{ number: 14, text: "const base = 100;", written: false },
+		{ number: 15, text: "const max = 1500;", written: false },
+	],
+});
+const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
+
 const README_AT_TIP = { commit: TIP, path: "README.md" };
 const README_ADDED = aFileChange("ba5e000000000000000000000000000000000000", {
 	path: "README.md",
@@ -93,6 +108,16 @@ describe("FileHistoryVisit", () => {
 		histories.seed(README_AT_TIP, [README_ADDED]);
 		histories.seedFilesAt(TIP, HELD_AT_TIP);
 		histories.seedFilesAt(MIDDLE.commit, HELD_EARLIER);
+		histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
+	});
+
+	it("lists the changes to a run of the file's lines from its commit back", async () => {
+		const visit = new FileHistoryVisit({ histories });
+
+		await visit.open(RETRY_LINES);
+
+		expect(visit.file).toEqual(RETRY_LINES);
+		expect(visit.changes).toEqual([LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
 	});
 
 	it("lists the file's changes from its commit back", async () => {
@@ -185,6 +210,28 @@ describe("FileHistoryVisit", () => {
 			expect(visit.lists(EARLIER)).toBe(false);
 		});
 
+		it("not the whole file while it lists a run of its lines", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY_LINES);
+
+			expect(visit.lists(RETRY)).toBe(false);
+			expect(visit.lists(RETRY_LINES)).toBe(true);
+		});
+
+		it("no other run of the file's lines, starting or ending elsewhere", async () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.open(RETRY_LINES);
+
+			expect(visit.lists({ ...RETRY, lines: { first: 11, last: 13 } })).toBe(
+				false,
+			);
+			expect(visit.lists({ ...RETRY, lines: { first: 12, last: 14 } })).toBe(
+				false,
+			);
+		});
+
 		it("no file once closed", async () => {
 			const visit = new FileHistoryVisit({ histories });
 			await visit.open(RETRY);
@@ -234,6 +281,35 @@ describe("FileHistoryVisit", () => {
 				line: null,
 			});
 			expect(visit.chosen).toBe(1);
+		});
+
+		describe("when the history follows a run of lines", () => {
+			it("shows the version at the first line the change wrote", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY_LINES);
+
+				visit.show(LINES_WRITTEN);
+
+				expect(visit.version?.line).toBe(13);
+			});
+
+			it("shows the version at the first of the lines where the change wrote none of them", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY_LINES);
+
+				visit.show(LINES_CUT);
+
+				expect(visit.version?.line).toBe(14);
+			});
+
+			it("shows a merge that changed the lines while joining from the file's top", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY_LINES);
+
+				visit.show(LINES_JOINED);
+
+				expect(visit.version?.line).toBeNull();
+			});
 		});
 
 		it("shows no version until the reader chooses one", async () => {

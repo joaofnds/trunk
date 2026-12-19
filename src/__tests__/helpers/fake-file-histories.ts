@@ -3,6 +3,7 @@ import type {
 	FileChange,
 	FileHistories,
 	FileHistoryPage,
+	HistoryScope,
 } from "../../lib/file-history.js";
 import type {
 	DiffHunk,
@@ -12,7 +13,7 @@ import type {
 } from "../../lib/types.js";
 
 interface Asked {
-	readonly file: FileAtCommit;
+	readonly file: HistoryScope;
 	readonly skip: number;
 }
 
@@ -39,11 +40,11 @@ export class FakeFileHistories implements FileHistories {
 	#heldFilesAt: (() => void)[] | null = null;
 	readonly #hunks = new Map<string, readonly DiffHunk[]>();
 
-	seed(file: FileAtCommit, changes: readonly FileChange[]): void {
+	seed(file: HistoryScope, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
 	}
 
-	failOn(file: FileAtCommit, message: string): void {
+	failOn(file: HistoryScope, message: string): void {
 		this.#failures.set(keyOf(file), message);
 	}
 
@@ -136,7 +137,7 @@ export class FakeFileHistories implements FileHistories {
 		this.#hunks.clear();
 	}
 
-	async pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage> {
+	async pageOf(file: HistoryScope, skip: number): Promise<FileHistoryPage> {
 		this.asked.push({ file, skip });
 		const held = this.#held;
 		if (held !== null) await new Promise<void>((answer) => held.push(answer));
@@ -181,8 +182,8 @@ export class FakeFileHistories implements FileHistories {
 	}
 }
 
-function keyOf(file: FileAtCommit): string {
-	return JSON.stringify([file.commit, file.path]);
+function keyOf(file: HistoryScope): string {
+	return JSON.stringify([file.commit, file.path, file.lines]);
 }
 
 function hunksKeyOf(base: string, file: FileAtCommit): string {
@@ -203,6 +204,7 @@ export function aFileChange(
 		authorTime: 1_765_000_000,
 		path: "src/retry.ts",
 		change: { kind: "edited" },
+		lines: null,
 		...overrides,
 	};
 }

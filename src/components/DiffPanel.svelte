@@ -12,7 +12,7 @@ interface StagingActionCompletion {
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
-import type { LineSide } from "../lib/blame-target.js";
+import { type LineSide, lineHistoryOf } from "../lib/blame-target.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -26,6 +26,7 @@ import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
 import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
 import { reportErrorToast } from "../lib/error-report.js";
+import type { HistoryScope } from "../lib/file-history.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
 import {
@@ -152,6 +153,9 @@ interface Props {
 	fileHistoryOpen?: boolean;
 	/** Lists the history of the file shown in place of the one listed. */
 	followFile?: FollowFile | null;
+	/** Lists the commits that changed a run of lines, from a revision the diff
+	 *  shows. Without it the selection offers no history. */
+	onlinehistory?: (scope: HistoryScope) => void;
 }
 
 let {
@@ -191,6 +195,7 @@ let {
 	onfilehistory,
 	fileHistoryOpen = false,
 	followFile = null,
+	onlinehistory,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -799,6 +804,7 @@ async function handleCommentLines(
 }
 
 function selectedHunk(): {
+	file: FileDiff;
 	path: string;
 	status: DiffStatus;
 	hunkIdx: number;
@@ -807,7 +813,13 @@ function selectedHunk(): {
 	for (const fd of fileDiffs) {
 		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
 			if (`${fd.path}-${hunkIdx}` === selectedHunkKey)
-				return { path: fd.path, status: fd.status, hunkIdx, lines: hunk.lines };
+				return {
+					file: fd,
+					path: fd.path,
+					status: fd.status,
+					hunkIdx,
+					lines: hunk.lines,
+				};
 		}
 	}
 	return null;
@@ -817,11 +829,22 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
-// Where the selection's actions sit: its last line, from the press
-// that starts the range, while no composer is open and the composer would take
-// the selected lines.
+// What lists the commits that changed these lines, from the revision their
+// side of the diff shows, or null where no commit holds them yet.
+function linesHistory(
+	file: FileDiff,
+	lines: readonly DiffLine[],
+): (() => void) | null {
+	const list = onlinehistory;
+	const scope = list ? lineHistoryOf(diffSides(), file, lines) : null;
+	return list && scope ? () => list(scope) : null;
+}
+
+// Where the selection's actions sit: its last line, from the press that starts
+// the range, while no composer is open. It offers a comment where the composer
+// would take the selected lines, and their history where a commit holds them.
 const selectionActions = $derived.by(() => {
-	if (!linesTakeComments || composerOpen) return null;
+	if (composerOpen) return null;
 
 	const hunk = selectedHunk();
 	if (!hunk) return null;
@@ -829,15 +852,23 @@ const selectionActions = $derived.by(() => {
 	if (indices.length === 0) return null;
 
 	const lines = indices.map((i) => hunk.lines[i]);
-	if (!takesRangeComment(hunk.status, lines)) return null;
+	const commentCount =
+		linesTakeComments && takesRangeComment(hunk.status, lines)
+			? spanOf(sourceLineRange(resolveSide(hunk.status, lines), lines))
+			: null;
+	const history = linesHistory(hunk.file, lines);
+	if (commentCount === null && history === null) return null;
 
-	const range = sourceLineRange(resolveSide(hunk.status, lines), lines);
-	return {
-		...hunk,
-		lineIndex: Math.max(...indices),
-		count: range.end_line - range.start_line + 1,
-	};
+	return { ...hunk, lineIndex: Math.max(...indices), commentCount, history };
 });
+
+function spanOf(range: { start_line: number; end_line: number }): number {
+	return range.end_line - range.start_line + 1;
+}
+
+const selectionTakesComment = $derived(
+	selectionActions !== null && selectionActions.commentCount !== null,
+);
 
 function commentOnSelection() {
 	if (selectionActions)
@@ -1124,7 +1155,7 @@ $effect(() => {
 
 		const chord = keyChord(e);
 		// The range a held press is dragging is not final until the release.
-		if (chord === "c" && selectionActions && !pressHeld) {
+		if (chord === "c" && selectionTakesComment && !pressHeld) {
 			e.preventDefault();
 			commentOnSelection();
 			return;
@@ -1735,10 +1766,13 @@ function extendDrag(e: MouseEvent) {
 		selectionActions={selectionActions && {
 			hunkKey: `${selectionActions.path}-${selectionActions.hunkIdx}`,
 			lineIndex: selectionActions.lineIndex,
-			count: selectionActions.count,
+			commentCount: selectionActions.commentCount,
+			history: selectionActions.history !== null,
 			held: pressHeld,
 		}}
 		oncommentselection={commentOnSelection}
+		onhistoryselection={() => selectionActions?.history?.()}
+		{linesHistory}
 		{credit}
 		onopencredit={pressCredit}
 		{blame}

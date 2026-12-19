@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditSource, inlineSide } from "./blame-target.js";
+import { creditSource, inlineSide, lineHistoryOf } from "./blame-target.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -219,5 +219,101 @@ describe("creditSource", () => {
 		const marker = line("NoNewline", null, null);
 
 		expect(creditSource(COMMIT_DIFF, file(), marker, "new")).toBeNull();
+	});
+});
+
+describe("lineHistoryOf", () => {
+	it("follows added and unchanged lines from the commit shown, at their new numbers", () => {
+		const selected = [line("Context", 11, 12), line("Add", null, 13)];
+
+		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
+			commit: SHOWN,
+			path: "src/backoff.ts",
+			lines: { first: 12, last: 13 },
+		});
+	});
+
+	it("follows unchanged lines from the commit shown", () => {
+		const selected = [line("Context", 11, 12)];
+
+		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
+			commit: SHOWN,
+			path: "src/backoff.ts",
+			lines: { first: 12, last: 12 },
+		});
+	});
+
+	it("follows lines the change removed from the version before, at the path they had there", () => {
+		const selected = [line("Delete", 9, null), line("Delete", 10, null)];
+		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+
+		expect(lineHistoryOf(COMMIT_DIFF, renamed, selected)).toEqual({
+			commit: PARENT,
+			path: "src/retry.ts",
+			lines: { first: 9, last: 10 },
+		});
+	});
+
+	it("follows the lines a change both removed and added where the change left them", () => {
+		const selected = [line("Delete", 9, null), line("Add", null, 9)];
+
+		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
+			commit: SHOWN,
+			path: "src/backoff.ts",
+			lines: { first: 9, last: 9 },
+		});
+	});
+
+	it("names a path git holds as bytes by its key", () => {
+		const bytes = [0x63, 0x61, 0x66, 0xe9];
+		const named = file({ path: "caf\\351", path_bytes: bytes });
+
+		expect(lineHistoryOf(COMMIT_DIFF, named, [line("Add", null, 1)])).toEqual({
+			commit: SHOWN,
+			path: `caf\\351\0${JSON.stringify(bytes)}`,
+			lines: { first: 1, last: 1 },
+		});
+	});
+
+	it("names the old path of a renamed file by its key where git holds it as bytes", () => {
+		const bytes = [0x63, 0x61, 0x66, 0xe9];
+		const renamed = file({
+			status: "Renamed",
+			old_path: "caf\\351",
+			old_path_bytes: bytes,
+		});
+
+		expect(
+			lineHistoryOf(COMMIT_DIFF, renamed, [line("Delete", 2, null)]),
+		).toEqual({
+			commit: PARENT,
+			path: `caf\\351\0${JSON.stringify(bytes)}`,
+			lines: { first: 2, last: 2 },
+		});
+	});
+
+	describe("opens no history", () => {
+		it("before a root commit", () => {
+			const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
+
+			expect(
+				lineHistoryOf(rootDiff, file(), [line("Delete", 1, null)]),
+			).toBeNull();
+		});
+
+		it("in a version no commit holds yet", () => {
+			const staged = {
+				before: { type: "head" },
+				after: { type: "index" },
+			} as const;
+
+			expect(lineHistoryOf(staged, file(), [line("Add", null, 3)])).toBeNull();
+		});
+
+		it("for a selection that holds no numbered line", () => {
+			const marker = line("NoNewline", null, null);
+
+			expect(lineHistoryOf(COMMIT_DIFF, file(), [marker])).toBeNull();
+		});
 	});
 });

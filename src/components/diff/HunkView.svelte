@@ -117,6 +117,8 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
+	/** Lists the commits that changed the selected lines. */
+	onhistoryselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -165,6 +167,7 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
+	onhistoryselection,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -361,9 +364,11 @@ export const position = vd.position;
 			)}</span
 		>{#if holdsAction && selectionActions}
 			<SelectionActions
-				count={selectionActions.count}
+				commentCount={selectionActions.commentCount}
+				history={selectionActions.history}
 				held={selectionActions.held}
 				oncomment={oncommentselection}
+				onhistory={onhistoryselection}
 			/>
 		{:else if credited && credit}
 			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />

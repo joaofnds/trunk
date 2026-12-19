@@ -5,6 +5,7 @@ import type {
 	FileChange,
 	FileHistories,
 	FileHistoryPage,
+	HistoryScope,
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor } from "./line-author.js";
@@ -28,7 +29,7 @@ export interface FileVersion {
 
 /** One version the reader read and the history listed beside it. */
 interface Visited {
-	readonly file: FileAtCommit;
+	readonly file: HistoryScope;
 	readonly version: FileVersion;
 	/** Where the reader was when they followed another file of a commit into
 	 *  its own history, which `backToFollowedFrom` returns to. */
@@ -38,25 +39,26 @@ interface Visited {
 /** What the history showed when the reader left it to look at a commit
  *  elsewhere, for the reader to come back to as they left it. */
 interface LeftHistory {
-	readonly file: FileAtCommit;
+	readonly file: HistoryScope;
 	readonly changes: readonly FileChange[];
 	readonly more: boolean;
 	readonly read: boolean;
 	readonly version: FileVersion | null;
 	readonly back: readonly Visited[];
 	readonly forward: readonly Visited[];
-	readonly listedBefore: FileAtCommit | null;
+	readonly listedBefore: HistoryScope | null;
 	readonly followedFrom: Visited | null;
 	readonly reopen: () => Promise<void>;
 }
 
 /**
- * A reader's visit to a file's history: the changes listed for one file, the
- * version of the file they are reading, and the versions they read before it.
+ * A reader's visit to a file's history: the changes listed for one file, or for
+ * a run of its lines, the version of the file they are reading, and the versions
+ * they read before it.
  */
 export class FileHistoryVisit {
 	readonly #histories: FileHistories;
-	#file = $state.raw<FileAtCommit | null>(null);
+	#file = $state.raw<HistoryScope | null>(null);
 	#changes = $state.raw<readonly FileChange[]>([]);
 	#more = $state(false);
 	#status = $state.raw<HistoryStatus>({ status: "loading" });
@@ -70,7 +72,7 @@ export class FileHistoryVisit {
 	#back = $state.raw<readonly Visited[]>([]);
 	#forward = $state.raw<readonly Visited[]>([]);
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
-	#listedBefore: FileAtCommit | null = null;
+	#listedBefore: HistoryScope | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
 	#followedFrom = $state.raw<Visited | null>(null);
 	/** Counts the asks for the version before a change, so the answer to one
@@ -91,19 +93,16 @@ export class FileHistoryVisit {
 		});
 	}
 
-	/** The file whose history is listed, or null while no history is open. */
-	get file(): FileAtCommit | null {
+	/** The file whose history is listed, with the lines it follows where it
+	 *  follows a run of them, or null while no history is open. */
+	get file(): HistoryScope | null {
 		return this.#file;
 	}
 
-	/** Whether the listed history is `file`'s, read back from its commit. */
-	lists(file: FileAtCommit): boolean {
-		const listed = this.#file;
-		return (
-			listed !== null &&
-			listed.commit === file.commit &&
-			listed.path === file.path
-		);
+	/** Whether the listed history is the one `scope` names, read back from its
+	 *  commit. */
+	lists(scope: HistoryScope): boolean {
+		return sameFile(scope, this.#file);
 	}
 
 	get changes(): readonly FileChange[] {
@@ -242,14 +241,14 @@ export class FileHistoryVisit {
 		});
 	}
 
-	/** Lists `file`'s changes from its commit back. */
-	open(file: FileAtCommit): Promise<void> {
+	/** Lists the changes `file` names from its commit back. */
+	open(file: HistoryScope): Promise<void> {
 		this.#followedFrom = null;
 		return this.#list(file);
 	}
 
 	/** Lists `file`'s history from a first page already read. */
-	#listRead(file: FileAtCommit, page: FileHistoryPage): void {
+	#listRead(file: HistoryScope, page: FileHistoryPage): void {
 		this.#listing++;
 		this.#left = null;
 		this.#file = file;
@@ -258,7 +257,7 @@ export class FileHistoryVisit {
 		this.#status = { status: "ready" };
 	}
 
-	#list(file: FileAtCommit): Promise<void> {
+	#list(file: HistoryScope): Promise<void> {
 		this.#left = null;
 		this.#file = file;
 		this.#changes = [];
@@ -290,7 +289,7 @@ export class FileHistoryVisit {
 		return read;
 	}
 
-	async #readPage(file: FileAtCommit, skip: number): Promise<void> {
+	async #readPage(file: HistoryScope, skip: number): Promise<void> {
 		const listing = skip === 0 ? ++this.#listing : this.#listing;
 		this.#status = { status: "loading" };
 
@@ -309,12 +308,16 @@ export class FileHistoryVisit {
 		}
 	}
 
-	/** Shows the file as `change` left it, from its top. */
+	/** Shows the file as `change` left it, from its top, or at the lines the
+	 *  history follows: the first it wrote, else the first of them. */
 	show(change: FileChange): Promise<void> {
+		const lines = change.lines ?? [];
+		const opening = lines.find((line) => line.written) ?? lines[0];
+
 		return this.#visit({
 			commit: change.commit,
 			path: change.path,
-			line: null,
+			line: opening?.number ?? null,
 		});
 	}
 
@@ -632,8 +635,14 @@ export class FileHistoryVisit {
 	}
 }
 
-function sameFile(a: FileAtCommit, b: FileAtCommit | null): boolean {
-	return b !== null && a.commit === b.commit && a.path === b.path;
+function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
+	return (
+		b !== null &&
+		a.commit === b.commit &&
+		a.path === b.path &&
+		a.lines?.first === b.lines?.first &&
+		a.lines?.last === b.lines?.last
+	);
 }
 
 function sameVersion(a: FileVersion, b: FileVersion): boolean {

@@ -9,6 +9,27 @@ export interface FileAtCommit {
 	readonly path: string;
 }
 
+/** A run of a file's lines, numbered from 1, the first and the last included. */
+export interface LineSpan {
+	readonly first: number;
+	readonly last: number;
+}
+
+/** What a history lists the changes to: a file as one commit holds it, from that
+ *  commit back, and only the changes to `lines` of it where it names them. */
+export interface HistoryScope extends FileAtCommit {
+	readonly lines?: LineSpan;
+}
+
+/** One line a line history follows, as a change left it. */
+export interface FollowedLine {
+	/** Where the line stood in the file the change left, numbered from 1. */
+	readonly number: number;
+	readonly text: string;
+	/** The change wrote this line, where it left the others as they were. */
+	readonly written: boolean;
+}
+
 /** What one commit did to the file. A renamed or copied file names, by path key,
  *  where it came from and whether its text changed as well. */
 export type Change =
@@ -56,6 +77,10 @@ export interface FileChange {
 	readonly authorTime: number;
 	readonly path: string;
 	readonly change: Change;
+	/** In the history of a run of the file's lines, those lines as the commit left
+	 *  them, none where a merge changed them while joining its parents. Null in the
+	 *  history of the whole file. */
+	readonly lines: readonly FollowedLine[] | null;
 }
 
 /** The changes whose subject, author or SHA holds the query, ignoring case and
@@ -82,8 +107,8 @@ export interface FileHistoryPage {
 
 /** Where a file's history is read, and the files each commit in it changed. */
 export interface FileHistories {
-	/** The file's changes from its commit back, after the `skip` newest. */
-	pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage>;
+	/** The changes `scope` names from its commit back, after the `skip` newest. */
+	pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage>;
 	/** The files `commit` changed against its first parent, with no content read. */
 	filesOf(commit: string): Promise<readonly FileDiff[]>;
 	/** Every file the tree of `commit` holds, sorted by path. */
@@ -101,15 +126,28 @@ export class GitFileHistories implements FileHistories {
 		this.#repoPath = repoPath;
 	}
 
-	async pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage> {
-		const page = await safeInvoke<WirePage>("file_history", {
+	async pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage> {
+		const file = {
 			path: this.#repoPath,
-			commit: file.commit,
-			filePath: gitPathArgument(file.path),
+			commit: scope.commit,
+			filePath: gitPathArgument(scope.path),
+		};
+		const lines = scope.lines;
+		if (lines === undefined) {
+			const page = await safeInvoke<WirePage>("file_history", {
+				...file,
+				skip,
+			});
+			return { changes: page.changes.map(fileChange), more: page.more };
+		}
+
+		const page = await safeInvoke<WireLinePage>("line_history", {
+			...file,
+			first: lines.first,
+			last: lines.last,
 			skip,
 		});
-
-		return { changes: page.changes.map(fileChange), more: page.more };
+		return { changes: page.changes.map(lineChange), more: page.more };
 	}
 
 	filesOf(commit: string): Promise<readonly FileDiff[]> {
@@ -147,6 +185,22 @@ export class GitFileHistories implements FileHistories {
 }
 
 function fileChange(wire: WireChange): FileChange {
+	return { ...changeIn(wire), lines: null };
+}
+
+function lineChange(wire: WireLineChange): FileChange {
+	const lines = wire.ranges.flatMap((range) =>
+		range.lines.map((line, at) => ({
+			number: range.start + at,
+			text: line.text,
+			written: line.changed,
+		})),
+	);
+
+	return { ...changeIn(wire), lines };
+}
+
+function changeIn(wire: WireChange): Omit<FileChange, "lines"> {
 	return {
 		commit: wire.commit,
 		summary: wire.summary,
@@ -177,6 +231,16 @@ interface WirePage {
 	changes: WireChange[];
 	more: boolean;
 }
+
+/** What `line_history` returns. */
+interface WireLinePage {
+	changes: WireLineChange[];
+	more: boolean;
+}
+
+type WireLineChange = WireChange & {
+	ranges: { start: number; lines: { text: string; changed: boolean }[] }[];
+};
 
 type WireChange = WireCommit &
 	(

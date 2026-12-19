@@ -15,6 +15,7 @@ import {
 	changeEvent,
 	changesMatching,
 	type FileChange,
+	type LineSpan,
 } from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
@@ -46,6 +47,12 @@ let finding = $state(false);
 let choosingFile = $state(false);
 
 const path = $derived(visit.file ? displayPath(visit.file.path) : "");
+/** The lines the history follows, or undefined while it lists the whole file. */
+const span = $derived(visit.file?.lines);
+const title = $derived(span === undefined ? "File history" : "Line history");
+const versionsOf = $derived(
+	span === undefined ? path : `${linesNamed(span, "line")} of ${path}`,
+);
 const named = $derived(splitFilePath(path));
 const start = $derived(visit.file?.commit ?? "");
 const startShort = $derived(start.slice(0, 7));
@@ -119,6 +126,9 @@ const SCROLL =
 const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
 const ENTRY = "history-entry flex min-w-0 flex-1 items-start gap-2";
 const LINES = "history-lines flex min-w-0 flex-col gap-1";
+const EXCERPT = "history-excerpt truncate font-mono text-small text-text";
+const REMOVED = "history-excerpt text-small text-text-muted";
+const SPAN = "shrink-0 text-small tabular-nums text-text-muted";
 const SUBJECT = "history-subject text-callout line-clamp-2 wrap-anywhere";
 const EVENT = "history-event text-small text-text wrap-anywhere";
 const META = "history-meta truncate text-small text-text-muted";
@@ -128,6 +138,13 @@ const FOUND = "min-w-0 flex-1 truncate";
 const FOUND_BY = "shrink-0 text-small text-text-muted";
 const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
 const SEARCHED = "min-w-0 flex-1 truncate";
+
+/** Names a run of lines as a reader counts them, one line on its own. */
+function linesNamed(lines: LineSpan, word: "line" | "Line"): string {
+	if (lines.first === lines.last) return `${word} ${lines.first}`;
+
+	return `${word}s ${lines.first}–${lines.last}`;
+}
 
 function described(change: FileChange): string {
 	return `${change.summary}, ${change.authorName}, ${change.commit.slice(0, 7)}`;
@@ -243,7 +260,7 @@ function keyed(event: KeyboardEvent) {
 	SHA copies itself beside its row, so copying it leaves the version alone.
 -->
 <section
-	aria-label="File history"
+	aria-label={title}
 	class={PANEL}
 	use:filterShortcut={() => (finding = true)}
 >
@@ -251,7 +268,7 @@ function keyed(event: KeyboardEvent) {
 		<div class={BAR}>
 			<span class={TITLE}
 				><History size={14} aria-hidden="true" />
-				<span class="truncate">File history</span></span
+				<span class="truncate">{title}</span></span
 			>
 			<Button
 				icon
@@ -289,8 +306,8 @@ function keyed(event: KeyboardEvent) {
 				icon
 				size="sm"
 				variant="ghost"
-				aria-label="Close file history"
-				tooltip="Close file history"
+				aria-label="Close {title.toLowerCase()}"
+				tooltip="Close {title.toLowerCase()}"
 				onclick={() => visit.close()}
 				><X size={14} aria-hidden="true" /></Button
 			>
@@ -364,6 +381,9 @@ function keyed(event: KeyboardEvent) {
 			</div>
 			<div class={BAND_LINE}>
 				<span class={DIRECTORY} title={path}>{named.directory}</span>
+				{#if span !== undefined}
+					<span class={SPAN}>{linesNamed(span, "Line")}</span>
+				{/if}
 				{#if start !== ""}
 					<span class="shrink-0 text-small text-text-muted">From</span>
 					<Badge
@@ -380,7 +400,7 @@ function keyed(event: KeyboardEvent) {
 				bind:this={list}
 				role="listbox"
 				tabindex="0"
-				aria-label="Versions of {path}"
+				aria-label="Versions of {versionsOf}"
 				class={LIST}
 				onkeydown={keyed}
 			>
@@ -411,6 +431,14 @@ function keyed(event: KeyboardEvent) {
 									<span data-testid="file-change-event" class={EVENT}
 										>{event}</span
 									>
+								{/if}
+								{#if change.lines !== null}
+									{@const wrote = change.lines.find((line) => line.written)}
+									{#if wrote !== undefined}
+										<span class={EXCERPT}>{wrote.text}</span>
+									{:else if change.lines.length > 0}
+										<span class={REMOVED}>Removed lines</span>
+									{/if}
 								{/if}
 								<span class={META}
 									>{change.authorName} ·
@@ -443,7 +471,7 @@ function keyed(event: KeyboardEvent) {
 					>
 				</span>
 			{:else if whole}
-				<span class={END}>Beginning of file history</span>
+				<span class={END}>Beginning of {title.toLowerCase()}</span>
 			{/if}
 			<StatusLine
 				tone={failure !== null ? "fault" : loading ? "busy" : undefined}
@@ -520,11 +548,15 @@ function keyed(event: KeyboardEvent) {
 {/snippet}
 
 {#snippet reading()}
-	Reading the file's history…
+	{span === undefined
+		? "Reading the file's history…"
+		: "Reading the lines' history…"}
 {/snippet}
 
 {#snippet nothing()}
-	No commit changed this file.
+	{span === undefined
+		? "No commit changed this file."
+		: "No commit changed these lines."}
 {/snippet}
 
 {#snippet retry()}
@@ -594,6 +626,9 @@ function keyed(event: KeyboardEvent) {
 	.history-meta {
 		grid-column: 3;
 		text-align: end;
+	}
+	.history-excerpt {
+		grid-column: 1 / -1;
 	}
 }
 </style>
