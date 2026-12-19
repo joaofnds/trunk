@@ -23,7 +23,7 @@ const UNSTAGED = {
 	after: { type: "workingTree" },
 } as const;
 /** HEAD where the index holds the file as HEAD does. */
-const HEAD_AS_INDEX = { commit: HEAD, staged: null };
+const HEAD_AS_INDEX = { head: HEAD, staged: null };
 
 function file(overrides: Partial<FileDiff> = {}): FileDiff {
 	return {
@@ -50,7 +50,7 @@ function line(
 
 /** HEAD where the index stages `hunks` to the file. */
 function headStaging(...hunks: DiffHunk[]) {
-	return { commit: HEAD, staged: file({ hunks }) };
+	return { head: HEAD, staged: file({ hunks }) };
 }
 
 /** A hunk, its range numbered as git's header numbers it. */
@@ -320,15 +320,13 @@ describe("lineHistoryOf", () => {
 	});
 
 	describe("in the staged diff", () => {
-		/** HEAD, where the diff shown is the change the index stages. */
-		const HEAD_STAGING_SHOWN = { commit: HEAD, staged: file() };
+		/** HEAD alone, since the diff shown is the change the index stages. */
+		const AT_HEAD = { head: HEAD };
 
 		it("follows unchanged lines from the commit HEAD names, at their numbers there", () => {
 			const selected = [line("Context", 4, 5)];
 
-			expect(
-				lineHistoryOf(STAGED, file(), selected, HEAD_STAGING_SHOWN),
-			).toEqual({
+			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
 				lines: { first: 4, last: 4 },
@@ -338,9 +336,7 @@ describe("lineHistoryOf", () => {
 		it("follows lines the index removed from the commit HEAD names", () => {
 			const selected = [line("Delete", 9, null), line("Delete", 10, null)];
 
-			expect(
-				lineHistoryOf(STAGED, file(), selected, HEAD_STAGING_SHOWN),
-			).toEqual({
+			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
 				lines: { first: 9, last: 10 },
@@ -350,9 +346,7 @@ describe("lineHistoryOf", () => {
 		it("follows the lines a staged change replaced, since no commit holds their replacement", () => {
 			const selected = [line("Delete", 9, null), line("Add", null, 9)];
 
-			expect(
-				lineHistoryOf(STAGED, file(), selected, HEAD_STAGING_SHOWN),
-			).toEqual({
+			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
 				lines: { first: 9, last: 9 },
@@ -362,9 +356,7 @@ describe("lineHistoryOf", () => {
 		it("opens no history for lines only the index holds", () => {
 			const selected = [line("Add", null, 3)];
 
-			expect(
-				lineHistoryOf(STAGED, file(), selected, HEAD_STAGING_SHOWN),
-			).toBeNull();
+			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toBeNull();
 		});
 	});
 
@@ -443,7 +435,7 @@ describe("lineHistoryOf", () => {
 
 		it("follows the lines of a file the index renamed from the path HEAD holds", () => {
 			const head = {
-				commit: HEAD,
+				head: HEAD,
 				staged: file({ status: "Renamed", old_path: "src/retry.ts" }),
 			};
 
@@ -502,6 +494,14 @@ describe("lineHistoryOf", () => {
 
 		it("where HEAD names no commit", () => {
 			expect(lineHistoryOf(STAGED, file(), [line("Context", 3, 3)])).toBeNull();
+		});
+
+		it("for a line of the index where HEAD names no commit", () => {
+			const selected = [line("Context", 3, 3)];
+
+			expect(
+				lineHistoryOf(UNSTAGED, file(), selected, { staged: null }),
+			).toBeNull();
 		});
 
 		it("in a file shown as the working tree holds it", () => {
@@ -573,8 +573,7 @@ describe("charactersHistoryOf", () => {
 
 		expect(
 			charactersHistoryOf(STAGED, file(), unchanged, "new", NUMBER, {
-				commit: HEAD,
-				staged: file(),
+				head: HEAD,
 			}),
 		).toEqual({
 			commit: HEAD,
@@ -607,7 +606,7 @@ describe("charactersHistoryOf", () => {
 					line("Add", null, 3),
 					"new",
 					NUMBER,
-					{ commit: HEAD, staged: file() },
+					{ head: HEAD },
 				),
 			).toBeNull();
 		});

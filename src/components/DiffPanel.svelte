@@ -14,7 +14,7 @@ import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import {
 	charactersHistoryOf,
-	type Head,
+	type Layers,
 	type LineSide,
 	lineHistoryOf,
 } from "../lib/blame-target.js";
@@ -870,12 +870,10 @@ $effect(() => {
 	};
 });
 
-function headOf(file: FileDiff): Head | undefined {
-	if (headCommit === null) return undefined;
-	if (diffKind === "staged") return { commit: headCommit, staged: file };
+function layersOf(file: FileDiff): Layers {
+	const head = headCommit ?? undefined;
 
-	const staged = stagedChanges.get(file.path);
-	return staged === undefined ? undefined : { commit: headCommit, staged };
+	return { head, staged: stagedChanges.get(file.path) };
 }
 
 // What lists the commits that changed these lines, from the revision their
@@ -886,7 +884,7 @@ function linesHistory(
 ): (() => void) | null {
 	const list = onlinehistory;
 	const scope = list
-		? lineHistoryOf(diffSides(), file, lines, headOf(file))
+		? lineHistoryOf(diffSides(), file, lines, layersOf(file))
 		: null;
 	return list && scope ? () => list(scope) : null;
 }
@@ -901,7 +899,7 @@ function charactersHistory(
 ): (() => void) | null {
 	const list = onlinehistory;
 	const scope = list
-		? charactersHistoryOf(diffSides(), file, line, side, range, headOf(file))
+		? charactersHistoryOf(diffSides(), file, line, side, range, layersOf(file))
 		: null;
 	return list && scope ? () => list(scope) : null;
 }

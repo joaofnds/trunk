@@ -100,14 +100,14 @@ function pathOn(file: FileDiff, side: LineSide): string | number[] {
 	return file.path_bytes ?? file.path;
 }
 
-/** The commit HEAD names, and the change the index stages to the file a diff
- *  shows, which together place a line of the index or the working tree in
- *  that commit. */
-export interface Head {
-	readonly commit: string;
+/** The commit HEAD names, and what the index changes in the file a diff shows,
+ *  which together place a line of the index in that commit. A part not read
+ *  yet is absent, and places no line. */
+export interface Layers {
+	readonly head?: string;
 	/** What takes HEAD's version of the file to the index's, or null where the
 	 *  index holds the file as HEAD does. */
-	readonly staged: FileDiff | null;
+	readonly staged?: FileDiff | null;
 }
 
 /** One line of a file as a commit holds it. */
@@ -120,19 +120,19 @@ interface CommittedLine {
 /** The lines `selected` covers in the commit that holds them, whose line history
  *  reads back from there: the version after the change, or the one before it
  *  where no commit holds any line selected after it. A line the index or the
- *  working tree holds unchanged reads from `head`. Null where no commit holds a
- *  line selected. */
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
+ *  where no commit holds a line selected. */
 export function lineHistoryOf(
 	sides: DiffSides,
 	file: FileDiff,
 	selected: readonly DiffLine[],
-	head?: Head,
+	layers: Layers = {},
 ): HistoryScope | null {
-	const after = committedLinesOf(sides, file, selected, "new", head);
+	const after = committedLinesOf(sides, file, selected, "new", layers);
 	const held =
 		after.length > 0
 			? after
-			: committedLinesOf(sides, file, selected, "old", head);
+			: committedLinesOf(sides, file, selected, "old", layers);
 	if (held.length === 0) return null;
 
 	const numbers = held.map((line) => line.line);
@@ -145,17 +145,17 @@ export function lineHistoryOf(
 
 /** The characters `range` covers of `line`, shown on `side`, in the commit that
  *  holds them, whose history reads back from there. A line the index or the
- *  working tree holds unchanged reads from `head`. Null where no commit holds
- *  the line. */
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
+ *  where no commit holds the line. */
 export function charactersHistoryOf(
 	sides: DiffSides,
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
 	range: TextRange,
-	head?: Head,
+	layers: Layers = {},
 ): HistoryScope | null {
-	const held = committedLineOf(sides, file, line, side, head);
+	const held = committedLineOf(sides, file, line, side, layers);
 	if (held === null) return null;
 
 	return {
@@ -175,10 +175,10 @@ function committedLinesOf(
 	file: FileDiff,
 	selected: readonly DiffLine[],
 	side: LineSide,
-	head: Head | undefined,
+	layers: Layers,
 ): CommittedLine[] {
 	return selected.flatMap((line) => {
-		const held = committedLineOf(sides, file, line, side, head);
+		const held = committedLineOf(sides, file, line, side, layers);
 		return held === null ? [] : [held];
 	});
 }
@@ -192,7 +192,7 @@ function committedLineOf(
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
-	head: Head | undefined,
+	layers: Layers,
 ): CommittedLine | null {
 	const rev = side === "old" ? sides.before : sides.after;
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
@@ -202,38 +202,39 @@ function committedLineOf(
 		case "commit":
 			return { commit: rev.oid, path: keyOn(file, side), line: number };
 		case "head":
-			return head === undefined
+			return layers.head === undefined
 				? null
-				: { commit: head.commit, path: keyOn(file, side), line: number };
+				: { commit: layers.head, path: keyOn(file, side), line: number };
 		case "empty":
 			return null;
 	}
 
-	if (side === "new") return committedLineOf(sides, file, line, "old", head);
-	if (rev.type === "workingTree" || head === undefined) return null;
+	if (side === "new") return committedLineOf(sides, file, line, "old", layers);
+	if (rev.type === "workingTree") return null;
 
-	return inHead(head, file, number);
+	return inHead(layers, file, number);
 }
 
 /** Where HEAD holds `line` of the index's version of `file`, or null where the
- *  index added it. */
+ *  index added it or `layers` do not place it. */
 function inHead(
-	head: Head,
+	layers: Layers,
 	file: FileDiff,
 	line: number,
 ): CommittedLine | null {
-	if (head.staged === null)
-		return { commit: head.commit, path: keyOn(file, "old"), line };
+	const { head, staged } = layers;
+	if (head === undefined || staged === undefined) return null;
+	if (staged === null) return { commit: head, path: keyOn(file, "old"), line };
 
-	const number = headLineOf(head.staged.hunks, line);
+	const number = lineBefore(staged.hunks, line);
 	return number === null
 		? null
-		: { commit: head.commit, path: keyOn(head.staged, "old"), line: number };
+		: { commit: head, path: keyOn(staged, "old"), line: number };
 }
 
-/** The line of HEAD's version that `line` of the index's version is, past the
- *  hunks that take the one to the other, or null where a hunk added it. */
-function headLineOf(hunks: readonly DiffHunk[], line: number): number | null {
+/** The line of the version before `hunks` that `line` of the version after
+ *  them is, or null where a hunk added it. */
+function lineBefore(hunks: readonly DiffHunk[], line: number): number | null {
 	let shift = 0;
 	for (const hunk of hunks) {
 		const held = hunk.lines.find((shown) => shown.new_lineno === line);
