@@ -370,6 +370,15 @@ describe("FileHistoryPanel", () => {
 			).not.toBeInTheDocument();
 		});
 
+		it("draws nothing below the versions once every one is read", async () => {
+			await finding();
+
+			expect(
+				screen.getByRole("listbox", { name: "Matching versions" })
+					.nextElementSibling,
+			).toBeNull();
+		});
+
 		describe("while older versions remain", () => {
 			beforeEach(() => {
 				histories.pageSize = 2;

@@ -465,6 +465,7 @@ function keyed(event: KeyboardEvent) {
 		keyOf={(change) => change.commit}
 		empty={visit.more ? "No version read so far matches" : "No version matches"}
 		rowLabel={described}
+		footer={visit.more ? olderVersions : undefined}
 		onchoose={chose}
 		oncancel={() => (finding = false)}
 	>
@@ -473,22 +474,17 @@ function keyed(event: KeyboardEvent) {
 			<span class={FOUND_BY}>{change.authorName}</span>
 			<span class={FOUND_SHA}>{change.commit.slice(0, 7)}</span>
 		{/snippet}
-		{#snippet footer(focusSearch)}
-			{#if visit.more}
-				<span class={SEARCHED} role="status"
-					>{failure ??
-						`Searched the ${visit.changes.length} newest versions`}</span
-				>
-				<Button
-					size="sm"
-					busy={loading}
-					onclick={() => void searchOlder(focusSearch)}
-					>Search older versions</Button
-				>
-			{/if}
-		{/snippet}
 	</FindPalette>
 {/if}
+
+{#snippet olderVersions(focusSearch: () => void)}
+	<span class={SEARCHED} role="status"
+		>{failure ?? `Searched the ${visit.changes.length} newest versions`}</span
+	>
+	<Button size="sm" busy={loading} onclick={() => void searchOlder(focusSearch)}
+		>Search older versions</Button
+	>
+{/snippet}
 
 {#if choosingFile}
 	<FindPalette
