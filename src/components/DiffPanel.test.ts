@@ -3799,7 +3799,9 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		});
 	});
 
-	async function renderAcrossMissingNewline() {
+	async function renderAcrossMissingNewline(
+		overrides: Record<string, unknown> = {},
+	) {
 		const hunk = testDiff.hunks[0];
 		const replacement: FileDiff = {
 			...testDiff,
@@ -3828,6 +3830,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 				onclose: vi.fn(),
 				diffKind: "unstaged",
 				repoPath: "/repo",
+				...overrides,
 			},
 		});
 		await flushPrefs();
@@ -3844,7 +3847,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 	});
 
 	it("draws no line number control on the marker for a missing final newline", async () => {
-		await renderAcrossMissingNewline();
+		await renderAcrossMissingNewline({ onlinehistory: () => {} });
 
 		const marker = screen
 			.getByText("\\ No newline at end of file", { exact: false })
@@ -4106,7 +4109,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 			expect(showToast).not.toHaveBeenCalled();
 		});
 
-		it("draws no line number control on a context line where comments are not taken", async () => {
+		it("draws no line number control on a context line where neither comments nor history are taken", async () => {
 			await renderWorkingDiff("unstaged", false);
 
 			expect(
@@ -4317,6 +4320,28 @@ describe("DiffPanel line history of selected lines", () => {
 		).toBeNull();
 	});
 
+	describe("of unchanged lines", () => {
+		const EXPORT_LINE = { path: "src/main.ts", lines: { first: 4, last: 4 } };
+
+		it("lists them while the diff takes no comments", async () => {
+			await renderCommit({ takesComments: false });
+			await selectLines("export { x };", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([{ commit: nonMergeCommit.oid, ...EXPORT_LINE }]);
+		});
+
+		it("lists a merge's from the merge", async () => {
+			await renderCommit({ commitDetail: mergeCommit });
+			await selectLines("export { x };", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([{ commit: mergeCommit.oid, ...EXPORT_LINE }]);
+		});
+	});
+
 	describe("of local work kept as a commit", () => {
 		const STASH: CommitDetail = {
 			...nonMergeCommit,
@@ -4333,6 +4358,15 @@ describe("DiffPanel line history of selected lines", () => {
 			path: "src/main.ts",
 			lines: { first: 3, last: 3 },
 		};
+
+		it("lists a stash's lines from the commit it was taken on", async () => {
+			await renderCommit({ commitDetail: STASH });
+			await selectLines("const x = 2;", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([BELOW]);
+		});
 
 		it("offers none on lines only a stash holds", async () => {
 			await renderCommit({ commitDetail: STASH });

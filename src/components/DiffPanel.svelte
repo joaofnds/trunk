@@ -1695,11 +1695,15 @@ function paints(line: DiffLine): boolean {
 }
 
 // A changed line selects for staging, and an unchanged one only where a
-// comment can be left on it, since staging has nothing to do with it.
+// comment can be left on it or its history listed, since staging has nothing
+// to do with it.
 function selects(line: DiffLine | undefined): boolean {
 	if (!line) return false;
+
 	return (
-		isChange(line) || (linesTakeComments && takesNewComment(diffKind, line))
+		isChange(line) ||
+		(linesTakeComments && takesNewComment(diffKind, line)) ||
+		(line.origin === "Context" && onlinehistory !== undefined)
 	);
 }
 

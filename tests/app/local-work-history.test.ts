@@ -90,6 +90,14 @@ describe("the history of a file local work keeps as a commit", () => {
 		expect(await summaries(app)).toEqual(BELOW);
 	});
 
+	it("lists a stashed line's changes from the commit the stash was taken on", async () => {
+		const app = await stashed(REVISED_NOTES, "notes.txt");
+
+		await app.fileHistory.historyOfLine("beta, revised");
+
+		expect(await summaries(app)).toEqual(BELOW);
+	});
+
 	it("lists a file the stash moved under the name it had where the stash was taken", async () => {
 		const app = await stashed(MOVED_NOTES, "journal.txt");
 
