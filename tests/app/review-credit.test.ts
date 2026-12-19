@@ -28,7 +28,6 @@ async function commentOnTheEdit(
 	await app.review.commentOnHunk(0);
 	await app.review.write("this line needs a look");
 	await app.review.submit();
-	await app.diffPane.close();
 	await app.review.openPanel();
 }
 

@@ -82,6 +82,8 @@ function presetButton(preset: ThreadPreset): HTMLElement | null {
  * button, so a gesture issued early does nothing, quietly.
  */
 export class ReviewDriver {
+	constructor(private readonly settled: () => Promise<void>) {}
+
 	/** Hides every review thread from the toolbar's threads toggle and waits
 	 *  for its visible effect. */
 	async hideThreads(observePresentation: () => boolean): Promise<void> {
@@ -438,12 +440,14 @@ export class ReviewDriver {
 		button.click();
 	}
 
-	/** Leaves the panel for the first visible thread's diff. */
+	/** Leaves the panel for the first visible thread's diff, and waits until
+	 *  the application has come to rest on it. */
 	async jumpToThread(): Promise<void> {
 		const button = await waitFor("the thread's jump to code", () =>
 			enabled(JUMP_TO_CODE),
 		);
 		button.click();
+		await this.settled();
 		// Visible, since the diff stays mounted, hidden, under the review panel.
 		await waitFor("the thread's diff", () =>
 			visibleElement(DIFF_PATH) ? true : null,

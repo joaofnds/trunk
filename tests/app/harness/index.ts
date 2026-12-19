@@ -1,6 +1,7 @@
 import { mount, unmount } from "svelte";
 import App from "../../../src/App.svelte";
 import "../../../src/app.css";
+import { repoPanels } from "../../../src/components/repo-panels.js";
 import { startAppServices } from "../../../src/lib/app-services.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
 import { _resetToasts } from "../../../src/lib/toast.svelte.js";
@@ -99,6 +100,11 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 		installDomPolyfills({ viewportHeight: options.viewportHeight });
 		internals.install();
 		document.body.appendChild(root);
+
+		// The wait for the application to come to rest counts commands and
+		// timers, never a module load, so a press that waits on a panel's code
+		// would come to rest before it lands.
+		await Promise.all(Object.values(repoPanels).map((load) => load()));
 
 		untrackScroll = startAppServices();
 		const app = mount(App, {

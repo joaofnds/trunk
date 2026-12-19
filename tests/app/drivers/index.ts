@@ -119,7 +119,7 @@ export class AppDriver {
 		this.branches = new BranchesDriver(fakes.menu);
 		this.staging = new StagingDriver(fakes.menu);
 		this.remote = new RemoteDriver();
-		this.review = new ReviewDriver();
+		this.review = new ReviewDriver(() => this.settled());
 		this.rebaseEditor = new RebaseEditorDriver(fakes.menu);
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
