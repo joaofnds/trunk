@@ -1,9 +1,10 @@
 import type { BlameSpan, BlameTarget } from "../../lib/blame-target.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
-import type {
-	LastChange,
-	LineAuthor,
-	LineAuthors,
+import {
+	IgnoreListRefused,
+	type LastChange,
+	type LineAuthor,
+	type LineAuthors,
 } from "../../lib/line-author.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
 
@@ -15,7 +16,7 @@ export class FakeLineAuthors implements LineAuthors {
 	readonly askedSpans: BlameSpan[] = [];
 	readonly #authors = new Map<number, LastChange>();
 	readonly #authorsAt = new Map<string, LastChange>();
-	readonly #failures = new Map<number, string>();
+	readonly #failures = new Map<number, Error>();
 	#held: (() => void)[] | null = null;
 
 	seed(line: number, change: LastChange): void {
@@ -29,7 +30,12 @@ export class FakeLineAuthors implements LineAuthors {
 	}
 
 	failOn(line: number, message: string): void {
-		this.#failures.set(line, message);
+		this.#failures.set(line, new Error(message));
+	}
+
+	/** Fails every read of `line` as git does when it refuses an ignore list. */
+	refuseListOn(line: number, message: string): void {
+		this.#failures.set(line, new IgnoreListRefused(message));
 	}
 
 	/** Makes every read of a span from now on wait for `release`. */
@@ -47,7 +53,7 @@ export class FakeLineAuthors implements LineAuthors {
 	async authorOf(target: BlameTarget): Promise<LastChange> {
 		this.asked.push(target);
 		const failure = this.#failures.get(target.line);
-		if (failure !== undefined) throw new Error(failure);
+		if (failure !== undefined) throw failure;
 
 		const author = this.#authors.get(target.line);
 		if (author === undefined) throw new Error(`no author for ${target.line}`);
@@ -70,7 +76,7 @@ export class FakeLineAuthors implements LineAuthors {
 
 	#authorAt(rev: RevSpec, line: number): LastChange {
 		const failure = this.#failures.get(line);
-		if (failure !== undefined) throw new Error(failure);
+		if (failure !== undefined) throw failure;
 
 		const author = this.#authorsAt.get(keyAt(rev, line));
 		if (author === undefined)

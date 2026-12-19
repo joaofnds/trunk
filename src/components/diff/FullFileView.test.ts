@@ -1279,6 +1279,7 @@ describe("FullFileView line credit", () => {
 			enabled: () => true,
 			sides: () => SIDES,
 			capacity: 10,
+			leaveListsOut: () => {},
 		});
 		drawTextAt([]);
 	});
@@ -1389,6 +1390,7 @@ describe("FullFileView line credit", () => {
 			enabled: () => false,
 			sides: () => SIDES,
 			capacity: 10,
+			leaveListsOut: () => {},
 		});
 		render(FullFileView, { props: defaultProps({ credit: off }) });
 

@@ -2,6 +2,7 @@
 import EyeOff from "@lucide/svelte/icons/eye-off";
 import StepBack from "@lucide/svelte/icons/step-back";
 import { fromAction } from "svelte/attachments";
+import { retryOffer } from "../../lib/blame-options.js";
 import {
 	creditDetail,
 	creditLabel,
@@ -63,15 +64,15 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 		</span>
 	{/if}
 {:else if answer.status === "failed"}
+	{@const offer = retryOffer(answer.listRefused)}
 	<LinkButton
 		tone="muted"
 		truncate
-		aria-label="Could not read who last changed this line: {answer.message}. Try again."
+		aria-label="Could not read who last changed this line: {answer.message}. {offer.action}."
 		onclick={onretry}
-		{@attach fromAction(
-			tooltip,
-			() => `${answer.message}\nClick to try again.`,
-		)}
-		>Author unknown</LinkButton
+		{@attach fromAction(tooltip, () => `${answer.message}\n${offer.hint}`)}
+		>{answer.listRefused
+			? "Ignore list unreadable"
+			: "Author unknown"}</LinkButton
 	>
 {/if}

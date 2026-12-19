@@ -8,6 +8,7 @@ import {
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import {
+	IgnoreListRefused,
 	type LastChange,
 	type LineAuthors,
 	UNSTAGED_CHANGE,
@@ -40,13 +41,20 @@ export type BlameCell =
 	| { readonly kind: "continued"; readonly change: LastChange }
 	| { readonly kind: "none" };
 
+/** Why the column could not read who changed the lines: git's message, and
+ *  whether git refused an ignore list. */
+export interface BlameFailure {
+	readonly message: string;
+	readonly listRefused: boolean;
+}
+
 /** Where the column stands: closed, reading who last changed the lines,
- *  showing them, or failed to read them with git's message. */
+ *  showing them, or failed to read them. */
 export type BlameColumnStatus =
 	| { readonly kind: "closed" }
 	| { readonly kind: "loading" }
 	| { readonly kind: "ready" }
-	| { readonly kind: "failed"; readonly message: string };
+	| ({ readonly kind: "failed" } & BlameFailure);
 
 /** The last change to each line of one version of the file, from the first
  *  line read on. */
@@ -111,7 +119,11 @@ export class BlameColumn {
 			if (this.#reading !== reading) return;
 
 			const message = errorMessage(e, "Could not read who changed these lines");
-			this.#status = { kind: "failed", message };
+			this.#status = {
+				kind: "failed",
+				message,
+				listRefused: e instanceof IgnoreListRefused,
+			};
 		}
 	}
 

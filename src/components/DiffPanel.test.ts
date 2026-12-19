@@ -35,7 +35,7 @@ import {
 import type { FileAtCommit } from "../lib/file-history.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { LineAuthor } from "../lib/line-author.js";
+import type { IgnoreLists, LineAuthor } from "../lib/line-author.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -183,6 +183,8 @@ vi.mock("../lib/store.js", () => {
 			currentWordWrap = v;
 			return Promise.resolve(undefined);
 		}),
+		getBlameOptions: vi.fn(() => Promise.resolve({})),
+		setBlameOptions: vi.fn(() => Promise.resolve(undefined)),
 		getDiffLineCredit: vi.fn(() => Promise.resolve(currentLineCredit)),
 		setDiffLineCredit: vi.fn((shown: boolean) => {
 			currentLineCredit = shown;
@@ -702,6 +704,7 @@ describe("DiffPanel", () => {
 				showInvisibles: false,
 				wordWrap: false,
 				lineCredit: true,
+				blameOptions: {},
 			});
 			render(DiffPanel, {
 				context: new Map([[FILE_LABEL_STYLE, { current: style }]]),
@@ -5748,6 +5751,7 @@ describe("DiffPanel hunk navigation", () => {
 					showInvisibles: false,
 					wordWrap: false,
 					lineCredit: true,
+					blameOptions: {},
 				}),
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				commitDetail: null,
@@ -5881,6 +5885,7 @@ describe("DiffPanel hunk navigation", () => {
 			showInvisibles: false,
 			wordWrap: false,
 			lineCredit: true,
+			blameOptions: {},
 		});
 		const thread = aThread({
 			id: "later-markdown-thread",
@@ -6498,6 +6503,174 @@ describe("line credit", () => {
 				name: "Could not read who last changed these lines: git is missing. Try again.",
 			}),
 		).toBeInTheDocument();
+	});
+
+	describe("where git refuses an ignore list", () => {
+		const REFUSAL = "fatal: could not open object name list: missing-revs";
+
+		beforeEach(() => {
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) =>
+					command === "blame_lines"
+						? refusingConfiguredList(args)
+						: backendReply(command),
+			);
+		});
+
+		/** Refuses a read that applies the configured list, and answers one that
+		 *  leaves it out. */
+		function refusingConfiguredList(args?: Record<string, unknown>) {
+			const lists = args?.ignoreLists as IgnoreLists;
+			return lists.configured
+				? Promise.reject({ code: "blame_ignore_list", message: REFUSAL })
+				: Promise.resolve(blameReply(args, "Ana Lima"));
+		}
+
+		it("offers the column a blame without ignore lists", async () => {
+			renderCommit();
+
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+			expect(
+				await screen.findByRole("button", {
+					name: `Could not read who last changed these lines: ${REFUSAL}. Blame without ignore lists.`,
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("offers the reader's line a blame without ignore lists", async () => {
+			renderCommit();
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(
+				await screen.findByRole("button", {
+					name: `Could not read who last changed this line: ${REFUSAL}. Blame without ignore lists.`,
+				}),
+			).toBeInTheDocument();
+		});
+
+		it("blames without ignore lists once the reader takes the offer", async () => {
+			renderCommit();
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+			await fireEvent.click(
+				await screen.findByRole("button", {
+					name: /Blame without ignore lists\.$/,
+				}),
+			);
+
+			expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
+				SHOWN_LINES,
+			);
+		});
+
+		it("credits the reader's line without ignore lists once the reader takes the offer", async () => {
+			renderCommit();
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			await fireEvent.click(
+				await screen.findByRole("button", {
+					name: /Blame without ignore lists\.$/,
+				}),
+			);
+
+			expect(
+				await screen.findByRole("button", { name: CREDIT }),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("blame options", () => {
+		const ROOT_LIST = "Skip commits listed in .git-blame-ignore-revs";
+
+		/** Has the repository offer the ignore lists `offered` names. */
+		function offerLists(offered: IgnoreLists) {
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) => {
+					if (command === "blame_ignore_lists") return Promise.resolve(offered);
+					if (command === "blame_lines")
+						return Promise.resolve(blameReply(args, "Ana Lima"));
+					return backendReply(command);
+				},
+			);
+		}
+
+		/** The ignore lists of the blame reads asked so far, in order. */
+		function listsRead(): unknown[] {
+			return vi
+				.mocked(safeInvoke)
+				.mock.calls.filter(([command]) => command === "blame_lines")
+				.map(([, args]) => args?.ignoreLists);
+		}
+
+		/** The native menu module as the menus built here see it, the mocked one. */
+		function menuApi() {
+			return import("@tauri-apps/api/menu");
+		}
+
+		async function openOptions() {
+			const { CheckMenuItem, MenuItem } = await menuApi();
+			vi.mocked(CheckMenuItem.new).mockClear();
+			vi.mocked(MenuItem.new).mockClear();
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+			await screen.findAllByRole("button", { name: RUN });
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Blame options" }),
+			);
+		}
+
+		async function chooseOption(text: string) {
+			const { CheckMenuItem } = await menuApi();
+			const item = await waitFor(() => {
+				const found = vi
+					.mocked(CheckMenuItem.new)
+					.mock.calls.map(([options]) => options)
+					.find((options) => options.text === text);
+				expect(found?.action).toBeDefined();
+				return found;
+			});
+			item?.action?.(text);
+		}
+
+		it("are offered only while the blame column is open", () => {
+			renderCommit();
+
+			expect(
+				screen.queryByRole("button", { name: "Blame options" }),
+			).toBeNull();
+		});
+
+		it("apply the root ignore list once the reader turns it on", async () => {
+			offerLists({ configured: false, root: true });
+			renderCommit();
+			await openOptions();
+			vi.mocked(safeInvoke).mockClear();
+
+			await chooseOption(ROOT_LIST);
+
+			await waitFor(() =>
+				expect(listsRead()).toContainEqual({ configured: true, root: true }),
+			);
+		});
+
+		it("say so where the repository has no ignore list", async () => {
+			offerLists({ configured: false, root: false });
+			renderCommit();
+
+			const { MenuItem } = await menuApi();
+
+			await openOptions();
+
+			await waitFor(() =>
+				expect(vi.mocked(MenuItem.new)).toHaveBeenCalledWith(
+					expect.objectContaining({
+						text: "No ignore list in this repository",
+						enabled: false,
+					}),
+				),
+			);
+		});
 	});
 
 	it("closes the blame column once the diff shows another file", async () => {

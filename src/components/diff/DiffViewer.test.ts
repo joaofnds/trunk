@@ -1158,6 +1158,7 @@ describe("DiffViewer's line credit", () => {
 				enabled: () => true,
 				sides: () => SIDES,
 				capacity: 10,
+				leaveListsOut: () => {},
 			});
 			const shown: LineAuthor[] = [];
 			render(DiffViewer, {

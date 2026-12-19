@@ -11,6 +11,7 @@ interface StagingActionCompletion {
 <script lang="ts">
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
+import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import type { LineSide } from "../lib/blame-target.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
@@ -415,29 +416,35 @@ function diffSides() {
 		after: afterRev(diffKind, commitDetail?.oid ?? ""),
 	};
 }
-/** The lists the user's git applies in their terminal. */
-const GIT_IGNORE_LISTS: IgnoreLists = { configured: true, root: false };
 // The credit and the column hold what the reader chose, so they are built anew
 // only when the repository or the way to show a change comes or goes. A parent
 // that hands its props through one object signals every prop when any moves,
 // and a derived passes a change on only when its value changes.
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
+const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
 const diffCreditsLines = $derived(diffKind !== "current_file");
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
-				authors: new GitLineAuthors(authorsRepo, () => GIT_IGNORE_LISTS),
+				authors: new GitLineAuthors(
+					authorsRepo,
+					() => blameOptions.ignoreLists,
+				),
 				enabled: () => diffPreferences.lineCredit && diffCreditsLines,
 				sides: diffSides,
 				capacity: 200,
+				leaveListsOut,
 			})
 		: null,
 );
 const blame = $derived(
 	showsChanges
 		? new BlameColumn({
-				authors: new GitLineAuthors(authorsRepo, () => GIT_IGNORE_LISTS),
+				authors: new GitLineAuthors(
+					authorsRepo,
+					() => blameOptions.ignoreLists,
+				),
 				sides: diffSides,
 			})
 		: null,
@@ -467,6 +474,16 @@ $effect(() => {
 	untrack(() => {
 		credit?.forget();
 		reopenBlame(files);
+	});
+});
+
+// The blame options change who git credits for every line, so nothing read
+// under the earlier ones still holds.
+$effect(() => {
+	void blameOptions;
+	untrack(() => {
+		credit?.reread();
+		reopenBlame(sourceFiles);
 	});
 });
 
@@ -517,7 +534,35 @@ function changeBlame(open: boolean) {
 }
 
 function retryBlame() {
-	if (blame?.file) void blame.open(blame.file);
+	if (blame?.status.kind === "failed" && blame.status.listRefused)
+		leaveListsOut();
+	else if (blame?.file) void blame.open(blame.file);
+}
+
+/** Blames without the ignore lists in this repository, as the reader asks where
+ *  git refused one. The blame options turn them back on. */
+function leaveListsOut() {
+	diffPreferences.changeBlameOptions(authorsRepo, {
+		...blameOptions,
+		ignoreLists: { configured: false, root: false },
+	});
+}
+
+async function showBlameOptions(anchor: DOMRect) {
+	try {
+		const offered = await safeInvoke<IgnoreLists>("blame_ignore_lists", {
+			path: authorsRepo,
+		});
+		await showBlameOptionsMenu({
+			anchor,
+			offered,
+			options: blameOptions,
+			onchange: (chosen) =>
+				diffPreferences.changeBlameOptions(authorsRepo, chosen),
+		});
+	} catch (e) {
+		reportErrorToast(e, "Could not show the blame options");
+	}
 }
 
 let sourceJump = $derived.by(
@@ -1627,9 +1672,10 @@ function extendDrag(e: MouseEvent) {
 		{offersBlame}
 		blameOpen={blame?.file != null}
 		blameBusy={blame?.status.kind === "loading"}
-		blameFailure={blame?.status.kind === "failed" ? blame.status.message : null}
+		blameFailure={blame?.status.kind === "failed" ? blame.status : null}
 		onblamechange={changeBlame}
 		onblameretry={retryBlame}
+		onblameoptions={(anchor) => void showBlameOptions(anchor)}
 		{blameHalf}
 		onblamehalfchange={(half) => {
 			blameHalf = half;

@@ -18,6 +18,7 @@ import Eye from "@lucide/svelte/icons/eye";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import History from "@lucide/svelte/icons/history";
 import Rows2 from "@lucide/svelte/icons/rows-2";
+import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import UserRound from "@lucide/svelte/icons/user-round";
@@ -25,6 +26,8 @@ import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
 import { onMount, type Snippet } from "svelte";
 import { fromAction } from "svelte/attachments";
+import type { BlameFailure } from "../../lib/blame-column.svelte.js";
+import { retryOffer } from "../../lib/blame-options.js";
 import type { LineSide } from "../../lib/blame-target.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
@@ -88,9 +91,11 @@ interface Props {
 	/** Whether the column is reading who changed the lines. */
 	blameBusy?: boolean;
 	/** Why the column could not read who changed the lines, if it could not. */
-	blameFailure?: string | null;
+	blameFailure?: BlameFailure | null;
 	onblamechange?: (open: boolean) => void;
 	onblameretry?: () => void;
+	/** Offers the blame options in a menu below `anchor`, the button's box. */
+	onblameoptions?: (anchor: DOMRect) => void;
 	/** The half the blame column credits in split layout. */
 	blameHalf?: LineSide;
 	onblamehalfchange?: (half: LineSide) => void;
@@ -146,6 +151,7 @@ let {
 	blameFailure = null,
 	onblamechange = () => {},
 	onblameretry = () => {},
+	onblameoptions = () => {},
 	blameHalf = "new",
 	onblamehalfchange = () => {},
 	credit = null,
@@ -410,16 +416,33 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						>
 							<UsersRound size={14} aria-hidden="true" />
 						</Button>
+						{#if blameOpen}
+							<Button
+								icon
+								size="sm"
+								variant="ghost"
+								aria-label="Blame options"
+								tooltip="Blame options"
+								onclick={(event) =>
+									onblameoptions(event.currentTarget.getBoundingClientRect())}
+							>
+								<SlidersHorizontal size={14} aria-hidden="true" />
+							</Button>
+						{/if}
 						{#if blameFailure}
+							{@const failure = blameFailure}
+							{@const offer = retryOffer(failure.listRefused)}
 							<LinkButton
 								tone="muted"
-								aria-label="Could not read who last changed these lines: {blameFailure}. Try again."
+								aria-label="Could not read who last changed these lines: {failure.message}. {offer.action}."
 								onclick={onblameretry}
 								{@attach fromAction(
 									tooltip,
-									() => `${blameFailure}\nClick to try again.`,
+									() => `${failure.message}\n${offer.hint}`,
 								)}
-								>Authors unknown</LinkButton
+								>{failure.listRefused
+									? "Ignore list unreadable"
+									: "Authors unknown"}</LinkButton
 							>
 						{/if}
 						{#if blameOpen && layoutMode === "split"}

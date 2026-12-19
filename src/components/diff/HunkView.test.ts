@@ -704,6 +704,7 @@ describe("HunkView line credit", () => {
 			enabled: () => true,
 			sides: () => SIDES,
 			capacity: 10,
+			leaveListsOut: () => {},
 		});
 		drawTextAt([]);
 	});
@@ -1001,6 +1002,7 @@ describe("HunkView line credit", () => {
 				enabled: () => false,
 				sides: () => SIDES,
 				capacity: 10,
+				leaveListsOut: () => {},
 			});
 			render(HunkView, { props: defaultProps({ credit: off }) });
 

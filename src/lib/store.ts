@@ -1,4 +1,5 @@
 import { writable } from "svelte/store";
+import { type BlameOptions, storedBlameOptions } from "./blame-options.js";
 import {
 	type ColumnFloors,
 	type ColumnWidths,
@@ -874,6 +875,19 @@ export async function getDiffLineCredit(): Promise<boolean> {
 
 export async function setDiffLineCredit(shown: boolean): Promise<void> {
 	await setPref(DIFF_LINE_CREDIT_KEY, shown);
+}
+
+const BLAME_OPTIONS_KEY = "blame_options";
+
+/** The blame options of each repository the reader set them in. */
+export async function getBlameOptions(): Promise<Record<string, BlameOptions>> {
+	return storedBlameOptions(await getPref<unknown>(BLAME_OPTIONS_KEY));
+}
+
+export async function setBlameOptions(
+	options: Readonly<Record<string, BlameOptions>>,
+): Promise<void> {
+	await setPref(BLAME_OPTIONS_KEY, options);
 }
 
 const DIFF_WORD_WRAP_KEY = "diff_word_wrap";

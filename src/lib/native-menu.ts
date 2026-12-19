@@ -14,7 +14,11 @@ import type {
 } from "@tauri-apps/api/menu";
 import { flattened } from "./display-text.js";
 
-export type { MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu";
+export type {
+	CheckMenuItem,
+	MenuItem,
+	PredefinedMenuItem,
+} from "@tauri-apps/api/menu";
 
 export async function nativeMenu() {
 	const api = await import("@tauri-apps/api/menu");

@@ -1,4 +1,6 @@
+import { type BlameOptions, GIT_BLAME_OPTIONS } from "./blame-options.js";
 import {
+	getBlameOptions,
 	getDiffContextLines,
 	getDiffIgnoreWhitespace,
 	getDiffLayoutMode,
@@ -6,6 +8,7 @@ import {
 	getDiffShowInvisibles,
 	getDiffWordWrap,
 	getRenderMode,
+	setBlameOptions,
 	setDiffIgnoreWhitespace,
 	setDiffLayoutMode,
 	setDiffLineCredit,
@@ -30,6 +33,8 @@ export interface DiffSettings {
 	readonly wordWrap: boolean;
 	/** Whether choosing a line of code shows who last changed it. */
 	readonly lineCredit: boolean;
+	/** The blame options of each repository the reader set them in. */
+	readonly blameOptions: Readonly<Record<string, BlameOptions>>;
 }
 
 const DEFAULT_SETTINGS: DiffSettings = {
@@ -40,6 +45,7 @@ const DEFAULT_SETTINGS: DiffSettings = {
 	showInvisibles: false,
 	wordWrap: false,
 	lineCredit: true,
+	blameOptions: {},
 };
 
 /**
@@ -54,6 +60,7 @@ export class DiffPreferences {
 	#showInvisibles = $state(DEFAULT_SETTINGS.showInvisibles);
 	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
 	#lineCredit = $state(DEFAULT_SETTINGS.lineCredit);
+	#blameOptions = $state.raw(DEFAULT_SETTINGS.blameOptions);
 
 	constructor(settings: DiffSettings) {
 		this.#layoutMode = settings.layoutMode;
@@ -63,6 +70,7 @@ export class DiffPreferences {
 		this.#showInvisibles = settings.showInvisibles;
 		this.#wordWrap = settings.wordWrap;
 		this.#lineCredit = settings.lineCredit;
+		this.#blameOptions = settings.blameOptions;
 	}
 
 	static defaults(): DiffPreferences {
@@ -81,6 +89,7 @@ export class DiffPreferences {
 				showInvisibles,
 				wordWrap,
 				lineCredit,
+				blameOptions,
 			] = await Promise.all([
 				getDiffLayoutMode(),
 				getRenderMode(),
@@ -89,6 +98,7 @@ export class DiffPreferences {
 				getDiffShowInvisibles(),
 				getDiffWordWrap(),
 				getDiffLineCredit(),
+				getBlameOptions(),
 			]);
 
 			return new DiffPreferences({
@@ -99,6 +109,7 @@ export class DiffPreferences {
 				showInvisibles,
 				wordWrap,
 				lineCredit,
+				blameOptions,
 			});
 		} catch {
 			showToast("Could not load diff settings", "error");
@@ -132,6 +143,11 @@ export class DiffPreferences {
 
 	get lineCredit(): boolean {
 		return this.#lineCredit;
+	}
+
+	/** How blame reads the lines of the repository at `repoPath`. */
+	blameOptions(repoPath: string): BlameOptions {
+		return this.#blameOptions[repoPath] ?? GIT_BLAME_OPTIONS;
 	}
 
 	/** The options a diff read for `contentMode` is made with. */
@@ -171,6 +187,11 @@ export class DiffPreferences {
 	changeLineCredit(shown: boolean): void {
 		this.#lineCredit = shown;
 		save(setDiffLineCredit(shown));
+	}
+
+	changeBlameOptions(repoPath: string, options: BlameOptions): void {
+		this.#blameOptions = { ...this.#blameOptions, [repoPath]: options };
+		save(setBlameOptions(this.#blameOptions));
 	}
 }
 

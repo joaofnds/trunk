@@ -39,6 +39,7 @@ describe("LineCredit", () => {
 	let authors: FakeLineAuthors;
 	let enabled: boolean;
 	let sides: DiffSides;
+	let listsLeftOut: number;
 
 	function lineCredit(capacity = 100): LineCredit {
 		return new LineCredit({
@@ -46,6 +47,9 @@ describe("LineCredit", () => {
 			enabled: () => enabled,
 			sides: () => sides,
 			capacity,
+			leaveListsOut: () => {
+				listsLeftOut += 1;
+			},
 		});
 	}
 
@@ -53,6 +57,7 @@ describe("LineCredit", () => {
 		authors = new FakeLineAuthors();
 		enabled = true;
 		sides = COMMIT_DIFF;
+		listsLeftOut = 0;
 	});
 
 	it("shows who last changed the line the reader chose", async () => {
@@ -178,6 +183,20 @@ describe("LineCredit", () => {
 			expect(credit.answer).toEqual({
 				status: "failed",
 				message: "git blame timed out",
+				listRefused: false,
+			});
+		});
+
+		it("says git refused an ignore list where it did", async () => {
+			authors.refuseListOn(12, "could not open object name list: revs");
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+
+			expect(credit.answer).toEqual({
+				status: "failed",
+				message: "could not open object name list: revs",
+				listRefused: true,
 			});
 		});
 
@@ -209,6 +228,57 @@ describe("LineCredit", () => {
 			await credit.retry();
 
 			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+		});
+
+		it("leaves the ignore lists out on a retry where git refused one", async () => {
+			authors.refuseListOn(12, "could not open object name list: revs");
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+
+			await credit.retry();
+
+			expect([listsLeftOut, authors.asked.length]).toEqual([1, 1]);
+		});
+	});
+
+	describe("reading again", () => {
+		it("reads the reader's line again", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+
+			await credit.reread();
+
+			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+		});
+
+		it("keeps the reader's line", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+
+			await credit.reread();
+
+			expect(credit.chosenLine).toEqual({
+				file: FILE,
+				side: "new",
+				number: 12,
+			});
+		});
+
+		it("reads a line read before it again once the reader returns to it", async () => {
+			authors.seed(12, aLineAuthor("Ana Lima"));
+			authors.seed(13, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+			await credit.choose(FILE, added(13), "new");
+			await credit.reread();
+
+			await credit.choose(FILE, added(12), "new");
+
+			expect(authors.asked.map((target) => target.line)).toEqual([
+				12, 13, 13, 12,
+			]);
 		});
 	});
 

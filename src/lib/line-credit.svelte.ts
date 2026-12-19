@@ -7,6 +7,7 @@ import {
 } from "./blame-target.js";
 import { errorMessage } from "./error-report.js";
 import {
+	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
@@ -15,10 +16,16 @@ import {
 import { exactLabel } from "./relative-time.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
-/** What reading a line's author found. */
+/** What reading a line's author found. A read fails with git's message, and
+ *  says whether git refused an ignore list, which a blame without the lists
+ *  gets past. */
 type Found =
 	| { readonly status: "ready"; readonly change: LastChange }
-	| { readonly status: "failed"; readonly message: string };
+	| {
+			readonly status: "failed";
+			readonly message: string;
+			readonly listRefused: boolean;
+	  };
 
 /** What the credit of the reader's line holds now. */
 export type CreditAnswer =
@@ -52,6 +59,7 @@ export class LineCredit {
 	readonly #enabled: () => boolean;
 	readonly #sides: () => DiffSides;
 	readonly #capacity: number;
+	readonly #leaveListsOut: () => void;
 	#chosen = $state.raw<Chosen | null>(null);
 	/** What each read found, the least recent first. */
 	readonly #found = new SvelteMap<string, Found>();
@@ -69,11 +77,15 @@ export class LineCredit {
 		sides: () => DiffSides;
 		/** How many lines' reads are kept for a reader returning to one. */
 		capacity: number;
+		/** Blames without the ignore lists, as a retry does where git refused
+		 *  one. */
+		leaveListsOut: () => void;
 	}) {
 		this.#authors = props.authors;
 		this.#enabled = props.enabled;
 		this.#sides = props.sides;
 		this.#capacity = props.capacity;
+		this.#leaveListsOut = props.leaveListsOut;
 	}
 
 	get answer(): CreditAnswer {
@@ -159,12 +171,30 @@ export class LineCredit {
 		}
 	}
 
-	/** Reads the reader's line again, as after a read that failed. */
+	/** Reads the reader's line again, as after a read that failed, or leaves
+	 *  the ignore lists out where git refused one. */
 	retry(): Promise<void> {
 		const chosen = this.#current();
 		if (chosen === null) return Promise.resolve();
 
+		const found = this.#found.get(chosen.key);
+		if (found?.status === "failed" && found.listRefused) {
+			this.#leaveListsOut();
+			return Promise.resolve();
+		}
+
 		return this.#read(chosen);
+	}
+
+	/** Forgets every line read and reads the reader's line again, as once the
+	 *  way blame reads them changes. */
+	reread(): Promise<void> {
+		this.#wanted = null;
+		this.#found.clear();
+		this.#forgotten += 1;
+
+		const chosen = this.#current();
+		return chosen === null ? Promise.resolve() : this.#read(chosen);
 	}
 
 	/** Opens the commit that last changed the reader's line, or reads it again
@@ -241,7 +271,8 @@ export class LineCredit {
 			return { status: "ready", change: await this.#authors.authorOf(source) };
 		} catch (e) {
 			const message = errorMessage(e, "Could not read who changed it");
-			return { status: "failed", message };
+			const listRefused = e instanceof IgnoreListRefused;
+			return { status: "failed", message, listRefused };
 		}
 	}
 

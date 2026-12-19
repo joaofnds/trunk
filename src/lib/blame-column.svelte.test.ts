@@ -340,6 +340,24 @@ describe("BlameColumn", () => {
 			expect(column.status).toEqual({
 				kind: "failed",
 				message: "fatal: no such ref",
+				listRefused: false,
+			});
+		});
+
+		it("fails saying git refused an ignore list where it did", async () => {
+			const column = blameColumn();
+			authors.refuseListOn(
+				11,
+				"fatal: could not open object name list: .git-blame-ignore-revs",
+			);
+
+			await column.open(FILE);
+
+			expect(column.status).toEqual({
+				kind: "failed",
+				message:
+					"fatal: could not open object name list: .git-blame-ignore-revs",
+				listRefused: true,
 			});
 		});
 

@@ -356,6 +356,14 @@ with its author and date. A line the working tree or the index changed reads as 
 committed yet. With ignored revisions, a line is credited to the commit before the
 ignored one, and the credit marks that it passed over one.
 
+**Ignore list**: a file of commits blame passes over, one SHA a line, such as the
+commits that only reformatted the code. Git applies the lists `blame.ignoreRevsFile`
+names in the user's configuration, and so does Trunk until the reader turns them off.
+Many repositories keep one at their root as `.git-blame-ignore-revs` without
+configuring it, and Trunk applies that one only once the reader turns it on. The
+choice holds per repository. Where git cannot read a list, the reader can blame
+without any, which turns the lists off in that repository.
+
 **File history**: every commit that changed a file, from a revision back, newest first,
 following the file through its renames. A rename is an entry of its own, and each entry
 names the path the file had in that commit. Merge commits are left out, as `git log

@@ -779,6 +779,7 @@ describe("SplitView line credit", () => {
 			enabled: () => true,
 			sides: () => SIDES,
 			capacity: 10,
+			leaveListsOut: () => {},
 		});
 		drawTextAt([]);
 	});
@@ -978,6 +979,7 @@ describe("SplitView line credit", () => {
 				enabled: () => false,
 				sides: () => SIDES,
 				capacity: 10,
+				leaveListsOut: () => {},
 			});
 			render(SplitView, { props: defaultProps({ credit: off }) });
 

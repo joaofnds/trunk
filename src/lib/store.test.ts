@@ -64,6 +64,8 @@ const {
 	setDiffIgnoreWhitespace,
 	getDiffLineCredit,
 	setDiffLineCredit,
+	getBlameOptions,
+	setBlameOptions,
 	getDiffContentMode,
 	setDiffContentMode,
 	getDiffLayoutMode,
@@ -317,6 +319,23 @@ describe("store", () => {
 			await setDiffLineCredit(shown);
 
 			expect(await getDiffLineCredit()).toBe(shown);
+		});
+	});
+
+	describe("blame options", () => {
+		it("holds none before the reader sets any", async () => {
+			expect(await getBlameOptions()).toEqual({});
+		});
+
+		it("keeps each repository's options", async () => {
+			const options = {
+				"/a": { ignoreLists: { configured: false, root: false } },
+				"/b": { ignoreLists: { configured: true, root: true } },
+			};
+
+			await setBlameOptions(options);
+
+			expect(await getBlameOptions()).toEqual(options);
 		});
 	});
 
