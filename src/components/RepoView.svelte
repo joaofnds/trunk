@@ -47,6 +47,7 @@ import {
 	fileKey,
 	gitPathArgument,
 	listsSameFiles,
+	pathAtHead,
 } from "../lib/file-status.js";
 import { GitFileVersions } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
@@ -690,9 +691,19 @@ function prepareCurrentFileRead(path: string, cause: ReadCause): void {
 	if (cause !== "repository changed") currentFileError = null;
 }
 
+/** The path HEAD holds the working-tree file at `path` under, which is the
+ *  path itself unless a staged rename moved it. */
+function headPathOf(path: string): string {
+	return (cachedStatus && pathAtHead(cachedStatus, path)) ?? path;
+}
+
+function openWorkingTreeFileHistory(path: string) {
+	if (shownHead !== null)
+		openFileHistory({ commit: shownHead, path: headPathOf(path) });
+}
+
 function openFoundFile(path: string, purpose: FinderPurpose) {
-	if (purpose === "history" && shownHead !== null)
-		openFileHistory({ commit: shownHead, path });
+	if (purpose === "history") openWorkingTreeFileHistory(path);
 	void openCurrentFile(path);
 }
 
@@ -1271,7 +1282,7 @@ const diffFileAtCommit = $derived.by((): FileAtCommit | null => {
 
 	const path = selectedFile?.path ?? selectedCurrentFile;
 	return path != null && shownHead !== null
-		? { commit: shownHead, path }
+		? { commit: shownHead, path: headPathOf(path) }
 		: null;
 });
 
@@ -3209,6 +3220,7 @@ async function handleRebaseStart(
 							{reviewComments}
 							commentCounts={presentation.byFile}
 							commentTallies={presentation.tallyByFile}
+							onfilehistory={openWorkingTreeFileHistory}
 						/>
 					{/if}
 				</div>

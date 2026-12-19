@@ -83,3 +83,22 @@ function listingOf(status: WorkingTreeStatus): string {
 		sections.map((files) => files.map((file) => [fileKey(file), file.status])),
 	);
 }
+
+/** The path HEAD holds the working-tree file at `key` under: the one a staged
+ *  rename moved it from, or its own, or null where no commit holds it yet. */
+export function pathAtHead(
+	status: WorkingTreeStatus,
+	key: string,
+): string | null {
+	const staged = status.staged.find((file) => fileKey(file) === key);
+	if (staged !== undefined) {
+		if (staged.status === "New") return null;
+		if (staged.old_path === null) return key;
+		return pathKey(staged.old_path, staged.old_path_bytes);
+	}
+
+	const unstaged = status.unstaged.find((file) => fileKey(file) === key);
+	if (unstaged?.status === "New") return null;
+
+	return key;
+}

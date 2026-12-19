@@ -108,6 +108,16 @@ export class StagingDriver {
 		row.click();
 	}
 
+	/** Right-clicks an unstaged file, returning once the menu it opens is on
+	 *  screen. */
+	async unstagedFileContextMenu(path: string): Promise<void> {
+		const row = await waitFor(`the unstaged ${path} row`, () =>
+			fileRowAt(`${UNSTAGED_SECTION} ${FILE_ROW}`, path),
+		);
+
+		await openContextMenu(row, this.menu, path);
+	}
+
 	/** Right-clicks a staged file, returning once the menu it opens is on screen. */
 	async stagedFileContextMenu(path: string): Promise<void> {
 		const row = await waitFor(`the staged ${path} row`, () =>

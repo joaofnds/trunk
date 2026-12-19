@@ -11,7 +11,12 @@ import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ask } from "../lib/dialog.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import { fileMenuPosition, pathMenuEntriesOf } from "../lib/file-menu.js";
-import { displayPath, fileKey, gitPathArgument } from "../lib/file-status.js";
+import {
+	displayPath,
+	fileKey,
+	gitPathArgument,
+	pathAtHead,
+} from "../lib/file-status.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -93,6 +98,8 @@ interface Props {
 	reviewComments?: ReviewCommentsManager;
 	commentCounts: Map<string, number>;
 	commentTallies: Map<string, ReviewTally>;
+	/** Lists the history of the working-tree file at this path. */
+	onfilehistory?: (path: string) => void;
 }
 
 let {
@@ -112,6 +119,7 @@ let {
 	reviewComments,
 	commentCounts,
 	commentTallies,
+	onfilehistory,
 }: Props = $props();
 const connections = machineConnections();
 const scheduler = getScheduler();
@@ -635,6 +643,30 @@ async function handleDiscardDirectory(dirPath: string, files: FileStatus[]) {
 	});
 }
 
+/** The entries that list a file's history from HEAD, or say why it has none
+ *  where no commit holds it yet. */
+async function fileHistoryEntries(filePath: string) {
+	if (!onfilehistory) return [];
+
+	const { MenuItem } = await nativeMenu();
+	const history = onfilehistory;
+	if (status === null || pathAtHead(status, filePath) === null) {
+		return [
+			await MenuItem.new({
+				text: "No history until this file is committed",
+				enabled: false,
+			}),
+		];
+	}
+
+	return [
+		await MenuItem.new({
+			text: "Show file history",
+			action: () => history(filePath),
+		}),
+	];
+}
+
 async function showUnstagedContextMenu(
 	anchor: DOMRect | undefined,
 	filePath: string,
@@ -645,6 +677,7 @@ async function showUnstagedContextMenu(
 	const absPath = `${repoPath}/${displayPath(filePath)}`;
 	const menu = await Menu.new({
 		items: [
+			...(await fileHistoryEntries(filePath)),
 			await MenuItem.new({
 				text: "Copy Relative Path",
 				action: () => {
@@ -730,6 +763,7 @@ async function showStagedContextMenu(
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const menu = await Menu.new({
 		items: [
+			...(await fileHistoryEntries(filePath)),
 			...(await Promise.all(
 				pathMenuEntriesOf(repoPath, displayPath(filePath), oldPath).map(
 					(entry) =>

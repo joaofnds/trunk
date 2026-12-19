@@ -234,6 +234,7 @@ describe("the diff surfaces", () => {
 		await app.staging.stagedFileContextMenu("src/math-util.ts");
 
 		expect(app.contextMenu.items().map((item) => item.label)).toEqual([
+			"Show file history",
 			"Copy Relative Path",
 			"Copy Absolute Path",
 			"Copy Old Relative Path",
