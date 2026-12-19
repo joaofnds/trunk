@@ -2,7 +2,8 @@ import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, outsideInert } from "./dom.js";
 
-const PANEL = 'section[aria-label="File history"]';
+const PANEL =
+	'section:is([aria-label="File history"], [aria-label="Line history"], [aria-label="Character history"])';
 const CHANGE = `${PANEL} [role="option"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
 const EVENT = '[data-testid="file-change-event"]';
@@ -12,6 +13,9 @@ const DIFF_PATH = '[data-testid="diff-path"]';
 const SHOW_IN_GRAPH =
 	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
+const LINE = ".diff-line";
+const LINE_CODE = ".diff-line-content";
+const GRIP = "[data-gutter-grip]";
 const CHANGED_FILES = 'fieldset[aria-label="Changed files"]';
 const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
 const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
@@ -37,9 +41,9 @@ export interface ShownVersion {
 }
 
 /**
- * The file history and the versions it opens. A version covers the diff the
- * reader came from, which stays mounted and inert beneath it, so every read
- * here skips what an inert region holds.
+ * The history of a file, its lines or its characters, and the versions it
+ * opens. A version covers the diff the reader came from, which stays mounted
+ * and inert beneath it, so every read here skips what an inert region holds.
  */
 export class FileHistoryDriver {
 	constructor(private readonly menu: FakeMenu) {}
@@ -117,6 +121,29 @@ export class FileHistoryDriver {
 		await waitFor(`a version of ${path}`, () =>
 			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
 		);
+	}
+
+	/** Selects the line that reads `text` in the diff on screen from its
+	 *  gutter, then presses the history its selection offers. */
+	async historyOfLine(text: string): Promise<void> {
+		const grip = await waitFor(
+			`the gutter of ${text}`,
+			() =>
+				shown<HTMLElement>(LINE)
+					.find((line) => textOf(line.querySelector(LINE_CODE)) === text)
+					?.querySelector<HTMLElement>(GRIP) ?? null,
+		);
+		grip.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+		grip.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+		const history = await waitFor(
+			"the selection's Line history",
+			() =>
+				shown<HTMLButtonElement>("button").find(
+					(button) => textOf(button) === "Line history",
+				) ?? null,
+		);
+
+		history.click();
 	}
 
 	/** Presses Back in the history's bar, and waits until the version shows

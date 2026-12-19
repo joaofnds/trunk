@@ -260,6 +260,36 @@ const testDiff: FileDiff = {
 	],
 };
 
+// The index's change to testDiff's file: two lines staged above what HEAD holds.
+const twoLinesStagedAtTop: FileDiff = {
+	...testDiff,
+	hunks: [
+		{
+			header: "@@ -0,0 +1,2 @@",
+			old_start: 0,
+			old_lines: 0,
+			new_start: 1,
+			new_lines: 2,
+			lines: [
+				{
+					origin: "Add",
+					content: "import { foo } from 'bar';",
+					old_lineno: null,
+					new_lineno: 1,
+					spans: [],
+				},
+				{
+					origin: "Add",
+					content: "const x = 1;",
+					old_lineno: null,
+					new_lineno: 2,
+					spans: [],
+				},
+			],
+		},
+	],
+};
+
 function shiftDiffLines(file: FileDiff, offset: number): FileDiff {
 	return {
 		...file,
@@ -4180,8 +4210,8 @@ describe("DiffPanel line history of selected lines", () => {
 		asked = [];
 	});
 
-	function renderCommit(overrides: Record<string, unknown> = {}) {
-		render(DiffPanel, {
+	async function renderCommit(overrides: Record<string, unknown> = {}) {
+		const shown = render(DiffPanel, {
 			props: {
 				...commentingDiff,
 				fileDiffs: [testDiff],
@@ -4193,7 +4223,8 @@ describe("DiffPanel line history of selected lines", () => {
 				...overrides,
 			},
 		});
-		return flushPrefs();
+		await flushPrefs();
+		return shown;
 	}
 
 	async function selectLines(from: string, to: string) {
@@ -4342,6 +4373,97 @@ describe("DiffPanel line history of selected lines", () => {
 		).toBeInTheDocument();
 	});
 
+	describe("in the working tree", () => {
+		const HEAD = "facade0000000000000000000000000000000000";
+
+		afterEach(() => {
+			vi.mocked(safeInvoke).mockReset();
+			vi.mocked(safeInvoke).mockImplementation(backendReply);
+		});
+
+		// Answers each read of the file's staged change with the next reply, and
+		// leaves the reads past the last unanswered.
+		function indexReads(...replies: Promise<FileDiff[]>[]) {
+			vi.mocked(safeInvoke).mockImplementation((command, args) =>
+				command === "diff_staged" &&
+				(args as { filePath: string }).filePath === "src/main.ts"
+					? (replies.shift() ?? new Promise(() => {}))
+					: backendReply(command),
+			);
+		}
+
+		function renderUnstaged() {
+			return renderCommit({
+				diffKind: "unstaged",
+				commitDetail: null,
+				headCommit: HEAD,
+			});
+		}
+
+		it("lists the history of an unchanged staged line from HEAD", async () => {
+			await renderCommit({
+				diffKind: "staged",
+				commitDetail: null,
+				headCommit: HEAD,
+			});
+			await selectLines("export { x };", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{ commit: HEAD, path: "src/main.ts", lines: { first: 3, last: 3 } },
+			]);
+		});
+
+		it("lists the history of an unchanged unstaged line from where HEAD holds it", async () => {
+			indexReads(Promise.resolve([twoLinesStagedAtTop]));
+			await renderUnstaged();
+			await selectLines("export { x };", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{ commit: HEAD, path: "src/main.ts", lines: { first: 1, last: 1 } },
+			]);
+		});
+
+		it("offers none for an unstaged line until the staged change is read", async () => {
+			indexReads();
+			await renderUnstaged();
+
+			await selectLines("export { x };", "export { x };");
+
+			expect(lineHistory()).toBeNull();
+		});
+
+		it("offers none for an unstaged line while a reload's staged change is read", async () => {
+			indexReads(Promise.resolve([twoLinesStagedAtTop]));
+			const { rerender } = await renderUnstaged();
+			await flushPrefs();
+			await rerender({ fileDiffs: [{ ...testDiff }] });
+
+			await selectLines("export { x };", "export { x };");
+
+			expect(lineHistory()).toBeNull();
+		});
+
+		it("places an unstaged line by the staged change read for the diff on screen", async () => {
+			const before = Promise.withResolvers<FileDiff[]>();
+			indexReads(before.promise, Promise.resolve([]));
+			const { rerender } = await renderUnstaged();
+			await rerender({ fileDiffs: [{ ...testDiff }] });
+			before.resolve([twoLinesStagedAtTop]);
+			await flushPrefs();
+			await selectLines("export { x };", "export { x };");
+
+			await fireEvent.click(lineHistory() as HTMLElement);
+
+			expect(asked).toEqual([
+				{ commit: HEAD, path: "src/main.ts", lines: { first: 3, last: 3 } },
+			]);
+		});
+	});
+
 	describe("in the split layout", () => {
 		beforeEach(async () => {
 			const store = await import("../lib/store.js");
@@ -4455,6 +4577,26 @@ describe("DiffPanel character history of selected text", () => {
 		await selectIn("const y = 3;", { from: 6, to: 7 });
 
 		expect(characterHistory()).toBeNull();
+	});
+
+	it("follows the characters of an unchanged staged line from HEAD", async () => {
+		const head = "facade0000000000000000000000000000000000";
+		await renderCommit({
+			diffKind: "staged",
+			commitDetail: null,
+			headCommit: head,
+		});
+		await selectIn("export { x };", { from: 9, to: 10 });
+
+		await fireEvent.click(characterHistory() as HTMLElement);
+
+		expect(asked).toEqual([
+			{
+				commit: head,
+				path: "src/main.ts",
+				characters: { line: 3, text: "export { x };", from: 9, to: 10 },
+			},
+		]);
 	});
 
 	describe("in the split layout", () => {

@@ -2969,6 +2969,7 @@ async function handleRebaseStart(
 												: toggleDiffFileHistory}
 											fileHistoryOpen={diffHistoryOpen}
 											onlinehistory={openFileHistory}
+											headCommit={shownHead}
 										/>
 									{/snippet}
 								</LazyView>

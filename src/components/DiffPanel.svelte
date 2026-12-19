@@ -14,6 +14,7 @@ import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import {
 	charactersHistoryOf,
+	type Head,
 	type LineSide,
 	lineHistoryOf,
 } from "../lib/blame-target.js";
@@ -68,6 +69,7 @@ import {
 	type ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
+import { stagedChangeOf } from "../lib/staged-change.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
@@ -161,6 +163,9 @@ interface Props {
 	/** Lists the commits that changed a run of lines, from a revision the diff
 	 *  shows. Without it the selection offers no history. */
 	onlinehistory?: (scope: HistoryScope) => void;
+	/** The commit HEAD names, from which a staged or unstaged line HEAD holds
+	 *  lists its history. Without it those lines offer none. */
+	headCommit?: string | null;
 }
 
 let {
@@ -201,6 +206,7 @@ let {
 	fileHistoryOpen = false,
 	followFile = null,
 	onlinehistory,
+	headCommit = null,
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -834,6 +840,44 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
+// What the index changed in each file the unstaged diff shows, so a line there
+// that HEAD holds lists its history from HEAD's line. A file not read yet offers
+// no history, since its lines' place in HEAD is unknown until then.
+let stagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(new Map());
+const unstagedHead = $derived(
+	diffKind === "unstaged" && onlinehistory ? headCommit : null,
+);
+
+$effect(() => {
+	const files = unstagedHead === null ? [] : sourceFiles;
+	const repo = repoPath;
+	let current = true;
+	stagedChanges = new Map();
+
+	for (const { path } of files)
+		stagedChangeOf(repo, path).then(
+			(change) => {
+				if (current) stagedChanges = new Map(stagedChanges).set(path, change);
+			},
+			(error) => {
+				if (current)
+					reportErrorToast(error, "Could not read the staged change");
+			},
+		);
+
+	return () => {
+		current = false;
+	};
+});
+
+function headOf(file: FileDiff): Head | undefined {
+	if (headCommit === null) return undefined;
+	if (diffKind === "staged") return { commit: headCommit, staged: file };
+
+	const staged = stagedChanges.get(file.path);
+	return staged === undefined ? undefined : { commit: headCommit, staged };
+}
+
 // What lists the commits that changed these lines, from the revision their
 // side of the diff shows, or null where no commit holds them yet.
 function linesHistory(
@@ -841,7 +885,9 @@ function linesHistory(
 	lines: readonly DiffLine[],
 ): (() => void) | null {
 	const list = onlinehistory;
-	const scope = list ? lineHistoryOf(diffSides(), file, lines) : null;
+	const scope = list
+		? lineHistoryOf(diffSides(), file, lines, headOf(file))
+		: null;
 	return list && scope ? () => list(scope) : null;
 }
 
@@ -855,7 +901,7 @@ function charactersHistory(
 ): (() => void) | null {
 	const list = onlinehistory;
 	const scope = list
-		? charactersHistoryOf(diffSides(), file, line, side, range)
+		? charactersHistoryOf(diffSides(), file, line, side, range, headOf(file))
 		: null;
 	return list && scope ? () => list(scope) : null;
 }
