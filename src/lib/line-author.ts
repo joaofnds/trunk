@@ -1,7 +1,7 @@
 import type { BlameSpan, BlameTarget } from "./blame-target.js";
 import type { FileAtCommit } from "./file-history.js";
 import { displayPath, pathKey } from "./file-status.js";
-import { safeInvoke } from "./invoke.js";
+import { isTrunkError, safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
 
 /** Why a commit holds a line's credit: it changed the line, the credit passed back
@@ -83,6 +83,18 @@ export function creditDetail(
 	return lines.join("\n");
 }
 
+/** The lists of commits blame passes over, crediting each line they changed to
+ *  the commit before them: the ones the user's git configuration names, and the
+ *  repository's root `.git-blame-ignore-revs`. */
+export interface IgnoreLists {
+	readonly configured: boolean;
+	readonly root: boolean;
+}
+
+/** Git refused an ignore list, as one it cannot open or read, and would blame
+ *  without the lists. */
+export class IgnoreListRefused extends Error {}
+
 /** Where the authors of lines are looked up. */
 export interface LineAuthors {
 	authorOf(target: BlameTarget): Promise<LastChange>;
@@ -90,12 +102,15 @@ export interface LineAuthors {
 	authorsOf(span: BlameSpan): Promise<readonly LastChange[]>;
 }
 
-/** Authors as the user's own git blames them in the repository at `repoPath`. */
+/** Authors as the user's own git blames them in the repository at `repoPath`,
+ *  passing over the commits the lists `ignoreLists` gives when asked name. */
 export class GitLineAuthors implements LineAuthors {
 	readonly #repoPath: string;
+	readonly #ignoreLists: () => IgnoreLists;
 
-	constructor(repoPath: string) {
+	constructor(repoPath: string, ignoreLists: () => IgnoreLists) {
 		this.#repoPath = repoPath;
+		this.#ignoreLists = ignoreLists;
 	}
 
 	async authorOf(target: BlameTarget): Promise<LastChange> {
@@ -117,6 +132,11 @@ export class GitLineAuthors implements LineAuthors {
 			filePath: span.path,
 			first: span.first,
 			last: span.last,
+			ignoreLists: this.#ignoreLists(),
+		}).catch((e: unknown) => {
+			if (isTrunkError(e) && e.code === "blame_ignore_list")
+				throw new IgnoreListRefused(e.message);
+			throw e;
 		});
 
 		return blame.runs.flatMap((run) => linesOf(run, blame.commits));

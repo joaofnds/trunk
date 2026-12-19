@@ -5,10 +5,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::io::{Seek, Write};
 use std::ops::RangeInclusive;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 
@@ -19,6 +19,81 @@ pub struct BlameQuery<'a> {
     pub rev: BlameRev,
     pub path: &'a [u8],
     pub lines: RangeInclusive<u32>,
+    pub ignore_lists: IgnoreLists,
+}
+
+/// The lists of commits blame passes over, crediting each line they changed to the
+/// commit before them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IgnoreLists {
+    /// The lists the user's git configuration names in `blame.ignoreRevsFile`.
+    pub configured: bool,
+    /// The repository's root `.git-blame-ignore-revs`, which git itself reads only where
+    /// its configuration names it.
+    pub root: bool,
+}
+
+/// The lists the repository at `dir` has: whether the user's git configures any, and
+/// whether it holds a root list no configuration names.
+///
+/// # Errors
+///
+/// Returns `blame_error` when git cannot read the configuration, and the git error
+/// when the repository will not open.
+pub fn ignore_lists_in(dir: &Path) -> Result<IgnoreLists, TrunkError> {
+    Ok(IgnoreLists {
+        configured: !configured_lists(dir)?.is_empty(),
+        root: root_list(dir)?.is_some(),
+    })
+}
+
+/// The lists `blame.ignoreRevsFile` names for the repository at `dir`, as written
+/// but for a leading `~`.
+fn configured_lists(dir: &Path) -> Result<Vec<PathBuf>, TrunkError> {
+    let output = UserGit::in_dir(dir)
+        .args(["config", "--null", "--type=path", "--get-all"])
+        .arg("blame.ignoreRevsFile")
+        .output()
+        .map_err(|e| TrunkError::new("blame_error", e.to_string()))?;
+    match output.status.code() {
+        Some(0) => {}
+        Some(1) => return Ok(Vec::new()),
+        _ => return Err(TrunkError::new("blame_error", refusal(&output))),
+    }
+
+    let lists = String::from_utf8_lossy(&output.stdout)
+        .split_terminator('\0')
+        .filter(|list| !list.is_empty())
+        .map(PathBuf::from)
+        .collect();
+
+    Ok(lists)
+}
+
+/// The repository's root list, when it has one no configuration names. Git reads a
+/// relative configured list from the root of the working tree.
+fn root_list(dir: &Path) -> Result<Option<PathBuf>, TrunkError> {
+    let repo = git2::Repository::open(dir)?;
+    let Some(root) = repo.workdir() else {
+        return Ok(None);
+    };
+    let list = root.join(ROOT_LIST);
+    if !list.is_file() {
+        return Ok(None);
+    }
+
+    let named = configured_lists(dir)?
+        .iter()
+        .any(|configured| same_file(&root.join(configured), &list));
+
+    Ok((!named).then_some(list))
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (a.canonicalize(), b.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
 }
 
 /// The version of the file blame reads.
@@ -53,17 +128,50 @@ impl TryFrom<RevSpec> for BlameRev {
     }
 }
 
-/// Blames `query` in the repository at `dir` with the user's git, so their ignore
-/// list and mailmap apply.
+/// Blames `query` in the repository at `dir` with the user's git, so their mailmap
+/// and the ignore lists `query` asks for apply.
 ///
 /// # Errors
 ///
-/// Returns `blame_error` with git's reason when git will not start or refuses, or
-/// when the file is not staged where the index is blamed,
+/// Returns `blame_ignore_list` with git's reason when git refuses an ignore list and
+/// blames without them, `blame_error` with git's reason when git will not start or
+/// refuses otherwise, or when the file is not staged where the index is blamed,
 /// `blame_timeout` when git runs past its deadline, and `blame_output` when its
 /// output breaks the porcelain format.
 pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
     let path = trunk_git::staging::git_path(query.path)?;
+    if matches!(query.rev, BlameRev::Index) && head_unborn(dir)? {
+        return Ok(not_committed(query));
+    }
+
+    let output = run(dir, query, path, query.ignore_lists).await?;
+    if output.status.success() {
+        return parse_porcelain(&output.stdout);
+    }
+
+    let reason = refusal(&output);
+    let without = IgnoreLists {
+        configured: false,
+        root: false,
+    };
+    let lists_refused = query.ignore_lists != without
+        && run(dir, query, path, without)
+            .await
+            .is_ok_and(|output| output.status.success());
+    if lists_refused {
+        return Err(TrunkError::new("blame_ignore_list", reason));
+    }
+
+    Err(TrunkError::new("blame_error", reason))
+}
+
+/// Runs git blame for `query`, passing over the commits `ignore_lists` name.
+async fn run(
+    dir: &Path,
+    query: &BlameQuery<'_>,
+    path: &Path,
+    ignore_lists: IgnoreLists,
+) -> Result<std::process::Output, TrunkError> {
     let mut git = UserGit::in_dir(dir);
     // Without the markers a run cannot say an ignored commit moved its credit, and
     // without `--root` the first commit reads as the edge of history.
@@ -71,6 +179,14 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
         .args(["-c", "blame.markUnblamableLines=true"])
         .args(["blame", "--porcelain", "--root"])
         .arg(format!("-L{},{}", query.lines.start(), query.lines.end()));
+    if !ignore_lists.configured {
+        git.arg("--no-ignore-revs-file");
+    }
+    if ignore_lists.root
+        && let Some(root) = root_list(dir)?
+    {
+        git.arg("--ignore-revs-file").arg(root);
+    }
     match query.rev {
         BlameRev::Commit(commit) => {
             git.arg(commit.to_string());
@@ -79,16 +195,13 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
             git.arg("HEAD");
         }
         BlameRev::Index => {
-            let Some(staged) = staged_text(dir, path)? else {
-                return Ok(not_committed(query));
-            };
-            git.args(["--contents", "-", "HEAD"]).stdin(staged.into());
+            git.args(["--contents", "-", "HEAD"])
+                .stdin(staged_text(dir, path)?.into());
         }
     }
     git.arg("--").arg(path);
 
-    let output = git
-        .spawn()
+    git.spawn()
         .map_err(|e| TrunkError::new("blame_error", e.to_string()))?
         .wait_bounded(DEADLINE)
         .await
@@ -101,25 +214,27 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
                 ),
             ),
             _ => TrunkError::new("blame_error", e.to_string()),
-        })?;
-    if !output.status.success() {
-        return Err(TrunkError::new("blame_error", refusal(&output)));
-    }
-
-    parse_porcelain(&output.stdout)
+        })
 }
 
 const DEADLINE: Duration = Duration::from_secs(10);
 
-/// The file at `path` as the index of the repository at `dir` stages it, ready for
-/// git to read, or none before the first commit, when no commit holds any line.
-fn staged_text(dir: &Path, path: &Path) -> Result<Option<std::fs::File>, TrunkError> {
-    let repo = git2::Repository::open(dir)?;
-    match repo.head() {
-        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => return Ok(None),
-        head => head?,
-    };
+/// The list GitHub reads from the root of a repository.
+const ROOT_LIST: &str = ".git-blame-ignore-revs";
 
+/// Whether the repository at `dir` has no commit yet, when no commit holds any line.
+fn head_unborn(dir: &Path) -> Result<bool, TrunkError> {
+    match git2::Repository::open(dir)?.head() {
+        Ok(_) => Ok(false),
+        Err(error) if error.code() == git2::ErrorCode::UnbornBranch => Ok(true),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// The file at `path` as the index of the repository at `dir` stages it, ready for
+/// git to read.
+fn staged_text(dir: &Path, path: &Path) -> Result<std::fs::File, TrunkError> {
+    let repo = git2::Repository::open(dir)?;
     let entry = repo.index()?.get_path(path, 0).ok_or_else(|| {
         TrunkError::new("blame_error", format!("{} is not staged.", path.display()))
     })?;
@@ -131,7 +246,7 @@ fn staged_text(dir: &Path, path: &Path) -> Result<Option<std::fs::File>, TrunkEr
         .and_then(|()| text.rewind())
         .map_err(|e| TrunkError::new("blame_error", e.to_string()))?;
 
-    Ok(Some(text))
+    Ok(text)
 }
 
 /// The lines `query` asks for, none of which a commit holds.
@@ -800,6 +915,11 @@ mod engine_tests {
         .unwrap()
     }
 
+    const CONFIGURED: IgnoreLists = IgnoreLists {
+        configured: true,
+        root: false,
+    };
+
     /// Blames `path` at HEAD of the repository in `dir`, opened here so the future
     /// holds no borrowed repository across the wait.
     async fn blame_at_head(dir: &Path, path: &str, lines: RangeInclusive<u32>) -> Blame {
@@ -807,6 +927,7 @@ mod engine_tests {
             rev: BlameRev::Commit(head_commit(&Repository::open(dir).unwrap())),
             path: path.as_bytes(),
             lines,
+            ignore_lists: CONFIGURED,
         };
 
         blame(dir, &query).await.unwrap()
@@ -818,9 +939,54 @@ mod engine_tests {
             rev: BlameRev::Index,
             path: path.as_bytes(),
             lines,
+            ignore_lists: CONFIGURED,
         };
 
         blame(dir, &query).await.unwrap()
+    }
+
+    /// Commits Mia's `retry.ts`, then Leo's commit that only strips the trailing
+    /// spaces from its second line, and returns Leo's.
+    fn reformatted(repo: &Repository) -> git2::Oid {
+        commit_files_as(
+            repo,
+            &[("retry.ts", Some("a\nb  \nc\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            repo,
+            &[("retry.ts", Some("a\nb\nc\n"))],
+            &by("Leo", 200),
+            "Format",
+        );
+
+        head_commit(repo)
+    }
+
+    /// Writes the list at `name` in the working tree of `dir`, naming `commit`.
+    fn list(dir: &Path, name: &str, commit: git2::Oid) {
+        std::fs::write(dir.join(name), format!("{commit}\n")).unwrap();
+    }
+
+    fn configure_list(repo: &Repository, name: &str) {
+        repo.config()
+            .unwrap()
+            .set_str("blame.ignoreRevsFile", name)
+            .unwrap();
+    }
+
+    /// Blames the second line of `retry.ts` at HEAD of the repository in `dir`,
+    /// passing over the commits `ignore_lists` name.
+    async fn blame_line_two(dir: &Path, ignore_lists: IgnoreLists) -> Result<Blame, TrunkError> {
+        let query = BlameQuery {
+            rev: BlameRev::Head,
+            path: b"retry.ts",
+            lines: 2..=2,
+            ignore_lists,
+        };
+
+        blame(dir, &query).await
     }
 
     fn authors(blame: &Blame) -> Vec<(u32, u32, &str)> {
@@ -982,29 +1148,198 @@ mod engine_tests {
     #[tokio::test]
     async fn a_commit_the_repository_ignores_passes_its_credit_back() {
         let (dir, repo) = fixture();
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("a\nb  \nc\n"))],
-            &by("Mia", 100),
-            "Retry",
-        );
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("a\nb\nc\n"))],
-            &by("Leo", 200),
-            "Format",
-        );
-        let format = head_commit(&repo);
-        std::fs::write(dir.path().join("ignored-revs"), format!("{format}\n")).unwrap();
-        repo.config()
-            .unwrap()
-            .set_str("blame.ignoreRevsFile", "ignored-revs")
-            .unwrap();
+        list(dir.path(), "ignored-revs", reformatted(&repo));
+        configure_list(&repo, "ignored-revs");
 
-        let blame = blame_at_head(dir.path(), "retry.ts", 2..=2).await;
+        let blame = blame_line_two(dir.path(), CONFIGURED).await.unwrap();
 
         assert_eq!(authors(&blame), [(2, 1, "Mia")]);
         assert_eq!(blame.runs[0].credit, Credit::PassedOverIgnored);
+    }
+
+    #[tokio::test]
+    async fn the_root_list_is_left_out_unless_asked_for() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+
+        let blame = blame_line_two(dir.path(), CONFIGURED).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+    }
+
+    #[tokio::test]
+    async fn the_root_list_passes_credit_back_when_asked_for() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+        let lists = IgnoreLists {
+            configured: true,
+            root: true,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Mia")]);
+        assert_eq!(blame.runs[0].credit, Credit::PassedOverIgnored);
+    }
+
+    #[tokio::test]
+    async fn a_root_list_the_repository_lacks_is_passed_by() {
+        let (dir, repo) = fixture();
+        reformatted(&repo);
+        let lists = IgnoreLists {
+            configured: true,
+            root: true,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+    }
+
+    #[tokio::test]
+    async fn leaving_the_configured_lists_out_credits_the_commit_they_name() {
+        let (dir, repo) = fixture();
+        list(dir.path(), "ignored-revs", reformatted(&repo));
+        configure_list(&repo, "ignored-revs");
+        let lists = IgnoreLists {
+            configured: false,
+            root: false,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+    }
+
+    #[tokio::test]
+    async fn a_configured_list_that_is_missing_is_refused_in_gits_words() {
+        let (dir, repo) = fixture();
+        reformatted(&repo);
+        configure_list(&repo, "missing-revs");
+
+        let error = blame_line_two(dir.path(), CONFIGURED).await.unwrap_err();
+
+        assert_eq!(error.code, "blame_ignore_list");
+        assert!(error.message.contains("missing-revs"), "{}", error.message);
+    }
+
+    #[tokio::test]
+    async fn leaving_the_configured_lists_out_reads_past_a_missing_one() {
+        let (dir, repo) = fixture();
+        reformatted(&repo);
+        configure_list(&repo, "missing-revs");
+        let lists = IgnoreLists {
+            configured: false,
+            root: false,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+    }
+
+    #[tokio::test]
+    async fn the_root_list_applies_with_the_configured_lists_left_out() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+        configure_list(&repo, "missing-revs");
+        let lists = IgnoreLists {
+            configured: false,
+            root: true,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Mia")]);
+    }
+
+    #[tokio::test]
+    async fn a_root_list_the_configuration_names_leaves_with_the_configured_lists() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+        configure_list(&repo, ROOT_LIST);
+        let lists = IgnoreLists {
+            configured: false,
+            root: true,
+        };
+
+        let blame = blame_line_two(dir.path(), lists).await.unwrap();
+
+        assert_eq!(authors(&blame), [(2, 1, "Leo")]);
+    }
+
+    #[test]
+    fn a_repository_with_no_lists_offers_none() {
+        let (dir, _repo) = fixture();
+
+        let lists = ignore_lists_in(dir.path()).unwrap();
+
+        assert_eq!(
+            lists,
+            IgnoreLists {
+                configured: false,
+                root: false
+            }
+        );
+    }
+
+    #[test]
+    fn a_configured_list_is_offered_even_when_missing() {
+        let (dir, repo) = fixture();
+        configure_list(&repo, "missing-revs");
+
+        let lists = ignore_lists_in(dir.path()).unwrap();
+
+        assert_eq!(
+            lists,
+            IgnoreLists {
+                configured: true,
+                root: false
+            }
+        );
+    }
+
+    #[test]
+    fn an_empty_configured_value_names_no_list() {
+        let (dir, repo) = fixture();
+        configure_list(&repo, "");
+
+        let lists = ignore_lists_in(dir.path()).unwrap();
+
+        assert!(!lists.configured);
+    }
+
+    #[test]
+    fn a_root_list_no_configuration_names_is_offered() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+
+        let lists = ignore_lists_in(dir.path()).unwrap();
+
+        assert_eq!(
+            lists,
+            IgnoreLists {
+                configured: false,
+                root: true
+            }
+        );
+    }
+
+    #[test]
+    fn a_root_list_the_configuration_names_is_offered_as_configured() {
+        let (dir, repo) = fixture();
+        list(dir.path(), ROOT_LIST, reformatted(&repo));
+        configure_list(&repo, ROOT_LIST);
+
+        let lists = ignore_lists_in(dir.path()).unwrap();
+
+        assert_eq!(
+            lists,
+            IgnoreLists {
+                configured: true,
+                root: false
+            }
+        );
     }
 
     #[tokio::test]
@@ -1035,6 +1370,7 @@ mod engine_tests {
             rev: BlameRev::Commit(head_commit(&repo)),
             path: b"gone.ts",
             lines: 1..=1,
+            ignore_lists: CONFIGURED,
         };
 
         let error = blame(dir.path(), &query).await.unwrap_err();
@@ -1056,6 +1392,7 @@ mod engine_tests {
             rev: BlameRev::Head,
             path: b"retry.ts",
             lines: 1..=1,
+            ignore_lists: CONFIGURED,
         };
 
         let blame = blame(dir.path(), &query).await.unwrap();

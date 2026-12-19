@@ -34,7 +34,11 @@ import {
 import { HunkContext } from "../lib/hunk-context.svelte.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import { GitLineAuthors, type LineAuthor } from "../lib/line-author.js";
+import {
+	GitLineAuthors,
+	type IgnoreLists,
+	type LineAuthor,
+} from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
 import {
 	DISCARD,
@@ -411,6 +415,8 @@ function diffSides() {
 		after: afterRev(diffKind, commitDetail?.oid ?? ""),
 	};
 }
+/** The lists the user's git applies in their terminal. */
+const GIT_IGNORE_LISTS: IgnoreLists = { configured: true, root: false };
 // The credit and the column hold what the reader chose, so they are built anew
 // only when the repository or the way to show a change comes or goes. A parent
 // that hands its props through one object signals every prop when any moves,
@@ -421,7 +427,7 @@ const diffCreditsLines = $derived(diffKind !== "current_file");
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
-				authors: new GitLineAuthors(authorsRepo),
+				authors: new GitLineAuthors(authorsRepo, () => GIT_IGNORE_LISTS),
 				enabled: () => diffPreferences.lineCredit && diffCreditsLines,
 				sides: diffSides,
 				capacity: 200,
@@ -431,7 +437,7 @@ const credit = $derived(
 const blame = $derived(
 	showsChanges
 		? new BlameColumn({
-				authors: new GitLineAuthors(authorsRepo),
+				authors: new GitLineAuthors(authorsRepo, () => GIT_IGNORE_LISTS),
 				sides: diffSides,
 			})
 		: null,
