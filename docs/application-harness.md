@@ -17,6 +17,10 @@ fseventsd falls behind on a Mac that has just built, so they run apart, in
 deliberately not inside the `vitest` recipe: `just front` and `just quick` are the tiers run
 most, and neither should wait on a Rust artifact.
 
+Name test files to run only those, as in `just app-test tests/app/file-history.test.ts`. The
+build still runs first, because a host left from before a Rust edit answers with the old code,
+and a test then fails for a reason the source no longer holds.
+
 ## How it fits together
 
 ```

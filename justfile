@@ -344,10 +344,10 @@ vitest:
 vitest-cov:
     bun run test -- --coverage.enabled
 
-# Drive the assembled app headlessly: the real Svelte tree against a real Rust backend
-app-test:
+# Drive the assembled app headlessly: the real Svelte tree against a real Rust backend (name test files to run only those, after the same build)
+app-test *files:
     cargo build {{workspace}} --example app_host --bin trunk
-    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app --exclude {{file_event_app_tests}}
+    TRUNK_APP_HOST="{{target}}/debug/examples/app_host" TRUNK_CLI="{{target}}/debug/trunk" bun run test:app --exclude {{file_event_app_tests}} {{files}}
 
 # The application harness tests that wait on file events (`file_event_app_tests`)
 app-test-file-events:
