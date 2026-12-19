@@ -381,12 +381,14 @@ line is. Pressing the credit itself opens the blame column, and pressing it with
 column open shows the version the credited commit left. Back and Forward retrace the
 versions read, and Back to diff returns to the diff the reader started from.
 
-**Blame column**: the blame of every line a commit's diff shows, in a column before the
-line numbers. Adjacent lines one commit last changed on the same side of the change form
-a run, named once at its first line and again at the top of the view when the run
-starts above it. Pressing a run shows the version its commit left. The column credits
-one file, one half of it in the split layout, and closes when the diff moves to another
-file.
+**Blame column**: the blame of every line a diff shows, a commit's or the staged or
+unstaged changes, in a column before the line numbers. Adjacent lines one commit last
+changed on the same side of the change form a run, named once at its first line and
+again at the top of the view when the run starts above it. Pressing a run shows the
+version its commit left. Lines no commit holds yet form runs of their own, named
+Uncommitted with the staged or unstaged layer they sit in, and open nothing. The column
+credits one file, one half of it in the split layout, reads it again when the diff
+reloads, and closes when the diff moves to another file.
 
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file, each showing only its change to them.

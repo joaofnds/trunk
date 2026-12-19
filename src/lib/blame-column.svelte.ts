@@ -1,13 +1,17 @@
 import {
 	type BlameSpan,
-	blameTarget,
+	creditSource,
 	type DiffSides,
 	inlineSide,
 	type LineSide,
 } from "./blame-target.js";
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
-import type { LineAuthor, LineAuthors } from "./line-author.js";
+import {
+	type LastChange,
+	type LineAuthors,
+	UNSTAGED_CHANGE,
+} from "./line-author.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 /** A line as one row of a diff shows it, on the side that row reads it from. */
@@ -30,11 +34,10 @@ export function inlineShownLines(
 }
 
 /** What the blame column shows beside one row. The first row of a run of rows
- *  one commit last changed names its author, and the rest of the run continues
- *  it. */
+ *  one change last touched names it, and the rest of the run continues it. */
 export type BlameCell =
-	| { readonly kind: "start"; readonly author: LineAuthor }
-	| { readonly kind: "continued"; readonly author: LineAuthor }
+	| { readonly kind: "start"; readonly change: LastChange }
+	| { readonly kind: "continued"; readonly change: LastChange }
 	| { readonly kind: "none" };
 
 /** Where the column stands: closed, reading who last changed the lines,
@@ -45,23 +48,22 @@ export type BlameColumnStatus =
 	| { readonly kind: "ready" }
 	| { readonly kind: "failed"; readonly message: string };
 
-/** Who last changed each line of a side, from the span's first line on. */
-interface SideAuthors {
+/** The last change to each line of one version of the file, from the first
+ *  line read on. */
+interface VersionChanges {
 	readonly first: number;
-	readonly authors: readonly LineAuthor[];
+	readonly changes: readonly LastChange[];
 }
-
-const NOTHING_READ: SideAuthors = { first: 0, authors: [] };
 
 /**
  * The blame column of one file of a diff: who last changed each line it shows,
- * grouped into runs of adjacent rows one commit last changed.
+ * grouped into runs of adjacent rows one change last touched.
  */
 export class BlameColumn {
 	readonly #authors: LineAuthors;
 	readonly #sides: () => DiffSides;
 	#file = $state.raw<FileDiff | null>(null);
-	#read = $state.raw<Record<LineSide, SideAuthors> | null>(null);
+	#read = $state.raw<ReadonlyMap<string, VersionChanges> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
 	#pointed = $state.raw<string | null>(null);
 	/** The read whose answer the column shows when it comes, if any. */
@@ -99,13 +101,11 @@ export class BlameColumn {
 		this.#status = { kind: "loading" };
 
 		try {
-			const [old, after] = await Promise.all([
-				this.#readSide(file, "old"),
-				this.#readSide(file, "new"),
-			]);
+			const spans = spansOf(this.#sides(), file);
+			const read = await Promise.all(spans.map((span) => this.#readSpan(span)));
 			if (this.#reading !== reading) return;
 
-			this.#read = { old, new: after };
+			this.#read = new Map(read);
 			this.#status = { kind: "ready" };
 		} catch (e) {
 			if (this.#reading !== reading) return;
@@ -135,20 +135,17 @@ export class BlameColumn {
 			previous = credit;
 
 			if (credit === null) return { kind: "none" };
-			const { author } = credit;
+			const { change } = credit;
 			return continues
-				? { kind: "continued", author }
-				: { kind: "start", author };
+				? { kind: "continued", change }
+				: { kind: "start", change };
 		});
 	}
 
-	async #readSide(file: FileDiff, side: LineSide): Promise<SideAuthors> {
-		const span = spanOn(this.#sides(), file, side);
-		if (span === null) return NOTHING_READ;
+	async #readSpan(span: BlameSpan): Promise<[string, VersionChanges]> {
+		const changes = await this.#authors.authorsOf(span);
 
-		const authors = await this.#authors.authorsOf(span);
-
-		return { first: span.first, authors };
+		return [versionKey(span), { first: span.first, changes }];
 	}
 
 	#creditOf(row: ShownLine): Credit | null {
@@ -156,18 +153,22 @@ export class BlameColumn {
 		const read = this.#read;
 		if (file === null || read === null) return null;
 
-		const target = blameTarget(this.#sides(), file, row.line, row.side);
-		if (target === null) return null;
+		const source = creditSource(this.#sides(), file, row.line, row.side);
+		if (source === null) return null;
+		if (source.kind === "unstaged")
+			return { change: UNSTAGED_CHANGE, side: row.side };
 
-		const side = read[row.side];
-		const author = side.authors[target.line - side.first];
-		return author === undefined ? null : { author, side: row.side };
+		const version = read.get(versionKey(source));
+		if (version === undefined) return null;
+
+		const change = version.changes[source.line - version.first];
+		return change === undefined ? null : { change, side: row.side };
 	}
 }
 
-/** Who last changed a row's line, and the side of the change it reads from. */
+/** The last change to a row's line, and the side of the diff it reads from. */
 interface Credit {
-	readonly author: LineAuthor;
+	readonly change: LastChange;
 	readonly side: LineSide;
 }
 
@@ -176,30 +177,47 @@ interface Credit {
  *  beside it come from different versions of the file. */
 function sameRun(previous: Credit, next: Credit): boolean {
 	return (
-		previous.author.commit === next.author.commit && previous.side === next.side
+		changeKey(previous.change) === changeKey(next.change) &&
+		previous.side === next.side
 	);
 }
 
-/** The lines `file` shows on `side`, first to last, as that side's version
- *  holds them, or null where it shows none there. A diff lists each side's
- *  lines in ascending order. */
-function spanOn(
-	sides: DiffSides,
-	file: FileDiff,
-	side: LineSide,
-): BlameSpan | null {
-	const targets = file.hunks
-		.flatMap((hunk) => hunk.lines)
-		.map((line) => blameTarget(sides, file, line, side))
-		.filter((target) => target !== null);
-	const first = targets.at(0);
-	const last = targets.at(-1);
-	if (first === undefined || last === undefined) return null;
+/** The commit of a change, or the layer of one no commit holds yet. */
+function changeKey(change: LastChange): string {
+	return change.commit === null ? change.layer : change.commit;
+}
 
-	return {
-		rev: first.rev,
-		path: first.path,
-		first: first.line,
-		last: last.line,
-	};
+/** For each version of the file git blames that `file` shows lines from, the
+ *  lines it shows, lowest to highest. Both halves can show lines from one
+ *  version, as the unstaged diff shows the index's on either side, and that
+ *  version is read once. */
+function spansOf(sides: DiffSides, file: FileDiff): BlameSpan[] {
+	const lines = file.hunks.flatMap((hunk) => hunk.lines);
+	const spans = new Map<string, BlameSpan>();
+
+	for (const side of ["old", "new"] as const) {
+		for (const line of lines) {
+			const source = creditSource(sides, file, line, side);
+			if (source === null || source.kind === "unstaged") continue;
+
+			const key = versionKey(source);
+			const span = spans.get(key) ?? {
+				rev: source.rev,
+				path: source.path,
+				first: source.line,
+				last: source.line,
+			};
+			spans.set(key, {
+				...span,
+				first: Math.min(span.first, source.line),
+				last: Math.max(span.last, source.line),
+			});
+		}
+	}
+
+	return [...spans.values()];
+}
+
+function versionKey(version: Pick<BlameSpan, "rev" | "path">): string {
+	return JSON.stringify([version.rev, version.path]);
 }

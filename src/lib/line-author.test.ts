@@ -14,7 +14,12 @@ const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
 const AT_SHOWN = { type: "commit", oid: SHOWN } as const;
-const TARGET = { rev: AT_SHOWN, path: "src/backoff.ts", line: 12 };
+const TARGET = {
+	kind: "blame",
+	rev: AT_SHOWN,
+	path: "src/backoff.ts",
+	line: 12,
+} as const;
 
 function blameOfOneLine(
 	overrides: {
@@ -95,7 +100,7 @@ describe("GitLineAuthors", () => {
 
 		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
 
-		expect(author.credit).toBe("passed_over_ignored");
+		expect(author).toMatchObject({ credit: "passed_over_ignored" });
 	});
 
 	it("keys where the text stood by the bytes git holds that path as", async () => {
@@ -106,7 +111,9 @@ describe("GitLineAuthors", () => {
 
 		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
 
-		expect(author.sourcePath).toBe(pathKey("src/retry.ts", bytes));
+		expect(author).toMatchObject({
+			sourcePath: pathKey("src/retry.ts", bytes),
+		});
 	});
 
 	it("keys the file before the change by the bytes git holds its path as", async () => {
@@ -119,9 +126,8 @@ describe("GitLineAuthors", () => {
 
 		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
 
-		expect(author.before).toEqual({
-			commit: PARENT,
-			path: pathKey("caf\\xe9.ts", bytes),
+		expect(author).toMatchObject({
+			before: { commit: PARENT, path: pathKey("caf\\xe9.ts", bytes) },
 		});
 	});
 
@@ -132,7 +138,7 @@ describe("GitLineAuthors", () => {
 
 		const author = await new GitLineAuthors("/repo").authorOf(TARGET);
 
-		expect(author.before).toBeNull();
+		expect(author).toMatchObject({ before: null });
 	});
 
 	describe("authorsOf", () => {
@@ -185,6 +191,30 @@ describe("GitLineAuthors", () => {
 			]);
 		});
 
+		it("reads the lines no commit holds yet as staged, with no author or time", async () => {
+			const staged = { ...SPAN, rev: { type: "index" } } as const;
+			vi.mocked(invoke).mockResolvedValueOnce({
+				runs: [
+					{
+						line: 3,
+						count: 2,
+						commit: null,
+						source_path: "src/backoff.ts",
+						source_line: 3,
+						credit: "changed",
+					},
+				],
+				commits: {},
+			});
+
+			const changes = await new GitLineAuthors("/repo").authorsOf(staged);
+
+			expect(changes).toEqual([
+				{ commit: null, layer: "staged" },
+				{ commit: null, layer: "staged" },
+			]);
+		});
+
 		it("asks git about the span's lines of the file as its commit holds it", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
 
@@ -206,6 +236,12 @@ describe("creditLabel", () => {
 
 	it("names the author and how long ago they wrote the line", () => {
 		expect(creditLabel(anAuthor(), NOW_MINUTE)).toBe("Ana Lima, 3d ago");
+	});
+
+	it("names the layer of a change no commit holds yet, and no author or time", () => {
+		const unstaged = { commit: null, layer: "unstaged" } as const;
+
+		expect(creditLabel(unstaged, NOW_MINUTE)).toBe("Uncommitted, unstaged");
 	});
 });
 

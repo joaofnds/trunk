@@ -25,9 +25,20 @@ interface Props {
 let { column, cell, atTop, width, onopen }: Props = $props();
 
 const marked = $derived(
-	cell.kind !== "none" && column.pointed === cell.author.commit,
+	cell.kind !== "none" &&
+		cell.change.commit !== null &&
+		column.pointed === cell.change.commit,
 );
 </script>
+
+{#snippet label(name: string, age: string)}
+	{#if cell.kind === "start" || atTop}
+		<span class="blame-label">
+			<span class="blame-name">{name}</span>
+			<span class="blame-age">{age}</span>
+		</span>
+	{/if}
+{/snippet}
 
 <!-- Out of the Tab order, since a keyboard reader reaches the same change
      through the credit of the line the arrow keys move to. -->
@@ -39,28 +50,25 @@ const marked = $derived(
 	style:line-height={DIFF_ROW_FONT.lineHeight}
 >
 	{#if cell.kind !== "none"}
-		{@const author = cell.author}
-		{@const detail = creditDetail(author)}
-		<HitArea
-			cursor="pointer"
-			aria-label="Show where these lines last changed. {detail.replaceAll(
-				"\n",
-				". ",
-			)}"
-			onclick={() => onopen(author)}
-			onpointerenter={() => column.point(author.commit)}
-			onpointerleave={() => column.point(null)}
-			{@attach fromAction(tooltip, () => detail)}
-		>
-			{#if cell.kind === "start" || atTop}
-				<span class="blame-label">
-					<span class="blame-name">{author.name}</span>
-					<span class="blame-age"
-						>{compactLabel(author.time, currentMinute())}</span
-					>
-				</span>
-			{/if}
-		</HitArea>
+		{@const change = cell.change}
+		{#if change.commit === null}
+			{@render label("Uncommitted", change.layer)}
+		{:else}
+			{@const detail = creditDetail(change)}
+			<HitArea
+				cursor="pointer"
+				aria-label="Show where these lines last changed. {detail.replaceAll(
+					"\n",
+					". ",
+				)}"
+				onclick={() => onopen(change)}
+				onpointerenter={() => column.point(change.commit)}
+				onpointerleave={() => column.point(null)}
+				{@attach fromAction(tooltip, () => detail)}
+			>
+				{@render label(change.name, compactLabel(change.time, currentMinute()))}
+			</HitArea>
+		{/if}
 	{/if}
 </span>
 

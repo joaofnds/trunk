@@ -1,27 +1,31 @@
 import type { BlameSpan, BlameTarget } from "../../lib/blame-target.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
-import type { LineAuthor, LineAuthors } from "../../lib/line-author.js";
+import type {
+	LastChange,
+	LineAuthor,
+	LineAuthors,
+} from "../../lib/line-author.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
 
-/** Authors it was seeded with, by line number alone or by version and line,
+/** Changes it was seeded with, by line number alone or by version and line,
  *  and every line and span it was asked about. Held reads of a span wait until
  *  the test lets them go, and the rest are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
 	readonly asked: BlameTarget[] = [];
 	readonly askedSpans: BlameSpan[] = [];
-	readonly #authors = new Map<number, LineAuthor>();
-	readonly #authorsAt = new Map<string, LineAuthor>();
+	readonly #authors = new Map<number, LastChange>();
+	readonly #authorsAt = new Map<string, LastChange>();
 	readonly #failures = new Map<number, string>();
 	#held: (() => void)[] | null = null;
 
-	seed(line: number, author: LineAuthor): void {
-		this.#authors.set(line, author);
+	seed(line: number, change: LastChange): void {
+		this.#authors.set(line, change);
 	}
 
-	/** Seeds the author of `line` in the file as `rev` holds it, which only
+	/** Seeds the last change to `line` in the file as `rev` holds it, which only
 	 *  a read of a span answers. */
-	seedAt(rev: RevSpec, line: number, author: LineAuthor): void {
-		this.#authorsAt.set(keyAt(rev, line), author);
+	seedAt(rev: RevSpec, line: number, change: LastChange): void {
+		this.#authorsAt.set(keyAt(rev, line), change);
 	}
 
 	failOn(line: number, message: string): void {
@@ -40,7 +44,7 @@ export class FakeLineAuthors implements LineAuthors {
 		for (const answer of held) answer();
 	}
 
-	async authorOf(target: BlameTarget): Promise<LineAuthor> {
+	async authorOf(target: BlameTarget): Promise<LastChange> {
 		this.asked.push(target);
 		const failure = this.#failures.get(target.line);
 		if (failure !== undefined) throw new Error(failure);
@@ -51,7 +55,7 @@ export class FakeLineAuthors implements LineAuthors {
 		return author;
 	}
 
-	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
+	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
 		this.askedSpans.push(span);
 		const held = this.#held;
 		if (held !== null) await new Promise<void>((answer) => held.push(answer));
@@ -64,7 +68,7 @@ export class FakeLineAuthors implements LineAuthors {
 		return lines.map((line) => this.#authorAt(span.rev, line));
 	}
 
-	#authorAt(rev: RevSpec, line: number): LineAuthor {
+	#authorAt(rev: RevSpec, line: number): LastChange {
 		const failure = this.#failures.get(line);
 		if (failure !== undefined) throw new Error(failure);
 

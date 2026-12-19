@@ -18,11 +18,23 @@ export type BlamedRev =
 
 /** One line of one version of a file, which blame can name the last change of. */
 export interface BlameTarget {
+	readonly kind: "blame";
 	readonly rev: BlamedRev;
 	/** The path in that version, as bytes where git holds it as bytes. */
 	readonly path: string | number[];
 	readonly line: number;
 }
+
+/** A line only the working tree holds, whose change is neither committed nor
+ *  staged, so no version git blames holds it. */
+export interface UnstagedLine {
+	readonly kind: "unstaged";
+	readonly line: number;
+}
+
+/** Where the credit of a line comes from: git's blame of the version that holds
+ *  it, or the working tree alone. */
+export type CreditSource = BlameTarget | UnstagedLine;
 
 /** Consecutive lines of one version of a file, `first` to `last`. */
 export interface BlameSpan {
@@ -39,19 +51,42 @@ export function inlineSide(line: DiffLine): LineSide {
 	return line.origin === "Delete" ? "old" : "new";
 }
 
-/** The commit, path and line whose author `line` is credited to, when it is
- *  shown on `side`, or null where that side holds no commit. */
-export function blameTarget(
+/** Where the credit of `line`, shown on `side`, comes from, or null where
+ *  that side holds no version to credit it in. */
+export function creditSource(
 	sides: DiffSides,
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
-): BlameTarget | null {
+): CreditSource | null {
 	const rev = side === "old" ? sides.before : sides.after;
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
-	if (rev.type !== "commit" || number === null) return null;
+	if (number === null) return null;
 
-	return { rev, path: pathOn(file, side), line: number };
+	switch (rev.type) {
+		case "commit":
+		case "head":
+		case "index":
+			return { kind: "blame", rev, path: pathOn(file, side), line: number };
+		case "workingTree":
+			return inWorkingTree(sides, file, line, number);
+		case "empty":
+			return null;
+	}
+}
+
+/** Beside the index, a line the working tree added is only there, and any other
+ *  is the index's line. Beside the working tree itself nothing tells them apart. */
+function inWorkingTree(
+	sides: DiffSides,
+	file: FileDiff,
+	line: DiffLine,
+	number: number,
+): CreditSource | null {
+	if (sides.before.type !== "index") return null;
+	if (line.origin === "Add") return { kind: "unstaged", line: number };
+
+	return creditSource(sides, file, line, "old");
 }
 
 function pathOn(file: FileDiff, side: LineSide): string | number[] {

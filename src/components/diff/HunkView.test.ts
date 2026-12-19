@@ -744,7 +744,12 @@ describe("HunkView line credit", () => {
 		await fireEvent.click(screen.getByText("added one"));
 
 		expect(authors.asked).toEqual([
-			{ rev: { type: "commit", oid: SHOWN }, path: "src/main.ts", line: 11 },
+			{
+				kind: "blame",
+				rev: { type: "commit", oid: SHOWN },
+				path: "src/main.ts",
+				line: 11,
+			},
 		]);
 	});
 
@@ -778,6 +783,18 @@ describe("HunkView line credit", () => {
 		await fireEvent.click(await screen.findByRole("button", { name: BEFORE }));
 
 		expect(shown).toEqual([edited]);
+	});
+
+	it("names a change no commit holds yet as text with nothing to open", async () => {
+		authors.seed(11, { commit: null, layer: "staged" });
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		const label = await within(rowOf("added one")).findByText(
+			"Uncommitted, staged",
+		);
+		expect(label.closest("button")).toBeNull();
 	});
 
 	it("offers nothing before a change that added the file", async () => {

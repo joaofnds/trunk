@@ -417,11 +417,12 @@ function diffSides() {
 // and a derived passes a change on only when its value changes.
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
+const diffCreditsLines = $derived(diffKind !== "current_file");
 const credit = $derived(
 	showsChanges
 		? new LineCredit({
 				authors: new GitLineAuthors(authorsRepo),
-				enabled: () => diffPreferences.lineCredit && diffKind === "commit",
+				enabled: () => diffPreferences.lineCredit && diffCreditsLines,
 				sides: diffSides,
 				capacity: 200,
 			})
@@ -436,7 +437,7 @@ const blame = $derived(
 		: null,
 );
 const offersBlame = $derived(
-	blame !== null && diffKind === "commit" && diffPreferences.lineCredit,
+	blame !== null && diffCreditsLines && diffPreferences.lineCredit,
 );
 let blameHalf = $state<LineSide>("new");
 const creditOutsideRow = $derived(
@@ -453,9 +454,30 @@ $effect(() => {
 	});
 });
 
+// A reload can change what the index and the working tree hold under the same
+// diff, so nothing read before it still holds.
+$effect(() => {
+	const files = sourceFiles;
+	untrack(() => {
+		credit?.forget();
+		reopenBlame(files);
+	});
+});
+
 $effect(() => {
 	if (!offersBlame) untrack(() => blame?.close());
 });
+
+/** Reads the column's file again as `files` hold it, or closes the column where
+ *  they no longer hold that file. */
+function reopenBlame(files: readonly FileDiff[]) {
+	const shown = blame?.file;
+	if (!blame || !shown) return;
+
+	const fresh = files.find((file) => fileKey(file) === fileKey(shown));
+	if (fresh) void blame.open(fresh);
+	else blame.close();
+}
 
 function openCredit(author: LineAuthor) {
 	onopencredit?.(author);
@@ -1594,7 +1616,7 @@ function extendDrag(e: MouseEvent) {
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}
-		offersLineCredit={credit !== null && diffKind === "commit"}
+		offersLineCredit={credit !== null && diffCreditsLines}
 		onlinecreditchange={(shown) => diffPreferences.changeLineCredit(shown)}
 		{offersBlame}
 		blameOpen={blame?.file != null}

@@ -16,6 +16,7 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import { blameReply } from "../__tests__/helpers/blame-reply.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
@@ -6312,38 +6313,19 @@ describe("line credit", () => {
 	const SHOWN_LINES = 5;
 	const BLAME = "Show who last changed each line";
 
-	beforeEach(() => {
-		// git answers a read of lines first to last with runs that cover them all.
+	/** Has git answer every read of lines with one run over all of them, by a
+	 *  commit `author` wrote, or by no commit where `author` is null. */
+	function answerBlame(author: string | null) {
 		vi.mocked(safeInvoke).mockImplementation(
 			(command: string, args?: Record<string, unknown>) =>
 				command === "blame_lines"
-					? Promise.resolve({
-							runs: [
-								{
-									line: Number(args?.first),
-									count: Number(args?.last) - Number(args?.first) + 1,
-									commit: "5eed",
-									source_path: "src/old-main.ts",
-									source_line: 7,
-									credit: "changed",
-									before: { commit: "fade", path: "src/main.ts" },
-								},
-							],
-							commits: {
-								"5eed": {
-									summary: "Back off before retrying",
-									author_name: "Ana Lima",
-									author_email: "ana@example.com",
-									author_timestamp: 1_765_000_000,
-									committer_name: "Ana Lima",
-									committer_email: "ana@example.com",
-									committer_timestamp: 1_765_000_000,
-									boundary: false,
-								},
-							},
-						})
+					? Promise.resolve(blameReply(args, author))
 					: backendReply(command),
 		);
+	}
+
+	beforeEach(() => {
+		answerBlame("Ana Lima");
 		drawTextAt([]);
 	});
 	afterEach(() => {
@@ -6371,6 +6353,22 @@ describe("line credit", () => {
 				selectedPath: "src/main.ts",
 				onopencredit: () => {},
 				...overrides,
+			},
+		});
+	}
+
+	function renderWorking(diffKind: "staged" | "unstaged") {
+		return render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: DiffPreferences.defaults(),
+				fileDiffs: [testDiff],
+				commitDetail: null,
+				onclose: vi.fn(),
+				diffKind,
+				repoPath: "/repo",
+				selectedPath: "src/main.ts",
+				onopencredit: () => {},
 			},
 		});
 	}
@@ -6622,24 +6620,111 @@ describe("line credit", () => {
 		expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
 	});
 
-	it.each(["unstaged", "staged", "current_file"] as const)(
-		"gives the code of a %s diff, which no commit holds yet, no stop for the keys",
+	it.each(["staged", "unstaged"] as const)(
+		"lets the keys move the credit through the code of the %s diff",
 		(diffKind) => {
-			render(DiffPanel, {
-				props: {
-					...commentingDiff,
-					diffPreferences: DiffPreferences.defaults(),
-					fileDiffs: [testDiff],
-					commitDetail: null,
-					onclose: vi.fn(),
-					diffKind,
-					repoPath: "/repo",
-					selectedPath: "src/main.ts",
-					onopencredit: () => {},
-				},
-			});
+			renderWorking(diffKind);
 
-			expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+			expect(screen.getByRole("textbox", { name: "Code" })).toBeInTheDocument();
 		},
 	);
+
+	it("gives the code of a file shown whole, which no diff splits, no stop for the keys", () => {
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: DiffPreferences.defaults(),
+				fileDiffs: [testDiff],
+				commitDetail: null,
+				onclose: vi.fn(),
+				diffKind: "current_file",
+				repoPath: "/repo",
+				selectedPath: "src/main.ts",
+				onopencredit: () => {},
+			},
+		});
+
+		expect(screen.queryByRole("textbox", { name: "Code" })).toBeNull();
+	});
+
+	describe("in the staged diff", () => {
+		it("names a line no commit holds yet as uncommitted and staged", async () => {
+			answerBlame(null);
+			renderWorking("staged");
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(
+				await screen.findByText("Uncommitted, staged"),
+			).toBeInTheDocument();
+		});
+
+		it("opens the blame column from the toolbar", async () => {
+			renderWorking("staged");
+
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+			expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
+				SHOWN_LINES,
+			);
+		});
+
+		it("reads the reader's line afresh once the diff reloads", async () => {
+			const { rerender } = renderWorking("staged");
+			await fireEvent.click(screen.getByText("const x = 2;"));
+			await screen.findByRole("button", { name: CREDIT });
+			answerBlame("Bo Chen");
+
+			await rerender({ fileDiffs: [{ ...testDiff }] });
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(
+				await screen.findByRole("button", {
+					name: /^Show where this line last changed\. Bo Chen/,
+				}),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("in the unstaged diff", () => {
+		it("names a line only the working tree holds as uncommitted and unstaged", async () => {
+			renderWorking("unstaged");
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			expect(
+				await screen.findByText("Uncommitted, unstaged"),
+			).toBeInTheDocument();
+		});
+
+		it("reads the lines of the blame column again once the diff reloads", async () => {
+			const { rerender } = renderWorking("unstaged");
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+			await screen.findAllByRole("button", { name: RUN });
+			answerBlame("Bo Chen");
+
+			await rerender({ fileDiffs: [{ ...testDiff }] });
+
+			expect(
+				await screen.findAllByRole("button", {
+					name: /^Show where these lines last changed\. Bo Chen/,
+				}),
+			).toHaveLength(3);
+		});
+
+		it("closes the blame column once the reloaded diff no longer shows its file", async () => {
+			const { rerender } = renderWorking("unstaged");
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+			await screen.findAllByRole("button", { name: RUN });
+
+			await rerender({
+				fileDiffs: [{ ...testDiff, path: "src/other.ts" }],
+			});
+
+			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
+		});
+	});
 });

@@ -27,31 +27,37 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 </script>
 
 {#if answer.status === "ready"}
-	{@const author = answer.author}
-	{@const detail = creditDetail(author)}
-	<span class={ACTIONS}>
-		<LinkButton
-			tone="muted"
-			truncate
-			aria-label="Show where this line last changed. {detail.replaceAll(
-				"\n",
-				". ",
-			)}"
-			onclick={() => onopen(author)}
-			{@attach fromAction(tooltip, () => detail)}
-			>{creditLabel(author, currentMinute())}</LinkButton
+	{@const change = answer.change}
+	{#if change.commit === null}
+		<span class="min-w-0 truncate text-text-muted"
+			>{creditLabel(change, currentMinute())}</span
 		>
-		{#if onbefore && author.before !== null}
-			<RowAction
+	{:else}
+		{@const detail = creditDetail(change)}
+		<span class={ACTIONS}>
+			<LinkButton
 				tone="muted"
-				size="compact"
-				aria-label="Show the file before this change"
-				onclick={() => onbefore(author)}
-				{@attach fromAction(tooltip, () => "Before this change")}
-				><StepBack size={12} aria-hidden="true" /></RowAction
+				truncate
+				aria-label="Show where this line last changed. {detail.replaceAll(
+					"\n",
+					". ",
+				)}"
+				onclick={() => onopen(change)}
+				{@attach fromAction(tooltip, () => detail)}
+				>{creditLabel(change, currentMinute())}</LinkButton
 			>
-		{/if}
-	</span>
+			{#if onbefore && change.before !== null}
+				<RowAction
+					tone="muted"
+					size="compact"
+					aria-label="Show the file before this change"
+					onclick={() => onbefore(change)}
+					{@attach fromAction(tooltip, () => "Before this change")}
+					><StepBack size={12} aria-hidden="true" /></RowAction
+				>
+			{/if}
+		</span>
+	{/if}
 {:else if answer.status === "failed"}
 	<LinkButton
 		tone="muted"

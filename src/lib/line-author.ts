@@ -29,9 +29,29 @@ export interface LineAuthor {
 	readonly before: FileAtCommit | null;
 }
 
-/** The author and how long ago they wrote the line, as the credit shows it. */
-export function creditLabel(author: LineAuthor, nowMinute: number): string {
-	return `${author.name}, ${relativeLabel(author.time, nowMinute)}`;
+/** A change to a line that no commit holds yet: staged in the index, or only
+ *  in the working tree. */
+export interface UncommittedChange {
+	readonly commit: null;
+	readonly layer: "staged" | "unstaged";
+}
+
+/** The last change to a line: the commit that made it, with its author, or a
+ *  change not committed yet. */
+export type LastChange = LineAuthor | UncommittedChange;
+
+export const UNSTAGED_CHANGE: UncommittedChange = {
+	commit: null,
+	layer: "unstaged",
+};
+const STAGED_CHANGE: UncommittedChange = { commit: null, layer: "staged" };
+
+/** The author and how long ago they wrote the line, as the credit shows it, or
+ *  the layer of a change no commit holds yet. */
+export function creditLabel(change: LastChange, nowMinute: number): string {
+	if (change.commit === null) return `Uncommitted, ${change.layer}`;
+
+	return `${change.name}, ${relativeLabel(change.time, nowMinute)}`;
 }
 
 const WHY_CREDITED: Record<BlameCredit, string | null> = {
@@ -65,9 +85,9 @@ export function creditDetail(
 
 /** Where the authors of lines are looked up. */
 export interface LineAuthors {
-	authorOf(target: BlameTarget): Promise<LineAuthor>;
-	/** Who last changed each line of `span`, in line order. */
-	authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]>;
+	authorOf(target: BlameTarget): Promise<LastChange>;
+	/** The last change to each line of `span`, in line order. */
+	authorsOf(span: BlameSpan): Promise<readonly LastChange[]>;
 }
 
 /** Authors as the user's own git blames them in the repository at `repoPath`. */
@@ -78,7 +98,7 @@ export class GitLineAuthors implements LineAuthors {
 		this.#repoPath = repoPath;
 	}
 
-	async authorOf(target: BlameTarget): Promise<LineAuthor> {
+	async authorOf(target: BlameTarget): Promise<LastChange> {
 		const [author] = await this.authorsOf({
 			rev: target.rev,
 			path: target.path,
@@ -90,7 +110,7 @@ export class GitLineAuthors implements LineAuthors {
 		return author;
 	}
 
-	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
+	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
 		const blame = await safeInvoke<Blame>("blame_lines", {
 			path: this.#repoPath,
 			rev: span.rev,
@@ -103,14 +123,16 @@ export class GitLineAuthors implements LineAuthors {
 	}
 }
 
-/** The author of each line of `run`, whose text stood on consecutive lines. */
+/** The last change to each line of `run`, whose text stood on consecutive
+ *  lines. A run no commit holds is staged, since the index is the only version
+ *  blamed that holds text no commit does. */
 function linesOf(
 	run: BlameRun,
 	commits: Record<string, BlameCommit>,
-): LineAuthor[] {
+): LastChange[] {
 	const oid = run.commit;
 	if (oid === null)
-		throw new Error("git blamed a commit's lines as not committed yet");
+		return Array.from({ length: run.count }, () => STAGED_CHANGE);
 
 	const commit = commits[oid];
 	if (commit === undefined) throw new Error(`git named no commit ${oid}`);

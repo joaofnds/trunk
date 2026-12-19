@@ -1204,6 +1204,35 @@ describe("FullFileView blame column", () => {
 		expect(opened).toEqual([BO]);
 	});
 
+	describe("in the unstaged diff", () => {
+		const UNSTAGED: DiffSides = {
+			before: { type: "index" },
+			after: { type: "workingTree" },
+		};
+		let unstaged: BlameColumn;
+
+		beforeEach(async () => {
+			const authors = new FakeLineAuthors();
+			authors.seedAt(UNSTAGED.before, 10, BO);
+			authors.seedAt(UNSTAGED.before, 11, ANA);
+			unstaged = new BlameColumn({ authors, sides: () => UNSTAGED });
+			await unstaged.open(modifiedFile);
+		});
+
+		it("names a run no commit holds yet as uncommitted, in its layer", () => {
+			render(FullFileView, { props: defaultProps({ blame: unstaged }) });
+
+			const [run] = screen.getAllByText("Uncommitted");
+			expect(run.parentElement).toHaveTextContent("Uncommitted unstaged");
+		});
+
+		it("offers nothing to open on a run no commit holds yet", () => {
+			render(FullFileView, { props: defaultProps({ blame: unstaged }) });
+
+			expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(2);
+		});
+	});
+
 	it("draws no column once it closes", async () => {
 		render(FullFileView, { props: defaultProps({ blame }) });
 

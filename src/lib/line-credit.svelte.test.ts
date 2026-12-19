@@ -65,7 +65,7 @@ describe("LineCredit", () => {
 		expect(credit.isCurrent(FILE, line, "new")).toBe(true);
 		expect(credit.answer).toEqual({
 			status: "ready",
-			author: aLineAuthor("Ana Lima"),
+			change: aLineAuthor("Ana Lima"),
 		});
 	});
 
@@ -98,7 +98,7 @@ describe("LineCredit", () => {
 			expect(credit.isCurrent(FILE, line, "new")).toBe(true);
 			expect(credit.answer).toEqual({
 				status: "ready",
-				author: aLineAuthor("Ana Lima"),
+				change: aLineAuthor("Ana Lima"),
 			});
 		});
 
@@ -124,7 +124,7 @@ describe("LineCredit", () => {
 		expect(authors.asked.map((target) => target.line)).toEqual([12, 13]);
 		expect(credit.answer).toEqual({
 			status: "ready",
-			author: aLineAuthor("Ana Lima"),
+			change: aLineAuthor("Ana Lima"),
 		});
 	});
 
@@ -139,7 +139,7 @@ describe("LineCredit", () => {
 		expect(authors.asked.map((target) => target.line)).toEqual([12, 14]);
 		expect(credit.answer).toEqual({
 			status: "ready",
-			author: aLineAuthor("14"),
+			change: aLineAuthor("14"),
 		});
 	});
 
@@ -298,15 +298,107 @@ describe("LineCredit", () => {
 		});
 	});
 
-	it("reads nothing for a line no commit holds", async () => {
-		sides = { before: { type: "index" }, after: { type: "workingTree" } };
+	describe("in the unstaged diff", () => {
+		const unchanged: DiffLine = {
+			origin: "Context",
+			content: "retry(2500)",
+			old_lineno: 4,
+			new_lineno: 6,
+			spans: [],
+		};
+
+		beforeEach(() => {
+			sides = { before: { type: "index" }, after: { type: "workingTree" } };
+		});
+
+		it("reads a line only the working tree holds as unstaged, without asking git", async () => {
+			const credit = lineCredit();
+			const line = added(3);
+
+			await credit.choose(FILE, line, "new");
+
+			expect(authors.asked).toEqual([]);
+			expect(credit.isCurrent(FILE, line, "new")).toBe(true);
+			expect(credit.answer).toEqual({
+				status: "ready",
+				change: { commit: null, layer: "unstaged" },
+			});
+		});
+
+		it("tells a screen reader the line is not committed and in which layer", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(3), "new");
+
+			expect(credit.news).toBe("After, line 3, uncommitted, unstaged");
+		});
+
+		it("tells a screen reader the number the line has where it is shown", async () => {
+			authors.seed(4, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+
+			await credit.choose(FILE, unchanged, "new");
+
+			expect(credit.news).toMatch(/^After, line 6, last changed by Ana Lima, /);
+		});
+
+		it("marks only the half the reader chose of a line both halves read from the index", async () => {
+			authors.seed(4, aLineAuthor("Ana Lima"));
+			const credit = lineCredit();
+
+			await credit.choose(FILE, unchanged, "new");
+
+			expect(credit.isCurrent(FILE, unchanged, "old")).toBe(false);
+		});
+
+		it("opens nothing for a change no commit holds", async () => {
+			const credit = lineCredit();
+			await credit.choose(FILE, added(3), "new");
+			const opened: string[] = [];
+
+			credit.open((author) => opened.push(author.name));
+
+			expect(opened).toEqual([]);
+		});
+	});
+
+	it("forgets every line it read and the reader's line once the files change", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
 		const credit = lineCredit();
-		const line = added(3);
+		const line = added(12);
+		await credit.choose(FILE, line, "new");
+
+		credit.forget();
+		await credit.choose(FILE, line, "new");
+
+		expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+	});
+
+	it("keeps nothing of a read the files changed under", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		const line = added(12);
+		const reading = credit.choose(FILE, line, "new");
+		credit.forget();
+		authors.seed(12, aLineAuthor("Bo Chen"));
+		await reading;
 
 		await credit.choose(FILE, line, "new");
 
-		expect(authors.asked).toEqual([]);
-		expect(credit.isCurrent(FILE, line, "new")).toBe(false);
+		expect(credit.answer).toEqual({
+			status: "ready",
+			change: aLineAuthor("Bo Chen"),
+		});
+	});
+
+	it("names no line once it forgets what it read", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		await credit.choose(FILE, added(12), "new");
+
+		credit.forget();
+
+		expect(credit.chosenLine).toBeNull();
 	});
 
 	it("moves off its line when the reader chooses one no commit holds", async () => {

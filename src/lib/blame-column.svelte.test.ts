@@ -6,6 +6,7 @@ import {
 } from "../__tests__/helpers/fake-line-authors.js";
 import { BlameColumn, inlineShownLines } from "./blame-column.svelte.js";
 import type { DiffSides } from "./blame-target.js";
+import { UNSTAGED_CHANGE, type UncommittedChange } from "./line-author.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -87,6 +88,9 @@ const CY = {
 	...aLineAuthor("Cy Park"),
 	commit: "c1c1000000000000000000000000000000000000",
 };
+const STAGED: UncommittedChange = { commit: null, layer: "staged" };
+const HEAD = { type: "head" } as const;
+const INDEX = { type: "index" } as const;
 
 describe("BlameColumn", () => {
 	let authors: FakeLineAuthors;
@@ -119,8 +123,8 @@ describe("BlameColumn", () => {
 				{ line: ADDED_NEXT, side: "new" },
 			]),
 		).toEqual([
-			{ kind: "start", author: ANA },
-			{ kind: "continued", author: ANA },
+			{ kind: "start", change: ANA },
+			{ kind: "continued", change: ANA },
 		]);
 	});
 
@@ -135,8 +139,8 @@ describe("BlameColumn", () => {
 				{ line: ADDED, side: "new" },
 			]),
 		).toEqual([
-			{ kind: "start", author: BO },
-			{ kind: "start", author: ANA },
+			{ kind: "start", change: BO },
+			{ kind: "start", change: ANA },
 		]);
 	});
 
@@ -152,8 +156,8 @@ describe("BlameColumn", () => {
 				{ line: REMOVED, side: "old" },
 			]),
 		).toEqual([
-			{ kind: "start", author: BO },
-			{ kind: "start", author: BO },
+			{ kind: "start", change: BO },
+			{ kind: "start", change: BO },
 		]);
 	});
 
@@ -163,11 +167,11 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(column.cells([{ line: REMOVED, side: "old" }])).toEqual([
-			{ kind: "start", author: CY },
+			{ kind: "start", change: CY },
 		]);
 	});
 
-	it("reads each side once, over the lines the file shows on it", async () => {
+	it("reads each version once, over the lines the file shows from it", async () => {
 		const column = blameColumn();
 
 		await column.open(FILE);
@@ -190,9 +194,9 @@ describe("BlameColumn", () => {
 				{ line: ADDED_NEXT, side: "new" },
 			]),
 		).toEqual([
-			{ kind: "start", author: ANA },
+			{ kind: "start", change: ANA },
 			{ kind: "none" },
-			{ kind: "start", author: ANA },
+			{ kind: "start", change: ANA },
 		]);
 	});
 
@@ -376,6 +380,96 @@ describe("BlameColumn", () => {
 		});
 	});
 
+	describe("in the staged diff", () => {
+		beforeEach(() => {
+			sides = { before: HEAD, after: INDEX };
+			authors.seedAt(HEAD, 10, BO);
+			authors.seedAt(HEAD, 11, CY);
+			authors.seedAt(HEAD, 12, BO);
+			authors.seedAt(INDEX, 10, BO);
+			authors.seedAt(INDEX, 11, STAGED);
+			authors.seedAt(INDEX, 12, STAGED);
+			authors.seedAt(INDEX, 13, BO);
+		});
+
+		it("names the staged lines no commit holds as one uncommitted run", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(
+				column.cells([
+					{ line: ADDED, side: "new" },
+					{ line: ADDED_NEXT, side: "new" },
+				]),
+			).toEqual([
+				{ kind: "start", change: STAGED },
+				{ kind: "continued", change: STAGED },
+			]);
+		});
+	});
+
+	describe("in the unstaged diff", () => {
+		beforeEach(() => {
+			sides = { before: INDEX, after: { type: "workingTree" } };
+			authors.seedAt(INDEX, 10, STAGED);
+			authors.seedAt(INDEX, 11, CY);
+			authors.seedAt(INDEX, 12, BO);
+		});
+
+		it("names the lines only the working tree holds as one unstaged run", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(
+				column.cells([
+					{ line: ADDED, side: "new" },
+					{ line: ADDED_NEXT, side: "new" },
+				]),
+			).toEqual([
+				{ kind: "start", change: UNSTAGED_CHANGE },
+				{ kind: "continued", change: UNSTAGED_CHANGE },
+			]);
+		});
+
+		it("credits an unchanged line as the index holds it", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(column.cells([{ line: CONTEXT_AFTER, side: "new" }])).toEqual([
+				{ kind: "start", change: BO },
+			]);
+		});
+
+		it("starts a run where the change moves from the index to the working tree", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(
+				column.cells([
+					{ line: CONTEXT_BEFORE, side: "new" },
+					{ line: ADDED, side: "new" },
+				]),
+			).toEqual([
+				{ kind: "start", change: STAGED },
+				{ kind: "start", change: UNSTAGED_CHANGE },
+			]);
+		});
+
+		it("reads the index once, over the lines both halves show from it", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(authors.askedSpans).toEqual([
+				{ rev: INDEX, path: "src/backoff.ts", first: 10, last: 12 },
+			]);
+		});
+	});
+
 	describe("when one side of the diff holds no commit", () => {
 		beforeEach(() => {
 			sides = { before: COMMIT_DIFF.before, after: { type: "workingTree" } };
@@ -391,7 +485,7 @@ describe("BlameColumn", () => {
 					{ line: REMOVED, side: "old" },
 					{ line: ADDED, side: "new" },
 				]),
-			).toEqual([{ kind: "start", author: CY }, { kind: "none" }]);
+			).toEqual([{ kind: "start", change: CY }, { kind: "none" }]);
 		});
 
 		it("reads nothing from that side", async () => {

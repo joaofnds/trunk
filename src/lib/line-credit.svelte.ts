@@ -1,18 +1,23 @@
 import { SvelteMap } from "svelte/reactivity";
 import {
-	type BlameTarget,
-	blameTarget,
+	type CreditSource,
+	creditSource,
 	type DiffSides,
 	type LineSide,
 } from "./blame-target.js";
 import { errorMessage } from "./error-report.js";
-import type { LineAuthor, LineAuthors } from "./line-author.js";
+import {
+	type LastChange,
+	type LineAuthor,
+	type LineAuthors,
+	UNSTAGED_CHANGE,
+} from "./line-author.js";
 import { exactLabel } from "./relative-time.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 /** What reading a line's author found. */
 type Found =
-	| { readonly status: "ready"; readonly author: LineAuthor }
+	| { readonly status: "ready"; readonly change: LastChange }
 	| { readonly status: "failed"; readonly message: string };
 
 /** What the credit of the reader's line holds now. */
@@ -27,7 +32,9 @@ const LOADING: CreditAnswer = { status: "loading" };
 interface Chosen {
 	readonly file: FileDiff;
 	readonly side: LineSide;
-	readonly target: BlameTarget;
+	/** The line's number in the version its side shows. */
+	readonly number: number;
+	readonly source: CreditSource;
 	readonly key: string;
 	/** Whether a screen reader hears its credit, which a line the pointer only
 	 *  rests on keeps quiet. */
@@ -50,6 +57,9 @@ export class LineCredit {
 	readonly #found = new SvelteMap<string, Found>();
 	#wanted: Chosen | null = null;
 	#reading: Promise<void> | null = null;
+	/** How often it forgot what it read, so a read begun before it forgot keeps
+	 *  nothing it found. */
+	#forgotten = 0;
 	/** The row drawing the credit beside its line, if one has room for it. */
 	#drawingRow = $state.raw<object | null>(null);
 
@@ -83,7 +93,7 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return null;
 
-		return { file: chosen.file, side: chosen.side, number: chosen.target.line };
+		return { file: chosen.file, side: chosen.side, number: chosen.number };
 	}
 
 	/** Whether `line`, shown on `side` of `file`, is the reader's line. */
@@ -91,8 +101,8 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return false;
 
-		const target = blameTarget(this.#sides(), file, line, side);
-		return target !== null && keyOf(target) === chosen.key;
+		const source = creditSource(this.#sides(), file, line, side);
+		return source !== null && keyOf(source, side) === chosen.key;
 	}
 
 	/** Makes `line`, shown on `side` of `file`, the reader's line, and settles
@@ -116,13 +126,15 @@ export class LineCredit {
 	): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
-		const target = blameTarget(this.#sides(), file, line, side);
-		if (target === null) {
+		const source = creditSource(this.#sides(), file, line, side);
+		const number = side === "old" ? line.old_lineno : line.new_lineno;
+		if (source === null || number === null) {
 			this.#chosen = null;
 			return Promise.resolve();
 		}
 
-		const chosen = { file, side, target, key: keyOf(target), heard };
+		const key = keyOf(source, side);
+		const chosen = { file, side, number, source, key, heard };
 		this.#chosen = chosen;
 		if (this.#found.get(chosen.key)?.status === "ready")
 			return Promise.resolve();
@@ -139,7 +151,7 @@ export class LineCredit {
 		const where = `${line.side === "old" ? "Before" : "After"}, line ${line.number}`;
 		switch (answer.status) {
 			case "ready":
-				return `${where}, last changed by ${answer.author.name}, ${exactLabel(answer.author.time)}`;
+				return `${where}, ${lastChanged(answer.change)}`;
 			case "failed":
 				return `${where}, could not read who last changed it: ${answer.message}`;
 			default:
@@ -155,11 +167,13 @@ export class LineCredit {
 		return this.#read(chosen);
 	}
 
-	/** Opens who last changed the reader's line, or reads it again where the
-	 *  read failed, as a press on its credit does. */
+	/** Opens the commit that last changed the reader's line, or reads it again
+	 *  where the read failed, as a press on its credit does. A change no commit
+	 *  holds has nothing to open. */
 	open(onopen: (author: LineAuthor) => void): void {
 		const answer = this.answer;
-		if (answer.status === "ready") onopen(answer.author);
+		if (answer.status === "ready" && answer.change.commit !== null)
+			onopen(answer.change);
 		else if (answer.status === "failed") void this.retry();
 	}
 
@@ -170,6 +184,15 @@ export class LineCredit {
 
 	clear(): void {
 		this.#chosen = null;
+	}
+
+	/** Forgets every line read and the reader's line, as once the files the diff
+	 *  shows change and what was read of them no longer holds. */
+	forget(): void {
+		this.#chosen = null;
+		this.#wanted = null;
+		this.#found.clear();
+		this.#forgotten += 1;
 	}
 
 	/** Whether a row draws the credit beside its line, so nothing else should. */
@@ -198,19 +221,24 @@ export class LineCredit {
 	async #readWanted(): Promise<void> {
 		try {
 			while (this.#wanted !== null) {
-				const { key, target } = this.#wanted;
+				const { key, source } = this.#wanted;
 				this.#wanted = null;
+				const forgotten = this.#forgotten;
 
-				this.#remember(key, await this.#find(target));
+				const found = await this.#find(source);
+				if (forgotten === this.#forgotten) this.#remember(key, found);
 			}
 		} finally {
 			this.#reading = null;
 		}
 	}
 
-	async #find(target: BlameTarget): Promise<Found> {
+	async #find(source: CreditSource): Promise<Found> {
+		if (source.kind === "unstaged")
+			return { status: "ready", change: UNSTAGED_CHANGE };
+
 		try {
-			return { status: "ready", author: await this.#authors.authorOf(target) };
+			return { status: "ready", change: await this.#authors.authorOf(source) };
 		} catch (e) {
 			const message = errorMessage(e, "Could not read who changed it");
 			return { status: "failed", message };
@@ -226,6 +254,15 @@ export class LineCredit {
 	}
 }
 
-function keyOf(target: BlameTarget): string {
-	return JSON.stringify([target.rev, target.path, target.line]);
+/** Which line a read is of. Both halves of a split read a line the index
+ *  holds from the index, so the half is part of it. */
+function keyOf(source: CreditSource, side: LineSide): string {
+	return JSON.stringify([side, source]);
+}
+
+/** Who last changed a line and when, or that no commit holds its change yet. */
+function lastChanged(change: LastChange): string {
+	if (change.commit === null) return `uncommitted, ${change.layer}`;
+
+	return `last changed by ${change.name}, ${exactLabel(change.time)}`;
 }
