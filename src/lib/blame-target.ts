@@ -10,18 +10,24 @@ export interface DiffSides {
 /** The half of a diff a line is shown on: the version before or after it. */
 export type LineSide = "old" | "new";
 
-/** One line of a file as one commit holds it, which blame can name the author of. */
+/** A version of a file blame reads: a commit, the one HEAD names, or the index. */
+export type BlamedRev =
+	| { readonly type: "commit"; readonly oid: string }
+	| { readonly type: "head" }
+	| { readonly type: "index" };
+
+/** One line of one version of a file, which blame can name the last change of. */
 export interface BlameTarget {
-	readonly commit: string;
-	/** The path in that commit, as bytes where git holds it as bytes. */
+	readonly rev: BlamedRev;
+	/** The path in that version, as bytes where git holds it as bytes. */
 	readonly path: string | number[];
 	readonly line: number;
 }
 
-/** Consecutive lines of a file as one commit holds it, `first` to `last`. */
+/** Consecutive lines of one version of a file, `first` to `last`. */
 export interface BlameSpan {
-	readonly commit: string;
-	/** The path in that commit, as bytes where git holds it as bytes. */
+	readonly rev: BlamedRev;
+	/** The path in that version, as bytes where git holds it as bytes. */
 	readonly path: string | number[];
 	readonly first: number;
 	readonly last: number;
@@ -45,7 +51,7 @@ export function blameTarget(
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
 	if (rev.type !== "commit" || number === null) return null;
 
-	return { commit: rev.oid, path: pathOn(file, side), line: number };
+	return { rev, path: pathOn(file, side), line: number };
 }
 
 function pathOn(file: FileDiff, side: LineSide): string | number[] {

@@ -799,7 +799,7 @@ describe("SplitView line credit", () => {
 		);
 
 		expect(authors.asked).toEqual([
-			{ commit: PARENT, path: "src/main.ts", line: 10 },
+			{ rev: { type: "commit", oid: PARENT }, path: "src/main.ts", line: 10 },
 		]);
 	});
 

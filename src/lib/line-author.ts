@@ -80,7 +80,7 @@ export class GitLineAuthors implements LineAuthors {
 
 	async authorOf(target: BlameTarget): Promise<LineAuthor> {
 		const [author] = await this.authorsOf({
-			commit: target.commit,
+			rev: target.rev,
 			path: target.path,
 			first: target.line,
 			last: target.line,
@@ -93,7 +93,7 @@ export class GitLineAuthors implements LineAuthors {
 	async authorsOf(span: BlameSpan): Promise<readonly LineAuthor[]> {
 		const blame = await safeInvoke<Blame>("blame_lines", {
 			path: this.#repoPath,
-			rev: { type: "commit", oid: span.commit },
+			rev: span.rev,
 			filePath: span.path,
 			first: span.first,
 			last: span.last,

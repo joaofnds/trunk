@@ -37,7 +37,7 @@ describe("blameTarget", () => {
 		const added = line("Add", null, 12);
 
 		expect(blameTarget(COMMIT_DIFF, file(), added, inlineSide(added))).toEqual({
-			commit: SHOWN,
+			rev: COMMIT_DIFF.after,
 			path: "src/backoff.ts",
 			line: 12,
 		});
@@ -49,7 +49,7 @@ describe("blameTarget", () => {
 
 		expect(
 			blameTarget(COMMIT_DIFF, renamed, removed, inlineSide(removed)),
-		).toEqual({ commit: PARENT, path: "src/retry.ts", line: 9 });
+		).toEqual({ rev: COMMIT_DIFF.before, path: "src/retry.ts", line: 9 });
 	});
 
 	it("credits a removed line of a file that kept its name at that name", () => {
@@ -57,7 +57,7 @@ describe("blameTarget", () => {
 
 		expect(
 			blameTarget(COMMIT_DIFF, file(), removed, inlineSide(removed)),
-		).toEqual({ commit: PARENT, path: "src/backoff.ts", line: 9 });
+		).toEqual({ rev: COMMIT_DIFF.before, path: "src/backoff.ts", line: 9 });
 	});
 
 	it("credits an unchanged line in the unified layout after the change", () => {
@@ -65,7 +65,7 @@ describe("blameTarget", () => {
 
 		expect(
 			blameTarget(COMMIT_DIFF, file(), unchanged, inlineSide(unchanged)),
-		).toEqual({ commit: SHOWN, path: "src/backoff.ts", line: 5 });
+		).toEqual({ rev: COMMIT_DIFF.after, path: "src/backoff.ts", line: 5 });
 	});
 
 	it("credits an unchanged line on the old half of a split before the change", () => {
@@ -73,7 +73,7 @@ describe("blameTarget", () => {
 		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
 
 		expect(blameTarget(COMMIT_DIFF, renamed, unchanged, "old")).toEqual({
-			commit: PARENT,
+			rev: COMMIT_DIFF.before,
 			path: "src/retry.ts",
 			line: 4,
 		});
@@ -90,7 +90,7 @@ describe("blameTarget", () => {
 				added,
 				"new",
 			),
-		).toEqual({ commit: SHOWN, path: bytes, line: 1 });
+		).toEqual({ rev: COMMIT_DIFF.after, path: bytes, line: 1 });
 	});
 
 	it("names the old path of a renamed file by its bytes where git holds it as bytes", () => {
@@ -103,7 +103,7 @@ describe("blameTarget", () => {
 		});
 
 		expect(blameTarget(COMMIT_DIFF, renamed, removed, "old")).toEqual({
-			commit: PARENT,
+			rev: COMMIT_DIFF.before,
 			path: bytes,
 			line: 2,
 		});

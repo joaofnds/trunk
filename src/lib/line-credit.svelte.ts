@@ -227,5 +227,5 @@ export class LineCredit {
 }
 
 function keyOf(target: BlameTarget): string {
-	return JSON.stringify([target.commit, target.path, target.line]);
+	return JSON.stringify([target.rev, target.path, target.line]);
 }

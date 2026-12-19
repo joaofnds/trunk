@@ -99,13 +99,13 @@ describe("BlameColumn", () => {
 	beforeEach(() => {
 		authors = new FakeLineAuthors();
 		sides = COMMIT_DIFF;
-		authors.seedAt(PARENT, 10, BO);
-		authors.seedAt(PARENT, 11, CY);
-		authors.seedAt(PARENT, 12, BO);
-		authors.seedAt(SHOWN, 10, BO);
-		authors.seedAt(SHOWN, 11, ANA);
-		authors.seedAt(SHOWN, 12, ANA);
-		authors.seedAt(SHOWN, 13, BO);
+		authors.seedAt(COMMIT_DIFF.before, 10, BO);
+		authors.seedAt(COMMIT_DIFF.before, 11, CY);
+		authors.seedAt(COMMIT_DIFF.before, 12, BO);
+		authors.seedAt(COMMIT_DIFF.after, 10, BO);
+		authors.seedAt(COMMIT_DIFF.after, 11, ANA);
+		authors.seedAt(COMMIT_DIFF.after, 12, ANA);
+		authors.seedAt(COMMIT_DIFF.after, 13, BO);
 	});
 
 	it("names the author on the first row of a run and continues it on the rest", async () => {
@@ -142,7 +142,7 @@ describe("BlameColumn", () => {
 
 	it("starts a run where the rows move to the other side of the change", async () => {
 		const column = blameColumn();
-		authors.seedAt(PARENT, 11, BO);
+		authors.seedAt(COMMIT_DIFF.before, 11, BO);
 
 		await column.open(FILE);
 
@@ -173,8 +173,8 @@ describe("BlameColumn", () => {
 		await column.open(FILE);
 
 		expect(authors.askedSpans).toEqual([
-			{ commit: PARENT, path: "src/backoff.ts", first: 10, last: 12 },
-			{ commit: SHOWN, path: "src/backoff.ts", first: 10, last: 13 },
+			{ rev: COMMIT_DIFF.before, path: "src/backoff.ts", first: 10, last: 12 },
+			{ rev: COMMIT_DIFF.after, path: "src/backoff.ts", first: 10, last: 13 },
 		]);
 	});
 
@@ -400,7 +400,12 @@ describe("BlameColumn", () => {
 			await column.open(FILE);
 
 			expect(authors.askedSpans).toEqual([
-				{ commit: PARENT, path: "src/backoff.ts", first: 10, last: 12 },
+				{
+					rev: COMMIT_DIFF.before,
+					path: "src/backoff.ts",
+					first: 10,
+					last: 12,
+				},
 			]);
 		});
 	});

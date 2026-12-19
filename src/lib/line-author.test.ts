@@ -13,7 +13,8 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
-const TARGET = { commit: SHOWN, path: "src/backoff.ts", line: 12 };
+const AT_SHOWN = { type: "commit", oid: SHOWN } as const;
+const TARGET = { rev: AT_SHOWN, path: "src/backoff.ts", line: 12 };
 
 function blameOfOneLine(
 	overrides: {
@@ -80,7 +81,7 @@ describe("GitLineAuthors", () => {
 
 		expect(invoke).toHaveBeenCalledWith("blame_lines", {
 			path: "/repo",
-			rev: { type: "commit", oid: SHOWN },
+			rev: AT_SHOWN,
 			filePath: "src/backoff.ts",
 			first: 12,
 			last: 12,
@@ -136,7 +137,7 @@ describe("GitLineAuthors", () => {
 
 	describe("authorsOf", () => {
 		const EARLIER = "ea41e40000000000000000000000000000000000";
-		const SPAN = { commit: SHOWN, path: "src/backoff.ts", first: 3, last: 5 };
+		const SPAN = { rev: AT_SHOWN, path: "src/backoff.ts", first: 3, last: 5 };
 		const details = (summary: string, name: string) => ({
 			summary,
 			author_name: name,
@@ -191,7 +192,7 @@ describe("GitLineAuthors", () => {
 
 			expect(invoke).toHaveBeenCalledWith("blame_lines", {
 				path: "/repo",
-				rev: { type: "commit", oid: SHOWN },
+				rev: AT_SHOWN,
 				filePath: "src/backoff.ts",
 				first: 3,
 				last: 5,

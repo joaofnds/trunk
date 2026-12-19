@@ -1170,12 +1170,12 @@ describe("FullFileView blame column", () => {
 
 	beforeEach(async () => {
 		const authors = new FakeLineAuthors();
-		authors.seedAt(BEFORE, 10, BO);
-		authors.seedAt(BEFORE, 11, ANA);
-		authors.seedAt(AFTER, 10, BO);
-		authors.seedAt(AFTER, 11, ANA);
-		authors.seedAt(AFTER, 12, ANA);
-		authors.seedAt(AFTER, 13, ANA);
+		authors.seedAt(SIDES.before, 10, BO);
+		authors.seedAt(SIDES.before, 11, ANA);
+		authors.seedAt(SIDES.after, 10, BO);
+		authors.seedAt(SIDES.after, 11, ANA);
+		authors.seedAt(SIDES.after, 12, ANA);
+		authors.seedAt(SIDES.after, 13, ANA);
 		blame = new BlameColumn({ authors, sides: () => SIDES });
 		await blame.open(modifiedFile);
 		drawTextAt([]);

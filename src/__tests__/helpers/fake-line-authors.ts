@@ -1,8 +1,9 @@
 import type { BlameSpan, BlameTarget } from "../../lib/blame-target.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
 import type { LineAuthor, LineAuthors } from "../../lib/line-author.js";
+import type { RevSpec } from "../../lib/rev-spec.js";
 
-/** Authors it was seeded with, by line number alone or by commit and line,
+/** Authors it was seeded with, by line number alone or by version and line,
  *  and every line and span it was asked about. Held reads of a span wait until
  *  the test lets them go, and the rest are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
@@ -17,10 +18,10 @@ export class FakeLineAuthors implements LineAuthors {
 		this.#authors.set(line, author);
 	}
 
-	/** Seeds the author of `line` in the file as `commit` holds it, which only
+	/** Seeds the author of `line` in the file as `rev` holds it, which only
 	 *  a read of a span answers. */
-	seedAt(commit: string, line: number, author: LineAuthor): void {
-		this.#authorsAt.set(`${commit}:${line}`, author);
+	seedAt(rev: RevSpec, line: number, author: LineAuthor): void {
+		this.#authorsAt.set(keyAt(rev, line), author);
 	}
 
 	failOn(line: number, message: string): void {
@@ -60,19 +61,23 @@ export class FakeLineAuthors implements LineAuthors {
 			(_, offset) => span.first + offset,
 		);
 
-		return lines.map((line) => this.#authorAt(span.commit, line));
+		return lines.map((line) => this.#authorAt(span.rev, line));
 	}
 
-	#authorAt(commit: string, line: number): LineAuthor {
+	#authorAt(rev: RevSpec, line: number): LineAuthor {
 		const failure = this.#failures.get(line);
 		if (failure !== undefined) throw new Error(failure);
 
-		const author = this.#authorsAt.get(`${commit}:${line}`);
+		const author = this.#authorsAt.get(keyAt(rev, line));
 		if (author === undefined)
-			throw new Error(`no author for ${line} at ${commit}`);
+			throw new Error(`no author for ${keyAt(rev, line)}`);
 
 		return author;
 	}
+}
+
+function keyAt(rev: RevSpec, line: number): string {
+	return JSON.stringify([rev, line]);
 }
 
 /** A line's author with every field filled in, so a test names only who and,

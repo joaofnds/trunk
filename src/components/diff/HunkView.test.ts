@@ -744,7 +744,7 @@ describe("HunkView line credit", () => {
 		await fireEvent.click(screen.getByText("added one"));
 
 		expect(authors.asked).toEqual([
-			{ commit: SHOWN, path: "src/main.ts", line: 11 },
+			{ rev: { type: "commit", oid: SHOWN }, path: "src/main.ts", line: 11 },
 		]);
 	});
 

@@ -180,7 +180,7 @@ function sameRun(previous: Credit, next: Credit): boolean {
 	);
 }
 
-/** The lines `file` shows on `side`, first to last, as that side's commit
+/** The lines `file` shows on `side`, first to last, as that side's version
  *  holds them, or null where it shows none there. A diff lists each side's
  *  lines in ascending order. */
 function spanOn(
@@ -197,7 +197,7 @@ function spanOn(
 	if (first === undefined || last === undefined) return null;
 
 	return {
-		commit: first.commit,
+		rev: first.rev,
 		path: first.path,
 		first: first.line,
 		last: last.line,
