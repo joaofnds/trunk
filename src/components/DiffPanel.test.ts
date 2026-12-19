@@ -7299,6 +7299,7 @@ describe("line credit", () => {
 			diffPreferences?: DiffPreferences;
 			fileDiffs?: FileDiff[];
 			commitDetail?: CommitDetail;
+			reviewSnapshots?: ReadonlySet<string>;
 		} = {},
 	): ComponentProps<typeof DiffPanel> {
 		return {
@@ -7365,6 +7366,39 @@ describe("line credit", () => {
 			.mock.calls.filter(([command]) => command === "diff_unstaged").length;
 	}
 
+	/** Has git credit every line it reads to `commit`, which Ana Lima
+	 *  made. */
+	function answerBlameBy(commit: string) {
+		vi.mocked(safeInvoke).mockImplementation(
+			(command: string, args?: Record<string, unknown>) => {
+				if (command !== "blame_lines") return backendReply(command);
+				const reply = blameReply(args, "Ana Lima");
+				return Promise.resolve({
+					runs: reply.runs.map((run) => ({ ...run, commit })),
+					commits: { [commit]: reply.commits["5eed"] },
+				});
+			},
+		);
+	}
+
+	describe("of a review snapshot", () => {
+		const SNAPSHOT = "5a95000000000000000000000000000000000000";
+		const snapshotDetail: CommitDetail = { ...nonMergeCommit, oid: SNAPSHOT };
+
+		it("names the snapshot's runs in the blame column as uncommitted, in no layer", async () => {
+			answerBlameBy(SNAPSHOT);
+			renderCommit({
+				commitDetail: snapshotDetail,
+				reviewSnapshots: new Set([SNAPSHOT]),
+			});
+
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+			const [name] = await screen.findAllByText("Uncommitted");
+			expect(name.parentElement).toHaveTextContent(/^Uncommitted$/);
+		});
+	});
+
 	describe("of a stash", () => {
 		const SAVED_TREE = "57a5000000000000000000000000000000000000";
 		const SAVED_INDEX = "1de5000000000000000000000000000000000000";
@@ -7374,21 +7408,6 @@ describe("line credit", () => {
 			parent_oids: [...nonMergeCommit.parent_oids, SAVED_INDEX],
 			is_stash: true,
 		};
-
-		/** Has git credit every line it reads to `commit`, which Ana Lima
-		 *  made. */
-		function answerBlameBy(commit: string) {
-			vi.mocked(safeInvoke).mockImplementation(
-				(command: string, args?: Record<string, unknown>) => {
-					if (command !== "blame_lines") return backendReply(command);
-					const reply = blameReply(args, "Ana Lima");
-					return Promise.resolve({
-						runs: reply.runs.map((run) => ({ ...run, commit })),
-						commits: { [commit]: reply.commits["5eed"] },
-					});
-				},
-			);
-		}
 
 		it("credits a line it saved from the working tree as stashed and unstaged", async () => {
 			answerBlameBy(SAVED_TREE);

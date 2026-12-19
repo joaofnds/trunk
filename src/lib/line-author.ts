@@ -30,10 +30,11 @@ export interface LineAuthor {
 }
 
 /** A change to a line that no commit holds: staged in the index, or only in
- *  the working tree, as the repository holds it now or as a stash saved it. */
+ *  the working tree, as the repository holds it now or as a stash saved it,
+ *  or in no layer anything kept, as a review's snapshot holds it. */
 export interface UncommittedChange {
 	readonly commit: null;
-	readonly layer: "staged" | "unstaged";
+	readonly layer: "staged" | "unstaged" | null;
 	readonly stashed: boolean;
 }
 
@@ -52,16 +53,32 @@ const STAGED_CHANGE: UncommittedChange = {
 	stashed: false,
 };
 
+/** A change a review's snapshot keeps. A snapshot of the working tree holds
+ *  staged and unstaged changes alike, and nothing records which was which. */
+export const SNAPSHOT_CHANGE: UncommittedChange = {
+	commit: null,
+	layer: null,
+	stashed: false,
+};
+
 /** What holds a change no commit does, as the credit names it. */
 export function uncommittedName(change: UncommittedChange): string {
 	return change.stashed ? "Stashed" : "Uncommitted";
 }
 
+/** What holds a change no commit does, and the layer it is in where one was
+ *  kept. */
+export function uncommittedLabel(change: UncommittedChange): string {
+	const name = uncommittedName(change);
+	if (change.layer === null) return name;
+
+	return `${name}, ${change.layer}`;
+}
+
 /** The author and how long ago they wrote the line, as the credit shows it, or
  *  the layer of a change no commit holds. */
 export function creditLabel(change: LastChange, nowMinute: number): string {
-	if (change.commit === null)
-		return `${uncommittedName(change)}, ${change.layer}`;
+	if (change.commit === null) return uncommittedLabel(change);
 
 	return `${change.name}, ${relativeLabel(change.time, nowMinute)}`;
 }

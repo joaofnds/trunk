@@ -15,6 +15,7 @@ import {
 	type IgnoreLists,
 	type LineAuthor,
 	LocalLineAuthors,
+	SNAPSHOT_CHANGE,
 } from "./line-author.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -351,6 +352,10 @@ describe("creditLabel", () => {
 		} as const;
 
 		expect(creditLabel(unstaged, NOW_MINUTE)).toBe("Uncommitted, unstaged");
+	});
+
+	it("names a change a review snapshot keeps in no layer", () => {
+		expect(creditLabel(SNAPSHOT_CHANGE, NOW_MINUTE)).toBe("Uncommitted");
 	});
 
 	it("names the layer of a change a stash saved, and no author or time", () => {

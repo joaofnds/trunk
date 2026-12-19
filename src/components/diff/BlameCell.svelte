@@ -65,7 +65,7 @@ const marked = $derived(
 	{#if cell.kind !== "none"}
 		{@const change = cell.change}
 		{#if change.commit === null}
-			{@render label(uncommittedName(change), change.layer, "changed")}
+			{@render label(uncommittedName(change), change.layer ?? "", "changed")}
 		{:else}
 			{@const detail = creditDetail(change)}
 			<HitArea

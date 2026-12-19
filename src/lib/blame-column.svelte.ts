@@ -211,7 +211,9 @@ function sameRun(previous: Credit, next: Credit): boolean {
 
 /** The commit of a change, or the layer of one no commit holds yet. */
 function changeKey(change: LastChange): string {
-	return change.commit === null ? change.layer : change.commit;
+	if (change.commit !== null) return change.commit;
+
+	return change.layer ?? "uncommitted";
 }
 
 /** For each version of the file git blames that `file` shows lines from, the

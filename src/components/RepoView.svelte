@@ -1040,6 +1040,13 @@ let showDiff = $derived(
 // Review mode holds the window: the reviews in the left pane, the shown review
 // or one of its diffs in the center, and no right pane.
 const reviewMode = $derived(reviewSession.state.reviewActive);
+const reviewSnapshots = $derived(
+	new Set(
+		reviewComments.shownCommits
+			.filter((commit) => commit.is_snapshot)
+			.map((commit) => commit.oid),
+	),
+);
 
 const sidePanes = createSidePanes({
 	view: () => {
@@ -3023,6 +3030,7 @@ async function handleRebaseStart(
 											fileHistoryOpen={diffHistoryOpen}
 											onlinehistory={openFileHistory}
 											headCommit={shownHead}
+											{reviewSnapshots}
 										/>
 									{/snippet}
 								</LazyView>

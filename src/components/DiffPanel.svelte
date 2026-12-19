@@ -50,6 +50,7 @@ import {
 	type LineAuthor,
 	type LocalCommits,
 	LocalLineAuthors,
+	SNAPSHOT_CHANGE,
 	type UncommittedChange,
 } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
@@ -172,6 +173,9 @@ interface Props {
 	/** The commit HEAD names, from which a staged or unstaged line HEAD holds
 	 *  lists its history. Without it those lines offer none. */
 	headCommit?: string | null;
+	/** The commits a review keeps uncommitted work in, whose lines read as
+	 *  uncommitted rather than as their author's. */
+	reviewSnapshots?: ReadonlySet<string>;
 }
 
 let {
@@ -213,6 +217,7 @@ let {
 	followFile = null,
 	onlinehistory,
 	headCommit = null,
+	reviewSnapshots = new Set(),
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -449,6 +454,8 @@ const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
 // second parent, so a line either holds reads as stashed in that layer.
 function localCommits(): LocalCommits {
 	const commits = new Map<string, UncommittedChange>();
+	for (const snapshot of reviewSnapshots)
+		commits.set(snapshot, SNAPSHOT_CHANGE);
 	if (!commitDetail?.is_stash) return commits;
 
 	commits.set(commitDetail.oid, {

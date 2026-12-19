@@ -22,6 +22,7 @@ const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
 const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
 const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
+const CREDIT = ".row-credit";
 const BACK = `${PANEL} button[aria-label="Back"]`;
 const FIND_TRACKED_FILE =
 	'[aria-label="Find a tracked file to see its history"]';
@@ -145,6 +146,26 @@ export class FileHistoryDriver {
 		await waitFor(`a version of ${path}`, () =>
 			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
 		);
+	}
+
+	/** Presses the line that reads `text` in the diff on screen, and returns
+	 *  the credit it shows once read: who last changed the line and when, or
+	 *  what holds a change no commit does. */
+	async creditOf(text: string): Promise<string> {
+		const line = await waitFor(
+			`the line ${text}`,
+			() =>
+				shown<HTMLElement>(NEW_SIDE_LINE).find(
+					(candidate) => textOf(candidate) === text,
+				) ?? null,
+		);
+
+		line.click();
+
+		return await waitFor(`the credit of ${text}`, () => {
+			const credit = textOf(shown(CREDIT)[0] ?? null);
+			return credit ? credit : null;
+		});
 	}
 
 	/** Selects the line that reads `text` in the diff on screen from its

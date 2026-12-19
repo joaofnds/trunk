@@ -95,6 +95,15 @@ describe("LineCredit", () => {
 		expect(credit.news).toMatch(/^After, line 12, last changed by Ana Lima, /);
 	});
 
+	it("tells a screen reader a line a review snapshot keeps is uncommitted", async () => {
+		authors.seed(12, { commit: null, layer: null, stashed: false });
+		const credit = lineCredit();
+
+		await credit.choose(FILE, added(12), "new");
+
+		expect(credit.news).toBe("After, line 12, uncommitted");
+	});
+
 	it("tells a screen reader a line a stash saved is stashed, and in which layer", async () => {
 		authors.seed(12, { commit: null, layer: "staged", stashed: true });
 		const credit = lineCredit();
