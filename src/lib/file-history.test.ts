@@ -192,6 +192,96 @@ describe("GitFileHistories", () => {
 		});
 	});
 
+	describe("for text selected on one of the file's lines", () => {
+		const CHARACTERS = {
+			commit: TIP,
+			path: "src/retry.ts",
+			characters: { line: 12, text: "const max = 2500;", from: 12, to: 16 },
+		};
+
+		function blameNaming(before?: { commit: string; path: string }) {
+			return {
+				runs: [
+					{
+						line: 12,
+						count: 1,
+						commit: CHANGED,
+						source_path: "src/retry.ts",
+						source_line: 9,
+						credit: "changed",
+						before,
+					},
+				],
+				commits: {
+					[CHANGED]: {
+						summary: "Back off before retrying",
+						author_name: "Ana Lima",
+						author_email: "ana@example.com",
+						author_timestamp: 1_765_000_000,
+						committer_name: "Bo Chen",
+						committer_email: "bo@example.com",
+						committer_timestamp: 1_765_100_000,
+						boundary: false,
+					},
+				},
+			};
+		}
+
+		it("blames the line as a plain git blame does, looking past nothing", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(blameNaming());
+
+			await new GitFileHistories("/repo").pageOf(CHARACTERS, 0);
+
+			expect(invoke).toHaveBeenCalledWith("blame_lines", {
+				path: "/repo",
+				rev: { type: "commit", oid: TIP },
+				filePath: "src/retry.ts",
+				first: 12,
+				last: 12,
+				ignoreLists: { configured: false, root: false },
+				detection: { ignoreWhitespace: false, moves: false, copies: false },
+			});
+		});
+
+		it("lists the commits the characters' trace met, all on one page, beside the trace", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(blameNaming());
+
+			const page = await new GitFileHistories("/repo").pageOf(CHARACTERS, 0);
+
+			const wrote = {
+				kind: "edit",
+				author: {
+					commit: CHANGED,
+					summary: "Back off before retrying",
+					name: "Ana Lima",
+					time: 1_765_000_000,
+					sourcePath: "src/retry.ts",
+					sourceLine: 9,
+					credit: "changed",
+					boundary: false,
+					before: null,
+				},
+				line: "const max = 2500;",
+				changes: [{ wrote: { from: 12, to: 16 }, earlier: null }],
+			};
+			expect(page).toEqual({
+				changes: [
+					{
+						commit: CHANGED,
+						summary: "Back off before retrying",
+						authorName: "Ana Lima",
+						authorTime: 1_765_000_000,
+						path: "src/retry.ts",
+						change: { kind: "added" },
+						lines: [{ number: 9, text: "const max = 2500;", written: true }],
+					},
+				],
+				more: false,
+				trace: { runs: [{ text: "2500", origin: wrote }], events: [wrote] },
+			});
+		});
+	});
+
 	it("lists every file the revision holds, as git names them", async () => {
 		const held = [
 			{ path: "src/retry.ts" },

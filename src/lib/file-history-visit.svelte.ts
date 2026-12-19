@@ -1,3 +1,4 @@
+import type { CharacterHistory } from "./character-history.js";
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
@@ -42,6 +43,7 @@ interface LeftHistory {
 	readonly file: HistoryScope;
 	readonly changes: readonly FileChange[];
 	readonly more: boolean;
+	readonly trace: CharacterHistory | undefined;
 	readonly read: boolean;
 	readonly version: FileVersion | null;
 	readonly back: readonly Visited[];
@@ -61,6 +63,7 @@ export class FileHistoryVisit {
 	#file = $state.raw<HistoryScope | null>(null);
 	#changes = $state.raw<readonly FileChange[]>([]);
 	#more = $state(false);
+	#trace = $state.raw<CharacterHistory | undefined>(undefined);
 	#status = $state.raw<HistoryStatus>({ status: "loading" });
 	/** Counts the histories opened, so a page read for one the reader has left is dropped. */
 	#listing = 0;
@@ -107,6 +110,12 @@ export class FileHistoryVisit {
 
 	get changes(): readonly FileChange[] {
 		return this.#changes;
+	}
+
+	/** Where the history lists the changes to selected characters, the history
+	 *  of each of them. */
+	get trace(): CharacterHistory | undefined {
+		return this.#trace;
 	}
 
 	/** Whether changes older than the listed ones follow them. */
@@ -254,6 +263,7 @@ export class FileHistoryVisit {
 		this.#file = file;
 		this.#changes = page.changes;
 		this.#more = page.more;
+		this.#trace = page.trace;
 		this.#status = { status: "ready" };
 	}
 
@@ -262,6 +272,7 @@ export class FileHistoryVisit {
 		this.#file = file;
 		this.#changes = [];
 		this.#more = false;
+		this.#trace = undefined;
 
 		return this.#readPage(file, 0);
 	}
@@ -299,6 +310,7 @@ export class FileHistoryVisit {
 
 			this.#changes = [...this.#changes, ...page.changes];
 			this.#more = page.more;
+			this.#trace = page.trace;
 			this.#status = { status: "ready" };
 		} catch (e) {
 			if (listing !== this.#listing) return;
@@ -535,6 +547,7 @@ export class FileHistoryVisit {
 		this.#file = null;
 		this.#changes = [];
 		this.#more = false;
+		this.#trace = undefined;
 	}
 
 	/** Closes the history and keeps what it showed, for `returnToHistory` to
@@ -548,6 +561,7 @@ export class FileHistoryVisit {
 			file,
 			changes: this.#changes,
 			more: this.#more,
+			trace: this.#trace,
 			read: this.#status.status === "ready",
 			version: this.#version,
 			back: this.#back,
@@ -641,7 +655,10 @@ function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 		a.commit === b.commit &&
 		a.path === b.path &&
 		a.lines?.first === b.lines?.first &&
-		a.lines?.last === b.lines?.last
+		a.lines?.last === b.lines?.last &&
+		a.characters?.line === b.characters?.line &&
+		a.characters?.from === b.characters?.from &&
+		a.characters?.to === b.characters?.to
 	);
 }
 

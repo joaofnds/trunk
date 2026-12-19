@@ -1,5 +1,12 @@
+import {
+	type CharacterHistory,
+	changesOf,
+	type SelectedCharacters,
+	traceCharacters,
+} from "./character-history.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
+import { type BlameOptions, GitLineAuthors } from "./line-author.js";
 import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** A file as one commit holds it. */
@@ -16,10 +23,13 @@ export interface LineSpan {
 }
 
 /** What a history lists the changes to: a file as one commit holds it, from that
- *  commit back, and only the changes to `lines` of it where it names them. */
-export interface HistoryScope extends FileAtCommit {
-	readonly lines?: LineSpan;
-}
+ *  commit back, and only the changes to `lines` of it, or to `characters` of
+ *  one line, where it names them. */
+export type HistoryScope = FileAtCommit &
+	(
+		| { readonly lines?: LineSpan; readonly characters?: undefined }
+		| { readonly lines?: undefined; readonly characters: SelectedCharacters }
+	);
 
 /** One line a line history follows, as a change left it. */
 export interface FollowedLine {
@@ -102,6 +112,8 @@ export function changesMatching(
 export interface FileHistoryPage {
 	readonly changes: readonly FileChange[];
 	readonly more: boolean;
+	/** Where the scope names characters, the history of each of them. */
+	readonly trace?: CharacterHistory;
 }
 
 /** Where a file's history is read, and the files each commit in it changed. */
@@ -117,6 +129,13 @@ export interface FileHistories {
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
 }
 
+/** Blame with nothing looked past, so each line it names holds the text the trace
+ *  of characters asked about. */
+const PLAIN_BLAME: BlameOptions = {
+	ignoreLists: { configured: false, root: false },
+	detection: { ignoreWhitespace: false, moves: false, copies: false },
+};
+
 /** File histories as the user's own git follows them in the repository at `repoPath`. */
 export class GitFileHistories implements FileHistories {
 	readonly #repoPath: string;
@@ -126,6 +145,20 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	async pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage> {
+		if (scope.characters !== undefined) {
+			const trace = await traceCharacters(
+				{
+					file: { commit: scope.commit, path: scope.path },
+					...scope.characters,
+				},
+				{
+					authors: new GitLineAuthors(this.#repoPath, () => PLAIN_BLAME),
+					histories: this,
+				},
+			);
+			return { changes: changesOf(trace), more: false, trace };
+		}
+
 		const file = {
 			path: this.#repoPath,
 			commit: scope.commit,

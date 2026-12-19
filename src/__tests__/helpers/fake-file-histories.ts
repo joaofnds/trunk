@@ -1,3 +1,4 @@
+import type { CharacterHistory } from "../../lib/character-history.js";
 import type {
 	FileAtCommit,
 	FileChange,
@@ -17,8 +18,9 @@ interface Asked {
 	readonly skip: number;
 }
 
-/** Histories it was seeded with, served `pageSize` changes at a time, and every
- *  page it was asked for. Held reads wait until the test lets them go. It lists
+/** Histories it was seeded with, served `pageSize` changes at a time, each page
+ *  with the trace of characters seeded for its scope, and every page it was
+ *  asked for. Held reads wait until the test lets them go. It lists
  *  the files of the commits it was seeded with, and every commit it was asked
  *  about, and holds those reads apart from the pages. It lists the files the
  *  revisions it was seeded with hold, and holds those reads apart as well. A
@@ -30,6 +32,7 @@ export class FakeFileHistories implements FileHistories {
 	readonly askedFilesAt: string[] = [];
 	pageSize = 100;
 	readonly #histories = new Map<string, readonly FileChange[]>();
+	readonly #traces = new Map<string, CharacterHistory>();
 	readonly #failures = new Map<string, string>();
 	#held: (() => void)[] | null = null;
 	readonly #files = new Map<string, readonly FileDiff[]>();
@@ -42,6 +45,10 @@ export class FakeFileHistories implements FileHistories {
 
 	seed(file: HistoryScope, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
+	}
+
+	seedTrace(file: HistoryScope, trace: CharacterHistory): void {
+		this.#traces.set(keyOf(file), trace);
 	}
 
 	failOn(file: HistoryScope, message: string): void {
@@ -125,6 +132,7 @@ export class FakeFileHistories implements FileHistories {
 		this.askedFiles.length = 0;
 		this.pageSize = 100;
 		this.#histories.clear();
+		this.#traces.clear();
 		this.#failures.clear();
 		this.#held = null;
 		this.#files.clear();
@@ -149,6 +157,7 @@ export class FakeFileHistories implements FileHistories {
 		return {
 			changes: changes.slice(skip, skip + this.pageSize),
 			more: skip + this.pageSize < changes.length,
+			trace: this.#traces.get(keyOf(file)),
 		};
 	}
 
@@ -183,7 +192,7 @@ export class FakeFileHistories implements FileHistories {
 }
 
 function keyOf(file: HistoryScope): string {
-	return JSON.stringify([file.commit, file.path, file.lines]);
+	return JSON.stringify([file.commit, file.path, file.lines, file.characters]);
 }
 
 function hunksKeyOf(base: string, file: FileAtCommit): string {

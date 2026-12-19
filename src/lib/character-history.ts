@@ -1,4 +1,10 @@
-import type { FileAtCommit, FileHistories } from "./file-history.js";
+import type {
+	Change,
+	FileAtCommit,
+	FileChange,
+	FileHistories,
+	FollowedLine,
+} from "./file-history.js";
 import { gitPathArgument } from "./file-status.js";
 import type { LineAuthor, LineAuthors } from "./line-author.js";
 import type { DiffHunk } from "./types.js";
@@ -7,15 +13,19 @@ import type { DiffHunk } from "./types.js";
  *  an older and a newer character, past which the trace stops there. */
 export const ALIGNMENT_LIMIT = 1_000_000;
 
-/** Text selected on one line of a file as one commit holds it: the line, and
- *  where the selection starts and ends in it, in UTF-16 code units. */
-export interface SelectedText {
-	readonly file: FileAtCommit;
+/** Text selected on one line: the line's number and text, and where the
+ *  selection starts and ends in it, in UTF-16 code units. */
+export interface SelectedCharacters {
 	readonly line: number;
 	/** The whole line. */
 	readonly text: string;
 	readonly from: number;
 	readonly to: number;
+}
+
+/** Text selected on one line of a file as one commit holds it. */
+export interface SelectedText extends SelectedCharacters {
+	readonly file: FileAtCommit;
 }
 
 /** Where a piece of a line starts and ends, in UTF-16 code units. */
@@ -82,6 +92,8 @@ export type StopReason = "history_ends" | "too_large" | "unmatched";
 export interface TraceStop {
 	readonly kind: "stopped";
 	readonly author: LineAuthor;
+	/** The line the trace stopped on, as the commit left it. */
+	readonly line: string;
 	readonly reason: StopReason;
 }
 
@@ -100,6 +112,52 @@ export interface CharacterHistory {
 	readonly runs: readonly CharacterRun[];
 	/** What the trace met, the newest commit first. */
 	readonly events: readonly TraceEvent[];
+}
+
+/** The commits the trace met, newest first and each once, as a file's history
+ *  lists them, with the lines the trace followed through each. */
+export function changesOf(history: CharacterHistory): readonly FileChange[] {
+	const byCommit = new Map<string, TraceEvent[]>();
+	for (const event of history.events) {
+		const met = byCommit.get(event.author.commit);
+		if (met === undefined) byCommit.set(event.author.commit, [event]);
+		else met.push(event);
+	}
+
+	return [...byCommit.values()].map(changeMet);
+}
+
+function changeMet(events: readonly TraceEvent[]): FileChange {
+	const { author } = events[0];
+	return {
+		commit: author.commit,
+		summary: author.summary,
+		authorName: author.name,
+		authorTime: author.time,
+		path: author.sourcePath,
+		change: changeMadeBy(author),
+		lines: linesMet(events),
+	};
+}
+
+function changeMadeBy(author: LineAuthor): Change {
+	if (author.before === null)
+		return author.boundary ? { kind: "edited" } : { kind: "added" };
+	if (author.before.path !== author.sourcePath)
+		return { kind: "renamed", oldPath: author.before.path, edited: true };
+	return { kind: "edited" };
+}
+
+function linesMet(events: readonly TraceEvent[]): readonly FollowedLine[] {
+	const lines = new Map<number, FollowedLine>();
+	for (const { author, line } of events)
+		lines.set(author.sourceLine, {
+			number: author.sourceLine,
+			text: line,
+			written: true,
+		});
+
+	return [...lines.values()].sort((a, b) => a.number - b.number);
 }
 
 /** Blame named no commit for a line of a version a commit holds, so the trace
@@ -237,7 +295,12 @@ async function lastChangeOf(
 }
 
 function stopped(strand: Strand, author: LineAuthor, reason: StopReason): Step {
-	const stop: TraceStop = { kind: "stopped", author, reason };
+	const stop: TraceStop = {
+		kind: "stopped",
+		author,
+		line: strand.text,
+		reason,
+	};
 
 	return {
 		events: [stop],

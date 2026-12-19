@@ -5,6 +5,7 @@ import {
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
+import type { CharacterHistory, TextEdit } from "./character-history.js";
 import type { FileAtCommit } from "./file-history.js";
 import { FileHistoryVisit } from "./file-history-visit.svelte.js";
 import type { LineAuthor } from "./line-author.js";
@@ -78,6 +79,21 @@ const LINES_CUT = aFileChange(MIDDLE.commit, {
 });
 const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
 
+const RETRY_CHARACTERS = {
+	...RETRY,
+	characters: { line: 13, text: "const max = 2500;", from: 12, to: 16 },
+};
+const WROTE_2500: TextEdit = {
+	kind: "edit",
+	author: creditTo(RETRY, 13),
+	line: "const max = 2500;",
+	changes: [{ wrote: { from: 12, to: 16 }, earlier: null }],
+};
+const TRACE: CharacterHistory = {
+	runs: [{ text: "2500", origin: WROTE_2500 }],
+	events: [WROTE_2500],
+};
+
 const README_AT_TIP = { commit: TIP, path: "README.md" };
 const README_ADDED = aFileChange("ba5e000000000000000000000000000000000000", {
 	path: "README.md",
@@ -109,6 +125,8 @@ describe("FileHistoryVisit", () => {
 		histories.seedFilesAt(TIP, HELD_AT_TIP);
 		histories.seedFilesAt(MIDDLE.commit, HELD_EARLIER);
 		histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
+		histories.seed(RETRY_CHARACTERS, [LINES_WRITTEN]);
+		histories.seedTrace(RETRY_CHARACTERS, TRACE);
 	});
 
 	it("lists the changes to a run of the file's lines from its commit back", async () => {
@@ -118,6 +136,35 @@ describe("FileHistoryVisit", () => {
 
 		expect(visit.file).toEqual(RETRY_LINES);
 		expect(visit.changes).toEqual([LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
+	});
+
+	it("lists the commits the trace of selected characters met, beside the trace", async () => {
+		const visit = new FileHistoryVisit({ histories });
+
+		await visit.open(RETRY_CHARACTERS);
+
+		expect(visit.file).toEqual(RETRY_CHARACTERS);
+		expect(visit.changes).toEqual([LINES_WRITTEN]);
+		expect(visit.trace).toEqual(TRACE);
+	});
+
+	it("drops the trace as soon as it lists another history", async () => {
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY_CHARACTERS);
+		histories.hold();
+
+		void visit.open(RETRY_LINES);
+
+		expect(visit.trace).toBeUndefined();
+	});
+
+	it("holds no trace once closed", async () => {
+		const visit = new FileHistoryVisit({ histories });
+		await visit.open(RETRY_CHARACTERS);
+
+		visit.close();
+
+		expect(visit.trace).toBeUndefined();
 	});
 
 	it("lists the file's changes from its commit back", async () => {
@@ -228,6 +275,27 @@ describe("FileHistoryVisit", () => {
 				false,
 			);
 			expect(visit.lists({ ...RETRY, lines: { first: 12, last: 14 } })).toBe(
+				false,
+			);
+		});
+
+		it("no other selection on the line, nor the line's whole history", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			const { characters } = RETRY_CHARACTERS;
+
+			await visit.open(RETRY_CHARACTERS);
+
+			expect(visit.lists(RETRY_CHARACTERS)).toBe(true);
+			expect(
+				visit.lists({ ...RETRY, characters: { ...characters, from: 13 } }),
+			).toBe(false);
+			expect(
+				visit.lists({ ...RETRY, characters: { ...characters, to: 15 } }),
+			).toBe(false);
+			expect(
+				visit.lists({ ...RETRY, characters: { ...characters, line: 14 } }),
+			).toBe(false);
+			expect(visit.lists({ ...RETRY, lines: { first: 13, last: 13 } })).toBe(
 				false,
 			);
 		});
@@ -1351,6 +1419,17 @@ describe("FileHistoryVisit", () => {
 			expect(visit.version?.commit).toBe(MIDDLE.commit);
 			expect(visit.canGoBack).toBe(true);
 			expect(visit.left).toBeNull();
+		});
+
+		it("brings back the trace of the characters the history lists", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY_CHARACTERS);
+			visit.leave(NOTHING_TO_REOPEN);
+			histories.reset();
+
+			await visit.returnToHistory();
+
+			expect(visit.trace).toEqual(TRACE);
 		});
 
 		it("takes the way back away as soon as the reader takes it", async () => {

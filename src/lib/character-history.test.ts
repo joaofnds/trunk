@@ -6,11 +6,14 @@ import {
 } from "../__tests__/helpers/made-up-history.js";
 import {
 	ALIGNMENT_LIMIT,
+	changesOf,
 	NoCommitBlamed,
 	type SelectedText,
+	type TextEdit,
+	type TraceStop,
 	traceCharacters,
 } from "./character-history.js";
-import { UNSTAGED_CHANGE } from "./line-author.js";
+import { type LineAuthor, UNSTAGED_CHANGE } from "./line-author.js";
 
 const RETRY = "src/network/retry.ts";
 const BACKOFF = "src/http/backoff.ts";
@@ -868,7 +871,12 @@ describe(traceCharacters, () => {
 
 			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
 
-			const stop = { kind: "stopped", author: edge, reason: "history_ends" };
+			const stop = {
+				kind: "stopped",
+				author: edge,
+				line: AT_LEO.text,
+				reason: "history_ends",
+			};
 			expect(traced).toEqual({
 				runs: [{ text: "2500", origin: stop }],
 				events: [stop],
@@ -881,7 +889,12 @@ describe(traceCharacters, () => {
 
 			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
 
-			const stop = { kind: "stopped", author: LEO, reason: "unmatched" };
+			const stop = {
+				kind: "stopped",
+				author: LEO,
+				line: AT_LEO.text,
+				reason: "unmatched",
+			};
 			expect(traced).toEqual({
 				runs: [{ text: "2500", origin: stop }],
 				events: [stop],
@@ -902,7 +915,12 @@ describe(traceCharacters, () => {
 
 			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
 
-			const stop = { kind: "stopped", author: LEO, reason: "unmatched" };
+			const stop = {
+				kind: "stopped",
+				author: LEO,
+				line: AT_LEO.text,
+				reason: "unmatched",
+			};
 			expect(traced).toEqual({
 				runs: [{ text: "2500", origin: stop }],
 				events: [stop],
@@ -923,7 +941,12 @@ describe(traceCharacters, () => {
 
 			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
 
-			const stop = { kind: "stopped", author: LEO, reason: "unmatched" };
+			const stop = {
+				kind: "stopped",
+				author: LEO,
+				line: AT_LEO.text,
+				reason: "unmatched",
+			};
 			expect(traced).toEqual({
 				runs: [{ text: "2500", origin: stop }],
 				events: [stop],
@@ -952,7 +975,12 @@ describe(traceCharacters, () => {
 
 			const traced = await traceCharacters(selected, history);
 
-			const stop = { kind: "stopped", author: LEO, reason: "too_large" };
+			const stop = {
+				kind: "stopped",
+				author: LEO,
+				line: text,
+				reason: "too_large",
+			};
 			expect(traced).toEqual({
 				runs: [{ text: "bb", origin: stop }],
 				events: [stop],
@@ -1000,5 +1028,96 @@ describe(traceCharacters, () => {
 
 			await expect(tracing).rejects.toEqual(new NoCommitBlamed(10));
 		});
+	});
+});
+
+describe("changesOf", () => {
+	function anEdit(author: LineAuthor, line: string): TextEdit {
+		return { kind: "edit", author, line, changes: [] };
+	}
+
+	it("lists each commit the trace met, newest first, with who made it and the path the file had there", () => {
+		const events = [
+			anEdit(LEO, "  maxMs: 2500,"),
+			anEdit(MIA, "  maxMs: 500,"),
+		];
+
+		const changes = changesOf({ runs: [], events });
+
+		expect(changes).toEqual([
+			{
+				commit: "leo",
+				summary: "Change leo",
+				authorName: "Ana Lima",
+				authorTime: 4,
+				path: RETRY,
+				change: { kind: "edited" },
+				lines: [{ number: 10, text: "  maxMs: 2500,", written: true }],
+			},
+			{
+				commit: "mia",
+				summary: "Change mia",
+				authorName: "Ana Lima",
+				authorTime: 1,
+				path: BACKOFF,
+				change: { kind: "added" },
+				lines: [{ number: 10, text: "  maxMs: 500,", written: true }],
+			},
+		]);
+	});
+
+	it("lists a commit the trace met on several lines once, naming each line from the top", () => {
+		const events = [
+			anEdit({ ...LEO, sourceLine: 12 }, "  max: 2,"),
+			anEdit({ ...LEO, sourceLine: 11 }, "  min: 1,"),
+			anEdit({ ...LEO, sourceLine: 12 }, "  max: 2,"),
+		];
+
+		const changes = changesOf({ runs: [], events });
+
+		expect(changes).toEqual([
+			expect.objectContaining({
+				commit: "leo",
+				lines: [
+					{ number: 11, text: "  min: 1,", written: true },
+					{ number: 12, text: "  max: 2,", written: true },
+				],
+			}),
+		]);
+	});
+
+	it("names a commit that changed the line under another path than the file had before a rename", () => {
+		const moved = { ...LEO, before: { commit: "mia", path: BACKOFF } };
+
+		const [change] = changesOf({
+			runs: [],
+			events: [anEdit(moved, "  maxMs: 2500,")],
+		});
+
+		expect(change.change).toEqual({
+			kind: "renamed",
+			oldPath: BACKOFF,
+			edited: true,
+		});
+	});
+
+	it("names no addition where history ends at a shallow clone's edge", () => {
+		const edge = aChange({
+			commit: "edge",
+			path: RETRY,
+			line: 10,
+			before: null,
+			boundary: true,
+		});
+		const stop: TraceStop = {
+			kind: "stopped",
+			author: edge,
+			line: "  maxMs: 2500,",
+			reason: "history_ends",
+		};
+
+		const [change] = changesOf({ runs: [], events: [stop] });
+
+		expect(change.change).toEqual({ kind: "edited" });
 	});
 });
