@@ -189,6 +189,13 @@ export interface TrackedFile {
 	changed: boolean;
 }
 
+/** One file a revision's tree holds, from `list_revision_files`. */
+export interface RevisionFile {
+	path: string;
+	/** Present only when the displayed name needs byte escapes. */
+	path_bytes?: number[];
+}
+
 export interface WorkingTreeStatus {
 	unstaged: FileStatus[];
 	staged: FileStatus[];

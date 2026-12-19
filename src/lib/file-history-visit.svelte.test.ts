@@ -55,6 +55,23 @@ const THE_IMPLEMENTATION_AT_TIP = {
 	line: null,
 };
 
+const README_AT_TIP = { commit: TIP, path: "README.md" };
+const README_ADDED = aFileChange("ba5e000000000000000000000000000000000000", {
+	path: "README.md",
+	change: { kind: "added" },
+});
+const HELD_AT_TIP = [
+	{ path: "README.md" },
+	{ path: "src/retry.test.ts" },
+	{ path: "src/retry.ts" },
+];
+const HELD_EARLIER = [{ path: "src/retry.ts" }];
+const THE_README_ADDED = {
+	commit: README_ADDED.commit,
+	path: "README.md",
+	line: null,
+};
+
 describe("FileHistoryVisit", () => {
 	const histories = new FakeFileHistories();
 
@@ -65,6 +82,9 @@ describe("FileHistoryVisit", () => {
 		histories.seed(RETRY_TEST, [TEST_NEWEST, TEST_ADDED]);
 		histories.seedFiles(TIP, FILES_AT_TIP);
 		histories.seedFiles(MIDDLE.commit, FILES_EARLIER);
+		histories.seed(README_AT_TIP, [README_ADDED]);
+		histories.seedFilesAt(TIP, HELD_AT_TIP);
+		histories.seedFilesAt(MIDDLE.commit, HELD_EARLIER);
 	});
 
 	it("lists the file's changes from its commit back", async () => {
@@ -614,6 +634,205 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.file).toEqual(RETRY);
 			expect(visit.followedFrom).toBeNull();
+		});
+	});
+
+	describe("filesAtStart", () => {
+		it("lists every file the revision the history starts from holds", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.listFilesAtStart();
+
+			expect(visit.filesAtStart).toEqual({
+				status: "ready",
+				files: HELD_AT_TIP,
+			});
+		});
+
+		it("is loading while they are read", async () => {
+			histories.holdFilesAt();
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			void visit.listFilesAtStart();
+
+			expect(visit.filesAtStart).toEqual({ status: "loading" });
+		});
+
+		it("reads a revision's files once", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.listFilesAtStart();
+
+			await visit.listFilesAtStart();
+
+			expect(histories.askedFilesAt).toEqual([TIP]);
+		});
+
+		it("lists those of the revision the history starts from now", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.listFilesAtStart();
+			await visit.open(EARLIER);
+
+			await visit.listFilesAtStart();
+
+			expect(visit.filesAtStart).toEqual({
+				status: "ready",
+				files: HELD_EARLIER,
+			});
+		});
+
+		it("drops the files of a revision the history no longer starts from", async () => {
+			histories.holdFilesAt();
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(EARLIER);
+			const earlier = visit.listFilesAtStart();
+			await visit.open(RETRY);
+			const tip = visit.listFilesAtStart();
+
+			histories.releaseFilesAt();
+			await Promise.all([earlier, tip]);
+
+			expect(visit.filesAtStart).toEqual({
+				status: "ready",
+				files: HELD_AT_TIP,
+			});
+		});
+
+		describe("when they cannot be read", () => {
+			it("says why", async () => {
+				histories.failFilesAt(TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+
+				await visit.listFilesAtStart();
+
+				expect(visit.filesAtStart).toEqual({
+					status: "failed",
+					message: "object not found",
+				});
+			});
+
+			it("reads them again on retry", async () => {
+				histories.failFilesAt(TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.listFilesAtStart();
+				histories.reset();
+				histories.seedFilesAt(TIP, HELD_AT_TIP);
+
+				await visit.retryFilesAtStart();
+
+				expect(visit.filesAtStart).toEqual({
+					status: "ready",
+					files: HELD_AT_TIP,
+				});
+			});
+		});
+	});
+
+	describe("chooseFile", () => {
+		it("lists the chosen file's history from the revision the history starts from", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.chooseFile("README.md");
+
+			expect(visit.file).toEqual(README_AT_TIP);
+			expect(visit.changes).toEqual([README_ADDED]);
+		});
+
+		it("shows the newest version of the chosen file", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+
+			await visit.chooseFile("README.md");
+
+			expect(visit.version).toEqual(THE_README_ADDED);
+		});
+
+		it("keeps the version the reader moved to while an earlier choice was read", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			histories.hold();
+			const readme = visit.chooseFile("README.md");
+			const test = visit.chooseFile("src/retry.test.ts");
+			histories.releaseLatest();
+			await test;
+			await visit.older();
+
+			histories.release();
+			await readme;
+
+			expect(visit.version?.commit).toBe(TEST_ADDED.commit);
+		});
+
+		it("does nothing for the file the history lists", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(MIDDLE);
+
+			await visit.chooseFile("src/retry.ts");
+
+			expect(visit.version?.commit).toBe(MIDDLE.commit);
+			expect(visit.canGoBack).toBe(false);
+		});
+
+		describe("when the reader reads a version", () => {
+			it("is a visit Back returns from", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.show(MIDDLE);
+				await visit.chooseFile("README.md");
+
+				await visit.back();
+
+				expect(visit.file).toEqual(RETRY);
+				expect(visit.version?.commit).toBe(MIDDLE.commit);
+				expect(visit.canGoForward).toBe(true);
+			});
+
+			it("keeps the way back to the version read", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.beforeChange(creditTo(MIDDLE, 12));
+
+				await visit.chooseFile("README.md");
+
+				expect(visit.followedFrom).toEqual({
+					commit: MIDDLE.commit,
+					path: "src/retry.ts",
+					line: 12,
+				});
+			});
+		});
+
+		describe("when the reader reads the diff they came from", () => {
+			it("lists again on Back to diff the history listed before", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.chooseFile("README.md");
+
+				await visit.backToDiff();
+
+				expect(visit.file).toEqual(RETRY);
+				expect(visit.version).toBeNull();
+			});
+		});
+
+		describe("when the chosen file's history cannot be read", () => {
+			it("keeps the version read", async () => {
+				histories.failOn(README_AT_TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.show(MIDDLE);
+
+				await visit.chooseFile("README.md");
+
+				expect(visit.version?.commit).toBe(MIDDLE.commit);
+			});
 		});
 	});
 

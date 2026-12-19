@@ -1,8 +1,10 @@
 <script lang="ts">
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import ArrowRight from "@lucide/svelte/icons/arrow-right";
+import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
+import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
 import History from "@lucide/svelte/icons/history";
 import Search from "@lucide/svelte/icons/search";
@@ -16,16 +18,19 @@ import {
 } from "../lib/file-history.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
-import { displayPath } from "../lib/file-status.js";
+import { displayPath, fileKey } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
+import { createPathFilter } from "../lib/path-filter.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
+import type { RevisionFile } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import Avatar from "./Avatar.svelte";
+import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";
 
 interface Props {
@@ -38,10 +43,25 @@ let { visit, onshowcommit }: Props = $props();
 
 let list: HTMLDivElement | undefined = $state();
 let finding = $state(false);
+let choosingFile = $state(false);
 
 const path = $derived(visit.file ? displayPath(visit.file.path) : "");
 const named = $derived(splitFilePath(path));
 const start = $derived(visit.file?.commit ?? "");
+const startShort = $derived(start.slice(0, 7));
+const filesAtStart = $derived(visit.filesAtStart);
+const findFileAtStart = $derived(
+	createPathFilter(
+		filesAtStart?.status === "ready" ? [...filesAtStart.files] : [],
+	),
+);
+const noFileAtStart = $derived(
+	filesAtStart?.status === "failed"
+		? filesAtStart.message
+		: filesAtStart?.status === "ready"
+			? "No file matches"
+			: "Reading the files…",
+);
 const loading = $derived(visit.status.status === "loading");
 const failure = $derived(
 	visit.status.status === "failed" ? visit.status.message : null,
@@ -88,11 +108,11 @@ const TITLE =
 const BAND =
 	"history-band shrink-0 flex flex-col gap-1 px-3 py-2 shadow-hairline";
 const BAND_LINE = "flex min-w-0 items-center gap-1";
-const NAME =
-	"history-name min-w-0 flex-1 truncate text-callout font-medium text-text-strong";
+const NAME = "history-name flex min-w-0 flex-1";
+const NAME_TEXT = "min-w-0 truncate text-callout font-medium text-text-strong";
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
 const DIRECTORY =
-	"history-directory min-w-0 flex-1 truncate font-mono text-small text-text-muted";
+	"history-directory min-w-0 flex-1 truncate pl-2 font-mono text-small text-text-muted";
 const RETURN_SHA = "history-return-sha font-mono text-small text-text-muted";
 const SCROLL =
 	"history-scroll min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
@@ -123,6 +143,30 @@ async function searchOlder(focusSearch: () => void) {
 function chose(change: FileChange) {
 	finding = false;
 	void visit.show(change);
+}
+
+function chooseAnotherFile() {
+	choosingFile = true;
+	void visit.listFilesAtStart();
+}
+
+function choseFile(file: RevisionFile) {
+	choosingFile = false;
+	void visit.chooseFile(fileKey(file));
+}
+
+function fileLabel(file: RevisionFile): string {
+	const key = fileKey(file);
+	if (key === visit.file?.path) return `${displayPath(key)}, current file`;
+
+	return displayPath(key);
+}
+
+/** Reads the files again and hands the keys back to the filter, since the
+ *  button they were on goes while the files are read. */
+function retryFilesAtStart(focusSearch: () => void) {
+	void visit.retryFilesAtStart();
+	focusSearch();
 }
 
 /** What a row hides past its two lines: the whole subject, the exact time, and
@@ -269,7 +313,22 @@ function keyed(event: KeyboardEvent) {
 				</div>
 			{/if}
 			<div class={BAND_LINE}>
-				<span class={NAME} title={path}>{named.name}</span>
+				<span class={NAME}
+					><Button
+						size="sm"
+						variant="ghost"
+						aria-haspopup="dialog"
+						aria-label="{named.name}, choose another file at {startShort}"
+						tooltip={`${path}\nChoose another file at ${startShort}`}
+						onclick={chooseAnotherFile}
+						><span class={NAME_TEXT}>{named.name}</span>
+						<ChevronsUpDown
+							size={14}
+							class="shrink-0"
+							aria-hidden="true"
+						/></Button
+					></span
+				>
 				{#if chosen != null}
 					<span class={COUNT}
 						><span aria-hidden="true">{visit.chosen + 1} / {total}</span
@@ -431,6 +490,35 @@ function keyed(event: KeyboardEvent) {
 	</FindPalette>
 {/if}
 
+{#if choosingFile}
+	<FindPalette
+		title="File history from {startShort}"
+		label="Filter files by name or path"
+		placeholder="Filter files by name or path…"
+		listLabel="Files at {startShort}"
+		find={findFileAtStart}
+		keyOf={fileKey}
+		empty={noFileAtStart}
+		rowLabel={fileLabel}
+		footer={filesAtStart?.status === "failed" ? retryFiles : undefined}
+		onchoose={choseFile}
+		oncancel={() => (choosingFile = false)}
+	>
+		{#snippet row(file)}
+			<FilePathLabel path={file.path} match={file.match} />
+			{#if fileKey(file) === visit.file?.path}
+				<Check size={14} class="ml-auto shrink-0" aria-hidden="true" />
+			{/if}
+		{/snippet}
+	</FindPalette>
+{/if}
+
+{#snippet retryFiles(focusSearch: () => void)}
+	<Button size="sm" onclick={() => retryFilesAtStart(focusSearch)}
+		>Retry</Button
+	>
+{/snippet}
+
 {#snippet failed()}
 	{failure}
 {/snippet}
@@ -450,6 +538,13 @@ function keyed(event: KeyboardEvent) {
 <style>
 .history {
 	container: file-history / inline-size;
+}
+
+/* Without this the Button's shrink-0 pushes the count and the arrows out of
+   the band on a long name. */
+.history-name > :global(button) {
+	min-width: 0;
+	flex-shrink: 1;
 }
 
 @container file-history (min-width: 640px) {

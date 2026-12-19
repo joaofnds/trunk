@@ -142,6 +142,22 @@ describe("GitFileHistories", () => {
 			});
 		});
 	});
+
+	it("lists every file the revision holds, as git names them", async () => {
+		const held = [
+			{ path: "src/retry.ts" },
+			{ path: "caf\\351.ts", path_bytes: LATIN1_NAME },
+		];
+		vi.mocked(invoke).mockResolvedValueOnce(held);
+
+		const files = await new GitFileHistories("/repo").filesAt(TIP);
+
+		expect(invoke).toHaveBeenCalledWith("list_revision_files", {
+			path: "/repo",
+			commit: TIP,
+		});
+		expect(files).toEqual(held);
+	});
 });
 
 describe("changeEvent", () => {

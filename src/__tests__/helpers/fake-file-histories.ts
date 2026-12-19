@@ -4,7 +4,7 @@ import type {
 	FileHistories,
 	FileHistoryPage,
 } from "../../lib/file-history.js";
-import type { DiffStatus, FileDiff } from "../../lib/types.js";
+import type { DiffStatus, FileDiff, RevisionFile } from "../../lib/types.js";
 
 interface Asked {
 	readonly file: FileAtCommit;
@@ -14,10 +14,12 @@ interface Asked {
 /** Histories it was seeded with, served `pageSize` changes at a time, and every
  *  page it was asked for. Held reads wait until the test lets them go. It lists
  *  the files of the commits it was seeded with, and every commit it was asked
- *  about, and holds those reads apart from the pages. */
+ *  about, and holds those reads apart from the pages. It lists the files the
+ *  revisions it was seeded with hold, and holds those reads apart as well. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
+	readonly askedFilesAt: string[] = [];
 	pageSize = 100;
 	readonly #histories = new Map<string, readonly FileChange[]>();
 	readonly #failures = new Map<string, string>();
@@ -25,6 +27,9 @@ export class FakeFileHistories implements FileHistories {
 	readonly #files = new Map<string, readonly FileDiff[]>();
 	readonly #filesFailures = new Map<string, string>();
 	#heldFiles: (() => void)[] | null = null;
+	readonly #filesAt = new Map<string, readonly RevisionFile[]>();
+	readonly #filesAtFailures = new Map<string, string>();
+	#heldFilesAt: (() => void)[] | null = null;
 
 	seed(file: FileAtCommit, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
@@ -78,6 +83,26 @@ export class FakeFileHistories implements FileHistories {
 		for (const answer of held.reverse()) answer();
 	}
 
+	seedFilesAt(commit: string, files: readonly RevisionFile[]): void {
+		this.#filesAt.set(commit, files);
+	}
+
+	failFilesAt(commit: string, message: string): void {
+		this.#filesAtFailures.set(commit, message);
+	}
+
+	/** Makes every read of a revision's files from now on wait for `releaseFilesAt`. */
+	holdFilesAt(): void {
+		this.#heldFilesAt ??= [];
+	}
+
+	/** Answers the held reads of a revision's files in the order they were asked. */
+	releaseFilesAt(): void {
+		const held = this.#heldFilesAt ?? [];
+		this.#heldFilesAt = null;
+		for (const answer of held) answer();
+	}
+
 	reset(): void {
 		this.asked.length = 0;
 		this.askedFiles.length = 0;
@@ -88,6 +113,10 @@ export class FakeFileHistories implements FileHistories {
 		this.#files.clear();
 		this.#filesFailures.clear();
 		this.#heldFiles = null;
+		this.askedFilesAt.length = 0;
+		this.#filesAt.clear();
+		this.#filesAtFailures.clear();
+		this.#heldFilesAt = null;
 	}
 
 	async pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage> {
@@ -114,6 +143,17 @@ export class FakeFileHistories implements FileHistories {
 		if (failure !== undefined) throw new Error(failure);
 
 		return this.#files.get(commit) ?? [];
+	}
+
+	async filesAt(commit: string): Promise<readonly RevisionFile[]> {
+		this.askedFilesAt.push(commit);
+		const held = this.#heldFilesAt;
+		if (held !== null) await new Promise<void>((answer) => held.push(answer));
+
+		const failure = this.#filesAtFailures.get(commit);
+		if (failure !== undefined) throw new Error(failure);
+
+		return this.#filesAt.get(commit) ?? [];
 	}
 }
 

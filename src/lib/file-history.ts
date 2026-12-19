@@ -1,6 +1,6 @@
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { FileDiff } from "./types.js";
+import type { FileDiff, RevisionFile } from "./types.js";
 
 /** A file as one commit holds it. */
 export interface FileAtCommit {
@@ -86,6 +86,8 @@ export interface FileHistories {
 	pageOf(file: FileAtCommit, skip: number): Promise<FileHistoryPage>;
 	/** The files `commit` changed against its first parent, with no content read. */
 	filesOf(commit: string): Promise<readonly FileDiff[]>;
+	/** Every file the tree of `commit` holds, sorted by path. */
+	filesAt(commit: string): Promise<readonly RevisionFile[]>;
 }
 
 /** File histories as the user's own git follows them in the repository at `repoPath`. */
@@ -111,6 +113,13 @@ export class GitFileHistories implements FileHistories {
 		return safeInvoke<FileDiff[]>("list_commit_files", {
 			path: this.#repoPath,
 			oid: commit,
+		});
+	}
+
+	filesAt(commit: string): Promise<readonly RevisionFile[]> {
+		return safeInvoke<RevisionFile[]>("list_revision_files", {
+			path: this.#repoPath,
+			commit,
 		});
 	}
 }

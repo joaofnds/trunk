@@ -7,7 +7,7 @@ import type {
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor } from "./line-author.js";
-import type { FileDiff } from "./types.js";
+import type { FileDiff, RevisionFile } from "./types.js";
 
 /** Where the read of the listed history stands. */
 export type HistoryStatus =
@@ -72,12 +72,17 @@ export class FileHistoryVisit {
 	#left = $state.raw<LeftHistory | null>(null);
 	#followedFrom = $state.raw<Visited | null>(null);
 	readonly #changedFiles: CommitFiles<FileDiff>;
+	readonly #filesAtStart: CommitFiles<RevisionFile>;
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
 		this.#changedFiles = new CommitFiles({
 			read: (commit) => props.histories.filesOf(commit),
 			failure: "Could not list the commit's files",
+		});
+		this.#filesAtStart = new CommitFiles({
+			read: (commit) => props.histories.filesAt(commit),
+			failure: "Could not list the revision's files",
 		});
 	}
 
@@ -178,6 +183,58 @@ export class FileHistoryVisit {
 	 *  which `returnToHistory` lists again, or null. */
 	get left(): FileAtCommit | null {
 		return this.#left?.file ?? null;
+	}
+
+	/** Every file the revision the history starts from holds, or null until
+	 *  they are asked for. */
+	get filesAtStart(): FilesRead<RevisionFile> | null {
+		return this.#filesAtStart.state;
+	}
+
+	/** Reads the files the revision the history starts from holds, for the
+	 *  reader to choose another file's history from there. */
+	listFilesAtStart(): Promise<void> {
+		const file = this.#file;
+		if (file === null) return Promise.resolve();
+
+		return this.#filesAtStart.list(file.commit);
+	}
+
+	/** Reads them again, as after a read that failed. */
+	retryFilesAtStart(): Promise<void> {
+		const file = this.#file;
+		if (file === null) return Promise.resolve();
+
+		return this.#filesAtStart.retry(file.commit);
+	}
+
+	/** Lists the history of the file at `path` from the revision the listed
+	 *  one starts from, and shows its newest version, as a visit Back returns
+	 *  from while the reader reads a version. */
+	async chooseFile(path: string): Promise<void> {
+		const file = this.#file;
+		if (file === null || path === file.path) return;
+
+		const current = this.#visited();
+		if (current === null) {
+			this.#listedBefore = file;
+		} else {
+			this.#followedFrom = this.#listedFileIn(current);
+			this.#back = [...this.#back, current];
+			this.#forward = [];
+		}
+
+		const chosen = { commit: file.commit, path };
+		await this.#list(chosen);
+
+		const newest = this.#changes[0];
+		if (this.#file !== chosen || newest === undefined) return;
+
+		await this.#setVersion({
+			commit: newest.commit,
+			path: newest.path,
+			line: null,
+		});
 	}
 
 	/** Lists `file`'s changes from its commit back. */
@@ -322,11 +379,13 @@ export class FileHistoryVisit {
 	}
 
 	/** The listed file in the commit of `current`'s version, at the line the
-	 *  reader last read it at there. A version not yet among the listed changes
-	 *  is in the commit the history is being read from. */
+	 *  reader last read it at there, which is `current` where that is the
+	 *  listed file. A version not yet among the listed changes is in the commit
+	 *  the history is being read from. */
 	#listedFileIn(current: Visited): Visited {
 		const { commit } = current.version;
 		const path = this.#changes[this.chosen]?.path ?? current.file.path;
+		if (current.version.path === path) return current;
 
 		const read = this.#back.findLast(
 			(visited) =>
