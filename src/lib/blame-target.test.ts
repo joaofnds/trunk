@@ -4,6 +4,7 @@ import {
 	creditSource,
 	inlineSide,
 	lineHistoryOf,
+	spanHistoryOf,
 } from "./blame-target.js";
 import type { DiffHunk, DiffLine, FileDiff } from "./types.js";
 
@@ -727,5 +728,111 @@ describe("charactersHistoryOf", () => {
 				charactersHistoryOf(COMMIT_DIFF, file(), marker, "new", NUMBER),
 			).toBeNull();
 		});
+	});
+});
+
+describe("spanHistoryOf", () => {
+	it("follows lines of the version after a change from the commit shown, whether or not the diff shows them", () => {
+		const span = { first: 4, last: 9 };
+
+		expect(spanHistoryOf(COMMIT_DIFF, file(), "new", span)).toEqual({
+			commit: SHOWN,
+			path: "src/backoff.ts",
+			lines: { first: 4, last: 9 },
+		});
+	});
+
+	it("follows lines of the version before a change from the commit before, at the path they had there", () => {
+		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+
+		expect(
+			spanHistoryOf(COMMIT_DIFF, renamed, "old", { first: 2, last: 3 }),
+		).toEqual({
+			commit: PARENT,
+			path: "src/retry.ts",
+			lines: { first: 2, last: 3 },
+		});
+	});
+
+	it("numbers lines of the version before a change as that version does, whatever the hunks add above them", () => {
+		const shown = file({
+			hunks: [
+				hunk([1, 0], [2, 2], [line("Add", null, 2), line("Add", null, 3)]),
+			],
+		});
+
+		expect(
+			spanHistoryOf(COMMIT_DIFF, shown, "old", { first: 9, last: 10 }),
+		).toEqual({
+			commit: PARENT,
+			path: "src/backoff.ts",
+			lines: { first: 9, last: 10 },
+		});
+	});
+
+	it("places lines of the working tree past the hunks shown where HEAD holds them", () => {
+		const shown = file({
+			hunks: [
+				hunk([1, 0], [2, 2], [line("Add", null, 2), line("Add", null, 3)]),
+			],
+		});
+
+		expect(
+			spanHistoryOf(
+				UNSTAGED,
+				shown,
+				"new",
+				{ first: 5, last: 6 },
+				HEAD_AS_INDEX,
+			),
+		).toEqual({
+			commit: HEAD,
+			path: "src/backoff.ts",
+			lines: { first: 3, last: 4 },
+		});
+	});
+
+	it("follows only the lines a commit holds of lines the working tree added to", () => {
+		const shown = file({
+			hunks: [
+				hunk(
+					[1, 1],
+					[1, 3],
+					[line("Context", 1, 1), line("Add", null, 2), line("Add", null, 3)],
+				),
+			],
+		});
+
+		expect(
+			spanHistoryOf(
+				UNSTAGED,
+				shown,
+				"new",
+				{ first: 1, last: 3 },
+				HEAD_AS_INDEX,
+			),
+		).toEqual({
+			commit: HEAD,
+			path: "src/backoff.ts",
+			lines: { first: 1, last: 1 },
+		});
+	});
+
+	it("opens no history for lines only the working tree holds", () => {
+		const shown = file({
+			hunks: [
+				hunk([1, 0], [2, 2], [line("Add", null, 2), line("Add", null, 3)]),
+			],
+		});
+
+		expect(
+			spanHistoryOf(
+				UNSTAGED,
+				shown,
+				"new",
+				{ first: 2, last: 3 },
+				HEAD_AS_INDEX,
+			),
+		).toBeNull();
 	});
 });

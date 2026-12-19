@@ -14,7 +14,7 @@ import {
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
-import { isMarkdownPath } from "../../lib/markdown.js";
+import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
@@ -134,6 +134,13 @@ interface Props {
 	/** Follows the characters the text selection holds in a line's code, or
 	 *  null where the diff follows none. */
 	charactersHistory?: CharactersHistory | null;
+	/** Asks for the actions on the source lines a block of a rendered document
+	 *  shows, from its context menu. */
+	onblockcontextmenu?: (
+		event: MouseEvent,
+		file: FileDiff,
+		source: BlockSource,
+	) => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -211,6 +218,7 @@ let {
 	onhistoryselection,
 	linesHistory,
 	charactersHistory = null,
+	onblockcontextmenu,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -413,6 +421,9 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{wordWrap}
 				{refreshToken}
 				composer={composer ? { ...composer, footer: composerFooter } : null}
+				onblockcontextmenu={onblockcontextmenu &&
+					((event, source) =>
+						onblockcontextmenu(event, selectedFileDiff, source))}
 			/>
 		{:else if pane === "image" && selectedFileDiff}
 			<ImageDiff

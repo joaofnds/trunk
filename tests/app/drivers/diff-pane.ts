@@ -1,4 +1,6 @@
+import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
+import { openContextMenu } from "./dom.js";
 
 const SHOW_RENDERED = 'button[title="Show rendered markdown"]';
 const SHOW_SOURCE = 'button[title="Show source"]';
@@ -26,6 +28,8 @@ const BINARY_ROW = ".binary-row";
 /** The center diff pane's markdown affordance: the source/rendered toggle and
  *  the tinted blocks the rendered view shows. */
 export class DiffPaneDriver {
+	constructor(private readonly menu: FakeMenu) {}
+
 	markedLine(): string | null {
 		return (
 			document
@@ -241,6 +245,22 @@ export class DiffPaneDriver {
 		);
 
 		button.click();
+	}
+
+	/** Right-clicks the rendered block that reads `text`, returning once the
+	 *  menu it opens is on screen. */
+	async renderedBlockMenu(text: string): Promise<void> {
+		const block = await waitFor(
+			`the rendered block ${text}`,
+			() =>
+				[
+					...document.querySelectorAll<HTMLElement>(
+						".rendered-diff .rendered-block",
+					),
+				].find((candidate) => candidate.textContent?.trim() === text) ?? null,
+		);
+
+		await openContextMenu(block, this.menu, text);
 	}
 
 	/** The text of every green (added) rendered block, topmost first. */

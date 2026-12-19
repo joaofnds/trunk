@@ -8,6 +8,7 @@ import type { DiffComposer } from "../../lib/diff-rows.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { isTrunkError } from "../../lib/invoke.js";
 import {
+	type BlockSource,
 	type DiffRow,
 	type MarkdownDiff,
 	renderMarkdownDiff,
@@ -59,6 +60,8 @@ interface Props {
 	composer?:
 		| (DiffComposer & { footer: Snippet<[DiffComposer["card"]]> })
 		| null;
+	/** Asks for the actions on a block's source lines, from its context menu. */
+	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
 }
 
 let {
@@ -76,6 +79,7 @@ let {
 	wordWrap,
 	refreshToken = 0,
 	composer = null,
+	onblockcontextmenu,
 }: Props = $props();
 const scheduler = getScheduler();
 
@@ -108,6 +112,21 @@ function registerChange(node: HTMLDivElement, index: number | null) {
 		},
 		destroy() {
 			drop(index);
+		},
+	};
+}
+
+// A block is prose, not a control, so its context menu is a shortcut: the
+// keyboard reaches the same lines' history through the source view.
+function sourceMenu(node: HTMLDivElement, source: BlockSource) {
+	const open = (event: MouseEvent) => onblockcontextmenu?.(event, source);
+	node.addEventListener("contextmenu", open);
+	return {
+		update(next: BlockSource) {
+			source = next;
+		},
+		destroy() {
+			node.removeEventListener("contextmenu", open);
 		},
 	};
 }
@@ -463,6 +482,7 @@ type InlineItem =
 			type: "block";
 			tint: Tint;
 			html: Markup;
+			source: BlockSource;
 			changeIndex: number | null;
 			wash: boolean;
 			// The note under a block whose two sides render the same text: a
@@ -491,6 +511,14 @@ function mergedCopy(r: DiffRow & { kind: "changed" }): Markup | undefined {
 	return r.mergedHtml;
 }
 
+function afterSource(r: { afterStart: number; afterEnd: number }): BlockSource {
+	return { side: "new", first: r.afterStart, last: r.afterEnd };
+}
+
+function beforeSource(start: number, end: number): BlockSource {
+	return { side: "old", first: start, last: end };
+}
+
 const inlineItems = $derived.by(() =>
 	projected.map((p): InlineItem[] => {
 		if (p.type === "sep") return [p];
@@ -502,6 +530,7 @@ const inlineItems = $derived.by(() =>
 					type: "block",
 					tint: "unchanged",
 					html: r.html,
+					source: afterSource(r),
 					changeIndex: null,
 					wash: true,
 					note: null,
@@ -513,6 +542,7 @@ const inlineItems = $derived.by(() =>
 					type: "block",
 					tint: "added",
 					html: r.html,
+					source: afterSource(r),
 					changeIndex,
 					wash: true,
 					note: null,
@@ -524,6 +554,7 @@ const inlineItems = $derived.by(() =>
 					type: "block",
 					tint: "removed",
 					html: r.html,
+					source: beforeSource(r.beforeStart, r.beforeEnd),
 					changeIndex,
 					wash: true,
 					note: null,
@@ -539,6 +570,7 @@ const inlineItems = $derived.by(() =>
 					type: "block",
 					tint: "unchanged",
 					html: merged,
+					source: afterSource(r),
 					changeIndex,
 					wash: true,
 					note: reflowNote(r),
@@ -555,6 +587,7 @@ const inlineItems = $derived.by(() =>
 				type: "block",
 				tint: "removed",
 				html: r.beforeHtml,
+				source: beforeSource(...r.beforeSpan),
 				changeIndex,
 				wash,
 				note: null,
@@ -563,6 +596,7 @@ const inlineItems = $derived.by(() =>
 				type: "block",
 				tint: "added",
 				html: r.afterHtml,
+				source: afterSource(r),
 				changeIndex: null,
 				wash,
 				note: reflowNote(r),
@@ -575,7 +609,12 @@ const inlineItems = $derived.by(() =>
 // that side has no block). Rows group into RUNS between separators; each run
 // renders as ONE column pair (Source's d1c299f model — scroll containers at the
 // column level, never per row, so short rows pan with the run's shared plane).
-type SplitCell = { tint: Tint; html: Markup; wash: boolean } | null;
+type SplitCell = {
+	tint: Tint;
+	html: Markup;
+	source: BlockSource;
+	wash: boolean;
+} | null;
 type SplitRow = {
 	left: SplitCell;
 	right: SplitCell;
@@ -589,19 +628,39 @@ type SplitSegment =
 function toSplitRow(r: DiffRow, changeIndex: number | null): SplitRow {
 	if (r.kind === "unchanged")
 		return {
-			left: { tint: "unchanged", html: r.html, wash: true },
-			right: { tint: "unchanged", html: r.html, wash: true },
+			left: {
+				tint: "unchanged",
+				html: r.html,
+				source: afterSource(r),
+				wash: true,
+			},
+			right: {
+				tint: "unchanged",
+				html: r.html,
+				source: afterSource(r),
+				wash: true,
+			},
 			changeIndex,
 		};
 	if (r.kind === "added")
 		return {
 			left: null,
-			right: { tint: "added", html: r.html, wash: true },
+			right: {
+				tint: "added",
+				html: r.html,
+				source: afterSource(r),
+				wash: true,
+			},
 			changeIndex,
 		};
 	if (r.kind === "removed")
 		return {
-			left: { tint: "removed", html: r.html, wash: true },
+			left: {
+				tint: "removed",
+				html: r.html,
+				source: beforeSource(r.beforeStart, r.beforeEnd),
+				wash: true,
+			},
 			right: null,
 			changeIndex,
 		};
@@ -619,8 +678,18 @@ function toSplitRow(r: DiffRow, changeIndex: number | null): SplitRow {
 			? { before: r.hunkBeforeHtml, after: r.hunkAfterHtml }
 			: { before: r.beforeHtml, after: r.afterHtml };
 	return {
-		left: { tint: "removed", html: columns.before, wash },
-		right: { tint: "added", html: columns.after, wash },
+		left: {
+			tint: "removed",
+			html: columns.before,
+			source: beforeSource(...r.beforeSpan),
+			wash,
+		},
+		right: {
+			tint: "added",
+			html: columns.after,
+			source: afterSource(r),
+			wash,
+		},
 		changeIndex,
 	};
 }
@@ -724,6 +793,7 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 {#snippet block(
 	tint: Tint,
 	html: Markup,
+	source: BlockSource,
 	changeIndex: number | null = null,
 	wash = true,
 )}
@@ -740,6 +810,7 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 		class:hunk-highlight={changeIndex !== null && flash.lit(changeIndex)}
 		use:externalLinks
 		use:registerChange={changeIndex}
+		use:sourceMenu={source}
 		><div class="markdown-body">{@html markup(html)}</div></div
 	>
 {/snippet}
@@ -759,7 +830,7 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 )}
 	{#if c}
 		<div class="split-cell" data-side={side}>
-			{@render block(c.tint, c.html, changeIndex, c.wash)}
+			{@render block(c.tint, c.html, c.source, changeIndex, c.wash)}
 		</div>
 	{:else}
 		<div class="split-cell rendered-phantom" data-side={side}></div>
@@ -859,7 +930,13 @@ function rowHeights(node: HTMLElement, rows: readonly SplitRow[] | null) {
 						{#if item.type === "sep"}
 							{@render separator(item.count)}
 						{:else}
-							{@render block(item.tint, item.html, item.changeIndex, item.wash)}
+							{@render block(
+								item.tint,
+								item.html,
+								item.source,
+								item.changeIndex,
+								item.wash,
+							)}
 							{#if item.note}
 								<div class="rendered-fold">{item.note}</div>
 							{/if}

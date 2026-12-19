@@ -123,7 +123,7 @@ export class AppDriver {
 		this.rebaseEditor = new RebaseEditorDriver(fakes.menu);
 		this.toolbar = new ToolbarDriver();
 		this.messageEditor = new MessageEditorDriver();
-		this.diffPane = new DiffPaneDriver();
+		this.diffPane = new DiffPaneDriver(fakes.menu);
 		this.fileHistory = new FileHistoryDriver(fakes.menu);
 		this.mergeEditor = new MergeEditorDriver(fakes.menu);
 		this.search = new SearchDriver();

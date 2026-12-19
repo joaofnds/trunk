@@ -4604,6 +4604,243 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 });
 
+describe("DiffPanel history of a rendered block", () => {
+	const HEAD = "facade0000000000000000000000000000000000";
+	let asked: HistoryScope[] = [];
+
+	beforeEach(() => {
+		asked = [];
+	});
+
+	afterEach(() => {
+		window.getSelection()?.removeAllRanges();
+		vi.mocked(safeInvoke).mockReset();
+		vi.mocked(safeInvoke).mockImplementation(backendReply);
+	});
+
+	/** Answers the rendered read of the document with `rows`. */
+	function renderedRows(...rows: MarkdownRow[]) {
+		vi.mocked(safeInvoke).mockImplementation((command) =>
+			command === "render_markdown_diff"
+				? Promise.resolve({ rows, whitespaceOnly: false, changedLines: [] })
+				: backendReply(command),
+		);
+	}
+
+	async function renderDocument(overrides: Record<string, unknown> = {}) {
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: new DiffPreferences({
+					layoutMode: "inline",
+					renderMode: "rendered",
+					contextLines: 3,
+					ignoreWhitespace: false,
+					showInvisibles: false,
+					wordWrap: false,
+					lineCredit: true,
+					blameOptions: {},
+				}),
+				fileDiffs: [{ ...testDiff, path: "README.md" }],
+				commitDetail: nonMergeCommit,
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+				selectedPath: "README.md",
+				onlinehistory: (scope: HistoryScope) => asked.push(scope),
+				...overrides,
+			},
+		});
+		await flushPrefs();
+	}
+
+	async function openMenuOn(text: string) {
+		const { Menu, MenuItem, PredefinedMenuItem } = await import(
+			"@tauri-apps/api/menu"
+		);
+		vi.mocked(Menu.new).mockClear();
+		vi.mocked(MenuItem.new).mockClear();
+		vi.mocked(PredefinedMenuItem.new).mockClear();
+		await fireEvent.contextMenu(await screen.findByText(text));
+	}
+
+	/** The options of each item the last menu offered, once it is shown. */
+	async function menuItems() {
+		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
+		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
+		return vi.mocked(MenuItem.new).mock.calls.map(([options]) => options);
+	}
+
+	async function choose(text: string) {
+		const item = (await menuItems()).find((options) => options.text === text);
+		item?.action?.(text);
+		await tick();
+	}
+
+	const added: MarkdownRow = {
+		kind: "added",
+		html: aMarkup("<p>new prose</p>"),
+		afterStart: 2,
+		afterEnd: 3,
+	};
+
+	it("lists the history of the lines a block shows from the commit shown", async () => {
+		renderedRows(added);
+		await renderDocument();
+		await openMenuOn("new prose");
+
+		await choose("Show history in source");
+
+		expect(asked).toEqual([
+			{
+				commit: nonMergeCommit.oid,
+				path: "README.md",
+				lines: { first: 2, last: 3 },
+			},
+		]);
+	});
+
+	it("takes the place of the system's menu on a block", async () => {
+		renderedRows(added);
+		await renderDocument();
+
+		const shown = await fireEvent.contextMenu(
+			await screen.findByText("new prose"),
+		);
+
+		expect(shown).toBe(false);
+	});
+
+	it("lists the history of a staged block's unchanged lines from HEAD", async () => {
+		renderedRows({
+			kind: "unchanged",
+			blockKind: "paragraph",
+			html: aMarkup("<p>kept prose</p>"),
+			afterStart: 4,
+			afterEnd: 4,
+		});
+		await renderDocument({
+			diffKind: "staged",
+			commitDetail: null,
+			headCommit: HEAD,
+		});
+		await openMenuOn("kept prose");
+
+		await choose("Show history in source");
+
+		expect(asked).toEqual([
+			{ commit: HEAD, path: "README.md", lines: { first: 3, last: 3 } },
+		]);
+	});
+
+	it("lists the history of the lines a removed block held from the parent", async () => {
+		renderedRows({
+			kind: "removed",
+			html: aMarkup("<p>gone prose</p>"),
+			beforeStart: 2,
+			beforeEnd: 2,
+			afterAnchor: 2,
+		});
+		await renderDocument();
+		await openMenuOn("gone prose");
+
+		await choose("Show history in source");
+
+		expect(asked).toEqual([
+			{
+				commit: nonMergeCommit.parent_oids[0],
+				path: "README.md",
+				lines: { first: 2, last: 2 },
+			},
+		]);
+	});
+
+	it("shows the source of the document beside the history", async () => {
+		renderedRows(added);
+		await renderDocument();
+		await openMenuOn("new prose");
+
+		await choose("Show history in source");
+
+		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
+		expect(screen.queryByText("new prose")).toBeNull();
+	});
+
+	it("shows the source alone where the reader asks for no history", async () => {
+		renderedRows(added);
+		await renderDocument();
+		await openMenuOn("new prose");
+
+		await choose("Show in source");
+
+		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
+		expect(asked).toEqual([]);
+	});
+
+	it("says why a block of lines no commit holds yet has no history", async () => {
+		renderedRows(added);
+		await renderDocument({
+			diffKind: "staged",
+			commitDetail: null,
+			headCommit: HEAD,
+		});
+
+		await openMenuOn("new prose");
+
+		expect(await menuItems()).toContainEqual(
+			expect.objectContaining({
+				text: "No history until these lines are committed",
+				enabled: false,
+			}),
+		);
+	});
+
+	it("keeps Copy, set apart, for the text the reader selected", async () => {
+		renderedRows(added);
+		await renderDocument();
+		const prose = await screen.findByText("new prose");
+		window.getSelection()?.selectAllChildren(prose);
+		const { PredefinedMenuItem } = await import("@tauri-apps/api/menu");
+
+		await openMenuOn("new prose");
+
+		await menuItems();
+		expect(vi.mocked(PredefinedMenuItem.new).mock.calls).toEqual([
+			[{ item: "Copy" }],
+			[{ item: "Separator" }],
+		]);
+	});
+
+	it("offers no Copy where the reader selected no text", async () => {
+		renderedRows(added);
+		await renderDocument();
+		window.getSelection()?.removeAllRanges();
+		const { PredefinedMenuItem } = await import("@tauri-apps/api/menu");
+
+		await openMenuOn("new prose");
+
+		await menuItems();
+		expect(vi.mocked(PredefinedMenuItem.new)).not.toHaveBeenCalledWith({
+			item: "Copy",
+		});
+	});
+
+	it("leaves the menu to the system where the diff lists no history", async () => {
+		renderedRows(added);
+		await renderDocument({ onlinehistory: undefined });
+		const { Menu } = await import("@tauri-apps/api/menu");
+		vi.mocked(Menu.new).mockClear();
+
+		const shown = await fireEvent.contextMenu(
+			await screen.findByText("new prose"),
+		);
+		await flushPrefs();
+
+		expect(shown).toBe(true);
+		expect(vi.mocked(Menu.new)).not.toHaveBeenCalled();
+	});
+});
+
 describe("DiffPanel character history of selected text", () => {
 	let asked: HistoryScope[] = [];
 	const SECOND = {
@@ -6260,6 +6497,7 @@ describe("DiffPanel hunk navigation", () => {
 		afterHtml: aMarkup(
 			paragraph(`after ${line}`, line * 10 + 10, nextTop - (line * 10 + 10)),
 		),
+		beforeSpan: [line, line],
 		afterStart: line,
 		afterEnd: line,
 	});
@@ -6525,6 +6763,122 @@ describe("DiffPanel hunk navigation", () => {
 		expect(preferences.renderMode).toBe("rendered");
 	});
 
+	it("shows a rendered block in the source at the first of its lines the hunks show", async () => {
+		vi.mocked(safeInvoke).mockImplementation((command) =>
+			command === "render_markdown_diff"
+				? Promise.resolve({
+						rows: [
+							{
+								kind: "unchanged",
+								blockKind: "paragraph",
+								html: aMarkup("<p>long paragraph</p>"),
+								afterStart: 6,
+								afterEnd: 10,
+							},
+						],
+						whitespaceOnly: false,
+						changedLines: [],
+					})
+				: Promise.resolve(undefined),
+		);
+		const { container } = render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: new DiffPreferences({
+					layoutMode: "inline",
+					renderMode: "rendered",
+					contextLines: 3,
+					ignoreWhitespace: false,
+					showInvisibles: false,
+					wordWrap: false,
+					lineCredit: true,
+					blameOptions: {},
+				}),
+				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				commitDetail: { ...nonMergeCommit, oid: "abc123" },
+				onclose: vi.fn(),
+				diffKind: "commit" as const,
+				repoPath: "/repo",
+				selectedPath: "README.md",
+				onlinehistory: () => {},
+			},
+		});
+		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
+		vi.mocked(Menu.new).mockClear();
+		vi.mocked(MenuItem.new).mockClear();
+		await fireEvent.contextMenu(await screen.findByText("long paragraph"));
+		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
+		const show = vi
+			.mocked(MenuItem.new)
+			.mock.calls.map(([options]) => options)
+			.find((options) => options.text === "Show in source");
+
+		show?.action?.("Show in source");
+		await tick();
+
+		expect(viewportOf(container).scrollTop).toBe(
+			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader,
+		);
+	});
+
+	it("shows a removed block in the source on the side before the change", async () => {
+		vi.mocked(safeInvoke).mockImplementation((command) =>
+			command === "render_markdown_diff"
+				? Promise.resolve({
+						rows: [
+							{
+								kind: "removed",
+								html: aMarkup("<p>gone paragraph</p>"),
+								beforeStart: 11,
+								beforeEnd: 11,
+								afterAnchor: 11,
+							},
+						],
+						whitespaceOnly: false,
+						changedLines: [],
+					})
+				: Promise.resolve(undefined),
+		);
+		const { container } = render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				diffPreferences: new DiffPreferences({
+					layoutMode: "inline",
+					renderMode: "rendered",
+					contextLines: 3,
+					ignoreWhitespace: false,
+					showInvisibles: false,
+					wordWrap: false,
+					lineCredit: true,
+					blameOptions: {},
+				}),
+				fileDiffs: [{ ...navDiff, path: "README.md" }],
+				commitDetail: { ...nonMergeCommit, oid: "abc123" },
+				onclose: vi.fn(),
+				diffKind: "commit" as const,
+				repoPath: "/repo",
+				selectedPath: "README.md",
+				onlinehistory: () => {},
+			},
+		});
+		const { Menu, MenuItem } = await import("@tauri-apps/api/menu");
+		vi.mocked(Menu.new).mockClear();
+		vi.mocked(MenuItem.new).mockClear();
+		await fireEvent.contextMenu(await screen.findByText("gone paragraph"));
+		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
+		const show = vi
+			.mocked(MenuItem.new)
+			.mock.calls.map(([options]) => options)
+			.find((options) => options.text === "Show in source");
+
+		show?.action?.("Show in source");
+		await tick();
+
+		expect(viewportOf(container).scrollTop).toBe(
+			secondHunkTop + FIXED_ROW_HEIGHTS.hunkHeader + 18,
+		);
+	});
+
 	it("reprojects rendered markdown immediately while Source is loading", async () => {
 		const storeMock = await import("../lib/store.js");
 		vi.mocked(storeMock.getRenderMode).mockImplementation(() =>
@@ -6540,6 +6894,7 @@ describe("DiffPanel hunk navigation", () => {
 								afterHtml: aMarkup("<p>after</p>"),
 								mergedHtml: aMarkup("<p>full projection</p>"),
 								hunkMergedHtml: aMarkup("<p>prior hunk projection</p>"),
+								beforeSpan: [1, 1],
 								afterStart: 1,
 								afterEnd: 1,
 							},
@@ -6595,6 +6950,7 @@ describe("DiffPanel hunk navigation", () => {
 								afterHtml: aMarkup("<p>rendered full stays</p>"),
 								mergedHtml: aMarkup("<p>rendered full stays</p>"),
 								hunkMergedHtml: aMarkup("<p>stale hunk projection</p>"),
+								beforeSpan: [1, 1],
 								afterStart: 1,
 								afterEnd: 1,
 							},

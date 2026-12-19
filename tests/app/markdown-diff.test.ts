@@ -682,3 +682,81 @@ describe("the rendered markdown diff", () => {
 		expect(renders(app)).toBeGreaterThan(before);
 	});
 });
+
+/** A paragraph a later commit wrote between lines the first commit wrote,
+ *  then deleted in the working tree, so its history differs from every line
+ *  around it. */
+const DOOMED_LATER: RepoSpec = {
+	steps: [
+		{
+			step: "file",
+			path: "doc.md",
+			content: "# Title\n\n## Section\n\nbody\n",
+		},
+		{ step: "commit", message: "base" },
+		{
+			step: "file",
+			path: "doc.md",
+			content: "# Title\n\ndoomed paragraph\n\n## Section\n\nbody\n",
+		},
+		{ step: "commit", message: "doom a paragraph" },
+		{
+			step: "file",
+			path: "doc.md",
+			content: "# Title\n\n## Section\n\nbody\n",
+		},
+	],
+};
+
+describe("the history of a rendered block", () => {
+	afterEach(teardown);
+
+	it("lists the changes to the lines a block holds, beside its source", async () => {
+		const app = await setup({ repo: TWO_MARKDOWN_COMMITS });
+		await app.repo.open();
+		await app.repo.selectCommit("edit the doc");
+		await app.repo.openCommitFile("doc.md");
+		await app.settled();
+		await app.diffPane.showRendered();
+		await app.diffPane.renderedBlockMenu("second paragraph");
+
+		app.contextMenu.choose("Show history in source");
+
+		expect(
+			(await app.fileHistory.changes()).map((change) => change.summary),
+		).toEqual(["edit the doc"]);
+		expect(app.diffPane.rendersMarkdown()).toBe(false);
+	});
+
+	it("lists the changes to the lines a removed block held from the version before", async () => {
+		const app = await setup({ repo: DOOMED_LATER });
+		await app.repo.open();
+		await app.staging.open();
+		await app.staging.openFile("doc.md");
+		await app.settled();
+		await app.diffPane.showRendered();
+		await app.diffPane.renderedBlockMenu("doomed paragraph");
+
+		app.contextMenu.choose("Show history in source");
+
+		expect(
+			(await app.fileHistory.changes()).map((change) => change.summary),
+		).toEqual(["doom a paragraph"]);
+	});
+
+	it("says why a block only the working tree holds has no history", async () => {
+		const app = await setup({ repo: EDITED_MARKDOWN });
+		await app.repo.open();
+		await app.staging.open();
+		await app.staging.openFile("doc.md");
+		await app.settled();
+		await app.diffPane.showRendered();
+
+		await app.diffPane.renderedBlockMenu("fresh paragraph");
+
+		expect(app.contextMenu.items()).toEqual([
+			{ label: "No history until these lines are committed", enabled: false },
+			{ label: "Show in source", enabled: true },
+		]);
+	});
+});

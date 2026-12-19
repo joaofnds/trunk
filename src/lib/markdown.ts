@@ -1,3 +1,4 @@
+import type { LineSide } from "./blame-target.js";
 import { safeInvoke } from "./invoke.js";
 import type { Markup } from "./markup.js";
 import type { RevSpec } from "./rev-spec.js";
@@ -11,6 +12,14 @@ export function isMarkdownPath(path: string): boolean {
 	const dot = path.lastIndexOf(".");
 	if (dot === -1) return false;
 	return MARKDOWN_EXTENSIONS.has(path.slice(dot + 1).toLowerCase());
+}
+
+/** The source lines a rendered block shows, on the side of the diff that
+ *  holds them. */
+export interface BlockSource {
+	readonly side: LineSide;
+	readonly first: number;
+	readonly last: number;
 }
 
 // One row of a block-level markdown diff, in document reading order. Mirrors the
@@ -43,7 +52,7 @@ export type DiffRow =
 			kind: "changed";
 			beforeHtml: Markup;
 			afterHtml: Markup;
-			beforeSpan?: readonly [start: number, end: number];
+			beforeSpan: readonly [start: number, end: number];
 			// The suggestion-mode fragment: ONE copy carrying del/ins marks and
 			// red/green leaves together; absent when no merged copy could be
 			// built and the merged view falls back to the before/after pair.

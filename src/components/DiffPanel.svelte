@@ -17,7 +17,9 @@ import {
 	type Layers,
 	type LineSide,
 	lineHistoryOf,
+	spanHistoryOf,
 } from "../lib/blame-target.js";
+import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type { TextRange } from "../lib/character-history.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
@@ -58,7 +60,7 @@ import {
 	STAGING,
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
-import { isMarkdownPath } from "../lib/markdown.js";
+import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import {
 	askToDiscardComment,
@@ -983,6 +985,44 @@ function charactersHistory(
 		? charactersHistoryOf(diffSides(), file, line, side, range, layersOf(file))
 		: null;
 	return list && scope ? () => list(scope) : null;
+}
+
+// The actions on the source lines a block of a rendered document shows: their
+// history, from the revision their side holds, and the lines in the source.
+function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
+	const list = onlinehistory;
+	if (list === undefined) return;
+
+	event.preventDefault();
+	const side = source.side === "old" ? "Old" : "New";
+	const show = () => scrollToLine(shownLineOf(source, side), source.last, side);
+	const scope = spanHistoryOf(
+		diffSides(),
+		file,
+		source.side,
+		source,
+		layersOf(file),
+	);
+
+	showBlockSourceMenu({
+		history:
+			scope &&
+			(() => {
+				show();
+				list(scope);
+			}),
+		show,
+		copies: !(window.getSelection()?.isCollapsed ?? true),
+	}).catch((error) => reportErrorToast(error, "Could not show the menu"));
+}
+
+// The first line of `source` a hunk shows, since a block of a document shown in
+// hunks can start above the context its change shows.
+function shownLineOf(source: BlockSource, side: Side): number {
+	for (let line = source.first; line <= source.last; line++)
+		if (hunkContaining(line, side) !== null) return line;
+
+	return source.first;
 }
 
 // Where the selection's actions sit: its last line, from the press that starts
@@ -1919,6 +1959,7 @@ function extendDrag(e: MouseEvent) {
 		onhistoryselection={() => selectionActions?.history?.()}
 		{linesHistory}
 		{charactersHistory}
+		onblockcontextmenu={showBlockMenu}
 		{credit}
 		onopencredit={pressCredit}
 		{blame}

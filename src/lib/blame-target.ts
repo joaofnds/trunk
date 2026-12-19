@@ -146,6 +146,9 @@ export interface Layers {
 	readonly unstaged?: FileDiff | null;
 }
 
+/** A line of a diff by its numbers on each side, null on a side without it. */
+type NumberedLine = Pick<DiffLine, "old_lineno" | "new_lineno">;
+
 /** One line of a file as a commit holds it. */
 interface CommittedLine {
 	readonly commit: string;
@@ -169,6 +172,29 @@ export function lineHistoryOf(
 		after.length > 0
 			? after
 			: committedLinesOf(sides, file, selected, "old", layers);
+	return historyOfLines(held);
+}
+
+/** Lines `first` to `last` of `side` of `file`, such as a block of a rendered
+ *  document spans, in the commit that holds them, whose line history reads
+ *  back from there. The diff need not show them. A line the index or the
+ *  working tree holds unchanged reads from HEAD, where `layers` place it. Null
+ *  where no commit holds any of them. */
+export function spanHistoryOf(
+	sides: DiffSides,
+	file: FileDiff,
+	side: LineSide,
+	span: { readonly first: number; readonly last: number },
+	layers: Layers = {},
+): HistoryScope | null {
+	const lines: NumberedLine[] = [];
+	for (let number = span.first; number <= span.last; number++)
+		lines.push(numberedOn(file, side, number));
+
+	return historyOfLines(committedLinesOf(sides, file, lines, side, layers));
+}
+
+function historyOfLines(held: readonly CommittedLine[]): HistoryScope | null {
 	if (held.length === 0) return null;
 
 	const numbers = held.map((line) => line.line);
@@ -177,6 +203,18 @@ export function lineHistoryOf(
 		path: held[0].path,
 		lines: { first: Math.min(...numbers), last: Math.max(...numbers) },
 	};
+}
+
+/** Line `number` of `side` of `file`, numbered on the side before it where it
+ *  holds there too, as a diff of the whole file would show it. */
+function numberedOn(
+	file: FileDiff,
+	side: LineSide,
+	number: number,
+): NumberedLine {
+	if (side === "old") return { old_lineno: number, new_lineno: null };
+
+	return { old_lineno: lineBefore(file.hunks, number), new_lineno: number };
 }
 
 /** The characters `range` covers of `line`, shown on `side`, in the commit that
@@ -209,7 +247,7 @@ export function charactersHistoryOf(
 function committedLinesOf(
 	sides: DiffSides,
 	file: FileDiff,
-	selected: readonly DiffLine[],
+	selected: readonly NumberedLine[],
 	side: LineSide,
 	layers: Layers,
 ): CommittedLine[] {
@@ -227,7 +265,7 @@ function committedLinesOf(
 function committedLineOf(
 	sides: DiffSides,
 	file: FileDiff,
-	line: DiffLine,
+	line: NumberedLine,
 	side: LineSide,
 	layers: Layers,
 ): CommittedLine | null {

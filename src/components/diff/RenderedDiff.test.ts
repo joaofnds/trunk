@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, flushSync, mount, tick, unmount } from "svelte";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
@@ -206,6 +206,187 @@ describe("an open comment in RenderedDiff", () => {
 	});
 });
 
+describe("the source a rendered block shows", () => {
+	const rows: DiffRow[] = [
+		{
+			kind: "unchanged",
+			blockKind: "paragraph",
+			html: aMarkup("<p>kept prose</p>"),
+			afterStart: 1,
+			afterEnd: 2,
+		},
+		{
+			kind: "removed",
+			html: aMarkup("<p>gone prose</p>"),
+			beforeStart: 4,
+			beforeEnd: 6,
+			afterAnchor: 3,
+		},
+		{
+			kind: "changed",
+			beforeHtml: aMarkup("<pre>let x = 1;</pre>"),
+			afterHtml: aMarkup("<pre>let x = 2;</pre>"),
+			beforeSpan: [8, 10],
+			afterStart: 5,
+			afterEnd: 6,
+		},
+		{
+			kind: "changed",
+			beforeHtml: aMarkup("<p>the quick fox</p>"),
+			afterHtml: aMarkup("<p>the slow fox</p>"),
+			mergedHtml: aMarkup(
+				'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
+			),
+			beforeSpan: [12, 12],
+			afterStart: 8,
+			afterEnd: 8,
+		},
+		{
+			kind: "added",
+			html: aMarkup("<p>new prose</p>"),
+			afterStart: 10,
+			afterEnd: 11,
+		},
+	];
+
+	async function sourceOn(
+		layoutMode: "inline" | "split",
+		text: string | RegExp,
+		index = 0,
+	) {
+		const asked: unknown[] = [];
+		safeInvoke.mockResolvedValue({ rows, whitespaceOnly: false });
+		render(RenderedDiff, {
+			props: {
+				...baseProps,
+				layoutMode,
+				onblockcontextmenu: (_event: MouseEvent, source: unknown) =>
+					asked.push(source),
+			},
+		});
+		const shown = await screen.findAllByText(text);
+
+		await fireEvent.contextMenu(shown[index]);
+
+		return asked;
+	}
+
+	it("is the lines after the change an unchanged block holds", async () => {
+		expect(await sourceOn("inline", "kept prose")).toEqual([
+			{ side: "new", first: 1, last: 2 },
+		]);
+	});
+
+	it("is the lines before the change a removed block held", async () => {
+		expect(await sourceOn("inline", "gone prose")).toEqual([
+			{ side: "old", first: 4, last: 6 },
+		]);
+	});
+
+	it("is the lines after the change an added block holds", async () => {
+		expect(await sourceOn("inline", "new prose")).toEqual([
+			{ side: "new", first: 10, last: 11 },
+		]);
+	});
+
+	it("is the lines before the change for the old copy of a changed block", async () => {
+		expect(await sourceOn("inline", "let x = 1;")).toEqual([
+			{ side: "old", first: 8, last: 10 },
+		]);
+	});
+
+	it("is the lines after the change for the new copy of a changed block", async () => {
+		expect(await sourceOn("inline", "let x = 2;")).toEqual([
+			{ side: "new", first: 5, last: 6 },
+		]);
+	});
+
+	it("is the lines after the change for a changed block merged into one copy", async () => {
+		expect(await sourceOn("inline", "quick")).toEqual([
+			{ side: "new", first: 8, last: 8 },
+		]);
+	});
+
+	it("is the lines before the change for the left copy of a changed block side by side", async () => {
+		expect(await sourceOn("split", /quick/)).toEqual([
+			{ side: "old", first: 12, last: 12 },
+		]);
+	});
+
+	it("is the lines after the change for the right copy of a changed block side by side", async () => {
+		expect(await sourceOn("split", /slow/)).toEqual([
+			{ side: "new", first: 8, last: 8 },
+		]);
+	});
+
+	it("is the lines before the change a removed block held side by side", async () => {
+		expect(await sourceOn("split", "gone prose")).toEqual([
+			{ side: "old", first: 4, last: 6 },
+		]);
+	});
+
+	it("is the lines after the change an added block holds side by side", async () => {
+		expect(await sourceOn("split", "new prose")).toEqual([
+			{ side: "new", first: 10, last: 11 },
+		]);
+	});
+
+	it("follows a block to the lines it holds once the document is read again", async () => {
+		const kept = (first: number): DiffRow => ({
+			kind: "unchanged",
+			blockKind: "paragraph",
+			html: aMarkup("<p>kept prose</p>"),
+			afterStart: first,
+			afterEnd: first + 1,
+		});
+		const asked: unknown[] = [];
+		safeInvoke.mockResolvedValue({ rows: [kept(1)], whitespaceOnly: false });
+		const props = reactiveProps({
+			...baseProps,
+			refreshToken: 0,
+			onblockcontextmenu: (_event: MouseEvent, source: unknown) =>
+				asked.push(source),
+		});
+		const target = document.body.appendChild(document.createElement("div"));
+		const app = mount(RenderedDiff, { target, props });
+		onTestFinished(async () => {
+			await unmount(app);
+			target.remove();
+		});
+		await screen.findByText("kept prose");
+		safeInvoke.mockResolvedValue({
+			rows: [
+				kept(5),
+				{
+					kind: "added",
+					html: aMarkup("<p>added below</p>"),
+					afterStart: 7,
+					afterEnd: 7,
+				},
+			],
+			whitespaceOnly: false,
+		});
+		props.refreshToken = 1;
+		await screen.findByText("added below");
+
+		await fireEvent.contextMenu(screen.getByText("kept prose"));
+
+		expect(asked).toEqual([{ side: "new", first: 5, last: 6 }]);
+	});
+
+	it("is the lines after the change for the left copy of an unchanged block side by side", async () => {
+		expect(await sourceOn("split", "kept prose", 0)).toEqual([
+			{ side: "new", first: 1, last: 2 },
+		]);
+	});
+
+	it("is the lines after the change for the right copy of an unchanged block side by side", async () => {
+		expect(await sourceOn("split", "kept prose", 1)).toEqual([
+			{ side: "new", first: 1, last: 2 },
+		]);
+	});
+});
+
 describe("RenderedDiff", () => {
 	it("renders a word-merged changed block as ONE block with inline del/ins (inline)", async () => {
 		const rows: DiffRow[] = [
@@ -216,6 +397,7 @@ describe("RenderedDiff", () => {
 				mergedHtml: aMarkup(
 					'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
 				),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -249,6 +431,7 @@ describe("RenderedDiff", () => {
 				mergedHtml: aMarkup(
 					'<ul><li><del class="md-word-delete">old</del><ins class="md-word-add">new</ins> third</li></ul>',
 				),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -256,6 +439,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<pre>let x = 1;</pre>"),
 				afterHtml: aMarkup("<pre>let x = 2;</pre>"),
+				beforeSpan: [3, 3],
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -291,6 +475,7 @@ describe("RenderedDiff", () => {
 				mergedHtml: aMarkup(
 					'<p><del class="md-word-delete">old</del><ins class="md-word-add">new</ins></p>',
 				),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -332,6 +517,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>old</p>"),
 				afterHtml: aMarkup("<p>new</p>"),
+				beforeSpan: [5, 5],
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -368,6 +554,7 @@ describe("RenderedDiff", () => {
 					'<ul><li class="md-added">uno</li><li>two</li></ul>',
 				),
 				hasTints: true,
+				beforeSpan: [1, 2],
 				afterStart: 1,
 				afterEnd: 2,
 			},
@@ -375,6 +562,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<pre>before fence</pre>"),
 				afterHtml: aMarkup("<pre>after fence</pre>"),
+				beforeSpan: [4, 4],
 				afterStart: 4,
 				afterEnd: 4,
 			},
@@ -410,6 +598,7 @@ describe("RenderedDiff", () => {
 				beforeHtml: aMarkup('<ul><li class="md-removed">one</li></ul>'),
 				afterHtml: aMarkup('<ul><li class="md-added">uno</li></ul>'),
 				hasTints: true,
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -417,6 +606,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<pre>before fence</pre>"),
 				afterHtml: aMarkup("<pre>after fence</pre>"),
+				beforeSpan: [3, 3],
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -472,6 +662,7 @@ describe("RenderedDiff", () => {
 				// The columns render the row's own fragments; the merged copy is
 				// the inline layout's.
 				mergedHtml: aMarkup('<p><ins class="md-word-add">aft</ins></p>'),
+				beforeSpan: [5, 5],
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -589,6 +780,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>ob</p>"),
 				afterHtml: aMarkup("<p>nb</p>"),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -605,6 +797,7 @@ describe("RenderedDiff", () => {
 			kind: "changed",
 			beforeHtml: aMarkup("<p>oe</p>"),
 			afterHtml: aMarkup("<p>ne</p>"),
+			beforeSpan: [12, 12],
 			afterStart: 12,
 			afterEnd: 12,
 		});
@@ -626,6 +819,7 @@ describe("RenderedDiff", () => {
 		hunkMergedHtml: aMarkup(
 			'<ul><li>a</li><li>new</li><li>c</li><li class="rendered-fold-note">1 item hidden</li></ul>',
 		),
+		beforeSpan: [1, 4],
 		afterStart: 1,
 		afterEnd: 4,
 	};
@@ -705,6 +899,7 @@ describe("RenderedDiff", () => {
 					afterHtml: aMarkup("<p>one two three four</p>"),
 					mergedHtml: aMarkup("<p>one two three four</p>"),
 					rendersIdentically: true,
+					beforeSpan: [1, 2],
 					afterStart: 1,
 					afterEnd: 2,
 				},
@@ -774,6 +969,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>ob</p>"),
 				afterHtml: aMarkup("<p>nb</p>"),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -788,6 +984,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>oe</p>"),
 				afterHtml: aMarkup("<p>ne</p>"),
+				beforeSpan: [20, 20],
 				afterStart: 20,
 				afterEnd: 20,
 			},
@@ -831,6 +1028,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>ob</p>"),
 				afterHtml: aMarkup("<p>nb</p>"),
+				beforeSpan: [1, 200],
 				afterStart: 1,
 				afterEnd: 200,
 			},
@@ -899,6 +1097,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<ul><li>old</li></ul>"),
 				afterHtml: aMarkup("<ul><li>new</li></ul>"),
+				beforeSpan: [20, 20],
 				afterStart: 20,
 				afterEnd: 20,
 			},
@@ -941,6 +1140,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>oa</p>"),
 				afterHtml: aMarkup("<p>na</p>"),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -969,6 +1169,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>old</p>"),
 				afterHtml: aMarkup("<p>new</p>"),
+				beforeSpan: [22, 22],
 				afterStart: 22,
 				afterEnd: 22,
 			},
@@ -1014,6 +1215,7 @@ describe("RenderedDiff", () => {
 			kind: "changed",
 			beforeHtml: aMarkup("<p>ob</p>"),
 			afterHtml: aMarkup("<p>nb</p>"),
+			beforeSpan: [11, 11],
 			afterStart: 11,
 			afterEnd: 11,
 		});
@@ -1055,6 +1257,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>ob</p>"),
 				afterHtml: aMarkup("<p>nb</p>"),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -1142,6 +1345,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>ob</p>"),
 				afterHtml: aMarkup("<p>nb</p>"),
+				beforeSpan: [1, 1],
 				afterStart: 1,
 				afterEnd: 1,
 			},
@@ -1170,6 +1374,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>oe</p>"),
 				afterHtml: aMarkup("<p>ne</p>"),
+				beforeSpan: [5, 5],
 				afterStart: 5,
 				afterEnd: 5,
 			},
@@ -1327,6 +1532,7 @@ describe("RenderedDiff", () => {
 					kind: "changed",
 					beforeHtml: aMarkup("<p>bef</p>"),
 					afterHtml: aMarkup("<p>aft</p>"),
+					beforeSpan: [1, 1],
 					afterStart: 1,
 					afterEnd: 1,
 				},
@@ -1834,6 +2040,7 @@ describe("RenderedDiff", () => {
 				mergedHtml: aMarkup(
 					'<p>the <del class="md-word-delete">quick</del><ins class="md-word-add">slow</ins> fox</p>',
 				),
+				beforeSpan: [3, 3],
 				afterStart: 3,
 				afterEnd: 3,
 			},
@@ -1854,6 +2061,7 @@ describe("RenderedDiff", () => {
 				kind: "changed",
 				beforeHtml: aMarkup("<p>old block</p>"),
 				afterHtml: aMarkup("<p>new block</p>"),
+				beforeSpan: [7, 7],
 				afterStart: 7,
 				afterEnd: 7,
 			},
@@ -2036,6 +2244,7 @@ describe("RenderedDiff", () => {
 			hunkMergedHtml: aMarkup("<ul><li>a</li><li>new</li></ul>"),
 			hunkBeforeHtml: aMarkup("<ul><li>a</li><li>old</li></ul>"),
 			hunkAfterHtml: aMarkup("<ul><li>a</li><li>new</li></ul>"),
+			beforeSpan: [1, 3],
 			afterStart: 1,
 			afterEnd: 3,
 		};
