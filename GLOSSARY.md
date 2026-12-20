@@ -382,10 +382,16 @@ following the file through its renames. A rename is an entry of its own, and eac
 names the path the file had in that commit. Merge commits are left out, as `git log
 --follow` leaves them out in the user's terminal.
 
-**Starting revision** (of a file history): the revision the history reads back from,
-shown as From and its SHA. The reader can choose any file that revision holds, changed
-there or not, and read that file's history from the same revision, so its newest
-version can be older than the starting revision.
+**Shown file**: a file as one side of a view displays it, the version a commit holds,
+the index's, the working tree's, a stash's or a review snapshot's. Blame and history
+read the shown file, so one path can credit different authors on the two sides of a
+diff.
+
+**History start** (of a shown file): the commit the file's history reads back from,
+with the path the file has in that commit, shown as From and its SHA. A shown file
+that no commit holds yet has none. The reader can choose any file the history start
+holds, changed there or not, and read that file's history from the same commit, so
+its newest version can be older than the history start.
 
 **Version** (of a file): the whole file as one commit in its history left it, with that
 commit's change marked and the text it replaced on the removed side. The reader steps
