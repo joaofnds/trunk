@@ -27,8 +27,17 @@ import type {
 	TextEdit,
 	TraceStop,
 } from "../lib/character-history.js";
-import type { HistoryScope } from "../lib/file-history.js";
-import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import type {
+	HistoryScope,
+	Pressed,
+	PressStart,
+	PressStep,
+	ShownLines,
+} from "../lib/file-history.js";
+import {
+	FileHistoryVisit,
+	type PressTarget,
+} from "../lib/file-history-visit.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
@@ -1222,6 +1231,290 @@ describe("FileHistoryPanel", () => {
 					"Git's diff of this change does not hold the line, so the trace stops here.",
 				);
 			});
+		});
+	});
+
+	describe("a press on lines a view shows", () => {
+		const SHOWN: ShownLines = {
+			side: { type: "workingTree" },
+			path: "src/retry.ts",
+			lines: { first: 12, last: 14 },
+			shownId: null,
+			ignoreWhitespace: false,
+		};
+		const LINES: PressTarget = { kind: "lines", shown: SHOWN };
+		const ONE_LINE: ShownLines = { ...SHOWN, lines: { first: 13, last: 13 } };
+		const SELECTED: PressTarget = {
+			kind: "lines",
+			shown: ONE_LINE,
+			characters: { text: "  return retry(jitter(delay));", from: 15, to: 21 },
+		};
+		const UNSTAGED: PressStep = {
+			change: "unstaged",
+			wroteShown: true,
+			hunkCount: 1,
+			hunks: [
+				{
+					oldStart: 13,
+					oldLines: 1,
+					newStart: 13,
+					newLines: 1,
+					removed: ["  return retry(delay);"],
+					added: ["  return retry(jitter(delay));"],
+				},
+			],
+		};
+		const AT_TIP = { ...RETRY, lines: [{ first: 12, last: 13 }] };
+		const MERGED = "5eed000000000000000000000000000000000000";
+		const AT_MERGED = {
+			commit: MERGED,
+			path: "src/backoff.ts",
+			lines: [{ first: 4, last: 6 }],
+		};
+
+		function pressedTo(
+			starts: readonly PressStart[],
+			steps: readonly PressStep[] = [UNSTAGED],
+		): Pressed {
+			return { status: "pressed", steps, starts };
+		}
+
+		async function pressed(target: PressTarget): Promise<FileHistoryVisit> {
+			const visit = new FileHistoryVisit({ histories });
+			render(FileHistoryPanel, { visit, onshowcommit });
+			await visit.press(target);
+			return visit;
+		}
+
+		function uncommitted(): HTMLElement {
+			return screen.getByRole("list", { name: "Not committed" });
+		}
+
+		function starts(): HTMLElement {
+			return screen.getByRole("tablist", { name: "Where the history starts" });
+		}
+
+		it("lists the changes the lines passed above the versions", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [NEWEST]);
+
+			await pressed(LINES);
+
+			const versions = screen.getByRole("listbox", {
+				name: "Versions of lines 12–13 of src/retry.ts",
+			});
+			expect(within(uncommitted()).getByRole("listitem")).toHaveTextContent(
+				"Unstaged −Removed return retry(delay);+Added return retry(jitter(delay));",
+			);
+			expect(
+				uncommitted().compareDocumentPosition(versions) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+		});
+
+		it("counts the lines of a hunk past those it shows", async () => {
+			const [hunk] = UNSTAGED.hunks;
+			histories.seedPress(
+				SHOWN,
+				pressedTo(
+					[],
+					[
+						{
+							...UNSTAGED,
+							hunks: [
+								{
+									...hunk,
+									oldLines: 250,
+									removed: Array.from({ length: 200 }, (_, at) => `line ${at}`),
+								},
+							],
+						},
+					],
+				),
+			);
+
+			await pressed(LINES);
+
+			expect(uncommitted()).toHaveTextContent("and 245 more lines");
+		});
+
+		it("counts one line past those it shows as one", async () => {
+			const [hunk] = UNSTAGED.hunks;
+			histories.seedPress(
+				SHOWN,
+				pressedTo([], [{ ...UNSTAGED, hunks: [{ ...hunk, oldLines: 2 }] }]),
+			);
+
+			await pressed(LINES);
+
+			expect(uncommitted()).toHaveTextContent("and 1 more line");
+		});
+
+		it("counts the hunks past those it shows", async () => {
+			const [hunk] = UNSTAGED.hunks;
+			histories.seedPress(
+				SHOWN,
+				pressedTo(
+					[],
+					[{ ...UNSTAGED, hunkCount: 5, hunks: [hunk, hunk, hunk, hunk] }],
+				),
+			);
+
+			await pressed(LINES);
+
+			expect(uncommitted()).toHaveTextContent("and 2 more hunks");
+		});
+
+		it("offers each commit the lines came from during a merge", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED], []));
+			histories.seed(AT_MERGED, [OLDEST]);
+			await pressed(LINES);
+
+			await fireEvent.click(
+				within(starts()).getByRole("tab", { name: "5eed000 backoff.ts" }),
+			);
+
+			expect(
+				within(starts()).getByRole("tab", { name: "5eed000 backoff.ts" }),
+			).toHaveAttribute("aria-selected", "true");
+			expect(
+				within(starts()).getByRole("tab", { name: "c0ffee0" }),
+			).toHaveAttribute("aria-selected", "false");
+			expect(
+				await screen.findByText("Back off before retrying"),
+			).toBeInTheDocument();
+		});
+
+		it("offers no choice where the lines came from one commit", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+
+			await pressed(LINES);
+
+			expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+		});
+
+		it("offers no choice once it lists a file the press did not reach", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
+			const visit = await pressed(LINES);
+
+			await visit.chooseFile("src/other.ts");
+
+			expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+		});
+
+		it("names the file, unchosen, where the press reached no commit", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+
+			await pressed(LINES);
+
+			const pane = screen.getByRole("region", { name: "Line history" });
+			expect(pane).toHaveTextContent("retry.ts");
+			expect(pane).toHaveTextContent("Lines 12–14");
+			expect(
+				screen.queryByRole("button", { name: /choose another file/ }),
+			).not.toBeInTheDocument();
+		});
+
+		it("lists no versions where the press reached no commit", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+
+			await pressed(LINES);
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"No commit holds these lines yet.",
+			);
+			expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Find a version" }),
+			).toBeDisabled();
+		});
+
+		it("says no commit holds the characters where the press reached none", async () => {
+			histories.seedPress(ONE_LINE, pressedTo([]));
+
+			await pressed(SELECTED);
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"No commit holds these characters yet.",
+			);
+		});
+
+		it("keeps its name for the characters pressed while it lists the lines a change replaced", async () => {
+			histories.seedPress(ONE_LINE, pressedTo([AT_TIP]));
+
+			await pressed(SELECTED);
+
+			expect(
+				screen.getByRole("region", { name: "Character history" }),
+			).toBeInTheDocument();
+		});
+
+		it("says the file was never committed where nothing below its side was", async () => {
+			await pressed({ kind: "file", shown: SHOWN });
+
+			expect(
+				screen.getByRole("region", { name: "File history" }),
+			).toBeInTheDocument();
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Never committed. No commit holds this file yet.",
+			);
+		});
+
+		it("says why git refused to follow the file's lines", async () => {
+			histories.seedPress(SHOWN, { status: "refused", reason: "binary" });
+
+			await pressed(LINES);
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"This file is binary, so it has no lines to credit.",
+			);
+			expect(
+				screen.queryByRole("button", { name: "Retry" }),
+			).not.toBeInTheDocument();
+		});
+
+		it("says why the press failed", async () => {
+			histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
+
+			await pressed(LINES);
+
+			expect(screen.getByRole("status")).toHaveTextContent(
+				"Following these lines ran past 30 seconds",
+			);
+		});
+
+		it("presses again on request after a press that failed", async () => {
+			histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
+			await pressed(LINES);
+			histories.seedPress(SHOWN, pressedTo([]));
+
+			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+			expect(
+				await screen.findByRole("list", { name: "Not committed" }),
+			).toBeInTheDocument();
+		});
+
+		it("says it is reading while the press is under way", async () => {
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			render(FileHistoryPanel, { visit, onshowcommit });
+
+			const pressing = visit.press(LINES);
+
+			expect(await screen.findByRole("status")).toHaveTextContent(
+				"Reading the lines' history…",
+			);
+			histories.release();
+			await pressing;
+		});
+
+		it("hands the keys to the versions once the press lists them", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+
+			await pressed(LINES);
+
+			expect(screen.getByRole("listbox")).toHaveFocus();
 		});
 	});
 
