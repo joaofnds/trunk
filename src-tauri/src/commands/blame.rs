@@ -1,6 +1,9 @@
+use std::path::Path;
+
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::shown_file::ShownFile;
 
 use super::review::blocking_store;
 use crate::blame::{Detection, IgnoreLists, ignore_lists_in};
@@ -51,32 +54,15 @@ pub async fn line_credits<R: Runtime>(
         });
     };
     let side = side_of(&side).map_err(|e| e.to_json())?;
-    let shown_id = shown_id
-        .as_deref()
-        .map(|id| {
-            git2::Oid::from_str(id).map_err(|_| {
-                TrunkError::new("invalid_oid", format!("Not an object id: {id}")).to_json()
-            })
-        })
-        .transpose()?;
+    let shown_id = shown_id_of(shown_id.as_deref())?;
     let dir = state
         .snapshot()
         .path_for(&path)
         .map_err(|e| e.to_json())?
         .to_path_buf();
 
-    let turn = press_turn(&dir);
-    let _turn = turn.lock().await;
     let press = async {
-        let shown = match side {
-            Side::Shown(shown) => shown,
-            Side::Commit(oid) => {
-                let provenance =
-                    super::review::provenance(&activity, &path, &state, &store, &app, oid).await?;
-                let dir = dir.clone();
-                blocking_store(&activity, move || shown_commit(&dir, oid, provenance)).await?
-            }
-        };
+        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
         let query = CreditQuery {
             shown,
             path: file_path,
@@ -96,19 +82,78 @@ pub async fn line_credits<R: Runtime>(
             Err(reason) => Ok(LineCredits::Refused { reason }),
         }
     };
+    in_turn(&dir, "Reading who wrote these lines", press).await
+}
 
+/// Runs `press` in the repository at `dir`'s turn, within [`PRESS_DEADLINE`], so a
+/// served window cannot start presses without bound. `doing` names the press in
+/// the timeout's message.
+///
+/// # Errors
+///
+/// Returns `blame_timeout` when `press` runs past the deadline, and otherwise what
+/// `press` returns. A blocking task `press` waits on runs on to its end, so the turn
+/// is what bounds how many run at once.
+pub(super) async fn in_turn<T>(
+    dir: &Path,
+    doing: &str,
+    press: impl Future<Output = Result<T, String>>,
+) -> Result<T, String> {
+    let turn = press_turn(dir);
+    let _turn = turn.lock().await;
     tokio::time::timeout(PRESS_DEADLINE, press)
         .await
         .unwrap_or_else(|_| {
             Err(TrunkError::new(
                 "blame_timeout",
                 format!(
-                    "Reading who wrote these lines ran past {} seconds and was stopped.",
+                    "{doing} ran past {} seconds and was stopped.",
                     PRESS_DEADLINE.as_secs()
                 ),
             )
             .to_json())
         })
+}
+
+/// The version id a view says it drew, when it says one.
+///
+/// # Errors
+///
+/// Returns `invalid_oid` when `shown_id` is not an object id.
+pub(super) fn shown_id_of(shown_id: Option<&str>) -> Result<Option<git2::Oid>, String> {
+    shown_id
+        .map(|id| {
+            git2::Oid::from_str(id).map_err(|_| {
+                TrunkError::new("invalid_oid", format!("Not an object id: {id}")).to_json()
+            })
+        })
+        .transpose()
+}
+
+/// The file `side` shows: a stash or a review's snapshot where the commit it names
+/// is one, read from the repository at `dir` that the window opened as `path`.
+///
+/// # Errors
+///
+/// Returns what the review store and [`shown_commit`] return.
+pub(super) async fn shown_of<R: Runtime>(
+    activity: &crate::activity::Activity,
+    path: &str,
+    dir: &Path,
+    side: Side,
+    state: &RepoState,
+    store: &ReviewStoreState,
+    app: &AppHandle<R>,
+) -> Result<ShownFile, String> {
+    match side {
+        Side::Shown(shown) => Ok(shown),
+        Side::Commit(oid) => {
+            let provenance =
+                super::review::provenance(activity, path, state, store, app, oid).await?;
+            let dir = dir.to_path_buf();
+            blocking_store(activity, move || shown_commit(&dir, oid, provenance)).await
+        }
+    }
 }
 
 /// The ignore lists the repository at `path` has, so the reader can choose which

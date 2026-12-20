@@ -387,8 +387,10 @@ the index's, the working tree's, a stash's or a review snapshot's. Blame and his
 read the shown file, so one path can credit different authors on the two sides of a
 diff.
 
-**History start** (of a shown file): the commit the file's history reads back from,
+**History start** (of a shown file): a commit the file's history reads back from,
 with the path the file has in that commit, shown as From and its SHA. A shown file
+sits on one, or on several while a merge is in progress, HEAD and each commit being
+merged, and a press on its lines reads each one the lines came from. A shown file
 that no commit holds yet has none. The reader can choose any file the history start
 holds, changed there or not, and read that file's history from the same commit, so
 its newest version can be older than the history start.

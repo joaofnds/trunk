@@ -17,6 +17,7 @@ pub mod line_origin;
 pub mod macos_metadata;
 mod patch;
 pub mod placement;
+pub mod press;
 pub mod pull_safety;
 pub mod ref_state;
 pub mod refs;

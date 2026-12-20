@@ -146,6 +146,12 @@ impl Version {
         Ok(Oid::hash_object(git2::ObjectType::Blob, self.text())?)
     }
 
+    /// How many lines the version has, as libgit2 counts them.
+    #[must_use]
+    pub fn line_count(&self) -> u32 {
+        line_count(self.text())
+    }
+
     /// The version's text, in the form Git stores it.
     #[must_use]
     pub fn text(&self) -> &[u8] {
@@ -219,29 +225,23 @@ fn kept_lines(
     new: &[u8],
     options: OriginOptions,
 ) -> Result<Vec<Option<u32>>, TrunkError> {
-    let mut opts = new_diff_options();
-    opts.context_lines(0);
-    opts.interhunk_lines(0);
-    opts.force_text(true);
-    opts.ignore_whitespace(options.ignore_whitespace);
-    let patch = git2::Patch::from_buffers(old, None, new, None, Some(&mut opts))?;
+    let hunks = hunks(old, new, options)?;
 
     let new_count = line_count(new);
     let mut kept = Vec::with_capacity(new_count as usize);
     let mut old_line = 1;
     let mut new_line = 1;
-    for index in 0..patch.num_hunks() {
-        let (hunk, _) = patch.hunk(index)?;
-        while new_line < first_line_of(hunk.new_start(), hunk.new_lines()) {
+    for hunk in &hunks {
+        while new_line < hunk.new_first() {
             kept.push(Some(old_line));
             old_line += 1;
             new_line += 1;
         }
-        for _ in 0..hunk.new_lines() {
+        for _ in 0..hunk.new_lines {
             kept.push(None);
             new_line += 1;
         }
-        old_line = first_line_of(hunk.old_start(), hunk.old_lines()) + hunk.old_lines();
+        old_line = hunk.old_first() + hunk.old_lines;
     }
     while new_line <= new_count {
         kept.push(Some(old_line));
@@ -250,6 +250,55 @@ fn kept_lines(
     }
 
     Ok(kept)
+}
+
+/// One run of changed lines between two versions, numbered as libgit2 numbers a
+/// hunk: an empty side's start is the line before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Hunk {
+    pub(crate) old_start: u32,
+    pub(crate) old_lines: u32,
+    pub(crate) new_start: u32,
+    pub(crate) new_lines: u32,
+}
+
+impl Hunk {
+    /// The first old line the hunk covers, or the line after an empty side.
+    pub(crate) const fn old_first(&self) -> u32 {
+        first_line_of(self.old_start, self.old_lines)
+    }
+
+    /// The first new line the hunk covers, or the line after an empty side.
+    pub(crate) const fn new_first(&self) -> u32 {
+        first_line_of(self.new_start, self.new_lines)
+    }
+}
+
+/// The hunks of the diff from `old` to `new` that the views draw, with no context
+/// and no lines between hunks, so each hunk holds only changed lines.
+pub(crate) fn hunks(
+    old: &[u8],
+    new: &[u8],
+    options: OriginOptions,
+) -> Result<Vec<Hunk>, TrunkError> {
+    let mut opts = new_diff_options();
+    opts.context_lines(0);
+    opts.interhunk_lines(0);
+    opts.force_text(true);
+    opts.ignore_whitespace(options.ignore_whitespace);
+    let patch = git2::Patch::from_buffers(old, None, new, None, Some(&mut opts))?;
+
+    (0..patch.num_hunks())
+        .map(|index| {
+            let (hunk, _) = patch.hunk(index)?;
+            Ok(Hunk {
+                old_start: hunk.old_start(),
+                old_lines: hunk.old_lines(),
+                new_start: hunk.new_start(),
+                new_lines: hunk.new_lines(),
+            })
+        })
+        .collect()
 }
 
 /// The first line a hunk side covers. An empty side names the line before it.

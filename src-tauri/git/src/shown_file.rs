@@ -50,6 +50,62 @@ pub fn version_of(
     )
 }
 
+/// The commits `shown` sits on, each with the path `path` pairs with there.
+///
+/// They are HEAD and each `MERGE_HEAD` for the index and the working tree, a stash's
+/// base, a snapshot's parent, or the commit itself. A path the step added is tried as
+/// `path`. They are where a file with no lines to follow, or none a commit holds, can
+/// still have a history, so paths travel as the bytes git holds.
+///
+/// # Errors
+///
+/// When libgit2 cannot read the commits, the index, or the diff between them.
+pub fn commits_below(
+    repo: &Repository,
+    shown: ShownFile,
+    path: &[u8],
+) -> Result<Vec<(Oid, Vec<u8>)>, TrunkError> {
+    let at = |diff: &git2::Diff<'_>, commit: Oid| {
+        let paired = diff
+            .deltas()
+            .filter(|delta| delta.status() != Delta::Deleted)
+            .find(|delta| delta.new_file().path_bytes() == Some(path))
+            .filter(|delta| !matches!(delta.status(), Delta::Added | Delta::Untracked))
+            .and_then(|delta| delta.old_file().path_bytes());
+        (commit, paired.unwrap_or(path).to_vec())
+    };
+    match shown {
+        ShownFile::Commit(commit) => Ok(vec![(commit, path.to_vec())]),
+        ShownFile::Head => Ok(head_commit(repo)?
+            .map(|head| (head, path.to_vec()))
+            .into_iter()
+            .collect()),
+        ShownFile::Index | ShownFile::WorkingTree => {
+            let index = repo.index()?;
+            let mut below = Vec::new();
+            for commit in commits_under_index(repo)? {
+                let tree = repo.find_commit(commit)?.tree()?;
+                let mut diff = repo.diff_tree_to_index(
+                    Some(&tree),
+                    Some(&index),
+                    Some(&mut new_diff_options()),
+                )?;
+                detect_renames(&mut diff)?;
+                below.push(at(&diff, commit));
+            }
+            Ok(below)
+        }
+        ShownFile::Stash(commit) | ShownFile::Snapshot(commit) => {
+            let commit = repo.find_commit(commit)?;
+            if commit.parent_count() == 0 {
+                return Ok(Vec::new());
+            }
+            let diff = commit_diff(repo, &commit, &mut new_diff_options())?;
+            Ok(vec![at(&diff, commit.parent_id(0)?)])
+        }
+    }
+}
+
 /// The largest version the line origin reads, in bytes and in lines.
 #[derive(Debug, Clone, Copy)]
 struct Limits {
@@ -180,14 +236,8 @@ impl Chains<'_> {
     fn index(&self, path: &str) -> Result<Version, Stop> {
         let index = self.repo.index()?;
         let text = self.index_text(&index, path)?.ok_or_else(|| absent(path))?;
-        let mut commits: Vec<Oid> = head_commit(self.repo)?.into_iter().collect();
-        for theirs in merge_heads(self.repo)? {
-            if !commits.contains(&theirs) {
-                commits.push(theirs);
-            }
-        }
         let mut below = Vec::new();
-        for commit in commits {
+        for commit in commits_under_index(self.repo)? {
             let tree = self.repo.find_commit(commit)?.tree()?;
             let mut diff = self.repo.diff_tree_to_index(
                 Some(&tree),
@@ -317,6 +367,17 @@ fn path_below(diff: &git2::Diff<'_>, path: &str) -> Result<Option<String>, Stop>
     }
 }
 
+/// HEAD, then each commit a merge in progress brings in.
+fn commits_under_index(repo: &Repository) -> Result<Vec<Oid>, TrunkError> {
+    let mut commits: Vec<Oid> = head_commit(repo)?.into_iter().collect();
+    for theirs in merge_heads(repo)? {
+        if !commits.contains(&theirs) {
+            commits.push(theirs);
+        }
+    }
+    Ok(commits)
+}
+
 fn head_commit(repo: &Repository) -> Result<Option<Oid>, TrunkError> {
     match repo.head() {
         Ok(head) => Ok(Some(head.peel_to_commit()?.id())),
@@ -405,7 +466,7 @@ mod tests {
     use git2::build::CheckoutBuilder;
     use git2::{Oid, Repository, Signature, Time};
 
-    use super::{ShownFile, version_of};
+    use super::{ShownFile, commits_below, version_of};
     use crate::diff::{DiffRequestOptions, staged_view_diff, unstaged_view_diff};
     use crate::line_origin::{
         LineOrigin, LineOrigins, OriginOptions, Refusal, UncommittedChange, line_origins,
@@ -452,6 +513,116 @@ mod tests {
         let tree = repo.find_tree(tree.write().unwrap()).unwrap();
         repo.commit(None, &signature(), &signature(), "beside", &tree, &[&head])
             .unwrap()
+    }
+
+    mod commits_below {
+        use super::*;
+
+        fn below(repo: &Repository, shown: ShownFile, path: &str) -> Vec<(Oid, Vec<u8>)> {
+            commits_below(repo, shown, path.as_bytes()).unwrap()
+        }
+
+        fn at(commit: Oid, path: &[u8]) -> (Oid, Vec<u8>) {
+            (commit, path.to_vec())
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn names_head_at_the_path_that_is_not_utf8_a_staged_rename_left() {
+            let (_dir, repo) = fixture();
+            let head = staged_rename_from_latin1(&repo);
+
+            assert_eq!(
+                below(&repo, ShownFile::Index, "cafe.txt"),
+                [at(head, b"caf\xe9.txt")]
+            );
+        }
+
+        #[test]
+        fn names_nothing_below_a_snapshot_with_no_parent() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("f", Some("a\n"))]);
+            let root = head_commit(&repo);
+
+            assert_eq!(below(&repo, ShownFile::Snapshot(root), "f"), []);
+        }
+
+        #[test]
+        fn names_a_commit_itself() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("f", Some("a\n"))]);
+            let head = head_commit(&repo);
+
+            assert_eq!(below(&repo, ShownFile::Commit(head), "f"), [at(head, b"f")]);
+        }
+
+        #[test]
+        fn names_head_at_the_path_of_a_file_removed_from_the_index() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("f", Some("a\n"))]);
+            let head = head_commit(&repo);
+            let mut index = repo.index().unwrap();
+            index.remove_path(Path::new("f")).unwrap();
+            index.write().unwrap();
+
+            assert_eq!(below(&repo, ShownFile::WorkingTree, "f"), [at(head, b"f")]);
+        }
+
+        #[test]
+        fn names_head_at_the_path_a_staged_rename_left() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("old.txt", Some("1\n2\n3\n4\n5\n"))]);
+            let head = head_commit(&repo);
+            stage_move(&repo, "old.txt", "new.txt");
+
+            assert_eq!(
+                below(&repo, ShownFile::WorkingTree, "new.txt"),
+                [at(head, b"old.txt")]
+            );
+        }
+
+        #[test]
+        fn names_each_side_of_a_merge_at_its_own_path() {
+            let (_dir, repo) = fixture();
+            commit_files(&repo, &[("f", Some("1\n2\n3\n4\n5\n6\n"))]);
+            let theirs = commit_beside_head(&repo, &[("f", "1\n2\n3\n4\nTHEIRS\n6\n")]);
+            commit_files(&repo, &[("f", None), ("g", Some("1\n2\n3\n4\n5\n6\n"))]);
+            let ours = head_commit(&repo);
+            let theirs_commit = repo.find_annotated_commit(theirs).unwrap();
+            repo.merge(
+                &[&theirs_commit],
+                None,
+                Some(CheckoutBuilder::new().force()),
+            )
+            .unwrap();
+
+            assert_eq!(
+                below(&repo, ShownFile::Index, "g"),
+                [at(ours, b"g"), at(theirs, b"f")]
+            );
+        }
+
+        #[test]
+        fn names_a_stashs_base_at_the_path_its_staged_rename_left() {
+            let (_dir, mut repo) = fixture();
+            commit_files(&repo, &[("old.txt", Some("1\n2\n3\n4\n5\n"))]);
+            let base = head_commit(&repo);
+            stage_move(&repo, "old.txt", "new.txt");
+            let stash = repo.stash_save(&signature(), "wip", None).unwrap();
+
+            assert_eq!(
+                below(&repo, ShownFile::Stash(stash), "new.txt"),
+                [at(base, b"old.txt")]
+            );
+        }
+
+        #[test]
+        fn names_nothing_below_a_working_tree_with_no_commit() {
+            let (_dir, repo) = fixture();
+            write(&repo, "f", b"a\n");
+
+            assert_eq!(below(&repo, ShownFile::WorkingTree, "f"), []);
+        }
     }
 
     const UNSTAGED: LineOrigin = LineOrigin::Written(UncommittedChange::Unstaged);
@@ -824,33 +995,42 @@ mod tests {
     #[cfg(unix)]
     fn refuses_a_staged_rename_from_a_path_that_is_not_utf8() {
         let (_dir, repo) = fixture();
-        commit_files(&repo, &[("other", Some("x\n"))]);
-        let blob = repo.blob(b"a\nb\n").unwrap();
-        index_entry(&repo, b"caf\xe9.txt", blob, 0o100_644);
-        let tree = repo
-            .find_tree(repo.index().unwrap().write_tree().unwrap())
-            .unwrap();
-        let parent = repo.find_commit(head_commit(&repo)).unwrap();
-        repo.commit(
-            Some("HEAD"),
-            &signature(),
-            &signature(),
-            "latin-1",
-            &tree,
-            &[&parent],
-        )
-        .unwrap();
-        let mut index = repo.index().unwrap();
-        index
-            .remove_path(Path::new(std::ffi::OsStr::from_bytes(b"caf\xe9.txt")))
-            .unwrap();
-        index.write().unwrap();
-        index_entry(&repo, b"cafe.txt", blob, 0o100_644);
+        staged_rename_from_latin1(&repo);
 
         assert_eq!(
             refusal(&repo, ShownFile::Index, "cafe.txt"),
             Refusal::PathNotUtf8
         );
+    }
+
+    /// Commits `caf\xe9.txt`, a Latin-1 name, and stages its rename to `cafe.txt`,
+    /// answering the commit.
+    #[cfg(unix)]
+    fn staged_rename_from_latin1(repo: &Repository) -> Oid {
+        commit_files(repo, &[("other", Some("x\n"))]);
+        let blob = repo.blob(b"a\nb\n").unwrap();
+        index_entry(repo, b"caf\xe9.txt", blob, 0o100_644);
+        let tree = repo
+            .find_tree(repo.index().unwrap().write_tree().unwrap())
+            .unwrap();
+        let parent = repo.find_commit(head_commit(repo)).unwrap();
+        let commit = repo
+            .commit(
+                Some("HEAD"),
+                &signature(),
+                &signature(),
+                "latin-1",
+                &tree,
+                &[&parent],
+            )
+            .unwrap();
+        let mut index = repo.index().unwrap();
+        index
+            .remove_path(Path::new(std::ffi::OsStr::from_bytes(b"caf\xe9.txt")))
+            .unwrap();
+        index.write().unwrap();
+        index_entry(repo, b"cafe.txt", blob, 0o100_644);
+        commit
     }
 
     #[test]

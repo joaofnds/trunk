@@ -1,10 +1,19 @@
-use tauri::State;
+use tauri::{AppHandle, Runtime, State};
+use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
+use trunk_git::line_origin::{OriginOptions, Refusal};
+use trunk_git::press::MAX_RANGES;
 use trunk_git::revision_files::{RevisionFile, files_at};
 
+use super::blame::{in_turn, shown_id_of, shown_of};
+use super::review::blocking_store;
 use crate::file_history::{FileHistory, FileHistoryQuery};
+use crate::history_press::{
+    FileStart, HistoryPress, LineSpan, PressQuery, below, file_starts, press_of,
+};
+use crate::line_credit::side_of;
 use crate::line_history::{LineHistory, LineHistoryQuery};
-use crate::state::RepoState;
+use crate::state::{RepoState, ReviewStoreState};
 use crate::types::GitPath;
 
 const PAGE: u32 = 100;
@@ -85,15 +94,104 @@ pub async fn line_history(
         .map_err(|e| e.to_json())
 }
 
-/// A run of a file's lines, numbered from 1, the first and the last included.
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
-pub struct LineSpan {
+/// What a press on lines `first` to `last` of `file_path` follows, as the view's
+/// `side` shows it.
+///
+/// It follows the uncommitted changes that wrote or replaced them, and the history
+/// starts below the newest commit. `ignore_whitespace` and `shown_id` are
+/// as [`super::blame::line_credits`] takes them.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
+/// `side` or `shown_id` is not an object id, `blame_rev` when `side` shows no file,
+/// `blame_timeout` when the press runs past [`crate::line_credit::PRESS_DEADLINE`],
+/// `spawn_error` when the blocking task cannot be joined, and otherwise what
+/// [`crate::history_press::press_of`] returns. Presses on one repository run one at
+/// a time.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn history_press<R: Runtime>(
+    activity: crate::activity::Activity,
+    path: String,
+    side: RevSpec,
+    file_path: GitPath,
     first: u32,
     last: u32,
+    ignore_whitespace: bool,
+    shown_id: Option<String>,
+    state: State<'_, RepoState>,
+    store: State<'_, ReviewStoreState>,
+    app: AppHandle<R>,
+) -> Result<HistoryPress, String> {
+    // The line origin walks paths as text, so no version of a path git holds as
+    // bytes can be walked.
+    let GitPath::Text(file_path) = file_path else {
+        return Ok(HistoryPress::Refused {
+            reason: Refusal::PathNotUtf8,
+        });
+    };
+    let side = side_of(&side).map_err(|e| e.to_json())?;
+    let shown_id = shown_id_of(shown_id.as_deref())?;
+    let dir = state
+        .snapshot()
+        .path_for(&path)
+        .map_err(|e| e.to_json())?
+        .to_path_buf();
+
+    let press = async {
+        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
+        let query = PressQuery {
+            shown,
+            path: file_path,
+            lines: first..=last,
+            shown_id,
+            origin: OriginOptions { ignore_whitespace },
+        };
+        let dir = dir.clone();
+        blocking_store(&activity, move || press_of(&dir, &query)).await
+    };
+    in_turn(&dir, "Following these lines", press).await
 }
 
-/// The most ranges one history follows, which bounds the arguments one git run gets.
-const MAX_RANGES: usize = 256;
+/// The commits and paths File history of `file_path`, as the view's `side` shows
+/// it, reads from. An empty list means nothing below the side was ever committed.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
+/// `side` is not an object id, `blame_rev` when `side` shows no file, `invalid_path`
+/// for a path inside Git's own directory, `blame_timeout` when reading runs past
+/// [`crate::line_credit::PRESS_DEADLINE`], `spawn_error` when the blocking task
+/// cannot be joined, and otherwise what
+/// [`crate::history_press::below`] and [`crate::history_press::file_starts`] return.
+#[tauri::command]
+pub async fn file_history_starts<R: Runtime>(
+    activity: crate::activity::Activity,
+    path: String,
+    side: RevSpec,
+    file_path: GitPath,
+    state: State<'_, RepoState>,
+    store: State<'_, ReviewStoreState>,
+    app: AppHandle<R>,
+) -> Result<Vec<FileStart>, String> {
+    let side = side_of(&side).map_err(|e| e.to_json())?;
+    let dir = state
+        .snapshot()
+        .path_for(&path)
+        .map_err(|e| e.to_json())?
+        .to_path_buf();
+
+    let starts = async {
+        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
+        let below = {
+            let dir = dir.clone();
+            blocking_store(&activity, move || below(&dir, shown, file_path.as_ref())).await?
+        };
+        file_starts(&dir, below).await.map_err(|e| e.to_json())
+    };
+    in_turn(&dir, "Finding where this file's history starts", starts).await
+}
 
 fn followed(spans: &[LineSpan]) -> Result<Vec<std::ops::RangeInclusive<u32>>, TrunkError> {
     if spans.is_empty()
@@ -143,7 +241,10 @@ pub async fn list_revision_files(
 
 #[cfg(test)]
 mod tests {
-    use super::{LineSpan, MAX_RANGES, followed};
+    use trunk_git::press::MAX_RANGES;
+
+    use super::followed;
+    use crate::history_press::LineSpan;
 
     const fn span(first: u32, last: u32) -> LineSpan {
         LineSpan { first, last }

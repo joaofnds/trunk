@@ -14,7 +14,10 @@ use git2::Oid;
 use serde::Serialize;
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
-use trunk_git::line_origin::{LineOrigin, OriginOptions, Refusal, UncommittedChange, line_origins};
+use trunk_git::line_origin::{
+    LineOrigin, OriginOptions, Refusal, UncommittedChange, Version, line_origins,
+};
+use trunk_git::press::ranges;
 use trunk_git::repository::stash_position;
 use trunk_git::shown_file::{ShownFile, version_of};
 use trunk_review::reviewdb::minted::Provenance;
@@ -165,44 +168,92 @@ pub fn origins_of(
     dir: &Path,
     query: &CreditQuery,
 ) -> Result<Result<Vec<LineOrigin>, Refusal>, TrunkError> {
-    let (first, last) = (*query.lines.start(), *query.lines.end());
-    if first == 0 || first > last {
-        return Err(TrunkError::new(
-            "invalid_range",
-            format!("Lines {first} to {last} are no range of lines."),
-        ));
-    }
-    if Path::new(&query.path)
-        .components()
-        .any(|part| part.as_os_str().eq_ignore_ascii_case(".git"))
-    {
-        return Err(TrunkError::new(
-            "invalid_path",
-            format!("{} is inside Git's own directory.", query.path),
-        ));
-    }
-    let repo = git2::Repository::open(dir)?;
-    let version = match version_of(&repo, query.shown, &query.path)? {
+    let shown = ShownLines {
+        shown: query.shown,
+        path: &query.path,
+        lines: &query.lines,
+        shown_id: query.shown_id,
+    };
+    let version = match shown.version(dir)? {
         Ok(version) => version,
         Err(refusal) => return Ok(Err(refusal)),
     };
-    if let Some(id) = query.shown_id
-        && id != version.id()?
-    {
-        return Err(version_changed(&query.path));
-    }
 
-    let origins = line_origins(&version, query.origin)?;
-    if last as usize > origins.len() {
-        return Err(version_changed(&query.path));
-    }
-    let asked = origins
+    let (first, last) = (*query.lines.start(), *query.lines.end());
+    let asked = line_origins(&version, query.origin)?
         .iter()
         .skip(first as usize - 1)
         .take((last - first + 1) as usize)
         .collect();
-
     Ok(Ok(asked))
+}
+
+/// Lines a view drew of one side's file, numbered from 1, both ends included.
+pub struct ShownLines<'a> {
+    pub shown: ShownFile,
+    pub path: &'a str,
+    pub lines: &'a RangeInclusive<u32>,
+    /// The id of the version the view drew, when the view knows it.
+    pub shown_id: Option<Oid>,
+}
+
+impl ShownLines<'_> {
+    /// The version holding the lines, with every version below it, or why its
+    /// lines have no origin Trunk can name.
+    ///
+    /// # Errors
+    ///
+    /// Returns `invalid_range` for lines that are no range, `invalid_path` for a
+    /// path inside Git's own directory, `version_changed` when the file differs from
+    /// the version the view drew or the lines run past its end, and the git or file
+    /// system error when the side cannot be read.
+    pub fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
+        let (first, last) = (*self.lines.start(), *self.lines.end());
+        if first == 0 || first > last {
+            return Err(TrunkError::new(
+                "invalid_range",
+                format!("Lines {first} to {last} are no range of lines."),
+            ));
+        }
+        refuse_git_dir(self.path.as_bytes())?;
+        let repo = git2::Repository::open(dir)?;
+        let version = match version_of(&repo, self.shown, self.path)? {
+            Ok(version) => version,
+            Err(refusal) => return Ok(Err(refusal)),
+        };
+
+        if let Some(id) = self.shown_id
+            && id != version.id()?
+        {
+            return Err(version_changed(self.path));
+        }
+        if last > version.line_count() {
+            return Err(version_changed(self.path));
+        }
+        Ok(Ok(version))
+    }
+}
+
+/// Refuses a path inside Git's own directory, which no view shows as a file.
+///
+/// # Errors
+///
+/// Returns `invalid_path` when a component of `path` is `.git`, in any case, with
+/// either slash between components.
+pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
+    if path
+        .split(|byte| matches!(byte, b'/' | b'\\'))
+        .any(|part| part.eq_ignore_ascii_case(b".git"))
+    {
+        return Err(TrunkError::new(
+            "invalid_path",
+            format!(
+                "{} is inside Git's own directory.",
+                trunk_git::repository::display_git_path(path).0
+            ),
+        ));
+    }
+    Ok(())
 }
 
 fn version_changed(path: &str) -> TrunkError {
@@ -277,29 +328,6 @@ pub async fn credit(
     }
 
     Ok(LineCredits::Credited { runs, commits })
-}
-
-/// The most `-L` ranges one blame passes. Past it the ranges join into one, since
-/// blaming lines no one asked for costs less than an argument list too long to run.
-const MAX_RANGES: usize = 256;
-
-/// `lines` as the fewest ranges of consecutive lines, joined into one past
-/// [`MAX_RANGES`].
-fn ranges(lines: &BTreeSet<u32>) -> Vec<RangeInclusive<u32>> {
-    let mut ranges: Vec<RangeInclusive<u32>> = Vec::new();
-    for &line in lines {
-        match ranges.last_mut() {
-            Some(last) if *last.end() + 1 == line => *last = *last.start()..=line,
-            _ => ranges.push(line..=line),
-        }
-    }
-    if ranges.len() > MAX_RANGES
-        && let (Some(first), Some(last)) = (lines.first(), lines.last())
-    {
-        return std::iter::once(*first..=*last).collect();
-    }
-
-    ranges
 }
 
 /// The commit git credits with line `held` of the start it blamed, or `None` when
@@ -795,21 +823,5 @@ mod tests {
             .unwrap(),
             serde_json::json!({ "status": "refused", "reason": "identCleanedDifferently" })
         );
-    }
-
-    #[test]
-    fn consecutive_lines_join_into_one_range() {
-        let lines = BTreeSet::from([1, 2, 3, 7, 9, 10]);
-
-        assert_eq!(ranges(&lines), [1..=3, 7..=7, 9..=10]);
-    }
-
-    #[test]
-    fn too_many_ranges_join_into_one_span() {
-        let max = u32::try_from(MAX_RANGES).unwrap();
-        let lines: BTreeSet<u32> = (0..=max).map(|n| n * 2 + 1).collect();
-
-        let joined: Vec<_> = std::iter::once(1..=max * 2 + 1).collect();
-        assert_eq!(ranges(&lines), joined);
     }
 }
