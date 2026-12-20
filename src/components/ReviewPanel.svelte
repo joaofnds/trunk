@@ -109,6 +109,8 @@ interface Props {
 	// RepoView, which outlives this panel: leaving review mode destroys it.
 	reviewComments: ReviewCommentsManager;
 	onJump: (comment: Thread) => void;
+	// Opens the history of what a thread comments on: its lines, or its file.
+	onHistory?: (thread: Thread) => void;
 	// Commit-header jump: show the commit in the graph, which takes the window
 	// out of review mode.
 	onJumpToCommit: (commitOid: string) => void;
@@ -149,6 +151,7 @@ let {
 	session,
 	reviewComments,
 	onJump,
+	onHistory,
 	onJumpToCommit,
 	oncommentonfile,
 	onopenfile,
@@ -1580,6 +1583,7 @@ registerUpdateBlocker(() =>
 			cursorFromKeys = false;
 		}}
 		onjump={jump}
+		onhistory={onHistory}
 		jumpable={isJumpable(comment)}
 		orphaned={isOrphan(comment)}
 		orphanLabel={orphanLabel(comment)}

@@ -454,6 +454,15 @@ export class ReviewDriver {
 		);
 	}
 
+	/** Presses the history of what the panel's first thread comments on, from
+	 *  the comment's own actions, named for its lines or for its whole file. */
+	async historyOfThread(name: "Line history" | "File history"): Promise<void> {
+		const button = await waitFor(`the thread's ${name}`, () =>
+			enabled(`${PANEL} ${CARD} button[aria-label="${name}"]`),
+		);
+		button.click();
+	}
+
 	/** Dismisses the thread anchored at `fileRef` and waits for its saved state. */
 	async dismissThread(fileRef: string): Promise<void> {
 		const button = await waitFor(`Dismiss on ${fileRef}`, () =>

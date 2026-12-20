@@ -1118,6 +1118,51 @@ describe("ThreadCard", () => {
 		},
 	);
 
+	describe("opening its history", () => {
+		it("opens the history of its lines", async () => {
+			const opened: Thread[] = [];
+			renderCard({ onhistory: (thread) => opened.push(thread) });
+
+			const history = screen.getByRole("button", { name: "Line history" });
+			await fireEvent.click(history);
+
+			expect(opened.map((t) => t.id)).toEqual(["c1"]);
+		});
+
+		it("opens the history of the file a comment on the whole file is about", async () => {
+			const opened: Thread[] = [];
+			renderCard({
+				thread: { ...comment, whole_file: true, cached_excerpt: null },
+				onhistory: (thread) => opened.push(thread),
+			});
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "File history" }),
+			);
+
+			expect(opened.map((t) => t.id)).toEqual(["c1"]);
+		});
+
+		it("offers no history of lines where the comment names no commit's lines", () => {
+			renderCard({
+				thread: { ...comment, anchor: null, cached_excerpt: null },
+				onhistory: () => {},
+			});
+
+			expect(
+				screen.queryByRole("button", { name: /history$/ }),
+			).not.toBeInTheDocument();
+		});
+
+		it("offers no history where its host opens none", () => {
+			renderCard();
+
+			expect(
+				screen.queryByRole("button", { name: "Line history" }),
+			).not.toBeInTheDocument();
+		});
+	});
+
 	const THREAD_ACTIONS = '[aria-label="Thread actions"] button';
 
 	function stateActionLabels(container: HTMLElement) {

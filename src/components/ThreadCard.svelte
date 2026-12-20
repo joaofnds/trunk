@@ -6,6 +6,7 @@
 import Check from "@lucide/svelte/icons/check";
 import FileText from "@lucide/svelte/icons/file-text";
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
+import History from "@lucide/svelte/icons/history";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { flushSync, tick } from "svelte";
@@ -71,6 +72,8 @@ interface Props {
 	split?: boolean;
 	// Optional panel-only header decorations. Inline hosts omit these.
 	onjump?: (thread: Thread) => void;
+	// Opens the history of what the comment is about: its lines, or its file.
+	onhistory?: (thread: Thread) => void;
 	jumpable?: boolean;
 	orphaned?: boolean;
 	orphanLabel?: string | null;
@@ -102,6 +105,7 @@ let {
 	rangeAttached = false,
 	split = false,
 	onjump,
+	onhistory,
 	jumpable = false,
 	orphaned = false,
 	orphanLabel = null,
@@ -650,6 +654,15 @@ async function requestDeleteReply(replyId: string) {
 		>
 			{#snippet actions()}
 				{#if !draft.editing}
+					{#if onhistory && thread.anchor !== null}
+						<RowAction
+							size="compact"
+							aria-label={wholeFile ? "File history" : "Line history"}
+							onclick={() => onhistory(thread)}
+						>
+							<History size={12} aria-hidden="true" />
+						</RowAction>
+					{/if}
 					<RowAction
 						size="compact"
 						aria-label="Edit comment"

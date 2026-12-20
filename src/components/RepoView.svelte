@@ -98,6 +98,7 @@ import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
+	readFirstParent,
 } from "../lib/revision-details.svelte.js";
 import {
 	fileFromCurrentRead,
@@ -131,6 +132,7 @@ import {
 	treeViewPreference,
 } from "../lib/store.js";
 import { diffTakesComments } from "../lib/takes-comments.js";
+import { threadHistoryTarget } from "../lib/thread-history.js";
 import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
@@ -770,6 +772,39 @@ function pressFileHistory(shown: ShownFile) {
 function pressListedFileHistory(sides: DiffSides, file: ChangedFile) {
 	const shown = shownFileOf(sides, file);
 	if (shown !== null) pressFileHistory(shown);
+}
+
+/** Presses for the history of what a review thread comments on, on the side
+ *  its anchor names. Lines a commit took out are read on its first parent,
+ *  unless the reader moved the history or the view on while it was read. */
+async function pressThreadHistory(thread: Thread) {
+	const anchor = thread.anchor;
+	if (anchor === null) return;
+
+	const place = { anchor, wholeFile: thread.whole_file };
+	if (anchor.side === "New") {
+		const target = threadHistoryTarget(place, null);
+		if (target !== null) pressHistory(target);
+		return;
+	}
+
+	const shown = fileHistory.pressed;
+	const stillSelected = snapshotNavigationIntent();
+	const isCurrent = () => stillSelected() && fileHistory.pressed === shown;
+	try {
+		const parent = await readFirstParent({
+			path: repoPath,
+			oid: anchor.commit_oid,
+		});
+		if (!isCurrent()) return;
+
+		const target = threadHistoryTarget(place, parent);
+		if (target !== null) pressHistory(target);
+		else showToast("No commit before this one holds these lines", "error");
+	} catch (error) {
+		if (isCurrent())
+			reportErrorToast(error, "Could not read the commit this comment is on");
+	}
 }
 
 // The toolbar's history of the file a diff shows, closed by a second press.
@@ -2887,6 +2922,7 @@ async function handleRebaseStart(
 											editorSessionForThread={editorSessionForPanelThread}
 											{editorNoteSessionFor}
 											onJump={handleReviewJump}
+											onHistory={(thread) => void pressThreadHistory(thread)}
 											onJumpToCommit={handleReviewJumpToCommit}
 											oncommentonfile={() => void openFileFinder("comment")}
 											onopenfile={openCurrentFile}
