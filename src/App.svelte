@@ -921,17 +921,28 @@ function groupTitle(group: TabGroup): string {
 	return `${title} and ${others} Other ${others === 1 ? "Tab" : "Tabs"}`;
 }
 
+let keptVisible: string | null = null;
+
 function foldGroup(groupId: string) {
 	if (updateFrozen) return;
-	const next = activeAfterFold(strip, groupId, activeTabId);
+	const group = strip.groups.find(({ id }) => id === groupId);
+	if (!group) return;
+
+	const next = group.folded
+		? keptVisible && !group.members.includes(activeTabId)
+			? group.members[0]
+			: activeTabId
+		: activeAfterFold(strip, groupId, activeTabId);
+	keptVisible = next === null ? activeTabId : null;
 	arrangeTabs(toggleFold(strip, groupId));
-	if (next === null) openBlankTab();
-	else activateTab(next);
+	if (next !== null && next !== activeTabId) activateTab(next);
 }
 
-// Whatever route activates a tab in a folded group unfolds the group, so the
-// active tab is never hidden.
 $effect(() => {
+	if (activeTabId === keptVisible && groupOf(strip.groups, activeTabId)?.folded)
+		return;
+
+	keptVisible = null;
 	const shown = reveal(strip, activeTabId);
 	if (shown !== strip) untrack(() => arrangeTabs(shown));
 });

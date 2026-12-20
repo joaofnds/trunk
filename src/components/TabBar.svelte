@@ -1,10 +1,12 @@
 <script lang="ts">
+import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import FolderOpen from "@lucide/svelte/icons/folder-open";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { tick, untrack } from "svelte";
-import { slide, type TransitionConfig } from "svelte/transition";
+import type { TransitionConfig } from "svelte/transition";
 import { keyChord } from "../lib/keyboard.js";
 import {
 	machineConnections,
@@ -43,6 +45,7 @@ import StatusDot from "../lib/ui/StatusDot.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import { isSideways } from "../lib/wheel.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
+import TabPicker from "./TabPicker.svelte";
 
 interface Props {
 	tabs: readonly TabInfo[];
@@ -118,7 +121,7 @@ const tabsById = $derived(new Map(tabs.map((tab) => [tab.id, tab])));
 const slots: Slot[] = $derived.by(() => {
 	const groupsById = new Map(groups.map((group) => [group.id, group]));
 	const closedById = new Map(closed.map((group) => [group.id, group]));
-	const items = stripItems(strip);
+	const items = stripItems(strip, activeTabId);
 	const slotOf = (item: (typeof items)[number]): Slot | null => {
 		const base = {
 			id: item.id,
@@ -169,48 +172,18 @@ function chipOf(groupId: string): HTMLElement | null {
 
 let requestedFold: { id: string; duration: number } | null = null;
 const foldingTabs = new Set<Element>();
-let foldAnchor = $state.raw<{
-	widths: ReadonlyMap<string, string>;
-	settledWidths: ReadonlyMap<string, string>;
-	viewportWidth: number;
-	selectedTab: string;
-	selectionWasVisible: boolean;
-} | null>(null);
+let selectionWasVisible = true;
 
 async function toggleGroup(id: string) {
 	const group = groups.find((candidate) => candidate.id === id);
 	if (group === undefined) return;
-	const members = new Set(group.members);
-	const widths = new Map<string, string>();
-	const beforeGroup = new Map<string, string>();
-	let passedChip = false;
-	for (const slot of slotElements()) {
-		const key = slot.dataset.slotKey;
-		if (key === chipKey(id)) passedChip = true;
-		if (
-			key &&
-			slot.dataset.kind === "tab" &&
-			!members.has(key) &&
-			!foldingTabs.has(slot)
-		) {
-			const width = getComputedStyle(slot).width;
-			widths.set(key, width);
-			if (!passedChip) beforeGroup.set(key, width);
-		}
-	}
 	const selected = itemFor(activeTabId)?.getBoundingClientRect();
 	const viewport = tabBarEl.getBoundingClientRect();
-	foldAnchor = {
-		widths,
-		settledWidths: beforeGroup,
-		viewportWidth: window.innerWidth,
-		selectedTab: activeTabId,
-		selectionWasVisible:
-			members.has(activeTabId) ||
-			(selected !== undefined &&
-				selected.left < viewport.right &&
-				selected.right > viewport.left),
-	};
+	selectionWasVisible =
+		group.members.includes(activeTabId) ||
+		(selected !== undefined &&
+			selected.left < viewport.right &&
+			selected.right > viewport.left);
 
 	const request = { id, duration: motionDuration(group.folded ? 190 : 175) };
 	requestedFold = request;
@@ -218,7 +191,7 @@ async function toggleGroup(id: string) {
 	await tick();
 	if (requestedFold === request) {
 		requestedFold = null;
-		await settleFold();
+		revealFoldSelection();
 	}
 }
 
@@ -230,21 +203,6 @@ function foldDuration(groupId: string | undefined): number {
 
 function foldWidthProgress(t: number): number {
 	return t * t * (3 - 2 * t);
-}
-
-function foldCount(node: Element, groupId: string): TransitionConfig {
-	const duration = foldDuration(groupId);
-	if (duration === 0) return { duration: 0 };
-
-	const { css } = slide(node, { axis: "x" });
-
-	return {
-		duration,
-		css: (t) => {
-			const progress = foldWidthProgress(t);
-			return css?.(progress, 1 - progress) ?? "";
-		},
-	};
 }
 
 function foldTab(
@@ -422,6 +380,7 @@ function labelMachine(
 }
 
 let tabBarEl: HTMLDivElement;
+let stripEnd: HTMLSpanElement;
 let resolvedPaths: Record<string, string> = $state({});
 
 $effect(() => {
@@ -519,43 +478,26 @@ function itemFor(tabId: string): Element | null {
 	return tabBarEl.querySelector(`[data-tab-id="${tabId}"]`);
 }
 
-function canRevealSelection() {
-	return (
-		foldingTabs.size === 0 &&
-		(foldAnchor?.selectedTab !== activeTabId || foldAnchor.selectionWasVisible)
-	);
-}
-
 function revealFoldSelection() {
-	if (dragging || !canRevealSelection()) return;
+	if (dragging || foldingTabs.size > 0) return;
 
 	const active = itemFor(activeTabId);
-	if (active) reveal(active);
-}
-
-async function settleFold() {
-	if (foldingTabs.size > 0) return;
-	const anchor = foldAnchor;
-	if (anchor && anchor.widths !== anchor.settledWidths) {
-		foldAnchor = {
-			...anchor,
-			widths: anchor.settledWidths,
-		};
-		await tick();
-	}
-	revealFoldSelection();
+	if (selectionWasVisible && active) reveal(active);
+	selectionWasVisible = true;
 }
 
 let foldRevealFrame: number | null = null;
 
 function finishFoldMotion(event: Event) {
 	const node = event.currentTarget;
-	if (!(node instanceof Element) || !foldingTabs.delete(node)) return;
+	if (!(node instanceof Element)) return;
+	node.classList.remove("unfolding");
+	if (!foldingTabs.delete(node)) return;
 	if (foldRevealFrame !== null) return;
 
 	foldRevealFrame = requestAnimationFrame(() => {
 		foldRevealFrame = null;
-		void settleFold();
+		revealFoldSelection();
 	});
 }
 
@@ -567,15 +509,10 @@ $effect(() => {
 	const active = itemFor(activeTabId);
 	if (!active) return;
 
-	if (foldingTabs.size === 0) {
-		const anchor = untrack(() => foldAnchor);
-		if (requestedFold === null && anchor?.selectedTab !== activeTabId)
-			foldAnchor = null;
-		reveal(active);
-	}
+	if (foldingTabs.size === 0) reveal(active);
 
 	const observer = new ResizeObserver(() => {
-		if (canRevealSelection()) reveal(active);
+		if (foldingTabs.size === 0 && selectionWasVisible) reveal(active);
 	});
 	observer.observe(tabBarEl);
 	observer.observe(active);
@@ -624,6 +561,70 @@ function isWhole(slot: Slot | undefined): boolean {
 	return slot === undefined || (shown[slot.key] ?? "whole") === "whole";
 }
 
+let scrollButtons = $state<HTMLSpanElement>();
+let overflowing = $state(false);
+
+$effect(() => {
+	void slots;
+	let frame: number | undefined;
+	const observer = new ResizeObserver(() => {
+		if (frame !== undefined) return;
+		frame = requestAnimationFrame(() => {
+			frame = undefined;
+			const available =
+				tabBarEl.clientWidth + (scrollButtons?.offsetWidth ?? 0);
+			overflowing = tabBarEl.scrollWidth > available + 1;
+		});
+	});
+	observer.observe(tabBarEl);
+	for (const item of slotElements()) observer.observe(item);
+	return () => {
+		observer.disconnect();
+		if (frame !== undefined) cancelAnimationFrame(frame);
+	};
+});
+
+function pageTabs(direction: TabStep) {
+	const viewport = tabBarEl.getBoundingClientRect();
+	const items = [...slotElements()];
+	if (direction === -1) items.reverse();
+	for (const item of items) {
+		const edge = item.getBoundingClientRect();
+		if (direction === 1 && edge.right > viewport.right + 1) {
+			tabBarEl.scrollLeft += Math.floor(edge.left - viewport.left);
+			return;
+		}
+		if (direction === -1 && edge.left < viewport.left - 1) {
+			tabBarEl.scrollLeft += Math.ceil(edge.right - viewport.right);
+			return;
+		}
+	}
+}
+
+let previousScroll = 0;
+let direction: TabStep = 1;
+
+function scrollStrip() {
+	direction = tabBarEl.scrollLeft > previousScroll ? 1 : -1;
+	previousScroll = tabBarEl.scrollLeft;
+	scheduleDragPreview();
+}
+
+// Two wide tabs can straddle a narrow viewport without either fitting in full.
+$effect(() => {
+	if (
+		dragging ||
+		slots.some(isWhole) ||
+		!slots.some((slot) => shown[slot.key] === "cut")
+	)
+		return;
+
+	const frame = requestAnimationFrame(() => {
+		if (!foldingTabs.size) pageTabs(direction);
+	});
+	return () => cancelAnimationFrame(frame);
+});
+
 function scrollSideways(e: WheelEvent) {
 	if (isSideways(e)) return;
 
@@ -668,7 +669,6 @@ const stripLayout = $derived(
 $effect(() => {
 	void stripLayout;
 	if (requestedFold !== null || foldingTabs.size > 0) return;
-	foldAnchor = null;
 	if (movedByKey !== null) return;
 
 	const active = untrack(() => itemFor(activeTabId));
@@ -714,9 +714,9 @@ const DRAG_DISTANCE = 5;
 const SCROLL_EDGE = 36;
 let drag = $state.raw<Drag | null>(null);
 let dragPreview = $state.raw<DragPreview | null>(null);
-let dragFades = $state.raw<{ start: boolean; end: boolean } | null>(null);
-const fades = $derived(
-	dragFades ?? {
+let dragEdges = $state.raw<{ start: boolean; end: boolean } | null>(null);
+const edges = $derived(
+	dragEdges ?? {
 		start: !isWhole(slots[0]),
 		end: !isWhole(slots.at(-1)),
 	},
@@ -759,7 +759,7 @@ function beginPress(event: PointerEvent) {
 function clearDrag() {
 	drag = null;
 	dragPreview = null;
-	dragFades = null;
+	dragEdges = null;
 	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
 	previewFrame = null;
 	lastScrollFrame = null;
@@ -868,15 +868,13 @@ function updateDragPreview(now: number) {
 	const scroll = scrollAt(drag.at, bounds);
 	const before = tabBarEl.scrollLeft;
 	const places = slotBounds(bounds);
-	const last = places.length - 1;
 	const trailingMargin = trailingSlotMargin();
 	const padding = Number.parseFloat(getComputedStyle(tabBarEl).paddingRight);
-	// A translated tab may extend scrollWidth beyond the end of the layout.
+	// A translated tab can inflate scrollWidth. Measure the untransformed end
+	// directly so fractional slot widths are rounded only once, by the browser.
 	const scrollLimit = Math.max(
 		0,
-		Math.round(
-			before + places[last].right + trailingMargin + padding - bounds.right,
-		),
+		stripEnd.offsetLeft + padding - tabBarEl.clientWidth,
 	);
 
 	if (scroll !== 0) {
@@ -906,7 +904,7 @@ function updateDragPreview(now: number) {
 		places: visiblePlaces,
 		trailingMargin,
 	});
-	dragFades = {
+	dragEdges = {
 		start: tabBarEl.scrollLeft > 0,
 		end: tabBarEl.scrollLeft < scrollLimit,
 	};
@@ -1146,6 +1144,39 @@ const MOVE_CHORDS = new Map<string, TabStep>([
 	["Ctrl+Shift+ArrowRight", 1],
 ]);
 
+// Tabbing to a close button should bring the whole name into view with it.
+function revealFocusedSlot(event: FocusEvent) {
+	const target = event.target;
+	if (!(target instanceof HTMLElement) || !target.matches(":focus-visible"))
+		return;
+	const slot = target.closest<HTMLElement>(".strip-slot");
+	const key = slot?.dataset.slotKey;
+	if (slot && key && shown[key] !== "whole") reveal(slot);
+}
+
+function navigateStrip(e: KeyboardEvent) {
+	const key = keyChord(e);
+	if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+	const target = e.target;
+	if (!(target instanceof HTMLElement) || target.closest(".tab-close")) return;
+
+	const items = [...slotElements()];
+	const index = items.findIndex((slot) => slot.contains(target));
+	if (index < 0) return;
+
+	e.preventDefault();
+	const next =
+		key === "Home"
+			? items[0]
+			: key === "End"
+				? items.at(-1)
+				: items[index + (key === "ArrowLeft" ? -1 : 1)];
+	if (!next) return;
+	const tabId = next.dataset.id;
+	if (next.dataset.kind === "tab" && tabId) onactivate(tabId);
+	next.querySelector<HTMLElement>("button")?.focus();
+}
+
 function activateOrMoveOnKey(e: KeyboardEvent, tabId: string) {
 	if (e.key === "Enter" || e.key === " ") {
 		onactivate(tabId);
@@ -1193,9 +1224,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 </script>
 
 <svelte:window
-	onresize={() => {
-		if (foldAnchor?.viewportWidth !== window.innerWidth) foldAnchor = null;
-	}}
 	onpointermove={moveDrag}
 	onpointerup={finishDrag}
 	onpointercancel={cancelPointer}
@@ -1206,34 +1234,35 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 <div class="flex h-full min-w-0 items-center">
 	<div
 		class="tab-bar"
-		class:fades-start={fades.start}
-		class:fades-end={fades.end}
 		class:dragging={dragged !== undefined}
 		role="tablist"
+		tabindex="-1"
 		aria-label="Repository tabs"
 		data-scroll-thumb="none"
 		bind:this={tabBarEl}
 		onpointerdowncapture={beginPress}
 		onlostpointercapture={lostCapture}
-		onscroll={scheduleDragPreview}
+		onscroll={scrollStrip}
 		onwheel={scrollSideways}
+		onfocusin={revealFocusedSlot}
+		onkeydown={navigateStrip}
 	>
 		{#each slots as slot (slot.key)}
 			{@const offset = dragPreview?.offsets.get(slot.key)}
-			{@const anchoredWidth = foldAnchor?.widths.get(slot.key)}
 			<div
 				transition:foldTab={slot}
 				onintrostart={(event) => {
 					event.currentTarget.hidden = false;
+					event.currentTarget.classList.add("unfolding");
 				}}
 				onintroend={finishFoldMotion}
 				onoutroend={finishFoldMotion}
 				class="strip-slot"
+				class:cut={shown[slot.key] === "cut"}
 				class:grouped={slot.group !== undefined}
 				class:group-rail={slot.group !== undefined &&
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
 				class:head={slot.kind === "chip"}
-				class:fold-anchor={anchoredWidth !== undefined}
 				class:closed={slot.kind === "closed"}
 				class:ends-run={slot.endsRun}
 				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
@@ -1241,10 +1270,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				style:transform={offset === undefined
 					? undefined
 					: `translateX(${offset}px)`}
-				style:--tab-fold-anchor-width={anchoredWidth}
-				class:qualified={slot.kind === "tab" &&
-					((!!slot.tab.repoPath && parentLabels.has(slot.tab.repoPath)) ||
-						labelMachine(slot.tab, slot.group) !== null)}
 				style:--lane={slot.kind === "closed"
 					? `var(--lane-${slot.closed.color})`
 					: slot.group
@@ -1276,7 +1301,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				{:else if slot.kind === "chip"}
 					{@const group = slot.group}
 					{@const name = groupName(group)}
-					{@const action = `${group.folded ? "Expand" : "Collapse"} ${name || "group"}`}
+					{@const action = `${group.folded ? "Expand" : "Collapse"} ${chipName(group)}`}
 					{@const { standings, hasStatusSlot, machineGroup } =
 						chipStatus(group)}
 					{@const worst = standings[0]}
@@ -1314,16 +1339,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 										>
 									{/if}
 								</span>
-							{/if}{#if name}
-								<span class="group-name truncate">{name}</span>
-							{/if}{#if group.folded || !name}
-								<span
-									class="font-regular"
-									class:pl-1={!!name}
-									transition:foldCount={group.id}
-									>{group.members.length}</span
-								>
 							{/if}
+							<span class="group-name truncate">{name || "Unnamed group"}</span>
 						</span>
 					</Chip>
 				{:else}
@@ -1340,9 +1357,14 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					{@const title = stands
 						? `${path}\n${stands.says} ${stands.next}`
 						: path}
+					{@const label =
+						machine && tab.repoPath
+							? folderName(tab.repoPath)
+							: tab.repoName || "New Tab"}
+					{@const letters = Array.from(label)}
 					{@const named = parent
 						? `${tab.repoName}, ${tab.repoPath}`
-						: machine
+						: machine || letters.length > 15
 							? tab.repoName
 							: undefined}
 					<div
@@ -1366,32 +1388,38 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 						>
 							<span class="tab-label flex-1 min-w-0 flex items-baseline gap-1">
 								<span class="tab-text cut"
-									>{machine && tab.repoPath
-										? folderName(tab.repoPath)
-										: tab.repoName || "New Tab"}</span
-								>{#if shownMachine}
-									{" "}<span
-										class="inline-flex shrink-0 items-center gap-1 self-center text-small font-regular text-text-muted"
-									>
-										{#if stands?.tone === "busy"}
-											<StatusDot tone="busy" />
-										{:else}
-											<span
-												class={[
-													"inline-flex",
-													stands && GLYPH_TONES[stands.tone],
-												]}
-												><Monitor size={12} aria-hidden="true" /></span
-											>
-										{/if}{shownMachine}
-									</span>
-								{/if}
-								{#if parent}
+									>{#if letters.length > 15}
+										<span class="prefix">{letters.slice(0, -7).join("")}</span
+										><span class="suffix">{letters.slice(-7).join("")}</span>
+									{:else}
+										{label}
+									{/if}</span
+								>{#if shownMachine || parent}
 									<span
-										class="tab-parent inline-flex text-small font-regular text-text-muted"
-									>
-										<span>{parent.ancestor}</span
-										><span class="tab-text cut">{parent.tail}</span>
+										class="qualifiers inline-flex items-center gap-1 self-center text-small font-regular text-text-muted"
+										>{#if shownMachine}
+											{" "}<span
+												class="inline-flex min-w-0 items-center gap-1 overflow-clip text-text-muted"
+											>
+												{#if stands?.tone === "busy"}
+													<StatusDot tone="busy" />
+												{:else}
+													<span
+														class={[
+															"inline-flex",
+															stands && GLYPH_TONES[stands.tone],
+														]}
+														><Monitor size={12} aria-hidden="true" /></span
+													>
+												{/if}{shownMachine}</span
+											>
+										{/if}
+										{#if parent}
+											<span class="tab-parent min-w-0 inline-flex">
+												<span><bdi>{parent.ancestor}</bdi></span
+												><span class="tab-text cut">{parent.tail}</span>
+											</span>
+										{/if}
 									</span>
 								{/if}
 							</span>
@@ -1426,6 +1454,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				{/if}
 			</div>
 		{/each}
+		<span aria-hidden="true" bind:this={stripEnd}></span>
 		{#if dragPreview?.group && dragPreview.rail}
 			<span
 				class="group-rail group-rail-preview"
@@ -1436,13 +1465,40 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			></span>
 		{/if}
 	</div>
-	<span
-		class="mx-1 inline-flex shrink-0 rounded outline-1 outline-dashed -outline-offset-1 outline-border"
+	{#if overflowing}
+		<span class="inline-flex shrink-0" bind:this={scrollButtons}>
+			<Button
+				icon
+				size="base"
+				variant="ghost"
+				aria-label="Scroll tabs left"
+				disabled={!edges.start}
+				onclick={() => pageTabs(-1)}
+			>
+				<ChevronLeft size={14} />
+			</Button>
+			<Button
+				icon
+				size="base"
+				variant="ghost"
+				aria-label="Scroll tabs right"
+				disabled={!edges.end}
+				onclick={() => pageTabs(1)}
+			>
+				<ChevronRight size={14} />
+			</Button>
+		</span>
+	{/if}
+	<Button
+		icon
+		variant="ghost"
+		aria-label="New tab"
+		tooltip="New tab"
+		onclick={onnew}
 	>
-		<Button icon variant="ghost" aria-label="New tab" onclick={onnew}>
-			<Plus size={14} />
-		</Button>
-	</span>
+		<Plus size={14} />
+	</Button>
+	<TabPicker {tabs} {groups} {activeTabId} {onactivate} />
 	{#if edited}
 		{@const groupId = edited.id}
 		<div
@@ -1466,7 +1522,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 /* The strip leaves the space between its places to each place's own padding,
    so a group's rail runs unbroken under its chip and its tabs. */
 .tab-bar {
-	--tab-min-content-width: calc(31 * var(--u) / 2);
+	--tab-min-content-width: calc(15 * var(--u));
 	--tab-rail-height: calc(var(--u) / 2);
 	--tab-rail-gap: calc(var(--u) / 2);
 	--tab-slot-padding-block: calc(var(--tab-rail-height) + var(--tab-rail-gap));
@@ -1478,54 +1534,26 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
-	/* Narrower than the fade, it leaves a revealed tab under the fade. */
-	scroll-padding-inline: var(--space-6);
+	scroll-padding-inline: var(--space-1);
 }
 
-.tab-bar.fades-start {
-	mask-image: linear-gradient(to right, transparent, black var(--space-6));
-}
-
-.tab-bar.fades-end {
-	mask-image: linear-gradient(to left, transparent, black var(--space-6));
-}
-
-.tab-bar.fades-start.fades-end {
-	mask-image: linear-gradient(
-		to right,
-		transparent,
-		black var(--space-6),
-		black calc(100% - var(--space-6)),
-		transparent
-	);
-}
-
-/* Each tab is as wide as its label. When the strip runs out of room the widest
-   tabs narrow first, so a short name stays whole while a long one is cut. The
-   floor is the tab of a five-letter name such as "trunk": about 30px of name
-   in the callout step, beside the 32px the framed Tab gives its padding, gap
-   and close. A shorter name is padded up to it. */
 .strip-slot {
 	display: flex;
 	align-items: center;
-	flex: 1 1 0;
+	flex: none;
 	min-width: calc(var(--tab-min-content-width) + var(--space-1));
-	max-width: max-content;
+	max-width: 100%;
 	block-size: calc(var(--control-h) + 2 * var(--tab-slot-padding-block));
 	padding: var(--tab-slot-padding-block) calc(var(--space-1) / 2);
 }
 
+.tab-bar:not(.dragging) .strip-slot.cut:not(.unfolding) {
+	opacity: 0;
+	pointer-events: none;
+}
+
 .strip-slot:not(.closed) {
 	touch-action: pan-y;
-}
-
-.strip-slot:is(.qualified, .head) {
-	flex: none;
-}
-
-/* A fold keeps the widths of the neighboring tabs. */
-.strip-slot.fold-anchor {
-	flex: 0 0 var(--tab-fold-anchor-width);
 }
 
 .group-rail {
@@ -1570,7 +1598,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	padding-inline-end: calc(var(--space-1) / 2);
 }
 
-/* A tab's minimum width would leave an unnamed group's chip adrift in its slot. */
 .strip-slot.head {
 	min-width: 0;
 	padding-inline-start: var(--space-1);
@@ -1580,7 +1607,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 /* A closed group's chip stands alone, as wide as what it shows. */
 .strip-slot.closed {
-	flex: none;
 	min-width: 0;
 	padding-inline-start: var(--space-1);
 }
@@ -1617,7 +1643,25 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .tab-label {
-	max-width: calc(50 * var(--u));
+	max-width: calc(45 * var(--u));
+}
+
+.tab-text:has(.suffix) {
+	display: flex;
+}
+
+.prefix {
+	min-width: 0;
+	overflow: clip;
+	text-overflow: inherit;
+}
+
+.suffix {
+	display: flex;
+	justify-content: flex-end;
+	flex: none;
+	max-width: calc(100% - var(--tab-min-content-width));
+	overflow: clip;
 }
 
 .tab-text.cut {
@@ -1641,7 +1685,23 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	);
 }
 
-.grouped .tab-label > :not(.tab-text) {
+/* Leave the name room even when a checkout path is wider than the strip. */
+.qualifiers {
+	min-width: 35%;
+	max-width: calc(100% - var(--tab-min-content-width));
+	overflow: clip;
+}
+
+/* Ellipsize from the start without reordering the directory name inside. */
+.tab-parent > :first-child {
+	flex: none;
+	max-width: 100%;
+	overflow: clip;
+	text-overflow: ellipsis;
+	direction: rtl;
+}
+
+.grouped .qualifiers {
 	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.6) * 2.5), 1);
 }
 

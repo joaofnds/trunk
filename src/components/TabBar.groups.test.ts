@@ -243,10 +243,13 @@ describe("TabBar", () => {
 				expect(stripLabels()).toEqual(["trunk", "work, 2 tabs", "dotfiles"]);
 			});
 
-			it("shows on the chip how many tabs it holds", () => {
+			it("keeps the count in the tooltip and accessible name only", () => {
 				renderStrip([folded]);
 
-				expect(chipOf(/^work/)).toHaveTextContent(/^work\s*2$/);
+				const chip = chipOf(/^work/);
+				expect(chip).toHaveTextContent(/^work$/);
+				expect(chip).toHaveAttribute("title", "Expand work, 2 tabs");
+				expect(chip).toHaveAccessibleName("work, 2 tabs");
 			});
 
 			it("says the chip's group is folded", () => {
@@ -267,10 +270,10 @@ describe("TabBar", () => {
 				);
 			});
 
-			it("shows the count on the chip in place of a name", () => {
+			it("gives the chip a label even without a name", () => {
 				renderStrip([unnamed]);
 
-				expect(chipOf(/^Unnamed group/)).toHaveTextContent(/^1$/);
+				expect(chipOf(/^Unnamed group/)).toHaveTextContent(/^Unnamed group$/);
 			});
 		});
 	});

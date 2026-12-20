@@ -24,13 +24,7 @@
 	initial-value: 0s;
 }
 
-/* ── Tab groups: neighboring widths and member slot progress ── */
-@property --tab-fold-anchor-width {
-	syntax: "*";
-	inherits: false;
-	initial-value: auto;
-}
-
+/* ── Tab groups: member slot progress ── */
 @property --tab-fold-width-progress {
 	syntax: "<number>";
 	inherits: true;

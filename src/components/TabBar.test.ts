@@ -57,11 +57,17 @@ const SHOW = {
 	out: (item: Element) => FakeIntersectionObserver.leave(item),
 };
 
-function fadedEdgesOf(strip: HTMLElement): [boolean, boolean] {
-	return [
-		strip.classList.contains("fades-start"),
-		strip.classList.contains("fades-end"),
-	];
+async function nextLayout() {
+	await tick();
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	await tick();
+}
+
+function scrollControls() {
+	return ["Scroll tabs left", "Scroll tabs right"].map((name) => {
+		const button = screen.queryByRole<HTMLButtonElement>("button", { name });
+		return button ? !button.disabled : false;
+	});
 }
 
 function auxClick(button: number): MouseEvent {
@@ -213,6 +219,16 @@ describe("TabBar", () => {
 		expect(new Set(labels).size).toBe(4);
 	});
 
+	it("preserves the full name for assistive tech when the ending is kept visible", () => {
+		const repoName = "repository-synchronization-worker";
+		render(TabBar, {
+			props: { ...defaultProps, tabs: [{ ...tabs[0], repoName }] },
+		});
+
+		const tab = screen.getByRole("tab", { name: repoName });
+		expect(within(tab).getByText("-worker")).toBeVisible();
+	});
+
 	it("highlights active tab", () => {
 		render(TabBar, { props: defaultProps });
 		const activeTab = screen.getByText("trunk").closest(".tab-item");
@@ -240,10 +256,10 @@ describe("TabBar", () => {
 		);
 	});
 
-	it("frames the new-tab control with a dashed outline", () => {
+	it("keeps the new-tab control unframed", () => {
 		render(TabBar, { props: defaultProps });
 
-		expect(screen.getByLabelText("New tab").parentElement).toHaveClass(
+		expect(screen.getByLabelText("New tab").parentElement).not.toHaveClass(
 			"outline-dashed",
 		);
 	});
@@ -431,6 +447,22 @@ describe("TabBar", () => {
 		},
 	);
 
+	it.each([
+		["ArrowRight", "trunk", "2"],
+		["ArrowLeft", "other", "1"],
+		["Home", "other", "1"],
+		["End", "trunk", "2"],
+	])("activates the destination of %s from %s", async (key, name, id) => {
+		const activated: string[] = [];
+		render(TabBar, {
+			props: { ...defaultProps, onactivate: (tab) => activated.push(tab) },
+		});
+
+		await fireEvent.keyDown(screen.getByRole("tab", { name }), { key });
+
+		expect(activated).toEqual([id]);
+	});
+
 	it("opens a tab's menu on a right click", async () => {
 		const menus: string[] = [];
 		render(TabBar, {
@@ -551,36 +583,51 @@ describe("TabBar", () => {
 	});
 
 	it.each([
-		{ first: "whole", last: "whole", fades: [false, false] },
-		{ first: "cut", last: "whole", fades: [true, false] },
-		{ first: "out", last: "cut", fades: [true, true] },
-		{ first: "whole", last: "out", fades: [false, true] },
+		{ first: "whole", last: "whole", enabled: [false, false] },
+		{ first: "cut", last: "whole", enabled: [true, false] },
+		{ first: "out", last: "cut", enabled: [true, true] },
+		{ first: "whole", last: "out", enabled: [false, true] },
 	] as const)(
-		"fades each edge whose end tab is not whole, with the first $first and the last $last",
-		async ({ first, last, fades }) => {
+		"offers scrolling toward hidden tabs, with the first $first and the last $last",
+		async ({ first, last, enabled }) => {
+			reportWidthOf((node) => node.getAttribute("role") === "tablist", 180);
 			render(TabBar, { props: defaultProps });
+			const strip = screen.getByRole("tablist");
+			Object.defineProperty(strip, "clientWidth", { value: 180 });
+			Object.defineProperty(strip, "scrollWidth", { value: 240 });
 			await Promise.resolve();
 
 			SHOW[first](itemOf("trunk"));
 			SHOW[last](itemOf("other"));
-			await tick();
+			await nextLayout();
 
-			const tablist = screen.getByRole("tablist", { name: "Repository tabs" });
-			expect(fadedEdgesOf(tablist)).toEqual(fades);
+			expect(scrollControls()).toEqual(enabled);
 		},
 	);
 
-	it("stops fading the end once its cut tab closes", async () => {
-		const view = render(TabBar, { props: defaultProps });
-		await Promise.resolve();
+	it("removes the scroll controls once all the tabs fit", async () => {
+		const size = reportWidthOf(
+			(node) => node.getAttribute("role") === "tablist",
+			180,
+		);
+		render(TabBar, { props: defaultProps });
+		const strip = screen.getByRole("tablist");
+		Object.defineProperty(strip, "clientWidth", { value: 180 });
+		Object.defineProperty(strip, "scrollWidth", { value: 220 });
 		SHOW.whole(itemOf("trunk"));
 		SHOW.cut(itemOf("other"));
-		await tick();
+		await nextLayout();
+		const controls = screen.getByRole("button", {
+			name: "Scroll tabs right",
+		}).parentElement;
+		Object.defineProperty(controls, "offsetWidth", { value: 48 });
 
-		await view.rerender({ ...defaultProps, tabs: tabs.slice(0, 1) });
+		size.resize(180);
+		await nextLayout();
 
-		const tablist = screen.getByRole("tablist", { name: "Repository tabs" });
-		expect(fadedEdgesOf(tablist)).toEqual([false, false]);
+		expect(
+			screen.queryAllByRole("button", { name: /Scroll tabs/ }),
+		).toHaveLength(0);
 	});
 
 	it("brings the active tab into view when another tab becomes active", async () => {

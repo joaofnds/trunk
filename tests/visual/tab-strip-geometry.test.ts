@@ -289,7 +289,7 @@ beforeAll(async () => {
 afterAll(() => suite.teardown());
 
 test.for(["no-preference", "reduce"] as const)(
-	"fits a named group chip to its name when expanded with motion set to %s",
+	"keeps a group chip the width of its name while toggling with motion set to %s",
 	async (reducedMotion, context) => {
 		await harness.inspectTabStrip(
 			REPO,
@@ -306,7 +306,7 @@ test.for(["no-preference", "reduce"] as const)(
 					await chip.click();
 					await strip.evaluate(settleTabStripMotion);
 					const folded = await chip.evaluate(extent);
-					expect(await count.isVisible()).toBe(true);
+					expect(await count.isVisible()).toBe(false);
 
 					await chip.click();
 					await strip.evaluate(settleTabStripMotion);
@@ -314,7 +314,7 @@ test.for(["no-preference", "reduce"] as const)(
 					const label = await name.evaluate(extent);
 
 					expect(await count.isVisible()).toBe(false);
-					expect(expanded.right - expanded.left).toBeLessThan(
+					expect(expanded.right - expanded.left).toBeCloseTo(
 						folded.right - folded.left,
 					);
 					expect(expanded.right - label.right).toBeCloseTo(
@@ -424,23 +424,9 @@ test.for([
 		);
 		expect(showsPartialNames).toBe(intermediates);
 		expect(duration).toBeLessThanOrEqual(200);
-		const foldedChipWidth = folded ? initialChipWidth : settledChipWidth;
-		const expandedChipWidth = folded ? settledChipWidth : initialChipWidth;
-		const chipWidths = samples.map(({ chipWidth }) => chipWidth);
-		expect(foldedChipWidth).toBeGreaterThan(expandedChipWidth);
-		expect(chipWidths).toEqual(chipWidths.toSorted((a, b) => b - a));
-		expect(
-			chipWidths.some(
-				(width) => width > expandedChipWidth && width < foldedChipWidth,
-			),
-		).toBe(intermediates);
-		if (intermediates) {
-			const midpoint = samples.find(({ progress }) => progress === 0.5);
-			expect(midpoint?.chipWidth).toBeCloseTo(
-				(expandedChipWidth + foldedChipWidth) / 2,
-				0,
-			);
-		}
+		expect(settledChipWidth).toBeCloseTo(initialChipWidth);
+		for (const { chipWidth } of samples)
+			expect(chipWidth).toBeCloseTo(initialChipWidth);
 		for (const { labels, position, neighborWidth } of samples) {
 			expect(labels.every(({ opacity }) => opacity === 1)).toBe(true);
 			expect(
@@ -491,6 +477,11 @@ test.for([
 		);
 
 		const { initialAnchor, finalAnchor, start, end, samples } = result;
+		expect(result.openLabels).toHaveLength(members.length);
+		for (const label of result.openLabels) {
+			expect(label.width).toBeGreaterThan(0);
+			expect(label.partial).toBe(false);
+		}
 		const direction = folded ? 1 : -1;
 		expect((end - start) * direction).toBeGreaterThan(0);
 		expect(
@@ -1473,7 +1464,7 @@ test("truncates the group's long name without clipping the group control", async
 
 	expect(layout).toEqual({
 		visible: true,
-		title: `Collapse ${LONG_NAME}`,
+		title: `Collapse ${LONG_NAME}, 1 tab`,
 		label: { truncates: true, ellipsis: "ellipsis" },
 	});
 });

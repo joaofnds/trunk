@@ -294,7 +294,7 @@ describe("tab groups", () => {
 			chip: chip("Unnamed group").textContent?.trim(),
 		}).toEqual({
 			strip: ["First", "[Unnamed group, 2 tabs]", "Second", "Third"],
-			chip: "2",
+			chip: "Unnamed group",
 		});
 	});
 
@@ -346,7 +346,7 @@ describe("tab groups", () => {
 			expect(selectedTab()).toBe("First");
 		});
 
-		it("opens a new tab when every tab is folded away", async () => {
+		it("keeps the active repository visible when folding the last open group", async () => {
 			const all = { ...work, members: ["first", "second"] };
 			const app = await restore(["First", "Second"], [all]);
 
@@ -354,8 +354,8 @@ describe("tab groups", () => {
 			await app.settled();
 
 			expect({ strip: strip(), selected: selectedTab() }).toEqual({
-				strip: ["[work, 2 tabs]", "New Tab"],
-				selected: "New Tab",
+				strip: ["[work, 2 tabs]", "First"],
+				selected: "First",
 			});
 		});
 

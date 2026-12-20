@@ -666,12 +666,13 @@ export interface StripItem {
 
 export function stripItems<T extends Identified>(
 	strip: TabStrip<T>,
+	activeId?: string,
 ): StripItem[] {
 	const items: StripItem[] = closedAfter(strip.closed, null);
 	for (const { id } of strip.tabs) {
 		const group = groupOf(strip.groups, id);
 		if (group?.members[0] === id) items.push({ kind: "chip", id: group.id });
-		if (!group?.folded) items.push({ kind: "tab", id });
+		if (!group?.folded || id === activeId) items.push({ kind: "tab", id });
 		items.push(...closedAfter(strip.closed, id));
 	}
 
