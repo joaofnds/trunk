@@ -90,7 +90,7 @@ export function openFind() {
 	onopencredit={(author) => void visit.showLastChange(author)}
 	onopenbefore={(author) => void visit.showBeforeChange(author)}
 	onfilehistory={() => visit.close()}
-	fileHistoryOpen={visit.showsListedFile}
+	fileHistoryOpen={() => visit.showsListedFile}
 	{followFile}
 >
 	{#snippet lead()}

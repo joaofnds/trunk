@@ -384,6 +384,22 @@ it("closes the history when the diff's history button is pressed again", async (
 	expect(app.fileHistory.fromDiffPressed()).toBe(false);
 });
 
+it("reads a working-tree file's history again once the repository changed under it", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	await app.events.externalChange(app.repo.path);
+	app.elapse();
+	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(false);
+
+	await app.fileHistory.pressFromDiff();
+
+	expect(app.fileHistory.listed()).toBe(true);
+	expect(app.fileHistory.fromDiffPressed()).toBe(true);
+});
+
 it("lists the shown file's history in place of another file's", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();

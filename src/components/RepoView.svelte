@@ -40,7 +40,10 @@ import {
 	type HistoryScope,
 } from "../lib/file-history.js";
 import { historyPlacement } from "../lib/file-history-placement.js";
-import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import {
+	FileHistoryVisit,
+	type PressTarget,
+} from "../lib/file-history-visit.svelte.js";
 import {
 	atEitherPath,
 	displayPath,
@@ -108,6 +111,7 @@ import {
 } from "../lib/revision-diff.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
+import type { ShownFile } from "../lib/shown-file.js";
 import {
 	createSidePanes,
 	reportPaneLayoutUnsaved,
@@ -768,6 +772,17 @@ function openFileHistory(scope: HistoryScope) {
 	void fileHistory.open(scope);
 }
 
+function pressHistory(target: PressTarget) {
+	historyPath = null;
+	void fileHistory.press(target);
+}
+
+// The toolbar's history of the file a diff shows, closed by a second press.
+function toggleShownFileHistory(shown: ShownFile) {
+	if (fileHistory.presses({ kind: "file", shown })) fileHistory.close();
+	else pressHistory({ kind: "file", shown });
+}
+
 function showVersionInGraph(commit: string) {
 	const diff = shownDiff();
 	fileHistory.leave(() =>
@@ -1144,7 +1159,7 @@ const rebaseHistoryPlace = $derived(
 		resolvingConflict: false,
 	}),
 );
-const historyShown = $derived(fileHistory.file !== null);
+const historyShown = $derived(fileHistory.shown);
 const historyBeside = $derived(
 	historyShown && !showRebaseEditor && historyPlace === "beside",
 );
@@ -1294,23 +1309,6 @@ let selectedDiffPath = $derived(
 	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
 );
 
-// The file in the diff on show, at the commit its history lists back from: the
-// commit or the comparison's target it is read at, and HEAD for a file in the
-// working tree.
-const diffFileAtCommit = $derived.by((): FileAtCommit | null => {
-	if (selectedCompareFile !== null) {
-		const target = compare?.targetOid;
-		return target ? { commit: target, path: selectedCompareFile } : null;
-	}
-	if (selectedCommitFile !== null && commitDetail !== null)
-		return belowLocalWork(commitDetail, selectedCommitFile);
-
-	const path = selectedFile?.path ?? selectedCurrentFile;
-	return path != null && shownHead !== null
-		? { commit: shownHead, path: headPathOf(path) }
-		: null;
-});
-
 // Local work a commit keeps, a stash or a review's snapshot, is no change of
 // the file's history, which lists back from the commit it was taken on, under
 // the path the file had there.
@@ -1332,26 +1330,6 @@ function belowLocalWork(
 				? fileKey(diff)
 				: pathKey(diff.old_path, diff.old_path_bytes),
 	};
-}
-
-const diffHistoryOpen = $derived(
-	diffFileAtCommit !== null && fileHistory.lists(diffFileAtCommit),
-);
-
-function toggleDiffFileHistory() {
-	if (diffFileAtCommit !== null) toggleFileHistory(diffFileAtCommit);
-}
-
-// The file in the rebase preview's diff, at the commit the plan focuses.
-const rebaseFileAtCommit = $derived(
-	rebaseFocusedOid === null || rebaseDiffFile === null
-		? null
-		: { commit: rebaseFocusedOid, path: rebaseDiffFile },
-);
-
-function toggleFileHistory(file: FileAtCommit) {
-	if (fileHistory.lists(file)) fileHistory.close();
-	else openFileHistory(file);
 }
 
 const currentSourceMode = $derived(
@@ -1592,6 +1570,7 @@ onDestroy(() => {
 });
 
 function handleRefresh() {
+	fileHistory.localWorkChanged();
 	refreshSignal += 1;
 	graphRefreshSignal += 1;
 	sidebarRefreshSignal += 1;
@@ -1856,6 +1835,7 @@ function beginStagingAction(filePath: string, side: StagingSide) {
 		isCurrent,
 		async complete(emptiedBy?: StagingAction) {
 			if (!repoViewActive || repo !== repoPath) return;
+			fileHistory.localWorkChanged();
 
 			const panel = stagingPanelRef;
 			const advance = emptiedBy !== undefined && isCurrent();
@@ -3063,13 +3043,11 @@ async function handleRebaseStart(
 												void fileHistory.showLastChange(author)}
 											onopenbefore={(author) =>
 												void fileHistory.showBeforeChange(author)}
-											onfilehistory={diffFileAtCommit === null
-												? undefined
-												: toggleDiffFileHistory}
-											fileHistoryOpen={diffHistoryOpen}
-											onlinehistory={openFileHistory}
+											onfilehistory={toggleShownFileHistory}
+											fileHistoryOpen={(shown) =>
+												fileHistory.presses({ kind: "file", shown })}
+											onlinehistory={pressHistory}
 											headCommit={shownHead}
-											{reviewSnapshots}
 										/>
 									{/snippet}
 								</LazyView>
@@ -3366,12 +3344,10 @@ async function handleRebaseStart(
 												void fileHistory.showLastChange(author)}
 											onopenbefore={(author) =>
 												void fileHistory.showBeforeChange(author)}
-											onfilehistory={rebaseFileAtCommit === null
-												? undefined
-												: () => toggleFileHistory(rebaseFileAtCommit)}
-											fileHistoryOpen={rebaseFileAtCommit !== null &&
-												fileHistory.lists(rebaseFileAtCommit)}
-											onlinehistory={openFileHistory}
+											onfilehistory={toggleShownFileHistory}
+											fileHistoryOpen={(shown) =>
+												fileHistory.presses({ kind: "file", shown })}
+											onlinehistory={pressHistory}
 										/>
 									{/snippet}
 								</LazyView>

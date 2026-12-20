@@ -1,14 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import {
 	aLineAuthor,
@@ -41,7 +33,6 @@ import {
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import HunkView from "./HunkView.svelte";
 import type { CharactersHistory } from "./SelectionActions.svelte";
@@ -667,35 +658,6 @@ describe("HunkView selection comment", () => {
 		expect(row.queryByRole("button", { name: /^Comment on/ })).toBeNull();
 	});
 
-	it("says in its tooltip why the lines have no history yet", async () => {
-		vi.useFakeTimers();
-		onTestFinished(() => {
-			document.querySelector(".tooltip-pop")?.remove();
-			vi.useRealTimers();
-		});
-		render(HunkView, {
-			props: defaultProps({
-				...selecting([0, 1]),
-				selectionActions: {
-					hunkKey: "src/main.ts-0",
-					lineIndex: 1,
-					commentCount: null,
-					history: "uncommitted",
-					held: false,
-				},
-			}),
-		});
-
-		await fireEvent.mouseEnter(
-			within(rowOf("added one")).getByRole("button", { name: "Line history" }),
-		);
-		vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-		expect(document.querySelector(".tooltip-pop")).toHaveTextContent(
-			"No history until these lines are committed",
-		);
-	});
-
 	it("offers only the comment where the lines have no history to list", () => {
 		render(HunkView, {
 			props: defaultProps({
@@ -810,38 +772,6 @@ describe("HunkView selection comment", () => {
 			expect(kept).toBe(false);
 		});
 
-		it("keeps the text selected when the unavailable action is pressed", async () => {
-			render(HunkView, {
-				props: defaultProps({ charactersHistory: () => "uncommitted" }),
-			});
-			await selectIn("added one", { from: 6, to: 9 });
-
-			const kept = await fireEvent.mouseDown(
-				characterHistory("added one") as HTMLElement,
-			);
-
-			expect(kept).toBe(false);
-		});
-
-		it("says in its tooltip why the line has no history yet", async () => {
-			render(HunkView, {
-				props: defaultProps({ charactersHistory: () => "uncommitted" }),
-			});
-			await selectIn("added one", { from: 6, to: 9 });
-			vi.useFakeTimers();
-			onTestFinished(() => {
-				document.querySelector(".tooltip-pop")?.remove();
-				vi.useRealTimers();
-			});
-
-			await fireEvent.mouseEnter(characterHistory("added one") as HTMLElement);
-			vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-			expect(document.querySelector(".tooltip-pop")).toHaveTextContent(
-				"No history until this line is committed",
-			);
-		});
-
 		it("offers it beside the actions of lines selected to the same line", async () => {
 			render(HunkView, {
 				props: defaultProps({
@@ -942,7 +872,6 @@ describe("HunkView line credit", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: "decade0000000000000000000000000000000000" },
 		after: { type: "commit", oid: SHOWN },
-		afterIsLocalWork: false,
 	};
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	const BEFORE = "Show the file before this change";

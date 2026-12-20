@@ -115,12 +115,14 @@ describe("the history of a file local work keeps as a commit", () => {
 		expect(await summaries(app)).toEqual(BELOW);
 	});
 
-	it("says no commit changed a file the stash added", async () => {
+	it("says no commit holds a file the stash added", async () => {
 		const app = await stashed(REVISED_NOTES, "draft.txt");
 
 		await app.fileHistory.pressFromDiff();
 
-		expect(await app.fileHistory.says()).toBe("No commit changed this file.");
+		expect(await app.fileHistory.says()).toBe(
+			"Never committed. No commit holds this file yet.",
+		);
 	});
 
 	it("lists the changes of a file a review kept uncommitted from the commit below it", async () => {

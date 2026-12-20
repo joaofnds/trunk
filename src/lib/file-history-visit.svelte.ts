@@ -61,10 +61,12 @@ export type PressState =
 			readonly starts: readonly HistoryScope[];
 	  };
 
-/** A press and where it stands. */
+/** A press and where it stands, with how many times the working tree, the
+ *  index or HEAD had changed when it was made. */
 export interface Press {
 	readonly target: PressTarget;
 	readonly state: PressState;
+	readonly localWorkChanges: number;
 }
 
 const PRESSING: PressState = { status: "pressing" };
@@ -139,6 +141,9 @@ export class FileHistoryVisit {
 	#pressed = $state.raw<Press | null>(null);
 	/** Counts the presses, so the answer to one the reader moved on from is dropped. */
 	#pressing = 0;
+	/** Counts the changes to the working tree, the index and HEAD, so a press
+	 *  on one of them is current only until the next. */
+	#localWorkChanges = $state(0);
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
@@ -174,10 +179,22 @@ export class FileHistoryVisit {
 		return this.#pressed;
 	}
 
-	/** Whether the press the history shows is the one `target` names. */
+	/** Whether the press the history shows is the one `target` names, made
+	 *  since the side it was made on last changed. */
 	presses(target: PressTarget): boolean {
 		const pressed = this.#pressed;
-		return pressed !== null && sameTarget(pressed.target, target);
+		if (pressed === null || !sameTarget(pressed.target, target)) return false;
+
+		return (
+			pressed.target.shown.side.type === "commit" ||
+			pressed.localWorkChanges === this.#localWorkChanges
+		);
+	}
+
+	/** Records that the working tree, the index or HEAD changed, so a press
+	 *  made on one of them before is no longer the one pressing again makes. */
+	localWorkChanged(): void {
+		this.#localWorkChanges++;
 	}
 
 	/** The commits whose history the press reached, the files at them with the
@@ -228,7 +245,8 @@ export class FileHistoryVisit {
 	/** Presses `target`, then lists the first commit it reaches. */
 	async #press(target: PressTarget) {
 		const pressing = ++this.#pressing;
-		this.#pressed = { target, state: PRESSING };
+		const localWorkChanges = this.#localWorkChanges;
+		this.#pressed = { target, state: PRESSING, localWorkChanges };
 		this.#listing++;
 		this.#left = null;
 		this.#file = null;
@@ -243,12 +261,13 @@ export class FileHistoryVisit {
 			if (pressing !== this.#pressing) return;
 
 			const message = errorMessage(e, PRESS_FAILURES[target.kind]);
-			this.#pressed = { target, state: { status: "failed", message } };
+			const state: PressState = { status: "failed", message };
+			this.#pressed = { target, state, localWorkChanges };
 			return;
 		}
 		if (pressing !== this.#pressing) return;
 
-		this.#pressed = { target, state };
+		this.#pressed = { target, state, localWorkChanges };
 		const first = state.status === "pressed" ? state.starts[0] : undefined;
 		if (first !== undefined) await this.#list(first);
 	}

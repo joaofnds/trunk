@@ -426,6 +426,20 @@ export class FileHistoryDriver {
 		});
 	}
 
+	/** The uncommitted changes the history lists above the commits, newest
+	 *  first, by the name each change goes by. */
+	uncommittedChanges(): string[] {
+		const lists = shown<HTMLElement>(`${PANEL} ul[aria-labelledby]`).filter(
+			(list) =>
+				textOf(
+					document.getElementById(list.getAttribute("aria-labelledby") ?? ""),
+				) === "Not committed",
+		);
+		return lists.flatMap((list) =>
+			[...list.children].map((step) => textOf(step.firstElementChild) ?? ""),
+		);
+	}
+
 	/** The path the header of the diff or version on screen names. */
 	shownPath(): string | null {
 		return shown<HTMLElement>(DIFF_PATH)[0]?.dataset.path ?? null;

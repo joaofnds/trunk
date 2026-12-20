@@ -2104,6 +2104,38 @@ describe("FileHistoryVisit", () => {
 				).toBe(false);
 			});
 
+			it("not lines read before the working tree changed", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(LINES);
+
+				visit.localWorkChanged();
+
+				expect(visit.presses(LINES)).toBe(false);
+			});
+
+			it("the lines pressed again after the working tree changed", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(LINES);
+				visit.localWorkChanged();
+
+				await visit.press(LINES);
+
+				expect(visit.presses(LINES)).toBe(true);
+			});
+
+			it("a commit's lines after the working tree changed", async () => {
+				const atTip: PressTarget = {
+					kind: "lines",
+					shown: { ...SHOWN, side: { type: "commit", oid: TIP } },
+				};
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(atTip);
+
+				visit.localWorkChanged();
+
+				expect(visit.presses(atTip)).toBe(true);
+			});
+
 			it("not a commit's side after another commit's", async () => {
 				const visit = new FileHistoryVisit({ histories });
 				await visit.press({

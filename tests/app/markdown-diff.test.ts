@@ -744,19 +744,20 @@ describe("the history of a rendered block", () => {
 		).toEqual(["doom a paragraph"]);
 	});
 
-	it("says why a block only the working tree holds has no history", async () => {
+	it("lists the change that wrote a block only the working tree holds, above the file's history", async () => {
 		const app = await setup({ repo: EDITED_MARKDOWN });
 		await app.repo.open();
 		await app.staging.open();
 		await app.staging.openFile("doc.md");
 		await app.settled();
 		await app.diffPane.showRendered();
-
 		await app.diffPane.renderedBlockMenu("fresh paragraph");
 
-		expect(app.contextMenu.items()).toEqual([
-			{ label: "No history until these lines are committed", enabled: false },
-			{ label: "Show in source", enabled: true },
-		]);
+		app.contextMenu.choose("Show history in source");
+
+		expect(
+			(await app.fileHistory.changes()).map((change) => change.summary),
+		).toEqual(["base"]);
+		expect(app.fileHistory.uncommittedChanges()).toEqual(["Unstaged"]);
 	});
 });

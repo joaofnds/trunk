@@ -12,13 +12,6 @@ interface StagingActionCompletion {
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
-import {
-	charactersHistoryOf,
-	type Layers,
-	lineHistoryOf,
-	type NoHistory,
-	spanHistoryOf,
-} from "../lib/blame-target.js";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type { TextRange } from "../lib/character-history.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
@@ -32,9 +25,14 @@ import {
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
-import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
+import {
+	codeLine,
+	isChange,
+	splitSide,
+	takesNewComment,
+} from "../lib/diff-utils.js";
 import { reportErrorToast } from "../lib/error-report.js";
-import type { HistoryScope } from "../lib/file-history.js";
+import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
 import {
@@ -50,7 +48,7 @@ import {
 	type LineAuthor,
 } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
-import { stagedChangeOf, unstagedChangeOf } from "../lib/local-changes.js";
+import { unstagedChangeOf } from "../lib/local-changes.js";
 import {
 	DISCARD,
 	machineConnections,
@@ -73,7 +71,14 @@ import {
 } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
 import { sameData } from "../lib/same-data.js";
-import type { DiffSides, LineSide } from "../lib/shown-file.js";
+import {
+	type DiffSides,
+	type LineSide,
+	type ShownFile,
+	selectedLines,
+	shownFileOf,
+	shownLinesOf,
+} from "../lib/shown-file.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
@@ -157,22 +162,19 @@ interface Props {
 	/** Shows the file as it stood just before the change that last touched a
 	 *  credited line. Without it the credit offers no way there. */
 	onopenbefore?: (author: LineAuthor) => void;
-	/** Opens the shown file's history from the revision shown back, or closes
+	/** Presses for the history of the file a side of the diff shows, or closes
 	 *  it while it is open. Without it the toolbar offers no history. */
-	onfilehistory?: () => void;
-	/** Whether the history open is the shown file's. */
-	fileHistoryOpen?: boolean;
+	onfilehistory?: (shown: ShownFile) => void;
+	/** Whether the history open is the one `shown` was pressed for. */
+	fileHistoryOpen?: (shown: ShownFile) => boolean;
 	/** Lists the history of the file shown in place of the one listed. */
 	followFile?: FollowFile | null;
-	/** Lists the commits that changed a run of lines, from a revision the diff
-	 *  shows. Without it the selection offers no history. */
-	onlinehistory?: (scope: HistoryScope) => void;
-	/** The commit HEAD names, from which a staged or unstaged line HEAD holds
-	 *  lists its history. Without it those lines offer none. */
+	/** Presses for the history of lines a side of the diff shows. Without it
+	 *  the selection offers no history. */
+	onlinehistory?: (target: PressTarget) => void;
+	/** The commit HEAD names. A commit moves what the index held into HEAD
+	 *  while the diff stays the same, so the credit reads again when it moves. */
 	headCommit?: string | null;
-	/** The commits a review keeps uncommitted work in, whose lines read as
-	 *  uncommitted rather than as their author's. */
-	reviewSnapshots?: ReadonlySet<string>;
 }
 
 let {
@@ -210,11 +212,10 @@ let {
 	onopencredit,
 	onopenbefore,
 	onfilehistory,
-	fileHistoryOpen = false,
+	fileHistoryOpen = () => false,
 	followFile = null,
 	onlinehistory,
 	headCommit = null,
-	reviewSnapshots = new Set(),
 }: Props = $props();
 const connections = machineConnections();
 const context = $derived.by((): HunkContext | undefined => {
@@ -357,6 +358,9 @@ const selectedFile = $derived(
 		? undefined
 		: sourceFiles.find((file) => fileKey(file) === selectedKey),
 );
+const shownFile = $derived(
+	selectedFile ? shownFileOf(diffSides(), selectedFile) : null,
+);
 // Review anchors and auxiliary previews store paths as UTF-8 text.
 const byteEscapedPath = $derived(
 	Boolean(selectedFile?.path_bytes || selectedFile?.old_path_bytes),
@@ -431,15 +435,16 @@ const sourceSubject = $derived(
 );
 
 function diffSides(): DiffSides {
-	const after = afterRev(diffKind, commitDetail?.oid ?? "");
 	return {
 		before: beforeRev(
 			diffKind,
 			commitDetail?.parent_oids[0] ?? null,
 			compareBaseOid,
 		),
-		after,
-		afterIsLocalWork: after.type === "commit" && localWork().has(after.oid),
+		after:
+			diffKind === "commit" && commitDetail === null
+				? { type: "empty" }
+				: afterRev(diffKind, commitDetail?.oid ?? ""),
 	};
 }
 // The credit and the column hold what the reader chose, so they are built anew
@@ -449,18 +454,6 @@ function diffSides(): DiffSides {
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
 const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
-// The commits that keep local work no history holds, whose lines the history
-// of lines reads where the version before holds them: a review's snapshots, and
-// a stash with the index it saved as its second parent.
-function localWork(): ReadonlySet<string> {
-	const commits = new Set(reviewSnapshots);
-	if (!commitDetail?.is_stash) return commits;
-
-	commits.add(commitDetail.oid);
-	const savedIndex = commitDetail.parent_oids[1];
-	if (savedIndex !== undefined) commits.add(savedIndex);
-	return commits;
-}
 function lineAuthors() {
 	return new GitLineAuthors(authorsRepo, () => blameOptions);
 }
@@ -512,13 +505,11 @@ $effect(() => {
 	});
 });
 
-// What the working tree changes in each file shown whole, so the history of a
-// line there reads where the index holds it, and the credit reads again once
-// staging moves a line between changes. A refresh keeps the last read until a
-// newer one differs, so a write elsewhere in the repository leaves the credit
-// and the blame column as they are. The
-// read follows deriveds of the props, so a parent that signals every prop at
-// once asks git nothing.
+// What the working tree changes in each file shown whole, so the credit reads
+// again once staging moves a line between changes. A refresh keeps the last
+// read until a newer one differs, so a write elsewhere in the repository leaves
+// the credit and the blame column as they are. The read follows deriveds of the
+// props, so a parent that signals every prop at once asks git nothing.
 let unstagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(
 	new Map(),
 );
@@ -920,85 +911,41 @@ function selectedHunkLines(): DiffLine[] {
 	return selectedHunk()?.lines ?? [];
 }
 
-// What the index changed in each file the unstaged diff or a file shown whole
-// shows, so a line there that HEAD holds lists its history from HEAD's line. A
-// file not read yet offers no history, since its lines' place in HEAD is
-// unknown until then. The read follows deriveds of the props, so a parent that
-// signals every prop at once asks git nothing.
-let stagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(new Map());
-const headBelowIndex = $derived(
-	(diffKind === "unstaged" || diffKind === "current_file") && onlinehistory
-		? headCommit
-		: null,
-);
-const stagedFiles = $derived(headBelowIndex === null ? NO_FILES : sourceFiles);
-
-$effect(() => {
-	void headBelowIndex;
-	const files = stagedFiles;
-	const repo = authorsRepo;
-	let current = true;
-	stagedChanges = new Map();
-
-	for (const { path } of files)
-		stagedChangeOf(repo, path).then(
-			(change) => {
-				if (current) stagedChanges = new Map(stagedChanges).set(path, change);
-			},
-			(error) => {
-				if (current)
-					reportErrorToast(error, "Could not read the staged change");
-			},
-		);
-
-	return () => {
-		current = false;
-	};
-});
-
-function layersOf(file: FileDiff): Layers {
-	const head = headCommit ?? undefined;
-
-	return {
-		head,
-		staged: stagedChanges.get(file.path),
-		unstaged: unstagedChanges.get(file.path),
-	};
-}
-
-// What lists the commits that changed these lines, from the revision their
-// side of the diff shows, or null where no commit holds them yet.
+// What presses for the history of these lines, on the side of the diff they
+// are shown on, or null where they are no lines of a file.
 function linesHistory(
 	file: FileDiff,
 	lines: readonly DiffLine[],
-): (() => void) | NoHistory | null {
+): (() => void) | null {
 	const list = onlinehistory;
 	if (list === undefined) return null;
 
-	const scope = lineHistoryOf(diffSides(), file, lines, layersOf(file));
-	return typeof scope === "string" ? scope : () => list(scope);
+	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
+	const shown = selectedLines(diffSides(), file, lines, ignoreWhitespace);
+	return shown === null ? null : () => list({ kind: "lines", shown });
 }
 
-// What follows the characters selected in a line's code, from the revision its
-// side of the diff shows, or null where no commit holds them yet.
+// What presses for the history of the characters selected in a line's code,
+// on the side of the diff it is shown on.
 function charactersHistory(
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
 	range: TextRange,
-): (() => void) | NoHistory | null {
+): (() => void) | null {
 	const list = onlinehistory;
 	if (list === undefined) return null;
 
-	const scope = charactersHistoryOf(
-		diffSides(),
-		file,
-		line,
-		side,
-		range,
-		layersOf(file),
-	);
-	return typeof scope === "string" ? scope : () => list(scope);
+	const number = side === "old" ? line.old_lineno : line.new_lineno;
+	if (number === null) return null;
+
+	const lines = { first: number, last: number };
+	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
+	const shown = shownLinesOf(diffSides(), file, side, lines, ignoreWhitespace);
+	if (shown === null) return null;
+
+	const characters = { text: codeLine(line), from: range.from, to: range.to };
+	return () => list({ kind: "lines", shown, characters });
 }
 
 // The actions on the source lines a block of a rendered document shows: their
@@ -1010,21 +957,23 @@ function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
 	event.preventDefault();
 	const side = source.side === "old" ? "Old" : "New";
 	const show = () => scrollToLine(shownLineOf(source, side), source.last, side);
-	const scope = spanHistoryOf(
+	const lines = { first: source.first, last: source.last };
+	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
+	const shown = shownLinesOf(
 		diffSides(),
 		file,
 		source.side,
-		source,
-		layersOf(file),
+		lines,
+		ignoreWhitespace,
 	);
 
 	showBlockSourceMenu({
 		history:
-			typeof scope === "string"
-				? scope
+			shown === null
+				? null
 				: () => {
 						show();
-						list(scope);
+						list({ kind: "lines", shown });
 					},
 		show,
 		copies: !(window.getSelection()?.isCollapsed ?? true),
@@ -1890,8 +1839,10 @@ function extendDrag(e: MouseEvent) {
 		ondiscardfile={() => changeSelectedFile("discard")}
 		oncommentfile={handleCommentFile}
 		{onclose}
-		{onfilehistory}
-		{fileHistoryOpen}
+		onfilehistory={shownFile !== null && onfilehistory
+			? () => onfilehistory(shownFile)
+			: undefined}
+		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
 		{followFile}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}

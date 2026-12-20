@@ -12,7 +12,6 @@ const PARENT = "decade0000000000000000000000000000000000";
 const COMMIT_DIFF: DiffSides = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
-	afterIsLocalWork: false,
 };
 const FILE: FileDiff = {
 	path: "src/backoff.ts",
@@ -474,7 +473,6 @@ describe("LineCredit", () => {
 			sides = {
 				before: { type: "workingTree" },
 				after: { type: "workingTree" },
-				afterIsLocalWork: false,
 			};
 		});
 
@@ -516,7 +514,6 @@ describe("LineCredit", () => {
 			sides = {
 				before: { type: "index" },
 				after: { type: "workingTree" },
-				afterIsLocalWork: false,
 			};
 			authors.seed(3, { commit: null, change: "unstaged" });
 		});

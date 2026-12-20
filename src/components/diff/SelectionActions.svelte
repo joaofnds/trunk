@@ -1,26 +1,25 @@
 <script lang="ts" module>
-import type { NoHistory } from "../../lib/blame-target.js";
 import type { TextRange } from "../../lib/character-history.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { LineSide } from "../../lib/shown-file.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 
-/** What lists the commits that changed these lines of a file, or why nothing
- *  can yet, or null where the diff lists no history. */
+/** What presses for the history of these lines of a file, or null where the
+ *  diff lists no history. */
 export type LinesHistory = (
 	file: FileDiff,
 	lines: readonly DiffLine[],
-) => (() => void) | NoHistory | null;
+) => (() => void) | null;
 
 /** What follows the characters of a line, shown on one side, that `range`
- *  covers back through the edits that wrote them, or why nothing can yet, or
- *  null where the diff follows no history. */
+ *  covers back through the edits that wrote them, or null where the diff
+ *  follows no history. */
 export type CharactersHistory = (
 	file: FileDiff,
 	line: DiffLine,
 	side: LineSide,
 	range: TextRange,
-) => (() => void) | NoHistory | null;
+) => (() => void) | null;
 
 /** The line the selection's actions sit on, which of them the selection
  *  takes, and whether the press that is making the selection is still held. */
@@ -30,9 +29,9 @@ export interface SelectionActionsPlace {
 	/** The lines a comment on the selection covers, or null where the
 	 *  selection takes no comment. */
 	commentCount: number | null;
-	/** Lists the selected lines' history, or says why it cannot yet, or null
-	 *  where the diff lists none. */
-	history: (() => void) | NoHistory | null;
+	/** Presses for the selected lines' history, or null where the diff lists
+	 *  none. */
+	history: (() => void) | null;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 }
@@ -61,13 +60,12 @@ interface Props {
 	 *  selection takes no comment. */
 	commentCount: number | null;
 	oncomment: () => void;
-	/** Lists the selected lines' history, or says why it cannot yet, or null
-	 *  where the diff lists none. */
-	history: (() => void) | NoHistory | null;
-	/** Follows the characters selected in the line's code, or says why it
-	 *  cannot yet, or null where the line holds no text selection whose history
-	 *  the diff follows. */
-	oncharacters?: (() => void) | NoHistory | null;
+	/** Presses for the selected lines' history, or null where the diff lists
+	 *  none. */
+	history: (() => void) | null;
+	/** Follows the characters selected in the line's code, or null where the
+	 *  line holds no text selection whose history the diff follows. */
+	oncharacters?: (() => void) | null;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 	safeEnd?: boolean;
@@ -81,10 +79,6 @@ let {
 	held,
 	safeEnd = false,
 }: Props = $props();
-
-const UNCOMMITTED_LINES = "No history until these lines are committed";
-const UNCOMMITTED_LINE = "No history until this line is committed";
-const reasonId = $props.id();
 </script>
 
 {#snippet linesLabel()}
@@ -118,51 +112,19 @@ const reasonId = $props.id();
 					</span>
 				</Button>
 			{/if}
-			{#if history === "uncommitted"}
-				<Button
-					joined
-					aria-disabled={true}
-					aria-describedby="{reasonId}-lines"
-					tooltip={UNCOMMITTED_LINES}
-				>
-					{@render linesLabel()}
-				</Button>
-			{:else if history !== null}
-				<Button
-					joined
-					aria-disabled={history === "unread" || undefined}
-					onclick={history === "unread" ? undefined : history}
-				>
-					{@render linesLabel()}
-				</Button>
+			{#if history !== null}
+				<Button joined onclick={history}>{@render linesLabel()}</Button>
 			{/if}
-			{#if oncharacters === "uncommitted"}
+			{#if oncharacters}
 				<Button
 					joined
-					aria-disabled={true}
-					aria-describedby="{reasonId}-characters"
-					tooltip={UNCOMMITTED_LINE}
 					onmousedown={(e: MouseEvent) => e.preventDefault()}
-				>
-					{@render charactersLabel()}
-				</Button>
-			{:else if oncharacters}
-				<Button
-					joined
-					aria-disabled={oncharacters === "unread" || undefined}
-					onmousedown={(e: MouseEvent) => e.preventDefault()}
-					onclick={oncharacters === "unread" ? undefined : oncharacters}
+					onclick={oncharacters}
 				>
 					{@render charactersLabel()}
 				</Button>
 			{/if}
 		</ButtonGroup>
-		{#if history === "uncommitted"}
-			<span id="{reasonId}-lines" hidden>{UNCOMMITTED_LINES}</span>
-		{/if}
-		{#if oncharacters === "uncommitted"}
-			<span id="{reasonId}-characters" hidden>{UNCOMMITTED_LINE}</span>
-		{/if}
 	</div>
 </div>
 

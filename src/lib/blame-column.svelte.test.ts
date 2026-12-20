@@ -14,7 +14,6 @@ const PARENT = "decade0000000000000000000000000000000000";
 const COMMIT_DIFF: DiffSides = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
-	afterIsLocalWork: false,
 };
 
 const CONTEXT_BEFORE: DiffLine = {
@@ -477,7 +476,7 @@ describe("BlameColumn", () => {
 
 	describe("in the staged diff", () => {
 		beforeEach(() => {
-			sides = { before: HEAD, after: INDEX, afterIsLocalWork: false };
+			sides = { before: HEAD, after: INDEX };
 			authors.seedAt(HEAD, 10, BO);
 			authors.seedAt(HEAD, 11, CY);
 			authors.seedAt(HEAD, 12, BO);
@@ -506,7 +505,7 @@ describe("BlameColumn", () => {
 
 	describe("in the unstaged diff", () => {
 		beforeEach(() => {
-			sides = { before: INDEX, after: WORKING_TREE, afterIsLocalWork: false };
+			sides = { before: INDEX, after: WORKING_TREE };
 			authors.seedAt(INDEX, 10, STAGED);
 			authors.seedAt(INDEX, 11, CY);
 			authors.seedAt(INDEX, 12, BO);
@@ -592,7 +591,6 @@ describe("BlameColumn", () => {
 			sides = {
 				before: WORKING_TREE,
 				after: WORKING_TREE,
-				afterIsLocalWork: false,
 			};
 			authors.seedAt(WORKING_TREE, 1, UNSTAGED);
 			authors.seedAt(WORKING_TREE, 2, BO);
@@ -631,7 +629,6 @@ describe("BlameColumn", () => {
 			sides = {
 				before: { type: "empty" },
 				after: COMMIT_DIFF.after,
-				afterIsLocalWork: false,
 			};
 		});
 

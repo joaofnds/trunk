@@ -926,7 +926,6 @@ describe("SplitView line credit", () => {
 	const SIDES: DiffSides = {
 		before: { type: "commit", oid: PARENT },
 		after: { type: "commit", oid: SHOWN },
-		afterIsLocalWork: false,
 	};
 	const CREDIT = /^Show where this line last changed\. Ana Lima/;
 	let authors: FakeLineAuthors;

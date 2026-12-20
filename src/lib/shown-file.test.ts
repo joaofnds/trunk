@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { pathKey } from "./file-status.js";
-import { creditedLine, inlineSide } from "./shown-file.js";
+import {
+	creditedLine,
+	inlineSide,
+	selectedLines,
+	shownFileOf,
+	shownLinesOf,
+} from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -8,23 +14,19 @@ const PARENT = "decade0000000000000000000000000000000000";
 const COMMIT_DIFF = {
 	before: { type: "commit", oid: PARENT },
 	after: { type: "commit", oid: SHOWN },
-	afterIsLocalWork: false,
 } as const;
 const STAGED = {
 	before: { type: "head" },
 	after: { type: "index" },
-	afterIsLocalWork: false,
 } as const;
 const UNSTAGED = {
 	before: { type: "index" },
 	after: { type: "workingTree" },
-	afterIsLocalWork: false,
 } as const;
 /** A file shown whole, as the working tree holds it. */
 const CURRENT_FILE = {
 	before: { type: "workingTree" },
 	after: { type: "workingTree" },
-	afterIsLocalWork: false,
 } as const;
 
 function file(overrides: Partial<FileDiff> = {}): FileDiff {
@@ -182,5 +184,122 @@ describe("creditedLine", () => {
 		const marker = line("NoNewline", null, null);
 
 		expect(creditedLine(COMMIT_DIFF, file(), marker, "new")).toBeNull();
+	});
+});
+
+describe("shownLinesOf", () => {
+	it("names lines of the version after the change by the file's path and the id the diff drew", () => {
+		const drawn = file({ old_id: "01d0", new_id: "2e30" });
+
+		expect(
+			shownLinesOf(COMMIT_DIFF, drawn, "new", { first: 3, last: 5 }, true),
+		).toEqual({
+			side: COMMIT_DIFF.after,
+			path: "src/backoff.ts",
+			lines: { first: 3, last: 5 },
+			shownId: "2e30",
+			ignoreWhitespace: true,
+		});
+	});
+
+	it("names lines of the version before the change by the path the file had there", () => {
+		const renamed = file({
+			status: "Renamed",
+			old_path: "src/retry.ts",
+			old_id: "01d0",
+		});
+
+		expect(
+			shownLinesOf(COMMIT_DIFF, renamed, "old", { first: 2, last: 2 }, false),
+		).toEqual({
+			side: COMMIT_DIFF.before,
+			path: "src/retry.ts",
+			lines: { first: 2, last: 2 },
+			shownId: "01d0",
+			ignoreWhitespace: false,
+		});
+	});
+
+	it("names nothing on a side that shows no file", () => {
+		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
+
+		expect(
+			shownLinesOf(rootDiff, file(), "old", { first: 1, last: 1 }, false),
+		).toBeNull();
+	});
+});
+
+describe("selectedLines", () => {
+	it("names the lines selected after the change where any is there", () => {
+		const selected = [
+			line("Delete", 4, null),
+			line("Add", null, 4),
+			line("Context", 5, 5),
+		];
+
+		expect(selectedLines(COMMIT_DIFF, file(), selected, false)).toMatchObject({
+			side: COMMIT_DIFF.after,
+			lines: { first: 4, last: 5 },
+		});
+	});
+
+	it("names the lines selected before the change where only removed lines are selected", () => {
+		const selected = [line("Delete", 7, null), line("Delete", 8, null)];
+
+		expect(selectedLines(COMMIT_DIFF, file(), selected, false)).toMatchObject({
+			side: COMMIT_DIFF.before,
+			lines: { first: 7, last: 8 },
+		});
+	});
+
+	it("names nothing where no line selected is a line of the file", () => {
+		const selected = [line("NoNewline", null, null)];
+
+		expect(selectedLines(COMMIT_DIFF, file(), selected, false)).toBeNull();
+	});
+});
+
+describe("shownFileOf", () => {
+	it("names the file the version after the change holds", () => {
+		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
+
+		expect(shownFileOf(UNSTAGED, renamed)).toEqual({
+			side: { type: "workingTree" },
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names a deleted file as the version before the change held it", () => {
+		expect(shownFileOf(COMMIT_DIFF, file({ status: "Deleted" }))).toEqual({
+			side: COMMIT_DIFF.before,
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names the file the version after holds where nothing stood before", () => {
+		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
+
+		expect(shownFileOf(rootDiff, file({ status: "Added" }))).toEqual({
+			side: COMMIT_DIFF.after,
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names the file the version before holds where the version after is unknown", () => {
+		const unknownAfter = { ...COMMIT_DIFF, after: { type: "empty" } } as const;
+
+		expect(shownFileOf(unknownAfter, file())).toEqual({
+			side: COMMIT_DIFF.before,
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names no file where neither version is known", () => {
+		const unknown = {
+			before: { type: "empty" },
+			after: { type: "empty" },
+		} as const;
+
+		expect(shownFileOf(unknown, file())).toBeNull();
 	});
 });
