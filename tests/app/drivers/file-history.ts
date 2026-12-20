@@ -163,8 +163,11 @@ export class FileHistoryDriver {
 
 		line.click();
 
+		// The credit sits in the row it names, so a credit still on the row
+		// selected before is never read as this one's.
+		const row = line.closest(LINE);
 		return await waitFor(`the credit of ${text}`, () => {
-			const credit = textOf(shown(CREDIT)[0] ?? null);
+			const credit = textOf(row?.querySelector<HTMLElement>(CREDIT) ?? null);
 			return credit ? credit : null;
 		});
 	}

@@ -1660,6 +1660,21 @@ fn a_version_of_a_file_renamed_without_an_edit_shows_the_whole_file() {
         (lines[19].old_lineno, lines[19].new_lineno),
         (Some(20), Some(20))
     );
+    let repo = git2::Repository::open(ctx.repo_path()).unwrap();
+    let kept = repo
+        .head()
+        .unwrap()
+        .peel_to_tree()
+        .unwrap()
+        .get_path(std::path::Path::new("renamed.ts"))
+        .unwrap()
+        .id()
+        .to_string();
+    assert_eq!(
+        (version[0].old_id.as_deref(), version[0].new_id.as_deref()),
+        (Some(kept.as_str()), Some(kept.as_str())),
+        "the credit compares these with the version it reads"
+    );
 }
 
 #[test]

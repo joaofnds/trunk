@@ -640,7 +640,8 @@ pub fn file_version_inner(
     let repo = state_map.open(path)?;
     let id = git2::Oid::from_str(id).map_err(|e| TrunkError::new("invalid_oid", e.to_string()))?;
     let blob = repo.find_blob(id)?;
-    file.hunks = build_current_file_diff(&file.path, blob.content().to_vec()).hunks;
+    // Only the lines are taken, and `file` keeps the ids its diff read.
+    file.hunks = build_current_file_diff(&file.path, blob.content().to_vec(), None).hunks;
     Ok(files)
 }
 
@@ -1161,12 +1162,14 @@ impl CurrentSourceCache {
             blob_reader::WorkingTreeFile::Text(bytes) => bytes,
         };
 
+        let id = working_tree_id(repo, file_path, &bytes);
         {
             let entry = self.0.lock().expect("current source cache lock poisoned");
 
             if let Some(entry) = entry.as_ref()
                 && entry.path == file_path
                 && entry.bytes == bytes
+                && entry.result.new_id == id
             {
                 return Ok(Arc::clone(&entry.result));
             }
@@ -1174,7 +1177,7 @@ impl CurrentSourceCache {
 
         // Parsing and token construction can take tens of milliseconds; neither
         // runs under the shared cache lock.
-        let result = Arc::new(build_current_file_diff(file_path, bytes.clone()));
+        let result = Arc::new(build_current_file_diff(file_path, bytes.clone(), id));
         let entry = CurrentSourceEntry {
             path: file_path.to_string(),
             bytes,
@@ -1221,7 +1224,22 @@ pub fn current_file_diff(repo: &git2::Repository, file_path: &str) -> Result<Fil
         blob_reader::WorkingTreeFile::Text(bytes) => bytes,
     };
 
-    Ok(build_current_file_diff(file_path, bytes))
+    let id = working_tree_id(repo, file_path, &bytes);
+    Ok(build_current_file_diff(file_path, bytes, id))
+}
+
+/// The id Git would give `bytes`, the working-tree file at `file_path`, once
+/// cleaned, which the credit compares with the version it reads to tell the view
+/// is current. It is `None` where libgit2 cannot clean the file as git does,
+/// which the credit refuses anyway, and where the attributes or a filter fail,
+/// since a view with no id still shows the file and only skips that comparison.
+fn working_tree_id(repo: &git2::Repository, file_path: &str, bytes: &[u8]) -> Option<String> {
+    let text = trunk_git::working_text::cleaned(repo, file_path, bytes)
+        .ok()?
+        .ok()?;
+    git2::Oid::hash_object(git2::ObjectType::Blob, &text)
+        .ok()
+        .map(|id| id.to_string())
 }
 
 fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
@@ -1240,7 +1258,8 @@ fn binary_current_file_diff(file_path: &str, size: u64) -> FileDiff {
     }
 }
 
-fn build_current_file_diff(file_path: &str, bytes: Vec<u8>) -> FileDiff {
+/// Both sides carry `id`, since the view shows the one version on both.
+fn build_current_file_diff(file_path: &str, bytes: Vec<u8>, id: Option<String>) -> FileDiff {
     let text = String::from_utf8_lossy(&bytes);
     let lines: Vec<DiffLine> = text
         .split_inclusive('\n')
@@ -1279,8 +1298,8 @@ fn build_current_file_diff(file_path: &str, bytes: Vec<u8>) -> FileDiff {
         is_binary: false,
         old_size: None,
         new_size: None,
-        old_id: None,
-        new_id: None,
+        old_id: id.clone(),
+        new_id: id,
         hunks,
     };
     if count == 0
@@ -1387,6 +1406,66 @@ mod current_file_tests {
         assert_eq!(contents(&edited), vec!["let total = 2;\n"]);
         assert!(!Arc::ptr_eq(&first, &edited));
         assert!(Arc::ptr_eq(&edited, &edited_again));
+    }
+
+    fn working_tree_version_id(repo: &git2::Repository, path: &str) -> String {
+        trunk_git::shown_file::version_of(repo, trunk_git::shown_file::ShownFile::WorkingTree, path)
+            .unwrap()
+            .unwrap()
+            .id()
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn the_current_file_carries_the_id_the_credit_reads_on_both_sides() {
+        let (dir, repo) = repo_with_file("notes.txt", "one\r\ntwo\r\n");
+        fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
+        let cache = CurrentSourceCache::default();
+
+        let file = cache.current_file_diff(&repo, "notes.txt").unwrap();
+
+        let cleaned = git2::Oid::hash_object(git2::ObjectType::Blob, b"one\ntwo\n").unwrap();
+        assert_eq!(file.new_id.as_deref(), Some(cleaned.to_string().as_str()));
+        assert_eq!(
+            file.new_id,
+            Some(working_tree_version_id(&repo, "notes.txt"))
+        );
+        assert_eq!(file.old_id, file.new_id);
+    }
+
+    #[test]
+    fn changed_attributes_replace_the_cached_current_source() {
+        let (dir, repo) = repo_with_file("notes.txt", "one\r\n");
+        // A global core.autocrlf would clean the CR before any attribute does.
+        repo.config()
+            .unwrap()
+            .set_bool("core.autocrlf", false)
+            .unwrap();
+        let cache = CurrentSourceCache::default();
+        let raw = cache.current_file_diff(&repo, "notes.txt").unwrap();
+        fs::write(dir.path().join(".gitattributes"), "*.txt text\n").unwrap();
+
+        let cleaned = cache.current_file_diff(&repo, "notes.txt").unwrap();
+
+        assert!(!Arc::ptr_eq(&raw, &cleaned));
+        assert_ne!(raw.new_id, cleaned.new_id);
+        assert_eq!(
+            cleaned.new_id,
+            Some(working_tree_version_id(&repo, "notes.txt"))
+        );
+    }
+
+    #[test]
+    fn a_current_file_libgit2_cannot_clean_carries_no_id() {
+        let (dir, repo) = repo_with_file("notes.txt", "one\n");
+        fs::write(dir.path().join(".gitattributes"), "*.txt filter=lfs\n").unwrap();
+
+        let file = current_file_diff(&repo, "notes.txt").unwrap();
+
+        assert_eq!(contents(&file), vec!["one\n"]);
+        assert_eq!(file.new_id, None);
+        assert_eq!(file.old_id, None);
     }
 
     #[test]
