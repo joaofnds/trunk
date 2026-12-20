@@ -12,8 +12,17 @@ import type {
 	PossibleMatch,
 	TextEdit,
 } from "./character-history.js";
-import type { FileAtCommit } from "./file-history.js";
-import { FileHistoryVisit } from "./file-history-visit.svelte.js";
+import type {
+	FileAtCommit,
+	Pressed,
+	PressStart,
+	PressStep,
+	ShownLines,
+} from "./file-history.js";
+import {
+	FileHistoryVisit,
+	type PressTarget,
+} from "./file-history-visit.svelte.js";
 import type { LineAuthor } from "./line-author.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
@@ -70,7 +79,7 @@ const THE_IMPLEMENTATION_AT_TIP = {
 	line: null,
 };
 
-const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 13 } };
+const RETRY_LINES = { ...RETRY, lines: [{ first: 12, last: 13 }] };
 const LINES_WRITTEN = aFileChange(TIP, {
 	lines: [
 		{ number: 12, text: "const base = 100;", written: false },
@@ -325,10 +334,10 @@ describe("FileHistoryVisit", () => {
 
 			await visit.open(RETRY_LINES);
 
-			expect(visit.lists({ ...RETRY, lines: { first: 11, last: 13 } })).toBe(
+			expect(visit.lists({ ...RETRY, lines: [{ first: 11, last: 13 }] })).toBe(
 				false,
 			);
-			expect(visit.lists({ ...RETRY, lines: { first: 12, last: 14 } })).toBe(
+			expect(visit.lists({ ...RETRY, lines: [{ first: 12, last: 14 }] })).toBe(
 				false,
 			);
 		});
@@ -349,7 +358,7 @@ describe("FileHistoryVisit", () => {
 			expect(
 				visit.lists({ ...RETRY, characters: { ...characters, line: 14 } }),
 			).toBe(false);
-			expect(visit.lists({ ...RETRY, lines: { first: 13, last: 13 } })).toBe(
+			expect(visit.lists({ ...RETRY, lines: [{ first: 13, last: 13 }] })).toBe(
 				false,
 			);
 		});
@@ -1496,7 +1505,7 @@ describe("FileHistoryVisit", () => {
 
 			expect(visit.file).toBeNull();
 			expect(visit.version).toBeNull();
-			expect(visit.left).toEqual(RETRY);
+			expect(visit.left).toBe(RETRY.path);
 		});
 
 		it("has nothing to return to from a closed history", () => {
@@ -1619,5 +1628,570 @@ describe("FileHistoryVisit", () => {
 
 		expect(visit.file).toBeNull();
 		expect(visit.version).toBeNull();
+	});
+
+	describe("press", () => {
+		const SHOWN: ShownLines = {
+			side: { type: "workingTree" },
+			path: "src/retry.ts",
+			lines: { first: 12, last: 14 },
+			shownId: null,
+			ignoreWhitespace: false,
+		};
+		const LINES: PressTarget = { kind: "lines", shown: SHOWN };
+		const UNSTAGED: PressStep = {
+			change: "unstaged",
+			wroteShown: true,
+			hunkCount: 1,
+			hunks: [
+				{
+					oldStart: 13,
+					oldLines: 0,
+					newStart: 13,
+					newLines: 1,
+					removed: [],
+					added: ["const jitter = 0.2;"],
+				},
+			],
+		};
+		const AT_TIP = {
+			...RETRY,
+			lines: [
+				{ first: 12, last: 12 },
+				{ first: 13, last: 13 },
+			],
+		};
+		const AT_MERGED = {
+			commit: MIDDLE.commit,
+			path: "src/retry.ts",
+			lines: [{ first: 4, last: 6 }],
+		};
+
+		function pressedTo(
+			starts: readonly PressStart[],
+			steps: readonly PressStep[] = [UNSTAGED],
+		): Pressed {
+			return { status: "pressed", steps, starts };
+		}
+
+		it("lists the history of the lines below the changes they passed", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [LINES_WRITTEN]);
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.file).toEqual(AT_TIP);
+			expect(visit.changes).toEqual([LINES_WRITTEN]);
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("lists the whole file from a start only the place between two lines reached", async () => {
+			histories.seedPress(SHOWN, pressedTo([{ ...RETRY, lines: [] }]));
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
+		});
+
+		it("offers each start during a merge, listing the first", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.starts).toEqual([AT_TIP, AT_MERGED]);
+			expect(visit.chosenStart).toBe(0);
+			expect(visit.file).toEqual(AT_TIP);
+		});
+
+		it("lists another start chosen, keeping the changes the lines passed", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
+			histories.seed(AT_MERGED, [LINES_CUT]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+
+			await visit.chooseStart(1);
+
+			expect(visit.chosenStart).toBe(1);
+			expect(visit.changes).toEqual([LINES_CUT]);
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("lists only the changes the lines passed where no commit holds them", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.shown).toBe(true);
+			expect(visit.file).toBeNull();
+			expect(visit.steps).toEqual([UNSTAGED]);
+			expect(histories.asked).toEqual([]);
+		});
+
+		it("says why where no line of the file can be followed", async () => {
+			histories.seedPress(SHOWN, { status: "refused", reason: "binary" });
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.pressed?.state).toEqual({
+				status: "refused",
+				reason: "binary",
+			});
+			expect(visit.shown).toBe(true);
+		});
+
+		it("says why the press failed", async () => {
+			histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
+			const visit = new FileHistoryVisit({ histories });
+
+			await visit.press(LINES);
+
+			expect(visit.pressed?.state).toEqual({
+				status: "failed",
+				message: "Following these lines ran past 30 seconds",
+			});
+		});
+
+		it("presses again on retry after a press that failed", async () => {
+			histories.failPress(SHOWN, "Following these lines ran past 30 seconds");
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+
+			await visit.retry();
+
+			expect(visit.file).toEqual(AT_TIP);
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("is pressing until the press answers", async () => {
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+
+			const pressing = visit.press(LINES);
+
+			expect(visit.shown).toBe(true);
+			expect(visit.pressed?.state).toEqual({ status: "pressing" });
+			histories.release();
+			await pressing;
+		});
+
+		it("refuses characters selected across several lines", () => {
+			const visit = new FileHistoryVisit({ histories });
+
+			expect(() =>
+				visit.press({
+					...LINES,
+					characters: { text: "const max = 2500;", from: 6, to: 9 },
+				}),
+			).toThrow("Characters are selected on one line");
+		});
+
+		it("drops a press under way once another history opens", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const pressing = visit.press(LINES);
+			const opening = visit.open(RETRY);
+
+			histories.release();
+			await Promise.all([pressing, opening]);
+
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.pressed).toBeNull();
+		});
+
+		it("forgets the press once another history opens", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+
+			await visit.open(RETRY);
+
+			expect(visit.presses(LINES)).toBe(false);
+			expect(visit.steps).toEqual([]);
+		});
+
+		it("forgets the press once it shows the last change to a line in another history", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+
+			await visit.showLastChange(creditTo(NEWEST, 12));
+
+			expect(visit.pressed).toBeNull();
+		});
+
+		it("forgets where the reader followed another file from", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+			await visit.showFile("src/retry.test.ts");
+			await visit.follow();
+
+			await visit.press(LINES);
+
+			expect(visit.followedFrom).toBeNull();
+		});
+
+		it("forgets the history the reader left", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			visit.leave(NOTHING_TO_REOPEN);
+
+			await visit.press(LINES);
+
+			expect(visit.left).toBeNull();
+		});
+
+		it("drops a press the reader moved on from", async () => {
+			const other: PressTarget = {
+				kind: "lines",
+				shown: { ...SHOWN, lines: { first: 40, last: 40 } },
+			};
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seedPress(
+				other.shown,
+				pressedTo([{ ...RETRY, lines: [] }], []),
+			);
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const first = visit.press(LINES);
+			const second = visit.press(other);
+
+			histories.releaseLatestFirst();
+			await Promise.all([first, second]);
+
+			expect(visit.pressed?.target).toBe(other);
+			expect(visit.file).toEqual(RETRY);
+			expect(visit.steps).toEqual([]);
+		});
+
+		it("hides the changes the lines passed once it lists another file", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [LINES_WRITTEN]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+			await visit.show(LINES_WRITTEN);
+
+			await visit.chooseFile("src/retry.test.ts");
+
+			expect(visit.steps).toEqual([]);
+		});
+
+		describe("on the way back and forward", () => {
+			const FILE: PressTarget = { kind: "file", shown: SHOWN };
+
+			async function readUnderTwoPresses(): Promise<FileHistoryVisit> {
+				histories.seedPress(SHOWN, pressedTo([AT_TIP, AT_MERGED]));
+				histories.seed(AT_MERGED, [LINES_WRITTEN, LINES_CUT]);
+				histories.seedStarts(SHOWN, [RETRY]);
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(LINES);
+				await visit.chooseStart(1);
+				await visit.show(LINES_WRITTEN);
+				await visit.show(LINES_CUT);
+				await visit.press(FILE);
+				await visit.show(NEWEST);
+				await visit.back();
+				return visit;
+			}
+
+			it("shows the press a version was read under, as the reader saw it", async () => {
+				const visit = await readUnderTwoPresses();
+
+				await visit.back();
+
+				expect(histories.askedPresses).toHaveLength(1);
+				expect(visit.pressed?.target).toBe(LINES);
+				expect(visit.file).toEqual(AT_MERGED);
+				expect(visit.steps).toEqual([UNSTAGED]);
+			});
+
+			it("shows again the press the reader came back from", async () => {
+				const visit = await readUnderTwoPresses();
+				await visit.back();
+
+				await visit.forward();
+
+				expect(histories.askedStarts).toHaveLength(1);
+				expect(visit.pressed?.target).toBe(FILE);
+				expect(visit.file).toEqual(RETRY);
+				expect(visit.steps).toEqual([]);
+			});
+		});
+
+		it("lists the pressed history again on the way back to the diff", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [LINES_WRITTEN]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+			await visit.show(LINES_WRITTEN);
+			await visit.chooseFile("src/retry.test.ts");
+
+			await visit.backToDiff();
+
+			expect(visit.version).toBeNull();
+			expect(visit.file).toEqual(AT_TIP);
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("drops a failed press the reader moved on from", async () => {
+			const other: PressTarget = { kind: "file", shown: SHOWN };
+			histories.failPress(SHOWN, "git failed");
+			histories.seedStarts(SHOWN, [RETRY]);
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const first = visit.press(LINES);
+			const second = visit.press(other);
+
+			histories.releaseLatestFirst();
+			await Promise.all([first, second]);
+
+			expect(visit.pressed?.state.status).toBe("pressed");
+			expect(visit.file).toEqual(RETRY);
+		});
+
+		it("drops a press answered after the history closed", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const pressing = visit.press(LINES);
+			visit.close();
+
+			histories.release();
+			await pressing;
+
+			expect(visit.shown).toBe(false);
+			expect(visit.file).toBeNull();
+		});
+
+		it("shows the changes the lines passed again on the way back to the history", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [LINES_WRITTEN]);
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+			await visit.show(LINES_WRITTEN);
+			visit.leave(NOTHING_TO_REOPEN);
+
+			await visit.returnToHistory();
+
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("keeps a press that reached no commit for the way back to it", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+
+			visit.leave(NOTHING_TO_REOPEN);
+
+			expect(visit.shown).toBe(false);
+			expect(visit.pressed).toBeNull();
+			expect(visit.left).toBe("src/retry.ts");
+		});
+
+		it("shows a press that reached no commit again on the way back to it", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+			visit.leave(NOTHING_TO_REOPEN);
+
+			await visit.returnToHistory();
+
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("presses again on the way back to a press the reader left under way", async () => {
+			histories.hold();
+			const visit = new FileHistoryVisit({ histories });
+			const pressing = visit.press(LINES);
+			visit.leave(NOTHING_TO_REOPEN);
+			histories.release();
+			await pressing;
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+
+			await visit.returnToHistory();
+
+			expect(visit.file).toEqual(AT_TIP);
+			expect(visit.steps).toEqual([UNSTAGED]);
+		});
+
+		it("forgets the press once closed", async () => {
+			histories.seedPress(SHOWN, pressedTo([]));
+			const visit = new FileHistoryVisit({ histories });
+			await visit.press(LINES);
+
+			visit.close();
+
+			expect(visit.shown).toBe(false);
+			expect(visit.pressed).toBeNull();
+		});
+
+		describe("presses", () => {
+			it("the lines it pressed", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(LINES);
+
+				expect(visit.presses({ kind: "lines", shown: { ...SHOWN } })).toBe(
+					true,
+				);
+			});
+
+			it.each<[string, PressTarget]>([
+				[
+					"another last line",
+					{
+						kind: "lines",
+						shown: { ...SHOWN, lines: { first: 12, last: 15 } },
+					},
+				],
+				[
+					"another first line",
+					{
+						kind: "lines",
+						shown: { ...SHOWN, lines: { first: 11, last: 14 } },
+					},
+				],
+				[
+					"another side",
+					{ kind: "lines", shown: { ...SHOWN, side: { type: "index" } } },
+				],
+				[
+					"another commit",
+					{
+						kind: "lines",
+						shown: { ...SHOWN, side: { type: "commit", oid: TIP } },
+					},
+				],
+				[
+					"another version drawn",
+					{ kind: "lines", shown: { ...SHOWN, shownId: "b".repeat(40) } },
+				],
+				[
+					"whitespace ignored",
+					{ kind: "lines", shown: { ...SHOWN, ignoreWhitespace: true } },
+				],
+				["the whole file", { kind: "file", shown: SHOWN }],
+			])("not with %s", async (_, target) => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press(LINES);
+
+				expect(visit.presses(target)).toBe(false);
+			});
+
+			it("not other characters on the line", async () => {
+				const line: ShownLines = { ...SHOWN, lines: { first: 9, last: 9 } };
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press({
+					kind: "lines",
+					shown: line,
+					characters: { text: "const max = 2500;", from: 6, to: 9 },
+				});
+
+				expect(
+					visit.presses({
+						kind: "lines",
+						shown: line,
+						characters: { text: "const max = 2500;", from: 12, to: 16 },
+					}),
+				).toBe(false);
+			});
+
+			it("not a commit's side after another commit's", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				await visit.press({
+					kind: "lines",
+					shown: { ...SHOWN, side: { type: "commit", oid: MIDDLE.commit } },
+				});
+
+				expect(
+					visit.presses({
+						kind: "lines",
+						shown: { ...SHOWN, side: { type: "commit", oid: TIP } },
+					}),
+				).toBe(false);
+			});
+		});
+
+		describe("for text selected on a line", () => {
+			const ONE_LINE: ShownLines = { ...SHOWN, lines: { first: 9, last: 9 } };
+			const SELECTED: PressTarget = {
+				kind: "lines",
+				shown: ONE_LINE,
+				characters: { text: "const max = 2500;", from: 12, to: 16 },
+			};
+
+			it("traces the characters from the line a commit holds where no change wrote it", async () => {
+				histories.seedPress(
+					ONE_LINE,
+					pressedTo([{ ...RETRY, lines: [{ first: 13, last: 13 }] }], []),
+				);
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(SELECTED);
+
+				expect(visit.file).toEqual(RETRY_CHARACTERS);
+			});
+
+			it("lists the history of what the change that wrote the line replaced", async () => {
+				histories.seedPress(ONE_LINE, pressedTo([AT_TIP]));
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(SELECTED);
+
+				expect(visit.file).toEqual(AT_TIP);
+				expect(visit.steps).toEqual([UNSTAGED]);
+			});
+		});
+
+		describe("for a whole file", () => {
+			const FILE: PressTarget = {
+				kind: "file",
+				shown: { side: { type: "index" }, path: "src/retry.ts" },
+			};
+
+			it("lists the file's history from where it starts", async () => {
+				histories.seedStarts(FILE.shown, [RETRY]);
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(FILE);
+
+				expect(visit.file).toEqual(RETRY);
+				expect(visit.changes).toEqual([NEWEST, MIDDLE, OLDEST]);
+				expect(visit.steps).toEqual([]);
+			});
+
+			it("lists nothing where nothing below the side was ever committed", async () => {
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(FILE);
+
+				expect(visit.pressed?.state).toEqual({
+					status: "pressed",
+					steps: [],
+					starts: [],
+				});
+				expect(visit.file).toBeNull();
+			});
+
+			it("says why it could not read where the file's history starts", async () => {
+				histories.failStarts(FILE.shown, "");
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(FILE);
+
+				expect(visit.pressed?.state).toEqual({
+					status: "failed",
+					message: "Could not read where the file's history starts",
+				});
+			});
+		});
 	});
 });

@@ -150,7 +150,10 @@ describe("GitFileHistories", () => {
 		const LINES = {
 			commit: TIP,
 			path: "src/retry.ts",
-			lines: { first: 12, last: 14 },
+			lines: [
+				{ first: 12, last: 14 },
+				{ first: 30, last: 30 },
+			],
 		};
 
 		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
@@ -162,7 +165,10 @@ describe("GitFileHistories", () => {
 				path: "/repo",
 				commit: TIP,
 				filePath: "src/retry.ts",
-				ranges: [{ first: 12, last: 14 }],
+				ranges: [
+					{ first: 12, last: 14 },
+					{ first: 30, last: 30 },
+				],
 				skip: 100,
 			});
 		});
@@ -416,6 +422,160 @@ describe("GitFileHistories", () => {
 			);
 
 			expect(hunks).toEqual([]);
+		});
+	});
+
+	describe("press", () => {
+		const SHOWN = {
+			side: { type: "workingTree" },
+			path: "src/retry.ts",
+			lines: { first: 3, last: 5 },
+			shownId: "abc0000000000000000000000000000000000000",
+			ignoreWhitespace: true,
+		} as const;
+
+		it("asks for the lines of the side shown, as the view drew them", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "pressed",
+				steps: [],
+				starts: [],
+			});
+
+			await new GitFileHistories("/repo").press(SHOWN);
+
+			expect(invoke).toHaveBeenCalledWith("history_press", {
+				path: "/repo",
+				side: { type: "workingTree" },
+				filePath: "src/retry.ts",
+				first: 3,
+				last: 5,
+				ignoreWhitespace: true,
+				shownId: "abc0000000000000000000000000000000000000",
+			});
+		});
+
+		it("names each uncommitted change it passed and each start below them", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "pressed",
+				steps: [
+					{
+						change: "unstaged",
+						wrote_shown: true,
+						hunk_count: 1,
+						hunks: [
+							{
+								old_start: 4,
+								old_lines: 1,
+								new_start: 4,
+								new_lines: 1,
+								removed: ["retry();"],
+								added: ["retry(jitter);"],
+							},
+						],
+					},
+				],
+				starts: [
+					{
+						commit: TIP,
+						path: "src/retry.ts",
+						lines: [
+							{ first: 3, last: 3 },
+							{ first: 5, last: 5 },
+						],
+					},
+				],
+			});
+
+			const pressed = await new GitFileHistories("/repo").press(SHOWN);
+
+			expect(pressed).toEqual({
+				status: "pressed",
+				steps: [
+					{
+						change: "unstaged",
+						wroteShown: true,
+						hunkCount: 1,
+						hunks: [
+							{
+								oldStart: 4,
+								oldLines: 1,
+								newStart: 4,
+								newLines: 1,
+								removed: ["retry();"],
+								added: ["retry(jitter);"],
+							},
+						],
+					},
+				],
+				starts: [
+					{
+						commit: TIP,
+						path: "src/retry.ts",
+						lines: [
+							{ first: 3, last: 3 },
+							{ first: 5, last: 5 },
+						],
+					},
+				],
+			});
+		});
+
+		it("says why where no line of the file can be followed", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "refused",
+				reason: "binary",
+			});
+
+			const pressed = await new GitFileHistories("/repo").press(SHOWN);
+
+			expect(pressed).toEqual({ status: "refused", reason: "binary" });
+		});
+
+		it("sends a path git holds as bytes as those bytes", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "refused",
+				reason: "pathNotUtf8",
+			});
+
+			await new GitFileHistories("/repo").press({
+				...SHOWN,
+				path: pathKey("caf\\xe9.ts", LATIN1_NAME),
+			});
+
+			expect(invoke).toHaveBeenCalledWith(
+				"history_press",
+				expect.objectContaining({ filePath: LATIN1_NAME }),
+			);
+		});
+	});
+
+	describe("fileStarts", () => {
+		const SHOWN = { side: { type: "index" }, path: "src/retry.ts" } as const;
+
+		it("asks where the history of the file the side shows starts", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce([]);
+
+			await new GitFileHistories("/repo").fileStarts(SHOWN);
+
+			expect(invoke).toHaveBeenCalledWith("file_history_starts", {
+				path: "/repo",
+				side: { type: "index" },
+				filePath: "src/retry.ts",
+			});
+		});
+
+		it("keys each start's path, as bytes where git holds it as bytes", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce([
+				{ commit: TIP, path: "src/retry.ts" },
+				{ commit: CHANGED, path: "caf\\xe9.ts", path_bytes: LATIN1_NAME },
+			]);
+
+			const starts = await new GitFileHistories("/repo").fileStarts(SHOWN);
+
+			expect(starts).toEqual([
+				{ commit: TIP, path: "src/retry.ts" },
+				{ commit: CHANGED, path: pathKey("caf\\xe9.ts", LATIN1_NAME) },
+			]);
 		});
 	});
 });

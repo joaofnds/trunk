@@ -139,7 +139,7 @@ function historyOfLines(
 	return {
 		commit: held[0].commit,
 		path: held[0].path,
-		lines: { first: Math.min(...numbers), last: Math.max(...numbers) },
+		lines: [{ first: Math.min(...numbers), last: Math.max(...numbers) }],
 	};
 }
 

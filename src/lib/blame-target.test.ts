@@ -223,7 +223,7 @@ describe("lineHistoryOf", () => {
 		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
 			commit: SHOWN,
 			path: "src/backoff.ts",
-			lines: { first: 12, last: 13 },
+			lines: [{ first: 12, last: 13 }],
 		});
 	});
 
@@ -233,7 +233,7 @@ describe("lineHistoryOf", () => {
 		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
 			commit: SHOWN,
 			path: "src/backoff.ts",
-			lines: { first: 12, last: 12 },
+			lines: [{ first: 12, last: 12 }],
 		});
 	});
 
@@ -244,7 +244,7 @@ describe("lineHistoryOf", () => {
 		expect(lineHistoryOf(COMMIT_DIFF, renamed, selected)).toEqual({
 			commit: PARENT,
 			path: "src/retry.ts",
-			lines: { first: 9, last: 10 },
+			lines: [{ first: 9, last: 10 }],
 		});
 	});
 
@@ -254,7 +254,7 @@ describe("lineHistoryOf", () => {
 		expect(lineHistoryOf(COMMIT_DIFF, file(), selected)).toEqual({
 			commit: SHOWN,
 			path: "src/backoff.ts",
-			lines: { first: 9, last: 9 },
+			lines: [{ first: 9, last: 9 }],
 		});
 	});
 
@@ -265,7 +265,7 @@ describe("lineHistoryOf", () => {
 		expect(lineHistoryOf(COMMIT_DIFF, named, [line("Add", null, 1)])).toEqual({
 			commit: SHOWN,
 			path: `caf\\351\0${JSON.stringify(bytes)}`,
-			lines: { first: 1, last: 1 },
+			lines: [{ first: 1, last: 1 }],
 		});
 	});
 
@@ -282,7 +282,7 @@ describe("lineHistoryOf", () => {
 		).toEqual({
 			commit: PARENT,
 			path: `caf\\351\0${JSON.stringify(bytes)}`,
-			lines: { first: 2, last: 2 },
+			lines: [{ first: 2, last: 2 }],
 		});
 	});
 
@@ -296,7 +296,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 4, last: 4 },
+				lines: [{ first: 4, last: 4 }],
 			});
 		});
 
@@ -306,7 +306,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 9, last: 10 },
+				lines: [{ first: 9, last: 10 }],
 			});
 		});
 
@@ -316,7 +316,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(STAGED, file(), selected, AT_HEAD)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 9, last: 9 },
+				lines: [{ first: 9, last: 9 }],
 			});
 		});
 
@@ -336,7 +336,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(UNSTAGED, file(), selected, HEAD_AS_INDEX)).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 4, last: 4 },
+				lines: [{ first: 4, last: 4 }],
 			});
 		});
 
@@ -350,7 +350,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 3, last: 3 },
+				lines: [{ first: 3, last: 3 }],
 			});
 		});
 
@@ -368,7 +368,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 7, last: 7 },
+				lines: [{ first: 7, last: 7 }],
 			});
 		});
 
@@ -386,7 +386,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 4, last: 4 },
+				lines: [{ first: 4, last: 4 }],
 			});
 		});
 
@@ -398,7 +398,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 8, last: 8 },
+				lines: [{ first: 8, last: 8 }],
 			});
 		});
 
@@ -413,7 +413,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/retry.ts",
-				lines: { first: 4, last: 4 },
+				lines: [{ first: 4, last: 4 }],
 			});
 		});
 
@@ -431,7 +431,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 2, last: 2 },
+				lines: [{ first: 2, last: 2 }],
 			});
 		});
 
@@ -472,7 +472,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 3, last: 3 },
+				lines: [{ first: 3, last: 3 }],
 			});
 		});
 
@@ -482,7 +482,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: HEAD,
 				path: "src/backoff.ts",
-				lines: { first: 3, last: 3 },
+				lines: [{ first: 3, last: 3 }],
 			});
 		});
 
@@ -544,7 +544,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toEqual({
 				commit: PARENT,
 				path: "src/backoff.ts",
-				lines: { first: 11, last: 11 },
+				lines: [{ first: 11, last: 11 }],
 			});
 		});
 
@@ -554,7 +554,7 @@ describe("lineHistoryOf", () => {
 			expect(lineHistoryOf(LOCAL_WORK_DIFF, file(), selected)).toEqual({
 				commit: PARENT,
 				path: "src/backoff.ts",
-				lines: { first: 11, last: 11 },
+				lines: [{ first: 11, last: 11 }],
 			});
 		});
 
@@ -566,7 +566,7 @@ describe("lineHistoryOf", () => {
 			).toEqual({
 				commit: PARENT,
 				path: "src/retry.ts",
-				lines: { first: 11, last: 11 },
+				lines: [{ first: 11, last: 11 }],
 			});
 		});
 
@@ -723,7 +723,7 @@ describe("spanHistoryOf", () => {
 		expect(spanHistoryOf(COMMIT_DIFF, file(), "new", span)).toEqual({
 			commit: SHOWN,
 			path: "src/backoff.ts",
-			lines: { first: 4, last: 9 },
+			lines: [{ first: 4, last: 9 }],
 		});
 	});
 
@@ -735,7 +735,7 @@ describe("spanHistoryOf", () => {
 		).toEqual({
 			commit: PARENT,
 			path: "src/retry.ts",
-			lines: { first: 2, last: 3 },
+			lines: [{ first: 2, last: 3 }],
 		});
 	});
 
@@ -751,7 +751,7 @@ describe("spanHistoryOf", () => {
 		).toEqual({
 			commit: PARENT,
 			path: "src/backoff.ts",
-			lines: { first: 9, last: 10 },
+			lines: [{ first: 9, last: 10 }],
 		});
 	});
 
@@ -773,7 +773,7 @@ describe("spanHistoryOf", () => {
 		).toEqual({
 			commit: HEAD,
 			path: "src/backoff.ts",
-			lines: { first: 3, last: 4 },
+			lines: [{ first: 3, last: 4 }],
 		});
 	});
 
@@ -799,7 +799,7 @@ describe("spanHistoryOf", () => {
 		).toEqual({
 			commit: HEAD,
 			path: "src/backoff.ts",
-			lines: { first: 1, last: 1 },
+			lines: [{ first: 1, last: 1 }],
 		});
 	});
 
@@ -832,7 +832,7 @@ describe("spanHistoryOf", () => {
 		).toEqual({
 			commit: PARENT,
 			path: "src/backoff.ts",
-			lines: { first: 2, last: 7 },
+			lines: [{ first: 2, last: 7 }],
 		});
 	});
 });

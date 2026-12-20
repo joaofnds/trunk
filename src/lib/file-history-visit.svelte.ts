@@ -3,18 +3,23 @@ import type {
 	FollowedMatch,
 	PossibleMatch,
 	Reading,
+	SelectedCharacters,
 } from "./character-history.js";
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
-	FileAtCommit,
 	FileChange,
 	FileHistories,
 	FileHistoryPage,
 	HistoryScope,
+	LineSpan,
+	PressStart,
+	PressStep,
+	ShownFile,
+	ShownLines,
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
-import type { LineAuthor } from "./line-author.js";
+import type { LineAuthor, Refusal } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
 import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
@@ -33,9 +38,51 @@ export interface FileVersion {
 	readonly line: number | null;
 }
 
-/** One version the reader read and the history listed beside it. */
-interface Visited {
+/** What a reader pressed for history on: lines of the file one side of a view
+ *  shows, with the text selected where they selected some on its one line, or
+ *  that side's whole file. */
+export type PressTarget =
+	| {
+			readonly kind: "lines";
+			readonly shown: ShownLines;
+			readonly characters?: Omit<SelectedCharacters, "line">;
+	  }
+	| { readonly kind: "file"; readonly shown: ShownFile };
+
+/** Where a press stands: under way, failed, refused for the file, or pressed,
+ *  with the uncommitted changes it passed and the history of each commit it
+ *  reached below them, none where no commit holds what was pressed. */
+export type PressState =
+	| { readonly status: "pressing" }
+	| { readonly status: "failed"; readonly message: string }
+	| { readonly status: "refused"; readonly reason: Refusal }
+	| {
+			readonly status: "pressed";
+			readonly steps: readonly PressStep[];
+			readonly starts: readonly HistoryScope[];
+	  };
+
+/** A press and where it stands. */
+export interface Press {
+	readonly target: PressTarget;
+	readonly state: PressState;
+}
+
+const PRESSING: PressState = { status: "pressing" };
+
+const PRESS_FAILURES: Record<PressTarget["kind"], string> = {
+	lines: "Could not follow these lines",
+	file: "Could not read where the file's history starts",
+};
+
+/** A history listed, with the press that reached it, where one did. */
+interface Listed {
 	readonly file: HistoryScope;
+	readonly pressed: Press | null;
+}
+
+/** One version the reader read and the history listed beside it. */
+interface Visited extends Listed {
 	readonly version: FileVersion;
 	/** Where the reader was when they followed another file of a commit into
 	 *  its own history, which `backToFollowedFrom` returns to. */
@@ -45,7 +92,8 @@ interface Visited {
 /** What the history showed when the reader left it to look at a commit
  *  elsewhere, for the reader to come back to as they left it. */
 interface LeftHistory {
-	readonly file: HistoryScope;
+	/** The history listed, or null where the press listed none. */
+	readonly file: HistoryScope | null;
 	readonly changes: readonly FileChange[];
 	readonly more: boolean;
 	readonly trace: CharacterHistory | undefined;
@@ -53,8 +101,9 @@ interface LeftHistory {
 	readonly version: FileVersion | null;
 	readonly back: readonly Visited[];
 	readonly forward: readonly Visited[];
-	readonly listedBefore: HistoryScope | null;
+	readonly listedBefore: Listed | null;
 	readonly followedFrom: Visited | null;
+	readonly pressed: Press | null;
 	readonly reopen: () => Promise<void>;
 }
 
@@ -80,7 +129,7 @@ export class FileHistoryVisit {
 	#back = $state.raw<readonly Visited[]>([]);
 	#forward = $state.raw<readonly Visited[]>([]);
 	/** The history listed when the reader left the diff, which Back to diff lists again. */
-	#listedBefore: HistoryScope | null = null;
+	#listedBefore: Listed | null = null;
 	#left = $state.raw<LeftHistory | null>(null);
 	#followedFrom = $state.raw<Visited | null>(null);
 	/** Counts the asks for the version before a change, so the answer to one
@@ -88,6 +137,9 @@ export class FileHistoryVisit {
 	#askedBefore = 0;
 	readonly #changedFiles: CommitFiles<FileDiff>;
 	readonly #filesAtStart: CommitFiles<RevisionFile>;
+	#pressed = $state.raw<Press | null>(null);
+	/** Counts the presses, so the answer to one the reader moved on from is dropped. */
+	#pressing = 0;
 
 	constructor(props: { histories: FileHistories }) {
 		this.#histories = props.histories;
@@ -111,6 +163,118 @@ export class FileHistoryVisit {
 	 *  commit. */
 	lists(scope: HistoryScope): boolean {
 		return sameFile(scope, this.#file);
+	}
+
+	/** Whether the history is open: a file's history listed, or a press shown. */
+	get shown(): boolean {
+		return this.#pressed !== null || this.#file !== null;
+	}
+
+	/** The press the history shows, or null where none was made. */
+	get pressed(): Press | null {
+		return this.#pressed;
+	}
+
+	/** Whether the press the history shows is the one `target` names. */
+	presses(target: PressTarget): boolean {
+		const pressed = this.#pressed;
+		return pressed !== null && sameTarget(pressed.target, target);
+	}
+
+	/** The commits whose history the press reached, the files at them with the
+	 *  lines pressed there, offered as a merge offers its parents. */
+	get starts(): readonly HistoryScope[] {
+		const state = this.#pressed?.state;
+		return state?.status === "pressed" ? state.starts : [];
+	}
+
+	/** Where the listed history stands among the starts, or -1 where it is not one of them. */
+	get chosenStart(): number {
+		return this.starts.findIndex((start) => sameFile(start, this.#file));
+	}
+
+	/** The uncommitted changes the press passed, newest first, while the history
+	 *  listed is one it reached, or where it reached none. */
+	get steps(): readonly PressStep[] {
+		const state = this.#pressed?.state;
+		if (state?.status !== "pressed") return [];
+		if (state.starts.length > 0 && this.chosenStart < 0) return [];
+
+		return state.steps;
+	}
+
+	/** Follows `target` through the uncommitted changes to the commits below
+	 *  them, and lists the history of the first commit it reaches. */
+	press(target: PressTarget): Promise<void> {
+		if (
+			target.kind === "lines" &&
+			target.characters !== undefined &&
+			target.shown.lines.first !== target.shown.lines.last
+		)
+			throw new Error("Characters are selected on one line");
+
+		this.#followedFrom = null;
+		return this.#press(target);
+	}
+
+	/** Lists the history of another commit the press reached. */
+	chooseStart(at: number): Promise<void> {
+		const start = this.starts[at];
+		if (start === undefined || at === this.chosenStart)
+			return Promise.resolve();
+
+		return this.#list(start);
+	}
+
+	/** Presses `target`, then lists the first commit it reaches. */
+	async #press(target: PressTarget) {
+		const pressing = ++this.#pressing;
+		this.#pressed = { target, state: PRESSING };
+		this.#listing++;
+		this.#left = null;
+		this.#file = null;
+		this.#changes = [];
+		this.#more = false;
+		this.#trace = undefined;
+
+		let state: PressState;
+		try {
+			state = await this.#reach(target);
+		} catch (e) {
+			if (pressing !== this.#pressing) return;
+
+			const message = errorMessage(e, PRESS_FAILURES[target.kind]);
+			this.#pressed = { target, state: { status: "failed", message } };
+			return;
+		}
+		if (pressing !== this.#pressing) return;
+
+		this.#pressed = { target, state };
+		const first = state.status === "pressed" ? state.starts[0] : undefined;
+		if (first !== undefined) await this.#list(first);
+	}
+
+	/** Forgets the press shown, and drops the answer to one under way, for a
+	 *  history no press reached. */
+	#dropPress(): void {
+		this.#pressing++;
+		this.#pressed = null;
+	}
+
+	async #reach(target: PressTarget): Promise<PressState> {
+		if (target.kind === "file") {
+			const starts = await this.#histories.fileStarts(target.shown);
+			return { status: "pressed", steps: [], starts };
+		}
+
+		const pressed = await this.#histories.press(target.shown);
+		if (pressed.status === "refused") return pressed;
+
+		const { steps } = pressed;
+		const starts = pressed.starts.map((start) =>
+			startScope(start, steps, target.characters),
+		);
+		return { status: "pressed", steps, starts };
 	}
 
 	get changes(): readonly FileChange[] {
@@ -197,10 +361,13 @@ export class FileHistoryVisit {
 		return this.#forward.length > 0;
 	}
 
-	/** The file whose history the reader left to look at a commit elsewhere,
-	 *  which `returnToHistory` lists again, or null. */
-	get left(): FileAtCommit | null {
-		return this.#left?.file ?? null;
+	/** The path of the file whose history the reader left to look at a commit
+	 *  elsewhere, which `returnToHistory` shows again, or null. */
+	get left(): string | null {
+		const left = this.#left;
+		if (left === null) return null;
+
+		return left.file?.path ?? left.pressed?.target.shown.path ?? null;
 	}
 
 	/** Every file the revision the history starts from holds, or null until
@@ -235,7 +402,7 @@ export class FileHistoryVisit {
 
 		const current = this.#visited();
 		if (current === null) {
-			this.#listedBefore = file;
+			this.#listedBefore = { file, pressed: this.#pressed };
 		} else {
 			this.#followedFrom = this.#listedFileIn(current);
 			this.#back = [...this.#back, current];
@@ -258,6 +425,7 @@ export class FileHistoryVisit {
 	/** Lists the changes `file` names from its commit back. */
 	open(file: HistoryScope): Promise<void> {
 		this.#followedFrom = null;
+		this.#dropPress();
 		return this.#list(file);
 	}
 
@@ -307,12 +475,16 @@ export class FileHistoryVisit {
 		return this.#list({ ...file, chosen: chosen.slice(0, at) });
 	}
 
-	/** Reads the listed file's history again, as after a read that failed. */
+	/** Reads the listed file's history again, as after a read that failed, or
+	 *  presses again where the press failed. */
 	retry(): Promise<void> {
 		const file = this.#file;
-		if (file === null) return Promise.resolve();
+		if (file !== null) return this.#list(file);
 
-		return this.#list(file);
+		const pressed = this.#pressed;
+		if (pressed?.state.status !== "failed") return Promise.resolve();
+
+		return this.#press(pressed.target);
 	}
 
 	/** Lists the changes older than the listed ones. */
@@ -466,6 +638,7 @@ export class FileHistoryVisit {
 		});
 		if (this.#file !== null && this.chosen >= 0) return listed;
 
+		this.#dropPress();
 		await Promise.all([
 			listed,
 			this.#list({ commit: author.commit, path: author.sourcePath }),
@@ -513,7 +686,10 @@ export class FileHistoryVisit {
 			path: newest.path,
 			line: lineBeforeChange(hunks, author.sourceLine),
 		});
-		if (this.chosen < 0) this.#listRead(before, page);
+		if (this.chosen < 0) {
+			this.#dropPress();
+			this.#listRead(before, page);
+		}
 		await shown;
 	}
 
@@ -566,13 +742,17 @@ export class FileHistoryVisit {
 			return Promise.resolve();
 		}
 
-		if (sameFile(listed, this.#file)) return Promise.resolve();
-		return this.open(listed);
+		this.#dropPress();
+		this.#pressed = listed.pressed;
+		if (sameFile(listed.file, this.#file)) return Promise.resolve();
+
+		return this.#list(listed.file);
 	}
 
 	/** Closes the history, and ends the visit on the diff the reader came from. */
 	close(): void {
 		this.#endVisit();
+		this.#dropPress();
 		this.#listing++;
 		this.#file = null;
 		this.#changes = [];
@@ -585,7 +765,7 @@ export class FileHistoryVisit {
 	 *  reader closes on the way out. */
 	leave(reopen: () => Promise<void>): void {
 		const file = this.#file;
-		if (file === null) return;
+		if (file === null && this.#pressed === null) return;
 
 		const left = {
 			file,
@@ -598,6 +778,7 @@ export class FileHistoryVisit {
 			forward: this.#forward,
 			listedBefore: this.#listedBefore,
 			followedFrom: this.#followedFrom,
+			pressed: this.#pressed,
 			reopen,
 		};
 		this.close();
@@ -606,7 +787,8 @@ export class FileHistoryVisit {
 
 	/** Opens again what the history lay over, then shows what the history
 	 *  showed when the reader left it, with the pages they had read, reading the
-	 *  history again only where it had not been read. */
+	 *  history again only where it had not been read, and pressing again where
+	 *  the reader left a press under way. */
 	async returnToHistory(): Promise<void> {
 		const left = this.#left;
 		if (left === null) return;
@@ -619,12 +801,21 @@ export class FileHistoryVisit {
 		this.#forward = left.forward;
 		this.#listedBefore = left.listedBefore;
 		this.#followedFrom = left.followedFrom;
-		if (!left.read) {
-			await Promise.all([files, this.#list(left.file)]);
+		const { file, pressed } = left;
+		if (pressed?.state.status === "pressing") {
+			await this.#press(pressed.target);
 			return;
 		}
 
-		this.#listRead(left.file, left);
+		this.#pressed = pressed;
+		if (file === null) return;
+
+		if (!left.read) {
+			await Promise.all([files, this.#list(file)]);
+			return;
+		}
+
+		this.#listRead(file, left);
 		await files;
 	}
 
@@ -638,7 +829,8 @@ export class FileHistoryVisit {
 		if (current !== null && sameVersion(current.version, version))
 			return this.#changedFiles.list(version.commit);
 
-		if (this.#version === null) this.#listedBefore = this.#file;
+		if (this.#version === null && this.#file !== null)
+			this.#listedBefore = { file: this.#file, pressed: this.#pressed };
 		if (current !== null) this.#back = [...this.#back, current];
 		this.#forward = [];
 		return this.#setVersion(version);
@@ -659,12 +851,17 @@ export class FileHistoryVisit {
 		const version = this.#version;
 		if (file === null || version === null) return null;
 
-		return { file, version, followedFrom: this.#followedFrom };
+		const pressed = this.#pressed;
+		return { file, pressed, version, followedFrom: this.#followedFrom };
 	}
 
+	/** Shows `visited` again, with the press that reached its history as the
+	 *  reader saw it then. */
 	async #return(visited: Visited): Promise<void> {
 		const files = this.#setVersion(visited.version);
 		this.#followedFrom = visited.followedFrom;
+		this.#dropPress();
+		this.#pressed = visited.pressed;
 		if (sameFile(visited.file, this.#file)) return files;
 
 		await Promise.all([files, this.#list(visited.file)]);
@@ -684,11 +881,64 @@ function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 		b !== null &&
 		a.commit === b.commit &&
 		a.path === b.path &&
-		a.lines?.first === b.lines?.first &&
-		a.lines?.last === b.lines?.last &&
+		sameSpans(a.lines, b.lines) &&
 		a.characters?.line === b.characters?.line &&
 		a.characters?.from === b.characters?.from &&
 		a.characters?.to === b.characters?.to
+	);
+}
+
+/** The history a press lists from `start`: the characters selected, where no
+ *  uncommitted change wrote their line, so the start holds it as shown, else
+ *  the runs of lines the start holds, else the whole file there. */
+function startScope(
+	start: PressStart,
+	steps: readonly PressStep[],
+	characters: Omit<SelectedCharacters, "line"> | undefined,
+): HistoryScope {
+	const file = { commit: start.commit, path: start.path };
+	const [run] = start.lines;
+	if (run === undefined) return file;
+
+	const wrote = steps.some((step) => step.wroteShown);
+	if (characters !== undefined && !wrote)
+		return { ...file, characters: { ...characters, line: run.first } };
+
+	return { ...file, lines: start.lines };
+}
+
+function sameTarget(a: PressTarget, b: PressTarget): boolean {
+	if (!sameShownFile(a.shown, b.shown)) return false;
+	if (a.kind === "file" || b.kind === "file") return a.kind === b.kind;
+
+	return (
+		a.shown.lines.first === b.shown.lines.first &&
+		a.shown.lines.last === b.shown.lines.last &&
+		a.shown.shownId === b.shown.shownId &&
+		a.shown.ignoreWhitespace === b.shown.ignoreWhitespace &&
+		a.characters?.from === b.characters?.from &&
+		a.characters?.to === b.characters?.to
+	);
+}
+
+function sameShownFile(a: ShownFile, b: ShownFile): boolean {
+	const aOid = a.side.type === "commit" ? a.side.oid : null;
+	const bOid = b.side.type === "commit" ? b.side.oid : null;
+
+	return a.side.type === b.side.type && aOid === bOid && a.path === b.path;
+}
+
+function sameSpans(
+	a: readonly LineSpan[] | undefined,
+	b: readonly LineSpan[] | undefined,
+): boolean {
+	if (a === undefined || b === undefined) return a === b;
+
+	return (
+		a.length === b.length &&
+		a.every(
+			(span, at) => span.first === b[at].first && span.last === b[at].last,
+		)
 	);
 }
 

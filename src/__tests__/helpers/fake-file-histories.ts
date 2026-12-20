@@ -5,6 +5,9 @@ import type {
 	FileHistories,
 	FileHistoryPage,
 	HistoryScope,
+	Pressed,
+	ShownFile,
+	ShownLines,
 } from "../../lib/file-history.js";
 import type {
 	DiffHunk,
@@ -25,7 +28,11 @@ interface Asked {
  *  about, and holds those reads apart from the pages. It lists the files the
  *  revisions it was seeded with hold, and holds those reads apart as well. A
  *  file's hunks between two commits are the ones it was seeded with, and none
- *  where it was not, as for a file whose text reads the same. */
+ *  where it was not, as for a file whose text reads the same. A press answers
+ *  what it was seeded with for those lines, and a press it was not seeded for
+ *  passes no change and reaches no commit. A file's starts are the ones it was
+ *  seeded with, and none where it was not. Presses and starts wait while reads
+ *  are held, as pages do. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
@@ -42,6 +49,26 @@ export class FakeFileHistories implements FileHistories {
 	readonly #filesAtFailures = new Map<string, string>();
 	#heldFilesAt: (() => void)[] | null = null;
 	readonly #hunks = new Map<string, readonly DiffHunk[]>();
+	readonly askedPresses: ShownLines[] = [];
+	readonly askedStarts: ShownFile[] = [];
+	readonly #presses = new Map<string, Pressed | Error>();
+	readonly #starts = new Map<string, readonly FileAtCommit[] | Error>();
+
+	seedPress(shown: ShownLines, pressed: Pressed): void {
+		this.#presses.set(pressKeyOf(shown), pressed);
+	}
+
+	failPress(shown: ShownLines, message: string): void {
+		this.#presses.set(pressKeyOf(shown), new Error(message));
+	}
+
+	seedStarts(shown: ShownFile, starts: readonly FileAtCommit[]): void {
+		this.#starts.set(startsKeyOf(shown), starts);
+	}
+
+	failStarts(shown: ShownFile, message: string): void {
+		this.#starts.set(startsKeyOf(shown), new Error(message));
+	}
 
 	seed(file: HistoryScope, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
@@ -143,6 +170,33 @@ export class FakeFileHistories implements FileHistories {
 		this.#filesAtFailures.clear();
 		this.#heldFilesAt = null;
 		this.#hunks.clear();
+		this.askedPresses.length = 0;
+		this.askedStarts.length = 0;
+		this.#presses.clear();
+		this.#starts.clear();
+	}
+
+	async press(shown: ShownLines): Promise<Pressed> {
+		this.askedPresses.push(shown);
+		await this.#wait();
+
+		const pressed = this.#presses.get(pressKeyOf(shown));
+		if (pressed instanceof Error) throw pressed;
+		return pressed ?? { status: "pressed", steps: [], starts: [] };
+	}
+
+	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
+		this.askedStarts.push(shown);
+		await this.#wait();
+
+		const starts = this.#starts.get(startsKeyOf(shown));
+		if (starts instanceof Error) throw starts;
+		return starts ?? [];
+	}
+
+	async #wait(): Promise<void> {
+		const held = this.#held;
+		if (held !== null) await new Promise<void>((answer) => held.push(answer));
 	}
 
 	async pageOf(file: HistoryScope, skip: number): Promise<FileHistoryPage> {
@@ -199,6 +253,21 @@ function keyOf(file: HistoryScope): string {
 		file.characters,
 		file.chosen ?? [],
 	]);
+}
+
+function pressKeyOf(shown: ShownLines): string {
+	return JSON.stringify([
+		startsKeyOf(shown),
+		shown.lines.first,
+		shown.lines.last,
+		shown.shownId,
+		shown.ignoreWhitespace,
+	]);
+}
+
+function startsKeyOf(shown: ShownFile): string {
+	const oid = shown.side.type === "commit" ? shown.side.oid : null;
+	return JSON.stringify([shown.side.type, oid, shown.path]);
 }
 
 function hunksKeyOf(base: string, file: FileAtCommit): string {

@@ -229,11 +229,17 @@ const FOUND_BY = "shrink-0 text-small text-text-muted";
 const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
 const SEARCHED = "min-w-0 flex-1 truncate";
 
-/** Names a run of lines as a reader counts them, one line on its own. */
-function linesNamed(lines: LineSpan, word: "line" | "Line"): string {
-	if (lines.first === lines.last) return `${word} ${lines.first}`;
+/** Names runs of lines as a reader counts them, one line on its own. */
+function linesNamed(runs: readonly LineSpan[], word: "line" | "Line"): string {
+	const [only] = runs;
+	if (runs.length === 1 && only.first === only.last)
+		return `${word} ${only.first}`;
 
-	return `${word}s ${lines.first}–${lines.last}`;
+	return `${word}s ${runs.map(runNamed).join(", ")}`;
+}
+
+function runNamed(run: LineSpan): string {
+	return run.first === run.last ? `${run.first}` : `${run.first}–${run.last}`;
 }
 
 function followedBy(file: HistoryScope | null): Followed {

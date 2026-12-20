@@ -4296,7 +4296,7 @@ describe("DiffPanel line history of selected lines", () => {
 			{
 				commit: nonMergeCommit.oid,
 				path: "src/main.ts",
-				lines: { first: 2, last: 3 },
+				lines: [{ first: 2, last: 3 }],
 			},
 		]);
 	});
@@ -4325,7 +4325,7 @@ describe("DiffPanel line history of selected lines", () => {
 	});
 
 	describe("of unchanged lines", () => {
-		const EXPORT_LINE = { path: "src/main.ts", lines: { first: 4, last: 4 } };
+		const EXPORT_LINE = { path: "src/main.ts", lines: [{ first: 4, last: 4 }] };
 
 		it("lists them while the diff takes no comments", async () => {
 			await renderCommit({ takesComments: false });
@@ -4360,7 +4360,7 @@ describe("DiffPanel line history of selected lines", () => {
 		const BELOW = {
 			commit: "parent1",
 			path: "src/main.ts",
-			lines: { first: 3, last: 3 },
+			lines: [{ first: 3, last: 3 }],
 		};
 
 		it("lists a stash's lines from the commit it was taken on", async () => {
@@ -4464,7 +4464,7 @@ describe("DiffPanel line history of selected lines", () => {
 			{
 				commit: nonMergeCommit.oid,
 				path: "src/main.ts",
-				lines: { first: 2, last: 3 },
+				lines: [{ first: 2, last: 3 }],
 			},
 		]);
 	});
@@ -4555,7 +4555,7 @@ describe("DiffPanel line history of selected lines", () => {
 			await fireEvent.click(lineHistory() as HTMLElement);
 
 			expect(asked).toEqual([
-				{ commit: HEAD, path: "src/main.ts", lines: { first: 3, last: 3 } },
+				{ commit: HEAD, path: "src/main.ts", lines: [{ first: 3, last: 3 }] },
 			]);
 		});
 
@@ -4567,7 +4567,7 @@ describe("DiffPanel line history of selected lines", () => {
 			await fireEvent.click(lineHistory() as HTMLElement);
 
 			expect(asked).toEqual([
-				{ commit: HEAD, path: "src/main.ts", lines: { first: 1, last: 1 } },
+				{ commit: HEAD, path: "src/main.ts", lines: [{ first: 1, last: 1 }] },
 			]);
 		});
 
@@ -4599,7 +4599,7 @@ describe("DiffPanel line history of selected lines", () => {
 				{
 					commit: NEXT_HEAD,
 					path: "src/main.ts",
-					lines: { first: 3, last: 3 },
+					lines: [{ first: 3, last: 3 }],
 				},
 			]);
 		});
@@ -4624,7 +4624,7 @@ describe("DiffPanel line history of selected lines", () => {
 			await fireEvent.click(lineHistory() as HTMLElement);
 
 			expect(asked).toEqual([
-				{ commit: HEAD, path: "src/main.ts", lines: { first: 2, last: 2 } },
+				{ commit: HEAD, path: "src/main.ts", lines: [{ first: 2, last: 2 }] },
 			]);
 		});
 
@@ -4679,7 +4679,7 @@ describe("DiffPanel line history of selected lines", () => {
 			await fireEvent.click(lineHistory() as HTMLElement);
 
 			expect(asked).toEqual([
-				{ commit: HEAD, path: "src/main.ts", lines: { first: 3, last: 3 } },
+				{ commit: HEAD, path: "src/main.ts", lines: [{ first: 3, last: 3 }] },
 			]);
 		});
 	});
@@ -4715,7 +4715,7 @@ describe("DiffPanel line history of selected lines", () => {
 				{
 					commit: nonMergeCommit.parent_oids[0],
 					path: "src/main.ts",
-					lines: { first: 2, last: 2 },
+					lines: [{ first: 2, last: 2 }],
 				},
 			]);
 		});
@@ -4813,7 +4813,7 @@ describe("DiffPanel history of a rendered block", () => {
 			{
 				commit: nonMergeCommit.oid,
 				path: "README.md",
-				lines: { first: 2, last: 3 },
+				lines: [{ first: 2, last: 3 }],
 			},
 		]);
 	});
@@ -4847,7 +4847,7 @@ describe("DiffPanel history of a rendered block", () => {
 		await choose("Show history in source");
 
 		expect(asked).toEqual([
-			{ commit: HEAD, path: "README.md", lines: { first: 3, last: 3 } },
+			{ commit: HEAD, path: "README.md", lines: [{ first: 3, last: 3 }] },
 		]);
 	});
 
@@ -4868,7 +4868,7 @@ describe("DiffPanel history of a rendered block", () => {
 			{
 				commit: nonMergeCommit.parent_oids[0],
 				path: "README.md",
-				lines: { first: 2, last: 2 },
+				lines: [{ first: 2, last: 2 }],
 			},
 		]);
 	});

@@ -7,7 +7,13 @@ import {
 } from "./character-history.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import { type BlameOptions, GitLineAuthors } from "./line-author.js";
+import {
+	type BlameOptions,
+	GitLineAuthors,
+	type Refusal,
+	type UncommittedChangeKind,
+} from "./line-author.js";
+import type { RevSpec } from "./rev-spec.js";
 import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** A file as one commit holds it. */
@@ -24,13 +30,13 @@ export interface LineSpan {
 }
 
 /** What a history lists the changes to: a file as one commit holds it, from that
- *  commit back, and only the changes to `lines` of it, or to `characters` of
- *  one line, where it names them, following the readings `chosen` for the
- *  possible matches their trace meets. */
+ *  commit back, and only the changes to the runs of its `lines`, in order and
+ *  apart, or to `characters` of one line, where it names them, following the
+ *  readings `chosen` for the possible matches their trace meets. */
 export type HistoryScope = FileAtCommit &
 	(
 		| {
-				readonly lines?: LineSpan;
+				readonly lines?: readonly LineSpan[];
 				readonly characters?: undefined;
 				readonly chosen?: undefined;
 		  }
@@ -118,6 +124,63 @@ export function changesMatching(
 	);
 }
 
+/** The file one side of a view shows, by its path key there. */
+export interface ShownFile {
+	readonly side: Exclude<RevSpec, { type: "empty" }>;
+	readonly path: string;
+}
+
+/** A run of the lines one side of a view shows, with what the view drew them
+ *  from: the id of the version drawn, where it knows it, so a file that changed
+ *  since is refused rather than followed, and whether its diffs ignore
+ *  whitespace, which decides the lines an uncommitted change wrote. */
+export interface ShownLines extends ShownFile {
+	readonly lines: LineSpan;
+	readonly shownId: string | null;
+	readonly ignoreWhitespace: boolean;
+}
+
+/** What an uncommitted change did where a press passed it: the lines it took
+ *  out and put in, numbered from 1 in the versions below and above it. */
+export interface StepHunk {
+	readonly oldStart: number;
+	readonly oldLines: number;
+	readonly newStart: number;
+	readonly newLines: number;
+	/** The lines taken out, at most a cap of them where it took more. */
+	readonly removed: readonly string[];
+	/** The lines put in, capped as the removed ones are. */
+	readonly added: readonly string[];
+}
+
+/** One uncommitted change a press passed through on its way to the commits:
+ *  whether it wrote a line shown, and its hunks there, the first of them where
+ *  it made more than a cap, which `hunkCount` counts in full. */
+export interface PressStep {
+	readonly change: UncommittedChangeKind;
+	readonly wroteShown: boolean;
+	readonly hunks: readonly StepHunk[];
+	readonly hunkCount: number;
+}
+
+/** A commit's file a press reached below every uncommitted change, with the
+ *  runs of its lines the pressed ones came from, none where only the place
+ *  between two lines reached it. */
+export interface PressStart extends FileAtCommit {
+	readonly lines: readonly LineSpan[];
+}
+
+/** Where pressed lines came from: the uncommitted changes that wrote or
+ *  replaced them, newest first, and the commits below those, or why no line of
+ *  the file can be followed. */
+export type Pressed =
+	| {
+			readonly status: "pressed";
+			readonly steps: readonly PressStep[];
+			readonly starts: readonly PressStart[];
+	  }
+	| { readonly status: "refused"; readonly reason: Refusal };
+
 /** A run of a file's changes, newest first, and whether older ones follow it. */
 export interface FileHistoryPage {
 	readonly changes: readonly FileChange[];
@@ -137,6 +200,11 @@ export interface FileHistories {
 	/** The hunks that take the file from how `base` held it, under its path there,
 	 *  to `file`, read with no context lines. None where its text reads the same. */
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
+	/** Where `shown` came from, through the uncommitted changes to the commits. */
+	press(shown: ShownLines): Promise<Pressed>;
+	/** The commits and paths the history of the file `shown` names starts from,
+	 *  none where nothing below it was ever committed. */
+	fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]>;
 }
 
 /** Blame with nothing looked past, so each line it names holds the text the trace
@@ -186,7 +254,7 @@ export class GitFileHistories implements FileHistories {
 
 		const page = await safeInvoke<WireLinePage>("line_history", {
 			...file,
-			ranges: [lines],
+			ranges: lines,
 			skip,
 		});
 		return { changes: page.changes.map(lineChange), more: page.more };
@@ -224,6 +292,54 @@ export class GitFileHistories implements FileHistories {
 
 		return diff?.hunks ?? [];
 	}
+
+	async press(shown: ShownLines): Promise<Pressed> {
+		const pressed = await safeInvoke<WirePressed>("history_press", {
+			path: this.#repoPath,
+			side: shown.side,
+			filePath: gitPathArgument(shown.path),
+			first: shown.lines.first,
+			last: shown.lines.last,
+			ignoreWhitespace: shown.ignoreWhitespace,
+			shownId: shown.shownId,
+		});
+		if (pressed.status === "refused") return pressed;
+
+		return {
+			status: "pressed",
+			steps: pressed.steps.map(pressStep),
+			starts: pressed.starts,
+		};
+	}
+
+	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
+		const starts = await safeInvoke<WireFileStart[]>("file_history_starts", {
+			path: this.#repoPath,
+			side: shown.side,
+			filePath: gitPathArgument(shown.path),
+		});
+
+		return starts.map((start) => ({
+			commit: start.commit,
+			path: pathKey(start.path, start.path_bytes),
+		}));
+	}
+}
+
+function pressStep(wire: WirePressStep): PressStep {
+	return {
+		change: wire.change,
+		wroteShown: wire.wrote_shown,
+		hunkCount: wire.hunk_count,
+		hunks: wire.hunks.map((hunk) => ({
+			oldStart: hunk.old_start,
+			oldLines: hunk.old_lines,
+			newStart: hunk.new_start,
+			newLines: hunk.new_lines,
+			removed: hunk.removed,
+			added: hunk.added,
+		})),
+	};
 }
 
 function fileChange(wire: WireChange): FileChange {
@@ -265,6 +381,33 @@ function changeOf(wire: WireChange): Change {
 		default:
 			return { kind: wire.kind };
 	}
+}
+
+/** What `history_press` returns. A start's path is the text the line origin
+ *  walked, which holds no path git keeps as bytes. */
+type WirePressed =
+	| { status: "pressed"; steps: WirePressStep[]; starts: PressStart[] }
+	| { status: "refused"; reason: Refusal };
+
+interface WirePressStep {
+	change: UncommittedChangeKind;
+	wrote_shown: boolean;
+	hunk_count: number;
+	hunks: {
+		old_start: number;
+		old_lines: number;
+		new_start: number;
+		new_lines: number;
+		removed: string[];
+		added: string[];
+	}[];
+}
+
+/** What `file_history_starts` returns for each start. */
+interface WireFileStart {
+	commit: string;
+	path: string;
+	path_bytes?: number[];
 }
 
 /** What `file_history` returns. */

@@ -395,6 +395,13 @@ that no commit holds yet has none. The reader can choose any file the history st
 holds, changed there or not, and read that file's history from the same commit, so
 its newest version can be older than the history start.
 
+**Uncommitted change**: work no commit holds yet, standing between a shown file and its
+history starts, named by where it is kept: Staged in the index, Unstaged in the working
+tree, Untracked for a file Git does not track, Stashed for a stash's saved work, read as
+one change, or Kept by a review for what a review's snapshot keeps. A line one wrote, or
+a block one moved, is credited to the change rather than to an author, and the line's
+history lists the change above the commits it came from.
+
 **Version** (of a file): the whole file as one commit in its history left it, with that
 commit's change marked and the text it replaced on the removed side. The reader steps
 from a version to the next older or newer one in the file history.

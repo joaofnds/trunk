@@ -14,7 +14,7 @@ let { visit }: Props = $props();
 </script>
 
 {#if visit.left}
-	{@const path = displayPath(visit.left.path)}
+	{@const path = displayPath(visit.left)}
 	<div class="min-h-bar shadow-hairline px-1 flex items-center gap-1 shrink-0">
 		<Button
 			size="sm"
