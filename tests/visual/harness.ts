@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -78,10 +78,11 @@ const GRAPH_SHAPE: HarnessShape = {
 /** The id of the one tab a page restores, for prefs that name it. */
 export const RESTORED_TAB_ID = "visual";
 
-/** The groups a tab strip opens with, and the ids of the empty tabs that
- *  follow the restored one. */
+/** The restored repository, then copies under the host's home, then blank tabs.
+ *  Each copy's relative path is also its tab id. */
 export interface TabStripView {
 	groups: readonly TabGroup[];
+	copies?: readonly string[];
 	blanks?: readonly string[];
 }
 
@@ -309,8 +310,7 @@ export class VisualHarness {
 		);
 	}
 
-	/** Opens `repo` as the restored tab, followed by an empty tab for each of
-	 *  `strip.blanks`, inside `strip.groups`, and reads the page. */
+	/** Opens `repo` with the requested tabs and groups and reads the page. */
 	inspectTabStrip<T>(
 		repo: RepoSpec,
 		strip: TabStripView,
@@ -831,12 +831,15 @@ class AppPage {
 
 	async openTabStrip(
 		repo: RepoSpec,
-		{ groups, blanks = [] }: TabStripView,
+		{ groups, ...tabs }: TabStripView,
 		abandoned: AbortSignal,
 	): Promise<Page> {
-		await this.openRepository(repo, { tab_groups: { groups } }, abandoned, {
-			blanks,
-		});
+		await this.openRepository(
+			repo,
+			{ tab_groups: { groups } },
+			abandoned,
+			tabs,
+		);
 		return this.page;
 	}
 
@@ -1172,13 +1175,13 @@ class AppPage {
 		repo: string | RepoSpec,
 		prefs: Record<string, unknown>,
 		abandoned: AbortSignal,
-		{ blanks = [] }: { blanks?: readonly string[] } = {},
+		tabs: Omit<TabStripView, "groups"> = {},
 	): Promise<string> {
 		await this.retireHost(abandoned);
 		await this.attachHost();
 		const path =
 			typeof repo === "string" ? repo : await this.currentHost().seedRepo(repo);
-		await this.storeTab(path, prefs, blanks);
+		await this.storeTab(path, prefs, tabs);
 
 		await this.page.goto(this.url, { signal: abandoned });
 		await this.page
@@ -1191,13 +1194,19 @@ class AppPage {
 	private async storeTab(
 		path: string,
 		prefs: Record<string, unknown>,
-		blanks: readonly string[],
+		{ copies = [], blanks = [] }: Omit<TabStripView, "groups">,
 	): Promise<void> {
 		const host = this.currentHost();
 		const name = basename(path);
 		const stored: Record<string, unknown> = {
 			open_tabs: [
 				{ id: RESTORED_TAB_ID, repoPath: path, repoName: name },
+				...copies.map((id) => {
+					const repoPath = join(host.home, id);
+					cpSync(path, repoPath, { recursive: true });
+
+					return { id, repoPath, repoName: basename(repoPath) };
+				}),
 				...blanks.map((id) => ({ id, repoPath: null, repoName: "" })),
 			],
 			active_tab_id: RESTORED_TAB_ID,

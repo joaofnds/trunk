@@ -1386,7 +1386,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 							oncontextmenu={(e) => openMenu(e, tab.id)}
 							onauxclick={(e) => closeOnMiddle(e, tab.id)}
 						>
-							<span class="tab-label flex-1 min-w-0 flex items-baseline gap-1">
+							<span class="tab-label flex-1 min-w-0 items-baseline gap-1">
 								<span class="tab-text cut"
 									>{#if letters.length > 15}
 										<span class="prefix">{letters.slice(0, -7).join("")}</span
@@ -1643,6 +1643,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .tab-label {
+	display: flex;
 	max-width: calc(45 * var(--u));
 }
 
@@ -1685,10 +1686,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	);
 }
 
-/* Leave the name room even when a checkout path is wider than the strip. */
 .qualifiers {
-	min-width: 35%;
-	max-width: calc(100% - var(--tab-min-content-width));
 	overflow: clip;
 }
 
@@ -1706,6 +1704,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 }
 
 .tab-item.qualified .tab-label {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, max-content));
 	max-width: none;
 }
 

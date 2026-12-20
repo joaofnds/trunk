@@ -153,7 +153,14 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 				range.selectNodeContents(text);
 				const glyphs = range.getBoundingClientRect();
 				const style = getComputedStyle(text);
+				const folder = text.parentElement?.querySelector(
+					".tab-parent > :first-child",
+				);
 				return {
+					folder: folder && {
+						name: folder.textContent,
+						clipped: folder.scrollWidth > folder.clientWidth,
+					},
 					width: viewport.width,
 					start: glyphs.left - viewport.left,
 					textOverflow: style.textOverflow,
@@ -450,14 +457,16 @@ test.for([
 	{ action: "collapsing", folded: false, width: 1400 },
 	{ action: "collapsing", folded: false, width: 900 },
 ])(
-	"anchors the chip when $action a group in a $width px window",
+	"anchors the chip and fits the distinguishing folders when $action a group in a $width px window",
 	async ({ folded, width }, context) => {
-		const members = ["first", "second", "third", "fourth"];
+		const copies = ["apps/api", "runsmith/api"];
+		const members = [...copies, "third", "fourth"];
 		const result = await harness.inspectTabStrip(
 			REPO,
 			{
 				groups: [{ ...work, folded, members }],
-				blanks: ["before", ...members, "after"],
+				copies,
+				blanks: ["third", "fourth", "after"],
 			},
 			context,
 			async (page) => {
@@ -477,6 +486,12 @@ test.for([
 		);
 
 		const { initialAnchor, finalAnchor, start, end, samples } = result;
+		expect(
+			result.openLabels.map((label) => label.folder).filter(Boolean),
+		).toEqual([
+			{ name: "apps", clipped: false },
+			{ name: "runsmith", clipped: false },
+		]);
 		expect(result.openLabels).toHaveLength(members.length);
 		for (const label of result.openLabels) {
 			expect(label.width).toBeGreaterThan(0);
