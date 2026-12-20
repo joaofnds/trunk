@@ -5,8 +5,8 @@ import {
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
 import { BlameColumn, inlineShownLines } from "./blame-column.svelte.js";
-import type { DiffSides } from "./blame-target.js";
 import type { UncommittedChange } from "./line-author.js";
+import type { DiffSides } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -100,8 +100,7 @@ function spanOf(side: DiffSides["after"], first: number, last: number) {
 	return {
 		side,
 		path: "src/backoff.ts",
-		first,
-		last,
+		lines: { first, last },
 		shownId: null,
 		ignoreWhitespace: false,
 	};

@@ -17,13 +17,13 @@ import type {
 	Pressed,
 	PressStart,
 	PressStep,
-	ShownLines,
 } from "./file-history.js";
 import {
 	FileHistoryVisit,
 	type PressTarget,
 } from "./file-history-visit.svelte.js";
 import type { LineAuthor } from "./line-author.js";
+import type { ShownLines } from "./shown-file.js";
 import { _resetToasts, toasts } from "./toast.svelte.js";
 
 const TIP = "c0ffee0000000000000000000000000000000000";

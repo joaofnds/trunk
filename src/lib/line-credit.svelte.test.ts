@@ -3,8 +3,8 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
-import type { DiffSides } from "./blame-target.js";
 import { LineCredit } from "./line-credit.svelte.js";
+import type { DiffSides } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -120,8 +120,7 @@ describe("LineCredit", () => {
 			{
 				side: COMMIT_DIFF.after,
 				path: "src/backoff.ts",
-				first: 12,
-				last: 12,
+				lines: { first: 12, last: 12 },
 				shownId: "2e30000000000000000000000000000000000000",
 				ignoreWhitespace: true,
 			},
@@ -208,7 +207,7 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((span) => span.first)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 13]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("Ana Lima"),
@@ -223,7 +222,7 @@ describe("LineCredit", () => {
 		void credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(14), "new");
 
-		expect(authors.asked.map((span) => span.first)).toEqual([12, 14]);
+		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 14]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("14"),
@@ -238,7 +237,7 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((span) => span.first)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 13]);
 	});
 
 	it("forgets the least recently read author past its capacity", async () => {
@@ -250,7 +249,9 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(14), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((span) => span.first)).toEqual([12, 13, 14, 12]);
+		expect(authors.asked.map((span) => span.lines.first)).toEqual([
+			12, 13, 14, 12,
+		]);
 	});
 
 	describe("when the read fails", () => {
@@ -307,7 +308,7 @@ describe("LineCredit", () => {
 
 			await credit.retry();
 
-			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 12]);
 		});
 
 		it("leaves the ignore lists out on a retry where git refused one", async () => {
@@ -329,7 +330,7 @@ describe("LineCredit", () => {
 
 			await credit.reread();
 
-			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 12]);
 		});
 
 		it("keeps the reader's line", async () => {
@@ -366,7 +367,9 @@ describe("LineCredit", () => {
 
 			await credit.choose(FILE, added(12), "new");
 
-			expect(authors.asked.map((span) => span.first)).toEqual([12, 13, 13, 12]);
+			expect(authors.asked.map((span) => span.lines.first)).toEqual([
+				12, 13, 13, 12,
+			]);
 		});
 	});
 
@@ -398,7 +401,7 @@ describe("LineCredit", () => {
 
 			credit.open(open);
 
-			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 12]);
 			expect(opened).toEqual([]);
 		});
 
@@ -482,7 +485,7 @@ describe("LineCredit", () => {
 			await credit.choose(FILE, shown(4), "new");
 
 			expect(authors.asked).toMatchObject([
-				{ side: { type: "workingTree" }, first: 4, last: 4 },
+				{ side: { type: "workingTree" }, lines: { first: 4, last: 4 } },
 			]);
 			expect(credit.answer).toEqual({
 				status: "ready",
@@ -591,7 +594,7 @@ describe("LineCredit", () => {
 		credit.forget();
 		await credit.choose(FILE, line, "new");
 
-		expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
+		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 12]);
 	});
 
 	it("keeps nothing of a read the files changed under", async () => {

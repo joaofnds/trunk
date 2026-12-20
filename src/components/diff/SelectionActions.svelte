@@ -1,7 +1,8 @@
 <script lang="ts" module>
-import type { LineSide, NoHistory } from "../../lib/blame-target.js";
+import type { NoHistory } from "../../lib/blame-target.js";
 import type { TextRange } from "../../lib/character-history.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
+import type { LineSide } from "../../lib/shown-file.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 
 /** What lists the commits that changed these lines of a file, or why nothing

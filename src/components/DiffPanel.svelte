@@ -14,9 +14,7 @@ import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import {
 	charactersHistoryOf,
-	type DiffSides,
 	type Layers,
-	type LineSide,
 	lineHistoryOf,
 	type NoHistory,
 	spanHistoryOf,
@@ -75,6 +73,7 @@ import {
 } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
 import { sameData } from "../lib/same-data.js";
+import type { DiffSides, LineSide } from "../lib/shown-file.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {

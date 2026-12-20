@@ -1,8 +1,8 @@
 import type { FileAtCommit } from "./file-history.js";
-import { displayPath, pathKey } from "./file-status.js";
+import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
-import type { RevSpec } from "./rev-spec.js";
+import type { ShownLines } from "./shown-file.js";
 
 /** Why a commit holds a line's credit: it changed the line, the credit passed back
  *  over a later commit the repository's ignore list names, or the ignore list names
@@ -196,22 +196,6 @@ export function refusalDetail(reason: Refusal): string {
 	return REFUSALS[reason].detail;
 }
 
-/** Lines `first` to `last` of the file one side of a view shows, with what the
- *  view drew them from. */
-export interface CreditSpan {
-	readonly side: Exclude<RevSpec, { type: "empty" }>;
-	/** The path on that side, as bytes where git holds it as bytes. */
-	readonly path: string | number[];
-	readonly first: number;
-	readonly last: number;
-	/** The id of the version the view drew, where it knows it, so a file that
-	 *  changed since fails rather than crediting lines the view does not show. */
-	readonly shownId: string | null;
-	/** Whether the view's diffs ignore whitespace, which decides the lines an
-	 *  uncommitted change wrote. */
-	readonly ignoreWhitespace: boolean;
-}
-
 /** The last change to each line of a span, in line order, or why no line of
  *  its file can be credited. */
 export type Credits =
@@ -220,7 +204,7 @@ export type Credits =
 
 /** Where the authors of lines are looked up. */
 export interface LineAuthors {
-	creditsOf(span: CreditSpan): Promise<Credits>;
+	creditsOf(shown: ShownLines): Promise<Credits>;
 }
 
 /** Authors as the user's own git blames them in the repository at `repoPath`,
@@ -234,16 +218,16 @@ export class GitLineAuthors implements LineAuthors {
 		this.#options = options;
 	}
 
-	async creditsOf(span: CreditSpan): Promise<Credits> {
+	async creditsOf(shown: ShownLines): Promise<Credits> {
 		const { ignoreLists, detection } = this.#options();
 		const credits = await safeInvoke<WireCredits>("line_credits", {
 			path: this.#repoPath,
-			side: span.side,
-			filePath: span.path,
-			first: span.first,
-			last: span.last,
-			ignoreWhitespace: span.ignoreWhitespace,
-			shownId: span.shownId,
+			side: shown.side,
+			filePath: gitPathArgument(shown.path),
+			first: shown.lines.first,
+			last: shown.lines.last,
+			ignoreWhitespace: shown.ignoreWhitespace,
+			shownId: shown.shownId,
 			ignoreLists,
 			detection,
 		}).catch((e: unknown) => {

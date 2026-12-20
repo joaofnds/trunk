@@ -1,8 +1,8 @@
 import type { Attachment } from "svelte/attachments";
-import { inlineSide, type LineSide } from "./blame-target.js";
 import { keyChord } from "./keyboard.js";
 import type { LineAuthor } from "./line-author.js";
 import type { LineCredit } from "./line-credit.svelte.js";
+import { inlineSide, type LineSide } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 export interface LineKeys {

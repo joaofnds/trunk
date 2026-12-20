@@ -6,9 +6,8 @@ import type {
 	FileHistoryPage,
 	HistoryScope,
 	Pressed,
-	ShownFile,
-	ShownLines,
 } from "../../lib/file-history.js";
+import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
 import type {
 	DiffHunk,
 	DiffStatus,

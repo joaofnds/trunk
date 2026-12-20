@@ -232,30 +232,26 @@ describe(traceCharacters, () => {
 		await traceCharacters(selecting("500", AT_LEO), history);
 
 		expect(
-			history.authors.asked.map(({ side, path, first, last }) => ({
+			history.authors.asked.map(({ side, path, lines }) => ({
 				side,
 				path,
-				first,
-				last,
+				lines,
 			})),
 		).toEqual([
 			{
 				side: { type: "commit", oid: "leo" },
 				path: RETRY,
-				first: 10,
-				last: 10,
+				lines: { first: 10, last: 10 },
 			},
 			{
 				side: { type: "commit", oid: "move" },
 				path: RETRY,
-				first: 10,
-				last: 10,
+				lines: { first: 10, last: 10 },
 			},
 			{
 				side: { type: "commit", oid: "mia" },
 				path: BACKOFF,
-				first: 10,
-				last: 10,
+				lines: { first: 10, last: 10 },
 			},
 		]);
 	});

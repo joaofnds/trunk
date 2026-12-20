@@ -6,7 +6,6 @@ import type {
 	FileHistories,
 	FollowedLine,
 } from "./file-history.js";
-import { gitPathArgument } from "./file-status.js";
 import {
 	type LineAuthor,
 	type LineAuthors,
@@ -325,9 +324,8 @@ async function lastChangeOf(
 ): Promise<LineAuthor> {
 	const credits = await authors.creditsOf({
 		side: { type: "commit", oid: strand.file.commit },
-		path: gitPathArgument(strand.file.path),
-		first: strand.line,
-		last: strand.line,
+		path: strand.file.path,
+		lines: { first: strand.line, last: strand.line },
 		shownId: null,
 		ignoreWhitespace: false,
 	});

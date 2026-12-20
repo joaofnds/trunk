@@ -1,20 +1,20 @@
-import {
-	type CreditedLine,
-	creditedLine,
-	type DiffSides,
-	inlineSide,
-	type LineSide,
-} from "./blame-target.js";
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import {
-	type CreditSpan,
 	type Credits,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthors,
 	type Refusal,
 } from "./line-author.js";
+import {
+	type CreditedLine,
+	creditedLine,
+	type DiffSides,
+	inlineSide,
+	type LineSide,
+	type ShownLines,
+} from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 /** A line as one row of a diff shows it, on the side that row reads it from. */
@@ -174,10 +174,11 @@ export class BlameColumn {
 		});
 	}
 
-	async #readSpan(span: CreditSpan): Promise<[string, VersionCredits]> {
-		const credits = await this.#authors.creditsOf(span);
+	async #readSpan(shown: ShownLines): Promise<[string, VersionCredits]> {
+		const credits = await this.#authors.creditsOf(shown);
+		const first = shown.lines.first;
 
-		return [versionKey(span.side, span.path), { first: span.first, credits }];
+		return [versionKey(shown.side, shown.path), { first, credits }];
 	}
 
 	#creditOf(row: ShownLine): Credit | null {
@@ -238,9 +239,9 @@ function spansOf(
 	sides: DiffSides,
 	file: FileDiff,
 	ignoreWhitespace: boolean,
-): CreditSpan[] {
+): ShownLines[] {
 	const lines = file.hunks.flatMap((hunk) => hunk.lines);
-	const spans = new Map<string, CreditSpan>();
+	const spans = new Map<string, ShownLines>();
 
 	for (const side of ["old", "new"] as const) {
 		for (const line of lines) {
@@ -251,8 +252,10 @@ function spansOf(
 			const span = spans.get(key) ?? spanAt(credited, ignoreWhitespace);
 			spans.set(key, {
 				...span,
-				first: Math.min(span.first, credited.line),
-				last: Math.max(span.last, credited.line),
+				lines: {
+					first: Math.min(span.lines.first, credited.line),
+					last: Math.max(span.lines.last, credited.line),
+				},
 			});
 		}
 	}
@@ -260,17 +263,16 @@ function spansOf(
 	return [...spans.values()];
 }
 
-function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): CreditSpan {
+function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
 	return {
 		side: credited.rev,
 		path: credited.path,
-		first: credited.line,
-		last: credited.line,
+		lines: { first: credited.line, last: credited.line },
 		shownId: credited.shownId,
 		ignoreWhitespace,
 	};
 }
 
-function versionKey(rev: CreditSpan["side"], path: CreditSpan["path"]): string {
+function versionKey(rev: ShownLines["side"], path: string): string {
 	return JSON.stringify([rev, path]);
 }

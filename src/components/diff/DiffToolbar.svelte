@@ -28,12 +28,12 @@ import { onMount, type Snippet } from "svelte";
 import { fromAction } from "svelte/attachments";
 import type { BlameFailure } from "../../lib/blame-column.svelte.js";
 import { retryOffer } from "../../lib/blame-options.js";
-import type { LineSide } from "../../lib/blame-target.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { fileStatusOf } from "../../lib/file-status.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
+import type { LineSide } from "../../lib/shown-file.js";
 import { singleClick } from "../../lib/single-click.js";
 import {
 	STATUS_BADGES,

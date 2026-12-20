@@ -1,6 +1,5 @@
 import type { FileAtCommit } from "../../lib/file-history.js";
 import {
-	type CreditSpan,
 	type Credits,
 	IgnoreListRefused,
 	type LastChange,
@@ -9,12 +8,13 @@ import {
 	type Refusal,
 } from "../../lib/line-author.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
+import type { ShownLines } from "../../lib/shown-file.js";
 
 /** Changes it was seeded with, by line number alone or by side and line, the
  *  sides it refuses, and every span it was asked about. Held reads wait until
  *  the test lets them go, and the rest are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
-	readonly asked: CreditSpan[] = [];
+	readonly asked: ShownLines[] = [];
 	readonly #authors = new Map<number, LastChange>();
 	readonly #authorsAt = new Map<string, LastChange>();
 	readonly #refusals = new Map<string, Refusal>();
@@ -58,19 +58,20 @@ export class FakeLineAuthors implements LineAuthors {
 		for (const answer of held) answer();
 	}
 
-	async creditsOf(span: CreditSpan): Promise<Credits> {
-		this.asked.push(span);
+	async creditsOf(shown: ShownLines): Promise<Credits> {
+		this.asked.push(shown);
 		const held = this.#held;
 		if (held !== null) await new Promise<void>((answer) => held.push(answer));
 
-		const reason = this.#refusals.get(JSON.stringify(span.side));
+		const reason = this.#refusals.get(JSON.stringify(shown.side));
 		if (reason !== undefined) return { status: "refused", reason };
 
+		const { first, last } = shown.lines;
 		const lines = Array.from(
-			{ length: span.last - span.first + 1 },
-			(_, offset) => span.first + offset,
+			{ length: last - first + 1 },
+			(_, offset) => first + offset,
 		);
-		const changes = lines.map((line) => this.#changeAt(span.side, line));
+		const changes = lines.map((line) => this.#changeAt(shown.side, line));
 		return { status: "credited", changes };
 	}
 

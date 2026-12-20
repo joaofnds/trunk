@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pathKey } from "./file-status.js";
 import {
 	type BlameOptions,
-	type CreditSpan,
 	type Credits,
 	creditDetail,
 	creditLabel,
@@ -16,6 +15,7 @@ import {
 	refusalDetail,
 	refusalLabel,
 } from "./line-author.js";
+import type { ShownLines } from "./shown-file.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -30,11 +30,10 @@ const PLAIN: Detection = {
 	copies: false,
 };
 const GIT_OPTIONS: BlameOptions = { ignoreLists: CONFIGURED, detection: PLAIN };
-const SPAN: CreditSpan = {
+const SPAN: ShownLines = {
 	side: AT_SHOWN,
 	path: "src/backoff.ts",
-	first: 12,
-	last: 12,
+	lines: { first: 12, last: 12 },
 	shownId: null,
 	ignoreWhitespace: false,
 };
@@ -91,7 +90,7 @@ describe("GitLineAuthors", () => {
 		vi.mocked(invoke).mockReset();
 	});
 
-	function creditsOf(span: CreditSpan = SPAN): Promise<Credits> {
+	function creditsOf(span: ShownLines = SPAN): Promise<Credits> {
 		return new GitLineAuthors("/repo", () => GIT_OPTIONS).creditsOf(span);
 	}
 
@@ -119,8 +118,7 @@ describe("GitLineAuthors", () => {
 		await creditsOf({
 			side: { type: "workingTree" },
 			path: "src/backoff.ts",
-			first: 3,
-			last: 5,
+			lines: { first: 3, last: 5 },
 			shownId: "1d00000000000000000000000000000000000000",
 			ignoreWhitespace: true,
 		});
@@ -154,6 +152,18 @@ describe("GitLineAuthors", () => {
 			expect.objectContaining({
 				ignoreLists: { configured: false, root: true },
 			}),
+		);
+	});
+
+	it("asks for the lines shown under the bytes git holds their path as", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
+		const bytes = [99, 97, 102, 233, 46, 116, 115];
+
+		await creditsOf({ ...SPAN, path: pathKey("caf\\xe9.ts", bytes) });
+
+		expect(invoke).toHaveBeenCalledWith(
+			"line_credits",
+			expect.objectContaining({ filePath: bytes, first: 12, last: 12 }),
 		);
 	});
 
@@ -258,7 +268,7 @@ describe("GitLineAuthors", () => {
 
 	describe("over several lines", () => {
 		const EARLIER = "ea41e40000000000000000000000000000000000";
-		const THREE_LINES = { ...SPAN, first: 3, last: 6 };
+		const THREE_LINES = { ...SPAN, lines: { first: 3, last: 6 } };
 		const details = (summary: string, name: string) => ({
 			summary,
 			author_name: name,

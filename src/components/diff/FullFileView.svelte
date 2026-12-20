@@ -4,7 +4,7 @@ import {
 	type BlameCell as Cell,
 	inlineShownLines,
 } from "../../lib/blame-column.svelte.js";
-import { inlineSide, type NoHistory } from "../../lib/blame-target.js";
+import type { NoHistory } from "../../lib/blame-target.js";
 import { codeClicks } from "../../lib/code-click.js";
 import {
 	type CodeText,
@@ -37,6 +37,7 @@ import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import { getScheduler } from "../../lib/scheduler.js";
+import { inlineSide } from "../../lib/shown-file.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
 	DiffLine,

@@ -15,12 +15,11 @@ import type {
 	LineSpan,
 	PressStart,
 	PressStep,
-	ShownFile,
-	ShownLines,
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor, Refusal } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
+import type { ShownFile, ShownLines } from "./shown-file.js";
 import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** Where the read of the listed history stands. */

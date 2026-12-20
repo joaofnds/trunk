@@ -32,12 +32,12 @@ import type {
 	Pressed,
 	PressStart,
 	PressStep,
-	ShownLines,
 } from "../lib/file-history.js";
 import {
 	FileHistoryVisit,
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
+import type { ShownLines } from "../lib/shown-file.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 

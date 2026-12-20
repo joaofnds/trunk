@@ -1,13 +1,6 @@
 import { SvelteMap } from "svelte/reactivity";
-import {
-	type CreditedLine,
-	creditedLine,
-	type DiffSides,
-	type LineSide,
-} from "./blame-target.js";
 import { errorMessage } from "./error-report.js";
 import {
-	type CreditSpan,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
@@ -17,6 +10,13 @@ import {
 	uncommittedLabel,
 } from "./line-author.js";
 import { exactLabel } from "./relative-time.js";
+import {
+	type CreditedLine,
+	creditedLine,
+	type DiffSides,
+	type LineSide,
+	type ShownLines,
+} from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 /** What reading a line's author found: its last change, or why no line of its
@@ -46,7 +46,7 @@ interface Chosen {
 	readonly side: LineSide;
 	/** The line's number in the version its side shows. */
 	readonly number: number;
-	readonly span: CreditSpan;
+	readonly span: ShownLines;
 	readonly key: string;
 	/** Whether a screen reader hears its credit, which a line the pointer only
 	 *  rests on keeps quiet. */
@@ -157,8 +157,7 @@ export class LineCredit {
 		const span = {
 			side: credited.rev,
 			path: credited.path,
-			first: credited.line,
-			last: credited.line,
+			lines: { first: credited.line, last: credited.line },
 			shownId: credited.shownId,
 			ignoreWhitespace: this.#ignoreWhitespace(),
 		};
@@ -294,7 +293,7 @@ export class LineCredit {
 		}
 	}
 
-	async #find(span: CreditSpan): Promise<Found> {
+	async #find(span: ShownLines): Promise<Found> {
 		try {
 			const credits = await this.#authors.creditsOf(span);
 			if (credits.status === "refused") return credits;

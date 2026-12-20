@@ -26,7 +26,6 @@ import {
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
-import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { POINTER_REST_MS } from "../../lib/code-hover.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
@@ -40,6 +39,7 @@ import {
 	type PerfSink,
 } from "../../lib/perf.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
+import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
@@ -1006,8 +1006,7 @@ describe("HunkView line credit", () => {
 			{
 				side: { type: "commit", oid: SHOWN },
 				path: "src/main.ts",
-				first: 11,
-				last: 11,
+				lines: { first: 11, last: 11 },
 				shownId: null,
 				ignoreWhitespace: false,
 			},

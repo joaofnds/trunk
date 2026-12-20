@@ -13,7 +13,7 @@ import {
 	type Refusal,
 	type UncommittedChangeKind,
 } from "./line-author.js";
-import type { RevSpec } from "./rev-spec.js";
+import type { ShownFile, ShownLines } from "./shown-file.js";
 import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
 
 /** A file as one commit holds it. */
@@ -122,22 +122,6 @@ export function changesMatching(
 			field.toLowerCase().includes(sought),
 		),
 	);
-}
-
-/** The file one side of a view shows, by its path key there. */
-export interface ShownFile {
-	readonly side: Exclude<RevSpec, { type: "empty" }>;
-	readonly path: string;
-}
-
-/** A run of the lines one side of a view shows, with what the view drew them
- *  from: the id of the version drawn, where it knows it, so a file that changed
- *  since is refused rather than followed, and whether its diffs ignore
- *  whitespace, which decides the lines an uncommitted change wrote. */
-export interface ShownLines extends ShownFile {
-	readonly lines: LineSpan;
-	readonly shownId: string | null;
-	readonly ignoreWhitespace: boolean;
 }
 
 /** What an uncommitted change did where a press passed it: the lines it took

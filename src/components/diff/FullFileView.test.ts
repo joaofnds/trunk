@@ -23,7 +23,6 @@ import {
 import { aThread } from "../../__tests__/helpers/thread-fixture";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { BlameColumn } from "../../lib/blame-column.svelte.js";
-import type { DiffSides } from "../../lib/blame-target.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import { POINTER_REST_MS } from "../../lib/code-hover.js";
 import { safeInvoke } from "../../lib/invoke.js";
@@ -36,6 +35,7 @@ import {
 	type PerfSink,
 } from "../../lib/perf.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
+import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import FullFileView from "./FullFileView.svelte";
