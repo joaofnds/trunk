@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -55,5 +56,29 @@ describe("the history of a line the working tree shows", () => {
 		expect(
 			(await app.fileHistory.changes()).map((change) => change.summary),
 		).toEqual(["revise the notes", "write the notes"]);
+	});
+
+	it("says the staging panel leaves out an edit to a file git skips", async () => {
+		const app = await setup({ repo: REVISED_NOTES });
+		execFileSync("git", ["update-index", "--skip-worktree", "notes.txt"], {
+			cwd: app.repo.path,
+			env: {
+				...process.env,
+				GIT_CONFIG_GLOBAL: "/dev/null",
+				GIT_CONFIG_NOSYSTEM: "1",
+			},
+		});
+		await app.repo.open();
+		await app.review.openPanel();
+		await app.openTrackedFile("notes");
+
+		await app.fileHistory.historyOfLine("staged above");
+
+		await expect
+			.poll(() => app.fileHistory.uncommittedChanges())
+			.toEqual(["Unstaged"]);
+		expect(app.fileHistory.unlistedNotes()).toEqual([
+			"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.",
+		]);
 	});
 });

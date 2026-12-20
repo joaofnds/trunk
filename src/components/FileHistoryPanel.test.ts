@@ -1252,6 +1252,7 @@ describe("FileHistoryPanel", () => {
 		const UNSTAGED: PressStep = {
 			change: "unstaged",
 			wroteShown: true,
+			unlisted: false,
 			hunkCount: 1,
 			hunks: [
 				{
@@ -1264,6 +1265,8 @@ describe("FileHistoryPanel", () => {
 				},
 			],
 		};
+		const UNLISTED =
+			"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
 		const AT_TIP = { ...RETRY, lines: [{ first: 12, last: 13 }] };
 		const MERGED = "5eed000000000000000000000000000000000000";
 		const AT_MERGED = {
@@ -1336,6 +1339,29 @@ describe("FileHistoryPanel", () => {
 			await pressed(LINES);
 
 			expect(uncommitted()).toHaveTextContent("and 245 more lines");
+		});
+
+		it("says when the staging panel leaves out a change the lines passed", async () => {
+			histories.seedPress(
+				SHOWN,
+				pressedTo([AT_TIP], [{ ...UNSTAGED, unlisted: true }]),
+			);
+			histories.seed(AT_TIP, [NEWEST]);
+
+			await pressed(LINES);
+
+			expect(within(uncommitted()).getByRole("listitem")).toHaveTextContent(
+				UNLISTED,
+			);
+		});
+
+		it("says nothing of the staging panel for a change it lists", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+			histories.seed(AT_TIP, [NEWEST]);
+
+			await pressed(LINES);
+
+			expect(uncommitted()).not.toHaveTextContent(UNLISTED);
 		});
 
 		it("counts one line past those it shows as one", async () => {

@@ -143,6 +143,9 @@ export interface StepHunk {
 export interface PressStep {
 	readonly change: UncommittedChangeKind;
 	readonly wroteShown: boolean;
+	/** Whether the staging panel leaves the change out, as it leaves out an
+	 *  edit to a file git skips and the text of a file git ignores. */
+	readonly unlisted: boolean;
 	readonly hunks: readonly StepHunk[];
 	readonly hunkCount: number;
 }
@@ -314,6 +317,7 @@ function pressStep(wire: WirePressStep): PressStep {
 	return {
 		change: wire.change,
 		wroteShown: wire.wrote_shown,
+		unlisted: wire.unlisted,
 		hunkCount: wire.hunk_count,
 		hunks: wire.hunks.map((hunk) => ({
 			oldStart: hunk.old_start,
@@ -376,6 +380,7 @@ type WirePressed =
 interface WirePressStep {
 	change: UncommittedChangeKind;
 	wrote_shown: boolean;
+	unlisted: boolean;
 	hunk_count: number;
 	hunks: {
 		old_start: number;

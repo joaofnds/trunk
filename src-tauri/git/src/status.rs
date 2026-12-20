@@ -58,6 +58,31 @@ pub struct ChangedFile {
     pub change: Change,
 }
 
+/// Which staging views list a file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Listing {
+    pub staged: bool,
+    pub unstaged: bool,
+}
+
+/// Which staging views list the file at `path`.
+///
+/// # Errors
+///
+/// Returns the git error when HEAD, the index or the working tree will not read.
+pub fn listing(repo: &Repository, path: &[u8]) -> Result<Listing, TrunkError> {
+    let mut opts = dirty_status_options();
+    opts.pathspec(path.to_vec()).disable_pathspec_match(true);
+    let statuses = repo.statuses(Some(&mut opts))?;
+
+    let mut listed = Listing::default();
+    for entry in statuses.iter() {
+        listed.staged |= entry.status().intersects(STAGED_BITS);
+        listed.unstaged |= entry.status().intersects(UNSTAGED_BITS);
+    }
+    Ok(listed)
+}
+
 /// Every changed file, on the side it changed on: the index against HEAD is staged, the
 /// working tree against the index is unstaged, and a conflicted file is on neither.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -173,8 +198,10 @@ fn changed_file(
 mod tests {
     use std::fs;
 
-    use super::{Change, ChangedFile, WorkingTree, working_tree};
-    use crate::test_repo::{commit_files, conflict, file, fixture, stage, stage_move};
+    use super::{Change, ChangedFile, Listing, WorkingTree, listing, working_tree};
+    use crate::test_repo::{
+        commit_files, conflict, file, fixture, skip_worktree, stage, stage_move,
+    };
 
     fn renamed(from: &str, to: &str) -> ChangedFile {
         ChangedFile {
@@ -282,5 +309,84 @@ mod tests {
                 ..WorkingTree::default()
             }
         );
+    }
+
+    #[test]
+    fn lists_a_file_on_each_side_it_changed_on() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("both", Some("1\n"))]);
+        stage(&repo, &[("both", "2\n")]);
+        fs::write(dir.path().join("both"), "3\n").unwrap();
+
+        let both = listing(&repo, b"both").unwrap();
+
+        assert_eq!(
+            both,
+            Listing {
+                staged: true,
+                unstaged: true
+            }
+        );
+    }
+
+    #[test]
+    fn lists_a_file_git_does_not_track_as_unstaged() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("kept", Some("1\n"))]);
+        fs::write(dir.path().join("new"), "1\n").unwrap();
+
+        let new = listing(&repo, b"new").unwrap();
+
+        assert_eq!(
+            new,
+            Listing {
+                staged: false,
+                unstaged: true
+            }
+        );
+    }
+
+    #[test]
+    fn lists_no_edit_to_a_skip_worktree_file() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("f", Some("a\n"))]);
+        skip_worktree(&repo, "f");
+        fs::write(dir.path().join("f"), "a\nb\n").unwrap();
+
+        let f = listing(&repo, b"f").unwrap();
+
+        assert_eq!(f, Listing::default());
+    }
+
+    #[test]
+    fn lists_no_file_git_ignores() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[(".gitignore", Some(".env\n"))]);
+        fs::write(dir.path().join(".env"), "SECRET=1\n").unwrap();
+
+        let env = listing(&repo, b".env").unwrap();
+
+        assert_eq!(env, Listing::default());
+    }
+
+    #[test]
+    fn lists_a_conflicted_file_on_neither_side() {
+        let (_dir, repo) = fixture();
+        conflict(&repo, "a", ["base\n", "ours\n", "theirs\n"]);
+
+        let a = listing(&repo, b"a").unwrap();
+
+        assert_eq!(a, Listing::default());
+    }
+
+    #[test]
+    fn lists_only_the_file_asked_for() {
+        let (dir, repo) = fixture();
+        commit_files(&repo, &[("a*", Some("1\n")), ("ab", Some("1\n"))]);
+        fs::write(dir.path().join("ab"), "2\n").unwrap();
+
+        let pattern = listing(&repo, b"a*").unwrap();
+
+        assert_eq!(pattern, Listing::default());
     }
 }

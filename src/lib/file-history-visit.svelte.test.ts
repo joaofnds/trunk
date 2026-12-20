@@ -1642,6 +1642,7 @@ describe("FileHistoryVisit", () => {
 		const UNSTAGED: PressStep = {
 			change: "unstaged",
 			wroteShown: true,
+			unlisted: false,
 			hunkCount: 1,
 			hunks: [
 				{

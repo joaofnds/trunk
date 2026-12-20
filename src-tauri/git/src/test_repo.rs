@@ -7,7 +7,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use git2::build::CheckoutBuilder;
-use git2::{Oid, Repository, Signature, Time};
+use git2::{IndexEntry, IndexEntryExtendedFlag, IndexEntryFlag, Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
 use crate::status::{Change, ChangedFile};
@@ -143,6 +143,38 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
     let mut index = repo.index().unwrap();
     index.remove_path(Path::new(from)).unwrap();
     index.add_path(Path::new(to)).unwrap();
+    index.write().unwrap();
+}
+
+/// Marks the staged file `name` as `git update-index --skip-worktree` does, so
+/// status passes over any edit to it in the working tree.
+///
+/// # Panics
+///
+/// When the index will not read or write, or holds no `name`.
+pub fn skip_worktree(repo: &Repository, name: &str) {
+    rewrite_entry(repo, name, |entry| {
+        entry.flags_extended |= IndexEntryExtendedFlag::SKIP_WORKTREE.bits();
+    });
+}
+
+/// Marks the staged file `name` as `git update-index --assume-unchanged` does, so
+/// status passes over any edit to it in the working tree.
+///
+/// # Panics
+///
+/// When the index will not read or write, or holds no `name`.
+pub fn assume_unchanged(repo: &Repository, name: &str) {
+    rewrite_entry(repo, name, |entry| {
+        entry.flags |= IndexEntryFlag::VALID.bits();
+    });
+}
+
+fn rewrite_entry(repo: &Repository, name: &str, change: impl FnOnce(&mut IndexEntry)) {
+    let mut index = repo.index().unwrap();
+    let mut entry = index.get_path(Path::new(name), 0).unwrap();
+    change(&mut entry);
+    index.add(&entry).unwrap();
     index.write().unwrap();
 }
 

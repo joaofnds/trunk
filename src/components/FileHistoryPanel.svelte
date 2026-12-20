@@ -264,6 +264,9 @@ const HUNK = "flex min-w-0 flex-col";
 const STEP_LINE =
 	"overflow-hidden text-ellipsis whitespace-pre font-mono text-small";
 const STEP_MORE = "text-small text-text-muted";
+const STEP_NOTE = "text-callout text-text-muted";
+const UNLISTED =
+	"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
 /** How many of an uncommitted change's hunks, and of each hunk's lines, the
  *  pane shows, so a change that rewrote a whole file stays an excerpt above
  *  the versions. */
@@ -735,6 +738,11 @@ function keyed(event: KeyboardEvent) {
 										change: step.change,
 									})}</span
 								>
+								{#if step.unlisted}
+									<span data-testid="unlisted-step" class={STEP_NOTE}
+										>{UNLISTED}</span
+									>
+								{/if}
 								{#each hunks as hunk, place (place)}
 									{@const excerpt = excerptOf(hunk)}
 									<span class={HUNK}>

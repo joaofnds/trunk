@@ -11,6 +11,7 @@ const EVENT = '[data-testid="file-change-event"]';
 const BACK_TO_DIFF = 'button[aria-label="Back to diff"]';
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
+const UNLISTED_STEP = '[data-testid="unlisted-step"]';
 const SHOW_IN_GRAPH =
 	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
@@ -438,6 +439,12 @@ export class FileHistoryDriver {
 		return lists.flatMap((list) =>
 			[...list.children].map((step) => textOf(step.firstElementChild) ?? ""),
 		);
+	}
+
+	/** What the history says of each uncommitted change the staging panel
+	 *  leaves out, newest first. */
+	unlistedNotes(): string[] {
+		return shown(`${PANEL} ${UNLISTED_STEP}`).map((note) => textOf(note) ?? "");
 	}
 
 	/** The path the header of the diff or version on screen names. */
