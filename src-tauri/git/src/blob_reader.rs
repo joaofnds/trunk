@@ -182,6 +182,51 @@ pub fn read_working_tree_file_without_links(
     read_validated_working_tree_file(repo, &path).map(WorkingTreeFile::classify)
 }
 
+/// What a bounded read of a working-tree path found.
+#[derive(Debug, PartialEq, Eq)]
+pub enum BoundedRead {
+    /// The raw bytes of a regular file within the limit.
+    Bytes(Vec<u8>),
+    /// A regular file over the limit, never read whole.
+    OverLimit,
+    /// A symbolic link, left unfollowed.
+    Link,
+}
+
+/// The raw bytes of a regular working-tree file up to `limit`.
+///
+/// It reads without following links, as [`read_working_tree_file_without_links`]
+/// does, and leaves the bytes unclassified. The line origin decides binary by the
+/// rule the diff views follow, which a NUL byte alone does not settle.
+///
+/// # Errors
+///
+/// As [`read_working_tree_file_without_links`].
+pub fn read_working_tree_bytes_without_links(
+    repo: &git2::Repository,
+    file_path: &str,
+    limit: u64,
+) -> Result<BoundedRead, TrunkError> {
+    let path = ValidatedRelativePath::parse(file_path)?;
+    let directory = open_parent(repo, &path)?;
+    let is_link = directory
+        .symlink_metadata(path.file_name)
+        .is_ok_and(|metadata| metadata.file_type().is_symlink());
+    if is_link {
+        return Ok(BoundedRead::Link);
+    }
+    let mut bytes = Vec::new();
+    open_regular_file(&directory, &path)?
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|error| io_error(path.input, error))?;
+    Ok(if bytes.len() as u64 <= limit {
+        BoundedRead::Bytes(bytes)
+    } else {
+        BoundedRead::OverLimit
+    })
+}
+
 /// The bytes of a regular file when a diff omitted changes such as whitespace.
 ///
 /// Git already decided whether to show text. Accept only the blob the patch
@@ -843,6 +888,34 @@ mod no_link_tests {
         let file = read_working_tree_file_without_links(&repo, "nested/file.txt").unwrap();
 
         assert_eq!(file, WorkingTreeFile::Text(b"ordinary".to_vec()));
+    }
+
+    #[test]
+    fn raw_read_returns_the_bytes_of_a_file_with_a_nul() {
+        let (_dir, repo) = repo_with_tracked_file("data.bin", "a\0b");
+
+        let read = read_working_tree_bytes_without_links(&repo, "data.bin", 3).unwrap();
+
+        assert_eq!(read, BoundedRead::Bytes(b"a\0b".to_vec()));
+    }
+
+    #[test]
+    fn raw_read_stops_at_a_file_over_the_limit() {
+        let (_dir, repo) = repo_with_tracked_file("big.txt", "abcd");
+
+        let read = read_working_tree_bytes_without_links(&repo, "big.txt", 3).unwrap();
+
+        assert_eq!(read, BoundedRead::OverLimit);
+    }
+
+    #[test]
+    fn raw_read_reports_a_final_symlink_without_following_it() {
+        let (dir, repo) = repo_with_tracked_file("target.txt", "DUMMY_SECRET");
+        std::os::unix::fs::symlink("target.txt", dir.path().join("link.txt")).unwrap();
+
+        let read = read_working_tree_bytes_without_links(&repo, "link.txt", 64).unwrap();
+
+        assert_eq!(read, BoundedRead::Link);
     }
 
     #[test]

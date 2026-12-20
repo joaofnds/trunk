@@ -24,6 +24,9 @@ tempfile = { workspace = true }
 cap-std = "4.0.3"
 cap-fs-ext = "4.0.3"
 sha2 = "0.10"
+# Must be the libgit2-sys git2 links: `working_text.rs` declares libgit2 functions
+# this crate does not, which nothing checks against another version.
+libgit2-sys = "=0.18.8"
 
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["fs"] }

@@ -12,6 +12,7 @@ pub mod fetch;
 pub mod graph;
 pub mod graph_input;
 pub mod layout_dump;
+pub mod line_origin;
 #[cfg(target_os = "macos")]
 pub mod macos_metadata;
 mod patch;
@@ -23,11 +24,13 @@ pub mod remote_tracking;
 pub mod repository;
 pub mod revision_files;
 pub mod search;
+pub mod shown_file;
 pub mod staging;
 pub mod status;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
 pub mod tracked_files;
 pub mod types;
+pub mod working_text;
 pub mod worktree;
 pub mod write_gate;
