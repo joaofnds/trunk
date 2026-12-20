@@ -38,6 +38,7 @@ import { REVIEW_KEYS } from "../lib/review-shortcuts.js";
 import { reviewVisibility } from "../lib/review-visibility.svelte.js";
 import { singleClick } from "../lib/single-click.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
+import { threadHistoryName } from "../lib/thread-history.js";
 import { CHANGE_TEXT } from "../lib/thread-timeline.js";
 import type {
 	Delivery,
@@ -186,6 +187,7 @@ const location = $derived.by(() => {
 });
 
 const wholeFile = $derived(thread.whole_file);
+const historyName = $derived(onhistory ? threadHistoryName(thread) : null);
 
 const scopeLabel = $derived(
 	location === null
@@ -654,10 +656,10 @@ async function requestDeleteReply(replyId: string) {
 		>
 			{#snippet actions()}
 				{#if !draft.editing}
-					{#if onhistory && thread.anchor !== null}
+					{#if onhistory && historyName !== null}
 						<RowAction
 							size="compact"
-							aria-label={wholeFile ? "File history" : "Line history"}
+							aria-label={historyName}
 							onclick={() => onhistory(thread)}
 						>
 							<History size={12} aria-hidden="true" />

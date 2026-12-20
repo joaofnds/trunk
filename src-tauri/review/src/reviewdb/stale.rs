@@ -31,6 +31,7 @@ use super::{Store, repo_key, sqlite_error};
 use crate::types::ContentPin;
 use rusqlite::Connection;
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use trunk_git::error::TrunkError;
@@ -457,6 +458,34 @@ pub fn pin_range(
         ordinal,
         start_line,
         end_line,
+    })
+}
+
+/// Where a pinned block sits in a file's text, as Git numbers its lines.
+#[derive(Debug, PartialEq, Eq)]
+pub enum BlockLines {
+    /// The block's first and last line, numbered from 1.
+    At(RangeInclusive<u32>),
+    /// The block occurs, but the text breaks lines with a lone CR, which Git does
+    /// not count as a line break, so Git numbers its lines differently.
+    Unnumbered,
+    /// The block occurs nowhere in the text.
+    Gone,
+}
+
+/// Where the `ordinal`-th occurrence of `block` sits in `text`, or the last where
+/// fewer occur, found as the stale pass finds it and numbered as Git numbers lines.
+#[must_use]
+pub fn block_lines(text: &str, block: &str, ordinal: u32) -> BlockLines {
+    let Some(first) = find_block(text, block, ordinal) else {
+        return BlockLines::Gone;
+    };
+    if text.replace("\r\n", "\n").contains('\r') {
+        return BlockLines::Unnumbered;
+    }
+    let count = normalize_endings(block).lines().count();
+    u32::try_from(count).map_or(BlockLines::Gone, |count| {
+        BlockLines::At(first..=first + count - 1)
     })
 }
 
@@ -1057,6 +1086,24 @@ mod block_tests {
         let text = "one\rtwo\rthree";
 
         assert_eq!(find_block(text, "two", 0), Some(2));
+    }
+
+    #[test]
+    fn numbers_a_pinned_block_as_git_numbers_its_lines() {
+        assert_eq!(
+            block_lines("a\r\nb\r\nc\r\nb\r\nc\r\n", "b\nc", 1),
+            BlockLines::At(4..=5)
+        );
+    }
+
+    #[test]
+    fn numbers_no_pinned_block_in_a_file_git_numbers_differently() {
+        assert_eq!(block_lines("x\ry\nb\nc\n", "b", 0), BlockLines::Unnumbered);
+    }
+
+    #[test]
+    fn numbers_no_pinned_block_the_text_no_longer_holds() {
+        assert_eq!(block_lines("a\nb, edited\n", "b", 0), BlockLines::Gone);
     }
 
     /// A one-line selection on a blank line yields an empty block. Without a

@@ -11,13 +11,14 @@ use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
 use trunk_git::press::{PressStart, PressStep, press};
 use trunk_git::repository::display_git_path;
-use trunk_git::shown_file::{ShownFile, commits_below, version_of};
+use trunk_git::shown_file::{ShownFile, commits_below, version_of, working_tree_read};
 use trunk_git::staging::git_path;
 use trunk_git::status::{Listing, listing};
 
 use crate::boundary::Boundary;
 use crate::file_history::run_log;
 use crate::line_credit::{ShownLines, refuse_git_dir};
+use trunk_review::reviewdb::stale::{BlockLines, block_lines};
 
 /// A press on lines of the file one side of a view shows.
 #[derive(Debug, Clone)]
@@ -104,6 +105,68 @@ pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkErr
         }
         Err(reason) => Ok(HistoryPress::Refused { reason }),
     }
+}
+
+/// Where a current-file comment's block sits in the working tree now, or why it sits
+/// nowhere.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum PinnedLines {
+    /// The block's lines, numbered from 1, in the version one read found, and that
+    /// version's id, for the press on them to check it still draws.
+    Found {
+        first: u32,
+        last: u32,
+        shown_id: String,
+    },
+    /// The file no longer holds the block, or the working tree no longer holds the
+    /// file, so the text changed since the comment.
+    Gone,
+    /// Git numbers the file's lines differently from the comment, because the file
+    /// breaks lines with a lone CR, or its checkout form holds another count of
+    /// lines than the form Git stores.
+    Unnumbered,
+    /// Why the file has no lines to follow, whatever lines were asked for.
+    Refused { reason: Refusal },
+}
+
+/// Where the `ordinal`-th occurrence of `block` sits in the working tree's `path`.
+///
+/// It is found in the file's bytes by the rule that decides whether the comment is
+/// stale, and numbered in the version the line origin reads from the same read.
+///
+/// # Errors
+///
+/// Returns `invalid_path` for a path inside Git's own directory, and the git or file
+/// system error when the working tree cannot be read.
+pub fn pinned_lines(
+    dir: &Path,
+    path: &str,
+    block: &str,
+    ordinal: u32,
+) -> Result<PinnedLines, TrunkError> {
+    refuse_git_dir(path.as_bytes())?;
+    let repo = git2::Repository::open(dir)?;
+    let read = match working_tree_read(&repo, path) {
+        Ok(Ok(read)) => read,
+        Ok(Err(reason)) => return Ok(PinnedLines::Refused { reason }),
+        Err(error) if error.code == "not_found" => return Ok(PinnedLines::Gone),
+        Err(error) => return Err(error),
+    };
+    // The stale pass reads the file as text, so it finds no block in other bytes.
+    let Ok(text) = std::str::from_utf8(&read.bytes) else {
+        return Ok(PinnedLines::Gone);
+    };
+    Ok(match block_lines(text, block, ordinal) {
+        BlockLines::Gone => PinnedLines::Gone,
+        BlockLines::Unnumbered => PinnedLines::Unnumbered,
+        BlockLines::At(_) if !read.lines_agree() => PinnedLines::Unnumbered,
+        BlockLines::At(lines) => PinnedLines::Found {
+            first: *lines.start(),
+            last: *lines.end(),
+            shown_id: read.version.id()?.to_string(),
+        },
+    })
 }
 
 /// A commit's file File history reads from.
@@ -521,6 +584,141 @@ mod engine_tests {
             HistoryPress::Refused {
                 reason: Refusal::Binary
             }
+        );
+    }
+
+    fn located(dir: &Path, path: &str, block: &str, ordinal: u32) -> PinnedLines {
+        pinned_lines(dir, path, block, ordinal).unwrap()
+    }
+
+    #[test]
+    fn finds_a_pinned_block_where_the_working_tree_holds_it_now() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "a\nb\nc\nd\n");
+
+        let PinnedLines::Found {
+            first,
+            last,
+            shown_id,
+        } = located(dir.path(), "notes.txt", "c\nd", 0)
+        else {
+            panic!("the block was not found");
+        };
+
+        assert_eq!((first, last), (3, 4));
+        let mut press = query(ShownFile::WorkingTree, "notes.txt", first..=last);
+        press.shown_id = Some(Oid::from_str(&shown_id).unwrap());
+        assert!(press_of(dir.path(), &press).is_ok());
+    }
+
+    #[test]
+    fn finds_the_occurrence_of_a_pinned_block_its_ordinal_names() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "x\ny\nx\n");
+
+        assert!(matches!(
+            located(dir.path(), "notes.txt", "x", 1),
+            PinnedLines::Found {
+                first: 3,
+                last: 3,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn finds_a_pinned_block_in_a_file_with_crlf_endings() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "a\r\nb\r\nc\r\n");
+
+        assert!(matches!(
+            located(dir.path(), "notes.txt", "b\nc", 0),
+            PinnedLines::Found {
+                first: 2,
+                last: 3,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn numbers_no_pinned_block_in_a_file_that_breaks_lines_with_a_lone_cr() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "x\ry\nb\nc\n");
+
+        assert_eq!(
+            located(dir.path(), "notes.txt", "b", 0),
+            PinnedLines::Unnumbered
+        );
+    }
+
+    #[test]
+    fn finds_a_pinned_block_holding_an_expanded_id_git_collapses() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[
+                (".gitattributes", Some("*.txt ident\n")),
+                ("notes.txt", Some("$Id$\nb\n")),
+            ],
+            &by("Mia", 100),
+            "One",
+        );
+        let expanded = "$Id: 0123456789abcdef0123456789abcdef01234567 $\nb\n";
+        write(dir.path(), "notes.txt", expanded);
+
+        assert!(matches!(
+            located(
+                dir.path(),
+                "notes.txt",
+                "$Id: 0123456789abcdef0123456789abcdef01234567 $\nb",
+                0
+            ),
+            PinnedLines::Found {
+                first: 1,
+                last: 2,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn says_a_pinned_block_the_file_no_longer_holds_is_gone() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "a\nb, edited\n");
+
+        assert_eq!(located(dir.path(), "notes.txt", "b", 0), PinnedLines::Gone);
+    }
+
+    #[test]
+    fn says_a_pinned_block_of_a_file_the_working_tree_no_longer_holds_is_gone() {
+        let (dir, _repo) = fixture();
+
+        assert_eq!(located(dir.path(), "notes.txt", "b", 0), PinnedLines::Gone);
+    }
+
+    #[test]
+    fn says_why_a_pinned_block_of_a_binary_file_has_no_lines_to_follow() {
+        let (dir, _repo) = fixture();
+        write(dir.path(), "notes.txt", "a\0b\n");
+
+        assert_eq!(
+            located(dir.path(), "notes.txt", "a", 0),
+            PinnedLines::Refused {
+                reason: Refusal::Binary
+            }
+        );
+    }
+
+    #[test]
+    fn refuses_to_locate_a_block_inside_gits_own_directory() {
+        let (dir, _repo) = fixture();
+
+        assert_eq!(
+            pinned_lines(dir.path(), ".git/config", "a", 0)
+                .unwrap_err()
+                .code,
+            "invalid_path"
         );
     }
 

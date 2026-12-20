@@ -1687,6 +1687,103 @@ describe("FileHistoryVisit", () => {
 			expect(visit.steps).toEqual([UNSTAGED]);
 		});
 
+		describe("pressFound", () => {
+			const ASKED: PressTarget = {
+				kind: "lines",
+				shown: { ...SHOWN, lines: { first: 2, last: 4 } },
+			};
+			const FOUND_SHOWN: ShownLines = {
+				...SHOWN,
+				shownId: "beef000000000000000000000000000000000000",
+			};
+			const FOUND: PressTarget = { kind: "lines", shown: FOUND_SHOWN };
+
+			function deferred<T>() {
+				let resolve!: (value: T) => void;
+				const promise = new Promise<T>((settle) => {
+					resolve = settle;
+				});
+				return { promise, resolve };
+			}
+
+			it("presses what the read found, showing what was asked while it reads", async () => {
+				histories.seedPress(FOUND_SHOWN, pressedTo([AT_TIP]));
+				histories.seed(AT_TIP, [LINES_WRITTEN]);
+				const read = deferred<PressTarget>();
+				const visit = new FileHistoryVisit({ histories });
+
+				const pressing = visit.pressFound(ASKED, () => read.promise);
+				expect(visit.pressed).toMatchObject({
+					target: ASKED,
+					state: { status: "pressing" },
+				});
+				read.resolve(FOUND);
+				await pressing;
+
+				expect(visit.pressed?.target).toEqual(FOUND);
+				expect(visit.file).toEqual(AT_TIP);
+			});
+
+			it("says why the read found nothing to press", async () => {
+				const visit = new FileHistoryVisit({ histories });
+				const answer = { status: "refused", reason: "binary" } as const;
+
+				await visit.pressFound(ASKED, () => Promise.resolve(answer));
+
+				expect(visit.pressed).toMatchObject({ target: ASKED, state: answer });
+				expect(visit.shown).toBe(true);
+			});
+
+			it("says why where the read fails", async () => {
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.pressFound(ASKED, () =>
+					Promise.reject(new Error("The file cannot be read.")),
+				);
+
+				expect(visit.pressed).toMatchObject({
+					target: ASKED,
+					state: { status: "failed", message: "The file cannot be read." },
+				});
+			});
+
+			it("reads again, in place of pressing what was asked, when pressed again after the read failed", async () => {
+				histories.seedPress(FOUND_SHOWN, pressedTo([AT_TIP]));
+				histories.seed(AT_TIP, [LINES_WRITTEN]);
+				const reads: Array<() => Promise<PressTarget>> = [
+					() => Promise.reject(new Error("The file cannot be read.")),
+					() => Promise.resolve(FOUND),
+				];
+				const visit = new FileHistoryVisit({ histories });
+				await visit.pressFound(ASKED, () => {
+					const read = reads.shift();
+					if (read === undefined) throw new Error("Read three times");
+					return read();
+				});
+
+				await visit.retry();
+
+				expect(visit.pressed?.target).toEqual(FOUND);
+				expect(visit.file).toEqual(AT_TIP);
+			});
+
+			it("drops what the read found once another press replaced it", async () => {
+				histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+				histories.seedPress(FOUND_SHOWN, pressedTo([AT_MERGED]));
+				histories.seed(AT_TIP, [LINES_WRITTEN]);
+				const read = deferred<PressTarget>();
+				const visit = new FileHistoryVisit({ histories });
+
+				const pressing = visit.pressFound(ASKED, () => read.promise);
+				await visit.press(LINES);
+				read.resolve(FOUND);
+				await pressing;
+
+				expect(visit.pressed?.target).toEqual(LINES);
+				expect(visit.file).toEqual(AT_TIP);
+			});
+		});
+
 		it("lists the whole file from a start only the place between two lines reached", async () => {
 			histories.seedPress(SHOWN, pressedTo([{ ...RETRY, lines: [] }]));
 			const visit = new FileHistoryVisit({ histories });

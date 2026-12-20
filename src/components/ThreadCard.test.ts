@@ -1143,7 +1143,29 @@ describe("ThreadCard", () => {
 			expect(opened.map((t) => t.id)).toEqual(["c1"]);
 		});
 
-		it("offers no history of lines where the comment names no commit's lines", () => {
+		it("opens the history of the lines a comment on the current file is on", async () => {
+			const opened: Thread[] = [];
+			renderCard({
+				thread: currentFileComment,
+				onhistory: (thread) => opened.push(thread),
+			});
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Line history" }),
+			);
+
+			expect(opened.map((t) => t.id)).toEqual(["c2"]);
+		});
+
+		it("opens the history of the file whose commented text changed since", () => {
+			renderCard({ thread: { ...comment, stale: true }, onhistory: () => {} });
+
+			expect(
+				screen.getByRole("button", { name: "File history" }),
+			).toBeInTheDocument();
+		});
+
+		it("offers no history where the comment is on no file", () => {
 			renderCard({
 				thread: { ...comment, anchor: null, cached_excerpt: null },
 				onhistory: () => {},

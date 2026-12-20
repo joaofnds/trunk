@@ -123,17 +123,74 @@ fn version_within(
         repo,
         limit: limits.bytes,
     };
-    let built = chains.shown(shown, path).and_then(|version| {
-        if is_binary_in_the_views(repo, path, &version)? {
-            return Err(Stop::Refused(Refusal::Binary));
-        }
-        if any_version_has_more_lines(&version, limits.lines) {
-            return Err(Stop::Refused(Refusal::TooLarge));
-        }
-        Ok(version)
-    });
+    settled(
+        chains
+            .shown(shown, path)
+            .and_then(|version| followable(repo, path, version, &limits)),
+    )
+}
+
+/// The working tree's `path` as one read found it, or why its lines have no origin
+/// Trunk can name.
+pub struct WorkingTreeRead {
+    /// The bytes the file holds.
+    pub bytes: Vec<u8>,
+    /// The version the line origin reads from those bytes, in the form Git stores.
+    pub version: Version,
+}
+
+impl WorkingTreeRead {
+    /// Whether the file's bytes hold as many lines as the version Git stores, so a
+    /// line of one is the same line of the other.
+    #[must_use]
+    pub fn lines_agree(&self) -> bool {
+        line_count(&self.bytes) == self.version.line_count()
+    }
+}
+
+/// The working tree's `path`, read once, as its bytes and the version
+/// [`version_of`] gives for [`ShownFile::WorkingTree`].
+///
+/// # Errors
+///
+/// When the working tree has no file at `path`, or libgit2 or the file system fails.
+pub fn working_tree_read(
+    repo: &Repository,
+    path: &str,
+) -> Result<Result<WorkingTreeRead, Refusal>, TrunkError> {
+    let limits = Limits {
+        bytes: MAX_TEXT_BYTES,
+        lines: MAX_LINES,
+    };
+    let chains = Chains {
+        repo,
+        limit: limits.bytes,
+    };
+    settled(chains.working_tree_read(path).and_then(|(bytes, version)| {
+        let version = followable(repo, path, version, &limits)?;
+        Ok(WorkingTreeRead { bytes, version })
+    }))
+}
+
+/// `version`, or why the views draw no lines of it.
+fn followable(
+    repo: &Repository,
+    path: &str,
+    version: Version,
+    limits: &Limits,
+) -> Result<Version, Stop> {
+    if is_binary_in_the_views(repo, path, &version)? {
+        return Err(Stop::Refused(Refusal::Binary));
+    }
+    if any_version_has_more_lines(&version, limits.lines) {
+        return Err(Stop::Refused(Refusal::TooLarge));
+    }
+    Ok(version)
+}
+
+fn settled<T>(built: Result<T, Stop>) -> Result<Result<T, Refusal>, TrunkError> {
     match built {
-        Ok(version) => Ok(Ok(version)),
+        Ok(built) => Ok(Ok(built)),
         Err(Stop::Refused(refusal)) => Ok(Err(refusal)),
         Err(Stop::Failed(error)) => Err(error),
     }
@@ -255,6 +312,11 @@ impl Chains<'_> {
     }
 
     fn working_tree(&self, path: &str) -> Result<Version, Stop> {
+        self.working_tree_read(path).map(|(_, version)| version)
+    }
+
+    /// The working tree's version at `path`, with the bytes it was read from.
+    fn working_tree_read(&self, path: &str) -> Result<(Vec<u8>, Version), Stop> {
         let index = self.repo.index()?;
         let entry = index.get_path(Path::new(path), 0);
         if let Some(entry) = &entry {
@@ -266,11 +328,12 @@ impl Chains<'_> {
                 refused => refused?,
             }
         }
-        let text = match read_working_tree_bytes_without_links(self.repo, path, self.limit)? {
-            BoundedRead::Bytes(raw) => cleaned(self.repo, path, &raw)?.map_err(Stop::Refused)?,
+        let bytes = match read_working_tree_bytes_without_links(self.repo, path, self.limit)? {
+            BoundedRead::Bytes(bytes) => bytes,
             BoundedRead::OverLimit => return Err(Refusal::TooLarge.into()),
             BoundedRead::Link => return Err(Refusal::Symlink.into()),
         };
+        let text = cleaned(self.repo, path, &bytes)?.map_err(Stop::Refused)?;
         let (change, below) = if entry.is_some() || is_conflicted(&index, path) {
             let below = match self.index(path) {
                 Err(Stop::Refused(Refusal::Symlink)) => Vec::new(),
@@ -280,11 +343,12 @@ impl Chains<'_> {
         } else {
             (UncommittedChange::Untracked, Vec::new())
         };
-        Ok(Version::Uncommitted(UncommittedVersion {
+        let version = Version::Uncommitted(UncommittedVersion {
             text,
             change,
             below,
-        }))
+        });
+        Ok((bytes, version))
     }
 
     /// A stash or a review snapshot, one change over its first parent.

@@ -86,6 +86,7 @@ command_set! {
     commands::file_history::line_history,
     commands::file_history::history_press,
     commands::file_history::file_history_starts,
+    commands::file_history::pinned_lines,
     commands::branches::list_refs,
     commands::branches::resolve_ref,
     commands::branches::resolve_commit_hashes,

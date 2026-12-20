@@ -132,7 +132,12 @@ import {
 	treeViewPreference,
 } from "../lib/store.js";
 import { diffTakesComments } from "../lib/takes-comments.js";
-import { threadHistoryTarget } from "../lib/thread-history.js";
+import {
+	foundBefore,
+	foundPinned,
+	readPinnedLines,
+	threadHistory,
+} from "../lib/thread-history.js";
 import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
@@ -774,37 +779,30 @@ function pressListedFileHistory(sides: DiffSides, file: ChangedFile) {
 	if (shown !== null) pressFileHistory(shown);
 }
 
-/** Presses for the history of what a review thread comments on, on the side
- *  its anchor names. Lines a commit took out are read on its first parent,
- *  unless the reader moved the history or the view on while it was read. */
-async function pressThreadHistory(thread: Thread) {
-	const anchor = thread.anchor;
-	if (anchor === null) return;
-
-	const place = { anchor, wholeFile: thread.whole_file };
-	if (anchor.side === "New") {
-		const target = threadHistoryTarget(place, null);
-		if (target !== null) pressHistory(target);
+/** Presses for the history of what a review thread comments on, reading
+ *  first where the thread names its lines only through another version. */
+function pressThreadHistory(thread: Thread) {
+	const history = threadHistory(thread);
+	if (history === null) return;
+	if (history.read === "nothing") {
+		pressHistory(history.target);
 		return;
 	}
 
-	const shown = fileHistory.pressed;
-	const stillSelected = snapshotNavigationIntent();
-	const isCurrent = () => stillSelected() && fileHistory.pressed === shown;
-	try {
-		const parent = await readFirstParent({
-			path: repoPath,
-			oid: anchor.commit_oid,
-		});
-		if (!isCurrent()) return;
-
-		const target = threadHistoryTarget(place, parent);
-		if (target !== null) pressHistory(target);
-		else showToast("No commit before this one holds these lines", "error");
-	} catch (error) {
-		if (isCurrent())
-			reportErrorToast(error, "Could not read the commit this comment is on");
-	}
+	historyPath = null;
+	const path = repoPath;
+	const find =
+		history.read === "parent"
+			? async () => {
+					const { place } = history;
+					const oid = place.anchor.commit_oid;
+					return foundBefore(place, await readFirstParent({ path, oid }));
+				}
+			: async () => {
+					const { pin } = history;
+					return foundPinned(pin, await readPinnedLines(path, pin));
+				};
+	void fileHistory.pressFound(history.asked, find);
 }
 
 // The toolbar's history of the file a diff shows, closed by a second press.
