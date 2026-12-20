@@ -50,10 +50,6 @@ import {
 	GitLineAuthors,
 	type IgnoreLists,
 	type LineAuthor,
-	type LocalCommits,
-	LocalLineAuthors,
-	SNAPSHOT_CHANGE,
-	type UncommittedChange,
 } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
 import { stagedChangeOf, unstagedChangeOf } from "../lib/local-changes.js";
@@ -444,7 +440,7 @@ function diffSides(): DiffSides {
 			compareBaseOid,
 		),
 		after,
-		afterIsLocalWork: after.type === "commit" && localCommits().has(after.oid),
+		afterIsLocalWork: after.type === "commit" && localWork().has(after.oid),
 	};
 }
 // The credit and the column hold what the reader chose, so they are built anew
@@ -454,29 +450,20 @@ function diffSides(): DiffSides {
 const showsChanges = $derived(onopencredit !== undefined);
 const authorsRepo = $derived(repoPath);
 const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
-// A stash saves the working tree as its own commit and the index as its
-// second parent, so a line either holds reads as stashed in that layer.
-function localCommits(): LocalCommits {
-	const commits = new Map<string, UncommittedChange>();
-	for (const snapshot of reviewSnapshots)
-		commits.set(snapshot, SNAPSHOT_CHANGE);
+// The commits that keep local work no history holds, whose lines the history
+// of lines reads where the version before holds them: a review's snapshots, and
+// a stash with the index it saved as its second parent.
+function localWork(): ReadonlySet<string> {
+	const commits = new Set(reviewSnapshots);
 	if (!commitDetail?.is_stash) return commits;
 
-	commits.set(commitDetail.oid, {
-		commit: null,
-		layer: "unstaged",
-		stashed: true,
-	});
+	commits.add(commitDetail.oid);
 	const savedIndex = commitDetail.parent_oids[1];
-	if (savedIndex !== undefined)
-		commits.set(savedIndex, { commit: null, layer: "staged", stashed: true });
+	if (savedIndex !== undefined) commits.add(savedIndex);
 	return commits;
 }
 function lineAuthors() {
-	return new LocalLineAuthors(
-		new GitLineAuthors(authorsRepo, () => blameOptions),
-		localCommits,
-	);
+	return new GitLineAuthors(authorsRepo, () => blameOptions);
 }
 const credit = $derived(
 	showsChanges
@@ -484,7 +471,7 @@ const credit = $derived(
 				authors: lineAuthors(),
 				enabled: () => diffPreferences.lineCredit,
 				sides: diffSides,
-				layers: layersOf,
+				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
 				capacity: 200,
 				leaveListsOut,
 			})
@@ -495,7 +482,7 @@ const blame = $derived(
 		? new BlameColumn({
 				authors: lineAuthors(),
 				sides: diffSides,
-				layers: layersOf,
+				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
 			})
 		: null,
 );
@@ -504,7 +491,8 @@ let blameHalf = $state<LineSide>("new");
 const creditOutsideRow = $derived(
 	credit !== null &&
 		!credit.drawnInRow &&
-		(credit.answer.status === "ready" || credit.answer.status === "failed"),
+		credit.answer.status !== "none" &&
+		credit.answer.status !== "loading",
 );
 
 $effect(() => {
@@ -525,10 +513,11 @@ $effect(() => {
 	});
 });
 
-// What the working tree changes in each file shown whole, so a line there is
-// credited where the index holds it. A file not read yet credits no line. A
-// refresh keeps the last read until a newer one differs, so a write elsewhere
-// in the repository leaves the credit and the blame column as they are. The
+// What the working tree changes in each file shown whole, so the history of a
+// line there reads where the index holds it, and the credit reads again once
+// staging moves a line between changes. A refresh keeps the last read until a
+// newer one differs, so a write elsewhere in the repository leaves the credit
+// and the blame column as they are. The
 // read follows deriveds of the props, so a parent that signals every prop at
 // once asks git nothing.
 let unstagedChanges = $state.raw<ReadonlyMap<string, FileDiff | null>>(
@@ -571,14 +560,16 @@ function keepOnly(files: readonly FileDiff[]) {
 	if (kept.length < unstagedChanges.size) unstagedChanges = new Map(kept);
 }
 
-// The blame options change who git credits for every line, a commit moves what
-// the index held into HEAD while the diff stays the same, and what the working
-// tree changes places each line of a file shown whole in the index, so nothing
-// read before any of them still holds. A commit's own diff reads no local
-// version.
+// The blame options change who git credits for every line, the whitespace
+// setting changes which lines an uncommitted change wrote, a commit moves what
+// the index held into HEAD while the diff stays the same, and staging moves a
+// line of a file shown whole from the unstaged change to the staged one, so
+// nothing read before any of them still holds. A commit's own diff reads no
+// local version.
 const localHead = $derived(diffKind === "commit" ? null : headCommit);
 $effect(() => {
 	void blameOptions;
+	void diffPreferences.ignoreWhitespace;
 	void localHead;
 	void unstagedChanges;
 	untrack(() => {

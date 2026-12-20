@@ -939,7 +939,7 @@ describe("SplitView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -963,10 +963,12 @@ describe("SplitView line credit", () => {
 
 		expect(authors.asked).toEqual([
 			{
-				kind: "blame",
-				rev: { type: "commit", oid: PARENT },
+				side: { type: "commit", oid: PARENT },
 				path: "src/main.ts",
-				line: 10,
+				first: 10,
+				last: 10,
+				shownId: null,
+				ignoreWhitespace: false,
 			},
 		]);
 	});
@@ -1140,7 +1142,7 @@ describe("SplitView line credit", () => {
 				authors,
 				enabled: () => false,
 				sides: () => SIDES,
-				layers: () => ({}),
+				ignoreWhitespace: () => false,
 				capacity: 10,
 				leaveListsOut: () => {},
 			});

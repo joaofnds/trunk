@@ -16,8 +16,8 @@ import {
 	vi,
 } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
-import { blameReply } from "../__tests__/helpers/blame-reply.js";
 import DiffPanel from "../__tests__/helpers/controlled-diff-panel.svelte";
+import { creditsReply } from "../__tests__/helpers/credits-reply.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { reactiveProps } from "../__tests__/helpers/reactive-props.svelte.js";
@@ -40,7 +40,11 @@ import {
 import type { FileAtCommit, HistoryScope } from "../lib/file-history.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { IgnoreLists, LineAuthor } from "../lib/line-author.js";
+import type {
+	IgnoreLists,
+	LineAuthor,
+	UncommittedChangeKind,
+} from "../lib/line-author.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -7423,8 +7427,8 @@ describe("line credit", () => {
 	function answerBlame(author: string | null) {
 		vi.mocked(safeInvoke).mockImplementation(
 			(command: string, args?: Record<string, unknown>) =>
-				command === "blame_lines"
-					? Promise.resolve(blameReply(args, author))
+				command === "line_credits"
+					? Promise.resolve(creditsReply(args, author))
 					: backendReply(command),
 		);
 	}
@@ -7503,7 +7507,7 @@ describe("line credit", () => {
 	function blameReads(): number {
 		return vi
 			.mocked(safeInvoke)
-			.mock.calls.filter(([command]) => command === "blame_lines").length;
+			.mock.calls.filter(([command]) => command === "line_credits").length;
 	}
 
 	function unstagedReads(): number {
@@ -7512,27 +7516,43 @@ describe("line credit", () => {
 			.mock.calls.filter(([command]) => command === "diff_unstaged").length;
 	}
 
-	/** Has git credit every line it reads to `commit`, which Ana Lima
-	 *  made. */
-	function answerBlameBy(commit: string) {
+	/** Has the backend credit every line it reads to the uncommitted
+	 *  `change`. */
+	function answerUncommitted(change: UncommittedChangeKind) {
 		vi.mocked(safeInvoke).mockImplementation(
-			(command: string, args?: Record<string, unknown>) => {
-				if (command !== "blame_lines") return backendReply(command);
-				const reply = blameReply(args, "Ana Lima");
-				return Promise.resolve({
-					runs: reply.runs.map((run) => ({ ...run, commit })),
-					commits: { [commit]: reply.commits["5eed"] },
-				});
-			},
+			(command: string, args?: Record<string, unknown>) =>
+				command === "line_credits"
+					? Promise.resolve(creditsReply(args, null, change))
+					: backendReply(command),
 		);
+	}
+
+	/** The `side` of each credit read asked so far, in order. */
+	function sidesRead(): unknown[] {
+		return vi
+			.mocked(safeInvoke)
+			.mock.calls.filter(([command]) => command === "line_credits")
+			.map(([, args]) => args?.side);
 	}
 
 	describe("of a review snapshot", () => {
 		const SNAPSHOT = "5a95000000000000000000000000000000000000";
 		const snapshotDetail: CommitDetail = { ...nonMergeCommit, oid: SNAPSHOT };
 
-		it("names the snapshot's runs in the blame column as uncommitted, in no layer", async () => {
-			answerBlameBy(SNAPSHOT);
+		it("asks for the snapshot's lines as its commit, which the backend knows as a snapshot", async () => {
+			renderCommit({
+				commitDetail: snapshotDetail,
+				reviewSnapshots: new Set([SNAPSHOT]),
+			});
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+			await screen.findByRole("button", { name: CREDIT });
+
+			expect(sidesRead()).toEqual([{ type: "commit", oid: SNAPSHOT }]);
+		});
+
+		it("names the runs a review kept in the blame column", async () => {
+			answerUncommitted("keptByReview");
 			renderCommit({
 				commitDetail: snapshotDetail,
 				reviewSnapshots: new Set([SNAPSHOT]),
@@ -7540,8 +7560,8 @@ describe("line credit", () => {
 
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 
-			const [name] = await screen.findAllByText("Uncommitted");
-			expect(name.parentElement).toHaveTextContent(/^Uncommitted$/);
+			const [name] = await screen.findAllByText("Kept by a review");
+			expect(name.parentElement).toHaveTextContent(/^Kept by a review$/);
 		});
 	});
 
@@ -7555,41 +7575,68 @@ describe("line credit", () => {
 			is_stash: true,
 		};
 
-		it("credits a line it saved from the working tree as stashed and unstaged", async () => {
-			answerBlameBy(SAVED_TREE);
+		it("credits a line the stash saved to the stash", async () => {
+			answerUncommitted("stashed");
 			renderCommit({ commitDetail: stashDetail });
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
-			expect(await screen.findByText("Stashed, unstaged")).toBeVisible();
-		});
-
-		it("credits a line it saved from the index as stashed and staged", async () => {
-			answerBlameBy(SAVED_INDEX);
-			renderCommit({ commitDetail: stashDetail });
-
-			await fireEvent.click(screen.getByText("const x = 2;"));
-
-			expect(await screen.findByText("Stashed, staged")).toBeVisible();
+			expect(await screen.findByText("Stashed")).toBeVisible();
 		});
 
 		it("names the stash's runs in the blame column as stashed", async () => {
-			answerBlameBy(SAVED_TREE);
+			answerUncommitted("stashed");
 			renderCommit({ commitDetail: stashDetail });
 
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 
 			expect(await screen.findAllByText("Stashed")).not.toHaveLength(0);
 		});
+	});
 
-		it("credits a commit's own line to its author where the commit is no stash", async () => {
-			answerBlameBy(SAVED_TREE);
-			renderCommit({ commitDetail: { ...stashDetail, is_stash: false } });
+	describe("where no line of the file can be credited", () => {
+		beforeEach(() => {
+			vi.mocked(safeInvoke).mockImplementation((command: string) =>
+				command === "line_credits"
+					? Promise.resolve({ status: "refused", reason: "filterDriver" })
+					: backendReply(command),
+			);
+		});
+
+		it("says why in place of the line's credit", async () => {
+			renderCommit();
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
-			expect(await screen.findByRole("button", { name: CREDIT })).toBeVisible();
+			expect(await screen.findByText("Filtered file")).toBeVisible();
 		});
+
+		it("tells a screen reader why", async () => {
+			renderCommit();
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+
+			const news = await screen.findByText(
+				"After, line 2. Git runs this file through a filter driver, such as Git LFS, that Trunk cannot run.",
+			);
+			expect(news.closest("[aria-live=polite]")).not.toBeNull();
+		});
+	});
+
+	it("asks for the line with the diff's whitespace setting", async () => {
+		const preferences = DiffPreferences.defaults();
+		preferences.changeIgnoreWhitespace(true);
+		renderCommit({ diffPreferences: preferences });
+
+		await fireEvent.click(screen.getByText("const x = 2;"));
+		await screen.findByRole("button", { name: CREDIT });
+
+		expect(
+			vi
+				.mocked(safeInvoke)
+				.mock.calls.filter(([command]) => command === "line_credits")
+				.map(([, args]) => args?.ignoreWhitespace),
+		).toEqual([true]);
 	});
 
 	it("asks nothing of the working tree to credit a commit's lines", async () => {
@@ -7708,7 +7755,7 @@ describe("line credit", () => {
 
 	it("offers to try again when it cannot read who changed the lines", async () => {
 		vi.mocked(safeInvoke).mockImplementation((command: string) =>
-			command === "blame_lines"
+			command === "line_credits"
 				? Promise.reject(new Error("git is missing"))
 				: backendReply(command),
 		);
@@ -7729,7 +7776,7 @@ describe("line credit", () => {
 		beforeEach(() => {
 			vi.mocked(safeInvoke).mockImplementation(
 				(command: string, args?: Record<string, unknown>) =>
-					command === "blame_lines"
+					command === "line_credits"
 						? refusingConfiguredList(args)
 						: backendReply(command),
 			);
@@ -7741,7 +7788,7 @@ describe("line credit", () => {
 			const lists = args?.ignoreLists as IgnoreLists;
 			return lists.configured
 				? Promise.reject({ code: "blame_ignore_list", message: REFUSAL })
-				: Promise.resolve(blameReply(args, "Ana Lima"));
+				: Promise.resolve(creditsReply(args, "Ana Lima"));
 		}
 
 		it("offers the column a blame without ignore lists", async () => {
@@ -7807,8 +7854,8 @@ describe("line credit", () => {
 			vi.mocked(safeInvoke).mockImplementation(
 				(command: string, args?: Record<string, unknown>) => {
 					if (command === "blame_ignore_lists") return Promise.resolve(offered);
-					if (command === "blame_lines")
-						return Promise.resolve(blameReply(args, "Ana Lima"));
+					if (command === "line_credits")
+						return Promise.resolve(creditsReply(args, "Ana Lima"));
 					return backendReply(command);
 				},
 			);
@@ -7818,7 +7865,7 @@ describe("line credit", () => {
 		function optionsRead(option: "ignoreLists" | "detection"): unknown[] {
 			return vi
 				.mocked(safeInvoke)
-				.mock.calls.filter(([command]) => command === "blame_lines")
+				.mock.calls.filter(([command]) => command === "line_credits")
 				.map(([, args]) => args?.[option]);
 		}
 
@@ -8001,7 +8048,7 @@ describe("line credit", () => {
 
 	it("tells a screen reader when it cannot read who changed the line", async () => {
 		vi.mocked(safeInvoke).mockImplementation((command: string) =>
-			command === "blame_lines"
+			command === "line_credits"
 				? Promise.reject(new Error("git is missing"))
 				: backendReply(command),
 		);
@@ -8102,18 +8149,40 @@ describe("line credit", () => {
 		};
 
 		/** Has git answer what the working tree changes in the file with
-		 *  `unstaged`, or with no change where it is null, and every read of
-		 *  lines with one run by Ana Lima. */
+		 *  `unstaged`, or with no change where it is null, and the backend
+		 *  credit each line to Ana Lima, save the first line where the working
+		 *  tree adds it, which the unstaged change wrote. */
 		function answerWhole(unstaged: FileDiff | null) {
 			const changes = unstaged === null ? [] : [unstaged];
 			vi.mocked(safeInvoke).mockImplementation(
 				(command: string, args?: Record<string, unknown>) => {
 					if (command === "diff_unstaged") return Promise.resolve(changes);
-					if (command === "blame_lines")
-						return Promise.resolve(blameReply(args, "Ana Lima"));
+					if (command === "line_credits")
+						return Promise.resolve(wholeReply(args, unstaged !== null));
 					return backendReply(command);
 				},
 			);
+		}
+
+		function wholeReply(
+			args: Record<string, unknown> | undefined,
+			addsTop: boolean,
+		) {
+			const first = Number(args?.first);
+			const last = Number(args?.last);
+			const reply = creditsReply(args, "Ana Lima");
+			if (!addsTop || first > 1) return reply;
+
+			const [run] = reply.runs;
+			const rest =
+				last > 1 ? [{ ...run, line: 2, count: last - 1, source_line: 8 }] : [];
+			return {
+				...reply,
+				runs: [
+					{ line: 1, count: 1, kind: "uncommitted", change: "unstaged" },
+					...rest,
+				],
+			};
 		}
 
 		function wholeProps(): ComponentProps<typeof DiffPanel> {
@@ -8143,7 +8212,7 @@ describe("line credit", () => {
 			return shown;
 		}
 
-		it("credits a line where the index holds it", async () => {
+		it("credits a line to the commit that wrote it", async () => {
 			answerWhole(null);
 			render(DiffPanel, { props: wholeProps() });
 			await flushPrefs();
@@ -8155,31 +8224,25 @@ describe("line credit", () => {
 			).toBeInTheDocument();
 		});
 
-		it("names a line the working tree added as uncommitted and unstaged", async () => {
+		it("names a line the working tree added by the unstaged change", async () => {
 			answerWhole(ADDS_TOP);
 			render(DiffPanel, { props: wholeProps() });
 			await flushPrefs();
 
 			await fireEvent.click(screen.getByText("import { foo } from 'bar';"));
 
-			expect(
-				await screen.findByText("Uncommitted, unstaged"),
-			).toBeInTheDocument();
+			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
 		});
 
-		it("credits no line until what the working tree changes is read", async () => {
-			vi.mocked(safeInvoke).mockImplementation((command: string) =>
-				command === "diff_unstaged"
-					? new Promise(() => {})
-					: backendReply(command),
-			);
+		it("asks for the line as the working tree shows it", async () => {
+			answerWhole(null);
 			render(DiffPanel, { props: wholeProps() });
 			await flushPrefs();
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
-			await tick();
+			await screen.findByRole("button", { name: CREDIT });
 
-			expect(blameReads()).toBe(0);
+			expect(sidesRead()).toEqual([{ type: "workingTree" }]);
 		});
 
 		it("reads the reader's line afresh once what the working tree changes moves", async () => {
@@ -8194,9 +8257,7 @@ describe("line credit", () => {
 
 			props.refreshToken = 1;
 
-			expect(
-				await screen.findByText("Uncommitted, unstaged"),
-			).toBeInTheDocument();
+			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
 		});
 
 		it("reads the lines of the blame column again once what the working tree changes moves", async () => {
@@ -8254,8 +8315,8 @@ describe("line credit", () => {
 				(command: string, args?: Record<string, unknown>) => {
 					if (command === "diff_unstaged")
 						return reads.shift() ?? Promise.resolve([]);
-					if (command === "blame_lines")
-						return Promise.resolve(blameReply(args, "Ana Lima"));
+					if (command === "line_credits")
+						return Promise.resolve(creditsReply(args, "Ana Lima"));
 					return backendReply(command);
 				},
 			);
@@ -8271,29 +8332,6 @@ describe("line credit", () => {
 			await flushPrefs();
 
 			expect(screen.getByRole("button", { name: CREDIT })).toBeInTheDocument();
-		});
-
-		it("credits no line of a file shown again until its change is read afresh", async () => {
-			answerWhole(ADDS_TOP);
-			const props = mountWhole();
-			await flushPrefs();
-			props.fileDiffs = [];
-			await flushPrefs();
-			vi.mocked(safeInvoke).mockImplementation((command: string) =>
-				command === "diff_unstaged"
-					? new Promise(() => {})
-					: backendReply(command),
-			);
-
-			props.fileDiffs = [WHOLE];
-			await fireEvent.click(
-				await screen.findByText("import { foo } from 'bar';"),
-			);
-			await tick();
-
-			expect(
-				screen.queryByText("Uncommitted, unstaged"),
-			).not.toBeInTheDocument();
 		});
 
 		it("says why when what the working tree changes cannot be read", async () => {
@@ -8350,15 +8388,13 @@ describe("line credit", () => {
 	});
 
 	describe("in the staged diff", () => {
-		it("names a line no commit holds yet as uncommitted and staged", async () => {
+		it("names a line the staged change wrote", async () => {
 			answerBlame(null);
 			renderWorking("staged");
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
-			expect(
-				await screen.findByText("Uncommitted, staged"),
-			).toBeInTheDocument();
+			expect(await screen.findByText("Staged")).toBeInTheDocument();
 		});
 
 		it("opens the blame column from the toolbar", async () => {
@@ -8404,14 +8440,22 @@ describe("line credit", () => {
 	});
 
 	describe("in the unstaged diff", () => {
-		it("names a line only the working tree holds as uncommitted and unstaged", async () => {
+		it("names a line the unstaged change wrote", async () => {
+			answerUncommitted("unstaged");
 			renderWorking("unstaged");
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
-			expect(
-				await screen.findByText("Uncommitted, unstaged"),
-			).toBeInTheDocument();
+			expect(await screen.findByText("Unstaged")).toBeInTheDocument();
+		});
+
+		it("asks for a line of the working tree as the working tree shows it", async () => {
+			renderWorking("unstaged");
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+			await screen.findByRole("button", { name: CREDIT });
+
+			expect(sidesRead()).toEqual([{ type: "workingTree" }]);
 		});
 
 		it("reads the reader's line afresh once a commit moves HEAD", async () => {
@@ -8420,7 +8464,7 @@ describe("line credit", () => {
 			await fireEvent.click(
 				await screen.findByText("import { foo } from 'bar';"),
 			);
-			await screen.findByText("Uncommitted, staged");
+			await screen.findByText("Staged");
 			answerBlame("Ana Lima");
 
 			props.headCommit = NEXT_HEAD;
@@ -8442,7 +8486,7 @@ describe("line credit", () => {
 				await screen.findAllByRole("button", {
 					name: /^Show where these lines last changed\. Bo Chen/,
 				}),
-			).toHaveLength(3);
+			).toHaveLength(SHOWN_LINES);
 		});
 
 		it("reads the lines of the blame column again once the diff reloads", async () => {
@@ -8457,7 +8501,7 @@ describe("line credit", () => {
 				await screen.findAllByRole("button", {
 					name: /^Show where these lines last changed\. Bo Chen/,
 				}),
-			).toHaveLength(3);
+			).toHaveLength(SHOWN_LINES);
 		});
 
 		it("closes the blame column once the reloaded diff no longer shows its file", async () => {

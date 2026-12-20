@@ -1,28 +1,30 @@
 import { SvelteMap } from "svelte/reactivity";
 import {
-	type CreditSource,
-	creditSource,
+	type CreditedLine,
+	creditedLine,
 	type DiffSides,
-	type Layers,
 	type LineSide,
 } from "./blame-target.js";
 import { errorMessage } from "./error-report.js";
 import {
+	type CreditSpan,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
-	UNSTAGED_CHANGE,
+	type Refusal,
+	refusalDetail,
 	uncommittedLabel,
 } from "./line-author.js";
 import { exactLabel } from "./relative-time.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
-/** What reading a line's author found. A read fails with git's message, and
- *  says whether git refused an ignore list, which a blame without the lists
- *  gets past. */
+/** What reading a line's author found: its last change, or why no line of its
+ *  file can be credited. A read fails with git's message, and says whether git
+ *  refused an ignore list, which a blame without the lists gets past. */
 type Found =
 	| { readonly status: "ready"; readonly change: LastChange }
+	| { readonly status: "refused"; readonly reason: Refusal }
 	| {
 			readonly status: "failed";
 			readonly message: string;
@@ -44,7 +46,7 @@ interface Chosen {
 	readonly side: LineSide;
 	/** The line's number in the version its side shows. */
 	readonly number: number;
-	readonly source: CreditSource;
+	readonly span: CreditSpan;
 	readonly key: string;
 	/** Whether a screen reader hears its credit, which a line the pointer only
 	 *  rests on keeps quiet. */
@@ -61,7 +63,7 @@ export class LineCredit {
 	readonly #authors: LineAuthors;
 	readonly #enabled: () => boolean;
 	readonly #sides: () => DiffSides;
-	readonly #layers: (file: FileDiff) => Layers;
+	readonly #ignoreWhitespace: () => boolean;
 	readonly #capacity: number;
 	readonly #leaveListsOut: () => void;
 	#chosen = $state.raw<Chosen | null>(null);
@@ -79,9 +81,9 @@ export class LineCredit {
 		authors: LineAuthors;
 		enabled: () => boolean;
 		sides: () => DiffSides;
-		/** What the index and the working tree change in a file, which place
-		 *  a line of the file shown whole in the index. */
-		layers: (file: FileDiff) => Layers;
+		/** Whether the diff ignores whitespace, which decides the lines an
+		 *  uncommitted change wrote. */
+		ignoreWhitespace: () => boolean;
 		/** How many lines' reads are kept for a reader returning to one. */
 		capacity: number;
 		/** Blames without the ignore lists, as a retry does where git refused
@@ -91,7 +93,7 @@ export class LineCredit {
 		this.#authors = props.authors;
 		this.#enabled = props.enabled;
 		this.#sides = props.sides;
-		this.#layers = props.layers;
+		this.#ignoreWhitespace = props.ignoreWhitespace;
 		this.#capacity = props.capacity;
 		this.#leaveListsOut = props.leaveListsOut;
 	}
@@ -121,14 +123,8 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return false;
 
-		const source = creditSource(
-			this.#sides(),
-			file,
-			line,
-			side,
-			this.#layers(file),
-		);
-		return source !== null && keyOf(source, side) === chosen.key;
+		const credited = creditedLine(this.#sides(), file, line, side);
+		return credited !== null && this.#keyOf(credited, side) === chosen.key;
 	}
 
 	/** Makes `line`, shown on `side` of `file`, the reader's line, and settles
@@ -152,24 +148,26 @@ export class LineCredit {
 	): Promise<void> {
 		if (!this.#enabled()) return Promise.resolve();
 
-		const source = creditSource(
-			this.#sides(),
-			file,
-			line,
-			side,
-			this.#layers(file),
-		);
-		const number = side === "old" ? line.old_lineno : line.new_lineno;
-		if (source === null || number === null) {
+		const credited = creditedLine(this.#sides(), file, line, side);
+		if (credited === null) {
 			this.#chosen = null;
 			return Promise.resolve();
 		}
 
-		const key = keyOf(source, side);
-		const chosen = { file, line, side, number, source, key, heard };
+		const span = {
+			side: credited.rev,
+			path: credited.path,
+			first: credited.line,
+			last: credited.line,
+			shownId: credited.shownId,
+			ignoreWhitespace: this.#ignoreWhitespace(),
+		};
+		const key = this.#keyOf(credited, side);
+		const number = credited.line;
+		const chosen = { file, line, side, number, span, key, heard };
 		this.#chosen = chosen;
-		if (this.#found.get(chosen.key)?.status === "ready")
-			return Promise.resolve();
+		const found = this.#found.get(chosen.key)?.status;
+		if (found === "ready" || found === "refused") return Promise.resolve();
 
 		return this.#read(chosen);
 	}
@@ -184,6 +182,8 @@ export class LineCredit {
 		switch (answer.status) {
 			case "ready":
 				return `${where}, ${lastChanged(answer.change)}`;
+			case "refused":
+				return `${where}. ${refusalDetail(answer.reason)}`;
 			case "failed":
 				return `${where}, could not read who last changed it: ${answer.message}`;
 			default:
@@ -223,7 +223,7 @@ export class LineCredit {
 
 	/** Opens the commit that last changed the reader's line, or reads it again
 	 *  where the read failed, as a press on its credit does. A change no commit
-	 *  holds has nothing to open. */
+	 *  holds, and a line no credit names, have nothing to open. */
 	open(onopen: (author: LineAuthor) => void): void {
 		const answer = this.answer;
 		if (answer.status === "ready" && answer.change.commit !== null)
@@ -261,6 +261,13 @@ export class LineCredit {
 		else if (this.#drawingRow === row) this.#drawingRow = null;
 	}
 
+	/** Which read a line is, with the whitespace setting it is read under.
+	 *  Both halves of a file shown whole show one version, so the half is part
+	 *  of it. */
+	#keyOf(credited: CreditedLine, side: LineSide): string {
+		return JSON.stringify([side, credited, this.#ignoreWhitespace()]);
+	}
+
 	#current(): Chosen | null {
 		return this.#enabled() ? this.#chosen : null;
 	}
@@ -275,11 +282,11 @@ export class LineCredit {
 	async #readWanted(): Promise<void> {
 		try {
 			while (this.#wanted !== null) {
-				const { key, source } = this.#wanted;
+				const { key, span } = this.#wanted;
 				this.#wanted = null;
 				const forgotten = this.#forgotten;
 
-				const found = await this.#find(source);
+				const found = await this.#find(span);
 				if (forgotten === this.#forgotten) this.#remember(key, found);
 			}
 		} finally {
@@ -287,12 +294,14 @@ export class LineCredit {
 		}
 	}
 
-	async #find(source: CreditSource): Promise<Found> {
-		if (source.kind === "unstaged")
-			return { status: "ready", change: UNSTAGED_CHANGE };
-
+	async #find(span: CreditSpan): Promise<Found> {
 		try {
-			return { status: "ready", change: await this.#authors.authorOf(source) };
+			const credits = await this.#authors.creditsOf(span);
+			if (credits.status === "refused") return credits;
+
+			const [change] = credits.changes;
+			if (change === undefined) throw new Error("git credited no line");
+			return { status: "ready", change };
 		} catch (e) {
 			const message = errorMessage(e, "Could not read who changed it");
 			const listRefused = e instanceof IgnoreListRefused;
@@ -307,12 +316,6 @@ export class LineCredit {
 		if (this.#found.size > this.#capacity && oldest !== undefined)
 			this.#found.delete(oldest);
 	}
-}
-
-/** Which line a read is of. Both halves of a split read a line the index
- *  holds from the index, so the half is part of it. */
-function keyOf(source: CreditSource, side: LineSide): string {
-	return JSON.stringify([side, source]);
 }
 
 /** Who last changed a line and when, or that no commit holds its change yet. */

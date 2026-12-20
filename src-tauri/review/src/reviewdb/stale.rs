@@ -497,13 +497,7 @@ fn rows(conn: &Connection, repo_path: &Path) -> Result<Vec<StaleRow>, TrunkError
             let ordinal: Option<i64> = row.get(5)?;
             let resolved: Option<i64> = row.get(6)?;
             let whole_file: bool = row.get(9)?;
-            let provenance = if row.get(7)? {
-                Provenance::Minted
-            } else if row.get(8)? {
-                Provenance::Legacy
-            } else {
-                Provenance::Unrecorded
-            };
+            let provenance = Provenance::of(row.get(7)?, row.get(8)?);
 
             Ok(StaleRow {
                 id: row.get(0)?,

@@ -18,109 +18,37 @@ export interface DiffSides {
 /** The half of a diff a line is shown on: the version before or after it. */
 export type LineSide = "old" | "new";
 
-/** A version of a file blame reads: a commit, the one HEAD names, or the index. */
-export type BlamedRev =
-	| { readonly type: "commit"; readonly oid: string }
-	| { readonly type: "head" }
-	| { readonly type: "index" };
-
-/** One line of one version of a file, which blame can name the last change of. */
-export interface BlameTarget {
-	readonly kind: "blame";
-	readonly rev: BlamedRev;
-	/** The path in that version, as bytes where git holds it as bytes. */
-	readonly path: string | number[];
-	readonly line: number;
-}
-
-/** A line only the working tree holds, whose change is neither committed nor
- *  staged, so no version git blames holds it. */
-export interface UnstagedLine {
-	readonly kind: "unstaged";
-	readonly line: number;
-}
-
-/** Where the credit of a line comes from: git's blame of the version that holds
- *  it, or the working tree alone. */
-export type CreditSource = BlameTarget | UnstagedLine;
-
-/** Consecutive lines of one version of a file, `first` to `last`. */
-export interface BlameSpan {
-	readonly rev: BlamedRev;
-	/** The path in that version, as bytes where git holds it as bytes. */
-	readonly path: string | number[];
-	readonly first: number;
-	readonly last: number;
-}
-
 /** The half a line of the unified layout belongs to. A removed line exists only
  *  before the change, and every other line is read after it. */
 export function inlineSide(line: DiffLine): LineSide {
 	return line.origin === "Delete" ? "old" : "new";
 }
 
-/** Where the credit of `line`, shown on `side`, comes from, or null where
- *  that side holds no version to credit it in. */
-export function creditSource(
+/** One line of the file one side of a diff shows, as the credit reads it. */
+export interface CreditedLine {
+	/** The version that side shows. */
+	readonly rev: Exclude<RevSpec, { type: "empty" }>;
+	/** The file's path on that side, as bytes where git holds it as bytes. */
+	readonly path: string | number[];
+	/** The id of the version the diff drew on that side, where it knows it. */
+	readonly shownId: string | null;
+	readonly line: number;
+}
+
+/** `line` as `side` of `file` shows it, or null where that side shows no
+ *  file or the line has no number there. */
+export function creditedLine(
 	sides: DiffSides,
 	file: FileDiff,
-	line: DiffLine,
+	line: NumberedLine,
 	side: LineSide,
-	layers: Layers = {},
-): CreditSource | null {
+): CreditedLine | null {
 	const rev = side === "old" ? sides.before : sides.after;
 	const number = side === "old" ? line.old_lineno : line.new_lineno;
-	if (number === null) return null;
+	if (rev.type === "empty" || number === null) return null;
 
-	switch (rev.type) {
-		case "commit":
-		case "head":
-		case "index":
-			return { kind: "blame", rev, path: pathOn(file, side), line: number };
-		case "workingTree":
-			return inWorkingTree(sides, file, line, number, layers);
-		case "empty":
-			return null;
-	}
-}
-
-/** Beside the index, a line the working tree added is only there, and any other
- *  is the index's line. In a file shown whole, what the working tree changes
- *  tells them apart, and nothing does until it is read. */
-function inWorkingTree(
-	sides: DiffSides,
-	file: FileDiff,
-	line: DiffLine,
-	number: number,
-	layers: Layers,
-): CreditSource | null {
-	switch (sides.before.type) {
-		case "index":
-			if (line.origin === "Add") return { kind: "unstaged", line: number };
-			return creditSource(sides, file, line, "old", layers);
-		case "workingTree":
-			return inShownWhole(file, number, layers);
-		default:
-			return null;
-	}
-}
-
-function inShownWhole(
-	file: FileDiff,
-	number: number,
-	{ unstaged }: Layers,
-): CreditSource | null {
-	if (unstaged === undefined) return null;
-
-	const held = inIndex(unstaged, number);
-	if (held === null) return { kind: "unstaged", line: number };
-
-	return {
-		kind: "blame",
-		rev: { type: "index" },
-		path: pathOn(file, "new"),
-		line: held,
-	};
+	const shownId = side === "old" ? file.old_id : file.new_id;
+	return { rev, path: pathOn(file, side), shownId, line: number };
 }
 
 /** The line of the index's version of a file that `line` of the working

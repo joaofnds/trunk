@@ -1,46 +1,114 @@
-use tauri::State;
+use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
+use trunk_git::line_origin::{OriginOptions, Refusal};
 
-use crate::blame::{Blame, BlameQuery, BlameRev, Detection, IgnoreLists, blame, ignore_lists_in};
-use crate::state::RepoState;
+use super::review::blocking_store;
+use crate::blame::{Detection, IgnoreLists, ignore_lists_in};
+use crate::line_credit::{
+    CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
+    side_of,
+};
+use crate::state::{RepoState, ReviewStoreState};
 use crate::types::GitPath;
 use trunk_git::error::TrunkError;
 
-/// Blames lines `first` to `last` of `file_path` as `rev` holds it, passing over the
-/// commits `ignore_lists` name and looking past the changes `detection` names.
+/// Who wrote lines `first` to `last` of `file_path` as the view's `side` shows it.
+///
+/// A line's credit is the commit the user's git blames, or the uncommitted change
+/// that wrote it. `ignore_whitespace` is the whitespace setting of the diffs the
+/// view draws, and `shown_id` the id of the version it drew, when it knows it.
+/// Presses on one repository run one at a time, each within [`PRESS_DEADLINE`].
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, `invalid_oid` when `rev`
-/// names a commit by something that is not an object id, `blame_rev` when `rev` is
-/// no version blame reads, and otherwise what [`blame`] returns.
+/// Returns `not_open` when `path` names no open repository, `invalid_oid` when
+/// `side` or `shown_id` is not an object id, `blame_rev` when `side` shows no file,
+/// `blame_timeout` when the press runs past its deadline, `spawn_error` when the
+/// blocking task cannot be joined, and otherwise what [`origins_of`] and [`credit`]
+/// return.
 #[tauri::command]
-pub async fn blame_lines(
-    _activity: crate::activity::Activity,
+#[allow(clippy::too_many_arguments)]
+pub async fn line_credits<R: Runtime>(
+    activity: crate::activity::Activity,
     path: String,
-    rev: RevSpec,
+    side: RevSpec,
     file_path: GitPath,
     first: u32,
     last: u32,
+    ignore_whitespace: bool,
+    shown_id: Option<String>,
     ignore_lists: IgnoreLists,
     detection: Detection,
     state: State<'_, RepoState>,
-) -> Result<Blame, String> {
-    let rev = BlameRev::try_from(rev).map_err(|e| e.to_json())?;
+    store: State<'_, ReviewStoreState>,
+    app: AppHandle<R>,
+) -> Result<LineCredits, String> {
+    // Trunk's line origin walks paths as text. A path git holds as bytes is
+    // refused on every side, as no version of it can be walked.
+    let GitPath::Text(file_path) = file_path else {
+        return Ok(LineCredits::Refused {
+            reason: Refusal::PathNotUtf8,
+        });
+    };
+    let side = side_of(&side).map_err(|e| e.to_json())?;
+    let shown_id = shown_id
+        .as_deref()
+        .map(|id| {
+            git2::Oid::from_str(id).map_err(|_| {
+                TrunkError::new("invalid_oid", format!("Not an object id: {id}")).to_json()
+            })
+        })
+        .transpose()?;
     let dir = state
         .snapshot()
         .path_for(&path)
         .map_err(|e| e.to_json())?
         .to_path_buf();
-    let query = BlameQuery {
-        rev,
-        path: file_path.as_ref(),
-        lines: first..=last,
-        ignore_lists,
-        detection,
+
+    let turn = press_turn(&dir);
+    let _turn = turn.lock().await;
+    let press = async {
+        let shown = match side {
+            Side::Shown(shown) => shown,
+            Side::Commit(oid) => {
+                let provenance =
+                    super::review::provenance(&activity, &path, &state, &store, &app, oid).await?;
+                let dir = dir.clone();
+                blocking_store(&activity, move || shown_commit(&dir, oid, provenance)).await?
+            }
+        };
+        let query = CreditQuery {
+            shown,
+            path: file_path,
+            lines: first..=last,
+            shown_id,
+            origin: OriginOptions { ignore_whitespace },
+            ignore_lists,
+            detection,
+        };
+
+        let origins = {
+            let (dir, query) = (dir.clone(), query.clone());
+            blocking_store(&activity, move || origins_of(&dir, &query)).await?
+        };
+        match origins {
+            Ok(origins) => credit(&dir, &query, origins).await.map_err(|e| e.to_json()),
+            Err(reason) => Ok(LineCredits::Refused { reason }),
+        }
     };
 
-    blame(&dir, &query).await.map_err(|e| e.to_json())
+    tokio::time::timeout(PRESS_DEADLINE, press)
+        .await
+        .unwrap_or_else(|_| {
+            Err(TrunkError::new(
+                "blame_timeout",
+                format!(
+                    "Reading who wrote these lines ran past {} seconds and was stopped.",
+                    PRESS_DEADLINE.as_secs()
+                ),
+            )
+            .to_json())
+        })
 }
 
 /// The ignore lists the repository at `path` has, so the reader can choose which

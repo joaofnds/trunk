@@ -1162,7 +1162,7 @@ describe("DiffViewer's line credit", () => {
 				authors,
 				enabled: () => true,
 				sides: () => SIDES,
-				layers: () => ({}),
+				ignoreWhitespace: () => false,
 				capacity: 10,
 				leaveListsOut: () => {},
 			});

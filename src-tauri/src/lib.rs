@@ -18,6 +18,7 @@ mod file_labels;
 pub mod headless;
 mod idle;
 pub mod launch;
+pub mod line_credit;
 pub mod line_history;
 pub mod machines;
 #[cfg(target_os = "macos")]

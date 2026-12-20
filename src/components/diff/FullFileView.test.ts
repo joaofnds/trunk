@@ -1285,7 +1285,7 @@ describe("FullFileView blame column", () => {
 		blame = new BlameColumn({
 			authors,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 		});
 		await blame.open(modifiedFile);
 		drawTextAt([]);
@@ -1315,11 +1315,7 @@ describe("FullFileView blame column", () => {
 	});
 
 	describe("in the unstaged diff", () => {
-		const STASHED = {
-			commit: null,
-			layer: "staged",
-			stashed: true,
-		} as const;
+		const UNSTAGED_CHANGE = { commit: null, change: "unstaged" } as const;
 		const UNSTAGED: DiffSides = {
 			before: { type: "index" },
 			after: { type: "workingTree" },
@@ -1331,35 +1327,38 @@ describe("FullFileView blame column", () => {
 			const authors = new FakeLineAuthors();
 			authors.seedAt(UNSTAGED.before, 10, BO);
 			authors.seedAt(UNSTAGED.before, 11, ANA);
+			authors.seedAt(UNSTAGED.after, 10, BO);
+			for (const line of [11, 12, 13])
+				authors.seedAt(UNSTAGED.after, line, UNSTAGED_CHANGE);
 			unstaged = new BlameColumn({
 				authors,
 				sides: () => UNSTAGED,
-				layers: () => ({}),
+				ignoreWhitespace: () => false,
 			});
 			await unstaged.open(modifiedFile);
 		});
 
-		it("names a run no commit holds yet as uncommitted, in its layer", () => {
+		it("names a run the unstaged change wrote by that change alone", () => {
 			render(FullFileView, { props: defaultProps({ blame: unstaged }) });
 
-			const [run] = screen.getAllByText("Uncommitted");
-			expect(run.parentElement).toHaveTextContent("Uncommitted unstaged");
+			const [run] = screen.getAllByText("Unstaged");
+			expect(run.parentElement).toHaveTextContent(/^Unstaged$/);
 		});
 
-		it("names a run a stash saved as stashed, in its layer", async () => {
+		it("says why beside the runs of a side no line of which can be credited", async () => {
 			const authors = new FakeLineAuthors();
-			authors.seedAt(UNSTAGED.before, 10, STASHED);
-			authors.seedAt(UNSTAGED.before, 11, STASHED);
-			const stash = new BlameColumn({
+			authors.seedAt(UNSTAGED.before, 10, BO);
+			authors.seedAt(UNSTAGED.before, 11, ANA);
+			authors.refuse(UNSTAGED.after, "filterDriver");
+			const filtered = new BlameColumn({
 				authors,
 				sides: () => UNSTAGED,
-				layers: () => ({}),
+				ignoreWhitespace: () => false,
 			});
-			await stash.open(modifiedFile);
-			render(FullFileView, { props: defaultProps({ blame: stash }) });
+			await filtered.open(modifiedFile);
+			render(FullFileView, { props: defaultProps({ blame: filtered }) });
 
-			const [run] = screen.getAllByText("Stashed");
-			expect(run.parentElement).toHaveTextContent("Stashed staged");
+			expect(screen.getAllByText("Filtered file")).toHaveLength(2);
 		});
 
 		it("offers nothing to open on a run no commit holds yet", () => {
@@ -1381,7 +1380,7 @@ describe("FullFileView blame column", () => {
 		const skipping = new BlameColumn({
 			authors,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 		});
 		await skipping.open(modifiedFile);
 
@@ -1419,7 +1418,7 @@ describe("FullFileView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -1531,7 +1530,7 @@ describe("FullFileView line credit", () => {
 			authors: new FakeLineAuthors(),
 			enabled: () => false,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 			capacity: 10,
 			leaveListsOut: () => {},
 		});

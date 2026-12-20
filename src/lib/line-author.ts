@@ -1,8 +1,8 @@
-import type { BlameSpan, BlameTarget } from "./blame-target.js";
 import type { FileAtCommit } from "./file-history.js";
 import { displayPath, pathKey } from "./file-status.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
+import type { RevSpec } from "./rev-spec.js";
 
 /** Why a commit holds a line's credit: it changed the line, the credit passed back
  *  over a later commit the repository's ignore list names, or the ignore list names
@@ -29,54 +29,41 @@ export interface LineAuthor {
 	readonly before: FileAtCommit | null;
 }
 
-/** A change to a line that no commit holds: staged in the index, or only in
- *  the working tree, as the repository holds it now or as a stash saved it,
- *  or in no layer anything kept, as a review's snapshot holds it. */
+/** The uncommitted change that wrote a line, which no commit holds: staged
+ *  in the index, unstaged in the working tree, a file Git does not track, a
+ *  stash's saved work, or what a review's snapshot keeps. */
+export type UncommittedChangeKind =
+	| "staged"
+	| "unstaged"
+	| "untracked"
+	| "stashed"
+	| "keptByReview";
+
+/** A line an uncommitted change wrote. */
 export interface UncommittedChange {
 	readonly commit: null;
-	readonly layer: "staged" | "unstaged" | null;
-	readonly stashed: boolean;
+	readonly change: UncommittedChangeKind;
 }
 
 /** The last change to a line: the commit that made it, with its author, or a
  *  change not committed yet. */
 export type LastChange = LineAuthor | UncommittedChange;
 
-export const UNSTAGED_CHANGE: UncommittedChange = {
-	commit: null,
-	layer: "unstaged",
-	stashed: false,
-};
-const STAGED_CHANGE: UncommittedChange = {
-	commit: null,
-	layer: "staged",
-	stashed: false,
+const UNCOMMITTED_LABELS: Record<UncommittedChangeKind, string> = {
+	staged: "Staged",
+	unstaged: "Unstaged",
+	untracked: "Untracked",
+	stashed: "Stashed",
+	keptByReview: "Kept by a review",
 };
 
-/** A change a review's snapshot keeps. A snapshot of the working tree holds
- *  staged and unstaged changes alike, and nothing records which was which. */
-export const SNAPSHOT_CHANGE: UncommittedChange = {
-	commit: null,
-	layer: null,
-	stashed: false,
-};
-
-/** What holds a change no commit does, as the credit names it. */
-export function uncommittedName(change: UncommittedChange): string {
-	return change.stashed ? "Stashed" : "Uncommitted";
-}
-
-/** What holds a change no commit does, and the layer it is in where one was
- *  kept. */
+/** The uncommitted change that wrote a line, as the credit names it. */
 export function uncommittedLabel(change: UncommittedChange): string {
-	const name = uncommittedName(change);
-	if (change.layer === null) return name;
-
-	return `${name}, ${change.layer}`;
+	return UNCOMMITTED_LABELS[change.change];
 }
 
 /** The author and how long ago they wrote the line, as the credit shows it, or
- *  the layer of a change no commit holds. */
+ *  the uncommitted change that wrote it. */
 export function creditLabel(change: LastChange, nowMinute: number): string {
 	if (change.commit === null) return uncommittedLabel(change);
 
@@ -142,11 +129,98 @@ export interface BlameOptions {
  *  without the lists. */
 export class IgnoreListRefused extends Error {}
 
+/** Why no line of a file shown can be credited, said instead of a guess. */
+export type Refusal =
+	| "binary"
+	| "submodule"
+	| "symlink"
+	| "pathNotUtf8"
+	| "tooLarge"
+	| "conflicted"
+	| "filterDriver"
+	| "workingTreeEncoding"
+	| "identCleanedDifferently";
+
+const REFUSALS: Record<Refusal, { label: string; detail: string }> = {
+	binary: {
+		label: "Binary file",
+		detail: "This file is binary, so it has no lines to credit.",
+	},
+	submodule: {
+		label: "Submodule",
+		detail:
+			"A submodule is a commit of another repository, with no lines to credit.",
+	},
+	symlink: {
+		label: "Symbolic link",
+		detail: "A symbolic link holds only the path it points to.",
+	},
+	pathNotUtf8: {
+		label: "Path not UTF-8",
+		detail:
+			"This file's path, or a path it had, is not UTF-8, which Trunk cannot follow.",
+	},
+	tooLarge: {
+		label: "File too large",
+		detail: "This file is too large for Trunk to name who wrote each line.",
+	},
+	conflicted: {
+		label: "Conflicted file",
+		detail:
+			"This file is conflicted, and only the merge editor shows its lines.",
+	},
+	filterDriver: {
+		label: "Filtered file",
+		detail:
+			"Git runs this file through a filter driver, such as Git LFS, that Trunk cannot run.",
+	},
+	workingTreeEncoding: {
+		label: "Re-encoded file",
+		detail:
+			"Git stores this file in another encoding than the working tree, which Trunk cannot decode.",
+	},
+	identCleanedDifferently: {
+		label: "Expanded $Id$",
+		detail:
+			"Trunk cannot collapse this file's $Id$ keywords exactly as Git does.",
+	},
+};
+
+/** Why no line of a file can be credited, in a few words. */
+export function refusalLabel(reason: Refusal): string {
+	return REFUSALS[reason].label;
+}
+
+/** Why no line of a file can be credited, in a sentence. */
+export function refusalDetail(reason: Refusal): string {
+	return REFUSALS[reason].detail;
+}
+
+/** Lines `first` to `last` of the file one side of a view shows, with what the
+ *  view drew them from. */
+export interface CreditSpan {
+	readonly side: Exclude<RevSpec, { type: "empty" }>;
+	/** The path on that side, as bytes where git holds it as bytes. */
+	readonly path: string | number[];
+	readonly first: number;
+	readonly last: number;
+	/** The id of the version the view drew, where it knows it, so a file that
+	 *  changed since fails rather than crediting lines the view does not show. */
+	readonly shownId: string | null;
+	/** Whether the view's diffs ignore whitespace, which decides the lines an
+	 *  uncommitted change wrote. */
+	readonly ignoreWhitespace: boolean;
+}
+
+/** The last change to each line of a span, in line order, or why no line of
+ *  its file can be credited. */
+export type Credits =
+	| { readonly status: "credited"; readonly changes: readonly LastChange[] }
+	| { readonly status: "refused"; readonly reason: Refusal };
+
 /** Where the authors of lines are looked up. */
 export interface LineAuthors {
-	authorOf(target: BlameTarget): Promise<LastChange>;
-	/** The last change to each line of `span`, in line order. */
-	authorsOf(span: BlameSpan): Promise<readonly LastChange[]>;
+	creditsOf(span: CreditSpan): Promise<Credits>;
 }
 
 /** Authors as the user's own git blames them in the repository at `repoPath`,
@@ -160,26 +234,16 @@ export class GitLineAuthors implements LineAuthors {
 		this.#options = options;
 	}
 
-	async authorOf(target: BlameTarget): Promise<LastChange> {
-		const [author] = await this.authorsOf({
-			rev: target.rev,
-			path: target.path,
-			first: target.line,
-			last: target.line,
-		});
-		if (author === undefined) throw new Error("git blamed no line");
-
-		return author;
-	}
-
-	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
+	async creditsOf(span: CreditSpan): Promise<Credits> {
 		const { ignoreLists, detection } = this.#options();
-		const blame = await safeInvoke<Blame>("blame_lines", {
+		const credits = await safeInvoke<WireCredits>("line_credits", {
 			path: this.#repoPath,
-			rev: span.rev,
+			side: span.side,
 			filePath: span.path,
 			first: span.first,
 			last: span.last,
+			ignoreWhitespace: span.ignoreWhitespace,
+			shownId: span.shownId,
 			ignoreLists,
 			detection,
 		}).catch((e: unknown) => {
@@ -187,59 +251,32 @@ export class GitLineAuthors implements LineAuthors {
 				throw new IgnoreListRefused(e.message);
 			throw e;
 		});
+		if (credits.status === "refused") return credits;
 
-		return blame.runs.flatMap((run) => linesOf(run, blame.commits));
-	}
-}
-
-/** The change no commit holds that each commit keeping local work stands
- *  for, by oid, as a stash's own commits keep the working tree and the index. */
-export type LocalCommits = ReadonlyMap<string, UncommittedChange>;
-
-/** Authors as `authors` names them, save that a line a commit keeping local
- *  work holds reads as the change that commit stands for. Git records who made
- *  such a commit and when, which says nothing of who wrote the line. */
-export class LocalLineAuthors implements LineAuthors {
-	readonly #authors: LineAuthors;
-	readonly #local: () => LocalCommits;
-
-	constructor(authors: LineAuthors, local: () => LocalCommits) {
-		this.#authors = authors;
-		this.#local = local;
-	}
-
-	async authorOf(target: BlameTarget): Promise<LastChange> {
-		return this.#placed(await this.#authors.authorOf(target));
-	}
-
-	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
-		const changes = await this.#authors.authorsOf(span);
-		return changes.map((change) => this.#placed(change));
-	}
-
-	#placed(change: LastChange): LastChange {
-		if (change.commit === null) return change;
-
-		return this.#local().get(change.commit) ?? change;
+		const changes = credits.runs.flatMap((run) =>
+			linesOf(run, credits.commits),
+		);
+		return { status: "credited", changes };
 	}
 }
 
 /** The last change to each line of `run`, whose text stood on consecutive
- *  lines. A run no commit holds is staged, since the index is the only version
- *  blamed that holds text no commit does. */
+ *  lines. */
 function linesOf(
-	run: BlameRun,
-	commits: Record<string, BlameCommit>,
+	run: WireRun,
+	commits: Record<string, WireCommit>,
 ): LastChange[] {
-	const oid = run.commit;
-	if (oid === null)
-		return Array.from({ length: run.count }, () => STAGED_CHANGE);
+	if (run.kind === "uncommitted") {
+		const change: UncommittedChange = { commit: null, change: run.change };
+		return Array.from({ length: run.count }, () => change);
+	}
 
-	const commit = commits[oid];
-	if (commit === undefined) throw new Error(`git named no commit ${oid}`);
+	const commit = commits[run.commit];
+	if (commit === undefined)
+		throw new Error(`git named no commit ${run.commit}`);
 
 	return Array.from({ length: run.count }, (_, offset) => ({
-		commit: oid,
+		commit: run.commit,
 		summary: commit.summary,
 		name: commit.author_name,
 		time: commit.author_timestamp,
@@ -260,22 +297,33 @@ function fileBefore(before: FileBefore | undefined): FileAtCommit | null {
 	};
 }
 
-/** What `blame_lines` returns. */
-interface Blame {
-	runs: BlameRun[];
-	commits: Record<string, BlameCommit>;
-}
+/** What `line_credits` returns. */
+type WireCredits =
+	| {
+			status: "credited";
+			runs: WireRun[];
+			commits: Record<string, WireCommit>;
+	  }
+	| { status: "refused"; reason: Refusal };
 
-interface BlameRun {
-	line: number;
-	count: number;
-	commit: string | null;
-	source_path: string;
-	source_path_bytes?: number[];
-	source_line: number;
-	credit: BlameCredit;
-	before?: FileBefore;
-}
+type WireRun =
+	| {
+			line: number;
+			count: number;
+			kind: "committed";
+			commit: string;
+			source_path: string;
+			source_path_bytes?: number[];
+			source_line: number;
+			credit: BlameCredit;
+			before?: FileBefore;
+	  }
+	| {
+			line: number;
+			count: number;
+			kind: "uncommitted";
+			change: UncommittedChangeKind;
+	  };
 
 interface FileBefore {
 	commit: string;
@@ -283,7 +331,7 @@ interface FileBefore {
 	path_bytes?: number[];
 }
 
-interface BlameCommit {
+interface WireCommit {
 	summary: string;
 	author_name: string;
 	author_email: string;

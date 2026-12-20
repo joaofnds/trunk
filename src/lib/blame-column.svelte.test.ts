@@ -5,8 +5,8 @@ import {
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
 import { BlameColumn, inlineShownLines } from "./blame-column.svelte.js";
-import type { DiffSides, Layers } from "./blame-target.js";
-import { UNSTAGED_CHANGE, type UncommittedChange } from "./line-author.js";
+import type { DiffSides } from "./blame-target.js";
+import type { UncommittedChange } from "./line-author.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
@@ -89,31 +89,41 @@ const CY = {
 	...aLineAuthor("Cy Park"),
 	commit: "c1c1000000000000000000000000000000000000",
 };
-const STAGED: UncommittedChange = {
-	commit: null,
-	layer: "staged",
-	stashed: false,
-};
+const STAGED: UncommittedChange = { commit: null, change: "staged" };
+const UNSTAGED: UncommittedChange = { commit: null, change: "unstaged" };
 const HEAD = { type: "head" } as const;
 const INDEX = { type: "index" } as const;
+const WORKING_TREE = { type: "workingTree" } as const;
+
+/** What the column asks for over lines `first` to `last` of `side`. */
+function spanOf(side: DiffSides["after"], first: number, last: number) {
+	return {
+		side,
+		path: "src/backoff.ts",
+		first,
+		last,
+		shownId: null,
+		ignoreWhitespace: false,
+	};
+}
 
 describe("BlameColumn", () => {
 	let authors: FakeLineAuthors;
 	let sides: DiffSides;
-	let layers: Layers;
+	let ignoreWhitespace: boolean;
 
 	function blameColumn(): BlameColumn {
 		return new BlameColumn({
 			authors,
 			sides: () => sides,
-			layers: () => layers,
+			ignoreWhitespace: () => ignoreWhitespace,
 		});
 	}
 
 	beforeEach(() => {
 		authors = new FakeLineAuthors();
 		sides = COMMIT_DIFF;
-		layers = {};
+		ignoreWhitespace = false;
 		authors.seedAt(COMMIT_DIFF.before, 10, BO);
 		authors.seedAt(COMMIT_DIFF.before, 11, CY);
 		authors.seedAt(COMMIT_DIFF.before, 12, BO);
@@ -187,10 +197,67 @@ describe("BlameColumn", () => {
 
 		await column.open(FILE);
 
-		expect(authors.askedSpans).toEqual([
-			{ rev: COMMIT_DIFF.before, path: "src/backoff.ts", first: 10, last: 12 },
-			{ rev: COMMIT_DIFF.after, path: "src/backoff.ts", first: 10, last: 13 },
+		expect(authors.asked).toEqual([
+			spanOf(COMMIT_DIFF.before, 10, 12),
+			spanOf(COMMIT_DIFF.after, 10, 13),
 		]);
+	});
+
+	it("asks with the versions the diff drew and its whitespace setting", async () => {
+		ignoreWhitespace = true;
+		const column = blameColumn();
+
+		await column.open({ ...FILE, old_id: "01d0", new_id: "2e30" });
+
+		expect(
+			authors.asked.map(({ shownId, ignoreWhitespace }) => [
+				shownId,
+				ignoreWhitespace,
+			]),
+		).toEqual([
+			["01d0", true],
+			["2e30", true],
+		]);
+	});
+
+	describe("where no line of one side's file can be credited", () => {
+		beforeEach(() => {
+			authors.refuse(COMMIT_DIFF.after, "tooLarge");
+		});
+
+		it("says why beside that side's rows, once per run", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(
+				column.cells([
+					{ line: ADDED, side: "new" },
+					{ line: ADDED_NEXT, side: "new" },
+				]),
+			).toEqual([
+				{ kind: "refused", reason: "tooLarge", starts: true },
+				{ kind: "refused", reason: "tooLarge", starts: false },
+			]);
+		});
+
+		it("credits the other side's rows", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(column.cells([{ line: REMOVED, side: "old" }])).toEqual([
+				{ kind: "start", change: CY },
+			]);
+		});
+
+		it("is ready, since a refusal is an answer", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			expect(column.status).toEqual({ kind: "ready" });
+		});
 	});
 
 	it("shows nothing beside a row that holds no line and starts a run after it", async () => {
@@ -440,17 +507,17 @@ describe("BlameColumn", () => {
 
 	describe("in the unstaged diff", () => {
 		beforeEach(() => {
-			sides = {
-				before: INDEX,
-				after: { type: "workingTree" },
-				afterIsLocalWork: false,
-			};
+			sides = { before: INDEX, after: WORKING_TREE, afterIsLocalWork: false };
 			authors.seedAt(INDEX, 10, STAGED);
 			authors.seedAt(INDEX, 11, CY);
 			authors.seedAt(INDEX, 12, BO);
+			authors.seedAt(WORKING_TREE, 10, STAGED);
+			authors.seedAt(WORKING_TREE, 11, UNSTAGED);
+			authors.seedAt(WORKING_TREE, 12, UNSTAGED);
+			authors.seedAt(WORKING_TREE, 13, BO);
 		});
 
-		it("names the lines only the working tree holds as one unstaged run", async () => {
+		it("names the lines the unstaged change wrote as one run", async () => {
 			const column = blameColumn();
 
 			await column.open(FILE);
@@ -461,22 +528,12 @@ describe("BlameColumn", () => {
 					{ line: ADDED_NEXT, side: "new" },
 				]),
 			).toEqual([
-				{ kind: "start", change: UNSTAGED_CHANGE },
-				{ kind: "continued", change: UNSTAGED_CHANGE },
+				{ kind: "start", change: UNSTAGED },
+				{ kind: "continued", change: UNSTAGED },
 			]);
 		});
 
-		it("credits an unchanged line as the index holds it", async () => {
-			const column = blameColumn();
-
-			await column.open(FILE);
-
-			expect(column.cells([{ line: CONTEXT_AFTER, side: "new" }])).toEqual([
-				{ kind: "start", change: BO },
-			]);
-		});
-
-		it("starts a run where the change moves from the index to the working tree", async () => {
+		it("starts a run where the change moves from the staged to the unstaged one", async () => {
 			const column = blameColumn();
 
 			await column.open(FILE);
@@ -488,23 +545,23 @@ describe("BlameColumn", () => {
 				]),
 			).toEqual([
 				{ kind: "start", change: STAGED },
-				{ kind: "start", change: UNSTAGED_CHANGE },
+				{ kind: "start", change: UNSTAGED },
 			]);
 		});
 
-		it("reads the index once, over the lines both halves show from it", async () => {
+		it("reads each side once, over the lines it shows", async () => {
 			const column = blameColumn();
 
 			await column.open(FILE);
 
-			expect(authors.askedSpans).toEqual([
-				{ rev: INDEX, path: "src/backoff.ts", first: 10, last: 12 },
+			expect(authors.asked).toEqual([
+				spanOf(INDEX, 10, 12),
+				spanOf(WORKING_TREE, 10, 13),
 			]);
 		});
 	});
 
 	describe("in a file shown whole", () => {
-		const WORKING_TREE = { type: "workingTree" } as const;
 		const TOP = shownWhole(1);
 		const MIDDLE = shownWhole(2);
 		const BOTTOM = shownWhole(3);
@@ -518,20 +575,6 @@ describe("BlameColumn", () => {
 					new_start: 1,
 					new_lines: 3,
 					lines: [TOP, MIDDLE, BOTTOM],
-				},
-			],
-		};
-		/** The working tree's change to the file, which adds its first line. */
-		const ADDS_TOP: FileDiff = {
-			...FILE,
-			hunks: [
-				{
-					header: "@@ -0,0 +1 @@",
-					old_start: 0,
-					old_lines: 0,
-					new_start: 1,
-					new_lines: 1,
-					lines: [{ ...ADDED, new_lineno: 1 }],
 				},
 			],
 		};
@@ -552,12 +595,12 @@ describe("BlameColumn", () => {
 				after: WORKING_TREE,
 				afterIsLocalWork: false,
 			};
-			layers = { unstaged: ADDS_TOP };
-			authors.seedAt(INDEX, 1, BO);
-			authors.seedAt(INDEX, 2, STAGED);
+			authors.seedAt(WORKING_TREE, 1, UNSTAGED);
+			authors.seedAt(WORKING_TREE, 2, BO);
+			authors.seedAt(WORKING_TREE, 3, STAGED);
 		});
 
-		it("names a line the working tree added as unstaged and the rest as the index holds them", async () => {
+		it("names each line's change as the working tree holds it", async () => {
 			const column = blameColumn();
 
 			await column.open(WHOLE);
@@ -569,37 +612,26 @@ describe("BlameColumn", () => {
 					{ line: BOTTOM, side: "new" },
 				]),
 			).toEqual([
-				{ kind: "start", change: UNSTAGED_CHANGE },
+				{ kind: "start", change: UNSTAGED },
 				{ kind: "start", change: BO },
 				{ kind: "start", change: STAGED },
 			]);
 		});
 
-		it("reads the index over the lines the file shows from it", async () => {
+		it("reads the working tree once, over the lines both halves show", async () => {
 			const column = blameColumn();
 
 			await column.open(WHOLE);
 
-			expect(authors.askedSpans).toEqual([
-				{ rev: INDEX, path: "src/backoff.ts", first: 1, last: 2 },
-			]);
-		});
-
-		it("reads nothing before what the working tree changes is read", async () => {
-			layers = {};
-			const column = blameColumn();
-
-			await column.open(WHOLE);
-
-			expect(authors.askedSpans).toEqual([]);
+			expect(authors.asked).toEqual([spanOf(WORKING_TREE, 1, 3)]);
 		});
 	});
 
-	describe("when one side of the diff holds no commit", () => {
+	describe("when one side of the diff shows no file", () => {
 		beforeEach(() => {
 			sides = {
-				before: COMMIT_DIFF.before,
-				after: { type: "workingTree" },
+				before: { type: "empty" },
+				after: COMMIT_DIFF.after,
 				afterIsLocalWork: false,
 			};
 		});
@@ -614,7 +646,7 @@ describe("BlameColumn", () => {
 					{ line: REMOVED, side: "old" },
 					{ line: ADDED, side: "new" },
 				]),
-			).toEqual([{ kind: "start", change: CY }, { kind: "none" }]);
+			).toEqual([{ kind: "none" }, { kind: "start", change: ANA }]);
 		});
 
 		it("reads nothing from that side", async () => {
@@ -622,14 +654,7 @@ describe("BlameColumn", () => {
 
 			await column.open(FILE);
 
-			expect(authors.askedSpans).toEqual([
-				{
-					rev: COMMIT_DIFF.before,
-					path: "src/backoff.ts",
-					first: 10,
-					last: 12,
-				},
-			]);
+			expect(authors.asked).toEqual([spanOf(COMMIT_DIFF.after, 10, 13)]);
 		});
 	});
 });

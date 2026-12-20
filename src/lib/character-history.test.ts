@@ -15,7 +15,7 @@ import {
 	type TraceStop,
 	traceCharacters,
 } from "./character-history.js";
-import { type LineAuthor, UNSTAGED_CHANGE } from "./line-author.js";
+import type { LineAuthor } from "./line-author.js";
 
 const RETRY = "src/network/retry.ts";
 const BACKOFF = "src/http/backoff.ts";
@@ -231,16 +231,28 @@ describe(traceCharacters, () => {
 
 		await traceCharacters(selecting("500", AT_LEO), history);
 
-		expect(history.authors.askedSpans).toEqual([
-			{ rev: { type: "commit", oid: "leo" }, path: RETRY, first: 10, last: 10 },
+		expect(
+			history.authors.asked.map(({ side, path, first, last }) => ({
+				side,
+				path,
+				first,
+				last,
+			})),
+		).toEqual([
 			{
-				rev: { type: "commit", oid: "move" },
+				side: { type: "commit", oid: "leo" },
 				path: RETRY,
 				first: 10,
 				last: 10,
 			},
 			{
-				rev: { type: "commit", oid: "mia" },
+				side: { type: "commit", oid: "move" },
+				path: RETRY,
+				first: 10,
+				last: 10,
+			},
+			{
+				side: { type: "commit", oid: "mia" },
 				path: BACKOFF,
 				first: 10,
 				last: 10,
@@ -1393,15 +1405,27 @@ describe(traceCharacters, () => {
 	describe("where blame names no commit for a line", () => {
 		it("fails naming the line", async () => {
 			const history = new MadeUpHistory();
-			history.authors.seedAt(
-				{ type: "commit", oid: "leo" },
-				10,
-				UNSTAGED_CHANGE,
-			);
+			history.authors.seedAt({ type: "commit", oid: "leo" }, 10, {
+				commit: null,
+				change: "unstaged",
+			});
 
 			const tracing = traceCharacters(selecting("2500", AT_LEO), history);
 
 			await expect(tracing).rejects.toEqual(new NoCommitBlamed(10));
+		});
+	});
+
+	describe("where no line of the file can be credited", () => {
+		it("fails saying why", async () => {
+			const history = new MadeUpHistory();
+			history.authors.refuse({ type: "commit", oid: "leo" }, "tooLarge");
+
+			const tracing = traceCharacters(selecting("2500", AT_LEO), history);
+
+			await expect(tracing).rejects.toThrow(
+				"This file is too large for Trunk to name who wrote each line.",
+			);
 		});
 	});
 });

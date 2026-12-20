@@ -1,18 +1,19 @@
 import {
-	type BlameSpan,
-	creditSource,
+	type CreditedLine,
+	creditedLine,
 	type DiffSides,
 	inlineSide,
-	type Layers,
 	type LineSide,
 } from "./blame-target.js";
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import {
+	type CreditSpan,
+	type Credits,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthors,
-	UNSTAGED_CHANGE,
+	type Refusal,
 } from "./line-author.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -36,10 +37,17 @@ export function inlineShownLines(
 }
 
 /** What the blame column shows beside one row. The first row of a run of rows
- *  one change last touched names it, and the rest of the run continues it. */
+ *  one change last touched names it, and the rest of the run continues it. A
+ *  row of a side no line of which can be credited says why, the first of its
+ *  run starting it. */
 export type BlameCell =
 	| { readonly kind: "start"; readonly change: LastChange }
 	| { readonly kind: "continued"; readonly change: LastChange }
+	| {
+			readonly kind: "refused";
+			readonly reason: Refusal;
+			readonly starts: boolean;
+	  }
 	| { readonly kind: "none" };
 
 /** Why the column could not read who changed the lines: git's message, and
@@ -57,11 +65,11 @@ export type BlameColumnStatus =
 	| { readonly kind: "ready" }
 	| ({ readonly kind: "failed" } & BlameFailure);
 
-/** The last change to each line of one version of the file, from the first
+/** What reading the lines of one version of the file found, from the first
  *  line read on. */
-interface VersionChanges {
+interface VersionCredits {
 	readonly first: number;
-	readonly changes: readonly LastChange[];
+	readonly credits: Credits;
 }
 
 /**
@@ -71,9 +79,9 @@ interface VersionChanges {
 export class BlameColumn {
 	readonly #authors: LineAuthors;
 	readonly #sides: () => DiffSides;
-	readonly #layers: (file: FileDiff) => Layers;
+	readonly #ignoreWhitespace: () => boolean;
 	#file = $state.raw<FileDiff | null>(null);
-	#read = $state.raw<ReadonlyMap<string, VersionChanges> | null>(null);
+	#read = $state.raw<ReadonlyMap<string, VersionCredits> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
 	#pointed = $state.raw<string | null>(null);
 	/** The read whose answer the column shows when it comes, if any. */
@@ -82,13 +90,13 @@ export class BlameColumn {
 	constructor(props: {
 		authors: LineAuthors;
 		sides: () => DiffSides;
-		/** What the index and the working tree change in a file, which place
-		 *  a line of the file shown whole in the index. */
-		layers: (file: FileDiff) => Layers;
+		/** Whether the diff ignores whitespace, which decides the lines an
+		 *  uncommitted change wrote. */
+		ignoreWhitespace: () => boolean;
 	}) {
 		this.#authors = props.authors;
 		this.#sides = props.sides;
-		this.#layers = props.layers;
+		this.#ignoreWhitespace = props.ignoreWhitespace;
 	}
 
 	get status(): BlameColumnStatus {
@@ -118,7 +126,7 @@ export class BlameColumn {
 		this.#status = { kind: "loading" };
 
 		try {
-			const spans = spansOf(this.#sides(), file, this.#layers(file));
+			const spans = spansOf(this.#sides(), file, this.#ignoreWhitespace());
 			const read = await Promise.all(spans.map((span) => this.#readSpan(span)));
 			if (this.#reading !== reading) return;
 
@@ -156,6 +164,9 @@ export class BlameColumn {
 			previous = credit;
 
 			if (credit === null) return { kind: "none" };
+			if (credit.kind === "refused")
+				return { kind: "refused", reason: credit.reason, starts: !continues };
+
 			const { change } = credit;
 			return continues
 				? { kind: "continued", change }
@@ -163,10 +174,10 @@ export class BlameColumn {
 		});
 	}
 
-	async #readSpan(span: BlameSpan): Promise<[string, VersionChanges]> {
-		const changes = await this.#authors.authorsOf(span);
+	async #readSpan(span: CreditSpan): Promise<[string, VersionCredits]> {
+		const credits = await this.#authors.creditsOf(span);
 
-		return [versionKey(span), { first: span.first, changes }];
+		return [versionKey(span.side, span.path), { first: span.first, credits }];
 	}
 
 	#creditOf(row: ShownLine): Credit | null {
@@ -174,76 +185,74 @@ export class BlameColumn {
 		const read = this.#read;
 		if (file === null || read === null) return null;
 
-		const source = creditSource(
-			this.#sides(),
-			file,
-			row.line,
-			row.side,
-			this.#layers(file),
-		);
-		if (source === null) return null;
-		if (source.kind === "unstaged")
-			return { change: UNSTAGED_CHANGE, side: row.side };
+		const credited = creditedLine(this.#sides(), file, row.line, row.side);
+		if (credited === null) return null;
 
-		const version = read.get(versionKey(source));
+		const version = read.get(versionKey(credited.rev, credited.path));
 		if (version === undefined) return null;
 
-		const change = version.changes[source.line - version.first];
-		return change === undefined ? null : { change, side: row.side };
+		const { credits } = version;
+		const side = row.side;
+		if (credits.status === "refused")
+			return { kind: "refused", reason: credits.reason, side };
+
+		const change = credits.changes[credited.line - version.first];
+		return change === undefined ? null : { kind: "change", change, side };
 	}
 }
 
-/** The last change to a row's line, and the side of the diff it reads from. */
-interface Credit {
-	readonly change: LastChange;
-	readonly side: LineSide;
-}
+/** What the column names a row's line by, and the side of the diff it reads
+ *  from: its last change, or why no line of its side can be credited. */
+type Credit =
+	| {
+			readonly kind: "change";
+			readonly change: LastChange;
+			readonly side: LineSide;
+	  }
+	| {
+			readonly kind: "refused";
+			readonly reason: Refusal;
+			readonly side: LineSide;
+	  };
 
 /** Whether `next` continues the run `previous` is in. A run ends where the rows
  *  move to the other side of the change, since a removed line and the line
  *  beside it come from different versions of the file. */
 function sameRun(previous: Credit, next: Credit): boolean {
-	return (
-		changeKey(previous.change) === changeKey(next.change) &&
-		previous.side === next.side
-	);
+	return creditKey(previous) === creditKey(next) && previous.side === next.side;
 }
 
-/** The commit of a change, or the layer of one no commit holds yet. */
-function changeKey(change: LastChange): string {
-	if (change.commit !== null) return change.commit;
+/** The commit of a change, the uncommitted change itself, or the refusal. */
+function creditKey(credit: Credit): string {
+	if (credit.kind === "refused") return `refused:${credit.reason}`;
 
-	return change.layer ?? "uncommitted";
+	const { change } = credit;
+	return change.commit ?? change.change;
 }
 
-/** For each version of the file git blames that `file` shows lines from, the
- *  lines it shows, lowest to highest. Both halves can show lines from one
- *  version, as the unstaged diff shows the index's on either side, and that
+/** For each version of the file that `file` shows lines from, the lines it
+ *  shows, lowest to highest. Both halves can show lines from one version, as
+ *  a file shown whole shows the working tree's on either side, and that
  *  version is read once. */
 function spansOf(
 	sides: DiffSides,
 	file: FileDiff,
-	layers: Layers,
-): BlameSpan[] {
+	ignoreWhitespace: boolean,
+): CreditSpan[] {
 	const lines = file.hunks.flatMap((hunk) => hunk.lines);
-	const spans = new Map<string, BlameSpan>();
+	const spans = new Map<string, CreditSpan>();
 
 	for (const side of ["old", "new"] as const) {
 		for (const line of lines) {
-			const source = creditSource(sides, file, line, side, layers);
-			if (source === null || source.kind === "unstaged") continue;
+			const credited = creditedLine(sides, file, line, side);
+			if (credited === null) continue;
 
-			const key = versionKey(source);
-			const span = spans.get(key) ?? {
-				rev: source.rev,
-				path: source.path,
-				first: source.line,
-				last: source.line,
-			};
+			const key = versionKey(credited.rev, credited.path);
+			const span = spans.get(key) ?? spanAt(credited, ignoreWhitespace);
 			spans.set(key, {
 				...span,
-				first: Math.min(span.first, source.line),
-				last: Math.max(span.last, source.line),
+				first: Math.min(span.first, credited.line),
+				last: Math.max(span.last, credited.line),
 			});
 		}
 	}
@@ -251,6 +260,17 @@ function spansOf(
 	return [...spans.values()];
 }
 
-function versionKey(version: Pick<BlameSpan, "rev" | "path">): string {
-	return JSON.stringify([version.rev, version.path]);
+function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): CreditSpan {
+	return {
+		side: credited.rev,
+		path: credited.path,
+		first: credited.line,
+		last: credited.line,
+		shownId: credited.shownId,
+		ignoreWhitespace,
+	};
+}
+
+function versionKey(rev: CreditSpan["side"], path: CreditSpan["path"]): string {
+	return JSON.stringify([rev, path]);
 }

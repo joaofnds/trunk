@@ -7,7 +7,11 @@ import type {
 	FollowedLine,
 } from "./file-history.js";
 import { gitPathArgument } from "./file-status.js";
-import type { LineAuthor, LineAuthors } from "./line-author.js";
+import {
+	type LineAuthor,
+	type LineAuthors,
+	refusalDetail,
+} from "./line-author.js";
 import type { DiffHunk } from "./types.js";
 
 /** The most cells the comparison of one change may fill, one for each pair of
@@ -319,12 +323,18 @@ async function lastChangeOf(
 	strand: Strand,
 	authors: LineAuthors,
 ): Promise<LineAuthor> {
-	const [change] = await authors.authorsOf({
-		rev: { type: "commit", oid: strand.file.commit },
+	const credits = await authors.creditsOf({
+		side: { type: "commit", oid: strand.file.commit },
 		path: gitPathArgument(strand.file.path),
 		first: strand.line,
 		last: strand.line,
+		shownId: null,
+		ignoreWhitespace: false,
 	});
+	if (credits.status === "refused")
+		throw new Error(refusalDetail(credits.reason));
+
+	const [change] = credits.changes;
 	if (change === undefined || change.commit === null)
 		throw new NoCommitBlamed(strand.line);
 

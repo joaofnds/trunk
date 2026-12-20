@@ -9,7 +9,9 @@ import {
 	type BlameCredit,
 	creditDetail,
 	type LineAuthor,
-	uncommittedName,
+	refusalDetail,
+	refusalLabel,
+	uncommittedLabel,
 } from "../../lib/line-author.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel } from "../../lib/relative-time.js";
@@ -31,20 +33,24 @@ interface Props {
 let { column, cell, atTop, width, onopen }: Props = $props();
 
 const marked = $derived(
-	cell.kind !== "none" &&
+	(cell.kind === "start" || cell.kind === "continued") &&
 		cell.change.commit !== null &&
 		column.pointed === cell.change.commit,
+);
+const named = $derived(
+	cell.kind === "start" || (cell.kind === "refused" && cell.starts) || atTop,
 );
 </script>
 
 {#snippet label(name: string, age: string, credit: BlameCredit)}
-	{@const named = cell.kind === "start" || atTop}
 	{@const passedOver = credit === "passed_over_ignored"}
 	{#if named || passedOver}
 		<span class="blame-label">
 			{#if named}
 				<span class="blame-name">{name}</span>
-				<span class="blame-age">{age}</span>
+				{#if age !== ""}
+					<span class="blame-age">{age}</span>
+				{/if}
 			{/if}
 			{#if passedOver}
 				<span class="blame-mark"><EyeOff size={12} aria-hidden="true" /></span>
@@ -57,15 +63,25 @@ const marked = $derived(
      through the credit of the line the arrow keys move to. -->
 <span
 	class="blame-cell"
-	class:run-start={cell.kind === "start"}
+	class:run-start={cell.kind === "start" ||
+		(cell.kind === "refused" && cell.starts)}
 	class:marked
 	style:width
 	style:line-height={DIFF_ROW_FONT.lineHeight}
 >
-	{#if cell.kind !== "none"}
+	{#if cell.kind === "refused"}
+		{#if named}
+			<span
+				class="blame-label"
+				{@attach fromAction(tooltip, () => refusalDetail(cell.reason))}
+			>
+				<span class="blame-refused">{refusalLabel(cell.reason)}</span>
+			</span>
+		{/if}
+	{:else if cell.kind !== "none"}
 		{@const change = cell.change}
 		{#if change.commit === null}
-			{@render label(uncommittedName(change), change.layer ?? "", "changed")}
+			{@render label(uncommittedLabel(change), "", "changed")}
 		{:else}
 			{@const detail = creditDetail(change)}
 			<HitArea
@@ -129,6 +145,12 @@ const marked = $derived(
 }
 .blame-age {
 	flex: none;
+	color: var(--color-text-muted);
+}
+.blame-refused {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
 	color: var(--color-text-muted);
 }
 .blame-mark {

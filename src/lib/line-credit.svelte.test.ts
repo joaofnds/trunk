@@ -3,7 +3,7 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
-import type { DiffSides, Layers } from "./blame-target.js";
+import type { DiffSides } from "./blame-target.js";
 import { LineCredit } from "./line-credit.svelte.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -40,7 +40,7 @@ describe("LineCredit", () => {
 	let authors: FakeLineAuthors;
 	let enabled: boolean;
 	let sides: DiffSides;
-	let layers: Layers;
+	let ignoreWhitespace: boolean;
 	let listsLeftOut: number;
 
 	function lineCredit(capacity = 100): LineCredit {
@@ -48,7 +48,7 @@ describe("LineCredit", () => {
 			authors,
 			enabled: () => enabled,
 			sides: () => sides,
-			layers: () => layers,
+			ignoreWhitespace: () => ignoreWhitespace,
 			capacity,
 			leaveListsOut: () => {
 				listsLeftOut += 1;
@@ -60,7 +60,7 @@ describe("LineCredit", () => {
 		authors = new FakeLineAuthors();
 		enabled = true;
 		sides = COMMIT_DIFF;
-		layers = {};
+		ignoreWhitespace = false;
 		listsLeftOut = 0;
 	});
 
@@ -96,22 +96,82 @@ describe("LineCredit", () => {
 		expect(credit.news).toMatch(/^After, line 12, last changed by Ana Lima, /);
 	});
 
-	it("tells a screen reader a line a review snapshot keeps is uncommitted", async () => {
-		authors.seed(12, { commit: null, layer: null, stashed: false });
+	it("tells a screen reader which uncommitted change wrote the line", async () => {
+		authors.seed(12, { commit: null, change: "keptByReview" });
 		const credit = lineCredit();
 
 		await credit.choose(FILE, added(12), "new");
 
-		expect(credit.news).toBe("After, line 12, uncommitted");
+		expect(credit.news).toBe("After, line 12, kept by a review");
 	});
 
-	it("tells a screen reader a line a stash saved is stashed, and in which layer", async () => {
-		authors.seed(12, { commit: null, layer: "staged", stashed: true });
+	it("asks for the line as its side of the diff shows it, with the version the diff drew and its whitespace setting", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		ignoreWhitespace = true;
 		const credit = lineCredit();
+		const drawn = {
+			...FILE,
+			new_id: "2e30000000000000000000000000000000000000",
+		};
 
-		await credit.choose(FILE, added(12), "new");
+		await credit.choose(drawn, added(12), "new");
 
-		expect(credit.news).toBe("After, line 12, stashed, staged");
+		expect(authors.asked).toEqual([
+			{
+				side: COMMIT_DIFF.after,
+				path: "src/backoff.ts",
+				first: 12,
+				last: 12,
+				shownId: "2e30000000000000000000000000000000000000",
+				ignoreWhitespace: true,
+			},
+		]);
+	});
+
+	describe("where no line of the file can be credited", () => {
+		beforeEach(() => {
+			authors.refuse(COMMIT_DIFF.after, "filterDriver");
+		});
+
+		it("says why", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+
+			expect(credit.answer).toEqual({
+				status: "refused",
+				reason: "filterDriver",
+			});
+		});
+
+		it("tells a screen reader why", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+
+			expect(credit.news).toBe(
+				"After, line 12. Git runs this file through a filter driver, such as Git LFS, that Trunk cannot run.",
+			);
+		});
+
+		it("asks once, however often the reader returns to the line", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(FILE, added(12), "new");
+			await credit.choose(FILE, added(12), "new");
+
+			expect(authors.asked).toHaveLength(1);
+		});
+
+		it("opens nothing", async () => {
+			const credit = lineCredit();
+			await credit.choose(FILE, added(12), "new");
+			const opened: string[] = [];
+
+			credit.open((author) => opened.push(author.name));
+
+			expect([opened, authors.asked.length]).toEqual([[], 1]);
+		});
 	});
 
 	describe("the line the pointer rests on", () => {
@@ -148,7 +208,7 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((target) => target.line)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.first)).toEqual([12, 13]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("Ana Lima"),
@@ -163,7 +223,7 @@ describe("LineCredit", () => {
 		void credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(14), "new");
 
-		expect(authors.asked.map((target) => target.line)).toEqual([12, 14]);
+		expect(authors.asked.map((span) => span.first)).toEqual([12, 14]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("14"),
@@ -178,7 +238,7 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((target) => target.line)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.first)).toEqual([12, 13]);
 	});
 
 	it("forgets the least recently read author past its capacity", async () => {
@@ -190,9 +250,7 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(14), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((target) => target.line)).toEqual([
-			12, 13, 14, 12,
-		]);
+		expect(authors.asked.map((span) => span.first)).toEqual([12, 13, 14, 12]);
 	});
 
 	describe("when the read fails", () => {
@@ -249,7 +307,7 @@ describe("LineCredit", () => {
 
 			await credit.retry();
 
-			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
 		});
 
 		it("leaves the ignore lists out on a retry where git refused one", async () => {
@@ -271,7 +329,7 @@ describe("LineCredit", () => {
 
 			await credit.reread();
 
-			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
 		});
 
 		it("keeps the reader's line", async () => {
@@ -308,9 +366,7 @@ describe("LineCredit", () => {
 
 			await credit.choose(FILE, added(12), "new");
 
-			expect(authors.asked.map((target) => target.line)).toEqual([
-				12, 13, 13, 12,
-			]);
+			expect(authors.asked.map((span) => span.first)).toEqual([12, 13, 13, 12]);
 		});
 	});
 
@@ -342,7 +398,7 @@ describe("LineCredit", () => {
 
 			credit.open(open);
 
-			expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+			expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
 			expect(opened).toEqual([]);
 		});
 
@@ -401,21 +457,6 @@ describe("LineCredit", () => {
 	});
 
 	describe("in a file shown whole", () => {
-		/** The working tree's change to the file, which adds its first line. */
-		const ADDS_TOP: FileDiff = {
-			...FILE,
-			hunks: [
-				{
-					header: "@@ -0,0 +1 @@",
-					old_start: 0,
-					old_lines: 0,
-					new_start: 1,
-					new_lines: 1,
-					lines: [added(1)],
-				},
-			],
-		};
-
 		function shown(line: number): DiffLine {
 			return {
 				origin: "Context",
@@ -432,64 +473,30 @@ describe("LineCredit", () => {
 				after: { type: "workingTree" },
 				afterIsLocalWork: false,
 			};
-			layers = { unstaged: ADDS_TOP };
 		});
 
-		it("credits a line as the index holds it, past the lines the working tree added", async () => {
-			authors.seed(3, aLineAuthor("Ana Lima"));
+		it("asks for the line as the working tree shows it", async () => {
+			authors.seed(4, { commit: null, change: "unstaged" });
 			const credit = lineCredit();
 
 			await credit.choose(FILE, shown(4), "new");
 
+			expect(authors.asked).toMatchObject([
+				{ side: { type: "workingTree" }, first: 4, last: 4 },
+			]);
 			expect(credit.answer).toEqual({
 				status: "ready",
-				change: aLineAuthor("Ana Lima"),
+				change: { commit: null, change: "unstaged" },
 			});
 		});
 
 		it("knows the line it credits as the reader's", async () => {
-			authors.seed(3, aLineAuthor("Ana Lima"));
+			authors.seed(4, aLineAuthor("Ana Lima"));
 			const credit = lineCredit();
 
 			await credit.choose(FILE, shown(4), "new");
 
 			expect(credit.isCurrent(FILE, shown(4), "new")).toBe(true);
-		});
-
-		it("reads a line the working tree added as unstaged, without asking git", async () => {
-			const credit = lineCredit();
-
-			await credit.choose(FILE, shown(1), "new");
-
-			expect(authors.asked).toEqual([]);
-			expect(credit.answer).toEqual({
-				status: "ready",
-				change: { commit: null, layer: "unstaged", stashed: false },
-			});
-		});
-
-		it("reads the reader's line again where what the working tree changes now places it", async () => {
-			authors.seed(1, aLineAuthor("Ana Lima"));
-			layers = { unstaged: null };
-			const credit = lineCredit();
-			await credit.choose(FILE, shown(1), "new");
-			layers = { unstaged: ADDS_TOP };
-
-			await credit.reread();
-
-			expect(credit.answer).toEqual({
-				status: "ready",
-				change: { commit: null, layer: "unstaged", stashed: false },
-			});
-		});
-
-		it("credits no line before what the working tree changes is read", async () => {
-			layers = {};
-			const credit = lineCredit();
-
-			await credit.choose(FILE, shown(4), "new");
-
-			expect(credit.answer).toEqual({ status: "none" });
 		});
 	});
 
@@ -508,32 +515,32 @@ describe("LineCredit", () => {
 				after: { type: "workingTree" },
 				afterIsLocalWork: false,
 			};
+			authors.seed(3, { commit: null, change: "unstaged" });
 		});
 
-		it("reads a line only the working tree holds as unstaged, without asking git", async () => {
+		it("credits a line only the working tree holds to the unstaged change", async () => {
 			const credit = lineCredit();
 			const line = added(3);
 
 			await credit.choose(FILE, line, "new");
 
-			expect(authors.asked).toEqual([]);
 			expect(credit.isCurrent(FILE, line, "new")).toBe(true);
 			expect(credit.answer).toEqual({
 				status: "ready",
-				change: { commit: null, layer: "unstaged", stashed: false },
+				change: { commit: null, change: "unstaged" },
 			});
 		});
 
-		it("tells a screen reader the line is not committed and in which layer", async () => {
+		it("tells a screen reader the unstaged change wrote the line", async () => {
 			const credit = lineCredit();
 
 			await credit.choose(FILE, added(3), "new");
 
-			expect(credit.news).toBe("After, line 3, uncommitted, unstaged");
+			expect(credit.news).toBe("After, line 3, unstaged");
 		});
 
 		it("tells a screen reader the number the line has where it is shown", async () => {
-			authors.seed(4, aLineAuthor("Ana Lima"));
+			authors.seed(6, aLineAuthor("Ana Lima"));
 			const credit = lineCredit();
 
 			await credit.choose(FILE, unchanged, "new");
@@ -541,8 +548,8 @@ describe("LineCredit", () => {
 			expect(credit.news).toMatch(/^After, line 6, last changed by Ana Lima, /);
 		});
 
-		it("marks only the half the reader chose of a line both halves read from the index", async () => {
-			authors.seed(4, aLineAuthor("Ana Lima"));
+		it("marks only the half the reader chose of an unchanged line", async () => {
+			authors.seed(6, aLineAuthor("Ana Lima"));
 			const credit = lineCredit();
 
 			await credit.choose(FILE, unchanged, "new");
@@ -561,6 +568,20 @@ describe("LineCredit", () => {
 		});
 	});
 
+	it("reads the line again once the whitespace setting changes", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
+		const credit = lineCredit();
+		await credit.choose(FILE, added(12), "new");
+
+		ignoreWhitespace = true;
+		await credit.choose(FILE, added(12), "new");
+
+		expect(authors.asked.map((span) => span.ignoreWhitespace)).toEqual([
+			false,
+			true,
+		]);
+	});
+
 	it("forgets every line it read and the reader's line once the files change", async () => {
 		authors.seed(12, aLineAuthor("Ana Lima"));
 		const credit = lineCredit();
@@ -570,7 +591,7 @@ describe("LineCredit", () => {
 		credit.forget();
 		await credit.choose(FILE, line, "new");
 
-		expect(authors.asked.map((target) => target.line)).toEqual([12, 12]);
+		expect(authors.asked.map((span) => span.first)).toEqual([12, 12]);
 	});
 
 	it("keeps nothing of a read the files changed under", async () => {

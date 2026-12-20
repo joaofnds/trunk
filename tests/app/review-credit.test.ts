@@ -34,7 +34,7 @@ async function commentOnTheEdit(
 describe("the credit of a line a review shows again", () => {
 	afterEach(teardown);
 
-	it("reads a line left uncommitted as uncommitted", async () => {
+	it("reads a line left uncommitted as kept by the review", async () => {
 		const app = await setup({ repo: EDITED });
 		await app.repo.open();
 		await app.staging.open();
@@ -43,7 +43,7 @@ describe("the credit of a line a review shows again", () => {
 
 		await app.review.jumpToThread();
 
-		expect(await app.fileHistory.creditOf("EDITED")).toBe("Uncommitted");
+		expect(await app.fileHistory.creditOf("EDITED")).toBe("Kept by a review");
 	});
 
 	it("names who committed a line left on a commit", async () => {

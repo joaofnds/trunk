@@ -1,32 +1,29 @@
-/** What git answers to a read of the lines `args` names, first to last: one run
- *  over all of them, made by a commit `author` wrote, or by no commit where
- *  `author` is null. */
-export function blameReply(
+import type { UncommittedChangeKind } from "../../lib/line-author.js";
+
+/** What the backend answers to a read of the lines `args` names, first to
+ *  last: one run over all of them, made by a commit `author` wrote, or written
+ *  by the uncommitted `change` where `author` is null. */
+export function creditsReply(
 	args: Record<string, unknown> | undefined,
 	author: string | null,
+	change: UncommittedChangeKind = "staged",
 ) {
 	const first = Number(args?.first);
 	const count = Number(args?.last) - first + 1;
 	if (author === null)
 		return {
-			runs: [
-				{
-					line: first,
-					count,
-					commit: null,
-					source_path: "src/main.ts",
-					source_line: first,
-					credit: "changed",
-				},
-			],
+			status: "credited",
+			runs: [{ line: first, count, kind: "uncommitted", change }],
 			commits: {},
 		};
 
 	return {
+		status: "credited",
 		runs: [
 			{
 				line: first,
 				count,
+				kind: "committed",
 				commit: "5eed",
 				source_path: "src/old-main.ts",
 				source_line: 7,

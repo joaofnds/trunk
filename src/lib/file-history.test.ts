@@ -203,10 +203,12 @@ describe("GitFileHistories", () => {
 
 		function blameNaming(before?: { commit: string; path: string }) {
 			return {
+				status: "credited",
 				runs: [
 					{
 						line: 12,
 						count: 1,
+						kind: "committed",
 						commit: CHANGED,
 						source_path: "src/retry.ts",
 						source_line: 9,
@@ -234,12 +236,14 @@ describe("GitFileHistories", () => {
 
 			await new GitFileHistories("/repo").pageOf(CHARACTERS, 0);
 
-			expect(invoke).toHaveBeenCalledWith("blame_lines", {
+			expect(invoke).toHaveBeenCalledWith("line_credits", {
 				path: "/repo",
-				rev: { type: "commit", oid: TIP },
+				side: { type: "commit", oid: TIP },
 				filePath: "src/retry.ts",
 				first: 12,
 				last: 12,
+				ignoreWhitespace: false,
+				shownId: null,
 				ignoreLists: { configured: false, root: false },
 				detection: { ignoreWhitespace: false, moves: false, copies: false },
 			});

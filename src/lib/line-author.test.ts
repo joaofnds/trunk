@@ -1,21 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-	aLineAuthor,
-	FakeLineAuthors,
-} from "../__tests__/helpers/fake-line-authors.js";
 import { pathKey } from "./file-status.js";
 import {
 	type BlameOptions,
+	type CreditSpan,
+	type Credits,
 	creditDetail,
 	creditLabel,
 	type Detection,
 	GitLineAuthors,
 	IgnoreListRefused,
 	type IgnoreLists,
+	type LastChange,
 	type LineAuthor,
-	LocalLineAuthors,
-	SNAPSHOT_CHANGE,
+	refusalDetail,
+	refusalLabel,
 } from "./line-author.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -31,14 +30,16 @@ const PLAIN: Detection = {
 	copies: false,
 };
 const GIT_OPTIONS: BlameOptions = { ignoreLists: CONFIGURED, detection: PLAIN };
-const TARGET = {
-	kind: "blame",
-	rev: AT_SHOWN,
+const SPAN: CreditSpan = {
+	side: AT_SHOWN,
 	path: "src/backoff.ts",
-	line: 12,
-} as const;
+	first: 12,
+	last: 12,
+	shownId: null,
+	ignoreWhitespace: false,
+};
 
-function blameOfOneLine(
+function creditsOfOneLine(
 	overrides: {
 		credit?: string;
 		source_path_bytes?: number[];
@@ -46,10 +47,12 @@ function blameOfOneLine(
 	} = {},
 ) {
 	return {
+		status: "credited",
 		runs: [
 			{
 				line: 12,
 				count: 1,
+				kind: "committed",
 				commit: AUTHORED,
 				source_path: "src/retry.ts",
 				source_line: 9,
@@ -73,20 +76,31 @@ function blameOfOneLine(
 	};
 }
 
+/** The one line's change of what `creditsOf` read, failing the test where it
+ *  read a refusal. */
+function onlyChange(credits: Credits): LastChange {
+	if (credits.status !== "credited") throw new Error("refused");
+	const [change] = credits.changes;
+	if (change === undefined) throw new Error("no line credited");
+
+	return change;
+}
+
 describe("GitLineAuthors", () => {
 	beforeEach(() => {
 		vi.mocked(invoke).mockReset();
 	});
 
+	function creditsOf(span: CreditSpan = SPAN): Promise<Credits> {
+		return new GitLineAuthors("/repo", () => GIT_OPTIONS).creditsOf(span);
+	}
+
 	it("names who last changed the line, when, in which commit and where the text stood", async () => {
-		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
 
-		const author = await new GitLineAuthors(
-			"/repo",
-			() => GIT_OPTIONS,
-		).authorOf(TARGET);
+		const change = onlyChange(await creditsOf());
 
-		expect(author).toEqual({
+		expect(change).toEqual({
 			commit: AUTHORED,
 			summary: "Back off before retrying",
 			name: "Ana Lima",
@@ -99,24 +113,33 @@ describe("GitLineAuthors", () => {
 		});
 	});
 
-	it("asks git about that one line of the file as the target's commit holds it", async () => {
-		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+	it("asks for the span's lines as the side of the view shows them, with the version it drew and its whitespace setting", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
 
-		await new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(TARGET);
+		await creditsOf({
+			side: { type: "workingTree" },
+			path: "src/backoff.ts",
+			first: 3,
+			last: 5,
+			shownId: "1d00000000000000000000000000000000000000",
+			ignoreWhitespace: true,
+		});
 
-		expect(invoke).toHaveBeenCalledWith("blame_lines", {
+		expect(invoke).toHaveBeenCalledWith("line_credits", {
 			path: "/repo",
-			rev: AT_SHOWN,
+			side: { type: "workingTree" },
 			filePath: "src/backoff.ts",
-			first: 12,
-			last: 12,
+			first: 3,
+			last: 5,
+			ignoreWhitespace: true,
+			shownId: "1d00000000000000000000000000000000000000",
 			ignoreLists: CONFIGURED,
 			detection: PLAIN,
 		});
 	});
 
 	it("passes over the ignore lists chosen when it asks", async () => {
-		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
 		let lists = CONFIGURED;
 		const authors = new GitLineAuthors("/repo", () => ({
 			ignoreLists: lists,
@@ -124,10 +147,10 @@ describe("GitLineAuthors", () => {
 		}));
 		lists = { configured: false, root: true };
 
-		await authors.authorOf(TARGET);
+		await authors.creditsOf(SPAN);
 
 		expect(invoke).toHaveBeenCalledWith(
-			"blame_lines",
+			"line_credits",
 			expect.objectContaining({
 				ignoreLists: { configured: false, root: true },
 			}),
@@ -135,7 +158,7 @@ describe("GitLineAuthors", () => {
 	});
 
 	it("looks past the changes chosen when it asks", async () => {
-		vi.mocked(invoke).mockResolvedValueOnce(blameOfOneLine());
+		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
 		let detection = PLAIN;
 		const authors = new GitLineAuthors("/repo", () => ({
 			ignoreLists: CONFIGURED,
@@ -143,10 +166,10 @@ describe("GitLineAuthors", () => {
 		}));
 		detection = { ignoreWhitespace: true, moves: false, copies: true };
 
-		await authors.authorOf(TARGET);
+		await authors.creditsOf(SPAN);
 
 		expect(invoke).toHaveBeenCalledWith(
-			"blame_lines",
+			"line_credits",
 			expect.objectContaining({
 				detection: { ignoreWhitespace: true, moves: false, copies: true },
 			}),
@@ -160,9 +183,7 @@ describe("GitLineAuthors", () => {
 			message: reason,
 		});
 
-		const read = new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(
-			TARGET,
-		);
+		const read = creditsOf();
 
 		await expect(read).rejects.toBeInstanceOf(IgnoreListRefused);
 		await expect(read).rejects.toThrow(reason);
@@ -172,38 +193,40 @@ describe("GitLineAuthors", () => {
 		const refusal = { code: "blame_error", message: "fatal: no such path" };
 		vi.mocked(invoke).mockRejectedValueOnce(refusal);
 
-		const read = new GitLineAuthors("/repo", () => GIT_OPTIONS).authorOf(
-			TARGET,
-		);
+		await expect(creditsOf()).rejects.toEqual(refusal);
+	});
 
-		await expect(read).rejects.toEqual(refusal);
+	it("says why no line of the file can be credited where none can", async () => {
+		vi.mocked(invoke).mockResolvedValueOnce({
+			status: "refused",
+			reason: "filterDriver",
+		});
+
+		expect(await creditsOf()).toEqual({
+			status: "refused",
+			reason: "filterDriver",
+		});
 	});
 
 	it("keeps that the credit passed over a commit the repository ignores", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(
-			blameOfOneLine({ credit: "passed_over_ignored" }),
+			creditsOfOneLine({ credit: "passed_over_ignored" }),
 		);
 
-		const author = await new GitLineAuthors(
-			"/repo",
-			() => GIT_OPTIONS,
-		).authorOf(TARGET);
+		const change = onlyChange(await creditsOf());
 
-		expect(author).toMatchObject({ credit: "passed_over_ignored" });
+		expect(change).toMatchObject({ credit: "passed_over_ignored" });
 	});
 
 	it("keys where the text stood by the bytes git holds that path as", async () => {
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
 		vi.mocked(invoke).mockResolvedValueOnce(
-			blameOfOneLine({ source_path_bytes: bytes }),
+			creditsOfOneLine({ source_path_bytes: bytes }),
 		);
 
-		const author = await new GitLineAuthors(
-			"/repo",
-			() => GIT_OPTIONS,
-		).authorOf(TARGET);
+		const change = onlyChange(await creditsOf());
 
-		expect(author).toMatchObject({
+		expect(change).toMatchObject({
 			sourcePath: pathKey("src/retry.ts", bytes),
 		});
 	});
@@ -211,37 +234,31 @@ describe("GitLineAuthors", () => {
 	it("keys the file before the change by the bytes git holds its path as", async () => {
 		const bytes = [99, 97, 102, 233, 46, 116, 115];
 		vi.mocked(invoke).mockResolvedValueOnce(
-			blameOfOneLine({
+			creditsOfOneLine({
 				before: { commit: PARENT, path: "caf\\xe9.ts", path_bytes: bytes },
 			}),
 		);
 
-		const author = await new GitLineAuthors(
-			"/repo",
-			() => GIT_OPTIONS,
-		).authorOf(TARGET);
+		const change = onlyChange(await creditsOf());
 
-		expect(author).toMatchObject({
+		expect(change).toMatchObject({
 			before: { commit: PARENT, path: pathKey("caf\\xe9.ts", bytes) },
 		});
 	});
 
 	it("names no file before a line whose commit added the file", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(
-			blameOfOneLine({ before: undefined }),
+			creditsOfOneLine({ before: undefined }),
 		);
 
-		const author = await new GitLineAuthors(
-			"/repo",
-			() => GIT_OPTIONS,
-		).authorOf(TARGET);
+		const change = onlyChange(await creditsOf());
 
-		expect(author).toMatchObject({ before: null });
+		expect(change).toMatchObject({ before: null });
 	});
 
-	describe("authorsOf", () => {
+	describe("over several lines", () => {
 		const EARLIER = "ea41e40000000000000000000000000000000000";
-		const SPAN = { rev: AT_SHOWN, path: "src/backoff.ts", first: 3, last: 5 };
+		const THREE_LINES = { ...SPAN, first: 3, last: 6 };
 		const details = (summary: string, name: string) => ({
 			summary,
 			author_name: name,
@@ -252,19 +269,23 @@ describe("GitLineAuthors", () => {
 			committer_timestamp: 1_765_000_000,
 			boundary: false,
 		});
-		const BLAME_OF_SPAN = {
+		const CREDITS_OF_SPAN = {
+			status: "credited",
 			runs: [
 				{
 					line: 3,
 					count: 2,
+					kind: "committed",
 					commit: AUTHORED,
 					source_path: "src/retry.ts",
 					source_line: 9,
 					credit: "changed",
 				},
+				{ line: 5, count: 1, kind: "uncommitted", change: "staged" },
 				{
-					line: 5,
+					line: 6,
 					count: 1,
+					kind: "committed",
 					commit: EARLIER,
 					source_path: "src/backoff.ts",
 					source_line: 5,
@@ -277,61 +298,19 @@ describe("GitLineAuthors", () => {
 			},
 		};
 
-		it("names who last changed each line of the span, in line order", async () => {
-			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
+		it("names who last changed each line, or the change that wrote it, in line order", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce(CREDITS_OF_SPAN);
 
-			const authors = await new GitLineAuthors(
-				"/repo",
-				() => GIT_OPTIONS,
-			).authorsOf(SPAN);
+			const credits = await creditsOf(THREE_LINES);
 
-			expect(authors).toMatchObject([
-				{ commit: AUTHORED, name: "Ana Lima", sourceLine: 9 },
-				{ commit: AUTHORED, name: "Ana Lima", sourceLine: 10 },
-				{ commit: EARLIER, name: "Bo Chen", sourceLine: 5 },
-			]);
-		});
-
-		it("reads the lines no commit holds yet as staged, with no author or time", async () => {
-			const staged = { ...SPAN, rev: { type: "index" } } as const;
-			vi.mocked(invoke).mockResolvedValueOnce({
-				runs: [
-					{
-						line: 3,
-						count: 2,
-						commit: null,
-						source_path: "src/backoff.ts",
-						source_line: 3,
-						credit: "changed",
-					},
+			expect(credits).toMatchObject({
+				status: "credited",
+				changes: [
+					{ commit: AUTHORED, name: "Ana Lima", sourceLine: 9 },
+					{ commit: AUTHORED, name: "Ana Lima", sourceLine: 10 },
+					{ commit: null, change: "staged" },
+					{ commit: EARLIER, name: "Bo Chen", sourceLine: 5 },
 				],
-				commits: {},
-			});
-
-			const changes = await new GitLineAuthors(
-				"/repo",
-				() => GIT_OPTIONS,
-			).authorsOf(staged);
-
-			expect(changes).toEqual([
-				{ commit: null, layer: "staged", stashed: false },
-				{ commit: null, layer: "staged", stashed: false },
-			]);
-		});
-
-		it("asks git about the span's lines of the file as its commit holds it", async () => {
-			vi.mocked(invoke).mockResolvedValueOnce(BLAME_OF_SPAN);
-
-			await new GitLineAuthors("/repo", () => GIT_OPTIONS).authorsOf(SPAN);
-
-			expect(invoke).toHaveBeenCalledWith("blame_lines", {
-				path: "/repo",
-				rev: AT_SHOWN,
-				filePath: "src/backoff.ts",
-				first: 3,
-				last: 5,
-				ignoreLists: CONFIGURED,
-				detection: PLAIN,
 			});
 		});
 	});
@@ -344,86 +323,31 @@ describe("creditLabel", () => {
 		expect(creditLabel(anAuthor(), NOW_MINUTE)).toBe("Ana Lima, 3d ago");
 	});
 
-	it("names the layer of a change no commit holds yet, and no author or time", () => {
-		const unstaged = {
-			commit: null,
-			layer: "unstaged",
-			stashed: false,
-		} as const;
+	it.each([
+		["staged", "Staged"],
+		["unstaged", "Unstaged"],
+		["untracked", "Untracked"],
+		["stashed", "Stashed"],
+		["keptByReview", "Kept by a review"],
+	] as const)(
+		"names a line a %s change wrote, with no author or time",
+		(change, label) => {
+			expect(creditLabel({ commit: null, change }, NOW_MINUTE)).toBe(label);
+		},
+	);
+});
 
-		expect(creditLabel(unstaged, NOW_MINUTE)).toBe("Uncommitted, unstaged");
-	});
-
-	it("names a change a review snapshot keeps in no layer", () => {
-		expect(creditLabel(SNAPSHOT_CHANGE, NOW_MINUTE)).toBe("Uncommitted");
-	});
-
-	it("names the layer of a change a stash saved, and no author or time", () => {
-		const staged = { commit: null, layer: "staged", stashed: true } as const;
-
-		expect(creditLabel(staged, NOW_MINUTE)).toBe("Stashed, staged");
+describe("refusalLabel", () => {
+	it("names why no line of the file can be credited in a few words", () => {
+		expect(refusalLabel("filterDriver")).toBe("Filtered file");
 	});
 });
 
-describe("LocalLineAuthors", () => {
-	const SAVED_TREE = "57a5000000000000000000000000000000000000";
-	const SAVED_INDEX = "1de5000000000000000000000000000000000000";
-	const STASH = new Map([
-		[SAVED_TREE, { commit: null, layer: "unstaged", stashed: true }],
-		[SAVED_INDEX, { commit: null, layer: "staged", stashed: true }],
-	] as const);
-
-	function changedIn(commit: string): LineAuthor {
-		return { ...aLineAuthor("Ana Lima"), commit };
-	}
-
-	function stashedOver(authors: FakeLineAuthors) {
-		return new LocalLineAuthors(authors, () => STASH);
-	}
-
-	it("reads a line the stash saved from the working tree as stashed and unstaged", async () => {
-		const git = new FakeLineAuthors();
-		git.seed(12, changedIn(SAVED_TREE));
-
-		const change = await stashedOver(git).authorOf(TARGET);
-
-		expect(change).toEqual({ commit: null, layer: "unstaged", stashed: true });
-	});
-
-	it("reads a line the stash saved from the index as stashed and staged", async () => {
-		const git = new FakeLineAuthors();
-		git.seed(12, changedIn(SAVED_INDEX));
-
-		const change = await stashedOver(git).authorOf(TARGET);
-
-		expect(change).toEqual({ commit: null, layer: "staged", stashed: true });
-	});
-
-	it("names who last changed a line a commit outside the stash holds", async () => {
-		const git = new FakeLineAuthors();
-		git.seed(12, changedIn(AUTHORED));
-
-		const change = await stashedOver(git).authorOf(TARGET);
-
-		expect(change).toEqual(changedIn(AUTHORED));
-	});
-
-	it("reads each line of a span the stash saved as stashed, in line order", async () => {
-		const git = new FakeLineAuthors();
-		git.seedAt(AT_SHOWN, 1, changedIn(AUTHORED));
-		git.seedAt(AT_SHOWN, 2, changedIn(SAVED_TREE));
-
-		const changes = await stashedOver(git).authorsOf({
-			rev: AT_SHOWN,
-			path: "src/backoff.ts",
-			first: 1,
-			last: 2,
-		});
-
-		expect(changes).toEqual([
-			changedIn(AUTHORED),
-			{ commit: null, layer: "unstaged", stashed: true },
-		]);
+describe("refusalDetail", () => {
+	it("says in a sentence why no line of the file can be credited", () => {
+		expect(refusalDetail("tooLarge")).toBe(
+			"This file is too large for Trunk to name who wrote each line.",
+		);
 	});
 });
 

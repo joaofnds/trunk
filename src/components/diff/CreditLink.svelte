@@ -7,6 +7,8 @@ import {
 	creditDetail,
 	creditLabel,
 	type LineAuthor,
+	refusalDetail,
+	refusalLabel,
 } from "../../lib/line-author.js";
 import type { CreditAnswer } from "../../lib/line-credit.svelte.js";
 import { currentMinute } from "../../lib/now.svelte.js";
@@ -63,6 +65,12 @@ const ACTIONS = "inline-flex min-w-0 items-center gap-1";
 			{/if}
 		</span>
 	{/if}
+{:else if answer.status === "refused"}
+	<span
+		class="min-w-0 truncate text-text-muted"
+		{@attach fromAction(tooltip, () => refusalDetail(answer.reason))}
+		>{refusalLabel(answer.reason)}</span
+	>
 {:else if answer.status === "failed"}
 	{@const offer = retryOffer(answer.listRefused)}
 	<LinkButton

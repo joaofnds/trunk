@@ -155,15 +155,7 @@ impl Snapshots {
 
     fn provenance(&self, oid: Oid) -> Provenance {
         let oid = oid.to_string();
-        if self.minted.contains(&oid) {
-            return Provenance::Minted;
-        }
-
-        if self.legacy.contains(&oid) {
-            return Provenance::Legacy;
-        }
-
-        Provenance::Unrecorded
+        Provenance::of(self.minted.contains(&oid), self.legacy.contains(&oid))
     }
 }
 

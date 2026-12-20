@@ -47,10 +47,12 @@ operations the rule names, so it inherits the same process handling.
 
 ## The interface
 
-Callers ask for a blame of a path at a revision, the working tree or the index with
-options (ignore whitespace, ignore revisions, detect moves and copies), and receive
-typed entries: a line range, the commit, the path and line the text came from, and
-whether the line was ignored or is uncommitted. Line history returns typed commits with
+Callers ask who wrote lines of the file one side of a view shows, with options
+(ignore whitespace, ignore revisions, detect moves and copies), and receive typed
+runs: a line range with the commit, the path and line the text came from and whether
+the line was ignored, or the uncommitted change that wrote it, or why no line of the
+file can be credited. Above the newest commit Trunk names each line's origin with
+libgit2 from the diffs the views draw, and git blames only commits. Line history returns typed commits with
 the lines' range in each. No caller builds an argument list or parses git's output, so
 the engine behind the interface can change without touching them, for instance to
 libgit2 if it gains move detection and closes the speed gap.

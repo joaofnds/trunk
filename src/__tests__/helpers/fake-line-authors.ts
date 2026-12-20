@@ -1,32 +1,40 @@
-import type { BlameSpan, BlameTarget } from "../../lib/blame-target.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
 import {
+	type CreditSpan,
+	type Credits,
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
+	type Refusal,
 } from "../../lib/line-author.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
 
-/** Changes it was seeded with, by line number alone or by version and line,
- *  and every line and span it was asked about. Held reads of a span wait until
+/** Changes it was seeded with, by line number alone or by side and line, the
+ *  sides it refuses, and every span it was asked about. Held reads wait until
  *  the test lets them go, and the rest are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
-	readonly asked: BlameTarget[] = [];
-	readonly askedSpans: BlameSpan[] = [];
+	readonly asked: CreditSpan[] = [];
 	readonly #authors = new Map<number, LastChange>();
 	readonly #authorsAt = new Map<string, LastChange>();
+	readonly #refusals = new Map<string, Refusal>();
 	readonly #failures = new Map<number, Error>();
 	#held: (() => void)[] | null = null;
 
+	/** Seeds the last change to `line` on any side. */
 	seed(line: number, change: LastChange): void {
 		this.#authors.set(line, change);
 	}
 
-	/** Seeds the last change to `line` in the file as `rev` holds it, which only
-	 *  a read of a span answers. */
-	seedAt(rev: RevSpec, line: number, change: LastChange): void {
-		this.#authorsAt.set(keyAt(rev, line), change);
+	/** Seeds the last change to `line` of the file as `side` shows it, which
+	 *  wins over a change seeded for the line alone. */
+	seedAt(side: RevSpec, line: number, change: LastChange): void {
+		this.#authorsAt.set(keyAt(side, line), change);
+	}
+
+	/** Refuses every line of the file as `side` shows it, for `reason`. */
+	refuse(side: RevSpec, reason: Refusal): void {
+		this.#refusals.set(JSON.stringify(side), reason);
 	}
 
 	failOn(line: number, message: string): void {
@@ -38,7 +46,7 @@ export class FakeLineAuthors implements LineAuthors {
 		this.#failures.set(line, new IgnoreListRefused(message));
 	}
 
-	/** Makes every read of a span from now on wait for `release`. */
+	/** Makes every read from now on wait for `release`. */
 	hold(): void {
 		this.#held ??= [];
 	}
@@ -50,44 +58,37 @@ export class FakeLineAuthors implements LineAuthors {
 		for (const answer of held) answer();
 	}
 
-	async authorOf(target: BlameTarget): Promise<LastChange> {
-		this.asked.push(target);
-		const failure = this.#failures.get(target.line);
-		if (failure !== undefined) throw failure;
-
-		const author = this.#authors.get(target.line);
-		if (author === undefined) throw new Error(`no author for ${target.line}`);
-
-		return author;
-	}
-
-	async authorsOf(span: BlameSpan): Promise<readonly LastChange[]> {
-		this.askedSpans.push(span);
+	async creditsOf(span: CreditSpan): Promise<Credits> {
+		this.asked.push(span);
 		const held = this.#held;
 		if (held !== null) await new Promise<void>((answer) => held.push(answer));
+
+		const reason = this.#refusals.get(JSON.stringify(span.side));
+		if (reason !== undefined) return { status: "refused", reason };
 
 		const lines = Array.from(
 			{ length: span.last - span.first + 1 },
 			(_, offset) => span.first + offset,
 		);
-
-		return lines.map((line) => this.#authorAt(span.rev, line));
+		const changes = lines.map((line) => this.#changeAt(span.side, line));
+		return { status: "credited", changes };
 	}
 
-	#authorAt(rev: RevSpec, line: number): LastChange {
+	#changeAt(side: RevSpec, line: number): LastChange {
 		const failure = this.#failures.get(line);
 		if (failure !== undefined) throw failure;
 
-		const author = this.#authorsAt.get(keyAt(rev, line));
-		if (author === undefined)
-			throw new Error(`no author for ${keyAt(rev, line)}`);
+		const change =
+			this.#authorsAt.get(keyAt(side, line)) ?? this.#authors.get(line);
+		if (change === undefined)
+			throw new Error(`no author for ${keyAt(side, line)}`);
 
-		return author;
+		return change;
 	}
 }
 
-function keyAt(rev: RevSpec, line: number): string {
-	return JSON.stringify([rev, line]);
+function keyAt(side: RevSpec, line: number): string {
+	return JSON.stringify([side, line]);
 }
 
 /** A line's author with every field filled in, so a test names only who and,

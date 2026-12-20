@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	charactersHistoryOf,
-	creditSource,
+	creditedLine,
 	inlineSide,
 	lineHistoryOf,
 	spanHistoryOf,
@@ -81,15 +81,15 @@ function hunk(
 	};
 }
 
-describe("creditSource", () => {
+describe("creditedLine", () => {
 	it("credits an added line in the commit shown, at its new path and line", () => {
 		const added = line("Add", null, 12);
 
-		expect(creditSource(COMMIT_DIFF, file(), added, inlineSide(added))).toEqual(
+		expect(creditedLine(COMMIT_DIFF, file(), added, inlineSide(added))).toEqual(
 			{
-				kind: "blame",
 				rev: COMMIT_DIFF.after,
 				path: "src/backoff.ts",
+				shownId: null,
 				line: 12,
 			},
 		);
@@ -100,11 +100,11 @@ describe("creditSource", () => {
 		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
 
 		expect(
-			creditSource(COMMIT_DIFF, renamed, removed, inlineSide(removed)),
+			creditedLine(COMMIT_DIFF, renamed, removed, inlineSide(removed)),
 		).toEqual({
-			kind: "blame",
 			rev: COMMIT_DIFF.before,
 			path: "src/retry.ts",
+			shownId: null,
 			line: 9,
 		});
 	});
@@ -113,38 +113,37 @@ describe("creditSource", () => {
 		const removed = line("Delete", 9, null);
 
 		expect(
-			creditSource(COMMIT_DIFF, file(), removed, inlineSide(removed)),
-		).toEqual({
-			kind: "blame",
-			rev: COMMIT_DIFF.before,
-			path: "src/backoff.ts",
-			line: 9,
-		});
+			creditedLine(COMMIT_DIFF, file(), removed, inlineSide(removed)),
+		).toMatchObject({ path: "src/backoff.ts", line: 9 });
 	});
 
 	it("credits an unchanged line in the unified layout after the change", () => {
 		const unchanged = line("Context", 4, 5);
 
 		expect(
-			creditSource(COMMIT_DIFF, file(), unchanged, inlineSide(unchanged)),
-		).toEqual({
-			kind: "blame",
-			rev: COMMIT_DIFF.after,
-			path: "src/backoff.ts",
-			line: 5,
-		});
+			creditedLine(COMMIT_DIFF, file(), unchanged, inlineSide(unchanged)),
+		).toMatchObject({ rev: COMMIT_DIFF.after, line: 5 });
 	});
 
 	it("credits an unchanged line on the old half of a split before the change", () => {
 		const unchanged = line("Context", 4, 5);
 		const renamed = file({ status: "Renamed", old_path: "src/retry.ts" });
 
-		expect(creditSource(COMMIT_DIFF, renamed, unchanged, "old")).toEqual({
-			kind: "blame",
+		expect(creditedLine(COMMIT_DIFF, renamed, unchanged, "old")).toMatchObject({
 			rev: COMMIT_DIFF.before,
 			path: "src/retry.ts",
 			line: 4,
 		});
+	});
+
+	it("names the id of the version the diff drew on the line's side", () => {
+		const unchanged = line("Context", 4, 5);
+		const drawn = file({ old_id: "01d0", new_id: "2e30" });
+
+		expect([
+			creditedLine(COMMIT_DIFF, drawn, unchanged, "old")?.shownId,
+			creditedLine(COMMIT_DIFF, drawn, unchanged, "new")?.shownId,
+		]).toEqual(["01d0", "2e30"]);
 	});
 
 	it("names a path git holds as bytes by those bytes", () => {
@@ -152,13 +151,13 @@ describe("creditSource", () => {
 		const bytes = [0x63, 0x61, 0x66, 0xe9];
 
 		expect(
-			creditSource(
+			creditedLine(
 				COMMIT_DIFF,
 				file({ path: "caf\\351", path_bytes: bytes }),
 				added,
 				"new",
 			),
-		).toEqual({ kind: "blame", rev: COMMIT_DIFF.after, path: bytes, line: 1 });
+		).toMatchObject({ path: bytes, line: 1 });
 	});
 
 	it("names the old path of a renamed file by its bytes where git holds it as bytes", () => {
@@ -170,135 +169,50 @@ describe("creditSource", () => {
 			old_path_bytes: bytes,
 		});
 
-		expect(creditSource(COMMIT_DIFF, renamed, removed, "old")).toEqual({
-			kind: "blame",
-			rev: COMMIT_DIFF.before,
+		expect(creditedLine(COMMIT_DIFF, renamed, removed, "old")).toMatchObject({
 			path: bytes,
 			line: 2,
 		});
 	});
 
-	describe("when the side has no commit to blame", () => {
-		it("credits nothing before a root commit", () => {
-			const removed = line("Delete", 1, null);
-			const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
+	it("credits a line of the working tree as the working tree shows it", () => {
+		const added = line("Add", null, 3);
 
-			expect(creditSource(rootDiff, file(), removed, "old")).toBeNull();
-		});
-
-		it("credits nothing in a file shown whole before what the working tree changes in it is read", () => {
-			const unchanged = line("Context", 4, 4);
-
-			expect(creditSource(CURRENT_FILE, file(), unchanged, "new")).toBeNull();
+		expect(creditedLine(UNSTAGED, file(), added, "new")).toMatchObject({
+			rev: { type: "workingTree" },
+			line: 3,
 		});
 	});
 
-	describe("in a file shown whole", () => {
-		/** The working tree's change to the file, which adds its first two lines. */
-		const ADDS_TWO_ABOVE = {
-			unstaged: file({
-				hunks: [
-					hunk([0, 0], [1, 2], [line("Add", null, 1), line("Add", null, 2)]),
-				],
-			}),
-		};
+	it("credits a line of a file shown whole as the working tree shows it", () => {
+		const shown = line("Context", 4, 4);
 
-		it("credits a line where the index holds it, where the working tree holds the file as the index does", () => {
-			const shown = line("Context", 4, 4);
-
-			expect(
-				creditSource(CURRENT_FILE, file(), shown, "new", { unstaged: null }),
-			).toEqual({
-				kind: "blame",
-				rev: { type: "index" },
-				path: "src/backoff.ts",
-				line: 4,
-			});
-		});
-
-		it("credits a line where the index holds it, past the lines the working tree added", () => {
-			const shown = line("Context", 5, 5);
-
-			expect(
-				creditSource(CURRENT_FILE, file(), shown, "new", ADDS_TWO_ABOVE),
-			).toEqual({
-				kind: "blame",
-				rev: { type: "index" },
-				path: "src/backoff.ts",
-				line: 3,
-			});
-		});
-
-		it("reads a line the working tree added as unstaged", () => {
-			const shown = line("Context", 2, 2);
-
-			expect(
-				creditSource(CURRENT_FILE, file(), shown, "new", ADDS_TWO_ABOVE),
-			).toEqual({ kind: "unstaged", line: 2 });
+		expect(creditedLine(CURRENT_FILE, file(), shown, "new")).toMatchObject({
+			rev: { type: "workingTree" },
+			line: 4,
 		});
 	});
 
-	describe("in the staged diff", () => {
-		it("credits a removed line in the version HEAD names", () => {
-			const removed = line("Delete", 9, null);
+	it("credits a line of the index as the index shows it", () => {
+		const added = line("Add", null, 3);
 
-			expect(creditSource(STAGED, file(), removed, "old")).toEqual({
-				kind: "blame",
-				rev: { type: "head" },
-				path: "src/backoff.ts",
-				line: 9,
-			});
-		});
-
-		it("credits an added line in the index", () => {
-			const added = line("Add", null, 12);
-
-			expect(creditSource(STAGED, file(), added, "new")).toEqual({
-				kind: "blame",
-				rev: { type: "index" },
-				path: "src/backoff.ts",
-				line: 12,
-			});
+		expect(creditedLine(STAGED, file(), added, "new")).toMatchObject({
+			rev: { type: "index" },
+			line: 3,
 		});
 	});
 
-	describe("in the unstaged diff", () => {
-		it("credits a removed line in the index", () => {
-			const removed = line("Delete", 9, null);
+	it("credits nothing before a root commit", () => {
+		const removed = line("Delete", 1, null);
+		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
 
-			expect(creditSource(UNSTAGED, file(), removed, "old")).toEqual({
-				kind: "blame",
-				rev: { type: "index" },
-				path: "src/backoff.ts",
-				line: 9,
-			});
-		});
-
-		it("reads an added line as unstaged, since only the working tree holds it", () => {
-			const added = line("Add", null, 3);
-
-			expect(creditSource(UNSTAGED, file(), added, "new")).toEqual({
-				kind: "unstaged",
-				line: 3,
-			});
-		});
-
-		it("credits an unchanged line where the index holds it", () => {
-			const unchanged = line("Context", 4, 6);
-
-			expect(creditSource(UNSTAGED, file(), unchanged, "new")).toEqual({
-				kind: "blame",
-				rev: { type: "index" },
-				path: "src/backoff.ts",
-				line: 4,
-			});
-		});
+		expect(creditedLine(rootDiff, file(), removed, "old")).toBeNull();
 	});
 
-	it("credits nothing on the marker for a missing final newline", () => {
+	it("credits nothing for a marker that is no line of the file", () => {
 		const marker = line("NoNewline", null, null);
 
-		expect(creditSource(COMMIT_DIFF, file(), marker, "new")).toBeNull();
+		expect(creditedLine(COMMIT_DIFF, file(), marker, "new")).toBeNull();
 	});
 });
 

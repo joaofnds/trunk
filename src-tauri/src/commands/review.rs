@@ -66,7 +66,7 @@ fn emit_reviews_changed<R: Runtime>(app: &AppHandle<R>, canonical: &Path) {
 /// Run store work off the async runtime. A contended SQLite write waits up to
 /// `busy_timeout`, which would otherwise pin a tokio worker for five seconds —
 /// the same reason the git2 paths already use `spawn_blocking`.
-async fn blocking_store<T: Send + 'static>(
+pub(crate) async fn blocking_store<T: Send + 'static>(
     activity: &crate::activity::Activity,
     f: impl FnOnce() -> Result<T, TrunkError> + Send + 'static,
 ) -> Result<T, String> {
@@ -104,6 +104,24 @@ async fn prepare<R: Runtime>(
     let canonical = blocking_store(activity, move || canonical_of(&raw, &state_map)).await?;
 
     Ok((canonical, open_store(activity, store, app).await?))
+}
+
+/// How the review store knows commit `oid` in the repository at `path`: as a
+/// snapshot Trunk minted, as a commit named before mints were recorded, or not.
+pub(crate) async fn provenance<R: Runtime>(
+    activity: &crate::activity::Activity,
+    path: &str,
+    state: &RepoState,
+    store: &ReviewStoreState,
+    app: &AppHandle<R>,
+    oid: git2::Oid,
+) -> Result<minted::Provenance, String> {
+    let (canonical, store) = prepare(activity, path, state, store, app).await?;
+
+    blocking_store(activity, move || {
+        store.read(|conn| minted::provenance_of(conn, &canonical, &oid.to_string()))
+    })
+    .await
 }
 
 /// The review store, opened off the async runtime: opening does

@@ -29,6 +29,19 @@ pub enum Provenance {
 }
 
 impl Provenance {
+    /// The provenance the store's two records give a commit: a mint record, and a
+    /// thread or draft that named it before mints were recorded.
+    #[must_use]
+    pub const fn of(minted: bool, legacy: bool) -> Self {
+        if minted {
+            Self::Minted
+        } else if legacy {
+            Self::Legacy
+        } else {
+            Self::Unrecorded
+        }
+    }
+
     /// Whether `commit`, the commit this provenance was read for, is a review
     /// snapshot.
     #[must_use]
@@ -57,6 +70,30 @@ pub fn record(conn: &Connection, repo_path: &Path, oid: &str) -> Result<(), Trun
     Ok(())
 }
 
+/// What Trunk's records say `oid` is in this repo: minted as a snapshot, named
+/// by a thread before mint records existed, or neither.
+///
+/// # Errors
+///
+/// Returns the `SQLite` error when a query fails.
+pub fn provenance_of(
+    conn: &Connection,
+    repo_path: &Path,
+    oid: &str,
+) -> Result<Provenance, TrunkError> {
+    let minted = was_minted(conn, repo_path, oid)?;
+    let legacy: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM legacy_snapshot_candidates \
+             WHERE repo_path = ?1 AND oid = ?2)",
+            rusqlite::params![repo_key(repo_path), oid],
+            |row| row.get(0),
+        )
+        .map_err(sqlite_error)?;
+
+    Ok(Provenance::of(minted, legacy))
+}
+
 /// Whether Trunk minted `oid` as a snapshot for this repo.
 ///
 /// # Errors
@@ -69,4 +106,60 @@ pub fn was_minted(conn: &Connection, repo_path: &Path, oid: &str) -> Result<bool
         |row| row.get(0),
     )
     .map_err(sqlite_error)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Provenance, provenance_of, record};
+    use crate::reviewdb::{open, repo_key};
+    use std::path::Path;
+    use tempfile::TempDir;
+
+    const OID: &str = "1111111111111111111111111111111111111111";
+
+    fn provenance(seed: impl FnOnce(&rusqlite::Transaction<'_>)) -> Provenance {
+        let dir = TempDir::new().unwrap();
+        let store = open(dir.path()).unwrap();
+        store
+            .write(|tx| {
+                seed(tx);
+                Ok(())
+            })
+            .unwrap();
+        store
+            .read(|conn| provenance_of(conn, Path::new("/repo"), OID))
+            .unwrap()
+    }
+
+    #[test]
+    fn names_a_minted_oid_minted() {
+        let found = provenance(|tx| record(tx, Path::new("/repo"), OID).unwrap());
+
+        assert_eq!(found, Provenance::Minted);
+    }
+
+    #[test]
+    fn names_an_oid_a_thread_named_before_mint_records_legacy() {
+        let found = provenance(|tx| {
+            tx.execute(
+                "INSERT INTO legacy_snapshot_candidates (repo_path, oid) VALUES (?1, ?2)",
+                rusqlite::params![repo_key(Path::new("/repo")), OID],
+            )
+            .unwrap();
+        });
+
+        assert_eq!(found, Provenance::Legacy);
+    }
+
+    #[test]
+    fn names_any_other_oid_unrecorded() {
+        assert_eq!(provenance(|_| {}), Provenance::Unrecorded);
+    }
+
+    #[test]
+    fn reads_only_the_records_of_its_own_repo() {
+        let found = provenance(|tx| record(tx, Path::new("/other"), OID).unwrap());
+
+        assert_eq!(found, Provenance::Unrecorded);
+    }
 }

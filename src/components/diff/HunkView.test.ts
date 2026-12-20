@@ -960,7 +960,7 @@ describe("HunkView line credit", () => {
 			authors,
 			enabled: () => true,
 			sides: () => SIDES,
-			layers: () => ({}),
+			ignoreWhitespace: () => false,
 			capacity: 10,
 			leaveListsOut: () => {},
 		});
@@ -1004,10 +1004,12 @@ describe("HunkView line credit", () => {
 
 		expect(authors.asked).toEqual([
 			{
-				kind: "blame",
-				rev: { type: "commit", oid: SHOWN },
+				side: { type: "commit", oid: SHOWN },
 				path: "src/main.ts",
-				line: 11,
+				first: 11,
+				last: 11,
+				shownId: null,
+				ignoreWhitespace: false,
 			},
 		]);
 	});
@@ -1045,14 +1047,22 @@ describe("HunkView line credit", () => {
 	});
 
 	it("names a change no commit holds yet as text with nothing to open", async () => {
-		authors.seed(11, { commit: null, layer: "staged", stashed: false });
+		authors.seed(11, { commit: null, change: "staged" });
 		render(HunkView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));
 
-		const label = await within(rowOf("added one")).findByText(
-			"Uncommitted, staged",
-		);
+		const label = await within(rowOf("added one")).findByText("Staged");
+		expect(label.closest("button")).toBeNull();
+	});
+
+	it("says why where no line of the file can be credited", async () => {
+		authors.refuse({ type: "commit", oid: SHOWN }, "tooLarge");
+		render(HunkView, { props: defaultProps({ credit }) });
+
+		await fireEvent.click(screen.getByText("added one"));
+
+		const label = await within(rowOf("added one")).findByText("File too large");
 		expect(label.closest("button")).toBeNull();
 	});
 
@@ -1259,7 +1269,7 @@ describe("HunkView line credit", () => {
 				authors,
 				enabled: () => false,
 				sides: () => SIDES,
-				layers: () => ({}),
+				ignoreWhitespace: () => false,
 				capacity: 10,
 				leaveListsOut: () => {},
 			});
