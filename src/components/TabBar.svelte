@@ -1,6 +1,4 @@
 <script lang="ts">
-import ChevronLeft from "@lucide/svelte/icons/chevron-left";
-import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import FolderOpen from "@lucide/svelte/icons/folder-open";
 import Monitor from "@lucide/svelte/icons/monitor";
 import Plus from "@lucide/svelte/icons/plus";
@@ -43,9 +41,7 @@ import Button from "../lib/ui/Button.svelte";
 import Chip from "../lib/ui/Chip.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
 import Tab from "../lib/ui/Tab.svelte";
-import { isSideways } from "../lib/wheel.js";
 import TabGroupEditor from "./TabGroupEditor.svelte";
-import TabPicker from "./TabPicker.svelte";
 
 interface Props {
 	tabs: readonly TabInfo[];
@@ -520,31 +516,29 @@ $effect(() => {
 	return () => observer.disconnect();
 });
 
-/** How much of a tab the strip shows: all of it, part of it, or none. */
-type Shown = "whole" | "cut" | "out";
+let shown: Record<string, number> = $state.raw({});
 
-let shown: Record<string, Shown> = $state.raw({});
-
-function shownBy(entry: IntersectionObserverEntry): Shown {
-	if (!entry.isIntersecting) return "out";
-
-	return entry.intersectionRatio < 1 ? "cut" : "whole";
-}
+// Between two wide tabs a narrow strip may have no whole tab to show.
+// Show at least half a tab without snapping away from the swipe.
+const HALF_TAB = 0.5;
+const minimumShown = $derived(Object.values(shown).includes(1) ? 1 : HALF_TAB);
 
 $effect(() => {
 	const ids = new Map<Element, string>();
-	const seen: Record<string, Shown> = {};
+	const seen: Record<string, number> = {};
 	const observer = new IntersectionObserver(
 		(entries) => {
 			for (const entry of entries) {
 				const id = ids.get(entry.target);
-				if (id) seen[id] = shownBy(entry);
+				if (!id) continue;
+				if (entry.isIntersecting) seen[id] = entry.intersectionRatio;
+				else delete seen[id];
 			}
 			shown = { ...seen };
 		},
 		// The margin keeps a tab whose edge rounds past the strip's by a
 		// fraction of a pixel whole.
-		{ root: tabBarEl, rootMargin: "0px 1px", threshold: [0, 1] },
+		{ root: tabBarEl, rootMargin: "0px 1px", threshold: [0, HALF_TAB, 1] },
 	);
 	for (const slot of slots) {
 		const item = tabBarEl.querySelector(`[data-shown="${slot.key}"]`);
@@ -556,80 +550,6 @@ $effect(() => {
 
 	return () => observer.disconnect();
 });
-
-function isWhole(slot: Slot | undefined): boolean {
-	return slot === undefined || (shown[slot.key] ?? "whole") === "whole";
-}
-
-let scrollButtons = $state<HTMLSpanElement>();
-let overflowing = $state(false);
-
-$effect(() => {
-	void slots;
-	let frame: number | undefined;
-	const observer = new ResizeObserver(() => {
-		if (frame !== undefined) return;
-		frame = requestAnimationFrame(() => {
-			frame = undefined;
-			const available =
-				tabBarEl.clientWidth + (scrollButtons?.offsetWidth ?? 0);
-			overflowing = tabBarEl.scrollWidth > available + 1;
-		});
-	});
-	observer.observe(tabBarEl);
-	for (const item of slotElements()) observer.observe(item);
-	return () => {
-		observer.disconnect();
-		if (frame !== undefined) cancelAnimationFrame(frame);
-	};
-});
-
-function pageTabs(direction: TabStep) {
-	const viewport = tabBarEl.getBoundingClientRect();
-	const items = [...slotElements()];
-	if (direction === -1) items.reverse();
-	for (const item of items) {
-		const edge = item.getBoundingClientRect();
-		if (direction === 1 && edge.right > viewport.right + 1) {
-			tabBarEl.scrollLeft += Math.floor(edge.left - viewport.left);
-			return;
-		}
-		if (direction === -1 && edge.left < viewport.left - 1) {
-			tabBarEl.scrollLeft += Math.ceil(edge.right - viewport.right);
-			return;
-		}
-	}
-}
-
-let previousScroll = 0;
-let direction: TabStep = 1;
-
-function scrollStrip() {
-	direction = tabBarEl.scrollLeft > previousScroll ? 1 : -1;
-	previousScroll = tabBarEl.scrollLeft;
-	scheduleDragPreview();
-}
-
-// Two wide tabs can straddle a narrow viewport without either fitting in full.
-$effect(() => {
-	if (
-		dragging ||
-		slots.some(isWhole) ||
-		!slots.some((slot) => shown[slot.key] === "cut")
-	)
-		return;
-
-	const frame = requestAnimationFrame(() => {
-		if (!foldingTabs.size) pageTabs(direction);
-	});
-	return () => cancelAnimationFrame(frame);
-});
-
-function scrollSideways(e: WheelEvent) {
-	if (isSideways(e)) return;
-
-	tabBarEl.scrollLeft += e.deltaY;
-}
 
 // Reordering takes a tab item out of the page and puts it back, and the page
 // drops the focus of anything inside an item it takes out.
@@ -714,13 +634,6 @@ const DRAG_DISTANCE = 5;
 const SCROLL_EDGE = 36;
 let drag = $state.raw<Drag | null>(null);
 let dragPreview = $state.raw<DragPreview | null>(null);
-let dragEdges = $state.raw<{ start: boolean; end: boolean } | null>(null);
-const edges = $derived(
-	dragEdges ?? {
-		start: !isWhole(slots[0]),
-		end: !isWhole(slots.at(-1)),
-	},
-);
 let previewFrame: number | null = null;
 let lastScrollFrame: number | null = null;
 
@@ -759,7 +672,6 @@ function beginPress(event: PointerEvent) {
 function clearDrag() {
 	drag = null;
 	dragPreview = null;
-	dragEdges = null;
 	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
 	previewFrame = null;
 	lastScrollFrame = null;
@@ -904,10 +816,6 @@ function updateDragPreview(now: number) {
 		places: visiblePlaces,
 		trailingMargin,
 	});
-	dragEdges = {
-		start: tabBarEl.scrollLeft > 0,
-		end: tabBarEl.scrollLeft < scrollLimit,
-	};
 
 	if (scrolled !== 0) {
 		lastScrollFrame = now;
@@ -1151,7 +1059,7 @@ function revealFocusedSlot(event: FocusEvent) {
 		return;
 	const slot = target.closest<HTMLElement>(".strip-slot");
 	const key = slot?.dataset.slotKey;
-	if (slot && key && shown[key] !== "whole") reveal(slot);
+	if (slot && key && shown[key] !== 1) reveal(slot);
 }
 
 function navigateStrip(e: KeyboardEvent) {
@@ -1242,8 +1150,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		bind:this={tabBarEl}
 		onpointerdowncapture={beginPress}
 		onlostpointercapture={lostCapture}
-		onscroll={scrollStrip}
-		onwheel={scrollSideways}
+		onscroll={scheduleDragPreview}
 		onfocusin={revealFocusedSlot}
 		onkeydown={navigateStrip}
 	>
@@ -1258,7 +1165,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 				onintroend={finishFoldMotion}
 				onoutroend={finishFoldMotion}
 				class="strip-slot"
-				class:cut={shown[slot.key] === "cut"}
+				class:cut={(shown[slot.key] ?? 1) < minimumShown}
 				class:grouped={slot.group !== undefined}
 				class:group-rail={slot.group !== undefined &&
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
@@ -1428,7 +1335,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 									{#if tab.dirty}
 										<span class="dirty-dot"></span>
 									{/if}
-									{#if shown[tab.id] !== "cut"}
+									{#if (shown[tab.id] ?? 1) === 1}
 										<span class="tab-close inline-flex">
 											<Button
 												icon
@@ -1465,30 +1372,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			></span>
 		{/if}
 	</div>
-	{#if overflowing}
-		<span class="inline-flex shrink-0" bind:this={scrollButtons}>
-			<Button
-				icon
-				size="base"
-				variant="ghost"
-				aria-label="Scroll tabs left"
-				disabled={!edges.start}
-				onclick={() => pageTabs(-1)}
-			>
-				<ChevronLeft size={14} />
-			</Button>
-			<Button
-				icon
-				size="base"
-				variant="ghost"
-				aria-label="Scroll tabs right"
-				disabled={!edges.end}
-				onclick={() => pageTabs(1)}
-			>
-				<ChevronRight size={14} />
-			</Button>
-		</span>
-	{/if}
 	<Button
 		icon
 		variant="ghost"
@@ -1498,7 +1381,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	>
 		<Plus size={14} />
 	</Button>
-	<TabPicker {tabs} {groups} {activeTabId} {onactivate} />
 	{#if edited}
 		{@const groupId = edited.id}
 		<div
@@ -1762,7 +1644,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	opacity: 1;
 }
 
-.tab-item:is(:hover, :has(:global(:focus-visible))) .dirty-dot {
+.tab-item:is(:hover, :has(:global(:focus-visible)))
+	.dirty-dot:has(+ .tab-close) {
 	visibility: hidden;
 }
 

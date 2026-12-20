@@ -13,6 +13,11 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import {
+	restoreLayout,
+	setLayout,
+	stubLayout,
+} from "../__tests__/helpers/layout-stub.js";
+import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
 } from "../lib/machine-connections.svelte.js";
@@ -54,20 +59,12 @@ function closeOf(name: string): HTMLElement {
 const SHOW = {
 	whole: (item: Element) => FakeIntersectionObserver.enter(item),
 	cut: (item: Element) => FakeIntersectionObserver.reveal(item, 0.4),
-	out: (item: Element) => FakeIntersectionObserver.leave(item),
 };
 
 async function nextLayout() {
 	await tick();
 	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 	await tick();
-}
-
-function scrollControls() {
-	return ["Scroll tabs left", "Scroll tabs right"].map((name) => {
-		const button = screen.queryByRole<HTMLButtonElement>("button", { name });
-		return button ? !button.disabled : false;
-	});
 }
 
 function auxClick(button: number): MouseEvent {
@@ -525,27 +522,23 @@ describe("TabBar", () => {
 		expect(tablist).not.toContainElement(screen.getByLabelText("New tab"));
 	});
 
-	it("scrolls the strip sideways on a vertical wheel", async () => {
-		render(TabBar, { props: defaultProps });
-		const tablist = screen.getByRole("tablist", { name: "Repository tabs" });
-		tablist.scrollLeft = 100;
+	it.each([
+		{ deltaX: 0, deltaY: 40 },
+		{ deltaX: 20, deltaY: -40 },
+		{ deltaX: 40, deltaY: 0 },
+	])(
+		"leaves wheel movement ($deltaX, $deltaY) to native scrolling",
+		async (delta) => {
+			render(TabBar, { props: defaultProps });
+			const strip = screen.getByRole("tablist", { name: "Repository tabs" });
+			strip.scrollLeft = 100;
 
-		await fireEvent.wheel(tablist, { deltaX: 2, deltaY: 40 });
+			const unhandled = await fireEvent.wheel(strip, delta);
 
-		expect(tablist.scrollLeft).toBe(140);
-	});
-
-	it("leaves a sideways wheel to the strip's own scrolling", async () => {
-		render(TabBar, { props: defaultProps });
-		const tablist = screen.getByRole("tablist", { name: "Repository tabs" });
-
-		const unhandled = await fireEvent.wheel(tablist, {
-			deltaX: 40,
-			deltaY: 30,
-		});
-
-		expect([unhandled, tablist.scrollLeft]).toEqual([true, 0]);
-	});
+			expect(unhandled).toBe(true);
+			expect(strip.scrollLeft).toBe(100);
+		},
+	);
 
 	it("paints no scrollbar thumb over the tabs as the strip scrolls", () => {
 		onTestFinished(trackScrollActivity());
@@ -560,13 +553,14 @@ describe("TabBar", () => {
 		expect(document.querySelector(`.${THUMB_CLASS}`)).toBeNull();
 	});
 
-	it("offers no close on a tab the strip's edge cuts", async () => {
+	it("hides a sliver of a tab at the strip's edge and removes its close button", async () => {
 		render(TabBar, { props: defaultProps });
 		await Promise.resolve();
 
-		FakeIntersectionObserver.reveal(itemOf("other"), 0.4);
+		FakeIntersectionObserver.reveal(itemOf("other"), 0.1);
 		await tick();
 
+		expect(itemOf("other")).not.toBeVisible();
 		expect(within(itemOf("other")).queryByLabelText("Close tab")).toBeNull();
 	});
 
@@ -582,52 +576,44 @@ describe("TabBar", () => {
 		expect(closeOf("other")).toBeInTheDocument();
 	});
 
-	it.each([
-		{ first: "whole", last: "whole", enabled: [false, false] },
-		{ first: "cut", last: "whole", enabled: [true, false] },
-		{ first: "out", last: "cut", enabled: [true, true] },
-		{ first: "whole", last: "out", enabled: [false, true] },
-	] as const)(
-		"offers scrolling toward hidden tabs, with the first $first and the last $last",
-		async ({ first, last, enabled }) => {
-			reportWidthOf((node) => node.getAttribute("role") === "tablist", 180);
-			render(TabBar, { props: defaultProps });
-			const strip = screen.getByRole("tablist");
-			Object.defineProperty(strip, "clientWidth", { value: 180 });
-			Object.defineProperty(strip, "scrollWidth", { value: 240 });
-			await Promise.resolve();
+	it("keeps the scroll position between two wide tabs when neither fits in full", async () => {
+		stubLayout({ width: 200 });
+		onTestFinished(restoreLayout);
+		render(TabBar, { props: defaultProps });
+		const strip = screen.getByRole("tablist");
+		const first = itemOf("trunk");
+		const second = itemOf("other");
+		if (!first.parentElement || !second.parentElement)
+			throw new Error("Both tabs need a slot in the strip");
+		setLayout(first.parentElement, { left: -100 });
+		setLayout(second.parentElement, { left: 100 });
+		await Promise.resolve();
+		FakeIntersectionObserver.reveal(first, 0.9);
+		FakeIntersectionObserver.reveal(second, 0.1);
 
-			SHOW[first](itemOf("trunk"));
-			SHOW[last](itemOf("other"));
-			await nextLayout();
+		strip.scrollLeft = 100;
+		await fireEvent.scroll(strip);
+		FakeIntersectionObserver.reveal(first, 0.5);
+		FakeIntersectionObserver.reveal(second, 0.5);
+		await nextLayout();
 
-			expect(scrollControls()).toEqual(enabled);
-		},
-	);
+		expect(strip.scrollLeft).toBe(100);
+		expect(first).toBeVisible();
+		expect(second).toBeVisible();
+	});
 
-	it("removes the scroll controls once all the tabs fit", async () => {
-		const size = reportWidthOf(
-			(node) => node.getAttribute("role") === "tablist",
-			180,
-		);
+	it("keeps only the new-tab action beside an overflowing strip", async () => {
+		reportWidthOf((node) => node.getAttribute("role") === "tablist", 180);
 		render(TabBar, { props: defaultProps });
 		const strip = screen.getByRole("tablist");
 		Object.defineProperty(strip, "clientWidth", { value: 180 });
-		Object.defineProperty(strip, "scrollWidth", { value: 220 });
-		SHOW.whole(itemOf("trunk"));
-		SHOW.cut(itemOf("other"));
-		await nextLayout();
-		const controls = screen.getByRole("button", {
-			name: "Scroll tabs right",
-		}).parentElement;
-		Object.defineProperty(controls, "offsetWidth", { value: 48 });
-
-		size.resize(180);
+		Object.defineProperty(strip, "scrollWidth", { value: 240 });
 		await nextLayout();
 
-		expect(
-			screen.queryAllByRole("button", { name: /Scroll tabs/ }),
-		).toHaveLength(0);
+		const actions = screen
+			.getAllByRole("button")
+			.filter((button) => !strip.contains(button));
+		expect(actions).toEqual([screen.getByRole("button", { name: "New tab" })]);
 	});
 
 	it("brings the active tab into view when another tab becomes active", async () => {

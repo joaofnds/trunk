@@ -150,6 +150,19 @@ describe("Tab", () => {
 			);
 		});
 
+		it("lets presses through to the tab when the trailing slot holds only a status mark", () => {
+			const mark = createRawSnippet(() => ({
+				render: () => '<span role="status"></span>',
+			}));
+			render(Tab, {
+				props: { variant: "framed", trailing: mark, children: label },
+			});
+
+			expect(screen.getByRole("status").parentElement).toHaveStyle({
+				pointerEvents: "none",
+			});
+		});
+
 		it("lays out no subgrid of its frame", () => {
 			render(Tab, {
 				props: { variant: "framed", trailing: close, children: label },

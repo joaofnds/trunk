@@ -53,7 +53,7 @@ const VARIANTS: Record<TabVariant, string> = {
 };
 
 const TRAILING =
-	"col-start-1 row-start-1 justify-self-end self-center flex mr-1";
+	"trailing col-start-1 row-start-1 justify-self-end self-center flex mr-1";
 
 const TAB_ORDER: Record<TabVariant, number | undefined> = {
 	strip: undefined,
@@ -80,3 +80,9 @@ const TAB_ORDER: Record<TabVariant, number | undefined> = {
 {#if trailing}
 	<div class={TRAILING}> {@render trailing()} </div>
 {/if}
+
+<style>
+.trailing:not(:has(:global(button))) {
+	pointer-events: none;
+}
+</style>
