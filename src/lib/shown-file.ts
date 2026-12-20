@@ -1,7 +1,12 @@
 import type { LineSpan } from "./file-history.js";
 import { fileKey, pathKey } from "./file-status.js";
 import type { RevSpec } from "./rev-spec.js";
-import type { DiffLine, FileDiff } from "./types.js";
+import type {
+	DiffLine,
+	DiffStatus,
+	FileDiff,
+	FileStatusType,
+} from "./types.js";
 
 /** The file one side of a view shows, by its path key there. */
 export interface ShownFile {
@@ -103,22 +108,30 @@ function numbersOn(lines: readonly DiffLine[], side: LineSide): number[] {
 	});
 }
 
-/** The file a diff shows: as the version after the change holds it, or as the
- *  version before held it where the change deleted it or nothing follows. */
+/** A file as a diff or a file list names it: its path on each side, and how
+ *  the change treated it. */
+export type ChangedFile = Pick<
+	FileDiff,
+	"path" | "path_bytes" | "old_path" | "old_path_bytes"
+> & { readonly status: DiffStatus | FileStatusType };
+
+/** The file a diff shows, on the version that holds it, or null where that
+ *  version is not known. A deleted file is named before the change, because the
+ *  version after it may never have held the file, as a comparison's target
+ *  never does when only the base's line added it. */
 export function shownFileOf(
 	sides: DiffSides,
-	file: FileDiff,
+	file: ChangedFile,
 ): ShownFile | null {
-	const before = file.status === "Deleted" || sides.after.type === "empty";
-	const side = before ? "old" : "new";
-	const rev = before ? sides.before : sides.after;
+	const side = file.status === "Deleted" ? "old" : "new";
+	const rev = side === "old" ? sides.before : sides.after;
 	if (rev.type === "empty") return null;
 
 	return { side: rev, path: keyOn(file, side) };
 }
 
 /** The path key `file` has on `side`. */
-export function keyOn(file: FileDiff, side: LineSide): string {
+export function keyOn(file: ChangedFile, side: LineSide): string {
 	if (side === "old" && file.old_path !== null)
 		return pathKey(file.old_path, file.old_path_bytes);
 

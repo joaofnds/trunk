@@ -2,15 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
 	fileStatusOf,
 	listsSameFiles,
-	pathAtHead,
 	toFileStatusList,
 } from "./file-status.js";
-import type {
-	FileDiff,
-	FileStatus,
-	FileStatusType,
-	WorkingTreeStatus,
-} from "./types.js";
+import type { FileDiff, FileStatus, WorkingTreeStatus } from "./types.js";
 
 function fd(path: string, status: FileDiff["status"] = "Modified"): FileDiff {
 	return {
@@ -105,52 +99,5 @@ describe("listsSameFiles", () => {
 		expect(listsSameFiles(lists([modified("a.ts")]), lists([deleted]))).toBe(
 			false,
 		);
-	});
-});
-
-describe("pathAtHead", () => {
-	const file = (
-		path: string,
-		status: FileStatusType,
-		old_path: string | null = null,
-	): FileStatus => ({ path, old_path, status, is_binary: false });
-	const lists = (
-		unstaged: FileStatus[],
-		staged: FileStatus[] = [],
-	): WorkingTreeStatus => ({ unstaged, staged, conflicted: [] });
-
-	it("names an edited file by its own path", () => {
-		expect(pathAtHead(lists([file("a.ts", "Modified")]), "a.ts")).toBe("a.ts");
-	});
-
-	it("names a staged rename by the path it was moved from", () => {
-		const status = lists([], [file("b.ts", "Renamed", "a.ts")]);
-
-		expect(pathAtHead(status, "b.ts")).toBe("a.ts");
-	});
-
-	it("names a staged rename edited again by the path it was moved from", () => {
-		const status = lists(
-			[file("b.ts", "Modified")],
-			[file("b.ts", "Renamed", "a.ts")],
-		);
-
-		expect(pathAtHead(status, "b.ts")).toBe("a.ts");
-	});
-
-	it("names no path for a file git does not track", () => {
-		expect(pathAtHead(lists([file("a.ts", "New")]), "a.ts")).toBeNull();
-	});
-
-	it("names no path for a staged new file edited again", () => {
-		const status = lists([file("a.ts", "Modified")], [file("a.ts", "New")]);
-
-		expect(pathAtHead(status, "a.ts")).toBeNull();
-	});
-
-	it("names a file removed from the index but kept on disk by its own path", () => {
-		const status = lists([file("a.ts", "New")], [file("a.ts", "Deleted")]);
-
-		expect(pathAtHead(status, "a.ts")).toBe("a.ts");
 	});
 });

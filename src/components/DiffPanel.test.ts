@@ -4584,7 +4584,7 @@ describe("DiffPanel file history from the toolbar", () => {
 		expect(pressed).toEqual([{ side: COMMIT, path: "src/main.ts" }]);
 	});
 
-	it("presses a deleted file as the parent held it", async () => {
+	it("presses a deleted file on the parent that held it", async () => {
 		const pressed: ShownFile[] = [];
 		await renderCommit({
 			fileDiffs: [{ ...testDiff, status: "Deleted" }],
@@ -4598,6 +4598,21 @@ describe("DiffPanel file history from the toolbar", () => {
 				side: { type: "commit", oid: nonMergeCommit.parent_oids[0] },
 				path: "src/main.ts",
 			},
+		]);
+	});
+
+	it("presses a file a comparison's target lacks on the base that holds it", async () => {
+		const pressed: ShownFile[] = [];
+		await renderCommit({
+			fileDiffs: [{ ...testDiff, status: "Deleted" }],
+			compareBaseOid: "ba5e",
+			onfilehistory: (shown: ShownFile) => pressed.push(shown),
+		});
+
+		await fireEvent.click(fileHistory());
+
+		expect(pressed).toEqual([
+			{ side: { type: "commit", oid: "ba5e" }, path: "src/main.ts" },
 		]);
 	});
 

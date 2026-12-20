@@ -334,9 +334,19 @@ export class RepoDriver {
 
 	/** Right-clicks a file in the selected commit's detail pane. */
 	async commitFileContextMenu(path: string): Promise<void> {
-		const row = await waitFor(`the ${path} row`, () =>
-			fileRowAt(FILE_ROW, path),
-		);
+		await this.fileRowContextMenu(path, `the ${path} row`);
+	}
+
+	/** Right-clicks a file in the compare panel's file list. */
+	async compareFileContextMenu(path: string): Promise<void> {
+		await this.fileRowContextMenu(path, `the ${path} compare row`);
+	}
+
+	private async fileRowContextMenu(
+		path: string,
+		waitMessage: string,
+	): Promise<void> {
+		const row = await waitFor(waitMessage, () => fileRowAt(FILE_ROW, path));
 
 		await openContextMenu(row, this.menu, path);
 	}

@@ -88,6 +88,92 @@ it("lists the file's changes through its rename, with the path at each step", as
 	]);
 });
 
+/** A note written in one commit and deleted in the next. */
+const DROPPED_NOTE: RepoSpec = {
+	steps: [
+		{ step: "file", path: "notes.txt", content: "to do\n" },
+		{ step: "commit", message: "write the notes" },
+		{ step: "removeFile", path: "notes.txt" },
+		{ step: "commit", message: "drop the notes" },
+	],
+};
+
+it("lists a deleted file's history from the parent that held it, from its menu", async () => {
+	const app = await setup({ repo: DROPPED_NOTE });
+	await app.repo.open();
+	await app.repo.selectCommit("drop the notes");
+	await app.repo.commitFileContextMenu("notes.txt");
+
+	app.contextMenu.choose("Show file history");
+
+	expect(
+		(await app.fileHistory.changes()).map((change) => change.summary),
+	).toEqual(["write the notes"]);
+});
+
+it("lists a deleted file's history from the parent that held it, from its diff", async () => {
+	const app = await setup({ repo: DROPPED_NOTE });
+	await app.repo.open();
+	await app.repo.selectCommit("drop the notes");
+	await app.repo.openCommitFile("notes.txt");
+
+	await app.fileHistory.pressFromDiff();
+
+	expect(
+		(await app.fileHistory.changes()).map((change) => change.summary),
+	).toEqual(["write the notes"]);
+});
+
+/** A note added after the first commit, so comparing back to that commit
+ *  shows the note deleted by a target that never held it. */
+const NOTE_ADDED_LATER: RepoSpec = {
+	steps: [
+		{ step: "file", path: "readme.txt", content: "hello\n" },
+		{ step: "commit", message: "start" },
+		{ step: "file", path: "notes.txt", content: "to do\n" },
+		{ step: "commit", message: "write the notes" },
+	],
+};
+
+it("lists the history of a file only a comparison's base holds, from its menu", async () => {
+	const app = await setup({ repo: NOTE_ADDED_LATER });
+	await app.repo.open();
+	await app.repo.selectCompare("write the notes", "start");
+	await app.repo.compareFileContextMenu("notes.txt");
+
+	app.contextMenu.choose("Show file history");
+
+	expect(
+		(await app.fileHistory.changes()).map((change) => change.summary),
+	).toEqual(["write the notes"]);
+});
+
+it("lists the history of a file only a comparison's base holds, from its diff", async () => {
+	const app = await setup({ repo: NOTE_ADDED_LATER });
+	await app.repo.open();
+	await app.repo.selectCompare("write the notes", "start");
+	await app.repo.openCompareFile("notes.txt");
+
+	await app.fileHistory.pressFromDiff();
+
+	expect(
+		(await app.fileHistory.changes()).map((change) => change.summary),
+	).toEqual(["write the notes"]);
+});
+
+it("shows a comparison file's history open in its diff once its menu opened it", async () => {
+	const app = await setup({ repo: NOTE_ADDED_LATER });
+	await app.repo.open();
+	await app.repo.selectCompare("write the notes", "start");
+	await app.repo.compareFileContextMenu("notes.txt");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.changes();
+
+	await app.repo.openCompareFile("notes.txt");
+
+	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(true);
+});
+
 it("shows the whole file as an older change left it", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
@@ -475,6 +561,20 @@ it("lists a staged rename's history from its menu under the name HEAD holds", as
 	]);
 });
 
+it("shows a staged file's history open in its diff once its menu opened it", async () => {
+	const app = await setup({ repo: MOVED_UNCOMMITTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.stageEverything();
+	await app.staging.stagedFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.changes();
+
+	await app.staging.openStagedFile("src/math-util.ts");
+
+	await expect.poll(() => app.fileHistory.fromDiffPressed()).toBe(true);
+});
+
 it("lists a staged rename's history from its diff under the name HEAD holds", async () => {
 	const app = await setup({ repo: MOVED_UNCOMMITTED });
 	await app.repo.open();
@@ -489,29 +589,29 @@ it("lists a staged rename's history from its diff under the name HEAD holds", as
 	]);
 });
 
-it("says a file no commit holds has no history yet", async () => {
+it("says no commit holds a file git does not track yet, from its menu", async () => {
 	const app = await setup({ repo: WITH_A_NOTE });
 	await app.repo.open();
 	await app.staging.open();
-
 	await app.staging.unstagedFileContextMenu("notes.txt");
 
-	expect(app.contextMenu.items()).toContainEqual({
-		label: "No history until this file is committed",
-		enabled: false,
-	});
+	app.contextMenu.choose("Show file history");
+
+	expect(await app.fileHistory.says()).toBe(
+		"Never committed. No commit holds this file yet.",
+	);
 });
 
-it("says a staged new file has no history yet", async () => {
+it("says no commit holds a staged new file yet, from its menu", async () => {
 	const app = await setup({ repo: WITH_A_NOTE });
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.stageEverything();
-
 	await app.staging.stagedFileContextMenu("notes.txt");
 
-	expect(app.contextMenu.items()).toContainEqual({
-		label: "No history until this file is committed",
-		enabled: false,
-	});
+	app.contextMenu.choose("Show file history");
+
+	expect(await app.fileHistory.says()).toBe(
+		"Never committed. No commit holds this file yet.",
+	);
 });

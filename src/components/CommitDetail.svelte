@@ -15,6 +15,7 @@ import type {
 	CommitNav,
 	DiffStat,
 	FileDiff,
+	FileStatus,
 	ReviewFilter,
 	ReviewTally,
 	Thread,
@@ -36,8 +37,8 @@ interface Props {
 	onfileselect: (path: string) => void;
 	onclose: () => void;
 	repoPath?: string;
-	/** Lists a file's changes through its renames, from the commit shown. */
-	onfilehistory?: (path: string) => void;
+	/** Presses for the history of a file the list shows. */
+	onfilehistory?: (file: FileStatus) => void;
 	onhistory?: (path: string) => void;
 	/** Shows how a merge changed its files against one of its parents other
 	 *  than the first. */

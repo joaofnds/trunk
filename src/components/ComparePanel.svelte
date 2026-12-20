@@ -6,7 +6,12 @@ import { copySha } from "../lib/clipboard.js";
 import { exactDate } from "../lib/exact-date.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { relativeLabel } from "../lib/relative-time.js";
-import type { CommitDetail, DiffStat, FileDiff } from "../lib/types.js";
+import type {
+	CommitDetail,
+	DiffStat,
+	FileDiff,
+	FileStatus,
+} from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import Avatar from "./Avatar.svelte";
@@ -16,8 +21,8 @@ interface Props {
 	/** Left/old side of the compare; null is the empty tree (root-based range). */
 	base: CommitDetail | null;
 	repoPath?: string;
-	/** Lists a file's changes through its renames, from the commit shown. */
-	onfilehistory?: (path: string) => void;
+	/** Presses for the history of a file the list shows. */
+	onfilehistory?: (file: FileStatus) => void;
 	onhistory?: (path: string) => void;
 	/** Right/new side of the compare. */
 	target: CommitDetail;

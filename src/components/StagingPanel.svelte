@@ -11,12 +11,7 @@ import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ask } from "../lib/dialog.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import { fileMenuPosition, pathMenuEntriesOf } from "../lib/file-menu.js";
-import {
-	displayPath,
-	fileKey,
-	gitPathArgument,
-	pathAtHead,
-} from "../lib/file-status.js";
+import { displayPath, fileKey, gitPathArgument } from "../lib/file-status.js";
 import {
 	type DirectoryExpansion,
 	describeExpansion,
@@ -45,6 +40,11 @@ import { createPathFilter } from "../lib/path-filter.js";
 import { subscribeToRepoChanges } from "../lib/repo-change-subscription.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
+import {
+	type DiffSides,
+	type ShownFile,
+	shownFileOf,
+} from "../lib/shown-file.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
 	FileStatus,
@@ -98,8 +98,8 @@ interface Props {
 	reviewComments?: ReviewCommentsManager;
 	commentCounts: Map<string, number>;
 	commentTallies: Map<string, ReviewTally>;
-	/** Lists the history of the working-tree file at this path. */
-	onfilehistory?: (path: string) => void;
+	/** Presses for the history of a file on the side its diff names. */
+	onfilehistory?: (shown: ShownFile) => void;
 }
 
 let {
@@ -643,26 +643,26 @@ async function handleDiscardDirectory(dirPath: string, files: FileStatus[]) {
 	});
 }
 
-/** The entries that list a file's history from HEAD, or say why it has none
- *  where no commit holds it yet. */
-async function fileHistoryEntries(filePath: string) {
-	if (!onfilehistory) return [];
+// The versions each list's diff sets side by side, so a file's history is
+// pressed on the side its diff would name.
+const UNSTAGED_SIDES: DiffSides = {
+	before: { type: "index" },
+	after: { type: "workingTree" },
+};
+const STAGED_SIDES: DiffSides = {
+	before: { type: "head" },
+	after: { type: "index" },
+};
+
+async function fileHistoryEntries(shown: ShownFile | null) {
+	if (!onfilehistory || shown === null) return [];
 
 	const { MenuItem } = await nativeMenu();
 	const history = onfilehistory;
-	if (status === null || pathAtHead(status, filePath) === null) {
-		return [
-			await MenuItem.new({
-				text: "No history until this file is committed",
-				enabled: false,
-			}),
-		];
-	}
-
 	return [
 		await MenuItem.new({
 			text: "Show file history",
-			action: () => history(filePath),
+			action: () => history(shown),
 		}),
 	];
 }
@@ -670,14 +670,15 @@ async function fileHistoryEntries(filePath: string) {
 async function showUnstagedContextMenu(
 	anchor: DOMRect | undefined,
 	filePath: string,
-	fileStatus: FileStatusType,
+	file: FileStatus,
 ) {
+	const fileStatus = file.status;
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const isUntracked = fileStatus === "New";
 	const absPath = `${repoPath}/${displayPath(filePath)}`;
 	const menu = await Menu.new({
 		items: [
-			...(await fileHistoryEntries(filePath)),
+			...(await fileHistoryEntries(shownFileOf(UNSTAGED_SIDES, file))),
 			await MenuItem.new({
 				text: "Copy Relative Path",
 				action: () => {
@@ -758,12 +759,13 @@ async function showUnstagedDirContextMenu(
 async function showStagedContextMenu(
 	anchor: DOMRect | undefined,
 	filePath: string,
-	oldPath: string | null,
+	file: FileStatus,
 ) {
+	const oldPath = file.old_path ?? null;
 	const { Menu, MenuItem, PredefinedMenuItem } = await nativeMenu();
 	const menu = await Menu.new({
 		items: [
-			...(await fileHistoryEntries(filePath)),
+			...(await fileHistoryEntries(shownFileOf(STAGED_SIDES, file))),
 			...(await Promise.all(
 				pathMenuEntriesOf(repoPath, displayPath(filePath), oldPath).map(
 					(entry) =>
@@ -1421,7 +1423,7 @@ registerUpdateBlocker(() => {
 							onfileaction={(path) => stageFile(path, "unstaged")}
 							onfileclick={(path) => onfileselect?.(path, "unstaged")}
 							onfilecontextmenu={(e, path, file) =>
-								showUnstagedContextMenu(e, path, file.status)}
+								showUnstagedContextMenu(e, path, file)}
 							ondirectoryaction={(dirPath) =>
 								stageFiles(filesUnder(unstagedMatches, dirPath))}
 							ondirectorycontextmenu={(e, dirPath) =>
@@ -1482,7 +1484,7 @@ registerUpdateBlocker(() => {
 						onfileaction={(path) => unstageFile(path)}
 						onfileclick={(path) => onfileselect?.(path, "staged")}
 						onfilecontextmenu={(e, path, file) =>
-							showStagedContextMenu(e, path, file.old_path ?? null)}
+							showStagedContextMenu(e, path, file)}
 						ondirectoryaction={(dirPath) =>
 							unstageFiles(filesUnder(stagedMatches, dirPath))}
 						ondirectorycontextmenu={(e, dirPath) =>

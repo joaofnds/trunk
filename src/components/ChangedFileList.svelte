@@ -36,7 +36,8 @@ let {
 	treeViewEnabled: boolean;
 	ontreeviewtoggle?: () => void;
 	repoPath: string;
-	onfilehistory?: (key: string) => void;
+	/** Presses for the history of a file the list shows. */
+	onfilehistory?: (file: FileStatus) => void;
 	onhistory?: (key: string) => void;
 	commentCounts?: Map<string, number>;
 	commentTallies?: Map<string, ReviewTally>;
@@ -64,7 +65,7 @@ function showContextMenu(
 		repoPath,
 		path,
 		oldPath: file.old_path,
-		onfilehistory: onfilehistory && (() => onfilehistory?.(fileKey(file))),
+		onfilehistory: onfilehistory && (() => onfilehistory?.(file)),
 		onhistory: onhistory && (() => onhistory?.(fileKey(file))),
 	});
 }

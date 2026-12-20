@@ -269,37 +269,34 @@ describe("shownFileOf", () => {
 		});
 	});
 
-	it("names a deleted file as the version before the change held it", () => {
+	it("names a deleted file on the version before the change, the one that holds it", () => {
 		expect(shownFileOf(COMMIT_DIFF, file({ status: "Deleted" }))).toEqual({
 			side: COMMIT_DIFF.before,
 			path: "src/backoff.ts",
 		});
 	});
 
-	it("names the file the version after holds where nothing stood before", () => {
-		const rootDiff = { ...COMMIT_DIFF, before: { type: "empty" } } as const;
-
-		expect(shownFileOf(rootDiff, file({ status: "Added" }))).toEqual({
-			side: COMMIT_DIFF.after,
+	it("names a file a list holds by its status there", () => {
+		const listed = {
 			path: "src/backoff.ts",
-		});
-	});
-
-	it("names the file the version before holds where the version after is unknown", () => {
-		const unknownAfter = { ...COMMIT_DIFF, after: { type: "empty" } } as const;
-
-		expect(shownFileOf(unknownAfter, file())).toEqual({
-			side: COMMIT_DIFF.before,
-			path: "src/backoff.ts",
-		});
-	});
-
-	it("names no file where neither version is known", () => {
-		const unknown = {
-			before: { type: "empty" },
-			after: { type: "empty" },
+			old_path: null,
+			status: "Deleted",
 		} as const;
 
-		expect(shownFileOf(unknown, file())).toBeNull();
+		expect(shownFileOf(STAGED, listed)).toEqual({
+			side: STAGED.before,
+			path: "src/backoff.ts",
+		});
+	});
+
+	it("names no file where the version holding it is unknown", () => {
+		const unknownAfter = { ...COMMIT_DIFF, after: { type: "empty" } } as const;
+		const unknownBefore = {
+			...COMMIT_DIFF,
+			before: { type: "empty" },
+		} as const;
+
+		expect(shownFileOf(unknownAfter, file())).toBeNull();
+		expect(shownFileOf(unknownBefore, file({ status: "Deleted" }))).toBeNull();
 	});
 });

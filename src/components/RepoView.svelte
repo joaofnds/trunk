@@ -34,11 +34,7 @@ import { resolveDiffTarget } from "../lib/diff-in-view.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
-import {
-	type FileAtCommit,
-	GitFileHistories,
-	type HistoryScope,
-} from "../lib/file-history.js";
+import { GitFileHistories } from "../lib/file-history.js";
 import { historyPlacement } from "../lib/file-history-placement.js";
 import {
 	FileHistoryVisit,
@@ -50,8 +46,6 @@ import {
 	fileKey,
 	gitPathArgument,
 	listsSameFiles,
-	pathAtHead,
-	pathKey,
 } from "../lib/file-status.js";
 import { GitFileVersions } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
@@ -76,6 +70,7 @@ import {
 	requestRepoChange,
 	subscribeToRepoChanges,
 } from "../lib/repo-change-subscription.js";
+import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import { getDraft } from "../lib/review-comment-actions.js";
 import { createReviewComments } from "../lib/review-comments.svelte.js";
 import {
@@ -111,7 +106,12 @@ import {
 } from "../lib/revision-diff.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { getScheduler } from "../lib/scheduler.js";
-import type { ShownFile } from "../lib/shown-file.js";
+import {
+	type ChangedFile,
+	type DiffSides,
+	type ShownFile,
+	shownFileOf,
+} from "../lib/shown-file.js";
 import {
 	createSidePanes,
 	reportPaneLayoutUnsaved,
@@ -133,7 +133,6 @@ import {
 import { diffTakesComments } from "../lib/takes-comments.js";
 import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
-	CommitDetail as CommitDetailData,
 	ContentMode,
 	DiffRequestOptions,
 	FileDiff,
@@ -703,19 +702,9 @@ function prepareCurrentFileRead(path: string, cause: ReadCause): void {
 	if (cause !== "repository changed") currentFileError = null;
 }
 
-/** The path HEAD holds the working-tree file at `path` under, which is the
- *  path itself unless a staged rename moved it. */
-function headPathOf(path: string): string {
-	return (cachedStatus && pathAtHead(cachedStatus, path)) ?? path;
-}
-
-function openWorkingTreeFileHistory(path: string) {
-	if (shownHead !== null)
-		openFileHistory({ commit: shownHead, path: headPathOf(path) });
-}
-
 function openFoundFile(path: string, purpose: FinderPurpose) {
-	if (purpose === "history") openWorkingTreeFileHistory(path);
+	if (purpose === "history")
+		pressFileHistory({ side: { type: "workingTree" }, path });
 	void openCurrentFile(path);
 }
 
@@ -767,20 +756,26 @@ const fileVersions = $derived(new GitFileVersions(repoPath));
 const versionShown = $derived(fileHistory.version !== null);
 let fileVersionView = $state<{ openFind(): void } | null>(null);
 
-function openFileHistory(scope: HistoryScope) {
-	historyPath = null;
-	void fileHistory.open(scope);
-}
-
 function pressHistory(target: PressTarget) {
 	historyPath = null;
 	void fileHistory.press(target);
 }
 
+function pressFileHistory(shown: ShownFile) {
+	pressHistory({ kind: "file", shown });
+}
+
+/** Presses for the history of a file a commit's or a comparison's list shows,
+ *  on the side its diff would name, so the two agree on what is open. */
+function pressListedFileHistory(sides: DiffSides, file: ChangedFile) {
+	const shown = shownFileOf(sides, file);
+	if (shown !== null) pressFileHistory(shown);
+}
+
 // The toolbar's history of the file a diff shows, closed by a second press.
 function toggleShownFileHistory(shown: ShownFile) {
 	if (fileHistory.presses({ kind: "file", shown })) fileHistory.close();
-	else pressHistory({ kind: "file", shown });
+	else pressFileHistory(shown);
 }
 
 function showVersionInGraph(commit: string) {
@@ -1073,14 +1068,6 @@ let showDiff = $derived(
 // Review mode holds the window: the reviews in the left pane, the shown review
 // or one of its diffs in the center, and no right pane.
 const reviewMode = $derived(reviewSession.state.reviewActive);
-const reviewSnapshots = $derived(
-	new Set(
-		reviewComments.shownCommits
-			.filter((commit) => commit.is_snapshot)
-			.map((commit) => commit.oid),
-	),
-);
-
 const sidePanes = createSidePanes({
 	view: () => {
 		if (showRebaseEditor) return "rebase";
@@ -1308,29 +1295,6 @@ const diffKind = $derived.by<PanelDiffKind>(() => {
 let selectedDiffPath = $derived(
 	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
 );
-
-// Local work a commit keeps, a stash or a review's snapshot, is no change of
-// the file's history, which lists back from the commit it was taken on, under
-// the path the file had there.
-function belowLocalWork(
-	detail: CommitDetailData,
-	path: string,
-): FileAtCommit | null {
-	if (!detail.is_stash && !reviewSnapshots.has(detail.oid))
-		return { commit: detail.oid, path };
-
-	const below = detail.parent_oids[0];
-	const diff = atEitherPath(commitFileDiffs, path);
-	if (below === undefined || diff === undefined) return null;
-
-	return {
-		commit: below,
-		path:
-			diff.old_path === null
-				? fileKey(diff)
-				: pathKey(diff.old_path, diff.old_path_bytes),
-	};
-}
 
 const currentSourceMode = $derived(
 	shownRevisionDiff
@@ -3147,8 +3111,18 @@ async function handleRebaseStart(
 									base={comparison.details.base}
 									{repoPath}
 									onhistory={openPathHistory}
-									onfilehistory={(path) =>
-										openFileHistory({ commit: comparisonTarget.oid, path })}
+									onfilehistory={(file) =>
+										pressListedFileHistory(
+											{
+												before: beforeRev(
+													"commit",
+													null,
+													comparison.details.pair?.baseOid ?? null,
+												),
+												after: afterRev("commit", comparisonTarget.oid),
+											},
+											file,
+										)}
 									target={comparisonTarget}
 									fileDiffs={comparison.details.files}
 									stat={comparison.details.stat}
@@ -3177,10 +3151,17 @@ async function handleRebaseStart(
 						<CommitDetailView
 							{commitDetail}
 							onhistory={openPathHistory}
-							onfilehistory={(path) => {
-								const file = belowLocalWork(commitDetail, path);
-								if (file !== null) openFileHistory(file);
-							}}
+							onfilehistory={(file) =>
+								pressListedFileHistory(
+									{
+										before: beforeRev(
+											"commit",
+											commitDetail.parent_oids[0] ?? null,
+										),
+										after: afterRev("commit", commitDetail.oid),
+									},
+									file,
+								)}
 							oncompareparent={(parentOid) =>
 								handleCompareParent(commitDetail.oid, parentOid)}
 							stat={historyDetails.stat}
@@ -3247,7 +3228,7 @@ async function handleRebaseStart(
 							{reviewComments}
 							commentCounts={presentation.byFile}
 							commentTallies={presentation.tallyByFile}
-							onfilehistory={openWorkingTreeFileHistory}
+							onfilehistory={pressFileHistory}
 						/>
 					{/if}
 				</div>
