@@ -57,6 +57,18 @@ the lines' range in each. No caller builds an argument list or parses git's outp
 the engine behind the interface can change without touching them, for instance to
 libgit2 if it gains move detection and closes the speed gap.
 
+## What every run reads
+
+Every run names the commit it reads by id and passes `--literal-pathspecs` and
+`--no-replace-objects`, because a path is a file name and a replace ref would
+credit text the commit does not store. `git log -L` also passes `--no-textconv`,
+since a textconv driver rewrites the patch lines the history shows. Rename
+pairing in `git log --follow` compares stored blobs whatever textconv says, so
+file history leaves that flag off. In a partial clone a run passes
+`--no-lazy-fetch` and answers `not_downloaded` rather than fetch from the remote
+behind the user's back. A git too old for that flag answers `needs_newer_git`.
+`src-tauri/src/boundary.rs` holds these rules for all three runs.
+
 ## What the established clients do
 
 Checked 2026-12-18 for the feature set this engine serves:

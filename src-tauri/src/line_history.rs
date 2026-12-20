@@ -4,25 +4,25 @@
 //! (`docs/decisions/2026-12-18-blame-runs-the-git-binary.md`).
 
 use std::ffi::OsString;
+use std::ops::RangeInclusive;
 use std::path::Path;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
 
+use crate::boundary::Boundary;
 use crate::file_history::{
     Change, CommitFields, FORMAT, FileChange, malformed, read_fields, run_log,
 };
-use crate::user_git::{UserGit, unquote};
+use crate::user_git::unquote;
 
-/// The changes to a range of one file's lines from a commit back, newest first, a
+/// The changes to ranges of one file's lines from a commit back, newest first, a
 /// page at a time.
 pub struct LineHistoryQuery<'a> {
     pub commit: git2::Oid,
     pub path: &'a [u8],
-    /// The range's first line, numbered from 1.
-    pub first: u32,
-    /// The range's last line, which is part of it.
-    pub last: u32,
+    /// The lines followed, numbered from 1, each range's last line part of it.
+    pub ranges: &'a [RangeInclusive<u32>],
     /// How many of the newest changes an earlier page already showed.
     pub skip: u32,
     pub limit: u32,
@@ -35,28 +35,32 @@ pub struct LineHistoryQuery<'a> {
 /// Returns `file_history_error` with git's reason when git will not start or refuses,
 /// as it does for a range past the file's end, `file_history_timeout` when git runs
 /// past its deadline, and `file_history_output` when its output breaks the format
-/// Trunk asked for.
+/// Trunk asked for. In a partial clone, returns what [`Boundary::refusal_of`] names.
 pub async fn line_history(
     dir: &Path,
     query: &LineHistoryQuery<'_>,
 ) -> Result<LineHistory, TrunkError> {
-    let mut range = OsString::from(format!("-L{},{}:", query.first, query.last));
-    range.push(trunk_git::staging::git_path(query.path)?);
-    let mut git = UserGit::in_dir(dir);
+    let path = trunk_git::staging::git_path(query.path)?;
+    let boundary = Boundary::reading(dir, query.commit, query.path)?;
+    let mut git = boundary.git();
     // A signature printed into the log, or paths without the a/ and b/ the user's
     // config can drop, would break the records Trunk reads.
     git.args(["-c", "log.showSignature=false"])
-        .args(["log", "--no-color", "--encoding=UTF-8"])
+        .args(["log", "--no-color", "--encoding=UTF-8", "--no-textconv"])
         .args(["--src-prefix=a/", "--dst-prefix=b/"])
         .arg(format!("--format={FORMAT}%x00"))
         .arg(format!(
             "--max-count={}",
             u64::from(query.skip) + u64::from(query.limit) + 1
-        ))
-        .arg(range)
-        .arg(query.commit.to_string());
+        ));
+    for lines in query.ranges {
+        let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
+        range.push(path);
+        git.arg(range);
+    }
+    git.arg(query.commit.to_string());
 
-    let output = run_log(git).await?;
+    let output = run_log(git, &boundary).await?;
 
     let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
     let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
@@ -316,16 +320,28 @@ mod engine_tests {
     /// The history of `first..=last` of `path` from HEAD of the repository in `dir`,
     /// opened here so the future holds no borrowed repository across the wait.
     async fn history_at_head(dir: &Path, path: &str, first: u32, last: u32) -> LineHistory {
+        history_at_head_result(dir, path, first, last)
+            .await
+            .unwrap()
+    }
+
+    /// The history [`history_at_head`] reads, or git's refusal of it.
+    async fn history_at_head_result(
+        dir: &Path,
+        path: &str,
+        first: u32,
+        last: u32,
+    ) -> Result<LineHistory, TrunkError> {
+        let lines = first..=last;
         let query = LineHistoryQuery {
             commit: head_commit(&Repository::open(dir).unwrap()),
             path: path.as_bytes(),
-            first,
-            last,
+            ranges: std::slice::from_ref(&lines),
             skip: 0,
             limit: 50,
         };
 
-        line_history(dir, &query).await.unwrap()
+        line_history(dir, &query).await
     }
 
     fn events(history: &LineHistory) -> Vec<(&str, &str, &Change)> {
@@ -507,8 +523,7 @@ mod engine_tests {
         let page = |skip| LineHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
-            first: 1,
-            last: 1,
+            ranges: std::slice::from_ref(&(1..=1)),
             skip,
             limit: 2,
         };
@@ -594,8 +609,7 @@ mod engine_tests {
         let query = LineHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
-            first: 5,
-            last: 6,
+            ranges: std::slice::from_ref(&(5..=6)),
             skip: 0,
             limit: 50,
         };
@@ -603,6 +617,160 @@ mod engine_tests {
         let error = line_history(dir.path(), &query).await.unwrap_err();
 
         assert_eq!(error.code, "file_history_error");
+    }
+
+    #[tokio::test]
+    async fn several_ranges_are_followed_in_one_history() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\nc\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("A\nb\nc\n"))],
+            &by("Leo", 200),
+            "Shout the first",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("A\nB\nc\n"))],
+            &by("Ana", 300),
+            "Shout the second",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("A\nB\nC\n"))],
+            &by("Ivo", 400),
+            "Shout the third",
+        );
+        let query = LineHistoryQuery {
+            commit: head_commit(&repo),
+            path: b"retry.ts",
+            ranges: &[1..=1, 3..=3],
+            skip: 0,
+            limit: 50,
+        };
+
+        let history = line_history(dir.path(), &query).await.unwrap();
+
+        let summaries: Vec<&str> = history
+            .changes
+            .iter()
+            .map(|change| change.file.summary.as_str())
+            .collect();
+        assert_eq!(summaries, ["Shout the third", "Shout the first", "Retry"]);
+        let starts: Vec<u32> = history.changes[2]
+            .ranges
+            .iter()
+            .map(|range| range.start)
+            .collect();
+        assert_eq!(starts, [1, 3]);
+    }
+
+    #[tokio::test]
+    async fn reads_the_text_as_stored_where_a_replace_ref_stands_in_for_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        let stored = repo
+            .find_commit(head_commit(&repo))
+            .unwrap()
+            .tree()
+            .unwrap()
+            .get_path(Path::new("retry.ts"))
+            .unwrap()
+            .id();
+        let stand_in = repo.blob(b"x\ny\nz\n").unwrap();
+        repo.reference(
+            &format!("refs/replace/{stored}"),
+            stand_in,
+            false,
+            "replace",
+        )
+        .unwrap();
+        let query = LineHistoryQuery {
+            commit: head_commit(&repo),
+            path: b"retry.ts",
+            ranges: std::slice::from_ref(&(3..=3)),
+            skip: 0,
+            limit: 50,
+        };
+
+        // The stand-in has a third line, the stored text does not.
+        let error = line_history(dir.path(), &query).await.unwrap_err();
+
+        assert!(error.message.contains("only 2 lines"), "{}", error.message);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reads_the_text_as_stored_where_a_textconv_would_rewrite_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[
+                (".gitattributes", Some("*.ts diff=twice\n")),
+                ("retry.ts", Some("a\nb\n")),
+            ],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\nB\n"))],
+            &by("Leo", 200),
+            "Shout",
+        );
+        repo.config()
+            .unwrap()
+            .set_str("diff.twice.textconv", "sed p")
+            .unwrap();
+
+        // The textconv prints each line twice, so its patch numbers other lines.
+        let history = history_at_head(dir.path(), "retry.ts", 1, 2).await;
+
+        let lines: Vec<(&str, bool)> = history.changes[0].ranges[0]
+            .lines
+            .iter()
+            .map(|line| (line.text.as_str(), line.changed))
+            .collect();
+        assert_eq!(lines, [("a", false), ("B", true)]);
+    }
+
+    #[tokio::test]
+    async fn a_partial_clone_reads_no_history_it_would_have_to_fetch() {
+        let (source, source_repo) = fixture();
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
+        let clone = tempfile::tempdir().unwrap();
+        crate::boundary::testing::blobless_clone(source.path(), clone.path());
+        // The checkout fetched HEAD's file, so only the older text is missing.
+        let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
+
+        let error = history_at_head_result(clone.path(), "retry.ts", 1, 1)
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.code, "not_downloaded", "{}", error.message);
+        let repo = Repository::open(clone.path()).unwrap();
+        assert!(!repo.odb().unwrap().exists(blob));
     }
 
     #[cfg(unix)]
@@ -619,8 +787,7 @@ mod engine_tests {
         let query = LineHistoryQuery {
             commit: signed_head_shown_in_log(&repo),
             path: b"retry.ts",
-            first: 1,
-            last: 1,
+            ranges: std::slice::from_ref(&(1..=1)),
             skip: 0,
             limit: 50,
         };

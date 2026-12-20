@@ -186,8 +186,7 @@ export class GitFileHistories implements FileHistories {
 
 		const page = await safeInvoke<WireLinePage>("line_history", {
 			...file,
-			first: lines.first,
-			last: lines.last,
+			ranges: [lines],
 			skip,
 		});
 		return { changes: page.changes.map(lineChange), more: page.more };

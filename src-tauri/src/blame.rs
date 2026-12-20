@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
 
+use crate::boundary::Boundary;
 use crate::user_git::{UserGit, refusal, unquote};
 
 /// Lines of a file as one commit holds it, numbered from 1, each range with both
@@ -115,13 +116,14 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// # Errors
 ///
 /// Returns `blame_ignore_list` with git's reason when git refuses an ignore list and
-/// blames without them, `blame_needs_newer_git` when a partial clone needs a flag the
-/// user's git lacks, `blame_error` with git's reason when git will not start or
+/// blames without them, `needs_newer_git` when a partial clone needs a flag the
+/// user's git lacks, `not_downloaded` when it lacks an object the blame reads,
+/// `blame_error` with git's reason when git will not start or
 /// refuses otherwise, `blame_timeout` when git runs past its deadline, and
 /// `blame_output` when its output breaks the porcelain format.
 pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkError> {
     let path = trunk_git::staging::git_path(query.path)?;
-    let boundary = Boundary::of(dir)?;
+    let boundary = Boundary::reading(dir, query.commit, query.path)?;
 
     let output = run(dir, &boundary, query, path, query.ignore_lists).await?;
     if output.status.success() {
@@ -141,7 +143,7 @@ pub async fn blame(dir: &Path, query: &BlameQuery<'_>) -> Result<Blame, TrunkErr
         return Err(TrunkError::new("blame_ignore_list", reason));
     }
 
-    Err(boundary.refusal_of(&output))
+    Err(boundary.refusal_of(&output, "blame_error"))
 }
 
 /// Runs git blame for `query`, passing over the commits `ignore_lists` name.
@@ -152,7 +154,7 @@ async fn run(
     path: &Path,
     ignore_lists: IgnoreLists,
 ) -> Result<std::process::Output, TrunkError> {
-    let mut git = boundary.git(dir);
+    let mut git = boundary.git();
     // Without the markers a run cannot say an ignored commit moved its credit, and
     // without `--root` the first commit reads as the edge of history.
     git.args(["-c", "blame.markIgnoredLines=true"])
@@ -205,52 +207,6 @@ const DEADLINE: Duration = Duration::from_secs(10);
 
 /// The list GitHub reads from the root of a repository.
 const ROOT_LIST: &str = ".git-blame-ignore-revs";
-
-/// How every git run below the line origin reads the repository, so it reads the
-/// text the line origin read.
-struct Boundary {
-    /// A partial clone, where git would fetch a missing object and must not.
-    partial_clone: bool,
-}
-
-impl Boundary {
-    fn of(dir: &Path) -> Result<Self, TrunkError> {
-        let config = git2::Repository::open(dir)?.config()?.snapshot()?;
-        // Git marks each remote a partial clone fetches from as a promisor. libgit2
-        // will not open a repository that also names `extensions.partialClone`.
-        let mut promisors = config.entries(Some(r"remote\..*\.promisor"))?;
-        let mut partial_clone = false;
-        while let Some(entry) = promisors.next() {
-            partial_clone |=
-                git2::Config::parse_bool(entry?.value().unwrap_or("")).unwrap_or(false);
-        }
-
-        Ok(Self { partial_clone })
-    }
-
-    /// The user's git in `dir`, reading each path as written, never fetching, and
-    /// reading each object as stored. libgit2, which reads the text the line origin
-    /// numbers and the history Trunk's graph draws, applies no replace refs.
-    fn git(&self, dir: &Path) -> UserGit {
-        let mut git = UserGit::in_dir(dir);
-        git.args(["--literal-pathspecs", "--no-replace-objects"]);
-        if self.partial_clone {
-            git.arg("--no-lazy-fetch");
-        }
-        git
-    }
-
-    fn refusal_of(&self, output: &std::process::Output) -> TrunkError {
-        let reason = refusal(output);
-        if self.partial_clone && reason.contains("no-lazy-fetch") {
-            return TrunkError::new(
-                "blame_needs_newer_git",
-                "History in this partial clone needs a newer git, one that runs without fetching.",
-            );
-        }
-        TrunkError::new("blame_error", reason)
-    }
-}
 
 /// The commit that last changed each line of a range, and what Trunk shows of it.
 #[derive(Debug, Default, Serialize, PartialEq, Eq)]
@@ -1417,47 +1373,25 @@ mod engine_tests {
         assert!(error.message.contains("only 2 lines"), "{}", error.message);
     }
 
-    /// A blob-less partial clone of a repository holding Mia's `retry.ts`, made by
-    /// the user's git, and the id of the blob it has not downloaded.
-    fn blobless_clone(source: &Path, clone: &Path) -> git2::Oid {
-        let source_repo = Repository::open(source).unwrap();
+    #[tokio::test]
+    async fn a_partial_clone_blames_without_fetching_what_it_lacks() {
+        let (source, source_repo) = fixture();
         commit_files_as(
             &source_repo,
             &[("retry.ts", Some("a\n"))],
             &by("Mia", 100),
             "Retry",
         );
-        source_repo
-            .config()
-            .unwrap()
-            .set_bool("uploadpack.allowFilter", true)
-            .unwrap();
-        let output = UserGit::in_dir(clone)
-            .args(["clone", "-q", "--filter=blob:none", "--no-checkout"])
-            .arg(format!("file://{}", source.display()))
-            .arg(".")
-            .output()
-            .unwrap();
-        assert!(output.status.success(), "{}", refusal(&output));
-
-        let repo = Repository::open(clone).unwrap();
-        let blob = repo
-            .find_commit(head_commit(&repo))
-            .unwrap()
-            .tree()
-            .unwrap()
-            .get_path(Path::new("retry.ts"))
-            .unwrap()
-            .id();
-        assert!(!repo.odb().unwrap().exists(blob));
-        blob
-    }
-
-    #[tokio::test]
-    async fn a_partial_clone_blames_without_fetching_what_it_lacks() {
-        let (source, _) = fixture();
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
         let clone = tempfile::tempdir().unwrap();
-        let blob = blobless_clone(source.path(), clone.path());
+        crate::boundary::testing::blobless_clone(source.path(), clone.path());
+        // The checkout fetched HEAD's file, so only the older text is missing.
+        let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
         let query = BlameQuery {
             commit: head_commit(&Repository::open(clone.path()).unwrap()),
             path: b"retry.ts",
@@ -1468,24 +1402,49 @@ mod engine_tests {
 
         let error = blame(clone.path(), &query).await.unwrap_err();
 
-        assert_eq!(error.code, "blame_error");
+        assert_eq!(error.code, "not_downloaded", "{}", error.message);
         let repo = Repository::open(clone.path()).unwrap();
         assert!(!repo.odb().unwrap().exists(blob));
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn a_git_without_the_flag_that_stops_fetching_is_named() {
-        let boundary = Boundary {
-            partial_clone: true,
-        };
-        let output = std::process::Output {
-            status: std::os::unix::process::ExitStatusExt::from_raw(129 << 8),
-            stdout: Vec::new(),
-            stderr: b"unknown option: --no-lazy-fetch\n".to_vec(),
+    #[tokio::test]
+    async fn a_partial_clone_names_an_older_file_it_has_not_downloaded() {
+        let (source, source_repo) = fixture();
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some("a\nb\n"))],
+            &by("Leo", 200),
+            "Wait",
+        );
+        let clone = tempfile::tempdir().unwrap();
+        crate::boundary::testing::blobless_clone(source.path(), clone.path());
+        let blob = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
+        let repo = Repository::open(clone.path()).unwrap();
+        let older = repo
+            .revparse_single("HEAD~1")
+            .unwrap()
+            .peel_to_commit()
+            .unwrap()
+            .id();
+        let query = BlameQuery {
+            commit: older,
+            path: b"retry.ts",
+            lines: std::iter::once(1..=1).collect(),
+            ignore_lists: CONFIGURED,
+            detection: PLAIN,
         };
 
-        assert_eq!(boundary.refusal_of(&output).code, "blame_needs_newer_git");
+        // Git says the path is not in the commit, naming no missing object.
+        let error = blame(clone.path(), &query).await.unwrap_err();
+
+        assert_eq!(error.code, "not_downloaded", "{}", error.message);
+        assert!(!repo.odb().unwrap().exists(blob));
     }
 
     #[cfg(unix)]

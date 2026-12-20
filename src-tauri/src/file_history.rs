@@ -9,7 +9,8 @@ use serde::Serialize;
 use trunk_git::error::TrunkError;
 use trunk_git::repository::display_git_path;
 
-use crate::user_git::{UserGit, refusal};
+use crate::boundary::Boundary;
+use crate::user_git::UserGit;
 
 /// The changes to one file from a commit back, newest first, a page at a time.
 pub struct FileHistoryQuery<'a> {
@@ -26,18 +27,20 @@ pub struct FileHistoryQuery<'a> {
 ///
 /// Returns `file_history_error` with git's reason when git will not start or refuses,
 /// `file_history_timeout` when git runs past its deadline, and `file_history_output`
-/// when its output breaks the format Trunk asked for.
+/// when its output breaks the format Trunk asked for. In a partial clone, returns
+/// what [`Boundary::refusal_of`] names.
 pub async fn file_history(
     dir: &Path,
     query: &FileHistoryQuery<'_>,
 ) -> Result<FileHistory, TrunkError> {
     let path = trunk_git::staging::git_path(query.path)?;
-    let mut git = UserGit::in_dir(dir);
+    let boundary = Boundary::reading(dir, query.commit, query.path)?;
+    let mut git = boundary.git();
     // A signature printed into the log, or a first commit shown without its change,
     // would break the records Trunk reads.
     git.args(["-c", "log.showSignature=false"])
         .args(["-c", "log.showRoot=true"])
-        .args(["--literal-pathspecs", "log", "--follow"])
+        .args(["log", "--follow"])
         .args([
             "--raw",
             "--no-abbrev",
@@ -56,7 +59,7 @@ pub async fn file_history(
         .arg("--")
         .arg(path);
 
-    let output = run_log(git).await?;
+    let output = run_log(git, &boundary).await?;
 
     let skip = usize::try_from(query.skip).unwrap_or(usize::MAX);
     let limit = usize::try_from(query.limit).unwrap_or(usize::MAX);
@@ -72,8 +75,10 @@ pub async fn file_history(
 /// # Errors
 ///
 /// Returns `file_history_error` with git's reason when git will not start or refuses,
-/// and `file_history_timeout` when git runs past its deadline.
-pub async fn run_log(git: UserGit) -> Result<Vec<u8>, TrunkError> {
+/// `needs_newer_git` when `boundary` is a partial clone's and git cannot run without
+/// fetching, `not_downloaded` when it needed an object the clone has not fetched, and
+/// `file_history_timeout` when git runs past its deadline.
+pub async fn run_log(git: UserGit, boundary: &Boundary) -> Result<Vec<u8>, TrunkError> {
     let output = git
         .spawn()
         .map_err(|e| TrunkError::new("file_history_error", e.to_string()))?
@@ -90,7 +95,7 @@ pub async fn run_log(git: UserGit) -> Result<Vec<u8>, TrunkError> {
             _ => TrunkError::new("file_history_error", e.to_string()),
         })?;
     if !output.status.success() {
-        return Err(TrunkError::new("file_history_error", refusal(&output)));
+        return Err(boundary.refusal_of(&output, "file_history_error"));
     }
 
     Ok(output.stdout)
@@ -374,6 +379,8 @@ pub fn malformed(what: &str) -> TrunkError {
 
 #[cfg(test)]
 mod engine_tests {
+    use std::fmt::Write as _;
+
     use super::*;
     use git2::{Repository, Signature, Time};
     #[cfg(unix)]
@@ -400,6 +407,91 @@ mod engine_tests {
         };
 
         file_history(dir, &query).await.unwrap()
+    }
+
+    /// The history of `path` from HEAD of the repository in `dir`, or git's refusal.
+    async fn history_result(dir: &Path, path: &str) -> Result<FileHistory, TrunkError> {
+        let query = FileHistoryQuery {
+            commit: head_commit(&Repository::open(dir).unwrap()),
+            path: path.as_bytes(),
+            skip: 0,
+            limit: 50,
+        };
+
+        file_history(dir, &query).await
+    }
+
+    #[tokio::test]
+    async fn reads_each_commit_as_stored_where_a_replace_ref_stands_in_for_it() {
+        let (dir, repo) = fixture();
+        commit_files_as(
+            &repo,
+            &[("retry.ts", Some("a\n"))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        let stored = repo.find_commit(head_commit(&repo)).unwrap();
+        let stand_in = repo
+            .commit(
+                None,
+                &stored.author(),
+                &stored.committer(),
+                "Stand in",
+                &stored.tree().unwrap(),
+                &[],
+            )
+            .unwrap();
+        repo.reference(
+            &format!("refs/replace/{}", stored.id()),
+            stand_in,
+            false,
+            "replace",
+        )
+        .unwrap();
+
+        let history = history_at_head(dir.path(), "retry.ts").await;
+
+        let summaries: Vec<&str> = history
+            .changes
+            .iter()
+            .map(|change| change.summary.as_str())
+            .collect();
+        assert_eq!(summaries, ["Retry"]);
+    }
+
+    #[tokio::test]
+    async fn a_partial_clone_says_it_lacks_what_a_rename_needs_and_fetches_nothing() {
+        let (source, source_repo) = fixture();
+        let text: String = (1..=20).fold(String::new(), |mut text, n| {
+            writeln!(text, "line {n}").unwrap();
+            text
+        });
+        commit_files_as(
+            &source_repo,
+            &[("retry.ts", Some(&text))],
+            &by("Mia", 100),
+            "Retry",
+        );
+        commit_files_as(
+            &source_repo,
+            &[
+                ("retry.ts", None),
+                ("wait.ts", Some(&format!("{text}line 21\n"))),
+            ],
+            &by("Leo", 200),
+            "Rename",
+        );
+        let clone = tempfile::tempdir().unwrap();
+        crate::boundary::testing::blobless_clone(source.path(), clone.path());
+        // The checkout fetched the file as it stands, so only the renamed-from text
+        // is missing, which git names while comparing the two.
+        let older = crate::boundary::testing::missing_blob(clone.path(), "HEAD~1", "retry.ts");
+        let repo = Repository::open(clone.path()).unwrap();
+
+        let error = history_result(clone.path(), "wait.ts").await.unwrap_err();
+
+        assert_eq!(error.code, "not_downloaded");
+        assert!(!repo.odb().unwrap().exists(older));
     }
 
     fn events(history: &FileHistory) -> Vec<(&str, &str, &Change)> {

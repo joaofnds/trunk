@@ -3,6 +3,7 @@ mod app_identity;
 mod asset;
 pub mod background_fetch;
 pub mod blame;
+pub mod boundary;
 pub mod cli;
 pub mod commands;
 #[cfg(feature = "drive")]

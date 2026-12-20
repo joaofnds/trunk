@@ -162,8 +162,7 @@ describe("GitFileHistories", () => {
 				path: "/repo",
 				commit: TIP,
 				filePath: "src/retry.ts",
-				first: 12,
-				last: 14,
+				ranges: [{ first: 12, last: 14 }],
 				skip: 100,
 			});
 		});
