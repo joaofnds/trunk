@@ -467,6 +467,12 @@ function reveal(item: Element) {
 	item.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+/** Re-selecting the same repository after scrolling away is still navigation. */
+export function revealActive() {
+	const active = itemFor(activeTabId);
+	if (active) reveal(active);
+}
+
 // The strip narrows with the window and when a repository's toolbar appears
 // beside it, and the active tab widens when a repository opens in it: either
 // can push the active tab out of view without a change of tab.
@@ -487,7 +493,6 @@ let foldRevealFrame: number | null = null;
 function finishFoldMotion(event: Event) {
 	const node = event.currentTarget;
 	if (!(node instanceof Element)) return;
-	node.classList.remove("unfolding");
 	if (!foldingTabs.delete(node)) return;
 	if (foldRevealFrame !== null) return;
 
@@ -518,10 +523,9 @@ $effect(() => {
 
 let shown: Record<string, number> = $state.raw({});
 
-// Between two wide tabs a narrow strip may have no whole tab to show.
-// Show at least half a tab without snapping away from the swipe.
-const HALF_TAB = 0.5;
-const minimumShown = $derived(Object.values(shown).includes(1) ? 1 : HALF_TAB);
+function clipped(slot: Slot | undefined) {
+	return slot !== undefined && shown[slot.key] !== 1;
+}
 
 $effect(() => {
 	const ids = new Map<Element, string>();
@@ -538,7 +542,7 @@ $effect(() => {
 		},
 		// The margin keeps a tab whose edge rounds past the strip's by a
 		// fraction of a pixel whole.
-		{ root: tabBarEl, rootMargin: "0px 1px", threshold: [0, HALF_TAB, 1] },
+		{ root: tabBarEl, rootMargin: "0px 1px", threshold: [0, 1] },
 	);
 	for (const slot of slots) {
 		const item = tabBarEl.querySelector(`[data-shown="${slot.key}"]`);
@@ -551,17 +555,24 @@ $effect(() => {
 	return () => observer.disconnect();
 });
 
-// Reordering takes a tab item out of the page and puts it back, and the page
-// drops the focus of anything inside an item it takes out.
+// Follow the selection when it has focus or the focused item disappears.
+// A slot can stay connected through its outro even after leaving the strip.
 let focusedInStrip: HTMLElement | null = null;
+let focusSelection = false;
 
 $effect.pre(() => {
-	void slots;
+	const next = slots;
 	const focused = document.activeElement;
 	focusedInStrip =
 		focused instanceof HTMLElement && tabBarEl?.contains(focused)
 			? focused
 			: null;
+	if (!focusedInStrip) return;
+	const key =
+		focusedInStrip.closest<HTMLElement>(".strip-slot")?.dataset.slotKey;
+	focusSelection =
+		focusedInStrip.getAttribute("aria-selected") === "true" ||
+		!next.some((slot) => slot.key === key);
 });
 
 // A tab the keys move can pass the edge of a strip that overflows.
@@ -597,8 +608,17 @@ $effect(() => {
 
 $effect(() => {
 	void slots;
-	if (focusedInStrip?.isConnected && document.activeElement === document.body)
-		focusedInStrip.focus({ preventScroll: true });
+	const focused = document.activeElement;
+	if (
+		focusedInStrip &&
+		(focused === document.body || focused === focusedInStrip)
+	) {
+		const target =
+			focusSelection || !focusedInStrip.isConnected
+				? selectedTab()
+				: focusedInStrip;
+		if (target !== focused) target?.focus({ preventScroll: true });
+	}
 
 	const moved = movedByKey && itemFor(movedByKey);
 	movedByKey = null;
@@ -1052,14 +1072,18 @@ const MOVE_CHORDS = new Map<string, TabStep>([
 	["Ctrl+Shift+ArrowRight", 1],
 ]);
 
-// Tabbing to a close button should bring the whole name into view with it.
+// Arrowing onto a chip leaves the repository selected. Lend the chip the
+// strip's one Tab stop until focus leaves it, so Tab exits in either direction.
+let focusedChip = $state<string>();
+
 function revealFocusedSlot(event: FocusEvent) {
 	const target = event.target;
-	if (!(target instanceof HTMLElement) || !target.matches(":focus-visible"))
-		return;
+	if (!(target instanceof HTMLElement)) return;
 	const slot = target.closest<HTMLElement>(".strip-slot");
 	const key = slot?.dataset.slotKey;
-	if (slot && key && shown[key] !== 1) reveal(slot);
+	focusedChip = slot?.dataset.kind === "tab" ? undefined : key;
+	if (slot && key && target.matches(":focus-visible") && shown[key] !== 1)
+		reveal(slot);
 }
 
 function navigateStrip(e: KeyboardEvent) {
@@ -1105,19 +1129,6 @@ function activateOnPrimary(e: MouseEvent, tabId: string) {
 	if (e.button === 0) onactivate(tabId);
 }
 
-function pressClose(
-	e: MouseEvent & { currentTarget: HTMLButtonElement },
-	tabId: string,
-) {
-	e.preventDefault();
-	e.currentTarget
-		.closest(".tab-item")
-		?.querySelector<HTMLElement>('[role="tab"]')
-		?.focus({ preventScroll: true, focusVisible: false });
-
-	activateOnPrimary(e, tabId);
-}
-
 function openMenu(e: MouseEvent, tabId: string) {
 	e.preventDefault();
 	oncontextmenu(tabId, e);
@@ -1142,6 +1153,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 <div class="flex h-full min-w-0 items-center">
 	<div
 		class="tab-bar"
+		class:fade-start={clipped(slots[0])}
+		class:fade-end={clipped(slots.at(-1))}
 		class:dragging={dragged !== undefined}
 		role="tablist"
 		tabindex="-1"
@@ -1152,20 +1165,20 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		onlostpointercapture={lostCapture}
 		onscroll={scheduleDragPreview}
 		onfocusin={revealFocusedSlot}
+		onfocusout={() => (focusedChip = undefined)}
 		onkeydown={navigateStrip}
 	>
 		{#each slots as slot (slot.key)}
 			{@const offset = dragPreview?.offsets.get(slot.key)}
+			{@const tabIndex = (focusedChip ?? activeTabId) === slot.key ? 0 : -1}
 			<div
 				transition:foldTab={slot}
 				onintrostart={(event) => {
 					event.currentTarget.hidden = false;
-					event.currentTarget.classList.add("unfolding");
 				}}
 				onintroend={finishFoldMotion}
 				onoutroend={finishFoldMotion}
 				class="strip-slot"
-				class:cut={(shown[slot.key] ?? 1) < minimumShown}
 				class:grouped={slot.group !== undefined}
 				class:group-rail={slot.group !== undefined &&
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
@@ -1192,6 +1205,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					{@const name = groupName(group)}
 					<Chip
 						tone="lane-hollow"
+						tabindex={tabIndex}
 						aria-label={closedName(group)}
 						title="Reopen {name || "group"}"
 						data-shown={slot.key}
@@ -1214,6 +1228,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					{@const worst = standings[0]}
 					<Chip
 						tone="lane"
+						tabindex={tabIndex}
 						aria-label={worst
 							? `${chipName(group)}, ${standings.map(({ says }) => says).join(" ")}`
 							: chipName(group)}
@@ -1285,6 +1300,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					>
 						<Tab
 							variant="framed"
+							tabindex={tabIndex}
 							aria-label={named && stands ? `${named}, ${stands.says}` : named}
 							selected={tab.id === activeTabId}
 							{title}
@@ -1342,7 +1358,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 												size="xs"
 												variant="ghost"
 												aria-label="Close tab"
-												onmousedown={(e) => pressClose(e, tab.id)}
+												tabindex={-1}
+												onmousedown={(e) => e.preventDefault()}
 												oncontextmenu={(e) => openMenu(e, tab.id)}
 												onauxclick={(e) => closeOnMiddle(e, tab.id)}
 												onclick={(e) => {
@@ -1376,6 +1393,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		icon
 		variant="ghost"
 		aria-label="New tab"
+		tabindex={0}
 		tooltip="New tab"
 		onclick={onnew}
 	>
@@ -1416,7 +1434,26 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	overflow-x: auto;
 	overflow-y: hidden;
 	scrollbar-width: none;
-	scroll-padding-inline: var(--space-1);
+	scroll-padding-inline: var(--space-4);
+}
+
+.fade-start {
+	--fade-start: var(--space-4);
+}
+
+.fade-end {
+	--fade-end: var(--space-4);
+}
+
+.fade-start,
+.fade-end {
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		black var(--fade-start, 0px),
+		black calc(100% - var(--fade-end, 0px)),
+		transparent
+	);
 }
 
 .strip-slot {
@@ -1427,11 +1464,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	max-width: 100%;
 	block-size: calc(var(--control-h) + 2 * var(--tab-slot-padding-block));
 	padding: var(--tab-slot-padding-block) calc(var(--space-1) / 2);
-}
-
-.tab-bar:not(.dragging) .strip-slot.cut:not(.unfolding) {
-	opacity: 0;
-	pointer-events: none;
 }
 
 .strip-slot:not(.closed) {
@@ -1632,8 +1664,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	grid-area: 1 / 1;
 }
 
-/* Opacity, not visibility, hides a resting close, so a screen reader still finds
-   it and the keyboard still reaches it in either direction. The focus test is
+/* Opacity hides a resting close so a screen reader still finds it. The focus test is
    global because the focusable buttons belong to the primitives, which this
    component's scoped class never reaches. */
 .tab-close {

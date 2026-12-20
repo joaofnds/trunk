@@ -1,4 +1,5 @@
 import { SvelteSet } from "svelte/reactivity";
+import { flattened } from "./display-text.js";
 
 export interface MergePosition {
 	readonly conflict: number;
@@ -52,6 +53,17 @@ export interface MergePicksStore {
 		position: MergePosition,
 	): void;
 	forget(repo: string, path: string): void;
+}
+
+export function mergeDraftBlocker(
+	picks: MergePicksStore,
+	repo: string,
+	action: "restarting" | "closing this repository",
+): string | null {
+	const paths = picks.draftPaths(repo);
+	return paths.length
+		? `Save or discard edited Output for ${paths.map(flattened).join(", ")} in ${flattened(repo)} before ${action}.`
+		: null;
 }
 
 export function createMergePicks(): MergePicksStore {

@@ -415,6 +415,7 @@ const railPaint = paintOf(tabBar, ".group-rail", "--color-group-rail");
 const groupDrag = paintOf(tabBar, ".strip-slot.drag-source.grouped", "background-color");
 const tabHover = paintOf(tabBar, ".tab-item:hover", "background");
 const openChipHover = paintOf(chip, ".chip-lane-hover:hover", "background");
+const foldedChipHover = paintOf(chip, '.chip-lane-hover[aria-expanded="false"]:hover', "background");
 const closedChipHover = paintOf(chip, ".chip-hollow-hover:hover", "background");
 for (let index = 0; index < 8; index++) {
 	const lane = `var(--lane-${index})`;
@@ -431,6 +432,7 @@ for (let index = 0; index < 8; index++) {
 	}
 	for (const [mode, layers] of [
 		["open", [dragged, inLane(openChipHover)]],
+		["folded", [dragged, inLane(foldedChipHover)]],
 		["closed", [inLane(closedChipHover)]],
 	]) {
 		check(`lane ${index} ${mode} group label, count and icon`, lane, surface, { layers, target: 4.5 });

@@ -60,7 +60,11 @@ import {
 	failedForNoConnection,
 	machineConnections,
 } from "../lib/machine-connections.svelte.js";
-import { createMergePicks } from "../lib/merge-picks.js";
+import {
+	createMergePicks,
+	type MergePicksStore,
+	mergeDraftBlocker,
+} from "../lib/merge-picks.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
 import { machineOf } from "../lib/path.js";
 import { span } from "../lib/perf.js";
@@ -123,7 +127,7 @@ import {
 	treeViewPreference,
 } from "../lib/store.js";
 import { diffTakesComments } from "../lib/takes-comments.js";
-import { showToast } from "../lib/toast.svelte.js";
+import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	CommitDetail as CommitDetailData,
 	ContentMode,
@@ -179,6 +183,7 @@ interface Props {
 	onrecoveryready?: (error: string | null) => void;
 	ondirtychange?: (counts: UncommittedCounts) => void;
 	repoPath: string;
+	mergePicks?: MergePicksStore;
 	remoteState: RemoteState;
 	leftPaneWidth: number;
 	leftPaneCollapsed: boolean;
@@ -234,6 +239,7 @@ interface Props {
 let {
 	panels = repoPanels,
 	repoPath,
+	mergePicks = createMergePicks(),
 	remoteState,
 	leftPaneWidth,
 	leftPaneCollapsed,
@@ -893,7 +899,17 @@ $effect(() => {
 let commitReadAwaits = $state<string | null>(null);
 const connections = machineConnections();
 let navigationIntent = 0;
-const mergePicks = createMergePicks();
+
+// Dismiss a blocked close's warning when it no longer lists the current drafts.
+$effect(() => {
+	const reason = mergeDraftBlocker(
+		mergePicks,
+		repoPath,
+		"closing this repository",
+	);
+	if (reason) return () => clearErrorsSaying(reason);
+});
+
 const unlistedDrafts = $derived.by(() => {
 	if (!repoPath || !cachedStatus) return [];
 	const conflicted = new Set(cachedStatus.conflicted.map((file) => file.path));
@@ -2469,10 +2485,6 @@ registerUpdateParticipant({
 		};
 		const review = reviewEditors.captureUpdate();
 		const path = repoPath;
-		const mergeDrafts = mergePicks.draftPaths(path);
-		const mergeBlocker = mergeDrafts.length
-			? `Save or discard edited Output for ${mergeDrafts.join(", ")} in ${path} before restarting.`
-			: null;
 		return {
 			generation: JSON.stringify([
 				path,
@@ -2485,7 +2497,9 @@ registerUpdateParticipant({
 				commitRecoveryError ??
 				(!draftLoaded || !reviewRecoveryLoaded
 					? "Wait for saved drafts to finish loading before restarting."
-					: (reviewRecoveryError ?? review.blocker ?? mergeBlocker)),
+					: (reviewRecoveryError ??
+						review.blocker ??
+						mergeDraftBlocker(mergePicks, path, "restarting"))),
 			flush: async (permit) => {
 				commitDraftTimer.cancel();
 				unsavedDraft = null;

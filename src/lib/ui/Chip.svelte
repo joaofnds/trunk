@@ -110,6 +110,14 @@ const HOVERS: Record<ChipTone, string> = {
 	background: color-mix(in oklch, var(--lane) 22%, transparent);
 }
 
+.chip-lane[aria-expanded="false"] {
+	background: color-mix(in oklch, var(--lane) 22%, transparent);
+}
+
+.chip-lane-hover[aria-expanded="false"]:hover {
+	background: color-mix(in oklch, var(--lane) 25%, transparent);
+}
+
 /* A hollow lane chip keeps the lane's ring and drops its fill, so it reads as
    the same group set aside. It takes a fainter tint under the pointer than
    the filled chip rests in, so a hovered hollow chip still reads as hollow. */

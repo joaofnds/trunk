@@ -251,6 +251,15 @@ describe("tab groups", () => {
 			});
 		}
 
+		it("keeps repository shortcuts out of the group editor", async () => {
+			await restore(["First", "Second", "Third"], [work]);
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.keyDown(nameField(), { key: "Tab", ctrlKey: true });
+			await fireEvent.keyDown(nameField(), { key: "w", metaKey: true });
+			expect(strip()).toEqual(["First", "[work, 2 tabs]", "Second", "Third"]);
+			expect(selectedTab()).toBe("First");
+		});
+
 		it("opens on a new group with its name ready to type", async () => {
 			const app = await restore(["First", "Second"]);
 
@@ -528,6 +537,77 @@ describe("tab groups", () => {
 			await relaunch(app);
 
 			expect(strip()).toEqual(["First", "[work, 2 tabs, closed]"]);
+		});
+
+		it("drops the automatic blank on reopening the last group after a restart", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("Second"), tab("Third")],
+				groups: [work],
+			});
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+			await relaunch(app);
+			expect(strip()).toEqual(["[work, 2 tabs, closed]", "New Tab"]);
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect(strip()).toEqual(["[work, 2 tabs]", "Second", "Third"]);
+			expect(selectedTab()).toBe("Second");
+		});
+
+		it("keeps a requested blank on reopening the last group after a restart", async () => {
+			const { app, tab } = await threeRepositories();
+			await launch(app, {
+				open: [tab("Second"), tab("Third")],
+				groups: [work],
+			});
+			await fireEvent.click(screen.getByLabelText("New tab"));
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+			await relaunch(app);
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect(strip()).toEqual(["[work, 2 tabs]", "Second", "Third", "New Tab"]);
+		});
+
+		it("drops the automatic blank when the other open group was folded", async () => {
+			const { app, tab } = await threeRepositories();
+			const personal = {
+				...work,
+				id: "personal",
+				name: "personal",
+				folded: true,
+				members: ["first"],
+			};
+			await launch(app, {
+				open: [tab("First"), tab("Second"), tab("Third")],
+				groups: [personal, work],
+				active: "second",
+			});
+			await fireEvent.contextMenu(chip("work"));
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Close Group" }),
+			);
+			await app.settled();
+			expect(selectedTab()).toBe("New Tab");
+
+			await fireEvent.click(closedChip("work"));
+			await app.settled();
+
+			expect(strip()).toEqual([
+				"[personal, 1 tab]",
+				"[work, 2 tabs]",
+				"Second",
+				"Third",
+			]);
 		});
 
 		it("reopens on a click with its tabs in their order, the first selected", async () => {

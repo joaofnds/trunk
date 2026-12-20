@@ -34,7 +34,7 @@ function normalizeKey(key: string): string {
 export function keyInDialog(event?: KeyboardEvent): boolean {
 	const target =
 		event?.target instanceof Element ? event.target : document.activeElement;
-	if (target?.closest("dialog[open]")) return true;
+	if (target?.closest('dialog[open], [role="dialog"]')) return true;
 
 	return Array.from(document.querySelectorAll("dialog:modal")).some(
 		(dialog) =>

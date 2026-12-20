@@ -322,7 +322,7 @@ describe("TabBar", () => {
 		expect(dot?.parentElement).toContainElement(closeOf("other"));
 	});
 
-	it("keeps a resting tab's close reachable by assistive tech and the keyboard", () => {
+	it("keeps a resting tab's close reachable by assistive tech", () => {
 		render(TabBar, { props: defaultProps });
 
 		expect(
@@ -358,12 +358,84 @@ describe("TabBar", () => {
 		expect(within(tab).queryByLabelText("Close tab")).toBeNull();
 	});
 
-	it("puts each tab in the Tab order", () => {
-		render(TabBar, { props: defaultProps });
+	const work = {
+		id: "work",
+		name: "Work",
+		color: 1,
+		folded: false,
+		members: ["2"],
+	} as const;
 
-		expect(
-			screen.getAllByRole("tab").map((tab) => tab.getAttribute("tabindex")),
-		).toEqual(["0", "0"]);
+	it("gives the strip one Tab stop and keeps New tab separate", async () => {
+		render(TabBar, {
+			props: {
+				...defaultProps,
+				groups: [work],
+				closed: [
+					{
+						id: "old",
+						name: "Old",
+						color: 2,
+						after: "2",
+						tabs: [{ ...tabs[0], id: "3" }],
+					},
+				],
+			},
+		});
+		const strip = screen.getByRole("tablist");
+		const stops = () =>
+			[...strip.querySelectorAll("button")].filter((el) => el.tabIndex === 0);
+		const current = screen.getByRole("tab", { selected: true });
+		const add = screen.getByLabelText("New tab");
+
+		expect(stops()).toHaveLength(1);
+		expect(stops()[0]).toBe(current);
+		expect(add.tabIndex).toBe(0);
+
+		current.focus();
+		await fireEvent.keyDown(current, { key: "ArrowRight" });
+		const chip = screen.getByRole("button", { name: /^Work,/ });
+		expect(chip).toHaveFocus();
+		expect(stops()).toEqual([chip]);
+
+		await fireEvent.keyDown(chip, { key: "End" });
+		const closed = screen.getByRole("button", { name: /^Old,/ });
+		expect(closed).toHaveFocus();
+		expect(stops()).toEqual([closed]);
+
+		add.focus();
+		await tick();
+		expect(stops()).toEqual([current]);
+	});
+
+	it("returns the Tab stop to the selection when a focused group disappears", async () => {
+		const view = render(TabBar, { props: { ...defaultProps, groups: [work] } });
+		screen.getByRole("button", { name: /^Work,/ }).focus();
+		await tick();
+
+		await view.rerender({ groups: [], tabs: [tabs[0]] });
+
+		const current = screen.getByRole("tab", { selected: true });
+		expect(current.tabIndex).toBe(0);
+		expect(current).toHaveFocus();
+	});
+
+	it("returns focus to the selected tab when the focused tab closes", async () => {
+		const view = render(TabBar, { props: defaultProps });
+		screen.getByRole("tab", { name: "trunk" }).focus();
+
+		await view.rerender({ tabs: [tabs[1]], activeTabId: "2" });
+
+		expect(screen.getByRole("tab", { name: "other" })).toHaveFocus();
+	});
+
+	it("keeps keyboard focus on the selection when a shortcut switches tabs", async () => {
+		const view = render(TabBar, { props: defaultProps });
+		screen.getByRole("tab", { name: "trunk" }).focus();
+
+		await view.rerender({ activeTabId: "2" });
+
+		expect(screen.getByRole("tab", { name: "other" })).toHaveFocus();
 	});
 
 	it.each([
@@ -553,15 +625,32 @@ describe("TabBar", () => {
 		expect(document.querySelector(`.${THUMB_CLASS}`)).toBeNull();
 	});
 
-	it("hides a sliver of a tab at the strip's edge and removes its close button", async () => {
+	it("keeps a clipped label visible without offering its close button", async () => {
 		render(TabBar, { props: defaultProps });
 		await Promise.resolve();
 
-		FakeIntersectionObserver.reveal(itemOf("other"), 0.1);
+		FakeIntersectionObserver.reveal(itemOf("other"), 0.99);
 		await tick();
 
-		expect(itemOf("other")).not.toBeVisible();
+		expect(itemOf("other")).toBeVisible();
 		expect(within(itemOf("other")).queryByLabelText("Close tab")).toBeNull();
+	});
+
+	it("fades only the end of the strip with more tabs to scroll to", async () => {
+		render(TabBar, { props: defaultProps });
+		await tick();
+		const strip = screen.getByRole("tablist");
+		SHOW.whole(itemOf("trunk"));
+		SHOW.cut(itemOf("other"));
+		await tick();
+		expect(strip).not.toHaveClass("fade-start");
+		expect(strip).toHaveClass("fade-end");
+
+		SHOW.cut(itemOf("trunk"));
+		SHOW.whole(itemOf("other"));
+		await tick();
+		expect(strip).toHaveClass("fade-start");
+		expect(strip).not.toHaveClass("fade-end");
 	});
 
 	it("gives a cut tab its close back once it scrolls whole", async () => {
@@ -657,56 +746,39 @@ describe("TabBar", () => {
 	});
 
 	describe("on a tab's close", () => {
-		it("activates the tab on mousedown, as anywhere else on it", async () => {
+		it("closes a background tab without activating it", async () => {
 			const activated: string[] = [];
+			const closed: string[] = [];
 			render(TabBar, {
-				props: { ...defaultProps, onactivate: (id) => activated.push(id) },
+				props: {
+					...defaultProps,
+					onactivate: (id) => activated.push(id),
+					onclose: (id) => closed.push(id),
+				},
 			});
 
 			await fireEvent.mouseDown(closeOf("other"), { button: 0 });
+			await fireEvent.click(closeOf("other"));
 
-			expect(activated).toEqual(["2"]);
+			expect(activated).toEqual([]);
+			expect(closed).toEqual(["2"]);
 		});
 
-		it.each([1, 2])(
-			"leaves the tab alone on a mousedown of button %i",
-			async (button) => {
-				const activated: string[] = [];
-				render(TabBar, {
-					props: { ...defaultProps, onactivate: (id) => activated.push(id) },
-				});
-
-				await fireEvent.mouseDown(closeOf("other"), { button });
-
-				expect(activated).toEqual([]);
-			},
-		);
-
 		it.each([0, 1, 2])(
-			"moves the focus to its tab on a mousedown of button %i",
+			"preserves focus on a mousedown of button %i",
 			async (button) => {
 				render(TabBar, { props: defaultProps });
+				const current = screen.getByRole("tab", { name: "trunk" });
+				current.focus();
 
 				const unhandled = await fireEvent.mouseDown(closeOf("other"), {
 					button,
 				});
 
 				expect(unhandled).toBe(false);
-				expect(screen.getByRole("tab", { name: "other" })).toHaveFocus();
+				expect(current).toHaveFocus();
 			},
 		);
-
-		it("asks for no focus ring on the tab its press focuses", async () => {
-			render(TabBar, { props: defaultProps });
-			const asked: (FocusOptions | undefined)[] = [];
-			screen.getByRole("tab", { name: "other" }).focus = (options) => {
-				asked.push(options);
-			};
-
-			await fireEvent.mouseDown(closeOf("other"), { button: 0 });
-
-			expect(asked).toEqual([expect.objectContaining({ focusVisible: false })]);
-		});
 
 		it("opens the tab's menu on a right click", async () => {
 			const menus: string[] = [];

@@ -27,7 +27,12 @@ import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
 import { invokesSettled, safeInvoke, trackPending } from "./lib/invoke.js";
-import { focusInEditable, keyChord, onMac } from "./lib/keyboard.js";
+import {
+	focusInEditable,
+	keyChord,
+	keyInDialog,
+	onMac,
+} from "./lib/keyboard.js";
 import { loadedPreference } from "./lib/loaded-preference.svelte.js";
 import { provideMachineConnections } from "./lib/machine-connections.svelte.js";
 import {
@@ -40,6 +45,11 @@ import {
 	placeOnMachine,
 	rememberedColors,
 } from "./lib/machine-groups.js";
+import {
+	createMergePicks,
+	type MergePicksStore,
+	mergeDraftBlocker,
+} from "./lib/merge-picks.js";
 import { nativeMenu } from "./lib/native-menu.js";
 import { createOwnedTimer } from "./lib/owned-timer.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
@@ -270,7 +280,7 @@ $effect(() => {
 		if (!disposed) acceptUpdateStatus(payload);
 	}).then(own);
 	void listen<void>("settings-open", () => {
-		if (!disposed) settingsOpen = true;
+		if (!disposed && !keyInDialog()) settingsOpen = true;
 	}).then(own);
 	void listen<void>("updates-open", () => {
 		if (!disposed) {
@@ -640,6 +650,7 @@ $effect(() => {
 
 // Per-tab state management (App.svelte owns creation, passes as props)
 interface TabState {
+	mergePicks: MergePicksStore;
 	remoteState: RemoteState;
 	// The commit the tab's graph shows as HEAD, which the toolbar aims Undo at.
 	shownHead: { oid: string | null };
@@ -656,6 +667,7 @@ function createTabState(tabId: string, repoPath: string | null = null): void {
 	const shownHead = $state<TabState["shownHead"]>({ oid: null });
 	const welcome = $state<TabState["welcome"]>({ error: null });
 	tabStates.set(tabId, {
+		mergePicks: createMergePicks(),
 		remoteState,
 		shownHead,
 		welcome,
@@ -704,8 +716,11 @@ function getTabState(tabId: string): TabState {
 let activeTab = $derived(tabs.find((t) => t.id === activeTabId));
 
 // Tab CRUD functions
+let tabBar: ReturnType<typeof TabBar> | undefined;
+
 function activateTab(id: string) {
 	if (updateFrozen) return;
+	if (id === activeTabId) tabBar?.revealActive();
 	activeTabId = id;
 	persistTabs();
 }
@@ -716,19 +731,21 @@ function addNewTab() {
 		newTabRequested = true;
 		return;
 	}
+	openBlankTab("requested");
+}
+
+function openBlankTab(kind: "requested" | "fallback") {
 	const existing = tabs.find((t) => t.repoPath === null);
 	if (existing) {
+		if (kind === "requested") delete existing.fallback;
 		activateTab(existing.id);
 		return;
 	}
-	openBlankTab();
-}
-
-function openBlankTab() {
 	const tab: TabInfo = {
 		id: createTabId(),
 		repoPath: null,
 		repoName: "New Tab",
+		...(kind === "fallback" && { fallback: true }),
 		dirty: false,
 	};
 	createTabState(tab.id);
@@ -758,6 +775,18 @@ function closeAsGroups(closing: readonly TabInfo[]): TabStrip<TabInfo> {
 	);
 }
 
+function blockedByDraft(tab: TabInfo) {
+	if (!tab.repoPath) return false;
+	const reason = mergeDraftBlocker(
+		getTabState(tab.id).mergePicks,
+		tab.repoPath,
+		"closing this repository",
+	);
+	if (!reason) return false;
+	showToast(reason, "error");
+	return true;
+}
+
 /** Puts in place the strip a close leaves and releases each tab it took away.
  *  The tab `nextActive` names is selected, and when the selected tab is gone
  *  with nothing named in its place, a new tab opens. */
@@ -768,11 +797,12 @@ function finishClose(
 ) {
 	const kept = new Set(next.tabs.map(({ id }) => id));
 	const closing = tabs.filter(({ id }) => !kept.has(id));
+	if (closing.some(blockedByDraft)) return;
 	showStrip(next);
 	for (const tab of closing) release(tab);
 	if (nextActive !== null) activeTabId = nextActive;
-	if (!tabs.some(({ id }) => id === activeTabId)) addNewTab();
-	persistTabs();
+	if (!tabs.some(({ id }) => id === activeTabId)) openBlankTab("fallback");
+	else persistTabs();
 }
 
 /** Drops a closed tab's state and closes its repository once no tab uses it,
@@ -796,14 +826,19 @@ function closeGroupTabs(groupId: string) {
 	const next = withoutBlank.groups.some(({ id }) => id === groupId)
 		? closeGroup(withoutBlank, groupId)
 		: withoutBlank;
-	failedInGroups.delete(groupId);
 	finishClose(next, activeAfterFold(strip, groupId, activeTabId), releaseTab);
+	if (!strip.groups.some(({ id }) => id === groupId))
+		failedInGroups.delete(groupId);
 }
 
 /** Reopens a closed group and selects its first tab. */
 function reopenClosedGroup(groupId: string) {
 	const reopened = reopenGroupTabs(groupId);
-	if (reopened[0]) activateTab(reopened[0].id);
+	if (!reopened[0]) return;
+	activateTab(reopened[0].id);
+	const blank = tabs.find((tab) => tab.fallback && tab.repoPath === null);
+	if (blank && !pendingOpens.has(blank.id) && !groupOf(strip.groups, blank.id))
+		closeTab(blank.id);
 }
 
 /** Reopens a closed group's repositories under its name and color and returns
@@ -1048,6 +1083,7 @@ function openRepoInTab(tab: TabInfo, path: string, name: string) {
 	dropTabState(tab);
 	createTabState(tab.id, path);
 	repositories.opened({ id: tab.id, repoPath: path });
+	delete tab.fallback;
 	tab.repoPath = path;
 	tab.repoName = name;
 	placeTab(tab.id, path);
@@ -1119,6 +1155,8 @@ async function openRepository(
 		tabs.includes(tab);
 	const attach = (openedPath: string) => {
 		if (!isCurrent()) return;
+		// The user can edit Output or close the destination tab during the open.
+		if (!repositoryTab(openedPath) && blockedByDraft(tab)) return;
 		openRepoInTab(tab, openedPath, name);
 		remember({ name, path: openedPath });
 	};
@@ -1141,8 +1179,10 @@ async function openRepository(
 
 		machine = machineOf(path);
 		const target = repositoryTab(path);
+		if (!target && blockedByDraft(tab)) return;
 		if (target && repositories.isReady(target)) {
 			if (target.id !== tabId) attach(target.repoPath ?? path);
+			else if (activeTabId === tabId) tabBar?.revealActive();
 		} else {
 			await repositories.openForTab(target?.repoPath ?? path, attach);
 		}
@@ -1262,8 +1302,13 @@ let tabSession: TabSession | undefined;
 let tabRestoreError = $state<string | null>(null);
 let newTabRequested = false;
 
-function persistedTab({ id, repoPath, repoName }: TabInfo): PersistedTab {
-	return { id, repoPath, repoName };
+function persistedTab({
+	id,
+	repoPath,
+	repoName,
+	fallback,
+}: TabInfo): PersistedTab {
+	return { id, repoPath, repoName, ...(fallback && { fallback }) };
 }
 
 function tabSnapshot(): TabSnapshot {
@@ -1353,6 +1398,7 @@ async function restoreTabs() {
 				id: pt.id,
 				repoPath: pt.repoPath,
 				repoName: pt.repoName,
+				...(pt.fallback === true && pt.repoPath === null && { fallback: true }),
 				dirty: false,
 			};
 		});
@@ -1375,7 +1421,8 @@ async function restoreTabs() {
 			tabs.find((t) => t.id === savedActive)?.id ?? tabs[0]?.id ?? null;
 		activeTabId = initialActiveId ?? "";
 		tabsRestored = true;
-		if (newTabRequested || tabs.length === 0) addNewTab();
+		if (newTabRequested) addNewTab();
+		else if (tabs.length === 0) openBlankTab("fallback");
 	} catch (error) {
 		if (!repositoryTabsDisposed)
 			tabRestoreError = errorMessage(error, "Unknown error");
@@ -1549,8 +1596,12 @@ function ctrlEditsText(chord: string): boolean {
 // Keyboard shortcuts
 $effect(() => {
 	function handleKeydown(e: KeyboardEvent) {
-		if (updateFrozen) return;
+		if (updateFrozen || e.defaultPrevented) return;
 		const chord = keyChord(e);
+		if ((e.metaKey || e.ctrlKey) && keyInDialog(e)) {
+			if (chord === "Meta+w" || chord === "Meta+Shift+w") e.preventDefault();
+			return;
+		}
 		const tabSlot = TAB_SLOT_CHORD.exec(chord);
 		if (tabSlot) {
 			e.preventDefault();
@@ -1775,6 +1826,7 @@ $effect(() => {
 		style:padding-left="{isFullscreen ? 0 : 78 / zoomLevel.value}px"
 	>
 		<TabBar
+			bind:this={tabBar}
 			tabs={strip.tabs}
 			groups={strip.groups}
 			closed={strip.closed}
@@ -1913,6 +1965,7 @@ $effect(() => {
 						{#key tab.repoPath}
 							{@const tabState = getTabState(tab.id)}
 							<RepoView
+								mergePicks={tabState.mergePicks}
 								repoPath={tab.repoPath}
 								remoteState={tabState.remoteState}
 								leftPaneWidth={leftPaneWidth.value}

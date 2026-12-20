@@ -290,26 +290,58 @@ describe("opening a recent repository", () => {
 		expect(app.host.preferences.get("recent_repos")).toEqual([fast, slow]);
 	});
 
-	it("opens in the tab that started the picker and leaves the later tab selection active", async () => {
+	it("keeps the picker on its original repository when Ctrl+Tab is pressed", async () => {
 		await start([activeTab, otherTab]);
 		await app.prepareNextRepository();
 		const openPicker = await showPicker();
 
 		await fireEvent.keyDown(openPicker, { key: "Tab", ctrlKey: true });
-		await screen.findByRole("tab", { name: otherTab.repoName, selected: true });
-		await app.pickRecent(fast.name);
+
+		expect(picker()).toBe(openPicker);
+		expect(app.host.preferences.get("active_tab_id")).toBe(activeTab.id);
+	});
+
+	it("keeps a native Settings shortcut from covering the picker", async () => {
+		await start();
+		const openPicker = await showPicker();
+		await app.host.emit("settings-open", null);
+		await app.settle();
+		expect(screen.getAllByRole("dialog")).toEqual([openPicker]);
+	});
+
+	it("dismisses Settings on Cmd+W without closing the repository behind it", async () => {
+		await start();
+		await fireEvent.keyDown(window, { key: ",", metaKey: true });
+		const settings = screen.getByRole("dialog", { name: "Settings" });
+
+		await fireEvent.keyDown(settings, { key: "w", metaKey: true });
 		await app.settle();
 
+		expect(settings).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("tab", { name: otherTab.repoName, selected: true }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("tab", { name: fast.name, selected: false }),
-		).toBeInTheDocument();
-		expect(app.paths("get_commit_graph")).toEqual([
-			activeTab.repoPath,
-			otherTab.repoPath,
-		]);
+			screen.getByRole("tab", { name: activeTab.repoName, selected: true }),
+		).toHaveTextContent("active");
+		expect(app.paths("close_repo")).toEqual([]);
+	});
+
+	it("reveals the current repository again when it is chosen in the picker", async () => {
+		await start(
+			[activeTab],
+			[{ name: activeTab.repoName, path: activeTab.repoPath }],
+		);
+		const item = screen
+			.getByRole("tab", { name: activeTab.repoName, selected: true })
+			.closest(".tab-item");
+		if (!item) throw new Error("Missing active tab");
+		let revealed = false;
+		item.scrollIntoView = () => {
+			revealed = true;
+		};
+
+		await app.pickRecent(activeTab.repoName);
+		await app.settle();
+
+		expect(revealed).toBe(true);
 	});
 
 	it("closes an unused repository when its initiating tab closes during the open", async () => {
@@ -318,10 +350,7 @@ describe("opening a recent repository", () => {
 
 		await app.pickRecent(slow.name);
 		expect(await opening.entered).toEqual({ path: slow.path });
-		await fireEvent.keyDown(screen.getByRole("dialog"), {
-			key: "w",
-			metaKey: true,
-		});
+		await app.close(activeTab.repoName);
 		opening.release(null);
 		await app.settle();
 
@@ -339,10 +368,7 @@ describe("opening a recent repository", () => {
 
 		await app.pickRecent(slow.name);
 		expect(await opening.entered).toEqual({ path: slow.path });
-		await fireEvent.keyDown(screen.getByRole("dialog"), {
-			key: "w",
-			metaKey: true,
-		});
+		await app.close(activeTab.repoName);
 		await app.pickRecent(slow.name);
 		opening.release(null);
 		await app.settle();

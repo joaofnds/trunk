@@ -4,6 +4,7 @@ import Share2 from "@lucide/svelte/icons/share-2";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
 import { errorMessage } from "../lib/error-report.js";
+import { keyChord } from "../lib/keyboard.js";
 import {
 	type SharingState,
 	type SharingStep,
@@ -144,7 +145,16 @@ $effect(() => {
 onMount(() => void take("read"));
 </script>
 
-<Dialog variant="window" title="Settings" {onclose}>
+<Dialog
+	variant="window"
+	title="Settings"
+	{onclose}
+	onkeydown={(event) => {
+		if (event.defaultPrevented || keyChord(event) !== "Meta+w") return;
+		event.preventDefault();
+		onclose();
+	}}
+>
 	{#snippet sidebar()}
 		<SectionList
 			label="Settings sections"
