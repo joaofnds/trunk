@@ -100,7 +100,7 @@ import type {
 import CommentComposer from "./diff/CommentComposer.svelte";
 import CreditLink from "./diff/CreditLink.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
-import DiffToolbar, { type FollowFile } from "./diff/DiffToolbar.svelte";
+import DiffToolbar from "./diff/DiffToolbar.svelte";
 import DiffViewer from "./diff/DiffViewer.svelte";
 import type FullFileView from "./diff/FullFileView.svelte";
 import type RenderedDiff from "./diff/RenderedDiff.svelte";
@@ -167,8 +167,6 @@ interface Props {
 	onfilehistory?: (shown: ShownFile) => void;
 	/** Whether the history open is the one `shown` was pressed for. */
 	fileHistoryOpen?: (shown: ShownFile) => boolean;
-	/** Lists the history of the file shown in place of the one listed. */
-	followFile?: FollowFile | null;
 	/** Presses for the history of lines a side of the diff shows. Without it
 	 *  the selection offers no history. */
 	onlinehistory?: (target: PressTarget) => void;
@@ -213,7 +211,6 @@ let {
 	onopenbefore,
 	onfilehistory,
 	fileHistoryOpen = () => false,
-	followFile = null,
 	onlinehistory,
 	headCommit = null,
 }: Props = $props();
@@ -1830,7 +1827,6 @@ function extendDrag(e: MouseEvent) {
 			? () => onfilehistory(shownFile)
 			: undefined}
 		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
-		{followFile}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
 		lineCredit={diffPreferences.lineCredit}

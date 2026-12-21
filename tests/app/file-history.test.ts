@@ -327,23 +327,6 @@ it("shows another file the version's commit changed", async () => {
 	});
 });
 
-it("finds another file the version's commit changed by its name", async () => {
-	const app = await setup({ repo: WITH_ITS_TEST });
-	await app.repo.open();
-	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
-	app.contextMenu.choose("Show file history");
-	await app.fileHistory.choose("scale the last value");
-	await app.fileHistory.version();
-
-	await app.fileHistory.findChangedFile("test", "src/math-util.test.ts");
-
-	expect(await app.fileHistory.version()).toEqual({
-		path: "src/math-util.test.ts",
-		lines: TESTED,
-	});
-});
-
 it("finds a version of the file by its subject", async () => {
 	const app = await setup({ repo: MOVED_AND_EDITED });
 	await app.repo.open();
@@ -378,30 +361,6 @@ it("keeps the history on its file while another file of the commit shows", async
 	]);
 });
 
-it("follows another file of the version's commit into a history of its own", async () => {
-	const app = await setup({ repo: WITH_ITS_TEST });
-	await app.repo.open();
-	await app.repo.selectCommit("scale the last value");
-	await app.repo.commitFileContextMenu("src/math-util.ts");
-	app.contextMenu.choose("Show file history");
-	await app.fileHistory.choose("scale the last value");
-	await app.fileHistory.showChangedFile("src/math-util.test.ts");
-
-	await app.fileHistory.followFile();
-
-	expect(await app.fileHistory.changes()).toEqual([
-		{
-			summary: "scale the last value",
-			event: "Added",
-			path: "src/math-util.test.ts",
-		},
-	]);
-	expect(await app.fileHistory.version()).toEqual({
-		path: "src/math-util.test.ts",
-		lines: TESTED,
-	});
-});
-
 it("returns from a followed history to the file it was followed from", async () => {
 	const app = await setup({ repo: WITH_ITS_TEST });
 	await app.repo.open();
@@ -409,8 +368,9 @@ it("returns from a followed history to the file it was followed from", async () 
 	await app.repo.commitFileContextMenu("src/math-util.ts");
 	app.contextMenu.choose("Show file history");
 	await app.fileHistory.choose("scale the last value");
-	await app.fileHistory.showChangedFile("src/math-util.test.ts");
-	await app.fileHistory.followFile();
+	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.listsHistoryOf("src/math-util.test.ts");
 
 	await app.fileHistory.backToFollowedFrom("math-util.ts", "src/math-util.ts");
 
@@ -451,7 +411,7 @@ it("shows the commit a version comes from in the graph, and comes back to the ve
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
 
-	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.showCommitInGraph("add util");
 
 	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
 	expect(app.fileHistory.listed()).toBe(false);
@@ -472,7 +432,7 @@ it("returns from the graph to the commit's diff the reader left", async () => {
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
-	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.showCommitInGraph("add util");
 	await app.fileHistory.backToHistory();
 
 	await app.fileHistory.backToDiff();
@@ -489,7 +449,7 @@ it("returns from the graph to the working-tree diff the reader left", async () =
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
-	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.showCommitInGraph("add util");
 	await app.fileHistory.backToHistory();
 
 	await app.fileHistory.backToDiff();
@@ -509,7 +469,7 @@ it("returns from the graph to the comparison's diff the reader left", async () =
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
-	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.showCommitInGraph("add util");
 	await app.fileHistory.backToHistory();
 
 	await app.fileHistory.backToDiff();
@@ -526,7 +486,7 @@ it("returns from the graph to the file the reader left", async () => {
 	await app.fileHistory.pressFromDiff();
 	await app.fileHistory.choose("add util");
 	await app.fileHistory.version();
-	await app.fileHistory.showCommitInGraph();
+	await app.fileHistory.showCommitInGraph("add util");
 	await expect.poll(() => app.repo.selectedInShownGraph()).toBe("add util");
 	await app.fileHistory.backToHistory();
 

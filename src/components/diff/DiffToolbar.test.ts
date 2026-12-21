@@ -274,42 +274,6 @@ describe("DiffToolbar file history", () => {
 			screen.queryByRole("button", { name: "File history" }),
 		).not.toBeInTheDocument();
 	});
-
-	it("follows the file shown into a history of its own", async () => {
-		let followed = 0;
-		render(DiffToolbar, {
-			props: {
-				...baseProps,
-				selectedPath: "src/retry.test.ts",
-				followFile: {
-					title: "Follow retry.test.ts from f17e3f4",
-					onfollow: () => followed++,
-				},
-			},
-		});
-
-		await fireEvent.click(screen.getByRole("button", { name: "Follow file" }));
-
-		expect(followed).toBe(1);
-	});
-
-	it("offers Follow file in place of the history toggle", () => {
-		render(DiffToolbar, {
-			props: {
-				...baseProps,
-				selectedPath: "src/retry.test.ts",
-				onfilehistory: () => {},
-				followFile: {
-					title: "Follow retry.test.ts from f17e3f4",
-					onfollow: () => {},
-				},
-			},
-		});
-
-		expect(
-			screen.queryByRole("button", { name: "File history" }),
-		).not.toBeInTheDocument();
-	});
 });
 
 describe("DiffToolbar toggles", () => {

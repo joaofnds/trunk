@@ -636,22 +636,6 @@ describe("FileHistoryVisit", () => {
 					message: "object not found",
 				});
 			});
-
-			it("reads them again on retry", async () => {
-				histories.failFilesOf(TIP, "object not found");
-				const visit = new FileHistoryVisit({ histories });
-				await visit.open(RETRY);
-				await visit.show(NEWEST);
-				histories.reset();
-				histories.seedFiles(TIP, FILES_AT_TIP);
-
-				await visit.retryChangedFiles();
-
-				expect(visit.changedFiles).toEqual({
-					status: "ready",
-					files: FILES_AT_TIP,
-				});
-			});
 		});
 	});
 
@@ -733,7 +717,6 @@ describe("FileHistoryVisit", () => {
 			await visit.nextFile();
 
 			expect(visit.version?.path).toBe("src/retry.test.ts");
-			expect(visit.canStepNextFile).toBe(false);
 		});
 	});
 
@@ -757,18 +740,6 @@ describe("FileHistoryVisit", () => {
 			await visit.previousFile();
 
 			expect(visit.version?.path).toBe("docs/retry.md");
-			expect(visit.canStepPreviousFile).toBe(false);
-		});
-
-		it("has no file to step to while the commit's files are read", async () => {
-			histories.holdFiles();
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY);
-
-			void visit.show(NEWEST);
-
-			expect(visit.canStepPreviousFile).toBe(false);
-			expect(visit.canStepNextFile).toBe(false);
 		});
 	});
 

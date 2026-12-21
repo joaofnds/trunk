@@ -3461,7 +3461,6 @@ async function handleRebaseStart(
 					{diffPreferences}
 					{reviewFilter}
 					keysActive={tabActive}
-					onshowcommit={showInGraph}
 				/>
 			{/snippet}
 		</LazyView>

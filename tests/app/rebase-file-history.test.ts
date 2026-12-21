@@ -66,14 +66,6 @@ describe("a file's history in the interactive rebase preview", () => {
 		).resolves.toBe("1 of 1");
 	});
 
-	it("offers no way to the graph from a version, which the plan covers", async () => {
-		const app = await previewNotes();
-		await app.fileHistory.showBeforeChangeOf("beta, revised", "notes.txt");
-		await app.fileHistory.version();
-
-		expect(app.fileHistory.offersGraph()).toBe(false);
-	});
-
 	it("returns from a version to the rebase diff on Escape", async () => {
 		const app = await previewNotes();
 		await app.fileHistory.showBeforeChangeOf("beta, revised", "notes.txt");

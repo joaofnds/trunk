@@ -16,15 +16,10 @@ const UNLISTED_STEP = '[data-testid="unlisted-step"]';
 const CREDIT_TEXT = '[data-testid="credit-text"]';
 const CREDIT_BY = '[data-testid="credit-by"]';
 const CREDIT_SHA = '[data-testid="credit-sha"]';
-const SHOW_IN_GRAPH =
-	'section[aria-label^="Commit "] button[title="Show in graph"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const LINE = ".diff-line";
 const LINE_CODE = ".diff-line-content";
 const GRIP = "[data-gutter-grip]";
-const CHANGED_FILES = 'fieldset[aria-label="Changed files"]';
-const FIND_CHANGED_FILE = 'button[aria-haspopup="dialog"]';
-const CHANGED_FILE_SEARCH = '[aria-label="Find a file this commit changed"]';
 const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
 const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
@@ -388,20 +383,12 @@ export class FileHistoryDriver {
 		await waitFor("the history to close", () => (this.listed() ? null : true));
 	}
 
-	/** Whether the version on screen offers a way to its commit in the graph. */
-	offersGraph(): boolean {
-		return shown(SHOW_IN_GRAPH).length > 0;
-	}
+	/** Right-clicks the listed change whose commit has this subject, chooses
+	 *  Show in graph, and waits until the version no longer covers the graph. */
+	async showCommitInGraph(summary: string): Promise<void> {
+		await this.contextMenu(summary);
 
-	/** Presses the subject of the commit the version on screen comes from, and
-	 *  waits until the version no longer covers the graph. */
-	async showCommitInGraph(): Promise<void> {
-		const subject = await waitFor(
-			"the subject of the version's commit",
-			() => shown<HTMLButtonElement>(SHOW_IN_GRAPH)[0] ?? null,
-		);
-
-		subject.click();
+		this.menu.choose("Show in graph");
 		await waitFor("the version to step aside", () =>
 			shown(BACK_TO_DIFF).length === 0 ? true : null,
 		);
@@ -423,45 +410,18 @@ export class FileHistoryDriver {
 		);
 	}
 
-	/** Presses the file at `path` among the files the version's commit changed,
-	 *  and waits until the version on screen is that file's. */
+	/** Presses the file at `path` in the commit pane beside the version on
+	 *  screen, and waits until the version on screen is that file's. */
 	async showChangedFile(path: string): Promise<void> {
-		const file = await waitFor(
-			`${path} among the commit's files`,
+		const row = await waitFor(
+			`${path} in the version's commit`,
 			() =>
-				shown<HTMLButtonElement>(`${CHANGED_FILES} button`).find((button) =>
-					button.getAttribute("aria-label")?.startsWith(`${path},`),
-				) ?? null,
+				shown<HTMLElement>(
+					`${COMMIT_PANE_FILE}[data-path="${CSS.escape(path)}"]`,
+				)[0] ?? null,
 		);
 
-		file.click();
-		await waitFor(`the version of ${path}`, () =>
-			this.shownPath() === path ? true : null,
-		);
-	}
-
-	/** Opens the list of the files the version's commit changed from its
-	 *  count, types `query` into it, presses Enter, and waits until the
-	 *  version on screen is the file at `path`. */
-	async findChangedFile(query: string, path: string): Promise<void> {
-		const count = await waitFor(
-			"the count of the commit's files",
-			() =>
-				shown<HTMLButtonElement>(FIND_CHANGED_FILE).find((button) =>
-					/^\d+ files?$/.test(textOf(button) ?? ""),
-				) ?? null,
-		);
-		count.click();
-
-		const field = await waitFor("the search of the commit's files", () =>
-			document.querySelector<HTMLInputElement>(CHANGED_FILE_SEARCH),
-		);
-		field.value = query;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
-		field.dispatchEvent(
-			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-		);
-
+		row.click();
 		await waitFor(`the version of ${path}`, () =>
 			this.shownPath() === path ? true : null,
 		);
@@ -488,26 +448,6 @@ export class FileHistoryDriver {
 
 		await waitFor("the search of the file's versions to close", () =>
 			document.querySelector(VERSION_SEARCH) === null ? true : null,
-		);
-	}
-
-	/** Presses Follow file in the version's toolbar, and waits until the
-	 *  history lists the file the version shows. */
-	async followFile(): Promise<void> {
-		const follow = await waitFor(
-			"the Follow file button",
-			() =>
-				shown<HTMLButtonElement>("button").find(
-					(button) => textOf(button) === "Follow file",
-				) ?? null,
-		);
-		const path = this.shownPath();
-
-		follow.click();
-		await waitFor(`the history of ${path}`, () =>
-			shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0
-				? true
-				: null,
 		);
 	}
 

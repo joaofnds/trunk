@@ -410,15 +410,6 @@ export class FileHistoryVisit {
 		return this.#changedFiles.state;
 	}
 
-	get canStepNextFile(): boolean {
-		const files = this.#listedFiles();
-		return files.length > 0 && this.#shownFile(files) < files.length - 1;
-	}
-
-	get canStepPreviousFile(): boolean {
-		return this.#shownFile(this.#listedFiles()) > 0;
-	}
-
 	/** Whether the version read is of the file the history lists, or of the
 	 *  file it starts from while that history is read. */
 	get showsListedFile(): boolean {
@@ -658,15 +649,6 @@ export class FileHistoryVisit {
 		const files = this.#listedFiles();
 		const shown = this.#shownFile(files);
 		return this.#showListed(shown > 0 ? files[shown - 1] : undefined);
-	}
-
-	/** Reads again the files the commit of the version read changed, as after a
-	 *  read that failed. */
-	retryChangedFiles(): Promise<void> {
-		const version = this.#version;
-		if (version === null) return Promise.resolve();
-
-		return this.#changedFiles.retry(version.commit);
 	}
 
 	/** Lists the history of the file shown from the commit it is read in, with

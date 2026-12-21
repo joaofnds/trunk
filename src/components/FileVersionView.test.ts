@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	aChangedFile,
 	aFileChange,
@@ -54,7 +54,6 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 			diffPreferences: DiffPreferences.defaults(),
 			reviewFilter: "none",
 			keysActive: true,
-			onshowcommit: () => {},
 		},
 	});
 }
@@ -114,42 +113,11 @@ describe("FileVersionView", () => {
 				diffPreferences: DiffPreferences.defaults(),
 				reviewFilter: "none",
 				keysActive: true,
-				onshowcommit: () => {},
 			},
 		});
 
 		expect(await screen.findAllByText("row 3003")).not.toHaveLength(0);
 		expect(screen.queryAllByText("row 1")).toHaveLength(0);
-	});
-
-	it("leads from the commit a version comes from to that commit in the graph", async () => {
-		const versions = new FakeFileVersions();
-		versions.seed(TABLE, aTableOf(3));
-		const visit = new FileHistoryVisit({ histories: new FakeFileHistories() });
-		void visit.showLastChange({
-			...aLineAuthor("Bo Chen"),
-			commit: COMMIT,
-			sourcePath: TABLE.path,
-			sourceLine: 1,
-		});
-		const onshowcommit = vi.fn();
-		render(FileVersionView, {
-			props: {
-				visit,
-				read: new VersionRead({ versions }),
-				repoPath: "/repo",
-				diffPreferences: DiffPreferences.defaults(),
-				reviewFilter: "none",
-				keysActive: true,
-				onshowcommit,
-			},
-		});
-
-		await fireEvent.click(
-			await screen.findByRole("button", { name: "Change 7ab1e00" }),
-		);
-
-		expect(onshowcommit).toHaveBeenCalledWith(COMMIT);
 	});
 
 	it("shows the history open while the version shows the history's file", async () => {
@@ -173,13 +141,13 @@ describe("FileVersionView", () => {
 		expect(visit.file).toBeNull();
 	});
 
-	it("follows another file of the version's commit into a history of its own", async () => {
+	it("lists the history of another file of the version's commit from the toolbar", async () => {
 		const { visit, versions } = await readingTheImplementation();
 		await visit.showFile(RETRY_TEST.path);
 		viewOf(visit, versions);
 
 		await fireEvent.click(
-			await screen.findByRole("button", { name: "Follow file" }),
+			await screen.findByRole("button", { name: "File history" }),
 		);
 
 		expect(visit.file).toEqual(RETRY_TEST);
