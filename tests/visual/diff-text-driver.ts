@@ -482,6 +482,14 @@ export class DiffTextDriver {
 		});
 	}
 
+	/** Resolves once the pixels {@link rowEnd} reads differ from `before`. A busy
+	 *  machine paints a selection several frames after the drag that makes it, so
+	 *  no count of frames says it is on screen. */
+	async rowEndRepaints(line: string, side: string, before: Buffer) {
+		while (before.equals(await this.rowEnd(line, side)))
+			this.signal.throwIfAborted();
+	}
+
 	/** The text a copy of the current selection puts on the clipboard. */
 	copy(): Promise<string> {
 		return this.page.evaluate(() => {

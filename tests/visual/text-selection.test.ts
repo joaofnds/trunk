@@ -123,26 +123,24 @@ describe("diff text selection", () => {
 	});
 
 	test("paints a split selection on the side it starts and leaves the other side unpainted", async (context) => {
-		const ends = await harness.readDiffText(
+		const otherSide = await harness.readDiffText(
 			CROSSES_TEN,
 			NUMBERED,
 			"split",
 			context,
 			async (diff) => {
 				const line = "        app = new App();";
-				const before = {
-					old: await diff.rowEnd(line, "old"),
-					new: await diff.rowEnd(line, "new"),
-				};
+				const old = await diff.rowEnd(line, "old");
+				const before = await diff.rowEnd(line, "new");
+
 				await diff.dragFromEndTo("    });", "    let other: App;");
-				return {
-					oldPainted: !before.old.equals(await diff.rowEnd(line, "old")),
-					newPainted: !before.new.equals(await diff.rowEnd(line, "new")),
-				};
+				await diff.rowEndRepaints(line, "old", old);
+
+				return { before, after: await diff.rowEnd(line, "new") };
 			},
 		);
 
-		expect(ends).toEqual({ oldPainted: true, newPainted: false });
+		expect(otherSide.after.equals(otherSide.before)).toBe(true);
 	});
 
 	test("starts a split selection on the other side after one on the first", async (context) => {
