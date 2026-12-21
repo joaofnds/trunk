@@ -258,6 +258,7 @@ command_set! {
     commands::perf::perf_append,
     commands::perf::perf_reset,
     file_labels::get_file_label_style,
+    commands::fonts::list_fonts,
     commands::prefs::prefs_get,
     commands::prefs::prefs_set,
     commands::prefs::prefs_open_tabs,
