@@ -9,6 +9,7 @@ const CREATE_INPUT = '[data-testid="branch-create-input"]';
 const ROW_VISIBILITY = '[data-testid="branch-row-visibility-btn"]';
 const SECTION_VISIBILITY = '[data-testid="branch-section-visibility-btn"]';
 const REMOTE_SECTION = '[data-testid="branch-section-remote"]';
+const FILTER = 'input[aria-label="Filter branches, tags, stashes"]';
 
 /** The branch sidebar, in the gestures it offers: a double-click checks a
  *  branch out, and a refusal shows under the row it was aimed at. */
@@ -40,6 +41,24 @@ export class BranchesDriver {
 		input.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		);
+	}
+
+	/** Types `text` into the sidebar's filter. */
+	async filter(text: string): Promise<void> {
+		const field = await waitFor("the branch filter", () =>
+			document.querySelector<HTMLInputElement>(FILTER),
+		);
+		field.value = text;
+		field.dispatchEvent(new Event("input", { bubbles: true }));
+	}
+
+	/** What the sidebar's filter holds while the sidebar is on screen, and null
+	 *  while something else takes its place. */
+	filterText(): string | null {
+		const field = document.querySelector<HTMLInputElement>(FILTER);
+		if (!field || field.closest("[hidden]")) return null;
+
+		return field.value;
 	}
 
 	/** Whether the sidebar is listing `name` right now. */

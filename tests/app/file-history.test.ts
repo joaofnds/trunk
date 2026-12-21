@@ -494,6 +494,22 @@ it("ends a draft's history with Escape on the draft's diff", async () => {
 	expect(app.diffPane.selectedPath()).toBe("src/math-util.ts");
 });
 
+it("lists the history in the branches' place and gives them back as they were", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.branches.filter("ma");
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+	const listed = app.branches.filterText();
+
+	await app.fileHistory.escape();
+
+	expect(listed).toBeNull();
+	expect(app.branches.filterText()).toBe("ma");
+	expect(app.diffPane.selectedPath()).toBe("src/math-util.ts");
+});
+
 it("reads a working-tree file's history again once the repository changed under it", async () => {
 	const app = await setup({ repo: DRAFTED });
 	await app.repo.open();
