@@ -5,6 +5,7 @@ import type { RepoSpec } from "../app/harness/host-client.js";
 import {
 	RESTORED_TAB_ID,
 	SuiteHarness,
+	type TabStripView,
 	type VisualHarness,
 } from "./harness.js";
 
@@ -32,13 +33,13 @@ function extent(slot: Element) {
 	return { top, bottom, left, right };
 }
 
-async function captureColorColumn(
+async function captureColorLine(
 	page: Page,
-	clip: { x: number; y: number; height: number },
+	clip: { x: number; y: number; width: number; height: number },
 	signal: AbortSignal,
 ): Promise<string[]> {
 	const capture = await page.screenshot({
-		clip: { ...clip, width: 1 },
+		clip,
 		scale: "css",
 		signal,
 	});
@@ -52,8 +53,9 @@ async function captureColorColumn(
 		const pixels = canvas.getContext("2d");
 		if (!pixels) throw new Error("Cannot read the colors in the tab strip.");
 		pixels.drawImage(image, 0, 0);
-		return Array.from({ length: image.height }, (_, y) =>
-			pixels.getImageData(0, y, 1, 1).data.join(","),
+		const { data } = pixels.getImageData(0, 0, image.width, image.height);
+		return Array.from({ length: data.length / 4 }, (_, i) =>
+			data.subarray(i * 4, i * 4 + 4).join(","),
 		);
 	}, capture.toString("base64"));
 }
@@ -696,6 +698,233 @@ test("keeps the selected tab in view when a group before it expands", async (con
 	);
 
 	expect(result).toEqual({ expanded: "true", selected: "true", visible: true });
+});
+
+const adjoiningGroups: TabStripView = {
+	groups: [
+		{ ...work, members: [RESTORED_TAB_ID, "front"] },
+		{
+			...work,
+			id: "site",
+			name: "site",
+			color: 2,
+			folded: true,
+			members: ["other"],
+		},
+	],
+	blanks: ["front", "other"],
+};
+
+async function pauseGroupToggle(chip: HTMLElement, movingTabs: number) {
+	const row = chip.closest('[role="tablist"]');
+	if (!row) throw new Error("Missing tab strip.");
+	const paused = Promise.withResolvers<void>();
+	const listening = new AbortController();
+	const hold = ({ target }: Event) => {
+		if (!(target instanceof Element) || !target.matches('[data-kind="tab"]'))
+			return;
+		queueMicrotask(() => {
+			for (const animation of target.getAnimations()) {
+				animation.pause();
+				animation.currentTime =
+					Number(animation.effect?.getTiming().duration) / 2;
+			}
+			if (--movingTabs === 0) paused.resolve();
+		});
+	};
+	for (const event of ["introstart", "outrostart"]) {
+		row.addEventListener(event, hold, {
+			capture: true,
+			signal: listening.signal,
+		});
+	}
+	chip.click();
+	await paused.promise;
+	listening.abort();
+}
+
+test("paints one uninterrupted rail past the selected tab while folding and unfolding", async (context) => {
+	await harness.inspectTabStrip(
+		REPO,
+		adjoiningGroups,
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			try {
+				for (const event of ["outrostart", "introstart"]) {
+					await strip
+						.getByRole("button", { name: /^work,/ })
+						.evaluate(pauseGroupToggle, 1);
+					const head = await strip.locator('[data-id="work"]').evaluate(extent);
+					const selected = await strip
+						.getByRole("tab", { selected: true })
+						.evaluate(extent);
+					const tail = await strip
+						.locator('[data-id="front"]')
+						.evaluate(extent);
+					const next = await strip.locator('[data-id="site"]').evaluate(extent);
+					expect(tail.right - tail.left).toBeGreaterThan(0);
+					expect(tail.right - tail.left).toBeLessThan(
+						selected.right - selected.left,
+					);
+					expect(next.left - tail.right).toBe(4);
+					const x = Math.round((head.left + head.right) / 2);
+					const colors = await captureColorLine(
+						page,
+						{
+							x,
+							y: Math.round(head.bottom) - 1,
+							width: Math.floor(next.left) - x,
+							height: 1,
+						},
+						context.signal,
+					);
+					const backdrop = colors.at(-1);
+					const middleOfTail = Math.round((tail.left + tail.right) / 2);
+					expect(colors.slice(0, middleOfTail - x), event).not.toContain(
+						backdrop,
+					);
+					expect(tail.left).toBe(selected.right);
+					await strip.locator('[data-id="front"]').evaluate((slot) => {
+						for (const animation of slot.getAnimations()) animation.finish();
+					});
+					await strip.evaluate(settleTabStripMotion);
+				}
+			} finally {
+				await page.emulateMedia({ reducedMotion: null });
+			}
+		},
+	);
+});
+
+test("trades the retained tab for another group's tab without jumping or painting a close over the name", async (context) => {
+	await harness.inspectTabStrip(
+		REPO,
+		adjoiningGroups,
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const site = strip.locator('[data-id="site"]');
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			try {
+				await strip.getByRole("button", { name: /^work,/ }).click();
+				await strip.evaluate(settleTabStripMotion);
+				const start = await site.evaluate(extent);
+				const active = await strip
+					.getByRole("tab", { selected: true })
+					.evaluate(extent);
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				await site.getByRole("button").evaluate(pauseGroupToggle, 2);
+				const middle = await site.evaluate(extent);
+				const arriving = await strip
+					.locator('[data-id="other"]')
+					.evaluate(extent);
+				expect(start.left - middle.left).toBeCloseTo(
+					(active.right - active.left) / 2,
+					0,
+				);
+				expect(arriving.right).toBeCloseTo(start.right, 0);
+				const visibleCloses = await strip
+					.locator(".tab-close")
+					.evaluateAll(
+						(buttons) =>
+							buttons.filter((button) =>
+								button.checkVisibility({ opacityProperty: true }),
+							).length,
+					);
+				expect(visibleCloses).toBe(0);
+			} finally {
+				await page.emulateMedia({ reducedMotion: null });
+			}
+		},
+	);
+});
+
+test("keeps a short right drag outside the group expanding to its left", async (context) => {
+	const members = ["api", "front", "jobs"];
+	await harness.inspectTabStrip(
+		REPO,
+		{
+			groups: [{ ...work, members, folded: true }],
+			blanks: [...members, "after"],
+		},
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const after = strip.locator('[data-id="after"]');
+			await after.getByRole("tab").click();
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			try {
+				await strip
+					.getByRole("button", { name: /^work,/ })
+					.evaluate(pauseGroupToggle, members.length);
+				const tab = await after.evaluate(extent);
+				const x = (tab.left + tab.right) / 2;
+				const y = (tab.top + tab.bottom) / 2;
+				// Hand the running expansion back to the strip at the press.
+				await strip.evaluate((row) => {
+					window.addEventListener(
+						"pointerdown",
+						() => {
+							for (const animation of row.getAnimations({ subtree: true }))
+								animation.play();
+						},
+						{ capture: true, once: true },
+					);
+				});
+				await whilePressed(page, x, y, async () => {
+					await page.mouse.move(x + 10, y);
+					await expect
+						.poll(() => after.evaluate(distanceFromCenter, x + 10))
+						.toBeLessThan(1);
+				});
+				await strip.evaluate(settleTabStripMotion);
+				expect((await after.evaluate(extent)).left).toBeGreaterThan(tab.left);
+				expect(
+					await strip.locator(".strip-slot").evaluateAll(visibleOrder),
+				).toEqual([RESTORED_TAB_ID, "work", ...members, "after"]);
+				expect(
+					await after.evaluate((slot) => slot.classList.contains("grouped")),
+				).toBe(false);
+			} finally {
+				await page.emulateMedia({ reducedMotion: null });
+			}
+		},
+	);
+});
+
+test("keeps the selected member joined to its chip when a drag interrupts a fold", async (context) => {
+	await harness.inspectTabStrip(
+		REPO,
+		adjoiningGroups,
+		context,
+		async (page) => {
+			const strip = page.getByRole("tablist", { name: "Repository tabs" });
+			const selected = strip.locator('[data-id="front"]');
+			await selected.getByRole("tab").click();
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			try {
+				await strip
+					.getByRole("button", { name: /^work,/ })
+					.evaluate(pauseGroupToggle, 1);
+				const site = await strip.locator('[data-id="site"]').evaluate(extent);
+				const x = (site.left + site.right) / 2;
+				const y = (site.top + site.bottom) / 2;
+				await whilePressed(page, x, y, async () => {
+					await page.mouse.move(x + 10, y);
+					const header = await strip
+						.locator('[data-id="work"]')
+						.evaluate(paintedSlot);
+					const member = await selected.evaluate(paintedSlot);
+					expect(member.left).toBe(header.right);
+					expect(header.rail).toBe(member.rail);
+				});
+			} finally {
+				await page.emulateMedia({ reducedMotion: null });
+			}
+		},
+	);
 });
 
 test("continues the group rail to the right of its chip after dragging it in place", async (context) => {
@@ -1689,9 +1918,10 @@ test("centers title bar controls in the visible space above the divider", async 
 					header.getByRole("button", { name, exact: true }).evaluate(extent),
 				),
 			);
-			const colors = await captureColorColumn(
+			const colors = await captureColorLine(
 				page,
 				{
+					width: 1,
 					x: Math.floor((selected.left + selected.right) / 2),
 					y: band.top,
 					height: band.bottom - band.top,
@@ -1736,9 +1966,10 @@ test("paints two pixels of clear space above the selected tab's group rail", asy
 			const selected = await strip
 				.getByRole("tab", { selected: true })
 				.evaluate(extent);
-			return captureColorColumn(
+			return captureColorLine(
 				page,
 				{
+					width: 1,
 					x: Math.floor((selected.left + selected.right) / 2),
 					y: Math.round(selected.bottom),
 					height: 5,

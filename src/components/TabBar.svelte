@@ -97,9 +97,8 @@ const connections = machineConnections();
 const strip: TabStrip<TabInfo> = $derived({ tabs, groups, closed });
 
 /** One place in the strip: a tab, the chip at the head of a group, or a closed
- *  group's chip. `endsRun` marks the place that ends its group's run, where the
- *  group's rail ends. */
-type Slot = { id: string; key: string; endsRun: boolean } & (
+ *  group's chip. */
+type Slot = { id: string; key: string } & (
 	| { kind: "chip"; group: TabGroup }
 	| {
 			kind: "closed";
@@ -152,7 +151,6 @@ const slots: Slot[] = $derived.by(() => {
 		const base = {
 			id: item.id,
 			key: item.kind === "tab" ? item.id : chipKey(item.id),
-			endsRun: false,
 		};
 		if (item.kind === "closed") {
 			const group = closedById.get(item.id);
@@ -176,14 +174,7 @@ const slots: Slot[] = $derived.by(() => {
 
 		return { ...base, kind: "tab", ...member };
 	};
-	const placed = items.map(slotOf).filter((slot) => slot !== null);
-	return placed.map((slot, index) => {
-		const next = placed[index + 1];
-		const nextGroup = next?.kind === "tab" ? next.group : undefined;
-		const endsRun = slot.group !== undefined && nextGroup?.id !== slot.group.id;
-
-		return { ...slot, endsRun };
-	});
+	return items.map(slotOf).filter((slot) => slot !== null);
 });
 
 /** The key the strip observes a chip by, beside its tabs' ids. */
@@ -195,7 +186,7 @@ function chipOf(groupId: string): HTMLElement | null {
 	return tabBarEl.querySelector(`[data-shown="${chipKey(groupId)}"]`);
 }
 
-let requestedFold: { id: string; duration: number } | null = null;
+let requestedFold: { duration: number } | null = null;
 const foldingTabs = new Set<Element>();
 let selectionWasVisible = true;
 const foldObserver = new ResizeObserver(() => {
@@ -214,7 +205,7 @@ async function toggleGroup(id: string) {
 			selected.right > viewport.left);
 
 	releaseTabWidth();
-	const request = { id, duration: motionDuration(group.folded ? 190 : 175) };
+	const request = { duration: motionDuration(group.folded ? 190 : 175) };
 	requestedFold = request;
 	onfold(id);
 	await tick();
@@ -226,8 +217,8 @@ async function toggleGroup(id: string) {
 
 function transitionDuration(slot: Slot): number {
 	if (slot.kind !== "tab" || dragging || heldWidth !== undefined) return 0;
-	if (requestedFold && slot.group?.id === requestedFold.id)
-		return requestedFold.duration;
+	// Opening a group can also retire the selected member of another folded group.
+	if (requestedFold) return requestedFold.duration;
 
 	if (slot.tab.fallback || tabs.length < 2) return 0;
 	if (slot.id === activeTabId && slot.tab.repoPath === null)
@@ -248,16 +239,12 @@ function resizeTab(
 	// A synchronous outro in a batch with a running outro can strand its slot.
 	if (duration === 0) return () => ({ duration: 0 });
 
-	const { paddingInlineEnd, marginInlineEnd } = getComputedStyle(node);
-	const endPadding = Number.parseFloat(paddingInlineEnd);
 	foldingTabs.add(node);
 	foldObserver.observe(node);
 	return {
 		duration,
-		css: (t) => {
-			const widthProgress = widthProgressAt(t);
-			return `overflow:hidden;padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-text-overflow:clip`;
-		},
+		css: (t) =>
+			`overflow:hidden;--tab-fold-width-progress:${widthProgressAt(t)};--tab-fold-text-overflow:clip`,
 	};
 }
 
@@ -667,6 +654,7 @@ $effect(() => {
 type Point = { x: number; y: number };
 type Drag = {
 	width: number | undefined;
+	paused: Animation[];
 	pointerId: number;
 	key: string;
 	start: Point;
@@ -720,7 +708,17 @@ function beginPress(event: PointerEvent) {
 	const key = slot.dataset.slotKey;
 	if (key === undefined) return;
 
+	// Keep the drop targets at the widths the pointer pressed.
+	const paused = [];
+	for (const tab of foldingTabs) {
+		for (const animation of tab.getAnimations()) {
+			if (animation.playState !== "running") continue;
+			animation.pause();
+			paused.push(animation);
+		}
+	}
 	drag = {
+		paused,
 		width: foldingTabs.size === 0 ? tabWidth() : undefined,
 		pointerId: event.pointerId,
 		key,
@@ -731,6 +729,9 @@ function beginPress(event: PointerEvent) {
 }
 
 function clearDrag() {
+	for (const animation of drag?.paused ?? []) {
+		if (animation.playState === "paused") animation.play();
+	}
 	drag = null;
 	dragPreview = null;
 	if (previewFrame !== null) cancelAnimationFrame(previewFrame);
@@ -771,10 +772,11 @@ function moveDrag(event: PointerEvent) {
 	const at = pointerPoint(event);
 	if (drag.at === null) {
 		if (!movedFarEnough(drag.start, at)) return;
-		for (const tab of tabBarEl.querySelectorAll<HTMLElement>(
-			':scope > [data-kind="tab"][inert]',
-		)) {
-			tab.hidden = true;
+		// Departing tabs are no longer drop targets or part of a dragged group.
+		for (const tab of foldingTabs) {
+			if (tab.hasAttribute("inert")) {
+				for (const animation of tab.getAnimations()) animation.finish();
+			}
 		}
 		tabBarEl.setPointerCapture(event.pointerId);
 	}
@@ -937,14 +939,20 @@ function trailingSlotMargin(): number {
 	);
 }
 
+function dragEnd(start: number): number {
+	let end = start;
+	while (end + 1 < slots.length && partOfDrag(slots[end + 1], slots[start]))
+		end++;
+	return end;
+}
+
 function dragRun(
 	source: Slot,
 	places: readonly SlotBounds[],
 	trailingMargin: number,
 ): DragRun {
 	const start = slots.indexOf(source);
-	let end = start;
-	while (end + 1 < slots.length && partOfDrag(slots[end + 1], source)) end++;
+	const end = dragEnd(start);
 
 	const right = places[end + 1]?.left ?? places[end].right + trailingMargin;
 
@@ -976,10 +984,7 @@ function landingAt(
 		const slot = slots[first];
 		if (partOfDrag(slot, source)) continue;
 
-		let last = first;
-		if (source.kind === "chip" && slot.kind === "chip") {
-			while (!slots[last].endsRun && last + 1 < slots.length) last++;
-		}
+		const last = source.kind === "chip" ? dragEnd(first) : first;
 		const movesLeft = run.end < first && first <= lastGroupMember;
 		const x = movesLeft ? left + run.width : at.x;
 		if (x < (places[first].left + places[last].right) / 2) {
@@ -1208,7 +1213,11 @@ function reserveClosingTab(id: string) {
 	if (!(next instanceof HTMLElement) || !next.dataset.slotKey) return;
 
 	let gap = chipGaps.get(id) ?? 0;
-	if (chip?.classList.contains("head") && slot.classList.contains("ends-run")) {
+	if (
+		chip instanceof HTMLElement &&
+		chip.dataset.kind === "chip" &&
+		!groups.some((group) => group.id === chip.dataset.id)
+	) {
 		const inset = Number.parseFloat(getComputedStyle(next).paddingLeft);
 		gap += chip.getBoundingClientRect().width - inset;
 		closingSpace +=
@@ -1306,9 +1315,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			{@const tabIndex = (focusedChip ?? activeTabId) === slot.key ? 0 : -1}
 			<div
 				transition:resizeTab={slot}
-				onintrostart={(event) => {
-					event.currentTarget.hidden = false;
-				}}
 				onintroend={finishFoldMotion}
 				onoutroend={finishFoldMotion}
 				class="strip-slot"
@@ -1324,7 +1330,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					!(dragPreview?.rail && dragPreview.group?.id === slot.group.id)}
 				class:head={slot.kind === "chip"}
 				class:closed={slot.kind === "closed"}
-				class:ends-run={slot.endsRun}
 				class:drag-source={dragged !== undefined && partOfDrag(slot, dragged)}
 				class:dragged-tab={dragged?.kind === "tab" && slot.key === dragged.key}
 				style:transform={offset === undefined
@@ -1643,7 +1648,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	padding: var(--tab-slot-padding-block) calc(var(--space-1) / 2);
 }
 
-/* Only the tab faces share space. Group rails have different end padding. */
+/* Only the tab faces share space. */
 .strip-slot[data-kind="tab"] {
 	box-sizing: content-box;
 	flex: 0 1 auto;
@@ -1658,6 +1663,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		var(--tab-fold-width-progress)
 	);
 	block-size: var(--control-h);
+	padding-inline: calc(var(--space-1) / 2 * var(--tab-fold-width-progress));
 }
 
 .strip-slot[data-kind="tab"].held {
@@ -1679,16 +1685,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	background-size: 100% var(--tab-rail-height);
 }
 
-.group-rail.head.ends-run:not(
-	:has(+ [data-kind="tab"].grouped:global([inert]:not([hidden])))
-) {
-	background-size: 0 var(--tab-rail-height);
-}
-
-.tab-bar.dragging .group-rail.head.ends-run {
-	background-image: none;
-}
-
 .group-rail-preview {
 	position: absolute;
 	z-index: 2;
@@ -1700,10 +1696,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .strip-slot.grouped:not(.head) {
 	padding-inline: 0;
-}
-
-.strip-slot.grouped.ends-run:not(.head) {
-	padding-inline-end: calc(var(--space-1) / 2);
 }
 
 .strip-slot.head {
@@ -1721,17 +1713,16 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	max-inline-size: calc(28 * var(--u));
 }
 
-.strip-slot.ends-run {
+/* Every group starts with a chip. A departing member still takes up space
+   until it leaves layout, even when the selection stays behind. */
+.strip-slot.grouped:not(:has(+ [data-kind="tab"].grouped)) {
 	margin-inline-end: var(--space-1);
 	border-start-end-radius: var(--radius);
 	border-end-end-radius: var(--radius);
-}
 
-.tab-bar:not(.dragging)
-	.head:has(+ [data-kind="tab"].grouped:global([inert]:not([hidden]))) {
-	margin-inline-end: 0;
-	border-start-end-radius: 0;
-	border-end-end-radius: 0;
+	&.head {
+		background-image: none;
+	}
 }
 
 .tab-item {
@@ -1818,7 +1809,8 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	direction: rtl;
 }
 
-.grouped .qualifiers {
+.grouped .qualifiers,
+.tab-slot {
 	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.6) * 2.5), 1);
 }
 
@@ -1852,7 +1844,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	height: calc(3 * var(--u) / 2);
 	border-radius: 50%;
 	background: var(--color-accent);
-	opacity: clamp(0, calc((var(--tab-fold-width-progress) - 0.45) * 2.5), 1);
 }
 
 /* A dirty tab shows its dot where the close sits, and the close takes that
@@ -1897,10 +1888,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .tab-bar.dragging .strip-slot:not(.drag-source) {
 	transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.strip-slot:global([hidden]) {
-	display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
