@@ -179,11 +179,11 @@ describe("foundPinned", () => {
 		});
 	});
 
-	it("says Git numbers the file's lines differently where it does", () => {
+	it("says a line breaks at a lone carriage return where one does", () => {
 		expect(foundPinned(PIN, { status: "unnumbered" })).toMatchObject({
 			status: "failed",
 			message: expect.stringContaining(
-				"Git numbers this file's lines differently",
+				"A line of this file breaks at a lone carriage return",
 			),
 		});
 	});

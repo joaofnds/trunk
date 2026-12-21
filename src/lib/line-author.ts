@@ -139,7 +139,8 @@ export type Refusal =
 	| "conflicted"
 	| "filterDriver"
 	| "workingTreeEncoding"
-	| "identCleanedDifferently";
+	| "identCleanedDifferently"
+	| "checkoutLinesDiffer";
 
 const REFUSALS: Record<Refusal, { label: string; detail: string }> = {
 	binary: {
@@ -183,6 +184,11 @@ const REFUSALS: Record<Refusal, { label: string; detail: string }> = {
 		label: "Expanded $Id$",
 		detail:
 			"Trunk cannot collapse this file's $Id$ keywords exactly as Git does.",
+	},
+	checkoutLinesDiffer: {
+		label: "Lines differ on disk",
+		detail:
+			"This file on disk has another count of lines than the file Git stores, so its lines cannot be matched.",
 	},
 };
 

@@ -1,7 +1,7 @@
 //! What a press on shown lines reaches: the uncommitted changes that wrote or
 //! replaced them, and the history starts their committed text stands on.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::RangeInclusive;
 
 use git2::Oid;
@@ -18,6 +18,13 @@ pub const MAX_HUNK_LINES: usize = 200;
 
 /// The most hunks a step lists, the first ones in the file. Its count stays true.
 pub const MAX_STEP_HUNKS: usize = 100;
+
+/// The most cells comparing one change may fill.
+///
+/// A cell is a pair of a character the change removed and one it wrote, counting
+/// each line break between two lines as a character. Past it the trail follows a
+/// line no further.
+pub const MAX_TRAIL_CELLS: usize = 1_000_000;
 
 /// The walk from shown lines down to the commits below them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,25 +121,317 @@ pub fn press(
         carried.line(line, true);
     }
 
-    let mut walk = Walk {
-        options,
-        steps: Vec::new(),
-        starts: Vec::new(),
-    };
+    let mut walk = Walk::new(options, None);
     walk.visit(version, carried)?;
+    Ok(walk.press())
+}
 
-    Ok(Press {
-        steps: walk.steps,
-        starts: walk
-            .starts
-            .into_iter()
-            .map(|reached| PressStart {
-                commit: reached.commit,
-                path: reached.path,
-                lines: ranges(&reached.lines),
+/// The press on line `line` of `version`, with the trail of that line: the line as
+/// each version the walk passes holds it, and what each change did to it.
+///
+/// # Errors
+///
+/// Returns `invalid_range` when `version` has no line `line`, and libgit2's error
+/// when a diff cannot be computed.
+pub fn press_with_trail(
+    version: &Version,
+    line: u32,
+    options: OriginOptions,
+) -> Result<(Press, Trail), TrunkError> {
+    if line == 0 || line > version.line_count() {
+        return Err(TrunkError::new(
+            "invalid_range",
+            format!(
+                "Line {line} is no line of a file of {} lines.",
+                version.line_count()
+            ),
+        ));
+    }
+    let mut trail = TrailRecorder::default();
+    trail.line(version, line);
+    let mut carried = Carried::default();
+    carried.line(line, true);
+
+    let mut walk = Walk::new(options, Some(trail));
+    walk.visit(version, carried)?;
+    let trail = walk
+        .trail
+        .take()
+        .map(|trail| trail.trail)
+        .unwrap_or_default();
+    Ok((walk.press(), trail))
+}
+
+/// A line as the versions the walk passed hold it.
+///
+/// The trail runs from the version a view drew down to the history starts. Each
+/// version, line and hunk is held once, and they refer to each other by their place
+/// in [`Trail::versions`], [`Trail::lines`] and [`Trail::hunks`], the pressed line
+/// first among the lines.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Trail {
+    pub versions: Vec<TrailVersion>,
+    pub lines: Vec<TrailLine>,
+    pub hunks: Vec<TrailHunk>,
+}
+
+/// A version the trail passed: one an uncommitted change made, or a history start.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TrailVersion {
+    Change {
+        change: UncommittedChange,
+    },
+    Start {
+        #[serde(serialize_with = "full_id")]
+        commit: Oid,
+        path: String,
+    },
+}
+
+/// A line of a version, with what the change that made the version did to it.
+///
+/// The version is its place in [`Trail::versions`]. A line with no fate is one a
+/// change wrote beside a line the trail follows, which the trail quotes without
+/// following.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TrailLine {
+    pub version: usize,
+    pub line: u32,
+    pub text: String,
+    pub fate: Option<TrailFate>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TrailFate {
+    /// The line stands at a history start, where the commits take over.
+    AtStart,
+    /// The change kept the line, which stands below as the line at `below`. Its
+    /// text there differs where the diffs ignore whitespace.
+    Kept { below: usize },
+    /// The change wrote the line, replacing a hunk of each version below, in order.
+    /// A version with nothing below gives none, so the change wrote all of it.
+    Replaced { by: Vec<TrailReplaced> },
+    /// The line, or a hunk that wrote it, is past [`MAX_TRAIL_CELLS`].
+    TooLarge,
+}
+
+/// A hunk that wrote a line, by its place in [`Trail::hunks`], and where among the
+/// hunk's added lines the line sits.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TrailReplaced {
+    pub hunk: usize,
+    pub at: usize,
+}
+
+/// The hunk of one version below that a change replaced to write lines.
+///
+/// It holds the version below, by its place in [`Trail::versions`], and the lines
+/// removed from it and the lines written, by their place in [`Trail::lines`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TrailHunk {
+    pub below: usize,
+    pub removed: Vec<usize>,
+    pub added: Vec<usize>,
+}
+
+/// A hunk of the diff from one version to another, by the two versions' addresses
+/// and the hunk's numbers.
+type HunkKey = (*const Version, *const Version, [u32; 4]);
+
+/// Records the trail as the walk decides each line's fate, so the trail and the
+/// press follow one rule.
+#[derive(Default)]
+struct TrailRecorder {
+    trail: Trail,
+    /// Each version's place, by its address, which holds still while the walk
+    /// borrows the versions. A version enters when the trail records a line of it.
+    places: HashMap<*const Version, usize>,
+    /// Each line held, by its version's place and its number.
+    held: HashMap<(usize, u32), usize>,
+    /// Where each line of each version starts, by the version's address, read once
+    /// per version.
+    line_starts: HashMap<*const Version, Vec<usize>>,
+    /// The lines held without their text, past the bound.
+    too_long: BTreeSet<usize>,
+    /// Whether each hunk compared is within the bound, counted once per hunk.
+    within: HashMap<HunkKey, bool>,
+    /// Each hunk held, by its place in [`Trail::hunks`].
+    hunks: HashMap<HunkKey, usize>,
+}
+
+impl TrailRecorder {
+    /// The place of `version`, entered the first time the trail records in it.
+    fn place(&mut self, version: &Version) -> usize {
+        if let Some(&place) = self.places.get(&std::ptr::from_ref(version)) {
+            return place;
+        }
+        self.trail.versions.push(match version {
+            Version::Start(start) => TrailVersion::Start {
+                commit: start.commit,
+                path: start.path.clone(),
+            },
+            Version::Uncommitted(version) => TrailVersion::Change {
+                change: version.change,
+            },
+        });
+        let place = self.trail.versions.len() - 1;
+        self.places.insert(std::ptr::from_ref(version), place);
+        place
+    }
+
+    /// The place of line `line` of `version`.
+    fn line(&mut self, version: &Version, line: u32) -> usize {
+        let place = self.place(version);
+        if let Some(&held) = self.held.get(&(place, line)) {
+            return held;
+        }
+        let mut read = self.text_of(version, line);
+
+        let at = self.trail.lines.len();
+        if code_units(&read) > MAX_TRAIL_CELLS {
+            read.clear();
+            self.too_long.insert(at);
+        }
+        self.trail.lines.push(TrailLine {
+            version: place,
+            line,
+            text: read,
+            fate: None,
+        });
+        self.held.insert((place, line), at);
+        at
+    }
+
+    /// The place of line `line` of `version`, where the trail follows it there: it
+    /// holds the line and has not yet decided its fate. A line below a line the trail
+    /// stopped at is one the walk carries and the trail does not.
+    fn followed(&self, version: &Version, line: u32) -> Option<usize> {
+        let place = *self.places.get(&std::ptr::from_ref(version))?;
+        let held = *self.held.get(&(place, line))?;
+        self.trail.lines[held].fate.is_none().then_some(held)
+    }
+
+    /// Records that the change kept the line at `held` as line `old` of `below`.
+    fn keep(&mut self, held: usize, below: &Version, old: u32) {
+        if self.too_long.contains(&held) {
+            self.decide(held, TrailFate::TooLarge);
+            return;
+        }
+        let kept = self.line(below, old);
+        self.decide(held, TrailFate::Kept { below: kept });
+    }
+
+    /// Records that the change wrote the line at `held`, line `line` of `version`,
+    /// replacing one of `hunks` in each version below. Each hunk is checked against
+    /// the bound before any is recorded, so nothing is recorded below a line the
+    /// trail stops at.
+    fn replace(&mut self, held: usize, version: &Version, hunks: &[(&Version, &Hunk)], line: u32) {
+        let within = hunks
+            .iter()
+            .all(|&(below, hunk)| self.within(below, version, hunk));
+        if self.too_long.contains(&held) || !within {
+            self.decide(held, TrailFate::TooLarge);
+            return;
+        }
+        let by = hunks
+            .iter()
+            .map(|&(below, hunk)| TrailReplaced {
+                hunk: self.hunk(below, version, hunk),
+                at: (line - hunk.new_first()) as usize,
             })
-            .collect(),
-    })
+            .collect();
+        self.decide(held, TrailFate::Replaced { by });
+    }
+
+    /// Line `line` of `version`.
+    fn text_of(&mut self, version: &Version, line: u32) -> String {
+        let text = version.text();
+        let starts = self
+            .line_starts
+            .entry(std::ptr::from_ref(version))
+            .or_insert_with(|| LineStarts::of(text).starts);
+        line_text(&text[starts[line as usize - 1]..])
+    }
+
+    fn decide(&mut self, line: usize, fate: TrailFate) {
+        self.trail.lines[line].fate = Some(if self.too_long.contains(&line) {
+            TrailFate::TooLarge
+        } else {
+            fate
+        });
+    }
+
+    const fn key(below: &Version, version: &Version, hunk: &Hunk) -> HunkKey {
+        let numbers = [
+            hunk.old_start,
+            hunk.old_lines,
+            hunk.new_start,
+            hunk.new_lines,
+        ];
+        (
+            std::ptr::from_ref(below),
+            std::ptr::from_ref(version),
+            numbers,
+        )
+    }
+
+    /// Whether comparing `hunk` of the diff from `below` to `version` fills at most
+    /// [`MAX_TRAIL_CELLS`].
+    fn within(&mut self, below: &Version, version: &Version, hunk: &Hunk) -> bool {
+        let key = Self::key(below, version, hunk);
+        if let Some(&within) = self.within.get(&key) {
+            return within;
+        }
+        let removed = self.units(below, hunk.old_first()..hunk.old_first() + hunk.old_lines);
+        let added = self.units(version, hunk.new_first()..hunk.new_first() + hunk.new_lines);
+        let within = (removed + 1).saturating_mul(added + 1) <= MAX_TRAIL_CELLS;
+        self.within.insert(key, within);
+        within
+    }
+
+    /// The place of `hunk` of the diff from `below` to `version`, with its lines.
+    fn hunk(&mut self, below: &Version, version: &Version, hunk: &Hunk) -> usize {
+        let key = Self::key(below, version, hunk);
+        if let Some(&place) = self.hunks.get(&key) {
+            return place;
+        }
+        let removed = (hunk.old_first()..hunk.old_first() + hunk.old_lines)
+            .map(|old| self.line(below, old))
+            .collect();
+        let added = (hunk.new_first()..hunk.new_first() + hunk.new_lines)
+            .map(|new| self.line(version, new))
+            .collect();
+        let below = self.place(below);
+        self.trail.hunks.push(TrailHunk {
+            below,
+            removed,
+            added,
+        });
+        let place = self.trail.hunks.len() - 1;
+        self.hunks.insert(key, place);
+        place
+    }
+
+    /// The characters of `lines` of `version`, with a break between each line and
+    /// the next. It stops counting past [`MAX_TRAIL_CELLS`], which no hunk within the
+    /// bound reaches, so a hunk of a rewritten file is not read whole.
+    fn units(&mut self, version: &Version, lines: std::ops::Range<u32>) -> usize {
+        let mut units = 0;
+        for (index, line) in lines.enumerate() {
+            if units > MAX_TRAIL_CELLS {
+                break;
+            }
+            let break_before = usize::from(index > 0);
+            units += break_before + code_units(&self.text_of(version, line));
+        }
+        units
+    }
+}
+
+fn code_units(text: &str) -> usize {
+    text.encode_utf16().count()
 }
 
 /// The history starts File history follows for `version`: each start that holds
@@ -218,22 +517,55 @@ struct Walk {
     options: OriginOptions,
     steps: Vec<PressStep>,
     starts: Vec<Reached>,
+    trail: Option<TrailRecorder>,
 }
 
 impl Walk {
+    const fn new(options: OriginOptions, trail: Option<TrailRecorder>) -> Self {
+        Self {
+            options,
+            steps: Vec::new(),
+            starts: Vec::new(),
+            trail,
+        }
+    }
+
+    fn press(self) -> Press {
+        Press {
+            steps: self.steps,
+            starts: self
+                .starts
+                .into_iter()
+                .map(|reached| PressStart {
+                    commit: reached.commit,
+                    path: reached.path,
+                    lines: ranges(&reached.lines),
+                })
+                .collect(),
+        }
+    }
+
+    /// Carries `carried` into `version`.
     fn visit(&mut self, version: &Version, carried: Carried) -> Result<(), TrunkError> {
         match version {
             Version::Start(start) => {
-                self.reach(start, carried);
+                self.reach(version, start, carried);
                 Ok(())
             }
-            Version::Uncommitted(version) => self.step(version, carried),
+            Version::Uncommitted(uncommitted) => self.step(version, uncommitted, carried),
         }
     }
 
     /// A position ends at a start, which holds no change to follow it into. Each
     /// start sits below one version, so the walk reaches it once.
-    fn reach(&mut self, start: &HistoryStart, carried: Carried) {
+    fn reach(&mut self, version: &Version, start: &HistoryStart, carried: Carried) {
+        if let Some(trail) = &mut self.trail {
+            for &line in carried.lines.keys() {
+                if let Some(held) = trail.followed(version, line) {
+                    trail.decide(held, TrailFate::AtStart);
+                }
+            }
+        }
         self.starts.push(Reached {
             commit: start.commit,
             path: start.path.clone(),
@@ -242,38 +574,60 @@ impl Walk {
     }
 
     /// Carries `carried` through `version`'s change into each version below.
+    /// `made` is `version` as the chain holds it, which the trail knows it by.
     ///
     /// A line any version below keeps goes to the first that keeps it. Otherwise
     /// the change wrote it, and what it replaced is carried against each version
     /// below. A position goes on to each version below, from what a hunk replaced
     /// where it touches one the change owns. A hunk a merged-in commit made is that
     /// commit's to follow, so the position passes it by.
-    fn step(&mut self, version: &UncommittedVersion, carried: Carried) -> Result<(), TrunkError> {
+    fn step(
+        &mut self,
+        made: &Version,
+        version: &UncommittedVersion,
+        carried: Carried,
+    ) -> Result<(), TrunkError> {
         let diffs = version
             .below
             .iter()
             .map(|below| hunks(below.text(), &version.text, self.options).map(Diff::new))
             .collect::<Result<Vec<_>, _>>()?;
         let mut below = vec![Carried::default(); diffs.len()];
+        // Each hunk of each diff whose replaced lines go below, carried once however
+        // many lines it wrote, so a large hunk costs its size and not its size squared.
+        let mut replacing = vec![BTreeSet::new(); diffs.len()];
         let mut listed = BTreeSet::new();
         let mut wrote = false;
         let mut wrote_shown = false;
 
         for (&line, &shown) in &carried.lines {
             if let Some(keeper) = diffs.iter().position(|diff| diff.adding(line).is_none()) {
-                below[keeper].line(diffs[keeper].old_of(line), shown);
+                let old = diffs[keeper].old_of(line);
+                below[keeper].line(old, shown);
+                if let Some(trail) = &mut self.trail
+                    && let Some(held) = trail.followed(made, line)
+                {
+                    trail.keep(held, &version.below[keeper], old);
+                }
                 continue;
             }
             wrote = true;
             wrote_shown |= shown;
-            for (at, diff) in diffs.iter().enumerate() {
+            let mut replaced = Vec::new();
+            for (index, diff) in diffs.iter().enumerate() {
                 let Some(hunk) = diff.adding(line) else {
                     continue;
                 };
-                if at == 0 {
+                if index == 0 {
                     listed.insert(hunk);
                 }
-                below[at].replaced_by(&diff.hunks[hunk]);
+                replacing[index].insert(hunk);
+                replaced.push((&version.below[index], &diff.hunks[hunk]));
+            }
+            if let Some(trail) = &mut self.trail
+                && let Some(held) = trail.followed(made, line)
+            {
+                trail.replace(held, made, &replaced, line);
             }
         }
 
@@ -282,12 +636,22 @@ impl Walk {
             if let Some(hunk) = owned {
                 listed.insert(hunk);
             }
-            for (at, diff) in diffs.iter().enumerate() {
+            for (index, diff) in diffs.iter().enumerate() {
                 match (diff.touching(position), owned) {
-                    (Some(hunk), Some(_)) => below[at].replaced_by(&diff.hunks[hunk]),
-                    (Some(hunk), None) => below[at].position(beside(&diff.hunks[hunk], position)),
-                    (None, _) => below[at].position(diff.old_of(position)),
+                    (Some(hunk), Some(_)) => {
+                        replacing[index].insert(hunk);
+                    }
+                    (Some(hunk), None) => {
+                        below[index].position(beside(&diff.hunks[hunk], position));
+                    }
+                    (None, _) => below[index].position(diff.old_of(position)),
                 }
+            }
+        }
+
+        for ((below, replacing), diff) in below.iter_mut().zip(&replacing).zip(&diffs) {
+            for &hunk in replacing {
+                below.replaced_by(&diff.hunks[hunk]);
             }
         }
 
@@ -435,6 +799,30 @@ fn step_hunk(old: &LineStarts, new: &LineStarts, hunk: &Hunk) -> StepHunk {
     }
 }
 
+/// The first line of `text` as the views show it: the bytes up to its line break,
+/// without a carriage return right before the break, read as UTF-8 with each
+/// invalid sequence replaced.
+#[must_use]
+pub fn line_text(text: &[u8]) -> String {
+    let line = text
+        .iter()
+        .position(|byte| *byte == b'\n')
+        .map_or(text, |end| {
+            text[..end].strip_suffix(b"\r").unwrap_or(&text[..end])
+        });
+    String::from_utf8_lossy(line).into_owned()
+}
+
+/// Line `line` of `text`, numbered from 1, by the rule of [`line_text`], or `None`
+/// past the text's last line.
+#[must_use]
+pub fn line_at(text: &[u8], line: u32) -> Option<String> {
+    let index = usize::try_from(line.checked_sub(1)?).ok()?;
+    text.split_inclusive(|byte| *byte == b'\n')
+        .nth(index)
+        .map(line_text)
+}
+
 /// A text with where each of its lines starts, so each listed hunk reads its lines
 /// without splitting the text again.
 struct LineStarts<'a> {
@@ -457,21 +845,16 @@ impl<'a> LineStarts<'a> {
 
     /// Up to [`MAX_HUNK_LINES`] of the `count` lines from line `first`.
     fn lines(&self, first: u32, count: u32) -> Vec<String> {
-        let first = first as usize - 1;
-        let count = (count as usize).min(MAX_HUNK_LINES);
-        self.starts
-            .iter()
-            .skip(first)
-            .take(count)
-            .map(|&start| {
-                let line = &self.text[start..];
-                let end = line
-                    .iter()
-                    .position(|byte| *byte == b'\n')
-                    .unwrap_or(line.len());
-                String::from_utf8_lossy(&line[..end]).into_owned()
-            })
+        (first..first + count)
+            .take(MAX_HUNK_LINES)
+            .map(|line| self.line(line))
             .collect()
+    }
+
+    /// Line `line`, numbered from 1, as [`line_text`] reads it.
+    fn line(&self, line: u32) -> String {
+        let start = self.starts[line as usize - 1];
+        line_text(&self.text[start..])
     }
 }
 
@@ -1128,6 +1511,439 @@ mod tests {
                 starts(&press),
                 [at(HEAD, &[(3, 3)]), at(MERGE_HEAD, &[(3, 3)])]
             );
+        }
+    }
+
+    #[test]
+    fn reads_a_line_by_the_rule_the_views_show_lines_by() {
+        let text = b"one\r\ntwo\nthree\r";
+
+        let lines: Vec<_> = (0..=4).map(|line| super::line_at(text, line)).collect();
+
+        assert_eq!(
+            lines,
+            [
+                None,
+                Some("one".to_owned()),
+                Some("two".to_owned()),
+                Some("three\r".to_owned()),
+                None
+            ]
+        );
+    }
+
+    mod trail {
+        use super::{EXACT, IGNORING_WHITESPACE, head, index, merge_head};
+        use super::{uncommitted, working_tree};
+        use crate::line_origin::{UncommittedChange, Version};
+        use crate::press::{
+            MAX_TRAIL_CELLS, Press, Trail, TrailFate, TrailLine, TrailReplaced, TrailVersion,
+            press_with_trail,
+        };
+
+        fn version_named(trail: &Trail, at: usize) -> String {
+            match &trail.versions[at] {
+                TrailVersion::Change { change } => format!("{change:?}"),
+                TrailVersion::Start { commit, .. } => commit.to_string()[..4].to_owned(),
+            }
+        }
+
+        fn line_named(trail: &Trail, at: usize) -> String {
+            let line = &trail.lines[at];
+            format!("{} {}", version_named(trail, line.version), line.line)
+        }
+
+        fn names(trail: &Trail, lines: &[usize]) -> String {
+            lines
+                .iter()
+                .map(|&line| line_named(trail, line))
+                .collect::<Vec<_>>()
+                .join(", ")
+        }
+
+        /// Each line the trail holds, as `<version> <line> <text> <fate>`, the
+        /// pressed line first. Each line it follows to a start is one the press
+        /// reached there, so the trail and the walk agree.
+        fn trail_of(press: &Press, trail: &Trail) -> Vec<String> {
+            trail
+                .lines
+                .iter()
+                .enumerate()
+                .map(|(at, line)| {
+                    let fate = match &line.fate {
+                        None => "quoted".to_owned(),
+                        Some(TrailFate::AtStart) => {
+                            let TrailVersion::Start { commit, path } =
+                                &trail.versions[line.version]
+                            else {
+                                panic!("a line at a start is on a version that is no start");
+                            };
+                            assert!(press.starts.iter().any(|start| start.commit == *commit
+                                && start.path == *path
+                                && start.lines.iter().any(|run| run.contains(&line.line))));
+                            "at start".to_owned()
+                        }
+                        Some(TrailFate::Kept { below }) => {
+                            format!("kept as {}", line_named(trail, *below))
+                        }
+                        Some(TrailFate::Replaced { by }) => {
+                            assert_listed(press, trail, line, by);
+                            let by = by
+                                .iter()
+                                .map(|replaced| {
+                                    let hunk = &trail.hunks[replaced.hunk];
+                                    format!(
+                                        "{}: [{}] by [{}] at {}",
+                                        version_named(trail, hunk.below),
+                                        names(trail, &hunk.removed),
+                                        names(trail, &hunk.added),
+                                        replaced.at
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("; ");
+                            format!("replaced {by}")
+                        }
+                        Some(TrailFate::TooLarge) => "too large".to_owned(),
+                    };
+                    format!("{} {:?} {fate}", line_named(trail, at), line.text)
+                })
+                .collect()
+        }
+
+        /// The hunk of the first version below that replaced `line` is one the press
+        /// lists for the change that made `line`'s version, so the trail and the walk
+        /// agree.
+        fn assert_listed(press: &Press, trail: &Trail, line: &TrailLine, by: &[TrailReplaced]) {
+            let Some(first) = by.first() else {
+                return;
+            };
+            let first = &trail.hunks[first.hunk];
+            let TrailVersion::Change { change } = trail.versions[line.version] else {
+                panic!("a replaced line is on a version that is no change");
+            };
+            let texts = |lines: &[usize]| -> Vec<String> {
+                lines
+                    .iter()
+                    .map(|&at| trail.lines[at].text.clone())
+                    .collect()
+            };
+            let step = press
+                .steps
+                .iter()
+                .find(|step| step.change == change)
+                .expect("the press lists the change that replaced the line");
+            assert!(
+                step.hunks
+                    .iter()
+                    .any(|hunk| hunk.removed == texts(&first.removed)
+                        && hunk.added == texts(&first.added)),
+                "the press lists no hunk of {change:?} like the trail's"
+            );
+        }
+
+        fn traced(shown: &Version, line: u32) -> Vec<String> {
+            let (press, trail) = press_with_trail(shown, line, EXACT).unwrap();
+            trail_of(&press, &trail)
+        }
+
+        #[test]
+        fn follows_a_line_an_unstaged_edit_wrote_over_a_staged_one_to_head() {
+            let shown = working_tree("a\nB!\n", vec![index("a\nB\n", vec![head("a\nb\n")])]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Unstaged 2 \"B!\" replaced Staged: [Staged 2] by [Unstaged 2] at 0",
+                    "Staged 2 \"B\" replaced 1111: [1111 2] by [Staged 2] at 0",
+                    "1111 2 \"b\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_a_line_each_change_kept_to_head() {
+            let shown = working_tree("a\nb\n", vec![index("a\nb\n", vec![head("a\nb\n")])]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Unstaged 2 \"b\" kept as Staged 2",
+                    "Staged 2 \"b\" kept as 1111 2",
+                    "1111 2 \"b\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_a_reindented_line_whitespace_is_ignored_for_with_its_text_below() {
+            let shown = working_tree("  b\n", vec![head("b\n")]);
+
+            let (press, trail) = press_with_trail(&shown, 1, IGNORING_WHITESPACE).unwrap();
+
+            assert_eq!(
+                trail_of(&press, &trail),
+                ["Unstaged 1 \"  b\" kept as 1111 1", "1111 1 \"b\" at start"]
+            );
+        }
+
+        #[test]
+        fn follows_a_line_typed_where_none_stood_to_no_line_below() {
+            let shown = working_tree("a\nnew\nb\n", vec![head("a\nb\n")]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                ["Unstaged 2 \"new\" replaced 1111: [] by [Unstaged 2] at 0"]
+            );
+        }
+
+        #[test]
+        fn holds_each_hunk_once_however_many_lines_it_wrote() {
+            let shown = working_tree("X\n", vec![index("p\nq\n", vec![head("P\nQ\n")])]);
+
+            let (_, trail) = press_with_trail(&shown, 1, EXACT).unwrap();
+
+            assert_eq!(trail.hunks.len(), 2);
+        }
+
+        #[test]
+        fn holds_each_line_once_however_many_lines_reach_it() {
+            let shown = working_tree("X\n", vec![index("p\nq\n", vec![head("P\nQ\n")])]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [
+                    "Unstaged 1 \"X\" replaced Staged: [Staged 1, Staged 2] by [Unstaged 1] at 0",
+                    "Staged 1 \"p\" replaced 1111: [1111 1, 1111 2] by [Staged 1, Staged 2] at 0",
+                    "Staged 2 \"q\" replaced 1111: [1111 1, 1111 2] by [Staged 1, Staged 2] at 1",
+                    "1111 1 \"P\" at start",
+                    "1111 2 \"Q\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn quotes_the_other_lines_a_hunk_wrote_without_following_them() {
+            let shown = working_tree("A\nB\n", vec![head("a\nb\n")]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Unstaged 2 \"B\" replaced 1111: [1111 1, 1111 2] by [Unstaged 1, Unstaged 2] at 1",
+                    "1111 1 \"a\" at start",
+                    "1111 2 \"b\" at start",
+                    "Unstaged 1 \"A\" quoted",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_a_line_of_a_file_with_nothing_below_to_the_change_that_wrote_it() {
+            for change in [
+                UncommittedChange::Untracked,
+                UncommittedChange::KeptByReview,
+            ] {
+                let shown = uncommitted(change, "x\n", vec![]);
+
+                assert_eq!(traced(&shown, 1), [format!("{change:?} 1 \"x\" replaced ")]);
+            }
+        }
+
+        #[test]
+        fn follows_a_stashed_line_to_its_base() {
+            let shown = uncommitted(UncommittedChange::Stashed, "a\nB\n", vec![head("a\nb\n")]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Stashed 2 \"B\" replaced 1111: [1111 2] by [Stashed 2] at 0",
+                    "1111 2 \"b\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_a_resolved_line_into_each_side_it_replaced() {
+            let shown = index(
+                "a\nresolved\n",
+                vec![head("a\nours\n"), merge_head("a\ntheirs\n")],
+            );
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Staged 2 \"resolved\" replaced 1111: [1111 2] by [Staged 2] at 0; 2222: [2222 2] by [Staged 2] at 0",
+                    "1111 2 \"ours\" at start",
+                    "2222 2 \"theirs\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_a_merged_in_line_into_the_side_that_keeps_it() {
+            let shown = index(
+                "a\ntheirs\n",
+                vec![head("a\nours\n"), merge_head("a\ntheirs\n")],
+            );
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Staged 2 \"theirs\" kept as 2222 2",
+                    "2222 2 \"theirs\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn reads_a_line_without_the_carriage_return_git_stores_before_its_break() {
+            let shown = working_tree("a\r\nB\r\n", vec![head("a\r\nb\r\n")]);
+
+            assert_eq!(
+                traced(&shown, 2),
+                [
+                    "Unstaged 2 \"B\" replaced 1111: [1111 2] by [Unstaged 2] at 0",
+                    "1111 2 \"b\" at start",
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_no_further_a_change_too_large_to_compare() {
+            let long = "x".repeat(MAX_TRAIL_CELLS / 2);
+            let shown = working_tree(&format!("{long}\n"), vec![head("a\nb\n")]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [format!("Unstaged 1 {long:?} too large")]
+            );
+        }
+
+        #[test]
+        fn follows_no_further_a_line_too_long_to_compare() {
+            let long = "x".repeat(MAX_TRAIL_CELLS + 1);
+            let text = format!("{long}\n");
+            let shown = working_tree(&text, vec![head(&text)]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [String::from("Unstaged 1 \"\" too large")]
+            );
+        }
+
+        #[test]
+        fn compares_a_change_just_within_the_bound() {
+            // One removed character against the added line: (1 + 1) * (added + 1)
+            // cells.
+            let long = "x".repeat(MAX_TRAIL_CELLS / 2 - 1);
+            let shown = working_tree(&format!("{long}\n"), vec![head("a\n")]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [
+                    format!("Unstaged 1 {long:?} replaced 1111: [1111 1] by [Unstaged 1] at 0"),
+                    String::from("1111 1 \"a\" at start"),
+                ]
+            );
+        }
+
+        #[test]
+        fn records_nothing_below_a_resolved_line_one_side_of_which_is_too_large() {
+            let long = "x".repeat(MAX_TRAIL_CELLS);
+            let shown = index(
+                "a\nresolved\n",
+                vec![head("a\nours\n"), merge_head(&format!("a\n{long}\n"))],
+            );
+
+            let (_, trail) = press_with_trail(&shown, 2, EXACT).unwrap();
+
+            assert_eq!(trail_of_lines(&trail), ["Staged 2 \"resolved\" too large"]);
+            assert_eq!(trail.versions.len(), 1);
+        }
+
+        /// Each line as [`trail_of`] names it, for a trail whose press is not checked.
+        fn trail_of_lines(trail: &Trail) -> Vec<String> {
+            trail
+                .lines
+                .iter()
+                .enumerate()
+                .map(|(at, line)| {
+                    let fate = match line.fate {
+                        Some(TrailFate::TooLarge) => "too large",
+                        _ => "other",
+                    };
+                    format!("{} {:?} {fate}", line_named(trail, at), line.text)
+                })
+                .collect()
+        }
+
+        #[test]
+        fn counts_a_line_in_utf16_code_units_against_the_bound() {
+            // One character, two code units, four bytes.
+            let long = "\u{1F600}".repeat(MAX_TRAIL_CELLS / 2 + 1);
+            let shown = uncommitted(UncommittedChange::Untracked, &format!("{long}\n"), vec![]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [String::from("Untracked 1 \"\" too large")]
+            );
+        }
+
+        #[test]
+        fn keeps_a_line_exactly_as_long_as_the_bound() {
+            // One code unit and two bytes each, so the bytes are past the bound.
+            let long = "\u{e9}".repeat(MAX_TRAIL_CELLS);
+            let shown = uncommitted(UncommittedChange::Untracked, &format!("{long}\n"), vec![]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [format!("Untracked 1 {long:?} replaced ")]
+            );
+        }
+
+        #[test]
+        fn counts_a_cell_for_no_removed_character_against_the_bound() {
+            // (0 + 1) * (added + 1) cells.
+            let long = "x".repeat(MAX_TRAIL_CELLS);
+            let shown = working_tree(&format!("{long}\na\n"), vec![head("a\n")]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [format!("Unstaged 1 {long:?} too large")]
+            );
+        }
+
+        #[test]
+        fn counts_a_cell_for_no_added_character_against_the_bound() {
+            // (removed + 1) * (0 + 1) cells.
+            let long = "x".repeat(MAX_TRAIL_CELLS);
+            let shown = working_tree("\n", vec![head(&format!("{long}\n"))]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [String::from("Unstaged 1 \"\" too large")]
+            );
+        }
+
+        #[test]
+        fn counts_each_break_between_removed_lines_against_the_bound() {
+            // (499,999 + 1 break + 0 + 1) * (1 + 1) cells, one break past the bound.
+            let long = "x".repeat(MAX_TRAIL_CELLS / 2 - 1);
+            let shown = working_tree("y\n", vec![head(&format!("{long}\n\n"))]);
+
+            assert_eq!(
+                traced(&shown, 1),
+                [String::from("Unstaged 1 \"y\" too large")]
+            );
+        }
+
+        #[test]
+        fn traces_the_line_the_press_names_only() {
+            let shown = working_tree("a\nb\n", vec![head("a\nb\n")]);
+
+            let result = press_with_trail(&shown, 3, EXACT);
+
+            assert_eq!(result.unwrap_err().code, "invalid_range");
         }
     }
 }

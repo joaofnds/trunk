@@ -66,6 +66,9 @@ pub enum Refusal {
     /// and skips a file it guesses is binary. git collapses every `$Id: … $` that
     /// closes on its own line.
     IdentCleanedDifferently,
+    /// A working-tree file whose checkout form holds another count of lines than the
+    /// form Git stores, so a line of one is not the same line of the other.
+    CheckoutLinesDiffer,
 }
 
 /// The largest version the line origin reads, 64 MiB.

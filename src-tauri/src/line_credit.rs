@@ -19,7 +19,7 @@ use trunk_git::line_origin::{
 };
 use trunk_git::press::ranges;
 use trunk_git::repository::stash_position;
-use trunk_git::shown_file::{ShownFile, version_of};
+use trunk_git::shown_file::{ShownFile, WorkingTreeRead, version_of, working_tree_read};
 use trunk_review::reviewdb::minted::Provenance;
 
 use crate::blame::{
@@ -208,6 +208,35 @@ impl ShownLines<'_> {
     /// the version the view drew or the lines run past its end, and the git or file
     /// system error when the side cannot be read.
     pub fn version(&self, dir: &Path) -> Result<Result<Version, Refusal>, TrunkError> {
+        let repo = self.open(dir)?;
+        let version = match version_of(&repo, self.shown, self.path)? {
+            Ok(version) => version,
+            Err(refusal) => return Ok(Err(refusal)),
+        };
+        self.check(&version)?;
+        Ok(Ok(version))
+    }
+
+    /// The working tree's file, read once, as its bytes and the version
+    /// [`Self::version`] gives for it, checked as that checks it.
+    ///
+    /// # Errors
+    ///
+    /// Returns what [`Self::version`] returns.
+    pub fn working_tree_read(
+        &self,
+        dir: &Path,
+    ) -> Result<Result<WorkingTreeRead, Refusal>, TrunkError> {
+        let repo = self.open(dir)?;
+        let read = match working_tree_read(&repo, self.path)? {
+            Ok(read) => read,
+            Err(refusal) => return Ok(Err(refusal)),
+        };
+        self.check(&read.version)?;
+        Ok(Ok(read))
+    }
+
+    fn open(&self, dir: &Path) -> Result<git2::Repository, TrunkError> {
         let (first, last) = (*self.lines.start(), *self.lines.end());
         if first == 0 || first > last {
             return Err(TrunkError::new(
@@ -216,21 +245,21 @@ impl ShownLines<'_> {
             ));
         }
         refuse_git_dir(self.path.as_bytes())?;
-        let repo = git2::Repository::open(dir)?;
-        let version = match version_of(&repo, self.shown, self.path)? {
-            Ok(version) => version,
-            Err(refusal) => return Ok(Err(refusal)),
-        };
+        Ok(git2::Repository::open(dir)?)
+    }
 
+    /// Refuses `version` where it is not the version the view drew, or the lines run
+    /// past its end.
+    fn check(&self, version: &Version) -> Result<(), TrunkError> {
         if let Some(id) = self.shown_id
             && id != version.id()?
         {
             return Err(version_changed(self.path));
         }
-        if last > version.line_count() {
+        if *self.lines.end() > version.line_count() {
             return Err(version_changed(self.path));
         }
-        Ok(Ok(version))
+        Ok(())
     }
 }
 
@@ -256,7 +285,8 @@ pub fn refuse_git_dir(path: &[u8]) -> Result<(), TrunkError> {
     Ok(())
 }
 
-fn version_changed(path: &str) -> TrunkError {
+/// The error for a press or credit on text of `path` the view did not draw.
+pub(crate) fn version_changed(path: &str) -> TrunkError {
     TrunkError::new(
         "version_changed",
         format!("{path} changed since the view drew it."),

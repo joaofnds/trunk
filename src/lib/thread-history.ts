@@ -124,7 +124,7 @@ export async function readPinnedLines(
 const PIN_ANSWERS = {
 	gone: "The text changed since the comment, so the file no longer holds its lines.",
 	unnumbered:
-		"Git numbers this file's lines differently from the file on disk, as where a line breaks at a lone carriage return, so the comment's lines cannot be followed.",
+		"A line of this file breaks at a lone carriage return, which Git does not count as a line break, so the comment's lines cannot be followed.",
 };
 
 /** The lines a current-file comment is on, on the version the read found

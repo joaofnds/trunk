@@ -9,7 +9,7 @@ use git2::Oid;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
-use trunk_git::press::{PressStart, PressStep, press};
+use trunk_git::press::{Press, PressStart, PressStep, Trail, line_at, press, press_with_trail};
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, commits_below, version_of, working_tree_read};
 use trunk_git::staging::git_path;
@@ -17,7 +17,7 @@ use trunk_git::status::{Listing, listing};
 
 use crate::boundary::Boundary;
 use crate::file_history::run_log;
-use crate::line_credit::{ShownLines, refuse_git_dir};
+use crate::line_credit::{ShownLines, refuse_git_dir, version_changed};
 use trunk_review::reviewdb::stale::{BlockLines, block_lines};
 
 /// A press on lines of the file one side of a view shows.
@@ -30,6 +30,9 @@ pub struct PressQuery {
     pub shown_id: Option<Oid>,
     /// The whitespace setting of the diffs the view draws.
     pub origin: OriginOptions,
+    /// The pressed line as the view drew it, for a press on characters of one line.
+    /// The press then answers with the line's trail.
+    pub drawn: Option<String>,
 }
 
 /// What a press follows, or why the file's lines have no origin Trunk can name.
@@ -39,10 +42,22 @@ pub enum HistoryPress {
     Pressed {
         steps: Vec<ShownStep>,
         starts: Vec<PressStart>,
+        /// The trail of the drawn line, for a press on characters.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        trail: Option<DrawnTrail>,
     },
     Refused {
         reason: Refusal,
     },
+}
+
+/// The trail of a line a view drew, with the line as Git's checkout wrote it where
+/// the view drew that in place of the line Git stores.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct DrawnTrail {
+    #[serde(flatten)]
+    pub trail: Trail,
+    pub checkout: Option<String>,
 }
 
 /// A change a press passed through, and whether the staging views leave it out, as
@@ -77,7 +92,9 @@ pub struct LineSpan {
 ///
 /// # Errors
 ///
-/// Returns what [`ShownLines::version`] and [`press`] return.
+/// Returns `invalid_range` for drawn text pressed on a range of more than one line,
+/// `version_changed` for drawn text that is neither the line Git stores nor the
+/// working tree's line, and what [`ShownLines::version`] and [`press`] return.
 pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkError> {
     let shown = ShownLines {
         shown: query.shown,
@@ -85,25 +102,119 @@ pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkErr
         lines: &query.lines,
         shown_id: query.shown_id,
     };
-    match shown.version(dir)? {
-        Ok(version) => {
-            let press = press(&version, query.lines.clone(), query.origin)?;
-            let listed = match query.shown {
-                ShownFile::WorkingTree | ShownFile::Index => {
-                    listing(&git2::Repository::open(dir)?, query.path.as_bytes())?
-                }
-                _ => Listing::default(),
+    let Some(drawn) = &query.drawn else {
+        return match shown.version(dir)? {
+            Ok(version) => {
+                let press = press(&version, query.lines.clone(), query.origin)?;
+                pressed(dir, query, press, None)
+            }
+            Err(reason) => Ok(HistoryPress::Refused { reason }),
+        };
+    };
+
+    let line = *query.lines.start();
+    if line != *query.lines.end() {
+        return Err(TrunkError::new(
+            "invalid_range",
+            "Text a view drew is pressed on one line.",
+        ));
+    }
+    // The working tree is read once, so its checkout form and the version Git stores
+    // come from the same bytes.
+    let read = if query.shown == ShownFile::WorkingTree {
+        shown.working_tree_read(dir)?.map(|read| {
+            let lines_agree = read.lines_agree();
+            let checkout = Checkout {
+                line: line_at(&read.bytes, line),
+                lines_agree,
             };
-            Ok(HistoryPress::Pressed {
-                steps: press
-                    .steps
-                    .into_iter()
-                    .map(|step| shown_step(step, listed))
-                    .collect(),
-                starts: press.starts,
-            })
+            (read.version, Some(checkout))
+        })
+    } else {
+        shown.version(dir)?.map(|version| (version, None))
+    };
+    let (version, checkout) = match read {
+        Ok(read) => read,
+        Err(reason) => return Ok(HistoryPress::Refused { reason }),
+    };
+    let Some(stored) = line_at(version.text(), line) else {
+        return Err(version_changed(&query.path));
+    };
+    let checkout = match drawn_as(drawn, &stored, checkout.as_ref()) {
+        Drawn::Stored => None,
+        Drawn::Checkout => Some(drawn.clone()),
+        Drawn::CheckoutLinesDiffer => {
+            return Ok(HistoryPress::Refused {
+                reason: Refusal::CheckoutLinesDiffer,
+            });
         }
-        Err(reason) => Ok(HistoryPress::Refused { reason }),
+        Drawn::Neither => return Err(version_changed(&query.path)),
+    };
+    let (press, trail) = press_with_trail(&version, line, query.origin)?;
+    pressed(dir, query, press, Some(DrawnTrail { trail, checkout }))
+}
+
+fn pressed(
+    dir: &Path,
+    query: &PressQuery,
+    press: Press,
+    trail: Option<DrawnTrail>,
+) -> Result<HistoryPress, TrunkError> {
+    let listed = match query.shown {
+        ShownFile::WorkingTree | ShownFile::Index => {
+            listing(&git2::Repository::open(dir)?, query.path.as_bytes())?
+        }
+        _ => Listing::default(),
+    };
+    Ok(HistoryPress::Pressed {
+        steps: press
+            .steps
+            .into_iter()
+            .map(|step| shown_step(step, listed))
+            .collect(),
+        starts: press.starts,
+        trail,
+    })
+}
+
+/// The working tree's line at the pressed line's number, as Git's checkout wrote
+/// it, and whether the working tree numbers its lines as Git stores them.
+struct Checkout {
+    line: Option<String>,
+    lines_agree: bool,
+}
+
+/// What text a view drew for a line.
+#[derive(Debug, PartialEq, Eq)]
+enum Drawn {
+    /// The line Git stores.
+    Stored,
+    /// The working tree's line, which Git's checkout wrote differently from the line
+    /// Git stores, as it expands an `ident` keyword.
+    Checkout,
+    /// The working tree's line, in a file whose checkout form holds another count of
+    /// lines than the form Git stores, so the line Git stores at that number is
+    /// another line.
+    CheckoutLinesDiffer,
+    /// Neither, so the file changed since the view drew it.
+    Neither,
+}
+
+/// What `drawn` is: the `stored` line, or the working tree's line `checkout` holds
+/// where the side is the working tree.
+fn drawn_as(drawn: &str, stored: &str, checkout: Option<&Checkout>) -> Drawn {
+    if drawn == stored {
+        return Drawn::Stored;
+    }
+    match checkout {
+        Some(checkout) if checkout.line.as_deref() == Some(drawn) => {
+            if checkout.lines_agree {
+                Drawn::Checkout
+            } else {
+                Drawn::CheckoutLinesDiffer
+            }
+        }
+        _ => Drawn::Neither,
     }
 }
 
@@ -123,8 +234,7 @@ pub enum PinnedLines {
     /// file, so the text changed since the comment.
     Gone,
     /// Git numbers the file's lines differently from the comment, because the file
-    /// breaks lines with a lone CR, or its checkout form holds another count of
-    /// lines than the form Git stores.
+    /// breaks lines with a lone CR.
     Unnumbered,
     /// Why the file has no lines to follow, whatever lines were asked for.
     Refused { reason: Refusal },
@@ -160,7 +270,9 @@ pub fn pinned_lines(
     Ok(match block_lines(text, block, ordinal) {
         BlockLines::Gone => PinnedLines::Gone,
         BlockLines::Unnumbered => PinnedLines::Unnumbered,
-        BlockLines::At(_) if !read.lines_agree() => PinnedLines::Unnumbered,
+        BlockLines::At(_) if !read.lines_agree() => PinnedLines::Refused {
+            reason: Refusal::CheckoutLinesDiffer,
+        },
         BlockLines::At(lines) => PinnedLines::Found {
             first: *lines.start(),
             last: *lines.end(),
@@ -286,12 +398,29 @@ mod engine_tests {
             origin: OriginOptions {
                 ignore_whitespace: false,
             },
+            drawn: None,
+        }
+    }
+
+    fn drawn(shown: ShownFile, path: &str, line: u32, text: &str) -> PressQuery {
+        let mut drawn = query(shown, path, line..=line);
+        drawn.drawn = Some(text.to_owned());
+        drawn
+    }
+
+    /// The trail a press on drawn text answers with.
+    fn trail(dir: &Path, query: &PressQuery) -> DrawnTrail {
+        match press_of(dir, query).unwrap() {
+            HistoryPress::Pressed {
+                trail: Some(trail), ..
+            } => trail,
+            other => panic!("no trail: {other:?}"),
         }
     }
 
     fn pressed(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<PressStart>) {
         match press_of(dir, query).unwrap() {
-            HistoryPress::Pressed { steps, starts } => (steps, starts),
+            HistoryPress::Pressed { steps, starts, .. } => (steps, starts),
             HistoryPress::Refused { reason } => panic!("refused: {reason:?}"),
         }
     }
@@ -870,6 +999,177 @@ mod engine_tests {
                     }],
                 }],
                 "starts": [{ "commit": head.to_string(), "path": "a.txt", "lines": [] }],
+            })
+        );
+    }
+
+    /// A file `ident` collapses, whose working tree holds its first line expanded.
+    fn expanded_id(repo: &Repository, dir: &Path) -> &'static str {
+        commit_files_as(
+            repo,
+            &[
+                (".gitattributes", Some("*.txt ident\n")),
+                ("notes.txt", Some("$Id$\nb\n")),
+            ],
+            &by("Mia", 100),
+            "One",
+        );
+        let expanded = "$Id: 0123456789abcdef0123456789abcdef01234567 $";
+        write(dir, "notes.txt", &format!("{expanded}\nb\n"));
+        expanded
+    }
+
+    #[test]
+    fn answers_with_the_line_git_checkout_wrote_where_the_view_drew_it() {
+        let (dir, repo) = fixture();
+        let expanded = expanded_id(&repo, dir.path());
+
+        let found = trail(
+            dir.path(),
+            &drawn(ShownFile::WorkingTree, "notes.txt", 1, expanded),
+        );
+
+        assert_eq!(found.checkout.as_deref(), Some(expanded));
+        assert_eq!(found.trail.lines[0].text, "$Id$");
+    }
+
+    #[test]
+    fn answers_with_no_checkout_where_the_view_drew_the_line_git_stores() {
+        let (dir, repo) = fixture();
+        expanded_id(&repo, dir.path());
+
+        let found = trail(
+            dir.path(),
+            &drawn(ShownFile::WorkingTree, "notes.txt", 1, "$Id$"),
+        );
+
+        assert_eq!(found.checkout, None);
+    }
+
+    #[test]
+    fn answers_with_no_checkout_for_a_crlf_line_drawn_without_its_ending() {
+        let (dir, repo) = fixture();
+        committed(&repo, "a\r\nb\r\n");
+
+        let found = trail(dir.path(), &drawn(ShownFile::WorkingTree, "a.txt", 2, "b"));
+
+        assert_eq!(found.checkout, None);
+        assert_eq!(found.trail.lines[0].text, "b");
+    }
+
+    #[test]
+    fn refuses_drawn_text_that_is_neither_the_stored_line_nor_the_checkout() {
+        let (dir, repo) = fixture();
+        expanded_id(&repo, dir.path());
+
+        let error = press_of(
+            dir.path(),
+            &drawn(ShownFile::WorkingTree, "notes.txt", 1, "other"),
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, "version_changed");
+    }
+
+    #[test]
+    fn refuses_drawn_text_on_a_working_tree_the_view_did_not_draw() {
+        let (dir, repo) = fixture();
+        expanded_id(&repo, dir.path());
+        let mut query = drawn(ShownFile::WorkingTree, "notes.txt", 2, "b");
+        query.shown_id = Some(Oid::ZERO_SHA1);
+
+        assert_eq!(
+            press_of(dir.path(), &query).unwrap_err().code,
+            "version_changed"
+        );
+    }
+
+    #[test]
+    fn refuses_drawn_text_on_a_commit_that_is_not_the_stored_line() {
+        let (dir, repo) = fixture();
+        committed(&repo, "a\n");
+
+        let error = press_of(dir.path(), &drawn(ShownFile::Head, "a.txt", 1, "b")).unwrap_err();
+
+        assert_eq!(error.code, "version_changed");
+    }
+
+    #[test]
+    fn refuses_drawn_text_pressed_on_more_than_one_line() {
+        let (dir, repo) = fixture();
+        committed(&repo, "a\nb\n");
+        let mut query = query(ShownFile::Head, "a.txt", 1..=2);
+        query.drawn = Some("a".to_owned());
+
+        assert_eq!(
+            press_of(dir.path(), &query).unwrap_err().code,
+            "invalid_range"
+        );
+    }
+
+    #[test]
+    fn tells_how_the_view_drew_a_line() {
+        let checkout = |line: &str, lines_agree| Checkout {
+            line: Some(line.to_owned()),
+            lines_agree,
+        };
+
+        let past_the_end = Checkout {
+            line: None,
+            lines_agree: false,
+        };
+        let cases = [
+            ("stored, off the working tree", "a", None, Drawn::Stored),
+            ("stored", "a", Some(checkout("b", true)), Drawn::Stored),
+            ("checkout", "b", Some(checkout("b", true)), Drawn::Checkout),
+            (
+                "checkout, lines differ",
+                "b",
+                Some(checkout("b", false)),
+                Drawn::CheckoutLinesDiffer,
+            ),
+            ("neither", "c", Some(checkout("b", true)), Drawn::Neither),
+            ("other, off the working tree", "b", None, Drawn::Neither),
+            (
+                "past the checkout's end",
+                "b",
+                Some(past_the_end),
+                Drawn::Neither,
+            ),
+        ];
+
+        for (case, drawn, checkout, expected) in cases {
+            assert_eq!(drawn_as(drawn, "a", checkout.as_ref()), expected, "{case}");
+        }
+    }
+
+    #[test]
+    fn serializes_the_trail_of_drawn_text_for_the_view() {
+        let (dir, repo) = fixture();
+        let head = committed(&repo, "a\nb\n");
+        write(dir.path(), "a.txt", "a\nB\n");
+
+        let press = press_of(dir.path(), &drawn(ShownFile::WorkingTree, "a.txt", 2, "B")).unwrap();
+
+        let json = serde_json::to_value(&press).unwrap();
+        assert_eq!(
+            json["trail"],
+            serde_json::json!({
+                "versions": [
+                    { "kind": "change", "change": "unstaged" },
+                    { "kind": "change", "change": "staged" },
+                    { "kind": "start", "commit": head.to_string(), "path": "a.txt" },
+                ],
+                "lines": [
+                    {
+                        "version": 0, "line": 2, "text": "B",
+                        "fate": { "kind": "replaced", "by": [{ "hunk": 0, "at": 0 }] },
+                    },
+                    { "version": 1, "line": 2, "text": "b", "fate": { "kind": "kept", "below": 2 } },
+                    { "version": 2, "line": 2, "text": "b", "fate": { "kind": "at_start" } },
+                ],
+                "hunks": [{ "below": 1, "removed": [1], "added": [0] }],
+                "checkout": null,
             })
         );
     }
