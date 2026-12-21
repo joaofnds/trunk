@@ -285,6 +285,25 @@ it("opens the commit a line's credit names, at the line, on the first press", as
 	);
 });
 
+it("returns with one Back to the diff an investigation of several steps started from", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	await app.repo.open();
+	await app.repo.selectCommit("scale one more value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
+	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.listsHistoryOf("src/math-util.test.ts");
+	await app.fileHistory.showChangedFile("src/math-util.ts");
+	await app.fileHistory.showBeforeChangeOf(EDITED, "src/util.ts");
+
+	await app.fileHistory.backToDiff();
+
+	expect(app.fileHistory.shownPath()).toBe("src/math-util.ts");
+	expect(app.staging.addedLines()).toEqual([RESCALED.at(-2)]);
+	expect(app.fileHistory.listed()).toBe(false);
+});
+
 it("lists the history of another file the version's commit changed from its menu there", async () => {
 	const app = await setup({ repo: RESCALED_LATER });
 	await app.repo.open();
