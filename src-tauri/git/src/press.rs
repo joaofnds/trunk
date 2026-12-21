@@ -497,15 +497,20 @@ impl Carried {
         self.lines.is_empty() && self.positions.is_empty()
     }
 
-    /// What `hunk` replaced: its removed lines, or the position where it added
-    /// lines when it removed none.
+    /// What `hunk` replaced: its removed lines and the positions between them, as
+    /// a press carries the positions between its lines, or the position where it
+    /// added lines when it removed none.
     fn replaced_by(&mut self, hunk: &Hunk) {
         if hunk.old_lines == 0 {
             self.position(hunk.old_start);
             return;
         }
-        for line in hunk.old_start..hunk.old_start + hunk.old_lines {
+        let last = hunk.old_start + hunk.old_lines - 1;
+        for line in hunk.old_start..=last {
             self.line(line);
+        }
+        for position in hunk.old_start..last {
+            self.position(position);
         }
     }
 }
@@ -1089,6 +1094,60 @@ mod tests {
 
         assert_eq!(steps(&press), []);
         assert_eq!(starts(&press), [at(HEAD, &[(1, 2)])]);
+    }
+
+    #[test]
+    fn follows_a_staged_deletion_between_the_lines_an_unstaged_hunk_replaced() {
+        let committed = "1\n2\n3\n4\n5\n";
+        let shown = working_tree(
+            "1\nX\n5\n",
+            vec![index("1\n2\n4\n5\n", vec![head(committed)])],
+        );
+
+        let press = press(&shown, 2..=2, EXACT).unwrap();
+
+        assert_eq!(
+            steps(&press),
+            [
+                (UncommittedChange::Unstaged, vec![hunk(&["2", "4"], &["X"])]),
+                (UncommittedChange::Staged, vec![hunk(&["3"], &[])]),
+            ]
+        );
+        assert_eq!(starts(&press), [at(HEAD, &[(2, 4)])]);
+    }
+
+    #[test]
+    fn lists_no_staged_deletion_just_after_the_lines_an_unstaged_hunk_replaced() {
+        let committed = "1\n2\n3\n4\n5\n";
+        let shown = working_tree(
+            "1\nX\n5\n",
+            vec![index("1\n2\n3\n5\n", vec![head(committed)])],
+        );
+
+        let press = press(&shown, 2..=2, EXACT).unwrap();
+
+        assert_eq!(
+            steps(&press),
+            [(UncommittedChange::Unstaged, vec![hunk(&["2", "3"], &["X"])])]
+        );
+        assert_eq!(starts(&press), [at(HEAD, &[(2, 3)])]);
+    }
+
+    #[test]
+    fn lists_no_staged_deletion_just_before_the_lines_an_unstaged_hunk_replaced() {
+        let committed = "1\n2\n3\n4\n5\n";
+        let shown = working_tree(
+            "1\nX\n5\n",
+            vec![index("1\n3\n4\n5\n", vec![head(committed)])],
+        );
+
+        let press = press(&shown, 2..=2, EXACT).unwrap();
+
+        assert_eq!(
+            steps(&press),
+            [(UncommittedChange::Unstaged, vec![hunk(&["3", "4"], &["X"])])]
+        );
+        assert_eq!(starts(&press), [at(HEAD, &[(3, 4)])]);
     }
 
     #[test]
