@@ -1,4 +1,5 @@
 import { FakeIntersectionObserver } from "../../../src/__tests__/helpers/fake-intersection-observer.js";
+import { installTextCanvas } from "../../../src/__tests__/helpers/text-canvas.js";
 import {
 	restoreVirtualListLayout,
 	stubVirtualListLayout,
@@ -14,17 +15,13 @@ import {
  * so the harness boots the application under any runner (parent AC#10).
  */
 
-/** Per-glyph rather than uniform, so two equal-length strings can measure
- *  differently the way they do in a proportional font. */
-const WIDE_GLYPH = /[0-9mwMW]/;
-
 export function installDomPolyfills(options: DomOptions = {}): void {
 	installDialog();
 	installAnimate();
 	installReducedMotion();
 	installScrolling();
 	installLayout(options);
-	installTextMeasurement();
+	installTextCanvas();
 	installTextBoxes();
 	installIntersection();
 }
@@ -141,34 +138,10 @@ function installIntersection(): void {
 	globalThis.IntersectionObserver = FakeIntersectionObserver;
 }
 
-function installTextMeasurement(): void {
-	if (typeof globalThis.OffscreenCanvas !== "undefined") return;
-
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: (text: string) => ({ width: measure(text) }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 /** jsdom has no `Range.getClientRects`. It lays out nothing, so a range's
  *  text is drawn nowhere, and a line's credit always finds room beside it. */
 function installTextBoxes(): void {
 	if (typeof Range.prototype.getClientRects === "function") return;
 
 	Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
-}
-
-function measure(text: string): number {
-	return [...text].reduce(
-		(width, glyph) => width + (WIDE_GLYPH.test(glyph) ? 10 : 6),
-		0,
-	);
 }

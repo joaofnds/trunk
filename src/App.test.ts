@@ -4,22 +4,6 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { makeCommit } from "./__tests__/helpers/factories";
 import App from "./App.svelte";
 
-// Stub OffscreenCanvas for jsdom — text-measure.ts uses it via CommitGraph
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: () => ({ width: 50 }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeCommit, makeRef } from "../__tests__/helpers/factories";
 import {
 	AUTHOR_AVATAR_WIDTH,
@@ -27,7 +27,7 @@ import {
 } from "./graph-constants.js";
 import { buildRefPillData } from "./ref-pill-data.js";
 import { relativeLabel } from "./relative-time.js";
-import { resetCache } from "./text-measure.js";
+import type { TextFont } from "./text-measure.js";
 import type { GraphCommit } from "./types.js";
 
 // A proportional font, faked: digits and round glyphs are wider than the rest,
@@ -42,7 +42,7 @@ const PADDING = 2 * COLUMN_PADDING_X;
 
 // HEAD's pill renders bold, so a metric that ignores the font cannot tell
 // whether a width was measured in the font the pill is drawn in.
-function measureByFont(text: string, font: string): number {
+function measureByFont(text: string, font: TextFont): number {
 	return measure(text) + (font === PILL_FONT_BOLD ? text.length : 0);
 }
 
@@ -235,8 +235,6 @@ describe("columnFloors", () => {
 			}),
 		];
 
-		beforeEach(resetCache);
-
 		// Narrower, every pill was cut to a sliver of capsule and icon.
 		it("leaves room for HEAD's `main` pill whole", () => {
 			const floor = columnFloors(measureByFont).ref;
@@ -331,8 +329,6 @@ describe("refContentWidth", () => {
 		makeCommit({ oid: "a".repeat(40), refs: [head] }),
 		makeCommit({ oid: "b".repeat(40), refs: [topic, topicRemote] }),
 	];
-
-	beforeEach(resetCache);
 
 	it("gives every pill on the page room for its whole label", () => {
 		const width = refContentWidth(page, measureByFont);

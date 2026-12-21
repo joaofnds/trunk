@@ -24,22 +24,6 @@ import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
 import RebaseEditor from "./RebaseEditor.svelte";
 
-// Stub OffscreenCanvas for jsdom — used by text-measure.ts (measureTextWidth)
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: () => ({ width: 50 }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 // All Tauri module mocks — declared locally for proper hoisting
 vi.mock("@tauri-apps/api/core", () => ({
 	invoke: vi.fn().mockResolvedValue(undefined),
@@ -294,8 +278,8 @@ describe("RebaseEditor", () => {
 
 		await press(handle("Date"), "ArrowRight", 13);
 
-		expect(handle("Date")).toHaveAttribute("aria-valuenow", "66");
-		expect(handle("Date")).toHaveAttribute("aria-valuemin", "66");
+		expect(handle("Date")).toHaveAttribute("aria-valuenow", "40");
+		expect(handle("Date")).toHaveAttribute("aria-valuemin", "40");
 	});
 
 	function widthsStored() {
@@ -318,7 +302,7 @@ describe("RebaseEditor", () => {
 
 	it.each([
 		{ limit: "widest", to: 0, width: "400" },
-		{ limit: "narrowest", to: 1000, width: "66" },
+		{ limit: "narrowest", to: 1000, width: "52" },
 	])("stops a drag of the edge at the $limit", async ({ to, width }) => {
 		const handle = await renderColumns();
 

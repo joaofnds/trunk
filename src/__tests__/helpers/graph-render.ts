@@ -49,28 +49,6 @@ export function loadExport(name: string): LayoutExport {
 	return JSON.parse(readFileSync(join(EXPORTS_DIR, `${name}.json`), "utf8"));
 }
 
-const WIDE_GLYPH = /[0-9mwMW]/;
-
-/** The text metric every mount measures with, in place of a real canvas. */
-export function stubTextWidth(text: string): number {
-	return [...text].reduce((w, ch) => w + (WIDE_GLYPH.test(ch) ? 10 : 6), 0);
-}
-
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: (text: string) => ({ width: stubTextWidth(text) }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
 }

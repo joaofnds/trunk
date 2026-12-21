@@ -13,7 +13,7 @@ import { buildRefPillData, sortRefs } from "./ref-pill-data.js";
 import type { GraphCommit, OverlayNode, RefLabel } from "./types.js";
 
 /** Mock measure: each char = 7px */
-const mockMeasure = (text: string, _font: string): number => text.length * 7;
+const mockMeasure = (text: string): number => text.length * 7;
 
 /** cx/cy helpers matching CommitGraph.svelte */
 const cx = (col: number) => col * LANE_WIDTH + LANE_WIDTH / 2;

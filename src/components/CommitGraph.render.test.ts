@@ -12,9 +12,9 @@ import {
 	renderVariant,
 	renderVariants,
 	shapeOf,
-	stubTextWidth,
 	warmGraphComponent,
 } from "../__tests__/helpers/graph-render";
+import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
 import {
 	DEFAULT_WIDTHS,
 	FIT_CAPS,

@@ -1,4 +1,5 @@
 import { ROW_HEIGHT, UNIT } from "./chrome-heights.js";
+import type { TextFont } from "./text-measure.js";
 import type { GraphDisplaySettings } from "./types.js";
 
 /* A graph row is a list row; the value belongs with the other chrome heights.
@@ -36,9 +37,12 @@ export const COLUMN_PADDING_X = 2 * UNIT;
 export const PILL_HEIGHT = 5 * UNIT;
 export const PILL_PADDING_X = 6;
 export const PILL_FONT_SIZE = 11;
-export const PILL_FONT = "500 11px Inter, system-ui, -apple-system, sans-serif";
-export const PILL_FONT_BOLD =
-	"700 11px Inter, system-ui, -apple-system, sans-serif";
+export const PILL_FONT: TextFont = {
+	family: "sans",
+	weight: 500,
+	sizePx: PILL_FONT_SIZE,
+};
+export const PILL_FONT_BOLD: TextFont = { ...PILL_FONT, weight: 700 };
 export const PILL_GAP = 4;
 export const BADGE_HEIGHT = 4 * UNIT;
 export const BADGE_FONT_SIZE = 10;

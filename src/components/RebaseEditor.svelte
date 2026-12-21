@@ -26,7 +26,7 @@ import {
 	setRebaseColumnVisibility,
 	setRebaseColumnWidths,
 } from "../lib/store.js";
-import { measureTextWidth } from "../lib/text-measure.js";
+import { measureTextWidth, type TextFont } from "../lib/text-measure.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
@@ -250,7 +250,7 @@ function errorForIndex(idx: number): string | null {
 
 // --- Column resize ---
 
-const HEADER_FONT = "11px ui-sans-serif, system-ui, sans-serif";
+const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 const HEADER_PAD = 2 * COLUMN_PADDING_X;
 const headerMinSha = measureTextWidth("SHA", HEADER_FONT) + HEADER_PAD;
 const headerMinAuthor = measureTextWidth("Author", HEADER_FONT) + HEADER_PAD;

@@ -40,22 +40,6 @@ import type {
 	ThreadState,
 } from "../lib/types.js";
 
-// Stub OffscreenCanvas for jsdom — used by text-measure.ts (measureTextWidth) via CommitGraph
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: () => ({ width: 50 }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 // Stub Element.scrollTo for jsdom — VirtualList uses viewport.scrollTo()
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};

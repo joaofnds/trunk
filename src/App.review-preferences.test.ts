@@ -41,18 +41,6 @@ import type {
 	Thread,
 } from "./lib/types.js";
 
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return { font: "", measureText: () => ({ width: 50 }) };
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
-
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
 }

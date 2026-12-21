@@ -7,6 +7,7 @@ import {
 import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { WIDEST_LABELS } from "./relative-time.js";
 import type { ColumnVisibility } from "./store.js";
+import type { MeasureText, TextFont } from "./text-measure.js";
 import type { GraphCommit, GraphDisplaySettings } from "./types.js";
 
 export interface ColumnWidths {
@@ -37,14 +38,16 @@ export function isSizedColumn(name: unknown): name is keyof ColumnWidths {
 	return typeof name === "string" && Object.hasOwn(DEFAULT_WIDTHS, name);
 }
 
-export type MeasureText = (text: string, font: string) => number;
-
-// Fonts the cells actually render in — the measurement is only as good as the
-// font string it is taken with.
-const HEADER_FONT = "600 12px ui-sans-serif, system-ui, sans-serif";
-const AUTHOR_CONTENT_FONT = "12px ui-sans-serif, system-ui, sans-serif";
-const DATE_CONTENT_FONT = "11px ui-sans-serif, system-ui, sans-serif";
-const SHA_CONTENT_FONT = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+// The fonts the cells draw in. A width is only as good as the font it is
+// measured in.
+const HEADER_FONT: TextFont = { family: "sans", weight: 600, sizePx: 12 };
+const AUTHOR_CONTENT_FONT: TextFont = {
+	family: "sans",
+	weight: 400,
+	sizePx: 12,
+};
+const DATE_CONTENT_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
+const SHA_CONTENT_FONT: TextFont = { family: "mono", weight: 400, sizePx: 11 };
 
 /** The author cell reserves the initials avatar (diameter + gap) before the name. */
 export const AUTHOR_AVATAR_WIDTH = 18 + 8;

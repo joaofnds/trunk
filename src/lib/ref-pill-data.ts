@@ -11,7 +11,11 @@ import {
 	PILL_PADDING_X,
 } from "./graph-constants.js";
 import { makePathContext } from "./overlay-paths.js";
-import { truncateMiddle } from "./text-measure.js";
+import {
+	type MeasureText,
+	type TextFont,
+	truncateMiddle,
+} from "./text-measure.js";
 import type {
 	GraphCommit,
 	GraphDisplaySettings,
@@ -71,7 +75,7 @@ export function overflowBadgeWidth(count: number): number {
 export function rowPill(refs: RefLabel[]): {
 	sorted: RefLabel[];
 	primary: RefLabel;
-	font: string;
+	font: TextFont;
 } {
 	const sorted = sortRefs(refs);
 	const [primary] = sorted;
@@ -125,7 +129,7 @@ export function buildRefPillData(
 	nodes: OverlayNode[],
 	commits: GraphCommit[],
 	refColumnWidth: number,
-	measureFn: (text: string, font: string) => number,
+	measureFn: MeasureText,
 	settings: GraphDisplaySettings = DEFAULT_GRAPH_SETTINGS,
 ): OverlayRefPill[] {
 	const { cx, cy } = makePathContext(settings);

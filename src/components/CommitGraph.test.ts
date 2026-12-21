@@ -24,6 +24,7 @@ import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
+import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
@@ -44,28 +45,6 @@ import type {
 	ReviewTally,
 } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
-
-// Stub OffscreenCanvas for jsdom — used by text-measure.ts (measureTextWidth).
-// Widths are per-glyph rather than uniform so that two equal-length strings can
-// still measure differently, as they do in the real proportional font.
-const WIDE_GLYPH = /[0-9mwMW]/;
-function stubTextWidth(text: string): number {
-	return [...text].reduce((w, ch) => w + (WIDE_GLYPH.test(ch) ? 10 : 6), 0);
-}
-if (typeof globalThis.OffscreenCanvas === "undefined") {
-	globalThis.OffscreenCanvas = class {
-		constructor(
-			public width: number,
-			public height: number,
-		) {}
-		getContext() {
-			return {
-				font: "",
-				measureText: (text: string) => ({ width: stubTextWidth(text) }),
-			};
-		}
-	} as unknown as typeof OffscreenCanvas;
-}
 
 // jsdom lays out no text, so a range's width is the stubbed font's measure of
 // what it holds. The Message pan measures each summary this way.

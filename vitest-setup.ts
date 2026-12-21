@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/svelte";
 import { FakeIntersectionObserver } from "./src/__tests__/helpers/fake-intersection-observer.js";
+import { installTextCanvas } from "./src/__tests__/helpers/text-canvas.js";
 import { installDialog } from "./tests/app/harness/dom.js";
 
 // A `findBy` or `waitFor` gives up after this long. The library's 1 s let a
@@ -24,6 +25,7 @@ if (typeof globalThis.IntersectionObserver === "undefined") {
 }
 
 installDialog();
+installTextCanvas();
 
 // jsdom does not implement Element.prototype.animate — stub for Svelte transitions (slide, fly, etc.)
 if (typeof Element.prototype.animate === "undefined") {

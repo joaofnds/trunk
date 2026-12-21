@@ -1,40 +1,61 @@
-type MeasureFn = (text: string, font: string) => number;
+/** What text is drawn in: one of the page's families, at a weight and a size. */
+export interface TextFont {
+	readonly family: "sans" | "mono";
+	readonly weight: 400 | 500 | 600 | 700;
+	readonly sizePx: number;
+}
 
-let _ctx: OffscreenCanvasRenderingContext2D | null = null;
-const _cache = new Map<string, number>();
+export type MeasureText = (text: string, font: TextFont) => number;
 
-/**
- * Measures the pixel width of text using Canvas 2D measureText.
- * Results are cached per (text, font) combination.
- *
- * Accepts an optional `rawMeasureFn` for testability — when provided,
- * the Canvas context is bypassed entirely.
- */
-export function measureTextWidth(
-	text: string,
-	font: string,
-	rawMeasureFn?: MeasureFn,
-): number {
-	const key = `${font}::${text}`;
-	const cached = _cache.get(key);
-	if (cached !== undefined) return cached;
+interface FontMeasurements {
+	readonly canvasFont: string;
+	readonly widths: Map<string, number>;
+}
 
-	let width: number;
-	if (rawMeasureFn) {
-		width = rawMeasureFn(text, font);
-	} else {
-		if (!_ctx) {
-			const canvas = new OffscreenCanvas(0, 0);
-			const ctx = canvas.getContext("2d");
-			if (!ctx) throw new Error("Failed to get OffscreenCanvas 2d context");
-			_ctx = ctx;
-		}
-		_ctx.font = font;
-		width = _ctx.measureText(text).width;
-	}
+let context: CanvasRenderingContext2D | undefined;
+const measurements = new Map<TextFont, FontMeasurements>();
 
-	_cache.set(key, width);
+/** The width the page draws the text at. Kept until `resetCache`. */
+export function measureTextWidth(text: string, font: TextFont): number {
+	const { canvasFont, widths } = measurementsIn(font);
+	const measured = widths.get(text);
+	if (measured !== undefined) return measured;
+
+	context ??= createContext();
+	context.font = canvasFont;
+	const { width } = context.measureText(text);
+	widths.set(text, width);
+
 	return width;
+}
+
+function measurementsIn(font: TextFont): FontMeasurements {
+	const known = measurements.get(font);
+	if (known) return known;
+
+	const family = getComputedStyle(document.documentElement).getPropertyValue(
+		`--font-${font.family}`,
+	);
+	const started = {
+		canvasFont: `${font.weight} ${font.sizePx}px ${family}`,
+		widths: new Map<string, number>(),
+	};
+	measurements.set(font, started);
+
+	return started;
+}
+
+/** WebKit finds a font the user installed only for a canvas in the document. An
+ *  `OffscreenCanvas`, or one left out of it, measures the fallback instead. */
+function createContext(): CanvasRenderingContext2D {
+	const canvas = document.createElement("canvas");
+	canvas.hidden = true;
+	document.body.append(canvas);
+
+	const created = canvas.getContext("2d");
+	if (!created) throw new Error("Failed to get a 2d context to measure text");
+
+	return created;
 }
 
 /**
@@ -51,12 +72,12 @@ export function measureTextWidth(
 export function truncateMiddle(
 	text: string,
 	maxWidth: number,
-	font: string,
-	rawMeasureFn?: MeasureFn,
+	font: TextFont,
+	measureText: MeasureText,
 ): { text: string; width: number } {
 	if (text === "") return { text: "", width: 0 };
 
-	const measure = (t: string) => measureTextWidth(t, font, rawMeasureFn);
+	const measure = (t: string) => measureText(t, font);
 	const fullWidth = measure(text);
 	if (fullWidth <= maxWidth) return { text, width: fullWidth };
 
@@ -78,8 +99,7 @@ export function truncateMiddle(
 	return { text: ellipsis, width: ellipsisWidth };
 }
 
-/** Clears the measurement cache. Useful for testing. */
+/** Drops every width measured so far, and the families they were measured in. */
 export function resetCache(): void {
-	_cache.clear();
-	_ctx = null;
+	measurements.clear();
 }

@@ -1,89 +1,97 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import {
+	INSTALLED_FAMILY,
+	stubTextWidth,
+} from "../__tests__/helpers/text-canvas.js";
 import {
 	measureTextWidth,
 	resetCache,
+	type TextFont,
 	truncateMiddle,
 } from "./text-measure.js";
 
+const FONT: TextFont = { family: "sans", weight: 400, sizePx: 12 };
+const CODE_FONT: TextFont = { family: "mono", weight: 400, sizePx: 12 };
+
 /** Mock measure function: each char = 7px width */
-const mockMeasure = (text: string, _font: string): number => text.length * 7;
+const mockMeasure = (text: string): number => text.length * 7;
+
+/** Draws the page in this family for the rest of the test. */
+function drawIn(token: "--font-sans" | "--font-mono", family: string): void {
+	document.documentElement.style.setProperty(token, family);
+	onTestFinished(() => {
+		document.documentElement.style.removeProperty(token);
+	});
+}
 
 describe("measureTextWidth", () => {
-	beforeEach(() => {
+	beforeEach(resetCache);
+
+	it("measures the text", () => {
+		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
+	});
+
+	it("measures in a font the user installed", () => {
+		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
+
+		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
+	});
+
+	it("measures code in the page's code family", () => {
+		drawIn("--font-mono", `"${INSTALLED_FAMILY}", monospace`);
+
+		expect(measureTextWidth("hello", CODE_FONT)).toBe(
+			2 * stubTextWidth("hello"),
+		);
+		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
+	});
+
+	it("keeps the widths it measured until they are dropped", () => {
+		measureTextWidth("hello", FONT);
+
+		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
+
+		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
+	});
+
+	it("measures in the page's new family once the old widths are dropped", () => {
+		measureTextWidth("hello", FONT);
+		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
+
 		resetCache();
-	});
 
-	it("returns consistent positive number", () => {
-		const width = measureTextWidth("hello", "test-font", mockMeasure);
-		expect(width).toBeGreaterThan(0);
-		expect(width).toBe(5 * 7);
-	});
-
-	it("caches results (same input returns same value)", () => {
-		let callCount = 0;
-		const countingMeasure = (text: string, _font: string): number => {
-			callCount++;
-			return text.length * 7;
-		};
-
-		const first = measureTextWidth("hello", "test-font", countingMeasure);
-		const second = measureTextWidth("hello", "test-font", countingMeasure);
-		expect(first).toBe(second);
-		expect(callCount).toBe(1);
-	});
-
-	it("returns different results for different fonts", () => {
-		const fontAwareMeasure = (text: string, font: string): number =>
-			text.length * (font === "big" ? 14 : 7);
-		const small = measureTextWidth("abc", "small", fontAwareMeasure);
-		const big = measureTextWidth("abc", "big", fontAwareMeasure);
-		expect(small).not.toBe(big);
-		expect(big).toBe(small * 2);
-	});
-
-	it("resetCache clears cached measurements", () => {
-		let callCount = 0;
-		const countingMeasure = (text: string, _font: string): number => {
-			callCount++;
-			return text.length * 7;
-		};
-
-		measureTextWidth("test", "font", countingMeasure);
-		expect(callCount).toBe(1);
-		resetCache();
-		measureTextWidth("test", "font", countingMeasure);
-		expect(callCount).toBe(2);
+		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
 	});
 });
 
 describe("truncateMiddle", () => {
 	it("returns full text when it fits within maxWidth", () => {
-		const result = truncateMiddle("hi", 100, "test-font", mockMeasure);
+		const result = truncateMiddle("hi", 100, FONT, mockMeasure);
 		expect(result.text).toBe("hi");
 		expect(result.width).toBe(14);
 	});
 
 	it("cuts the middle out, keeping the head and the tail", () => {
-		const result = truncateMiddle("abcdef", 35, "test-font", mockMeasure);
+		const result = truncateMiddle("abcdef", 35, FONT, mockMeasure);
 
 		expect(result).toEqual({ text: "ab…ef", width: 35 });
 	});
 
 	it("gives the tail the odd character, since it tells names apart", () => {
-		const result = truncateMiddle("abcdef", 30, "test-font", mockMeasure);
+		const result = truncateMiddle("abcdef", 30, FONT, mockMeasure);
 
 		expect(result).toEqual({ text: "a…ef", width: 28 });
 	});
 
 	it("never splits a character written in two code units", () => {
-		const result = truncateMiddle("🍎🍏🍐🍊", 42, "test-font", mockMeasure);
+		const result = truncateMiddle("🍎🍏🍐🍊", 42, FONT, mockMeasure);
 
 		expect(result).toEqual({ text: "🍎…🍊", width: 35 });
 	});
 
 	it('returns just "…" when the ellipsis fits but no character beside it does', () => {
 		// "…" = 7px fits in 10px; one char + ellipsis = 14px does not
-		const result = truncateMiddle("abcdef", 10, "test-font", mockMeasure);
+		const result = truncateMiddle("abcdef", 10, FONT, mockMeasure);
 		expect(result).toEqual({ text: "…", width: 7 });
 	});
 
@@ -92,24 +100,19 @@ describe("truncateMiddle", () => {
 	it.each([5, 0])(
 		"returns nothing when not even the ellipsis fits in %ipx",
 		(maxWidth) => {
-			const result = truncateMiddle(
-				"abcdef",
-				maxWidth,
-				"test-font",
-				mockMeasure,
-			);
+			const result = truncateMiddle("abcdef", maxWidth, FONT, mockMeasure);
 			expect(result).toEqual({ text: "", width: 0 });
 		},
 	);
 
 	it("handles empty string", () => {
-		const result = truncateMiddle("", 100, "test-font", mockMeasure);
+		const result = truncateMiddle("", 100, FONT, mockMeasure);
 		expect(result.text).toBe("");
 		expect(result.width).toBe(0);
 	});
 
 	it("handles single-character input that fits", () => {
-		const result = truncateMiddle("a", 100, "test-font", mockMeasure);
+		const result = truncateMiddle("a", 100, FONT, mockMeasure);
 		expect(result.text).toBe("a");
 		expect(result.width).toBe(7);
 	});
