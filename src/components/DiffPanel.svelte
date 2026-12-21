@@ -587,19 +587,6 @@ function openCredit(author: LineAuthor) {
 	onopencredit?.(author);
 }
 
-/** The line credit's press: it opens the blame column from the reader's line
- *  while the column is closed, and the change that last touched the line once
- *  it is open. */
-function pressCredit(author: LineAuthor) {
-	const line = credit?.chosenLine;
-	if (offersBlame && blame && !blame.file && line) {
-		blameHalf = line.side;
-		void blame.open(line.file);
-		return;
-	}
-	openCredit(author);
-}
-
 function changeBlame(open: boolean) {
 	if (!blame) return;
 	if (!open) {
@@ -1761,7 +1748,7 @@ function extendDrag(e: MouseEvent) {
 		>
 		<CreditLink
 			answer={credit.answer}
-			onopen={pressCredit}
+			onopen={openCredit}
 			onbefore={onopenbefore}
 			onretry={() => credit?.retry()}
 		/>
@@ -1930,7 +1917,7 @@ function extendDrag(e: MouseEvent) {
 		{charactersHistory}
 		onblockcontextmenu={showBlockMenu}
 		{credit}
-		onopencredit={pressCredit}
+		onopencredit={openCredit}
 		{blame}
 		{blameHalf}
 		onopenchange={openCredit}

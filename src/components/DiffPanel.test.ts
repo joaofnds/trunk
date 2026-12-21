@@ -7579,34 +7579,20 @@ describe("line credit", () => {
 		expect(unstagedReads()).toBe(0);
 	});
 
-	it("opens the blame column from the credit of the reader's line", async () => {
-		const opened: string[] = [];
-		renderCommit({ onopencredit: (author) => opened.push(author.commit) });
-
-		await fireEvent.click(screen.getByText("const x = 2;"));
-		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
-
-		expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
-			SHOWN_LINES,
-		);
-		expect(opened).toEqual([]);
-	});
-
-	it("shows the change its credit names, at the line, once the column is open", async () => {
+	it("shows the change its credit names, at the line, on the first press", async () => {
 		const opened: [string, string, number][] = [];
 		renderCommit({
 			onopencredit: (author) =>
 				opened.push([author.commit, author.sourcePath, author.sourceLine]),
 		});
 		await fireEvent.click(screen.getByText("const x = 2;"));
-		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
-		await screen.findAllByRole("button", { name: RUN });
 
-		await fireEvent.click(screen.getByRole("button", { name: CREDIT }));
+		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
 
 		// The clicked line is the second line read, in a run git answered from
 		// line 7 on.
 		expect(opened).toEqual([["5eed", "src/old-main.ts", 8]]);
+		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
 	});
 
 	it("shows the change a run of the column names", async () => {
@@ -7648,7 +7634,8 @@ describe("line credit", () => {
 	it("closes the blame column on Escape once the reader's line is put away", async () => {
 		renderCommit();
 		await fireEvent.click(screen.getByText("const x = 2;"));
-		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+		await screen.findByRole("button", { name: CREDIT });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
 		await fireEvent.keyDown(document.body, { key: "Escape" });
@@ -7660,7 +7647,8 @@ describe("line credit", () => {
 	it("keeps the blame column while Escape puts the reader's line away", async () => {
 		renderCommit();
 		await fireEvent.click(screen.getByText("const x = 2;"));
-		await fireEvent.click(await screen.findByRole("button", { name: CREDIT }));
+		await screen.findByRole("button", { name: CREDIT });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
 		await fireEvent.keyDown(document.body, { key: "Escape" });
