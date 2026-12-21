@@ -825,7 +825,9 @@ function keyed(event: KeyboardEvent) {
 							<li class={STEP}>
 								<span class={STEP_LABEL}>{creditName(credit.by)}</span>
 								{#if unlisted.has(credit.by.change)}
-									<span class={STEP_NOTE}>{UNLISTED}</span>
+									<span data-testid="unlisted-step" class={STEP_NOTE}
+										>{UNLISTED}</span
+									>
 								{/if}
 								<span class={TRACED}>
 									{#each credit.events as met, at (at)}
@@ -845,8 +847,12 @@ function keyed(event: KeyboardEvent) {
 							{#if run.origin.by.commit === null}
 								<li class={CREDIT_STILL}>
 									<span class={CREDIT}
-										><span class={["min-w-0", TEXT]}>{run.text}</span>
-										<span class={CREDIT_BY}>{creditOf(run.origin)}</span>
+										><span data-testid="credit-text" class={["min-w-0", TEXT]}
+											>{run.text}</span
+										>
+										<span data-testid="credit-by" class={CREDIT_BY}
+											>{creditOf(run.origin)}</span
+										>
 										{#if run.origin.kind === "possible_match" ||
 											run.origin.kind === "stopped"}
 											<span class={CREDIT_WHERE}
@@ -859,9 +865,13 @@ function keyed(event: KeyboardEvent) {
 								<li
 									><Row variant="entry" onclick={() => showChangeBy(run.origin)}
 										><span class={CREDIT}
-											><span class={["min-w-0", TEXT]}>{run.text}</span>
-											<span class={CREDIT_BY}>{creditOf(run.origin)}</span>
-											<span class={CREDIT_SHA}
+											><span data-testid="credit-text" class={["min-w-0", TEXT]}
+												>{run.text}</span
+											>
+											<span data-testid="credit-by" class={CREDIT_BY}
+												>{creditOf(run.origin)}</span
+											>
+											<span data-testid="credit-sha" class={CREDIT_SHA}
 												>{creditShort(run.origin.by)}</span
 											></span
 										></Row
