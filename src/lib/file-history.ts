@@ -168,6 +168,76 @@ export type Pressed =
 	  }
 	| { readonly status: "refused"; readonly reason: Refusal };
 
+/** The way a line a view drew took through the changes not committed yet to a
+ *  history start: each version it passed, its lines there, and the hunks that
+ *  wrote them, each held once and named by its place. */
+export interface Trail {
+	/** In the order the press passed them. */
+	readonly versions: readonly TrailVersion[];
+	/** The pressed line first. */
+	readonly lines: readonly TrailLine[];
+	readonly hunks: readonly TrailHunk[];
+	/** The pressed line as Git's checkout wrote it on disk, where the view drew
+	 *  that form and not the one Git stores. */
+	readonly checkout: string | null;
+}
+
+/** A version the trail passed: one an uncommitted change made, or a history
+ *  start, where the commits take over. */
+export type TrailVersion =
+	| { readonly kind: "change"; readonly change: UncommittedChangeKind }
+	| { readonly kind: "start"; readonly commit: string; readonly path: string };
+
+/** A line of a version of the trail, with what the change that made the version
+ *  did to it, or no fate where the change wrote it beside a line the trail
+ *  follows, which the trail quotes without following. */
+export interface TrailLine {
+	/** The version's place in the trail. */
+	readonly version: number;
+	readonly line: number;
+	/** Null where the line is too long for the trail to send. */
+	readonly text: string | null;
+	readonly fate: TrailFate | null;
+}
+
+/** What the change that made a line's version did to it: nothing, as the line
+ *  stands at a history start; kept it, as the line at `below`, whose text
+ *  differs where the diffs ignore whitespace; wrote it, replacing a hunk of each
+ *  version below, none where nothing is below; or nothing the trail can say,
+ *  as comparing the line with what stood below is too large. */
+export type TrailFate =
+	| { readonly kind: "at_start" }
+	| { readonly kind: "kept"; readonly below: number }
+	| { readonly kind: "replaced"; readonly by: readonly TrailReplaced[] }
+	| { readonly kind: "too_large" };
+
+/** A hunk that wrote a line, by its place in the trail, and where among the
+ *  hunk's added lines the line sits. */
+export interface TrailReplaced {
+	readonly hunk: number;
+	readonly at: number;
+}
+
+/** The hunk of one version below that a change replaced to write lines: the
+ *  version, by its place, and the lines removed from it and written, by their
+ *  places in the trail. */
+export interface TrailHunk {
+	readonly below: number;
+	readonly removed: readonly number[];
+	readonly added: readonly number[];
+}
+
+/** Where a line a view drew came from, with the trail it took, or why no line of
+ *  the file can be followed. */
+export type PressedCharacters =
+	| {
+			readonly status: "pressed";
+			readonly steps: readonly PressStep[];
+			readonly starts: readonly PressStart[];
+			readonly trail: Trail;
+	  }
+	| { readonly status: "refused"; readonly reason: Refusal };
+
 /** A run of a file's changes, newest first, and whether older ones follow it. */
 export interface FileHistoryPage {
 	readonly changes: readonly FileChange[];
@@ -189,6 +259,9 @@ export interface FileHistories {
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
 	/** Where `shown` came from, through the uncommitted changes to the commits. */
 	press(shown: ShownLines): Promise<Pressed>;
+	/** Where the one line `shown` names came from, as the view drew it, and the
+	 *  trail it took. */
+	pressCharacters(shown: ShownLines, drawn: string): Promise<PressedCharacters>;
 	/** The commits and paths the history of the file `shown` names starts from,
 	 *  none where nothing below it was ever committed. */
 	fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]>;
@@ -281,15 +354,7 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	async press(shown: ShownLines): Promise<Pressed> {
-		const pressed = await safeInvoke<WirePressed>("history_press", {
-			path: this.#repoPath,
-			side: shown.side,
-			filePath: gitPathArgument(shown.path),
-			first: shown.lines.first,
-			last: shown.lines.last,
-			ignoreWhitespace: shown.ignoreWhitespace,
-			shownId: shown.shownId,
-		});
+		const pressed = await this.#press(shown, null);
 		if (pressed.status === "refused") return pressed;
 
 		return {
@@ -297,6 +362,36 @@ export class GitFileHistories implements FileHistories {
 			steps: pressed.steps.map(pressStep),
 			starts: pressed.starts,
 		};
+	}
+
+	async pressCharacters(
+		shown: ShownLines,
+		drawn: string,
+	): Promise<PressedCharacters> {
+		const pressed = await this.#press(shown, drawn);
+		if (pressed.status === "refused") return pressed;
+		if (pressed.trail === undefined)
+			throw new Error("The press answered drawn text with no trail");
+
+		return {
+			status: "pressed",
+			steps: pressed.steps.map(pressStep),
+			starts: pressed.starts,
+			trail: pressed.trail,
+		};
+	}
+
+	#press(shown: ShownLines, drawn: string | null): Promise<WirePressed> {
+		return safeInvoke<WirePressed>("history_press", {
+			path: this.#repoPath,
+			side: shown.side,
+			filePath: gitPathArgument(shown.path),
+			first: shown.lines.first,
+			last: shown.lines.last,
+			ignoreWhitespace: shown.ignoreWhitespace,
+			shownId: shown.shownId,
+			drawn,
+		});
 	}
 
 	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
@@ -371,10 +466,16 @@ function changeOf(wire: WireChange): Change {
 	}
 }
 
-/** What `history_press` returns. A start's path is the text the line origin
- *  walked, which holds no path git keeps as bytes. */
+/** What `history_press` returns, with a trail where it was given drawn text. A
+ *  start's path is the text the line origin walked, which holds no path git
+ *  keeps as bytes, and so is a trail's. */
 type WirePressed =
-	| { status: "pressed"; steps: WirePressStep[]; starts: PressStart[] }
+	| {
+			status: "pressed";
+			steps: WirePressStep[];
+			starts: PressStart[];
+			trail?: Trail;
+	  }
 	| { status: "refused"; reason: Refusal };
 
 interface WirePressStep {

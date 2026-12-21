@@ -100,7 +100,7 @@ const RETRY_CHARACTERS = {
 };
 const WROTE_2500: TextEdit = {
 	kind: "edit",
-	author: creditTo(RETRY, 13),
+	by: creditTo(RETRY, 13),
 	line: "const max = 2500;",
 	changes: [{ wrote: { from: 12, to: 16 }, earlier: null }],
 };
@@ -110,7 +110,8 @@ const TRACE: CharacterHistory = {
 };
 const MATCH: PossibleMatch = {
 	kind: "possible_match",
-	author: creditTo(RETRY, 13),
+	by: creditTo(RETRY, 13),
+	step: { kind: "commit", commit: RETRY.commit, line: 13 },
 	line: "const max = 2500;",
 	characters: { from: 12, to: 16 },
 	readings: [
@@ -136,7 +137,7 @@ const FOLLOWED_WRITTEN: ChosenReading = {
 function followedOf(choice: ChosenReading): FollowedMatch {
 	return {
 		kind: "followed_match",
-		author: choice.match.author,
+		by: choice.match.by,
 		line: choice.match.line,
 		characters: choice.match.characters,
 		choice,

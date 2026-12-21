@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	aChange,
@@ -6,7 +8,11 @@ import {
 } from "../__tests__/helpers/made-up-history.js";
 import {
 	ALIGNMENT_LIMIT,
+	CHECKOUT,
+	type Credit,
 	changesOf,
+	creditName,
+	creditShort,
 	NoCommitBlamed,
 	type PossibleMatch,
 	type Reading,
@@ -15,7 +21,6 @@ import {
 	type TraceStop,
 	traceCharacters,
 } from "./character-history.js";
-import type { LineAuthor } from "./line-author.js";
 
 const RETRY = "src/network/retry.ts";
 const BACKOFF = "src/http/backoff.ts";
@@ -96,7 +101,7 @@ const AT_MIA = {
 
 const LEO_REPLACED = {
 	kind: "edit",
-	author: LEO,
+	by: LEO,
 	line: "  maxMs: 2500,",
 	changes: [
 		{
@@ -107,7 +112,7 @@ const LEO_REPLACED = {
 };
 const MIA_CREATED = {
 	kind: "edit",
-	author: MIA,
+	by: MIA,
 	line: "  maxMs: 500,",
 	changes: [{ wrote: { from: 9, to: 12 }, earlier: null }],
 };
@@ -170,7 +175,7 @@ describe(traceCharacters, () => {
 
 		const added = {
 			kind: "edit",
-			author: ADAM,
+			by: ADAM,
 			line: "  maxMs: 1500,",
 			changes: [{ wrote: { from: 9, to: 10 }, earlier: null }],
 		};
@@ -211,7 +216,7 @@ describe(traceCharacters, () => {
 
 		const replaced = {
 			kind: "edit",
-			author: called,
+			by: called,
 			line: "  h(3);",
 			changes: [
 				{
@@ -313,7 +318,7 @@ describe(traceCharacters, () => {
 
 		const removed = {
 			kind: "edit",
-			author: fix,
+			by: fix,
 			line: "  delay: 1000,",
 			changes: [
 				{
@@ -329,7 +334,7 @@ describe(traceCharacters, () => {
 		};
 		const created = {
 			kind: "edit",
-			author: base,
+			by: base,
 			line: "  delay: 1_000,",
 			changes: [{ wrote: { from: 9, to: 14 }, earlier: null }],
 		};
@@ -374,7 +379,7 @@ describe(traceCharacters, () => {
 
 		const created = {
 			kind: "edit",
-			author: base,
+			by: base,
 			line: "  delay: 1_000_000,",
 			changes: [{ wrote: { from: 11, to: 14 }, earlier: null }],
 		};
@@ -434,7 +439,7 @@ describe(traceCharacters, () => {
 
 		const joining = {
 			kind: "edit",
-			author: joined,
+			by: joined,
 			line: "  retries: 3,",
 			changes: [
 				{
@@ -445,13 +450,13 @@ describe(traceCharacters, () => {
 		};
 		const adding = {
 			kind: "edit",
-			author: added,
+			by: added,
 			line: "    3,",
 			changes: [{ wrote: { from: 3, to: 5 }, earlier: null }],
 		};
 		const creating = {
 			kind: "edit",
-			author: created,
+			by: created,
 			line: "  retries:",
 			changes: [{ wrote: { from: 2, to: 10 }, earlier: null }],
 		};
@@ -501,7 +506,7 @@ describe(traceCharacters, () => {
 
 		const creating = {
 			kind: "edit",
-			author: created,
+			by: created,
 			line: "  retries: 3,",
 			changes: [{ wrote: { from: 11, to: 12 }, earlier: null }],
 		};
@@ -545,7 +550,7 @@ describe(traceCharacters, () => {
 
 		const creating = {
 			kind: "edit",
-			author: created,
+			by: created,
 			line: "}",
 			changes: [{ wrote: { from: 0, to: 1 }, earlier: null }],
 		};
@@ -583,7 +588,7 @@ describe(traceCharacters, () => {
 
 		const replaced = {
 			kind: "edit",
-			author: accented,
+			by: accented,
 			line: '  name: "cafe\u0301",',
 			changes: [
 				{
@@ -628,7 +633,7 @@ describe(traceCharacters, () => {
 
 		const creating = {
 			kind: "edit",
-			author: created,
+			by: created,
 			line: text,
 			changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
 		};
@@ -672,7 +677,8 @@ describe(traceCharacters, () => {
 
 			const match = {
 				kind: "possible_match",
-				author: summed,
+				by: summed,
+				step: { kind: "commit", commit: "sum", line: 7 },
 				line: text,
 				characters: { from: 16, to: 20 },
 				readings: [
@@ -724,7 +730,8 @@ describe(traceCharacters, () => {
 			];
 			const first = {
 				kind: "possible_match",
-				author: summed,
+				by: summed,
+				step: { kind: "commit", commit: "sum", line: 7 },
 				line: "  sum(a, a);",
 				characters: { from: 6, to: 7 },
 				readings,
@@ -732,7 +739,7 @@ describe(traceCharacters, () => {
 			const second = { ...first, characters: { from: 9, to: 10 } };
 			const added = {
 				kind: "edit",
-				author: summed,
+				by: summed,
 				line: "  sum(a, a);",
 				changes: [{ wrote: { from: 7, to: 9 }, earlier: null }],
 			};
@@ -774,7 +781,8 @@ describe(traceCharacters, () => {
 
 			const match = {
 				kind: "possible_match",
-				author: swapped,
+				by: swapped,
+				step: { kind: "commit", commit: "swap", line: 5 },
 				line: "  flags: wr,",
 				characters: { from: 9, to: 11 },
 				readings: [
@@ -831,7 +839,8 @@ describe(traceCharacters, () => {
 
 			const match = {
 				kind: "possible_match",
-				author: trimmed,
+				by: trimmed,
+				step: { kind: "commit", commit: "trim", line: 7 },
 				line: "  sum(a);",
 				characters: { from: 6, to: 7 },
 				readings: [
@@ -853,7 +862,7 @@ describe(traceCharacters, () => {
 			};
 			const creating = {
 				kind: "edit",
-				author: created,
+				by: created,
 				line: "  sum(a, a);",
 				changes: [{ wrote: { from: 10, to: 11 }, earlier: null }],
 			};
@@ -900,7 +909,8 @@ describe(traceCharacters, () => {
 		const SECOND_CALL_ONLY = { ...SECOND_CALL, to: SECOND_CALL.to - 1 };
 		const SUM_MATCH: PossibleMatch = {
 			kind: "possible_match",
-			author: SUMMED,
+			by: SUMMED,
+			step: { kind: "commit", commit: "sum", line: 7 },
 			line: SUM_TEXT,
 			characters: { from: 16, to: 20 },
 			readings: [EARLIER_CALL, WRITTEN],
@@ -932,14 +942,14 @@ describe(traceCharacters, () => {
 
 			const followed = {
 				kind: "followed_match",
-				author: SUMMED,
+				by: SUMMED,
 				line: SUM_TEXT,
 				characters: { from: 16, to: 20 },
 				choice,
 			};
 			const created = {
 				kind: "edit",
-				author: RETURNED,
+				by: RETURNED,
 				line: "  return f(x);",
 				changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
 			};
@@ -952,7 +962,7 @@ describe(traceCharacters, () => {
 		it("follows a choice listed after choices it never meets", async () => {
 			const elsewhere = {
 				...SUM_MATCH,
-				author: { ...SUMMED, commit: "other" },
+				step: { kind: "commit", commit: "other", line: 7 } as const,
 			};
 
 			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
@@ -965,7 +975,7 @@ describe(traceCharacters, () => {
 					text: "f(x)",
 					origin: {
 						kind: "edit",
-						author: RETURNED,
+						by: RETURNED,
 						line: "  return f(x);",
 						changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
 					},
@@ -982,13 +992,13 @@ describe(traceCharacters, () => {
 
 			const wrote = {
 				kind: "edit",
-				author: SUMMED,
+				by: SUMMED,
 				line: SUM_TEXT,
 				changes: [{ wrote: { from: 16, to: 20 }, earlier: null }],
 			};
 			const followed = {
 				kind: "followed_match",
-				author: SUMMED,
+				by: SUMMED,
 				line: SUM_TEXT,
 				characters: { from: 16, to: 20 },
 				choice,
@@ -1024,7 +1034,8 @@ describe(traceCharacters, () => {
 			};
 			const FIRST_A: PossibleMatch = {
 				kind: "possible_match",
-				author: DOUBLED,
+				by: DOUBLED,
+				step: { kind: "commit", commit: "double", line: 7 },
 				line: DOUBLED_TEXT,
 				characters: { from: 6, to: 7 },
 				readings: [EARLIER_A, WRITTEN],
@@ -1082,20 +1093,20 @@ describe(traceCharacters, () => {
 
 					const wrote = {
 						kind: "edit",
-						author: DOUBLED,
+						by: DOUBLED,
 						line: DOUBLED_TEXT,
 						changes: [{ wrote: { from: 6, to: 9 }, earlier: null }],
 					};
 					const followed = {
 						kind: "followed_match",
-						author: DOUBLED,
+						by: DOUBLED,
 						line: DOUBLED_TEXT,
 						characters: match.characters,
 						choice,
 					};
 					const creating = {
 						kind: "edit",
-						author: CREATED,
+						by: CREATED,
 						line: "  sum(a);",
 						changes: [{ wrote: { from: 6, to: 7 }, earlier: null }],
 					};
@@ -1131,7 +1142,7 @@ describe(traceCharacters, () => {
 							text: "f(x)",
 							origin: {
 								kind: "edit",
-								author: RETURNED,
+								by: RETURNED,
 								line: "  return f(x);",
 								changes: [{ wrote: { from: 9, to: 13 }, earlier: null }],
 							},
@@ -1140,7 +1151,7 @@ describe(traceCharacters, () => {
 							text: " + f(x)",
 							origin: {
 								kind: "edit",
-								author: SUMMED,
+								by: SUMMED,
 								line: SUM_TEXT,
 								changes: [{ wrote: { from: 13, to: 20 }, earlier: null }],
 							},
@@ -1176,7 +1187,8 @@ describe(traceCharacters, () => {
 				});
 				const first: PossibleMatch = {
 					kind: "possible_match",
-					author: shuffled,
+					by: shuffled,
+					step: { kind: "commit", commit: "shuffle", line: 7 },
 					line: "axcbya",
 					characters: { from: 0, to: 1 },
 					readings: [
@@ -1191,7 +1203,7 @@ describe(traceCharacters, () => {
 
 				expect(traced.events[0]).toEqual({
 					kind: "edit",
-					author: shuffled,
+					by: shuffled,
 					line: "axcbya",
 					changes: [
 						{ wrote: { from: 1, to: 2 }, earlier: null },
@@ -1209,12 +1221,18 @@ describe(traceCharacters, () => {
 			],
 			[
 				"another line the commit left",
-				{ ...SUM_MATCH, author: { ...SUMMED, sourceLine: 8 } },
+				{
+					...SUM_MATCH,
+					step: { kind: "commit", commit: "sum", line: 8 } as const,
+				},
 				EARLIER_CALL,
 			],
 			[
 				"another commit",
-				{ ...SUM_MATCH, author: { ...SUMMED, commit: "other" } },
+				{
+					...SUM_MATCH,
+					step: { kind: "commit", commit: "other", line: 7 } as const,
+				},
 				EARLIER_CALL,
 			],
 			[
@@ -1256,7 +1274,7 @@ describe(traceCharacters, () => {
 
 			const stop = {
 				kind: "stopped",
-				author: edge,
+				by: edge,
 				line: AT_LEO.text,
 				reason: "history_ends",
 			};
@@ -1274,7 +1292,7 @@ describe(traceCharacters, () => {
 
 			const stop = {
 				kind: "stopped",
-				author: LEO,
+				by: LEO,
 				line: AT_LEO.text,
 				reason: "unmatched",
 			};
@@ -1300,7 +1318,7 @@ describe(traceCharacters, () => {
 
 			const stop = {
 				kind: "stopped",
-				author: LEO,
+				by: LEO,
 				line: AT_LEO.text,
 				reason: "unmatched",
 			};
@@ -1326,7 +1344,7 @@ describe(traceCharacters, () => {
 
 			const stop = {
 				kind: "stopped",
-				author: LEO,
+				by: LEO,
 				line: AT_LEO.text,
 				reason: "unmatched",
 			};
@@ -1360,7 +1378,7 @@ describe(traceCharacters, () => {
 
 			const stop = {
 				kind: "stopped",
-				author: LEO,
+				by: LEO,
 				line: text,
 				reason: "too_large",
 			};
@@ -1393,7 +1411,7 @@ describe(traceCharacters, () => {
 			const traced = await traceCharacters(selected, history);
 
 			expect(traced.events).toEqual([
-				expect.objectContaining({ kind: "edit", author: LEO }),
+				expect.objectContaining({ kind: "edit", by: LEO }),
 			]);
 		});
 	});
@@ -1427,8 +1445,8 @@ describe(traceCharacters, () => {
 });
 
 describe("changesOf", () => {
-	function anEdit(author: LineAuthor, line: string): TextEdit {
-		return { kind: "edit", author, line, changes: [] };
+	function anEdit(by: Credit, line: string): TextEdit {
+		return { kind: "edit", by, line, changes: [] };
 	}
 
 	it("lists each commit the trace met, newest first, with who made it and the path the file had there", () => {
@@ -1496,6 +1514,18 @@ describe("changesOf", () => {
 		});
 	});
 
+	it("lists no change that no commit holds", () => {
+		const events = [
+			anEdit(CHECKOUT, "$Id: 0123 $"),
+			anEdit({ commit: null, change: "unstaged" }, "  maxMs: 900,"),
+			anEdit(MIA, "  maxMs: 500,"),
+		];
+
+		const changes = changesOf({ runs: [], events });
+
+		expect(changes.map((change) => change.commit)).toEqual(["mia"]);
+	});
+
 	it("names no addition where history ends at a shallow clone's edge", () => {
 		const edge = aChange({
 			commit: "edge",
@@ -1506,7 +1536,7 @@ describe("changesOf", () => {
 		});
 		const stop: TraceStop = {
 			kind: "stopped",
-			author: edge,
+			by: edge,
 			line: "  maxMs: 2500,",
 			reason: "history_ends",
 		};
@@ -1514,5 +1544,49 @@ describe("changesOf", () => {
 		const [change] = changesOf({ runs: [], events: [stop] });
 
 		expect(change.change).toEqual({ kind: "edited" });
+	});
+});
+
+describe(creditName, () => {
+	it.each([
+		["the author of a commit", MIA, "Ana Lima"],
+		[
+			"a change not committed yet",
+			{ commit: null, change: "keptByReview" } as const,
+			"Kept by a review",
+		],
+		["Git's checkout", CHECKOUT, "Git's checkout"],
+	])("names %s", (_what, by, name) => {
+		expect(creditName(by)).toBe(name);
+	});
+});
+
+describe(creditShort, () => {
+	it.each([
+		[
+			"a commit by its short SHA",
+			{ ...MIA, commit: "0123456789ab" },
+			"0123456",
+		],
+		[
+			"a change not committed yet as the credit names it",
+			{ commit: null, change: "staged" } as const,
+			"Staged",
+		],
+		["Git's checkout as the credit names it", CHECKOUT, "Git's checkout"],
+	])("names %s", (_what, by, short) => {
+		expect(creditShort(by)).toBe(short);
+	});
+});
+
+describe("ALIGNMENT_LIMIT", () => {
+	it("is the bound the press sends a trail within", () => {
+		const press = readFileSync(
+			resolve(process.cwd(), "src-tauri/git/src/press.rs"),
+			"utf8",
+		);
+		const found = press.match(/pub const MAX_TRAIL_CELLS: usize = ([\d_]+);/);
+
+		expect(Number(found?.[1].replaceAll("_", ""))).toBe(ALIGNMENT_LIMIT);
 	});
 });

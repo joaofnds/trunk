@@ -790,7 +790,7 @@ describe("FileHistoryPanel", () => {
 		};
 		const LEO_REPLACED: TextEdit = {
 			kind: "edit",
-			author: { ...aLineAuthor("Leo Park"), commit: LEO, sourceLine: 13 },
+			by: { ...aLineAuthor("Leo Park"), commit: LEO, sourceLine: 13 },
 			line: "const max = 2500;",
 			changes: [
 				{
@@ -806,7 +806,7 @@ describe("FileHistoryPanel", () => {
 		};
 		const MIA_WROTE: TextEdit = {
 			kind: "edit",
-			author: { ...aLineAuthor("Mia Rossi"), commit: MIA, sourceLine: 9 },
+			by: { ...aLineAuthor("Mia Rossi"), commit: MIA, sourceLine: 9 },
 			line: "const max = 1500;",
 			changes: [{ wrote: { from: 13, to: 16 }, earlier: null }],
 		};
@@ -955,7 +955,8 @@ describe("FileHistoryPanel", () => {
 		describe("where two earlier texts fit the same characters", () => {
 			const LEO_MATCHED: PossibleMatch = {
 				kind: "possible_match",
-				author: LEO_REPLACED.author,
+				by: LEO_REPLACED.by,
+				step: { kind: "commit", commit: LEO, line: 13 },
 				line: "const max = 2500;",
 				characters: { from: 12, to: 13 },
 				readings: [
@@ -1107,7 +1108,8 @@ describe("FileHistoryPanel", () => {
 		describe("where the reader followed a possible match", () => {
 			const LEO_MATCHED: PossibleMatch = {
 				kind: "possible_match",
-				author: LEO_REPLACED.author,
+				by: LEO_REPLACED.by,
+				step: { kind: "commit", commit: LEO, line: 13 },
 				line: "const max = 2500;",
 				characters: { from: 12, to: 13 },
 				readings: [
@@ -1127,7 +1129,7 @@ describe("FileHistoryPanel", () => {
 			};
 			const FOLLOWED: FollowedMatch = {
 				kind: "followed_match",
-				author: LEO_REPLACED.author,
+				by: LEO_REPLACED.by,
 				line: "const max = 2500;",
 				characters: { from: 12, to: 13 },
 				choice: CHOICE,
@@ -1183,7 +1185,7 @@ describe("FileHistoryPanel", () => {
 			function stoppedFor(reason: StopReason): CharacterHistory {
 				const stop: TraceStop = {
 					kind: "stopped",
-					author: LEO_REPLACED.author,
+					by: LEO_REPLACED.by,
 					line: "const max = 2500;",
 					reason,
 				};

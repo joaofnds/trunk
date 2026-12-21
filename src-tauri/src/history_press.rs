@@ -1030,7 +1030,7 @@ mod engine_tests {
         );
 
         assert_eq!(found.checkout.as_deref(), Some(expanded));
-        assert_eq!(found.trail.lines[0].text, "$Id$");
+        assert_eq!(found.trail.lines[0].text.as_deref(), Some("$Id$"));
     }
 
     #[test]
@@ -1054,7 +1054,7 @@ mod engine_tests {
         let found = trail(dir.path(), &drawn(ShownFile::WorkingTree, "a.txt", 2, "b"));
 
         assert_eq!(found.checkout, None);
-        assert_eq!(found.trail.lines[0].text, "b");
+        assert_eq!(found.trail.lines[0].text.as_deref(), Some("b"));
     }
 
     #[test]

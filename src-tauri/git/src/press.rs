@@ -198,7 +198,11 @@ pub enum TrailVersion {
 pub struct TrailLine {
     pub version: usize,
     pub line: u32,
-    pub text: String,
+    /// The line's text, or `None` where it is past [`MAX_TRAIL_CELLS`], which the
+    /// trail does not send. Such a line keeps a fate only where no comparison needs
+    /// its text: at a start, kept as a line that reads the same, or written with
+    /// nothing below.
+    pub text: Option<String>,
     pub fate: Option<TrailFate>,
 }
 
@@ -213,7 +217,9 @@ pub enum TrailFate {
     /// The change wrote the line, replacing a hunk of each version below, in order.
     /// A version with nothing below gives none, so the change wrote all of it.
     Replaced { by: Vec<TrailReplaced> },
-    /// The line, or a hunk that wrote it, is past [`MAX_TRAIL_CELLS`].
+    /// Comparing the line with what stood below is past [`MAX_TRAIL_CELLS`]: a hunk
+    /// that wrote it, or the line kept with text that differs below where either
+    /// side is too long to send.
     TooLarge,
 }
 
@@ -253,8 +259,6 @@ struct TrailRecorder {
     /// Where each line of each version starts, by the version's address, read once
     /// per version.
     line_starts: HashMap<*const Version, Vec<usize>>,
-    /// The lines held without their text, past the bound.
-    too_long: BTreeSet<usize>,
     /// Whether each hunk compared is within the bound, counted once per hunk.
     within: HashMap<HunkKey, bool>,
     /// Each hunk held, by its place in [`Trail::hunks`].
@@ -287,17 +291,13 @@ impl TrailRecorder {
         if let Some(&held) = self.held.get(&(place, line)) {
             return held;
         }
-        let mut read = self.text_of(version, line);
+        let read = self.text_of(version, line);
 
         let at = self.trail.lines.len();
-        if code_units(&read) > MAX_TRAIL_CELLS {
-            read.clear();
-            self.too_long.insert(at);
-        }
         self.trail.lines.push(TrailLine {
             version: place,
             line,
-            text: read,
+            text: (!past_the_bound(&read)).then_some(read),
             fate: None,
         });
         self.held.insert((place, line), at);
@@ -313,9 +313,13 @@ impl TrailRecorder {
         self.trail.lines[held].fate.is_none().then_some(held)
     }
 
-    /// Records that the change kept the line at `held` as line `old` of `below`.
-    fn keep(&mut self, held: usize, below: &Version, old: u32) {
-        if self.too_long.contains(&held) {
+    /// Records that the change kept the line at `held`, line `line` of `version`, as
+    /// line `old` of `below`. A line past the bound on either side goes on only
+    /// where it reads the same below, which needs no comparison.
+    fn keep(&mut self, held: usize, version: &Version, line: u32, below: &Version, old: u32) {
+        let kept_text = self.text_of(below, old);
+        let omitted = self.trail.lines[held].text.is_none() || past_the_bound(&kept_text);
+        if omitted && self.text_of(version, line) != kept_text {
             self.decide(held, TrailFate::TooLarge);
             return;
         }
@@ -326,12 +330,13 @@ impl TrailRecorder {
     /// Records that the change wrote the line at `held`, line `line` of `version`,
     /// replacing one of `hunks` in each version below. Each hunk is checked against
     /// the bound before any is recorded, so nothing is recorded below a line the
-    /// trail stops at.
+    /// trail stops at. A hunk holds the line among its added lines, so a line past
+    /// the bound stops the trail wherever there is a hunk to compare it through.
     fn replace(&mut self, held: usize, version: &Version, hunks: &[(&Version, &Hunk)], line: u32) {
         let within = hunks
             .iter()
             .all(|&(below, hunk)| self.within(below, version, hunk));
-        if self.too_long.contains(&held) || !within {
+        if !within {
             self.decide(held, TrailFate::TooLarge);
             return;
         }
@@ -356,11 +361,7 @@ impl TrailRecorder {
     }
 
     fn decide(&mut self, line: usize, fate: TrailFate) {
-        self.trail.lines[line].fate = Some(if self.too_long.contains(&line) {
-            TrailFate::TooLarge
-        } else {
-            fate
-        });
+        self.trail.lines[line].fate = Some(fate);
     }
 
     const fn key(below: &Version, version: &Version, hunk: &Hunk) -> HunkKey {
@@ -432,6 +433,12 @@ impl TrailRecorder {
 
 fn code_units(text: &str) -> usize {
     text.encode_utf16().count()
+}
+
+/// Whether `text` is longer than the trail sends a line, in the UTF-16 code units
+/// the view counts it in.
+fn past_the_bound(text: &str) -> bool {
+    code_units(text) > MAX_TRAIL_CELLS
 }
 
 /// The history starts File history follows for `version`: each start that holds
@@ -607,7 +614,7 @@ impl Walk {
                 if let Some(trail) = &mut self.trail
                     && let Some(held) = trail.followed(made, line)
                 {
-                    trail.keep(held, &version.below[keeper], old);
+                    trail.keep(held, made, line, &version.below[keeper], old);
                 }
                 continue;
             }
@@ -1553,6 +1560,13 @@ mod tests {
             format!("{} {}", version_named(trail, line.version), line.line)
         }
 
+        /// A line's text quoted, or `omitted` where the trail does not send it.
+        fn text_named(line: &TrailLine) -> String {
+            line.text
+                .as_ref()
+                .map_or_else(|| String::from("omitted"), |text| format!("{text:?}"))
+        }
+
         fn names(trail: &Trail, lines: &[usize]) -> String {
             lines
                 .iter()
@@ -1606,7 +1620,7 @@ mod tests {
                         }
                         Some(TrailFate::TooLarge) => "too large".to_owned(),
                     };
-                    format!("{} {:?} {fate}", line_named(trail, at), line.text)
+                    format!("{} {} {fate}", line_named(trail, at), text_named(line))
                 })
                 .collect()
         }
@@ -1625,7 +1639,12 @@ mod tests {
             let texts = |lines: &[usize]| -> Vec<String> {
                 lines
                     .iter()
-                    .map(|&at| trail.lines[at].text.clone())
+                    .map(|&at| {
+                        trail.lines[at]
+                            .text
+                            .clone()
+                            .expect("a line within the bound has its text")
+                    })
                     .collect()
             };
             let step = press
@@ -1820,14 +1839,82 @@ mod tests {
         }
 
         #[test]
-        fn follows_no_further_a_line_too_long_to_compare() {
+        fn follows_a_line_too_long_to_send_that_no_change_touched() {
             let long = "x".repeat(MAX_TRAIL_CELLS + 1);
             let text = format!("{long}\n");
             let shown = working_tree(&text, vec![head(&text)]);
 
             assert_eq!(
                 traced(&shown, 1),
-                [String::from("Unstaged 1 \"\" too large")]
+                [
+                    "Unstaged 1 omitted kept as 1111 1",
+                    "1111 1 omitted at start"
+                ]
+            );
+        }
+
+        #[test]
+        fn follows_no_further_a_line_too_long_to_send_that_a_change_reindented() {
+            let long = "x".repeat(MAX_TRAIL_CELLS + 1);
+            let shown = working_tree(&format!("  {long}\n"), vec![head(&format!("{long}\n"))]);
+
+            let (press, trail) = press_with_trail(&shown, 1, IGNORING_WHITESPACE).unwrap();
+
+            assert_eq!(
+                trail_of(&press, &trail),
+                [String::from("Unstaged 1 omitted too large")]
+            );
+        }
+
+        #[test]
+        fn follows_no_further_a_line_a_change_kept_from_one_too_long_to_send() {
+            let padded = format!("x{}", " ".repeat(MAX_TRAIL_CELLS));
+            let shown = working_tree("x\n", vec![head(&format!("{padded}\n"))]);
+
+            let (press, trail) = press_with_trail(&shown, 1, IGNORING_WHITESPACE).unwrap();
+
+            assert_eq!(
+                trail_of(&press, &trail),
+                [String::from("Unstaged 1 \"x\" too large")]
+            );
+        }
+
+        #[test]
+        fn follows_no_further_a_line_too_long_to_send_that_a_change_kept_from_a_short_one() {
+            let padded = format!("x{}", " ".repeat(MAX_TRAIL_CELLS));
+            let shown = working_tree(&format!("{padded}\n"), vec![head("x\n")]);
+
+            let (press, trail) = press_with_trail(&shown, 1, IGNORING_WHITESPACE).unwrap();
+
+            assert_eq!(
+                trail_of(&press, &trail),
+                [String::from("Unstaged 1 omitted too large")]
+            );
+        }
+
+        #[test]
+        fn hands_a_line_too_long_to_send_at_a_history_start_to_the_commits() {
+            let long = "x".repeat(MAX_TRAIL_CELLS + 1);
+            let shown = head(&format!("{long}\n"));
+
+            assert_eq!(traced(&shown, 1), [String::from("1111 1 omitted at start")]);
+        }
+
+        #[test]
+        fn sends_a_line_too_long_to_send_with_null_text() {
+            let long = "x".repeat(MAX_TRAIL_CELLS + 1);
+            let shown = head(&format!("{long}\n"));
+
+            let (_, trail) = press_with_trail(&shown, 1, EXACT).unwrap();
+
+            assert_eq!(
+                serde_json::to_value(&trail.lines[0]).unwrap(),
+                serde_json::json!({
+                    "version": 0,
+                    "line": 1,
+                    "text": null,
+                    "fate": { "kind": "at_start" },
+                })
             );
         }
 
@@ -1872,7 +1959,7 @@ mod tests {
                         Some(TrailFate::TooLarge) => "too large",
                         _ => "other",
                     };
-                    format!("{} {:?} {fate}", line_named(trail, at), line.text)
+                    format!("{} {} {fate}", line_named(trail, at), text_named(line))
                 })
                 .collect()
         }
@@ -1885,7 +1972,7 @@ mod tests {
 
             assert_eq!(
                 traced(&shown, 1),
-                [String::from("Untracked 1 \"\" too large")]
+                [String::from("Untracked 1 omitted replaced ")]
             );
         }
 

@@ -10,6 +10,8 @@ import History from "@lucide/svelte/icons/history";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import {
+	creditName,
+	creditShort,
 	eventsByCommit,
 	type FollowedMatch,
 	type PossibleMatch,
@@ -377,12 +379,12 @@ function versionsNamed(file: HistoryScope | null, path: string): string {
 	return path;
 }
 
-/** Who a run of the selected text is credited to: the author of the edit
- *  that wrote it, and no one where the trace could not tell. */
+/** Who a run of the selected text is credited to: what wrote it, and no one
+ *  where the trace could not tell. */
 function creditOf(origin: TraceEvent): string {
 	if (origin.kind === "possible_match") return "Possible match";
 	if (origin.kind === "stopped") return "Trace stops";
-	return origin.author.name;
+	return creditName(origin.by);
 }
 
 function written(line: string, range: TextRange): string {
@@ -409,14 +411,13 @@ function readFrom(match: PossibleMatch, reading: Reading): [string, TextRange] {
 /** Where a reading takes a possible match's characters from, in words. */
 function readingNamed(match: PossibleMatch, reading: Reading): string {
 	if (reading.kind === "written")
-		return `as written in ${match.author.commit.slice(0, 7)}`;
+		return `as written in ${creditShort(match.by)}`;
 	return `from line ${reading.line}, column ${reading.from + 1}`;
 }
 
 /** Where a reading takes the characters from, as a heading over its line. */
 function whereNamed(match: PossibleMatch, reading: Reading): string {
-	if (reading.kind === "written")
-		return `Written in ${match.author.commit.slice(0, 7)}`;
+	if (reading.kind === "written") return `Written in ${creditShort(match.by)}`;
 	return `Line ${reading.line}, column ${reading.from + 1}`;
 }
 
@@ -450,10 +451,11 @@ function chose(change: FileChange) {
 	void visit.show(change);
 }
 
-/** Shows the version the commit an event of the trace was met at left. */
+/** Shows the version the commit an event of the trace was met at left, where
+ *  a commit met it. */
 function showChangeBy(event: TraceEvent) {
 	const change = visit.changes.find(
-		(listed) => listed.commit === event.author.commit,
+		(listed) => listed.commit === event.by.commit,
 	);
 	if (change !== undefined) void visit.show(change);
 }
@@ -783,7 +785,7 @@ function keyed(event: KeyboardEvent) {
 										><span class={["min-w-0", TEXT]}>{run.text}</span>
 										<span class={CREDIT_BY}>{creditOf(run.origin)}</span>
 										<span class={CREDIT_SHA}
-											>{run.origin.author.commit.slice(0, 7)}</span
+											>{creditShort(run.origin.by)}</span
 										></span
 									></Row
 								></li
@@ -801,9 +803,7 @@ function keyed(event: KeyboardEvent) {
 							<li class={MATCH}>
 								<span class={TRACED_LINE}
 									><span class={TEXT}>{text}</span> in
-									<span class={CREDIT_SHA}
-										>{match.author.commit.slice(0, 7)}</span
-									></span
+									<span class={CREDIT_SHA}>{creditShort(match.by)}</span></span
 								>
 								<ul class={READINGS}>
 									{#each match.readings as reading, at (at)}
@@ -851,9 +851,7 @@ function keyed(event: KeyboardEvent) {
 								<span class={[READ, TRACED_LINE]}
 									><span
 										><span class={TEXT}>{text}</span> in
-										<span class={CREDIT_SHA}
-											>{followed.author.commit.slice(0, 7)}</span
-										>
+										<span class={CREDIT_SHA}>{creditShort(followed.by)}</span>
 										{where}</span
 									></span
 								>

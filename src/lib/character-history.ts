@@ -5,11 +5,16 @@ import type {
 	FileChange,
 	FileHistories,
 	FollowedLine,
+	Trail,
+	TrailLine,
 } from "./file-history.js";
 import {
+	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
 	refusalDetail,
+	type UncommittedChange,
+	uncommittedLabel,
 } from "./line-author.js";
 import type { DiffHunk } from "./types.js";
 
@@ -31,6 +36,56 @@ export interface SelectedCharacters {
 export interface SelectedText extends SelectedCharacters {
 	readonly file: FileAtCommit;
 }
+
+/** Text selected on a line a view drew, with the trail the press of that line
+ *  took to the commits. */
+export interface PressedText extends SelectedCharacters {
+	readonly trail: Trail;
+}
+
+/** Git's checkout, which wrote a line on disk in another form than the one Git
+ *  stores, as where it expands an `$Id$`. */
+export interface Checkout {
+	readonly commit: null;
+	readonly change: "checkout";
+}
+
+export const CHECKOUT: Checkout = { commit: null, change: "checkout" };
+
+const CHECKOUT_NAME = "Git's checkout";
+
+/** What wrote characters the trace met: a commit, a change not committed yet,
+ *  or Git's checkout. */
+export type Credit = LastChange | Checkout;
+
+/** Who or what a credit names, in words. */
+export function creditName(by: Credit): string {
+	if (by.commit !== null) return by.name;
+	if (by.change === "checkout") return CHECKOUT_NAME;
+	return uncommittedLabel(by);
+}
+
+/** A credit in a few characters: a commit's short SHA, or what wrote the
+ *  characters where no commit holds them. */
+export function creditShort(by: Credit): string {
+	if (by.commit !== null) return by.commit.slice(0, 7);
+	return creditName(by);
+}
+
+/** Where the trace compared a line with the text before it, which names the
+ *  possible matches it met there: a commit's change to a line of the file, an
+ *  uncommitted change to a line of the trail against one version below it, by
+ *  their places in the trail, or Git's checkout. */
+export type TraceStep =
+	| { readonly kind: "commit"; readonly commit: string; readonly line: number }
+	| {
+			readonly kind: "uncommitted";
+			readonly trailLine: number;
+			readonly below: number;
+	  }
+	| { readonly kind: "checkout" };
+
+const CHECKOUT_STEP: TraceStep = { kind: "checkout" };
 
 /** Where a piece of a line starts and ends, in UTF-16 code units. */
 export interface TextRange {
@@ -57,17 +112,17 @@ export interface TextChange {
 	readonly earlier: EarlierText | null;
 }
 
-/** A commit that wrote some of the traced characters, or removed text from
+/** A change that wrote some of the traced characters, or removed text from
  *  between two of them, on the line as it left it. */
 export interface TextEdit {
 	readonly kind: "edit";
-	readonly author: LineAuthor;
+	readonly by: Credit;
 	readonly line: string;
 	readonly changes: readonly TextChange[];
 }
 
 /** One way the characters of a possible match could have come about: from text
- *  that stood on a line before the commit, or written by the commit. */
+ *  that stood on a line before the change, or written by the change. */
 export type Reading =
 	| {
 			readonly kind: "earlier";
@@ -78,25 +133,26 @@ export type Reading =
 	  }
 	| { readonly kind: "written" };
 
-/** Characters a commit's change could have left in more than one way, so the
- *  trace stops there rather than choose one. */
+/** Characters a change could have left in more than one way, so the trace
+ *  stops there rather than choose one. */
 export interface PossibleMatch {
 	readonly kind: "possible_match";
-	readonly author: LineAuthor;
+	readonly by: Credit;
+	readonly step: TraceStep;
 	readonly line: string;
 	readonly characters: TextRange;
 	readonly readings: readonly Reading[];
 }
 
-/** Why the trace of some characters stopped short of the commit that wrote
+/** Why the trace of some characters stopped short of the change that wrote
  *  them: the history ends at a shallow clone's edge, the change is too large to
  *  compare, or git's diff of the commit does not hold the line blame named. */
 export type StopReason = "history_ends" | "too_large" | "unmatched";
 
 export interface TraceStop {
 	readonly kind: "stopped";
-	readonly author: LineAuthor;
-	/** The line the trace stopped on, as the commit left it. */
+	readonly by: Credit;
+	/** The line the trace stopped on, as the change left it. */
 	readonly line: string;
 	readonly reason: StopReason;
 }
@@ -104,7 +160,7 @@ export interface TraceStop {
 /** A possible match the reader chose a reading of, which the trace followed. */
 export interface FollowedMatch {
 	readonly kind: "followed_match";
-	readonly author: LineAuthor;
+	readonly by: Credit;
 	readonly line: string;
 	readonly characters: TextRange;
 	/** The choice followed, the very one the trace was given. */
@@ -121,7 +177,7 @@ export interface ChosenReading {
  *  match, or a stop. */
 export type TraceEnd = TextEdit | PossibleMatch | TraceStop;
 
-/** What the trace met at one commit. */
+/** What the trace met at one change. */
 export type TraceEvent = TraceEnd | FollowedMatch;
 
 /** Adjacent selected characters whose trace ended on the same event. */
@@ -133,14 +189,16 @@ export interface CharacterRun {
 export interface CharacterHistory {
 	/** The selected text, in order, in runs of characters with one origin. */
 	readonly runs: readonly CharacterRun[];
-	/** What the trace met, the newest commit first. */
+	/** What the trace met: at Git's checkout first, then at the changes not
+	 *  committed yet in the order the press passed them, then at the commits,
+	 *  the newest first. */
 	readonly events: readonly TraceEvent[];
 }
 
 /** The commits the trace met, newest first and each once, as a file's history
  *  lists them, with the lines the trace followed through each. */
 export function changesOf(history: CharacterHistory): readonly FileChange[] {
-	return [...eventsByCommit(history).values()].map(changeMet);
+	return [...metByCommit(history).values()].map(changeMet);
 }
 
 /** What the trace met at each commit, keyed by the commit's SHA, the newest
@@ -148,18 +206,38 @@ export function changesOf(history: CharacterHistory): readonly FileChange[] {
 export function eventsByCommit(
 	history: CharacterHistory,
 ): ReadonlyMap<string, readonly TraceEvent[]> {
-	const byCommit = new Map<string, TraceEvent[]>();
+	return new Map(
+		[...metByCommit(history)].map(([commit, met]) => [
+			commit,
+			met.map(({ event }) => event),
+		]),
+	);
+}
+
+/** An event the trace met at a commit, with the commit's author. */
+interface MetAtCommit {
+	readonly event: TraceEvent;
+	readonly author: LineAuthor;
+}
+
+function metByCommit(
+	history: CharacterHistory,
+): ReadonlyMap<string, readonly MetAtCommit[]> {
+	const byCommit = new Map<string, MetAtCommit[]>();
 	for (const event of history.events) {
-		const met = byCommit.get(event.author.commit);
-		if (met === undefined) byCommit.set(event.author.commit, [event]);
-		else met.push(event);
+		const author = event.by;
+		if (author.commit === null) continue;
+
+		const met = byCommit.get(author.commit);
+		if (met === undefined) byCommit.set(author.commit, [{ event, author }]);
+		else met.push({ event, author });
 	}
 
 	return byCommit;
 }
 
-function changeMet(events: readonly TraceEvent[]): FileChange {
-	const { author } = events[0];
+function changeMet(met: readonly MetAtCommit[]): FileChange {
+	const { author } = met[0];
 	return {
 		commit: author.commit,
 		summary: author.summary,
@@ -167,7 +245,7 @@ function changeMet(events: readonly TraceEvent[]): FileChange {
 		authorTime: author.time,
 		path: author.sourcePath,
 		change: changeMadeBy(author),
-		lines: linesMet(events),
+		lines: linesMet(met),
 	};
 }
 
@@ -179,12 +257,12 @@ function changeMadeBy(author: LineAuthor): Change {
 	return { kind: "edited" };
 }
 
-function linesMet(events: readonly TraceEvent[]): readonly FollowedLine[] {
+function linesMet(met: readonly MetAtCommit[]): readonly FollowedLine[] {
 	const lines = new Map<number, FollowedLine>();
-	for (const { author, line } of events)
+	for (const { event, author } of met)
 		lines.set(author.sourceLine, {
 			number: author.sourceLine,
-			text: line,
+			text: event.line,
 			written: true,
 		});
 
@@ -210,10 +288,43 @@ export interface TraceSources {
 /** The history of each character of `selected`, back through the changes to
  *  its line to the commit that wrote it, following each reading in `chosen`
  *  where the trace meets its possible match, in the order they were chosen. */
-export async function traceCharacters(
+export function traceCharacters(
 	selected: SelectedText,
 	sources: TraceSources,
 	chosen: readonly ChosenReading[] = [],
+): Promise<CharacterHistory> {
+	const place: Place = {
+		kind: "commit",
+		file: selected.file,
+		line: selected.line,
+	};
+
+	return trace(selected, place, sources, chosen);
+}
+
+/** The history of each character of `pressed`, from the line as the view drew
+ *  it, through Git's checkout where it wrote that line and the changes not
+ *  committed yet along the press's trail, to the commits that wrote it,
+ *  following each reading in `chosen` as `traceCharacters` does. */
+export function tracePressed(
+	pressed: PressedText,
+	sources: TraceSources,
+	chosen: readonly ChosenReading[] = [],
+): Promise<CharacterHistory> {
+	const { trail } = pressed;
+	const place: Place =
+		trail.checkout === null
+			? { kind: "trail", trail, at: 0 }
+			: { kind: "checkout", trail };
+
+	return trace(pressed, place, sources, chosen);
+}
+
+async function trace(
+	selected: SelectedCharacters,
+	place: Place,
+	sources: TraceSources,
+	chosen: readonly ChosenReading[],
 ): Promise<CharacterHistory> {
 	const characters = spotsOf([
 		{ number: selected.line, text: selected.text },
@@ -221,12 +332,11 @@ export async function traceCharacters(
 	if (characters.length === 0) return { runs: [], events: [] };
 
 	const origins: TraceEnd[] = [];
-	const events: TraceEvent[] = [];
+	const events: Ranked[] = [];
 
 	let strands: readonly Strand[] = [
 		{
-			file: selected.file,
-			line: selected.line,
+			place,
 			text: selected.text,
 			traced: characters.map((spot, character) => ({
 				character,
@@ -238,24 +348,47 @@ export async function traceCharacters(
 		const steps = await Promise.all(
 			strands.map((strand) => stepBack(strand, sources, chosen)),
 		);
-		for (const step of steps) {
-			events.push(...step.events);
+		steps.forEach((step, at) => {
+			for (const event of step.events)
+				events.push({ event, rank: rankOf(strands[at].place, event.by) });
 			for (const [character, origin] of step.ended) origins[character] = origin;
-		}
+		});
 		strands = steps.flatMap((step) => step.earlier);
 	}
 
 	return {
 		runs: runsOf(characters, origins),
-		events: events.toSorted((a, b) => b.author.time - a.author.time),
+		events: events.toSorted(byRank).map(({ event }) => event),
 	};
+}
+
+/** Where a version of the file stands that the trace follows characters on:
+ *  a commit's file, a line of a press's trail, or the line a view drew as Git's
+ *  checkout wrote it, which the trail's first line holds as Git stores it. */
+type Place = CommitPlace | TrailPlace | CheckoutPlace;
+
+interface CommitPlace {
+	readonly kind: "commit";
+	readonly file: FileAtCommit;
+	readonly line: number;
+}
+
+interface TrailPlace {
+	readonly kind: "trail";
+	readonly trail: Trail;
+	/** The line's place in the trail. */
+	readonly at: number;
+}
+
+interface CheckoutPlace {
+	readonly kind: "checkout";
+	readonly trail: Trail;
 }
 
 /** Selected characters the trace follows on one line of one version of the
  *  file, each by its place in the selection and its place in the line. */
 interface Strand {
-	readonly file: FileAtCommit;
-	readonly line: number;
+	readonly place: Place;
 	readonly text: string;
 	readonly traced: readonly Traced[];
 }
@@ -267,25 +400,64 @@ interface Traced {
 	readonly at: number;
 }
 
-/** What the trace met at the commit that last changed a strand's line: the
+/** An event and where it goes among the others: by what met it, and then by the
+ *  version the trail passed or the commit's time. */
+interface Ranked {
+	readonly event: TraceEvent;
+	readonly rank: readonly [number, number];
+}
+
+const AT_CHECKOUT = 0;
+const UNCOMMITTED = 1;
+const COMMITTED = 2;
+
+function rankOf(place: Place, by: Credit): readonly [number, number] {
+	if (by.commit !== null) return [COMMITTED, -by.time];
+	if (place.kind === "trail")
+		return [UNCOMMITTED, place.trail.lines[place.at].version];
+	return [AT_CHECKOUT, 0];
+}
+
+function byRank(a: Ranked, b: Ranked): number {
+	return a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1];
+}
+
+/** What the trace met at the change that last changed a strand's line: the
  *  events, the one each character's trace ended on there, and the strands to
- *  follow into the file before the commit. */
+ *  follow into the version before the change. */
 interface Step {
 	readonly events: readonly TraceEvent[];
 	readonly ended: readonly (readonly [number, TraceEnd])[];
 	readonly earlier: readonly Strand[];
 }
 
-async function stepBack(
+function stepBack(
 	strand: Strand,
 	sources: TraceSources,
 	chosen: readonly ChosenReading[],
 ): Promise<Step> {
-	const author = await lastChangeOf(strand, sources.authors);
+	const { place } = strand;
+	switch (place.kind) {
+		case "commit":
+			return stepAtCommit(strand, place, sources, chosen);
+		case "trail":
+			return Promise.resolve(stepOnTrail(strand, place, chosen));
+		case "checkout":
+			return Promise.resolve(stepAtCheckout(strand, place, chosen));
+	}
+}
+
+async function stepAtCommit(
+	strand: Strand,
+	place: CommitPlace,
+	sources: TraceSources,
+	chosen: readonly ChosenReading[],
+): Promise<Step> {
+	const author = await lastChangeOf(place, sources.authors);
 	if (author.boundary) return stopped(strand, author, "history_ends");
 
 	const before = author.before;
-	if (before === null) return created(strand, author);
+	if (before === null) return compared(strand, author, [], chosen);
 
 	const hunks = await sources.histories.hunksBetween(before.commit, {
 		commit: author.commit,
@@ -301,31 +473,27 @@ async function stepBack(
 	);
 	if (hunk === undefined) return stopped(strand, author, "unmatched");
 
-	const older = spotsOf(sideOf(hunk, "Delete"));
-	const newer = spotsOf(sideOf(hunk, "Add"));
-	if ((older.length + 1) * (newer.length + 1) > ALIGNMENT_LIMIT)
-		return stopped(strand, author, "too_large");
+	const comparison: Comparison = {
+		step: { kind: "commit", commit: author.commit, line: author.sourceLine },
+		sides: sidesOf(
+			sideOf(hunk, "Delete"),
+			sideOf(hunk, "Add"),
+			author.sourceLine,
+		),
+		placeOf: (line) => ({ kind: "commit", file: before, line }),
+	};
 
-	const alignment = align(textsOf(older), textsOf(newer), NO_PINS);
-	const start = newer.findIndex((spot) => spot.line === author.sourceLine);
-	const change = { older, newer, alignment, start };
-
-	return compared(
-		strand,
-		author,
-		before,
-		underChoices(strand, author, change, chosen),
-	);
+	return compared(strand, author, [comparison], chosen);
 }
 
 async function lastChangeOf(
-	strand: Strand,
+	place: CommitPlace,
 	authors: LineAuthors,
 ): Promise<LineAuthor> {
 	const credits = await authors.creditsOf({
-		side: { type: "commit", oid: strand.file.commit },
-		path: strand.file.path,
-		lines: { first: strand.line, last: strand.line },
+		side: { type: "commit", oid: place.file.commit },
+		path: place.file.path,
+		lines: { first: place.line, last: place.line },
 		shownId: null,
 		ignoreWhitespace: false,
 	});
@@ -334,15 +502,162 @@ async function lastChangeOf(
 
 	const [change] = credits.changes;
 	if (change === undefined || change.commit === null)
-		throw new NoCommitBlamed(strand.line);
+		throw new NoCommitBlamed(place.line);
 
 	return change;
 }
 
-function stopped(strand: Strand, author: LineAuthor, reason: StopReason): Step {
+/** The step at a line of the trail, by what the change that made its version
+ *  did to it. */
+function stepOnTrail(
+	strand: Strand,
+	place: TrailPlace,
+	chosen: readonly ChosenReading[],
+): Step {
+	const { trail, at } = place;
+	const line = trail.lines[at];
+	const fate = line.fate;
+	if (fate === null)
+		throw new Error(`The trail does not follow line ${line.line}`);
+
+	switch (fate.kind) {
+		case "at_start":
+			return moved(strand, startOf(trail, line));
+		case "too_large":
+			return stopped(strand, changeOf(trail, line), "too_large");
+		case "kept":
+			return kept(strand, place, fate.below, chosen);
+		case "replaced": {
+			const comparisons = fate.by.map(({ hunk }) =>
+				replacedIn(trail, at, line, hunk),
+			);
+			return compared(strand, changeOf(trail, line), comparisons, chosen);
+		}
+	}
+}
+
+/** The step at a line a change kept as the line at `below`, which takes the
+ *  characters on as they are where its text reads the same, and compares the
+ *  two where the diffs ignored whitespace that differs. */
+function kept(
+	strand: Strand,
+	place: TrailPlace,
+	below: number,
+	chosen: readonly ChosenReading[],
+): Step {
+	const { trail, at } = place;
+	const line = trail.lines[at];
+	const by = changeOf(trail, line);
+	const keptAs = trail.lines[below];
+	const belowPlace: Place = { kind: "trail", trail, at: below };
+	// The trail omits the kept line's text only where it reads as this one does.
+	if (keptAs.text === null || keptAs.text === strand.text)
+		return moved(strand, belowPlace);
+
+	const comparison: Comparison = {
+		step: { kind: "uncommitted", trailLine: at, below: keptAs.version },
+		sides: sidesOf(
+			[{ number: keptAs.line, text: keptAs.text }],
+			[{ number: line.line, text: strand.text }],
+			line.line,
+		),
+		placeOf: () => belowPlace,
+	};
+
+	return compared(strand, by, [comparison], chosen);
+}
+
+/** The comparison of the line at `at` through the hunk at `hunk`, which wrote
+ *  it in place of the hunk's removed lines. */
+function replacedIn(
+	trail: Trail,
+	at: number,
+	line: TrailLine,
+	hunk: number,
+): Comparison {
+	const { below, removed, added } = trail.hunks[hunk];
+	const places = new Map(
+		removed.map((place) => [trail.lines[place].line, place]),
+	);
+
+	return {
+		step: { kind: "uncommitted", trailLine: at, below },
+		sides: sidesOf(
+			removed.map((place) => numbered(trail.lines[place])),
+			added.map((place) => numbered(trail.lines[place])),
+			line.line,
+		),
+		placeOf: (number) => {
+			const place = places.get(number);
+			if (place === undefined)
+				throw new Error(`The hunk removed no line ${number}`);
+			return { kind: "trail", trail, at: place };
+		},
+	};
+}
+
+function numbered(line: TrailLine): NumberedLine {
+	if (line.text === null)
+		throw new Error(`The trail sent no text for line ${line.line}`);
+
+	return { number: line.line, text: line.text };
+}
+
+/** The step at the line a view drew as Git's checkout wrote it, against the
+ *  line as Git stores it. */
+function stepAtCheckout(
+	strand: Strand,
+	place: CheckoutPlace,
+	chosen: readonly ChosenReading[],
+): Step {
+	const { trail } = place;
+	const stored = trail.lines[0];
+	if (stored.text === null) return stopped(strand, CHECKOUT, "too_large");
+
+	const comparison: Comparison = {
+		step: CHECKOUT_STEP,
+		sides: sidesOf(
+			[{ number: stored.line, text: stored.text }],
+			[{ number: stored.line, text: strand.text }],
+			stored.line,
+		),
+		placeOf: () => ({ kind: "trail", trail, at: 0 }),
+	};
+
+	return compared(strand, CHECKOUT, [comparison], chosen);
+}
+
+/** The commit's file a line at a history start stands in. */
+function startOf(trail: Trail, line: TrailLine): Place {
+	const version = trail.versions[line.version];
+	if (version.kind !== "start")
+		throw new Error(`Line ${line.line} is at no history start`);
+
+	return {
+		kind: "commit",
+		file: { commit: version.commit, path: version.path },
+		line: line.line,
+	};
+}
+
+/** The uncommitted change that made a line's version. */
+function changeOf(trail: Trail, line: TrailLine): UncommittedChange {
+	const version = trail.versions[line.version];
+	if (version.kind !== "change")
+		throw new Error(`No uncommitted change made line ${line.line}`);
+
+	return { commit: null, change: version.change };
+}
+
+/** The step that takes a strand on to `place`, where its line reads the same. */
+function moved(strand: Strand, place: Place): Step {
+	return { events: [], ended: [], earlier: [{ ...strand, place }] };
+}
+
+function stopped(strand: Strand, by: Credit, reason: StopReason): Step {
 	const stop: TraceStop = {
 		kind: "stopped",
-		author,
+		by,
 		line: strand.text,
 		reason,
 	};
@@ -354,73 +669,180 @@ function stopped(strand: Strand, author: LineAuthor, reason: StopReason): Step {
 	};
 }
 
-/** The step at the commit that added the file, which wrote every character. */
-function created(strand: Strand, author: LineAuthor): Step {
-	const spots = spotsOf([{ number: strand.line, text: strand.text }]);
-	const first = spots[strand.traced[0].at];
-	const last = spots[strand.traced[strand.traced.length - 1].at];
-	const edit: TextEdit = {
-		kind: "edit",
-		author,
-		line: strand.text,
-		changes: [{ wrote: { from: first.from, to: last.to }, earlier: null }],
-	};
-
-	return {
-		events: [edit],
-		ended: strand.traced.map((traced) => [traced.character, edit]),
-		earlier: [],
-	};
-}
-
-/** One commit's change around a strand's line: the lines it removed and the
- *  ones it wrote, as characters, how they align, and where the strand's line
- *  starts among the written ones. */
-interface Compared {
+/** One change's lines around a strand's line, as characters: the ones it
+ *  removed and the ones it wrote, and where the strand's line starts among the
+ *  written ones. */
+interface Sides {
 	readonly older: readonly Spot[];
 	readonly newer: readonly Spot[];
-	readonly alignment: Alignment;
 	readonly start: number;
 }
 
-/** A traced character and every fate the change could have given it. */
+function sidesOf(
+	older: readonly NumberedLine[],
+	newer: readonly NumberedLine[],
+	line: number,
+): Sides {
+	const newerSpots = spotsOf(newer);
+	return {
+		older: spotsOf(older),
+		newer: newerSpots,
+		start: newerSpots.findIndex((spot) => spot.line === line),
+	};
+}
+
+/** What a change did around a strand's line against one version before it:
+ *  where the trace compared them, the two sides, and where a strand stands on
+ *  each older line, by its number. */
+interface Comparison {
+	readonly step: TraceStep;
+	readonly sides: Sides;
+	readonly placeOf: (line: number) => Place;
+}
+
+/** A comparison with how its sides align. */
+interface Compared extends Comparison {
+	readonly alignment: Alignment;
+}
+
+/** The step at a change `by` made, compared against each version before it in
+ *  order, none where nothing stood before it, so it wrote every character. */
+function compared(
+	strand: Strand,
+	by: Credit,
+	comparisons: readonly Comparison[],
+	chosen: readonly ChosenReading[],
+): Step {
+	if (comparisons.some(({ sides }) => tooLarge(sides)))
+		return stopped(strand, by, "too_large");
+
+	return judged(strand, by, underChoices(strand, by, comparisons, chosen));
+}
+
+function tooLarge({ older, newer }: Sides): boolean {
+	return (older.length + 1) * (newer.length + 1) > ALIGNMENT_LIMIT;
+}
+
+/** A traced character and every fate one comparison could give it. */
 interface Fated {
 	readonly traced: Traced;
-	/** Its place among the change's newer characters. */
+	/** Its place among the comparison's newer characters. */
 	readonly newer: number;
 	readonly fates: readonly Fate[];
 }
 
-/** The change aligned under each chosen reading of a possible match it
- *  leaves, aligned again after each one, and the matches the trace followed. */
+/** Where a traced character goes across every comparison of a change: carried
+ *  into the first version before it that some comparison settles it in, left
+ *  open in the first comparison that leaves it so where none settles it, and
+ *  otherwise written by the change. */
+type Decision =
+	| { readonly kind: "carried"; readonly comparison: number }
+	| { readonly kind: "open"; readonly comparison: number }
+	| { readonly kind: "written" };
+
+const WRITTEN_DECISION: Decision = { kind: "written" };
+
+/** How every comparison of a change fates the traced characters, and where
+ *  each goes. */
+interface Judgement {
+	readonly fated: readonly (readonly Fated[])[];
+	readonly decisions: readonly Decision[];
+}
+
+function judgementOf(strand: Strand, changes: readonly Compared[]): Judgement {
+	const fated = changes.map((change) => fatedOf(strand, change));
+	const decisions = strand.traced.map((_, character) =>
+		decisionOf(fated.map((fates) => fates[character].fates)),
+	);
+
+	return { fated, decisions };
+}
+
+function decisionOf(fates: readonly (readonly Fate[])[]): Decision {
+	const carried = fates.findIndex(
+		(some) => some.length === 1 && some[0].kind === "carried",
+	);
+	if (carried >= 0) return { kind: "carried", comparison: carried };
+
+	const open = fates.findIndex((some) => some.length > 1);
+	if (open >= 0) return { kind: "open", comparison: open };
+
+	return WRITTEN_DECISION;
+}
+
+/** The characters one comparison leaves open, of those the change leaves open
+ *  there, in runs of characters that stand side by side. */
+function openRuns(judgement: Judgement, comparison: number): Fated[][] {
+	return runsOfAmbiguous(
+		judgement.fated[comparison].filter((_, character) => {
+			const decision = judgement.decisions[character];
+			return decision.kind === "open" && decision.comparison === comparison;
+		}),
+	);
+}
+
+/** The comparisons aligned under each chosen reading of a possible match they
+ *  leave, each aligned again after each reading of its own, and the matches
+ *  the trace followed. */
 interface Followed {
-	readonly change: Compared;
+	readonly changes: readonly Compared[];
 	readonly followed: readonly FollowedMatch[];
 }
 
 function underChoices(
 	strand: Strand,
-	author: LineAuthor,
-	change: Compared,
+	by: Credit,
+	comparisons: readonly Comparison[],
 	chosen: readonly ChosenReading[],
 ): Followed {
-	const pins = new Map<number, Fate>();
+	const pins = comparisons.map(() => new Map<number, Fate>());
 	const followed: FollowedMatch[] = [];
-	let current = change;
+	let changes: readonly Compared[] = comparisons.map((comparison) => ({
+		...comparison,
+		alignment: alignSides(comparison.sides, NO_PINS),
+	}));
 	for (const choice of chosen) {
-		const pick = pickFor(choice, strand, author, current);
+		const at = changes.findIndex((change) =>
+			sameStep(change.step, choice.match.step),
+		);
+		if (at < 0) continue;
+
+		const pick = pickFor(choice, strand, by, changes, at);
 		if (pick === undefined) continue;
 
-		for (const [newer, fate] of pick.pins) pins.set(newer, fate);
+		for (const [newer, fate] of pick.pins) pins[at].set(newer, fate);
 		followed.push(pick.followed);
-		const alignment = align(textsOf(change.older), textsOf(change.newer), pins);
-		current = { ...current, alignment };
+		const alignment = alignSides(changes[at].sides, pins[at]);
+		changes = changes.with(at, { ...changes[at], alignment });
 	}
 
-	return { change: current, followed };
+	return { changes, followed };
 }
 
-/** A chosen reading the change leaves open: the fate it gives each newer
+function alignSides(sides: Sides, pins: Pins): Alignment {
+	return align(textsOf(sides.older), textsOf(sides.newer), pins);
+}
+
+function sameStep(one: TraceStep, other: TraceStep): boolean {
+	switch (one.kind) {
+		case "commit":
+			return (
+				other.kind === "commit" &&
+				other.commit === one.commit &&
+				other.line === one.line
+			);
+		case "uncommitted":
+			return (
+				other.kind === "uncommitted" &&
+				other.trailLine === one.trailLine &&
+				other.below === one.below
+			);
+		case "checkout":
+			return other.kind === "checkout";
+	}
+}
+
+/** A chosen reading a comparison leaves open: the fate it gives each newer
  *  character it covers, by their place, and the match it follows. */
 interface Pick {
 	readonly pins: readonly (readonly [number, Fate])[];
@@ -430,32 +852,28 @@ interface Pick {
 function pickFor(
 	choice: ChosenReading,
 	strand: Strand,
-	author: LineAuthor,
-	change: Compared,
+	by: Credit,
+	changes: readonly Compared[],
+	at: number,
 ): Pick | undefined {
-	const { match } = choice;
-	if (
-		match.author.commit !== author.commit ||
-		match.author.sourceLine !== author.sourceLine
-	)
-		return undefined;
-
-	const run = runsOfAmbiguous(fatedOf(strand, change)).find(
-		(run) => change.newer[run[0].newer].from === match.characters.from,
+	const change = changes[at];
+	const run = openRuns(judgementOf(strand, changes), at).find(
+		(run) =>
+			change.sides.newer[run[0].newer].from === choice.match.characters.from,
 	);
 	if (run === undefined) return undefined;
 
 	const fate = run[0].fates.find((fate) =>
-		sameReading(readingOf(fate, run, change.older), choice.reading),
+		sameReading(readingOf(fate, run, change.sides.older), choice.reading),
 	);
 	if (fate === undefined) return undefined;
 
-	const { characters } = possibleMatch(run, author, strand.text, change);
+	const { characters } = possibleMatch(run, by, strand.text, change);
 	return {
 		pins: pinsOf(fate, run),
 		followed: {
 			kind: "followed_match",
-			author,
+			by,
 			line: strand.text,
 			characters,
 			choice,
@@ -490,38 +908,35 @@ function sameReading(one: Reading, other: Reading): boolean {
 
 function fatedOf(strand: Strand, change: Compared): Fated[] {
 	return strand.traced.map((traced) => {
-		const newer = change.start + traced.at;
+		const newer = change.sides.start + traced.at;
 		return { traced, newer, fates: change.alignment.fates[newer] };
 	});
 }
 
-function compared(
+function judged(
 	strand: Strand,
-	author: LineAuthor,
-	before: FileAtCommit,
-	{ change, followed }: Followed,
+	by: Credit,
+	{ changes, followed }: Followed,
 ): Step {
-	const fated = fatedOf(strand, change);
-	const settled = new Map(
-		fated
-			.filter((character) => character.fates.length === 1)
-			.map((character) => [character.newer, character.fates[0]]),
+	const judgement = judgementOf(strand, changes);
+	const edit: TextEdit = {
+		kind: "edit",
+		by,
+		line: strand.text,
+		changes: textChanges(strand, changes, judgement),
+	};
+	const matches = changes.flatMap((change, at) =>
+		openRuns(judgement, at).map((run) => ({
+			run,
+			match: possibleMatch(run, by, strand.text, change),
+		})),
 	);
-
-	const changes = gapsOf(change).flatMap((gap) =>
-		changeIn(gap, settled, change),
-	);
-	const edit: TextEdit = { kind: "edit", author, line: strand.text, changes };
-	const matches = runsOfAmbiguous(fated).map((run) => ({
-		run,
-		match: possibleMatch(run, author, strand.text, change),
-	}));
 
 	const ended: (readonly [number, TraceEnd])[] = [];
-	for (const character of fated) {
-		if (settled.get(character.newer)?.kind === "written")
-			ended.push([character.traced.character, edit]);
-	}
+	strand.traced.forEach((traced, character) => {
+		if (judgement.decisions[character].kind === "written")
+			ended.push([traced.character, edit]);
+	});
 	for (const { run, match } of matches) {
 		for (const character of run)
 			ended.push([character.traced.character, match]);
@@ -529,13 +944,44 @@ function compared(
 
 	return {
 		events: [
-			...(changes.length > 0 ? [edit] : []),
+			...(edit.changes.length > 0 ? [edit] : []),
 			...followed,
 			...matches.map(({ match }) => match),
 		],
 		ended,
-		earlier: earlierStrands(fated, before, change.older),
+		earlier: earlierStrands(changes, judgement),
 	};
+}
+
+/** What the change did to the traced text, read against the first version
+ *  before it, or one stretch it wrote where nothing stood before it. */
+function textChanges(
+	strand: Strand,
+	changes: readonly Compared[],
+	judgement: Judgement,
+): TextChange[] {
+	const [first] = changes;
+	if (first === undefined) return [wroteAll(strand)];
+
+	const settled = new Map<number, Fate>();
+	judgement.fated[0].forEach((character, at) => {
+		const decision = judgement.decisions[at];
+		if (decision.kind === "written") settled.set(character.newer, WRITTEN);
+		else if (decision.kind === "carried" && decision.comparison === 0)
+			settled.set(character.newer, character.fates[0]);
+	});
+
+	return gapsOf(first).flatMap((gap) => changeIn(gap, settled, first));
+}
+
+/** The one stretch from the first traced character to the last, written where
+ *  nothing stood. */
+function wroteAll(strand: Strand): TextChange {
+	const spots = spotsOf([{ number: 0, text: strand.text }]);
+	const first = spots[strand.traced[0].at];
+	const last = spots[strand.traced[strand.traced.length - 1].at];
+
+	return { wrote: { from: first.from, to: last.to }, earlier: null };
 }
 
 /** A stretch of one best alignment between two carried pairs, or an end, which
@@ -554,7 +1000,7 @@ function gapsOf(change: Compared): Gap[] {
 	const pairs = [
 		[-1, -1],
 		...change.alignment.carried,
-		[change.older.length, change.newer.length],
+		[change.sides.older.length, change.sides.newer.length],
 	];
 
 	return pairs.slice(1).map(([older, newer], at) => {
@@ -574,13 +1020,14 @@ function changeIn(
 	settled: ReadonlyMap<number, Fate>,
 	change: Compared,
 ): TextChange[] {
-	const earlier = earlierText(change.older.slice(gap.older.from, gap.older.to));
+	const { older, newer } = change.sides;
+	const earlier = earlierText(older.slice(gap.older.from, gap.older.to));
 	const written = range(gap.newer).filter(
-		(newer) => settled.get(newer)?.kind === "written",
+		(at) => settled.get(at)?.kind === "written",
 	);
 	if (written.length > 0) {
-		const from = change.newer[written[0]].from;
-		const to = change.newer[written[written.length - 1]].to;
+		const from = newer[written[0]].from;
+		const to = newer[written[written.length - 1]].to;
 		return [{ wrote: { from, to }, earlier }];
 	}
 
@@ -590,7 +1037,7 @@ function changeIn(
 		settled.get(gap.newer.from)?.kind === "carried";
 	if (!removedBetween) return [];
 
-	const at = change.newer[gap.newer.from].from;
+	const at = newer[gap.newer.from].from;
 	return [{ wrote: { from: at, to: at }, earlier }];
 }
 
@@ -626,26 +1073,28 @@ function runsOfAmbiguous(fated: readonly Fated[]): Fated[][] {
  *  change could have given its first character. */
 function possibleMatch(
 	run: readonly Fated[],
-	author: LineAuthor,
+	by: Credit,
 	line: string,
 	change: Compared,
 ): PossibleMatch {
 	const first = run[0];
 	const last = run[run.length - 1];
+	const { older, newer } = change.sides;
 
 	return {
 		kind: "possible_match",
-		author,
+		by,
+		step: change.step,
 		line,
 		characters: {
-			from: change.newer[first.newer].from,
-			to: change.newer[last.newer].to,
+			from: newer[first.newer].from,
+			to: newer[last.newer].to,
 		},
-		readings: first.fates.map((fate) => readingOf(fate, run, change.older)),
+		readings: first.fates.map((fate) => readingOf(fate, run, older)),
 	};
 }
 
-/** Where `fate` takes the run: written by the commit, or the earlier text the
+/** Where `fate` takes the run: written by the change, or the earlier text the
  *  run's characters could have stood in, as far as they could have kept
  *  standing side by side in it. */
 function readingOf(
@@ -683,33 +1132,40 @@ function keptOf(fate: Carried, run: readonly Fated[]): number {
 }
 
 /** The strands that follow the characters the change carried, one for each
- *  line they stood on before it, in the order of those lines. */
+ *  line they stood on before it, by the comparison that carried them and then
+ *  in the order of those lines. */
 function earlierStrands(
-	fated: readonly Fated[],
-	before: FileAtCommit,
-	older: readonly Spot[],
+	changes: readonly Compared[],
+	judgement: Judgement,
 ): Strand[] {
-	const byLine = new Map<number, Strand>();
-	for (const character of fated) {
-		const [fate] = character.fates;
-		if (character.fates.length !== 1 || fate.kind !== "carried") continue;
+	return changes.flatMap((change, at) => {
+		const byLine = new Map<number, Strand>();
+		judgement.fated[at].forEach((character, index) => {
+			const decision = judgement.decisions[index];
+			const [fate] = character.fates;
+			if (
+				decision.kind !== "carried" ||
+				decision.comparison !== at ||
+				fate.kind !== "carried"
+			)
+				return;
 
-		const spot = older[fate.older];
-		const strand = byLine.get(spot.line) ?? {
-			file: before,
-			line: spot.line,
-			text: spot.lineText,
-			traced: [],
-		};
-		byLine.set(spot.line, {
-			...strand,
-			traced: [
-				...strand.traced,
-				{ character: character.traced.character, at: spot.at },
-			],
+			const spot = change.sides.older[fate.older];
+			const strand = byLine.get(spot.line) ?? {
+				place: change.placeOf(spot.line),
+				text: spot.lineText,
+				traced: [],
+			};
+			byLine.set(spot.line, {
+				...strand,
+				traced: [
+					...strand.traced,
+					{ character: character.traced.character, at: spot.at },
+				],
+			});
 		});
-	}
-	return [...byLine.values()];
+		return [...byLine.values()];
+	});
 }
 
 function range(span: TextSpan): number[] {

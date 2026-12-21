@@ -261,7 +261,7 @@ describe("GitFileHistories", () => {
 
 			const wrote = {
 				kind: "edit",
-				author: {
+				by: {
 					commit: CHANGED,
 					summary: "Back off before retrying",
 					name: "Ana Lima",
@@ -342,7 +342,8 @@ describe("GitFileHistories", () => {
 			};
 			const first: PossibleMatch = {
 				kind: "possible_match",
-				author,
+				by: author,
+				step: { kind: "commit", commit: CHANGED, line: 9 },
 				line: "  sum(a, a);",
 				characters: { from: 6, to: 7 },
 				readings: [
@@ -451,6 +452,7 @@ describe("GitFileHistories", () => {
 				last: 5,
 				ignoreWhitespace: true,
 				shownId: "abc0000000000000000000000000000000000000",
+				drawn: null,
 			});
 		});
 
@@ -548,6 +550,103 @@ describe("GitFileHistories", () => {
 				"history_press",
 				expect.objectContaining({ filePath: LATIN1_NAME }),
 			);
+		});
+	});
+
+	describe("pressCharacters", () => {
+		const SHOWN = {
+			side: { type: "workingTree" },
+			path: "src/retry.ts",
+			lines: { first: 4, last: 4 },
+			shownId: "abc0000000000000000000000000000000000000",
+			ignoreWhitespace: false,
+		} as const;
+		const TRAIL = {
+			versions: [
+				{ kind: "change", change: "unstaged" },
+				{ kind: "start", commit: TIP, path: "src/retry.ts" },
+			],
+			lines: [
+				{
+					version: 0,
+					line: 4,
+					text: "retry(jitter);",
+					fate: { kind: "replaced", by: [{ hunk: 0, at: 0 }] },
+				},
+				{ version: 1, line: 4, text: "retry();", fate: { kind: "at_start" } },
+			],
+			hunks: [{ below: 1, removed: [1], added: [0] }],
+			checkout: null,
+		} as const;
+
+		it("sends the line as the view drew it", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "pressed",
+				steps: [],
+				starts: [],
+				trail: TRAIL,
+			});
+
+			await new GitFileHistories("/repo").pressCharacters(
+				SHOWN,
+				"retry(jitter);",
+			);
+
+			expect(invoke).toHaveBeenCalledWith(
+				"history_press",
+				expect.objectContaining({ first: 4, last: 4, drawn: "retry(jitter);" }),
+			);
+		});
+
+		it("answers the trail the line took with the press", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "pressed",
+				steps: [],
+				starts: [
+					{ commit: TIP, path: "src/retry.ts", lines: [{ first: 4, last: 4 }] },
+				],
+				trail: TRAIL,
+			});
+
+			const pressed = await new GitFileHistories("/repo").pressCharacters(
+				SHOWN,
+				"retry(jitter);",
+			);
+
+			expect(pressed).toEqual({
+				status: "pressed",
+				steps: [],
+				starts: [
+					{ commit: TIP, path: "src/retry.ts", lines: [{ first: 4, last: 4 }] },
+				],
+				trail: TRAIL,
+			});
+		});
+
+		it("says why where no line of the file can be followed", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "refused",
+				reason: "binary",
+			});
+
+			const pressed = await new GitFileHistories("/repo").pressCharacters(
+				SHOWN,
+				"x",
+			);
+
+			expect(pressed).toEqual({ status: "refused", reason: "binary" });
+		});
+
+		it("fails where the press sends no trail for drawn text", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce({
+				status: "pressed",
+				steps: [],
+				starts: [],
+			});
+
+			await expect(
+				new GitFileHistories("/repo").pressCharacters(SHOWN, "x"),
+			).rejects.toThrow("The press answered drawn text with no trail");
 		});
 	});
 
