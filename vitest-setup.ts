@@ -1,6 +1,13 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/svelte";
 import { FakeIntersectionObserver } from "./src/__tests__/helpers/fake-intersection-observer.js";
 import { installDialog } from "./tests/app/harness/dom.js";
+
+// A `findBy` or `waitFor` gives up after this long. The library's 1 s let a
+// machine busy with other work fail a RepoView mount that takes 250 ms at rest,
+// so the bound sits just under Vitest's 5 s test timeout, where the query still
+// reports what it looked for.
+configure({ asyncUtilTimeout: 4000 });
 
 // jsdom does not implement ResizeObserver — stub it globally for VirtualList etc.
 if (typeof globalThis.ResizeObserver === "undefined") {
