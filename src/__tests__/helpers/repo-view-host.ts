@@ -14,7 +14,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import RepoView from "../../components/RepoView.svelte";
-import type { repoPanels } from "../../components/repo-panels.js";
+import { repoPanels } from "../../components/repo-panels.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
@@ -73,6 +73,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			checked: true,
 			revision: 1,
 		});
+		if (options.panels === undefined) await loadPanels();
 		const view = render(RepoView, {
 			props: {
 				panels: options.panels,
@@ -256,4 +257,12 @@ export async function selectChangedLine(content: string) {
 export async function drainReplies(): Promise<void> {
 	await setImmediate();
 	await tick();
+}
+
+/** Loads the panels the view opens lazily, so a test that waits on a panel
+ *  waits on what the view does with it and never on how long its modules take
+ *  to compile on a busy machine. A test that holds a panel's load passes its
+ *  own `panels`. */
+async function loadPanels(): Promise<void> {
+	await Promise.all(Object.values(repoPanels).map((load) => load()));
 }
