@@ -71,6 +71,55 @@ describe("file history docked below a draft", () => {
 	});
 });
 
+/** A file no commit holds yet, so a history of its characters finds no
+ *  commit and says so under the change that holds them. */
+const UNTRACKED: RepoSpec = {
+	steps: [
+		{ step: "file", path: "README.md", content: "# Notes\n" },
+		{ step: "commit", message: "Start the notes" },
+		{ step: "file", path: "notes.txt", content: "alpha beta\n" },
+	],
+};
+
+describe("character history of text no commit holds", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+	afterAll(() => suite.teardown());
+
+	test("insets its status as the change above it is inset", async (context) => {
+		const inset = await harness.inspectCharacterHistory(
+			UNTRACKED,
+			"notes.txt",
+			{ line: "alpha beta", text: "beta" },
+			context,
+			measureStatusInset,
+		);
+
+		expect(inset).toBe(0);
+	});
+});
+
+/** How far right of the title over the uncommitted changes the status
+ *  sentence starts. */
+function measureStatusInset(history: Element) {
+	const title = [...history.querySelectorAll("span")].find(
+		(span) => span.textContent === "Not committed",
+	);
+	const status = history.querySelector('[role="status"]');
+	if (!title || !status) throw new Error("Missing the title or the status");
+
+	const left = (element: Element) => {
+		const text = document.createRange();
+		text.selectNodeContents(element);
+		return text.getBoundingClientRect().left;
+	};
+	return Math.round(left(status) - left(title));
+}
+
 /** How many lines below the file's name the Close button sits, and below each
  *  version's subject its date and its SHA sit, where 0 is the same line. */
 function measureLines(history: Element) {

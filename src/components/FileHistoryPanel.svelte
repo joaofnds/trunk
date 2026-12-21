@@ -211,6 +211,16 @@ const empty = $derived(
 			? nothing
 			: undefined,
 );
+/** The one sentence the status says, if any. */
+const told = $derived(
+	failure !== null
+		? failed
+		: refusal !== null
+			? refused
+			: loading
+				? reading
+				: empty,
+);
 /** The oldest change is listed once the history is read and no page is left,
  *  and, for selected text, once the trace reached the edit that wrote each of
  *  its characters. */
@@ -276,6 +286,9 @@ const SUBJECT = "history-subject text-callout line-clamp-2 wrap-anywhere";
 const EVENT = "history-event text-small text-text wrap-anywhere";
 const META = "history-meta truncate text-small text-text-muted";
 const END = "flex justify-center text-small text-text-muted";
+/** The status, inset as the rows are, and out of the layout while silent. */
+const STATUS = "px-3";
+const SILENT = "contents";
 /** Why the trace stops at a commit, in place of what the commit wrote. */
 const STOPS: Record<StopReason, string> = {
 	history_ends:
@@ -1041,21 +1054,17 @@ function keyed(event: KeyboardEvent) {
 			{:else if whole}
 				<span class={END}>Beginning of {title.toLowerCase()}</span>
 			{/if}
-			<StatusLine
-				tone={failure !== null || refusal !== null
-					? "fault"
-					: loading
-						? "busy"
-						: undefined}
-				children={failure !== null
-					? failed
-					: refusal !== null
-						? refused
+			<div class={told ? STATUS : SILENT}>
+				<StatusLine
+					tone={failure !== null || refusal !== null
+						? "fault"
 						: loading
-							? reading
-							: empty}
-				action={failure !== null ? retry : undefined}
-			/>
+							? "busy"
+							: undefined}
+					children={told}
+					action={failure !== null ? retry : undefined}
+				/>
+			</div>
 		</div>
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
