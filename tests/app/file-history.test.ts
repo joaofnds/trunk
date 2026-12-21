@@ -470,6 +470,30 @@ it("closes the history when the diff's history button is pressed again", async (
 	expect(app.fileHistory.fromDiffPressed()).toBe(false);
 });
 
+it("closes the history with the diff it was read beside", async () => {
+	const app = await setup({ repo: MOVED_AND_EDITED });
+	await app.repo.open();
+	await app.repo.selectCommit("scale the last value");
+	await app.repo.openCommitFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+
+	await app.diffPane.close();
+
+	expect(app.fileHistory.listed()).toBe(false);
+});
+
+it("closes the history docked below a draft with the draft's diff", async () => {
+	const app = await setup({ repo: DRAFTED });
+	await app.repo.open();
+	await app.staging.open();
+	await app.staging.openFile("src/math-util.ts");
+	await app.fileHistory.pressFromDiff();
+
+	await app.diffPane.escape();
+
+	expect(app.fileHistory.listed()).toBe(false);
+});
+
 it("reads a working-tree file's history again once the repository changed under it", async () => {
 	const app = await setup({ repo: DRAFTED });
 	await app.repo.open();

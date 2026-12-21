@@ -1778,6 +1778,12 @@ async function focusDraftSummary() {
 	await stagingPanelRef?.focusDraftSummary();
 }
 
+/** The reader closes the diff, and the history read from it closes with it. */
+function closeDiff() {
+	handleDiffClose();
+	fileHistory.close();
+}
+
 function handleDiffClose() {
 	cancelPendingCommitSelection();
 
@@ -2595,7 +2601,7 @@ $effect(() => {
 			}
 		} else if (showDiff || showMergeEditor) {
 			e.preventDefault();
-			handleDiffClose();
+			closeDiff();
 		} else if (requestedCompare !== null) {
 			e.preventDefault();
 			handleCompareClose();
@@ -2962,7 +2968,7 @@ async function handleRebaseStart(
 											unlistedDraft={unlistedDrafts.includes(
 												conflictedFile.path,
 											)}
-											onclose={handleDiffClose}
+											onclose={closeDiff}
 											onresolved={handleFileResolved}
 											picks={mergePicks}
 										/>
@@ -3032,10 +3038,10 @@ async function handleRebaseStart(
 											onstagingaction={beginStagingAction}
 											onclose={reviewSession.state.reviewActive
 												? () => {
-														handleDiffClose();
+														closeDiff();
 														reviewSession.showPanel();
 													}
-												: handleDiffClose}
+												: closeDiff}
 											backLabel={reviewMode ? "Review" : null}
 											onopencredit={(author) =>
 												void fileHistory.showLastChange(author)}

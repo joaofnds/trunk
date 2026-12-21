@@ -193,6 +193,27 @@ export class DiffPaneDriver {
 		);
 	}
 
+	/** Presses Escape with the focus on no control, as after a press on the
+	 *  code, and waits until the diff closes. */
+	async escape(): Promise<void> {
+		await waitFor("the close-diff control", () =>
+			document.querySelector(CLOSE_DIFF),
+		);
+		if (document.activeElement instanceof HTMLElement)
+			document.activeElement.blur();
+
+		document.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		await waitFor("the diff pane to close", () =>
+			document.querySelector(CLOSE_DIFF) ? null : true,
+		);
+	}
+
 	/** The ancestors of the first element matching `selector` that declare a
 	 *  vertical scroll container, outermost last. A diff view must have exactly
 	 *  one above its content: two give the wheel two places to go on one axis,
