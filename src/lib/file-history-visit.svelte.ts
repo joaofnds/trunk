@@ -651,6 +651,15 @@ export class FileHistoryVisit {
 		return this.#showListed(shown > 0 ? files[shown - 1] : undefined);
 	}
 
+	/** Reads again the files the commit of the version read changed, as after a
+	 *  read that failed. */
+	retryChangedFiles(): Promise<void> {
+		const version = this.#version;
+		if (version === null) return Promise.resolve();
+
+		return this.#changedFiles.retry(version.commit);
+	}
+
 	/** Lists the history of the file shown from the commit it is read in, with
 	 *  the version kept in place, where that file is not the one the history
 	 *  lists. Keeps the way back to the listed file as the reader read it in

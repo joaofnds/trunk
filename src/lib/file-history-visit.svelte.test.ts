@@ -636,6 +636,22 @@ describe("FileHistoryVisit", () => {
 					message: "object not found",
 				});
 			});
+
+			it("reads them again on retry", async () => {
+				histories.failFilesOf(TIP, "object not found");
+				const visit = new FileHistoryVisit({ histories });
+				await visit.open(RETRY);
+				await visit.show(NEWEST);
+				histories.reset();
+				histories.seedFiles(TIP, FILES_AT_TIP);
+
+				await visit.retryChangedFiles();
+
+				expect(visit.changedFiles).toEqual({
+					status: "ready",
+					files: FILES_AT_TIP,
+				});
+			});
 		});
 	});
 

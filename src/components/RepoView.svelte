@@ -159,6 +159,7 @@ import type {
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Splitter from "../lib/ui/Splitter.svelte";
+import StatusLine from "../lib/ui/StatusLine.svelte";
 import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
@@ -3471,7 +3472,22 @@ async function handleRebaseStart(
      from, which stays mounted under it. -->
 {#snippet versionCommit()}
 	{@const detail = versionRead.content?.detail}
+	{@const listed = fileHistory.changedFiles}
 	<div class="absolute inset-0 flex flex-col">
+		{#if listed?.status === "failed"}
+			<div class="shrink-0 px-3 py-2 shadow-hairline">
+				<StatusLine tone="fault">
+					Could not list the commit's files: {listed.message}
+					{#snippet action()}
+						<Button
+							size="sm"
+							onclick={() => void fileHistory.retryChangedFiles()}
+							>Retry</Button
+						>
+					{/snippet}
+				</StatusLine>
+			</div>
+		{/if}
 		{#if detail}
 			<LazyView load={panels.CommitDetail} label="version's commit">
 				{#snippet children(VersionCommitDetail)}
