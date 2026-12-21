@@ -306,12 +306,11 @@ const START_SHA = "shrink-0 font-mono text-small";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
 const SECTION = "flex flex-col gap-1";
 const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
-/** A version: who wrote it and when, beside what it changed. */
 /** What a version changed, then who changed it and when, on the line the
  *  graph lays a commit on, so a version reads as a commit does there. */
-const ENTRY = "history-entry grid min-w-0 flex-1 items-center gap-x-4";
+const ENTRY = "history-entry grid min-w-0 flex-1 items-center gap-x-4 gap-y-1";
 const WHO = "flex min-w-0 items-center gap-2";
-const AUTHOR = "history-author truncate text-callout text-text-muted";
+const AUTHOR = "truncate text-callout text-text-muted";
 const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
 const SHA = "text-small";
 const WHAT = "flex min-w-0 flex-col";
@@ -1340,18 +1339,19 @@ function keyed(event: KeyboardEvent) {
 	flex-shrink: 1;
 }
 
-/* A narrow dock keeps the avatar and leaves the author's name to the row's
-   tooltip. */
+/* A narrow dock has no room for three columns, so what a version changed
+   takes the whole first line and who and when sit under it, as a narrow
+   commit list lays them. */
 @container file-history (max-width: 480px) {
 	.history-title,
 	.history-from {
 		display: none;
 	}
 	.history-entry {
-		grid-template-columns: minmax(0, 1fr) auto 11ch;
+		grid-template-columns: minmax(0, 1fr) auto;
 	}
-	.history-author {
-		display: none;
+	.history-entry > :first-child {
+		grid-column: 1 / -1;
 	}
 }
 </style>
