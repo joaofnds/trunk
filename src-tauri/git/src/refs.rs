@@ -1,7 +1,7 @@
 //! The refs a repository has, as its sidebar lists them: the local branches with what
 //! they track, the remote-tracking branches, the tags and the stashes.
 
-use git2::{BranchType, Repository};
+use git2::{BranchType, Oid, Repository};
 
 use crate::error::TrunkError;
 use crate::remote_tracking::{Remotes, is_remote_head_alias};
@@ -86,6 +86,32 @@ pub fn list(repo: &mut Repository) -> Result<Refs, TrunkError> {
         tags,
         stashes,
     })
+}
+
+/// The branch a commit is known by, the one whose tip it is.
+///
+/// That is the checked-out branch where the commit is its tip, or else the one local
+/// branch whose tip it is. Two other branches there leave which one is meant
+/// unknowable, so neither is named.
+#[must_use]
+pub fn branch_at(repo: &Repository, commit: Oid) -> Option<String> {
+    if let Ok(head) = repo.head()
+        && head.is_branch()
+        && head.target() == Some(commit)
+    {
+        return head.shorthand().ok().map(str::to_owned);
+    }
+    let mut at_tip = repo
+        .branches(Some(BranchType::Local))
+        .ok()?
+        .flatten()
+        .filter(|(branch, _)| branch.get().target() == Some(commit));
+    let (branch, _) = at_tip.next()?;
+    if at_tip.next().is_some() {
+        return None;
+    }
+
+    branch.name().ok().flatten().map(str::to_owned)
 }
 
 /// The full name of the branch HEAD points at, read from its symbolic target so that
@@ -227,7 +253,7 @@ mod tests {
     use git2::{BranchType, Oid, Repository, Signature, StashFlags};
     use tempfile::TempDir;
 
-    use super::{Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, list};
+    use super::{Head, LocalBranch, RemoteTrackingBranch, Stash, Tag, branch_at, list};
 
     const COMMITTED_AT: i64 = 1_700_000_000;
 
@@ -289,6 +315,63 @@ mod tests {
         repo.set_head("refs/heads/main").unwrap();
 
         (dir, repo)
+    }
+
+    #[test]
+    fn names_the_checked_out_branch_at_its_tip_over_another_branch_there() {
+        let (_dir, repo) = fixture();
+        let tip = commit_file(&repo, "a", "1");
+        repo.branch("copy", &repo.find_commit(tip).unwrap(), false)
+            .unwrap();
+
+        assert_eq!(branch_at(&repo, tip).as_deref(), Some("main"));
+    }
+
+    #[test]
+    fn names_the_one_branch_at_a_commit_head_is_not_on() {
+        let (_dir, repo) = fixture();
+        let merged = commit_file(&repo, "a", "1");
+        repo.branch("quiet", &repo.find_commit(merged).unwrap(), false)
+            .unwrap();
+        commit_file(&repo, "b", "2");
+
+        assert_eq!(branch_at(&repo, merged).as_deref(), Some("quiet"));
+    }
+
+    #[test]
+    fn names_no_branch_where_two_share_a_commit_head_is_not_on() {
+        let (_dir, repo) = fixture();
+        let shared = commit_file(&repo, "a", "1");
+        for name in ["one", "two"] {
+            repo.branch(name, &repo.find_commit(shared).unwrap(), false)
+                .unwrap();
+        }
+        commit_file(&repo, "b", "2");
+
+        assert_eq!(branch_at(&repo, shared), None);
+    }
+
+    #[test]
+    fn names_no_branch_at_a_detached_head_no_branch_points_at() {
+        let (_dir, repo) = fixture();
+        commit_file(&repo, "a", "1");
+        let detached = commit_file(&repo, "b", "2");
+        repo.set_head_detached(detached).unwrap();
+        repo.find_reference("refs/heads/main")
+            .unwrap()
+            .delete()
+            .unwrap();
+
+        assert_eq!(branch_at(&repo, detached), None);
+    }
+
+    #[test]
+    fn names_no_branch_at_a_commit_no_branch_points_at() {
+        let (_dir, repo) = fixture();
+        let older = commit_file(&repo, "a", "1");
+        commit_file(&repo, "b", "2");
+
+        assert_eq!(branch_at(&repo, older), None);
     }
 
     #[test]
