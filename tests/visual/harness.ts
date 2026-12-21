@@ -21,6 +21,7 @@ import { FontSettingsDriver } from "./font-settings-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
+import { openUnstagedFile } from "./unstaged-file.js";
 
 const DEFAULT_FIXTURES = "src-tauri/target/debug/fixtures";
 
@@ -907,10 +908,7 @@ class AppPage {
 				.click(options);
 			await this.page.getByTitle(file, { exact: true }).first().click(options);
 		} else {
-			await this.page
-				.getByTestId("staging-unstaged-section")
-				.getByTitle(file, { exact: true })
-				.click(options);
+			await openUnstagedFile(this.page, file, abandoned);
 		}
 		if (view === "split")
 			await this.page.getByTitle("Side-by-side view").click(options);
@@ -934,10 +932,7 @@ class AppPage {
 		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
 		await this.openRepository(repo, {}, abandoned);
 		const options = { signal: abandoned };
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click(options);
+		await openUnstagedFile(this.page, file, abandoned);
 		const diff = this.page.locator(".exact-virtual-viewport");
 		await diff
 			.getByRole("button", { name: "Comment Hunk", exact: true })
@@ -967,10 +962,7 @@ class AppPage {
 	): Promise<MarkdownCommentDriver> {
 		await this.page.setViewportSize({ width: VIEWPORT.width, height: 800 });
 		const path = await this.openRepository(repo, {}, abandoned);
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click({ signal: abandoned });
+		await openUnstagedFile(this.page, file, abandoned);
 
 		return new MarkdownCommentDriver(
 			this.page,
@@ -1007,10 +999,7 @@ class AppPage {
 			.getByTestId("commit-row")
 			.filter({ hasText: "// WIP" })
 			.click(options);
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click(options);
+		await openUnstagedFile(this.page, file, abandoned);
 		await this.page.getByTitle("Side-by-side view").click(options);
 		const viewport = this.page.locator(".split-view .exact-virtual-viewport");
 		await viewport
@@ -1089,10 +1078,7 @@ class AppPage {
 		try {
 			await this.page.setViewportSize(viewport);
 			await this.openRepository(repo, {}, abandoned);
-			await this.page
-				.getByTestId("staging-unstaged-section")
-				.getByTitle(file, { exact: true })
-				.click(options);
+			await openUnstagedFile(this.page, file, abandoned);
 			await this.page
 				.getByRole("button", { name: "File history", exact: true })
 				.click(options);
@@ -1121,10 +1107,7 @@ class AppPage {
 	): Promise<T> {
 		const options = { signal: abandoned };
 		await this.openRepository(repo, {}, abandoned);
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click(options);
+		await openUnstagedFile(this.page, file, abandoned);
 		const row = this.page
 			.locator(".diff-line:not(.diff-line-delete)")
 			.filter({ hasText: pressed.line })

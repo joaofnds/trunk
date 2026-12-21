@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { openUnstagedFile } from "./unstaged-file.js";
 
 /** The names the driver gives the app's three fonts, so an element's computed
  *  family says which of them it follows. No machine has them installed. */
@@ -57,7 +58,7 @@ export class FontDriver {
 	 *  reply and previews it. */
 	async review(file: string, comment: string, reply: string) {
 		const options = { signal: this.signal };
-		await this.openFile(file);
+		await openUnstagedFile(this.page, file, this.signal);
 		await this.button("Comment Hunk").click(options);
 		await this.field("Comment").fill(comment, options);
 		await this.button("Add comment").click(options);
@@ -83,7 +84,7 @@ export class FontDriver {
 	}
 
 	async renderedMarkdown(file: string, paragraph: string, code: string) {
-		await this.openFile(file);
+		await openUnstagedFile(this.page, file, this.signal);
 		await this.page
 			.getByTitle("Show rendered markdown", { exact: true })
 			.click({ signal: this.signal });
@@ -93,13 +94,6 @@ export class FontDriver {
 			paragraph: rendered.getByText(paragraph, { exact: true }),
 			code: rendered.getByText(code, { exact: true }),
 		});
-	}
-
-	private async openFile(file: string): Promise<void> {
-		await this.page
-			.getByTestId("staging-unstaged-section")
-			.getByTitle(file, { exact: true })
-			.click({ signal: this.signal });
 	}
 
 	private button(name: string): Locator {
