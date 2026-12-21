@@ -8,12 +8,13 @@ import {
 	type Refusal,
 } from "./line-author.js";
 import {
-	type CreditedLine,
 	creditedLine,
 	type DiffSides,
 	inlineSide,
 	type LineSide,
 	type ShownLines,
+	shownSpans,
+	versionKey,
 } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -126,7 +127,7 @@ export class BlameColumn {
 		this.#status = { kind: "loading" };
 
 		try {
-			const spans = spansOf(this.#sides(), file, this.#ignoreWhitespace());
+			const spans = shownSpans(this.#sides(), file, this.#ignoreWhitespace());
 			const read = await Promise.all(spans.map((span) => this.#readSpan(span)));
 			if (this.#reading !== reading) return;
 
@@ -229,50 +230,4 @@ function creditKey(credit: Credit): string {
 
 	const { change } = credit;
 	return change.commit ?? change.change;
-}
-
-/** For each version of the file that `file` shows lines from, the lines it
- *  shows, lowest to highest. Both halves can show lines from one version, as
- *  a file shown whole shows the working tree's on either side, and that
- *  version is read once. */
-function spansOf(
-	sides: DiffSides,
-	file: FileDiff,
-	ignoreWhitespace: boolean,
-): ShownLines[] {
-	const lines = file.hunks.flatMap((hunk) => hunk.lines);
-	const spans = new Map<string, ShownLines>();
-
-	for (const side of ["old", "new"] as const) {
-		for (const line of lines) {
-			const credited = creditedLine(sides, file, line, side);
-			if (credited === null) continue;
-
-			const key = versionKey(credited.rev, credited.path);
-			const span = spans.get(key) ?? spanAt(credited, ignoreWhitespace);
-			spans.set(key, {
-				...span,
-				lines: {
-					first: Math.min(span.lines.first, credited.line),
-					last: Math.max(span.lines.last, credited.line),
-				},
-			});
-		}
-	}
-
-	return [...spans.values()];
-}
-
-function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
-	return {
-		side: credited.rev,
-		path: credited.path,
-		lines: { first: credited.line, last: credited.line },
-		shownId: credited.shownId,
-		ignoreWhitespace,
-	};
-}
-
-function versionKey(rev: ShownLines["side"], path: string): string {
-	return JSON.stringify([rev, path]);
 }

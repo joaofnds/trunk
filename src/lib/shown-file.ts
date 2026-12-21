@@ -137,3 +137,50 @@ export function keyOn(file: ChangedFile, side: LineSide): string {
 
 	return fileKey(file);
 }
+
+/** For each version of the file that `file` shows lines from, the lines it
+ *  shows, lowest to highest. Both halves can show lines from one version, as
+ *  a file shown whole shows the working tree's on either side, and that
+ *  version is read once. */
+export function shownSpans(
+	sides: DiffSides,
+	file: FileDiff,
+	ignoreWhitespace: boolean,
+): ShownLines[] {
+	const lines = file.hunks.flatMap((hunk) => hunk.lines);
+	const spans = new Map<string, ShownLines>();
+
+	for (const side of ["old", "new"] as const) {
+		for (const line of lines) {
+			const credited = creditedLine(sides, file, line, side);
+			if (credited === null) continue;
+
+			const key = versionKey(credited.rev, credited.path);
+			const span = spans.get(key) ?? spanAt(credited, ignoreWhitespace);
+			spans.set(key, {
+				...span,
+				lines: {
+					first: Math.min(span.lines.first, credited.line),
+					last: Math.max(span.lines.last, credited.line),
+				},
+			});
+		}
+	}
+
+	return [...spans.values()];
+}
+
+function spanAt(credited: CreditedLine, ignoreWhitespace: boolean): ShownLines {
+	return {
+		side: credited.rev,
+		path: credited.path,
+		lines: { first: credited.line, last: credited.line },
+		shownId: credited.shownId,
+		ignoreWhitespace,
+	};
+}
+
+/** The key of the version of the file at `path` that `rev` holds. */
+export function versionKey(rev: ShownLines["side"], path: string): string {
+	return JSON.stringify([rev, path]);
+}

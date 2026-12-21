@@ -953,7 +953,7 @@ describe("SplitView line credit", () => {
 		return side === "left" ? left : right;
 	}
 
-	it("reads a line clicked in the old half in the commit before the change", async () => {
+	it("reads a line clicked in the old half with the lines the diff shows of the commit before the change", async () => {
 		render(SplitView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(
@@ -964,7 +964,7 @@ describe("SplitView line credit", () => {
 			{
 				side: { type: "commit", oid: PARENT },
 				path: "src/main.ts",
-				lines: { first: 10, last: 10 },
+				lines: { first: 10, last: 12 },
 				shownId: null,
 				ignoreWhitespace: false,
 			},

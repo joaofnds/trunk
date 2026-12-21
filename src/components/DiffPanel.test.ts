@@ -7604,7 +7604,9 @@ describe("line credit", () => {
 
 		await fireEvent.click(screen.getByRole("button", { name: CREDIT }));
 
-		expect(opened).toEqual([["5eed", "src/old-main.ts", 7]]);
+		// The clicked line is the second line read, in a run git answered from
+		// line 7 on.
+		expect(opened).toEqual([["5eed", "src/old-main.ts", 8]]);
 	});
 
 	it("shows the change a run of the column names", async () => {

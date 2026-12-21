@@ -11,8 +11,10 @@ import type { RevSpec } from "../../lib/rev-spec.js";
 import type { ShownLines } from "../../lib/shown-file.js";
 
 /** Changes it was seeded with, by line number alone or by side and line, the
- *  sides it refuses, and every span it was asked about. Held reads wait until
- *  the test lets them go, and the rest are answered at once. */
+ *  sides it refuses, and every span it was asked about. A line nobody seeded is
+ *  credited to an author named for its number, since git credits every line of
+ *  a span it reads. Held reads wait until the test lets them go, and the rest
+ *  are answered at once. */
 export class FakeLineAuthors implements LineAuthors {
 	readonly asked: ShownLines[] = [];
 	readonly #authors = new Map<number, LastChange>();
@@ -79,12 +81,11 @@ export class FakeLineAuthors implements LineAuthors {
 		const failure = this.#failures.get(line);
 		if (failure !== undefined) throw failure;
 
-		const change =
-			this.#authorsAt.get(keyAt(side, line)) ?? this.#authors.get(line);
-		if (change === undefined)
-			throw new Error(`no author for ${keyAt(side, line)}`);
-
-		return change;
+		return (
+			this.#authorsAt.get(keyAt(side, line)) ??
+			this.#authors.get(line) ??
+			aLineAuthor(`Line ${line}`)
+		);
 	}
 }
 

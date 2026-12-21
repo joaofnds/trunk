@@ -25,6 +25,10 @@ const FILE: FileDiff = {
 	hunks: [],
 };
 
+function fileAt(path: string): FileDiff {
+	return { ...FILE, path };
+}
+
 function added(line: number): DiffLine {
 	return {
 		origin: "Add",
@@ -197,6 +201,80 @@ describe("LineCredit", () => {
 		});
 	});
 
+	describe("in a file whose diff shows several lines", () => {
+		const SHOWING: FileDiff = {
+			...FILE,
+			hunks: [
+				{
+					header: "@@ -11,0 +12,3 @@",
+					old_start: 11,
+					old_lines: 0,
+					new_start: 12,
+					new_lines: 3,
+					lines: [added(12), added(13), added(14)],
+				},
+			],
+		};
+
+		beforeEach(() => {
+			for (const line of [12, 13, 14])
+				authors.seed(line, aLineAuthor(`${line}`));
+		});
+
+		it("reads every line it shows of a version at once", async () => {
+			const credit = lineCredit();
+
+			await credit.choose(SHOWING, added(13), "new");
+
+			expect(authors.asked.map((span) => span.lines)).toEqual([
+				{ first: 12, last: 14 },
+			]);
+		});
+
+		it("answers another line of that version without reading again", async () => {
+			const credit = lineCredit();
+			await credit.choose(SHOWING, added(12), "new");
+
+			void credit.point(SHOWING, added(14), "new");
+
+			expect([credit.answer, authors.asked.length]).toEqual([
+				{ status: "ready", change: aLineAuthor("14") },
+				1,
+			]);
+		});
+
+		it("reads nothing more for a line chosen while the lines holding it are read", async () => {
+			const credit = lineCredit();
+			authors.hold();
+			const first = credit.choose(SHOWING, added(12), "new");
+
+			const second = credit.point(SHOWING, added(14), "new");
+			authors.release();
+			await Promise.all([first, second]);
+
+			expect([credit.answer, authors.asked.length]).toEqual([
+				{ status: "ready", change: aLineAuthor("14") },
+				1,
+			]);
+		});
+
+		it("reads a line outside the lines it read together with them", async () => {
+			authors.seed(20, aLineAuthor("20"));
+			for (const line of [15, 16, 17, 18, 19])
+				authors.seed(line, aLineAuthor(`${line}`));
+			const credit = lineCredit();
+			await credit.choose(SHOWING, added(12), "new");
+
+			await credit.choose(SHOWING, added(20), "new");
+			await credit.choose(SHOWING, added(13), "new");
+
+			expect(authors.asked.map((span) => span.lines)).toEqual([
+				{ first: 12, last: 14 },
+				{ first: 12, last: 20 },
+			]);
+		});
+	});
+
 	it("asks for a line once, however often the reader returns to it", async () => {
 		authors.seed(12, aLineAuthor("Ana Lima"));
 		authors.seed(13, aLineAuthor("Bo Chen"));
@@ -206,7 +284,10 @@ describe("LineCredit", () => {
 		await credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(12), "new");
 
-		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.lines)).toEqual([
+			{ first: 12, last: 12 },
+			{ first: 12, last: 13 },
+		]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("Ana Lima"),
@@ -221,35 +302,39 @@ describe("LineCredit", () => {
 		void credit.choose(FILE, added(13), "new");
 		await credit.choose(FILE, added(14), "new");
 
-		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 14]);
+		expect(authors.asked.map((span) => span.lines)).toEqual([
+			{ first: 12, last: 12 },
+			{ first: 12, last: 14 },
+		]);
 		expect(credit.answer).toEqual({
 			status: "ready",
 			change: aLineAuthor("14"),
 		});
 	});
 
-	it("keeps as many authors as its capacity", async () => {
-		for (const line of [12, 13]) authors.seed(line, aLineAuthor(`${line}`));
+	it("keeps as many files' reads as its capacity", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
 		const credit = lineCredit(2);
 
-		await credit.choose(FILE, added(12), "new");
-		await credit.choose(FILE, added(13), "new");
-		await credit.choose(FILE, added(12), "new");
+		await credit.choose(fileAt("a.ts"), added(12), "new");
+		await credit.choose(fileAt("b.ts"), added(12), "new");
+		await credit.choose(fileAt("a.ts"), added(12), "new");
 
-		expect(authors.asked.map((span) => span.lines.first)).toEqual([12, 13]);
+		expect(authors.asked.map((span) => span.path)).toEqual(["a.ts", "b.ts"]);
 	});
 
-	it("forgets the least recently read author past its capacity", async () => {
-		for (const line of [12, 13, 14]) authors.seed(line, aLineAuthor(`${line}`));
+	it("forgets the least recently read file past its capacity", async () => {
+		authors.seed(12, aLineAuthor("Ana Lima"));
 		const credit = lineCredit(2);
 
-		await credit.choose(FILE, added(12), "new");
-		await credit.choose(FILE, added(13), "new");
-		await credit.choose(FILE, added(14), "new");
-		await credit.choose(FILE, added(12), "new");
+		for (const path of ["a.ts", "b.ts", "c.ts", "a.ts"])
+			await credit.choose(fileAt(path), added(12), "new");
 
-		expect(authors.asked.map((span) => span.lines.first)).toEqual([
-			12, 13, 14, 12,
+		expect(authors.asked.map((span) => span.path)).toEqual([
+			"a.ts",
+			"b.ts",
+			"c.ts",
+			"a.ts",
 		]);
 	});
 
@@ -366,8 +451,11 @@ describe("LineCredit", () => {
 
 			await credit.choose(FILE, added(12), "new");
 
-			expect(authors.asked.map((span) => span.lines.first)).toEqual([
-				12, 13, 13, 12,
+			expect(authors.asked.map((span) => span.lines)).toEqual([
+				{ first: 12, last: 12 },
+				{ first: 12, last: 13 },
+				{ first: 13, last: 13 },
+				{ first: 12, last: 13 },
 			]);
 		});
 	});

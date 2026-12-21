@@ -464,7 +464,7 @@ const credit = $derived(
 				enabled: () => diffPreferences.lineCredit,
 				sides: diffSides,
 				ignoreWhitespace: () => diffPreferences.ignoreWhitespace,
-				capacity: 200,
+				capacity: 20,
 				leaveListsOut,
 			})
 		: null,

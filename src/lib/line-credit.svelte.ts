@@ -16,6 +16,8 @@ import {
 	type DiffSides,
 	type LineSide,
 	type ShownLines,
+	shownSpans,
+	versionKey,
 } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
 
@@ -27,6 +29,25 @@ type Found =
 	| { readonly status: "refused"; readonly reason: Refusal }
 	| {
 			readonly status: "failed";
+			readonly message: string;
+			readonly listRefused: boolean;
+	  };
+
+/** What reading lines of one version of a file found: who last changed each
+ *  line from `first` to `last`, why no line of it can be credited, or why the
+ *  read of those lines failed. */
+type VersionRead =
+	| {
+			readonly status: "credited";
+			readonly first: number;
+			readonly last: number;
+			readonly changes: readonly LastChange[];
+	  }
+	| { readonly status: "refused"; readonly reason: Refusal }
+	| {
+			readonly status: "failed";
+			readonly first: number;
+			readonly last: number;
 			readonly message: string;
 			readonly listRefused: boolean;
 	  };
@@ -44,20 +65,25 @@ interface Chosen {
 	readonly file: FileDiff;
 	readonly line: DiffLine;
 	readonly side: LineSide;
+	readonly credited: CreditedLine;
 	/** The line's number in the version its side shows. */
 	readonly number: number;
-	readonly span: ShownLines;
 	readonly key: string;
+	/** Which version of which file holds the line, with the whitespace setting
+	 *  it is read under. */
+	readonly version: string;
 	/** Whether a screen reader hears its credit, which a line the pointer only
 	 *  rests on keeps quiet. */
 	readonly heard: boolean;
 }
 
 /**
- * The line the reader is on in a diff, and who last changed it. One read runs at a
- * time, and a line chosen while it runs waits for it, so moving quickly through a
- * file reads the line the reader stops on and not every line on the way. With the
- * credit turned off nothing is read and no line is marked.
+ * The line the reader is on in a diff, and who last changed it. The first line
+ * chosen in a version of a file reads every line the diff shows of that version
+ * in one blame, so moving to another line answers at once, as an editor that
+ * blames the whole file does. One read runs at a time, and a line chosen while
+ * it runs waits for it, so moving quickly into a version nobody read yet reads
+ * it once. With the credit turned off nothing is read and no line is marked.
  */
 export class LineCredit {
 	readonly #authors: LineAuthors;
@@ -67,8 +93,8 @@ export class LineCredit {
 	readonly #capacity: number;
 	readonly #leaveListsOut: () => void;
 	#chosen = $state.raw<Chosen | null>(null);
-	/** What each read found, the least recent first. */
-	readonly #found = new SvelteMap<string, Found>();
+	/** What each version's read found, the least recent first. */
+	readonly #reads = new SvelteMap<string, VersionRead>();
 	#wanted: Chosen | null = null;
 	#reading: Promise<void> | null = null;
 	/** How often it forgot what it read, so a read begun before it forgot keeps
@@ -84,7 +110,7 @@ export class LineCredit {
 		/** Whether the diff ignores whitespace, which decides the lines an
 		 *  uncommitted change wrote. */
 		ignoreWhitespace: () => boolean;
-		/** How many lines' reads are kept for a reader returning to one. */
+		/** How many versions' reads are kept for a reader returning to one. */
 		capacity: number;
 		/** Blames without the ignore lists, as a retry does where git refused
 		 *  one. */
@@ -102,7 +128,7 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return NONE;
 
-		return this.#found.get(chosen.key) ?? LOADING;
+		return this.#answerFor(chosen);
 	}
 
 	/** The file of the reader's line, and the line's side and number in the
@@ -154,18 +180,23 @@ export class LineCredit {
 			return Promise.resolve();
 		}
 
-		const span = {
-			side: credited.rev,
-			path: credited.path,
-			lines: { first: credited.line, last: credited.line },
-			shownId: credited.shownId,
-			ignoreWhitespace: this.#ignoreWhitespace(),
+		const chosen = {
+			file,
+			line,
+			side,
+			credited,
+			number: credited.line,
+			key: this.#keyOf(credited, side),
+			version: JSON.stringify([
+				credited.rev,
+				credited.path,
+				credited.shownId,
+				this.#ignoreWhitespace(),
+			]),
+			heard,
 		};
-		const key = this.#keyOf(credited, side);
-		const number = credited.line;
-		const chosen = { file, line, side, number, span, key, heard };
 		this.#chosen = chosen;
-		const found = this.#found.get(chosen.key)?.status;
+		const found = this.#answerFor(chosen).status;
 		if (found === "ready" || found === "refused") return Promise.resolve();
 
 		return this.#read(chosen);
@@ -196,8 +227,8 @@ export class LineCredit {
 		const chosen = this.#current();
 		if (chosen === null) return Promise.resolve();
 
-		const found = this.#found.get(chosen.key);
-		if (found?.status === "failed" && found.listRefused) {
+		const found = this.answer;
+		if (found.status === "failed" && found.listRefused) {
 			this.#leaveListsOut();
 			return Promise.resolve();
 		}
@@ -210,7 +241,7 @@ export class LineCredit {
 	 *  changes. */
 	reread(): Promise<void> {
 		this.#wanted = null;
-		this.#found.clear();
+		this.#reads.clear();
 		this.#forgotten += 1;
 
 		const chosen = this.#current();
@@ -244,7 +275,7 @@ export class LineCredit {
 	forget(): void {
 		this.#chosen = null;
 		this.#wanted = null;
-		this.#found.clear();
+		this.#reads.clear();
 		this.#forgotten += 1;
 	}
 
@@ -267,12 +298,20 @@ export class LineCredit {
 		return JSON.stringify([side, credited, this.#ignoreWhitespace()]);
 	}
 
+	#answerFor(chosen: Chosen): CreditAnswer {
+		const read = this.#reads.get(chosen.version);
+		return read !== undefined && covers(read, chosen.number)
+			? foundAt(read, chosen.number)
+			: LOADING;
+	}
+
 	#current(): Chosen | null {
 		return this.#enabled() ? this.#chosen : null;
 	}
 
 	#read(chosen: Chosen): Promise<void> {
-		this.#found.delete(chosen.key);
+		if (this.#reads.get(chosen.version)?.status === "failed")
+			this.#reads.delete(chosen.version);
 		this.#wanted = chosen;
 		this.#reading ??= this.#readWanted();
 		return this.#reading;
@@ -281,39 +320,99 @@ export class LineCredit {
 	async #readWanted(): Promise<void> {
 		try {
 			while (this.#wanted !== null) {
-				const { key, span } = this.#wanted;
+				const wanted = this.#wanted;
 				this.#wanted = null;
-				const forgotten = this.#forgotten;
+				const read = this.#reads.get(wanted.version);
+				if (read !== undefined && covers(read, wanted.number)) continue;
 
-				const found = await this.#find(span);
-				if (forgotten === this.#forgotten) this.#remember(key, found);
+				const forgotten = this.#forgotten;
+				const found = await this.#find(this.#spanOf(wanted, read));
+				if (forgotten === this.#forgotten)
+					this.#remember(wanted.version, found);
 			}
 		} finally {
 			this.#reading = null;
 		}
 	}
 
-	async #find(span: ShownLines): Promise<Found> {
+	/** The lines of the chosen line's version to read: every line the diff
+	 *  shows of it, the chosen line, and the lines read of it before, as one
+	 *  run, since one blame of the run costs little more than a blame of the
+	 *  line. */
+	#spanOf(chosen: Chosen, read: VersionRead | undefined): ShownLines {
+		const { file, credited } = chosen;
+		const version = versionKey(credited.rev, credited.path);
+		const shown = shownSpans(
+			this.#sides(),
+			file,
+			this.#ignoreWhitespace(),
+		).find((span) => versionKey(span.side, span.path) === version);
+		const before = read?.status === "refused" ? undefined : read;
+		const firsts = [credited.line, shown?.lines.first, before?.first];
+		const lasts = [credited.line, shown?.lines.last, before?.last];
+
+		return {
+			side: credited.rev,
+			path: credited.path,
+			lines: {
+				first: Math.min(...firsts.filter((n) => n !== undefined)),
+				last: Math.max(...lasts.filter((n) => n !== undefined)),
+			},
+			shownId: credited.shownId,
+			ignoreWhitespace: this.#ignoreWhitespace(),
+		};
+	}
+
+	async #find(span: ShownLines): Promise<VersionRead> {
+		const { first, last } = span.lines;
 		try {
 			const credits = await this.#authors.creditsOf(span);
 			if (credits.status === "refused") return credits;
 
-			const [change] = credits.changes;
-			if (change === undefined) throw new Error("git credited no line");
-			return { status: "ready", change };
+			return { status: "credited", first, last, changes: credits.changes };
 		} catch (e) {
 			const message = errorMessage(e, "Could not read who changed it");
 			const listRefused = e instanceof IgnoreListRefused;
-			return { status: "failed", message, listRefused };
+			return { status: "failed", first, last, message, listRefused };
 		}
 	}
 
-	#remember(key: string, found: Found): void {
-		this.#found.set(key, found);
+	#remember(version: string, read: VersionRead): void {
+		this.#reads.delete(version);
+		this.#reads.set(version, read);
 
-		const oldest = this.#found.keys().next().value;
-		if (this.#found.size > this.#capacity && oldest !== undefined)
-			this.#found.delete(oldest);
+		const oldest = this.#reads.keys().next().value;
+		if (this.#reads.size > this.#capacity && oldest !== undefined)
+			this.#reads.delete(oldest);
+	}
+}
+
+/** Whether `read` holds the line numbered `line` of its version. */
+function covers(read: VersionRead, line: number): boolean {
+	return read.status === "refused" || (read.first <= line && line <= read.last);
+}
+
+/** What `read`, which covers the line numbered `line`, found of it. */
+function foundAt(read: VersionRead, line: number): Found {
+	switch (read.status) {
+		case "refused":
+			return read;
+		case "failed":
+			return {
+				status: "failed",
+				message: read.message,
+				listRefused: read.listRefused,
+			};
+		case "credited": {
+			const change = read.changes[line - read.first];
+			return change === undefined
+				? {
+						status: "failed",
+						message: "git credited no line",
+						listRefused: false,
+					}
+				: { status: "ready", change };
+		}
 	}
 }
 

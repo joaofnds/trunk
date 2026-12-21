@@ -926,7 +926,7 @@ describe("HunkView line credit", () => {
 		).toBeInTheDocument();
 	});
 
-	it("reads the clicked line in the commit the diff shows", async () => {
+	it("reads the lines the diff shows of its commit, the clicked one among them", async () => {
 		render(HunkView, { props: defaultProps({ credit }) });
 
 		await fireEvent.click(screen.getByText("added one"));
@@ -935,7 +935,7 @@ describe("HunkView line credit", () => {
 			{
 				side: { type: "commit", oid: SHOWN },
 				path: "src/main.ts",
-				lines: { first: 11, last: 11 },
+				lines: { first: 10, last: 11 },
 				shownId: null,
 				ignoreWhitespace: false,
 			},

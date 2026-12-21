@@ -3,10 +3,10 @@ import { CELL, rowOf } from "./code-copy.js";
 import { forgetKeys } from "./code-keys.js";
 import type { Scheduler } from "./scheduler.js";
 
-/** How long the pointer rests on a line before it counts as pointing at it, the
- *  hover delay VS Code and Zed both ship. A pointer crossing the code on its way
- *  elsewhere stays on no line that long. */
-export const POINTER_REST_MS = 300;
+/** How long the pointer rests on a line before it counts as pointing at it. A
+ *  pointer crossing the code on its way elsewhere stays on no line that long,
+ *  and a tenth of a second still reads as an answer to the move. */
+export const POINTER_REST_MS = 100;
 
 /** Hands `onpoint` the row and side of the code the pointer rests on. Moving
  *  along one line keeps the count, and leaving the code, moving beside it or
