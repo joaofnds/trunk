@@ -1673,7 +1673,6 @@ describe("FileHistoryVisit", () => {
 		const LINES: PressTarget = { kind: "lines", shown: SHOWN };
 		const UNSTAGED: PressStep = {
 			change: "unstaged",
-			wroteShown: true,
 			unlisted: false,
 			hunkCount: 1,
 			hunks: [

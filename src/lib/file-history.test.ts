@@ -474,7 +474,6 @@ describe("GitFileHistories", () => {
 				steps: [
 					{
 						change: "unstaged",
-						wrote_shown: true,
 						unlisted: true,
 						hunk_count: 1,
 						hunks: [
@@ -508,7 +507,6 @@ describe("GitFileHistories", () => {
 				steps: [
 					{
 						change: "unstaged",
-						wroteShown: true,
 						unlisted: true,
 						hunkCount: 1,
 						hunks: [

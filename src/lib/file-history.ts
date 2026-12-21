@@ -144,11 +144,10 @@ export interface StepHunk {
 }
 
 /** One uncommitted change a press passed through on its way to the commits:
- *  whether it wrote a line shown, and its hunks there, the first of them where
- *  it made more than a cap, which `hunkCount` counts in full. */
+ *  its hunks there, the first of them where it made more than a cap, which
+ *  `hunkCount` counts in full. */
 export interface PressStep {
 	readonly change: UncommittedChangeKind;
-	readonly wroteShown: boolean;
 	/** Whether the staging panel leaves the change out, as it leaves out an
 	 *  edit to a file git skips and the text of a file git ignores. */
 	readonly unlisted: boolean;
@@ -414,7 +413,6 @@ export class GitFileHistories implements FileHistories {
 function pressStep(wire: WirePressStep): PressStep {
 	return {
 		change: wire.change,
-		wroteShown: wire.wrote_shown,
 		unlisted: wire.unlisted,
 		hunkCount: wire.hunk_count,
 		hunks: wire.hunks.map((hunk) => ({
@@ -483,7 +481,6 @@ type WirePressed =
 
 interface WirePressStep {
 	change: UncommittedChangeKind;
-	wrote_shown: boolean;
 	unlisted: boolean;
 	hunk_count: number;
 	hunks: {

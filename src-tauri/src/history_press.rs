@@ -425,9 +425,8 @@ mod engine_tests {
         }
     }
 
-    /// A step's change, whether it wrote shown text, and each hunk's removed and
-    /// added lines.
-    type Change<'a> = (UncommittedChange, bool, Vec<(Vec<&'a str>, Vec<&'a str>)>);
+    /// A step's change and each hunk's removed and added lines.
+    type Change<'a> = (UncommittedChange, Vec<(Vec<&'a str>, Vec<&'a str>)>);
 
     fn changes(steps: &[ShownStep]) -> Vec<Change<'_>> {
         steps
@@ -443,7 +442,7 @@ mod engine_tests {
                         )
                     })
                     .collect();
-                (step.change, step.wrote_shown, hunks)
+                (step.change, hunks)
             })
             .collect()
     }
@@ -499,11 +498,7 @@ mod engine_tests {
 
         assert_eq!(
             changes(&steps),
-            [(
-                UncommittedChange::Unstaged,
-                true,
-                vec![(vec![], vec!["new"])]
-            )]
+            [(UncommittedChange::Unstaged, vec![(vec![], vec!["new"])])]
         );
         assert_eq!(starts, [start(head, "a.txt", &[])]);
     }
@@ -520,16 +515,8 @@ mod engine_tests {
         assert_eq!(
             changes(&steps),
             [
-                (
-                    UncommittedChange::Unstaged,
-                    true,
-                    vec![(vec!["X"], vec!["b"])]
-                ),
-                (
-                    UncommittedChange::Staged,
-                    false,
-                    vec![(vec!["b"], vec!["X"])]
-                ),
+                (UncommittedChange::Unstaged, vec![(vec!["X"], vec!["b"])]),
+                (UncommittedChange::Staged, vec![(vec!["b"], vec!["X"])]),
             ]
         );
         assert_eq!(starts, [start(head, "a.txt", &[(2, 2)])]);
@@ -547,8 +534,8 @@ mod engine_tests {
         assert_eq!(
             changes(&steps),
             [
-                (UncommittedChange::Unstaged, true, vec![(vec![], vec!["b"])]),
-                (UncommittedChange::Staged, false, vec![(vec!["b"], vec![])]),
+                (UncommittedChange::Unstaged, vec![(vec![], vec!["b"])]),
+                (UncommittedChange::Staged, vec![(vec!["b"], vec![])]),
             ]
         );
         assert_eq!(starts, [start(head, "a.txt", &[(2, 2)])]);
@@ -564,11 +551,7 @@ mod engine_tests {
 
         assert_eq!(
             changes(&steps),
-            [(
-                UncommittedChange::Unstaged,
-                false,
-                vec![(vec!["b"], vec![])]
-            )]
+            [(UncommittedChange::Unstaged, vec![(vec!["b"], vec![])])]
         );
         assert_eq!(starts, [start(head, "a.txt", &[(1, 3)])]);
     }
@@ -584,11 +567,7 @@ mod engine_tests {
 
         assert_eq!(
             changes(&steps),
-            [(
-                UncommittedChange::Stashed,
-                true,
-                vec![(vec!["b"], vec!["mine"])]
-            )]
+            [(UncommittedChange::Stashed, vec![(vec!["b"], vec!["mine"])])]
         );
         assert_eq!(starts, [start(base, "a.txt", &[(1, 2)])]);
     }
@@ -614,7 +593,6 @@ mod engine_tests {
             changes(&steps),
             [(
                 UncommittedChange::KeptByReview,
-                true,
                 vec![(vec![], vec!["kept"])]
             )]
         );
@@ -990,7 +968,6 @@ mod engine_tests {
                 "status": "pressed",
                 "steps": [{
                     "change": "unstaged",
-                    "wrote_shown": true,
                     "unlisted": false,
                     "hunk_count": 1,
                     "hunks": [{
