@@ -1,6 +1,7 @@
 <script lang="ts">
 import PanelTop from "@lucide/svelte/icons/panel-top";
 import Share2 from "@lucide/svelte/icons/share-2";
+import Type from "@lucide/svelte/icons/type";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
 import { errorMessage } from "../lib/error-report.js";
@@ -13,6 +14,7 @@ import {
 } from "../lib/sharing.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
+import FontsSection from "./FontsSection.svelte";
 import SharingSection from "./SharingSection.svelte";
 import TabsSection from "./TabsSection.svelte";
 
@@ -38,6 +40,12 @@ const SECTIONS = [
 		name: "Tabs",
 		line: "How the tab strip arranges your repositories.",
 		icon: PanelTop,
+	},
+	{
+		id: "fonts",
+		name: "Fonts",
+		line: "What Trunk draws its interface, your text and your code in.",
+		icon: Type,
 	},
 ] as const;
 
@@ -186,8 +194,10 @@ onMount(() => void take("read"));
 				onstep={(step) => void take(step)}
 				oncopy={(command) => void copyText(command)}
 			/>
-		{:else}
+		{:else if shown.id === "tabs"}
 			<TabsSection />
+		{:else}
+			<FontsSection />
 		{/if}
 	</section>
 </Dialog>

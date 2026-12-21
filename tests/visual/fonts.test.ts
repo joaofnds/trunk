@@ -15,6 +15,19 @@ const REPO: RepoSpec = {
 	],
 };
 
+const LONG = "long.txt";
+const LONG_LINE = "0123456789".repeat(100);
+const FITTED: RepoSpec = {
+	steps: [
+		{ step: "file", path: LONG, content: "one\n" },
+		{ step: "commit", message: "Add a file" },
+		{ step: "branch", name: "fix/icon" },
+		{ step: "file", path: LONG, content: "two\n" },
+		{ step: "commit", message: "Change it" },
+		{ step: "file", path: LONG, content: `${LONG_LINE}\n`.repeat(3) },
+	],
+};
+
 describe("the text font", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
@@ -65,5 +78,41 @@ describe("the text font", () => {
 		);
 
 		expect(families).toEqual({ paragraph: TEXT, code: CODE });
+	});
+});
+
+describe("a font chosen in Settings", () => {
+	const suite = new SuiteHarness();
+	let harness: VisualHarness;
+
+	beforeAll(async () => {
+		harness = await suite.start({ cases: [], pages: 1 });
+	});
+
+	afterAll(() => suite.teardown());
+
+	test("resizes the graph's open branch labels to their text", async (context) => {
+		const room = await harness.changeFonts(FITTED, context, async (app) => {
+			await app.choose("Interface", "Courier New");
+
+			return app.labelRoom();
+		});
+
+		expect(room).toEqual([
+			{ label: "main", spare: 0 },
+			{ label: "fix/icon", spare: 0 },
+		]);
+	});
+
+	test("moves the end of the open diff with its last wrapped line", async (context) => {
+		const room = await harness.changeFonts(FITTED, context, async (app) => {
+			await app.openWrapped(LONG);
+			const before = await app.roomPastLastLine();
+			await app.choose("Monospace", "Arial");
+
+			return { before, after: await app.roomPastLastLine() };
+		});
+
+		expect(room.after).toBe(room.before);
 	});
 });

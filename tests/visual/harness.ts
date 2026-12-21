@@ -17,6 +17,7 @@ import type { Difference } from "./baseline.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
 import { DiffTextDriver, type DiffTextView } from "./diff-text-driver.js";
 import { FontDriver } from "./font-driver.js";
+import { FontSettingsDriver } from "./font-settings-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
@@ -354,6 +355,16 @@ export class VisualHarness {
 	): Promise<T> {
 		return this.onPage(test, async (page) =>
 			read(await page.openFonts(repo, test.signal)),
+		);
+	}
+
+	changeFonts<T>(
+		repo: RepoSpec,
+		test: CaptureTest,
+		read: (app: FontSettingsDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openFontSettings(repo, test.signal)),
 		);
 	}
 
@@ -972,6 +983,15 @@ class AppPage {
 		await this.openRepository(repo, {}, abandoned);
 
 		return FontDriver.open(this.page, abandoned);
+	}
+
+	async openFontSettings(
+		repo: RepoSpec,
+		abandoned: AbortSignal,
+	): Promise<FontSettingsDriver> {
+		await this.openRepository(repo, {}, abandoned);
+
+		return new FontSettingsDriver(this.page, abandoned);
 	}
 
 	async openInlineReview(
