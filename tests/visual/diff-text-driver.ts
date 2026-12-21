@@ -79,6 +79,26 @@ export class DiffTextDriver {
 		);
 	}
 
+	/** The family each code cell draws in, beside the one the app's monospace
+	 *  token names, each as the engine resolves it. */
+	codeFamilies(): Promise<{ drawn: string[]; token: string }> {
+		return this.viewport.evaluate(
+			(viewport) => {
+				const swatch = document.createElement("span");
+				swatch.style.fontFamily = "var(--font-mono)";
+				document.body.append(swatch);
+				const token = getComputedStyle(swatch).fontFamily;
+				swatch.remove();
+
+				const cells = [...viewport.querySelectorAll("[data-code-line]")];
+				const families = cells.map((cell) => getComputedStyle(cell).fontFamily);
+				return { drawn: [...new Set(families)], token };
+			},
+			undefined,
+			{ signal: this.signal },
+		);
+	}
+
 	/** The text of each code cell whose line has no empty box as tall as the
 	 *  line and aligned to its top. WebKit before 26d81a109e paints a
 	 *  selection only as tall as the boxes on a line, so without one the band

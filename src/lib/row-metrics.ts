@@ -12,7 +12,7 @@ const PROBE_RUN = 100;
  *  because `getComputedStyle` resolves the multiple in a browser and returns it
  *  raw elsewhere, which silently turns 1.5 into 1.5px. */
 export const DIFF_ROW_FONT = {
-	fontFamily: "monospace",
+	fontFamily: "var(--font-mono)",
 	fontSize: "12px",
 	lineHeight: "18px",
 } as const;

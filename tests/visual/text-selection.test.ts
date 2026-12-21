@@ -281,6 +281,21 @@ describe("diff text layout", () => {
 	afterAll(() => suite.teardown());
 
 	test.for(["inline", "split", "file"] as const)(
+		"draws %s code in the app's monospace font",
+		async (view, context) => {
+			const { drawn, token } = await harness.readDiffText(
+				EDITED,
+				FILE,
+				view,
+				context,
+				(diff) => diff.codeFamilies(),
+			);
+
+			expect(drawn).toEqual([token]);
+		},
+	);
+
+	test.for(["inline", "split", "file"] as const)(
 		"starts every %s line's code at one x across one- and two-digit line numbers",
 		async (view, context) => {
 			const starts = await harness.readDiffText(
