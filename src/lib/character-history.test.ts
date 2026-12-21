@@ -14,12 +14,13 @@ import {
 	creditName,
 	creditShort,
 	NoCommitBlamed,
+	notCommitted,
 	type PossibleMatch,
+	type PressedText,
 	type Reading,
-	type SelectedText,
 	type TextEdit,
 	type TraceStop,
-	traceCharacters,
+	tracePressed,
 } from "./character-history.js";
 
 const RETRY = "src/network/retry.ts";
@@ -74,20 +75,42 @@ function retryHistory(): MadeUpHistory {
 	return history;
 }
 
-/** `piece` selected where it first stands in `text`, line `line` of the file as
- *  `commit` holds it at `path`. */
-function selecting(
-	piece: string,
-	at: { commit: string; path: string; line: number; text: string },
-): SelectedText {
+/** Line `line` of the file as `commit` holds it at `path`, reading `text`. */
+interface LineAt {
+	readonly commit: string;
+	readonly path: string;
+	readonly line: number;
+	readonly text: string;
+}
+
+/** `piece` selected where it first stands on the line `at`. */
+function selecting(piece: string, at: LineAt): PressedText {
 	const from = at.text.indexOf(piece);
 
+	return pressedAt(at, from, from + piece.length);
+}
+
+/** The characters `from` to `to` pressed on the line `at`, in a view that drew
+ *  the line as the commit holds it, so the press's trail starts there. */
+function pressedAt(at: LineAt, from: number, to: number): PressedText {
 	return {
-		file: { commit: at.commit, path: at.path },
 		line: at.line,
 		text: at.text,
 		from,
-		to: from + piece.length,
+		to,
+		trail: {
+			versions: [{ kind: "start", commit: at.commit, path: at.path }],
+			lines: [
+				{
+					version: 0,
+					line: at.line,
+					text: at.text,
+					fate: { kind: "at_start" },
+				},
+			],
+			hunks: [],
+			checkout: null,
+		},
 	};
 }
 
@@ -117,11 +140,11 @@ const MIA_CREATED = {
 	changes: [{ wrote: { from: 9, to: 12 }, earlier: null }],
 };
 
-describe(traceCharacters, () => {
+describe(tracePressed, () => {
 	it("lists the edits that wrote the selected characters, newest first", async () => {
 		const history = retryHistory();
 
-		const traced = await traceCharacters(selecting("2500", AT_LEO), history);
+		const traced = await tracePressed(selecting("2500", AT_LEO), history);
 
 		expect(traced).toEqual({
 			runs: [
@@ -135,7 +158,7 @@ describe(traceCharacters, () => {
 	it("credits the commit that added the file with each selected character", async () => {
 		const history = retryHistory();
 
-		const traced = await traceCharacters(selecting("500", AT_MIA), history);
+		const traced = await tracePressed(selecting("500", AT_MIA), history);
 
 		expect(traced).toEqual({
 			runs: [{ text: "500", origin: MIA_CREATED }],
@@ -146,7 +169,7 @@ describe(traceCharacters, () => {
 	it("traces nothing for an empty selection", async () => {
 		const history = retryHistory();
 
-		const traced = await traceCharacters(selecting("", AT_MIA), history);
+		const traced = await tracePressed(selecting("", AT_MIA), history);
 
 		expect(traced).toEqual({ runs: [], events: [] });
 	});
@@ -154,7 +177,7 @@ describe(traceCharacters, () => {
 	it("leaves out the edits that changed the line around the selection", async () => {
 		const history = retryHistory();
 
-		const traced = await traceCharacters(selecting("500", AT_LEO), history);
+		const traced = await tracePressed(selecting("500", AT_LEO), history);
 
 		expect(traced).toEqual({
 			runs: [{ text: "500", origin: MIA_CREATED }],
@@ -171,7 +194,7 @@ describe(traceCharacters, () => {
 			text: "  maxMs: 1500,",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const added = {
 			kind: "edit",
@@ -212,7 +235,7 @@ describe(traceCharacters, () => {
 			text: "  h(3);",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const replaced = {
 			kind: "edit",
@@ -234,7 +257,7 @@ describe(traceCharacters, () => {
 	it("blames each earlier line under the path the file had then", async () => {
 		const history = retryHistory();
 
-		await traceCharacters(selecting("500", AT_LEO), history);
+		await tracePressed(selecting("500", AT_LEO), history);
 
 		expect(
 			history.authors.asked.map(({ side, path, lines }) => ({
@@ -270,7 +293,7 @@ describe(traceCharacters, () => {
 			line: 12,
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		expect(traced).toEqual({
 			runs: [
@@ -314,7 +337,7 @@ describe(traceCharacters, () => {
 			text: "  delay: 1000,",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const removed = {
 			kind: "edit",
@@ -372,8 +395,8 @@ describe(traceCharacters, () => {
 		history.blames("base", 3, base);
 		const text = "  delay: 1000000,";
 
-		const traced = await traceCharacters(
-			{ file: { commit: "fix", path: RETRY }, line: 3, text, from: 10, to: 13 },
+		const traced = await tracePressed(
+			pressedAt({ commit: "fix", path: RETRY, line: 3, text }, 10, 13),
 			history,
 		);
 
@@ -435,7 +458,7 @@ describe(traceCharacters, () => {
 			text: "  retries: 3,",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const joining = {
 			kind: "edit",
@@ -502,7 +525,7 @@ describe(traceCharacters, () => {
 			text: "    3,",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const creating = {
 			kind: "edit",
@@ -546,7 +569,7 @@ describe(traceCharacters, () => {
 			text: "});",
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const creating = {
 			kind: "edit",
@@ -584,7 +607,7 @@ describe(traceCharacters, () => {
 			text: '  name: "cafe\u0301",',
 		});
 
-		const traced = await traceCharacters(selected, history);
+		const traced = await tracePressed(selected, history);
 
 		const replaced = {
 			kind: "edit",
@@ -620,14 +643,8 @@ describe(traceCharacters, () => {
 		const text = '  icon: "👍🏽",';
 		const cut = text.indexOf("👍🏽") + 1;
 
-		const traced = await traceCharacters(
-			{
-				file: { commit: "base", path: RETRY },
-				line: 2,
-				text,
-				from: cut,
-				to: cut + 1,
-			},
+		const traced = await tracePressed(
+			pressedAt({ commit: "base", path: RETRY, line: 2, text }, cut, cut + 1),
 			history,
 		);
 
@@ -664,14 +681,12 @@ describe(traceCharacters, () => {
 			const text = "  return f(x) + f(x);";
 			const from = text.lastIndexOf("f(x)");
 
-			const traced = await traceCharacters(
-				{
-					file: { commit: "sum", path: RETRY },
-					line: 7,
-					text,
+			const traced = await tracePressed(
+				pressedAt(
+					{ commit: "sum", path: RETRY, line: 7, text },
 					from,
-					to: from + 4,
-				},
+					from + 4,
+				),
 				history,
 			);
 
@@ -722,7 +737,7 @@ describe(traceCharacters, () => {
 				text: "  sum(a, a);",
 			});
 
-			const traced = await traceCharacters(selected, history);
+			const traced = await tracePressed(selected, history);
 
 			const readings = [
 				{ kind: "earlier", line: 7, lineText: "  sum(a);", from: 6, to: 7 },
@@ -777,7 +792,7 @@ describe(traceCharacters, () => {
 				text: "  flags: wr,",
 			});
 
-			const traced = await traceCharacters(selected, history);
+			const traced = await tracePressed(selected, history);
 
 			const match = {
 				kind: "possible_match",
@@ -835,7 +850,7 @@ describe(traceCharacters, () => {
 				text: "  sum(a);",
 			});
 
-			const traced = await traceCharacters(selected, history);
+			const traced = await tracePressed(selected, history);
 
 			const match = {
 				kind: "possible_match",
@@ -936,7 +951,7 @@ describe(traceCharacters, () => {
 		it("follows the characters into the earlier text chosen", async () => {
 			const choice = { match: SUM_MATCH, reading: EARLIER_CALL };
 
-			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+			const traced = await tracePressed(SECOND_CALL_ONLY, summedHistory(), [
 				choice,
 			]);
 
@@ -965,7 +980,7 @@ describe(traceCharacters, () => {
 				step: { kind: "commit", commit: "other", line: 7 } as const,
 			};
 
-			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+			const traced = await tracePressed(SECOND_CALL_ONLY, summedHistory(), [
 				{ match: elsewhere, reading: EARLIER_CALL },
 				{ match: SUM_MATCH, reading: EARLIER_CALL },
 			]);
@@ -986,7 +1001,7 @@ describe(traceCharacters, () => {
 		it("credits the commit with the characters chosen as written by it", async () => {
 			const choice = { match: SUM_MATCH, reading: WRITTEN };
 
-			const traced = await traceCharacters(SECOND_CALL_ONLY, summedHistory(), [
+			const traced = await tracePressed(SECOND_CALL_ONLY, summedHistory(), [
 				choice,
 			]);
 
@@ -1087,7 +1102,7 @@ describe(traceCharacters, () => {
 						text: DOUBLED_TEXT,
 					});
 
-					const traced = await traceCharacters(selected, doubledHistory(), [
+					const traced = await tracePressed(selected, doubledHistory(), [
 						choice,
 					]);
 
@@ -1133,7 +1148,7 @@ describe(traceCharacters, () => {
 						text: SUM_TEXT,
 					});
 
-					const traced = await traceCharacters(selected, summedHistory(), [
+					const traced = await tracePressed(selected, summedHistory(), [
 						{ match, reading },
 					]);
 
@@ -1197,7 +1212,7 @@ describe(traceCharacters, () => {
 					],
 				};
 
-				const traced = await traceCharacters(selected, history, [
+				const traced = await tracePressed(selected, history, [
 					{ match: first, reading: first.readings[0] },
 				]);
 
@@ -1244,11 +1259,9 @@ describe(traceCharacters, () => {
 		])(
 			"still stops where the choice names %s",
 			async (_what, match, reading) => {
-				const traced = await traceCharacters(
-					SECOND_CALL_ONLY,
-					summedHistory(),
-					[{ match, reading }],
-				);
+				const traced = await tracePressed(SECOND_CALL_ONLY, summedHistory(), [
+					{ match, reading },
+				]);
 
 				expect(traced).toEqual({
 					runs: [{ text: "f(x)", origin: SUM_MATCH }],
@@ -1270,7 +1283,7 @@ describe(traceCharacters, () => {
 			const history = new MadeUpHistory();
 			history.blames("leo", 10, edge);
 
-			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
+			const traced = await tracePressed(selecting("2500", AT_LEO), history);
 
 			const stop = {
 				kind: "stopped",
@@ -1288,7 +1301,7 @@ describe(traceCharacters, () => {
 			const history = new MadeUpHistory();
 			history.blames("leo", 10, LEO);
 
-			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
+			const traced = await tracePressed(selecting("2500", AT_LEO), history);
 
 			const stop = {
 				kind: "stopped",
@@ -1314,7 +1327,7 @@ describe(traceCharacters, () => {
 				),
 			);
 
-			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
+			const traced = await tracePressed(selecting("2500", AT_LEO), history);
 
 			const stop = {
 				kind: "stopped",
@@ -1340,7 +1353,7 @@ describe(traceCharacters, () => {
 				),
 			);
 
-			const traced = await traceCharacters(selecting("2500", AT_LEO), history);
+			const traced = await tracePressed(selecting("2500", AT_LEO), history);
 
 			const stop = {
 				kind: "stopped",
@@ -1374,7 +1387,7 @@ describe(traceCharacters, () => {
 				text,
 			});
 
-			const traced = await traceCharacters(selected, history);
+			const traced = await tracePressed(selected, history);
 
 			const stop = {
 				kind: "stopped",
@@ -1408,7 +1421,7 @@ describe(traceCharacters, () => {
 				text,
 			});
 
-			const traced = await traceCharacters(selected, history);
+			const traced = await tracePressed(selected, history);
 
 			expect(traced.events).toEqual([
 				expect.objectContaining({ kind: "edit", by: LEO }),
@@ -1424,7 +1437,7 @@ describe(traceCharacters, () => {
 				change: "unstaged",
 			});
 
-			const tracing = traceCharacters(selecting("2500", AT_LEO), history);
+			const tracing = tracePressed(selecting("2500", AT_LEO), history);
 
 			await expect(tracing).rejects.toEqual(new NoCommitBlamed(10));
 		});
@@ -1435,7 +1448,7 @@ describe(traceCharacters, () => {
 			const history = new MadeUpHistory();
 			history.authors.refuse({ type: "commit", oid: "leo" }, "tooLarge");
 
-			const tracing = traceCharacters(selecting("2500", AT_LEO), history);
+			const tracing = tracePressed(selecting("2500", AT_LEO), history);
 
 			await expect(tracing).rejects.toThrow(
 				"This file is too large for Trunk to name who wrote each line.",
@@ -1544,6 +1557,36 @@ describe("changesOf", () => {
 		const [change] = changesOf({ runs: [], events: [stop] });
 
 		expect(change.change).toEqual({ kind: "edited" });
+	});
+});
+
+describe("notCommitted", () => {
+	function anEdit(by: Credit, line: string): TextEdit {
+		return { kind: "edit", by, line, changes: [] };
+	}
+
+	it("gathers what the trace met at each change no commit holds, in the order the trace met them", () => {
+		const unstaged = { commit: null, change: "unstaged" } as const;
+		const staged = { commit: null, change: "staged" } as const;
+		const expanded = anEdit(CHECKOUT, "$Id: 0123 $");
+		const edited = anEdit(unstaged, "  maxMs: 900,");
+		const stagedEdit = anEdit(staged, "  maxMs: 700,");
+		const alsoEdited = anEdit(unstaged, "  minMs: 90,");
+		const events = [
+			expanded,
+			edited,
+			stagedEdit,
+			alsoEdited,
+			anEdit(MIA, "  maxMs: 500,"),
+		];
+
+		const met = notCommitted({ runs: [], events });
+
+		expect(met).toEqual([
+			{ by: CHECKOUT, events: [expanded] },
+			{ by: unstaged, events: [edited, alsoEdited] },
+			{ by: staged, events: [stagedEdit] },
+		]);
 	});
 });
 

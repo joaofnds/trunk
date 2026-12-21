@@ -5,9 +5,11 @@ import { hunkOf } from "../__tests__/helpers/hunk-of.js";
 import { aHunkOf } from "../__tests__/helpers/made-up-history.js";
 import type { PossibleMatch } from "./character-history.js";
 import {
+	type CharacterScope,
 	changeEvent,
 	changesMatching,
 	GitFileHistories,
+	type Trail,
 } from "./file-history.js";
 import { pathKey } from "./file-status.js";
 
@@ -199,12 +201,26 @@ describe("GitFileHistories", () => {
 		});
 	});
 
-	describe("for text selected on one of the file's lines", () => {
-		const CHARACTERS = {
-			commit: TIP,
-			path: "src/retry.ts",
-			characters: { line: 12, text: "const max = 2500;", from: 12, to: 16 },
-		};
+	describe("for characters pressed on one of the file's lines", () => {
+		/** Characters `from` to `to` of line 12 of the file as the tip holds it,
+		 *  which no change touched since. */
+		function pressedAtTip(
+			text: string,
+			from: number,
+			to: number,
+		): CharacterScope {
+			const trail: Trail = {
+				versions: [{ kind: "start", commit: TIP, path: "src/retry.ts" }],
+				lines: [{ version: 0, line: 12, text, fate: { kind: "at_start" } }],
+				hunks: [],
+				checkout: null,
+			};
+			return {
+				path: "src/retry.ts",
+				pressed: { line: 12, text, from, to, trail },
+			};
+		}
+		const CHARACTERS = pressedAtTip("const max = 2500;", 12, 16);
 
 		function blameNaming(before?: { commit: string; path: string }) {
 			return {
@@ -324,11 +340,7 @@ describe("GitFileHistories", () => {
 					},
 				])
 				.mockResolvedValueOnce(blamedAtBase);
-			const doubled = {
-				commit: TIP,
-				path: "src/retry.ts",
-				characters: { line: 12, text: "  sum(a, a);", from: 6, to: 10 },
-			};
+			const doubled = pressedAtTip("  sum(a, a);", 6, 10);
 			const author = {
 				commit: CHANGED,
 				summary: "Back off before retrying",

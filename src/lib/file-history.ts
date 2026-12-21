@@ -2,8 +2,8 @@ import {
 	type CharacterHistory,
 	type ChosenReading,
 	changesOf,
-	type SelectedCharacters,
-	traceCharacters,
+	type PressedText,
+	tracePressed,
 } from "./character-history.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
@@ -29,23 +29,29 @@ export interface LineSpan {
 	readonly last: number;
 }
 
-/** What a history lists the changes to: a file as one commit holds it, from that
- *  commit back, and only the changes to the runs of its `lines`, in order and
- *  apart, or to `characters` of one line, where it names them, following the
- *  readings `chosen` for the possible matches their trace meets. */
-export type HistoryScope = FileAtCommit &
-	(
-		| {
-				readonly lines?: readonly LineSpan[];
-				readonly characters?: undefined;
-				readonly chosen?: undefined;
-		  }
-		| {
-				readonly lines?: undefined;
-				readonly characters: SelectedCharacters;
-				readonly chosen?: readonly ChosenReading[];
-		  }
-	);
+/** What a history lists the changes to: a file from one commit back, or
+ *  characters a reader pressed on a line a view drew. */
+export type HistoryScope = FileScope | CharacterScope;
+
+/** A file as one commit holds it, from that commit back, and only the changes
+ *  to the runs of its `lines`, in order and apart, where it names them. */
+export type FileScope = FileAtCommit & {
+	readonly lines?: readonly LineSpan[];
+	readonly pressed?: undefined;
+	readonly chosen?: undefined;
+};
+
+/** Characters `pressed` on a line of the file at `path` as a view drew it,
+ *  traced along the press's trail to the commits, following the readings
+ *  `chosen` for the possible matches their trace meets. No one commit holds
+ *  it, since each character reaches its own. */
+export interface CharacterScope {
+	readonly path: string;
+	readonly pressed: PressedText;
+	readonly chosen?: readonly ChosenReading[];
+	readonly commit?: undefined;
+	readonly lines?: undefined;
+}
 
 /** One line a line history follows, as a change left it. */
 export interface FollowedLine {
@@ -283,12 +289,9 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	async pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage> {
-		if (scope.characters !== undefined) {
-			const trace = await traceCharacters(
-				{
-					file: { commit: scope.commit, path: scope.path },
-					...scope.characters,
-				},
+		if (scope.pressed !== undefined) {
+			const trace = await tracePressed(
+				scope.pressed,
 				{
 					authors: new GitLineAuthors(this.#repoPath, () => PLAIN_BLAME),
 					histories: this,

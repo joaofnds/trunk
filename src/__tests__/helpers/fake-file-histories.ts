@@ -283,11 +283,18 @@ export class FakeFileHistories implements FileHistories {
 }
 
 function keyOf(file: HistoryScope): string {
+	const { pressed } = file;
 	return JSON.stringify([
 		file.commit,
 		file.path,
 		file.lines,
-		file.characters,
+		pressed && [
+			pressed.line,
+			pressed.text,
+			pressed.from,
+			pressed.to,
+			pressed.trail,
+		],
 		file.chosen ?? [],
 	]);
 }

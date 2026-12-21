@@ -13,10 +13,12 @@ import type {
 	TextEdit,
 } from "./character-history.js";
 import type {
+	CharacterScope,
 	FileAtCommit,
 	Pressed,
 	PressStart,
 	PressStep,
+	Trail,
 } from "./file-history.js";
 import {
 	FileHistoryVisit,
@@ -94,9 +96,29 @@ const LINES_CUT = aFileChange(MIDDLE.commit, {
 });
 const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
 
-const RETRY_CHARACTERS = {
-	...RETRY,
-	characters: { line: 13, text: "const max = 2500;", from: 12, to: 16 },
+/** Line 13 of the file as the tip holds it, where no change touched it since. */
+const AT_RETRY_13: Trail = {
+	versions: [{ kind: "start", commit: TIP, path: RETRY.path }],
+	lines: [
+		{
+			version: 0,
+			line: 13,
+			text: "const max = 2500;",
+			fate: { kind: "at_start" },
+		},
+	],
+	hunks: [],
+	checkout: null,
+};
+const RETRY_CHARACTERS: CharacterScope = {
+	path: RETRY.path,
+	pressed: {
+		line: 13,
+		text: "const max = 2500;",
+		from: 12,
+		to: 16,
+		trail: AT_RETRY_13,
+	},
 };
 const WROTE_2500: TextEdit = {
 	kind: "edit",
@@ -345,20 +367,29 @@ describe("FileHistoryVisit", () => {
 
 		it("no other selection on the line, nor the line's whole history", async () => {
 			const visit = new FileHistoryVisit({ histories });
-			const { characters } = RETRY_CHARACTERS;
+			const { pressed } = RETRY_CHARACTERS;
 
 			await visit.open(RETRY_CHARACTERS);
 
 			expect(visit.lists(RETRY_CHARACTERS)).toBe(true);
 			expect(
-				visit.lists({ ...RETRY, characters: { ...characters, from: 13 } }),
+				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, from: 13 } }),
 			).toBe(false);
 			expect(
-				visit.lists({ ...RETRY, characters: { ...characters, to: 15 } }),
+				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, to: 15 } }),
 			).toBe(false);
 			expect(
-				visit.lists({ ...RETRY, characters: { ...characters, line: 14 } }),
+				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, line: 14 } }),
 			).toBe(false);
+			expect(
+				visit.lists({
+					...RETRY_CHARACTERS,
+					pressed: { ...pressed, trail: { ...pressed.trail, hunks: [] } },
+				}),
+			).toBe(false);
+			expect(visit.lists({ ...RETRY_CHARACTERS, path: "src/backoff.ts" })).toBe(
+				false,
+			);
 			expect(visit.lists({ ...RETRY, lines: [{ first: 13, last: 13 }] })).toBe(
 				false,
 			);
@@ -2253,32 +2284,104 @@ describe("FileHistoryVisit", () => {
 
 		describe("for text selected on a line", () => {
 			const ONE_LINE: ShownLines = { ...SHOWN, lines: { first: 9, last: 9 } };
+			const SELECTED_TEXT = { text: "const max = 2500;", from: 12, to: 16 };
 			const SELECTED: PressTarget = {
 				kind: "lines",
 				shown: ONE_LINE,
-				characters: { text: "const max = 2500;", from: 12, to: 16 },
+				characters: SELECTED_TEXT,
 			};
 
-			it("traces the characters from the line a commit holds where no change wrote it", async () => {
-				histories.seedPress(
+			/** An unstaged edit made line 13 of the tip line 9 of the working tree. */
+			const EDITED: Trail = {
+				versions: [
+					{ kind: "change", change: "unstaged" },
+					{ kind: "start", commit: TIP, path: RETRY.path },
+				],
+				lines: [
+					{
+						version: 0,
+						line: 9,
+						text: "const max = 2500;",
+						fate: { kind: "replaced", by: [{ hunk: 0, at: 0 }] },
+					},
+					{
+						version: 1,
+						line: 13,
+						text: "const max = 1500;",
+						fate: { kind: "at_start" },
+					},
+				],
+				hunks: [{ below: 1, removed: [1], added: [0] }],
+				checkout: null,
+			};
+			const TRACED: CharacterScope = {
+				path: ONE_LINE.path,
+				pressed: { line: 9, ...SELECTED_TEXT, trail: EDITED },
+			};
+
+			it("traces the characters from the line as the side shows it, along the press's trail", async () => {
+				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
+					status: "pressed",
+					steps: [UNSTAGED],
+					starts: [AT_TIP],
+					trail: EDITED,
+				});
+				histories.seedTrace(TRACED, TRACE);
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(SELECTED);
+
+				expect(visit.file).toEqual(TRACED);
+				expect(visit.trace).toEqual(TRACE);
+				expect(visit.starts).toEqual([TRACED]);
+			});
+
+			it("keeps the uncommitted changes the press passed, for what the staging panel lists of them", async () => {
+				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
+					status: "pressed",
+					steps: [UNSTAGED],
+					starts: [AT_TIP],
+					trail: EDITED,
+				});
+				histories.seedTrace(TRACED, TRACE);
+				const visit = new FileHistoryVisit({ histories });
+
+				await visit.press(SELECTED);
+
+				expect(visit.steps).toEqual([UNSTAGED]);
+			});
+
+			it("says why the press failed", async () => {
+				histories.failCharacterPress(
 					ONE_LINE,
-					pressedTo([{ ...RETRY, lines: [{ first: 13, last: 13 }] }], []),
+					SELECTED_TEXT.text,
+					"Following this line ran past 30 seconds",
 				);
 				const visit = new FileHistoryVisit({ histories });
 
 				await visit.press(SELECTED);
 
-				expect(visit.file).toEqual(RETRY_CHARACTERS);
+				expect(visit.pressed?.state).toEqual({
+					status: "failed",
+					message: "Following this line ran past 30 seconds",
+				});
+				expect(visit.file).toBeNull();
 			});
 
-			it("lists the history of what the change that wrote the line replaced", async () => {
-				histories.seedPress(ONE_LINE, pressedTo([AT_TIP]));
+			it("says why where no line of the file can be followed", async () => {
+				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
+					status: "refused",
+					reason: "binary",
+				});
 				const visit = new FileHistoryVisit({ histories });
 
 				await visit.press(SELECTED);
 
-				expect(visit.file).toEqual(AT_TIP);
-				expect(visit.steps).toEqual([UNSTAGED]);
+				expect(visit.pressed?.state).toEqual({
+					status: "refused",
+					reason: "binary",
+				});
+				expect(visit.file).toBeNull();
 			});
 		});
 

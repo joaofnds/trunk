@@ -18,20 +18,23 @@ import {
 	recordReveals,
 	restoreReveals,
 } from "../__tests__/helpers/reveal-recorder.js";
-import type {
-	CharacterHistory,
-	ChosenReading,
-	FollowedMatch,
-	PossibleMatch,
-	StopReason,
-	TextEdit,
-	TraceStop,
+import {
+	CHECKOUT,
+	type CharacterHistory,
+	type ChosenReading,
+	type FollowedMatch,
+	type PossibleMatch,
+	type StopReason,
+	type TextEdit,
+	type TraceStop,
 } from "../lib/character-history.js";
 import type {
+	CharacterScope,
 	HistoryScope,
 	Pressed,
 	PressStart,
 	PressStep,
+	Trail,
 } from "../lib/file-history.js";
 import {
 	FileHistoryVisit,
@@ -784,9 +787,28 @@ describe("FileHistoryPanel", () => {
 	describe("a history of text selected on one of the file's lines", () => {
 		const LEO = "1e00000000000000000000000000000000000000";
 		const MIA = "3a1a000000000000000000000000000000000000";
-		const RETRY_TEXT = {
-			...RETRY,
-			characters: { line: 13, text: "const max = 2500;", from: 12, to: 16 },
+		const AT_RETRY_13: Trail = {
+			versions: [{ kind: "start", ...RETRY }],
+			lines: [
+				{
+					version: 0,
+					line: 13,
+					text: "const max = 2500;",
+					fate: { kind: "at_start" },
+				},
+			],
+			hunks: [],
+			checkout: null,
+		};
+		const RETRY_TEXT: CharacterScope = {
+			path: RETRY.path,
+			pressed: {
+				line: 13,
+				text: "const max = 2500;",
+				from: 12,
+				to: 16,
+				trail: AT_RETRY_13,
+			},
 		};
 		const LEO_REPLACED: TextEdit = {
 			kind: "edit",
@@ -855,6 +877,162 @@ describe("FileHistoryPanel", () => {
 			const pane = screen.getByRole("region", { name: "Character history" });
 
 			expect(pane).toHaveTextContent("Line 13");
+		});
+
+		it("names no commit it starts from, since each character reaches its own", async () => {
+			await tracing();
+
+			expect(
+				screen.queryByRole("button", { name: /where the history starts/ }),
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: /choose another file/ }),
+			).not.toBeInTheDocument();
+		});
+
+		describe("where characters were written by a change no commit holds", () => {
+			const UNSTAGED_WROTE: TextEdit = {
+				kind: "edit",
+				by: { commit: null, change: "unstaged" },
+				line: "const max = 2900;",
+				changes: [
+					{
+						wrote: { from: 13, to: 14 },
+						earlier: {
+							text: "5",
+							line: 13,
+							lineText: "const max = 2500;",
+							from: 13,
+						},
+					},
+				],
+			};
+			const CHECKOUT_WROTE: TextEdit = {
+				kind: "edit",
+				by: CHECKOUT,
+				line: "const max = 2900;",
+				changes: [{ wrote: { from: 15, to: 16 }, earlier: null }],
+			};
+			const WRITTEN_HERE: CharacterHistory = {
+				runs: [
+					{ text: "2", origin: LEO_REPLACED },
+					{ text: "9", origin: UNSTAGED_WROTE },
+					{ text: "0", origin: MIA_WROTE },
+					{ text: "0", origin: CHECKOUT_WROTE },
+				],
+				events: [CHECKOUT_WROTE, UNSTAGED_WROTE, LEO_REPLACED, MIA_WROTE],
+			};
+
+			function notCommitted(): HTMLElement[] {
+				return within(
+					screen.getByRole("list", { name: "Not committed" }),
+				).getAllByRole("listitem");
+			}
+
+			it("lists what each wrote above the versions, Git's checkout first", async () => {
+				await tracing(WRITTEN_HERE);
+
+				const [checkout, unstaged] = notCommitted();
+
+				expect(notCommitted()).toHaveLength(2);
+				expect(checkout).toHaveTextContent("Git's checkout Wrote 0");
+				expect(unstaged).toHaveTextContent("Unstaged 9 replaced 5");
+			});
+
+			it("credits a run it wrote by name alone, with no version to show", async () => {
+				await tracing(WRITTEN_HERE);
+
+				const credits = within(
+					screen.getByRole("list", { name: "Last changed by" }),
+				).getAllByRole("listitem");
+
+				expect(credits[1]).toHaveTextContent(/^9 Unstaged$/);
+				expect(within(credits[1]).queryByRole("button")).toBeNull();
+				expect(credits[3]).toHaveTextContent(/^0 Git's checkout$/);
+			});
+
+			it("says nothing of commits where the trace stopped at a change no commit holds", async () => {
+				const stop: TraceStop = {
+					kind: "stopped",
+					by: { commit: null, change: "unstaged" },
+					line: "const max = 2900;",
+					reason: "too_large",
+				};
+
+				await tracing(
+					{ runs: [{ text: "2900", origin: stop }], events: [stop] },
+					[],
+				);
+
+				expect(screen.getByRole("status")).not.toHaveTextContent(
+					"No commit holds these characters yet.",
+				);
+				expect(notCommitted()[0]).toHaveTextContent(
+					"Unstaged This change is too large to compare, so the trace stops here.",
+				);
+			});
+
+			it("names the change as what could have written characters it may have kept", async () => {
+				const match: PossibleMatch = {
+					kind: "possible_match",
+					by: { commit: null, change: "unstaged" },
+					step: { kind: "uncommitted", trailLine: 0, below: 1 },
+					line: "const max = 2900;",
+					characters: { from: 13, to: 14 },
+					readings: [
+						{
+							kind: "earlier",
+							line: 13,
+							lineText: "const max = 2500;",
+							from: 15,
+							to: 16,
+						},
+						{ kind: "written" },
+					],
+				};
+
+				await tracing(
+					{ runs: [{ text: "9", origin: match }], events: [match] },
+					[],
+				);
+
+				expect(notCommitted()[0]).toHaveTextContent("written by this change");
+				expect(notCommitted()[0]).not.toHaveTextContent("this commit");
+			});
+
+			it("names Git's checkout as what could have written characters it may have kept", async () => {
+				const match: PossibleMatch = {
+					kind: "possible_match",
+					by: CHECKOUT,
+					step: { kind: "checkout" },
+					line: "const max = 2900;",
+					characters: { from: 13, to: 14 },
+					readings: [{ kind: "written" }],
+				};
+
+				await tracing(
+					{ runs: [{ text: "9", origin: match }], events: [match] },
+					[],
+				);
+
+				expect(notCommitted()[0]).toHaveTextContent(
+					"written by Git's checkout",
+				);
+			});
+
+			it("says no commit holds the characters where none wrote any of them", async () => {
+				await tracing(
+					{
+						runs: [{ text: "9", origin: UNSTAGED_WROTE }],
+						events: [UNSTAGED_WROTE],
+					},
+					[],
+				);
+
+				expect(screen.getByRole("status")).toHaveTextContent(
+					"No commit holds these characters yet.",
+				);
+			});
 		});
 
 		it("credits each run of the selected text to the commit that last changed it", async () => {
@@ -942,14 +1120,6 @@ describe("FileHistoryPanel", () => {
 			expect(status).toHaveTextContent("Reading the characters' history…");
 			histories.release();
 			await reading;
-		});
-
-		it("says when no commit changed the characters", async () => {
-			await tracing({ runs: [], events: [] }, []);
-
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"No commit changed these characters.",
-			);
 		});
 
 		describe("where two earlier texts fit the same characters", () => {
@@ -1457,24 +1627,95 @@ describe("FileHistoryPanel", () => {
 			).toBeDisabled();
 		});
 
-		it("says no commit holds the characters where the press reached none", async () => {
-			histories.seedPress(ONE_LINE, pressedTo([]));
+		it("credits characters selected on the line along the trail the press took", async () => {
+			const drawn = "  return retry(jitter(delay));";
+			const untracked: Trail = {
+				versions: [{ kind: "change", change: "untracked" }],
+				lines: [
+					{
+						version: 0,
+						line: 13,
+						text: drawn,
+						fate: { kind: "replaced", by: [] },
+					},
+				],
+				hunks: [],
+				checkout: null,
+			};
+			const wrote: TextEdit = {
+				kind: "edit",
+				by: { commit: null, change: "untracked" },
+				line: drawn,
+				changes: [{ wrote: { from: 15, to: 21 }, earlier: null }],
+			};
+			histories.seedCharacterPress(ONE_LINE, drawn, {
+				status: "pressed",
+				steps: [],
+				starts: [],
+				trail: untracked,
+			});
+			histories.seedTrace(
+				{
+					path: ONE_LINE.path,
+					pressed: {
+						line: 13,
+						text: drawn,
+						from: 15,
+						to: 21,
+						trail: untracked,
+					},
+				},
+				{ runs: [{ text: "jitter", origin: wrote }], events: [wrote] },
+			);
 
 			await pressed(SELECTED);
 
-			expect(screen.getByRole("status")).toHaveTextContent(
-				"No commit holds these characters yet.",
-			);
+			const pane = screen.getByRole("region", { name: "Character history" });
+			expect(
+				within(pane).getByRole("list", { name: "Last changed by" }),
+			).toHaveTextContent("jitter Untracked");
 		});
 
-		it("keeps its name for the characters pressed while it lists the lines a change replaced", async () => {
-			histories.seedPress(ONE_LINE, pressedTo([AT_TIP]));
+		it("says when the staging panel leaves out a change that wrote characters selected on the line", async () => {
+			const drawn = "  return retry(jitter(delay));";
+			const trail: Trail = {
+				versions: [{ kind: "change", change: "unstaged" }],
+				lines: [
+					{
+						version: 0,
+						line: 13,
+						text: drawn,
+						fate: { kind: "replaced", by: [] },
+					},
+				],
+				hunks: [],
+				checkout: null,
+			};
+			const wrote: TextEdit = {
+				kind: "edit",
+				by: { commit: null, change: "unstaged" },
+				line: drawn,
+				changes: [{ wrote: { from: 15, to: 21 }, earlier: null }],
+			};
+			histories.seedCharacterPress(ONE_LINE, drawn, {
+				status: "pressed",
+				steps: [{ ...UNSTAGED, unlisted: true }],
+				starts: [],
+				trail,
+			});
+			histories.seedTrace(
+				{
+					path: ONE_LINE.path,
+					pressed: { line: 13, text: drawn, from: 15, to: 21, trail },
+				},
+				{ runs: [{ text: "jitter", origin: wrote }], events: [wrote] },
+			);
 
 			await pressed(SELECTED);
 
-			expect(
-				screen.getByRole("region", { name: "Character history" }),
-			).toBeInTheDocument();
+			const [unstaged] = within(uncommitted()).getAllByRole("listitem");
+			expect(within(uncommitted()).getAllByRole("listitem")).toHaveLength(1);
+			expect(unstaged).toHaveTextContent(`Unstaged ${UNLISTED} Wrote jitter`);
 		});
 
 		it("says the file was never committed where nothing below its side was", async () => {

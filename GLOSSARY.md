@@ -433,13 +433,16 @@ only its change to them. The reader asks for it from lines selected in a commit'
 read at the side of the diff they were selected on, so removed lines are read from the
 commit before. A commit that only removed lines inside the range is listed, and says so.
 
-**Character history**: the commits that wrote a chosen piece of text inside a line,
-newest first, followed back through each change to the lines its characters stood on,
-across joined and split lines and renames, to the commit that wrote each character. An
-edit that replaced characters names the text that stood there before, and an edit that
-removed text from between two chosen characters is listed with what it removed. Edits
-that changed only the text around the selection are left out. The trace stops at a
-shallow clone's edge, at a change too large to compare, and where git's diff of a commit
+**Character history**: what wrote each character of a chosen piece of text inside a
+line, traced from the line as the view showed it, newest first. A character is credited
+to the commit that wrote it, to a change no commit holds yet (Unstaged, Staged,
+Untracked, Stashed, or kept by a review), or to Git's checkout where the checkout
+rewrote the line, as with line endings. The trace follows each change to the lines the
+characters stood on, across joined and split lines and renames. An edit that replaced
+characters names the text that stood there before, and an edit that removed text from
+between two chosen characters is listed with what it removed. Edits that changed only
+the text around the selection are left out. The trace stops at a shallow clone's edge,
+at a change too large to compare, committed or not, and where git's diff of a commit
 does not hold the line its blame names.
 
 **Possible match**: chosen characters an edit could have kept from more than one earlier

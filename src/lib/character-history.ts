@@ -32,11 +32,6 @@ export interface SelectedCharacters {
 	readonly to: number;
 }
 
-/** Text selected on one line of a file as one commit holds it. */
-export interface SelectedText extends SelectedCharacters {
-	readonly file: FileAtCommit;
-}
-
 /** Text selected on a line a view drew, with the trail the press of that line
  *  took to the commits. */
 export interface PressedText extends SelectedCharacters {
@@ -214,6 +209,31 @@ export function eventsByCommit(
 	);
 }
 
+/** What wrote characters where no commit holds them, and what the trace met
+ *  there. */
+export interface NotCommitted {
+	readonly by: UncommittedChange | Checkout;
+	readonly events: readonly TraceEvent[];
+}
+
+/** What the trace met at each change no commit holds, in the order it met
+ *  them: Git's checkout, then the uncommitted changes from the newest. */
+export function notCommitted(
+	history: CharacterHistory,
+): readonly NotCommitted[] {
+	const met: { by: UncommittedChange | Checkout; events: TraceEvent[] }[] = [];
+	for (const event of history.events) {
+		const { by } = event;
+		if (by.commit !== null) continue;
+
+		const same = met.find((credit) => credit.by.change === by.change);
+		if (same === undefined) met.push({ by, events: [event] });
+		else same.events.push(event);
+	}
+
+	return met;
+}
+
 /** An event the trace met at a commit, with the commit's author. */
 interface MetAtCommit {
 	readonly event: TraceEvent;
@@ -285,27 +305,11 @@ export interface TraceSources {
 	readonly histories: FileHistories;
 }
 
-/** The history of each character of `selected`, back through the changes to
- *  its line to the commit that wrote it, following each reading in `chosen`
- *  where the trace meets its possible match, in the order they were chosen. */
-export function traceCharacters(
-	selected: SelectedText,
-	sources: TraceSources,
-	chosen: readonly ChosenReading[] = [],
-): Promise<CharacterHistory> {
-	const place: Place = {
-		kind: "commit",
-		file: selected.file,
-		line: selected.line,
-	};
-
-	return trace(selected, place, sources, chosen);
-}
-
 /** The history of each character of `pressed`, from the line as the view drew
  *  it, through Git's checkout where it wrote that line and the changes not
- *  committed yet along the press's trail, to the commits that wrote it,
- *  following each reading in `chosen` as `traceCharacters` does. */
+ *  committed yet along the press's trail, back through the changes to its line
+ *  to the commit that wrote it, following each reading in `chosen` where the
+ *  trace meets its possible match, in the order they were chosen. */
 export function tracePressed(
 	pressed: PressedText,
 	sources: TraceSources,
