@@ -6,6 +6,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
+import GitBranch from "@lucide/svelte/icons/git-branch";
 import History from "@lucide/svelte/icons/history";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
@@ -44,9 +45,8 @@ import {
 	type MenuItem as NativeMenuItem,
 	nativeMenu,
 } from "../lib/native-menu.js";
-import { currentMinute } from "../lib/now.svelte.js";
 import { createPathFilter } from "../lib/path-filter.js";
-import { exactLabel, relativeLabel } from "../lib/relative-time.js";
+import { dateTimeLabel, exactLabel } from "../lib/relative-time.js";
 import type { RevisionFile } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
@@ -116,24 +116,29 @@ const followed = $derived(
 		: scopeNamed(visit.file),
 );
 const path = $derived(followed ? displayPath(followed.path) : "");
-/** The lines the history follows, or undefined while it lists the whole file
- *  or text selected on a line. */
-const span = $derived(followed?.lines);
 /** The text the history follows on one line, or undefined while it follows
  *  lines or the whole file. */
 const characters = $derived(followed?.characters);
-/** Names the history for what the reader pressed while the history lists
- *  what the press reached, which is the whole file where the lines pressed are
- *  ones no commit at a start holds. */
-const words = $derived(
-	WORDS[
-		followedBy(
-			visit.pressed !== null && (visit.file === null || visit.chosenStart >= 0)
-				? pressedNamed(visit.pressed.target)
-				: followed,
-		)
-	],
+/** What the reader asked the history of: what they pressed while the history
+ *  lists what the press reached, which is the whole file at a start only the
+ *  place between two lines reached, and otherwise what it follows. */
+const asked = $derived(
+	visit.pressed !== null && (visit.file === null || visit.chosenStart >= 0)
+		? pressedNamed(visit.pressed.target)
+		: followed,
 );
+/** What the listed history follows at the commit a press reached, or what the
+ *  reader asked about otherwise, or undefined for a whole file's history. */
+const scope = $derived.by(() => {
+	const at =
+		visit.pressed?.target.kind === "lines" && visit.chosenStart >= 0
+			? visit.starts[visit.chosenStart]
+			: undefined;
+	if (at !== undefined) return startScopeNamed(at);
+	const lines = asked?.lines;
+	return lines === undefined ? undefined : linesNamed(lines, "Line");
+});
+const words = $derived(WORDS[followedBy(asked)]);
 const title = $derived(words.title);
 const versionsOf = $derived(versionsNamed(followed, path));
 const named = $derived(splitFilePath(path));
@@ -235,6 +240,21 @@ const total = $derived(`${visit.changes.length}${visit.more ? "+" : ""}`);
 const chosen = $derived(
 	visit.version === null ? null : visit.changes[visit.chosen],
 );
+/** Whether the reader chooses among the commits a merge's lines came from. */
+const choosingStart = $derived(
+	visit.starts.length > 1 && visit.chosenStart >= 0,
+);
+/** Whether anything is listed above the versions, which then take a title of
+ *  their own. */
+const sectioned = $derived(
+	(characters === undefined && visit.steps.length > 0) ||
+		uncommittedMet.length > 0 ||
+		visit.trace !== undefined ||
+		matches.length > 0 ||
+		followedMatches.length > 0,
+);
+/** Whether the status speaks with nothing listed around it. */
+const alone = $derived(!sectioned && visit.changes.length === 0);
 /** Names the version the reader moved to, for a screen reader, which hears
  *  nothing else when the arrows step the list. */
 const news = $derived(
@@ -258,36 +278,55 @@ $effect(() => {
 });
 
 const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
-const LAYOUT = "history-layout flex min-h-0 flex-1 flex-col";
+/** The one line that says what the history is of, how far the reader has
+ *  stepped through it, and what the pane can do. */
 const BAR =
-	"history-bar min-h-bar shadow-hairline py-1 px-1 flex items-center gap-1 shrink-0";
+	"flex min-h-bar shrink-0 items-center gap-2 py-1 pl-3 pr-1 shadow-hairline";
 const TITLE =
-	"flex flex-1 min-w-0 items-center gap-2 px-2 text-callout font-medium";
-const BAND =
-	"history-band shrink-0 flex flex-col gap-1 px-3 py-2 shadow-hairline";
-const BAND_LINE = "flex min-w-0 items-center gap-1";
-const NAME = "history-name flex min-w-0 flex-1";
+	"flex shrink-0 items-center gap-2 text-callout font-medium text-text-strong";
+const TITLE_TEXT = "history-title-text";
+const SUBJECT_LINE = "flex min-w-0 flex-1 items-center gap-2";
+const NAME = "history-name flex min-w-0";
 const NAME_TEXT = "min-w-0 truncate text-callout font-medium text-text-strong";
-/** A name with no file to choose beside it, inset as the button's label is. */
-const NAME_STILL = "px-2";
+const SCOPE = "shrink-0 text-small tabular-nums text-text-muted";
+/** The text a character history follows, on one line however long. */
+const FOLLOWED_TEXT =
+	"min-w-0 truncate rounded bg-surface-chip px-1 font-mono text-small text-text-strong";
+const FROM = "shrink-0 text-small text-text-muted";
+const FROM_START = "history-from flex shrink-0 items-center gap-2";
+const TOOLS = "flex shrink-0 items-center gap-1";
 const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
-const DIRECTORY =
-	"history-directory min-w-0 flex-1 truncate pl-2 font-mono text-small text-text-muted";
-const RETURN_SHA = "history-return-sha font-mono text-small text-text-muted";
-const SCROLL =
-	"history-scroll min-h-0 flex-1 overflow-y-auto px-2 py-2 flex flex-col gap-2";
-const LIST = "keyed-list flex flex-col gap-1 focus-visible:outline-hidden";
-const ENTRY = "history-entry flex min-w-0 flex-1 items-start gap-2";
-const LINES = "history-lines flex min-w-0 flex-col gap-1";
-const EXCERPT = "history-excerpt truncate font-mono text-small text-text";
-const REMOVED = "history-excerpt text-small text-text-muted";
-const SPAN = "shrink-0 text-small tabular-nums text-text-muted";
-const SUBJECT = "history-subject text-callout line-clamp-2 wrap-anywhere";
-const EVENT = "history-event text-small text-text wrap-anywhere";
-const META = "history-meta truncate text-small text-text-muted";
-const END = "flex justify-center text-small text-text-muted";
+const RULE = "my-1 w-px self-stretch bg-border";
+/** A line under the bar: where the history was followed from, or the
+ *  commits a merge's lines came from. */
+const BAND = "flex shrink-0 items-center gap-2 px-3 py-1 shadow-hairline";
+const RETURN_SHA = "font-mono text-small text-text-muted";
+const STARTS = "history-starts flex min-w-0";
+const START = "flex min-w-0 items-center gap-1 px-2";
+const START_NAME = "min-w-0 truncate";
+const START_SHA = "shrink-0 font-mono text-small";
+const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
+const SECTION = "flex flex-col gap-1";
+const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
+/** A version: who wrote it and when, beside what it changed. */
+const ENTRY = "history-entry grid min-w-0 flex-1 items-start gap-x-3";
+const WHO = "history-who flex min-w-0 items-start gap-2";
+const WHO_TEXT = "history-who-text flex min-w-0 flex-col";
+const AUTHOR = "truncate text-callout font-medium text-text-strong";
+const WHEN = "truncate text-small tabular-nums text-text-muted";
+const WHAT = "flex min-w-0 flex-col";
+const LEAD = "truncate text-callout";
+const CODE_LEAD = "flex min-w-0 items-baseline gap-2";
+const LINE_NUMBER = "shrink-0 text-small tabular-nums text-text-muted";
+const EXCERPT = "min-w-0 truncate font-mono text-callout";
+const MORE_WRITTEN = "shrink-0 text-small tabular-nums text-text-muted";
+const REMOVED = "text-callout text-text-muted";
+const SECONDARY = "truncate text-small text-text-muted";
+const END = "flex justify-center py-2 text-small text-text-muted";
 /** The status, inset as the rows are, and out of the layout while silent. */
 const STATUS = "px-3";
+/** The status with nothing listed around it, in the middle of the pane. */
+const STATUS_ALONE = "flex flex-1 items-center justify-center px-3 py-6";
 const SILENT = "contents";
 /** Why the trace stops at a commit, in place of what the commit wrote. */
 const STOPS: Record<StopReason, string> = {
@@ -297,8 +336,8 @@ const STOPS: Record<StopReason, string> = {
 	unmatched:
 		"Git's diff of this change does not hold the line, so the trace stops here.",
 };
-const TRACED = "history-traced flex flex-col gap-1";
-const TRACED_LINE = "text-small text-text wrap-anywhere";
+const TRACED = "flex min-w-0 flex-col";
+const TRACED_LINE = "text-callout text-text wrap-anywhere";
 const TEXT =
 	"rounded bg-surface-chip px-1 font-mono text-small text-text-strong whitespace-pre-wrap wrap-anywhere";
 const CREDITS = "flex flex-col gap-1";
@@ -330,7 +369,7 @@ const MARKS: Record<Mark, { sign: string; word: string; style: string }> = {
 	},
 	added: { sign: "+", word: "Added", style: `${STEP_LINE} text-text` },
 };
-const CREDITS_TITLE = "px-3 text-small text-text-muted";
+const CREDITS_TITLE = "px-3 text-small font-medium text-text-muted";
 const CREDIT = "flex min-w-0 flex-1 items-baseline gap-2";
 const CREDIT_BY = "min-w-0 flex-1 truncate text-callout";
 /** A credit with no version to show, inset as a credit's row is. */
@@ -346,7 +385,6 @@ const READ = "flex min-w-0 flex-1 flex-col";
 const WHERE = "text-small text-text-muted";
 const CONTEXT =
 	"font-mono text-small text-text-muted whitespace-pre-wrap wrap-anywhere";
-const RULE = "w-px self-stretch bg-border";
 const FOUND = "min-w-0 flex-1 truncate";
 const FOUND_BY = "shrink-0 text-small text-text-muted";
 const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
@@ -400,6 +438,25 @@ function excerptOf(hunk: StepHunk): {
 		...hunk.added.map((text) => ({ mark: "added" as const, text })),
 	].slice(0, EXCERPT_LINES);
 	return { lines, more: hunk.oldLines + hunk.newLines - lines.length };
+}
+
+/** What a start's history follows there, as its tab names it. */
+function startScopeNamed(start: HistoryScope): string {
+	if (start.pressed !== undefined) return `Line ${start.pressed.line}`;
+	return start.lines === undefined
+		? "Whole file"
+		: linesNamed(start.lines, "Line");
+}
+
+/** A start in full: the file there, what its history follows, and the commit,
+ *  by its branch where one ends there. */
+function startTitle(start: HistoryScope): string {
+	const at = start.commit?.slice(0, 7) ?? "";
+	const branch =
+		start.pressed === undefined && start.branch !== undefined
+			? `${start.branch} at `
+			: "";
+	return `${displayPath(start.path)}\n${startScopeNamed(start)} from ${branch}${at}`;
 }
 
 function counted(count: number, word: string): string {
@@ -608,42 +665,119 @@ function keyed(event: KeyboardEvent) {
 </script>
 
 <!--
-	A file's history, newest first, through its renames. A press on a change
-	shows the file as that change left it; the arrows step to the next version
-	either way, and Back and Forward retrace the versions read. Each change's
-	SHA copies itself beside its row, so copying it leaves the version alone.
+	A file's history, newest first, through its renames. One bar names what the
+	history is of and where it starts; a merge whose lines came from both sides
+	adds a strip to choose the side. Each version reads across one row: who
+	wrote it and when, what it changed, and its SHA, which copies itself, so
+	copying it leaves the version alone. A press on a row shows the file as that
+	change left it, the arrows step to the next version either way, and Back and
+	Forward, shown once there is somewhere to go, retrace the versions read.
 -->
 <section
 	aria-label={title}
 	class={PANEL}
 	use:filterShortcut={() => (finding = visit.file !== null)}
 >
-	<div class={LAYOUT}>
-		<div class={BAR}>
-			<span class={TITLE}
-				><History size={14} aria-hidden="true" />
-				<span class="truncate">{title}</span></span
+	<div class={BAR}>
+		<span class={TITLE}
+			><History size={14} aria-hidden="true" />
+			<span class={TITLE_TEXT}>{title}</span></span
+		>
+		<span class={RULE} aria-hidden="true"></span>
+		<span class={SUBJECT_LINE}>
+			<span class={NAME}
+				>{#if visit.file?.commit !== undefined}
+					<Button
+						size="sm"
+						variant="ghost"
+						aria-haspopup="dialog"
+						aria-label="{named.name}, choose another file at {startShort}"
+						tooltip={`${path}\nChoose another file at ${startShort}`}
+						onclick={chooseAnotherFile}
+						><span class={NAME_TEXT}>{named.name}</span>
+						<ChevronsUpDown
+							size={14}
+							class="shrink-0"
+							aria-hidden="true"
+						/></Button
+					>
+				{:else}
+					<span class={NAME_TEXT} title={path}>{named.name}</span>
+				{/if}</span
 			>
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Back"
-				tooltip="Back"
-				disabled={!visit.canGoBack}
-				onclick={() => void visit.back()}
-				><ArrowLeft size={14} aria-hidden="true" /></Button
-			>
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Forward"
-				tooltip="Forward"
-				disabled={!visit.canGoForward}
-				onclick={() => void visit.forward()}
-				><ArrowRight size={14} aria-hidden="true" /></Button
-			>
+			{#if characters !== undefined}
+				<span class={SCOPE}>Line {characters.line}</span>
+				<span class={FOLLOWED_TEXT}
+					>{written(characters.text, characters)}</span
+				>
+			{:else if scope !== undefined}
+				<span class={SCOPE}>{scope}</span>
+			{/if}
+			{#if start !== "" && !choosingStart}
+				<span class={FROM_START}
+					><span class={FROM}>From</span>
+					{@render startSha()}</span
+				>
+			{/if}
+		</span>
+		<span class={TOOLS}>
+			<!-- Left of the count, so appearing never moves the arrows from under
+				the pointer that just pressed one. -->
+			{#if visit.canGoBack || visit.canGoForward}
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Back"
+					tooltip="Back"
+					disabled={!visit.canGoBack}
+					onclick={() => void visit.back()}
+					><ArrowLeft size={14} aria-hidden="true" /></Button
+				>
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Forward"
+					tooltip="Forward"
+					disabled={!visit.canGoForward}
+					onclick={() => void visit.forward()}
+					><ArrowRight size={14} aria-hidden="true" /></Button
+				>
+				<span class={RULE} aria-hidden="true"></span>
+			{/if}
+			{#if chosen != null}
+				<span class={COUNT}
+					><span aria-hidden="true">{visit.chosen + 1} / {total}</span
+					><span class="sr-only"
+						>Version {visit.chosen + 1} of {total}</span
+					></span
+				>
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Newer version"
+					tooltip="Newer version"
+					disabled={!visit.canStepNewer}
+					onclick={() => void visit.newer()}
+					><ChevronUp size={14} aria-hidden="true" /></Button
+				>
+				<Button
+					icon
+					size="sm"
+					variant="ghost"
+					aria-label="Older version"
+					tooltip="Older version"
+					disabled={!visit.canStepOlder}
+					onclick={() => void visit.older()}
+					><ChevronDown size={14} aria-hidden="true" /></Button
+				>
+			{:else if visit.changes.length > 0}
+				<span class={COUNT}
+					>{total} {total === "1" ? "version" : "versions"}</span
+				>
+			{/if}
 			<span class={RULE} aria-hidden="true"></span>
 			<Button
 				icon
@@ -666,302 +800,244 @@ function keyed(event: KeyboardEvent) {
 				onclick={() => visit.close()}
 				><X size={14} aria-hidden="true" /></Button
 			>
-		</div>
+		</span>
+	</div>
+	{#if visit.followedFrom}
+		{@const from = displayPath(visit.followedFrom.path)}
+		{@const sha = visit.followedFrom.commit.slice(0, 7)}
 		<div class={BAND}>
-			{#if visit.followedFrom}
-				{@const from = displayPath(visit.followedFrom.path)}
-				{@const sha = visit.followedFrom.commit.slice(0, 7)}
-				<div class={BAND_LINE}>
-					<Button
-						size="sm"
-						variant="ghost"
-						tooltip="Return to {from} at {sha}"
-						onclick={() => void visit.backToFollowedFrom()}
-					>
-						<CornerUpLeft size={14} aria-hidden="true" />
-						Back to {splitFilePath(from).name}
-						<span class={RETURN_SHA}>{sha}</span>
-					</Button>
-				</div>
-			{/if}
-			<div class={BAND_LINE}>
-				<span class={NAME}
-					>{#if visit.file?.commit !== undefined}
-						<Button
-							size="sm"
-							variant="ghost"
-							aria-haspopup="dialog"
-							aria-label="{named.name}, choose another file at {startShort}"
-							tooltip={`${path}\nChoose another file at ${startShort}`}
-							onclick={chooseAnotherFile}
-							><span class={NAME_TEXT}>{named.name}</span>
-							<ChevronsUpDown
-								size={14}
-								class="shrink-0"
-								aria-hidden="true"
-							/></Button
-						>
-					{:else}
-						<span class={[NAME_TEXT, NAME_STILL]} title={path}
-							>{named.name}</span
-						>
-					{/if}</span
-				>
-				{#if chosen != null}
-					<span class={COUNT}
-						><span aria-hidden="true">{visit.chosen + 1} / {total}</span
-						><span class="sr-only"
-							>Version {visit.chosen + 1} of {total}</span
-						></span
-					>
-				{:else if visit.changes.length > 0}
-					<span class={COUNT}
-						>{total} {total === "1" ? "version" : "versions"}</span
-					>
-				{/if}
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Newer version"
-					tooltip="Newer version"
-					disabled={!visit.canStepNewer}
-					onclick={() => void visit.newer()}
-					><ChevronUp size={14} aria-hidden="true" /></Button
-				>
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Older version"
-					tooltip="Older version"
-					disabled={!visit.canStepOlder}
-					onclick={() => void visit.older()}
-					><ChevronDown size={14} aria-hidden="true" /></Button
-				>
-			</div>
-			<div class={BAND_LINE}>
-				<span class={DIRECTORY} title={path}>{named.directory}</span>
-				{#if characters !== undefined}
-					<span class={SPAN}>Line {characters.line}</span>
-				{:else if span !== undefined}
-					<span class={SPAN}>{linesNamed(span, "Line")}</span>
-				{/if}
-				{#if start !== ""}
-					<span class="shrink-0 text-small text-text-muted">From</span>
-					<Badge
-						title="Copy SHA"
-						aria-label="Copy SHA {start.slice(0, 7)}, where the history starts"
-						onclick={() => void copySha(start)}
-						>{start.slice(0, 7)}</Badge
-					>
-				{/if}
-			</div>
-			{#if visit.starts.length > 1 && visit.chosenStart >= 0}
+			<Button
+				size="sm"
+				variant="ghost"
+				tooltip="Return to {from} at {sha}"
+				onclick={() => void visit.backToFollowedFrom()}
+			>
+				<CornerUpLeft size={14} aria-hidden="true" />
+				Back to {splitFilePath(from).name}
+				<span class={RETURN_SHA}>{sha}</span>
+			</Button>
+		</div>
+	{/if}
+	{#if choosingStart}
+		<div class={BAND}>
+			<span class={FROM}>From</span>
+			<span class={STARTS}>
 				<TabStrip aria-label="Where the history starts">
 					{#each visit.starts as from, at (at)}
 						{@const renamed = renamedAt(from)}
 						{@const short = from.commit?.slice(0, 7)}
+						{@const branch =
+							from.pressed === undefined ? from.branch : undefined}
 						<Tab
 							selected={at === visit.chosenStart}
-							title="{displayPath(from.path)} at {short}"
+							title={startTitle(from)}
 							onclick={() => void visit.chooseStart(at)}
-							><span class="font-mono">{short}</span>
-							{#if renamed !== null}
-								{" "}{renamed}
-							{/if}</Tab
+							><span class={START}
+								>{#if branch !== undefined}
+									<GitBranch size={12} class="shrink-0" aria-hidden="true" />
+									<span class={START_NAME}>{branch}</span>
+								{:else}
+									<span class={START_SHA}>{short}</span>
+								{/if}
+								{#if renamed !== null}
+									<span class={START_NAME}>{renamed}</span>
+								{/if}</span
+							></Tab
 						>
 					{/each}
-				</TabStrip>
-			{/if}
+				</TabStrip></span
+			>
+			{@render startSha()}
 		</div>
-		<div class={SCROLL}>
-			{#if characters === undefined && visit.steps.length > 0}
-				<div class={CREDITS}>
-					<span id="{uid}-steps" class={CREDITS_TITLE}>Not committed</span>
-					<ul aria-labelledby="{uid}-steps" class={CREDITS}>
-						{#each visit.steps as step, at (at)}
-							{@const hunks = step.hunks.slice(0, EXCERPT_HUNKS)}
-							{@const moreHunks = step.hunkCount - hunks.length}
-							<li class={STEP}>
-								<span class={STEP_LABEL}
-									>{uncommittedLabel({
-										commit: null,
-										change: step.change,
-									})}</span
+	{/if}
+	<div class={SCROLL}>
+		{#if characters === undefined && visit.steps.length > 0}
+			<div class={SECTION}>
+				<span id="{uid}-steps" class={CREDITS_TITLE}>Not committed</span>
+				<ul aria-labelledby="{uid}-steps" class={CREDITS}>
+					{#each visit.steps as step, at (at)}
+						{@const hunks = step.hunks.slice(0, EXCERPT_HUNKS)}
+						{@const moreHunks = step.hunkCount - hunks.length}
+						<li class={STEP}>
+							<span class={STEP_LABEL}
+								>{uncommittedLabel({
+									commit: null,
+									change: step.change,
+								})}</span
+							>
+							{#if step.unlisted}
+								<span data-testid="unlisted-step" class={STEP_NOTE}
+									>{UNLISTED}</span
 								>
-								{#if step.unlisted}
-									<span data-testid="unlisted-step" class={STEP_NOTE}
-										>{UNLISTED}</span
-									>
-								{/if}
-								{#each hunks as hunk, place (place)}
-									{@const excerpt = excerptOf(hunk)}
-									<span class={HUNK}>
-										{#each excerpt.lines as line, row (row)}
-											{@const mark = MARKS[line.mark]}
-											<span class={mark.style} title={line.text}
-												><span class="select-none" aria-hidden="true"
-													>{mark.sign}</span
-												><span class="sr-only select-none">{mark.word}</span>
-												{" "}{line.text}</span
-											>
-										{/each}
-										{#if excerpt.more > 0}
-											<span class={STEP_MORE}
-												>and {counted(excerpt.more, "more line")}</span
-											>
-										{/if}
-									</span>
-								{/each}
-								{#if moreHunks > 0}
-									<span class={STEP_MORE}
-										>and {counted(moreHunks, "more hunk")}</span
-									>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if uncommittedMet.length > 0}
-				<div class={CREDITS}>
-					<span id="{uid}-met" class={CREDITS_TITLE}>Not committed</span>
-					<ul aria-labelledby="{uid}-met" class={CREDITS}>
-						{#each uncommittedMet as credit (credit.by.change)}
-							<li class={STEP}>
-								<span class={STEP_LABEL}>{creditName(credit.by)}</span>
-								{#if unlisted.has(credit.by.change)}
-									<span data-testid="unlisted-step" class={STEP_NOTE}
-										>{UNLISTED}</span
-									>
-								{/if}
-								<span class={TRACED}>
-									{#each credit.events as met, at (at)}
-										{@render metAt(met)}
+							{/if}
+							{#each hunks as hunk, place (place)}
+								{@const excerpt = excerptOf(hunk)}
+								<span class={HUNK}>
+									{#each excerpt.lines as line, row (row)}
+										{@const mark = MARKS[line.mark]}
+										<span class={mark.style} title={line.text}
+											><span class="select-none" aria-hidden="true"
+												>{mark.sign}</span
+											><span class="sr-only select-none">{mark.word}</span>
+											{" "}{line.text}</span
+										>
 									{/each}
+									{#if excerpt.more > 0}
+										<span class={STEP_MORE}
+											>and {counted(excerpt.more, "more line")}</span
+										>
+									{/if}
 								</span>
+							{/each}
+							{#if moreHunks > 0}
+								<span class={STEP_MORE}
+									>and {counted(moreHunks, "more hunk")}</span
+								>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if uncommittedMet.length > 0}
+			<div class={SECTION}>
+				<span id="{uid}-met" class={CREDITS_TITLE}>Not committed</span>
+				<ul aria-labelledby="{uid}-met" class={CREDITS}>
+					{#each uncommittedMet as credit (credit.by.change)}
+						<li class={STEP}>
+							<span class={STEP_LABEL}>{creditName(credit.by)}</span>
+							{#if unlisted.has(credit.by.change)}
+								<span data-testid="unlisted-step" class={STEP_NOTE}
+									>{UNLISTED}</span
+								>
+							{/if}
+							<span class={TRACED}>
+								{#each credit.events as met, at (at)}
+									{@render metAt(met)}
+								{/each}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if visit.trace !== undefined}
+			<div class={SECTION}>
+				<span id="{uid}-credits" class={CREDITS_TITLE}>Last changed by</span>
+				<ul aria-labelledby="{uid}-credits" class={CREDITS}>
+					{#each visit.trace.runs as run, at (at)}
+						{#if run.origin.by.commit === null}
+							<li class={CREDIT_STILL}>
+								<span class={CREDIT}
+									><span data-testid="credit-text" class={["min-w-0", TEXT]}
+										>{run.text}</span
+									>
+									<span data-testid="credit-by" class={CREDIT_BY}
+										>{creditOf(run.origin)}</span
+									>
+									{#if run.origin.kind === "possible_match" ||
+										run.origin.kind === "stopped"}
+										<span class={CREDIT_WHERE}
+											>{creditName(run.origin.by)}</span
+										>
+									{/if}</span
+								>
 							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if visit.trace !== undefined}
-				<div class={CREDITS}>
-					<span id="{uid}-credits" class={CREDITS_TITLE}>Last changed by</span>
-					<ul aria-labelledby="{uid}-credits" class={CREDITS}>
-						{#each visit.trace.runs as run, at (at)}
-							{#if run.origin.by.commit === null}
-								<li class={CREDIT_STILL}>
-									<span class={CREDIT}
+						{:else}
+							<li
+								><Row variant="entry" onclick={() => showChangeBy(run.origin)}
+									><span class={CREDIT}
 										><span data-testid="credit-text" class={["min-w-0", TEXT]}
 											>{run.text}</span
 										>
 										<span data-testid="credit-by" class={CREDIT_BY}
 											>{creditOf(run.origin)}</span
 										>
-										{#if run.origin.kind === "possible_match" ||
-											run.origin.kind === "stopped"}
-											<span class={CREDIT_WHERE}
-												>{creditName(run.origin.by)}</span
+										<span data-testid="credit-sha" class={CREDIT_SHA}
+											>{creditShort(run.origin.by)}</span
+										></span
+									></Row
+								></li
+							>
+						{/if}
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if matches.length > 0}
+			<div class={SECTION}>
+				<span id="{uid}-matches" class={CREDITS_TITLE}>Possible matches</span>
+				<ul aria-labelledby="{uid}-matches" class={CREDITS}>
+					{#each matches as match, at (at)}
+						{@const text = written(match.line, match.characters)}
+						<li class={MATCH}>
+							<span class={TRACED_LINE}
+								><span class={TEXT}>{text}</span> in
+								<span class={CREDIT_SHA}>{creditShort(match.by)}</span></span
+							>
+							<ul class={READINGS}>
+								{#each match.readings as reading, at (at)}
+									{@const [line, range] = readFrom(match, reading)}
+									{@const [before, inside, after] = around(line, range)}
+									<li class={READING}>
+										<span class={READ}>
+											<span class={WHERE}>{whereNamed(match, reading)}</span>
+											<span class={CONTEXT}
+												><span>{before}</span><span class={TEXT}>{inside}</span
+												><span>{after}</span></span
 											>
-										{/if}</span
-									>
-								</li>
-							{:else}
-								<li
-									><Row variant="entry" onclick={() => showChangeBy(run.origin)}
-										><span class={CREDIT}
-											><span data-testid="credit-text" class={["min-w-0", TEXT]}
-												>{run.text}</span
-											>
-											<span data-testid="credit-by" class={CREDIT_BY}
-												>{creditOf(run.origin)}</span
-											>
-											<span data-testid="credit-sha" class={CREDIT_SHA}
-												>{creditShort(run.origin.by)}</span
-											></span
-										></Row
-									></li
-								>
-							{/if}
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if matches.length > 0}
-				<div class={CREDITS}>
-					<span id="{uid}-matches" class={CREDITS_TITLE}>Possible matches</span>
-					<ul aria-labelledby="{uid}-matches" class={CREDITS}>
-						{#each matches as match, at (at)}
-							{@const text = written(match.line, match.characters)}
-							<li class={MATCH}>
-								<span class={TRACED_LINE}
+										</span>
+										<Button
+											size="xs"
+											aria-label="Follow this match: {text} {readingNamed(
+												match,
+												reading,
+											)}"
+											onclick={() => followMatch(match, reading)}
+											>Follow this match</Button
+										>
+									</li>
+								{/each}
+							</ul>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if followedMatches.length > 0}
+			<div class={SECTION}>
+				<span id="{uid}-followed" class={CREDITS_TITLE}>Followed matches</span>
+				<ul aria-labelledby="{uid}-followed" class={CREDITS}>
+					{#each followedMatches as followed, at (at)}
+						{@const text = written(followed.line, followed.characters)}
+						{@const where = readingNamed(
+							followed.choice.match,
+							followed.choice.reading,
+						)}
+						<li class={FOLLOWED}>
+							<span class={[READ, TRACED_LINE]}
+								><span
 									><span class={TEXT}>{text}</span> in
-									<span class={CREDIT_SHA}>{creditShort(match.by)}</span></span
-								>
-								<ul class={READINGS}>
-									{#each match.readings as reading, at (at)}
-										{@const [line, range] = readFrom(match, reading)}
-										{@const [before, inside, after] = around(line, range)}
-										<li class={READING}>
-											<span class={READ}>
-												<span class={WHERE}>{whereNamed(match, reading)}</span>
-												<span class={CONTEXT}
-													><span>{before}</span
-													><span class={TEXT}>{inside}</span
-													><span>{after}</span></span
-												>
-											</span>
-											<Button
-												size="xs"
-												aria-label="Follow this match: {text} {readingNamed(
-													match,
-													reading,
-												)}"
-												onclick={() => followMatch(match, reading)}
-												>Follow this match</Button
-											>
-										</li>
-									{/each}
-								</ul>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if followedMatches.length > 0}
-				<div class={CREDITS}>
-					<span id="{uid}-followed" class={CREDITS_TITLE}
-						>Followed matches</span
-					>
-					<ul aria-labelledby="{uid}-followed" class={CREDITS}>
-						{#each followedMatches as followed, at (at)}
-							{@const text = written(followed.line, followed.characters)}
-							{@const where = readingNamed(
-								followed.choice.match,
-								followed.choice.reading,
-							)}
-							<li class={FOLLOWED}>
-								<span class={[READ, TRACED_LINE]}
-									><span
-										><span class={TEXT}>{text}</span> in
-										<span class={CREDIT_SHA}>{creditShort(followed.by)}</span>
-										{where}</span
-									></span
-								>
-								<Button
-									size="xs"
-									aria-label="Stop here: {text} {where}"
-									onclick={() => stopAt(followed)}
-									>Stop here</Button
-								>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if visit.file !== null}
+									<span class={CREDIT_SHA}>{creditShort(followed.by)}</span>
+									{where}</span
+								></span
+							>
+							<Button
+								size="xs"
+								aria-label="Stop here: {text} {where}"
+								onclick={() => stopAt(followed)}
+								>Stop here</Button
+							>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		{#if visit.file !== null}
+			<div class={SECTION}>
+				{#if sectioned && visit.changes.length > 0}
+					<span class={CREDITS_TITLE} aria-hidden="true">Versions</span>
+				{/if}
 				<div
 					bind:this={list}
 					role="listbox"
@@ -971,7 +1047,6 @@ function keyed(event: KeyboardEvent) {
 					onkeydown={keyed}
 				>
 					{#each visit.changes as change, at (change.commit)}
-						{@const event = changeEvent(change.change)}
 						{@const short = change.commit.slice(0, 7)}
 						<Row
 							variant="entry"
@@ -985,43 +1060,21 @@ function keyed(event: KeyboardEvent) {
 							ondblclick={() => onshowcommit?.(change.commit)}
 							oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
 							><span class={ENTRY}
-								><Avatar
-									name={change.authorName}
-									size={20}
-									checked={at === visit.chosen}
-								/><span class={LINES}
-									><span data-testid="file-change-summary" class={SUBJECT}
-										>{change.summary}</span
-									>
-									{#if event !== null}
-										<span data-testid="file-change-event" class={EVENT}
-											>{event}</span
-										>
-									{/if}
-									{#if traced !== undefined}
-										<span class={TRACED}>
-											{#each traced.get(change.commit) ?? [] as met, at (at)}
-												{@render metAt(met)}
-											{/each}
-										</span>
-									{:else if change.lines !== null}
-										{@const wrote = change.lines.find((line) => line.written)}
-										{#if wrote !== undefined}
-											<span class={EXCERPT}>{wrote.text}</span>
-										{:else if change.lines.length > 0}
-											<span class={REMOVED}>Removed lines</span>
-										{/if}
-									{/if}
-									<span class={META}
-										>{change.authorName} ·
+								><span class={WHO}
+									><Avatar name={change.authorName} size={20} />
+									<span class={WHO_TEXT}
+										><span data-testid="file-change-author" class={AUTHOR}
+											>{change.authorName}</span
+										><span class="sr-only">{", "}</span>
 										<time
+											class={WHEN}
 											datetime={new Date(
 												change.authorTime * 1000,
 											).toISOString()}
-											>{relativeLabel(change.authorTime, currentMinute())}</time
-										></span
+											>{dateTimeLabel(change.authorTime)}</time
+										><span class="sr-only">{", "}</span></span
 									></span
-								></span
+								>{@render what(change)}</span
 							>
 							{#snippet actions()}
 								<Badge
@@ -1035,30 +1088,27 @@ function keyed(event: KeyboardEvent) {
 						</Row>
 					{/each}
 				</div>
-			{/if}
-			{#if visit.more}
-				<span class="flex justify-center">
-					<Button
-						size="sm"
-						busy={loading}
-						onclick={() => void visit.loadOlder()}
-						>Show older changes</Button
-					>
-				</span>
-			{:else if whole}
-				<span class={END}>Beginning of {title.toLowerCase()}</span>
-			{/if}
-			<div class={told ? STATUS : SILENT}>
-				<StatusLine
-					tone={failure !== null || refusal !== null
-						? "fault"
-						: loading
-							? "busy"
-							: undefined}
-					children={told}
-					action={failure !== null ? retry : undefined}
-				/>
 			</div>
+		{/if}
+		{#if visit.more}
+			<span class="flex justify-center py-2">
+				<Button size="sm" busy={loading} onclick={() => void visit.loadOlder()}
+					>Show older changes</Button
+				>
+			</span>
+		{:else if whole}
+			<span class={END}>Beginning of {title.toLowerCase()}</span>
+		{/if}
+		<div class={told ? (alone ? STATUS_ALONE : STATUS) : SILENT}>
+			<StatusLine
+				tone={failure !== null || refusal !== null
+					? "fault"
+					: loading
+						? "busy"
+						: undefined}
+				children={told}
+				action={failure !== null ? retry : undefined}
+			/>
 		</div>
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
@@ -1121,6 +1171,69 @@ function keyed(event: KeyboardEvent) {
 {#snippet retryFiles(focusSearch: () => void)}
 	<Button size="sm" onclick={() => retryFilesAtStart(focusSearch)}
 		>Retry</Button
+	>
+{/snippet}
+
+{#snippet startSha()}
+	<Badge
+		title="Copy SHA"
+		aria-label="Copy SHA {startShort}, where the history starts"
+		onclick={() => void copySha(start)}
+		>{startShort}</Badge
+	>
+{/snippet}
+
+<!-- What a version changed: a file's subject, the first of the lines it
+	wrote, or what the trace met there, with the rest of it under that. -->
+{#snippet what(change: FileChange)}
+	{@const event = changeEvent(change.change)}
+	{@const wrote = change.lines?.filter((line) => line.written) ?? []}
+	<span class={WHAT}>
+		{#if traced !== undefined}
+			<span class={TRACED}>
+				{#each traced.get(change.commit) ?? [] as met, at (at)}
+					{@render metAt(met)}
+				{/each}
+			</span>
+			{@render subject(change, event)}
+		{:else if change.lines !== null && change.lines.length > 0}
+			{#if wrote.length > 0}
+				<span class={CODE_LEAD}
+					><span class="sr-only">{"Line "}</span
+					><span class={LINE_NUMBER}>{wrote[0].number}</span
+					><span class="sr-only">{": "}</span
+					><span class={EXCERPT}>{wrote[0].text}</span>
+					{#if wrote.length > 1}
+						<span class={MORE_WRITTEN} aria-hidden="true"
+							>+{wrote.length - 1}</span
+						><span class="sr-only"
+							>and {counted(wrote.length - 1, "more line")}</span
+						>
+					{/if}</span
+				>
+			{:else}
+				<span class={REMOVED}>Removed lines</span>
+			{/if}
+			{@render subject(change, event)}
+		{:else}
+			<span data-testid="file-change-summary" class={LEAD}
+				>{change.summary}</span
+			>
+			{#if event !== null}
+				<span data-testid="file-change-event" class={SECONDARY}>{event}</span>
+			{/if}
+		{/if}
+	</span>
+{/snippet}
+
+<!-- A version's subject under what it changed, after the event that changed
+	the file there, such as Added or Renamed. -->
+{#snippet subject(change: FileChange, event: string | null)}
+	<span class={SECONDARY}
+		>{#if event !== null}
+			<span data-testid="file-change-event">{event}</span
+			><span aria-hidden="true">{" · "}</span>
+		{/if}<span data-testid="file-change-summary">{change.summary}</span></span
 	>
 {/snippet}
 
@@ -1202,68 +1315,44 @@ function keyed(event: KeyboardEvent) {
 	container: file-history / inline-size;
 }
 
-/* Without this the Button's shrink-0 pushes the count and the arrows out of
-   the band on a long name. */
+/* Without this the Button's shrink-0 pushes the scope and the tools out of
+   the bar on a long name. */
 .history-name > :global(button) {
 	min-width: 0;
 	flex-shrink: 1;
 }
 
-@container file-history (min-width: 640px) {
-	.history-layout {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-rows: auto minmax(0, 1fr);
-	}
-	.history-bar {
-		grid-area: 1 / 2;
-	}
-	.history-band {
-		grid-area: 1 / 1;
-		flex-direction: row;
-		align-items: center;
-		gap: var(--space-3);
-	}
-	.history-name {
-		flex: 0 1 auto;
-	}
-	.history-directory,
-	.history-return-sha {
+/* Who wrote a version and when, in a column that holds the avatar and the
+   longest date, so what each version changed starts at one place down the
+   list. */
+.history-entry {
+	grid-template-columns: 18ch minmax(0, 1fr);
+}
+
+/* The tabs of a merge's starts end in an ellipsis before the strip runs
+   past the band. */
+.history-starts > :global([role="tablist"]) {
+	min-width: 0;
+	flex-shrink: 1;
+}
+
+/* A narrow dock stacks who above what, the date beside the author. */
+@container file-history (max-width: 480px) {
+	.history-title-text,
+	.history-from {
 		display: none;
 	}
-	.history-scroll {
-		grid-area: 2 / 1 / 3 / -1;
-	}
 	.history-entry {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: var(--space-1);
+	}
+	.history-who {
 		align-items: center;
 	}
-	.history-lines {
-		display: grid;
-		flex: 1;
-		grid-template-columns: minmax(0, 1fr) minmax(0, auto) 22ch;
-		align-items: center;
-		column-gap: var(--space-3);
-	}
-	.history-subject {
-		grid-column: 1;
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.history-event {
-		grid-column: 2;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.history-meta {
-		grid-column: 3;
-		text-align: end;
-	}
-	.history-excerpt,
-	.history-traced {
-		grid-column: 1 / -1;
+	.history-who-text {
+		flex-direction: row;
+		align-items: baseline;
+		gap: var(--space-2);
 	}
 }
 </style>

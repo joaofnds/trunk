@@ -35,7 +35,7 @@ describe("file history docked below a draft", () => {
 	});
 	afterAll(() => suite.teardown());
 
-	test("lists each version on one line under one header line in a wide dock", async (context) => {
+	test("sets each version's author level with its subject and the date under the author in a wide dock", async (context) => {
 		const layout = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
@@ -47,14 +47,14 @@ describe("file history docked below a draft", () => {
 		expect(layout).toEqual({
 			header: 0,
 			versions: [
-				{ date: 0, sha: 0 },
-				{ date: 0, sha: 0 },
-				{ date: 0, sha: 0 },
+				{ author: 0, date: 1 },
+				{ author: 0, date: 1 },
+				{ author: 0, date: 1 },
 			],
 		});
 	});
 
-	test("stacks each version's author and date under its subject in a narrow dock", async (context) => {
+	test("sets each version's author and date on one line above its subject in a narrow dock", async (context) => {
 		const layout = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
@@ -63,11 +63,14 @@ describe("file history docked below a draft", () => {
 			measureLines,
 		);
 
-		expect(layout.versions.map(({ date }) => date > 0)).toEqual([
-			true,
-			true,
-			true,
-		]);
+		expect(layout).toEqual({
+			header: 0,
+			versions: [
+				{ author: -1, date: -1 },
+				{ author: -1, date: -1 },
+				{ author: -1, date: -1 },
+			],
+		});
 	});
 });
 
@@ -121,7 +124,8 @@ function measureStatusInset(history: Element) {
 }
 
 /** How many lines below the file's name the Close button sits, and below each
- *  version's subject its date and its SHA sit, where 0 is the same line. */
+ *  version's subject its author and its date sit, where 0 is the same line and
+ *  a negative count is above it. */
 function measureLines(history: Element) {
 	function find(scope: Element | null, selector: string): Element {
 		const match = scope?.querySelector(selector);
@@ -147,11 +151,11 @@ function measureLines(history: Element) {
 		versions: [...history.querySelectorAll('[role="option"]')].map((option) => {
 			const subject = find(option, '[data-testid="file-change-summary"]');
 			return {
-				date: linesBelow(find(option, "time"), subject),
-				sha: linesBelow(
-					find(option.parentElement, 'button[aria-label^="Copy SHA"]'),
+				author: linesBelow(
+					find(option, '[data-testid="file-change-author"]'),
 					subject,
 				),
+				date: linesBelow(find(option, "time"), subject),
 			};
 		}),
 	};

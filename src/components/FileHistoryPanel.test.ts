@@ -133,6 +133,25 @@ describe("FileHistoryPanel", () => {
 		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
 	});
 
+	it("offers no way back before the reader has read a second version", async () => {
+		const visit = await opened();
+
+		visit.show(NEWEST);
+
+		expect(
+			screen.queryByRole("button", { name: "Back" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("offers a way back once the reader has read a second version", async () => {
+		const visit = await opened();
+		visit.show(NEWEST);
+
+		visit.show(RENAME);
+
+		expect(await screen.findByRole("button", { name: "Back" })).toBeEnabled();
+	});
+
 	it("announces the version the reader steps to", async () => {
 		const visit = await opened();
 		visit.show(NEWEST);
@@ -718,6 +737,22 @@ describe("FileHistoryPanel", () => {
 			expect(newest).not.toHaveTextContent("backoff(attempt)");
 		});
 
+		it("numbers the first line a change wrote and counts the rest", async () => {
+			const WROTE_TWO = aFileChange(TIP, {
+				summary: "Retry with jitter",
+				lines: [
+					{ number: 13, text: "return retry(jitter(delay));", written: true },
+					{ number: 14, text: "}", written: true },
+				],
+			});
+			await openedOn(RETRY_LINES.lines, [WROTE_TWO]);
+
+			const newest = versions()[0];
+
+			expect(newest).toHaveTextContent("Line 13");
+			expect(newest).toHaveTextContent("and 1 more line");
+		});
+
 		it("says a change that wrote none of the lines removed some", async () => {
 			await openedOn(RETRY_LINES.lines);
 
@@ -1024,6 +1059,15 @@ describe("FileHistoryPanel", () => {
 					"No commit holds these characters yet.",
 				);
 			});
+		});
+
+		it("says what each version's commit did to the file", async () => {
+			await tracing(TRACED, [
+				LEO_CHANGE,
+				{ ...MIA_CHANGE, change: { kind: "added" } },
+			]);
+
+			expect(versions()[1]).toHaveTextContent("Added · Cap the retries");
 		});
 
 		it("credits each run of the selected text to the commit that last changed it", async () => {
@@ -1586,6 +1630,50 @@ describe("FileHistoryPanel", () => {
 			).toBeInTheDocument();
 		});
 
+		const BY_BRANCH = pressedTo(
+			[
+				{ ...AT_TIP, branch: "main" },
+				{ commit: AT_MERGED.commit, path: RETRY.path, branch: "quiet" },
+			],
+			[],
+		);
+
+		it("names each side of the merge by its branch", async () => {
+			histories.seedPress(SHOWN, BY_BRANCH);
+
+			await pressed(LINES);
+
+			expect(
+				within(starts())
+					.getAllByRole("tab")
+					.map((tab) => tab.textContent?.trim()),
+			).toEqual(["main", "quiet"]);
+		});
+
+		it("says what the chosen side's history follows", async () => {
+			histories.seedPress(SHOWN, BY_BRANCH);
+			histories.seed({ commit: AT_MERGED.commit, path: RETRY.path }, [OLDEST]);
+			await pressed(LINES);
+
+			await fireEvent.click(
+				within(starts()).getByRole("tab", { name: "quiet" }),
+			);
+
+			const pane = screen.getByRole("region", { name: "Line history" });
+			expect(pane).toHaveTextContent("Whole file");
+			expect(pane).not.toHaveTextContent("Lines 12–13");
+		});
+
+		it("names the lines its history follows at the commit the press reached", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
+
+			await pressed(LINES);
+
+			const pane = screen.getByRole("region", { name: "Line history" });
+			expect(pane).toHaveTextContent("Lines 12–13");
+			expect(pane).not.toHaveTextContent("Lines 12–14");
+		});
+
 		it("offers no choice where the lines came from one commit", async () => {
 			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 
@@ -1719,6 +1807,16 @@ describe("FileHistoryPanel", () => {
 			const [unstaged] = within(uncommitted()).getAllByRole("listitem");
 			expect(within(uncommitted()).getAllByRole("listitem")).toHaveLength(1);
 			expect(unstaged).toHaveTextContent(`Unstaged ${UNLISTED} Wrote jitter`);
+		});
+
+		it("names no part of the file on a pressed file's history", async () => {
+			histories.seedStarts(SHOWN, [RETRY]);
+
+			await pressed({ kind: "file", shown: SHOWN });
+
+			const pane = screen.getByRole("region", { name: "File history" });
+			expect(within(pane).getAllByText("retry.ts").length).toBeGreaterThan(0);
+			expect(pane).not.toHaveTextContent("Whole file");
 		});
 
 		it("says the file was never committed where nothing below its side was", async () => {
