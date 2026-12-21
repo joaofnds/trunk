@@ -1297,6 +1297,17 @@ describe("RebaseEditor", () => {
 		});
 	});
 
+	it("sets the message being reworded in the text font", async () => {
+		const { container } = renderEditor();
+
+		await fireEvent.dblClick(planRow(container, 0));
+
+		const editor = within(await screen.findByRole("dialog"));
+		expect(editor.getByPlaceholderText("Summary (required)")).toHaveClass(
+			"font-prose",
+		);
+	});
+
 	describe("when the message editor opens", () => {
 		beforeEach(() => {
 			vi.useFakeTimers({

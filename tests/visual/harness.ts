@@ -16,6 +16,7 @@ import { HostClient, type RepoSpec } from "../app/harness/host-client.js";
 import type { Difference } from "./baseline.js";
 import { CAPTURES_AT_ONCE } from "./captures.js";
 import { DiffTextDriver, type DiffTextView } from "./diff-text-driver.js";
+import { FontDriver } from "./font-driver.js";
 import { MarkdownCommentDriver } from "./markdown-comment-driver.js";
 import "./page/bindings.js";
 import { CATALOG_PAGE, PAGE, ROOT } from "./server.js";
@@ -342,6 +343,17 @@ export class VisualHarness {
 	): Promise<T> {
 		return this.onPage(test, async (page) =>
 			read(await page.openMarkdownDiff(repo, file, test.signal)),
+		);
+	}
+
+	/** Opens `repo` with each of the app's fonts named apart from the others. */
+	readFonts<T>(
+		repo: RepoSpec,
+		test: CaptureTest,
+		read: (app: FontDriver) => Promise<T>,
+	): Promise<T> {
+		return this.onPage(test, async (page) =>
+			read(await page.openFonts(repo, test.signal)),
 		);
 	}
 
@@ -954,6 +966,12 @@ class AppPage {
 			() => this.currentHost().invoke<Thread[]>("list_threads", { path }),
 			abandoned,
 		);
+	}
+
+	async openFonts(repo: RepoSpec, abandoned: AbortSignal): Promise<FontDriver> {
+		await this.openRepository(repo, {}, abandoned);
+
+		return FontDriver.open(this.page, abandoned);
 	}
 
 	async openInlineReview(

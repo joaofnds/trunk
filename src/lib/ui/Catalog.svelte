@@ -758,7 +758,7 @@ const SECTIONS = [
 				<span data-catalog-text class="text-small text-text-muted"
 					>trailing mark</span
 				>
-				<TextField aria-label="Field with a count" size="lg">
+				<TextField aria-label="Field with a count" size="lg" prose>
 					{#snippet trailing()}
 						<span
 							data-catalog-text

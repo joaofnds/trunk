@@ -40,7 +40,7 @@ const SUBJECT =
 	"flex min-w-0 flex-1 items-center gap-1 text-body font-medium text-text-strong";
 const UNDER = "flex min-w-0 items-center gap-1 text-small text-text-muted";
 const MESSAGE = "flex flex-col gap-2 text-callout text-text select-text";
-const BODY = "whitespace-pre-wrap wrap-anywhere";
+const BODY = "font-prose whitespace-pre-wrap wrap-anywhere";
 </script>
 
 <!--
@@ -119,7 +119,9 @@ const BODY = "whitespace-pre-wrap wrap-anywhere";
 				{detail.author_name} · {dateTimeLabel(detail.author_timestamp)} ·
 				<span class="font-mono">{short}</span>
 			</p>
-			<p class="font-medium text-text-strong wrap-anywhere">{detail.summary}</p>
+			<p class="font-prose font-medium text-text-strong wrap-anywhere"
+				>{detail.summary}</p
+			>
 			{#if detail.body !== null}
 				<p class={BODY}>{detail.body}</p>
 			{/if}

@@ -32,6 +32,12 @@ describe("TextArea", () => {
 		);
 	});
 
+	it("sets what is written in it in the text font, since a field holds a message", () => {
+		render(TextArea, { props: { "aria-label": "Body" } });
+
+		expect(screen.getByRole("textbox")).toHaveClass("font-prose");
+	});
+
 	it("lets the user drag it taller or shorter", () => {
 		render(TextArea, { props: { "aria-label": "Body" } });
 

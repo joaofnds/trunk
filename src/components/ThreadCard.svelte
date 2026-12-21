@@ -1056,6 +1056,7 @@ async function requestDeleteReply(replyId: string) {
 
 .comment-card-text {
 	color: var(--color-text-strong);
+	font-family: var(--font-prose);
 	font-size: var(--text-body);
 	line-height: var(--leading-prose);
 	overflow-wrap: anywhere;

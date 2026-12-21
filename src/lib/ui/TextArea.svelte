@@ -43,7 +43,7 @@ let {
 /* A code pane sets the face, the size and the leading for every layer it
    stacks, painted text and gutter included, so `code` inherits them. */
 const VARIANTS: Record<TextAreaVariant, string> = {
-	field: `block w-full min-w-0 px-2 py-1 text-callout leading-prose text-text ${FIELD_FRAME} ${FIELD_FOCUS}`,
+	field: `block w-full min-w-0 px-2 py-1 font-prose text-callout leading-prose text-text ${FIELD_FRAME} ${FIELD_FOCUS}`,
 	bare: "block w-full min-w-0 bg-transparent focus:outline-hidden",
 	code:
 		`block w-full min-w-0 ${CODE_INSET} text-text bg-transparent not-read-only:focus:outline-hidden ` +

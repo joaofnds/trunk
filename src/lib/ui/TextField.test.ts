@@ -43,6 +43,18 @@ describe("TextField", () => {
 		);
 	});
 
+	it("sets prose in the text font", () => {
+		render(TextField, { props: { "aria-label": "Summary", prose: true } });
+
+		expect(screen.getByRole("textbox")).toHaveClass("font-prose");
+	});
+
+	it("keeps a name in the interface font", () => {
+		render(TextField, { props: { "aria-label": "Branch" } });
+
+		expect(screen.getByRole("textbox")).not.toHaveClass("font-prose");
+	});
+
 	it.each([
 		["sm", "h-control-sm"],
 		["md", "h-control"],

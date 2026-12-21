@@ -37,6 +37,9 @@ type Field = Shared & {
 	/** A short mark after the text, inside the field's frame, as a character
 	 *  count. The text stops short of the room it keeps for it. */
 	trailing?: Snippet;
+	/** Sets the text in the text font, for a line of a message rather than a
+	 *  name or a filter. */
+	prose?: boolean;
 };
 
 type Title = Shared & {
@@ -44,6 +47,7 @@ type Title = Shared & {
 	size?: TextFieldSize;
 	leading?: never;
 	trailing?: never;
+	prose?: never;
 };
 
 type Unframed = Shared & {
@@ -51,6 +55,7 @@ type Unframed = Shared & {
 	size?: never;
 	leading?: never;
 	trailing?: never;
+	prose?: never;
 };
 
 type Props = Field | Title | Unframed;
@@ -63,6 +68,7 @@ let {
 	type = "text",
 	leading,
 	trailing,
+	prose = false,
 	...rest
 }: Props = $props();
 
@@ -107,6 +113,7 @@ const MARK =
 				leading ? "pl-6" : "pl-2",
 				trailing ? "mark-room" : "pr-2",
 				HEIGHTS[size],
+				prose ? "font-prose" : null,
 				FIELD_DISABLED,
 			]}
 			bind:value
@@ -126,6 +133,7 @@ const MARK =
 		class={[
 			VARIANTS[variant],
 			SIZED[variant] ? HEIGHTS[size] : null,
+			prose ? "font-prose" : null,
 			FIELD_DISABLED,
 		]}
 		bind:value

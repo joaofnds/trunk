@@ -136,6 +136,7 @@ let bodyClamped = $derived(
 	border-bottom: 1px solid var(--color-border);
 }
 .summary {
+	font-family: var(--font-prose);
 	font-size: var(--text-body);
 	font-weight: var(--weight-semibold);
 	color: var(--color-text);
@@ -149,6 +150,7 @@ let bodyClamped = $derived(
      an inline scroll area inside the panel's own scroller is content readers
      skip past, and it would leave the file list just as far down. */
 .commit-body {
+	font-family: var(--font-prose);
 	font-size: var(--text-callout);
 	color: var(--color-text-muted);
 	line-height: var(--leading-normal);

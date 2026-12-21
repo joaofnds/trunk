@@ -925,6 +925,7 @@ registerUpdateBlocker(
 									: "Reword commit message"}
 							>
 								<TextField
+									prose
 									tabindex={0}
 									placeholder="Summary (required)"
 									bind:value={editingSummary}

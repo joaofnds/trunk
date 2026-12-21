@@ -1,5 +1,5 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommitDetail } from "../lib/types.js";
 import VersionCommit from "./VersionCommit.svelte";
@@ -85,6 +85,21 @@ describe("VersionCommit", () => {
 		expect(
 			screen.getByRole("dialog", { name: "Commit message" }),
 		).toHaveTextContent("A busy server needs room to recover.");
+	});
+
+	it.each([
+		["subject", /^Give busy servers more time$/],
+		["body", /^A busy server needs room to recover\.$/m],
+	])("sets the whole message's %s in the text font", async (_part, text) => {
+		shown();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Full message" }));
+
+		expect(
+			within(screen.getByRole("dialog")).getByText(text, {
+				normalizer: (raw) => raw,
+			}),
+		).toHaveClass("font-prose");
 	});
 
 	it("folds the message down to its subject", async () => {

@@ -1522,6 +1522,7 @@ registerUpdateBlocker(() => {
 					Rebasing commit {rebaseProgressNum} out of {rebaseProgressTotal}
 				</div>
 				<TextField
+					prose
 					bind:value={rebaseMsgSummary}
 					placeholder="Commit message summary"
 				/>

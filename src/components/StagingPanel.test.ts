@@ -2176,6 +2176,14 @@ describe("StagingPanel rebase form", () => {
 		},
 	);
 
+	it("sets the stopped commit's message in the text font", async () => {
+		await renderRebaseForm();
+
+		expect(screen.getByPlaceholderText("Commit message summary")).toHaveClass(
+			"font-prose",
+		);
+	});
+
 	it("labels its abort button Abort", async () => {
 		await renderRebaseForm();
 

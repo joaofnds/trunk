@@ -138,6 +138,7 @@
 		"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	--font-sans:
 		-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", sans-serif;
+	--font-prose: var(--font-sans);
 
 	--text-caption: 10px;
 	--text-caption--line-height: 13px;

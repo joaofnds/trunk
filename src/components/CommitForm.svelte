@@ -354,6 +354,7 @@ function submitOnClick(e: MouseEvent) {
 		<TextField
 			data-testid="commit-form-subject"
 			size="lg"
+			prose
 			bind:ref={subjectInput}
 			bind:value={getSubject, setSubject}
 			onfocus={() => (subjectFocused = true)}

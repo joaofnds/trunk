@@ -374,7 +374,7 @@ function onpaste(event: ClipboardEvent) {
 .comment-editor-grow {
 	display: grid;
 	color: var(--color-text-strong);
-	font-family: var(--font-sans);
+	font-family: var(--font-prose);
 	font-size: var(--text-body);
 	line-height: var(--leading-prose);
 }
