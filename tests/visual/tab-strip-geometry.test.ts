@@ -213,7 +213,7 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		new Promise<void>((resolve) =>
 			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
 		);
-	chip.click();
+	chip.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
 	const deadline = reducedMotion
 		? undefined
 		: setTimeout(() => {
@@ -246,7 +246,9 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 		) < 1;
 	const duration = Math.max(0, ...held.values());
 	const samples = [];
-	for (const progress of [0.125, 0.25, 0.5, 0.625, 0.75, 0.825, 0.9, 0.95]) {
+	for (const progress of [
+		0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.825, 0.9, 0.95,
+	]) {
 		const elapsed = duration * (expanding ? progress : 1 - progress);
 		for (const [animation, animationDuration] of held) {
 			animation.currentTime = Math.min(elapsed, animationDuration);
@@ -1721,4 +1723,241 @@ test("paints two pixels of clear space above the selected tab's group rail", asy
 	expect([gapTop, gapBottom]).toEqual([backdrop, backdrop]);
 	expect(railTop).not.toBe(backdrop);
 	expect(railBottom).not.toBe(backdrop);
+});
+
+test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
+	"keeps five wide characters %s and the ellipsis beside the checkout folder",
+	async (prefix, context) => {
+		const copies = [
+			`apps/${prefix}arehouse-WWWWWWW`,
+			`ops/${prefix}arehouse-WWWWWWW`,
+		];
+		const room = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, members: copies }],
+				copies,
+				blanks: Array.from({ length: 12 }, (_, i) => String(i)),
+			},
+			context,
+			(page) =>
+				page.evaluate((prefix) => {
+					const name = document.querySelector(
+						".grouped .tab-label > .tab-text",
+					);
+					if (!name) throw new Error("Missing checkout name");
+
+					const sample = document.createElement("span");
+					sample.textContent = `${prefix}…`;
+					document.body.append(sample);
+					sample.style.font = getComputedStyle(name).font;
+					const required = sample.getBoundingClientRect().width;
+					sample.remove();
+
+					const suffix = name.querySelector(".suffix");
+					return {
+						required,
+						available: name.getBoundingClientRect().width,
+						endEllipsis:
+							getComputedStyle(name).textOverflow === "ellipsis" &&
+							suffix &&
+							getComputedStyle(suffix).display === "inline",
+					};
+				}, prefix),
+		);
+
+		expect(room.available).toBeGreaterThanOrEqual(room.required);
+		expect(room.endEllipsis).toBe(true);
+	},
+);
+
+test("shares space equally across grouped, ungrouped and blank tabs before scrolling", async (context) => {
+	const copies = ["a", "checkout-with-a-long-name"];
+	const widths = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [{ ...work, members: copies }], copies, blanks: ["blank"] },
+		context,
+		(page) =>
+			page.evaluate(() => {
+				const strip = document.querySelector<HTMLElement>(".tab-bar");
+				if (!strip) throw new Error("Missing strip");
+
+				const measure = () =>
+					Array.from(strip.querySelectorAll(".tab-item"), (tab) =>
+						Math.round(tab.getBoundingClientRect().width),
+					);
+				const wide = measure();
+				strip.style.width = "600px";
+				const narrow = measure();
+				strip.style.width = "320px";
+				return {
+					wide,
+					narrow,
+					crowded: measure(),
+					scrolls: strip.scrollWidth > strip.clientWidth,
+				};
+			}),
+	);
+
+	expect(widths.wide).toEqual(Array(4).fill(widths.wide[0]));
+	expect(widths.narrow).toEqual(Array(4).fill(widths.narrow[0]));
+	expect(widths.crowded).toEqual(Array(4).fill(widths.crowded[0]));
+	expect(widths.wide[0]).toBeGreaterThan(widths.narrow[0]);
+	expect(widths.narrow[0]).toBeGreaterThan(widths.crowded[0]);
+	expect(widths.scrolls).toBe(true);
+});
+
+test.for([
+	{ kind: "ordinary", groups: [] },
+	{ kind: "last grouped", groups: [{ ...work, members: ["first"] }] },
+])(
+	"keeps the next close under the pointer after closing the $kind tab until exit",
+	async ({ groups }, context) => {
+		const positions = await harness.inspectTabStrip(
+			REPO,
+			{ groups, blanks: ["first", "second", "third", "last"] },
+			context,
+			(page) =>
+				page.evaluate(async () => {
+					const strip = document.querySelector<HTMLElement>(".tab-bar");
+					if (!strip) throw new Error("Missing strip");
+					strip.style.width = "750px";
+
+					const close = (id: string) => {
+						const button = strip.querySelector<HTMLButtonElement>(
+							`[data-id="${id}"] .tab-close button`,
+						);
+						if (!button) throw new Error(`Missing close on ${id}`);
+						return button;
+					};
+					const left = (id: string) => close(id).getBoundingClientRect().left;
+					const paint = () => new Promise(requestAnimationFrame);
+					await paint();
+					const start = left("first");
+					close("first").dispatchEvent(
+						new MouseEvent("click", { bubbles: true, detail: 1 }),
+					);
+					await paint();
+					window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+					await paint();
+					const next = left("second");
+					close("second").dispatchEvent(
+						new MouseEvent("click", { bubbles: true, detail: 2 }),
+					);
+					await paint();
+					const again = left("third");
+					strip.dispatchEvent(new PointerEvent("pointerleave"));
+					await paint();
+					return { start, next, again, after: left("third") };
+				}),
+		);
+
+		expect(positions.next).toBeCloseTo(positions.start, 0);
+		expect(positions.again).toBeCloseTo(positions.start, 0);
+		expect(positions.after).toBeGreaterThan(positions.start);
+	},
+);
+
+test("keeps the scrolled end in place through a middle click on a background tab", async (context) => {
+	const positions = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [], blanks: Array.from({ length: 14 }, (_, i) => String(i)) },
+		context,
+		(page) =>
+			page.evaluate(async () => {
+				const strip = document.querySelector(".tab-bar");
+				const tab = document.querySelector('[data-id="12"] [role="tab"]');
+				const last = document.querySelector('[data-id="13"] [role="tab"]');
+				if (!strip || !tab || !last) throw new Error("Missing end tabs");
+
+				strip.scrollLeft = strip.scrollWidth;
+				await new Promise(requestAnimationFrame);
+				const start = tab.getBoundingClientRect().left;
+				tab.dispatchEvent(
+					new MouseEvent("auxclick", { bubbles: true, button: 1 }),
+				);
+				await new Promise(requestAnimationFrame);
+				return {
+					start,
+					next: last.getBoundingClientRect().left,
+					closed: !tab.isConnected,
+				};
+			}),
+	);
+
+	expect(positions.closed).toBe(true);
+	expect(positions.next).toBeCloseTo(positions.start, 0);
+});
+
+test("fits the expanded group on keyboard activation without a pointer exit", async (context) => {
+	const members = ["a", "b", "c"];
+	const fits = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [{ ...work, folded: true, members }], blanks: members },
+		context,
+		(page) =>
+			page.evaluate(async () => {
+				const strip = document.querySelector<HTMLElement>(".tab-bar");
+				const chip = strip?.querySelector<HTMLButtonElement>("[aria-expanded]");
+				if (!strip || !chip) throw new Error("Missing group");
+				strip.style.width = "580px";
+				chip.focus();
+				chip.click();
+				await new Promise(requestAnimationFrame);
+				await Promise.allSettled(
+					strip.getAnimations({ subtree: true }).map((a) => a.finished),
+				);
+
+				return (
+					strip.querySelectorAll(".tab-item").length === 4 &&
+					strip.scrollWidth === strip.clientWidth
+				);
+			}),
+	);
+	expect(fits).toBe(true);
+});
+
+test("keeps the new tab button in place when closing the last blank repeatedly", async (context) => {
+	const positions = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [] },
+		context,
+		(page) =>
+			page.evaluate(async () => {
+				const strip = document.querySelector(".tab-bar");
+				if (!strip) throw new Error("Missing strip");
+				const close = async () => {
+					const button = strip.querySelector(".tab-close button");
+					if (!button) throw new Error("Missing close");
+
+					button.dispatchEvent(
+						new MouseEvent("click", { bubbles: true, detail: 1 }),
+					);
+					await new Promise(requestAnimationFrame);
+					return strip.getBoundingClientRect().right;
+				};
+
+				return [await close(), await close(), await close()];
+			}),
+	);
+	expect(positions).toEqual(Array(3).fill(positions[0]));
+});
+
+test("uses spare space beside a short folder to show the full repository name", async (context) => {
+	const copies = ["apps/notifications-ui", "ops/notifications-ui"];
+
+	const fits = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [], copies },
+		context,
+		(page) =>
+			page.evaluate(() => {
+				const label = document.querySelector(".qualified .tab-text");
+				if (!label) throw new Error("Missing repository name");
+
+				return label.scrollWidth <= label.clientWidth;
+			}),
+	);
+
+	expect(fits).toBe(true);
 });

@@ -746,6 +746,19 @@ describe("TabBar", () => {
 	});
 
 	describe("on a tab's close", () => {
+		it("still reveals a newly selected repository after a refused close", async () => {
+			stubLayout({ width: 140 });
+			onTestFinished(restoreLayout);
+			const view = render(TabBar, { props: defaultProps });
+			await fireEvent.click(closeOf("other"), { detail: 1 });
+			const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+			scrollIntoView.mockClear();
+
+			await view.rerender({ ...defaultProps, activeTabId: "2" });
+
+			expect(scrollIntoView.mock.contexts).toEqual([itemOf("other")]);
+		});
+
 		it("closes a background tab without activating it", async () => {
 			const activated: string[] = [];
 			const closed: string[] = [];

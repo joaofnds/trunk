@@ -24,6 +24,12 @@
 	initial-value: 0s;
 }
 
+@property --tab-prefix-width {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+
 /* ── Tab groups: member slot progress ── */
 @property --tab-fold-width-progress {
 	syntax: "<number>";
