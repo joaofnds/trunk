@@ -1106,6 +1106,7 @@ const sidePanes = createSidePanes({
 		if (showRebaseEditor) return "rebase";
 		return reviewMode ? "review" : "main";
 	},
+	listsHistory: () => historyListed,
 	sidebar: {
 		width: () => leftPaneWidth,
 		collapsed: () => (reviewMode ? reviewLeftPaneCollapsed : leftPaneCollapsed),
@@ -1156,19 +1157,6 @@ const graphCovered = $derived(
 	reviewPanelShown || showDiff || showRebaseEditor || versionShown,
 );
 
-const historyPlace = $derived(
-	historyPlacement({
-		holds:
-			compare && comparison.details.detail
-				? "comparison"
-				: loadingCommitOid || (selectedCommitOid && commitDetail)
-					? "commit"
-					: "draft",
-		open: !rightPaneCollapsed && !reviewMode,
-		width: sidePanes.detailPane.width,
-		resolvingConflict: showMergeEditor,
-	}),
-);
 // The rebase preview covers the view and holds a history of its own, in its
 // detail pane or below its plan.
 const rebaseHistoryPlace = $derived(
@@ -1180,12 +1168,9 @@ const rebaseHistoryPlace = $derived(
 	}),
 );
 const historyShown = $derived(fileHistory.shown);
-const historyBeside = $derived(
-	historyShown && !showRebaseEditor && historyPlace === "beside",
-);
-const historyBelow = $derived(
-	historyShown && !showRebaseEditor && historyPlace === "below",
-);
+// A file's history takes the sidebar's place, so the code and the commit or
+// draft beside it stay as the reader left them.
+const historyListed = $derived(historyShown && !showRebaseEditor);
 const rebaseHistoryBeside = $derived(
 	historyShown && rebaseHistoryPlace === "beside",
 );
@@ -2581,11 +2566,11 @@ $effect(() => {
 		if (e.defaultPrevented || keyInDialog(e)) return;
 		// An Escape typed into a field, the merge output included, is the field's.
 		if (focusInEditable(document.activeElement)) return;
-		// A version of the file covers the diff the reader came from, and Escape
-		// returns to that diff.
-		if (versionShown) {
+		// A file's history, and a version of the file it lays over the code, end
+		// in one step on the code the reader opened the history from.
+		if (historyListed || versionShown) {
 			e.preventDefault();
-			void fileHistory.backToDiff();
+			fileHistory.close();
 			return;
 		}
 		// The diff or merge editor under the review panel is the one ending the
@@ -2830,12 +2815,14 @@ async function handleRebaseStart(
 			class:invisible={showRebaseEditor}
 			{@attach inertWhile(showRebaseEditor)}
 		>
-			<!-- Review mode puts the reviews where the branches were. The sidebar stays
-			     mounted under it, since the graph's first page waits on its read. -->
+			<!-- Review mode puts the reviews where the branches were, and a file's
+			     history goes where either was. The sidebar stays mounted under them,
+			     since the graph's first page waits on its read, and the reviews stay
+			     mounted under the history, so closing it returns to both as they were. -->
 			<div
 				class="shrink-0 overflow-hidden grid"
 				style:width="{sidePanes.sidebar.width}px"
-				hidden={reviewMode}
+				hidden={reviewMode || historyListed}
 				{@attach inertWhile(leftPaneCollapsed)}
 			>
 				<BranchSidebar
@@ -2863,6 +2850,7 @@ async function handleRebaseStart(
 				<div
 					class="shrink-0 overflow-hidden flex flex-col"
 					style:width="{sidePanes.sidebar.width}px"
+					hidden={historyListed}
 					bind:this={reviewListPane}
 				>
 					<LazyView load={panels.ReviewList} label="reviews">
@@ -2870,6 +2858,14 @@ async function handleRebaseStart(
 							<ReviewList {repoPath} {reviewComments} />
 						{/snippet}
 					</LazyView>
+				</div>
+			{/if}
+			{#if historyListed}
+				<div
+					class="shrink-0 overflow-hidden flex flex-col"
+					style:width="{sidePanes.sidebar.width}px"
+				>
+					<FileHistoryPanel visit={fileHistory} onshowcommit={showInGraph} />
 				</div>
 			{/if}
 			<Splitter
@@ -3111,9 +3107,6 @@ async function handleRebaseStart(
 						{@render fileVersion()}
 					{/if}
 				</div>
-				{#if historyBelow}
-					{@render historyUnder()}
-				{/if}
 			</div>
 			<Splitter
 				variant="pane"
@@ -3132,13 +3125,7 @@ async function handleRebaseStart(
 				hidden={reviewMode}
 				{@attach inertWhile(rightPaneCollapsed)}
 			>
-				<!-- The file's history takes this pane where it has room and holds
-				     no draft, over the details it covers, which stay mounted. -->
-				<div
-					class="flex min-h-0 flex-1 flex-col overflow-hidden"
-					class:invisible={historyBeside}
-					{@attach inertWhile(historyBeside)}
-				>
+				<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
 					{#if compare && comparison.details.detail}
 						{@const comparisonTarget = comparison.details.detail}
 						<LazyView
@@ -3182,10 +3169,7 @@ async function handleRebaseStart(
 							onclose={clearCommit}
 							nav={requestedCommitNav}
 							onnavigate={navigateToCommit}
-							pagerKeys={tabActive &&
-								!reviewMode &&
-								!showRebaseEditor &&
-								!historyBeside}
+							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
 						/>
 					{:else if selectedCommitOid && commitDetail && CommitDetailView}
 						<CommitDetailView
@@ -3221,10 +3205,7 @@ async function handleRebaseStart(
 							ontreeviewtoggle={handleTreeViewToggle}
 							nav={commitNav}
 							navigationNav={requestedCommitNav}
-							pagerKeys={tabActive &&
-								!reviewMode &&
-								!showRebaseEditor &&
-								!historyBeside}
+							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
 							onnavigate={navigateToCommit}
 						/>
 					{:else if draftLoaded}
@@ -3272,9 +3253,6 @@ async function handleRebaseStart(
 						/>
 					{/if}
 				</div>
-				{#if historyBeside}
-					{@render historyOver()}
-				{/if}
 			</div>
 		</div>
 		{#if rebasePreview}

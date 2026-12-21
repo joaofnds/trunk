@@ -297,6 +297,23 @@ export class FileHistoryDriver {
 		);
 	}
 
+	/** Presses Escape over the listed history with the focus on no control,
+	 *  and waits until the history no longer lists. */
+	async escape(): Promise<void> {
+		await waitFor("the file's history", () => (this.listed() ? true : null));
+		if (document.activeElement instanceof HTMLElement)
+			document.activeElement.blur();
+
+		document.body.dispatchEvent(
+			new KeyboardEvent("keydown", {
+				key: "Escape",
+				bubbles: true,
+				cancelable: true,
+			}),
+		);
+		await waitFor("the history to close", () => (this.listed() ? null : true));
+	}
+
 	/** Whether the version on screen offers a way to its commit in the graph. */
 	offersGraph(): boolean {
 		return shown(SHOW_IN_GRAPH).length > 0;

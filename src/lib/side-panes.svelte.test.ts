@@ -8,13 +8,17 @@ interface Panes {
 	rowWidth: number;
 	sidebarWidth: number;
 	detailPaneWidth: number;
+	sidebarCollapsed?: boolean;
 }
 
 async function sidePanesIn(panes: Panes) {
 	const row = document.createElement("main");
 	reportWidthOf((target) => target === row, panes.rowWidth);
 	const set = $state({
-		sidebar: { width: panes.sidebarWidth, collapsed: false },
+		sidebar: {
+			width: panes.sidebarWidth,
+			collapsed: panes.sidebarCollapsed ?? false,
+		},
 		detailPane: { width: panes.detailPaneWidth, collapsed: false },
 	});
 	const pane = (side: "sidebar" | "detailPane") => ({
@@ -28,9 +32,10 @@ async function sidePanesIn(panes: Panes) {
 		},
 		store: () => {},
 	});
-	const shown = $state({ view: panes.view });
+	const shown = $state({ view: panes.view, history: false });
 	const sidePanes = createSidePanes({
 		view: () => shown.view,
+		listsHistory: () => shown.history,
 		sidebar: pane("sidebar"),
 		detailPane: pane("detailPane"),
 	});
@@ -42,6 +47,9 @@ async function sidePanesIn(panes: Panes) {
 		sidePanes,
 		show: (view: SidePaneView) => {
 			shown.view = view;
+		},
+		listHistory: (lists: boolean) => {
+			shown.history = lists;
 		},
 	};
 }
@@ -226,6 +234,50 @@ describe("createSidePanes", () => {
 			show("main");
 
 			expect(sidePanes.sidebar.width).toBe(100);
+		});
+	});
+
+	describe("while the sidebar lists a file's history", () => {
+		it("draws the sidebar no narrower than the history's floor", async () => {
+			const { sidePanes, listHistory } = await sidePanesIn({
+				view: "main",
+				rowWidth: 1280,
+				sidebarWidth: 100,
+				detailPaneWidth: 300,
+			});
+
+			listHistory(true);
+
+			expect(sidePanes.sidebar.width).toBe(280);
+		});
+
+		it("draws a collapsed sidebar open", async () => {
+			const { sidePanes, listHistory } = await sidePanesIn({
+				view: "main",
+				rowWidth: 1280,
+				sidebarWidth: 220,
+				detailPaneWidth: 300,
+				sidebarCollapsed: true,
+			});
+
+			listHistory(true);
+
+			expect(sidePanes.sidebar.width).toBe(280);
+		});
+
+		it("draws the sidebar as the user left it once the history closes", async () => {
+			const { sidePanes, listHistory } = await sidePanesIn({
+				view: "main",
+				rowWidth: 1280,
+				sidebarWidth: 220,
+				detailPaneWidth: 300,
+				sidebarCollapsed: true,
+			});
+			listHistory(true);
+
+			listHistory(false);
+
+			expect(sidePanes.sidebar.width).toBe(0);
 		});
 	});
 });

@@ -634,8 +634,8 @@ async function showMenu(event: MouseEvent, change: FileChange) {
 
 /** Steps through the versions with the up and down arrows and through the
  *  files the chosen version's commit changed with the left and right ones,
- *  shows the chosen version's commit in the graph with Enter, and leaves with
- *  Escape: to the diff from a version, and out of the history from the diff. */
+ *  shows the chosen version's commit in the graph with Enter, and ends the
+ *  visit with Escape, on the code the history was opened from. */
 function keyed(event: KeyboardEvent) {
 	if (event.key === "ArrowDown") {
 		event.preventDefault();
@@ -659,8 +659,7 @@ function keyed(event: KeyboardEvent) {
 		onshowcommit(chosen.commit);
 	} else if (event.key === "Escape") {
 		event.preventDefault();
-		if (visit.version !== null) void visit.backToDiff();
-		else visit.close();
+		visit.close();
 	}
 }
 </script>

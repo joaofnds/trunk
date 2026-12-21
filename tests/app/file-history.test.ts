@@ -482,16 +482,16 @@ it("closes the history with the diff it was read beside", async () => {
 	expect(app.fileHistory.listed()).toBe(false);
 });
 
-it("closes the history docked below a draft with the draft's diff", async () => {
+it("ends a draft's history with Escape on the draft's diff", async () => {
 	const app = await setup({ repo: DRAFTED });
 	await app.repo.open();
 	await app.staging.open();
 	await app.staging.openFile("src/math-util.ts");
 	await app.fileHistory.pressFromDiff();
 
-	await app.diffPane.escape();
+	await app.fileHistory.escape();
 
-	expect(app.fileHistory.listed()).toBe(false);
+	expect(app.diffPane.selectedPath()).toBe("src/math-util.ts");
 });
 
 it("reads a working-tree file's history again once the repository changed under it", async () => {

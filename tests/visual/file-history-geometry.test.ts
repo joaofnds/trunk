@@ -11,7 +11,7 @@ const SUBJECTS = [
 ];
 
 /** A file three commits changed, edited again in the working tree, so its
- *  history docks below the code. */
+ *  history opens from the draft's diff. */
 const DRAFTED: RepoSpec = {
 	steps: [
 		...SUBJECTS.flatMap((message, at) => [
@@ -26,7 +26,7 @@ const DRAFTED: RepoSpec = {
 	],
 };
 
-describe("file history docked below a draft", () => {
+describe("file history listed in the sidebar's place", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
 
@@ -35,30 +35,23 @@ describe("file history docked below a draft", () => {
 	});
 	afterAll(() => suite.teardown());
 
-	test("sets each version's author and date on its subject's line in a wide dock", async (context) => {
-		const layout = await harness.inspectFileHistory(
+	test("lists the history left of the diff it was opened from", async (context) => {
+		const gap = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
 			{ width: 1440, height: 900 },
 			context,
-			measureLines,
+			measureGapToDiff,
 		);
 
-		expect(layout).toEqual({
-			header: 0,
-			versions: [
-				{ author: 0, date: 0 },
-				{ author: 0, date: 0 },
-				{ author: 0, date: 0 },
-			],
-		});
+		expect(gap).toBeGreaterThanOrEqual(0);
 	});
 
-	test("sets each version's author and date on one line under its subject in a narrow dock", async (context) => {
+	test("sets each version's author and date on one line under its subject", async (context) => {
 		const layout = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
-			{ width: 900, height: 900 },
+			{ width: 1440, height: 900 },
 			context,
 			measureLines,
 		);
@@ -121,6 +114,17 @@ function measureStatusInset(history: Element) {
 		return text.getBoundingClientRect().left;
 	};
 	return Math.round(left(status) - left(title));
+}
+
+/** How far right of the history's right edge the diff's header starts, which
+ *  is negative where the history lies over or beside the diff's right. */
+function measureGapToDiff(history: Element) {
+	const diff = document.querySelector('[data-testid="diff-path"]');
+	if (!diff) throw new Error("Missing the diff's header");
+
+	return Math.round(
+		diff.getBoundingClientRect().left - history.getBoundingClientRect().right,
+	);
 }
 
 /** How many lines below the file's name the Close button sits, and below each

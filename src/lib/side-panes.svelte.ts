@@ -8,6 +8,8 @@ import { showToast } from "./toast.svelte.js";
 
 const SIDEBAR = { floor: 80, ceiling: 600 };
 const REVIEW_LIST_FLOOR = 200;
+// The narrowest a version's subject, author and date still read in.
+const HISTORY_LIST_FLOOR = 280;
 const DETAIL_PANE = { floor: 200, ceiling: 700 };
 // Room for the diff toolbar's compact controls beside a file name.
 const CENTER_FLOOR = 400;
@@ -67,6 +69,9 @@ export interface SidePanes {
 // its own and leaving the editor returns to the panes as they were drawn.
 export function createSidePanes(options: {
 	view: () => SidePaneView;
+	/** Whether the sidebar lists a file's history in place of what it holds,
+	 *  which opens it while the history is listed. */
+	listsHistory: () => boolean;
 	sidebar: SidePane;
 	detailPane: SidePane;
 }): SidePanes {
@@ -75,6 +80,8 @@ export function createSidePanes(options: {
 	let rowWidth = $state(Number.POSITIVE_INFINITY);
 
 	function sidebarFloor() {
+		if (options.listsHistory()) return HISTORY_LIST_FLOOR;
+
 		return options.view() === "review" ? REVIEW_LIST_FLOOR : SIDEBAR.floor;
 	}
 
@@ -86,7 +93,7 @@ export function createSidePanes(options: {
 				width: sidebar.width(),
 				floor: sidebarFloor(),
 				ceiling: SIDEBAR.ceiling,
-				open: shows.sidebar && !sidebar.collapsed(),
+				open: shows.sidebar && (options.listsHistory() || !sidebar.collapsed()),
 			},
 			right: {
 				width: detailPane.width(),
