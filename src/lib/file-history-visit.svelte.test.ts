@@ -1692,11 +1692,13 @@ describe("FileHistoryVisit", () => {
 				{ first: 12, last: 12 },
 				{ first: 13, last: 13 },
 			],
+			branch: "main",
 		};
 		const AT_MERGED = {
 			commit: MIDDLE.commit,
 			path: "src/retry.ts",
 			lines: [{ first: 4, last: 6 }],
+			branch: "quiet",
 		};
 
 		function pressedTo(
@@ -1816,7 +1818,10 @@ describe("FileHistoryVisit", () => {
 		});
 
 		it("lists the whole file from a start only the place between two lines reached", async () => {
-			histories.seedPress(SHOWN, pressedTo([{ ...RETRY, lines: [] }]));
+			histories.seedPress(
+				SHOWN,
+				pressedTo([{ ...RETRY, lines: [], branch: null }]),
+			);
 			const visit = new FileHistoryVisit({ histories });
 
 			await visit.press(LINES);
@@ -1987,7 +1992,7 @@ describe("FileHistoryVisit", () => {
 			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 			histories.seedPress(
 				other.shown,
-				pressedTo([{ ...RETRY, lines: [] }], []),
+				pressedTo([{ ...RETRY, lines: [], branch: null }], []),
 			);
 			histories.hold();
 			const visit = new FileHistoryVisit({ histories });

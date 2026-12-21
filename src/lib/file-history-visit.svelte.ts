@@ -17,6 +17,7 @@ import type {
 	PressStart,
 	PressStep,
 } from "./file-history.js";
+import { named } from "./file-history.js";
 import { fileKey } from "./file-status.js";
 import type { LineAuthor, Refusal } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
@@ -977,7 +978,7 @@ function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 /** The history a press lists from `start`: the runs of lines the start holds,
  *  or the whole file there. */
 function startScope(start: PressStart): HistoryScope {
-	const file = { commit: start.commit, path: start.path };
+	const file = named({ commit: start.commit, path: start.path }, start.branch);
 	if (start.lines.length === 0) return file;
 
 	return { ...file, lines: start.lines };

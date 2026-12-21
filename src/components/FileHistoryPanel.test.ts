@@ -30,6 +30,7 @@ import {
 } from "../lib/character-history.js";
 import type {
 	CharacterScope,
+	FileScope,
 	HistoryScope,
 	Pressed,
 	PressStart,
@@ -1446,11 +1447,24 @@ describe("FileHistoryPanel", () => {
 			lines: [{ first: 4, last: 6 }],
 		};
 
+		/** A press that reached `starts`, each named by its branch where it
+		 *  names one. */
 		function pressedTo(
-			starts: readonly PressStart[],
+			starts: readonly FileScope[],
 			steps: readonly PressStep[] = [UNSTAGED],
 		): Pressed {
-			return { status: "pressed", steps, starts };
+			return {
+				status: "pressed",
+				steps,
+				starts: starts.map(
+					({ commit, path, lines = [], branch = null }): PressStart => ({
+						commit,
+						path,
+						lines,
+						branch,
+					}),
+				),
+			};
 		}
 
 		async function pressed(target: PressTarget): Promise<FileHistoryVisit> {

@@ -37,6 +37,9 @@ export type HistoryScope = FileScope | CharacterScope;
  *  to the runs of its `lines`, in order and apart, where it names them. */
 export type FileScope = FileAtCommit & {
 	readonly lines?: readonly LineSpan[];
+	/** The branch whose tip the commit is, where the history is one a press
+	 *  reached and one branch ends there, which names a side of a merge. */
+	readonly branch?: string;
 	readonly pressed?: undefined;
 	readonly chosen?: undefined;
 };
@@ -160,6 +163,9 @@ export interface PressStep {
  *  between two lines reached it. */
 export interface PressStart extends FileAtCommit {
 	readonly lines: readonly LineSpan[];
+	/** The branch whose tip the commit is, or null where no one branch ends
+	 *  there. */
+	readonly branch: string | null;
 }
 
 /** Where pressed lines came from: the uncommitted changes that wrote or
@@ -269,7 +275,7 @@ export interface FileHistories {
 	pressCharacters(shown: ShownLines, drawn: string): Promise<PressedCharacters>;
 	/** The commits and paths the history of the file `shown` names starts from,
 	 *  none where nothing below it was ever committed. */
-	fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]>;
+	fileStarts(shown: ShownFile): Promise<readonly FileScope[]>;
 }
 
 /** Blame with nothing looked past, so each line it names holds the text the trace
@@ -396,18 +402,25 @@ export class GitFileHistories implements FileHistories {
 		});
 	}
 
-	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
+	async fileStarts(shown: ShownFile): Promise<readonly FileScope[]> {
 		const starts = await safeInvoke<WireFileStart[]>("file_history_starts", {
 			path: this.#repoPath,
 			side: shown.side,
 			filePath: gitPathArgument(shown.path),
 		});
 
-		return starts.map((start) => ({
-			commit: start.commit,
-			path: pathKey(start.path, start.path_bytes),
-		}));
+		return starts.map((start) =>
+			named(
+				{ commit: start.commit, path: pathKey(start.path, start.path_bytes) },
+				start.branch,
+			),
+		);
 	}
+}
+
+/** `file` with the branch whose tip it is, where one is. */
+export function named(file: FileAtCommit, branch: string | null): FileScope {
+	return branch === null ? file : { ...file, branch };
 }
 
 function pressStep(wire: WirePressStep): PressStep {
@@ -498,6 +511,7 @@ interface WireFileStart {
 	commit: string;
 	path: string;
 	path_bytes?: number[];
+	branch: string | null;
 }
 
 /** What `file_history` returns. */

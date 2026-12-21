@@ -496,6 +496,7 @@ describe("GitFileHistories", () => {
 							{ first: 3, last: 3 },
 							{ first: 5, last: 5 },
 						],
+						branch: "main",
 					},
 				],
 			});
@@ -529,6 +530,7 @@ describe("GitFileHistories", () => {
 							{ first: 3, last: 3 },
 							{ first: 5, last: 5 },
 						],
+						branch: "main",
 					},
 				],
 			});
@@ -613,7 +615,12 @@ describe("GitFileHistories", () => {
 				status: "pressed",
 				steps: [],
 				starts: [
-					{ commit: TIP, path: "src/retry.ts", lines: [{ first: 4, last: 4 }] },
+					{
+						commit: TIP,
+						path: "src/retry.ts",
+						lines: [{ first: 4, last: 4 }],
+						branch: null,
+					},
 				],
 				trail: TRAIL,
 			});
@@ -627,7 +634,12 @@ describe("GitFileHistories", () => {
 				status: "pressed",
 				steps: [],
 				starts: [
-					{ commit: TIP, path: "src/retry.ts", lines: [{ first: 4, last: 4 }] },
+					{
+						commit: TIP,
+						path: "src/retry.ts",
+						lines: [{ first: 4, last: 4 }],
+						branch: null,
+					},
 				],
 				trail: TRAIL,
 			});
@@ -677,8 +689,13 @@ describe("GitFileHistories", () => {
 
 		it("keys each start's path, as bytes where git holds it as bytes", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce([
-				{ commit: TIP, path: "src/retry.ts" },
-				{ commit: CHANGED, path: "caf\\xe9.ts", path_bytes: LATIN1_NAME },
+				{ commit: TIP, path: "src/retry.ts", branch: null },
+				{
+					commit: CHANGED,
+					path: "caf\\xe9.ts",
+					path_bytes: LATIN1_NAME,
+					branch: null,
+				},
 			]);
 
 			const starts = await new GitFileHistories("/repo").fileStarts(SHOWN);
@@ -686,6 +703,20 @@ describe("GitFileHistories", () => {
 			expect(starts).toEqual([
 				{ commit: TIP, path: "src/retry.ts" },
 				{ commit: CHANGED, path: pathKey("caf\\xe9.ts", LATIN1_NAME) },
+			]);
+		});
+
+		it("names the branch a start is the tip of", async () => {
+			vi.mocked(invoke).mockResolvedValueOnce([
+				{ commit: TIP, path: "src/retry.ts", branch: "main" },
+				{ commit: CHANGED, path: "src/retry.ts", branch: "quiet" },
+			]);
+
+			const starts = await new GitFileHistories("/repo").fileStarts(SHOWN);
+
+			expect(starts).toEqual([
+				{ commit: TIP, path: "src/retry.ts", branch: "main" },
+				{ commit: CHANGED, path: "src/retry.ts", branch: "quiet" },
 			]);
 		});
 	});
