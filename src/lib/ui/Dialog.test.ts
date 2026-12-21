@@ -92,6 +92,71 @@ describe("Dialog", () => {
 		expect(cancels).toHaveLength(1);
 	});
 
+	it("reports a press on the backdrop around a palette as a cancel", async () => {
+		const cancels: Event[] = [];
+		render(Dialog, {
+			props: {
+				title: "Search files",
+				variant: "palette",
+				oncancel: (event) => cancels.push(event),
+				children: body,
+			},
+		});
+
+		await pressAt(screen.getByRole("dialog"), OUTSIDE);
+
+		expect(cancels).toHaveLength(1);
+	});
+
+	it("keeps a palette open on a press inside it", async () => {
+		const cancels: Event[] = [];
+		render(Dialog, {
+			props: {
+				title: "Search files",
+				variant: "palette",
+				oncancel: (event) => cancels.push(event),
+				children: body,
+			},
+		});
+
+		await pressAt(screen.getByText("Body"), OUTSIDE);
+
+		expect(cancels).toHaveLength(0);
+	});
+
+	it("keeps a palette open when a press inside it is let go over the backdrop", async () => {
+		const cancels: Event[] = [];
+		render(Dialog, {
+			props: {
+				title: "Search files",
+				variant: "palette",
+				oncancel: (event) => cancels.push(event),
+				children: body,
+			},
+		});
+		const dialog = screen.getByRole("dialog");
+
+		await fireEvent.pointerDown(screen.getByText("Body"), OUTSIDE);
+		await fireEvent.pointerUp(dialog, OUTSIDE);
+
+		expect(cancels).toHaveLength(0);
+	});
+
+	it("keeps a modal open on a press on its backdrop", async () => {
+		const cancels: Event[] = [];
+		render(Dialog, {
+			props: {
+				title: "Create Branch",
+				oncancel: (event) => cancels.push(event),
+				children: body,
+			},
+		});
+
+		await pressAt(screen.getByRole("dialog"), OUTSIDE);
+
+		expect(cancels).toHaveLength(0);
+	});
+
 	it("opens an anchored dialog with show, which leaves the rest of the app live", () => {
 		const show = vi.spyOn(HTMLDialogElement.prototype, "show");
 		const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
@@ -217,3 +282,14 @@ describe("Dialog", () => {
 		expect(screen.getByTestId("editor")).toBe(screen.getByRole("dialog"));
 	});
 });
+
+/** A point clear of the box, which jsdom lays out empty at the origin. */
+const OUTSIDE = { clientX: 500, clientY: 500 };
+
+async function pressAt(
+	target: Element,
+	point: { clientX: number; clientY: number },
+) {
+	await fireEvent.pointerDown(target, point);
+	await fireEvent.pointerUp(target, point);
+}

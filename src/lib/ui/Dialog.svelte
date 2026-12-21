@@ -72,6 +72,37 @@ function cancelled(event: Event) {
 }
 
 let el: HTMLDialogElement | undefined = $state();
+
+/** Whether the press under way began on the backdrop, so a press that began
+ *  in the box and was let go outside it dismisses nothing. */
+let pressedBackdrop = false;
+
+function onBackdrop(event: MouseEvent): boolean {
+	if (!el || event.target !== el) return false;
+
+	const box = el.getBoundingClientRect();
+	return (
+		event.clientX < box.left ||
+		event.clientX > box.right ||
+		event.clientY < box.top ||
+		event.clientY > box.bottom
+	);
+}
+
+function pressed(event: PointerEvent) {
+	pressedBackdrop = onBackdrop(event);
+}
+
+/** A press on the backdrop around a palette cancels it, as Escape does from
+ *  the keyboard. WebKit has no closedby, so the press is read here. */
+function released(event: PointerEvent) {
+	const dismissed = pressedBackdrop && onBackdrop(event);
+	pressedBackdrop = false;
+	if (!dismissed) return;
+
+	el?.dispatchEvent(new Event("cancel", { cancelable: true }));
+}
+
 const titleId = `dialog-title-${crypto.randomUUID()}`;
 
 /* The box is no control. WebKit puts an open dialog in the Tab order, so its
@@ -121,7 +152,8 @@ $effect(() => {
 
 	A modal is centred over the app and makes everything behind it inert. Escape
 	reaches the caller as the element's own cancel event; a click on the backdrop
-	closes nothing. The fixed, inset, auto-margin box re-states the UA's modal
+	closes nothing, except around a palette, where it reaches the caller as a
+	cancel too. The fixed, inset, auto-margin box re-states the UA's modal
 	centering, which the preflight margin reset removes.
 
 	A window is a modal of one size whatever it shows, with a title bar that
@@ -138,6 +170,8 @@ $effect(() => {
 	aria-labelledby={variant === "palette" ? undefined : titleId}
 	aria-label={variant === "palette" ? title : undefined}
 	oncancel={variant === "window" ? cancelled : undefined}
+	onpointerdown={variant === "palette" ? pressed : undefined}
+	onpointerup={variant === "palette" ? released : undefined}
 	tabindex={-1}
 	{...rest}
 >
