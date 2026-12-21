@@ -457,6 +457,21 @@ the characters could have come about, and the reader chooses which to follow. A 
 holds for that visit to the history, and Stop here drops it along with every choice made
 after it.
 
+## Fonts
+
+**Interface font**: the font of everything Trunk itself says: its buttons, menus, tabs,
+sidebar and commit graph. The system's own, San Francisco on a Mac, until the user
+chooses another.
+
+**Text font**: the font of what a person wrote in sentences: a commit's subject and body
+where it is read or typed, a review's comments, and rendered Markdown. The interface font
+until the user gives it one of its own.
+
+**Monospace font**: the font of code and of what lines up as code does: diffs, blame,
+SHAs. Until the user chooses another it is JetBrains Mono where that is installed, and
+the system's own, SF Mono on a Mac, where it is not. A font is monospace when all its
+characters are the same width.
+
 ## Dates (trunk-55)
 
 **Relative date** — the compact age label (`5m ago`, `2d ago`, `just now`) produced by

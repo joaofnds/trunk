@@ -26,6 +26,7 @@ import { open } from "./lib/dialog.js";
 import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
+import { loadFonts } from "./lib/font-settings.js";
 import { invokesSettled, safeInvoke, trackPending } from "./lib/invoke.js";
 import {
 	focusInEditable,
@@ -326,7 +327,7 @@ $effect(() => {
 		updateReadinessSent ||
 		!updateStatus ||
 		!tabsRestored ||
-		!diffSettingsLoaded
+		!viewSettingsLoaded
 	)
 		return;
 	for (const tab of tabs) {
@@ -414,10 +415,12 @@ let diffContentModeLoaded = $state(false);
 // A repository's diffs are read and drawn under these settings, so no tab
 // mounts before they are known: a diff drawn under the defaults picks the
 // wrong view for a frame, and inline hunks over a full-file payload build every
-// line of a large file at once.
+// line of a large file at once. The fonts are among them, since a graph and a
+// diff drawn in the defaults are measured and laid out twice.
 let diffPreferences = $state.raw<DiffPreferences | null>(null);
-const diffSettingsLoaded = $derived(
-	diffContentModeLoaded && diffPreferences !== null,
+let fontsLoaded = $state(false);
+const viewSettingsLoaded = $derived(
+	diffContentModeLoaded && diffPreferences !== null && fontsLoaded,
 );
 let commentCounts = $state<
 	Map<
@@ -1476,6 +1479,12 @@ $effect(() => {
 	});
 });
 
+$effect(() => {
+	void loadFonts().then(() => {
+		fontsLoaded = true;
+	});
+});
+
 // Track fullscreen state (hide traffic-light padding when fullscreen)
 $effect(() => {
 	const appWindow = getCurrentWindow();
@@ -1716,7 +1725,7 @@ function closeRepositoryBackend(
 }
 
 function isRepoViewMounted(tab: TabInfo): boolean {
-	return diffSettingsLoaded && repositories.wasVisited(tab);
+	return viewSettingsLoaded && repositories.wasVisited(tab);
 }
 
 function updateDirtyBadge(tab: TabInfo, counts: UncommittedCounts) {

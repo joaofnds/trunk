@@ -5,6 +5,8 @@ export interface PageFonts {
 	readonly monospace?: string;
 }
 
+export type FontRole = keyof PageFonts;
+
 /** The token each font is drawn through, and what stands behind a family that is
  *  not installed. Text falls back to the interface's font, chosen or not. */
 const TOKENS = {

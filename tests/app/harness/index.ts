@@ -3,6 +3,7 @@ import App from "../../../src/App.svelte";
 import "../../../src/app.css";
 import { repoPanels } from "../../../src/components/repo-panels.js";
 import { startAppServices } from "../../../src/lib/app-services.js";
+import { setPageFonts } from "../../../src/lib/page-fonts.svelte.js";
 import { SCHEDULER } from "../../../src/lib/scheduler.js";
 import { _resetToasts } from "../../../src/lib/toast.svelte.js";
 import { AppDriver } from "../drivers/index.js";
@@ -131,6 +132,7 @@ export async function setup(options: SetupOptions = {}): Promise<AppDriver> {
 export async function remount(): Promise<void> {
 	if (!running) throw new Error("the application is not running");
 	await unmount(running.app);
+	setPageFonts({});
 	running.app = mount(App, {
 		target: running.root,
 		context: new Map([[SCHEDULER, running.scheduler]]),
@@ -163,6 +165,7 @@ export async function teardown(finished?: FinishedTest): Promise<void> {
 
 	await unmount(app);
 	_resetToasts();
+	setPageFonts({});
 	untrackScroll();
 	root.remove();
 	internals.uninstall();

@@ -15,6 +15,7 @@ import {
 	type MachineMemory,
 	NO_MACHINES,
 } from "./machine-groups.js";
+import type { FontRole, PageFonts } from "./page-fonts.svelte.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
 import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
@@ -106,6 +107,41 @@ export async function getZoomLevel(): Promise<number> {
 
 export async function setZoomLevel(level: number): Promise<void> {
 	await setPref(ZOOM_KEY, level);
+}
+
+const FONT_KEYS: Record<FontRole, string> = {
+	interface: "interface_font",
+	text: "text_font",
+	monospace: "monospace_font",
+};
+
+/** The families the user chose. One they never chose, or set back to its
+ *  default, is undefined. */
+export async function getFonts(): Promise<PageFonts> {
+	const [interfaceFont, text, monospace] = await Promise.all([
+		getPref<unknown>(FONT_KEYS.interface),
+		getPref<unknown>(FONT_KEYS.text),
+		getPref<unknown>(FONT_KEYS.monospace),
+	]);
+
+	return {
+		interface: storedFamily(interfaceFont),
+		text: storedFamily(text),
+		monospace: storedFamily(monospace),
+	};
+}
+
+function storedFamily(stored: unknown): string | undefined {
+	return typeof stored === "string" && stored !== "" ? stored : undefined;
+}
+
+/** Saves one font on its own, so that a choice made after the others could not
+ *  be read leaves them as they were saved. */
+export async function setFont(
+	role: FontRole,
+	family: string | undefined,
+): Promise<void> {
+	await setPref(FONT_KEYS[role], family ?? null);
 }
 
 const LEFT_PANE_KEY = "left_pane_width";

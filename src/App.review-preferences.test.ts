@@ -27,6 +27,7 @@ import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
+import { setPageFonts } from "./lib/page-fonts.svelte.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,
@@ -329,6 +330,7 @@ let webview: FakeWebview;
 
 beforeEach(() => {
 	_resetToasts();
+	setPageFonts({});
 	stubLayout({ width: 900, height: 400 });
 	host = new StatefulAppHost();
 	internals = new AppInternals(host);
@@ -905,6 +907,43 @@ describe("App diff settings", () => {
 
 		read.release();
 		expect(await screen.findByTestId("commit-row")).toBeTruthy();
+	});
+
+	it("shows no repository until the fonts it is drawn in are known", async () => {
+		seedOneTab();
+		host.seedCommitDiff(REPO_A, "commit-a", "a.ts");
+		const read = host.holdPreferenceRead("interface_font");
+		render(App);
+		await read.entered;
+		await nextTask();
+
+		expect(screen.queryByTestId("commit-row")).toBeNull();
+
+		read.release();
+		expect(await screen.findByTestId("commit-row")).toBeTruthy();
+	});
+
+	it("draws a repository in the saved font from its first row", async () => {
+		seedOneTab();
+		host.seedCommitDiff(REPO_A, "commit-a", "a.ts");
+		host.seedPreference("interface_font", "Inter");
+		render(App);
+
+		await screen.findByTestId("commit-row");
+
+		expect(document.documentElement.style.getPropertyValue("--font-sans")).toBe(
+			'"Inter", var(--default-sans)',
+		);
+	});
+
+	it("opens the repository in the default fonts and reports a font read failure", async () => {
+		seedOneTab();
+		host.seedCommitDiff(REPO_A, "commit-a", "a.ts");
+		host.rejectPreferenceRead("text_font");
+		render(App);
+
+		expect(await screen.findByTestId("commit-row")).toBeTruthy();
+		expect(await screen.findByText("Could not load your fonts")).toBeTruthy();
 	});
 
 	it("opens the repository on the default settings and reports a settings read failure", async () => {
