@@ -437,13 +437,19 @@ commit before. A commit that only removed lines inside the range is listed, and 
 line, traced from the line as the view showed it, newest first. A character is credited
 to the commit that wrote it, to a change no commit holds yet (Unstaged, Staged,
 Untracked, Stashed, or kept by a review), or to Git's checkout where the checkout
-rewrote the line, as with line endings. The trace follows each change to the lines the
+rewrote the line. The trace follows each change to the lines the
 characters stood on, across joined and split lines and renames. An edit that replaced
 characters names the text that stood there before, and an edit that removed text from
 between two chosen characters is listed with what it removed. Edits that changed only
 the text around the selection are left out. The trace stops at a shallow clone's edge,
 at a change too large to compare, committed or not, and where git's diff of a commit
 does not hold the line its blame names.
+
+**Git's checkout**: Git writing a stored file into the working tree, where the
+repository's filters can give a line another text on disk than the one Git stores, as
+the `ident` attribute expands `$Id$` into `$Id: <blob id> $`. Character history credits
+characters only the checkout wrote to Git's checkout. A carriage return Git adds before
+a line break is not one of them, since a view draws a line without it.
 
 **Possible match**: chosen characters an edit could have kept from more than one earlier
 text, or could have kept or written. Character history stops there and names each way
