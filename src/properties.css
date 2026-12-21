@@ -24,6 +24,12 @@
 	initial-value: 0s;
 }
 
+@property --tab-label-width {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+
 @property --tab-prefix-width {
 	syntax: "*";
 	inherits: true;

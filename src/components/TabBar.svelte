@@ -106,18 +106,43 @@ type Slot = { id: string; key: string; endsRun: boolean } & (
 			closed: ClosedGroup<TabInfo>;
 			group: undefined;
 	  }
-	| {
-			kind: "tab";
-			tab: TabInfo;
-			label: string;
-			letters: string[];
-			group: TabGroup | undefined;
-	  }
+	| ({ kind: "tab" } & ReturnType<typeof describeTab>)
 );
 
 const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 let measuredPrefix = $state(0);
-const tabsById = $derived(new Map(tabs.map((tab) => [tab.id, tab])));
+let measuredName = $state(0);
+let prefixes: HTMLSpanElement;
+let names: HTMLSpanElement;
+
+function describeTab(tab: TabInfo) {
+	const group = groupOf(groups, tab.id);
+	const label =
+		tab.repoPath && machineOf(tab.repoPath)
+			? folderName(tab.repoPath)
+			: tab.repoName || "New Tab";
+	const letters = Array.from(
+		characters.segment(label),
+		({ segment }) => segment,
+	);
+	const parent = tab.repoPath ? parentLabels.get(tab.repoPath) : undefined;
+	const machine = labelMachine(tab, group);
+	const sample = [label, machine, parent && parent.ancestor + parent.tail]
+		.filter(Boolean)
+		.join(" ");
+
+	return { tab, group, label, letters, sample, parent, machine };
+}
+
+const tabsById = $derived(
+	new Map(tabs.map((tab) => [tab.id, describeTab(tab)])),
+);
+
+$effect(() => {
+	void tabsById;
+	measuredName = names.offsetWidth;
+	measuredPrefix = prefixes.offsetWidth;
+});
 
 const slots: Slot[] = $derived.by(() => {
 	const groupsById = new Map(groups.map((group) => [group.id, group]));
@@ -146,20 +171,10 @@ const slots: Slot[] = $derived.by(() => {
 
 			return { ...base, kind: "chip", group };
 		}
-		const tab = tabsById.get(item.id);
-		if (tab === undefined) return null;
+		const member = tabsById.get(item.id);
+		if (member === undefined) return null;
 
-		const group = groupOf(groups, tab.id);
-		const label =
-			tab.repoPath && machineOf(tab.repoPath)
-				? folderName(tab.repoPath)
-				: tab.repoName || "New Tab";
-		const letters = Array.from(
-			characters.segment(label),
-			({ segment }) => segment,
-		);
-
-		return { ...base, kind: "tab", tab, group, label, letters };
+		return { ...base, kind: "tab", ...member };
 	};
 	const placed = items.map(slotOf).filter((slot) => slot !== null);
 	return placed.map((slot, index) => {
@@ -183,8 +198,11 @@ function chipOf(groupId: string): HTMLElement | null {
 let requestedFold: { id: string; duration: number } | null = null;
 const foldingTabs = new Set<Element>();
 let selectionWasVisible = true;
+const foldObserver = new ResizeObserver(() => {
+	if (selectionWasVisible && !dragging) revealActive();
+});
 
-async function toggleGroup(id: string, event: MouseEvent) {
+async function toggleGroup(id: string) {
 	const group = groups.find((candidate) => candidate.id === id);
 	if (group === undefined) return;
 	const selected = itemFor(activeTabId)?.getBoundingClientRect();
@@ -195,7 +213,7 @@ async function toggleGroup(id: string, event: MouseEvent) {
 			selected.left < viewport.right &&
 			selected.right > viewport.left);
 
-	if (event.detail > 0) holdTabWidth();
+	releaseTabWidth();
 	const request = { id, duration: motionDuration(group.folded ? 190 : 175) };
 	requestedFold = request;
 	onfold(id);
@@ -206,35 +224,39 @@ async function toggleGroup(id: string, event: MouseEvent) {
 	}
 }
 
-function foldDuration(groupId: string | undefined): number {
-	return requestedFold !== null && groupId === requestedFold.id && !dragging
-		? requestedFold.duration
-		: 0;
+function transitionDuration(slot: Slot): number {
+	if (slot.kind !== "tab" || dragging || heldWidth !== undefined) return 0;
+	if (requestedFold && slot.group?.id === requestedFold.id)
+		return requestedFold.duration;
+
+	if (slot.tab.fallback || tabs.length < 2) return 0;
+	if (slot.id === activeTabId && slot.tab.repoPath === null)
+		return motionDuration(150);
+
+	return 0;
 }
 
-function foldWidthProgress(t: number): number {
+function widthProgressAt(t: number): number {
 	return t * t * (3 - 2 * t);
 }
 
-function foldTab(
+function resizeTab(
 	node: Element,
 	slot: Slot,
 ): TransitionConfig | (() => TransitionConfig) {
-	const group = slot.kind === "tab" ? slot.group : undefined;
-	const duration = foldDuration(group?.id);
+	const duration = transitionDuration(slot);
 	// A synchronous outro in a batch with a running outro can strand its slot.
-	if (group === undefined || duration === 0) return () => ({ duration: 0 });
+	if (duration === 0) return () => ({ duration: 0 });
 
-	const { width, paddingInlineEnd, marginInlineEnd } = getComputedStyle(node);
-	const fullWidth = Number.parseFloat(width);
+	const { paddingInlineEnd, marginInlineEnd } = getComputedStyle(node);
 	const endPadding = Number.parseFloat(paddingInlineEnd);
 	foldingTabs.add(node);
+	foldObserver.observe(node);
 	return {
 		duration,
 		css: (t) => {
-			const widthProgress = foldWidthProgress(t);
-			const currentWidth = fullWidth * widthProgress;
-			return `overflow:hidden;width:${currentWidth}px;max-width:${currentWidth}px;padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-text-overflow:clip`;
+			const widthProgress = widthProgressAt(t);
+			return `overflow:hidden;padding-inline-end:${endPadding * widthProgress}px;margin-inline-end:${marginInlineEnd};--tab-fold-width-progress:${widthProgress};--tab-fold-text-overflow:clip`;
 		},
 	};
 }
@@ -351,7 +373,7 @@ function chipStatus(group: TabGroup) {
 	const own = machineOfGroup.get(group.id);
 	if (own !== undefined) names.add(own);
 	for (const id of group.members) {
-		const path = tabsById.get(id)?.repoPath;
+		const path = tabsById.get(id)?.tab.repoPath;
 		const machine = path ? machineOf(path) : null;
 		if (machine !== null) names.add(machine);
 	}
@@ -506,6 +528,7 @@ function finishFoldMotion(event: Event) {
 	const node = event.currentTarget;
 	if (!(node instanceof Element)) return;
 	if (!foldingTabs.delete(node)) return;
+	foldObserver.unobserve(node);
 	if (foldRevealFrame !== null) return;
 
 	foldRevealFrame = requestAnimationFrame(() => {
@@ -515,18 +538,20 @@ function finishFoldMotion(event: Event) {
 }
 
 $effect(() => () => {
+	foldObserver.disconnect();
 	if (foldRevealFrame !== null) cancelAnimationFrame(foldRevealFrame);
 });
 
 // A window resize or a change to the toolbar can push the selection out of view.
 $effect(() => {
 	const active = itemFor(activeTabId);
-	if (!active || closingSpace > 0) return;
+	if (!active) return;
 
-	if (foldingTabs.size === 0) reveal(active);
+	if (foldingTabs.size === 0 && !untrack(() => closingSpace)) reveal(active);
 
 	const observer = new ResizeObserver(() => {
-		if (foldingTabs.size === 0 && selectionWasVisible) reveal(active);
+		if (foldingTabs.size === 0 && selectionWasVisible && !closingSpace)
+			reveal(active);
 	});
 	observer.observe(tabBarEl);
 	observer.observe(active);
@@ -612,7 +637,7 @@ const stripLayout = $derived(
 
 $effect(() => {
 	void stripLayout;
-	if (closingSpace > 0) return;
+	if (untrack(() => closingSpace > 0)) return;
 	if (requestedFold !== null || foldingTabs.size > 0) return;
 	if (movedByKey !== null) return;
 
@@ -696,7 +721,7 @@ function beginPress(event: PointerEvent) {
 	if (key === undefined) return;
 
 	drag = {
-		width: tabWidth(),
+		width: foldingTabs.size === 0 ? tabWidth() : undefined,
 		pointerId: event.pointerId,
 		key,
 		start: pointerPoint(event),
@@ -1163,18 +1188,17 @@ function tabWidth() {
 		.width;
 }
 
-function holdTabWidth() {
-	heldWidth ??= tabWidth();
-}
-
 function reserveClosingTab(id: string) {
 	// A draft can veto the close. Read the updated model while the old slots still exist.
 	if (tabsById.has(id) || (tabs.length === 1 && tabs[0].fallback)) return;
 
 	const slot = itemFor(id)?.parentElement;
-	if (!slot) return;
+	if (!slot || foldingTabs.size > 0) return;
 
-	holdTabWidth();
+	if (heldWidth === undefined) {
+		heldWidth = tabWidth();
+		resumeClosing();
+	}
 	closingSpace += slot.getBoundingClientRect().width;
 
 	// The last member takes its chip with it. Keep that gap before the next
@@ -1193,10 +1217,43 @@ function reserveClosingTab(id: string) {
 	if (gap) chipGaps.set(next.dataset.slotKey, gap);
 }
 
+function resumeClosing() {
+	const animations = tabBarEl
+		.getAnimations({ subtree: true })
+		.filter((animation) => animation.id === "release-tabs");
+	if (!animations.length) return;
+
+	closingSpace = stripEnd.getBoundingClientRect().width;
+	for (const slot of slotElements()) {
+		const gap = Number.parseFloat(getComputedStyle(slot).marginInlineStart);
+		if (gap && slot.dataset.slotKey) chipGaps.set(slot.dataset.slotKey, gap);
+	}
+	for (const animation of animations) animation.cancel();
+}
+
 function releaseTabWidth() {
 	heldWidth = undefined;
 	closingSpace = 0;
 	chipGaps.clear();
+}
+
+function finishClosing() {
+	if (heldWidth === undefined) return;
+
+	const duration = motionDuration(150);
+	if (duration) {
+		const timing = { id: "release-tabs", duration, easing: "ease-out" };
+		for (const slot of slotElements()) {
+			const gap = chipGaps.get(slot.dataset.slotKey ?? "");
+			if (gap)
+				slot.animate([{ marginInlineStart: `${gap}px`, offset: 0 }], timing);
+			if (slot.dataset.kind === "tab")
+				slot.animate([{ width: `${heldWidth}px`, offset: 0 }], timing);
+		}
+		stripEnd.animate([{ width: `${closingSpace}px`, offset: 0 }], timing);
+	}
+
+	releaseTabWidth();
 }
 
 function closeOnMiddle(e: MouseEvent, tabId: string) {
@@ -1226,6 +1283,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 <div class="flex h-full min-w-0 items-center">
 	<div
 		class="tab-bar"
+		style:--tab-label-width="{measuredName + 1}px"
 		style:--tab-prefix-width="{measuredPrefix + 1}px"
 		class:fade-start={clipped(slots[0])}
 		class:fade-end={clipped(slots.at(-1))}
@@ -1236,7 +1294,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 		data-scroll-thumb="none"
 		bind:this={tabBarEl}
 		onpointerdowncapture={beginPress}
-		onpointerleave={releaseTabWidth}
+		onpointerleave={finishClosing}
 		onlostpointercapture={lostCapture}
 		onscroll={scheduleDragPreview}
 		onfocusin={revealFocusedSlot}
@@ -1247,7 +1305,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			{@const offset = dragPreview?.offsets.get(slot.key)}
 			{@const tabIndex = (focusedChip ?? activeTabId) === slot.key ? 0 : -1}
 			<div
-				transition:foldTab={slot}
+				transition:resizeTab={slot}
 				onintrostart={(event) => {
 					event.currentTarget.hidden = false;
 				}}
@@ -1322,7 +1380,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 								].join("\n")
 							: action}
 						data-shown={slot.key}
-						onclick={(event) => toggleGroup(group.id, event)}
+						onclick={() => toggleGroup(group.id)}
 						onkeydown={(event) => {
 							if (event.key === "Enter" && event.repeat) event.preventDefault();
 						}}
@@ -1349,9 +1407,9 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 					</Chip>
 				{:else}
 					{@const tab = slot.tab}
-					{@const parent = tab.repoPath && parentLabels.get(tab.repoPath)}
+					{@const parent = slot.parent}
 					{@const machine = tab.repoPath && machineOf(tab.repoPath)}
-					{@const shownMachine = labelMachine(tab, slot.group)}
+					{@const shownMachine = slot.machine}
 					{@const stands = machine
 						? (connections?.standingOf(machine) ?? null)
 						: null}
@@ -1464,16 +1522,26 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 			bind:this={stripEnd}
 		>
 			<span
-				class="prefix-samples grid invisible text-callout font-medium whitespace-nowrap"
-				bind:offsetWidth={measuredPrefix}
+				class="label-samples grid invisible text-callout font-medium whitespace-nowrap"
+				bind:this={prefixes}
 			>
-				{#each slots as slot (slot.key)}
-					{#if slot.kind === "tab"}
-						<span
-							class="col-start-1 row-start-1"
-							data-prefix={`${slot.letters.slice(0, 5).join("")}…`}
-						></span>
-					{/if}
+				{#each tabsById as [id, member] (id)}
+					<span
+						class="col-start-1 row-start-1"
+						data-sample={`${member.letters.slice(0, 5).join("")}…`}
+					></span>
+				{/each}
+			</span>
+			<span
+				class="label-samples grid invisible text-callout font-medium whitespace-nowrap"
+				bind:this={names}
+			>
+				{#each tabsById as [id, member] (id)}
+					<span
+						class="col-start-1 row-start-1"
+						class:qualified={!!member.parent || !!member.machine}
+						data-sample={member.sample}
+					></span>
 				{/each}
 			</span>
 		</span>
@@ -1520,16 +1588,13 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 /* The strip leaves the space between its places to each place's own padding,
    so a group's rail runs unbroken under its chip and its tabs. */
 .tab-bar {
-	--tab-name-width: max(
-		calc(6.5 * var(--text-callout)),
-		var(--tab-prefix-width)
-	);
-	--tab-chrome: calc(var(--control-xs-h) + var(--space-4));
+	--tab-name-width: var(--tab-prefix-width);
 	--tab-qualifier: var(--space-0);
-	--tab-min-content-width: calc(
-		var(--tab-name-width) +
-		var(--tab-chrome) +
-		var(--tab-qualifier)
+	--tab-chrome: calc(var(--control-xs-h) + var(--space-4));
+
+	--tab-min-content-width: max(
+		calc(25 * var(--u)),
+		calc(var(--tab-name-width) + var(--tab-chrome) + var(--tab-qualifier))
 	);
 	--tab-rail-height: calc(var(--u) / 2);
 	--tab-rail-gap: calc(var(--u) / 2);
@@ -1543,6 +1608,10 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	overflow-y: hidden;
 	scrollbar-width: none;
 	scroll-padding-inline: var(--space-4);
+}
+
+.tab-bar:has(.label-samples .qualified) {
+	--tab-qualifier: calc(2 * var(--space-4));
 }
 
 .fade-start {
@@ -1578,7 +1647,12 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 .strip-slot[data-kind="tab"] {
 	box-sizing: content-box;
 	flex: 0 1 auto;
-	width: calc(49 * var(--u));
+	--preferred-width: clamp(
+		calc(29 * var(--u)),
+		calc(var(--tab-label-width) + var(--tab-chrome)),
+		calc(40 * var(--u))
+	);
+	width: calc(var(--preferred-width) * var(--tab-fold-width-progress));
 	min-width: calc(
 		var(--tab-min-content-width) *
 		var(--tab-fold-width-progress)
@@ -1588,10 +1662,6 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 .strip-slot[data-kind="tab"].held {
 	flex-shrink: 0;
-}
-
-.tab-bar:has(.qualified) {
-	--tab-qualifier: calc(2 * var(--space-4));
 }
 
 .strip-slot:not(.closed) {
@@ -1683,28 +1753,30 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 	container-type: inline-size;
 }
 
-.prefix-samples {
+.label-samples {
 	width: max-content;
 	height: 0;
 }
 
-.prefix-samples > span::before {
-	content: attr(data-prefix);
+.label-samples > span::before {
+	content: attr(data-sample);
 }
 
-/* Keep the seven-letter ending only when it fits beside five letters and an ellipsis. */
-@container (min-width: 13.5em) {
+/* Reserve the prefix first and keep the end of the name against the right edge. */
+@container (min-width: 9em) {
 	.tab-item:not(.qualified) .tab-text:has(.suffix) {
 		display: flex;
 	}
 
-	.prefix {
+	.tab-item:not(.qualified) .prefix {
 		min-width: 0;
 		overflow: clip;
 		text-overflow: inherit;
 	}
 
-	.suffix {
+	.tab-item:not(.qualified) .suffix {
+		display: flex;
+		justify-content: flex-end;
 		flex: none;
 		max-width: calc(100% - var(--tab-name-width));
 		overflow: clip;
@@ -1719,7 +1791,7 @@ function closeOnMiddle(e: MouseEvent, tabId: string) {
 
 /* Move a soft viewport across the fixed text. Taper the feather as the slot
    reaches its normal width so a short title stays fully legible at rest. */
-.grouped .tab-label > .tab-text.cut {
+.tab-label > .tab-text.cut {
 	--tab-label-feather: min(
 		var(--space-4),
 		calc(var(--space-4) * 6 * (1 - var(--tab-fold-width-progress)))

@@ -236,6 +236,23 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 	}
 
 	const midway = left();
+	chip.dispatchEvent(
+		new PointerEvent("pointerdown", {
+			isPrimary: true,
+			bubbles: true,
+			pointerId: 91,
+		}),
+	);
+	await nextPaint();
+	const pressed = left();
+	window.dispatchEvent(
+		new PointerEvent("pointerup", {
+			isPrimary: true,
+			bubbles: true,
+			pointerId: 91,
+		}),
+	);
+	await nextPaint();
 	const animated = strip.getAnimations({ subtree: true }).length > 0;
 	const first = strip.querySelector('[data-kind="tab"].grouped');
 	const railConnected =
@@ -259,6 +276,7 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 			progress,
 			labels: labels(),
 			position: left(),
+			stripRight: strip.getBoundingClientRect().right,
 			neighborWidth: neighbor.getBoundingClientRect().width,
 			chipWidth: chip.getBoundingClientRect().width,
 			anchor: anchor(),
@@ -275,6 +293,7 @@ async function measureGroupToggle(neighbor: Element, memberCount: number) {
 	return {
 		start,
 		midway,
+		pressed,
 		end: left(),
 		settledNeighborWidth: neighbor.getBoundingClientRect().width,
 		animated,
@@ -459,7 +478,7 @@ test.for([
 	{ action: "collapsing", folded: false, width: 1400 },
 	{ action: "collapsing", folded: false, width: 900 },
 ])(
-	"anchors the chip and fits the distinguishing folders when $action a group in a $width px window",
+	"keeps the chip aligned with its preceding tab and fits the distinguishing folders when $action a group in a $width px window",
 	async ({ folded, width }, context) => {
 		const copies = ["apps/api", "runsmith/api"];
 		const members = [...copies, "third", "fourth"];
@@ -511,14 +530,19 @@ test.for([
 		let previous = start;
 		const frames = folded ? samples : samples.toReversed();
 		for (const frame of frames) {
-			expect(frame.anchor).toBeCloseTo(initialAnchor, 0);
+			expect(frame.anchor).toBeGreaterThanOrEqual(
+				Math.min(initialAnchor, finalAnchor) - 0.5,
+			);
+			expect(frame.anchor).toBeLessThanOrEqual(
+				Math.max(initialAnchor, finalAnchor) + 0.5,
+			);
 			expect(frame.railStartsAtChip).toBe(true);
 			expect((frame.position - previous) * direction).toBeGreaterThanOrEqual(
 				-0.5,
 			);
 			previous = frame.position;
 		}
-		expect(finalAnchor).toBeCloseTo(initialAnchor, 0);
+		if (width === 1400) expect(finalAnchor).toBeCloseTo(initialAnchor, 0);
 		expect((end - previous) * direction).toBeGreaterThanOrEqual(-0.5);
 	},
 );
@@ -654,9 +678,14 @@ test("keeps the selected tab in view when a group before it expands", async (con
 			const strip = page.getByRole("tablist", { name: "Repository tabs" });
 			await strip.getByRole("tab", { name: "New Tab" }).click();
 			const chip = strip.getByRole("button", { name: /^work,/ });
-			await chip.click();
-			await strip.evaluate(settleTabStripMotion);
 			const after = strip.locator('[data-tab-id="after"]').getByRole("tab");
+			const motion = await after.evaluate(measureGroupToggle, members.length);
+
+			for (const frame of motion.samples) {
+				expect(frame.position + frame.neighborWidth).toBeLessThanOrEqual(
+					frame.stripRight + 1,
+				);
+			}
 			await expect.poll(() => after.evaluate(wholeInStrip)).toBe(true);
 			return {
 				expanded: await chip.getAttribute("aria-expanded"),
@@ -1757,6 +1786,8 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 					const suffix = name.querySelector(".suffix");
 					return {
 						required,
+						folderWidth:
+							name.nextElementSibling?.getBoundingClientRect().width ?? 0,
 						available: name.getBoundingClientRect().width,
 						endEllipsis:
 							getComputedStyle(name).textOverflow === "ellipsis" &&
@@ -1768,6 +1799,7 @@ test.for(["WWWWW", "🍀🍀🍀🍀🍀"])(
 
 		expect(room.available).toBeGreaterThanOrEqual(room.required);
 		expect(room.endEllipsis).toBe(true);
+		expect(room.folderWidth).toBeGreaterThanOrEqual(24);
 	},
 );
 
@@ -1787,7 +1819,7 @@ test("shares space equally across grouped, ungrouped and blank tabs before scrol
 						Math.round(tab.getBoundingClientRect().width),
 					);
 				const wide = measure();
-				strip.style.width = "600px";
+				strip.style.width = "480px";
 				const narrow = measure();
 				strip.style.width = "320px";
 				return {
@@ -1817,44 +1849,89 @@ test.for([
 			REPO,
 			{ groups, blanks: ["first", "second", "third", "last"] },
 			context,
-			(page) =>
-				page.evaluate(async () => {
-					const strip = document.querySelector<HTMLElement>(".tab-bar");
-					if (!strip) throw new Error("Missing strip");
-					strip.style.width = "750px";
+			async (page) => {
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				try {
+					return await page.evaluate(async () => {
+						const strip = document.querySelector<HTMLElement>(".tab-bar");
+						if (!strip) throw new Error("Missing strip");
+						strip.style.width = "520px";
 
-					const close = (id: string) => {
-						const button = strip.querySelector<HTMLButtonElement>(
-							`[data-id="${id}"] .tab-close button`,
+						const close = (id: string) => {
+							const button = strip.querySelector<HTMLButtonElement>(
+								`[data-id="${id}"] .tab-close button`,
+							);
+							if (!button) throw new Error(`Missing close on ${id}`);
+							return button;
+						};
+						const left = (id: string) => close(id).getBoundingClientRect().left;
+						const paint = () => new Promise(requestAnimationFrame);
+						await paint();
+						const start = left("first");
+						close("first").dispatchEvent(
+							new MouseEvent("click", { bubbles: true, detail: 1 }),
 						);
-						if (!button) throw new Error(`Missing close on ${id}`);
-						return button;
-					};
-					const left = (id: string) => close(id).getBoundingClientRect().left;
-					const paint = () => new Promise(requestAnimationFrame);
-					await paint();
-					const start = left("first");
-					close("first").dispatchEvent(
-						new MouseEvent("click", { bubbles: true, detail: 1 }),
-					);
-					await paint();
-					window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
-					await paint();
-					const next = left("second");
-					close("second").dispatchEvent(
-						new MouseEvent("click", { bubbles: true, detail: 2 }),
-					);
-					await paint();
-					const again = left("third");
-					strip.dispatchEvent(new PointerEvent("pointerleave"));
-					await paint();
-					return { start, next, again, after: left("third") };
-				}),
+						await paint();
+						window.dispatchEvent(
+							new KeyboardEvent("keydown", { key: "Shift" }),
+						);
+						await paint();
+						const next = left("second");
+						close("second").dispatchEvent(
+							new MouseEvent("click", { bubbles: true, detail: 2 }),
+						);
+						await paint();
+						const again = left("third");
+						const width = () =>
+							strip.querySelector(".tab-item")?.getBoundingClientRect().width ??
+							0;
+						const held = width();
+						strip.dispatchEvent(new PointerEvent("pointerleave"));
+						const motion = strip.getAnimations({ subtree: true });
+						for (const animation of motion) {
+							animation.pause();
+							animation.currentTime =
+								Number(animation.effect?.getTiming().duration) / 2;
+						}
+						await paint();
+						const midway = width();
+						const resumeAt = left("third");
+						close("third").dispatchEvent(
+							new MouseEvent("click", { bubbles: true, detail: 1 }),
+						);
+						await paint();
+						for (const animation of motion) {
+							if (animation.playState !== "idle") animation.finish();
+						}
+						await paint();
+						const resumed = left("last");
+						strip.dispatchEvent(new PointerEvent("pointerleave"));
+						for (const animation of strip.getAnimations({ subtree: true }))
+							animation.finish();
+						await paint();
+
+						return {
+							start,
+							next,
+							again,
+							held,
+							midway,
+							resumeAt,
+							resumed,
+							after: width(),
+						};
+					});
+				} finally {
+					await page.emulateMedia({ reducedMotion: null });
+				}
+			},
 		);
 
 		expect(positions.next).toBeCloseTo(positions.start, 0);
 		expect(positions.again).toBeCloseTo(positions.start, 0);
-		expect(positions.after).toBeGreaterThan(positions.start);
+		expect(positions.resumed).toBeCloseTo(positions.resumeAt, 0);
+		expect(positions.midway).toBeGreaterThan(positions.held);
+		expect(positions.after).toBeGreaterThan(positions.midway);
 	},
 );
 
@@ -1863,29 +1940,56 @@ test("keeps the scrolled end in place through a middle click on a background tab
 		REPO,
 		{ groups: [], blanks: Array.from({ length: 14 }, (_, i) => String(i)) },
 		context,
-		(page) =>
-			page.evaluate(async () => {
-				const strip = document.querySelector(".tab-bar");
-				const tab = document.querySelector('[data-id="12"] [role="tab"]');
-				const last = document.querySelector('[data-id="13"] [role="tab"]');
-				if (!strip || !tab || !last) throw new Error("Missing end tabs");
+		async (page) => {
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			try {
+				return await page.evaluate(async () => {
+					const strip = document.querySelector(".tab-bar");
+					const tab = document.querySelector('[data-id="12"] [role="tab"]');
+					const last = document.querySelector('[data-id="13"] [role="tab"]');
+					if (!strip || !tab || !last) throw new Error("Missing end tabs");
 
-				strip.scrollLeft = strip.scrollWidth;
-				await new Promise(requestAnimationFrame);
-				const start = tab.getBoundingClientRect().left;
-				tab.dispatchEvent(
-					new MouseEvent("auxclick", { bubbles: true, button: 1 }),
-				);
-				await new Promise(requestAnimationFrame);
-				return {
-					start,
-					next: last.getBoundingClientRect().left,
-					closed: !tab.isConnected,
-				};
-			}),
+					strip.scrollLeft = strip.scrollWidth;
+					await new Promise(requestAnimationFrame);
+					const start = tab.getBoundingClientRect().left;
+					tab.dispatchEvent(
+						new MouseEvent("auxclick", { bubbles: true, button: 1 }),
+					);
+					await new Promise(requestAnimationFrame);
+					const next = last.getBoundingClientRect().left;
+					strip.dispatchEvent(new PointerEvent("pointerleave"));
+					const motion = strip.getAnimations({ subtree: true });
+					for (const animation of motion) {
+						animation.pause();
+						animation.currentTime =
+							Number(animation.effect?.getTiming().duration) / 2;
+					}
+					await new Promise(requestAnimationFrame);
+					const midway = last.getBoundingClientRect().left;
+					for (const animation of motion) animation.finish();
+					await new Promise(requestAnimationFrame);
+
+					return {
+						start,
+						next,
+						closed: !tab.isConnected,
+						midway,
+						after: last.getBoundingClientRect().left,
+						lastVisible:
+							last.getBoundingClientRect().right <=
+							strip.getBoundingClientRect().right + 1,
+					};
+				});
+			} finally {
+				await page.emulateMedia({ reducedMotion: null });
+			}
+		},
 	);
 
 	expect(positions.closed).toBe(true);
+	expect(positions.lastVisible).toBe(true);
+	expect(positions.midway).toBeGreaterThan(positions.next);
+	expect(positions.midway).toBeLessThan(positions.after);
 	expect(positions.next).toBeCloseTo(positions.start, 0);
 });
 
@@ -1961,3 +2065,136 @@ test("uses spare space beside a short folder to show the full repository name", 
 
 	expect(fits).toBe(true);
 });
+
+test.for([false, true])(
+	"resizes neighboring tabs during the group motion and stays still on exit (folded=%s)",
+	async (folded, context) => {
+		const members = ["one", "two", "three"];
+		const result = await harness.inspectTabStrip(
+			REPO,
+			{
+				groups: [{ ...work, members, folded }],
+				blanks: ["before", ...members, "after", "last"],
+			},
+			context,
+			async (page) => {
+				await page.emulateMedia({ reducedMotion: "no-preference" });
+				try {
+					await page.locator(".tab-bar").evaluate((strip) => {
+						strip.style.width = "680px";
+					});
+					const after = page.locator('[data-id="after"]');
+					const motion = await after.evaluate(
+						measureGroupToggle,
+						members.length,
+					);
+					const released = await after.evaluate(async (tab) => {
+						tab
+							.closest(".tab-bar")
+							?.dispatchEvent(new PointerEvent("pointerleave"));
+						await new Promise(requestAnimationFrame);
+						return tab.getBoundingClientRect().left;
+					});
+
+					return { ...motion, released };
+				} finally {
+					await page.emulateMedia({ reducedMotion: null });
+				}
+			},
+		);
+
+		expect(result.pressed).toBeCloseTo(result.midway, 0);
+		expect(result.released).toBeCloseTo(result.end, 0);
+		const widths = result.samples.map((sample) => sample.neighborWidth);
+		const small = Math.min(
+			result.initialNeighborWidth,
+			result.settledNeighborWidth,
+		);
+		const large = Math.max(
+			result.initialNeighborWidth,
+			result.settledNeighborWidth,
+		);
+		expect(widths.some((width) => width > small + 1 && width < large - 1)).toBe(
+			true,
+		);
+		expect(large).toBeLessThanOrEqual(160);
+	},
+);
+
+test("keeps the end of a long name visible when using a middle ellipsis", async (context) => {
+	const copies = ["WWWWWarehouse-WWWWWWW"];
+
+	const clipped = await harness.inspectTabStrip(
+		REPO,
+		{ groups: [], copies },
+		context,
+		(page) =>
+			page.evaluate(() => {
+				const end = document.querySelector(".suffix");
+				if (!end) throw new Error("Missing repository ending");
+
+				const range = document.createRange();
+				range.selectNodeContents(end);
+
+				return (
+					range.getBoundingClientRect().right >
+					end.getBoundingClientRect().right + 1
+				);
+			}),
+	);
+
+	expect(clipped).toBe(false);
+});
+
+test.for(["no-preference", "reduce"] as const)(
+	"opens a new tab with motion set to %s",
+	async (reducedMotion, context) => {
+		const widths = await harness.inspectTabStrip(
+			REPO,
+			{ groups: [] },
+			context,
+			async (page) => {
+				await page.emulateMedia({ reducedMotion });
+				try {
+					return await page.evaluate(async () => {
+						const strip = document.querySelector(".tab-bar");
+						const add = document.querySelector<HTMLButtonElement>(
+							'[aria-label="New tab"]',
+						);
+						if (!strip || !add) throw new Error("Missing new tab button");
+
+						const started = matchMedia("(prefers-reduced-motion: reduce)")
+							.matches
+							? new Promise(requestAnimationFrame)
+							: new Promise<void>((resolve) => {
+									strip.addEventListener(
+										"introstart",
+										() => queueMicrotask(resolve),
+										{ capture: true, once: true },
+									);
+								});
+						add.click();
+						await started;
+						const tab = strip.querySelectorAll(".tab-item")[1];
+						const animations = strip.getAnimations({ subtree: true });
+						for (const animation of animations) {
+							animation.pause();
+							animation.currentTime =
+								Number(animation.effect?.getTiming().duration) / 2;
+						}
+						await new Promise(requestAnimationFrame);
+						const midway = tab.getBoundingClientRect().width;
+						for (const animation of animations) animation.finish();
+						await new Promise(requestAnimationFrame);
+						return { midway, end: tab.getBoundingClientRect().width };
+					});
+				} finally {
+					await page.emulateMedia({ reducedMotion: null });
+				}
+			},
+		);
+
+		expect(widths.midway).toBeGreaterThan(0);
+		expect(widths.midway < widths.end).toBe(reducedMotion === "no-preference");
+	},
+);
