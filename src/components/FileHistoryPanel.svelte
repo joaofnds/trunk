@@ -7,7 +7,6 @@ import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import CornerUpLeft from "@lucide/svelte/icons/corner-up-left";
 import GitBranch from "@lucide/svelte/icons/git-branch";
-import History from "@lucide/svelte/icons/history";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import {
@@ -45,11 +44,12 @@ import {
 	type MenuItem as NativeMenuItem,
 	nativeMenu,
 } from "../lib/native-menu.js";
+import { currentMinute } from "../lib/now.svelte.js";
 import { createPathFilter } from "../lib/path-filter.js";
-import { dateTimeLabel, exactLabel } from "../lib/relative-time.js";
+import { exactLabel, relativeLabel } from "../lib/relative-time.js";
 import type { RevisionFile } from "../lib/types.js";
-import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
+import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import Tab from "../lib/ui/Tab.svelte";
@@ -282,9 +282,7 @@ const PANEL = "history flex size-full min-h-0 flex-col bg-surface";
  *  stepped through it, and what the pane can do. */
 const BAR =
 	"flex min-h-bar shrink-0 items-center gap-2 py-1 pl-3 pr-1 shadow-hairline";
-const TITLE =
-	"flex shrink-0 items-center gap-2 text-callout font-medium text-text-strong";
-const TITLE_TEXT = "history-title-text";
+const TITLE = "history-title shrink-0 text-callout text-text-muted";
 const SUBJECT_LINE = "flex min-w-0 flex-1 items-center gap-2";
 const NAME = "history-name flex min-w-0";
 const NAME_TEXT = "min-w-0 truncate text-callout font-medium text-text-strong";
@@ -309,13 +307,17 @@ const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
 const SECTION = "flex flex-col gap-1";
 const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
 /** A version: who wrote it and when, beside what it changed. */
-const ENTRY = "history-entry grid min-w-0 flex-1 items-start gap-x-3";
-const WHO = "history-who flex min-w-0 items-start gap-2";
-const WHO_TEXT = "history-who-text flex min-w-0 flex-col";
-const AUTHOR = "truncate text-callout font-medium text-text-strong";
-const WHEN = "truncate text-small tabular-nums text-text-muted";
+/** What a version changed, then who changed it and when, on the line the
+ *  graph lays a commit on, so a version reads as a commit does there. */
+const ENTRY = "history-entry grid min-w-0 flex-1 items-center gap-x-4";
+const WHO = "flex min-w-0 items-center gap-2";
+const AUTHOR = "history-author truncate text-callout text-text-muted";
+const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
+const SHA = "text-small";
 const WHAT = "flex min-w-0 flex-col";
-const LEAD = "truncate text-callout";
+const LEAD = "flex min-w-0 items-baseline gap-2";
+const SUBJECT = "min-w-0 truncate text-callout text-text";
+const EVENT = "shrink-0 text-small text-text-muted";
 const CODE_LEAD = "flex min-w-0 items-baseline gap-2";
 const LINE_NUMBER = "shrink-0 text-small tabular-nums text-text-muted";
 const EXCERPT = "min-w-0 truncate font-mono text-callout";
@@ -590,7 +592,7 @@ function retryFilesAtStart(focusSearch: () => void) {
 	focusSearch();
 }
 
-/** What a row hides past its two lines: the whole subject, the exact time, and
+/** What a row hides past its line: the whole subject, the exact time, and
  *  the path the file had in that change, which the row names only where a rename
  *  or a copy changed it, so the rows under a rename do not each repeat it. */
 function hoverOf(change: FileChange): string {
@@ -679,11 +681,7 @@ function keyed(event: KeyboardEvent) {
 	use:filterShortcut={() => (finding = visit.file !== null)}
 >
 	<div class={BAR}>
-		<span class={TITLE}
-			><History size={14} aria-hidden="true" />
-			<span class={TITLE_TEXT}>{title}</span></span
-		>
-		<span class={RULE} aria-hidden="true"></span>
+		<span class={TITLE}>{title}</span>
 		<span class={SUBJECT_LINE}>
 			<span class={NAME}
 				>{#if visit.file?.commit !== undefined}
@@ -1060,29 +1058,30 @@ function keyed(event: KeyboardEvent) {
 							ondblclick={() => onshowcommit?.(change.commit)}
 							oncontextmenu={(e: MouseEvent) => void showMenu(e, change)}
 							><span class={ENTRY}
+								>{@render what(change)}<span class="sr-only">{", "}</span
 								><span class={WHO}
-									><Avatar name={change.authorName} size={20} />
-									<span class={WHO_TEXT}
-										><span data-testid="file-change-author" class={AUTHOR}
-											>{change.authorName}</span
-										><span class="sr-only">{", "}</span>
-										<time
-											class={WHEN}
-											datetime={new Date(
-												change.authorTime * 1000,
-											).toISOString()}
-											>{dateTimeLabel(change.authorTime)}</time
-										><span class="sr-only">{", "}</span></span
+									><Avatar name={change.authorName} size={16} />
+									<span data-testid="file-change-author" class={AUTHOR}
+										>{change.authorName}</span
 									></span
-								>{@render what(change)}</span
+								><span class="sr-only">{", "}</span>
+								<time
+									class={WHEN}
+									datetime={new Date(change.authorTime * 1000).toISOString()}
+									>{relativeLabel(change.authorTime, currentMinute())}</time
+								></span
 							>
 							{#snippet actions()}
-								<Badge
-									tabindex={-1}
-									title="Copy SHA"
-									aria-label="Copy SHA {short}"
-									onclick={() => void copySha(change.commit)}
-									>{short}</Badge
+								<span class={SHA}
+									><LinkButton
+										mono
+										tone="muted"
+										tabindex={-1}
+										title="Copy SHA"
+										aria-label="Copy SHA {short}"
+										onclick={() => void copySha(change.commit)}
+										>{short}</LinkButton
+									></span
 								>
 							{/snippet}
 						</Row>
@@ -1175,11 +1174,15 @@ function keyed(event: KeyboardEvent) {
 {/snippet}
 
 {#snippet startSha()}
-	<Badge
-		title="Copy SHA"
-		aria-label="Copy SHA {startShort}, where the history starts"
-		onclick={() => void copySha(start)}
-		>{startShort}</Badge
+	<span class={SHA}
+		><LinkButton
+			mono
+			tone="muted"
+			title="Copy SHA"
+			aria-label="Copy SHA {startShort}, where the history starts"
+			onclick={() => void copySha(start)}
+			>{startShort}</LinkButton
+		></span
 	>
 {/snippet}
 
@@ -1216,12 +1219,14 @@ function keyed(event: KeyboardEvent) {
 			{/if}
 			{@render subject(change, event)}
 		{:else}
-			<span data-testid="file-change-summary" class={LEAD}
-				>{change.summary}</span
+			<span class={LEAD}
+				><span data-testid="file-change-summary" class={SUBJECT}
+					>{change.summary}</span
+				>
+				{#if event !== null}
+					<span data-testid="file-change-event" class={EVENT}>{event}</span>
+				{/if}</span
 			>
-			{#if event !== null}
-				<span data-testid="file-change-event" class={SECONDARY}>{event}</span>
-			{/if}
 		{/if}
 	</span>
 {/snippet}
@@ -1322,11 +1327,10 @@ function keyed(event: KeyboardEvent) {
 	flex-shrink: 1;
 }
 
-/* Who wrote a version and when, in a column that holds the avatar and the
-   longest date, so what each version changed starts at one place down the
-   list. */
+/* What each version changed takes the width, and who and when keep columns
+   of their own at its end, so they line up down the list as the graph's do. */
 .history-entry {
-	grid-template-columns: 18ch minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 16ch) 11ch;
 }
 
 /* The tabs of a merge's starts end in an ellipsis before the strip runs
@@ -1336,23 +1340,18 @@ function keyed(event: KeyboardEvent) {
 	flex-shrink: 1;
 }
 
-/* A narrow dock stacks who above what, the date beside the author. */
+/* A narrow dock keeps the avatar and leaves the author's name to the row's
+   tooltip. */
 @container file-history (max-width: 480px) {
-	.history-title-text,
+	.history-title,
 	.history-from {
 		display: none;
 	}
 	.history-entry {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: var(--space-1);
+		grid-template-columns: minmax(0, 1fr) auto 11ch;
 	}
-	.history-who {
-		align-items: center;
-	}
-	.history-who-text {
-		flex-direction: row;
-		align-items: baseline;
-		gap: var(--space-2);
+	.history-author {
+		display: none;
 	}
 }
 </style>

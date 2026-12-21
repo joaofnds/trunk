@@ -35,7 +35,7 @@ describe("file history docked below a draft", () => {
 	});
 	afterAll(() => suite.teardown());
 
-	test("sets each version's author level with its subject and the date under the author in a wide dock", async (context) => {
+	test("sets each version's author and date on its subject's line in a wide dock", async (context) => {
 		const layout = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
@@ -47,14 +47,14 @@ describe("file history docked below a draft", () => {
 		expect(layout).toEqual({
 			header: 0,
 			versions: [
-				{ author: 0, date: 1 },
-				{ author: 0, date: 1 },
-				{ author: 0, date: 1 },
+				{ author: 0, date: 0 },
+				{ author: 0, date: 0 },
+				{ author: 0, date: 0 },
 			],
 		});
 	});
 
-	test("sets each version's author and date on one line above its subject in a narrow dock", async (context) => {
+	test("drops each version's author and keeps its date on its subject's line in a narrow dock", async (context) => {
 		const layout = await harness.inspectFileHistory(
 			DRAFTED,
 			FILE,
@@ -66,9 +66,9 @@ describe("file history docked below a draft", () => {
 		expect(layout).toEqual({
 			header: 0,
 			versions: [
-				{ author: -1, date: -1 },
-				{ author: -1, date: -1 },
-				{ author: -1, date: -1 },
+				{ author: "hidden", date: 0 },
+				{ author: "hidden", date: 0 },
+				{ author: "hidden", date: 0 },
 			],
 		});
 	});
@@ -124,8 +124,9 @@ function measureStatusInset(history: Element) {
 }
 
 /** How many lines below the file's name the Close button sits, and below each
- *  version's subject its author and its date sit, where 0 is the same line and
- *  a negative count is above it. */
+ *  version's subject its author and its date sit, where 0 is the same line, a
+ *  negative count is above it, and "hidden" is an element the dock draws no
+ *  box for. */
 function measureLines(history: Element) {
 	function find(scope: Element | null, selector: string): Element {
 		const match = scope?.querySelector(selector);
@@ -134,6 +135,7 @@ function measureLines(history: Element) {
 	}
 
 	function linesBelow(element: Element, line: Element) {
+		if (element.getClientRects().length === 0) return "hidden";
 		const middle = (box: DOMRect) => (box.top + box.bottom) / 2;
 		const box = line.getBoundingClientRect();
 		const offset = middle(element.getBoundingClientRect()) - middle(box);
