@@ -64,27 +64,39 @@ pub struct PressStart {
     #[serde(serialize_with = "full_id")]
     pub commit: Oid,
     pub path: String,
-    /// The lines held or replaced there, empty where the walk reached the start
-    /// only between two lines, as for a line typed into an unchanged file.
-    #[serde(serialize_with = "spans")]
-    pub lines: Vec<RangeInclusive<u32>>,
+    /// The block of lines followed there, from the first line held or replaced to
+    /// the last, so a selection is followed as one block, as it is outside a
+    /// merge. None where the walk reached the start only between two lines, as
+    /// for a line typed into an unchanged file.
+    #[serde(serialize_with = "span")]
+    pub lines: Option<RangeInclusive<u32>>,
 }
 
 fn full_id<S: Serializer>(commit: &Oid, serializer: S) -> Result<S::Ok, S::Error> {
     serializer.collect_str(commit)
 }
 
-/// Each range as `{first, last}`, as the views send ranges of lines.
-fn spans<S: Serializer>(lines: &[RangeInclusive<u32>], serializer: S) -> Result<S::Ok, S::Error> {
+/// The block as `{first, last}`, as the views send ranges of lines, or null.
+#[expect(
+    clippy::ref_option,
+    reason = "serde's serialize_with hands the field over by reference"
+)]
+fn span<S: Serializer>(
+    lines: &Option<RangeInclusive<u32>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
     #[derive(Serialize)]
     struct Span {
         first: u32,
         last: u32,
     }
-    serializer.collect_seq(lines.iter().map(|lines| Span {
-        first: *lines.start(),
-        last: *lines.end(),
-    }))
+    lines
+        .as_ref()
+        .map(|lines| Span {
+            first: *lines.start(),
+            last: *lines.end(),
+        })
+        .serialize(serializer)
 }
 
 /// The press on `lines` of `version`, numbered from 1.
@@ -547,7 +559,11 @@ impl Walk {
                 .map(|reached| PressStart {
                     commit: reached.commit,
                     path: reached.path,
-                    lines: ranges(&reached.lines),
+                    lines: reached
+                        .lines
+                        .first()
+                        .zip(reached.lines.last())
+                        .map(|(&first, &last)| first..=last),
                 })
                 .collect(),
         }
@@ -863,9 +879,9 @@ impl<'a> LineStarts<'a> {
     }
 }
 
-/// The most ranges of lines one git run follows. Past it the ranges join into one,
-/// since following lines no one asked for costs less than an argument list too long
-/// to run.
+/// The most ranges of lines one `git blame` run credits. Past it the ranges join into
+/// one, since crediting lines no one asked for costs less than an argument list too
+/// long to run.
 pub const MAX_RANGES: usize = 256;
 
 /// `lines` as the fewest ranges of consecutive lines, joined into one past
@@ -958,7 +974,7 @@ mod tests {
             .collect()
     }
 
-    fn starts(press: &Press) -> Vec<(String, Vec<RangeInclusive<u32>>)> {
+    fn starts(press: &Press) -> Vec<(String, Option<RangeInclusive<u32>>)> {
         press
             .starts
             .iter()
@@ -972,9 +988,11 @@ mod tests {
     }
 
     /// The start at `commit` following each run of `lines`, first and last.
-    fn at(commit: &str, lines: &[(u32, u32)]) -> (String, Vec<RangeInclusive<u32>>) {
-        let ranges = lines.iter().map(|&(first, last)| first..=last).collect();
-        (commit.to_owned(), ranges)
+    fn at(
+        commit: &str,
+        lines: Option<RangeInclusive<u32>>,
+    ) -> (String, Option<RangeInclusive<u32>>) {
+        (commit.to_owned(), lines)
     }
 
     #[test]
@@ -984,7 +1002,7 @@ mod tests {
         let press = press(&shown, 2..=3, EXACT).unwrap();
 
         assert_eq!(steps(&press), []);
-        assert_eq!(starts(&press), [at(HEAD, &[(2, 3)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(2..=3))]);
     }
 
     #[test]
@@ -997,7 +1015,7 @@ mod tests {
             steps(&press),
             [(UncommittedChange::Unstaged, vec![hunk(&[], &["new"])])]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[])]);
+        assert_eq!(starts(&press), [at(HEAD, None)]);
     }
 
     #[test]
@@ -1013,7 +1031,7 @@ mod tests {
             steps(&press),
             [(UncommittedChange::Staged, vec![hunk(&[], &["new"])])]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[])]);
+        assert_eq!(starts(&press), [at(HEAD, None)]);
     }
 
     #[test]
@@ -1029,7 +1047,7 @@ mod tests {
                 (UncommittedChange::Staged, vec![hunk(&["a"], &["A"])]),
             ]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(1, 1)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(1..=1))]);
     }
 
     #[test]
@@ -1048,7 +1066,7 @@ mod tests {
                 (UncommittedChange::Staged, vec![hunk(&["a"], &[])]),
             ]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(2, 2)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(2..=2))]);
     }
 
     #[test]
@@ -1065,7 +1083,7 @@ mod tests {
             steps(&press),
             [(UncommittedChange::Unstaged, vec![hunk(&["3"], &[])])]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(2, 4)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(2..=4))]);
     }
 
     #[test]
@@ -1079,7 +1097,7 @@ mod tests {
         let press = press(&shown, 3..=4, EXACT).unwrap();
 
         assert_eq!(steps(&press), []);
-        assert_eq!(starts(&press), [at(HEAD, &[(4, 5)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(4..=5))]);
     }
 
     #[test]
@@ -1093,7 +1111,7 @@ mod tests {
         let press = press(&shown, 1..=2, EXACT).unwrap();
 
         assert_eq!(steps(&press), []);
-        assert_eq!(starts(&press), [at(HEAD, &[(1, 2)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(1..=2))]);
     }
 
     #[test]
@@ -1113,7 +1131,7 @@ mod tests {
                 (UncommittedChange::Staged, vec![hunk(&["3"], &[])]),
             ]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(2, 4)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(2..=4))]);
     }
 
     #[test]
@@ -1130,7 +1148,7 @@ mod tests {
             steps(&press),
             [(UncommittedChange::Unstaged, vec![hunk(&["2", "3"], &["X"])])]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(2, 3)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(2..=3))]);
     }
 
     #[test]
@@ -1147,7 +1165,7 @@ mod tests {
             steps(&press),
             [(UncommittedChange::Unstaged, vec![hunk(&["3", "4"], &["X"])])]
         );
-        assert_eq!(starts(&press), [at(HEAD, &[(3, 4)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(3..=4))]);
     }
 
     #[test]
@@ -1230,7 +1248,7 @@ mod tests {
         let press = press(&shown, 1..=1, IGNORING_WHITESPACE).unwrap();
 
         assert_eq!(steps(&press), []);
-        assert_eq!(starts(&press), [at(HEAD, &[(1, 1)])]);
+        assert_eq!(starts(&press), [at(HEAD, Some(1..=1))]);
     }
 
     #[test]
@@ -1340,7 +1358,7 @@ mod tests {
         assert_eq!(steps(&press), []);
         assert_eq!(
             starts(&press),
-            [at(HEAD, &[(2, 2)]), at(MERGE_HEAD, &[(2, 2)])]
+            [at(HEAD, Some(2..=2)), at(MERGE_HEAD, Some(2..=2))]
         );
     }
 
@@ -1364,7 +1382,7 @@ mod tests {
         );
         assert_eq!(
             starts(&press),
-            [at(HEAD, &[(3, 4)]), at(MERGE_HEAD, &[(2, 2)])]
+            [at(HEAD, Some(3..=4)), at(MERGE_HEAD, Some(2..=2))]
         );
     }
 
@@ -1450,7 +1468,7 @@ mod tests {
             let press = press(&shown, 2..=2, EXACT).unwrap();
 
             assert_eq!(steps(&press), []);
-            assert_eq!(starts(&press), [at(MERGE_HEAD, &[(2, 2)])]);
+            assert_eq!(starts(&press), [at(MERGE_HEAD, Some(2..=2))]);
         }
 
         #[test]
@@ -1466,7 +1484,7 @@ mod tests {
             assert_eq!(steps(&press), []);
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(1, 2)]), at(MERGE_HEAD, &[(2, 2)])]
+                [at(HEAD, Some(1..=2)), at(MERGE_HEAD, Some(2..=2))]
             );
         }
 
@@ -1483,7 +1501,7 @@ mod tests {
             assert_eq!(steps(&press), []);
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(1, 1)]), at(MERGE_HEAD, &[(2, 2)])]
+                [at(HEAD, Some(1..=1)), at(MERGE_HEAD, Some(2..=2))]
             );
         }
 
@@ -1500,12 +1518,12 @@ mod tests {
             );
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(1, 3)]), at(MERGE_HEAD, &[(2, 2)])]
+                [at(HEAD, Some(1..=3)), at(MERGE_HEAD, Some(2..=2))]
             );
         }
 
         #[test]
-        fn leaves_a_deletion_the_merged_commit_made_to_its_file_history() {
+        fn follows_one_block_over_a_line_the_merged_commit_deleted() {
             let merged = index("a\nc\n", vec![head("a\nb\nc\n"), merge_head("a\nc\n")]);
             let shown = working_tree("a\nc\n", vec![merged]);
 
@@ -1514,7 +1532,41 @@ mod tests {
             assert_eq!(steps(&press), []);
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(1, 1), (3, 3)]), at(MERGE_HEAD, &[])]
+                [at(HEAD, Some(1..=3)), at(MERGE_HEAD, None)]
+            );
+        }
+
+        #[test]
+        fn follows_one_block_over_a_line_the_merged_commit_replaced() {
+            let merged = index(
+                "a\ntheirs\nc\n",
+                vec![head("a\nb\nc\n"), merge_head("a\ntheirs\nc\n")],
+            );
+            let shown = working_tree("a\ntheirs\nc\n", vec![merged]);
+
+            let press = press(&shown, 1..=3, EXACT).unwrap();
+
+            assert_eq!(steps(&press), []);
+            assert_eq!(
+                starts(&press),
+                [at(HEAD, Some(1..=3)), at(MERGE_HEAD, Some(2..=2))]
+            );
+        }
+
+        #[test]
+        fn follows_one_block_over_a_kept_line_between_merged_in_lines() {
+            let merged = index(
+                "a\nt1\nb\nt2\nc\n",
+                vec![head("a\nb\nc\n"), merge_head("a\nt1\nb\nt2\nc\n")],
+            );
+            let shown = working_tree("a\nt1\nb\nt2\nc\n", vec![merged]);
+
+            let press = press(&shown, 1..=5, EXACT).unwrap();
+
+            assert_eq!(steps(&press), []);
+            assert_eq!(
+                starts(&press),
+                [at(HEAD, Some(1..=3)), at(MERGE_HEAD, Some(2..=4))]
             );
         }
 
@@ -1531,7 +1583,7 @@ mod tests {
             assert_eq!(steps(&press), []);
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(1, 2)]), at(MERGE_HEAD, &[(2, 2)])]
+                [at(HEAD, Some(1..=2)), at(MERGE_HEAD, Some(2..=2))]
             );
         }
 
@@ -1556,7 +1608,7 @@ mod tests {
             );
             assert_eq!(
                 starts(&press),
-                [at(HEAD, &[(3, 3)]), at(MERGE_HEAD, &[(3, 3)])]
+                [at(HEAD, Some(3..=3)), at(MERGE_HEAD, Some(3..=3))]
             );
         }
     }

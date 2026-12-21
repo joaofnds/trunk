@@ -975,13 +975,13 @@ function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 	return a.commit === b.commit && sameSpans(a.lines, b.lines);
 }
 
-/** The history a press lists from `start`: the runs of lines the start holds,
+/** The history a press lists from `start`: the block of lines the start holds,
  *  or the whole file there. */
 function startScope(start: PressStart): HistoryScope {
 	const file = named({ commit: start.commit, path: start.path }, start.branch);
-	if (start.lines.length === 0) return file;
+	if (start.lines === null) return file;
 
-	return { ...file, lines: start.lines };
+	return { ...file, lines: [start.lines] };
 }
 
 function sameTarget(a: PressTarget, b: PressTarget): boolean {

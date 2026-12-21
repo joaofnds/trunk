@@ -1,6 +1,6 @@
 //! Case 14: a merge under way that deleted a line between lines the current branch
 //! keeps, so a line history pressed across the file reaches both sides of the merge,
-//! and reaches the current branch's commit in two runs of lines.
+//! and follows the current branch's lines as one block, the deleted line included.
 
 use std::path::Path;
 
@@ -24,7 +24,7 @@ const DAY_SECS: i64 = 86_400;
 
 pub const CASE: Case = Case {
     name: "14-merge-line-history",
-    summary: "A merge under way whose lines reach both sides, one of them in two runs.",
+    summary: "A merge under way whose lines reach both sides, each followed as one block.",
     repos: &["merge-line-history"],
     build,
 };
@@ -55,9 +55,10 @@ and `DELAY_MS` since the file was added, each by a different author.
 4. Beside From, the pane names two commits, `main`'s tip and `quiet`'s tip. Choose
    each to read its list.
 
-`main`'s list follows the lines `main` keeps, lines 1 to 3 and 5 to 6 of its own
-`retry.ts`, as one list. `quiet`'s list follows the deleted line, the only change
-`quiet` brought.
+`main`'s list follows its own `retry.ts` from line 1 to line 6, the block from the
+first line the merge keeps to the last, so the deleted line's history rides along.
+`quiet`'s list follows the whole file, since only the place between two lines
+reached `quiet`'s tip.
 
 Rebuild at any time with `just fixtures merge-line`, which also undoes a committed
 or aborted merge.

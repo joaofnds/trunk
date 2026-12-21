@@ -15,6 +15,7 @@ import type {
 import type {
 	CharacterScope,
 	FileAtCommit,
+	FileScope,
 	Pressed,
 	PressStart,
 	PressStep,
@@ -1686,26 +1687,34 @@ describe("FileHistoryVisit", () => {
 				},
 			],
 		};
-		const AT_TIP = {
+		const AT_TIP: FileScope = {
 			...RETRY,
-			lines: [
-				{ first: 12, last: 12 },
-				{ first: 13, last: 13 },
-			],
+			lines: [{ first: 12, last: 13 }],
 			branch: "main",
 		};
-		const AT_MERGED = {
+		const AT_MERGED: FileScope = {
 			commit: MIDDLE.commit,
 			path: "src/retry.ts",
 			lines: [{ first: 4, last: 6 }],
 			branch: "quiet",
 		};
 
+		/** The start a press reached that lists the history `scope`. */
+		function startOf({ commit, path, lines, branch }: FileScope): PressStart {
+			return {
+				commit,
+				path,
+				lines: lines?.[0] ?? null,
+				branch: branch ?? null,
+			};
+		}
+
+		/** A press that reached the histories `starts` list. */
 		function pressedTo(
-			starts: readonly PressStart[],
+			starts: readonly FileScope[],
 			steps: readonly PressStep[] = [UNSTAGED],
 		): Pressed {
-			return { status: "pressed", steps, starts };
+			return { status: "pressed", steps, starts: starts.map(startOf) };
 		}
 
 		it("lists the history of the lines below the changes they passed", async () => {
@@ -1818,10 +1827,7 @@ describe("FileHistoryVisit", () => {
 		});
 
 		it("lists the whole file from a start only the place between two lines reached", async () => {
-			histories.seedPress(
-				SHOWN,
-				pressedTo([{ ...RETRY, lines: [], branch: null }]),
-			);
+			histories.seedPress(SHOWN, pressedTo([RETRY]));
 			const visit = new FileHistoryVisit({ histories });
 
 			await visit.press(LINES);
@@ -1990,10 +1996,7 @@ describe("FileHistoryVisit", () => {
 				shown: { ...SHOWN, lines: { first: 40, last: 40 } },
 			};
 			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
-			histories.seedPress(
-				other.shown,
-				pressedTo([{ ...RETRY, lines: [], branch: null }], []),
-			);
+			histories.seedPress(other.shown, pressedTo([RETRY], []));
 			histories.hold();
 			const visit = new FileHistoryVisit({ histories });
 			const first = visit.press(LINES);
@@ -2327,7 +2330,7 @@ describe("FileHistoryVisit", () => {
 				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
 					status: "pressed",
 					steps: [UNSTAGED],
-					starts: [AT_TIP],
+					starts: [startOf(AT_TIP)],
 					trail: EDITED,
 				});
 				histories.seedTrace(TRACED, TRACE);
@@ -2344,7 +2347,7 @@ describe("FileHistoryVisit", () => {
 				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
 					status: "pressed",
 					steps: [UNSTAGED],
-					starts: [AT_TIP],
+					starts: [startOf(AT_TIP)],
 					trail: EDITED,
 				});
 				histories.seedTrace(TRACED, TRACE);

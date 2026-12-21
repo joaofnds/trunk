@@ -1457,10 +1457,10 @@ describe("FileHistoryPanel", () => {
 				status: "pressed",
 				steps,
 				starts: starts.map(
-					({ commit, path, lines = [], branch = null }): PressStart => ({
+					({ commit, path, lines, branch = null }): PressStart => ({
 						commit,
 						path,
-						lines,
+						lines: lines?.[0] ?? null,
 						branch,
 					}),
 				),

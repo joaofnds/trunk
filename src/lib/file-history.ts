@@ -159,10 +159,10 @@ export interface PressStep {
 }
 
 /** A commit's file a press reached below every uncommitted change, with the
- *  runs of its lines the pressed ones came from, none where only the place
- *  between two lines reached it. */
+ *  block of its lines the pressed ones came from, from the first to the last,
+ *  or null where only the place between two lines reached it. */
 export interface PressStart extends FileAtCommit {
-	readonly lines: readonly LineSpan[];
+	readonly lines: LineSpan | null;
 	/** The branch whose tip the commit is, or null where no one branch ends
 	 *  there. */
 	readonly branch: string | null;

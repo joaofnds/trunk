@@ -492,10 +492,7 @@ describe("GitFileHistories", () => {
 					{
 						commit: TIP,
 						path: "src/retry.ts",
-						lines: [
-							{ first: 3, last: 3 },
-							{ first: 5, last: 5 },
-						],
+						lines: { first: 3, last: 5 },
 						branch: "main",
 					},
 				],
@@ -526,10 +523,7 @@ describe("GitFileHistories", () => {
 					{
 						commit: TIP,
 						path: "src/retry.ts",
-						lines: [
-							{ first: 3, last: 3 },
-							{ first: 5, last: 5 },
-						],
+						lines: { first: 3, last: 5 },
 						branch: "main",
 					},
 				],
@@ -618,7 +612,7 @@ describe("GitFileHistories", () => {
 					{
 						commit: TIP,
 						path: "src/retry.ts",
-						lines: [{ first: 4, last: 4 }],
+						lines: { first: 4, last: 4 },
 						branch: null,
 					},
 				],
@@ -637,7 +631,7 @@ describe("GitFileHistories", () => {
 					{
 						commit: TIP,
 						path: "src/retry.ts",
-						lines: [{ first: 4, last: 4 }],
+						lines: { first: 4, last: 4 },
 						branch: null,
 					},
 				],

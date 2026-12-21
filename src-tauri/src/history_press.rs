@@ -492,11 +492,11 @@ mod engine_tests {
             .collect()
     }
 
-    fn start(commit: Oid, path: &str, lines: &[(u32, u32)]) -> PressStart {
+    fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> PressStart {
         PressStart {
             commit,
             path: path.to_owned(),
-            lines: lines.iter().map(|&(first, last)| first..=last).collect(),
+            lines,
         }
     }
 
@@ -542,7 +542,7 @@ mod engine_tests {
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::Head, "a.txt", 2..=3));
 
         assert_eq!(changes(&steps), []);
-        assert_eq!(starts, [start(head, "a.txt", &[(2, 3)])]);
+        assert_eq!(starts, [start(head, "a.txt", Some(2..=3))]);
     }
 
     #[test]
@@ -557,7 +557,7 @@ mod engine_tests {
             changes(&steps),
             [(UncommittedChange::Unstaged, vec![(vec![], vec!["new"])])]
         );
-        assert_eq!(starts, [start(head, "a.txt", &[])]);
+        assert_eq!(starts, [start(head, "a.txt", None)]);
     }
 
     #[test]
@@ -576,7 +576,7 @@ mod engine_tests {
                 (UncommittedChange::Staged, vec![(vec!["b"], vec!["X"])]),
             ]
         );
-        assert_eq!(starts, [start(head, "a.txt", &[(2, 2)])]);
+        assert_eq!(starts, [start(head, "a.txt", Some(2..=2))]);
     }
 
     #[test]
@@ -595,7 +595,7 @@ mod engine_tests {
                 (UncommittedChange::Staged, vec![(vec!["b"], vec![])]),
             ]
         );
-        assert_eq!(starts, [start(head, "a.txt", &[(2, 2)])]);
+        assert_eq!(starts, [start(head, "a.txt", Some(2..=2))]);
     }
 
     #[test]
@@ -610,7 +610,7 @@ mod engine_tests {
             changes(&steps),
             [(UncommittedChange::Unstaged, vec![(vec!["b"], vec![])])]
         );
-        assert_eq!(starts, [start(head, "a.txt", &[(1, 3)])]);
+        assert_eq!(starts, [start(head, "a.txt", Some(1..=3))]);
     }
 
     #[test]
@@ -626,7 +626,7 @@ mod engine_tests {
             changes(&steps),
             [(UncommittedChange::Stashed, vec![(vec!["b"], vec!["mine"])])]
         );
-        assert_eq!(starts, [start(base, "a.txt", &[(1, 2)])]);
+        assert_eq!(starts, [start(base, "a.txt", Some(1..=2))]);
     }
 
     #[test]
@@ -653,7 +653,7 @@ mod engine_tests {
                 vec![(vec![], vec!["kept"])]
             )]
         );
-        assert_eq!(starts, [start(parent, "a.txt", &[])]);
+        assert_eq!(starts, [start(parent, "a.txt", None)]);
     }
 
     #[test]
@@ -671,7 +671,7 @@ mod engine_tests {
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::Index, "new.txt", 3..=3));
 
         assert_eq!(changes(&steps), []);
-        assert_eq!(starts, [start(head, "old.txt", &[(3, 3)])]);
+        assert_eq!(starts, [start(head, "old.txt", Some(3..=3))]);
     }
 
     /// A merge in progress where ours renamed `f` to `g` and theirs changed line 5 of
@@ -722,7 +722,7 @@ mod engine_tests {
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::Index, "g", 5..=5));
 
         assert_eq!(changes(&steps), []);
-        assert_eq!(starts, [start(theirs, "f", &[(5, 5)])]);
+        assert_eq!(starts, [start(theirs, "f", Some(5..=5))]);
     }
 
     #[test]
@@ -734,7 +734,10 @@ mod engine_tests {
 
         assert_eq!(
             starts,
-            [start(ours, "g", &[(4, 4)]), start(theirs, "f", &[(5, 5)])]
+            [
+                start(ours, "g", Some(4..=4)),
+                start(theirs, "f", Some(5..=5))
+            ]
         );
     }
 
@@ -1060,7 +1063,7 @@ mod engine_tests {
                 "starts": [{
                     "commit": head.to_string(),
                     "path": "a.txt",
-                    "lines": [],
+                    "lines": null,
                     "branch": checked_out(&repo),
                 }],
             })
@@ -1239,7 +1242,7 @@ mod engine_tests {
     }
 
     #[test]
-    fn serializes_the_lines_a_start_follows_as_spans() {
+    fn serializes_the_block_a_start_follows_as_a_span() {
         let (dir, repo) = fixture();
         let head = committed(&repo, "a\nb\nc\n");
 
@@ -1253,7 +1256,7 @@ mod engine_tests {
                 "starts": [{
                     "commit": head.to_string(),
                     "path": "a.txt",
-                    "lines": [{ "first": 2, "last": 3 }],
+                    "lines": { "first": 2, "last": 3 },
                     "branch": checked_out(&repo),
                 }],
             })
