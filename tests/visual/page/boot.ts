@@ -46,11 +46,12 @@ class BindingHost implements HostChannel {
 }
 
 const internals = new TauriInternals(new BindingHost());
+window.__trunkMenu = new FakeMenu(internals);
 internals.route([
 	new FakeWindow(),
 	new FakeWebview(),
 	new FakePath(await window.__trunkHome()),
-	new FakeMenu(internals),
+	window.__trunkMenu,
 	new FakeDialog(),
 	new FakeClipboard(),
 	new FakeOpener(),

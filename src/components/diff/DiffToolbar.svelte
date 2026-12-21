@@ -4,12 +4,11 @@ import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import Code2 from "@lucide/svelte/icons/code-2";
 import Columns2 from "@lucide/svelte/icons/columns-2";
+import Ellipsis from "@lucide/svelte/icons/ellipsis";
 import Eye from "@lucide/svelte/icons/eye";
 import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 import History from "@lucide/svelte/icons/history";
 import Rows2 from "@lucide/svelte/icons/rows-2";
-import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
-import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
@@ -19,6 +18,7 @@ import type { BlameFailure } from "../../lib/blame-column.svelte.js";
 import { retryOffer } from "../../lib/blame-options.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
+import { type ViewToggle, viewToggles } from "../../lib/diff-view-menu.js";
 import { fileStatusOf } from "../../lib/file-status.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
@@ -43,7 +43,6 @@ import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
 import DiffActionButton from "./DiffActionButton.svelte";
 import DiffActionGroup from "./DiffActionGroup.svelte";
-import DiffTextControls from "./DiffTextControls.svelte";
 
 interface Props {
 	navigation?: Pick<DiffNav, "position" | "step"> | null;
@@ -78,8 +77,9 @@ interface Props {
 	blameFailure?: BlameFailure | null;
 	onblamechange?: (open: boolean) => void;
 	onblameretry?: () => void;
-	/** Offers the blame options in a menu below `anchor`, the button's box. */
-	onblameoptions?: (anchor: DOMRect) => void;
+	/** Offers `toggles` and the blame options in the More menu below
+	 *  `anchor`, the button's box. */
+	onmore?: (anchor: DOMRect, toggles: ViewToggle[]) => void;
 	/** The half the blame column credits in split layout. */
 	blameHalf?: LineSide;
 	onblamehalfchange?: (half: LineSide) => void;
@@ -129,7 +129,7 @@ let {
 	blameFailure = null,
 	onblamechange = () => {},
 	onblameretry = () => {},
-	onblameoptions = () => {},
+	onmore = () => {},
 	blameHalf = "new",
 	onblamehalfchange = () => {},
 	credit = null,
@@ -196,6 +196,20 @@ function observeToolbarWidth(toolbar: HTMLElement) {
 
 const compactBack = $derived(toolbarWidth < 488);
 const position = $derived(navigation?.position());
+
+/** The view's toggles as they stand when the More menu opens. */
+function toggles(): ViewToggle[] {
+	return viewToggles({
+		wordWrap,
+		wrapAvailable: fixedPitch,
+		showInvisibles,
+		invisiblesAvailable: !renderedActive,
+		ignoreWhitespace,
+		onwordwrapchange,
+		onshowinvisibleschange,
+		onignorewhitespacechange,
+	});
+}
 const minimumStops = $derived(contentMode === "hunk" ? 2 : 1);
 const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 </script>
@@ -349,24 +363,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						{/if}
 					</Button>
 
-					<Button
-						icon
-						size="sm"
-						variant="ghost"
-						aria-pressed={ignoreWhitespace}
-						title="Ignore whitespace changes"
-						onclick={() => onignorewhitespacechange(!ignoreWhitespace)}
-					>
-						<Space size={14} />
-					</Button>
-					<DiffTextControls
-						{showInvisibles}
-						{wordWrap}
-						{fixedPitch}
-						{renderedActive}
-						{onshowinvisibleschange}
-						{onwordwrapchange}
-					/>
 					{#if offersBlame}
 						<Button
 							icon
@@ -380,19 +376,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						>
 							<UsersRound size={14} aria-hidden="true" />
 						</Button>
-						{#if blameOpen}
-							<Button
-								icon
-								size="sm"
-								variant="ghost"
-								aria-label="Blame options"
-								tooltip="Blame options"
-								onclick={(event) =>
-									onblameoptions(event.currentTarget.getBoundingClientRect())}
-							>
-								<SlidersHorizontal size={14} aria-hidden="true" />
-							</Button>
-						{/if}
 						{#if blameFailure}
 							{@const failure = blameFailure}
 							{@const offer = retryOffer(failure.listRefused)}
@@ -442,6 +425,20 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						onclick={onfilehistory}
 					>
 						<History size={14} aria-hidden="true" />
+					</Button>
+				{/if}
+				{#if showsLines}
+					<Button
+						icon
+						size="sm"
+						variant="ghost"
+						aria-label="More view options"
+						aria-haspopup="menu"
+						tooltip="More view options"
+						onclick={(event) =>
+							onmore(event.currentTarget.getBoundingClientRect(), toggles())}
+					>
+						<Ellipsis size={14} aria-hidden="true" />
 					</Button>
 				{/if}
 			</fieldset>

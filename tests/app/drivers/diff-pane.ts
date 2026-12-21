@@ -8,7 +8,7 @@ const SHOW_FULL_FILE = 'button[title="Show full file"]';
 const SHOW_HUNKS = 'button[title="Show hunks"]';
 const SHOW_SIDE_BY_SIDE = 'button[title="Side-by-side view"]';
 const SHOW_INLINE = 'button[title="Inline view"]';
-const IGNORE_WHITESPACE = 'button[title="Ignore whitespace changes"]';
+const MORE = 'button[aria-label="More view options"]';
 const CLOSE_DIFF = 'button[aria-label="Close diff"]';
 const CONTEXT_LINE = ".diff-line-context .diff-line-content";
 const DIFF_PATH = '[data-testid="diff-path"]';
@@ -246,11 +246,15 @@ export class DiffPaneDriver {
 	 *  hunks, which is what makes a hunk's position in the view differ from its
 	 *  position in a diff built without the option. */
 	async toggleIgnoreWhitespace(): Promise<void> {
-		const button = await waitFor("the ignore-whitespace toggle", () =>
-			document.querySelector<HTMLButtonElement>(IGNORE_WHITESPACE),
+		const more = await waitFor("the More view options button", () =>
+			document.querySelector<HTMLButtonElement>(MORE),
 		);
 
-		button.click();
+		more.click();
+		await waitFor("the More menu", () =>
+			this.menu.items().length > 0 ? true : null,
+		);
+		this.menu.choose("Ignore whitespace changes");
 	}
 
 	/** Takes the way out an empty file offers when ignoring whitespace hid

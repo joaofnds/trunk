@@ -3212,11 +3212,15 @@ describe("RepoView", () => {
 				return base(cmd, args);
 			});
 
-			await openTheEditorOnTheClickedCommit();
+			const diffPreferences = DiffPreferences.defaults();
+			await openTheEditorOnTheClickedCommit({
+				...baseProps(createMockRemoteState()),
+				diffPreferences,
+			});
 			await fireEvent.click(rebaseRow(1));
 			await fireEvent.click(await screen.findByTitle(path));
 			expect(await screen.findByText("INITIAL")).toBeTruthy();
-			await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+			diffPreferences.changeIgnoreWhitespace(true);
 			await fireEvent.click(screen.getByTitle("Show full file"));
 			if (!resolveOld || !resolveNew) {
 				throw new Error("the first rebase diff reload pair did not enter");
@@ -3227,7 +3231,7 @@ describe("RepoView", () => {
 			await drainReplies();
 			expect(screen.queryByText("STALE")).toBeFalsy();
 
-			await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+			diffPreferences.changeIgnoreWhitespace(false);
 			await fireEvent.click(screen.getByTitle("Show hunks"));
 			if (!rejectOld || !resolveNewest) {
 				throw new Error("the second rebase diff reload pair did not enter");
@@ -3419,12 +3423,16 @@ describe("RepoView", () => {
 				}
 				return base(cmd, args);
 			});
-			await openTheEditorOnTheClickedCommit();
+			const diffPreferences = DiffPreferences.defaults();
+			await openTheEditorOnTheClickedCommit({
+				...baseProps(createMockRemoteState()),
+				diffPreferences,
+			});
 			await fireEvent.click(rebaseRow(1));
 			await fireEvent.click(await screen.findByTitle(path));
 			expect(await screen.findByText("ORIGINAL REBASE")).toBeTruthy();
 
-			await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+			diffPreferences.changeIgnoreWhitespace(true);
 			await filteredRequested.promise;
 
 			expect(screen.getByText("ORIGINAL REBASE")).toBeVisible();

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
+import type { ViewToggle } from "../../lib/diff-view-menu.js";
 import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import DiffToolbar from "./DiffToolbar.svelte";
@@ -32,6 +33,25 @@ const baseProps = {
 	oncommentfile: () => {},
 	onclose: () => {},
 };
+
+/** The toggles the toolbar last handed the More menu. */
+let offered: ViewToggle[] = [];
+afterEach(() => {
+	offered = [];
+});
+
+async function openMore(): Promise<void> {
+	await fireEvent.click(
+		screen.getByRole("button", { name: "More view options" }),
+	);
+}
+
+async function moreToggle(text: string): Promise<ViewToggle> {
+	await openMore();
+	const toggle = offered.find((offer) => offer.text === text);
+	if (toggle === undefined) throw new Error(`More offers no "${text}"`);
+	return toggle;
+}
 
 describe("DiffToolbar review actions", () => {
 	it("offers Comment File where the diff takes comments", () => {
@@ -151,27 +171,34 @@ describe("DiffToolbar content-mode toggle", () => {
 });
 
 describe("DiffToolbar invisibles toggle", () => {
-	it("disables the button with an explanation in rendered mode", () => {
+	it("cannot show invisible characters in rendered mode", async () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
 				selectedPath: "README.md",
 				renderMode: "rendered",
+				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
-		const btn = screen.getByTitle(
-			"Invisible characters aren't rendered in preview",
-		);
-		expect(btn).toBeDisabled();
+
+		const invisibles = await moreToggle("Show invisible characters");
+
+		expect(invisibles.enabled).toBe(false);
 	});
 
-	it("stays enabled in source mode", () => {
+	it("can show invisible characters in source mode", async () => {
 		render(DiffToolbar, {
-			props: { ...baseProps, selectedPath: "README.md", renderMode: "source" },
+			props: {
+				...baseProps,
+				selectedPath: "README.md",
+				renderMode: "source",
+				onmore: (_, toggles) => offered.push(...toggles),
+			},
 		});
-		const btn = screen.getByTitle("Show invisible characters");
-		expect(btn).toBeEnabled();
-		expect(btn.textContent?.trim()).toBe("");
+
+		const invisibles = await moreToggle("Show invisible characters");
+
+		expect(invisibles.enabled).toBe(true);
 	});
 });
 
@@ -221,27 +248,53 @@ describe("DiffToolbar file history", () => {
 });
 
 describe("DiffToolbar toggles", () => {
-	it("marks the toggles that are on as pressed", () => {
+	it("hands the More menu the toggles that are on as checked", async () => {
 		render(DiffToolbar, {
 			props: {
 				...baseProps,
 				selectedPath: "src/main.rs",
 				ignoreWhitespace: true,
 				showInvisibles: true,
+				onmore: (_, toggles) => offered.push(...toggles),
 			},
 		});
 
-		expect(screen.getByTitle("Ignore whitespace changes")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
-		expect(screen.getByTitle("Show invisible characters")).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		await openMore();
+
+		expect(offered.map(({ text, checked }) => [text, checked])).toEqual([
+			["Wrap lines", false],
+			["Show invisible characters", true],
+			["Ignore whitespace changes", true],
+		]);
 		expect(screen.getByTitle("Side-by-side view")).not.toHaveAttribute(
 			"aria-pressed",
 		);
+	});
+
+	it("turns a toggle on through the change it hands the More menu", async () => {
+		const ignoreWhitespace = vi.fn();
+		render(DiffToolbar, {
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				onignorewhitespacechange: ignoreWhitespace,
+				onmore: (_, toggles) => offered.push(...toggles),
+			},
+		});
+
+		(await moreToggle("Ignore whitespace changes")).change(true);
+
+		expect(ignoreWhitespace).toHaveBeenCalledWith(true);
+	});
+
+	it("offers no More menu where the diff shows no lines", () => {
+		render(DiffToolbar, {
+			props: { ...baseProps, selectedPath: "logo.png", showsLines: false },
+		});
+
+		expect(
+			screen.queryByRole("button", { name: "More view options" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("keeps unavailable file staging focusable and explains why", async () => {
@@ -449,37 +502,44 @@ describe("DiffToolbar way back", () => {
 describe("DiffToolbar word wrap toggle", () => {
 	afterEach(restoreLayout);
 
-	it("offers word wrap when the diff font is fixed-pitch", () => {
+	it("offers word wrap when the diff font is fixed-pitch", async () => {
 		stubLayout({ width: 900, height: 400 });
-
 		render(DiffToolbar, {
-			props: { ...baseProps, selectedPath: "src/main.rs" },
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				wordWrap: true,
+				onmore: (_, toggles) => offered.push(...toggles),
+			},
 		});
 
-		const toggle = screen.getByTitle("Toggle word wrap") as HTMLButtonElement;
-		expect(toggle.disabled).toBe(false);
-		expect(toggle.textContent?.trim()).toBe("");
+		const wrap = await moreToggle("Wrap lines");
+
+		expect([wrap.enabled, wrap.checked]).toEqual([true, true]);
 	});
 
-	it("disables the toggle with an explanation when the font is not fixed-pitch", () => {
+	it("offers no word wrap when the font is not fixed-pitch", async () => {
 		stubLayout({
 			width: 900,
 			height: 400,
 			measure: (el) =>
 				el.textContent?.startsWith("W") ? { width: 1200 } : undefined,
 		});
-
 		render(DiffToolbar, {
-			props: { ...baseProps, selectedPath: "src/main.rs" },
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				wordWrap: true,
+				onmore: (_, toggles) => offered.push(...toggles),
+			},
 		});
 
-		const toggle = screen.getByTitle(
-			"Word wrap needs a fixed-pitch diff font",
-		) as HTMLButtonElement;
-		expect(toggle.disabled).toBe(true);
+		const wrap = await moreToggle("Wrap lines");
+
+		expect([wrap.enabled, wrap.checked]).toEqual([false, false]);
 	});
 
-	it("disables the toggle once the font chosen is not fixed-pitch", async () => {
+	it("offers no word wrap once the font chosen is not fixed-pitch", async () => {
 		stubLayout({
 			width: 900,
 			height: 400,
@@ -489,14 +549,16 @@ describe("DiffToolbar word wrap toggle", () => {
 					: undefined,
 		});
 		render(DiffToolbar, {
-			props: { ...baseProps, selectedPath: "src/main.rs" },
+			props: {
+				...baseProps,
+				selectedPath: "src/main.rs",
+				onmore: (_, toggles) => offered.push(...toggles),
+			},
 		});
 
 		await drawPageIn({ monospace: "Proportional" });
 
-		expect(
-			screen.getByTitle("Word wrap needs a fixed-pitch diff font"),
-		).toBeDisabled();
+		expect((await moreToggle("Wrap lines")).enabled).toBe(false);
 	});
 });
 

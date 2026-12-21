@@ -1,11 +1,4 @@
-import { fileMenuPosition } from "./file-menu.js";
 import type { BlameOptions, Detection, IgnoreLists } from "./line-author.js";
-import {
-	type CheckMenuItem,
-	type MenuItem,
-	nativeMenu,
-	type PredefinedMenuItem,
-} from "./native-menu.js";
 
 /** The options of a repository the reader has set none in: the user's git
  *  blame in their terminal, with the lists it applies and nothing looked past. */
@@ -96,54 +89,6 @@ export function ignoreListEntries(
 		});
 
 	return entries;
-}
-
-/** Shows the blame options below `anchor` as checked entries, calling
- *  `onchange` with the options the reader's choice leaves. */
-export async function showBlameOptionsMenu({
-	anchor,
-	offered,
-	options,
-	onchange,
-}: {
-	anchor: DOMRect;
-	offered: IgnoreLists;
-	options: BlameOptions;
-	onchange: (chosen: BlameOptions) => void;
-}): Promise<void> {
-	const api = await nativeMenu();
-	const items: (CheckMenuItem | MenuItem | PredefinedMenuItem)[] = [];
-	const checkItems = async (entries: readonly BlameOptionEntry[]) => {
-		for (const { chosen, ...entry } of entries)
-			items.push(
-				await api.CheckMenuItem.new({
-					...entry,
-					action: () => onchange(chosen),
-				}),
-			);
-	};
-	try {
-		await checkItems(detectionEntries(options));
-		items.push(await api.PredefinedMenuItem.new({ item: "Separator" }));
-		const lists = ignoreListEntries(offered, options);
-		await checkItems(lists);
-		if (lists.length === 0)
-			items.push(
-				await api.MenuItem.new({
-					text: "No ignore list in this repository",
-					enabled: false,
-				}),
-			);
-
-		const menu = await api.Menu.new({ items });
-		try {
-			await menu.popup(fileMenuPosition(anchor));
-		} finally {
-			await menu.close();
-		}
-	} finally {
-		await Promise.all(items.map((item) => item.close()));
-	}
 }
 
 /** What a failed blame offers the reader: to blame without the ignore lists

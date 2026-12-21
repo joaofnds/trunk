@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright";
+import { chooseFromMore } from "./more-menu.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 
 export type DiffTextView = "inline" | "split" | "file" | "commit";
@@ -10,6 +11,9 @@ export class DiffTextDriver {
 		private readonly viewport: Locator,
 		private readonly signal: AbortSignal,
 		private readonly emit: (event: string) => Promise<void>,
+		/** Where the view's word wrap is turned on: the diff toolbar's More
+		 *  menu, or the toggle the merge editor shows beside its sides. */
+		private readonly wrapControl: "more" | "toggle" = "more",
 	) {}
 
 	/** Moves the app's window to the background, or brings it back, the way
@@ -122,11 +126,14 @@ export class DiffTextDriver {
 		);
 	}
 
-	/** Turns word wrap on from the diff's toolbar, as a reader does. */
+	/** Turns word wrap on from the view's own control, as a reader does. */
 	async wrap() {
-		await this.page
-			.getByTitle("Toggle word wrap")
-			.click({ signal: this.signal });
+		if (this.wrapControl === "more")
+			await chooseFromMore(this.page, "Wrap lines", this.signal);
+		else
+			await this.page
+				.getByTitle("Toggle word wrap")
+				.click({ signal: this.signal });
 		await this.viewport
 			.locator(
 				"[data-code-line]:is(.whitespace-pre-wrap, .whitespace-break-spaces), .whitespace-pre-wrap [data-code-line]",

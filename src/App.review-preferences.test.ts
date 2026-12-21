@@ -327,6 +327,7 @@ class StatefulAppHost implements HostChannel {
 let host: StatefulAppHost;
 let internals: TauriInternals;
 let webview: FakeWebview;
+let menu: FakeMenu;
 
 beforeEach(() => {
 	_resetToasts();
@@ -334,12 +335,13 @@ beforeEach(() => {
 	stubLayout({ width: 900, height: 400 });
 	host = new StatefulAppHost();
 	internals = new AppInternals(host);
+	menu = new FakeMenu(internals);
 	webview = new FakeWebview();
 	internals.route([
 		new FakeWindow(),
 		webview,
 		new FakePath("/Users/test"),
-		new FakeMenu(internals),
+		menu,
 		new FakeDialog(),
 		new FakeClipboard(),
 		new FakeOpener(),
@@ -961,7 +963,7 @@ describe("App diff settings", () => {
 	it("applies a setting changed in one tab to the open diff in every mounted tab", async () => {
 		await openDiffsInTwoTabs();
 
-		await fireEvent.click(screen.getAllByTitle("Ignore whitespace changes")[1]);
+		await ignoreWhitespaceInTheSecondDiff();
 
 		await waitFor(() => {
 			const ignoring = host.diffRequests.filter(
@@ -969,17 +971,13 @@ describe("App diff settings", () => {
 			);
 			expect(ignoring.map(({ path }) => path).sort()).toEqual([REPO_A, REPO_B]);
 		});
-		expect(
-			screen
-				.getAllByTitle("Ignore whitespace changes")
-				.map((toggle) => toggle.getAttribute("aria-pressed")),
-		).toEqual(["true", "true"]);
+		expect(await ignoringWhitespaceInEachDiff()).toEqual([true, true]);
 	});
 
 	it("saves a changed setting for the next launch", async () => {
 		await openDiffsInTwoTabs();
 
-		await fireEvent.click(screen.getAllByTitle("Ignore whitespace changes")[1]);
+		await ignoreWhitespaceInTheSecondDiff();
 
 		await waitFor(() =>
 			expect(host.preference("diff_ignore_whitespace")).toBe(true),
@@ -990,18 +988,39 @@ describe("App diff settings", () => {
 		host.rejectPreferenceWrite("diff_ignore_whitespace");
 		await openDiffsInTwoTabs();
 
-		await fireEvent.click(screen.getAllByTitle("Ignore whitespace changes")[1]);
+		await ignoreWhitespaceInTheSecondDiff();
 
 		expect(
 			await screen.findByText("Could not save diff settings"),
 		).toBeTruthy();
-		expect(
-			screen
-				.getAllByTitle("Ignore whitespace changes")
-				.map((toggle) => toggle.getAttribute("aria-pressed")),
-		).toEqual(["true", "true"]);
+		expect(await ignoringWhitespaceInEachDiff()).toEqual([true, true]);
 	});
 });
+
+const MORE = "More view options";
+const IGNORE_WHITESPACE = "Ignore whitespace changes";
+
+async function ignoreWhitespaceInTheSecondDiff(): Promise<void> {
+	await fireEvent.click(screen.getAllByRole("button", { name: MORE })[1]);
+	await waitFor(() => expect(menu.checked(IGNORE_WHITESPACE)).toBe(false));
+	menu.choose(IGNORE_WHITESPACE);
+}
+
+/** Whether the More menu of each open diff shows whitespace changes ignored. */
+async function ignoringWhitespaceInEachDiff(): Promise<boolean[]> {
+	const ignoring: boolean[] = [];
+	for (const more of screen.getAllByRole("button", { name: MORE })) {
+		await fireEvent.click(more);
+		const checked = await waitFor(() => {
+			const shown = menu.checked(IGNORE_WHITESPACE);
+			if (shown === undefined) throw new Error("More is not showing");
+			return shown;
+		});
+		ignoring.push(checked);
+		menu.dismiss();
+	}
+	return ignoring;
+}
 
 async function openDiffsInTwoTabs(): Promise<void> {
 	seedTwoTabs();

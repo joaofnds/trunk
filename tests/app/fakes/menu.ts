@@ -91,6 +91,11 @@ export class FakeMenu implements TauriFake {
 		});
 	}
 
+	/** Closes the menu on screen without choosing, as a click outside it does. */
+	dismiss(): void {
+		this.showing = [];
+	}
+
 	reset(): void {
 		this.resources.clear();
 		this.nextRid = 1;

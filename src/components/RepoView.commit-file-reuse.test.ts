@@ -100,11 +100,15 @@ afterEach(() => {
 	restoreDomPolyfills();
 });
 
+/** The diff settings the mounted view reads and changes. */
+let diffPreferences = DiffPreferences.defaults();
+
 async function mountCommit() {
+	diffPreferences = DiffPreferences.defaults();
 	const view = render(RepoView, {
 		props: {
 			repoPath: "/repo",
-			diffPreferences: DiffPreferences.defaults(),
+			diffPreferences,
 			remoteState: createRemoteState(),
 			leftPaneWidth: 200,
 			leftPaneCollapsed: false,
@@ -269,7 +273,7 @@ describe("RepoView commit file reuse", () => {
 		await openFile("f.ts", "FIRST FULL");
 		const pending = host.holdNextReply("diff_commit_file");
 
-		await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+		diffPreferences.changeIgnoreWhitespace(true);
 		await pending.entered;
 
 		expect(screen.getByText("FIRST FULL")).toBeTruthy();
@@ -281,7 +285,7 @@ describe("RepoView commit file reuse", () => {
 		await openFile("f.ts", "FIRST ORIGINAL");
 		await openFile("g.ts", "SECOND ORIGINAL");
 		host.seedResponse("diff_commit_file", [file("g.ts", "SECOND FILTERED")]);
-		await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+		diffPreferences.changeIgnoreWhitespace(true);
 		await screen.findByText("SECOND FILTERED");
 
 		await openFile("f.ts", "FIRST FILTERED");

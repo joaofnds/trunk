@@ -1,4 +1,5 @@
 import type { Page } from "playwright";
+import { chooseFromMore } from "./more-menu.js";
 import { openUnstagedFile } from "./unstaged-file.js";
 
 /** Chooses fonts in Settings while views are open under it, and reads how well
@@ -52,9 +53,7 @@ export class FontSettingsDriver {
 	/** Opens `file` with its lines wrapped. */
 	async openWrapped(file: string): Promise<void> {
 		await openUnstagedFile(this.page, file, this.signal);
-		await this.page
-			.getByTitle("Toggle word wrap")
-			.click({ signal: this.signal });
+		await chooseFromMore(this.page, "Wrap lines", this.signal);
 	}
 
 	/** The room the open diff keeps past the end of its last line, in whole

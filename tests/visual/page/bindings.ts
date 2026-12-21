@@ -1,3 +1,5 @@
+import type { FakeMenu } from "../../app/fakes/menu.js";
+
 /** What the harness puts on the page before any of the page's own scripts run. */
 export interface PageBindings {
 	__trunkInvoke(cmd: string, args: unknown): Promise<unknown>;
@@ -10,6 +12,12 @@ export interface PageBindings {
 	__trunkDeliver(event: string, payload: unknown): void;
 }
 
+/** What the page puts on itself as it boots, for a driver to reach. */
+export interface PageFakes {
+	/** The native menu the app shows, for a driver to choose from by label. */
+	__trunkMenu: FakeMenu;
+}
+
 declare global {
-	interface Window extends PageBindings {}
+	interface Window extends PageBindings, PageFakes {}
 }

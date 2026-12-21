@@ -85,6 +85,45 @@ async function flushPrefs() {
 	await tick();
 }
 
+/** The native menu module as the menus built here see it, the mocked one. */
+function menuApi() {
+	return import("@tauri-apps/api/menu");
+}
+
+/** Opens the More menu of the diff inside `scope`. */
+async function openMore(scope: HTMLElement = document.body) {
+	const { CheckMenuItem, MenuItem, Submenu } = await menuApi();
+	vi.mocked(CheckMenuItem.new).mockClear();
+	vi.mocked(MenuItem.new).mockClear();
+	vi.mocked(Submenu.new).mockClear();
+	await fireEvent.click(
+		within(scope).getByRole("button", { name: "More view options" }),
+	);
+}
+
+/** The check item the More menu opened last offers as `text`. */
+async function moreItem(text: string) {
+	const { CheckMenuItem } = await menuApi();
+	return waitFor(() => {
+		const found = vi
+			.mocked(CheckMenuItem.new)
+			.mock.calls.map(([options]) => options)
+			.filter((options) => options.text === text)
+			.at(-1);
+		if (found?.action === undefined)
+			throw new Error(`More offers no "${text}"`);
+		return found;
+	});
+}
+
+/** Chooses `text` from the More menu of the diff inside `scope`. */
+async function chooseFromMore(text: string, scope?: HTMLElement) {
+	await openMore(scope);
+	const item = await moreItem(text);
+	item.action?.(text);
+	await flushPrefs();
+}
+
 function stagingCompletion(
 	complete: (emptiedBy?: StagingAction) => Promise<void>,
 ) {
@@ -794,9 +833,7 @@ describe("DiffPanel", () => {
 	describe.each([
 		["Show full file"],
 		["Side-by-side view"],
-		["Ignore whitespace changes"],
-		["Show invisible characters"],
-		[/word wrap/i],
+		["More view options"],
 	])("the %s control", (title) => {
 		function open(file: FileDiff) {
 			render(DiffPanel, {
@@ -813,12 +850,12 @@ describe("DiffPanel", () => {
 
 		it("is not offered for a binary file, which has no lines to view", async () => {
 			await open(binaryDiff);
-			expect(screen.queryByTitle(title)).toBeNull();
+			expect(screen.queryByRole("button", { name: title })).toBeNull();
 		});
 
 		it("is offered for a text file", async () => {
 			await open(testDiff);
-			expect(screen.getByTitle(title)).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: title })).toBeInTheDocument();
 		});
 	});
 
@@ -1999,7 +2036,7 @@ describe("TRUNK-73: staging carries the view's diff options", () => {
 // ---- DISP-02: Word wrap toggle ----
 
 describe("DISP-02: Word wrap toggle", () => {
-	it("persists word wrap preference when toggle clicked", async () => {
+	async function renderUnwrapped() {
 		const storeMock = await import("../lib/store.js");
 		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
 			Promise.resolve("hunk"),
@@ -2010,7 +2047,6 @@ describe("DISP-02: Word wrap toggle", () => {
 		vi.mocked(storeMock.getDiffWordWrap).mockImplementation(() =>
 			Promise.resolve(false),
 		);
-
 		render(DiffPanel, {
 			props: {
 				...commentingDiff,
@@ -2020,45 +2056,26 @@ describe("DISP-02: Word wrap toggle", () => {
 			},
 		});
 		await flushPrefs();
+		return storeMock;
+	}
 
-		// Click the word wrap toggle button
-		const wrapBtn = screen.getByTitle("Toggle word wrap");
-		await fireEvent.click(wrapBtn);
-		await flushPrefs();
+	it("saves word wrap once the reader turns it on", async () => {
+		const storeMock = await renderUnwrapped();
 
-		// Verify that setDiffWordWrap was called with true
+		await chooseFromMore("Wrap lines");
+
 		expect(vi.mocked(storeMock.setDiffWordWrap)).toHaveBeenCalledWith(true);
 	});
 
-	it("word wrap toggle button becomes active when clicked", async () => {
-		const storeMock = await import("../lib/store.js");
-		vi.mocked(storeMock.getDiffContentMode).mockImplementation(() =>
-			Promise.resolve("hunk"),
-		);
-		vi.mocked(storeMock.getDiffLayoutMode).mockImplementation(() =>
-			Promise.resolve("inline"),
-		);
-		vi.mocked(storeMock.getDiffWordWrap).mockImplementation(() =>
-			Promise.resolve(false),
-		);
+	it("shows word wrap checked once the reader turns it on", async () => {
+		await renderUnwrapped();
+		await openMore();
+		expect((await moreItem("Wrap lines")).checked).toBe(false);
 
-		render(DiffPanel, {
-			props: {
-				...commentingDiff,
-				fileDiffs: [testDiff],
-				commitDetail: null,
-				onclose: vi.fn(),
-			},
-		});
-		await flushPrefs();
+		await chooseFromMore("Wrap lines");
 
-		const wrapBtn = screen.getByTitle("Toggle word wrap");
-		expect(wrapBtn).toHaveAttribute("aria-pressed", "false");
-
-		await fireEvent.click(wrapBtn);
-		await flushPrefs();
-
-		expect(wrapBtn).toHaveAttribute("aria-pressed", "true");
+		await openMore();
+		expect((await moreItem("Wrap lines")).checked).toBe(true);
 	});
 });
 
@@ -7297,20 +7314,18 @@ describe("DiffPanel diff settings", () => {
 	it.each([
 		"Ignore whitespace changes",
 		"Show invisible characters",
-		"Toggle word wrap",
+		"Wrap lines",
 	])(
 		"shows %s turned on in one open diff in every other diff open at once",
-		async (control) => {
+		async (toggle) => {
 			const diffPreferences = DiffPreferences.defaults();
 			const changed = renderSharing(diffPreferences);
 			const other = renderSharing(diffPreferences);
 
-			await fireEvent.click(within(changed.container).getByTitle(control));
+			await chooseFromMore(toggle, changed.container);
 
-			expect(within(other.container).getByTitle(control)).toHaveAttribute(
-				"aria-pressed",
-				"true",
-			);
+			await openMore(other.container);
+			expect((await moreItem(toggle)).checked).toBe(true);
 		},
 	);
 
@@ -7800,41 +7815,33 @@ describe("line credit", () => {
 				.map(([, args]) => args?.[option]);
 		}
 
-		/** The native menu module as the menus built here see it, the mocked one. */
-		function menuApi() {
-			return import("@tauri-apps/api/menu");
-		}
-
+		/** Opens More with the blame column open, so a choice shows in its reads. */
 		async function openOptions() {
-			const { CheckMenuItem, MenuItem } = await menuApi();
-			vi.mocked(CheckMenuItem.new).mockClear();
-			vi.mocked(MenuItem.new).mockClear();
 			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 			await screen.findAllByRole("button", { name: RUN });
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Blame options" }),
-			);
+			await openMore();
 		}
 
 		async function chooseOption(text: string) {
-			const { CheckMenuItem } = await menuApi();
-			const item = await waitFor(() => {
-				const found = vi
-					.mocked(CheckMenuItem.new)
-					.mock.calls.map(([options]) => options)
-					.find((options) => options.text === text);
-				expect(found?.action).toBeDefined();
-				return found;
-			});
-			item?.action?.(text);
+			(await moreItem(text)).action?.(text);
 		}
 
-		it("are offered only while the blame column is open", () => {
+		it("are offered in More with the blame column closed", async () => {
+			offerLists({ configured: false, root: true });
 			renderCommit();
 
-			expect(
-				screen.queryByRole("button", { name: "Blame options" }),
-			).toBeNull();
+			await openMore();
+
+			const { Submenu } = await menuApi();
+			await waitFor(() =>
+				expect(vi.mocked(Submenu.new)).toHaveBeenCalledWith(
+					expect.objectContaining({ text: "Blame options" }),
+				),
+			);
+			expect(screen.getByRole("button", { name: BLAME })).toHaveAttribute(
+				"aria-pressed",
+				"false",
+			);
 		});
 
 		it("apply the root ignore list once the reader turns it on", async () => {

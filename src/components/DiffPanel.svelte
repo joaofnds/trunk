@@ -11,7 +11,6 @@ interface StagingActionCompletion {
 <script lang="ts">
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
-import { showBlameOptionsMenu } from "../lib/blame-options.js";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
 import type { TextRange } from "../lib/character-history.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
@@ -31,6 +30,7 @@ import {
 	splitSide,
 	takesNewComment,
 } from "../lib/diff-utils.js";
+import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
@@ -609,20 +609,30 @@ function leaveListsOut() {
 	});
 }
 
-async function showBlameOptions(anchor: DOMRect) {
+/** Shows the More menu: the view's `toggles`, and the blame options where the
+ *  diff can blame. Lists the repository's ignore lists could not be read
+ *  leave those options out and say so. */
+async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
 	try {
-		const offered = await safeInvoke<IgnoreLists>("blame_ignore_lists", {
-			path: authorsRepo,
-		});
-		await showBlameOptionsMenu({
+		const offered = offersBlame
+			? await safeInvoke<IgnoreLists>("blame_ignore_lists", {
+					path: authorsRepo,
+				}).catch(() => null)
+			: null;
+		await showDiffViewMenu({
 			anchor,
-			offered,
-			options: blameOptions,
-			onchange: (chosen) =>
-				diffPreferences.changeBlameOptions(authorsRepo, chosen),
+			toggles,
+			blame: offersBlame
+				? {
+						offered,
+						options: blameOptions,
+						onchange: (chosen) =>
+							diffPreferences.changeBlameOptions(authorsRepo, chosen),
+					}
+				: null,
 		});
 	} catch (e) {
-		reportErrorToast(e, "Could not show the blame options");
+		reportErrorToast(e, "Could not show the view options");
 	}
 }
 
@@ -1831,7 +1841,7 @@ function extendDrag(e: MouseEvent) {
 		blameFailure={blame?.status.kind === "failed" ? blame.status : null}
 		onblamechange={changeBlame}
 		onblameretry={retryBlame}
-		onblameoptions={(anchor) => void showBlameOptions(anchor)}
+		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
 		{blameHalf}
 		onblamehalfchange={(half) => {
 			blameHalf = half;

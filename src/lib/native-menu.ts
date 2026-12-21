@@ -18,6 +18,7 @@ export type {
 	CheckMenuItem,
 	MenuItem,
 	PredefinedMenuItem,
+	Submenu,
 } from "@tauri-apps/api/menu";
 
 export async function nativeMenu() {

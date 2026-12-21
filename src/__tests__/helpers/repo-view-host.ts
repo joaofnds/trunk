@@ -35,6 +35,8 @@ import { RepositoryReadHost } from "./repository-read-host.js";
 
 /** Drives the mounted repository view through the same reads as the desktop app. */
 export class RepoViewHost extends RepositoryReadHost {
+	/** The diff settings every view this host mounts reads and changes. */
+	readonly diffPreferences = DiffPreferences.defaults();
 	override install(): void {
 		_resetToasts();
 		super.install();
@@ -78,7 +80,7 @@ export class RepoViewHost extends RepositoryReadHost {
 			props: {
 				panels: options.panels,
 				repoPath: options.repoPath ?? "/repo",
-				diffPreferences: DiffPreferences.defaults(),
+				diffPreferences: this.diffPreferences,
 				remoteState: createRemoteState(),
 				leftPaneWidth: 200,
 				leftPaneCollapsed: false,

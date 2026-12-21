@@ -1148,8 +1148,12 @@ class AppPage {
 			exact: true,
 		});
 		await current.locator("[data-code-line]").first().waitFor(options);
-		return new DiffTextDriver(this.page, current, abandoned, (event) =>
-			this.currentHost().emit(event, null),
+		return new DiffTextDriver(
+			this.page,
+			current,
+			abandoned,
+			(event) => this.currentHost().emit(event, null),
+			"toggle",
 		);
 	}
 

@@ -315,7 +315,7 @@ describe("RepoView comparisons", () => {
 			await host.openComparisonFile("one", "one original");
 			const pending = host.holdNextReply("diff_compare_file");
 
-			await fireEvent.click(screen.getByTitle("Ignore whitespace changes"));
+			host.diffPreferences.changeIgnoreWhitespace(true);
 			await pending.entered;
 
 			expect(screen.getByText("one original")).toBeVisible();
