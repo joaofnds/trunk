@@ -3,6 +3,7 @@ import { type ComponentProps, tick } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportWidthOf } from "../../__tests__/helpers/fake-resize-observer.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
+import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { FILE_LABEL_STYLE } from "../../lib/file-label-style.svelte.js";
 import { SHOW_DELAY_MS } from "../../lib/tooltip.js";
 import DiffToolbar from "./DiffToolbar.svelte";
@@ -568,6 +569,26 @@ describe("DiffToolbar word wrap toggle", () => {
 			"Word wrap needs a fixed-pitch diff font",
 		) as HTMLButtonElement;
 		expect(toggle.disabled).toBe(true);
+	});
+
+	it("disables the toggle once the font chosen is not fixed-pitch", async () => {
+		stubLayout({
+			width: 900,
+			height: 400,
+			measure: (el) =>
+				el.textContent?.startsWith("W") && isChosen("monospace")
+					? { width: 1200 }
+					: undefined,
+		});
+		render(DiffToolbar, {
+			props: { ...baseProps, selectedPath: "src/main.rs" },
+		});
+
+		await drawPageIn({ monospace: "Proportional" });
+
+		expect(
+			screen.getByTitle("Word wrap needs a fixed-pitch diff font"),
+		).toBeDisabled();
 	});
 });
 

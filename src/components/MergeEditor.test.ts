@@ -23,6 +23,8 @@ import {
 	makeMergeSides,
 	mergedRegion as merged,
 } from "../__tests__/helpers/factories.js";
+import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
@@ -156,6 +158,35 @@ describe("MergeEditor", () => {
 			await screen.findByRole("textbox", { name: "Merge base text" }),
 		).toHaveAttribute("wrap", "soft");
 		expect(output).toHaveValue("[] local draft");
+	});
+
+	it("disables word wrap once the font chosen is not fixed-pitch", async () => {
+		onTestFinished(restoreLayout);
+		stubLayout({
+			width: 900,
+			height: 400,
+			measure: (el) =>
+				el.textContent?.startsWith("WW") && isChosen("monospace")
+					? { width: 1200 }
+					: undefined,
+		});
+		render(MergeEditor, {
+			props: {
+				repoPath: "/repo",
+				filePath: "src/f",
+				onclose: vi.fn(),
+				onresolved: vi.fn(),
+			},
+		});
+		expect(
+			await screen.findByRole("button", { name: "Toggle word wrap" }),
+		).toBeEnabled();
+
+		await drawPageIn({ monospace: "Proportional" });
+
+		expect(
+			screen.getByRole("button", { name: "Toggle word wrap" }),
+		).toBeDisabled();
 	});
 
 	it("exposes icon-only diff controls in the file toolbar before the current source", async () => {

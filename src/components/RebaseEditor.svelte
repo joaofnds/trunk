@@ -252,22 +252,18 @@ function errorForIndex(idx: number): string | null {
 
 const HEADER_FONT: TextFont = { family: "sans", weight: 400, sizePx: 11 };
 const HEADER_PAD = 2 * COLUMN_PADDING_X;
-const headerMinSha = measureTextWidth("SHA", HEADER_FONT) + HEADER_PAD;
-const headerMinAuthor = measureTextWidth("Author", HEADER_FONT) + HEADER_PAD;
-const headerMinDate = measureTextWidth("Date", HEADER_FONT) + HEADER_PAD;
-
-const MIN_WIDTHS: RebaseColumnWidths = {
-	sha: headerMinSha,
-	author: headerMinAuthor,
-	date: headerMinDate,
-};
+const minWidths: RebaseColumnWidths = $derived({
+	sha: measureTextWidth("SHA", HEADER_FONT) + HEADER_PAD,
+	author: measureTextWidth("Author", HEADER_FONT) + HEADER_PAD,
+	date: measureTextWidth("Date", HEADER_FONT) + HEADER_PAD,
+});
 const metadataColumns = ["sha", "author", "date"] as const;
 const tableTracks = $derived.by(() => {
 	const visible = metadataColumns.filter(
 		(column) => columnVisibility.value[column],
 	);
 	const metadataFloor = visible.reduce(
-		(sum, column) => sum + MIN_WIDTHS[column],
+		(sum, column) => sum + minWidths[column],
 		0,
 	);
 	const room = `100% - var(--rebase-action-width) - ${metadataFloor}px`;
@@ -277,7 +273,7 @@ const tableTracks = $derived.by(() => {
 		message,
 		...visible.map(
 			(column) =>
-				`minmax(${MIN_WIDTHS[column]}px, ${columnWidths.value[column]}px)`,
+				`minmax(${minWidths[column]}px, ${columnWidths.value[column]}px)`,
 		),
 	].join(" ");
 });
@@ -286,7 +282,7 @@ const MAX_WIDTHS: RebaseColumnWidths = { sha: 120, author: 400, date: 400 };
 
 function resizeColumn(column: keyof RebaseColumnWidths, width: number) {
 	const clamped = Math.max(
-		MIN_WIDTHS[column],
+		minWidths[column],
 		Math.min(MAX_WIDTHS[column], width),
 	);
 	columnWidths.change((widths) => ({ ...widths, [column]: clamped }));
@@ -677,7 +673,7 @@ registerUpdateBlocker(
 		variant="column-leading"
 		aria-label="Resize {label} column"
 		value={columnWidths.value[column]}
-		min={MIN_WIDTHS[column]}
+		min={minWidths[column]}
 		max={MAX_WIDTHS[column]}
 		onstep={(delta) => stepColumn(column, delta)}
 		onmousedown={(e) => startColumnResize(column, e)}

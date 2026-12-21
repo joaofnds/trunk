@@ -6,6 +6,7 @@ import {
 	FakeFileHistories,
 } from "../__tests__/helpers/fake-file-histories.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import VersionFiles from "./VersionFiles.svelte";
 
@@ -170,6 +171,21 @@ describe("VersionFiles", () => {
 			await scrolledTo(200);
 
 			expect(fades()).toEqual({ start: true, end: false });
+		});
+
+		it("fades the edge the files run past once a wider font draws them", async () => {
+			await reading();
+			Object.defineProperties(files(), {
+				scrollWidth: {
+					configurable: true,
+					get: () => (isChosen("interface") ? 300 : 100),
+				},
+				clientWidth: { configurable: true, value: 100 },
+			});
+
+			await drawPageIn({ interface: "Wide" });
+
+			expect(fades()).toEqual({ start: false, end: true });
 		});
 
 		it("leaves the scroll thumb off the file names, which the fades stand for", async () => {

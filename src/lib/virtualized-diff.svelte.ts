@@ -259,11 +259,26 @@ export function createVirtualizedDiff(
 		`${blameChars * (state.metrics?.charWidthPx ?? 0)}px`,
 	);
 
-	onMount(() => {
-		if (state.metricsProbe) {
-			state.metrics = measureRowMetrics(state.metricsProbe);
-		}
+	/** Changes something the wrapped rows take their heights from, and holds the
+	 *  reader's place while the rows change under them. */
+	function resizeRows(update: () => void): void {
+		const list = deps.list();
+		if (wrapActive && list) list.preservePosition(update);
+		else update();
+	}
 
+	$effect(() => {
+		if (!state.metricsProbe) return;
+
+		const measured = measureRowMetrics(state.metricsProbe);
+		untrack(() =>
+			resizeRows(() => {
+				state.metrics = measured;
+			}),
+		);
+	});
+
+	onMount(() => {
 		const el = state.pane;
 		if (!el) return;
 
@@ -273,12 +288,9 @@ export function createVirtualizedDiff(
 			const width = el.clientWidth;
 			if (width === state.paneWidthPx) return;
 
-			const list = deps.list();
-			if (wrapActive && list) {
-				list.preservePosition(() => {
-					state.paneWidthPx = width;
-				});
-			} else state.paneWidthPx = width;
+			resizeRows(() => {
+				state.paneWidthPx = width;
+			});
 		});
 		observer.observe(el);
 

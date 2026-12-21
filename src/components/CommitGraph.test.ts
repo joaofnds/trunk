@@ -23,8 +23,12 @@ import { makeCommit, makeRef } from "../__tests__/helpers/factories";
 import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
-import { stubTextWidth } from "../__tests__/helpers/text-canvas.js";
+import {
+	INSTALLED_FAMILY,
+	stubTextWidth,
+} from "../__tests__/helpers/text-canvas.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
@@ -37,7 +41,6 @@ import { safeInvoke } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
-import { resetCache } from "../lib/text-measure.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import type {
 	GraphCommit,
@@ -241,7 +244,6 @@ beforeEach(() => {
 	_resetToasts();
 	menuActions.clear();
 	menusShown.length = 0;
-	resetCache();
 	installReads();
 });
 
@@ -1998,6 +2000,73 @@ describe("CommitGraph", () => {
 			await flush();
 
 			expect(renderedWidth(headerCell(container, "author"))).toBe(fit);
+		});
+
+		describe("when the fonts change", () => {
+			const installed = {
+				interface: INSTALLED_FAMILY,
+				monospace: INSTALLED_FAMILY,
+			};
+
+			/** What each sized column is laid out by, its header drawn as a word or
+			 *  as an icon, and the branch labels as the pills cut them. */
+			function layoutOf(container: HTMLElement) {
+				const columns = ["ref", "graph", "diff", "author", "date", "sha"];
+
+				return {
+					columns: columns.map((column) => ({
+						column,
+						width: renderedWidth(headerCell(container, column)),
+						floor: resizeHandle(container, column).getAttribute(
+							"aria-valuemin",
+						),
+						header: headerCell(container, column).textContent?.trim(),
+					})),
+					pills: container.querySelector(".overlay-pills")?.textContent,
+				};
+			}
+
+			it("lays an open graph out as one opened in the new fonts", async () => {
+				await drawPageIn(installed);
+				const fresh = mountWithPrefs(new Map());
+				await flush();
+				const expected = layoutOf(fresh.container);
+				fresh.unmount();
+				await drawPageIn({});
+				const { container } = mountWithPrefs(new Map());
+				await flush();
+				expect(layoutOf(container)).not.toEqual(expected);
+
+				await drawPageIn(installed);
+
+				expect(layoutOf(container)).toEqual(expected);
+			});
+
+			it("widens a column the user sized once it is under its new floor", async () => {
+				const { container } = mountWithPrefs(new Map());
+				await flush();
+				await drag(resizeHandle(container, "sha"), 500);
+				const handle = resizeHandle(container, "sha");
+				const before = handle.getAttribute("aria-valuemin");
+				expect(handle).toHaveAttribute("aria-valuenow", before ?? "");
+
+				await drawPageIn(installed);
+
+				const floor = handle.getAttribute("aria-valuemin");
+				expect(floor).not.toBe(before);
+				expect(handle).toHaveAttribute("aria-valuenow", floor ?? "");
+			});
+
+			it("keeps the width of a column the user sized above its new floor", async () => {
+				const { container } = mountWithPrefs(new Map());
+				await flush();
+				await drag(resizeHandle(container, "sha"), -300);
+				const dragged = renderedWidth(headerCell(container, "sha"));
+
+				await drawPageIn(installed);
+
+				expect(renderedWidth(headerCell(container, "sha"))).toBe(dragged);
+			});
 		});
 
 		describe("inside a list of known width", () => {

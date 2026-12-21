@@ -134,10 +134,12 @@
 	--shadow-2: 0 8px 32px -8px rgba(0, 0, 0, 0.6);
 
 	/* ── Typography ── */
-	--font-mono:
+	--default-mono:
 		"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-	--font-sans:
+	--default-sans:
 		-apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", sans-serif;
+	--font-mono: var(--default-mono);
+	--font-sans: var(--default-sans);
 	--font-prose: var(--font-sans);
 
 	--text-caption: 10px;

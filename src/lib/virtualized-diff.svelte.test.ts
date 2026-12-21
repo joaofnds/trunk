@@ -1,6 +1,7 @@
 import { render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { aThread } from "../__tests__/helpers/thread-fixture";
 import VirtualizedDiffHost from "./__tests__/VirtualizedDiffHost.svelte";
 import { disablePerf, enablePerf, flushPerf, type PerfSink } from "./perf.js";
@@ -240,6 +241,24 @@ describe("createVirtualizedDiff", () => {
 
 		const { vd: split } = mount({ layout: "split" });
 		expect(split.contentWidth).toMatch(/^calc\(\d+px \+ 50cqi\)$/);
+	});
+
+	it("measures the rows again when the monospace font changes", async () => {
+		stubLayout({
+			replace: true,
+			width: 900,
+			height: 400,
+			measure: (el) =>
+				el.tagName === "SPAN" && isChosen("monospace")
+					? { width: 1800 }
+					: undefined,
+		});
+		const { vd } = mount();
+
+		await drawPageIn({ monospace: "Wide" });
+
+		// The 242px the rows take at 9px a character, 35px of it chrome, at 18px.
+		expect(vd.contentWidth).toBe(`${(242 - 35) * 2 + 35}px`);
 	});
 
 	it("gives each side its own pan ceiling from that side's full width", () => {

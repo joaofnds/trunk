@@ -10,6 +10,7 @@ import {
 	fileStatusOf,
 	toFileStatusList,
 } from "../lib/file-status.js";
+import { pageFonts } from "../lib/page-fonts.svelte.js";
 import { createPathFilter } from "../lib/path-filter.js";
 import { STATUS_BADGES } from "../lib/status-badges.js";
 import type { FileStatus } from "../lib/types.js";
@@ -62,6 +63,8 @@ $effect(() => {
 
 $effect(() => {
 	if (strip === null) return;
+	pageFonts();
+	measure();
 	const observer = new ResizeObserver(measure);
 	observer.observe(strip);
 	return () => observer.disconnect();

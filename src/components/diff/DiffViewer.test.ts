@@ -10,6 +10,7 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
+import { drawPageIn, isChosen } from "../../__tests__/helpers/page-fonts.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
 import {
 	drawTextAt,
@@ -1059,8 +1060,8 @@ describe("DiffViewer when the reader switches view", () => {
 			await tick();
 		}
 
-		/** Renders the diff unwrapped, then wrapped, and returns the wrapped
-		 *  height of one line. */
+		/** Renders the diff unwrapped, then wrapped, and returns the height the
+		 *  content had before and the wrapped height of one line. */
 		async function renderWrapped(layoutMode: "inline" | "split") {
 			const rendered = render(DiffViewer, {
 				props: { ...wideProps, layoutMode },
@@ -1069,6 +1070,7 @@ describe("DiffViewer when the reader switches view", () => {
 			await rendered.rerender({ ...wideProps, layoutMode, wordWrap: true });
 			return {
 				...rendered,
+				unwrapped,
 				wrappedLine: wrappedLineHeight(rendered.container, unwrapped),
 			};
 		}
@@ -1124,6 +1126,31 @@ describe("DiffViewer when the reader switches view", () => {
 
 				expect(viewport.scrollTop).toBe(lineOffset(30, 2, line));
 				expect(screen.getAllByText(`line 4003${wide}`)).not.toHaveLength(0);
+			},
+		);
+
+		it.each(layouts)(
+			"keeps the line at the top when a wider font rewraps the %s view",
+			async (_, layoutMode) => {
+				stubLayout({
+					replace: true,
+					width: 900,
+					height: 600,
+					measure: (el) =>
+						el.tagName === "SPAN" && isChosen("monospace")
+							? { width: 1800 }
+							: undefined,
+				});
+				const { container, unwrapped, wrappedLine } =
+					await renderWrapped(layoutMode);
+				const viewport = viewportOf(container);
+				await scrollTo(viewport, lineOffset(30, 2, wrappedLine));
+
+				await drawPageIn({ monospace: "Wide" });
+
+				const rewrapped = wrappedLineHeight(container, unwrapped);
+				expect(rewrapped).toBeGreaterThan(wrappedLine);
+				expect(viewport.scrollTop).toBe(lineOffset(30, 2, rewrapped));
 			},
 		);
 	});

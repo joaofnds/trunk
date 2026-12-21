@@ -24,7 +24,7 @@ import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import UserRound from "@lucide/svelte/icons/user-round";
 import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
-import { onMount, type Snippet } from "svelte";
+import type { Snippet } from "svelte";
 import { fromAction } from "svelte/attachments";
 import type { BlameFailure } from "../../lib/blame-column.svelte.js";
 import { retryOffer } from "../../lib/blame-options.js";
@@ -177,7 +177,7 @@ let {
 let fontProbe = $state<HTMLSpanElement | null>(null);
 let fixedPitch = $state(true);
 
-onMount(() => {
+$effect(() => {
 	if (fontProbe) fixedPitch = measureRowMetrics(fontProbe).monospace;
 });
 

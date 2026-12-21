@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it } from "vitest";
+import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import {
 	INSTALLED_FAMILY,
 	stubTextWidth,
 } from "../__tests__/helpers/text-canvas.js";
 import {
 	measureTextWidth,
-	resetCache,
 	type TextFont,
 	truncateMiddle,
 } from "./text-measure.js";
@@ -16,29 +16,19 @@ const CODE_FONT: TextFont = { family: "mono", weight: 400, sizePx: 12 };
 /** Mock measure function: each char = 7px width */
 const mockMeasure = (text: string): number => text.length * 7;
 
-/** Draws the page in this family for the rest of the test. */
-function drawIn(token: "--font-sans" | "--font-mono", family: string): void {
-	document.documentElement.style.setProperty(token, family);
-	onTestFinished(() => {
-		document.documentElement.style.removeProperty(token);
-	});
-}
-
 describe("measureTextWidth", () => {
-	beforeEach(resetCache);
-
 	it("measures the text", () => {
 		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
 	});
 
-	it("measures in a font the user installed", () => {
-		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
+	it("measures in a font the user installed", async () => {
+		await drawPageIn({ interface: INSTALLED_FAMILY });
 
 		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
 	});
 
-	it("measures code in the page's code family", () => {
-		drawIn("--font-mono", `"${INSTALLED_FAMILY}", monospace`);
+	it("measures code in the monospace font", async () => {
+		await drawPageIn({ monospace: INSTALLED_FAMILY });
 
 		expect(measureTextWidth("hello", CODE_FONT)).toBe(
 			2 * stubTextWidth("hello"),
@@ -46,19 +36,10 @@ describe("measureTextWidth", () => {
 		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
 	});
 
-	it("keeps the widths it measured until they are dropped", () => {
+	it("measures text again once the page draws it in another font", async () => {
 		measureTextWidth("hello", FONT);
 
-		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
-
-		expect(measureTextWidth("hello", FONT)).toBe(stubTextWidth("hello"));
-	});
-
-	it("measures in the page's new family once the old widths are dropped", () => {
-		measureTextWidth("hello", FONT);
-		drawIn("--font-sans", `"${INSTALLED_FAMILY}", sans-serif`);
-
-		resetCache();
+		await drawPageIn({ interface: INSTALLED_FAMILY });
 
 		expect(measureTextWidth("hello", FONT)).toBe(2 * stubTextWidth("hello"));
 	});

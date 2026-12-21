@@ -11,7 +11,6 @@ import { tick } from "svelte";
 import { expect, vi } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
 import { safeInvoke } from "../../lib/invoke.js";
-import { resetCache } from "../../lib/text-measure.js";
 import type { GraphResponse } from "../../lib/types.js";
 import {
 	stubVirtualListLayout,
@@ -99,7 +98,6 @@ export interface MountedGraph {
 }
 
 async function renderGraph(fixture: LayoutExport, wipCount: number) {
-	resetCache();
 	vi.mocked(safeInvoke).mockReset();
 	vi.mocked(safeInvoke).mockImplementation((cmd: string) => {
 		switch (cmd) {

@@ -17,6 +17,7 @@ import {
 	setLayout,
 	stubLayout,
 } from "../__tests__/helpers/layout-stub.js";
+import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import {
 	MACHINE_CONNECTIONS,
 	MachineConnections,
@@ -99,6 +100,18 @@ describe("TabBar", () => {
 		render(TabBar, { props: defaultProps });
 		expect(screen.getByText("trunk")).toBeInTheDocument();
 		expect(screen.getByText("other")).toBeInTheDocument();
+	});
+
+	it("gives its tabs room for their names once the interface font widens", async () => {
+		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+			() => (isChosen("interface") ? 200 : 100),
+		);
+		const { container } = render(TabBar, { props: defaultProps });
+
+		await drawPageIn({ interface: "Wide" });
+
+		const strip = container.querySelector<HTMLElement>("[role=tablist]");
+		expect(strip?.style.getPropertyValue("--tab-label-width")).toBe("201px");
 	});
 
 	it("shows the shortest parent context that distinguishes each same-name tab", async () => {

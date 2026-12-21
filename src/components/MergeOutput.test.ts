@@ -1,9 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { assert, describe, expect, it, vi } from "vitest";
+import { assert, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { FakeIntersectionObserver } from "../__tests__/helpers/fake-intersection-observer.js";
+import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import MergeOutput, { chooserOffset } from "./MergeOutput.svelte";
 import MergeText from "./MergeText.svelte";
@@ -167,6 +169,34 @@ it("preserves the selected text when toggling soft wrap", async () => {
 		editor.selectionEnd,
 		editor.selectionDirection,
 	]).toEqual([2, 7, "backward"]);
+});
+
+it("rewraps its lines once the monospace font widens", async () => {
+	onTestFinished(restoreLayout);
+	stubLayout({
+		width: 900,
+		measure: (el) =>
+			el.tagName === "SPAN" && isChosen("monospace")
+				? { width: 1800 }
+				: undefined,
+	});
+	vi.mocked(invoke).mockResolvedValue(null);
+	const view = render(MergeOutput, {
+		filePath: "notes.txt",
+		text: "x".repeat(90),
+		readonly: false,
+		lineHeight: 18,
+		wordWrap: true,
+		sources: ["ours"],
+		oninput: vi.fn(),
+		onscroll: vi.fn(),
+	});
+	const line = view.container.querySelector(".output-line");
+	expect(line).toHaveStyle({ height: "18px" });
+
+	await drawPageIn({ monospace: "Wide" });
+
+	expect(line).toHaveStyle({ height: "36px" });
 });
 
 it("lays its painted text at the area's inset, so the caret sits on the glyphs", () => {

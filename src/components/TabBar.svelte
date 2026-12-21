@@ -13,6 +13,7 @@ import {
 } from "../lib/machine-connections.svelte.js";
 import type { MachineGroup } from "../lib/machine-groups.js";
 import { motionDuration } from "../lib/motion-duration.js";
+import { pageFonts } from "../lib/page-fonts.svelte.js";
 import {
 	displayPath,
 	folderName,
@@ -139,6 +140,7 @@ const tabsById = $derived(
 
 $effect(() => {
 	void tabsById;
+	pageFonts();
 	measuredName = names.offsetWidth;
 	measuredPrefix = prefixes.offsetWidth;
 });

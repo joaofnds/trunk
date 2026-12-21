@@ -18,6 +18,8 @@ import {
 	onTestFinished,
 	vi,
 } from "vitest";
+import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
+import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
@@ -280,6 +282,16 @@ describe("RebaseEditor", () => {
 
 		expect(handle("Date")).toHaveAttribute("aria-valuenow", "40");
 		expect(handle("Date")).toHaveAttribute("aria-valuemin", "40");
+	});
+
+	it("raises each column's narrowest width with the interface font", async () => {
+		const handle = await renderColumns();
+
+		await drawPageIn({ interface: INSTALLED_FAMILY });
+
+		// "Date" is 24px, and twice that in the installed font, beside 16px of
+		// padding.
+		expect(handle("Date")).toHaveAttribute("aria-valuemin", "64");
 	});
 
 	function widthsStored() {

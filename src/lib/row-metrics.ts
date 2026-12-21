@@ -1,3 +1,5 @@
+import { pageFonts } from "./page-fonts.svelte.js";
+
 export interface RowMetrics {
 	charWidthPx: number;
 	lineHeightPx: number;
@@ -21,8 +23,10 @@ export const DIFF_ROW_FONT = {
  *  carrying the row's own styles, so a change to the diff font, size or line
  *  spacing is picked up rather than baked in. `monospace` is false when the
  *  configured font advances "i" and "W" differently, which is the condition
- *  under which character-count arithmetic stops being exact. */
+ *  under which character-count arithmetic stops being exact. A reaction that
+ *  measures runs again when the page's fonts change. */
 export function measureRowMetrics(probe: HTMLElement): RowMetrics {
+	pageFonts();
 	const style = getComputedStyle(probe);
 
 	const narrow = runWidth(probe, "i");

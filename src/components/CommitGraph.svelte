@@ -78,6 +78,7 @@ import {
 } from "../lib/overlay-paths.js";
 import { getVisibleOverlayElements } from "../lib/overlay-visible.js";
 import { createOwnedTimer } from "../lib/owned-timer.js";
+import { pageFonts } from "../lib/page-fonts.svelte.js";
 import {
 	branchRemoteMenuGroup,
 	deleteRemoteBranch,
@@ -388,7 +389,10 @@ let columnWidths = $state<ColumnWidths>({ ...DEFAULT_WIDTHS });
 const columnVisibility = $derived($columnVisibilityPreference.value);
 
 function restoreUserWidths(): Promise<boolean> {
-	return loadUserWidths(repoPath, floors).then(
+	return loadUserWidths(
+		repoPath,
+		untrack(() => floors),
+	).then(
 		(stored) => {
 			const restored = SIZED_COLUMNS.filter(
 				(column) => column in stored && !columnsSizedSinceMount.has(column),
@@ -596,8 +600,8 @@ function panColumn(event: WheelEvent & { currentTarget: HTMLElement }) {
 	announcePan(viewport, column);
 }
 
-const headerMins = headerMinWidths(measureTextWidth);
-const floors = columnFloors(measureTextWidth);
+const headerMins = $derived(headerMinWidths(measureTextWidth));
+const floors = $derived(columnFloors(measureTextWidth));
 
 // The columns whose width the user set, which no fit may change. Reassigned
 // rather than mutated, so the fits re-run when a column joins or leaves it.
@@ -661,6 +665,11 @@ function updateContentWidths(newCommits: GraphCommit[], reset = false) {
 	}
 }
 
+$effect(() => {
+	pageFonts();
+	untrack(() => updateContentWidths(commits, true));
+});
+
 const userSizedWidth = $derived(
 	[...userSizedColumns]
 		.filter((column) => columnVisibility[column])
@@ -670,7 +679,8 @@ const userSizedWidth = $derived(
 // Every fit is laid out by one effect because they share one budget, which
 // separate writers of the same object cannot do. It writes columnWidths, so it
 // reads it untracked; the user widths it leaves room for arrive through
-// userSizedWidth, which changes only when those widths do.
+// userSizedWidth, which changes only when those widths do. A user width is held
+// to its floor here too, since a font that widens raises the floor under it.
 $effect(() => {
 	const fitted = SIZED_COLUMNS.filter(
 		(column) => columnVisibility[column] && !userSizedColumns.has(column),
@@ -691,7 +701,11 @@ $effect(() => {
 		floors,
 	});
 
-	columnWidths = { ...untrack(() => columnWidths), ...fits };
+	const widths = { ...untrack(() => columnWidths), ...fits };
+	for (const column of userSizedColumns)
+		widths[column] = Math.max(floors[column], widths[column]);
+
+	columnWidths = widths;
 });
 
 let stashOids = $state<Set<string>>(new Set());

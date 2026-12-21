@@ -1,3 +1,5 @@
+import { pageFonts } from "./page-fonts.svelte.js";
+
 /** What text is drawn in: one of the page's families, at a weight and a size. */
 export interface TextFont {
 	readonly family: "sans" | "mono";
@@ -14,8 +16,9 @@ interface FontMeasurements {
 
 let context: CanvasRenderingContext2D | undefined;
 const measurements = new Map<TextFont, FontMeasurements>();
+let measuredFonts = pageFonts();
 
-/** The width the page draws the text at. Kept until `resetCache`. */
+/** The width the page draws the text at, kept until the page's fonts change. */
 export function measureTextWidth(text: string, font: TextFont): number {
 	const { canvasFont, widths } = measurementsIn(font);
 	const measured = widths.get(text);
@@ -30,6 +33,12 @@ export function measureTextWidth(text: string, font: TextFont): number {
 }
 
 function measurementsIn(font: TextFont): FontMeasurements {
+	const fonts = pageFonts();
+	if (fonts !== measuredFonts) {
+		measurements.clear();
+		measuredFonts = fonts;
+	}
+
 	const known = measurements.get(font);
 	if (known) return known;
 
@@ -97,9 +106,4 @@ export function truncateMiddle(
 	if (ellipsisWidth > maxWidth) return { text: "", width: 0 };
 
 	return { text: ellipsis, width: ellipsisWidth };
-}
-
-/** Drops every width measured so far, and the families they were measured in. */
-export function resetCache(): void {
-	measurements.clear();
 }
