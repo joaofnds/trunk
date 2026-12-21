@@ -2065,6 +2065,7 @@ $effect(() => {
 	{#if settingsOpen}
 		<SettingsDialog
 			focused={windowFocused}
+			{diffPreferences}
 			onclose={() => (settingsOpen = false)}
 		/>
 	{/if}

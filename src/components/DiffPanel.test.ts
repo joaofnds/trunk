@@ -7658,19 +7658,30 @@ describe("line credit", () => {
 		);
 	});
 
-	it("closes the blame column once the reader switches the credit off", async () => {
-		renderCommit();
+	it("shows the blame column with the line credit off", async () => {
+		const diffPreferences = DiffPreferences.defaults();
+		diffPreferences.changeLineCredit(false);
+		renderCommit({ diffPreferences });
+
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+
+		expect(await screen.findAllByRole("button", { name: RUN })).toHaveLength(
+			SHOWN_LINES,
+		);
+	});
+
+	it("keeps the blame column open when the line credit is turned off", async () => {
+		const diffPreferences = DiffPreferences.defaults();
+		renderCommit({ diffPreferences });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await fireEvent.click(
-			screen.getByRole("button", {
-				name: "Show who changed the line you're on",
-			}),
-		);
+		diffPreferences.changeLineCredit(false);
+		await tick();
 
-		expect(screen.queryAllByRole("button", { name: RUN })).toEqual([]);
-		expect(screen.queryByRole("button", { name: BLAME })).toBeNull();
+		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(
+			SHOWN_LINES,
+		);
 	});
 
 	it("offers to try again when it cannot read who changed the lines", async () => {
@@ -7930,15 +7941,13 @@ describe("line credit", () => {
 		expect(blameReads()).toBe(before);
 	});
 
-	it("reads no line once the reader switches the credit off", async () => {
-		renderCommit();
+	it("reads no line once the line credit is turned off", async () => {
+		const diffPreferences = DiffPreferences.defaults();
+		renderCommit({ diffPreferences });
 		const before = blameReads();
 
-		await fireEvent.click(
-			screen.getByRole("button", {
-				name: "Show who changed the line you're on",
-			}),
-		);
+		diffPreferences.changeLineCredit(false);
+		await tick();
 		await fireEvent.click(screen.getByText("const x = 2;"));
 		await tick();
 

@@ -11,7 +11,6 @@ import Rows2 from "@lucide/svelte/icons/rows-2";
 import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
 import Space from "@lucide/svelte/icons/space";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
-import UserRound from "@lucide/svelte/icons/user-round";
 import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
 import type { Snippet } from "svelte";
@@ -69,11 +68,6 @@ interface Props {
 	onignorewhitespacechange: (value: boolean) => void;
 	onshowinvisibleschange: (value: boolean) => void;
 	onwordwrapchange: (value: boolean) => void;
-	/** Whether a click on a line of code shows who last changed it. */
-	lineCredit: boolean;
-	/** Whether this diff names who changed its lines at all. */
-	offersLineCredit: boolean;
-	onlinecreditchange: (shown: boolean) => void;
 	/** Whether this diff can show who last changed each line beside its numbers. */
 	offersBlame?: boolean;
 	/** Whether the blame column shows. */
@@ -129,9 +123,6 @@ let {
 	onignorewhitespacechange,
 	onshowinvisibleschange,
 	onwordwrapchange,
-	lineCredit,
-	offersLineCredit,
-	onlinecreditchange,
 	offersBlame = false,
 	blameOpen = false,
 	blameBusy = false,
@@ -376,19 +367,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 						{onshowinvisibleschange}
 						{onwordwrapchange}
 					/>
-					{#if offersLineCredit}
-						<Button
-							icon
-							size="sm"
-							variant="ghost"
-							aria-label="Show who changed the line you're on"
-							aria-pressed={lineCredit}
-							tooltip="Show who changed the line you're on"
-							onclick={() => onlinecreditchange(!lineCredit)}
-						>
-							<UserRound size={14} aria-hidden="true" />
-						</Button>
-					{/if}
 					{#if offersBlame}
 						<Button
 							icon

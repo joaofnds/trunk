@@ -475,7 +475,7 @@ const blame = $derived(
 			})
 		: null,
 );
-const offersBlame = $derived(blame !== null && diffPreferences.lineCredit);
+const offersBlame = $derived(blame !== null);
 let blameHalf = $state<LineSide>("new");
 const creditOutsideRow = $derived(
 	credit !== null &&
@@ -563,10 +563,6 @@ $effect(() => {
 		credit?.reread();
 		reopenBlame(sourceFiles);
 	});
-});
-
-$effect(() => {
-	if (!offersBlame) untrack(() => blame?.close());
 });
 
 /** Reads the column's file again as `files` hold it, or closes the column where
@@ -1829,9 +1825,6 @@ function extendDrag(e: MouseEvent) {
 		fileHistoryOpen={shownFile !== null && fileHistoryOpen(shownFile)}
 		{backLabel}
 		showsLines={!selectedFile?.is_binary}
-		lineCredit={diffPreferences.lineCredit}
-		offersLineCredit={credit !== null}
-		onlinecreditchange={(shown) => diffPreferences.changeLineCredit(shown)}
 		{offersBlame}
 		blameOpen={blame?.file != null}
 		blameBusy={blame?.status.kind === "loading"}

@@ -1,9 +1,11 @@
 <script lang="ts">
+import FileDiff from "@lucide/svelte/icons/file-diff";
 import PanelTop from "@lucide/svelte/icons/panel-top";
 import Share2 from "@lucide/svelte/icons/share-2";
 import Type from "@lucide/svelte/icons/type";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
+import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage } from "../lib/error-report.js";
 import { keyChord } from "../lib/keyboard.js";
 import {
@@ -14,6 +16,7 @@ import {
 } from "../lib/sharing.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
+import DiffSection from "./DiffSection.svelte";
 import FontsSection from "./FontsSection.svelte";
 import SharingSection from "./SharingSection.svelte";
 import TabsSection from "./TabsSection.svelte";
@@ -22,10 +25,12 @@ interface Props {
 	/** Whether the window has the focus, so coming back to it reads sharing again,
 	 *  as after turning the listener on in Login Items. */
 	focused: boolean;
+	/** The diff settings every tab shares, once they are read. */
+	diffPreferences?: DiffPreferences | null;
 	onclose(): void;
 }
 
-let { focused, onclose }: Props = $props();
+let { focused, diffPreferences = null, onclose }: Props = $props();
 
 /** Each section of Settings, with the line its header carries. */
 const SECTIONS = [
@@ -46,6 +51,12 @@ const SECTIONS = [
 		name: "Fonts",
 		line: "What Trunk draws its interface, your text and your code in.",
 		icon: Type,
+	},
+	{
+		id: "diff",
+		name: "Diff",
+		line: "What a diff shows as you read it.",
+		icon: FileDiff,
 	},
 ] as const;
 
@@ -196,8 +207,10 @@ onMount(() => void take("read"));
 			/>
 		{:else if shown.id === "tabs"}
 			<TabsSection />
-		{:else}
+		{:else if shown.id === "fonts"}
 			<FontsSection />
+		{:else if diffPreferences}
+			<DiffSection preferences={diffPreferences} />
 		{/if}
 	</section>
 </Dialog>
