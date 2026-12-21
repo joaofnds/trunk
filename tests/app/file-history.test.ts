@@ -55,6 +55,25 @@ const WITH_ITS_TEST: RepoSpec = {
 	],
 };
 
+const RESCALED = [
+	...NEWEST.slice(0, -2),
+	"export const value19 = 19 * scale;",
+	LAST,
+];
+
+/** The history with its test, and a later change to the file alone. */
+const RESCALED_LATER: RepoSpec = {
+	steps: [
+		...WITH_ITS_TEST.steps,
+		{
+			step: "file",
+			path: "src/math-util.ts",
+			content: `${RESCALED.join("\n")}\n`,
+		},
+		{ step: "commit", message: "scale one more value" },
+	],
+};
+
 const DRAFT = "export const value1 = 1 * draft;";
 
 /** The same history, with the file edited again in the working tree. */
@@ -216,6 +235,78 @@ it("goes back from the file before a change to the version it was asked from", a
 	expect(await app.fileHistory.version()).toEqual({
 		path: "src/math-util.ts",
 		lines: MOVED,
+	});
+});
+
+it("opens the commit a chosen version comes from beside it", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	await app.repo.open();
+	await app.repo.selectCommit("scale one more value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+
+	await app.fileHistory.choose("scale the last value");
+
+	expect(await app.fileHistory.versionCommit()).toEqual({
+		summary: "scale the last value",
+		files: ["src/math-util.test.ts", "src/math-util.ts"],
+	});
+});
+
+it("opens the detail pane the reader closed to show a chosen version's commit", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	await app.repo.open();
+	await app.repo.selectCommit("scale one more value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.repo.toggleDetailPane();
+
+	await app.fileHistory.choose("scale the last value");
+
+	expect((await app.fileHistory.versionCommit()).summary).toBe(
+		"scale the last value",
+	);
+});
+
+it("opens the commit a line's credit names, at the line, on the first press", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	await app.repo.open();
+	await app.repo.selectCommit("scale one more value");
+	await app.repo.openCommitFile("src/math-util.ts");
+
+	await app.fileHistory.showLastChangeOf(LAST, "src/math-util.ts");
+
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.ts",
+		lines: NEWEST,
+	});
+	expect((await app.fileHistory.versionCommit()).summary).toBe(
+		"scale the last value",
+	);
+});
+
+it("lists the history of another file the version's commit changed from its menu there", async () => {
+	const app = await setup({ repo: RESCALED_LATER });
+	await app.repo.open();
+	await app.repo.selectCommit("scale one more value");
+	await app.repo.commitFileContextMenu("src/math-util.ts");
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.choose("scale the last value");
+	await app.fileHistory.changedFileMenu("src/math-util.test.ts");
+
+	app.contextMenu.choose("Show file history");
+	await app.fileHistory.listsHistoryOf("src/math-util.test.ts");
+
+	expect(await app.fileHistory.changes()).toEqual([
+		{
+			summary: "scale the last value",
+			event: "Added",
+			path: "src/math-util.test.ts",
+		},
+	]);
+	expect(await app.fileHistory.version()).toEqual({
+		path: "src/math-util.test.ts",
+		lines: TESTED,
 	});
 });
 

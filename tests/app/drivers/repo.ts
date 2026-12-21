@@ -24,6 +24,7 @@ const HOVERED_REFS = '[role="menu"][aria-label="Refs on this commit"]';
 const HOVERED_REF = '[role="menuitem"]';
 const COMMIT_LIST = '[role="listbox"][aria-multiselectable="true"]';
 const FILE_ROW = '[data-testid="staging-file"]';
+const DETAIL_SPLITTER = '[role="slider"][aria-label="Resize detail pane"]';
 const GRAPH_VIEWPORT = ".virtual-list-viewport";
 const GRAPH_CONTENT = ".virtual-list-content";
 const GRAPH_ROW = "[data-original-index]";
@@ -194,6 +195,22 @@ export class RepoDriver {
 		return (
 			document.querySelector('[aria-label="Commit message"] mark')
 				?.textContent ?? null
+		);
+	}
+
+	/** Closes the detail pane, or opens it again, with Enter on its splitter,
+	 *  and waits until the pane is drawn closed or open. */
+	async toggleDetailPane(): Promise<void> {
+		const splitter = await waitFor("the detail pane's splitter", () =>
+			document.querySelector<HTMLElement>(DETAIL_SPLITTER),
+		);
+		const width = splitter.getAttribute("aria-valuenow");
+
+		splitter.dispatchEvent(
+			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+		);
+		await waitFor("the detail pane to close or open", () =>
+			splitter.getAttribute("aria-valuenow") !== width ? true : null,
 		);
 	}
 

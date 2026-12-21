@@ -684,6 +684,13 @@ export class FileHistoryVisit {
 		return this.#list({ commit, path });
 	}
 
+	/** Shows the file at `path` as the commit of the version read left it, and
+	 *  lists its history from that commit, as `follow` does. */
+	async followFile(path: string): Promise<void> {
+		const shown = this.showFile(path);
+		await Promise.all([shown, this.follow()]);
+	}
+
 	/** Shows again the version of the file the reader followed the listed one
 	 *  from, with that file's history listed, as a visit Back returns from. */
 	backToFollowedFrom(): Promise<void> {

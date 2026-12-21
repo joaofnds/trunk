@@ -3,7 +3,7 @@ import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
-import { type FileVersions, VersionRead } from "../lib/file-version.svelte.js";
+import type { VersionRead } from "../lib/file-version.svelte.js";
 import type { ContentMode, ReviewFilter } from "../lib/types.js";
 import DiffPanel from "./DiffPanel.svelte";
 import type { FollowFile } from "./diff/DiffToolbar.svelte";
@@ -12,7 +12,8 @@ import VersionFiles from "./VersionFiles.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
-	versions: FileVersions;
+	/** The read of the version on show, which the commit pane beside it shares. */
+	read: VersionRead;
 	repoPath: string;
 	diffPreferences: DiffPreferences;
 	reviewFilter: ReviewFilter;
@@ -24,7 +25,7 @@ interface Props {
 
 let {
 	visit,
-	versions,
+	read,
 	repoPath,
 	diffPreferences,
 	reviewFilter,
@@ -32,7 +33,6 @@ let {
 	onshowcommit,
 }: Props = $props();
 
-const read = $derived(new VersionRead({ versions }));
 // A version opens on the whole file, which is what the reader came to read.
 let contentMode = $state<ContentMode>("full");
 let panel = $state<DiffPanel | null>(null);

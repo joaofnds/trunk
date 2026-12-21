@@ -13,6 +13,7 @@ import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
+import { VersionRead } from "../lib/file-version.svelte.js";
 import type { DiffLine } from "../lib/types.js";
 import FileVersionView from "./FileVersionView.svelte";
 
@@ -48,7 +49,7 @@ function viewOf(visit: FileHistoryVisit, versions: FakeFileVersions) {
 	render(FileVersionView, {
 		props: {
 			visit,
-			versions,
+			read: new VersionRead({ versions }),
 			repoPath: "/repo",
 			diffPreferences: DiffPreferences.defaults(),
 			reviewFilter: "none",
@@ -108,7 +109,7 @@ describe("FileVersionView", () => {
 		render(FileVersionView, {
 			props: {
 				visit,
-				versions,
+				read: new VersionRead({ versions }),
 				repoPath: "/repo",
 				diffPreferences: DiffPreferences.defaults(),
 				reviewFilter: "none",
@@ -135,7 +136,7 @@ describe("FileVersionView", () => {
 		render(FileVersionView, {
 			props: {
 				visit,
-				versions,
+				read: new VersionRead({ versions }),
 				repoPath: "/repo",
 				diffPreferences: DiffPreferences.defaults(),
 				reviewFilter: "none",

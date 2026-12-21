@@ -803,6 +803,21 @@ describe("FileHistoryVisit", () => {
 			expect(visit.chosen).toBe(0);
 		});
 
+		it("lists another file of the commit shown from that commit, as that file", async () => {
+			const visit = new FileHistoryVisit({ histories });
+			await visit.open(RETRY);
+			await visit.show(NEWEST);
+
+			await visit.followFile("src/retry.test.ts");
+
+			expect(visit.file).toEqual(RETRY_TEST);
+			expect(visit.version).toEqual({
+				commit: TIP,
+				path: "src/retry.test.ts",
+				line: null,
+			});
+		});
+
 		it("keeps the way back to the version of the history's file in that commit", async () => {
 			const visit = await readingTheTest();
 

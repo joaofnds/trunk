@@ -32,6 +32,10 @@ const CREDIT = ".row-credit";
 const BACK = `${PANEL} button[aria-label="Back"]`;
 const FIND_TRACKED_FILE =
 	'[aria-label="Find a tracked file to see its history"]';
+const COMMIT_PANE = '[data-testid="commit-detail"]';
+const COMMIT_PANE_SUMMARY = `${COMMIT_PANE} .summary`;
+const COMMIT_PANE_FILE = `${COMMIT_PANE} [data-testid="staging-file"]`;
+const LAST_CHANGE = 'button[aria-label^="Show where this line last changed"]';
 const TRACKED_FILE = '[aria-label="Tracked files"] [role="option"]';
 
 /** One change the file history lists: its commit's subject, what it did to
@@ -55,6 +59,13 @@ export interface TracedRun {
 export interface ShownVersion {
 	path: string;
 	lines: string[];
+}
+
+/** The commit a version comes from, as the commit pane shows it: its subject
+ *  and the paths of the files it changed, in the order the pane lists them. */
+export interface ShownCommit {
+	summary: string;
+	files: string[];
 }
 
 /**
@@ -159,6 +170,69 @@ export class FileHistoryDriver {
 		await waitFor(`a version of ${path}`, () =>
 			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
 		);
+	}
+
+	/** Waits until the history lists the file at `path` and shows a version
+	 *  of it. */
+	async listsHistoryOf(path: string): Promise<void> {
+		await waitFor(`the history of ${path}`, () =>
+			shown(`${PANEL} [aria-label="Versions of ${path}"]`).length > 0 &&
+			this.shownPath() === path
+				? true
+				: null,
+		);
+	}
+
+	/** Presses the line that reads `text` in the diff on screen, then the
+	 *  name its credit gives, and waits until a version of the file at `path`
+	 *  shows. */
+	async showLastChangeOf(text: string, path: string): Promise<void> {
+		const line = await waitFor(
+			`the line ${text}`,
+			() =>
+				shown<HTMLElement>(NEW_SIDE_LINE).find(
+					(candidate) => textOf(candidate) === text,
+				) ?? null,
+		);
+		line.click();
+		const row = line.closest(LINE);
+		const credit = await waitFor(
+			`the credit of ${text}`,
+			() => row?.querySelector<HTMLButtonElement>(LAST_CHANGE) ?? null,
+		);
+
+		credit.click();
+		await waitFor(`a version of ${path}`, () =>
+			shown(BACK_TO_DIFF).length > 0 && this.shownPath() === path ? true : null,
+		);
+	}
+
+	/** The commit the version on screen comes from, once the commit pane
+	 *  shows it with its files. */
+	async versionCommit(): Promise<ShownCommit> {
+		return waitFor("the version's commit", () => {
+			if (shown(BACK_TO_DIFF).length === 0) return null;
+
+			const summary = textOf(shown(COMMIT_PANE_SUMMARY)[0] ?? null);
+			const files = shown<HTMLElement>(COMMIT_PANE_FILE).map(
+				(row) => row.dataset.path ?? "",
+			);
+			return summary && files.length > 0 ? { summary, files } : null;
+		});
+	}
+
+	/** Right-clicks the file at `path` in the commit pane beside the version
+	 *  on screen, returning once the menu it opens is on screen. */
+	async changedFileMenu(path: string): Promise<void> {
+		const row = await waitFor(
+			`${path} in the version's commit`,
+			() =>
+				shown<HTMLElement>(
+					`${COMMIT_PANE_FILE}[data-path="${CSS.escape(path)}"]`,
+				)[0] ?? null,
+		);
+
+		await openContextMenu(row, this.menu, path);
 	}
 
 	/** Presses the line that reads `text` in the diff on screen, and returns

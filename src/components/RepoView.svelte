@@ -47,7 +47,7 @@ import {
 	gitPathArgument,
 	listsSameFiles,
 } from "../lib/file-status.js";
-import { GitFileVersions } from "../lib/file-version.svelte.js";
+import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
 import { openFocusedFind } from "../lib/find-scope.js";
 import { inertWhile } from "../lib/inert-while.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
@@ -761,6 +761,21 @@ const fileHistory = $derived(
 );
 const fileVersions = $derived(new GitFileVersions(repoPath));
 const versionShown = $derived(fileHistory.version !== null);
+// The version on show and its commit, which the commit pane shows beside it.
+const versionRead = $derived(new VersionRead({ versions: fileVersions }));
+const versionFiles = $derived.by((): FileDiff[] => {
+	const files = fileHistory.changedFiles;
+	return files?.status === "ready" ? [...files.files] : [];
+});
+
+// A version opens its commit in the detail pane, as choosing a commit does.
+$effect(() => {
+	if (!versionShown) return;
+
+	untrack(() => {
+		if (rightPaneCollapsed && !reviewMode) onrightpanecollapsedchange(false);
+	});
+});
 let fileVersionView = $state<{ openFind(): void } | null>(null);
 
 function pressHistory(target: PressTarget) {
@@ -3125,7 +3140,11 @@ async function handleRebaseStart(
 				hidden={reviewMode}
 				{@attach inertWhile(rightPaneCollapsed)}
 			>
-				<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+				<div
+					class="flex min-h-0 flex-1 flex-col overflow-hidden"
+					class:invisible={versionShown && !showRebaseEditor}
+					{@attach inertWhile(versionShown && !showRebaseEditor)}
+				>
 					{#if compare && comparison.details.detail}
 						{@const comparisonTarget = comparison.details.detail}
 						<LazyView
@@ -3253,6 +3272,9 @@ async function handleRebaseStart(
 						/>
 					{/if}
 				</div>
+				{#if versionShown && !showRebaseEditor}
+					{@render versionCommit()}
+				{/if}
 			</div>
 		</div>
 		{#if rebasePreview}
@@ -3434,7 +3456,7 @@ async function handleRebaseStart(
 				<FileVersionView
 					bind:this={fileVersionView}
 					visit={fileHistory}
-					versions={fileVersions}
+					read={versionRead}
 					{repoPath}
 					{diffPreferences}
 					{reviewFilter}
@@ -3443,6 +3465,39 @@ async function handleRebaseStart(
 				/>
 			{/snippet}
 		</LazyView>
+	</div>
+{/snippet}
+
+<!-- The commit the version on show comes from, over the pane the reader came
+     from, which stays mounted under it. -->
+{#snippet versionCommit()}
+	{@const detail = versionRead.content?.detail}
+	<div class="absolute inset-0 flex flex-col">
+		{#if detail}
+			<LazyView load={panels.CommitDetail} label="version's commit">
+				{#snippet children(VersionCommitDetail)}
+					<VersionCommitDetail
+						commitDetail={detail}
+						fileDiffs={versionFiles}
+						selectedFile={fileHistory.version?.path ?? null}
+						onfileselect={(path) => void fileHistory.showFile(path)}
+						onclose={() => void fileHistory.backToDiff()}
+						onfilehistory={(file) => void fileHistory.followFile(fileKey(file))}
+						{repoPath}
+						{reviewComments}
+						{reviewFilter}
+						commentCounts={presentation.byFile}
+						commentTallies={presentation.tallyByFile}
+						activeReviewId={reviewComments.activeReviewId}
+						editorSessionForThread={editorSessionForCommitNoteThread}
+						{editorDraftFor}
+						{treeViewEnabled}
+						ontreeviewtoggle={handleTreeViewToggle}
+						pagerKeys={false}
+					/>
+				{/snippet}
+			</LazyView>
+		{/if}
 	</div>
 {/snippet}
 
