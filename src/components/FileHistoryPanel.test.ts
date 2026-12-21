@@ -32,6 +32,7 @@ import type {
 	CharacterScope,
 	FileScope,
 	HistoryScope,
+	LineSpan,
 	Pressed,
 	PressStart,
 	PressStep,
@@ -658,7 +659,7 @@ describe("FileHistoryPanel", () => {
 	});
 
 	describe("a history of a run of the file's lines", () => {
-		const RETRY_LINES = { ...RETRY, lines: [{ first: 12, last: 14 }] };
+		const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 14 } };
 		const WROTE = aFileChange(TIP, {
 			summary: "Retry with jitter",
 			lines: [
@@ -674,7 +675,7 @@ describe("FileHistoryPanel", () => {
 		});
 
 		async function openedOn(
-			lines: { first: number; last: number }[],
+			lines: LineSpan,
 			changes = [WROTE, REMOVED],
 		): Promise<void> {
 			const scope = { ...RETRY, lines };
@@ -701,22 +702,11 @@ describe("FileHistoryPanel", () => {
 		});
 
 		it("names a single line on its own", async () => {
-			await openedOn([{ first: 12, last: 12 }]);
+			await openedOn({ first: 12, last: 12 });
 
 			const pane = screen.getByRole("region", { name: "Line history" });
 
 			expect(pane).toHaveTextContent("Line 12");
-		});
-
-		it("names each run of the lines where they stand apart", async () => {
-			await openedOn([
-				{ first: 3, last: 3 },
-				{ first: 12, last: 14 },
-			]);
-
-			const pane = screen.getByRole("region", { name: "Line history" });
-
-			expect(pane).toHaveTextContent("Lines 3, 12–14");
 		});
 
 		it("shows the first of the lines each change wrote", async () => {
@@ -1439,12 +1429,12 @@ describe("FileHistoryPanel", () => {
 		};
 		const UNLISTED =
 			"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
-		const AT_TIP = { ...RETRY, lines: [{ first: 12, last: 13 }] };
+		const AT_TIP = { ...RETRY, lines: { first: 12, last: 13 } };
 		const MERGED = "5eed000000000000000000000000000000000000";
 		const AT_MERGED = {
 			commit: MERGED,
 			path: "src/backoff.ts",
-			lines: [{ first: 4, last: 6 }],
+			lines: { first: 4, last: 6 },
 		};
 
 		/** A press that reached `starts`, each named by its branch where it
@@ -1460,7 +1450,7 @@ describe("FileHistoryPanel", () => {
 					({ commit, path, lines, branch = null }): PressStart => ({
 						commit,
 						path,
-						lines: lines?.[0] ?? null,
+						lines: lines ?? null,
 						branch,
 					}),
 				),

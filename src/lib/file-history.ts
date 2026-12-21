@@ -34,9 +34,9 @@ export interface LineSpan {
 export type HistoryScope = FileScope | CharacterScope;
 
 /** A file as one commit holds it, from that commit back, and only the changes
- *  to the runs of its `lines`, in order and apart, where it names them. */
+ *  to the block of its `lines`, where it names them. */
 export type FileScope = FileAtCommit & {
-	readonly lines?: readonly LineSpan[];
+	readonly lines?: LineSpan;
 	/** The branch whose tip the commit is, where the history is one a press
 	 *  reached and one branch ends there, which names a side of a merge. */
 	readonly branch?: string;
@@ -322,7 +322,7 @@ export class GitFileHistories implements FileHistories {
 
 		const page = await safeInvoke<WireLinePage>("line_history", {
 			...file,
-			ranges: lines,
+			lines,
 			skip,
 		});
 		return { changes: page.changes.map(lineChange), more: page.more };

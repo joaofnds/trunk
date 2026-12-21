@@ -981,7 +981,7 @@ function startScope(start: PressStart): HistoryScope {
 	const file = named({ commit: start.commit, path: start.path }, start.branch);
 	if (start.lines === null) return file;
 
-	return { ...file, lines: [start.lines] };
+	return { ...file, lines: start.lines };
 }
 
 function sameTarget(a: PressTarget, b: PressTarget): boolean {
@@ -1005,18 +1005,10 @@ function sameShownFile(a: ShownFile, b: ShownFile): boolean {
 	return a.side.type === b.side.type && aOid === bOid && a.path === b.path;
 }
 
-function sameSpans(
-	a: readonly LineSpan[] | undefined,
-	b: readonly LineSpan[] | undefined,
-): boolean {
+function sameSpans(a: LineSpan | undefined, b: LineSpan | undefined): boolean {
 	if (a === undefined || b === undefined) return a === b;
 
-	return (
-		a.length === b.length &&
-		a.every(
-			(span, at) => span.first === b[at].first && span.last === b[at].last,
-		)
-	);
+	return a.first === b.first && a.last === b.last;
 }
 
 function sameVersion(a: FileVersion, b: FileVersion): boolean {

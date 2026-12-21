@@ -82,7 +82,7 @@ const THE_IMPLEMENTATION_AT_TIP = {
 	line: null,
 };
 
-const RETRY_LINES = { ...RETRY, lines: [{ first: 12, last: 13 }] };
+const RETRY_LINES = { ...RETRY, lines: { first: 12, last: 13 } };
 const LINES_WRITTEN = aFileChange(TIP, {
 	lines: [
 		{ number: 12, text: "const base = 100;", written: false },
@@ -358,10 +358,10 @@ describe("FileHistoryVisit", () => {
 
 			await visit.open(RETRY_LINES);
 
-			expect(visit.lists({ ...RETRY, lines: [{ first: 11, last: 13 }] })).toBe(
+			expect(visit.lists({ ...RETRY, lines: { first: 11, last: 13 } })).toBe(
 				false,
 			);
-			expect(visit.lists({ ...RETRY, lines: [{ first: 12, last: 14 }] })).toBe(
+			expect(visit.lists({ ...RETRY, lines: { first: 12, last: 14 } })).toBe(
 				false,
 			);
 		});
@@ -391,7 +391,7 @@ describe("FileHistoryVisit", () => {
 			expect(visit.lists({ ...RETRY_CHARACTERS, path: "src/backoff.ts" })).toBe(
 				false,
 			);
-			expect(visit.lists({ ...RETRY, lines: [{ first: 13, last: 13 }] })).toBe(
+			expect(visit.lists({ ...RETRY, lines: { first: 13, last: 13 } })).toBe(
 				false,
 			);
 		});
@@ -1689,13 +1689,13 @@ describe("FileHistoryVisit", () => {
 		};
 		const AT_TIP: FileScope = {
 			...RETRY,
-			lines: [{ first: 12, last: 13 }],
+			lines: { first: 12, last: 13 },
 			branch: "main",
 		};
 		const AT_MERGED: FileScope = {
 			commit: MIDDLE.commit,
 			path: "src/retry.ts",
-			lines: [{ first: 4, last: 6 }],
+			lines: { first: 4, last: 6 },
 			branch: "quiet",
 		};
 
@@ -1704,7 +1704,7 @@ describe("FileHistoryVisit", () => {
 			return {
 				commit,
 				path,
-				lines: lines?.[0] ?? null,
+				lines: lines ?? null,
 				branch: branch ?? null,
 			};
 		}

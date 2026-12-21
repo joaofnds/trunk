@@ -71,11 +71,11 @@ const uid = $props.id();
  *  on one of them. */
 type Followed = "file" | "lines" | "characters";
 
-/** What the pane names a history for: a file, runs of its lines, or text on
- *  one of them. */
+/** What the pane names a history for: a file, a block of its lines, or text
+ *  on one of them. */
 interface Named {
 	readonly path: string;
-	readonly lines?: readonly LineSpan[];
+	readonly lines?: LineSpan;
 	readonly characters?: SelectedCharacters;
 }
 
@@ -352,17 +352,11 @@ const FOUND_BY = "shrink-0 text-small text-text-muted";
 const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
 const SEARCHED = "min-w-0 flex-1 truncate";
 
-/** Names runs of lines as a reader counts them, one line on its own. */
-function linesNamed(runs: readonly LineSpan[], word: "line" | "Line"): string {
-	const [only] = runs;
-	if (runs.length === 1 && only.first === only.last)
-		return `${word} ${only.first}`;
+/** Names a block of lines as a reader counts them, one line on its own. */
+function linesNamed(span: LineSpan, word: "line" | "Line"): string {
+	if (span.first === span.last) return `${word} ${span.first}`;
 
-	return `${word}s ${runs.map(runNamed).join(", ")}`;
-}
-
-function runNamed(run: LineSpan): string {
-	return run.first === run.last ? `${run.first}` : `${run.first}–${run.last}`;
+	return `${word}s ${span.first}–${span.last}`;
 }
 
 /** What a history lists the changes to, as the pane names it. */
@@ -381,7 +375,7 @@ function pressedNamed(target: PressTarget | undefined): Named | null {
 	if (target.kind === "file") return { path };
 
 	const { lines } = target.shown;
-	if (target.characters === undefined) return { path, lines: [lines] };
+	if (target.characters === undefined) return { path, lines };
 
 	return { path, characters: { ...target.characters, line: lines.first } };
 }

@@ -152,10 +152,7 @@ describe("GitFileHistories", () => {
 		const LINES = {
 			commit: TIP,
 			path: "src/retry.ts",
-			lines: [
-				{ first: 12, last: 14 },
-				{ first: 30, last: 30 },
-			],
+			lines: { first: 12, last: 30 },
 		};
 
 		it("asks git for the changes to the lines from the file's commit, after the ones already shown", async () => {
@@ -167,10 +164,7 @@ describe("GitFileHistories", () => {
 				path: "/repo",
 				commit: TIP,
 				filePath: "src/retry.ts",
-				ranges: [
-					{ first: 12, last: 14 },
-					{ first: 30, last: 30 },
-				],
+				lines: { first: 12, last: 30 },
 				skip: 100,
 			});
 		});

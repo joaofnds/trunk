@@ -16,13 +16,15 @@ use crate::file_history::{
 };
 use crate::user_git::unquote;
 
-/// The changes to ranges of one file's lines from a commit back, newest first, a
+/// The changes to a block of one file's lines from a commit back, newest first, a
 /// page at a time.
 pub struct LineHistoryQuery<'a> {
     pub commit: git2::Oid,
     pub path: &'a [u8],
-    /// The lines followed, numbered from 1, each range's last line part of it.
-    pub ranges: &'a [RangeInclusive<u32>],
+    /// The lines followed, numbered from 1, the last part of them. One block, since
+    /// git up to 2.51.0 drops or misattributes commits where several `-L` ranges'
+    /// histories meet.
+    pub lines: RangeInclusive<u32>,
     /// How many of the newest changes an earlier page already showed.
     pub skip: u32,
     pub limit: u32,
@@ -53,11 +55,10 @@ pub async fn line_history(
             "--max-count={}",
             u64::from(query.skip) + u64::from(query.limit) + 1
         ));
-    for lines in query.ranges {
-        let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
-        range.push(path);
-        git.arg(range);
-    }
+    let lines = &query.lines;
+    let mut range = OsString::from(format!("-L{},{}:", lines.start(), lines.end()));
+    range.push(path);
+    git.arg(range);
     git.arg(query.commit.to_string());
 
     let output = run_log(git, &boundary).await?;
@@ -332,11 +333,10 @@ mod engine_tests {
         first: u32,
         last: u32,
     ) -> Result<LineHistory, TrunkError> {
-        let lines = first..=last;
         let query = LineHistoryQuery {
             commit: head_commit(&Repository::open(dir).unwrap()),
             path: path.as_bytes(),
-            ranges: std::slice::from_ref(&lines),
+            lines: first..=last,
             skip: 0,
             limit: 50,
         };
@@ -523,7 +523,7 @@ mod engine_tests {
         let page = |skip| LineHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
-            ranges: std::slice::from_ref(&(1..=1)),
+            lines: 1..=1,
             skip,
             limit: 2,
         };
@@ -609,7 +609,7 @@ mod engine_tests {
         let query = LineHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
-            ranges: std::slice::from_ref(&(5..=6)),
+            lines: 5..=6,
             skip: 0,
             limit: 50,
         };
@@ -617,57 +617,6 @@ mod engine_tests {
         let error = line_history(dir.path(), &query).await.unwrap_err();
 
         assert_eq!(error.code, "file_history_error");
-    }
-
-    #[tokio::test]
-    async fn several_ranges_are_followed_in_one_history() {
-        let (dir, repo) = fixture();
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("a\nb\nc\n"))],
-            &by("Mia", 100),
-            "Retry",
-        );
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("A\nb\nc\n"))],
-            &by("Leo", 200),
-            "Shout the first",
-        );
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("A\nB\nc\n"))],
-            &by("Ana", 300),
-            "Shout the second",
-        );
-        commit_files_as(
-            &repo,
-            &[("retry.ts", Some("A\nB\nC\n"))],
-            &by("Ivo", 400),
-            "Shout the third",
-        );
-        let query = LineHistoryQuery {
-            commit: head_commit(&repo),
-            path: b"retry.ts",
-            ranges: &[1..=1, 3..=3],
-            skip: 0,
-            limit: 50,
-        };
-
-        let history = line_history(dir.path(), &query).await.unwrap();
-
-        let summaries: Vec<&str> = history
-            .changes
-            .iter()
-            .map(|change| change.file.summary.as_str())
-            .collect();
-        assert_eq!(summaries, ["Shout the third", "Shout the first", "Retry"]);
-        let starts: Vec<u32> = history.changes[2]
-            .ranges
-            .iter()
-            .map(|range| range.start)
-            .collect();
-        assert_eq!(starts, [1, 3]);
     }
 
     #[tokio::test]
@@ -698,7 +647,7 @@ mod engine_tests {
         let query = LineHistoryQuery {
             commit: head_commit(&repo),
             path: b"retry.ts",
-            ranges: std::slice::from_ref(&(3..=3)),
+            lines: 3..=3,
             skip: 0,
             limit: 50,
         };
@@ -787,7 +736,7 @@ mod engine_tests {
         let query = LineHistoryQuery {
             commit: signed_head_shown_in_log(&repo),
             path: b"retry.ts",
-            ranges: std::slice::from_ref(&(1..=1)),
+            lines: 1..=1,
             skip: 0,
             limit: 50,
         };

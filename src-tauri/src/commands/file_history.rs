@@ -2,7 +2,6 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
-use trunk_git::press::MAX_RANGES;
 use trunk_git::revision_files::{RevisionFile, files_at};
 
 use super::blame::{in_turn, shown_id_of, shown_of};
@@ -53,15 +52,15 @@ pub async fn file_history(
         .map_err(|e| e.to_json())
 }
 
-/// One page of the changes to `ranges` of `file_path`'s lines, numbered from 1 in
+/// One page of the changes to the block of `file_path`'s `lines`, numbered from 1 in
 /// `commit`, from `commit` back through the file's renames, after the `skip` newest
 /// changes that earlier pages showed.
 ///
 /// # Errors
 ///
 /// Returns `not_open` when `path` names no open repository, `invalid_oid` when `commit`
-/// is not an object id, `invalid_range` when `ranges` is empty or holds a range that
-/// starts at 0 or ends before it starts, and otherwise what
+/// is not an object id, `invalid_range` when `lines` starts at 0 or ends before it
+/// starts, and otherwise what
 /// [`crate::line_history::line_history`] returns.
 #[tauri::command]
 pub async fn line_history(
@@ -69,13 +68,13 @@ pub async fn line_history(
     path: String,
     commit: String,
     file_path: GitPath,
-    ranges: Vec<LineSpan>,
+    lines: LineSpan,
     skip: u32,
     state: State<'_, RepoState>,
 ) -> Result<LineHistory, String> {
     let commit = git2::Oid::from_str(&commit)
         .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
-    let ranges = followed(&ranges).map_err(|e| e.to_json())?;
+    let lines = followed(lines).map_err(|e| e.to_json())?;
     let dir = state
         .snapshot()
         .path_for(&path)
@@ -84,7 +83,7 @@ pub async fn line_history(
     let query = LineHistoryQuery {
         commit,
         path: file_path.as_ref(),
-        ranges: &ranges,
+        lines,
         skip,
         limit: PAGE,
     };
@@ -229,21 +228,14 @@ pub async fn pinned_lines(
     in_turn(&dir, "Finding the lines this comment is on", located).await
 }
 
-fn followed(spans: &[LineSpan]) -> Result<Vec<std::ops::RangeInclusive<u32>>, TrunkError> {
-    if spans.is_empty()
-        || spans.len() > MAX_RANGES
-        || spans
-            .iter()
-            .any(|span| span.first == 0 || span.last < span.first)
-    {
+fn followed(span: LineSpan) -> Result<std::ops::RangeInclusive<u32>, TrunkError> {
+    if span.first == 0 || span.last < span.first {
         return Err(TrunkError::new(
             "invalid_range",
-            format!(
-                "A line history needs 1 to {MAX_RANGES} ranges, each numbered from 1 and ending at or after its start."
-            ),
+            "A line history follows lines numbered from 1, the last at or after the first.",
         ));
     }
-    Ok(spans.iter().map(|span| span.first..=span.last).collect())
+    Ok(span.first..=span.last)
 }
 
 /// Every file the tree of `commit` holds, for choosing which file's history to read
@@ -277,8 +269,6 @@ pub async fn list_revision_files(
 
 #[cfg(test)]
 mod tests {
-    use trunk_git::press::MAX_RANGES;
-
     use super::followed;
     use crate::history_press::LineSpan;
 
@@ -286,40 +276,27 @@ mod tests {
         LineSpan { first, last }
     }
 
-    fn refusal(spans: &[LineSpan]) -> String {
-        followed(spans).unwrap_err().code
+    fn refusal(span: LineSpan) -> String {
+        followed(span).unwrap_err().code
     }
 
     #[test]
-    fn follows_each_span_as_a_range() {
-        assert_eq!(followed(&[span(1, 1), span(3, 5)]).unwrap(), [1..=1, 3..=5]);
+    fn follows_the_span_as_a_range() {
+        assert_eq!(followed(span(3, 5)).unwrap(), 3..=5);
     }
 
     #[test]
-    fn follows_as_many_spans_as_one_run_takes() {
-        assert_eq!(
-            followed(&[span(1, 1); MAX_RANGES]).unwrap().len(),
-            MAX_RANGES
-        );
-    }
-
-    #[test]
-    fn refuses_no_span() {
-        assert_eq!(refusal(&[]), "invalid_range");
-    }
-
-    #[test]
-    fn refuses_more_spans_than_one_run_takes() {
-        assert_eq!(refusal(&[span(1, 1); MAX_RANGES + 1]), "invalid_range");
+    fn follows_one_line() {
+        assert_eq!(followed(span(1, 1)).unwrap(), 1..=1);
     }
 
     #[test]
     fn refuses_a_span_from_line_zero() {
-        assert_eq!(refusal(&[span(1, 1), span(0, 2)]), "invalid_range");
+        assert_eq!(refusal(span(0, 2)), "invalid_range");
     }
 
     #[test]
     fn refuses_a_span_that_ends_before_it_starts() {
-        assert_eq!(refusal(&[span(3, 2)]), "invalid_range");
+        assert_eq!(refusal(span(3, 2)), "invalid_range");
     }
 }
