@@ -133,3 +133,8 @@ fn deep_history_matches_its_oracle() {
 fn snapshot_impostor_matches_its_oracle() {
     assert_matches_oracle("13-snapshot-impostor");
 }
+
+#[test]
+fn merge_line_history_matches_its_oracle() {
+    assert_matches_oracle("14-merge-line-history");
+}

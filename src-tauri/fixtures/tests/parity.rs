@@ -59,6 +59,8 @@ trait Build {
     fn config(&mut self, key: &str, value: &str);
     /// A merge that conflicts and stops; `msg` is `--no-ff -m <msg>`.
     fn merge_stopped(&mut self, msg: Option<&str>, branch: &str);
+    /// A merge that does not conflict, stopped before its commit.
+    fn merge_no_commit(&mut self, branch: &str);
     fn recheckout_diff3(&mut self, rel: &str);
 }
 
@@ -158,6 +160,9 @@ impl Build for Repo {
     }
     fn merge_stopped(&mut self, msg: Option<&str>, branch: &str) {
         Repo::merge_stopped(self, msg, branch).expect("the merge conflicts");
+    }
+    fn merge_no_commit(&mut self, branch: &str) {
+        Repo::merge_no_commit(self, branch);
     }
     fn recheckout_diff3(&mut self, rel: &str) {
         Repo::recheckout_diff3(self, rel);
@@ -348,6 +353,9 @@ impl Build for GitCli {
         args.push(branch);
         let status = self.git_status(&args);
         assert!(!status.success(), "git merge {branch} did not stop");
+    }
+    fn merge_no_commit(&mut self, branch: &str) {
+        self.git(&["merge", "-q", "--no-commit", "--no-ff", branch], None);
     }
     fn recheckout_diff3(&mut self, rel: &str) {
         self.git(&["checkout", "-m", "--", rel], None);
@@ -571,6 +579,23 @@ fn stopped_merge_without_message(b: &mut dyn Build) {
     b.merge_stopped(None, "topic");
 }
 
+/// Case 14's shape: each side edits its own lines, and the merge stops before its commit.
+fn merge_without_commit(b: &mut dyn Build) {
+    b.write("settings.txt", "one\ntwo\nthree\n");
+    b.add_all();
+    b.commit(day(0), "Add settings");
+    b.branch("topic");
+    b.checkout("topic");
+    b.write("settings.txt", "one\ntwo\nTHREE\n");
+    b.add_all();
+    b.commit(day(1), "Retune on topic");
+    b.checkout("main");
+    b.write("settings.txt", "ONE\ntwo\nthree\n");
+    b.add_all();
+    b.commit(day(2), "Retune on main");
+    b.merge_no_commit("topic");
+}
+
 /// The working repository and every bare repository beside it, as the fingerprint lists
 /// them.
 fn side(root: &Path, name: &str) -> Vec<String> {
@@ -658,6 +683,21 @@ fn a_stopped_merge_without_a_message_matches_git() {
         std::fs::read_to_string(root.path().join("repo/.git/MERGE_MSG")).unwrap(),
         std::fs::read_to_string(root.path().join("git/.git/MERGE_MSG")).unwrap()
     );
+}
+
+#[test]
+fn a_merge_stopped_before_its_commit_matches_git() {
+    trunk_fixtures::isolate();
+    let root = tempfile::tempdir().unwrap();
+
+    build_both(root.path(), merge_without_commit);
+
+    assert_same_fingerprint(root.path(), "git", "repo");
+    let read = |side: &str, file: &str| {
+        std::fs::read_to_string(root.path().join(side).join(".git").join(file)).unwrap()
+    };
+    assert_eq!(read("repo", "MERGE_MSG"), read("git", "MERGE_MSG"));
+    assert_eq!(read("repo", "MERGE_MODE"), read("git", "MERGE_MODE"));
 }
 
 #[test]

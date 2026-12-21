@@ -549,20 +549,7 @@ impl Repo {
         if msg.is_none() {
             self.refuse_unspelled_merge_subject(branch);
         }
-        let their = self.resolve(branch).id();
-        let annotated = self
-            .repo
-            .find_annotated_commit(their)
-            .expect("annotate the merged head");
-        let mut checkout = CheckoutBuilder::new();
-        checkout
-            .our_label("HEAD")
-            .their_label(branch)
-            .conflict_style_merge(true);
-        self.repo
-            .merge(&[&annotated], None, Some(&mut checkout))
-            .expect("start the merge");
-        let conflicted = self.conflicted_paths();
+        let conflicted = self.start_merge(branch);
         if conflicted.is_empty() {
             return Err(MergeDidNotConflict {
                 branch: branch.to_owned(),
@@ -579,6 +566,47 @@ impl Repo {
         std::fs::write(self.repo.path().join("MERGE_MODE"), mode).expect("write MERGE_MODE");
 
         Ok(())
+    }
+
+    /// `git merge --no-commit --no-ff <branch>` for a merge that does not conflict: the
+    /// merged index and working tree, MERGE_HEAD, and git's MERGE_MSG and MERGE_MODE in
+    /// place of libgit2's. A merge that conflicts panics, since that one is
+    /// `merge_stopped`'s. The subject is spelled as `merge_stopped` spells it without a
+    /// message, under the same refusal.
+    pub fn merge_no_commit(&mut self, branch: &str) {
+        self.refuse_unspelled_merge_subject(branch);
+        let conflicted = self.start_merge(branch);
+        assert!(
+            conflicted.is_empty(),
+            "merge_no_commit {branch} conflicted in {conflicted:?}; use merge_stopped"
+        );
+
+        std::fs::write(
+            self.repo.path().join("MERGE_MSG"),
+            format!("Merge branch '{branch}'\n"),
+        )
+        .expect("write MERGE_MSG");
+        std::fs::write(self.repo.path().join("MERGE_MODE"), "no-ff").expect("write MERGE_MODE");
+    }
+
+    /// Merges `branch` into the index and working tree with libgit2, leaving MERGE_HEAD,
+    /// and returns the paths it conflicted in.
+    fn start_merge(&mut self, branch: &str) -> Vec<String> {
+        let their = self.resolve(branch).id();
+        let annotated = self
+            .repo
+            .find_annotated_commit(their)
+            .expect("annotate the merged head");
+        let mut checkout = CheckoutBuilder::new();
+        checkout
+            .our_label("HEAD")
+            .their_label(branch)
+            .conflict_style_merge(true);
+        self.repo
+            .merge(&[&annotated], None, Some(&mut checkout))
+            .expect("start the merge");
+
+        self.conflicted_paths()
     }
 
     /// The distinct conflicted paths, as `git diff --name-only --diff-filter=U` lists them:
@@ -609,14 +637,14 @@ impl Repo {
         let onto = head.shorthand().unwrap_or_default();
         assert!(
             head.is_branch() && (onto == "main" || onto == "master"),
-            "merge_stopped {branch} without a message onto {onto}: git would write \
+            "merging {branch} without a message onto {onto}: git would write \
              \"into {onto}\" and this verb does not spell that; pass the message"
         );
         assert!(
             self.repo
                 .find_branch(branch, git2::BranchType::Local)
                 .is_ok(),
-            "merge_stopped {branch} without a message: git words a non-branch merge \
+            "merging {branch} without a message: git words a non-branch merge \
              differently and this verb does not spell that; pass the message"
         );
     }

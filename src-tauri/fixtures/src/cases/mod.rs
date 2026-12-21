@@ -7,6 +7,7 @@ pub mod graph_lanes;
 pub mod graph_merges;
 pub mod kitchen_sink;
 pub mod merge_conflict;
+pub mod merge_line_history;
 pub mod nested_conflict;
 pub mod remote_branch;
 pub mod rendered_markdown;
@@ -39,6 +40,7 @@ pub const CASES: &[Case] = &[
     rendered_markdown::CASE,
     deep_history::CASE,
     snapshot_impostor::CASE,
+    merge_line_history::CASE,
 ];
 
 /// Where `fixtures build` lands without `--out`: `repos/` at the repository root.

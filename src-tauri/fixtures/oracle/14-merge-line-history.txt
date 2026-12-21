@@ -1,0 +1,9 @@
+repo merge-line-history
+head branch refs/heads/main
+ref refs/heads/main 7c5d1489d6a8de8888123c3ae2d95382950f2c75
+ref refs/heads/quiet 8b7b9f2ab5d4e007b22a41b9dddd017edd72aa17
+state merge
+merge-head 8b7b9f2ab5d4e007b22a41b9dddd017edd72aa17
+merge-msg Merge branch 'quiet'\n
+status ?? SCENARIO.md - 7c2e404a7464887f5c62ae3e969554ec896bc2da
+status M. retry.ts 7e22946203807f5875ffacd8ec6e1c5c5a0f4b90 7e22946203807f5875ffacd8ec6e1c5c5a0f4b90
