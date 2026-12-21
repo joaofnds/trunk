@@ -341,9 +341,18 @@ mod tests {
             .unwrap_err();
 
         assert_eq!(error.kind(), io::ErrorKind::TimedOut);
-        // The process group must be gone when the caller receives its timeout.
+        // Git must be reaped, and nothing in its group alive, when the caller receives
+        // its timeout. The errno for the group is left unread: macOS answers EPERM, not
+        // ESRCH, while the entry that git's exec replaced is still being torn down.
+        assert_eq!(
+            unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) },
+            -1
+        );
+        assert_eq!(
+            io::Error::last_os_error().raw_os_error(),
+            Some(libc::ECHILD)
+        );
         assert_eq!(unsafe { libc::kill(-pid, 0) }, -1);
-        assert_eq!(io::Error::last_os_error().raw_os_error(), Some(libc::ESRCH));
     }
 
     #[test]
