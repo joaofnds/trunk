@@ -1,6 +1,6 @@
-import { listen } from "@tauri-apps/api/event";
 import { getContext, onDestroy, setContext } from "svelte";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
+import { onAppEvent } from "./app-event.js";
 import { reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { getScheduler, type Scheduler } from "./scheduler.js";
@@ -348,20 +348,11 @@ export function provideMachineConnections(): void {
 	);
 	setContext(MACHINE_CONNECTIONS, connections);
 
-	let disposed = false;
-	let unlisten: (() => void) | undefined;
-	listen<MachineLink>("machine-connection-changed", ({ payload }) => {
-		connections.heard(payload);
-		if (payload.connected) clearErrorsSaying(notConnectedTo(payload.machine));
-	}).then((stop) => {
-		if (disposed) stop();
-		else unlisten = stop;
+	onAppEvent<MachineLink>("machine-connection-changed", (link) => {
+		connections.heard(link);
+		if (link.connected) clearErrorsSaying(notConnectedTo(link.machine));
 	});
-	onDestroy(() => {
-		disposed = true;
-		unlisten?.();
-		connections.dispose();
-	});
+	onDestroy(() => connections.dispose());
 }
 
 /** The window's connections to other machines, where a component above

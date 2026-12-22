@@ -1,6 +1,6 @@
 <script lang="ts">
-import { listen } from "@tauri-apps/api/event";
 import { onDestroy, tick, untrack } from "svelte";
+import { onAppEvent } from "../lib/app-event.js";
 import {
 	type CoalescedTask,
 	createCoalescedTask,
@@ -271,15 +271,9 @@ $effect(() => {
 // The Toolbar Review button, clicked while the center pane shows a diff, asks to
 // return to the review panel (rather than ending the session). The event is
 // window-global like review-toggle; only the active review tab responds.
-$effect(() => {
-	let unlisten: (() => void) | undefined;
-	listen<void>("review-show-panel", () => {
-		if (isUpdateFrozen()) return;
-		if (tabActive && reviewMode) reviewSession.showPanel();
-	}).then((fn) => {
-		unlisten = fn;
-	});
-	return () => unlisten?.();
+onAppEvent("review-show-panel", () => {
+	if (isUpdateFrozen()) return;
+	if (tabActive && reviewMode) reviewSession.showPanel();
 });
 
 let diffPanelRef = $state<{

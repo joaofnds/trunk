@@ -1,5 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
-import { onMount } from "svelte";
+import { onAppEvent } from "./app-event.js";
 import { reportErrorToast } from "./error-report.js";
 import { keyInDialog } from "./keyboard.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
@@ -11,17 +10,12 @@ import { isUpdateFrozen } from "./updates-lifecycle.js";
  * Call during component initialisation: the command ends with the component.
  */
 export function onMenuCommand(event: string, name: string, run: () => void) {
-	onMount(() => {
-		let mounted = true;
-		const registration = listen(event, () => {
-			if (mounted && !isUpdateFrozen() && !keyInDialog()) run();
-		}).catch((error: unknown) => {
-			reportErrorToast(error, `Could not register the ${name} command`);
-		});
-
-		return () => {
-			mounted = false;
-			void registration.then((unlisten) => unlisten?.());
-		};
-	});
+	onAppEvent(
+		event,
+		() => {
+			if (!isUpdateFrozen() && !keyInDialog()) run();
+		},
+		(error) =>
+			reportErrorToast(error, `Could not register the ${name} command`),
+	);
 }

@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { subscribeToAppEvent } from "./app-event.js";
 import { createCoalescedTask } from "./coalesced-task.js";
 import type {
 	Review,
@@ -484,45 +484,37 @@ export function createReviewComments(
 	// Live coordination: refresh when a reviews-changed event arrives for this
 	// repo's canonical path. The payload is the canonical path; until one read
 	// has reported it, fail closed so cross-repo events during the cold-start
-	// window don't trigger a refresh. The `cancelled` flag disposes a listener
-	// the promise delivers after destroy().
-	const unlisteners: (() => void)[] = [];
-	function subscribe(promise: Promise<() => void>): void {
-		promise.then((fn) => {
-			if (cancelled) fn();
-			else unlisteners.push(fn);
-		});
-	}
-
-	// A string payload is a per-repo emit; a payload-free event is the store
-	// poll announcing a foreign commit it can't attribute — refresh ours.
-	subscribe(
-		listen<string | null>("reviews-changed", (event) => {
+	// window don't trigger a refresh. A payload-free event is the store poll
+	// announcing a foreign commit it can't attribute, so refresh ours.
+	const reviewChanges = subscribeToAppEvent<string | null>(
+		"reviews-changed",
+		(changedPath) => {
 			if (!canonicalPath) return;
-			if (event.payload != null && event.payload !== canonicalPath) return;
+			if (changedPath != null && changedPath !== canonicalPath) return;
 			fullRefreshPending = true;
 			reviewRefresh.invalidate();
-		}),
+		},
+	);
+	reviewChanges.registered.catch((error: unknown) =>
+		console.error("Review change listener failed", error),
 	);
 
-	unlisteners.push(
-		subscribeToRepoChanges(repoPath, {
-			includeRefs: true,
-			async run() {
-				await stalenessRefresh.run();
-				if (cancelled) return;
+	const stopRepoChanges = subscribeToRepoChanges(repoPath, {
+		includeRefs: true,
+		async run() {
+			await stalenessRefresh.run();
+			if (cancelled) return;
 
-				fullRefreshPending = true;
-				await reviewRefresh.run();
-			},
-			invalidate(event) {
-				if (event.refs_only) {
-					refsPending = true;
-					if (active) refStalenessRefresh.invalidate();
-				} else stalenessRefresh.invalidate();
-			},
-		}),
-	);
+			fullRefreshPending = true;
+			await reviewRefresh.run();
+		},
+		invalidate(event) {
+			if (event.refs_only) {
+				refsPending = true;
+				if (active) refStalenessRefresh.invalidate();
+			} else stalenessRefresh.invalidate();
+		},
+	});
 
 	// Retried on every refresh, not resolved once: a single rejection would
 	// otherwise leave the filter failing closed for the rest of the tab's life,
@@ -610,7 +602,8 @@ export function createReviewComments(
 			reviewRefresh.dispose();
 			stalenessRefresh.dispose();
 			refStalenessRefresh.dispose();
-			for (const unlisten of unlisteners) unlisten();
+			reviewChanges.stop();
+			stopRepoChanges();
 		},
 	};
 }

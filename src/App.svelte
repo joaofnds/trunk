@@ -1,5 +1,4 @@
 <script lang="ts">
-import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -14,6 +13,7 @@ import Toolbar from "./components/Toolbar.svelte";
 import UpdateControl from "./components/UpdateControl.svelte";
 import UpdatePanel from "./components/UpdatePanel.svelte";
 import WelcomeScreen, { type Opening } from "./components/WelcomeScreen.svelte";
+import { onAppEvent } from "./lib/app-event.js";
 import { AutofetchScheduler } from "./lib/autofetch.js";
 import type { AutofetchReport } from "./lib/autofetch-status.js";
 import { copyText } from "./lib/clipboard.js";
@@ -271,30 +271,21 @@ function downloadUpdate(version: string): void {
 	});
 }
 
-$effect(() => {
+onAppEvent<UpdateStatus>("updates-changed", acceptUpdateStatus);
+onAppEvent("settings-open", () => {
+	if (!keyInDialog()) settingsOpen = true;
+});
+onAppEvent("updates-open", () => {
+	updateOpen = true;
+	void updateAction(async () => {
+		const status = await updates.status();
+		return ["manual", "idle", "available", "ready"].includes(status.phase)
+			? updates.check()
+			: status;
+	});
+});
+onMount(() => {
 	let disposed = false;
-	const removals: (() => void)[] = [];
-	const own = (remove: () => void) => {
-		if (disposed) remove();
-		else removals.push(remove);
-	};
-	void listen<UpdateStatus>("updates-changed", ({ payload }) => {
-		if (!disposed) acceptUpdateStatus(payload);
-	}).then(own);
-	void listen<void>("settings-open", () => {
-		if (!disposed && !keyInDialog()) settingsOpen = true;
-	}).then(own);
-	void listen<void>("updates-open", () => {
-		if (!disposed) {
-			updateOpen = true;
-			void updateAction(async () => {
-				const status = await updates.status();
-				return ["manual", "idle", "available", "ready"].includes(status.phase)
-					? updates.check()
-					: status;
-			});
-		}
-	}).then(own);
 	void updates
 		.status()
 		.then((status) => {
@@ -308,7 +299,6 @@ $effect(() => {
 		});
 	return () => {
 		disposed = true;
-		for (const remove of removals) remove();
 	};
 });
 
@@ -1722,84 +1712,53 @@ $effect(() => {
 	});
 });
 
-$effect(() => {
-	let disposed = false;
-	let unlisten: (() => void) | undefined;
+function dirtyCountRefresh(repoPath: string): CoalescedTask {
+	let refresh = dirtyCountRefreshes.get(repoPath);
+	if (refresh) return refresh;
 
-	function refreshFor(repoPath: string): CoalescedTask {
-		let refresh = dirtyCountRefreshes.get(repoPath);
-		if (refresh) return refresh;
-
-		refresh = createCoalescedTask(scheduler, async () => {
-			const tab = tabs.find((candidate) => candidate.repoPath === repoPath);
-			if (!tab) return;
-			try {
-				const counts = await safeInvoke("get_dirty_counts", {
-					path: repoPath,
-				});
-				if (tabs.includes(tab) && !isRepoViewMounted(tab)) {
-					updateDirtyBadge(tab, counts);
-				}
-			} catch {
-				// Non-fatal: keep the previous dirty state.
-			}
-		});
-		dirtyCountRefreshes.set(repoPath, refresh);
-		return refresh;
-	}
-
-	listen<RepoChanged>("repo-changed", (event) => {
-		if (event.payload.refs_only) return;
-		const repoPath = event.payload.repo;
-		const tab = tabs.find((t) => t.repoPath === repoPath);
+	refresh = createCoalescedTask(scheduler, async () => {
+		const tab = tabs.find((candidate) => candidate.repoPath === repoPath);
 		if (!tab) return;
-		if (isRepoViewMounted(tab)) return;
-		requestRepoChange(refreshFor(repoPath), event.payload);
-	}).then((fn) => {
-		if (disposed) fn();
-		else unlisten = fn;
+		try {
+			const counts = await safeInvoke("get_dirty_counts", {
+				path: repoPath,
+			});
+			if (tabs.includes(tab) && !isRepoViewMounted(tab)) {
+				updateDirtyBadge(tab, counts);
+			}
+		} catch {
+			// Non-fatal: keep the previous dirty state.
+		}
 	});
+	dirtyCountRefreshes.set(repoPath, refresh);
+	return refresh;
+}
 
-	return () => {
-		disposed = true;
-		unlisten?.();
-		for (const refresh of dirtyCountRefreshes.values()) refresh.dispose();
-		dirtyCountRefreshes.clear();
-	};
+onAppEvent<RepoChanged>("repo-changed", (event) => {
+	if (event.refs_only) return;
+	const tab = tabs.find((t) => t.repoPath === event.repo);
+	if (!tab || isRepoViewMounted(tab)) return;
+	requestRepoChange(dirtyCountRefresh(event.repo), event);
 });
 
-$effect(() => {
-	let disposed = false;
-	let unlisten: (() => void) | undefined;
-	listen<{ repo: string }>("watch-unavailable", ({ payload }) => {
-		const name = repositoryName(payload.repo);
-		showToast(
-			`Changes made outside Trunk won't show in ${name} until you close it and open it again.`,
-			"error",
-		);
-	}).then((fn) => {
-		if (disposed) fn();
-		else unlisten = fn;
-	});
-	return () => {
-		disposed = true;
-		unlisten?.();
-	};
+onDestroy(() => {
+	for (const refresh of dirtyCountRefreshes.values()) refresh.dispose();
+	dirtyCountRefreshes.clear();
+});
+
+onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
+	const name = repositoryName(repo);
+	showToast(
+		`Changes made outside Trunk won't show in ${name} until you close it and open it again.`,
+		"error",
+	);
 });
 
 // Review mode is a window toggle. Each visited RepoView keeps the review it
 // opened until the window leaves review mode.
-$effect(() => {
-	let unlisten: (() => void) | undefined;
-	listen<void>("review-toggle", () => {
-		if (updateFrozen) return;
-		reviewPanelOpen = !reviewPanelOpen;
-	}).then((fn) => {
-		unlisten = fn;
-	});
-	return () => {
-		unlisten?.();
-	};
+onAppEvent("review-toggle", () => {
+	if (updateFrozen) return;
+	reviewPanelOpen = !reviewPanelOpen;
 });
 </script>
 

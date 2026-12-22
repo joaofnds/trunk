@@ -1,4 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
+import { subscribeToAppEvent } from "./app-event.js";
 
 /** The `repo-changed` payload the backend emits (`src-tauri/src/watcher/repo_changed.rs`). */
 export interface RepoChanged {
@@ -39,41 +39,32 @@ export function requestRepoChange(
 	} else subscriber.invalidate(event);
 }
 
-/**
- * Routes repository events to one path-scoped subscriber and owns listener
- * teardown, including registration that finishes after the owner has been
- * disposed.
- */
+/** Routes one repository's events to its subscriber until disposed. */
 export function subscribeToRepoChanges(
 	repoPath: string,
 	subscriber: RepoChangeSubscriber,
 ): () => void {
 	let disposed = false;
-	let unlisten: (() => void) | undefined;
 
-	void listen<RepoChanged>("repo-changed", (event) => {
-		if (disposed || event.payload.repo !== repoPath) return;
-		if (event.payload.refs_only && !subscriber.includeRefs) return;
+	const { registered, stop } = subscribeToAppEvent<RepoChanged>(
+		"repo-changed",
+		(event) => {
+			if (event.repo !== repoPath) return;
+			if (event.refs_only && !subscriber.includeRefs) return;
 
-		requestRepoChange(subscriber, event.payload);
-	}).then(
-		(registeredUnlisten) => {
-			if (disposed) {
-				registeredUnlisten();
-				return;
-			}
-
-			unlisten = registeredUnlisten;
-			subscriber.listenerSettled?.();
-		},
-		(error: unknown) => {
-			console.error("Repository change listener failed", error);
-			if (!disposed) subscriber.listenerSettled?.();
+			requestRepoChange(subscriber, event);
 		},
 	);
+	void registered
+		.catch((error: unknown) =>
+			console.error("Repository change listener failed", error),
+		)
+		.then(() => {
+			if (!disposed) subscriber.listenerSettled?.();
+		});
 
 	return () => {
 		disposed = true;
-		unlisten?.();
+		stop();
 	};
 }

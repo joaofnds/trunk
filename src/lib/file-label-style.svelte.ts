@@ -1,5 +1,5 @@
-import { listen } from "@tauri-apps/api/event";
 import { getContext, onMount, setContext } from "svelte";
+import { subscribeToAppEvent } from "./app-event.js";
 import type { FileLabelStyle } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
 import { showToast } from "./toast.svelte.js";
@@ -31,31 +31,25 @@ export function provideFileLabelStyle(): void {
 	onMount(() => {
 		let disposed = false;
 		let chosen = false;
-		const removals: (() => void)[] = [];
-		function own(off: () => void) {
-			if (disposed) off();
-			else removals.push(off);
-		}
 		function reportLoadError() {
 			if (!disposed) showToast("Could not load file label style", "error");
 		}
-		const changes = listen<unknown>(
+		const changes = subscribeToAppEvent<unknown>(
 			"file-label-style-changed",
-			({ payload }) => {
-				if (disposed || !isFileLabelStyle(payload)) return;
+			(style) => {
+				if (!isFileLabelStyle(style)) return;
 				chosen = true;
-				current = payload;
+				current = style;
 			},
 		);
-		void listen("file-label-style-save-failed", () => {
-			if (!disposed) showToast("Could not save file label style", "error");
-		})
-			.then(own)
-			.catch(reportLoadError);
+		const failedSaves = subscribeToAppEvent(
+			"file-label-style-save-failed",
+			() => showToast("Could not save file label style", "error"),
+		);
+		failedSaves.registered.catch(reportLoadError);
 
 		// Subscribe before reading so a menu choice made during startup wins.
-		void changes
-			.then(own)
+		void changes.registered
 			.catch(reportLoadError)
 			.then(async () => {
 				if (disposed || chosen) return;
@@ -68,7 +62,8 @@ export function provideFileLabelStyle(): void {
 
 		return () => {
 			disposed = true;
-			for (const off of removals) off();
+			changes.stop();
+			failedSaves.stop();
 		};
 	});
 }

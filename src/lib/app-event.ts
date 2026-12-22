@@ -1,0 +1,51 @@
+import { listen } from "@tauri-apps/api/event";
+import { onMount } from "svelte";
+
+export interface AppEventSubscription {
+	/** Settles once the listener is in place, or rejects when it cannot be. */
+	readonly registered: Promise<void>;
+	/** Ends delivery at once, and removes a listener still being registered. */
+	stop(): void;
+}
+
+/** Hands `handle` the payload of each `event` the app emits, until stopped. */
+export function subscribeToAppEvent<T = void>(
+	event: string,
+	handle: (payload: T) => void,
+): AppEventSubscription {
+	let stopped = false;
+	let unlisten: (() => void) | undefined;
+
+	const registered = listen<T>(event, ({ payload }) => {
+		if (!stopped) handle(payload);
+	}).then((remove) => {
+		if (stopped) remove();
+		else unlisten = remove;
+	});
+
+	return {
+		registered,
+		stop() {
+			stopped = true;
+			unlisten?.();
+		},
+	};
+}
+
+/**
+ * Subscribes to `event` for as long as the component being initialised is
+ * mounted. `onunregistered` hears that the listener could not be put in place.
+ */
+export function onAppEvent<T = void>(
+	event: string,
+	handle: (payload: T) => void,
+	onunregistered: (error: unknown) => void = (error) =>
+		console.error(`Listening for ${event} failed`, error),
+): void {
+	onMount(() => {
+		const { registered, stop } = subscribeToAppEvent(event, handle);
+		registered.catch(onunregistered);
+
+		return stop;
+	});
+}
