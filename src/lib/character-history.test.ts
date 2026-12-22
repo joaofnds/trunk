@@ -110,6 +110,7 @@ function pressedAt(at: LineAt, from: number, to: number): PressedText {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		},
 	};
 }

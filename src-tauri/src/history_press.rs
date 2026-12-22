@@ -51,13 +51,17 @@ pub enum HistoryPress {
     },
 }
 
-/// The trail of a line a view drew, with the line as Git's checkout wrote it where
-/// the view drew that in place of the line Git stores.
+/// The trail of a line a view drew, and what the view needs beside it.
+///
+/// `checkout` is the line as Git's checkout wrote it, where the view drew that in
+/// place of the line Git stores. `unlisted` names the changes that wrote the line
+/// which the staging views leave out.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct DrawnTrail {
     #[serde(flatten)]
     pub trail: Trail,
     pub checkout: Option<String>,
+    pub unlisted: Vec<UncommittedChange>,
 }
 
 /// A history start with the branch whose tip it is, which tells the sides of a merge
@@ -85,16 +89,32 @@ pub struct ShownStep {
     pub unlisted: bool,
 }
 
-/// `step`, marked where `listed` says the staging views leave its change out. A
-/// stash or a review keeps its change out of the staging views by design, so
-/// neither is marked.
+/// `step`, marked where `listed` says the staging views leave its change out.
 const fn shown_step(step: PressStep, listed: Listing) -> ShownStep {
-    let unlisted = match step.change {
-        UncommittedChange::Staged => !listed.staged,
-        UncommittedChange::Unstaged | UncommittedChange::Untracked => !listed.unstaged,
-        UncommittedChange::Stashed | UncommittedChange::KeptByReview => false,
-    };
+    let unlisted = listed.leaves_out(step.change);
     ShownStep { step, unlisted }
+}
+
+/// The trail of `drawn`, with the changes among `steps`, those that wrote the drawn
+/// line, that `listed` says the staging views leave out.
+fn drawn_trail(drawn: Drawing, steps: &[PressStep], listed: Listing) -> DrawnTrail {
+    let unlisted = steps
+        .iter()
+        .map(|step| step.change)
+        .filter(|&change| listed.leaves_out(change))
+        .collect();
+    DrawnTrail {
+        trail: drawn.trail,
+        checkout: drawn.checkout,
+        unlisted,
+    }
+}
+
+/// The trail of a line a view drew, and the line as Git's checkout wrote it where
+/// the view drew that.
+struct Drawing {
+    trail: Trail,
+    checkout: Option<String>,
 }
 
 /// A run of a file's lines, numbered from 1, the first and the last included.
@@ -167,20 +187,21 @@ pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkErr
         Drawn::Neither => return Err(version_changed(&query.path)),
     };
     let (press, trail) = press_with_trail(&version, line, query.origin)?;
-    pressed(dir, query, press, Some(DrawnTrail { trail, checkout }))
+    pressed(dir, query, press, Some(Drawing { trail, checkout }))
 }
 
 fn pressed(
     dir: &Path,
     query: &PressQuery,
     press: Press,
-    trail: Option<DrawnTrail>,
+    drawn: Option<Drawing>,
 ) -> Result<HistoryPress, TrunkError> {
     let repo = git2::Repository::open(dir)?;
     let listed = match query.shown {
         ShownFile::WorkingTree | ShownFile::Index => listing(&repo, query.path.as_bytes())?,
         _ => Listing::default(),
     };
+    let trail = drawn.map(|drawn| drawn_trail(drawn, &press.steps, listed));
     Ok(HistoryPress::Pressed {
         steps: press
             .steps
@@ -788,6 +809,29 @@ mod engine_tests {
     }
 
     #[test]
+    fn names_the_changes_that_wrote_a_drawn_line_the_staging_views_leave_out() {
+        let (dir, repo) = fixture();
+        committed(&repo, "a\n");
+        skip_worktree(&repo, "a.txt");
+        write(dir.path(), "a.txt", "a\nb\n");
+
+        let found = trail(dir.path(), &drawn(ShownFile::WorkingTree, "a.txt", 2, "b"));
+
+        assert_eq!(found.unlisted, [UncommittedChange::Unstaged]);
+    }
+
+    #[test]
+    fn names_no_change_that_wrote_a_drawn_line_the_staging_views_list() {
+        let (dir, repo) = fixture();
+        committed(&repo, "a\n");
+        write(dir.path(), "a.txt", "a\nb\n");
+
+        let found = trail(dir.path(), &drawn(ShownFile::WorkingTree, "a.txt", 2, "b"));
+
+        assert_eq!(found.unlisted, []);
+    }
+
+    #[test]
     fn marks_an_edit_to_a_file_git_assumes_unchanged_the_staging_views_leave_out() {
         let (dir, repo) = fixture();
         committed(&repo, "a\n");
@@ -1038,6 +1082,7 @@ mod engine_tests {
                 ],
                 "hunks": [{ "below": 1, "removed": [1], "added": [0] }],
                 "checkout": null,
+                "unlisted": [],
             })
         );
     }

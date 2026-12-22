@@ -283,7 +283,7 @@ export class FileHistoryVisit {
 					trail: pressed.trail,
 				},
 			};
-			return { status: "pressed", steps: pressed.steps, starts: [traced] };
+			return { status: "pressed", steps: [], starts: [traced] };
 		}
 
 		const pressed = await this.#histories.press(target.shown);

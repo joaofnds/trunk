@@ -191,6 +191,9 @@ export interface Trail {
 	/** The pressed line as Git's checkout wrote it on disk, where the view drew
 	 *  that form and not the one Git stores. */
 	readonly checkout: string | null;
+	/** The uncommitted changes that wrote the pressed line which the staging
+	 *  panel leaves out, as it leaves out an edit to a file git skips. */
+	readonly unlisted: readonly UncommittedChangeKind[];
 }
 
 /** A version the trail passed: one an uncommitted change made, or a history
@@ -243,7 +246,6 @@ export interface TrailHunk {
 export type PressedCharacters =
 	| {
 			readonly status: "pressed";
-			readonly steps: readonly PressStep[];
 			readonly starts: readonly PressStart[];
 			readonly trail: Trail;
 	  }
@@ -383,7 +385,6 @@ export class GitFileHistories implements FileHistories {
 
 		return {
 			status: "pressed",
-			steps: pressed.steps.map(pressStep),
 			starts: pressed.starts,
 			trail: pressed.trail,
 		};

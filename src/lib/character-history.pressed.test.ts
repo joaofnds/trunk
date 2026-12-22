@@ -45,6 +45,7 @@ const EDITED_900: Trail = {
 	],
 	hunks: [{ below: 1, removed: [1], added: [0] }],
 	checkout: null,
+	unlisted: [],
 };
 
 describe(tracePressed, () => {
@@ -113,6 +114,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("ell", trail), miaHistory());
@@ -142,6 +144,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [{ below: 1, removed: [], added: [0] }],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(
@@ -186,6 +189,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("500", trail), miaHistory());
@@ -212,6 +216,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("x", trail), miaHistory());
@@ -245,6 +250,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("  m", trail), miaHistory());
@@ -294,6 +300,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [{ below: 1, removed: [1, 2], added: [0] }],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("beta", joined), history);
@@ -327,6 +334,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(
@@ -352,6 +360,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(
@@ -375,6 +384,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(
@@ -408,6 +418,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: "$Id: 0123 $",
+			unlisted: [],
 		};
 
 		it("credits Git's checkout with the characters it wrote, and the commit with the rest", async () => {
@@ -461,6 +472,7 @@ describe(tracePressed, () => {
 					{ below: 2, removed: [2], added: [1] },
 				],
 				checkout: "abc$Id: z $",
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(
@@ -510,6 +522,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: "xx",
+				unlisted: [],
 			};
 			const STORED_X: Reading = {
 				kind: "earlier",
@@ -620,6 +633,7 @@ describe(tracePressed, () => {
 				{ below: 2, removed: [2], added: [0] },
 			],
 			checkout: null,
+			unlisted: [],
 		};
 
 		/** The one `x` a version below holds, in ours or theirs alike. */
@@ -777,6 +791,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [{ below: 1, removed: [1], added: [0] }],
 			checkout: null,
+			unlisted: [],
 		};
 		const SECOND_CALL = {
 			...pressedText("f(x)", SUMMED),
@@ -870,6 +885,7 @@ describe(tracePressed, () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 
 		const traced = await tracePressed(pressedText("  ", spaced), miaHistory());
@@ -898,6 +914,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(pressedText("Ms", trail), miaHistory());
@@ -930,6 +947,7 @@ describe(tracePressed, () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 
 			const traced = await tracePressed(pressedText("xx", trail), miaHistory());

@@ -794,6 +794,7 @@ describe("FileHistoryPanel", () => {
 			],
 			hunks: [],
 			checkout: null,
+			unlisted: [],
 		};
 		const RETRY_TEXT: CharacterScope = {
 			path: RETRY.path,
@@ -1701,6 +1702,7 @@ describe("FileHistoryPanel", () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 			const wrote: TextEdit = {
 				kind: "edit",
@@ -1710,7 +1712,6 @@ describe("FileHistoryPanel", () => {
 			};
 			histories.seedCharacterPress(ONE_LINE, drawn, {
 				status: "pressed",
-				steps: [],
 				starts: [],
 				trail: untracked,
 			});
@@ -1750,6 +1751,7 @@ describe("FileHistoryPanel", () => {
 				],
 				hunks: [],
 				checkout: null,
+				unlisted: ["unstaged"],
 			};
 			const wrote: TextEdit = {
 				kind: "edit",
@@ -1759,7 +1761,6 @@ describe("FileHistoryPanel", () => {
 			};
 			histories.seedCharacterPress(ONE_LINE, drawn, {
 				status: "pressed",
-				steps: [{ ...UNSTAGED, unlisted: true }],
 				starts: [],
 				trail,
 			});

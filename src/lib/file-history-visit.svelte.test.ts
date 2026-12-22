@@ -103,6 +103,7 @@ const AT_RETRY_13: Trail = {
 	],
 	hunks: [],
 	checkout: null,
+	unlisted: [],
 };
 const RETRY_CHARACTERS: CharacterScope = {
 	path: RETRY.path,
@@ -1739,6 +1740,7 @@ describe("FileHistoryVisit", () => {
 				],
 				hunks: [{ below: 1, removed: [1], added: [0] }],
 				checkout: null,
+				unlisted: [],
 			};
 			const TRACED: CharacterScope = {
 				path: ONE_LINE.path,
@@ -1748,7 +1750,6 @@ describe("FileHistoryVisit", () => {
 			it("traces the characters from the line as the side shows it, along the press's trail", async () => {
 				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
 					status: "pressed",
-					steps: [UNSTAGED],
 					starts: [startOf(AT_TIP)],
 					trail: EDITED,
 				});
@@ -1760,21 +1761,6 @@ describe("FileHistoryVisit", () => {
 				expect(visit.file).toEqual(TRACED);
 				expect(visit.trace).toEqual(TRACE);
 				expect(visit.starts).toEqual([TRACED]);
-			});
-
-			it("keeps the uncommitted changes the press passed, for what the staging panel lists of them", async () => {
-				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
-					status: "pressed",
-					steps: [UNSTAGED],
-					starts: [startOf(AT_TIP)],
-					trail: EDITED,
-				});
-				histories.seedTrace(TRACED, TRACE);
-				const visit = new FileHistoryVisit({ histories });
-
-				await visit.press(SELECTED);
-
-				expect(visit.steps).toEqual([UNSTAGED]);
 			});
 
 			it("says why the press failed", async () => {

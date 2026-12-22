@@ -160,12 +160,10 @@ const traced = $derived(
 const uncommittedMet = $derived(
 	visit.trace === undefined ? [] : notCommitted(visit.trace),
 );
-/** The uncommitted changes the press passed that the staging panel leaves
- *  out. */
-const unlisted = $derived(
-	new Set<string>(
-		visit.steps.filter((step) => step.unlisted).map((step) => step.change),
-	),
+/** The uncommitted changes that wrote the selected characters which the
+ *  staging panel leaves out. */
+const unlistedMet = $derived(
+	new Set<string>(visit.file?.pressed?.trail.unlisted ?? []),
 );
 /** The places the trace met two or more earlier texts that fit, for the reader
  *  to choose the one to follow. */
@@ -329,6 +327,11 @@ const STOPS: Record<StopReason, string> = {
 	unmatched:
 		"Git's diff of this change does not hold the line, so the trace stops here.",
 };
+const MET = "flex min-w-0 flex-col gap-2 px-3";
+const MET_BY = "text-callout text-text-strong";
+const MET_NOTE = "text-callout text-text-muted";
+const UNLISTED_MET =
+	"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
 const TRACED = "flex min-w-0 flex-col";
 const TRACED_LINE = "text-callout text-text wrap-anywhere";
 const TEXT =
@@ -844,11 +847,11 @@ function keyed(event: KeyboardEvent) {
 				<span id="{uid}-met" class={CREDITS_TITLE}>Not committed</span>
 				<ul aria-labelledby="{uid}-met" class={CREDITS}>
 					{#each uncommittedMet as credit (credit.by.change)}
-						<li class={STEP}>
-							<span class={STEP_LABEL}>{creditName(credit.by)}</span>
-							{#if unlisted.has(credit.by.change)}
-								<span data-testid="unlisted-step" class={STEP_NOTE}
-									>{UNLISTED}</span
+						<li class={MET}>
+							<span class={MET_BY}>{creditName(credit.by)}</span>
+							{#if unlistedMet.has(credit.by.change)}
+								<span data-testid="unlisted-step" class={MET_NOTE}
+									>{UNLISTED_MET}</span
 								>
 							{/if}
 							<span class={TRACED}>

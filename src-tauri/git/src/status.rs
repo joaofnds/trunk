@@ -1,6 +1,7 @@
 use git2::{DiffDelta, Repository, Status, StatusEntry, StatusOptions};
 
 use crate::error::TrunkError;
+use crate::line_origin::UncommittedChange;
 
 /// The one definition of "dirty" in Trunk, shared by the graph walk and the dirty
 /// counters so the two cannot drift.
@@ -63,6 +64,20 @@ pub struct ChangedFile {
 pub struct Listing {
     pub staged: bool,
     pub unstaged: bool,
+}
+
+impl Listing {
+    /// Whether the staging views leave out `change` to the file, as they leave out an
+    /// edit to a skip-worktree file and the text of a file git ignores. A stash or a
+    /// review keeps its change out of the staging views by design, so neither counts.
+    #[must_use]
+    pub const fn leaves_out(self, change: UncommittedChange) -> bool {
+        match change {
+            UncommittedChange::Staged => !self.staged,
+            UncommittedChange::Unstaged | UncommittedChange::Untracked => !self.unstaged,
+            UncommittedChange::Stashed | UncommittedChange::KeptByReview => false,
+        }
+    }
 }
 
 /// Which staging views list the file at `path`.

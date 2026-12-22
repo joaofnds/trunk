@@ -208,6 +208,7 @@ describe("GitFileHistories", () => {
 				lines: [{ version: 0, line: 12, text, fate: { kind: "at_start" } }],
 				hunks: [],
 				checkout: null,
+				unlisted: [],
 			};
 			return {
 				path: "src/retry.ts",
@@ -577,6 +578,7 @@ describe("GitFileHistories", () => {
 			],
 			hunks: [{ below: 1, removed: [1], added: [0] }],
 			checkout: null,
+			unlisted: ["unstaged"],
 		} as const;
 
 		it("sends the line as the view drew it", async () => {
@@ -598,10 +600,26 @@ describe("GitFileHistories", () => {
 			);
 		});
 
-		it("answers the trail the line took with the press", async () => {
+		it("answers the trail the line took, and what of it staging leaves out, with the press", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce({
 				status: "pressed",
-				steps: [],
+				steps: [
+					{
+						change: "unstaged",
+						unlisted: true,
+						hunk_count: 1,
+						hunks: [
+							{
+								old_start: 4,
+								old_lines: 1,
+								new_start: 4,
+								new_lines: 1,
+								removed: ["retry();"],
+								added: ["retry(jitter);"],
+							},
+						],
+					},
+				],
 				starts: [
 					{
 						commit: TIP,
@@ -620,7 +638,6 @@ describe("GitFileHistories", () => {
 
 			expect(pressed).toEqual({
 				status: "pressed",
-				steps: [],
 				starts: [
 					{
 						commit: TIP,
