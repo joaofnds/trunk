@@ -21,6 +21,7 @@ import {
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
+import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
@@ -128,17 +129,11 @@ describe("RebaseEditor", () => {
 		Element.prototype.scrollIntoView = originalScrollIntoView;
 	});
 
-	type StartedItem = {
-		oid: string;
-		action: string;
-		summary: string;
-		newMessage: string | null;
-	};
-
 	function renderEditor({
 		commits = TEST_ITEMS,
 		onclose = () => {},
-		onstart = (_items: StartedItem[]): Promise<void> => Promise.resolve(),
+		onstart = (_steps: readonly RebaseStep[]): Promise<void> =>
+			Promise.resolve(),
 	} = {}) {
 		return render(RebaseEditor, {
 			props: {
@@ -1366,7 +1361,7 @@ describe("RebaseEditor", () => {
 		}
 
 		function renderStarting() {
-			const sent: StartedItem[][] = [];
+			const sent: (readonly RebaseStep[])[] = [];
 			const { container } = renderEditor({
 				onstart: async (items) => {
 					sent.push(items);

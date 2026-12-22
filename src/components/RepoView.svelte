@@ -46,7 +46,6 @@ import {
 	atEitherPath,
 	displayPath,
 	fileKey,
-	gitPathArgument,
 	listsSameFiles,
 } from "../lib/file-status.js";
 import { GitFileVersions, VersionRead } from "../lib/file-version.svelte.js";
@@ -72,6 +71,7 @@ import {
 } from "../lib/merge-picks.js";
 import { machineOf } from "../lib/path.js";
 import { span } from "../lib/perf.js";
+import { RebasePreview } from "../lib/rebase-preview.svelte.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import {
 	requestRepoChange,
@@ -100,11 +100,9 @@ import { initials, provideReviewer } from "../lib/reviewer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
+	readCommitFile,
 } from "../lib/revision-details.svelte.js";
-import {
-	RevisionDiff,
-	type RevisionFileRequest,
-} from "../lib/revision-diff.svelte.js";
+import { RevisionDiff } from "../lib/revision-diff.svelte.js";
 import { sameData } from "../lib/same-data.js";
 import { createSavedCommitDraft } from "../lib/saved-commit-draft.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
@@ -135,9 +133,6 @@ import type {
 	FileDiff,
 	GraphCommit,
 	GraphResponse,
-	RebaseBase,
-	RebasePreviewTarget,
-	RebaseTodo,
 	ReviewFilter,
 	ReviewTone,
 	Side,
@@ -166,6 +161,7 @@ import CommitGraph from "./CommitGraph.svelte";
 import type { StagingAction, StagingSide } from "./DiffPanel.svelte";
 import FileFinder from "./FileFinder.svelte";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
+import InteractiveRebase from "./InteractiveRebase.svelte";
 import LazyView from "./LazyView.svelte";
 import MachineBand from "./MachineBand.svelte";
 import MessageEditor from "./MessageEditor.svelte";
@@ -496,7 +492,7 @@ provideReviewCommitLinks({
 	resolve: (hashes) => resolveReviewHashes(hashes),
 	navigate(oid) {
 		if (!tabActive) return;
-		if (showRebaseEditor) void handleRebaseFocusChange(oid);
+		if (showRebaseEditor) void rebase.focus(oid);
 		else if (reviewMode) void handleReviewJumpToCommit(oid);
 		else void navigateToCommit(oid);
 	},
@@ -803,7 +799,7 @@ const commitDiff = new RevisionDiff({
 	repository: activeRepository,
 	source: () => selectedCommitOid,
 	files: () => commitFileDiffs,
-	read: requestCommitFileDiff,
+	read: readCommitFile,
 });
 const selectedCommitFile = $derived(commitDiff.path);
 
@@ -935,39 +931,18 @@ let refVisibilityResolved = $state(false);
 // of the stored set, on this view's repo-changed listener.
 let repoListenerSettled = $state(false);
 
-// Rebase editor state
-let rebasePreview = $state.raw<{
-	todo: RebaseTodo;
-	base: RebaseBase;
-	branchName: string;
-} | null>(null);
-const showRebaseEditor = $derived(rebasePreview !== null);
-let rebaseOpenSeq = 0;
-const rebaseFocus = new RevisionDetails();
-const rebaseFocusedCommitDetail = $derived(rebaseFocus.detail);
-let rebaseDetailDismissed = $state(false);
-const visibleRebaseDetail = $derived(
-	rebaseDetailDismissed ? null : rebaseFocusedCommitDetail,
-);
-const rebaseFocusedFileDiffs = $derived(rebaseFocus.files);
-const rebaseFocusedOid = $derived(rebaseFocusedCommitDetail?.oid ?? null);
-const rebaseDiff = new RevisionDiff({
+const rebase = new RebasePreview({
 	repository: activeRepository,
-	source: () => rebaseFocusedOid,
-	files: () => rebaseFocusedFileDiffs,
-	read: requestCommitFileDiff,
-	onError: (error) => reportErrorToast(error, "Failed to load diff"),
+	options: buildDiffOptions,
+	onopen: () => fileHistory.close(),
+	onrewritten: () => {
+		stagingDiff.close();
+		clearCommit();
+	},
 });
-const rebaseDiffFile = $derived(rebaseDiff.path);
-const rebaseFocusedFileSelected = $derived(rebaseDiffFile);
+const showRebaseEditor = $derived(rebase.previewed !== null);
 let repoRoot: HTMLDivElement;
-let rebasePlan = $state<{ openFind(): void } | null>(null);
-let rebaseDiffPanel = $state<{ openFind(): void } | null>(null);
-let rebaseFocusLoadSeq = 0;
-const rebaseDiffLoading = $derived(rebaseDiff.loading);
-const rebaseDiffError = $derived(rebaseDiff.error);
-const rebaseDiffMode = $derived(rebaseDiff.mode);
-const rebaseShownDiff = $derived(rebaseDiff.shown);
+let rebaseView = $state<InteractiveRebase | null>(null);
 
 const wipCount = $derived(uncommittedCount(dirtyCounts));
 
@@ -1052,7 +1027,7 @@ const findRoute = $derived<FindRoute | null>(
 		: versionShown
 			? "version"
 			: showRebaseEditor
-				? rebaseDiffFile
+				? rebase.diff.path
 					? "rebase-diff"
 					: "rebase-plan"
 				: reviewPanelShown
@@ -1063,8 +1038,8 @@ let pendingFind = $state<FindRoute | null>(null);
 
 function findTarget(route: FindRoute | null): { openFind(): void } | null {
 	if (route === "graph") return commitGraphRef;
-	if (route === "rebase-diff") return rebaseDiffPanel;
-	if (route === "rebase-plan") return rebasePlan;
+	if (route === "rebase-diff" || route === "rebase-plan")
+		return rebaseView?.findTarget() ?? null;
 	if (route === "version") return fileVersionView;
 	if (route === "diff") return diffPanelRef;
 	return null;
@@ -1232,17 +1207,16 @@ let viewComments = $derived(
 // Rebase owns a separate focused commit/file pair while its takeover is open.
 // Give that pair the same raw-thread matcher as the normal diff so review badges
 // and comment cards follow the commit the rebase editor is actually showing.
-let rebaseViewDescriptor = $derived<ViewDescriptor>({
-	kind: "commit",
-	commitOid: rebaseFocusedCommitDetail?.oid ?? null,
-	snapshots: reviewComments.snapshots,
-});
-let rebaseViewComments = $derived(
-	rebaseDiffFile
+const rebaseViewComments = $derived(
+	rebase.diff.path
 		? commentsForView(
 				reviewComments.threads,
-				rebaseViewDescriptor,
-				rebaseDiffFile,
+				{
+					kind: "commit",
+					commitOid: rebase.details.detail?.oid ?? null,
+					snapshots: reviewComments.snapshots,
+				},
+				rebase.diff.path,
 			)
 		: [],
 );
@@ -1252,9 +1226,9 @@ const diffComposerTarget = $derived.by((): ReviewComposerTarget => {
 		return {
 			context: "rebase",
 			kind: "commit",
-			commitOid: rebaseFocusedCommitDetail?.oid ?? null,
+			commitOid: rebase.details.detail?.oid ?? null,
 			compareBaseOid: null,
-			filePath: rebaseDiffFile,
+			filePath: rebase.diff.path,
 		};
 	if (diffKind === "commit")
 		return {
@@ -1295,13 +1269,40 @@ const notesOn = (oid: string) =>
 		(thread) => thread.anchor === null && thread.commit_oid === oid,
 	);
 
+// What every diff in the window takes from it, whichever file it shows.
+const diffContext = $derived({
+	repoPath,
+	diffPreferences,
+	contentMode,
+	oncontentmodechange,
+	reviewFilter,
+	activeReviewId: reviewComments.activeReviewId,
+	activeReview: reviewComments.activeReview,
+	editorSessionForThread: editorSessionForDiffThread,
+	composerSession: diffComposerSession,
+	composerTarget: diffComposerTarget,
+});
+// What the details of every commit in the window take from it.
+const detailContext = $derived({
+	repoPath,
+	reviewComments,
+	reviewFilter,
+	commentCounts: presentation.byFile,
+	commentTallies: presentation.tallyByFile,
+	activeReviewId: reviewComments.activeReviewId,
+	editorSessionForThread: editorSessionForCommitNoteThread,
+	editorDraftFor,
+	treeViewEnabled,
+	ontreeviewtoggle: handleTreeViewToggle,
+});
+
 // Only the comments governed by the current pane receive the small toolbar
 // badge. The same thread set feeds both its count and its tone.
 let currentViewComments = $derived.by<Thread[]>(() => {
 	if (requestedCompare) return [];
 	if (showRebaseEditor) {
-		if (rebaseDiffFile) return rebaseViewComments;
-		return visibleRebaseDetail ? notesOn(visibleRebaseDetail.oid) : [];
+		if (rebase.diff.path) return rebaseViewComments;
+		return rebase.shownDetail ? notesOn(rebase.shownDetail.oid) : [];
 	}
 	if (showDiff && selectedDiffPath) return viewComments;
 	if (selectedCommitOid && commitDetail) return notesOn(commitDetail.oid);
@@ -1480,20 +1481,6 @@ function concernsOpenFiles(changed: readonly string[]): boolean {
 	return changed.some(
 		(path) => open.has(path) || path === ".git" || path.startsWith(".git/"),
 	);
-}
-
-function requestCommitFileDiff({
-	repository,
-	source,
-	path,
-	options,
-}: RevisionFileRequest<string>): Promise<FileDiff[]> {
-	return safeInvoke<FileDiff[]>("diff_commit_file", {
-		path: repository,
-		oid: source,
-		filePath: gitPathArgument(path),
-		options,
-	});
 }
 
 async function loadFullFileForComment(
@@ -1796,7 +1783,7 @@ async function readCommitFileAhead(
 ): Promise<LoadedDiff | null> {
 	const options = buildDiffOptions();
 	try {
-		const [diff] = await requestCommitFileDiff({
+		const [diff] = await readCommitFile({
 			repository: repo,
 			source: oid,
 			path: filePath,
@@ -2144,9 +2131,9 @@ $effect(() => {
 		// The plan the rebase editor holds is lost when it closes, so Escape only
 		// closes the diff open over it.
 		if (showRebaseEditor) {
-			if (rebaseDiffFile !== null) {
+			if (rebase.diff.path !== null) {
 				e.preventDefault();
-				rebaseDiff.close();
+				rebase.diff.close();
 			}
 		} else if (showDiff || showMergeEditor) {
 			e.preventDefault();
@@ -2212,102 +2199,10 @@ async function handleOpenMessageEditor(
 	return (await messageEditorRef?.open(defaultValue)) ?? null;
 }
 
-function rebaseOnto(todo: RebaseTodo): RebaseBase {
-	if (todo.base_oid === null) return { kind: "root" };
-	if (todo.base_branch) return { kind: "branch", name: todo.base_branch };
-	return { kind: "commit", oid: todo.base_oid };
-}
-
-async function handleOpenRebaseEditor(target: RebasePreviewTarget) {
-	if (!repoPath || !repoViewActive) return;
-	const path = repoPath;
-	const seq = ++rebaseOpenSeq;
-	const isCurrent = () =>
-		repoViewActive && path === repoPath && seq === rebaseOpenSeq;
-	try {
-		const todo = await safeInvoke<RebaseTodo>("get_rebase_todo", {
-			path,
-			target,
-		});
-		if (!isCurrent()) return;
-
-		const branchName = todo.source.ref_name.replace(/^refs\/heads\//, "");
-		if (todo.items.length === 0) {
-			showToast(
-				`Every commit on ${branchName} is already on that branch, so there is nothing to rebase.`,
-				"success",
-			);
-			return;
-		}
-
-		clearRebaseFocus();
-		fileHistory.close();
-		rebasePreview = { todo, base: rebaseOnto(todo), branchName };
-	} catch (e) {
-		if (isCurrent()) reportErrorToast(e, "Failed to load commits for rebase");
-	}
-}
-
-function handleRebaseEditorClose() {
-	rebaseOpenSeq++;
-	rebasePreview = null;
-	clearRebaseFocus();
-}
-
-function clearRebaseFocus() {
-	rebaseFocusLoadSeq++;
-	rebaseFocus.show(null);
-	rebaseDiff.reset();
-}
-
-function handleRebaseDiffClose() {
-	rebaseDiff.close();
-}
-
-function handleRebaseDetailClose() {
-	rebaseDetailDismissed = true;
-}
-
-async function handleRebaseFocusChange(oid: string) {
-	if (!repoPath) return;
-
-	const loadSeq = ++rebaseFocusLoadSeq;
-	if (untrack(() => rebaseFocusedOid) === oid) {
-		rebaseDetailDismissed = false;
-		return;
-	}
-
-	const requestIsCurrent = () => loadSeq === rebaseFocusLoadSeq;
-	rebaseDiff.close();
-	try {
-		const loaded = await readCommitDetails({ path: repoPath, oid });
-		if (!requestIsCurrent()) return;
-
-		rebaseFocus.show(loaded);
-		rebaseDetailDismissed = false;
-
-		void rebaseDiff.reconcile(buildDiffOptions());
-	} catch {
-		if (!requestIsCurrent()) return;
-
-		rebaseFocus.show(null);
-		// A file picked while these loaded has no commit left to be read against.
-		rebaseDiff.close();
-	}
-}
-
-function loadRebaseFullFileForComment(filePath: string) {
-	return rebaseDiff.fullFile(filePath, buildDiffOptions());
-}
-
-function handleRebaseFileSelect(path: string) {
-	return rebaseDiff.open(path, buildDiffOptions());
-}
-
 // Closing a comparison or rebase reveals the file underneath without another
 // selection, so that file needs the new options too.
 function reloadOpenDiffs(options: DiffRequestOptions) {
-	for (const diff of [compareDiff, commitDiff, rebaseDiff]) {
+	for (const diff of [compareDiff, commitDiff, rebase.diff]) {
 		if (diff.path) void diff.reload(diff.path, options);
 	}
 
@@ -2332,46 +2227,6 @@ async function retryVisibleDiff(): Promise<void> {
 	else if (shownRevisionDiff?.path)
 		await shownRevisionDiff.reload(shownRevisionDiff.path, buildDiffOptions());
 	else await stagingDiff.reload();
-}
-
-async function handleRebaseStart(
-	todoItems: {
-		oid: string;
-		action: string;
-		summary: string;
-		newMessage: string | null;
-	}[],
-) {
-	const path = repoPath;
-	const preview = rebasePreview;
-	if (!path || !preview || !repoViewActive) return;
-	const isCurrent = () =>
-		repoViewActive && path === repoPath && preview === rebasePreview;
-	try {
-		const result = await safeInvoke<{ kind: "completed" | "stopped" }>(
-			"start_interactive_rebase",
-			{
-				path,
-				source: preview.todo.source,
-				baseOid: preview.todo.base_oid,
-				todoItems,
-			},
-		);
-		if (!isCurrent()) return;
-		handleRebaseEditorClose();
-		// The rebase rewrites the commits a selection or an open diff names.
-		stagingDiff.close();
-		clearCommit();
-		if (result.kind === "stopped") {
-			showToast("Rebase stopped. Resolve it in the staging panel", "error");
-		}
-	} catch (e) {
-		if (!isCurrent()) return;
-		if (isTrunkError(e) && e.code === "rebase_todo_stale") {
-			handleRebaseEditorClose();
-		}
-		reportErrorToast(e, "Rebase failed");
-	}
 }
 </script>
 
@@ -2420,7 +2275,7 @@ async function handleRebaseStart(
 					refreshSignal={sidebarRefreshSignal}
 					{refreshImmediately}
 					workingTreeDirty={wipCount > 0}
-					onopenrebaseeditor={handleOpenRebaseEditor}
+					onopenrebaseeditor={(target) => rebase.open(target)}
 					onopenmessageeditor={handleOpenMessageEditor}
 				/>
 			</div>
@@ -2572,7 +2427,7 @@ async function handleRebaseStart(
 									{#snippet children(DiffPanel)}
 										<DiffPanel
 											bind:this={diffPanelRef}
-											{diffPreferences}
+											{...diffContext}
 											keysActive={tabActive &&
 												!showRebaseEditor &&
 												!reviewPanelShown &&
@@ -2587,22 +2442,13 @@ async function handleRebaseStart(
 											selectedPath={selectedCompareFile ?? selectedDiffPath}
 											{diffKind}
 											emptyCommit={commitEmpty}
-											{repoPath}
 											takesComments={diffTakesComments({
 												compare: selectedCompareFile !== null,
 												reviewMode,
 												threadsHidden: reviewThreadsHidden,
 											})}
-											{reviewFilter}
 											{viewComments}
-											activeReviewId={reviewComments.activeReviewId}
-											activeReview={reviewComments.activeReview}
-											editorSessionForThread={editorSessionForDiffThread}
-											composerSession={diffComposerSession}
-											composerTarget={diffComposerTarget}
 											refreshToken={diffRefreshToken}
-											{contentMode}
-											{oncontentmodechange}
 											loading={currentSourceLoading}
 											payloadStale={currentSourcePayloadStale}
 											superseded={currentSourceSuperseded}
@@ -2674,7 +2520,7 @@ async function handleRebaseStart(
 								{refreshImmediately}
 								{selectedCommitOid}
 								navigationCommitOid={requestedCommitOid}
-								onopenrebaseeditor={handleOpenRebaseEditor}
+								onopenrebaseeditor={(target) => rebase.open(target)}
 								onopenmessageeditor={handleOpenMessageEditor}
 								tabActive={tabActive && !graphCovered}
 								commentCounts={presentation.byCommit}
@@ -2760,6 +2606,7 @@ async function handleRebaseStart(
 						/>
 					{:else if selectedCommitOid && commitDetail && CommitDetailView}
 						<CommitDetailView
+							{...detailContext}
 							{commitDetail}
 							onfilehistory={(file) =>
 								pressListedFileHistory(
@@ -2780,16 +2627,6 @@ async function handleRebaseStart(
 							selectedFile={selectedCommitFile}
 							onfileselect={handleCommitFileSelect}
 							onclose={clearCommit}
-							{repoPath}
-							{reviewComments}
-							{reviewFilter}
-							commentCounts={presentation.byFile}
-							commentTallies={presentation.tallyByFile}
-							activeReviewId={reviewComments.activeReviewId}
-							editorSessionForThread={editorSessionForCommitNoteThread}
-							{editorDraftFor}
-							{treeViewEnabled}
-							ontreeviewtoggle={handleTreeViewToggle}
 							nav={commitNav}
 							navigationNav={requestedCommitNav}
 							pagerKeys={tabActive && !reviewMode && !showRebaseEditor}
@@ -2845,147 +2682,28 @@ async function handleRebaseStart(
 				{/if}
 			</div>
 		</div>
-		{#if rebasePreview}
-			{@const preview = rebasePreview}
-			<section
-				aria-label="Interactive rebase"
-				class="absolute inset-0 flex overflow-hidden"
-			>
-				<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
-					<div class="relative min-h-0 flex-1 overflow-hidden">
-						<div class="absolute inset-0">
-							<div
-								class="h-full flex-col"
-								class:flex={!rebaseDiffFile}
-								class:hidden={rebaseDiffFile}
-							>
-								<LazyView
-									{onready}
-									active={!rebaseDiffFile}
-									load={panels.RebaseEditor}
-									label="rebase editor"
-									oncancel={handleRebaseEditorClose}
-								>
-									{#snippet children(RebaseEditor)}
-										<RebaseEditor
-											bind:this={rebasePlan}
-											{repoPath}
-											commits={preview.todo.items}
-											branchName={preview.branchName}
-											base={preview.base}
-											onclose={handleRebaseEditorClose}
-											onstart={handleRebaseStart}
-											onfocuschange={handleRebaseFocusChange}
-										/>
-									{/snippet}
-								</LazyView>
-							</div>
-							{#if rebaseDiffFile}
-								<LazyView
-									{onready}
-									oncancel={handleRebaseDiffClose}
-									load={panels.DiffPanel}
-									label="diff"
-								>
-									{#snippet children(DiffPanel)}
-										<DiffPanel
-											bind:this={rebaseDiffPanel}
-											{diffPreferences}
-											keysActive={tabActive}
-											fileDiffs={rebaseShownDiff}
-											commitDetail={rebaseFocusedCommitDetail}
-											selectedPath={rebaseDiffFile}
-											diffKind="commit"
-											{repoPath}
-											takesComments={diffTakesComments({
-												compare: false,
-												reviewMode: false,
-												threadsHidden: reviewThreadsHidden,
-											})}
-											{reviewFilter}
-											viewComments={rebaseViewComments}
-											activeReviewId={reviewComments.activeReviewId}
-											activeReview={reviewComments.activeReview}
-											editorSessionForThread={editorSessionForDiffThread}
-											composerSession={diffComposerSession}
-											composerTarget={diffComposerTarget}
-											{contentMode}
-											{oncontentmodechange}
-											loading={rebaseDiffLoading}
-											payloadStale={rebaseDiffFile !== null &&
-												!rebaseDiffError &&
-												rebaseDiffMode !== contentMode}
-											loadError={rebaseDiffError}
-											onloadfullfile={loadRebaseFullFileForComment}
-											onretry={() => {
-												if (rebaseDiffFile)
-													void rebaseDiff.reload(
-														rebaseDiffFile,
-														buildDiffOptions(),
-													);
-											}}
-											onclose={handleRebaseDiffClose}
-										/>
-									{/snippet}
-								</LazyView>
-							{/if}
-						</div>
-					</div>
-				</div>
-				<Splitter
-					variant="pane"
-					aria-label="Resize detail pane"
-					value={sidePanes.rebaseDetailPane.width}
-					min={0}
-					max={sidePanes.rebaseDetailPane.max}
-					onstep={sidePanes.rebaseDetailPane.step}
-					ontoggle={sidePanes.rebaseDetailPane.toggle}
-					onmousedown={sidePanes.rebaseDetailPane.startResize}
-				/>
-				<div
-					class="relative shrink-0 overflow-hidden flex flex-col"
-					style:width="{sidePanes.rebaseDetailPane.width}px"
-					{@attach inertWhile(rightPaneCollapsed)}
-				>
-					<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-						{#if visibleRebaseDetail}
-							{@const focusedDetail = visibleRebaseDetail}
-							<LazyView
-								load={panels.CommitDetail}
-								label="commit details"
-								oncancel={handleRebaseDetailClose}
-							>
-								{#snippet children(CommitDetail)}
-									<CommitDetail
-										commitDetail={focusedDetail}
-										stat={rebaseFocus.stat}
-										fileDiffs={rebaseFocusedFileDiffs}
-										selectedFile={rebaseFocusedFileSelected}
-										onfileselect={handleRebaseFileSelect}
-										onclose={handleRebaseDetailClose}
-										{repoPath}
-										{reviewComments}
-										{reviewFilter}
-										commentCounts={presentation.byFile}
-										commentTallies={presentation.tallyByFile}
-										activeReviewId={reviewComments.activeReviewId}
-										editorSessionForThread={editorSessionForCommitNoteThread}
-										{editorDraftFor}
-										{treeViewEnabled}
-										ontreeviewtoggle={handleTreeViewToggle}
-									/>
-								{/snippet}
-							</LazyView>
-						{:else}
-							<div
-								class="flex items-center justify-center h-full text-text-muted text-body"
-							>
-								Select a commit to view details
-							</div>
-						{/if}
-					</div>
-				</div>
-			</section>
+		{#if showRebaseEditor}
+			<InteractiveRebase
+				bind:this={rebaseView}
+				{rebase}
+				{panels}
+				{repoPath}
+				keysActive={tabActive}
+				diffOptions={buildDiffOptions}
+				detailPane={sidePanes.rebaseDetailPane}
+				detailPaneCollapsed={rightPaneCollapsed}
+				diffContext={{
+					...diffContext,
+					takesComments: diffTakesComments({
+						compare: false,
+						reviewMode: false,
+						threadsHidden: reviewThreadsHidden,
+					}),
+					viewComments: rebaseViewComments,
+				}}
+				{detailContext}
+				{onready}
+			/>
 		{/if}
 	</main>
 </div>
@@ -3040,22 +2758,13 @@ async function handleRebaseStart(
 			<LazyView load={panels.CommitDetail} label="version's commit">
 				{#snippet children(VersionCommitDetail)}
 					<VersionCommitDetail
+						{...detailContext}
 						commitDetail={detail}
 						fileDiffs={versionFiles}
 						selectedFile={fileHistory.version?.path ?? null}
 						onfileselect={(path) => void fileHistory.showFile(path)}
 						onclose={() => void fileHistory.backToDiff()}
 						onfilehistory={(file) => void fileHistory.followFile(fileKey(file))}
-						{repoPath}
-						{reviewComments}
-						{reviewFilter}
-						commentCounts={presentation.byFile}
-						commentTallies={presentation.tallyByFile}
-						activeReviewId={reviewComments.activeReviewId}
-						editorSessionForThread={editorSessionForCommitNoteThread}
-						{editorDraftFor}
-						{treeViewEnabled}
-						ontreeviewtoggle={handleTreeViewToggle}
 						pagerKeys={false}
 					/>
 				{/snippet}

@@ -14,6 +14,7 @@ import type { MatchRange } from "../lib/literal-pattern.js";
 import { loadedPreference } from "../lib/loaded-preference.svelte.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
+import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import { validateRebasePlan } from "../lib/rebase-validation.js";
 import { relativeLabel } from "../lib/relative-time.js";
 import type {
@@ -60,14 +61,7 @@ interface Props {
 	branchName: string;
 	base: RebaseBase;
 	onclose: () => void;
-	onstart: (
-		items: {
-			oid: string;
-			action: string;
-			summary: string;
-			newMessage: string | null;
-		}[],
-	) => Promise<void>;
+	onstart: (steps: readonly RebaseStep[]) => Promise<void>;
 	onfocuschange?: (oid: string) => void;
 }
 

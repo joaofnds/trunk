@@ -1,5 +1,7 @@
 import type { ComparePair } from "./compare-select.js";
+import { gitPathArgument } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
+import type { RevisionFileRequest } from "./revision-diff.svelte.js";
 import type { CommitDetail, DiffStat, FileDiff } from "./types.js";
 
 interface Revision {
@@ -39,6 +41,20 @@ export async function readCommitDetails(args: {
 		detail: commit,
 		statistics,
 	};
+}
+
+export function readCommitFile({
+	repository,
+	source,
+	path,
+	options,
+}: RevisionFileRequest<string>): Promise<FileDiff[]> {
+	return safeInvoke<FileDiff[]>("diff_commit_file", {
+		path: repository,
+		oid: source,
+		filePath: gitPathArgument(path),
+		options,
+	});
 }
 
 export async function readComparison(
