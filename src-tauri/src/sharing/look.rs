@@ -12,19 +12,24 @@ use crate::tailscale::Status;
 
 /// Look at each piece of sharing on the Mac `system` reads, with its files at
 /// `places`, and at what keeps this Mac from sharing.
+///
+/// Each piece is asked of a program of its own, so they are asked at the same time.
 pub(super) async fn look(system: &impl System, places: &Places) -> Seen {
-    let tailscale = system.tailscale().await;
-    let mut reasons = kept_by_tailscale(&tailscale);
-    reasons.extend(kept_by_sign_ins(system.sign_ins().await));
-    reasons.extend(places.cannot_share.clone());
+    let ((tailscale, mapping), sign_ins, loaded, disabled, listener) = tokio::join!(
+        tailnet(system),
+        system.sign_ins(),
+        system.loaded(),
+        system.disabled(),
+        listener(system),
+    );
 
-    let mapping = match tailscale {
-        Ok(_) => told(system.mapping().await, &mut reasons),
-        Err(_) => None,
-    };
-    let loaded = told(system.loaded().await, &mut reasons);
-    let disabled = told(system.disabled().await, &mut reasons);
-    let listener = told(listener(system).await, &mut reasons);
+    let mut reasons = kept_by_tailscale(&tailscale);
+    reasons.extend(kept_by_sign_ins(sign_ins));
+    reasons.extend(places.cannot_share.clone());
+    let mapping = told(mapping, &mut reasons);
+    let loaded = told(loaded, &mut reasons);
+    let disabled = told(disabled, &mut reasons);
+    let listener = told(listener, &mut reasons);
 
     let plist = std::fs::read(&places.plist).ok();
     let named = plist.as_deref().and_then(agent::program_of);
@@ -97,6 +102,18 @@ impl Seen {
             Kind::PartlyOn
         }
     }
+}
+
+/// How this Mac stands on its tailnet, and what Serve maps the sharing port to, which
+/// a Mac whose Tailscale does not answer is not asked.
+async fn tailnet(system: &impl System) -> (Result<Status, String>, Result<Option<String>, String>) {
+    let tailscale = system.tailscale().await;
+    let mapping = match tailscale {
+        Ok(_) => system.mapping().await,
+        Err(_) => Ok(None),
+    };
+
+    (tailscale, mapping)
 }
 
 /// What `answer` tells, or nothing found and why it could not be told added to

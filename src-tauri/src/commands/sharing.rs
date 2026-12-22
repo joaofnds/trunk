@@ -76,7 +76,11 @@ pub async fn sharing_turn_on<R: Runtime>(
     let host = host(&app)?;
     let secret = Secret::fresh()
         .map_err(|error| format!("A secret for the listener could not be made: {error}"))?;
-    one_at_a_time(async { turn_on(&mac(&app), &host, &secret, &waits()).await }).await
+    let mac = mac(&app);
+    let waits = waits();
+    let step = Box::pin(turn_on(&mac, &host, &secret, &waits));
+
+    one_at_a_time(step).await
 }
 
 /// Turn sharing off, and say how it stands then and what was left.
@@ -90,7 +94,11 @@ pub async fn sharing_turn_off<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<TurnedOff, String> {
     let host = host(&app)?;
-    Ok(one_at_a_time(async { turn_off(&mac(&app), &host, &waits()).await }).await)
+    let mac = mac(&app);
+    let waits = waits();
+    let step = Box::pin(turn_off(&mac, &host, &waits));
+
+    Ok(one_at_a_time(step).await)
 }
 
 /// Open System Settings at Login Items, where the user turned the listener off.

@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Mutex;
 
+use tokio::sync::Barrier;
+
 use super::agent::{self, TARGET};
 use super::host::{Host, Places};
 use super::system::{Listener, System};
@@ -104,7 +106,12 @@ pub(super) struct Fake {
     calls: Mutex<Vec<&'static str>>,
     /// Where the listener writes its last exit.
     last_exit: Option<PathBuf>,
+    /// Holds every piece's answer back until each has been asked for.
+    asked_together: Option<Barrier>,
 }
+
+/// The pieces of sharing that a look asks for without first hearing of another.
+const PIECES: usize = 5;
 
 impl Fake {
     pub(super) fn of(mac: Mac) -> Self {
@@ -113,12 +120,26 @@ impl Fake {
             underway: Mutex::new(Underway::default()),
             calls: Mutex::new(Vec::new()),
             last_exit: None,
+            asked_together: None,
         }
     }
 
     pub(super) fn writing_its_last_exit_to(mut self, path: &Path) -> Self {
         self.last_exit = Some(path.to_owned());
         self
+    }
+
+    pub(super) fn answering_once_every_piece_is_asked_for(mut self) -> Self {
+        self.asked_together = Some(Barrier::new(PIECES));
+        self
+    }
+
+    async fn once_asked<T>(&self, answer: T) -> T {
+        if let Some(asked_together) = &self.asked_together {
+            asked_together.wait().await;
+        }
+
+        answer
     }
 
     pub(super) fn mac(&self) -> std::sync::MutexGuard<'_, Mac> {
@@ -152,12 +173,12 @@ impl Fake {
 
 impl System for Fake {
     fn tailscale(&self) -> impl Future<Output = Result<Status, String>> + Send {
-        std::future::ready(self.mac().tailscale.clone())
+        self.once_asked(self.mac().tailscale.clone())
     }
 
     fn sign_ins(&self) -> impl Future<Output = Result<SignIns, String>> + Send {
         if let Err(why) = self.answered("accounts") {
-            return std::future::ready(Err(why));
+            return self.once_asked(Err(why));
         }
         let mac = self.mac().clone();
         let sign_ins = SignIns {
@@ -177,7 +198,7 @@ impl System for Fake {
                 .collect(),
         };
 
-        std::future::ready(Ok(sign_ins))
+        self.once_asked(Ok(sign_ins))
     }
 
     fn mapping(&self) -> impl Future<Output = Result<Option<String>, String>> + Send {
@@ -209,7 +230,7 @@ impl System for Fake {
 
     fn loaded(&self) -> impl Future<Output = Result<bool, String>> + Send {
         if let Err(why) = self.answered("loaded") {
-            return std::future::ready(Err(why));
+            return self.once_asked(Err(why));
         }
         let mut underway = self.underway.lock().unwrap();
         let mut mac = self.mac();
@@ -224,11 +245,11 @@ impl System for Fake {
         drop(underway);
         let loaded = mac.loaded;
         drop(mac);
-        std::future::ready(Ok(loaded))
+        self.once_asked(Ok(loaded))
     }
 
     fn disabled(&self) -> impl Future<Output = Result<bool, String>> + Send {
-        std::future::ready(self.answered("disabled").map(|()| self.mac().disabled))
+        self.once_asked(self.answered("disabled").map(|()| self.mac().disabled))
     }
 
     fn bootstrap(&self, plist: &Path) -> impl Future<Output = Result<(), String>> + Send {
@@ -269,7 +290,7 @@ impl System for Fake {
 
     fn listener(&self) -> impl Future<Output = Result<Listener, String>> + Send {
         if let Err(why) = self.answered("listener") {
-            return std::future::ready(Err(why));
+            return self.once_asked(Err(why));
         }
         let mut underway = self.underway.lock().unwrap();
         let mut mac = self.mac();
@@ -281,7 +302,7 @@ impl System for Fake {
         drop(underway);
         let listener = mac.listener.clone();
         drop(mac);
-        std::future::ready(Ok(listener))
+        self.once_asked(Ok(listener))
     }
 
     fn port_answers(&self) -> impl Future<Output = bool> + Send {

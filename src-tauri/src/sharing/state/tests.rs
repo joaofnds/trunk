@@ -1,4 +1,6 @@
+use std::future::Future;
 use std::path::Path;
+use std::task::{Context, Waker};
 
 use super::*;
 use crate::sharing::agent::TARGET;
@@ -30,6 +32,21 @@ async fn a_mac_that_became_unavailable_while_sharing_still_offers_turn_off() {
 
     assert_eq!(state.kind, Kind::Unavailable);
     assert!(!state.can_turn_on && state.can_turn_off);
+}
+
+#[test]
+fn every_piece_of_sharing_is_asked_for_at_the_same_time() {
+    let home = home();
+    let host = home.host();
+    let fake = Fake::of(sharable()).answering_once_every_piece_is_asked_for();
+    let mut reading = std::pin::pin!(read(&fake, &host));
+
+    let mut context = Context::from_waker(Waker::noop());
+    let asked = reading.as_mut().poll(&mut context);
+    let answered = reading.as_mut().poll(&mut context);
+
+    assert!(asked.is_pending());
+    assert!(answered.is_ready());
 }
 
 #[tokio::test]
