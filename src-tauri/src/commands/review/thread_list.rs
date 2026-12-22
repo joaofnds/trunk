@@ -5,9 +5,8 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{Store, replies, reviews, threads};
 
-use super::repo_store::{blocking_store, prepare};
+use super::repo_reviews::RepoReviews;
 use super::snapshot_pins::sweep_once;
-use crate::state::{RepoState, ReviewStoreState};
 
 /// A stored reply plus its markdown body rendered to sanitized HTML, matching
 /// `RenderedThread`'s `text_html` treatment.
@@ -203,29 +202,22 @@ pub fn list_threads_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn list_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<String>,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     swept: State<'_, crate::state::SweptRepos>,
     app: AppHandle<R>,
 ) -> Result<Vec<RenderedThread>, String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
     let swept_repos = swept.inner().clone_handle();
-    let target = canonical.clone();
-    blocking_store(&activity, move || {
-        sweep_once(&store, &target, &path, &swept_repos);
-        list_threads_inner(&store, &target, review_id.as_deref())
-    })
-    .await
+
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(move |store, repo| {
+            sweep_once(store, repo, &path, &swept_repos);
+            list_threads_inner(store, repo, review_id.as_deref())
+        })
+        .await
 }

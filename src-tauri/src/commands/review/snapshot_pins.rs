@@ -1,11 +1,10 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
-use trunk_review::reviewdb::{Store, minted, pins, snapshots, threads};
+use trunk_review::reviewdb::{Store, minted, now_secs, pins, snapshots, threads};
 
-use super::repo_store::{blocking_store, prepare, write_and_notify};
-use crate::state::{RepoState, ReviewStoreState};
+use super::repo_reviews::RepoReviews;
 
 /// Reclaim this repo's abandoned snapshot pins, once per process.
 ///
@@ -24,7 +23,7 @@ pub fn sweep_once(
         return;
     }
 
-    let now = trunk_review::reviewdb::now_secs();
+    let now = now_secs();
     report_sweep(
         sweep_unanchored_pins(store, canonical, repo_path, now),
         canonical,
@@ -186,19 +185,12 @@ pub fn read_snapshots_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn ensure_review_snapshot<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     kind: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<String, String> {
     use trunk_review::snapshot::SnapshotKind;
@@ -212,35 +204,25 @@ pub async fn ensure_review_snapshot<R: Runtime>(
         }
     };
 
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    let target = canonical.clone();
-    let oid = write_and_notify(&activity, &app, &canonical, move || {
-        let now = trunk_review::reviewdb::now_secs();
-        ensure_review_snapshot_inner(&store, &target, &path, snapshot_kind, now)
-    })
-    .await?;
-
-    Ok(oid)
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .change(move |store, repo| {
+            ensure_review_snapshot_inner(store, repo, &path, snapshot_kind, now_secs())
+        })
+        .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_review_snapshots<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<snapshots::RepoSnapshots, String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    blocking_store(&activity, move || read_snapshots_inner(&store, &canonical)).await
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(read_snapshots_inner)
+        .await
 }

@@ -1,11 +1,10 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
-use trunk_review::reviewdb::{Store, drafts};
+use trunk_review::reviewdb::{Store, drafts, now_secs};
 
-use super::repo_store::{blocking_store, prepare};
-use crate::state::{RepoState, ReviewStoreState};
+use super::repo_reviews::RepoReviews;
 
 /// Write the per-repo draft row. Emits nothing: drafts are not panel-visible and
 /// a per-keystroke emit would cause reload storms — today's deliberate silence,
@@ -41,12 +40,7 @@ pub fn get_draft_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn save_draft<R: Runtime>(
     activity: crate::activity::Activity,
@@ -54,60 +48,42 @@ pub async fn save_draft<R: Runtime>(
     text: String,
     anchor: Option<trunk_review::types::Anchor>,
     whole_file: bool,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    blocking_store(&activity, move || {
-        let now = trunk_review::reviewdb::now_secs();
-        save_draft_inner(&store, &canonical, &text, anchor.as_ref(), whole_file, now)
-    })
-    .await
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(move |store, repo| {
+            save_draft_inner(store, repo, &text, anchor.as_ref(), whole_file, now_secs())
+        })
+        .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn delete_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    blocking_store(&activity, move || {
-        store.write(|tx| drafts::delete(tx, &canonical))
-    })
-    .await
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(move |store, repo| store.write(|tx| drafts::delete(tx, repo)))
+        .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn get_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<Option<drafts::Draft>, String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    blocking_store(&activity, move || get_draft_inner(&store, &canonical)).await
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(get_draft_inner)
+        .await
 }

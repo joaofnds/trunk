@@ -11,7 +11,7 @@ use crate::line_credit::{
     CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
     side_of,
 };
-use crate::state::{RepoState, ReviewStoreState};
+use crate::state::RepoState;
 use crate::types::GitPath;
 use trunk_git::error::TrunkError;
 
@@ -43,7 +43,6 @@ pub async fn line_credits<R: Runtime>(
     ignore_lists: IgnoreLists,
     detection: Detection,
     state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     remembered: State<'_, RememberedBlames>,
     app: AppHandle<R>,
 ) -> Result<LineCredits, String> {
@@ -63,7 +62,7 @@ pub async fn line_credits<R: Runtime>(
         .to_path_buf();
 
     let press = async {
-        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
+        let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let query = CreditQuery {
             shown,
             path: file_path,
@@ -144,15 +143,12 @@ pub(super) async fn shown_of<R: Runtime>(
     path: &str,
     dir: &Path,
     side: Side,
-    state: &RepoState,
-    store: &ReviewStoreState,
     app: &AppHandle<R>,
 ) -> Result<ShownFile, String> {
     match side {
         Side::Shown(shown) => Ok(shown),
         Side::Commit(oid) => {
-            let provenance =
-                super::review::provenance(activity, path, state, store, app, oid).await?;
+            let provenance = super::review::provenance(activity, app, path, oid).await?;
             let dir = dir.to_path_buf();
             blocking_store(activity, move || shown_commit(&dir, oid, provenance)).await
         }

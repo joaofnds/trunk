@@ -1,12 +1,11 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::error::TrunkError;
-use trunk_review::reviewdb::{Store, drafts, minted, pins, reviews, threads};
+use trunk_review::reviewdb::{Store, drafts, minted, now_secs, pins, reviews, threads};
 
-use super::repo_store::{prepare, write_and_notify};
-use crate::state::{RepoState, ReviewStoreState};
+use super::repo_reviews::RepoReviews;
 
 /// Everything a submitted thread carries. `anchor` is the diff-anchored shape
 /// and `commit_oid` the commit-level note; exactly one is set, matching the two
@@ -169,12 +168,7 @@ fn submit_thread_write(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn add_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -184,12 +178,8 @@ pub async fn add_thread<R: Runtime>(
     cached_excerpt: String,
     delivery: trunk_review::types::Delivery,
     whole_file: bool,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
     let req = SubmitThreadRequest {
         text,
         anchor: Some(anchor),
@@ -200,15 +190,14 @@ pub async fn add_thread<R: Runtime>(
         delivery,
         whole_file,
     };
-    let target = canonical.clone();
-    let now = trunk_review::reviewdb::now_secs();
-    write_and_notify(&activity, &app, &canonical, move || {
-        let repo = git2::Repository::open(&path).ok();
-        submit_thread_into(&store, &target, repo.as_ref(), req, now)
-    })
-    .await?;
 
-    Ok(())
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .change(move |store, canonical| {
+            let repo = git2::Repository::open(&path).ok();
+            submit_thread_into(store, canonical, repo.as_ref(), req, now_secs()).map(|_| ())
+        })
+        .await
 }
 
 /// Submit a thread pinned to a line range of a tracked file's current content.
@@ -275,12 +264,7 @@ pub fn submit_current_file_thread_inner(
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn add_current_file_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -291,34 +275,31 @@ pub async fn add_current_file_thread<R: Runtime>(
     text: String,
     delivery: trunk_review::types::Delivery,
     whole_file: bool,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
-    let target = canonical.clone();
-    let now = trunk_review::reviewdb::now_secs();
-    write_and_notify(&activity, &app, &canonical, move || {
-        submit_current_file_thread_inner(
-            &store, &target, &path, &file_path, start_line, end_line, &text, delivery, whole_file,
-            now,
-        )
-        .map(|_| ())
-    })
-    .await?;
-
-    Ok(())
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .change(move |store, repo| {
+            submit_current_file_thread_inner(
+                store,
+                repo,
+                &path,
+                &file_path,
+                start_line,
+                end_line,
+                &text,
+                delivery,
+                whole_file,
+                now_secs(),
+            )
+            .map(|_| ())
+        })
+        .await
 }
 
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn add_commit_thread<R: Runtime>(
     activity: crate::activity::Activity,
@@ -326,12 +307,8 @@ pub async fn add_commit_thread<R: Runtime>(
     commit_oid: String,
     text: String,
     delivery: trunk_review::types::Delivery,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<(), String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-
     let req = SubmitThreadRequest {
         text,
         anchor: None,
@@ -342,13 +319,12 @@ pub async fn add_commit_thread<R: Runtime>(
         delivery,
         whole_file: false,
     };
-    let target = canonical.clone();
-    let now = trunk_review::reviewdb::now_secs();
-    write_and_notify(&activity, &app, &canonical, move || {
-        let repo = git2::Repository::open(&path).ok();
-        submit_thread_into(&store, &target, repo.as_ref(), req, now)
-    })
-    .await?;
 
-    Ok(())
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .change(move |store, canonical| {
+            let repo = git2::Repository::open(&path).ok();
+            submit_thread_into(store, canonical, repo.as_ref(), req, now_secs()).map(|_| ())
+        })
+        .await
 }

@@ -1,12 +1,11 @@
 use std::path::Path;
 
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_review::resolution::{CommentResolution, resolve_all};
 use trunk_review::reviewdb::{Store, reviews, threads};
 
-use super::repo_store::{blocking_store, prepare};
-use crate::state::{RepoState, ReviewStoreState};
+use super::repo_reviews::RepoReviews;
 
 /// Resolve only commit anchors after a refs-only event; retain file-pin results.
 /// # Errors
@@ -16,15 +15,12 @@ pub async fn resolve_thread_refs<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<String>,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<Vec<CommentResolution>, String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
-    blocking_store(&activity, move || {
-        resolve_thread_refs_inner(&store, &canonical, &path, review_id.as_deref())
-    })
-    .await
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(move |store, repo| resolve_thread_refs_inner(store, repo, &path, review_id.as_deref()))
+        .await
 }
 
 /// Resolve anchors after remote refs change, retaining current-file projections.
@@ -73,36 +69,29 @@ fn as_comments(threads: Vec<threads::Thread>) -> Vec<trunk_review::types::Commen
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn resolve_threads<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     review_id: Option<String>,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<Vec<CommentResolution>, String> {
-    let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
+    RepoReviews::open(&activity, &app, &path)
+        .await?
+        .run(move |store, repo| {
+            let threads = store.read(|conn| {
+                let Some(review_id) =
+                    reviews::requested_or_active(conn, repo, review_id.as_deref())?
+                else {
+                    return Ok(vec![]);
+                };
+                threads::list_for_review(conn, &review_id, trunk_review::types::Channel::Human)
+            })?;
 
-    blocking_store(&activity, move || {
-        let threads = store.read(|conn| {
-            let Some(review_id) =
-                reviews::requested_or_active(conn, &canonical, review_id.as_deref())?
-            else {
-                return Ok(vec![]);
-            };
-            threads::list_for_review(conn, &review_id, trunk_review::types::Channel::Human)
-        })?;
+            let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
 
-        let repo = git2::Repository::open(&path).map_err(TrunkError::from)?;
-
-        Ok(resolve_all(&as_comments(threads), &repo))
-    })
-    .await
+            Ok(resolve_all(&as_comments(threads), &repo))
+        })
+        .await
 }

@@ -1,13 +1,17 @@
+use std::cell::OnceCell;
 use std::path::Path;
 
-use tauri::{AppHandle, Manager, Runtime, State};
-use trunk_git::blob_reader::WorkingTreeFile;
+use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::blob_reader::{WorkingTreeFile, read_working_tree_file_without_links};
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::Store;
+use trunk_review::reviewdb::minted::Provenance;
+use trunk_review::reviewdb::stale::{self, SnapshotStanding};
+use trunk_review::snapshot::{in_memory_workdir_tree_oid, tree_matches_index};
 
-use super::repo_store::{blocking_store, emit_reviews_changed, prepare};
+use super::repo_reviews::RepoReviews;
 use super::rewrites::follow_rewritten_commits;
-use crate::state::{CommitCache, RepoState, ReviewStoreState};
+use crate::state::CommitCache;
 
 /// Recompute this repo's thread staleness, announcing the result only when a
 /// thread's value actually moved.
@@ -25,30 +29,14 @@ use crate::state::{CommitCache, RepoState, ReviewStoreState};
 ///
 /// # Errors
 ///
-/// Returns the inner error as JSON, which is what the frontend parses, or
-/// `spawn_error` when the blocking task cannot be joined.
-///
-/// # Panics
-///
-/// Panics when one of the shared state locks it takes is poisoned.
+/// Answers a failure as the JSON the frontend parses.
 #[tauri::command]
 pub async fn refresh_thread_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<usize, String> {
-    follow_then_recompute(
-        &activity,
-        path,
-        &state,
-        &store,
-        &app,
-        recompute_staleness,
-        true,
-    )
-    .await
+    follow_then_recompute(&activity, &app, path, recompute_staleness, true).await
 }
 
 /// Follow rewritten commits against the graph published now, then run
@@ -60,31 +48,29 @@ pub async fn refresh_thread_staleness<R: Runtime>(
 /// A follow that committed is announced even when the recompute then fails.
 async fn follow_then_recompute<R: Runtime>(
     activity: &crate::activity::Activity,
-    path: String,
-    state: &RepoState,
-    store: &ReviewStoreState,
     app: &AppHandle<R>,
+    path: String,
     recompute: fn(&Store, &Path, &str) -> Result<usize, TrunkError>,
     announce_changes: bool,
 ) -> Result<usize, String> {
-    let (canonical, store) = prepare(activity, &path, state, store, app).await?;
+    let repo_reviews = RepoReviews::open(activity, app, &path).await?;
 
-    let target = canonical.clone();
     let handle = app.clone();
-    let (followed, changed) = blocking_store(activity, move || {
-        let cache = handle.state::<CommitCache>();
-        let published = cache.snapshot(&path);
-        let followed = follow_rewritten_commits(&store, &target, &path, published.as_ref(), &cache)
-            .unwrap_or_else(|error| {
-                eprintln!("following rewritten commits failed: {}", error.message);
-                0
-            });
-        Ok((followed, recompute(&store, &target, &path)))
-    })
-    .await?;
+    let (followed, changed) = repo_reviews
+        .run(move |store, repo| {
+            let cache = handle.state::<CommitCache>();
+            let published = cache.snapshot(&path);
+            let followed = follow_rewritten_commits(store, repo, &path, published.as_ref(), &cache)
+                .unwrap_or_else(|error| {
+                    eprintln!("following rewritten commits failed: {}", error.message);
+                    0
+                });
+            Ok((followed, recompute(store, repo, &path)))
+        })
+        .await?;
     let marked = matches!(changed, Ok(count) if count > 0);
     if followed > 0 || (announce_changes && marked) {
-        emit_reviews_changed(app, &canonical);
+        repo_reviews.announce();
     }
 
     changed.map_err(|error| error.to_json())
@@ -102,20 +88,9 @@ async fn follow_then_recompute<R: Runtime>(
 pub async fn refresh_thread_ref_staleness<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<usize, String> {
-    follow_then_recompute(
-        &activity,
-        path,
-        &state,
-        &store,
-        &app,
-        recompute_ref_staleness,
-        false,
-    )
-    .await
+    follow_then_recompute(&activity, &app, path, recompute_ref_staleness, false).await
 }
 
 /// Recompute every thread's `stale` flag against the repo as it stands now,
@@ -145,78 +120,82 @@ pub async fn refresh_thread_ref_staleness<R: Runtime>(
 /// Returns the git error when the repository will not open, an anchor object
 /// is present and will not read, or its trees will not build, and whatever the
 /// store returns when the write fails.
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn recompute_staleness(
     store: &Store,
     canonical: &Path,
     repo_path: &str,
 ) -> Result<usize, TrunkError> {
-    use std::cell::RefCell;
-    use trunk_review::reviewdb::minted::Provenance;
-    use trunk_review::reviewdb::stale::SnapshotStanding;
-    use trunk_review::snapshot::{in_memory_workdir_tree_oid, tree_matches_index};
+    let repo = git2::Repository::open(repo_path)?;
+    let now = RepoNow {
+        repo: &repo,
+        path: Path::new(repo_path),
+        workdir_tree: OnceCell::new(),
+    };
 
-    let repo = git2::Repository::open(repo_path).map_err(TrunkError::from)?;
-    let current_workdir_tree = RefCell::new(None);
+    stale::recompute(
+        store,
+        canonical,
+        &|oid, provenance| now.standing_of(oid, provenance),
+        &|file_path| now.text_of(file_path),
+    )
+}
 
-    let standing_of = |oid: &str, provenance: Provenance| {
-        let Ok(parsed) = git2::Oid::from_str(oid) else {
+/// The repository as it stands during one pass.
+struct RepoNow<'a> {
+    repo: &'a git2::Repository,
+    path: &'a Path,
+    workdir_tree: OnceCell<git2::Oid>,
+}
+
+impl RepoNow<'_> {
+    fn standing_of(
+        &self,
+        oid: &str,
+        provenance: Provenance,
+    ) -> Result<SnapshotStanding, TrunkError> {
+        let Ok(oid) = git2::Oid::from_str(oid) else {
             return Ok(SnapshotStanding::NotASnapshot);
         };
 
-        let commit = match repo.find_commit(parsed) {
+        let commit = match self.repo.find_commit(oid) {
             Ok(commit) => commit,
             Err(absent) if absent.code() == git2::ErrorCode::NotFound => {
                 return Ok(SnapshotStanding::Collected);
             }
             Err(unreadable) => return Err(unreadable.into()),
         };
-
         if !provenance.names_a_snapshot(&commit) {
             return Ok(SnapshotStanding::NotASnapshot);
         }
 
-        let snapshot_tree = commit.tree()?;
-
-        if tree_matches_index(&repo, &snapshot_tree)? {
+        let tree = commit.tree()?;
+        if tree_matches_index(self.repo, &tree)? || tree.id() == self.workdir_tree()? {
             return Ok(SnapshotStanding::Current);
         }
 
-        let cached_workdir_tree = *current_workdir_tree.borrow();
-        let workdir_tree = if let Some(oid) = cached_workdir_tree {
-            oid
-        } else {
-            let oid = in_memory_workdir_tree_oid(Path::new(repo_path))?;
-            current_workdir_tree.replace(Some(oid));
-            oid
-        };
+        Ok(SnapshotStanding::Superseded)
+    }
 
-        Ok(if snapshot_tree.id() == workdir_tree {
-            SnapshotStanding::Current
-        } else {
-            SnapshotStanding::Superseded
-        })
-    };
+    /// The tree the working files would make, built once for the pass because it
+    /// hashes them.
+    fn workdir_tree(&self) -> Result<git2::Oid, TrunkError> {
+        if let Some(tree) = self.workdir_tree.get() {
+            return Ok(*tree);
+        }
 
-    // Refuse links at every path component. A thread's pinned path is stored
-    // text, and an unavailable or non-text file simply reads as absent, which
-    // marks the pin stale.
-    let read_working_tree_file =
-        |file_path: &str| match trunk_git::blob_reader::read_working_tree_file_without_links(
-            &repo, file_path,
-        )
-        .ok()?
-        {
+        let tree = in_memory_workdir_tree_oid(self.path)?;
+        Ok(*self.workdir_tree.get_or_init(|| tree))
+    }
+
+    /// A working file's text, refusing a link at every component of its path, since
+    /// that path is stored text. A file that is missing or not text reads as absent,
+    /// which marks its pin stale.
+    fn text_of(&self, file_path: &str) -> Option<String> {
+        match read_working_tree_file_without_links(self.repo, file_path).ok()? {
             WorkingTreeFile::Binary { .. } => None,
             WorkingTreeFile::Text(bytes) => String::from_utf8(bytes).ok(),
-        };
-
-    trunk_review::reviewdb::stale::recompute(
-        store,
-        canonical,
-        &standing_of,
-        &read_working_tree_file,
-    )
+        }
+    }
 }
 
 /// Refresh the ref-dependent part of a thread's state without observing local files.
@@ -227,10 +206,9 @@ pub fn recompute_ref_staleness(
     canonical: &Path,
     repo_path: &str,
 ) -> Result<usize, TrunkError> {
-    use trunk_review::reviewdb::minted::Provenance;
     let repo = git2::Repository::open(repo_path)?;
 
-    trunk_review::reviewdb::stale::recompute_refs(store, canonical, &|oid, provenance| {
+    stale::recompute_refs(store, canonical, &|oid, provenance| {
         let Ok(oid) = git2::Oid::from_str(oid) else {
             return Ok(Some(false));
         };

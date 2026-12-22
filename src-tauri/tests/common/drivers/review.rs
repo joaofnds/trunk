@@ -16,10 +16,8 @@ use trunk_review::reviewdb;
 use trunk_review::types::{Anchor, Channel, Delivery};
 
 /// Drives review commands against a real `mock_app`, the only seam that reaches
-/// `add_thread`'s and `add_reply`'s emit: it lives in `write_and_notify`, which
-/// wraps the `#[tauri::command]` fn, not their `_inner` twins (`add_thread` has
-/// none; `add_reply_inner` exists but stops short of the emit), so this owns
-/// the `State<T>` wiring those commands need.
+/// `add_thread`'s and `add_reply`'s emit: it lives in `RepoReviews::change`,
+/// which only the commands go through, so this owns the state they need.
 pub struct ReviewDriver<'a> {
     ctx: &'a TestContext,
     app: tauri::App<MockRuntime>,
@@ -75,8 +73,6 @@ impl ReviewDriver<'_> {
             cached_excerpt.to_string(),
             Delivery::Send,
             false,
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.handle().clone(),
         ))
     }
@@ -91,8 +87,6 @@ impl ReviewDriver<'_> {
             thread_id.to_string(),
             text.to_string(),
             Delivery::Send,
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.handle().clone(),
         ))
     }
@@ -126,8 +120,6 @@ impl ReviewDriver<'_> {
                 .unwrap(),
             self.ctx.path().to_string(),
             ids.to_vec(),
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.handle().clone(),
         ))
     }
@@ -140,8 +132,6 @@ impl ReviewDriver<'_> {
                 .unwrap(),
             self.ctx.path().to_string(),
             None,
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.state::<SweptRepos>(),
             self.app.handle().clone(),
         ))
@@ -177,8 +167,6 @@ impl ReviewDriver<'_> {
                 .acquire()
                 .unwrap(),
             self.ctx.path().to_string(),
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.handle().clone(),
         ))
     }
@@ -191,8 +179,6 @@ impl ReviewDriver<'_> {
                 .acquire()
                 .unwrap(),
             self.ctx.path().to_string(),
-            self.app.state::<RepoState>(),
-            self.app.state::<ReviewStoreState>(),
             self.app.handle().clone(),
         ))
     }

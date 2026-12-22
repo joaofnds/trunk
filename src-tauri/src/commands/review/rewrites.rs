@@ -5,8 +5,8 @@ use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::Store;
 
-use super::repo_store::{blocking_store, emit_reviews_changed, open_store};
-use crate::state::{CommitCache, ReviewStoreState};
+use super::repo_reviews::{RepoReviews, blocking_store};
+use crate::state::CommitCache;
 
 /// Move threads off the commits a rewrite replaced, onto their copies.
 ///
@@ -83,22 +83,22 @@ async fn follow_published<R: Runtime>(
     path: String,
     published: trunk_git::graph_input::GraphSnapshot,
 ) -> Result<(), String> {
-    let raw = path.clone();
-    let canonical = blocking_store(activity, move || {
-        std::fs::canonicalize(&raw).map_err(|e| TrunkError::new("io", e.to_string()))
+    let on_disk = path.clone();
+    let repo = blocking_store(activity, move || {
+        std::fs::canonicalize(&on_disk).map_err(|e| TrunkError::new("io", e.to_string()))
     })
     .await?;
-    let store = open_store(activity, &app.state::<ReviewStoreState>(), app).await?;
+    let repo_reviews = RepoReviews::of_repo(activity, app, repo).await?;
 
-    let target = canonical.clone();
     let handle = app.clone();
-    let followed = blocking_store(activity, move || {
-        let cache = handle.state::<CommitCache>();
-        follow_rewritten_commits(&store, &target, &path, Some(&published), &cache)
-    })
-    .await?;
+    let followed = repo_reviews
+        .run(move |store, repo| {
+            let cache = handle.state::<CommitCache>();
+            follow_rewritten_commits(store, repo, &path, Some(&published), &cache)
+        })
+        .await?;
     if followed > 0 {
-        emit_reviews_changed(app, &canonical);
+        repo_reviews.announce();
     }
 
     Ok(())

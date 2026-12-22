@@ -11,7 +11,7 @@ use crate::history_press::{
 };
 use crate::line_credit::side_of;
 use crate::line_history::{LineHistory, LineHistoryQuery};
-use crate::state::{RepoState, ReviewStoreState};
+use crate::state::RepoState;
 use crate::types::GitPath;
 
 const PAGE: u32 = 100;
@@ -120,7 +120,6 @@ pub async fn history_press<R: Runtime>(
     ignore_whitespace: bool,
     shown_id: Option<String>,
     state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<HistoryPress, String> {
     // The line origin walks paths as text, so no version of a path git holds as
@@ -139,7 +138,7 @@ pub async fn history_press<R: Runtime>(
         .to_path_buf();
 
     let press = async {
-        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
+        let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let query = PressQuery {
             shown,
             path: file_path,
@@ -171,7 +170,6 @@ pub async fn file_history_starts<R: Runtime>(
     side: RevSpec,
     file_path: GitPath,
     state: State<'_, RepoState>,
-    store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
 ) -> Result<Vec<FileStart>, String> {
     let side = side_of(&side).map_err(|e| e.to_json())?;
@@ -182,7 +180,7 @@ pub async fn file_history_starts<R: Runtime>(
         .to_path_buf();
 
     let starts = async {
-        let shown = shown_of(&activity, &path, &dir, side, &state, &store, &app).await?;
+        let shown = shown_of(&activity, &path, &dir, side, &app).await?;
         let below = {
             let dir = dir.clone();
             blocking_store(&activity, move || below(&dir, shown, file_path.as_ref())).await?
