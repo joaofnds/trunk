@@ -1064,6 +1064,17 @@ fn the_same_diff_read_again_shorter_keeps_the_cursor_on_its_last_line() {
 }
 
 #[test]
+fn going_back_from_the_diff_with_the_files_hidden_returns_to_the_graph() {
+    let mut app = files_app();
+    app.apply(Action::Open, 10);
+    app.apply(Action::ToggleDetail, 10);
+
+    app.apply(Action::Back, 10);
+
+    assert_eq!((app.focus(), app.diff_shown()), (Focus::Graph, false));
+}
+
+#[test]
 fn opening_a_commit_focuses_its_files_showing_the_detail_pane_if_hidden() {
     let mut app = app();
     app.apply(Action::ToggleDetail, 10);

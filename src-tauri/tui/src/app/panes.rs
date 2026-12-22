@@ -11,6 +11,7 @@ pub enum Focus {
     Diff,
 }
 
+/// The focus is always on a pane that is shown.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Panes {
     focus: Focus,
@@ -76,11 +77,16 @@ impl Panes {
         self.focus = Focus::Diff;
     }
 
-    /// Closes the diff, moving the focus to the files when the diff had it.
+    /// Closes the diff, moving the focus when the diff had it to the files, or to the
+    /// graph while they are hidden.
     pub(super) const fn close_diff(&mut self) {
         self.diff = false;
         if matches!(self.focus, Focus::Diff) {
-            self.focus = Focus::Detail;
+            self.focus = if self.detail {
+                Focus::Detail
+            } else {
+                Focus::Graph
+            };
         }
     }
 
@@ -93,12 +99,11 @@ impl Panes {
                 true
             }
             Focus::Diff => {
-                self.diff = false;
-                self.focus = Focus::Detail;
+                self.close_diff();
                 true
             }
             Focus::Detail if self.diff => {
-                self.diff = false;
+                self.close_diff();
                 true
             }
             Focus::Detail => {
