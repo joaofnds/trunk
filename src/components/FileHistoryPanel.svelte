@@ -329,8 +329,7 @@ function keyed(event: KeyboardEvent) {
 	history is of and where it starts. Each version reads across one row: who
 	wrote it and when, what it changed, and its SHA, which copies itself, so
 	copying it leaves the version alone. A press on a row shows the file as that
-	change left it, the arrows step to the next version either way, and Back and
-	Forward, shown once there is somewhere to go, retrace the versions read.
+	change left it, and the arrows step to the next version either way.
 -->
 <section aria-label={title} class={PANEL}>
 	<div class={BAR}>
