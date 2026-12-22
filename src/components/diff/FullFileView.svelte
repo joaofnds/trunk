@@ -490,6 +490,7 @@ export function clearSelection() {
 					atTop={index === topRow}
 					width={vd.blameW}
 					onopen={onopenchange}
+					onbefore={onopenbefore}
 				/>{@render lineRow(item, index)}
 			</div>
 		{:else}

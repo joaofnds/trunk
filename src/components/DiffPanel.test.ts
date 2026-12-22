@@ -7646,6 +7646,25 @@ describe("line credit", () => {
 		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
 	});
 
+	it("shows the file before the change a run of the blame column names", async () => {
+		const shown: (FileAtCommit | null)[] = [];
+		renderCommit({ onopenbefore: (author) => shown.push(author.before) });
+		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+		const { Menu, MenuItem } = await menuApi();
+
+		await fireEvent.contextMenu(
+			(await screen.findAllByRole("button", { name: RUN }))[0],
+		);
+		await waitFor(() => expect(vi.mocked(Menu.new)).toHaveBeenCalled());
+		const before = vi
+			.mocked(MenuItem.new)
+			.mock.calls.map(([options]) => options)
+			.find((options) => options.text === "Show File Before This Change");
+		before?.action?.("Show File Before This Change");
+
+		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
+	});
+
 	it("leaves the credit of a commit as read when HEAD moves", async () => {
 		const props = mountAtHead(commitProps());
 		await fireEvent.click(await screen.findByText("const x = 2;"));

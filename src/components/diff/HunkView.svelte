@@ -378,6 +378,7 @@ export const position = vd.position;
 					atTop={index === topRow}
 					width={vd.blameW}
 					onopen={onopenchange}
+					onbefore={onopenbefore}
 				/>{@render lineRow(item, index)}
 			</div>
 		{:else}

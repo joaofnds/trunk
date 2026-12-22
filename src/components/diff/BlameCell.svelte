@@ -5,6 +5,7 @@ import type {
 	BlameColumn,
 	BlameCell as Cell,
 } from "../../lib/blame-column.svelte.js";
+import { showBlameRunMenu } from "../../lib/blame-run-menu.js";
 import {
 	type BlameCredit,
 	creditDetail,
@@ -28,9 +29,17 @@ interface Props {
 	width: string;
 	/** Shows the change that last touched the run's lines. */
 	onopen: (author: LineAuthor) => void;
+	/** Shows the file as it stood just before that change. Without it the
+	 *  run's menu offers no way there. */
+	onbefore?: (author: LineAuthor) => void;
 }
 
-let { column, cell, atTop, width, onopen }: Props = $props();
+let { column, cell, atTop, width, onopen, onbefore }: Props = $props();
+
+function showMenu(event: MouseEvent, change: LineAuthor) {
+	event.preventDefault();
+	void showBlameRunMenu({ change, onopen, onbefore });
+}
 
 const marked = $derived(
 	(cell.kind === "start" || cell.kind === "continued") &&
@@ -91,6 +100,7 @@ const named = $derived(
 					". ",
 				)}"
 				onclick={() => onopen(change)}
+				oncontextmenu={(event) => showMenu(event, change)}
 				onpointerenter={() => column.point(change.commit)}
 				onpointerleave={() => column.point(null)}
 				{@attach fromAction(tooltip, () => detail)}

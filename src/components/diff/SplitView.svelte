@@ -419,6 +419,7 @@ function originClass(origin: string): string {
 				atTop={index === topRow}
 				width={vd.blameW}
 				onopen={onopenchange}
+				onbefore={onopenbefore}
 			/>{#if side === "old"}
 				{@render leftHalf(item, index, hunkKey, heldOn, file)}
 			{:else}
