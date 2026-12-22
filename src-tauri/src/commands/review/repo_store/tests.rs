@@ -1,0 +1,27 @@
+use super::*;
+
+/// Canonicalizing here is what makes a repo opened through a symlink reach
+/// the same reviews — every `_inner` test canonicalizes in its own body, so
+/// this seam is the one place the behavior is observable.
+#[test]
+fn a_symlinked_repo_resolves_to_the_same_key() {
+    let dir = tempfile::tempdir().unwrap();
+    let real = dir.path().join("repo");
+    std::fs::create_dir(&real).unwrap();
+    let link = dir.path().join("link-to-repo");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+
+    let state_map = OpenRepos::from_iter([("real".to_string(), real), ("link".to_string(), link)]);
+
+    assert_eq!(
+        canonical_of("link", &state_map).unwrap(),
+        canonical_of("real", &state_map).unwrap(),
+    );
+}
+
+#[test]
+fn a_path_that_is_not_open_reports_not_open() {
+    let err = canonical_of("nowhere", &OpenRepos::default()).unwrap_err();
+
+    assert_eq!(err.code, "not_open");
+}
