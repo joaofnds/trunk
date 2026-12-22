@@ -7598,20 +7598,15 @@ describe("line credit", () => {
 		);
 	});
 
-	it("credits one half of the split layout, the one the reader picks", async () => {
+	it("leaves the half of the split layout to the lines, with no Before or After control", async () => {
 		const preferences = DiffPreferences.defaults();
 		preferences.changeLayoutMode("split");
 		renderCommit({ diffPreferences: preferences });
 		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
 		await screen.findAllByRole("button", { name: RUN });
 
-		await fireEvent.click(screen.getByRole("button", { name: "Before" }));
-
-		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
-		expect(screen.getByRole("button", { name: "Before" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(screen.queryByRole("button", { name: "Before" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "After" })).toBeNull();
 	});
 
 	it("credits the half of the split layout the reader clicks a line in, with line credit off", async () => {

@@ -22,7 +22,6 @@ import { type ViewToggle, viewToggles } from "../../lib/diff-view-menu.js";
 import { fileStatusOf } from "../../lib/file-status.js";
 import { isMarkdownPath } from "../../lib/markdown.js";
 import { DIFF_ROW_FONT, measureRowMetrics } from "../../lib/row-metrics.js";
-import type { LineSide } from "../../lib/shown-file.js";
 import { singleClick } from "../../lib/single-click.js";
 import {
 	STATUS_BADGES,
@@ -37,7 +36,6 @@ import type {
 	ReviewTally,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
-import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 import LinkButton from "../../lib/ui/LinkButton.svelte";
 import CommentBadge from "../CommentBadge.svelte";
 import FilePathLabel from "../FilePathLabel.svelte";
@@ -80,9 +78,6 @@ interface Props {
 	/** Offers `toggles` and the blame options in the More menu below
 	 *  `anchor`, the button's box. */
 	onmore?: (anchor: DOMRect, toggles: ViewToggle[]) => void;
-	/** The half the blame column credits in split layout. */
-	blameHalf?: LineSide;
-	onblamehalfchange?: (half: LineSide) => void;
 	/** The credit of the reader's line, while its row has no room for it. */
 	credit?: Snippet | null;
 	onstagefile: () => void;
@@ -130,8 +125,6 @@ let {
 	onblamechange = () => {},
 	onblameretry = () => {},
 	onmore = () => {},
-	blameHalf = "new",
-	onblamehalfchange = () => {},
 	credit = null,
 	onstagefile,
 	onunstagefile,
@@ -391,26 +384,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 									? "Ignore list unreadable"
 									: "Authors unknown"}</LinkButton
 							>
-						{/if}
-						{#if blameOpen && layoutMode === "split"}
-							<ButtonGroup size="sm">
-								<Button
-									joined
-									size="sm"
-									aria-pressed={blameHalf === "old"}
-									tooltip="Blame the lines before the change"
-									onclick={() => onblamehalfchange("old")}
-									>Before</Button
-								>
-								<Button
-									joined
-									size="sm"
-									aria-pressed={blameHalf === "new"}
-									tooltip="Blame the lines after the change"
-									onclick={() => onblamehalfchange("new")}
-									>After</Button
-								>
-							</ButtonGroup>
 						{/if}
 					{/if}
 				{/if}

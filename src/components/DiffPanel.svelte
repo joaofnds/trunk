@@ -1797,10 +1797,6 @@ function extendDrag(e: MouseEvent) {
 		onblamechange={changeBlame}
 		onblameretry={retryBlame}
 		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
-		{blameHalf}
-		onblamehalfchange={(half) => {
-			blameHalf = half;
-		}}
 		credit={creditOutsideRow ? toolbarCredit : null}
 	/>
 	{#if credit}
