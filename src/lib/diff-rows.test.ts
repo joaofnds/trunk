@@ -361,7 +361,9 @@ describe("buildInlineRows", () => {
 		const model = buildInlineRows([twoHunks], fullMode);
 
 		const indices = model.rows.map((row) =>
-			row.kind === "line" ? [row.hunkIdx, row.lineIdx, row.flatIdx] : null,
+			row.kind === "line"
+				? [row.hunkIndex, row.lineIndex, row.flatIndex]
+				: null,
 		);
 
 		expect(indices).toEqual([
@@ -420,9 +422,9 @@ describe("buildInlineRows", () => {
 
 		expect(
 			comment?.kind === "comment" && [
-				comment.hunkIdx,
-				comment.lineIdx,
-				comment.flatIdx,
+				comment.hunkIndex,
+				comment.lineIndex,
+				comment.flatIndex,
 			],
 		).toEqual([0, 1, 1]);
 	});
@@ -551,7 +553,7 @@ describe("buildInlineRows", () => {
 
 		const flat = model.rows
 			.filter((row) => row.kind === "line")
-			.map((row) => row.flatIdx);
+			.map((row) => row.flatIndex);
 
 		expect(flat).toEqual([0, 1, 2, 0]);
 	});
@@ -618,7 +620,7 @@ describe("buildInlineRows", () => {
 			content: "hunk",
 		});
 
-		expect(model.hunkNav.map((nav) => [nav.path, nav.hunkIdx])).toEqual([
+		expect(model.hunkNav.map((nav) => [nav.path, nav.hunkIndex])).toEqual([
 			["src/main.ts", 0],
 			["src/main.ts", 1],
 			["src/other.ts", 0],
@@ -648,7 +650,7 @@ describe("buildInlineRows", () => {
 
 		const flat = model.rows
 			.filter((row) => row.kind === "line")
-			.map((row) => row.flatIdx);
+			.map((row) => row.flatIndex);
 
 		expect(flat).toEqual([0, 1, 2]);
 	});
@@ -672,7 +674,7 @@ describe("buildSplitRows", () => {
 
 		const sides = model.rows.map((row) =>
 			row.kind === "pair"
-				? [row.row.left?.lineIdx ?? null, row.row.right?.lineIdx ?? null]
+				? [row.row.left?.lineIndex ?? null, row.row.right?.lineIndex ?? null]
 				: row.kind,
 		);
 
@@ -699,7 +701,7 @@ describe("buildSplitRows", () => {
 		const model = buildSplitRows([twoHunks], fullMode);
 
 		expect(
-			model.rows.map((row) => (row.kind === "pair" ? row.hunkIdx : null)),
+			model.rows.map((row) => (row.kind === "pair" ? row.hunkIndex : null)),
 		).toEqual([0, 0, 1]);
 	});
 
@@ -781,9 +783,9 @@ describe("buildSplitRows", () => {
 		const comment = model.rows[2];
 		expect(
 			comment.kind === "comment" && [
-				comment.hunkIdx,
-				comment.lineIdx,
-				comment.flatIdx,
+				comment.hunkIndex,
+				comment.lineIndex,
+				comment.flatIndex,
 			],
 		).toEqual([0, 3, 3]);
 	});
@@ -797,7 +799,7 @@ describe("buildSplitRows", () => {
 		const comment = model.rows.find((row) => row.kind === "comment");
 
 		expect(
-			comment?.kind === "comment" && [comment.lineIdx, comment.flatIdx],
+			comment?.kind === "comment" && [comment.lineIndex, comment.flatIndex],
 		).toEqual([2, 2]);
 	});
 
@@ -902,7 +904,7 @@ describe("rowIndexForLine", () => {
 		const index = rowIndexForLine(model, "src/main.ts", 0, 1);
 
 		const row = model.rows[index];
-		expect(row.kind === "line" && row.lineIdx).toBe(1);
+		expect(row.kind === "line" && row.lineIndex).toBe(1);
 		expect(model.rows[index - 1].kind).toBe("comment");
 	});
 
@@ -938,7 +940,7 @@ describe("rowIndexForLine", () => {
 		const index = rowIndexForLine(model, "src/main.ts", 0, 2);
 
 		const row = model.rows[index];
-		expect(row.kind === "pair" && row.row.left?.lineIdx).toBe(2);
+		expect(row.kind === "pair" && row.row.left?.lineIndex).toBe(2);
 	});
 
 	it("finds the pair row carrying a line on its right side", () => {
@@ -947,7 +949,7 @@ describe("rowIndexForLine", () => {
 		const index = rowIndexForLine(model, "src/main.ts", 0, 3);
 
 		const row = model.rows[index];
-		expect(row.kind === "pair" && row.row.right?.lineIdx).toBe(3);
+		expect(row.kind === "pair" && row.row.right?.lineIndex).toBe(3);
 	});
 });
 
@@ -1100,7 +1102,7 @@ describe("buildSplitRows navigation", () => {
 	it("points each hunk at its header row in hunk mode", () => {
 		const model = buildSplitRows([twoHunks], { ...fullMode, content: "hunk" });
 
-		expect(model.hunkNav.map((nav) => [nav.path, nav.hunkIdx])).toEqual([
+		expect(model.hunkNav.map((nav) => [nav.path, nav.hunkIndex])).toEqual([
 			["src/main.ts", 0],
 			["src/main.ts", 1],
 		]);

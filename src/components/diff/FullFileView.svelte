@@ -87,8 +87,6 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** Shows the change that last touched a run of the column's lines. */
-	onopenchange?: (author: LineAuthor) => void;
 	/** Lists the commits that changed the selected lines. */
 	linesHistory?: LinesHistory;
 }
@@ -114,7 +112,6 @@ let {
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	onopenchange = () => {},
 	linesHistory = () => null,
 }: Props = $props();
 
@@ -400,9 +397,9 @@ export function clearSelection() {
 	{@const line = item.line}
 	{@const file = fileAt(item.path)}
 	{@const isSelectable = line.new_lineno !== null}
-	{@const isSelected = inSelection(item.path, item.flatIdx)}
+	{@const isSelected = inSelection(item.path, item.flatIndex)}
 	{@const holdsLineActions =
-		selectedPath === item.path && actionIndex === item.flatIdx}
+		selectedPath === item.path && actionIndex === item.flatIndex}
 	{@const credited =
 		file !== undefined &&
 		(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
@@ -418,9 +415,9 @@ export function clearSelection() {
 		class:break-normal={!vd.wrapActive}
 		class:in-selection={isSelected}
 		class:selection-first={isSelected &&
-			!inSelection(item.path, item.flatIdx - 1)}
+			!inSelection(item.path, item.flatIndex - 1)}
 		class:selection-last={isSelected &&
-			!inSelection(item.path, item.flatIdx + 1)}
+			!inSelection(item.path, item.flatIndex + 1)}
 		class:holds-action={holdsLineActions}
 		class:credited-line={credited}
 		class:run-flash={vd.flashLit(index)}
@@ -429,7 +426,7 @@ export function clearSelection() {
 		style:line-height={DIFF_ROW_FONT.lineHeight}
 		style:background={lineBackground(line.origin)}
 		data-line-path={item.path}
-		data-flat-index={item.flatIdx}
+		data-flat-index={item.flatIndex}
 		data-new-side={isSelectable ? "" : undefined}
 		><ThreadMarker
 			marker={item.marker}
@@ -439,8 +436,8 @@ export function clearSelection() {
 		{#if isSelectable}
 			<GutterGrip
 				aria-label={gripLabel(line)}
-				onmousedown={(e) => startDrag(item.path, line, item.flatIdx, e)}
-				onclick={(e) => selectLine(item.path, line, item.flatIdx, e.shiftKey)}
+				onmousedown={(e) => startDrag(item.path, line, item.flatIndex, e)}
+				onclick={(e) => selectLine(item.path, line, item.flatIndex, e.shiftKey)}
 				>{@render lineNumbers(line)}</GutterGrip
 			>
 		{:else}
@@ -483,7 +480,7 @@ export function clearSelection() {
 					names="full"
 					atTop={index === topRow}
 					width={vd.blameW}
-					onopen={onopenchange}
+					onopen={onopencredit}
 					onbefore={onopenbefore}
 				/>{@render lineRow(item, index)}
 			</div>

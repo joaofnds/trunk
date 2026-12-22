@@ -15,12 +15,12 @@ export interface DiffNav {
 	/** Whether the rows can receive a jump. */
 	isReady(): boolean;
 	/** A hunk's place in that sequence, or -1 when it is not rendered. */
-	ordinalOf(path: string, hunkIdx: number): number;
+	ordinalOf(path: string, hunkIndex: number): number;
 	/** Scrolls the hunk into view, flashing its header where the view draws
 	 *  one. */
 	scrollToHunk(ordinal: number): void;
 	/** Scrolls one line's own row into view, falling back to its hunk. */
-	scrollToLine(path: string, hunkIdx: number, lineIdx: number): void;
+	scrollToLine(path: string, hunkIndex: number, lineIndex: number): void;
 	/** Scrolls to the comment row drawing a thread that starts on `startLine`,
 	 *  reporting false when no row draws one. */
 	scrollToThread(path: string, side: Side, startLine: number): boolean;

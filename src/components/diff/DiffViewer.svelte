@@ -4,7 +4,6 @@ import { isImagePath } from "../../lib/binary-file.js";
 import type { BlameColumn } from "../../lib/blame-column.svelte.js";
 import type {
 	CommitDetail,
-	DiffLine,
 	FileDiff,
 	Thread,
 } from "../../lib/command-replies.js";
@@ -16,9 +15,11 @@ import {
 	diffHoldsComposer,
 	type ReadingLine,
 } from "../../lib/diff-rows.js";
+import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
+import type { SelectedLines } from "../../lib/line-selection.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
@@ -76,47 +77,21 @@ interface Props {
 	superseded?: boolean;
 	loadError?: string | null;
 	onretry?: () => void;
-	hunkOperationInFlight: boolean;
+	hunkCommands: HunkCommands;
 	ignoreWhitespace: boolean;
 	onignorewhitespacechange: (ignore: boolean) => void;
 	showInvisibles: boolean;
 	wordWrap: boolean;
-	selectedHunkKey: string | null;
-	selectedLineIndices: ReadonlySet<number>;
-	selectedCount: number;
-	selectedChangeCount: number;
+	/** The lines selected in one of the hunks. */
+	selection: SelectedLines;
 	isMerge: boolean;
 	/** Whether the mounted view's window keys act, as for the panel holding it. */
 	keysActive: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
-	onlineclick: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onlinemousedown: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onstagehunk: (filePath: string, hunkIndex: number) => void;
-	onunstagehunk: (filePath: string, hunkIndex: number) => void;
-	ondiscardhunk: (filePath: string, hunkIndex: number) => void;
-	onstagelines: (filePath: string, hunkIndex: number) => void;
-	onunstagelines: (filePath: string, hunkIndex: number) => void;
-	ondiscardlines: (filePath: string, hunkIndex: number) => void;
-	oncommentlines: (filePath: string, hunkIndex: number) => void;
-	oncommenthunk: (filePath: string, hunkIndex: number) => void;
 	commitOid: string;
 	repoPath: string;
 	takesComments: boolean;
-	/** Whether a press on a line's number selects the line. */
-	selectsLine: (line: DiffLine) => boolean;
 	reviewFilter: ReviewFilter;
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -128,7 +103,6 @@ interface Props {
 	onextendcomment?: (filePath: string, selectedIndices: Set<number>) => void;
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
-	oncommentselection: () => void;
 	/** Lists the commits that changed the lines selected in the whole file. */
 	linesHistory?: LinesHistory;
 	/** Asks for the actions on the source lines a block of a rendered document
@@ -142,8 +116,6 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** Shows the change that last touched a run of the column's lines. */
-	onopenchange?: (author: LineAuthor) => void;
 	fullFileView?: import("./FullFileView.svelte").default | null;
 	/** Set by the mounted virtualized view, null when none is. */
 	diffNav?: DiffNav | null;
@@ -171,33 +143,19 @@ let {
 	superseded = false,
 	loadError = null,
 	onretry,
-	hunkOperationInFlight,
+	hunkCommands,
 	ignoreWhitespace,
 	onignorewhitespacechange,
 	showInvisibles,
 	wordWrap,
-	selectedHunkKey,
-	selectedLineIndices,
-	selectedCount,
-	selectedChangeCount,
+	selection,
 	isMerge,
 	keysActive,
 	collapsedFiles,
 	onfilecollapsetoggle,
-	onlineclick,
-	onlinemousedown,
-	onstagehunk,
-	onunstagehunk,
-	ondiscardhunk,
-	onstagelines,
-	onunstagelines,
-	ondiscardlines,
-	oncommentlines,
-	oncommenthunk,
 	commitOid,
 	repoPath,
 	takesComments,
-	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -206,14 +164,12 @@ let {
 	oncommentfullfile,
 	onextendcomment,
 	selectionActions,
-	oncommentselection,
 	linesHistory,
 	onblockcontextmenu,
 	credit,
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	onopenchange,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
 	renderedView = $bindable(null),
@@ -481,36 +437,20 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{fileDiffs}
 				{selectedPath}
 				{diffKind}
-				{hunkOperationInFlight}
+				{hunkCommands}
 				{showInvisibles}
 				{wordWrap}
-				{selectedHunkKey}
-				{selectedLineIndices}
-				{selectedCount}
-				{selectedChangeCount}
+				{selection}
 				{isMerge}
 				{collapsedFiles}
 				{onfilecollapsetoggle}
-				{onlineclick}
-				{onlinemousedown}
-				{onstagehunk}
-				{onunstagehunk}
-				{ondiscardhunk}
-				{onstagelines}
-				{onunstagelines}
-				{ondiscardlines}
-				{oncommentlines}
-				{oncommenthunk}
 				{selectionActions}
-				{oncommentselection}
 				{credit}
 				{onopencredit}
 				{onopenbefore}
 				{blame}
-				{onopenchange}
 				{repoPath}
 				{takesComments}
-				{selectsLine}
 				{reviewFilter}
 				{viewComments}
 				{editorSessionForThread}
@@ -524,7 +464,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{onopencredit}
 				{onopenbefore}
 				{blame}
-				{onopenchange}
 				bind:this={fullFileView}
 				{keysActive}
 				{startAt}
@@ -553,36 +492,20 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{fileDiffs}
 				{selectedPath}
 				{diffKind}
-				{hunkOperationInFlight}
+				{hunkCommands}
 				{showInvisibles}
 				{wordWrap}
-				{selectedHunkKey}
-				{selectedLineIndices}
-				{selectedCount}
-				{selectedChangeCount}
+				{selection}
 				{isMerge}
 				{collapsedFiles}
 				{onfilecollapsetoggle}
-				{onlineclick}
-				{onlinemousedown}
-				{onstagehunk}
-				{onunstagehunk}
-				{ondiscardhunk}
-				{onstagelines}
-				{onunstagelines}
-				{ondiscardlines}
-				{oncommentlines}
-				{oncommenthunk}
 				{selectionActions}
-				{oncommentselection}
 				{credit}
 				{onopencredit}
 				{onopenbefore}
 				{blame}
-				{onopenchange}
 				{repoPath}
 				{takesComments}
-				{selectsLine}
 				{reviewFilter}
 				{viewComments}
 				{editorSessionForThread}

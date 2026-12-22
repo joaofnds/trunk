@@ -811,7 +811,7 @@ describe("CommentComposer", () => {
 			start_line: 40,
 			end_line: 42,
 		};
-		// No file/hunkIdx/selectedLineIndices — the full-file host passes only the
+		// No file/hunkIndex/selectedLineIndices — the full-file host passes only the
 		// captured result + commitOid + repoPath.
 		render(CommentComposer, {
 			props: {

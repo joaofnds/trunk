@@ -1,6 +1,7 @@
 <script lang="ts" module>
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
 import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
+import type { HunkPlace } from "../../lib/line-selection.svelte.js";
 
 /** What presses for the history of these lines of a file, or null where the
  *  diff lists no history. */
@@ -11,8 +12,7 @@ export type LinesHistory = (
 
 /** The line the selection's actions sit on, which of them the selection
  *  takes, and whether the press that is making the selection is still held. */
-export interface SelectionActionsPlace {
-	hunkKey: string;
+export interface SelectionActionsPlace extends HunkPlace {
 	lineIndex: number;
 	/** The lines a comment on the selection covers, or null where the
 	 *  selection takes no comment. */

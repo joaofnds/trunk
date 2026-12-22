@@ -1207,7 +1207,7 @@ describe("FullFileView blame column", () => {
 		render(FullFileView, {
 			props: defaultProps({
 				blame,
-				onopenchange: (author: LineAuthor) => opened.push(author),
+				onopencredit: (author: LineAuthor) => opened.push(author),
 			}),
 		});
 

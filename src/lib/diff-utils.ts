@@ -5,18 +5,18 @@ import type { PanelDiffKind } from "./comment-matching.js";
  * Represents a paired row for split (side-by-side) diff display.
  * Context lines appear on both sides. Delete lines go to the left, Add lines to the right.
  * When one side has more lines, null entries (phantom rows) pad the shorter side.
- * Each entry carries the original lineIdx for correct staging callbacks.
+ * Each entry carries the original lineIndex for correct staging callbacks.
  */
 export interface PairedRow {
-	left: { line: DiffLine; lineIdx: number } | null;
-	right: { line: DiffLine; lineIdx: number } | null;
+	left: { line: DiffLine; lineIndex: number } | null;
+	right: { line: DiffLine; lineIndex: number } | null;
 }
 
 /**
  * Transforms a flat array of DiffLines into paired rows for split (side-by-side) display.
  * Context lines appear on both sides. Delete lines go to the left, Add lines to the right.
  * When one side has more lines, null entries (phantom rows) pad the shorter side.
- * Each entry carries the original lineIdx for correct staging callbacks.
+ * Each entry carries the original lineIndex for correct staging callbacks.
  */
 export function pairLines(lines: DiffLine[]): PairedRow[] {
 	const rows: PairedRow[] = [];
@@ -27,8 +27,8 @@ export function pairLines(lines: DiffLine[]): PairedRow[] {
 
 		if (line.origin === "Context") {
 			rows.push({
-				left: { line, lineIdx: i },
-				right: { line, lineIdx: i },
+				left: { line, lineIndex: i },
+				right: { line, lineIndex: i },
 			});
 			i++;
 			continue;
@@ -47,9 +47,9 @@ export function pairLines(lines: DiffLine[]): PairedRow[] {
 		}
 
 		// Collect consecutive deletes
-		const deletes: { line: DiffLine; lineIdx: number }[] = [];
+		const deletes: { line: DiffLine; lineIndex: number }[] = [];
 		while (i < lines.length && lines[i].origin === "Delete") {
-			deletes.push({ line: lines[i], lineIdx: i });
+			deletes.push({ line: lines[i], lineIndex: i });
 			i++;
 		}
 
@@ -65,9 +65,9 @@ export function pairLines(lines: DiffLine[]): PairedRow[] {
 		}
 
 		// Collect consecutive adds
-		const adds: { line: DiffLine; lineIdx: number }[] = [];
+		const adds: { line: DiffLine; lineIndex: number }[] = [];
 		while (i < lines.length && lines[i].origin === "Add") {
-			adds.push({ line: lines[i], lineIdx: i });
+			adds.push({ line: lines[i], lineIndex: i });
 			i++;
 		}
 
@@ -90,7 +90,7 @@ export function pairLines(lines: DiffLine[]): PairedRow[] {
 	return rows;
 }
 
-type Seat = { line: DiffLine; lineIdx: number };
+type Seat = { line: DiffLine; lineIndex: number };
 
 function blockHasPairingInfo(deletes: Seat[], adds: Seat[]): boolean {
 	return [...deletes, ...adds].some(
@@ -119,7 +119,7 @@ export function* pairedIndices(
 function pairByPartner(deletes: Seat[], adds: Seat[], rows: PairedRow[]): void {
 	const partners = deletes.map(({ line }) =>
 		line.pairing.kind === "partner"
-			? line.pairing.line - adds[0].lineIdx
+			? line.pairing.line - adds[0].lineIndex
 			: null,
 	);
 	for (const [left, right] of pairedIndices(partners, adds.length)) {

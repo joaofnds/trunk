@@ -9,10 +9,12 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import {
 	restoreLayout,
 	setLayout,
@@ -130,34 +132,19 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		fileDiffs: [lopsided],
 		selectedPath: "src/main.ts",
 		diffKind: "unstaged" as const,
-		hunkOperationInFlight: false,
+		hunkCommands: new FakeHunkCommands(),
 		ignoreWhitespace: false,
 		showInvisibles: false,
 		wordWrap: false,
-		selectedHunkKey: null,
-		selectedLineIndices: new Set<number>(),
-		selectedCount: 0,
-		selectedChangeCount: 0,
+		selection: new FakeSelectedLines(),
 		isMerge: false,
 		collapsedFiles: new Set<string>(),
 		onfilecollapsetoggle: vi.fn(),
-		onlineclick: vi.fn(),
-		onlinemousedown: vi.fn(),
-		onstagehunk: vi.fn(),
-		onunstagehunk: vi.fn(),
-		ondiscardhunk: vi.fn(),
-		onstagelines: vi.fn(),
-		onunstagelines: vi.fn(),
-		ondiscardlines: vi.fn(),
-		oncommentlines: vi.fn(),
 		selectionActions: null,
-		oncommentselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
-		oncommenthunk: vi.fn(),
 		repoPath: "/repo",
 		takesComments: true,
-		selectsLine: () => true,
 		viewComments: [],
 		...overrides,
 	};
@@ -272,9 +259,7 @@ describe("SplitView", () => {
 		await view.rerender(
 			defaultProps({
 				...hidden,
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([0]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [0] }),
 			}),
 		);
 
@@ -314,7 +299,7 @@ describe("SplitView", () => {
 	});
 
 	it("reports the row a gutter press landed on after the reader scrolled to it", async () => {
-		const onlinemousedown = vi.fn();
+		const selection = new FakeSelectedLines();
 		const lines = contextLines(3000).map((line, index) =>
 			index === 2500
 				? { ...line, origin: "Add" as const, old_lineno: null }
@@ -323,7 +308,7 @@ describe("SplitView", () => {
 		const { container } = render(SplitView, {
 			props: defaultProps({
 				fileDiffs: [fileOf("src/long.ts", lines)],
-				onlinemousedown,
+				selection,
 			}),
 		});
 
@@ -336,10 +321,8 @@ describe("SplitView", () => {
 			?.querySelector("[data-gutter-grip]") as HTMLElement;
 		await fireEvent.mouseDown(gutter);
 
-		expect(onlinemousedown.mock.calls[0].slice(0, 3)).toEqual([
-			"src/long.ts",
-			0,
-			2500,
+		expect(selection.pressed).toEqual([
+			{ path: "src/long.ts", hunkIndex: 0, lineIndex: 2500, lines },
 		]);
 	});
 });
@@ -660,11 +643,10 @@ describe("SplitView selection comment", () => {
 	it("shows the selection scope beside the last selected row", () => {
 		render(SplitView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([0, 3]),
-				selectedCount: 2,
+				selection: new FakeSelectedLines({ lines: [0, 3] }),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 3,
 					commentCount: 2,
 					history: null,
@@ -684,11 +666,10 @@ describe("SplitView selection comment", () => {
 		const listed: string[] = [];
 		render(SplitView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([3]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [3] }),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 3,
 					commentCount: 1,
 					history: () => listed.push("history"),
@@ -705,11 +686,10 @@ describe("SplitView selection comment", () => {
 	it("offers no history where the selected lines have none to list", () => {
 		render(SplitView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([3]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [3] }),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 3,
 					commentCount: 1,
 					history: null,
@@ -722,20 +702,19 @@ describe("SplitView selection comment", () => {
 	});
 
 	it("comments on the selection from the action", async () => {
-		const oncommentselection = vi.fn();
+		const hunkCommands = new FakeHunkCommands();
 		render(SplitView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([3]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [3] }),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 3,
 					commentCount: 1,
 					history: null,
 					held: false,
 				},
-				oncommentselection,
+				hunkCommands,
 			}),
 		});
 
@@ -743,7 +722,9 @@ describe("SplitView selection comment", () => {
 			screen.getByRole("button", { name: "Comment on 1 line" }),
 		);
 
-		expect(oncommentselection).toHaveBeenCalledTimes(1);
+		expect(hunkCommands.asked).toMatchObject([
+			{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
+		]);
 	});
 
 	it("draws no comment control on a line", () => {
@@ -760,9 +741,7 @@ describe("SplitView selection comment", () => {
 	it("marks both sides of a selected context line", () => {
 		render(SplitView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([0]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [0] }),
 			}),
 		});
 
@@ -774,9 +753,9 @@ describe("SplitView selection comment", () => {
 	});
 
 	it("selects a removed line from its line number", async () => {
-		const onlinemousedown = vi.fn();
+		const selection = new FakeSelectedLines();
 		render(SplitView, {
-			props: defaultProps({ onlinemousedown, diffKind: "commit" }),
+			props: defaultProps({ selection, diffKind: "commit" }),
 		});
 
 		await fireEvent.mouseDown(
@@ -786,19 +765,22 @@ describe("SplitView selection comment", () => {
 				?.querySelector("[data-gutter-grip]") as HTMLElement,
 		);
 
-		expect(onlinemousedown).toHaveBeenCalledWith(
-			"src/main.ts",
-			0,
-			1,
-			expect.any(Array),
-			expect.any(MouseEvent),
-		);
+		expect(selection.pressed).toEqual([
+			{
+				path: "src/main.ts",
+				hunkIndex: 0,
+				lineIndex: 1,
+				lines: lopsided.hunks[0].lines,
+			},
+		]);
 	});
 
 	it("draws no line number control on a line the diff does not select", () => {
 		render(SplitView, {
 			props: defaultProps({
-				selectsLine: (line: DiffLine) => line.origin !== "Context",
+				selection: new FakeSelectedLines({
+					selects: (line: DiffLine) => line.origin !== "Context",
+				}),
 			}),
 		});
 

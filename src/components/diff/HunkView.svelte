@@ -24,9 +24,11 @@ import {
 	FIXED_ROW_HEIGHT_VARS,
 } from "../../lib/diff-rows.js";
 import { codeLine, gripLabel, lineBackground } from "../../lib/diff-utils.js";
+import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
+import type { SelectedLines } from "../../lib/line-selection.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -61,42 +63,16 @@ interface Props {
 	fileDiffs: FileDiff[];
 	selectedPath: string | null;
 	diffKind: PanelDiffKind;
-	hunkOperationInFlight: boolean;
+	hunkCommands: HunkCommands;
 	showInvisibles: boolean;
 	wordWrap: boolean;
-	selectedHunkKey: string | null;
-	selectedLineIndices: ReadonlySet<number>;
-	selectedCount: number;
-	selectedChangeCount: number;
+	/** The lines selected in one of the hunks. */
+	selection: SelectedLines;
 	isMerge: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
-	onlineclick: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onlinemousedown: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onstagehunk: (filePath: string, hunkIndex: number) => void;
-	onunstagehunk: (filePath: string, hunkIndex: number) => void;
-	ondiscardhunk: (filePath: string, hunkIndex: number) => void;
-	onstagelines: (filePath: string, hunkIndex: number) => void;
-	onunstagelines: (filePath: string, hunkIndex: number) => void;
-	ondiscardlines: (filePath: string, hunkIndex: number) => void;
-	oncommentlines: (filePath: string, hunkIndex: number) => void;
-	oncommenthunk: (filePath: string, hunkIndex: number) => void;
 	repoPath?: string;
 	takesComments: boolean;
-	/** Whether a press on a line's number selects the line. */
-	selectsLine: (line: DiffLine) => boolean;
 	reviewFilter: ReviewFilter;
 	viewComments?: Thread[];
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
@@ -108,7 +84,6 @@ interface Props {
 	folds: ThreadFolds;
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
-	oncommentselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -117,8 +92,6 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** Shows the change that last touched a run of the column's lines. */
-	onopenchange?: (author: LineAuthor) => void;
 }
 
 let {
@@ -127,29 +100,15 @@ let {
 	context,
 	selectedPath,
 	diffKind,
-	hunkOperationInFlight,
+	hunkCommands,
 	showInvisibles,
 	wordWrap,
-	selectedHunkKey,
-	selectedLineIndices,
-	selectedCount,
-	selectedChangeCount,
+	selection,
 	isMerge,
 	collapsedFiles,
 	onfilecollapsetoggle,
-	onlineclick,
-	onlinemousedown,
-	onstagehunk,
-	onunstagehunk,
-	ondiscardhunk,
-	onstagelines,
-	onunstagelines,
-	ondiscardlines,
-	oncommentlines,
-	oncommenthunk,
 	repoPath = "",
 	takesComments,
-	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -157,17 +116,11 @@ let {
 	startAt = null,
 	folds,
 	selectionActions,
-	oncommentselection,
 	credit,
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	onopenchange = () => {},
 }: Props = $props();
-
-function inSelection(hunkKey: string, lineIdx: number): boolean {
-	return selectedHunkKey === hunkKey && selectedLineIndices.has(lineIdx);
-}
 
 let list = $state<DiffListHandle | null>(null);
 
@@ -271,16 +224,21 @@ export const position = vd.position;
 
 {#snippet lineRow(item: LineRow, index: number)}
 	{@const line = item.line}
-	{@const isSelectable = selectsLine(line)}
-	{@const hunkKey = `${item.path}-${item.hunkIdx}`}
-	{@const isSelected = inSelection(hunkKey, item.lineIdx)}
+	{@const isSelectable = selection.selects(line)}
+	{@const isSelected = selection.has(item, item.lineIndex)}
 	{@const lineActions =
-		selectionActions?.hunkKey === hunkKey &&
-		selectionActions.lineIndex === item.lineIdx
+		selectionActions?.path === item.path &&
+		selectionActions.hunkIndex === item.hunkIndex &&
+		selectionActions.lineIndex === item.lineIndex
 			? selectionActions
 			: null}
 	{@const file = fileAt(item.path)}
-	{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
+	{@const linePlace = {
+		path: item.path,
+		hunkIndex: item.hunkIndex,
+		lineIndex: item.lineIndex,
+		lines: file?.hunks[item.hunkIndex]?.lines ?? [],
+	}}
 	{@const credited =
 		file !== undefined &&
 		(credit?.isCurrent(file, line, inlineSide(line)) ?? false)}
@@ -296,8 +254,9 @@ export const position = vd.position;
 		class:break-normal={!vd.wrapActive}
 		class:in-selection={isSelected}
 		class:selection-first={isSelected &&
-			!inSelection(hunkKey, item.lineIdx - 1)}
-		class:selection-last={isSelected && !inSelection(hunkKey, item.lineIdx + 1)}
+			!selection.has(item, item.lineIndex - 1)}
+		class:selection-last={isSelected &&
+			!selection.has(item, item.lineIndex + 1)}
 		class:holds-action={lineActions !== null}
 		class:credited-line={credited}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
@@ -305,8 +264,8 @@ export const position = vd.position;
 		style:line-height={DIFF_ROW_FONT.lineHeight}
 		style:background={lineBackground(line.origin)}
 		data-line-path={item.path}
-		data-hunk-index={item.hunkIdx}
-		data-line-index={item.lineIdx}
+		data-hunk-index={item.hunkIndex}
+		data-line-index={item.lineIndex}
 		><ThreadMarker
 			marker={item.marker}
 			width={vd.markerW}
@@ -315,16 +274,12 @@ export const position = vd.position;
 		{#if isSelectable}
 			<GutterGrip
 				aria-label={gripLabel(line)}
-				onmousedown={(e) =>
-					onlinemousedown(item.path, item.hunkIdx, item.lineIdx, hunkLines, e)}
+				onmousedown={(e) => void selection.press(linePlace, e)}
 				onkeydown={(e) => {
 					if (e.key === "Enter" || e.key === " ") {
 						e.preventDefault();
-						onlineclick(
-							item.path,
-							item.hunkIdx,
-							item.lineIdx,
-							hunkLines,
+						void selection.toggle(
+							linePlace,
 							new MouseEvent("click", { shiftKey: e.shiftKey }),
 						);
 					}
@@ -349,7 +304,7 @@ export const position = vd.position;
 				commentCount={lineActions?.commentCount ?? null}
 				history={lineActions?.history ?? null}
 				held={lineActions?.held ?? false}
-				oncomment={oncommentselection}
+				oncomment={() => hunkCommands.comment("lines", item)}
 			/>
 		{:else if credited && credit}
 			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
@@ -371,7 +326,7 @@ export const position = vd.position;
 					names="full"
 					atTop={index === topRow}
 					width={vd.blameW}
-					onopen={onopenchange}
+					onopen={onopencredit}
 					onbefore={onopenbefore}
 				/>{@render lineRow(item, index)}
 			</div>
@@ -379,8 +334,6 @@ export const position = vd.position;
 			{@render lineRow(item, index)}
 		{/if}
 	{:else if item.kind === "hunk-header"}
-		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
-		{@const hasSelection = selectedHunkKey === hunkKey && selectedCount > 0}
 		<fieldset
 			class="hunk-toolbar pan-pinned"
 			class:hunk-highlight={vd.flashLit(index)}
@@ -388,27 +341,16 @@ export const position = vd.position;
 		>
 			<HunkHeading
 				header={item.header}
-				index={item.hunkIdx}
+				index={item.hunkIndex}
 				context={context?.file.path === item.path ? context : undefined}
 			/>
 			<HunkActions
-				path={item.path}
-				hunkIdx={item.hunkIdx}
+				place={item}
 				{diffKind}
-				{hasSelection}
-				{selectedCount}
-				{selectedChangeCount}
+				{selection}
 				{takesComments}
 				{isMerge}
-				{hunkOperationInFlight}
-				{onstagehunk}
-				{onunstagehunk}
-				{ondiscardhunk}
-				{onstagelines}
-				{onunstagelines}
-				{ondiscardlines}
-				{oncommentlines}
-				{oncommenthunk}
+				commands={hunkCommands}
 			/>
 		</fieldset>
 	{:else if item.kind === "comment"}

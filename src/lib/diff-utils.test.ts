@@ -51,7 +51,7 @@ describe("pairLines", () => {
 			expect(rows[0].right?.line.content).toBe("last line\n");
 		});
 
-		it("keeps each side's lineIdx pointing at its own line", () => {
+		it("keeps each side's lineIndex pointing at its own line", () => {
 			const lines = [
 				line("Delete", "last line", 4, null),
 				noNewlineMarker(),
@@ -60,7 +60,9 @@ describe("pairLines", () => {
 
 			const rows = pairLines(lines);
 
-			expect([rows[0].left?.lineIdx, rows[0].right?.lineIdx]).toEqual([0, 2]);
+			expect([rows[0].left?.lineIndex, rows[0].right?.lineIndex]).toEqual([
+				0, 2,
+			]);
 		});
 
 		it("gives the marker no row of its own", () => {

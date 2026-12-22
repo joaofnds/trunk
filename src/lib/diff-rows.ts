@@ -49,13 +49,13 @@ export type DiffRow =
 			collapsed: boolean;
 	  }
 	| { kind: "binary"; path: string; text: string }
-	| { kind: "hunk-header"; path: string; hunkIdx: number; header: string }
+	| { kind: "hunk-header"; path: string; hunkIndex: number; header: string }
 	| {
 			kind: "line";
 			path: string;
-			hunkIdx: number;
-			lineIdx: number;
-			flatIdx: number;
+			hunkIndex: number;
+			lineIndex: number;
+			flatIndex: number;
 			line: DiffLine;
 			/** Display columns the content occupies, from the same pass. */
 			columns: number;
@@ -64,7 +64,7 @@ export type DiffRow =
 	| {
 			kind: "pair";
 			path: string;
-			hunkIdx: number;
+			hunkIndex: number;
 			row: PairedRow;
 			/** Display columns each side's content occupies, from the same pass. */
 			leftColumns: number;
@@ -76,13 +76,13 @@ export type DiffRow =
 			kind: "comment";
 			key: string;
 			path: string;
-			hunkIdx: number;
-			lineIdx: number;
-			flatIdx: number;
+			hunkIndex: number;
+			lineIndex: number;
+			flatIndex: number;
 			threads: Thread[];
 			attachedRanges?: ReadonlyMap<string, AttachedRange>;
 	  }
-	| { kind: "composer"; path: string; hunkIdx: number };
+	| { kind: "composer"; path: string; hunkIndex: number };
 
 /** Where an open comment composer sits: under the last line its range covers,
  * or above the file's first line when the comment is on the whole file. */
@@ -106,7 +106,7 @@ export interface DiffComposer {
  *  file in order, so a hunk-indexed array would collide across files. */
 export interface HunkNavEntry {
 	path: string;
-	hunkIdx: number;
+	hunkIndex: number;
 	/** The hunk's header row in hunk mode, its first line row in full mode. */
 	rowIndex: number;
 }
@@ -198,27 +198,27 @@ export function buildInlineRows(
 			rows.push({ kind: "binary", path: fd.path, text: binarySummary(fd) });
 			continue;
 		}
-		let flatIdx = 0;
+		let flatIndex = 0;
 		const { starts, ends, gaps, wholeFile } = indexFileThreads(
 			comments.get(fd.path) ?? [],
 			fd.hunks,
 		);
 		rows.push(...rowsAboveFile(fd, opts, wholeFile));
 
-		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			rows.push(...gapRows(fd.path, hunkIdx, gaps.get(hunkIdx)));
-			hunkNav.push({ path: fd.path, hunkIdx, rowIndex: rows.length });
+		for (const [hunkIndex, hunk] of fd.hunks.entries()) {
+			rows.push(...gapRows(fd.path, hunkIndex, gaps.get(hunkIndex)));
+			hunkNav.push({ path: fd.path, hunkIndex, rowIndex: rows.length });
 
 			if (opts.content === "hunk") {
 				rows.push({
 					kind: "hunk-header",
 					path: fd.path,
-					hunkIdx,
+					hunkIndex,
 					header: hunk.header,
 				});
 			}
 
-			for (const [lineIdx, line] of hunk.lines.entries()) {
+			for (const [lineIndex, line] of hunk.lines.entries()) {
 				const columns = displayColumns(
 					line.content,
 					opts.tabSize,
@@ -238,9 +238,9 @@ export function buildInlineRows(
 				rows.push({
 					kind: "line",
 					path: fd.path,
-					hunkIdx,
-					lineIdx,
-					flatIdx,
+					hunkIndex,
+					lineIndex,
+					flatIndex,
 					line,
 					columns,
 					marker: markerFor(starts.across(numbers)),
@@ -249,11 +249,11 @@ export function buildInlineRows(
 				if (visibleThreads.length > 0) {
 					rows.push({
 						kind: "comment",
-						key: commentKey("line", fd.path, hunkIdx, lineIdx),
+						key: commentKey("line", fd.path, hunkIndex, lineIndex),
 						path: fd.path,
-						hunkIdx,
-						lineIdx,
-						flatIdx,
+						hunkIndex,
+						lineIndex,
+						flatIndex,
 						threads: visibleThreads,
 					});
 				}
@@ -262,10 +262,10 @@ export function buildInlineRows(
 					composerEndsOn(opts.composer, fd.path, "Old", line.old_lineno) ||
 					composerEndsOn(opts.composer, fd.path, "New", line.new_lineno)
 				) {
-					rows.push({ kind: "composer", path: fd.path, hunkIdx });
+					rows.push({ kind: "composer", path: fd.path, hunkIndex });
 				}
 
-				flatIdx++;
+				flatIndex++;
 			}
 		}
 
@@ -322,15 +322,15 @@ export function buildSplitRows(
 		);
 		rows.push(...rowsAboveFile(fd, opts, wholeFile));
 
-		for (const [hunkIdx, hunk] of fd.hunks.entries()) {
-			rows.push(...gapRows(fd.path, hunkIdx, gaps.get(hunkIdx)));
-			hunkNav.push({ path: fd.path, hunkIdx, rowIndex: rows.length });
+		for (const [hunkIndex, hunk] of fd.hunks.entries()) {
+			rows.push(...gapRows(fd.path, hunkIndex, gaps.get(hunkIndex)));
+			hunkNav.push({ path: fd.path, hunkIndex, rowIndex: rows.length });
 
 			if (opts.content === "hunk") {
 				rows.push({
 					kind: "hunk-header",
 					path: fd.path,
-					hunkIdx,
+					hunkIndex,
 					header: hunk.header,
 				});
 			}
@@ -357,7 +357,7 @@ export function buildSplitRows(
 				rows.push({
 					kind: "pair",
 					path: fd.path,
-					hunkIdx,
+					hunkIndex,
 					row: pair,
 					leftColumns,
 					rightColumns,
@@ -373,11 +373,11 @@ export function buildSplitRows(
 					if (anchor) {
 						rows.push({
 							kind: "comment",
-							key: commentKey("line", fd.path, hunkIdx, anchor.lineIdx),
+							key: commentKey("line", fd.path, hunkIndex, anchor.lineIndex),
 							path: fd.path,
-							hunkIdx,
-							lineIdx: anchor.lineIdx,
-							flatIdx: flatBase + anchor.lineIdx,
+							hunkIndex,
+							lineIndex: anchor.lineIndex,
+							flatIndex: flatBase + anchor.lineIndex,
 							threads: visibleThreads,
 						});
 					}
@@ -397,7 +397,7 @@ export function buildSplitRows(
 						pair.right?.line.new_lineno,
 					)
 				) {
-					rows.push({ kind: "composer", path: fd.path, hunkIdx });
+					rows.push({ kind: "composer", path: fd.path, hunkIndex });
 				}
 			}
 
@@ -419,7 +419,7 @@ export function buildSplitRows(
 export function attachRanges(model: DiffRowModel): DiffRowModel {
 	const rangeAttachments = new Map<string, AttachedRange>();
 	const rows = model.rows.map((row, index) => {
-		if (row.kind !== "comment" || row.lineIdx < 0) return row;
+		if (row.kind !== "comment" || row.lineIndex < 0) return row;
 
 		const attachedRanges = new Map<string, AttachedRange>();
 		for (const thread of row.threads) {
@@ -595,24 +595,25 @@ export function changeRunEnd(model: DiffRowModel, start: number): number {
 export function rowIndexForLine(
 	model: DiffRowModel,
 	path: string,
-	hunkIdx: number,
-	lineIdx: number,
+	hunkIndex: number,
+	lineIndex: number,
 ): number {
 	const nav = model.hunkNav.find(
-		(entry) => entry.path === path && entry.hunkIdx === hunkIdx,
+		(entry) => entry.path === path && entry.hunkIndex === hunkIndex,
 	);
 	if (!nav) return -1;
 
 	for (let index = nav.rowIndex; index < model.rows.length; index++) {
 		const row = model.rows[index];
 		if (row.kind === "file-header" || row.kind === "binary") break;
-		if (row.path !== path || row.hunkIdx !== hunkIdx) break;
-		if (row.kind === "line" && row.lineIdx === lineIdx) return index;
+		if (row.path !== path || row.hunkIndex !== hunkIndex) break;
+		if (row.kind === "line" && row.lineIndex === lineIndex) return index;
 		// A Context line sits on both sides under the same index, so either match
 		// names the same row.
 		if (
 			row.kind === "pair" &&
-			(row.row.left?.lineIdx === lineIdx || row.row.right?.lineIdx === lineIdx)
+			(row.row.left?.lineIndex === lineIndex ||
+				row.row.right?.lineIndex === lineIndex)
 		) {
 			return index;
 		}
@@ -714,12 +715,12 @@ function commentKey(
 }
 
 /** A comment row that hangs under no line takes the first line's indices. */
-const FIRST_LINE = { hunkIdx: 0, lineIdx: 0, flatIdx: 0 } as const;
+const FIRST_LINE = { hunkIndex: 0, lineIndex: 0, flatIndex: 0 } as const;
 
 /** The comment row for the threads in one gap between hunks. */
 function gapRows(
 	path: string,
-	hunkIdx: number,
+	hunkIndex: number,
 	threads: Thread[] | undefined,
 ): DiffRow[] {
 	if (!threads) return [];
@@ -727,7 +728,7 @@ function gapRows(
 	return [
 		{
 			kind: "comment",
-			key: commentKey("gap", path, hunkIdx),
+			key: commentKey("gap", path, hunkIndex),
 			path,
 			...FIRST_LINE,
 			threads,
@@ -826,7 +827,7 @@ function rowsAboveFile(
 		});
 	}
 	if (composerOpensAbove(opts.composer, fd)) {
-		rows.push({ kind: "composer", path: fd.path, hunkIdx: 0 });
+		rows.push({ kind: "composer", path: fd.path, hunkIndex: 0 });
 	}
 
 	return rows;

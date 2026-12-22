@@ -54,9 +54,9 @@ export function makeLineRow(
 	return {
 		kind: "line",
 		path,
-		hunkIdx: 0,
-		lineIdx: 0,
-		flatIdx: 0,
+		hunkIndex: 0,
+		lineIndex: 0,
+		flatIndex: 0,
 		line,
 		columns: line.content.length,
 		marker: null,

@@ -91,15 +91,15 @@ export function sourceLineRange(side: Side, lines: DiffLine[]) {
 
 /**
  * Build the source-coordinate anchor and diff-format excerpt for a selection
- * of line indices within `file.hunks[hunkIdx]`.
+ * of line indices within `file.hunks[hunkIndex]`.
  */
 export function buildDiffAnchor(
 	commitOid: string,
 	file: FileDiff,
-	hunkIdx: number,
+	hunkIndex: number,
 	selectedLineIndices: ReadonlySet<number>,
 ): DiffAnchorResult {
-	const hunkLines = file.hunks[hunkIdx].lines;
+	const hunkLines = file.hunks[hunkIndex].lines;
 	const selectedIndices = Array.from(selectedLineIndices).sort((a, b) => a - b);
 	const selected = selectedIndices.map((i) => hunkLines[i]);
 

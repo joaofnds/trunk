@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
@@ -107,34 +109,19 @@ function defaultProps(overrides: Record<string, unknown> = {}) {
 		fileDiffs: [oneHunk],
 		selectedPath: "src/main.ts",
 		diffKind: "unstaged" as const,
-		hunkOperationInFlight: false,
+		hunkCommands: new FakeHunkCommands(),
 		ignoreWhitespace: false,
 		showInvisibles: false,
 		wordWrap: false,
-		selectedHunkKey: null,
-		selectedLineIndices: new Set<number>(),
-		selectedCount: 0,
-		selectedChangeCount: 0,
+		selection: new FakeSelectedLines(),
 		isMerge: false,
 		collapsedFiles: new Set<string>(),
 		onfilecollapsetoggle: vi.fn(),
-		onlineclick: vi.fn(),
-		onlinemousedown: vi.fn(),
-		onstagehunk: vi.fn(),
-		onunstagehunk: vi.fn(),
-		ondiscardhunk: vi.fn(),
-		onstagelines: vi.fn(),
-		onunstagelines: vi.fn(),
-		ondiscardlines: vi.fn(),
-		oncommentlines: vi.fn(),
-		oncommenthunk: vi.fn(),
 		selectionActions: null,
-		oncommentselection: vi.fn(),
 		credit: null,
 		onopencredit: () => {},
 		repoPath: "/repo",
 		takesComments: true,
-		selectsLine: () => true,
 		viewComments: [],
 		...overrides,
 	};
@@ -152,10 +139,7 @@ describe("HunkView", () => {
 	it("shows separate scopes when a selected context line can only be commented on", () => {
 		render(HunkView, {
 			props: defaultProps({
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([0, 1]),
-				selectedCount: 2,
-				selectedChangeCount: 1,
+				selection: new FakeSelectedLines({ lines: [0, 1], changes: [1] }),
 			}),
 		});
 
@@ -203,19 +187,21 @@ describe("HunkView", () => {
 	// Staging takes the hunk out of the list, so the next hunk's button moves under
 	// the pointer before a double click's second click arrives.
 	it.each([
-		["unstaged", "Stage Hunk", "onstagehunk"],
-		["staged", "Unstage Hunk", "onunstagehunk"],
+		["unstaged", "Stage Hunk", "stage"],
+		["staged", "Unstage Hunk", "unstage"],
 	] as const)(
 		"acts once on a double click of %s's %s",
-		async (diffKind, name, handler) => {
-			const props = defaultProps({ diffKind });
-			render(HunkView, { props });
+		async (diffKind, name, command) => {
+			const hunkCommands = new FakeHunkCommands();
+			render(HunkView, { props: defaultProps({ diffKind, hunkCommands }) });
 			const button = screen.getByRole("button", { name });
 
 			await fireEvent.click(button, { detail: 1 });
 			await fireEvent.click(button, { detail: 2 });
 
-			expect(props[handler]).toHaveBeenCalledTimes(1);
+			expect(hunkCommands.asked).toMatchObject([
+				{ command, part: "hunk", place: { path: "src/main.ts" } },
+			]);
 		},
 	);
 
@@ -230,9 +216,7 @@ describe("HunkView", () => {
 		await view.rerender(
 			defaultProps({
 				...hidden,
-				selectedHunkKey: "src/main.ts-0",
-				selectedLineIndices: new Set([0]),
-				selectedCount: 1,
+				selection: new FakeSelectedLines({ lines: [0] }),
 			}),
 		);
 
@@ -242,14 +226,14 @@ describe("HunkView", () => {
 	});
 
 	it("reports the row a gutter press landed on after the reader scrolled to it", async () => {
-		const onlinemousedown = vi.fn();
+		const selection = new FakeSelectedLines();
 		const lines = contextLines(3000).map((line, index) =>
 			index === 2500 ? { ...line, origin: "Add" as const } : line,
 		);
 		const { container } = render(HunkView, {
 			props: defaultProps({
 				fileDiffs: [fileOf("src/long.ts", lines)],
-				onlinemousedown,
+				selection,
 			}),
 		});
 
@@ -262,10 +246,8 @@ describe("HunkView", () => {
 			?.querySelector("[data-gutter-grip]") as HTMLElement;
 		await fireEvent.mouseDown(grip);
 
-		expect(onlinemousedown.mock.calls[0].slice(0, 3)).toEqual([
-			"src/long.ts",
-			0,
-			2500,
+		expect(selection.pressed).toEqual([
+			{ path: "src/long.ts", hunkIndex: 0, lineIndex: 2500, lines },
 		]);
 	});
 
@@ -312,7 +294,11 @@ describe("HunkView", () => {
 
 describe("HunkView gutter grip", () => {
 	it("offers none on a line the diff does not select", () => {
-		render(HunkView, { props: defaultProps({ selectsLine: changesOnly }) });
+		render(HunkView, {
+			props: defaultProps({
+				selection: new FakeSelectedLines({ selects: changesOnly }),
+			}),
+		});
 
 		const row = screen
 			.getByText("context before")
@@ -561,12 +547,8 @@ describe("HunkView selection comment", () => {
 		return screen.getByText(text).closest(".diff-line") as HTMLElement;
 	}
 
-	function selecting(lineIndices: number[]) {
-		return {
-			selectedHunkKey: "src/main.ts-0",
-			selectedLineIndices: new Set(lineIndices),
-			selectedCount: lineIndices.length,
-		};
+	function selecting(lines: number[]) {
+		return { selection: new FakeSelectedLines({ lines }) };
 	}
 
 	it("names the comment action with the selected line count at the end of the range", () => {
@@ -574,7 +556,8 @@ describe("HunkView selection comment", () => {
 			props: defaultProps({
 				...selecting([0, 1]),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: 2,
 					history: null,
@@ -590,18 +573,19 @@ describe("HunkView selection comment", () => {
 	});
 
 	it("comments on the selection from the action", async () => {
-		const oncommentselection = vi.fn();
+		const hunkCommands = new FakeHunkCommands();
 		render(HunkView, {
 			props: defaultProps({
 				...selecting([1]),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: 1,
 					history: null,
 					held: false,
 				},
-				oncommentselection,
+				hunkCommands,
 			}),
 		});
 
@@ -609,7 +593,9 @@ describe("HunkView selection comment", () => {
 			screen.getByRole("button", { name: "Comment on 1 line" }),
 		);
 
-		expect(oncommentselection).toHaveBeenCalledTimes(1);
+		expect(hunkCommands.asked).toMatchObject([
+			{ command: "comment", part: "lines", place: { path: "src/main.ts" } },
+		]);
 	});
 
 	it("lists the selected lines' history from the action", async () => {
@@ -618,7 +604,8 @@ describe("HunkView selection comment", () => {
 			props: defaultProps({
 				...selecting([0, 1]),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: 2,
 					history: () => listed.push("history"),
@@ -639,7 +626,8 @@ describe("HunkView selection comment", () => {
 			props: defaultProps({
 				...selecting([0, 1]),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: null,
 					history: () => {},
@@ -658,7 +646,8 @@ describe("HunkView selection comment", () => {
 			props: defaultProps({
 				...selecting([0, 1]),
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: 2,
 					history: null,
@@ -712,7 +701,11 @@ describe("HunkView selection comment", () => {
 	});
 
 	it("draws no line number control on a line the diff does not select", () => {
-		render(HunkView, { props: defaultProps({ selectsLine: changesOnly }) });
+		render(HunkView, {
+			props: defaultProps({
+				selection: new FakeSelectedLines({ selects: changesOnly }),
+			}),
+		});
 
 		expect(
 			rowOf("context before").querySelector("[data-gutter-grip]"),
@@ -1053,7 +1046,8 @@ describe("HunkView line credit", () => {
 			props: defaultProps({
 				credit,
 				selectionActions: {
-					hunkKey: "src/main.ts-0",
+					path: "src/main.ts",
+					hunkIndex: 0,
 					lineIndex: 1,
 					commentCount: 1,
 					history: null,

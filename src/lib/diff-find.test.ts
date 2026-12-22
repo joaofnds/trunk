@@ -11,9 +11,9 @@ function inline(
 	return {
 		kind: "line",
 		path: "file.ts",
-		hunkIdx: 0,
-		lineIdx: 0,
-		flatIdx: 0,
+		hunkIndex: 0,
+		lineIndex: 0,
+		flatIndex: 0,
 		line: {
 			content,
 			origin,
@@ -55,7 +55,7 @@ describe(findDiffMatches, () => {
 		const rows: DiffRow[] = pairLines(lines).map((row) => ({
 			kind: "pair",
 			path: "file.ts",
-			hunkIdx: 0,
+			hunkIndex: 0,
 			row,
 			leftColumns: 0,
 			rightColumns: 0,
@@ -82,7 +82,7 @@ describe(findDiffMatches, () => {
 	it("skips headers, binary descriptions, and Git's missing-newline annotation", () => {
 		const rows: DiffRow[] = [
 			{ kind: "file-header", path: "needle", oldPath: null, collapsed: false },
-			{ kind: "hunk-header", path: "file.ts", hunkIdx: 0, header: "needle" },
+			{ kind: "hunk-header", path: "file.ts", hunkIndex: 0, header: "needle" },
 			{ kind: "binary", path: "file.ts", text: "needle" },
 			inline("needle", "NoNewline"),
 			inline("needle", "Delete"),

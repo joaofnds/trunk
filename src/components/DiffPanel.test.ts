@@ -2058,7 +2058,7 @@ describe("pairLines", () => {
 		expect(rows[1].right?.line.content).toBe("c");
 	});
 
-	it("preserves original lineIdx for staging", () => {
+	it("preserves original lineIndex for staging", () => {
 		const lines: DiffLine[] = [
 			{
 				origin: "Context",
@@ -2086,9 +2086,9 @@ describe("pairLines", () => {
 			},
 		];
 		const rows = pairLines(lines);
-		expect(rows[0].left?.lineIdx).toBe(0);
-		expect(rows[1].left?.lineIdx).toBe(1);
-		expect(rows[1].right?.lineIdx).toBe(2);
+		expect(rows[0].left?.lineIndex).toBe(0);
+		expect(rows[1].left?.lineIndex).toBe(1);
+		expect(rows[1].right?.lineIndex).toBe(2);
 	});
 
 	it("handles pure additions (no deletes)", () => {
@@ -2153,8 +2153,8 @@ describe("pairLines", () => {
 		expect(rows[0].right).toBeNull();
 		expect(rows[1].left?.line.content).toBe("let total = sum(values);");
 		expect(rows[1].right?.line.content).toBe("let total = sum(values) + 1;");
-		expect(rows[1].left?.lineIdx).toBe(1);
-		expect(rows[1].right?.lineIdx).toBe(2);
+		expect(rows[1].left?.lineIndex).toBe(1);
+		expect(rows[1].right?.lineIndex).toBe(2);
 	});
 
 	it("never seats alone lines side by side", () => {

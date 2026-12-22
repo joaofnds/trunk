@@ -35,6 +35,13 @@ interface LineSelectionView {
 	leaveComment(): Promise<boolean>;
 }
 
+/** What a view of the diff marks as selected, and where it sends a press on a
+ *  line's number. */
+export type SelectedLines = Pick<
+	LineSelection,
+	"lines" | "changes" | "isIn" | "has" | "selects" | "press" | "toggle"
+>;
+
 interface Selected {
 	readonly hunk: HunkPlace | null;
 	/** Places of the selected lines in the hunk. */
@@ -56,11 +63,6 @@ interface Drag {
 }
 
 const NOTHING: Selected = { hunk: null, lines: new Set(), anchor: null };
-
-/** The key the views know a hunk by. */
-export function hunkKey({ path, hunkIndex }: HunkPlace): string {
-	return `${path}-${hunkIndex}`;
-}
 
 /** The places of the lines from one to another, in either order, that `takes`
  *  accepts. */
@@ -140,6 +142,16 @@ export class LineSelection {
 		return hunk?.path === place.path && hunk.hunkIndex === place.hunkIndex;
 	}
 
+	/** Whether a line of a hunk is selected. */
+	has(place: HunkPlace, lineIndex: number): boolean {
+		return this.lines.has(lineIndex) && this.isIn(place);
+	}
+
+	/** Whether a press on the line's number selects it. */
+	selects(line: DiffLine): boolean {
+		return this.view.selects(line);
+	}
+
 	/** Takes other lines of the hunk in place of the ones selected. */
 	replace(lines: ReadonlySet<number>): void {
 		this.#selected = { ...this.#selected, lines };
@@ -167,7 +179,7 @@ export class LineSelection {
 	/** Selects or deselects a line from the keyboard, or everything up to it
 	 *  with Shift. */
 	async toggle(place: HunkLinePlace, event: MouseEvent): Promise<void> {
-		if (!this.#selects(place)) return;
+		if (!this.#selectsAt(place)) return;
 		if (event.shiftKey && this.view.stretchComment(place)) return;
 		if (this.view.commenting() && !(await this.view.leaveComment())) return;
 
@@ -191,7 +203,7 @@ export class LineSelection {
 	/** Starts painting from the line pressed with the mouse, or selects up to it
 	 *  with Shift. A press that never moves toggles its line. */
 	async press(place: HunkLinePlace, event: MouseEvent): Promise<void> {
-		if (!this.#selects(place)) return;
+		if (!this.#selectsAt(place)) return;
 
 		// A drag crosses unchanged lines and gutters that would select as text.
 		event.preventDefault();
@@ -294,7 +306,7 @@ export class LineSelection {
 		return new Set([...this.lines, ...run]);
 	}
 
-	#selects({ lines, lineIndex }: HunkLinePlace): boolean {
+	#selectsAt({ lines, lineIndex }: HunkLinePlace): boolean {
 		const line = lines[lineIndex];
 		return line !== undefined && this.view.selects(line);
 	}

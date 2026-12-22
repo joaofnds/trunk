@@ -418,9 +418,9 @@ export function createVirtualizedDiff(
 		}
 	}
 
-	function ordinalOf(path: string, hunkIdx: number): number {
+	function ordinalOf(path: string, hunkIndex: number): number {
 		return model.hunkNav.findIndex(
-			(entry) => entry.path === path && entry.hunkIdx === hunkIdx,
+			(entry) => entry.path === path && entry.hunkIndex === hunkIndex,
 		);
 	}
 
@@ -463,15 +463,15 @@ export function createVirtualizedDiff(
 		rangeEdgeAt(index: number, activeThreadId: string | null) {
 			return rangeEdgeAt(model, index, activeThreadId);
 		},
-		scrollToLine(path, hunkIdx, lineIdx) {
-			const rowIndex = rowIndexForLine(model, path, hunkIdx, lineIdx);
+		scrollToLine(path, hunkIndex, lineIndex) {
+			const rowIndex = rowIndexForLine(model, path, hunkIndex, lineIndex);
 			if (rowIndex < 0) {
-				scrollToHunk(ordinalOf(path, hunkIdx));
+				scrollToHunk(ordinalOf(path, hunkIndex));
 				return;
 			}
 
 			deps.list()?.scrollToIndex(rowIndex);
-			flashHeader(ordinalOf(path, hunkIdx));
+			flashHeader(ordinalOf(path, hunkIndex));
 		},
 		scrollToThread(path: string, side: Side, startLine: number) {
 			const rowIndex = rowIndexForThread(model, path, side, startLine);

@@ -720,7 +720,7 @@ describe("inlineShownLines", () => {
 		const header = {
 			kind: "hunk-header",
 			path: FILE,
-			hunkIdx: 0,
+			hunkIndex: 0,
 			header: "@@ -10,2 +10,2 @@",
 		} as const;
 
@@ -734,10 +734,10 @@ describe("splitShownLines", () => {
 	const pair = (left: DiffLine | null, right: DiffLine | null): DiffRow => ({
 		kind: "pair",
 		path: FILE.path,
-		hunkIdx: 0,
+		hunkIndex: 0,
 		row: {
-			left: left && { line: left, lineIdx: 0 },
-			right: right && { line: right, lineIdx: 0 },
+			left: left && { line: left, lineIndex: 0 },
+			right: right && { line: right, lineIndex: 0 },
 		},
 		leftColumns: 0,
 		rightColumns: 0,

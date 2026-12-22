@@ -28,9 +28,10 @@ import { reportErrorToast } from "../lib/error-report.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { findScope } from "../lib/find-scope.js";
+import type { HunkCommands } from "../lib/hunk-commands.js";
 import { HunkContext } from "../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../lib/line-author.js";
-import { hunkKey, LineSelection } from "../lib/line-selection.svelte.js";
+import { LineSelection } from "../lib/line-selection.svelte.js";
 import { machineConnections } from "../lib/machine-connections.svelte.js";
 import { type BlockSource, isMarkdownPath } from "../lib/markdown.js";
 import { afterRev, beforeRev } from "../lib/rev-spec.js";
@@ -303,6 +304,15 @@ const staging = new DiffStaging({
 	options: () => diffPreferences.requestOptions(contentMode),
 	onaction: (filePath, side) => onstagingaction?.(filePath, side),
 });
+const hunkCommands: HunkCommands = {
+	get busy() {
+		return staging.busy;
+	},
+	change: (action, part, { path, hunkIndex }) =>
+		void staging.apply(action, { unit: part, path, hunkIndex }),
+	comment: (part, place) =>
+		part === "lines" ? commentOnSelection() : void comments.openOnHunk(place),
+};
 // A stash shown on its own is saved work the diff already names, so it leads to
 // no change.
 const authors = new DiffAuthors({
@@ -365,7 +375,8 @@ const selectionActions = $derived.by(() => {
 	if (commentCount === null && history === null) return null;
 
 	return {
-		hunkKey: hunkKey(shown),
+		path: shown.path,
+		hunkIndex: shown.hunkIndex,
 		lineIndex: Math.max(...places),
 		commentCount,
 		history,
@@ -563,14 +574,6 @@ function changeFile(action: StagingAction) {
 	if (selectedPath)
 		void staging.apply(action, { unit: "file", path: selectedPath });
 }
-
-function changeHunk(action: StagingAction, path: string, hunkIndex: number) {
-	void staging.apply(action, { unit: "hunk", path, hunkIndex });
-}
-
-function changeLines(action: StagingAction, path: string, hunkIndex: number) {
-	void staging.apply(action, { unit: "lines", path, hunkIndex });
-}
 </script>
 
 {#snippet composerCard(placement: ComposerPlacement)}
@@ -669,47 +672,28 @@ function changeLines(action: StagingAction, path: string, hunkIndex: number) {
 		{superseded}
 		{loadError}
 		{onretry}
-		hunkOperationInFlight={staging.busy}
+		{hunkCommands}
 		ignoreWhitespace={diffPreferences.ignoreWhitespace}
 		onignorewhitespacechange={(ignore) =>
 			diffPreferences.changeIgnoreWhitespace(ignore)}
 		showInvisibles={diffPreferences.showInvisibles}
 		wordWrap={diffPreferences.wordWrap}
-		selectedHunkKey={selection.hunk && hunkKey(selection.hunk)}
-		selectedLineIndices={selection.lines}
-		selectedCount={selection.lines.size}
-		selectedChangeCount={selection.changes.length}
+		{selection}
 		{isMerge}
 		{collapsedFiles}
 		bind:diffNav
 		bind:renderedView
 		onfilecollapsetoggle={toggleFileCollapsed}
-		onlineclick={(path, hunkIndex, lineIndex, lines, e) =>
-			selection.toggle({ path, hunkIndex, lineIndex, lines }, e)}
-		onlinemousedown={(path, hunkIndex, lineIndex, lines, e) =>
-			selection.press({ path, hunkIndex, lineIndex, lines }, e)}
-		onstagehunk={(path, hunk) => changeHunk("stage", path, hunk)}
-		onunstagehunk={(path, hunk) => changeHunk("unstage", path, hunk)}
-		ondiscardhunk={(path, hunk) => changeHunk("discard", path, hunk)}
-		onstagelines={(path, hunk) => changeLines("stage", path, hunk)}
-		onunstagelines={(path, hunk) => changeLines("unstage", path, hunk)}
-		ondiscardlines={(path, hunk) => changeLines("discard", path, hunk)}
-		oncommentlines={commentOnSelection}
-		oncommenthunk={(path, hunkIndex) =>
-			comments.openOnHunk({ path, hunkIndex })}
 		{selectionActions}
-		oncommentselection={commentOnSelection}
 		{linesHistory}
 		onblockcontextmenu={showBlockMenu}
 		credit={authors.credit}
 		onopencredit={openCredit}
 		blame={authors.blame}
-		onopenchange={openCredit}
 		onopenbefore={onopenbefore && openBefore}
 		commitOid={comments.commitOid}
 		{repoPath}
 		{takesComments}
-		{selectsLine}
 		{reviewFilter}
 		{viewComments}
 		{editorSessionForThread}

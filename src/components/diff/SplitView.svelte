@@ -33,12 +33,13 @@ import {
 	codeLine,
 	gripLabel,
 	lineBackground,
-	type PairedRow,
 	splitSide,
 } from "../../lib/diff-utils.js";
+import type { HunkCommands } from "../../lib/hunk-commands.js";
 import type { HunkContext } from "../../lib/hunk-context.svelte.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import type { LineCredit } from "../../lib/line-credit.svelte.js";
+import type { SelectedLines } from "../../lib/line-selection.svelte.js";
 import { measure } from "../../lib/perf.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
@@ -74,13 +75,11 @@ interface Props {
 	fileDiffs: FileDiff[];
 	selectedPath: string | null;
 	diffKind: PanelDiffKind;
-	hunkOperationInFlight: boolean;
+	hunkCommands: HunkCommands;
 	showInvisibles: boolean;
 	wordWrap: boolean;
-	selectedHunkKey: string | null;
-	selectedLineIndices: ReadonlySet<number>;
-	selectedCount: number;
-	selectedChangeCount: number;
+	/** The lines selected in one of the hunks. */
+	selection: SelectedLines;
 	reviewFilter: ReviewFilter;
 	editorSessionForThread?: (thread: Thread) => ThreadEditorSession;
 	/** The open comment composer, drawn under the line its comment ends on. */
@@ -91,7 +90,6 @@ interface Props {
 	folds: ThreadFolds;
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
-	oncommentselection: () => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -100,37 +98,11 @@ interface Props {
 	/** Who last changed each line of one file, between the halves, or null
 	 *  where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** Shows the change that last touched a run of the column's lines. */
-	onopenchange?: (author: LineAuthor) => void;
 	isMerge: boolean;
 	collapsedFiles: Set<string>;
 	onfilecollapsetoggle: (path: string) => void;
-	onlineclick: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onlinemousedown: (
-		filePath: string,
-		hunkIdx: number,
-		lineIndex: number,
-		hunkLines: DiffLine[],
-		e: MouseEvent,
-	) => void;
-	onstagehunk: (filePath: string, hunkIndex: number) => void;
-	onunstagehunk: (filePath: string, hunkIndex: number) => void;
-	ondiscardhunk: (filePath: string, hunkIndex: number) => void;
-	onstagelines: (filePath: string, hunkIndex: number) => void;
-	onunstagelines: (filePath: string, hunkIndex: number) => void;
-	ondiscardlines: (filePath: string, hunkIndex: number) => void;
-	oncommentlines: (filePath: string, hunkIndex: number) => void;
-	oncommenthunk: (filePath: string, hunkIndex: number) => void;
 	repoPath?: string;
 	takesComments: boolean;
-	/** Whether a press on a line's number selects the line. */
-	selectsLine: (line: DiffLine) => boolean;
 	viewComments?: Thread[];
 }
 
@@ -141,29 +113,15 @@ let {
 	context,
 	selectedPath,
 	diffKind,
-	hunkOperationInFlight,
+	hunkCommands,
 	showInvisibles,
 	wordWrap,
-	selectedHunkKey,
-	selectedLineIndices,
-	selectedCount,
-	selectedChangeCount,
+	selection,
 	isMerge,
 	collapsedFiles,
 	onfilecollapsetoggle,
-	onlineclick,
-	onlinemousedown,
-	onstagehunk,
-	onunstagehunk,
-	ondiscardhunk,
-	onstagelines,
-	onunstagelines,
-	ondiscardlines,
-	oncommentlines,
-	oncommenthunk,
 	repoPath = "",
 	takesComments,
-	selectsLine,
 	reviewFilter,
 	viewComments = [],
 	editorSessionForThread,
@@ -171,25 +129,23 @@ let {
 	startAt = null,
 	folds,
 	selectionActions,
-	oncommentselection,
 	credit,
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	onopenchange = () => {},
 }: Props = $props();
-
-function inSelection(hunkKey: string, lineIdx: number): boolean {
-	return selectedHunkKey === hunkKey && selectedLineIndices.has(lineIdx);
-}
 
 // The side of a pair row the selection's actions sit on, the side its
 // last line belongs to, or null when the row does not hold it.
-function actionSide(hunkKey: string, pair: PairedRow): Side | null {
-	if (selectionActions?.hunkKey !== hunkKey) return null;
+function actionSide(item: PairRow): Side | null {
+	if (
+		selectionActions?.path !== item.path ||
+		selectionActions.hunkIndex !== item.hunkIndex
+	)
+		return null;
 
-	for (const cell of [pair.left, pair.right]) {
-		if (cell?.lineIdx === selectionActions.lineIndex)
+	for (const cell of [item.row.left, item.row.right]) {
+		if (cell?.lineIndex === selectionActions.lineIndex)
 			return splitSide(cell.line);
 	}
 	return null;
@@ -267,8 +223,8 @@ function fileAt(path: string): FileDiff | undefined {
 	return fileDiffs.find((fd) => fd.path === path);
 }
 
-function hunkLinesOf(path: string, hunkIdx: number): DiffLine[] {
-	return fileAt(path)?.hunks[hunkIdx]?.lines ?? [];
+function hunkLinesOf(path: string, hunkIndex: number): DiffLine[] {
+	return fileAt(path)?.hunks[hunkIndex]?.lines ?? [];
 }
 
 function lineAt(row: number, side: LineSide): SideLine | undefined {
@@ -342,27 +298,29 @@ function originClass(origin: string): string {
      a comment. -->
 {#snippet cellGutter(
 	path: string,
-	hunkIdx: number,
+	hunkIndex: number,
 	line: DiffLine,
-	lineIdx: number,
+	lineIndex: number,
 	marker: LineMarker | null,
 	lineno: number | null,
 	side: Side,
 )}
-	{@const hunkLines = hunkLinesOf(path, hunkIdx)}
+	{@const linePlace = {
+		path,
+		hunkIndex: hunkIndex,
+		lineIndex: lineIndex,
+		lines: hunkLinesOf(path, hunkIndex),
+	}}
 	<ThreadMarker {marker} width={vd.markerW} origin={line.origin} />
-	{#if selectsLine(line)}
+	{#if selection.selects(line)}
 		<GutterGrip
 			aria-label={gripLabel(line)}
-			onmousedown={(e) => onlinemousedown(path, hunkIdx, lineIdx, hunkLines, e)}
+			onmousedown={(e) => void selection.press(linePlace, e)}
 			onkeydown={(e) => {
 				if (e.key === "Enter" || e.key === " ") {
 					e.preventDefault();
-					onlineclick(
-						path,
-						hunkIdx,
-						lineIdx,
-						hunkLines,
+					void selection.toggle(
+						linePlace,
 						new MouseEvent("click", { shiftKey: e.shiftKey }),
 					);
 				}
@@ -394,7 +352,7 @@ function originClass(origin: string): string {
 				names="dated"
 				atTop={index === topRow}
 				width={vd.blameW}
-				onopen={onopenchange}
+				onopen={onopencredit}
 				onbefore={onopenbefore}
 			/>
 		{:else}
@@ -405,7 +363,7 @@ function originClass(origin: string): string {
 					names="disc"
 					atTop={index === topRow}
 					width="calc({vd.blameW} / 2)"
-					onopen={onopenchange}
+					onopen={onopencredit}
 					onbefore={onopenbefore}
 				/>
 			{/each}
@@ -416,14 +374,13 @@ function originClass(origin: string): string {
 {#snippet leftHalf(
 	item: PairRow,
 	index: number,
-	hunkKey: string,
 	heldOn: Side | null,
 	file: FileDiff | undefined,
 )}
 	{#if item.row.left}
 		{@const line = item.row.left.line}
-		{@const lineIdx = item.row.left.lineIdx}
-		{@const isSelected = inSelection(hunkKey, lineIdx)}
+		{@const lineIndex = item.row.left.lineIndex}
+		{@const isSelected = selection.has(item, lineIndex)}
 		{@const credited =
 			file !== undefined && (credit?.isCurrent(file, line, "old") ?? false)}
 		<div
@@ -435,18 +392,18 @@ function originClass(origin: string): string {
 			style:font-size={DIFF_ROW_FONT.fontSize}
 			style:line-height={DIFF_ROW_FONT.lineHeight}
 			class:in-selection={isSelected}
-			class:selection-first={isSelected && !inSelection(hunkKey, lineIdx - 1)}
-			class:selection-last={isSelected && !inSelection(hunkKey, lineIdx + 1)}
+			class:selection-first={isSelected && !selection.has(item, lineIndex - 1)}
+			class:selection-last={isSelected && !selection.has(item, lineIndex + 1)}
 			style:background={lineBackground(line.origin)}
 			data-line-path={item.path}
-			data-hunk-index={item.hunkIdx}
-			data-line-index={lineIdx}
+			data-hunk-index={item.hunkIndex}
+			data-line-index={lineIndex}
 		>
 			{@render cellGutter(
 				item.path,
-				item.hunkIdx,
+				item.hunkIndex,
 				line,
-				lineIdx,
+				lineIndex,
 				item.markerLeft,
 				line.old_lineno,
 				"Old",
@@ -472,14 +429,13 @@ function originClass(origin: string): string {
 {#snippet rightHalf(
 	item: PairRow,
 	index: number,
-	hunkKey: string,
 	heldOn: Side | null,
 	file: FileDiff | undefined,
 )}
 	{#if item.row.right}
 		{@const line = item.row.right.line}
-		{@const lineIdx = item.row.right.lineIdx}
-		{@const isSelected = inSelection(hunkKey, lineIdx)}
+		{@const lineIndex = item.row.right.lineIndex}
+		{@const isSelected = selection.has(item, lineIndex)}
 		{@const credited =
 			file !== undefined && (credit?.isCurrent(file, line, "new") ?? false)}
 		<div
@@ -489,18 +445,18 @@ function originClass(origin: string): string {
 			style:font-size={DIFF_ROW_FONT.fontSize}
 			style:line-height={DIFF_ROW_FONT.lineHeight}
 			class:in-selection={isSelected}
-			class:selection-first={isSelected && !inSelection(hunkKey, lineIdx - 1)}
-			class:selection-last={isSelected && !inSelection(hunkKey, lineIdx + 1)}
+			class:selection-first={isSelected && !selection.has(item, lineIndex - 1)}
+			class:selection-last={isSelected && !selection.has(item, lineIndex + 1)}
 			style:background={lineBackground(line.origin)}
 			data-line-path={item.path}
-			data-hunk-index={item.hunkIdx}
-			data-line-index={lineIdx}
+			data-hunk-index={item.hunkIndex}
+			data-line-index={lineIndex}
 		>
 			{@render cellGutter(
 				item.path,
-				item.hunkIdx,
+				item.hunkIndex,
 				line,
-				lineIdx,
+				lineIndex,
 				item.markerRight,
 				line.new_lineno,
 				"New",
@@ -529,22 +485,21 @@ function originClass(origin: string): string {
 	activeRangeThreadId: string | null,
 )}
 	{#if item.kind === "pair"}
-		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
 		<!-- The row, not the cell, is what the pan is held against: it is pinned at
          the viewport's left edge and spans one viewport, and the two halves
          translate inside it. -->
-		{@const heldOn = actionSide(hunkKey, item.row)}
+		{@const heldOn = actionSide(item)}
 		{@const file = fileAt(item.path)}
 		<div
 			class="split-row pan-pinned flex"
 			class:holds-action={heldOn !== null}
 			class:run-flash={vd.flashLit(index)}
 		>
-			{@render leftHalf(item, index, hunkKey, heldOn, file)}
+			{@render leftHalf(item, index, heldOn, file)}
 			{#if blame?.file}
 				{@render blameBetween(blame, item, index)}
 			{/if}
-			{@render rightHalf(item, index, hunkKey, heldOn, file)}
+			{@render rightHalf(item, index, heldOn, file)}
 			{#if heldOn && selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
@@ -554,14 +509,12 @@ function originClass(origin: string): string {
 						history={selectionActions.history}
 						held={selectionActions.held}
 						safeEnd={heldOn === "Old"}
-						oncomment={oncommentselection}
+						oncomment={() => hunkCommands.comment("lines", item)}
 					/>
 				</div>
 			{/if}
 		</div>
 	{:else if item.kind === "hunk-header"}
-		{@const hunkKey = `${item.path}-${item.hunkIdx}`}
-		{@const hasSelection = selectedHunkKey === hunkKey && selectedCount > 0}
 		<fieldset
 			class="split-hunk-header pan-pinned box-border"
 			class:hunk-highlight={vd.flashLit(index)}
@@ -569,27 +522,16 @@ function originClass(origin: string): string {
 		>
 			<HunkHeading
 				header={item.header}
-				index={item.hunkIdx}
+				index={item.hunkIndex}
 				context={context?.file.path === item.path ? context : undefined}
 			/>
 			<HunkActions
-				path={item.path}
-				hunkIdx={item.hunkIdx}
+				place={item}
 				{diffKind}
-				{hasSelection}
-				{selectedCount}
-				{selectedChangeCount}
+				{selection}
 				{takesComments}
 				{isMerge}
-				{hunkOperationInFlight}
-				{onstagehunk}
-				{onunstagehunk}
-				{ondiscardhunk}
-				{onstagelines}
-				{onunstagelines}
-				{ondiscardlines}
-				{oncommentlines}
-				{oncommenthunk}
+				commands={hunkCommands}
 			/>
 		</fieldset>
 	{:else if item.kind === "comment"}

@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { type ComponentProps, createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../../__tests__/helpers/backend-call.js";
+import { FakeHunkCommands } from "../../__tests__/helpers/fake-hunk-commands.js";
 import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../../__tests__/helpers/fake-line-authors.js";
+import { FakeSelectedLines } from "../../__tests__/helpers/fake-selected-lines.js";
 import {
 	restoreLayout,
 	stubLayout,
@@ -109,35 +111,20 @@ const baseProps = {
 	selectedPath: "README.md",
 	diffKind: "unstaged" as const,
 	loading: false,
-	hunkOperationInFlight: false,
+	hunkCommands: new FakeHunkCommands(),
 	ignoreWhitespace: false,
 	showInvisibles: false,
 	wordWrap: false,
-	selectedHunkKey: null,
-	selectedLineIndices: new Set<number>(),
-	selectedCount: 0,
-	selectedChangeCount: 0,
+	selection: new FakeSelectedLines(),
 	isMerge: false,
 	keysActive: true,
 	collapsedFiles: new Set<string>(),
 	onfilecollapsetoggle: noop,
-	onlineclick: noop,
-	onlinemousedown: noop,
-	onstagehunk: noop,
-	onunstagehunk: noop,
-	ondiscardhunk: noop,
-	onstagelines: noop,
-	onunstagelines: noop,
-	ondiscardlines: noop,
-	oncommentlines: noop,
 	selectionActions: null,
-	oncommentselection: noop,
 	credit: null,
 	onopencredit: noop,
-	oncommenthunk: noop,
 	commitOid: "",
 	repoPath: "/repo",
-	selectsLine: () => true,
 	oncommentfullfile: noop,
 	onignorewhitespacechange: noop,
 };
