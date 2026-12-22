@@ -78,3 +78,104 @@ fn resolved_ssh_policy_accepts_algorithm_reordering_and_refuses_proxyjump() {
         "unsupported_transport"
     );
 }
+
+mod with_this_ssh_configuration {
+    use std::collections::BTreeMap;
+    use std::path::{Path, PathBuf};
+
+    use super::super::{SshAddress, SshSettings, ssh_settings};
+    use crate::error::TrunkError;
+
+    const HOME: &str = "/nonexistent/home";
+
+    fn resolved(url: &str, changes: &[(&str, &str)]) -> Result<SshSettings, TrunkError> {
+        let mut effective = BTreeMap::from([
+            ("user".to_owned(), vec!["git".to_owned()]),
+            ("hostname".to_owned(), vec!["host".to_owned()]),
+        ]);
+        for (key, value) in changes {
+            effective.insert((*key).to_owned(), vec![(*value).to_owned()]);
+        }
+        effective.retain(|_, values| values != &[""]);
+        let address = SshAddress::parse(url).unwrap().unwrap();
+
+        ssh_settings(
+            &address,
+            &effective,
+            &BTreeMap::new(),
+            Some(Path::new(HOME)),
+        )
+    }
+
+    macro_rules! refuses {
+        ($($name:ident: $key:literal = $value:literal => $message:literal,)+) => {$(
+            #[test]
+            fn $name() {
+                let error = resolved("ssh://host/repo.git", &[($key, $value)]).unwrap_err();
+
+                assert_eq!(error.code, "unsupported_transport");
+                assert_eq!(error.message, $message);
+            }
+        )+};
+    }
+
+    refuses! {
+        refuses_a_proxy_command: "proxycommand" = "nc %h %p" =>
+            "SSH ProxyJump, ProxyCommand, host-key aliases, or revocation files require a manual fetch",
+        refuses_ciphers_that_are_not_the_default_ones: "ciphers" = "aes128-ctr" =>
+            "custom SSH trust, algorithm, or hostname-canonicalization policy requires a manual fetch",
+        refuses_a_host_key_check_through_dns: "verifyhostkeydns" = "yes" =>
+            "custom SSH trust, algorithm, or hostname-canonicalization policy requires a manual fetch",
+        refuses_an_identity_agent_of_its_own: "identityagent" = "/tmp/agent.sock" =>
+            "a custom SSH IdentityAgent requires a manual fetch",
+        refuses_an_identity_path_only_ssh_can_expand: "identityfile" = "%d/key" =>
+            "unresolved SSH IdentityFile expansion requires a manual fetch",
+        refuses_to_guess_a_missing_username: "user" = "" =>
+            "SSH configuration did not provide a username",
+        refuses_to_guess_a_missing_hostname: "hostname" = "" =>
+            "SSH configuration did not provide a hostname",
+        refuses_a_port_that_is_not_one: "port" = "0" => "invalid effective SSH address",
+        refuses_a_hostname_ssh_would_read_as_an_option: "hostname" = "-oX=y" =>
+            "invalid effective SSH address",
+    }
+
+    #[test]
+    fn refuses_a_second_file_of_known_hosts() {
+        let directory = tempfile::tempdir().unwrap();
+        let known_hosts = directory.path().join("more_known_hosts");
+        std::fs::write(&known_hosts, "").unwrap();
+        let known_hosts = BTreeMap::from([(
+            "userknownhostsfile".to_owned(),
+            vec![known_hosts.to_str().unwrap().to_owned()],
+        )]);
+        let address = SshAddress::parse("ssh://host/repo.git").unwrap().unwrap();
+
+        let error = ssh_settings(&address, &known_hosts, &known_hosts, None).unwrap_err();
+
+        assert_eq!(
+            error.message,
+            "additional SSH known-host files require a manual fetch"
+        );
+    }
+
+    #[test]
+    fn puts_an_ipv6_hostname_in_brackets() {
+        let settings = resolved("ssh://host/repo.git", &[("hostname", "::1")]).unwrap();
+
+        assert_eq!(settings.url, "ssh://git@[::1]:22/repo.git");
+    }
+
+    #[test]
+    fn offers_no_identity_when_the_configuration_says_none() {
+        let settings = resolved("ssh://host/repo.git", &[("identityfile", "none")]).unwrap();
+
+        assert_eq!(settings.identities, Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn leaves_the_agent_alone_when_the_configuration_says_none() {
+        let settings = resolved("ssh://host/repo.git", &[("identityagent", "none")]).unwrap();
+
+        assert!(!settings.use_agent);
+    }
+}
