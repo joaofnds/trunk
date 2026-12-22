@@ -52,7 +52,7 @@ runs against whatever the frontend last polled, and nothing stops a caller
 other than the button — a second UI surface, a devtools `invoke` — from
 asking the backend to redo with values the button would have refused.
 
-`redo_commit_inner` (`src-tauri/src/commands/commit_actions.rs`) repeats both
+`redo_commit_inner` (`src-tauri/src/commands/commit_actions/redo.rs`) repeats both
 checks itself, against the repository it is about to write to, immediately
 before committing. A call whose position or repository doesn't match is
 refused with `redo_stale` and writes nothing. This is the command's own

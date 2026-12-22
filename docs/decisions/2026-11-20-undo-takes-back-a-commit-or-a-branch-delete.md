@@ -11,7 +11,7 @@ from one press of Cmd+Z.
 
 Undo is offered, and `undo_commit` runs, only when HEAD was made by a commit since
 HEAD last moved any other way. `made_by_a_commit` in
-`src-tauri/src/commands/commit_actions.rs` reads HEAD's reflog newest first. An
+`src-tauri/src/commands/commit_actions/undo.rs` reads HEAD's reflog newest first. An
 entry git writes for `git commit` starts with `commit: `. The walk passes over
 Trunk's own undo and redo, and answers true when it meets the `commit: ` entry
 that made HEAD. It also passes over a `reset:` that left HEAD on the commit it

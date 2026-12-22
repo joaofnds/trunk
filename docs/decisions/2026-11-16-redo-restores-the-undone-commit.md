@@ -30,7 +30,7 @@ own git expects.
 ## The checks
 
 The 2026-09-02 checks still run first in `redo_commit_inner`
-(`src-tauri/src/commands/commit_actions.rs`): HEAD must be at the oid the undo
+(`src-tauri/src/commands/commit_actions/redo.rs`): HEAD must be at the oid the undo
 left it on, in the repository the undo ran in, or the redo is refused with
 `redo_stale`.
 
