@@ -26,6 +26,12 @@ describe("recent repositories", () => {
 		expect(await getRecentRepos()).toEqual([beta, atlas]);
 	});
 
+	it("keep both of two opened together", async () => {
+		await Promise.all([addRecentRepo(atlas), addRecentRepo(beta)]);
+
+		expect(await getRecentRepos()).toEqual([beta, atlas]);
+	});
+
 	it("move one opened again to the front", async () => {
 		await addRecentRepo(atlas);
 		await addRecentRepo(beta);

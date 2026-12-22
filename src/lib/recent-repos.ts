@@ -1,4 +1,9 @@
-import { readPreference, savePreference } from "./preferences.js";
+import {
+	finishBeforeUpdate,
+	readPreference,
+	savePreference,
+} from "./preferences.js";
+import { WorkQueue } from "./work-queue.js";
 
 export interface RecentRepo {
 	name: string;
@@ -7,6 +12,11 @@ export interface RecentRepo {
 
 export const RECENT_REPOS_KEY = "recent_repos";
 
+// Two repositories opened together would otherwise both read the list before
+// either is on it, and the later save would drop the other.
+const changes = new WorkQueue();
+finishBeforeUpdate(() => changes.settled());
+
 /** The repositories the user opened, the last one first. */
 export async function getRecentRepos(): Promise<RecentRepo[]> {
 	const saved = await readPreference(RECENT_REPOS_KEY);
@@ -14,16 +24,25 @@ export async function getRecentRepos(): Promise<RecentRepo[]> {
 	return Array.isArray(saved) ? saved.filter(isRecentRepo) : [];
 }
 
-export async function addRecentRepo(repo: RecentRepo): Promise<void> {
-	const others = (await getRecentRepos()).filter(
-		({ path }) => path !== repo.path,
-	);
-	await savePreference(RECENT_REPOS_KEY, [repo, ...others]);
+export function addRecentRepo(repo: RecentRepo): Promise<void> {
+	return changeRecentRepos((repos) => [
+		repo,
+		...repos.filter(({ path }) => path !== repo.path),
+	]);
 }
 
-export async function removeRecentRepo(removed: string): Promise<void> {
-	const kept = (await getRecentRepos()).filter(({ path }) => path !== removed);
-	await savePreference(RECENT_REPOS_KEY, kept);
+export function removeRecentRepo(removed: string): Promise<void> {
+	return changeRecentRepos((repos) =>
+		repos.filter(({ path }) => path !== removed),
+	);
+}
+
+function changeRecentRepos(
+	change: (repos: RecentRepo[]) => RecentRepo[],
+): Promise<void> {
+	return changes.run(async () => {
+		await savePreference(RECENT_REPOS_KEY, change(await getRecentRepos()));
+	});
 }
 
 function isRecentRepo(entry: unknown): entry is RecentRepo {
