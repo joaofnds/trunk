@@ -443,10 +443,7 @@ mod tests {
             origin: OriginOptions {
                 ignore_whitespace: false,
             },
-            ignore_lists: IgnoreLists {
-                configured: true,
-                root: false,
-            },
+            ignore_lists: IgnoreLists::Applied,
             detection: Detection {
                 ignore_whitespace: false,
                 moves: false,

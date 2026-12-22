@@ -37,11 +37,7 @@ import type { FileAtCommit } from "../lib/file-history.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type {
-	IgnoreLists,
-	LineAuthor,
-	UncommittedChangeKind,
-} from "../lib/line-author.js";
+import type { LineAuthor, UncommittedChangeKind } from "../lib/line-author.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -229,8 +225,8 @@ vi.mock("../lib/store.js", () => {
 			currentWordWrap = v;
 			return Promise.resolve(undefined);
 		}),
-		getBlameOptions: vi.fn(() => Promise.resolve({})),
-		setBlameOptions: vi.fn(() => Promise.resolve(undefined)),
+		getBlameDetections: vi.fn(() => Promise.resolve({})),
+		setBlameDetections: vi.fn(() => Promise.resolve(undefined)),
 		getDiffLineCredit: vi.fn(() => Promise.resolve(currentLineCredit)),
 		setDiffLineCredit: vi.fn((shown: boolean) => {
 			currentLineCredit = shown;
@@ -776,7 +772,7 @@ describe("DiffPanel", () => {
 				showInvisibles: false,
 				wordWrap: false,
 				lineCredit: true,
-				blameOptions: {},
+				blameDetections: {},
 			});
 			render(DiffPanel, {
 				context: new Map([[FILE_LABEL_STYLE, { current: style }]]),
@@ -4328,7 +4324,7 @@ describe("DiffPanel line history of selected lines", () => {
 				showInvisibles: false,
 				wordWrap: false,
 				lineCredit: true,
-				blameOptions: {},
+				blameDetections: {},
 			}),
 		});
 		await selectLines("const x = 2;", "const y = 3;");
@@ -4689,7 +4685,7 @@ describe("DiffPanel source menu of a rendered block", () => {
 					showInvisibles: false,
 					wordWrap: false,
 					lineCredit: true,
-					blameOptions: {},
+					blameDetections: {},
 				}),
 				fileDiffs: [{ ...testDiff, path: "README.md" }],
 				commitDetail: nonMergeCommit,
@@ -6373,7 +6369,7 @@ describe("DiffPanel hunk navigation", () => {
 					showInvisibles: false,
 					wordWrap: false,
 					lineCredit: true,
-					blameOptions: {},
+					blameDetections: {},
 				}),
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				commitDetail: null,
@@ -6507,7 +6503,7 @@ describe("DiffPanel hunk navigation", () => {
 			showInvisibles: false,
 			wordWrap: false,
 			lineCredit: true,
-			blameOptions: {},
+			blameDetections: {},
 		});
 		const thread = aThread({
 			id: "later-markdown-thread",
@@ -6580,7 +6576,7 @@ describe("DiffPanel hunk navigation", () => {
 					showInvisibles: false,
 					wordWrap: false,
 					lineCredit: true,
-					blameOptions: {},
+					blameDetections: {},
 				}),
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
@@ -6638,7 +6634,7 @@ describe("DiffPanel hunk navigation", () => {
 					showInvisibles: false,
 					wordWrap: false,
 					lineCredit: true,
-					blameOptions: {},
+					blameDetections: {},
 				}),
 				fileDiffs: [{ ...navDiff, path: "README.md" }],
 				commitDetail: { ...nonMergeCommit, oid: "abc123" },
@@ -7411,16 +7407,15 @@ describe("line credit", () => {
 			vi.mocked(safeInvoke).mockImplementation(
 				(command: string, args?: Record<string, unknown>) =>
 					command === "line_credits"
-						? refusingConfiguredList(args)
+						? refusingAList(args)
 						: backendReply(command),
 			);
 		});
 
-		/** Refuses a read that applies the configured list, and answers one that
-		 *  leaves it out. */
-		function refusingConfiguredList(args?: Record<string, unknown>) {
-			const lists = args?.ignoreLists as IgnoreLists;
-			return lists.configured
+		/** Refuses a read that applies the ignore lists, and answers one that leaves
+		 *  them out. */
+		function refusingAList(args?: Record<string, unknown>) {
+			return args?.ignoreLists === "applied"
 				? Promise.reject({ code: "blame_ignore_list", message: REFUSAL })
 				: Promise.resolve(creditsReply(args, "Ana Lima"));
 		}
@@ -7481,26 +7476,21 @@ describe("line credit", () => {
 	});
 
 	describe("blame options", () => {
-		const ROOT_LIST = "Skip commits listed in .git-blame-ignore-revs";
-
-		/** Has the repository offer the ignore lists `offered` names. */
-		function offerLists(offered: IgnoreLists) {
+		beforeEach(() => {
 			vi.mocked(safeInvoke).mockImplementation(
-				(command: string, args?: Record<string, unknown>) => {
-					if (command === "blame_ignore_lists") return Promise.resolve(offered);
-					if (command === "line_credits")
-						return Promise.resolve(creditsReply(args, "Ana Lima"));
-					return backendReply(command);
-				},
+				(command: string, args?: Record<string, unknown>) =>
+					command === "line_credits"
+						? Promise.resolve(creditsReply(args, "Ana Lima"))
+						: backendReply(command),
 			);
-		}
+		});
 
-		/** The `option` of each blame read asked so far, in order. */
-		function optionsRead(option: "ignoreLists" | "detection"): unknown[] {
+		/** What each blame read asked so far looks past, in order. */
+		function detectionsRead(): unknown[] {
 			return vi
 				.mocked(safeInvoke)
 				.mock.calls.filter(([command]) => command === "line_credits")
-				.map(([, args]) => args?.[option]);
+				.map(([, args]) => args?.detection);
 		}
 
 		/** Opens More with the blame column open, so a choice shows in its reads. */
@@ -7515,7 +7505,6 @@ describe("line credit", () => {
 		}
 
 		it("are offered in More with the blame column closed", async () => {
-			offerLists({ configured: false, root: true });
 			renderCommit();
 
 			await openMore();
@@ -7532,24 +7521,7 @@ describe("line credit", () => {
 			);
 		});
 
-		it("apply the root ignore list once the reader turns it on", async () => {
-			offerLists({ configured: false, root: true });
-			renderCommit();
-			await openOptions();
-			vi.mocked(safeInvoke).mockClear();
-
-			await chooseOption(ROOT_LIST);
-
-			await waitFor(() =>
-				expect(optionsRead("ignoreLists")).toContainEqual({
-					configured: true,
-					root: true,
-				}),
-			);
-		});
-
 		it("look past whitespace once the reader turns that on", async () => {
-			offerLists({ configured: false, root: false });
 			renderCommit();
 			await openOptions();
 			vi.mocked(safeInvoke).mockClear();
@@ -7557,29 +7529,11 @@ describe("line credit", () => {
 			await chooseOption("Ignore whitespace");
 
 			await waitFor(() =>
-				expect(optionsRead("detection")).toContainEqual({
+				expect(detectionsRead()).toContainEqual({
 					ignoreWhitespace: true,
 					moves: false,
 					copies: false,
 				}),
-			);
-		});
-
-		it("say so where the repository has no ignore list", async () => {
-			offerLists({ configured: false, root: false });
-			renderCommit();
-
-			const { MenuItem } = await menuApi();
-
-			await openOptions();
-
-			await waitFor(() =>
-				expect(vi.mocked(MenuItem.new)).toHaveBeenCalledWith(
-					expect.objectContaining({
-						text: "No ignore list in this repository",
-						enabled: false,
-					}),
-				),
 			);
 		});
 	});

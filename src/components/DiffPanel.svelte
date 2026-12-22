@@ -40,11 +40,7 @@ import {
 import { HunkContext } from "../lib/hunk-context.svelte.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import {
-	GitLineAuthors,
-	type IgnoreLists,
-	type LineAuthor,
-} from "../lib/line-author.js";
+import { GitLineAuthors, type LineAuthor } from "../lib/line-author.js";
 import { LineCredit } from "../lib/line-credit.svelte.js";
 import { unstagedChangeOf } from "../lib/local-changes.js";
 import {
@@ -460,9 +456,10 @@ const standaloneStash = $derived(
 );
 const showsChanges = $derived(onopencredit !== undefined && !standaloneStash);
 const authorsRepo = $derived(repoPath);
-const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
+const detection = $derived(diffPreferences.blameDetection(authorsRepo));
+const ignoreLists = $derived(diffPreferences.ignoreLists(authorsRepo));
 function lineAuthors() {
-	return new GitLineAuthors(authorsRepo, () => blameOptions);
+	return new GitLineAuthors(authorsRepo, () => ({ ignoreLists, detection }));
 }
 const credit = $derived(
 	showsChanges
@@ -559,7 +556,8 @@ function keepOnly(files: readonly FileDiff[]) {
 // local version.
 const localHead = $derived(diffKind === "commit" ? null : headCommit);
 $effect(() => {
-	void blameOptions;
+	void detection;
+	void ignoreLists;
 	void diffPreferences.ignoreWhitespace;
 	void localHead;
 	void unstagedChanges;
@@ -574,7 +572,8 @@ $effect(() => {
 $effect(() => {
 	const column = blame;
 	const file = diffPreferences.blameColumn ? blamedFile : undefined;
-	void blameOptions;
+	void detection;
+	void ignoreLists;
 	void diffPreferences.ignoreWhitespace;
 	void localHead;
 	void unstagedChanges;
@@ -611,33 +610,23 @@ function retryBlame() {
 }
 
 /** Blames without the ignore lists in this repository, as the reader asks where
- *  git refused one. The blame options turn them back on. */
+ *  git refused one. */
 function leaveListsOut() {
-	diffPreferences.changeBlameOptions(authorsRepo, {
-		...blameOptions,
-		ignoreLists: { configured: false, root: false },
-	});
+	diffPreferences.leaveIgnoreListsOut(authorsRepo);
 }
 
 /** Shows the More menu: the view's `toggles`, and the blame options where the
- *  diff can blame. Lists the repository's ignore lists could not be read
- *  leave those options out and say so. */
+ *  diff can blame. */
 async function showMore(anchor: DOMRect, toggles: ViewToggle[]) {
 	try {
-		const offered = offersBlame
-			? await safeInvoke<IgnoreLists>("blame_ignore_lists", {
-					path: authorsRepo,
-				}).catch(() => null)
-			: null;
 		await showDiffViewMenu({
 			anchor,
 			toggles,
 			blame: offersBlame
 				? {
-						offered,
-						options: blameOptions,
+						detection,
 						onchange: (chosen) =>
-							diffPreferences.changeBlameOptions(authorsRepo, chosen),
+							diffPreferences.changeBlameDetection(authorsRepo, chosen),
 					}
 				: null,
 		});

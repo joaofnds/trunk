@@ -99,13 +99,9 @@ export function creditDetail(
 	return lines.join("\n");
 }
 
-/** The lists of commits blame passes over, crediting each line they changed to
- *  the commit before them: the ones the user's git configuration names, and the
- *  repository's root `.git-blame-ignore-revs`. */
-export interface IgnoreLists {
-	readonly configured: boolean;
-	readonly root: boolean;
-}
+/** Whether blame passes over the commits the repository's ignore lists name,
+ *  crediting each line they changed to the commit before them. */
+export type IgnoreLists = "applied" | "leftOut";
 
 /** The changes blame looks past to the commit that wrote a line's text, each
  *  off as in a plain `git blame`. */
@@ -118,8 +114,8 @@ export interface Detection {
 	readonly copies: boolean;
 }
 
-/** How blame reads the lines of one repository: the ignore lists it applies and
- *  the changes it looks past. */
+/** How blame reads the lines of one repository: whether its ignore lists apply,
+ *  and the changes it looks past. */
 export interface BlameOptions {
 	readonly ignoreLists: IgnoreLists;
 	readonly detection: Detection;

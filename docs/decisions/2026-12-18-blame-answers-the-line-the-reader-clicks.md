@@ -59,12 +59,20 @@ position and selection in one action.
 
 ## Revisions the repository asks blame to skip
 
-When the user's Git configuration names a file of revisions to ignore, blame applies
-it at once and marks each line whose credit passed over an ignored commit, so the
-reader can still see the commit that last touched the text. A `.git-blame-ignore-revs`
-file at the root that no configuration names is offered, and applies only when the
-reader turns it on. Git itself reads the file only when configured to, so applying it
-unasked would show credits the user's terminal disagrees with.
+Blame applies the files of revisions to ignore that the user's Git configuration
+names, and a `.git-blame-ignore-revs` file at the root whether or not a configuration
+names it. It marks each line whose credit passed over an ignored commit, so the reader
+can still see that a later commit touched the text. No menu turns the lists on or off.
+Where git cannot read one, the reader can blame without them until the next launch.
+
+Git itself reads the root file only when configured to, so a plain `git blame` in the
+user's terminal can name the commit that reformatted a line where Trunk names the one
+before it. Until 2026-12-22 the root file was offered in the blame options and applied
+only once turned on, to avoid that difference. João chose to apply it unasked and cut
+the choices, since a reader who has never heard of the file would never find the menu,
+and the repository's own maintainers wrote it to be applied. GitHub does the same, and
+14 of 25 well-known repositories checked on 2026-12-22 keep one, Django, React, Rust,
+LLVM, Chromium and VS Code among them.
 
 ## What the established clients do
 

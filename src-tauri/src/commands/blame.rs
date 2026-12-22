@@ -6,7 +6,7 @@ use trunk_git::line_origin::{OriginOptions, Refusal};
 use trunk_git::shown_file::ShownFile;
 
 use super::review::blocking_store;
-use crate::blame::{Detection, IgnoreLists, ignore_lists_in};
+use crate::blame::{Detection, IgnoreLists};
 use crate::line_credit::{
     CreditQuery, LineCredits, PRESS_DEADLINE, Side, credit, origins_of, press_turn, shown_commit,
     side_of,
@@ -154,30 +154,4 @@ pub(super) async fn shown_of<R: Runtime>(
             blocking_store(activity, move || shown_commit(&dir, oid, provenance)).await
         }
     }
-}
-
-/// The ignore lists the repository at `path` has, so the reader can choose which
-/// apply.
-///
-/// # Errors
-///
-/// Returns `not_open` when `path` names no open repository, `spawn_error` when the
-/// blocking task cannot be joined, and otherwise what [`ignore_lists_in`] returns.
-#[tauri::command]
-pub async fn blame_ignore_lists(
-    activity: crate::activity::Activity,
-    path: String,
-    state: State<'_, RepoState>,
-) -> Result<IgnoreLists, String> {
-    let dir = state
-        .snapshot()
-        .path_for(&path)
-        .map_err(|e| e.to_json())?
-        .to_path_buf();
-
-    activity
-        .spawn_blocking(move || ignore_lists_in(&dir))
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
 }

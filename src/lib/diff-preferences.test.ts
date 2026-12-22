@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GIT_BLAME_OPTIONS } from "./blame-options.js";
-import type { BlameOptions } from "./line-author.js";
+import { PLAIN_DETECTION } from "./blame-options.js";
+import type { Detection } from "./line-author.js";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
 
@@ -13,40 +13,62 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const { DiffPreferences } = await import("./diff-preferences.svelte.js");
 
-const WITHOUT_LISTS: BlameOptions = {
-	ignoreLists: { configured: false, root: false },
-	detection: GIT_BLAME_OPTIONS.detection,
-};
+const WITH_MOVES: Detection = { ...PLAIN_DETECTION, moves: true };
 
 describe("DiffPreferences", () => {
 	beforeEach(() => {
 		saved.clear();
 	});
 
-	describe("blame options", () => {
-		it("are git's own in a repository the reader set none in", () => {
-			expect(DiffPreferences.defaults().blameOptions("/a")).toEqual(
-				GIT_BLAME_OPTIONS,
+	describe("what blame looks past", () => {
+		it("is nothing in a repository the reader set none in", () => {
+			expect(DiffPreferences.defaults().blameDetection("/a")).toEqual(
+				PLAIN_DETECTION,
 			);
 		});
 
-		it("change in the one repository they are set in", () => {
+		it("changes in the one repository it is set in", () => {
 			const preferences = DiffPreferences.defaults();
 
-			preferences.changeBlameOptions("/a", WITHOUT_LISTS);
+			preferences.changeBlameDetection("/a", WITH_MOVES);
 
 			expect([
-				preferences.blameOptions("/a"),
-				preferences.blameOptions("/b"),
-			]).toEqual([WITHOUT_LISTS, GIT_BLAME_OPTIONS]);
+				preferences.blameDetection("/a"),
+				preferences.blameDetection("/b"),
+			]).toEqual([WITH_MOVES, PLAIN_DETECTION]);
 		});
 
-		it("hold at the next launch", async () => {
-			DiffPreferences.defaults().changeBlameOptions("/a", WITHOUT_LISTS);
+		it("holds at the next launch", async () => {
+			DiffPreferences.defaults().changeBlameDetection("/a", WITH_MOVES);
 
 			const relaunched = await DiffPreferences.load();
 
-			expect(relaunched.blameOptions("/a")).toEqual(WITHOUT_LISTS);
+			expect(relaunched.blameDetection("/a")).toEqual(WITH_MOVES);
+		});
+	});
+
+	describe("ignore lists", () => {
+		it("apply until the reader leaves them out", () => {
+			expect(DiffPreferences.defaults().ignoreLists("/a")).toBe("applied");
+		});
+
+		it("are left out of the one repository the reader leaves them out of", () => {
+			const preferences = DiffPreferences.defaults();
+
+			preferences.leaveIgnoreListsOut("/a");
+
+			expect([
+				preferences.ignoreLists("/a"),
+				preferences.ignoreLists("/b"),
+			]).toEqual(["leftOut", "applied"]);
+		});
+
+		it("apply again at the next launch", async () => {
+			DiffPreferences.defaults().leaveIgnoreListsOut("/a");
+
+			const relaunched = await DiffPreferences.load();
+
+			expect(relaunched.ignoreLists("/a")).toBe("applied");
 		});
 	});
 });

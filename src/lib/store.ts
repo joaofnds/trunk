@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { storedBlameOptions } from "./blame-options.js";
+import { storedDetections } from "./blame-options.js";
 import {
 	type ColumnFloors,
 	type ColumnWidths,
@@ -9,7 +9,7 @@ import {
 	sanitizeUserWidths,
 } from "./column-widths.js";
 import { safeInvoke } from "./invoke.js";
-import type { BlameOptions } from "./line-author.js";
+import type { Detection } from "./line-author.js";
 import {
 	type MachineGroup,
 	type MachineMemory,
@@ -914,14 +914,20 @@ export async function setDiffLineCredit(shown: boolean): Promise<void> {
 
 const BLAME_OPTIONS_KEY = "blame_options";
 
-/** The blame options of each repository the reader set them in. */
-export async function getBlameOptions(): Promise<Record<string, BlameOptions>> {
-	return storedBlameOptions(await getPref<unknown>(BLAME_OPTIONS_KEY));
+/** What blame looks past in each repository the reader set it in. */
+export async function getBlameDetections(): Promise<Record<string, Detection>> {
+	return storedDetections(await getPref<unknown>(BLAME_OPTIONS_KEY));
 }
 
-export async function setBlameOptions(
-	options: Readonly<Record<string, BlameOptions>>,
+export async function setBlameDetections(
+	detections: Readonly<Record<string, Detection>>,
 ): Promise<void> {
+	const options = Object.fromEntries(
+		Object.entries(detections).map(([repoPath, detection]) => [
+			repoPath,
+			{ detection },
+		]),
+	);
 	await setPref(BLAME_OPTIONS_KEY, options);
 }
 

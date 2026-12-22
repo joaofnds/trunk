@@ -64,8 +64,8 @@ const {
 	setDiffIgnoreWhitespace,
 	getDiffLineCredit,
 	setDiffLineCredit,
-	getBlameOptions,
-	setBlameOptions,
+	getBlameDetections,
+	setBlameDetections,
 	getDiffContentMode,
 	setDiffContentMode,
 	getDiffLayoutMode,
@@ -322,26 +322,20 @@ describe("store", () => {
 		});
 	});
 
-	describe("blame options", () => {
-		it("holds none before the reader sets any", async () => {
-			expect(await getBlameOptions()).toEqual({});
+	describe("what blame looks past", () => {
+		it("holds nothing before the reader sets any", async () => {
+			expect(await getBlameDetections()).toEqual({});
 		});
 
-		it("keeps each repository's options", async () => {
-			const options = {
-				"/a": {
-					ignoreLists: { configured: false, root: false },
-					detection: { ignoreWhitespace: true, moves: false, copies: false },
-				},
-				"/b": {
-					ignoreLists: { configured: true, root: true },
-					detection: { ignoreWhitespace: false, moves: true, copies: true },
-				},
+		it("keeps each repository's choices", async () => {
+			const detections = {
+				"/a": { ignoreWhitespace: true, moves: false, copies: false },
+				"/b": { ignoreWhitespace: false, moves: true, copies: true },
 			};
 
-			await setBlameOptions(options);
+			await setBlameDetections(detections);
 
-			expect(await getBlameOptions()).toEqual(options);
+			expect(await getBlameDetections()).toEqual(detections);
 		});
 	});
 

@@ -23,13 +23,12 @@ const SHOWN = "c0ffee0000000000000000000000000000000000";
 const AUTHORED = "5eed000000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
 const AT_SHOWN = { type: "commit", oid: SHOWN } as const;
-const CONFIGURED: IgnoreLists = { configured: true, root: false };
 const PLAIN: Detection = {
 	ignoreWhitespace: false,
 	moves: false,
 	copies: false,
 };
-const GIT_OPTIONS: BlameOptions = { ignoreLists: CONFIGURED, detection: PLAIN };
+const GIT_OPTIONS: BlameOptions = { ignoreLists: "applied", detection: PLAIN };
 const SPAN: ShownLines = {
 	side: AT_SHOWN,
 	path: "src/backoff.ts",
@@ -131,27 +130,25 @@ describe("GitLineAuthors", () => {
 			last: 5,
 			ignoreWhitespace: true,
 			shownId: "1d00000000000000000000000000000000000000",
-			ignoreLists: CONFIGURED,
+			ignoreLists: "applied",
 			detection: PLAIN,
 		});
 	});
 
-	it("passes over the ignore lists chosen when it asks", async () => {
+	it("leaves the ignore lists out once the reader does", async () => {
 		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
-		let lists = CONFIGURED;
+		let lists: IgnoreLists = "applied";
 		const authors = new GitLineAuthors("/repo", () => ({
 			ignoreLists: lists,
 			detection: PLAIN,
 		}));
-		lists = { configured: false, root: true };
+		lists = "leftOut";
 
 		await authors.creditsOf(SPAN);
 
 		expect(invoke).toHaveBeenCalledWith(
 			"line_credits",
-			expect.objectContaining({
-				ignoreLists: { configured: false, root: true },
-			}),
+			expect.objectContaining({ ignoreLists: "leftOut" }),
 		);
 	});
 
@@ -171,7 +168,7 @@ describe("GitLineAuthors", () => {
 		vi.mocked(invoke).mockResolvedValueOnce(creditsOfOneLine());
 		let detection = PLAIN;
 		const authors = new GitLineAuthors("/repo", () => ({
-			ignoreLists: CONFIGURED,
+			ignoreLists: "applied",
 			detection,
 		}));
 		detection = { ignoreWhitespace: true, moves: false, copies: true };

@@ -1,7 +1,7 @@
 import "../__tests__/helpers/tauri-mock";
-import { CheckMenuItem, Menu, MenuItem, Submenu } from "@tauri-apps/api/menu";
+import { CheckMenuItem, Menu, Submenu } from "@tauri-apps/api/menu";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GIT_BLAME_OPTIONS } from "./blame-options.js";
+import { PLAIN_DETECTION } from "./blame-options.js";
 import {
 	type DiffView,
 	showDiffViewMenu,
@@ -81,7 +81,6 @@ describe("viewToggles", () => {
 describe("showDiffViewMenu", () => {
 	beforeEach(() => {
 		vi.mocked(CheckMenuItem.new).mockClear();
-		vi.mocked(MenuItem.new).mockClear();
 		vi.mocked(Submenu.new).mockClear();
 		vi.mocked(Menu.new).mockClear();
 	});
@@ -125,8 +124,7 @@ describe("showDiffViewMenu", () => {
 			anchor: ANCHOR,
 			toggles: viewToggles(view()),
 			blame: {
-				offered: { configured: false, root: true },
-				options: GIT_BLAME_OPTIONS,
+				detection: PLAIN_DETECTION,
 				onchange,
 			},
 		});
@@ -135,27 +133,9 @@ describe("showDiffViewMenu", () => {
 		expect(Submenu.new).toHaveBeenCalledWith(
 			expect.objectContaining({ text: "Blame options" }),
 		);
-		expect(onchange).toHaveBeenCalledWith(
-			expect.objectContaining({
-				detection: expect.objectContaining({ ignoreWhitespace: true }),
-			}),
-		);
-	});
-
-	it("says so where the repository's ignore lists could not be read", async () => {
-		await showDiffViewMenu({
-			anchor: ANCHOR,
-			toggles: viewToggles(view()),
-			blame: {
-				offered: null,
-				options: GIT_BLAME_OPTIONS,
-				onchange: () => {},
-			},
-		});
-
-		expect(MenuItem.new).toHaveBeenCalledWith({
-			text: "Could not read this repository's ignore lists",
-			enabled: false,
+		expect(onchange).toHaveBeenCalledWith({
+			...PLAIN_DETECTION,
+			ignoreWhitespace: true,
 		});
 	});
 });

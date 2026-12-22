@@ -358,7 +358,7 @@ it was saved from, since the stash's own commits record who stashed it and when 
 than who wrote it. With ignored revisions, a line is credited to the commit before the
 ignored one, and the credit marks that it passed over one. Once the reader turns on
 ignoring whitespace, a line whose last change only touched whitespace is credited to the
-commit before that change. Each of these choices holds per repository.
+commit before that change. What the reader turns on holds per repository.
 
 **Moved line**: a line a commit moved to another place in the same file without
 changing it. Blame credits it to the commit that moved it until the reader turns on
@@ -370,12 +370,10 @@ the line in that file, and the credit names the file. Detecting copies detects m
 as git does.
 
 **Ignore list**: a file of commits blame passes over, one SHA a line, such as the
-commits that only reformatted the code. Git applies the lists `blame.ignoreRevsFile`
-names in the user's configuration, and so does Trunk until the reader turns them off.
-Many repositories keep one at their root as `.git-blame-ignore-revs` without
-configuring it, and Trunk applies that one only once the reader turns it on. The
-choice holds per repository. Where git cannot read a list, the reader can blame
-without any, which turns the lists off in that repository.
+commits that only reformatted the code. Trunk applies the lists `blame.ignoreRevsFile`
+names in the user's git configuration, as git does, and the one many repositories keep
+at their root as `.git-blame-ignore-revs`, as GitHub does. Where git cannot read a list,
+the reader can blame without any in that repository until Trunk is next launched.
 
 **File history**: every commit that changed a file, from a revision back, newest first,
 following the file through its renames. A rename is an entry of its own, and each entry

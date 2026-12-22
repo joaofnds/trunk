@@ -80,7 +80,6 @@ command_set! {
     commands::history::search_commits,
     commands::path_history::path_history,
     commands::blame::line_credits,
-    commands::blame::blame_ignore_lists,
     commands::file_history::file_history,
     commands::file_history::line_history,
     commands::file_history::history_press,

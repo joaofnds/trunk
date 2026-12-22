@@ -1,134 +1,83 @@
 import { describe, expect, it } from "vitest";
 import {
 	detectionEntries,
-	GIT_BLAME_OPTIONS,
-	ignoreListEntries,
-	storedBlameOptions,
+	PLAIN_DETECTION,
+	storedDetections,
 } from "./blame-options.js";
-import type { Detection } from "./line-author.js";
 
-const PLAIN: Detection = {
-	ignoreWhitespace: false,
-	moves: false,
-	copies: false,
-};
-
-describe("storedBlameOptions", () => {
-	it("reads each repository's options", () => {
+describe("storedDetections", () => {
+	it("reads what each repository looks past", () => {
+		const copies = { ignoreWhitespace: true, moves: false, copies: true };
 		const stored = {
-			"/a": {
-				ignoreLists: { configured: false, root: true },
-				detection: { ignoreWhitespace: true, moves: false, copies: true },
-			},
-			"/b": GIT_BLAME_OPTIONS,
+			"/a": { detection: copies },
+			"/b": { detection: PLAIN_DETECTION },
 		};
 
-		expect(storedBlameOptions(stored)).toEqual(stored);
+		expect(storedDetections(stored)).toEqual({
+			"/a": copies,
+			"/b": PLAIN_DETECTION,
+		});
 	});
 
-	it("gives an option the store holds no answer for its default", () => {
+	it("reads past the ignore lists an older version kept", () => {
 		const stored = {
-			"/a": { ignoreLists: { configured: "no" }, detection: { moves: true } },
+			"/a": {
+				ignoreLists: { configured: false, root: false },
+				detection: { ...PLAIN_DETECTION, moves: true },
+			},
 		};
 
-		expect(storedBlameOptions(stored)).toEqual({
-			"/a": {
-				ignoreLists: { configured: true, root: false },
-				detection: { ignoreWhitespace: false, moves: true, copies: false },
-			},
+		expect(storedDetections(stored)).toEqual({
+			"/a": { ...PLAIN_DETECTION, moves: true },
+		});
+	});
+
+	it("gives a choice the store holds no answer for its default", () => {
+		const stored = { "/a": { detection: { moves: true, copies: "no" } } };
+
+		expect(storedDetections(stored)).toEqual({
+			"/a": { ...PLAIN_DETECTION, moves: true },
 		});
 	});
 
 	it("leaves out a repository whose options are no record", () => {
-		const stored = { "/a": "off", "/b": GIT_BLAME_OPTIONS };
+		const stored = { "/a": "off", "/b": { detection: PLAIN_DETECTION } };
 
-		expect(storedBlameOptions(stored)).toEqual({ "/b": GIT_BLAME_OPTIONS });
+		expect(storedDetections(stored)).toEqual({ "/b": PLAIN_DETECTION });
 	});
 
-	it("reads no options from a store that holds no record", () => {
-		expect(storedBlameOptions(["/a"])).toEqual({});
+	it("reads nothing from a store that holds no record", () => {
+		expect(storedDetections(["/a"])).toEqual({});
 	});
 });
 
 describe("detectionEntries", () => {
 	it("offers to ignore whitespace and detect moved and copied lines", () => {
-		const lists = GIT_BLAME_OPTIONS.ignoreLists;
-
-		expect(detectionEntries(GIT_BLAME_OPTIONS)).toEqual([
+		expect(detectionEntries(PLAIN_DETECTION)).toEqual([
 			{
 				text: "Ignore whitespace",
 				checked: false,
 				enabled: true,
-				chosen: {
-					ignoreLists: lists,
-					detection: { ...PLAIN, ignoreWhitespace: true },
-				},
+				chosen: { ...PLAIN_DETECTION, ignoreWhitespace: true },
 			},
 			{
 				text: "Detect lines moved within the file",
 				checked: false,
 				enabled: true,
-				chosen: { ignoreLists: lists, detection: { ...PLAIN, moves: true } },
+				chosen: { ...PLAIN_DETECTION, moves: true },
 			},
 			{
 				text: "Detect lines moved or copied from other files",
 				checked: false,
 				enabled: true,
-				chosen: { ignoreLists: lists, detection: { ...PLAIN, copies: true } },
+				chosen: { ...PLAIN_DETECTION, copies: true },
 			},
 		]);
 	});
 
 	it("holds moves within the file detected while copies are, as git detects both", () => {
-		const options = {
-			...GIT_BLAME_OPTIONS,
-			detection: { ...PLAIN, copies: true },
-		};
-
-		const [, moves] = detectionEntries(options);
+		const [, moves] = detectionEntries({ ...PLAIN_DETECTION, copies: true });
 
 		expect([moves?.checked, moves?.enabled]).toEqual([true, false]);
-	});
-});
-
-describe("ignoreListEntries", () => {
-	const DETECTION = GIT_BLAME_OPTIONS.detection;
-
-	it("offers to leave out the lists git's configuration names", () => {
-		const offered = { configured: true, root: false };
-
-		expect(ignoreListEntries(offered, GIT_BLAME_OPTIONS)).toEqual([
-			{
-				text: "Skip commits listed in blame.ignoreRevsFile",
-				checked: true,
-				enabled: true,
-				chosen: {
-					ignoreLists: { configured: false, root: false },
-					detection: DETECTION,
-				},
-			},
-		]);
-	});
-
-	it("offers to apply a root list no configuration names", () => {
-		const offered = { configured: false, root: true };
-
-		expect(ignoreListEntries(offered, GIT_BLAME_OPTIONS)).toEqual([
-			{
-				text: "Skip commits listed in .git-blame-ignore-revs",
-				checked: false,
-				enabled: true,
-				chosen: {
-					ignoreLists: { configured: true, root: true },
-					detection: DETECTION,
-				},
-			},
-		]);
-	});
-
-	it("offers nothing where the repository has no list", () => {
-		const offered = { configured: false, root: false };
-
-		expect(ignoreListEntries(offered, GIT_BLAME_OPTIONS)).toEqual([]);
 	});
 });

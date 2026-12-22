@@ -1,94 +1,62 @@
-import type { BlameOptions, Detection, IgnoreLists } from "./line-author.js";
+import type { Detection } from "./line-author.js";
 
-/** The options of a repository the reader has set none in: the user's git
- *  blame in their terminal, with the lists it applies and nothing looked past. */
-export const GIT_BLAME_OPTIONS: BlameOptions = {
-	ignoreLists: { configured: true, root: false },
-	detection: { ignoreWhitespace: false, moves: false, copies: false },
+/** What blame looks past in a repository the reader has set nothing in, as in
+ *  a plain `git blame`: nothing. */
+export const PLAIN_DETECTION: Detection = {
+	ignoreWhitespace: false,
+	moves: false,
+	copies: false,
 };
 
-/** One choice the blame options menu offers, and the options it leaves. */
-export interface BlameOptionEntry {
+/** One choice the blame options menu offers, and what it leaves blame looking
+ *  past. */
+export interface DetectionEntry {
 	readonly text: string;
 	readonly checked: boolean;
 	readonly enabled: boolean;
-	readonly chosen: BlameOptions;
+	readonly chosen: Detection;
 }
 
-/** Each repository's options as the store holds them, any option it holds no
- *  answer for at its default. */
-export function storedBlameOptions(
-	stored: unknown,
-): Record<string, BlameOptions> {
+/** What blame looks past in each repository as the store holds it, any choice it
+ *  holds no answer for at its default. */
+export function storedDetections(stored: unknown): Record<string, Detection> {
 	if (!isRecord(stored)) return {};
 
-	const options: Record<string, BlameOptions> = {};
+	const detections: Record<string, Detection> = {};
 	for (const [repoPath, held] of Object.entries(stored)) {
-		if (isRecord(held)) options[repoPath] = optionsFrom(held);
+		if (isRecord(held)) detections[repoPath] = detectionFrom(held.detection);
 	}
 
-	return options;
+	return detections;
 }
 
 /** The changes the options menu offers to look past where the reader has set
- *  `options`. Git detects moves within the file wherever it detects copies from
- *  other files, so that choice holds while copies are detected. */
-export function detectionEntries(options: BlameOptions): BlameOptionEntry[] {
-	const detection = options.detection;
-	const choosing = (changed: Partial<Detection>): BlameOptions => ({
-		...options,
-		detection: { ...detection, ...changed },
-	});
-
+ *  `detection`. Git detects moves within the file wherever it detects copies
+ *  from other files, so that choice holds while copies are detected. */
+export function detectionEntries(detection: Detection): DetectionEntry[] {
 	return [
 		{
 			text: "Ignore whitespace",
 			checked: detection.ignoreWhitespace,
 			enabled: true,
-			chosen: choosing({ ignoreWhitespace: !detection.ignoreWhitespace }),
+			chosen: {
+				...detection,
+				ignoreWhitespace: !detection.ignoreWhitespace,
+			},
 		},
 		{
 			text: "Detect lines moved within the file",
 			checked: detection.moves || detection.copies,
 			enabled: !detection.copies,
-			chosen: choosing({ moves: !detection.moves }),
+			chosen: { ...detection, moves: !detection.moves },
 		},
 		{
 			text: "Detect lines moved or copied from other files",
 			checked: detection.copies,
 			enabled: true,
-			chosen: choosing({ copies: !detection.copies }),
+			chosen: { ...detection, copies: !detection.copies },
 		},
 	];
-}
-
-/** The ignore lists the options menu offers where the repository has the lists
- *  `offered` names and the reader has set `options`. */
-export function ignoreListEntries(
-	offered: IgnoreLists,
-	options: BlameOptions,
-): BlameOptionEntry[] {
-	const lists = options.ignoreLists;
-	const entries: BlameOptionEntry[] = [];
-	if (offered.configured)
-		entries.push({
-			text: "Skip commits listed in blame.ignoreRevsFile",
-			checked: lists.configured,
-			enabled: true,
-			chosen: {
-				...options,
-				ignoreLists: { ...lists, configured: !lists.configured },
-			},
-		});
-	if (offered.root)
-		entries.push({
-			text: "Skip commits listed in .git-blame-ignore-revs",
-			checked: lists.root,
-			enabled: true,
-			chosen: { ...options, ignoreLists: { ...lists, root: !lists.root } },
-		});
-
-	return entries;
 }
 
 /** What a failed blame offers the reader: to blame without the ignore lists
@@ -107,24 +75,16 @@ export function retryOffer(listRefused: boolean): RetryOffer {
 		: { action: "Try again", hint: "Click to try again." };
 }
 
-function optionsFrom(held: Record<string, unknown>): BlameOptions {
-	const lists = isRecord(held.ignoreLists) ? held.ignoreLists : {};
-	const detection = isRecord(held.detection) ? held.detection : {};
-	const defaults = GIT_BLAME_OPTIONS;
+function detectionFrom(held: unknown): Detection {
+	const choices = isRecord(held) ? held : {};
 
 	return {
-		ignoreLists: {
-			configured: booleanOr(lists.configured, defaults.ignoreLists.configured),
-			root: booleanOr(lists.root, defaults.ignoreLists.root),
-		},
-		detection: {
-			ignoreWhitespace: booleanOr(
-				detection.ignoreWhitespace,
-				defaults.detection.ignoreWhitespace,
-			),
-			moves: booleanOr(detection.moves, defaults.detection.moves),
-			copies: booleanOr(detection.copies, defaults.detection.copies),
-		},
+		ignoreWhitespace: booleanOr(
+			choices.ignoreWhitespace,
+			PLAIN_DETECTION.ignoreWhitespace,
+		),
+		moves: booleanOr(choices.moves, PLAIN_DETECTION.moves),
+		copies: booleanOr(choices.copies, PLAIN_DETECTION.copies),
 	};
 }
 

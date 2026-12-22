@@ -1,7 +1,7 @@
-import { GIT_BLAME_OPTIONS } from "./blame-options.js";
-import type { BlameOptions } from "./line-author.js";
+import { PLAIN_DETECTION } from "./blame-options.js";
+import type { Detection, IgnoreLists } from "./line-author.js";
 import {
-	getBlameOptions,
+	getBlameDetections,
 	getDiffContextLines,
 	getDiffIgnoreWhitespace,
 	getDiffLayoutMode,
@@ -9,7 +9,7 @@ import {
 	getDiffShowInvisibles,
 	getDiffWordWrap,
 	getRenderMode,
-	setBlameOptions,
+	setBlameDetections,
 	setDiffIgnoreWhitespace,
 	setDiffLayoutMode,
 	setDiffLineCredit,
@@ -34,8 +34,8 @@ export interface DiffSettings {
 	readonly wordWrap: boolean;
 	/** Whether choosing a line of code shows who last changed it. */
 	readonly lineCredit: boolean;
-	/** The blame options of each repository the reader set them in. */
-	readonly blameOptions: Readonly<Record<string, BlameOptions>>;
+	/** What blame looks past in each repository the reader set it in. */
+	readonly blameDetections: Readonly<Record<string, Detection>>;
 }
 
 const DEFAULT_SETTINGS: DiffSettings = {
@@ -46,7 +46,7 @@ const DEFAULT_SETTINGS: DiffSettings = {
 	showInvisibles: false,
 	wordWrap: false,
 	lineCredit: true,
-	blameOptions: {},
+	blameDetections: {},
 };
 
 /**
@@ -61,7 +61,8 @@ export class DiffPreferences {
 	#showInvisibles = $state(DEFAULT_SETTINGS.showInvisibles);
 	#wordWrap = $state(DEFAULT_SETTINGS.wordWrap);
 	#lineCredit = $state(DEFAULT_SETTINGS.lineCredit);
-	#blameOptions = $state.raw(DEFAULT_SETTINGS.blameOptions);
+	#blameDetections = $state.raw(DEFAULT_SETTINGS.blameDetections);
+	#listsLeftOut = $state.raw<ReadonlySet<string>>(new Set());
 	#blameColumn = $state(false);
 
 	constructor(settings: DiffSettings) {
@@ -72,7 +73,7 @@ export class DiffPreferences {
 		this.#showInvisibles = settings.showInvisibles;
 		this.#wordWrap = settings.wordWrap;
 		this.#lineCredit = settings.lineCredit;
-		this.#blameOptions = settings.blameOptions;
+		this.#blameDetections = settings.blameDetections;
 	}
 
 	static defaults(): DiffPreferences {
@@ -91,7 +92,7 @@ export class DiffPreferences {
 				showInvisibles,
 				wordWrap,
 				lineCredit,
-				blameOptions,
+				blameDetections,
 			] = await Promise.all([
 				getDiffLayoutMode(),
 				getRenderMode(),
@@ -100,7 +101,7 @@ export class DiffPreferences {
 				getDiffShowInvisibles(),
 				getDiffWordWrap(),
 				getDiffLineCredit(),
-				getBlameOptions(),
+				getBlameDetections(),
 			]);
 
 			return new DiffPreferences({
@@ -111,7 +112,7 @@ export class DiffPreferences {
 				showInvisibles,
 				wordWrap,
 				lineCredit,
-				blameOptions,
+				blameDetections,
 			});
 		} catch {
 			showToast("Could not load diff settings", "error");
@@ -153,9 +154,16 @@ export class DiffPreferences {
 		return this.#blameColumn;
 	}
 
-	/** How blame reads the lines of the repository at `repoPath`. */
-	blameOptions(repoPath: string): BlameOptions {
-		return this.#blameOptions[repoPath] ?? GIT_BLAME_OPTIONS;
+	/** What blame looks past in the repository at `repoPath`. */
+	blameDetection(repoPath: string): Detection {
+		return this.#blameDetections[repoPath] ?? PLAIN_DETECTION;
+	}
+
+	/** Whether blame applies the ignore lists of the repository at `repoPath`. It
+	 *  does at every launch, since the reader leaves out only a list git could not
+	 *  read, which the repository may have mended by then. */
+	ignoreLists(repoPath: string): IgnoreLists {
+		return this.#listsLeftOut.has(repoPath) ? "leftOut" : "applied";
 	}
 
 	/** The options a diff read for `contentMode` is made with. */
@@ -201,9 +209,16 @@ export class DiffPreferences {
 		this.#blameColumn = shown;
 	}
 
-	changeBlameOptions(repoPath: string, options: BlameOptions): void {
-		this.#blameOptions = { ...this.#blameOptions, [repoPath]: options };
-		save(setBlameOptions(this.#blameOptions));
+	changeBlameDetection(repoPath: string, detection: Detection): void {
+		this.#blameDetections = {
+			...this.#blameDetections,
+			[repoPath]: detection,
+		};
+		save(setBlameDetections(this.#blameDetections));
+	}
+
+	leaveIgnoreListsOut(repoPath: string): void {
+		this.#listsLeftOut = new Set([...this.#listsLeftOut, repoPath]);
 	}
 }
 
