@@ -422,8 +422,8 @@ unstaged changes, in a column before the line numbers. Adjacent lines one commit
 changed on the same side of the change form a run, named once at its first line and
 again at the top of the view when the run starts above it. Pressing a run shows the
 version its commit left. Lines no commit holds yet form runs of their own, named
-Uncommitted, or Stashed in a stash, with the staged or unstaged layer they sit in, and
-open nothing. The column
+Uncommitted, or Stashed in a comparison with a stash, with the staged or unstaged layer
+they sit in, and open nothing. A stash shown on its own has no column. The column
 credits one file, one half of it in the split layout, reads it again when the diff
 reloads, and closes when the diff moves to another file.
 

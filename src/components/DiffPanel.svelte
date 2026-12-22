@@ -447,8 +447,12 @@ function diffSides(): DiffSides {
 // The credit and the column hold what the reader chose, so they are built anew
 // only when the repository or the way to show a change comes or goes. A parent
 // that hands its props through one object signals every prop when any moves,
-// and a derived passes a change on only when its value changes.
-const showsChanges = $derived(onopencredit !== undefined);
+// and a derived passes a change on only when its value changes. A stash shown
+// on its own is saved work the diff already names, so it offers neither.
+const standaloneStash = $derived(
+	commitDetail?.is_stash === true && compareBaseOid == null,
+);
+const showsChanges = $derived(onopencredit !== undefined && !standaloneStash);
 const authorsRepo = $derived(repoPath);
 const blameOptions = $derived(diffPreferences.blameOptions(authorsRepo));
 function lineAuthors() {

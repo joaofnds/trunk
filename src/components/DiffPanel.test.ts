@@ -7285,6 +7285,7 @@ describe("line credit", () => {
 			diffPreferences?: DiffPreferences;
 			fileDiffs?: FileDiff[];
 			commitDetail?: CommitDetail;
+			compareBaseOid?: string;
 		} = {},
 	): ComponentProps<typeof DiffPanel> {
 		return {
@@ -7404,22 +7405,25 @@ describe("line credit", () => {
 			is_stash: true,
 		};
 
-		it("credits a line the stash saved to the stash", async () => {
+		it("offers neither a line's credit nor the blame column", async () => {
 			answerUncommitted("stashed");
 			renderCommit({ commitDetail: stashDetail });
+			const before = blameReads();
+
+			await fireEvent.click(screen.getByText("const x = 2;"));
+			await tick();
+
+			expect(blameReads()).toBe(before);
+			expect(screen.queryByRole("button", { name: BLAME })).toBeNull();
+		});
+
+		it("credits a line the stash saved where it is compared", async () => {
+			answerUncommitted("stashed");
+			renderCommit({ commitDetail: stashDetail, compareBaseOid: HEAD });
 
 			await fireEvent.click(screen.getByText("const x = 2;"));
 
 			expect(await screen.findByText("Stashed")).toBeVisible();
-		});
-
-		it("names the stash's runs in the blame column as stashed", async () => {
-			answerUncommitted("stashed");
-			renderCommit({ commitDetail: stashDetail });
-
-			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-
-			expect(await screen.findAllByText("Stashed")).not.toHaveLength(0);
 		});
 	});
 
