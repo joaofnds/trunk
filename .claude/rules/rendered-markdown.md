@@ -1,6 +1,7 @@
 ---
 paths:
   - "src-tauri/src/commands/markdown.rs"
+  - "src-tauri/src/commands/markdown/**"
   - "src-tauri/git/src/blob_reader.rs"
   - "src/lib/markdown.ts"
   - "src/lib/markdown.test.ts"
