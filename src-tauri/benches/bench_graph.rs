@@ -1,4 +1,4 @@
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use criterion::{BenchmarkId, Criterion, criterion_group};
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -155,4 +155,7 @@ fn make_linear_repo_with_side_branch(n: usize) -> BenchRepo {
 }
 
 criterion_group!(benches, bench_snapshot, bench_toggle_visibility);
-criterion_main!(benches);
+
+fn main() {
+    support::run(benches);
+}

@@ -1,4 +1,4 @@
-use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group};
 use std::sync::OnceLock;
 use syntect::easy::HighlightLines;
 use syntect::highlighting::ThemeSet;
@@ -813,4 +813,7 @@ criterion_group!(
     bench_get_status,
     bench_stage_hunk
 );
-criterion_main!(benches);
+
+fn main() {
+    support::run(benches);
+}

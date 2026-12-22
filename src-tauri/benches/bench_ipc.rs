@@ -1,4 +1,4 @@
-use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
+use criterion::{BenchmarkId, Criterion, criterion_group};
 use std::sync::OnceLock;
 use std::time::Duration;
 use trunk_lib::state::OpenRepos;
@@ -247,4 +247,7 @@ criterion_group!(
     bench_ipc_diff_unstaged,
     bench_startup_sequence
 );
-criterion_main!(benches);
+
+fn main() {
+    support::run(benches);
+}
