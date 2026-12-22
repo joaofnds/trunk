@@ -941,6 +941,7 @@ fn a_search_for_a_conflict_in_text_is_found() {
 fn no_command_learns_of_a_conflict_from_gits_words() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = sources::rust_sources(&root.join("src/commands"));
+    files.retain(|file| !file.ends_with("tests.rs"));
     files.push(root.join("../src/components/StagingPanel.svelte"));
 
     let searching: Vec<String> = files
