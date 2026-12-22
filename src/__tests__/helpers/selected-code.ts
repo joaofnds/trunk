@@ -47,32 +47,6 @@ export function selectMarked({
 	return selection;
 }
 
-/** Selects `from` to `to` of the text `element` shows, counted in UTF-16 code
- *  units across its text nodes. */
-export function selectText(
-	element: Element,
-	{ from, to }: { from: number; to: number },
-): Selection {
-	const selection = document.getSelection();
-	if (!selection) throw new Error("Missing selection");
-
-	const [anchor, anchorOffset] = textPoint(element, from);
-	const [focus, focusOffset] = textPoint(element, to);
-	selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset);
-	return selection;
-}
-
-function textPoint(element: Element, offset: number): [Text, number] {
-	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-	let passed = 0;
-	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		const length = node.textContent?.length ?? 0;
-		if (offset <= passed + length) return [node as Text, offset - passed];
-		passed += length;
-	}
-	throw new Error(`No text at ${offset}`);
-}
-
 /** Mounts a code surface and selects in it. */
 export function selectCode(fixture: CodeSelectionFixture): {
 	surface: HTMLElement;
@@ -80,14 +54,4 @@ export function selectCode(fixture: CodeSelectionFixture): {
 } {
 	const surface = mountCode(fixture);
 	return { surface, selection: selectMarked(fixture) };
-}
-
-/** The next time the page reports its selection changed, which jsdom does
- *  from a task it queues after the change. */
-export function nextSelectionChange(): Promise<void> {
-	return new Promise((resolve) => {
-		document.addEventListener("selectionchange", () => resolve(), {
-			once: true,
-		});
-	});
 }

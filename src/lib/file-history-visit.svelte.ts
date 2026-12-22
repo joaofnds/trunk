@@ -1,14 +1,6 @@
-import type {
-	CharacterHistory,
-	FollowedMatch,
-	PossibleMatch,
-	Reading,
-	SelectedCharacters,
-} from "./character-history.js";
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
-	CharacterScope,
 	FileChange,
 	FileHistories,
 	FileHistoryPage,
@@ -40,20 +32,15 @@ export interface FileVersion {
 }
 
 /** What a reader pressed for history on: lines of the file one side of a view
- *  shows, with the text selected where they selected some on its one line, or
- *  that side's whole file. */
+ *  shows, or that side's whole file. */
 export type PressTarget =
-	| {
-			readonly kind: "lines";
-			readonly shown: ShownLines;
-			readonly characters?: Omit<SelectedCharacters, "line">;
-	  }
+	| { readonly kind: "lines"; readonly shown: ShownLines }
 	| { readonly kind: "file"; readonly shown: ShownFile };
 
 /** Where a press stands: under way, failed, refused for the file, or pressed,
  *  with the uncommitted changes it passed and the histories it lists: each
  *  commit's it reached below them, none where no commit holds the lines
- *  pressed, or the one trace of characters pressed. */
+ *  pressed. */
 export type PressState =
 	| { readonly status: "pressing" }
 	| { readonly status: "failed"; readonly message: string }
@@ -95,7 +82,6 @@ export class FileHistoryVisit {
 	#file = $state.raw<HistoryScope | null>(null);
 	#changes = $state.raw<readonly FileChange[]>([]);
 	#more = $state(false);
-	#trace = $state.raw<CharacterHistory | undefined>(undefined);
 	#status = $state.raw<HistoryStatus>({ status: "loading" });
 	/** Counts the histories opened, so a page read for one the reader has left is dropped. */
 	#listing = 0;
@@ -170,8 +156,7 @@ export class FileHistoryVisit {
 	}
 
 	/** The histories the press reached: the files at each commit it reached
-	 *  with the lines pressed there, offered as a merge offers its parents, or
-	 *  the trace of the characters pressed. */
+	 *  with the lines pressed there, offered as a merge offers its parents. */
 	get starts(): readonly HistoryScope[] {
 		const state = this.#pressed?.state;
 		return state?.status === "pressed" ? state.starts : [];
@@ -195,13 +180,6 @@ export class FileHistoryVisit {
 	/** Follows `target` through the uncommitted changes to the commits below
 	 *  them, and lists the history of the first commit it reaches. */
 	press(target: PressTarget): Promise<void> {
-		if (
-			target.kind === "lines" &&
-			target.characters !== undefined &&
-			target.shown.lines.first !== target.shown.lines.last
-		)
-			throw new Error("Characters are selected on one line");
-
 		return this.#press(target);
 	}
 
@@ -250,7 +228,6 @@ export class FileHistoryVisit {
 		this.#file = null;
 		this.#changes = [];
 		this.#more = false;
-		this.#trace = undefined;
 		return pressing;
 	}
 
@@ -267,25 +244,6 @@ export class FileHistoryVisit {
 			return { status: "pressed", steps: [], starts };
 		}
 
-		const { characters } = target;
-		if (characters !== undefined) {
-			const pressed = await this.#histories.pressCharacters(
-				target.shown,
-				characters.text,
-			);
-			if (pressed.status === "refused") return pressed;
-
-			const traced: CharacterScope = {
-				path: target.shown.path,
-				pressed: {
-					...characters,
-					line: target.shown.lines.first,
-					trail: pressed.trail,
-				},
-			};
-			return { status: "pressed", steps: [], starts: [traced] };
-		}
-
 		const pressed = await this.#histories.press(target.shown);
 		if (pressed.status === "refused") return pressed;
 
@@ -298,12 +256,6 @@ export class FileHistoryVisit {
 
 	get changes(): readonly FileChange[] {
 		return this.#changes;
-	}
-
-	/** Where the history lists the changes to selected characters, the history
-	 *  of each of them. */
-	get trace(): CharacterHistory | undefined {
-		return this.#trace;
 	}
 
 	/** Whether changes older than the listed ones follow them. */
@@ -414,7 +366,6 @@ export class FileHistoryVisit {
 		this.#file = file;
 		this.#changes = page.changes;
 		this.#more = page.more;
-		this.#trace = page.trace;
 		this.#status = { status: "ready" };
 	}
 
@@ -422,34 +373,8 @@ export class FileHistoryVisit {
 		this.#file = file;
 		this.#changes = [];
 		this.#more = false;
-		this.#trace = undefined;
 
 		return this.#readPage(file, 0);
-	}
-
-	/** Lists the history of the listed characters again, following `reading`
-	 *  where their trace meets `match`, after the readings already chosen. */
-	followMatch(match: PossibleMatch, reading: Reading): Promise<void> {
-		const file = this.#file;
-		if (file?.pressed === undefined) return Promise.resolve();
-
-		return this.#list({
-			...file,
-			chosen: [...(file.chosen ?? []), { match, reading }],
-		});
-	}
-
-	/** Lists the history of the listed characters again, no longer following
-	 *  the match `followed` names, nor any chosen after it. */
-	stopAt(followed: FollowedMatch): Promise<void> {
-		const file = this.#file;
-		if (file?.pressed === undefined) return Promise.resolve();
-
-		const chosen = file.chosen ?? [];
-		const at = chosen.indexOf(followed.choice);
-		if (at < 0) return Promise.resolve();
-
-		return this.#list({ ...file, chosen: chosen.slice(0, at) });
 	}
 
 	/** Reads the listed file's history again, as after a read that failed, or
@@ -489,7 +414,6 @@ export class FileHistoryVisit {
 
 			this.#changes = [...this.#changes, ...page.changes];
 			this.#more = page.more;
-			this.#trace = page.trace;
 			this.#status = { status: "ready" };
 		} catch (e) {
 			if (listing !== this.#listing) return;
@@ -686,7 +610,6 @@ export class FileHistoryVisit {
 		this.#file = null;
 		this.#changes = [];
 		this.#more = false;
-		this.#trace = undefined;
 	}
 
 	#visit(version: FileVersion): Promise<void> {
@@ -721,13 +644,6 @@ export class FileHistoryVisit {
 
 function sameFile(a: HistoryScope, b: HistoryScope | null): boolean {
 	if (b === null || a.path !== b.path) return false;
-	if (a.pressed !== undefined || b.pressed !== undefined)
-		return (
-			a.pressed?.trail === b.pressed?.trail &&
-			a.pressed?.line === b.pressed?.line &&
-			a.pressed?.from === b.pressed?.from &&
-			a.pressed?.to === b.pressed?.to
-		);
 
 	return a.commit === b.commit && sameSpans(a.lines, b.lines);
 }
@@ -749,9 +665,7 @@ function sameTarget(a: PressTarget, b: PressTarget): boolean {
 		a.shown.lines.first === b.shown.lines.first &&
 		a.shown.lines.last === b.shown.lines.last &&
 		a.shown.shownId === b.shown.shownId &&
-		a.shown.ignoreWhitespace === b.shown.ignoreWhitespace &&
-		a.characters?.from === b.characters?.from &&
-		a.characters?.to === b.characters?.to
+		a.shown.ignoreWhitespace === b.shown.ignoreWhitespace
 	);
 }
 

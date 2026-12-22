@@ -399,18 +399,6 @@ export class VisualHarness {
 		);
 	}
 
-	inspectCharacterHistory<T>(
-		repo: RepoSpec,
-		file: string,
-		pressed: { line: string; text: string },
-		test: CaptureTest,
-		measure: (history: Element) => T,
-	): Promise<T> {
-		return this.onPage(test, (page) =>
-			page.inspectCharacterHistory(repo, file, pressed, test.signal, measure),
-		);
-	}
-
 	difference(baseline: Buffer, capture: Buffer): Promise<Difference> {
 		return pixelDifference(this.browser, baseline, capture);
 	}
@@ -1093,40 +1081,6 @@ class AppPage {
 		} finally {
 			await this.page.setViewportSize(VIEWPORT);
 		}
-	}
-
-	/** Opens `file` from its draft in the working tree, selects `text` in the
-	 *  `line` its new side shows, and opens the history of those characters
-	 *  once it has said where the trace stopped. */
-	async inspectCharacterHistory<T>(
-		repo: RepoSpec,
-		file: string,
-		pressed: { line: string; text: string },
-		abandoned: AbortSignal,
-		measure: (history: Element) => T,
-	): Promise<T> {
-		const options = { signal: abandoned };
-		await this.openRepository(repo, {}, abandoned);
-		await openUnstagedFile(this.page, file, abandoned);
-		const row = this.page
-			.locator(".diff-line:not(.diff-line-delete)")
-			.filter({ hasText: pressed.line })
-			.first();
-		await row.locator(".diff-line-content").evaluate(selectIn, pressed.text);
-		await row
-			.getByRole("button", { name: "Character history", exact: true })
-			.click(options);
-		const history = this.page.getByRole("region", {
-			name: "Character history",
-			exact: true,
-		});
-		await history
-			.getByRole("status")
-			.filter({ hasText: /\S/ })
-			.waitFor(options);
-		await this.idle(abandoned);
-
-		return await history.evaluate(measure, undefined, options);
 	}
 
 	/** Opens the merge editor on `file` and drives the code of its Current
@@ -2264,25 +2218,4 @@ function runUsersGitOnce(stopped: AbortSignal): Promise<void> {
 			},
 		);
 	});
-}
-
-/** Selects the first `text` that `code` shows, inside the page. */
-function selectIn(code: Element, text: string): void {
-	const from = (code.textContent ?? "").indexOf(text);
-	const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-	let skipped = 0;
-
-	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		const length = node.textContent?.length ?? 0;
-		if (from >= 0 && from < skipped + length) {
-			const start = from - skipped;
-			document
-				.getSelection()
-				?.setBaseAndExtent(node, start, node, start + text.length);
-			return;
-		}
-		skipped += length;
-	}
-
-	throw new Error(`Missing ${text} in the line`);
 }

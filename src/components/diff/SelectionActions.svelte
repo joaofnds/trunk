@@ -1,7 +1,5 @@
 <script lang="ts" module>
-import type { TextRange } from "../../lib/character-history.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
-import type { LineSide } from "../../lib/shown-file.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 
 /** What presses for the history of these lines of a file, or null where the
@@ -9,16 +7,6 @@ import type { DiffLine, FileDiff } from "../../lib/types.js";
 export type LinesHistory = (
 	file: FileDiff,
 	lines: readonly DiffLine[],
-) => (() => void) | null;
-
-/** What follows the characters of a line, shown on one side, that `range`
- *  covers back through the edits that wrote them, or null where the diff
- *  follows no history. */
-export type CharactersHistory = (
-	file: FileDiff,
-	line: DiffLine,
-	side: LineSide,
-	range: TextRange,
 ) => (() => void) | null;
 
 /** The line the selection's actions sit on, which of them the selection
@@ -43,15 +31,12 @@ export const SELECTION_ACTIONS_CLEARANCE = CONTROL_SM_HEIGHT;
 
 <script lang="ts">
 // The actions on the selected lines, on the bottom edge of the selection's last
-// line: a comment on them, and the list of commits that changed them. On a line
-// whose code holds the text selection, the history of the characters selected
-// joins them, and pressing it leaves that selection in place to copy. It holds
+// line: a comment on them, and the list of commits that changed them. It holds
 // no width in the line, so the line's code wraps and measures as it would
 // without it, and it stays inside the viewport's right edge while a wide line
 // pans.
 import History from "@lucide/svelte/icons/history";
 import MessageSquareText from "@lucide/svelte/icons/message-square-text";
-import SquareDashedText from "@lucide/svelte/icons/square-dashed-text";
 import Button from "../../lib/ui/Button.svelte";
 import ButtonGroup from "../../lib/ui/ButtonGroup.svelte";
 
@@ -63,9 +48,6 @@ interface Props {
 	/** Presses for the selected lines' history, or null where the diff lists
 	 *  none. */
 	history: (() => void) | null;
-	/** Follows the characters selected in the line's code, or null where the
-	 *  line holds no text selection whose history the diff follows. */
-	oncharacters?: (() => void) | null;
 	/** The press that is making the selection is still held. */
 	held: boolean;
 	safeEnd?: boolean;
@@ -75,7 +57,6 @@ let {
 	commentCount,
 	oncomment,
 	history,
-	oncharacters = null,
 	held,
 	safeEnd = false,
 }: Props = $props();
@@ -85,13 +66,6 @@ let {
 	<span class="inline-flex items-center gap-2">
 		<History size={14} aria-hidden="true" />
 		Line history
-	</span>
-{/snippet}
-
-{#snippet charactersLabel()}
-	<span class="inline-flex items-center gap-2">
-		<SquareDashedText size={14} aria-hidden="true" />
-		Character history
 	</span>
 {/snippet}
 
@@ -114,15 +88,6 @@ let {
 			{/if}
 			{#if history !== null}
 				<Button joined onclick={history}>{@render linesLabel()}</Button>
-			{/if}
-			{#if oncharacters}
-				<Button
-					joined
-					onmousedown={(e: MouseEvent) => e.preventDefault()}
-					onclick={oncharacters}
-				>
-					{@render charactersLabel()}
-				</Button>
 			{/if}
 		</ButtonGroup>
 	</div>

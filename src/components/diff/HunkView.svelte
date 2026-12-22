@@ -5,18 +5,13 @@ import {
 	inlineShownLines,
 } from "../../lib/blame-column.svelte.js";
 import { codeClicks } from "../../lib/code-click.js";
-import {
-	type CodeText,
-	codeText,
-	type SelectedCode,
-} from "../../lib/code-copy.js";
+import { type CodeText, codeText } from "../../lib/code-copy.js";
 import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
 	inlineCreditKeys,
 	type RowLine,
 } from "../../lib/code-keys.js";
-import { codeSelections } from "../../lib/code-selections.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -60,7 +55,6 @@ import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
 import RowCredit from "./RowCredit.svelte";
 import SelectionActions, {
-	type CharactersHistory,
 	SELECTION_ACTIONS_CLEARANCE,
 	type SelectionActionsPlace,
 } from "./SelectionActions.svelte";
@@ -120,9 +114,6 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
-	/** Follows the characters the text selection holds in a line's code, or
-	 *  null where the diff follows none. */
-	charactersHistory?: CharactersHistory | null;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -172,7 +163,6 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
-	charactersHistory = null,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -225,16 +215,6 @@ function lineAt(row: number): RowLine | undefined {
 
 	const file = fileAt(item.path);
 	return file && { file, line: item.line };
-}
-
-// The stretch of one line's code the text selection holds, once it settles.
-let selectedText = $state<SelectedCode>();
-
-function textHistoryAt(row: number): (() => void) | null {
-	const at = selectedText?.row === row ? lineAt(row) : undefined;
-	if (!at || !selectedText || !charactersHistory) return null;
-
-	return charactersHistory(at.file, at.line, inlineSide(at.line), selectedText);
 }
 
 const scheduler = getScheduler();
@@ -306,7 +286,6 @@ export const position = vd.position;
 		selectionActions.lineIndex === item.lineIdx
 			? selectionActions
 			: null}
-	{@const textHistory = textHistoryAt(index)}
 	{@const file = fileAt(item.path)}
 	{@const hunkLines = file?.hunks[item.hunkIdx]?.lines ?? []}
 	{@const credited =
@@ -326,7 +305,7 @@ export const position = vd.position;
 		class:selection-first={isSelected &&
 			!inSelection(hunkKey, item.lineIdx - 1)}
 		class:selection-last={isSelected && !inSelection(hunkKey, item.lineIdx + 1)}
-		class:holds-action={lineActions !== null || textHistory !== null}
+		class:holds-action={lineActions !== null}
 		class:credited-line={credited}
 		style:font-family={DIFF_ROW_FONT.fontFamily}
 		style:font-size={DIFF_ROW_FONT.fontSize}
@@ -372,13 +351,12 @@ export const position = vd.position;
 				showInvisibles,
 				activeMatch?.row === index ? activeMatch : null,
 			)}</span
-		>{#if lineActions || textHistory}
+		>{#if lineActions}
 			<SelectionActions
 				commentCount={lineActions?.commentCount ?? null}
 				history={lineActions?.history ?? null}
 				held={lineActions?.held ?? false}
 				oncomment={oncommentselection}
-				oncharacters={textHistory}
 			/>
 		{:else if credited && credit}
 			<RowCredit {credit} onopen={onopencredit} onbefore={onopenbefore} />
@@ -485,8 +463,6 @@ export const position = vd.position;
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditRow)}
-	{@attach charactersHistory &&
-		codeSelections((selected) => (selectedText = selected))}
 	{@attach credit?.enabled && codeHovers(pointAtRow, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(

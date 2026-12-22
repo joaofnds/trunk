@@ -9,10 +9,6 @@ import {
 import { restoreLayout, stubLayout } from "../../__tests__/helpers/layout-stub";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
-	nextSelectionChange,
-	selectText,
-} from "../../__tests__/helpers/selected-code.js";
-import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
@@ -35,7 +31,6 @@ import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
 import HunkView from "./HunkView.svelte";
-import type { CharactersHistory } from "./SelectionActions.svelte";
 
 // Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
 // the threaded comment actions route through safeInvoke via
@@ -677,148 +672,6 @@ describe("HunkView selection comment", () => {
 				name: "Line history",
 			}),
 		).toBeNull();
-	});
-
-	describe("with text selected in a line's code", () => {
-		const followed: unknown[] = [];
-		const charactersHistory: CharactersHistory =
-			(file, line, side, range) => () =>
-				followed.push({
-					path: file.path,
-					line: line.content,
-					side,
-					from: range.from,
-					to: range.to,
-				});
-
-		beforeEach(() => {
-			followed.splice(0);
-		});
-
-		afterEach(() => {
-			document.getSelection()?.removeAllRanges();
-		});
-
-		async function selectIn(text: string, range: { from: number; to: number }) {
-			selectText(
-				rowOf(text).querySelector("[data-code-line]") as Element,
-				range,
-			);
-			await nextSelectionChange();
-			await tick();
-		}
-
-		function characterHistory(text: string): HTMLElement | null {
-			return within(rowOf(text)).queryByRole("button", {
-				name: "Character history",
-			});
-		}
-
-		it("follows the selected characters from the action on their line", async () => {
-			render(HunkView, { props: defaultProps({ charactersHistory }) });
-			await selectIn("added one", { from: 6, to: 9 });
-
-			await fireEvent.click(characterHistory("added one") as HTMLElement);
-
-			expect(followed).toEqual([
-				{ path: "src/main.ts", line: "added one", side: "new", from: 6, to: 9 },
-			]);
-		});
-
-		it("follows a removed line's characters in the version before", async () => {
-			const removal = fileOf("src/main.ts", [
-				{
-					origin: "Delete",
-					content: "removed one",
-					old_lineno: 4,
-					new_lineno: null,
-					spans: [],
-				},
-			]);
-			render(HunkView, {
-				props: defaultProps({ fileDiffs: [removal], charactersHistory }),
-			});
-			await selectIn("removed one", { from: 0, to: 7 });
-
-			await fireEvent.click(characterHistory("removed one") as HTMLElement);
-
-			expect(followed).toEqual([
-				{
-					path: "src/main.ts",
-					line: "removed one",
-					side: "old",
-					from: 0,
-					to: 7,
-				},
-			]);
-		});
-
-		it("offers it on the line the text is selected in alone", async () => {
-			render(HunkView, { props: defaultProps({ charactersHistory }) });
-
-			await selectIn("added one", { from: 6, to: 9 });
-
-			expect(characterHistory("context before")).toBeNull();
-		});
-
-		it("keeps the text selected when the action is pressed", async () => {
-			render(HunkView, { props: defaultProps({ charactersHistory }) });
-			await selectIn("added one", { from: 6, to: 9 });
-
-			const kept = await fireEvent.mouseDown(
-				characterHistory("added one") as HTMLElement,
-			);
-
-			expect(kept).toBe(false);
-		});
-
-		it("offers it beside the actions of lines selected to the same line", async () => {
-			render(HunkView, {
-				props: defaultProps({
-					...selecting([1]),
-					selectionActions: {
-						hunkKey: "src/main.ts-0",
-						lineIndex: 1,
-						commentCount: 1,
-						history: () => {},
-						held: false,
-					},
-					charactersHistory,
-				}),
-			});
-
-			await selectIn("added one", { from: 6, to: 9 });
-
-			const row = within(rowOf("added one"));
-			expect(
-				row.getByRole("button", { name: "Comment on 1 line" }),
-			).toBeVisible();
-			expect(row.getByRole("button", { name: "Line history" })).toBeVisible();
-			expect(
-				row.getByRole("button", { name: "Character history" }),
-			).toBeVisible();
-		});
-
-		it("offers none where no version holds the line", async () => {
-			render(HunkView, {
-				props: defaultProps({ charactersHistory: () => null }),
-			});
-
-			await selectIn("added one", { from: 6, to: 9 });
-
-			expect(characterHistory("added one")).toBeNull();
-		});
-
-		it("withdraws it once the selection leaves the code", async () => {
-			render(HunkView, { props: defaultProps({ charactersHistory }) });
-			await selectIn("added one", { from: 6, to: 9 });
-
-			document.getSelection()?.removeAllRanges();
-			await nextSelectionChange();
-			await tick();
-
-			expect(characterHistory("added one")).toBeNull();
-		});
 	});
 
 	it("draws no action where none is placed", () => {

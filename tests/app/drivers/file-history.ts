@@ -1,10 +1,9 @@
-import { selectText } from "../../../src/__tests__/helpers/selected-code.js";
 import type { FakeMenu } from "../fakes/menu.js";
 import { waitFor } from "../harness/wait.js";
 import { openContextMenu, outsideInert } from "./dom.js";
 
 const PANEL =
-	'section:is([aria-label="File history"], [aria-label="Line history"], [aria-label="Character history"])';
+	'section:is([aria-label="File history"], [aria-label="Line history"])';
 const CHANGE = `${PANEL} [role="option"]`;
 const STATUS = `${PANEL} [role="status"]`;
 const SUMMARY = '[data-testid="file-change-summary"]';
@@ -15,9 +14,6 @@ const HUNK_TOOLBAR = ".hunk-toolbar";
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
 const UNLISTED_STEP = '[data-testid="unlisted-step"]';
-const CREDIT_TEXT = '[data-testid="credit-text"]';
-const CREDIT_BY = '[data-testid="credit-by"]';
-const CREDIT_SHA = '[data-testid="credit-sha"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const LINE = ".diff-line";
 const LINE_CODE = ".diff-line-content";
@@ -41,13 +37,6 @@ export interface ListedChange {
 	summary: string;
 	event: string | null;
 	path: string | null;
-}
-
-/** A run of the characters a history traces, and what last changed it: a
- *  commit's short SHA, or the name of what holds a change no commit does. */
-export interface TracedRun {
-	text: string;
-	by: string;
 }
 
 /** A version of the file: the path it had in that commit, and every line it
@@ -289,47 +278,6 @@ export class FileHistoryDriver {
 		);
 
 		history.click();
-	}
-
-	/** Selects `from` to `to` of the line that reads `text` in the diff on
-	 *  screen, then presses the history of characters its selection offers. */
-	async historyOfCharacters(
-		text: string,
-		{ from, to }: { from: number; to: number },
-	): Promise<void> {
-		const code = await waitFor(
-			`the line ${text}`,
-			() =>
-				shown<HTMLElement>(NEW_SIDE_LINE).find(
-					(candidate) => textOf(candidate) === text,
-				) ?? null,
-		);
-		selectText(code, { from, to });
-		const row = code.closest(LINE);
-		const history = await waitFor(
-			"the selection's Character history",
-			() =>
-				[...(row?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
-					(button) => textOf(button) === "Character history",
-				) ?? null,
-		);
-
-		history.click();
-	}
-
-	/** The runs a history of characters credits, in the order of the text, once
-	 *  it has traced them. */
-	async tracedRuns(): Promise<TracedRun[]> {
-		return waitFor("the traced characters", () => {
-			const runs = shown<HTMLElement>(CREDIT_TEXT).map((text) => ({
-				text: text.textContent ?? "",
-				by:
-					textOf(text.parentElement?.querySelector(CREDIT_SHA) ?? null) ??
-					textOf(text.parentElement?.querySelector(CREDIT_BY) ?? null) ??
-					"",
-			}));
-			return runs.length > 0 ? runs : null;
-		});
 	}
 
 	/** Leaves the version, and waits until it no longer covers the diff. */

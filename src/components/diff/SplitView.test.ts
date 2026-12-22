@@ -21,10 +21,6 @@ import {
 } from "../../__tests__/helpers/layout-stub";
 import { commentingLeaf } from "../../__tests__/helpers/review-props.js";
 import {
-	nextSelectionChange,
-	selectText,
-} from "../../__tests__/helpers/selected-code.js";
-import {
 	drawTextAt,
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
@@ -40,7 +36,6 @@ import { SCHEDULER } from "../../lib/scheduler.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type { DiffLine, FileDiff } from "../../lib/types.js";
-import type { CharactersHistory } from "./SelectionActions.svelte";
 import SplitView from "./SplitView.svelte";
 
 // Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
@@ -747,113 +742,6 @@ describe("SplitView selection comment", () => {
 		);
 
 		expect(oncommentselection).toHaveBeenCalledTimes(1);
-	});
-
-	describe("with text selected in a half's code", () => {
-		const followed: unknown[] = [];
-		const charactersHistory: CharactersHistory =
-			(file, line, side, range) => () =>
-				followed.push({
-					path: file.path,
-					line: line.content,
-					side,
-					from: range.from,
-					to: range.to,
-				});
-
-		beforeEach(() => {
-			followed.splice(0);
-		});
-
-		afterEach(() => {
-			document.getSelection()?.removeAllRanges();
-		});
-
-		async function selectIn(
-			cell: HTMLElement,
-			range: { from: number; to: number },
-		) {
-			selectText(cell.querySelector("[data-code-line]") as Element, range);
-			await nextSelectionChange();
-			await tick();
-		}
-
-		async function followCharacters() {
-			await fireEvent.click(
-				screen.getByRole("button", { name: "Character history" }),
-			);
-		}
-
-		it("follows the characters selected in the version before", async () => {
-			render(SplitView, { props: defaultProps({ charactersHistory }) });
-			await selectIn(cellsOf("context before")[0], { from: 8, to: 14 });
-
-			await followCharacters();
-
-			expect(followed).toEqual([
-				{
-					path: "src/main.ts",
-					line: "context before",
-					side: "old",
-					from: 8,
-					to: 14,
-				},
-			]);
-		});
-
-		it("follows the characters selected in the version after", async () => {
-			render(SplitView, { props: defaultProps({ charactersHistory }) });
-			await selectIn(cellsOf("added one")[0], { from: 6, to: 9 });
-
-			await followCharacters();
-
-			expect(followed).toEqual([
-				{ path: "src/main.ts", line: "added one", side: "new", from: 6, to: 9 },
-			]);
-		});
-
-		it("offers it beside the actions of lines selected to the same row", async () => {
-			render(SplitView, {
-				props: defaultProps({
-					selectedHunkKey: "src/main.ts-0",
-					selectedLineIndices: new Set([3]),
-					selectedCount: 1,
-					selectionActions: {
-						hunkKey: "src/main.ts-0",
-						lineIndex: 3,
-						commentCount: 1,
-						history: () => {},
-						held: false,
-					},
-					charactersHistory,
-				}),
-			});
-
-			await selectIn(cellsOf("added one")[0], { from: 6, to: 9 });
-
-			const row = within(
-				cellsOf("added one")[0].closest(".split-row") as HTMLElement,
-			);
-			expect(
-				row.getByRole("button", { name: "Comment on 1 line" }),
-			).toBeVisible();
-			expect(row.getByRole("button", { name: "Line history" })).toBeVisible();
-			expect(
-				row.getByRole("button", { name: "Character history" }),
-			).toBeVisible();
-		});
-
-		it("offers none where no version holds the line", async () => {
-			render(SplitView, {
-				props: defaultProps({ charactersHistory: () => null }),
-			});
-
-			await selectIn(cellsOf("added one")[0], { from: 6, to: 9 });
-
-			expect(
-				screen.queryByRole("button", { name: "Character history" }),
-			).toBeNull();
-		});
 	});
 
 	it("draws no comment control on a line", () => {

@@ -145,37 +145,6 @@ export function copiedCode(selection: Selection): string | undefined {
 	return text;
 }
 
-/** A stretch of one row's code on one side, `from` to `to` in the UTF-16
- *  units of the row's text. */
-export interface SelectedCode {
-	row: number;
-	side: string;
-	from: number;
-	to: number;
-}
-
-/** The stretch of one row's code `selection` holds in `surface`. A selection
- *  that runs on to the start of the next row holds its row through the end of
- *  its text. Undefined where it holds none, or text on more than one row. */
-export function selectedCode(
-	selection: Selection,
-	surface: HTMLElement,
-): SelectedCode | undefined {
-	const ends = endsOf(selection);
-	if (ends?.surface !== surface) return;
-
-	const { source, side, start, end } = ends;
-	const text = source(start.row, side);
-	const oneRow = end.row === start.row;
-	const toNextRow = end.row === start.row + 1 && end.column === 0;
-	if (text === undefined || !(oneRow || toNextRow)) return;
-
-	const to = oneRow ? Math.min(end.column, text.length) : text.length;
-	if (start.column >= to) return;
-
-	return { row: start.row, side, from: start.column, to };
-}
-
 function editable(target: EventTarget | null) {
 	return (
 		target instanceof HTMLInputElement ||

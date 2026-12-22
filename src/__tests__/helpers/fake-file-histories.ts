@@ -1,4 +1,3 @@
-import type { CharacterHistory } from "../../lib/character-history.js";
 import type {
 	FileAtCommit,
 	FileChange,
@@ -6,7 +5,6 @@ import type {
 	FileHistoryPage,
 	HistoryScope,
 	Pressed,
-	PressedCharacters,
 } from "../../lib/file-history.js";
 import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
 import type {
@@ -21,9 +19,8 @@ interface Asked {
 	readonly skip: number;
 }
 
-/** Histories it was seeded with, served `pageSize` changes at a time, each page
- *  with the trace of characters seeded for its scope, and every page it was
- *  asked for. Held reads wait until the test lets them go. It lists
+/** Histories it was seeded with, served `pageSize` changes at a time, and
+ *  every page it was asked for. Held reads wait until the test lets them go. It lists
  *  the files of the commits it was seeded with, and every commit it was asked
  *  about, and holds those reads apart from the pages. It lists the files the
  *  revisions it was seeded with hold, and holds those reads apart as well. A
@@ -31,17 +28,13 @@ interface Asked {
  *  where it was not, as for a file whose text reads the same. A press answers
  *  what it was seeded with for those lines, and a press it was not seeded for
  *  passes no change and reaches no commit. A file's starts are the ones it was
- *  seeded with, and none where it was not. A press on drawn text answers what
- *  it was seeded with for that line and text, and fails where it was not
- *  seeded, as no press answers drawn text without a trail. Presses and starts
- *  wait while reads are held, as pages do. */
+ *  seeded with, and none where it was not. Presses and starts wait while reads are held, as pages do. */
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
 	readonly askedFilesAt: string[] = [];
 	pageSize = 100;
 	readonly #histories = new Map<string, readonly FileChange[]>();
-	readonly #traces = new Map<string, CharacterHistory>();
 	readonly #failures = new Map<string, string>();
 	#held: (() => void)[] | null = null;
 	readonly #files = new Map<string, readonly FileDiff[]>();
@@ -54,8 +47,6 @@ export class FakeFileHistories implements FileHistories {
 	readonly askedPresses: ShownLines[] = [];
 	readonly askedStarts: ShownFile[] = [];
 	readonly #presses = new Map<string, Pressed | Error>();
-	readonly askedCharacterPresses: { shown: ShownLines; drawn: string }[] = [];
-	readonly #characterPresses = new Map<string, PressedCharacters | Error>();
 	readonly #starts = new Map<string, readonly FileAtCommit[] | Error>();
 
 	seedPress(shown: ShownLines, pressed: Pressed): void {
@@ -64,21 +55,6 @@ export class FakeFileHistories implements FileHistories {
 
 	failPress(shown: ShownLines, message: string): void {
 		this.#presses.set(pressKeyOf(shown), new Error(message));
-	}
-
-	seedCharacterPress(
-		shown: ShownLines,
-		drawn: string,
-		pressed: PressedCharacters,
-	): void {
-		this.#characterPresses.set(characterPressKeyOf(shown, drawn), pressed);
-	}
-
-	failCharacterPress(shown: ShownLines, drawn: string, message: string): void {
-		this.#characterPresses.set(
-			characterPressKeyOf(shown, drawn),
-			new Error(message),
-		);
 	}
 
 	seedStarts(shown: ShownFile, starts: readonly FileAtCommit[]): void {
@@ -91,10 +67,6 @@ export class FakeFileHistories implements FileHistories {
 
 	seed(file: HistoryScope, changes: readonly FileChange[]): void {
 		this.#histories.set(keyOf(file), changes);
-	}
-
-	seedTrace(file: HistoryScope, trace: CharacterHistory): void {
-		this.#traces.set(keyOf(file), trace);
 	}
 
 	failOn(file: HistoryScope, message: string): void {
@@ -178,7 +150,6 @@ export class FakeFileHistories implements FileHistories {
 		this.askedFiles.length = 0;
 		this.pageSize = 100;
 		this.#histories.clear();
-		this.#traces.clear();
 		this.#failures.clear();
 		this.#held = null;
 		this.#files.clear();
@@ -192,8 +163,6 @@ export class FakeFileHistories implements FileHistories {
 		this.askedPresses.length = 0;
 		this.askedStarts.length = 0;
 		this.#presses.clear();
-		this.askedCharacterPresses.length = 0;
-		this.#characterPresses.clear();
 		this.#starts.clear();
 	}
 
@@ -204,22 +173,6 @@ export class FakeFileHistories implements FileHistories {
 		const pressed = this.#presses.get(pressKeyOf(shown));
 		if (pressed instanceof Error) throw pressed;
 		return pressed ?? { status: "pressed", steps: [], starts: [] };
-	}
-
-	async pressCharacters(
-		shown: ShownLines,
-		drawn: string,
-	): Promise<PressedCharacters> {
-		this.askedCharacterPresses.push({ shown, drawn });
-		await this.#wait();
-
-		const pressed = this.#characterPresses.get(
-			characterPressKeyOf(shown, drawn),
-		);
-		if (pressed instanceof Error) throw pressed;
-		if (pressed === undefined)
-			throw new Error(`No press seeded for "${drawn}"`);
-		return pressed;
 	}
 
 	async fileStarts(shown: ShownFile): Promise<readonly FileAtCommit[]> {
@@ -248,7 +201,6 @@ export class FakeFileHistories implements FileHistories {
 		return {
 			changes: changes.slice(skip, skip + this.pageSize),
 			more: skip + this.pageSize < changes.length,
-			trace: this.#traces.get(keyOf(file)),
 		};
 	}
 
@@ -283,20 +235,7 @@ export class FakeFileHistories implements FileHistories {
 }
 
 function keyOf(file: HistoryScope): string {
-	const { pressed } = file;
-	return JSON.stringify([
-		file.commit,
-		file.path,
-		file.lines,
-		pressed && [
-			pressed.line,
-			pressed.text,
-			pressed.from,
-			pressed.to,
-			pressed.trail,
-		],
-		file.chosen ?? [],
-	]);
+	return JSON.stringify([file.commit, file.path, file.lines]);
 }
 
 function pressKeyOf(shown: ShownLines): string {
@@ -307,10 +246,6 @@ function pressKeyOf(shown: ShownLines): string {
 		shown.shownId,
 		shown.ignoreWhitespace,
 	]);
-}
-
-function characterPressKeyOf(shown: ShownLines, drawn: string): string {
-	return JSON.stringify([pressKeyOf(shown), drawn]);
 }
 
 function startsKeyOf(shown: ShownFile): string {

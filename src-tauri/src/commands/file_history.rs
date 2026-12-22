@@ -98,8 +98,7 @@ pub async fn line_history(
 ///
 /// It follows the uncommitted changes that wrote or replaced them, and the history
 /// starts below the newest commit. `ignore_whitespace` and `shown_id` are
-/// as [`super::blame::line_credits`] takes them. `drawn`, the text the view drew for
-/// one line, asks for that line's trail, for a press on its characters.
+/// as [`super::blame::line_credits`] takes them.
 ///
 /// # Errors
 ///
@@ -120,7 +119,6 @@ pub async fn history_press<R: Runtime>(
     last: u32,
     ignore_whitespace: bool,
     shown_id: Option<String>,
-    drawn: Option<String>,
     state: State<'_, RepoState>,
     store: State<'_, ReviewStoreState>,
     app: AppHandle<R>,
@@ -148,7 +146,6 @@ pub async fn history_press<R: Runtime>(
             lines: first..=last,
             shown_id,
             origin: OriginOptions { ignore_whitespace },
-            drawn,
         };
         let dir = dir.clone();
         blocking_store(&activity, move || press_of(&dir, &query)).await

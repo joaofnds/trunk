@@ -6,20 +6,11 @@ import {
 } from "../__tests__/helpers/fake-file-histories.js";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
 import type {
-	CharacterHistory,
-	ChosenReading,
-	FollowedMatch,
-	PossibleMatch,
-	TextEdit,
-} from "./character-history.js";
-import type {
-	CharacterScope,
 	FileAtCommit,
-	FileScope,
+	HistoryScope,
 	Pressed,
 	PressStart,
 	PressStep,
-	Trail,
 } from "./file-history.js";
 import {
 	FileHistoryVisit,
@@ -90,90 +81,6 @@ const LINES_CUT = aFileChange(MIDDLE.commit, {
 });
 const LINES_JOINED = aFileChange(OLDEST.commit, { lines: [] });
 
-/** Line 13 of the file as the tip holds it, where no change touched it since. */
-const AT_RETRY_13: Trail = {
-	versions: [{ kind: "start", commit: TIP, path: RETRY.path }],
-	lines: [
-		{
-			version: 0,
-			line: 13,
-			text: "const max = 2500;",
-			fate: { kind: "at_start" },
-		},
-	],
-	hunks: [],
-	checkout: null,
-	unlisted: [],
-};
-const RETRY_CHARACTERS: CharacterScope = {
-	path: RETRY.path,
-	pressed: {
-		line: 13,
-		text: "const max = 2500;",
-		from: 12,
-		to: 16,
-		trail: AT_RETRY_13,
-	},
-};
-const WROTE_2500: TextEdit = {
-	kind: "edit",
-	by: creditTo(RETRY, 13),
-	line: "const max = 2500;",
-	changes: [{ wrote: { from: 12, to: 16 }, earlier: null }],
-};
-const TRACE: CharacterHistory = {
-	runs: [{ text: "2500", origin: WROTE_2500 }],
-	events: [WROTE_2500],
-};
-const MATCH: PossibleMatch = {
-	kind: "possible_match",
-	by: creditTo(RETRY, 13),
-	step: { kind: "commit", commit: RETRY.commit, line: 13 },
-	line: "const max = 2500;",
-	characters: { from: 12, to: 16 },
-	readings: [
-		{
-			kind: "earlier",
-			line: 13,
-			lineText: "const max = 1500;",
-			from: 12,
-			to: 16,
-		},
-		{ kind: "written" },
-	],
-};
-const FOLLOWED_EARLIER: ChosenReading = {
-	match: MATCH,
-	reading: MATCH.readings[0],
-};
-const FOLLOWED_WRITTEN: ChosenReading = {
-	match: { ...MATCH, characters: { from: 12, to: 13 } },
-	reading: { kind: "written" },
-};
-
-function followedOf(choice: ChosenReading): FollowedMatch {
-	return {
-		kind: "followed_match",
-		by: choice.match.by,
-		line: choice.match.line,
-		characters: choice.match.characters,
-		choice,
-	};
-}
-
-const FOLLOWING_EARLIER = {
-	...RETRY_CHARACTERS,
-	chosen: [FOLLOWED_EARLIER],
-};
-const FOLLOWING_BOTH = {
-	...RETRY_CHARACTERS,
-	chosen: [FOLLOWED_EARLIER, FOLLOWED_WRITTEN],
-};
-const TRACE_FOLLOWED: CharacterHistory = {
-	runs: [{ text: "2500", origin: WROTE_2500 }],
-	events: [followedOf(FOLLOWED_EARLIER), WROTE_2500],
-};
-
 const README_AT_TIP = { commit: TIP, path: "README.md" };
 const README_ADDED = aFileChange("ba5e000000000000000000000000000000000000", {
 	path: "README.md",
@@ -205,9 +112,6 @@ describe("FileHistoryVisit", () => {
 		histories.seedFilesAt(TIP, HELD_AT_TIP);
 		histories.seedFilesAt(MIDDLE.commit, HELD_EARLIER);
 		histories.seed(RETRY_LINES, [LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
-		histories.seed(RETRY_CHARACTERS, [LINES_WRITTEN]);
-		histories.seedTrace(RETRY_CHARACTERS, TRACE);
-		histories.seedTrace(FOLLOWING_EARLIER, TRACE_FOLLOWED);
 	});
 
 	it("lists the changes to a run of the file's lines from its commit back", async () => {
@@ -217,35 +121,6 @@ describe("FileHistoryVisit", () => {
 
 		expect(visit.file).toEqual(RETRY_LINES);
 		expect(visit.changes).toEqual([LINES_WRITTEN, LINES_CUT, LINES_JOINED]);
-	});
-
-	it("lists the commits the trace of selected characters met, beside the trace", async () => {
-		const visit = new FileHistoryVisit({ histories });
-
-		await visit.open(RETRY_CHARACTERS);
-
-		expect(visit.file).toEqual(RETRY_CHARACTERS);
-		expect(visit.changes).toEqual([LINES_WRITTEN]);
-		expect(visit.trace).toEqual(TRACE);
-	});
-
-	it("drops the trace as soon as it lists another history", async () => {
-		const visit = new FileHistoryVisit({ histories });
-		await visit.open(RETRY_CHARACTERS);
-		histories.hold();
-
-		void visit.open(RETRY_LINES);
-
-		expect(visit.trace).toBeUndefined();
-	});
-
-	it("holds no trace once closed", async () => {
-		const visit = new FileHistoryVisit({ histories });
-		await visit.open(RETRY_CHARACTERS);
-
-		visit.close();
-
-		expect(visit.trace).toBeUndefined();
 	});
 
 	it("lists the file's changes from its commit back", async () => {
@@ -356,36 +231,6 @@ describe("FileHistoryVisit", () => {
 				false,
 			);
 			expect(visit.lists({ ...RETRY, lines: { first: 12, last: 14 } })).toBe(
-				false,
-			);
-		});
-
-		it("no other selection on the line, nor the line's whole history", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			const { pressed } = RETRY_CHARACTERS;
-
-			await visit.open(RETRY_CHARACTERS);
-
-			expect(visit.lists(RETRY_CHARACTERS)).toBe(true);
-			expect(
-				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, from: 13 } }),
-			).toBe(false);
-			expect(
-				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, to: 15 } }),
-			).toBe(false);
-			expect(
-				visit.lists({ ...RETRY_CHARACTERS, pressed: { ...pressed, line: 14 } }),
-			).toBe(false);
-			expect(
-				visit.lists({
-					...RETRY_CHARACTERS,
-					pressed: { ...pressed, trail: { ...pressed.trail, hunks: [] } },
-				}),
-			).toBe(false);
-			expect(visit.lists({ ...RETRY_CHARACTERS, path: "src/backoff.ts" })).toBe(
-				false,
-			);
-			expect(visit.lists({ ...RETRY, lines: { first: 13, last: 13 } })).toBe(
 				false,
 			);
 		});
@@ -814,66 +659,6 @@ describe("FileHistoryVisit", () => {
 			await visit.follow();
 
 			expect(visit.file).toEqual(RETRY);
-		});
-	});
-
-	describe("followMatch", () => {
-		it("lists the history again, following the reading chosen", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY_CHARACTERS);
-
-			await visit.followMatch(MATCH, MATCH.readings[0]);
-
-			expect(visit.file).toEqual(FOLLOWING_EARLIER);
-			expect(visit.trace).toEqual(TRACE_FOLLOWED);
-		});
-
-		it("follows the readings already chosen ahead of the new one", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(FOLLOWING_EARLIER);
-
-			await visit.followMatch(FOLLOWED_WRITTEN.match, { kind: "written" });
-
-			expect(visit.file?.chosen).toEqual(FOLLOWING_BOTH.chosen);
-		});
-
-		it("lists the same history where it follows no characters", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(RETRY_LINES);
-
-			await visit.followMatch(MATCH, MATCH.readings[0]);
-
-			expect(visit.file).toEqual(RETRY_LINES);
-		});
-	});
-
-	describe("stopAt", () => {
-		it("stops following the match, and every one chosen after it", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(FOLLOWING_BOTH);
-
-			await visit.stopAt(followedOf(FOLLOWED_EARLIER));
-
-			expect(visit.file?.chosen).toEqual([]);
-			expect(visit.trace).toEqual(TRACE);
-		});
-
-		it("keeps following the matches chosen before it", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(FOLLOWING_BOTH);
-
-			await visit.stopAt(followedOf(FOLLOWED_WRITTEN));
-
-			expect(visit.file?.chosen).toEqual([FOLLOWED_EARLIER]);
-		});
-
-		it("lists the same history where the match followed is not one it chose", async () => {
-			const visit = new FileHistoryVisit({ histories });
-			await visit.open(FOLLOWING_EARLIER);
-
-			await visit.stopAt(followedOf({ ...FOLLOWED_EARLIER }));
-
-			expect(visit.file).toBe(FOLLOWING_EARLIER);
 		});
 	});
 
@@ -1320,12 +1105,12 @@ describe("FileHistoryVisit", () => {
 				},
 			],
 		};
-		const AT_TIP: FileScope = {
+		const AT_TIP: HistoryScope = {
 			...RETRY,
 			lines: { first: 12, last: 13 },
 			branch: "main",
 		};
-		const AT_MERGED: FileScope = {
+		const AT_MERGED: HistoryScope = {
 			commit: MIDDLE.commit,
 			path: "src/retry.ts",
 			lines: { first: 4, last: 6 },
@@ -1333,7 +1118,12 @@ describe("FileHistoryVisit", () => {
 		};
 
 		/** The start a press reached that lists the history `scope`. */
-		function startOf({ commit, path, lines, branch }: FileScope): PressStart {
+		function startOf({
+			commit,
+			path,
+			lines,
+			branch,
+		}: HistoryScope): PressStart {
 			return {
 				commit,
 				path,
@@ -1344,7 +1134,7 @@ describe("FileHistoryVisit", () => {
 
 		/** A press that reached the histories `starts` list. */
 		function pressedTo(
-			starts: readonly FileScope[],
+			starts: readonly HistoryScope[],
 			steps: readonly PressStep[] = [UNSTAGED],
 		): Pressed {
 			return { status: "pressed", steps, starts: starts.map(startOf) };
@@ -1455,17 +1245,6 @@ describe("FileHistoryVisit", () => {
 			expect(visit.pressed?.state).toEqual({ status: "pressing" });
 			histories.release();
 			await pressing;
-		});
-
-		it("refuses characters selected across several lines", () => {
-			const visit = new FileHistoryVisit({ histories });
-
-			expect(() =>
-				visit.press({
-					...LINES,
-					characters: { text: "const max = 2500;", from: 6, to: 9 },
-				}),
-			).toThrow("Characters are selected on one line");
 		});
 
 		it("drops a press under way once another history opens", async () => {
@@ -1643,24 +1422,6 @@ describe("FileHistoryVisit", () => {
 				expect(visit.presses(target)).toBe(false);
 			});
 
-			it("not other characters on the line", async () => {
-				const line: ShownLines = { ...SHOWN, lines: { first: 9, last: 9 } };
-				const visit = new FileHistoryVisit({ histories });
-				await visit.press({
-					kind: "lines",
-					shown: line,
-					characters: { text: "const max = 2500;", from: 6, to: 9 },
-				});
-
-				expect(
-					visit.presses({
-						kind: "lines",
-						shown: line,
-						characters: { text: "const max = 2500;", from: 12, to: 16 },
-					}),
-				).toBe(false);
-			});
-
 			it("not lines read before the working tree changed", async () => {
 				const visit = new FileHistoryVisit({ histories });
 				await visit.press(LINES);
@@ -1706,94 +1467,6 @@ describe("FileHistoryVisit", () => {
 						shown: { ...SHOWN, side: { type: "commit", oid: TIP } },
 					}),
 				).toBe(false);
-			});
-		});
-
-		describe("for text selected on a line", () => {
-			const ONE_LINE: ShownLines = { ...SHOWN, lines: { first: 9, last: 9 } };
-			const SELECTED_TEXT = { text: "const max = 2500;", from: 12, to: 16 };
-			const SELECTED: PressTarget = {
-				kind: "lines",
-				shown: ONE_LINE,
-				characters: SELECTED_TEXT,
-			};
-
-			/** An unstaged edit made line 13 of the tip line 9 of the working tree. */
-			const EDITED: Trail = {
-				versions: [
-					{ kind: "change", change: "unstaged" },
-					{ kind: "start", commit: TIP, path: RETRY.path },
-				],
-				lines: [
-					{
-						version: 0,
-						line: 9,
-						text: "const max = 2500;",
-						fate: { kind: "replaced", by: [{ hunk: 0, at: 0 }] },
-					},
-					{
-						version: 1,
-						line: 13,
-						text: "const max = 1500;",
-						fate: { kind: "at_start" },
-					},
-				],
-				hunks: [{ below: 1, removed: [1], added: [0] }],
-				checkout: null,
-				unlisted: [],
-			};
-			const TRACED: CharacterScope = {
-				path: ONE_LINE.path,
-				pressed: { line: 9, ...SELECTED_TEXT, trail: EDITED },
-			};
-
-			it("traces the characters from the line as the side shows it, along the press's trail", async () => {
-				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
-					status: "pressed",
-					starts: [startOf(AT_TIP)],
-					trail: EDITED,
-				});
-				histories.seedTrace(TRACED, TRACE);
-				const visit = new FileHistoryVisit({ histories });
-
-				await visit.press(SELECTED);
-
-				expect(visit.file).toEqual(TRACED);
-				expect(visit.trace).toEqual(TRACE);
-				expect(visit.starts).toEqual([TRACED]);
-			});
-
-			it("says why the press failed", async () => {
-				histories.failCharacterPress(
-					ONE_LINE,
-					SELECTED_TEXT.text,
-					"Following this line ran past 30 seconds",
-				);
-				const visit = new FileHistoryVisit({ histories });
-
-				await visit.press(SELECTED);
-
-				expect(visit.pressed?.state).toEqual({
-					status: "failed",
-					message: "Following this line ran past 30 seconds",
-				});
-				expect(visit.file).toBeNull();
-			});
-
-			it("says why where no line of the file can be followed", async () => {
-				histories.seedCharacterPress(ONE_LINE, SELECTED_TEXT.text, {
-					status: "refused",
-					reason: "binary",
-				});
-				const visit = new FileHistoryVisit({ histories });
-
-				await visit.press(SELECTED);
-
-				expect(visit.pressed?.state).toEqual({
-					status: "refused",
-					reason: "binary",
-				});
-				expect(visit.file).toBeNull();
 			});
 		});
 

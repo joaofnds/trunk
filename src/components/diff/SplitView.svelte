@@ -4,18 +4,13 @@ import type {
 	BlameCell as Cell,
 } from "../../lib/blame-column.svelte.js";
 import { codeClicks } from "../../lib/code-click.js";
-import {
-	type CodeText,
-	codeText,
-	type SelectedCode,
-} from "../../lib/code-copy.js";
+import { type CodeText, codeText } from "../../lib/code-copy.js";
 import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
 	type SideLine,
 	splitCreditKeys,
 } from "../../lib/code-keys.js";
-import { codeSelections } from "../../lib/code-selections.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -68,7 +63,6 @@ import HunkActions from "./HunkActions.svelte";
 import HunkHeading from "./HunkHeading.svelte";
 import RowCredit from "./RowCredit.svelte";
 import SelectionActions, {
-	type CharactersHistory,
 	SELECTION_ACTIONS_CLEARANCE,
 	type SelectionActionsPlace,
 } from "./SelectionActions.svelte";
@@ -99,9 +93,6 @@ interface Props {
 	/** Where the selection's actions sit, or null while it shows none. */
 	selectionActions: SelectionActionsPlace | null;
 	oncommentselection: () => void;
-	/** Follows the characters the text selection holds in a line's code, or
-	 *  null where the diff follows none. */
-	charactersHistory?: CharactersHistory | null;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -184,7 +175,6 @@ let {
 	folds,
 	selectionActions,
 	oncommentselection,
-	charactersHistory = null,
 	credit,
 	onopencredit,
 	onopenbefore,
@@ -291,22 +281,6 @@ function lineAt(row: number, side: LineSide): SideLine | undefined {
 	const file = fileAt(item.path);
 	if (half === null || file === undefined) return undefined;
 	return { file, line: half.line, side };
-}
-
-// The stretch of one line's code the text selection holds, once it settles.
-let selectedText = $state<SelectedCode>();
-
-// What follows the characters the text selection holds in a half of this row,
-// and the half they sit in, or null where the row holds none to follow.
-function textHistoryAt(row: number): { side: Side; follow: () => void } | null {
-	if (selectedText?.row !== row || !charactersHistory) return null;
-
-	const at = lineAt(row, selectedText.side === "old" ? "old" : "new");
-	const follow =
-		at && charactersHistory(at.file, at.line, at.side, selectedText);
-	if (!at || !follow) return null;
-
-	return { side: at.side === "old" ? "Old" : "New", follow };
 }
 
 const scheduler = getScheduler();
@@ -561,10 +535,7 @@ function originClass(origin: string): string {
 		<!-- The row, not the cell, is what the pan is held against: it is pinned at
          the viewport's left edge and spans one viewport, and the two halves
          translate inside it. -->
-		{@const lineHeldOn = actionSide(hunkKey, item.row)}
-		{@const lineActions = lineHeldOn ? selectionActions : null}
-		{@const textHistory = textHistoryAt(index)}
-		{@const heldOn = lineHeldOn ?? textHistory?.side ?? null}
+		{@const heldOn = actionSide(hunkKey, item.row)}
 		{@const file = fileAt(item.path)}
 		<div
 			class="split-row pan-pinned flex"
@@ -574,17 +545,16 @@ function originClass(origin: string): string {
 			{@render half("old", item, index, hunkKey, heldOn, file)}
 
 			{@render half("new", item, index, hunkKey, heldOn, file)}
-			{#if heldOn}
+			{#if heldOn && selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
 				<div class="split-action" class:split-action-old={heldOn === "Old"}>
 					<SelectionActions
-						commentCount={lineActions?.commentCount ?? null}
-						history={lineActions?.history ?? null}
-						held={lineActions?.held ?? false}
+						commentCount={selectionActions.commentCount}
+						history={selectionActions.history}
+						held={selectionActions.held}
 						safeEnd={heldOn === "Old"}
 						oncomment={oncommentselection}
-						oncharacters={textHistory?.follow ?? null}
 					/>
 				</div>
 			{/if}
@@ -676,8 +646,6 @@ function originClass(origin: string): string {
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditCell)}
-	{@attach charactersHistory &&
-		codeSelections((selected) => (selectedText = selected))}
 	{@attach credit?.enabled && codeHovers(pointAtCell, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(

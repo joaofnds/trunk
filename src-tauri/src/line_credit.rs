@@ -19,7 +19,7 @@ use trunk_git::line_origin::{
 };
 use trunk_git::press::ranges;
 use trunk_git::repository::stash_position;
-use trunk_git::shown_file::{ShownFile, WorkingTreeRead, version_of, working_tree_read};
+use trunk_git::shown_file::{ShownFile, version_of};
 use trunk_review::reviewdb::minted::Provenance;
 
 use crate::blame::{
@@ -215,25 +215,6 @@ impl ShownLines<'_> {
         };
         self.check(&version)?;
         Ok(Ok(version))
-    }
-
-    /// The working tree's file, read once, as its bytes and the version
-    /// [`Self::version`] gives for it, checked as that checks it.
-    ///
-    /// # Errors
-    ///
-    /// Returns what [`Self::version`] returns.
-    pub fn working_tree_read(
-        &self,
-        dir: &Path,
-    ) -> Result<Result<WorkingTreeRead, Refusal>, TrunkError> {
-        let repo = self.open(dir)?;
-        let read = match working_tree_read(&repo, self.path)? {
-            Ok(read) => read,
-            Err(refusal) => return Ok(Err(refusal)),
-        };
-        self.check(&read.version)?;
-        Ok(Ok(read))
     }
 
     fn open(&self, dir: &Path) -> Result<git2::Repository, TrunkError> {

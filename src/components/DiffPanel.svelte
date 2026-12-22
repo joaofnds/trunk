@@ -12,7 +12,6 @@ interface StagingActionCompletion {
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
-import type { TextRange } from "../lib/character-history.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -24,12 +23,7 @@ import {
 import type { DiffNav } from "../lib/diff-nav.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import type { ComposerPlacement, DiffComposer } from "../lib/diff-rows.js";
-import {
-	codeLine,
-	isChange,
-	splitSide,
-	takesNewComment,
-} from "../lib/diff-utils.js";
+import { isChange, splitSide, takesNewComment } from "../lib/diff-utils.js";
 import { showDiffViewMenu, type ViewToggle } from "../lib/diff-view-menu.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
@@ -77,7 +71,6 @@ import {
 	type ShownFile,
 	selectedLines,
 	shownFileOf,
-	shownLinesOf,
 } from "../lib/shown-file.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
@@ -917,29 +910,6 @@ function linesHistory(
 	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
 	const shown = selectedLines(diffSides(), file, lines, ignoreWhitespace);
 	return shown === null ? null : () => list({ kind: "lines", shown });
-}
-
-// What presses for the history of the characters selected in a line's code,
-// on the side of the diff it is shown on.
-function charactersHistory(
-	file: FileDiff,
-	line: DiffLine,
-	side: LineSide,
-	range: TextRange,
-): (() => void) | null {
-	const list = onlinehistory;
-	if (list === undefined) return null;
-
-	const number = side === "old" ? line.old_lineno : line.new_lineno;
-	if (number === null) return null;
-
-	const lines = { first: number, last: number };
-	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
-	const shown = shownLinesOf(diffSides(), file, side, lines, ignoreWhitespace);
-	if (shown === null) return null;
-
-	const characters = { text: codeLine(line), from: range.from, to: range.to };
-	return () => list({ kind: "lines", shown, characters });
 }
 
 // The actions on the source lines a block of a rendered document shows: the
@@ -1898,7 +1868,6 @@ function extendDrag(e: MouseEvent) {
 		}}
 		oncommentselection={commentOnSelection}
 		{linesHistory}
-		{charactersHistory}
 		onblockcontextmenu={showBlockMenu}
 		{credit}
 		onopencredit={openCredit}

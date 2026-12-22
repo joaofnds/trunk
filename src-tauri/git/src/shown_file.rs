@@ -130,48 +130,6 @@ fn version_within(
     )
 }
 
-/// The working tree's `path` as one read found it, or why its lines have no origin
-/// Trunk can name.
-pub struct WorkingTreeRead {
-    /// The bytes the file holds.
-    pub bytes: Vec<u8>,
-    /// The version the line origin reads from those bytes, in the form Git stores.
-    pub version: Version,
-}
-
-impl WorkingTreeRead {
-    /// Whether the file's bytes hold as many lines as the version Git stores, so a
-    /// line of one is the same line of the other.
-    #[must_use]
-    pub fn lines_agree(&self) -> bool {
-        line_count(&self.bytes) == self.version.line_count()
-    }
-}
-
-/// The working tree's `path`, read once, as its bytes and the version
-/// [`version_of`] gives for [`ShownFile::WorkingTree`].
-///
-/// # Errors
-///
-/// When the working tree has no file at `path`, or libgit2 or the file system fails.
-pub fn working_tree_read(
-    repo: &Repository,
-    path: &str,
-) -> Result<Result<WorkingTreeRead, Refusal>, TrunkError> {
-    let limits = Limits {
-        bytes: MAX_TEXT_BYTES,
-        lines: MAX_LINES,
-    };
-    let chains = Chains {
-        repo,
-        limit: limits.bytes,
-    };
-    settled(chains.working_tree_read(path).and_then(|(bytes, version)| {
-        let version = followable(repo, path, version, &limits)?;
-        Ok(WorkingTreeRead { bytes, version })
-    }))
-}
-
 /// `version`, or why the views draw no lines of it.
 fn followable(
     repo: &Repository,

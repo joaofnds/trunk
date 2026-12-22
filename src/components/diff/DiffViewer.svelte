@@ -38,7 +38,6 @@ import ImageDiff from "./ImageDiff.svelte";
 import InlineThread from "./InlineThread.svelte";
 import RenderedDiff from "./RenderedDiff.svelte";
 import type {
-	CharactersHistory,
 	LinesHistory,
 	SelectionActionsPlace,
 } from "./SelectionActions.svelte";
@@ -131,9 +130,6 @@ interface Props {
 	oncommentselection: () => void;
 	/** Lists the commits that changed the lines selected in the whole file. */
 	linesHistory?: LinesHistory;
-	/** Follows the characters the text selection holds in a line's code, or
-	 *  null where the diff follows none. */
-	charactersHistory?: CharactersHistory | null;
 	/** Asks for the actions on the source lines a block of a rendered document
 	 *  shows, from its context menu. */
 	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
@@ -213,7 +209,6 @@ let {
 	selectionActions,
 	oncommentselection,
 	linesHistory,
-	charactersHistory = null,
 	onblockcontextmenu,
 	credit,
 	onopencredit,
@@ -518,7 +513,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
-				{charactersHistory}
 				{credit}
 				{onopencredit}
 				{onopenbefore}
@@ -551,7 +545,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{diffKind}
 				{oncommentfullfile}
 				{linesHistory}
-				{charactersHistory}
 				{onextendcomment}
 				{takesComments}
 				{reviewFilter}
@@ -592,7 +585,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{oncommenthunk}
 				{selectionActions}
 				{oncommentselection}
-				{charactersHistory}
 				{credit}
 				{onopencredit}
 				{onopenbefore}
