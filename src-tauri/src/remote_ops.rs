@@ -618,6 +618,17 @@ mod tests {
         assert!(running.lock().unwrap().busy(REPO.path));
     }
 
+    #[test]
+    fn cancelling_does_not_admit_a_new_operation_before_the_old_one_exits() {
+        let mut running = RemoteOps::default();
+        running.reserve_background(REPO).unwrap();
+
+        running.cancel(REPO.path);
+        let next = running.reserve_foreground(REPO);
+
+        assert_eq!(next.unwrap_err().code, "op_in_progress");
+    }
+
     #[tokio::test]
     async fn no_background_fetch_starts_while_a_user_operation_waits() {
         let running = Mutex::new(RemoteOps::default());

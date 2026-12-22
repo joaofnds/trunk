@@ -54,7 +54,7 @@ pub(super) fn source() -> GraphSource {
 pub(super) fn cache() -> CommitCache {
     let mut graphs = GraphCache::default();
     graphs.seed(
-        "/repo".into(),
+        "/repo",
         GraphSnapshot::new(source(), RefVisibility::default()),
     );
     CommitCache::new(graphs)
@@ -89,10 +89,7 @@ pub(super) fn cache_with_commits(count: usize) -> CommitCache {
         .collect();
 
     let mut graphs = GraphCache::default();
-    graphs.seed(
-        "/repo".into(),
-        GraphSnapshot::new(graph, RefVisibility::default()),
-    );
+    graphs.seed("/repo", GraphSnapshot::new(graph, RefVisibility::default()));
     CommitCache::new(graphs)
 }
 

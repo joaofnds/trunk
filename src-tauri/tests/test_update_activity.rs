@@ -57,6 +57,7 @@ fn every_ordinary_ipc_command_requires_an_activity_lease() {
 fn production_repository_executors_cannot_spawn_unowned_blocking_work() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut sources = rust_sources(&root.join("commands"));
+    sources.extend(rust_sources(&root.join("state")));
     sources.extend(
         [
             "state.rs",
@@ -66,6 +67,7 @@ fn production_repository_executors_cannot_spawn_unowned_blocking_work() {
         ]
         .map(|name| root.join(name)),
     );
+    sources.retain(|file| !file.ends_with("tests.rs") && !file.ends_with("fixture.rs"));
 
     for path in sources {
         if path.file_name().is_some_and(|name| name == "updates.rs") {

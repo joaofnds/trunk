@@ -143,7 +143,7 @@ still match. The ordering, placement and hydration stages remain the ones below.
    revwalk so that `capture_remembering` can answer it from commits it has already read: a
    `CommitMemo` keeps the parents, committer time and facts of every commit the last walk
    returned, and the next walk reads only the commits it lacks. The memo belongs to the
-   app's registry entry for the open repository (`OpenRepo` in `state.rs`), so closing the
+   app's registry entry for the open repository (`OpenRepo` in `state/open_repos.rs`), so closing the
    repository frees it, and a capture still running then holds only its own reference to
    the last walk. `capture` and `snapshot` remember nothing, so each call is a cold capture.
    Commits never change, so the memo goes stale only when `info/grafts` or `shallow`

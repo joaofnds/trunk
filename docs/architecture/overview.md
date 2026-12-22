@@ -37,7 +37,7 @@
 │  src-tauri/git/src/ — git2-based logic (graph, repository, types)    │
 │  src-tauri/review/src/ — review store, document, comment resolution  │
 │  src-tauri/watch/src/ — what a changed path is to the repository     │
-│  src-tauri/src/state.rs — Tauri-managed shared state (Mutex-wrapped) │
+│  src-tauri/src/state/ — Tauri-managed shared state (Mutex-wrapped)   │
 │  src-tauri/src/watcher.rs — notify-based fs watcher                  │
 │  src-tauri/src/shell_env.rs — macOS PATH resolution                  │
 │  src-tauri/src/user_git.rs: git binary runner, returns at its exit   │
@@ -106,7 +106,7 @@
 | `remote_ops.rs` | Labeled worktree/common-directory targets, operation identities and process ownership | `src-tauri/src/remote_ops.rs` |
 | `git/types.rs` | The commit graph's DTOs (`GraphCommit`, `GraphEdge`, `RefLabel`), owned, with no git2 types | `src-tauri/git/src/types.rs` |
 | `types.rs` | The app's other IPC DTOs (`FileDiff`, `WorkingTreeStatus`, etc.), owned, with no git2 types | `src-tauri/src/types.rs` |
-| `state.rs` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state.rs` |
+| `state/` | `RepoState` (open paths, each with the commit memo its graph captures reuse), `CommitCache` (versioned worktree graphs), `RunningOp` (shared-repository reservations); `GraphRebuild` owns checked capture and publication under current visibility | `src-tauri/src/state/` |
 | `watcher.rs` | `watch_in_background` / `stop_watcher`: a `notify` watch whose changes a pacer releases as `"repo-changed"` events; `RepoChanged` carries changed paths, an optional checked graph revision, a refs-only marker and a completed-command marker; `WatcherState::disabled()` turns the watch off | `src-tauri/src/watcher.rs` |
 
 ## Pattern Overview
@@ -149,7 +149,7 @@
 - Purpose: Receive IPC calls, validate state, dispatch to git layer
 - Location: `src-tauri/src/commands/`
 - Contains: 12 command modules, each a thin coordinator (open repo from state, call git fn, update cache, emit events)
-- Depends on: `src-tauri/git/src/`, `src-tauri/review/src/`, `src-tauri/src/state.rs`
+- Depends on: `src-tauri/git/src/`, `src-tauri/review/src/`, `src-tauri/src/state/`
 - Used by: Frontend via `invoke()`
 
 **Git Abstraction Layer:**
@@ -175,7 +175,7 @@
 
 **Managed State Layer:**
 - Purpose: Cross-command shared state, Tauri-managed singletons
-- Location: `src-tauri/src/state.rs`, `src-tauri/src/watcher.rs`
+- Location: `src-tauri/src/state/`, `src-tauri/src/watcher.rs`
 - Contains: `RepoState` (path registry, each open repository owning the `CommitMemo` its graph captures reuse), `CommitCache` (one `GraphSnapshot` per repo: capture, visibility and clean/dirty lane placements, the unobserved one laid out in the background), `RunningOp` (operation reservations and process identity for cancel), `WatcherState` (fs watchers)
 - Repository and graph entries use worktree paths. Remote reservations use operation identities and canonical common directories. `WatcherState::disabled()` makes the watch register nothing, which is how a test host runs `open_repo` unchanged with no filesystem watch
 - Used by: All command modules via `State<'_, T>` injection
@@ -380,16 +380,16 @@ store revision.
 
 **`CommitCache`:**
 - Purpose: One `GraphSnapshot` per repository: shared captured history, visibility and clean/dirty lane placements, each laid out once on first use; rows are hydrated in requested pages
-- Location: `src-tauri/src/state.rs`
+- Location: `src-tauri/src/state/`
 - Populated: commands that rebuild the graph go through `GraphRebuild`. Its capture closures return a checked `GraphRead` containing the capture and ref input stamp. The publisher applies the current `RefVisibility`, rechecking it before publication. `set_ref_visibility` usually re-lays out the cached capture without opening the repository, through `GraphRebuild::publish_relayout`; its uncached path uses the same checked capture producer.
 - Consumed: `get_commit_graph` uses `CommitCache::read_versioned` to hydrate a page from the requested offset. A jump can extend that page to a deeper target. When the target is absent, the lookup returns `null` without hydrating rows. Refreshes read from the top to the caller's loaded depth, with a one-page minimum.
 - Observed: each publication of a new capture, never a relayout or a visibility change over the same one, notifies the review follow (`follow_on_publication` in `src-tauri/src/commands/review/rewrites.rs`), which moves threads off commits that left the published history onto their rewritten copies. A follow writes nothing once the cache holds a newer history than the one it decided on.
 - Opening sessions, publication generations, visibility checks and per-worktree capture gates prevent an older result from replacing a newer graph. Responses carry a revision; graph-indexed reads reject stale revisions.
-- `CommitCache`'s fields are private to `state.rs`. Commands publish through `GraphRebuild` and use named read accessors. A command that changes a repository runs through `on_repository::change` (`src-tauri/src/commands/on_repository.rs`), which does its work off the async runtime, publishes the graph it leaves under the worktree's opening session, publication generation and latest visibility, and emits `repo-changed`. Input invalidation clears the fresh publication stamp without superseding a capture already in progress, retaining the captured reference identity for checked worktree reuse. Worktree refresh checks refs around a dirtiness observation and selects that state's layout; an epoch raced by a local write is retryable. A capture that observes concurrent input changes is retried; if it remains unstable, the publisher retains the cached graph and preserves the completed command's result. The next refresh can reuse matching history or capture changed refs. Completed commands request frontend reads immediately and reuse checked published revisions; watcher bursts retain their coalescing deadline.
+- `CommitCache`'s fields are private to `state/`. Commands publish through `GraphRebuild` and use named read accessors. A command that changes a repository runs through `on_repository::change` (`src-tauri/src/commands/on_repository.rs`), which does its work off the async runtime, publishes the graph it leaves under the worktree's opening session, publication generation and latest visibility, and emits `repo-changed`. Input invalidation clears the fresh publication stamp without superseding a capture already in progress, retaining the captured reference identity for checked worktree reuse. Worktree refresh checks refs around a dirtiness observation and selects that state's layout; an epoch raced by a local write is retryable. A capture that observes concurrent input changes is retried; if it remains unstable, the publisher retains the cached graph and preserves the completed command's result. The next refresh can reuse matching history or capture changed refs. Completed commands request frontend reads immediately and reuse checked published revisions; watcher bursts retain their coalescing deadline.
 
 **`RepoState` (path registry):**
 - Purpose: Maps repo path strings to `OpenRepo`, the repository's location and the commits its graph captures have read, as proof that a repo is "open"
-- Location: `RepoState` in `src-tauri/src/state.rs`
+- Location: `RepoState` in `src-tauri/src/state/open_repos.rs`
 - Note: NEVER stores `git2::Repository` handles (not Sync). Every command opens fresh.
 
 **`safeInvoke`:**

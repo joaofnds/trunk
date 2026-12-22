@@ -1,0 +1,33 @@
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use crate::types::DiffStat;
+
+// Lazy per-commit diff-stats for the graph's Diff column.
+pub struct CommitStatsCache(pub Mutex<StatsCache>);
+
+/// The diff stat computed for each commit, per repository.
+///
+/// A commit's diff never changes, so an entry is never invalidated, only
+/// dropped wholesale when its repository closes. Filled lazily by the Diff
+/// column and only while that column is visible.
+#[derive(Debug, Default)]
+pub struct StatsCache(HashMap<String, HashMap<String, DiffStat>>);
+
+impl StatsCache {
+    /// The stat held for `oid` in `path`, if one has been computed.
+    #[must_use]
+    pub fn get(&self, path: &str, oid: &str) -> Option<&DiffStat> {
+        self.0.get(path)?.get(oid)
+    }
+
+    /// Store every stat in `stats` against `path`, keeping what is already there.
+    pub fn extend(&mut self, path: String, stats: impl IntoIterator<Item = (String, DiffStat)>) {
+        self.0.entry(path).or_default().extend(stats);
+    }
+
+    /// Drop every stat held for `path`.
+    pub fn forget(&mut self, path: &str) {
+        self.0.remove(path);
+    }
+}
