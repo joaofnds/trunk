@@ -30,6 +30,7 @@ mod macos_webview;
 mod markup;
 pub mod tailscale;
 pub use trunk_git::ref_state;
+mod parallel;
 pub mod remote_ops;
 pub mod serve;
 pub mod sharing;

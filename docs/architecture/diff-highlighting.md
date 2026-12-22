@@ -86,6 +86,15 @@ Three consequences follow, and all three are real:
    Context lines are unhighlighted, because the new side needs every line, while its deleted
    lines stay highlighted when their windows fit under the cap.
 
+**The windows of one file are parsed at the same time**, both sides' together, on up to four
+threads ([`parallel.rs`](../../src-tauri/src/parallel.rs)). Each has a highlighter of its own,
+so the colours do not depend on it. Over 12,466 file diffs from 1,200 commits of three
+TypeScript repositories, opened in both view modes on an M5 Pro, the 99th percentile fell from
+100 to 77 ms and the slowest from 375 to 241 ms. A long window is the limit: it is one
+sequential parse. Cutting it into pieces that each start with their own lookback would be
+faster and was rejected, because a piece that starts inside a long template string colours
+everything after it inside out, where a full-file view is exact today.
+
 ## Measured costs
 
 All numbers from `src-tauri/benches/bench_commands.rs`, `diff_ts_large_file` group, on a
