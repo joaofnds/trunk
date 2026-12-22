@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { BackendCall } from "./__tests__/helpers/backend-call.js";
 import { makeCommit } from "./__tests__/helpers/factories";
+import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import App from "./App.svelte";
 import type { CommandName } from "./lib/invoke.js";
 
@@ -193,6 +194,9 @@ describe("App", () => {
 				return Promise.resolve([]);
 			case "list_macs":
 				return Promise.resolve({ kind: "no_tailscale" });
+			case "updates_status":
+			case "updates_ready":
+				return Promise.resolve(NO_UPDATES);
 			default:
 				return Promise.resolve(undefined);
 		}

@@ -16,25 +16,12 @@ import type {
 	Macs,
 	PushTarget,
 	SharingState,
-	UpdateStatus,
 } from "../../lib/command-replies.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
 import { creditsReply } from "./credits-reply.js";
+import { NO_UPDATES } from "./no-updates.js";
 
 const GRAPH_PAGE = 200;
-
-/** What a build that does not update itself reports. */
-const NO_UPDATES: UpdateStatus = {
-	phase: "manual",
-	current_version: "1.0.0",
-	version: null,
-	notes: null,
-	message: null,
-	downloaded: 0,
-	total: null,
-	eligible: false,
-	adopted: false,
-};
 
 const SHARING_OFF: SharingState = {
 	kind: "off",

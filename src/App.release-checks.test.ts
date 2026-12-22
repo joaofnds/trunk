@@ -1,29 +1,19 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
+import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import type { UpdateStatus } from "./lib/command-replies.js";
 
 let app: StartupHarness;
 afterEach(() => app?.teardown());
 
-const manual: UpdateStatus = {
-	phase: "manual",
-	current_version: "1.0.0",
-	version: null,
-	notes: null,
-	message: null,
-	downloaded: 0,
-	total: null,
-	eligible: false,
-	adopted: false,
-};
 const available: UpdateStatus = {
-	...manual,
+	...NO_UPDATES,
 	phase: "available",
 	version: "2.0.0",
 };
 
-function startup(status = manual) {
+function startup(status = NO_UPDATES) {
 	app = new StartupHarness([], "missing");
 	app.host.seedResponse("updates_status", status);
 	app.host.seedResponse("updates_ready", status);

@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeMergeSides } from "./__tests__/helpers/factories.js";
+import { NO_UPDATES } from "./__tests__/helpers/no-updates.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
 import type { UpdateStatus } from "./lib/command-replies.js";
@@ -8,24 +9,13 @@ import type { UpdateStatus } from "./lib/command-replies.js";
 let app: StartupHarness;
 afterEach(() => app?.teardown());
 
-const manual: UpdateStatus = {
-	phase: "manual",
-	current_version: "1.0.0",
-	version: null,
-	notes: null,
-	message: null,
-	downloaded: 0,
-	total: null,
-	eligible: false,
-	adopted: false,
-};
 function startup() {
 	app = new StartupHarness(
 		[{ id: "active", repoPath: "/active", repoName: "active" }],
 		"active",
 	);
-	app.host.seedResponse("updates_status", manual);
-	app.host.seedResponse("updates_ready", manual);
+	app.host.seedResponse("updates_status", NO_UPDATES);
+	app.host.seedResponse("updates_ready", NO_UPDATES);
 	return app;
 }
 
@@ -58,7 +48,10 @@ describe("App update readiness", () => {
 	});
 	it("retries failed readiness explicitly while retaining the manual recovery route", async () => {
 		startup();
-		app.host.seedResponse("updates_status", { ...manual, phase: "recovery" });
+		app.host.seedResponse("updates_status", {
+			...NO_UPDATES,
+			phase: "recovery",
+		});
 		const readiness = app.host.holdNextReply("updates_ready");
 		app.start();
 		await readiness.entered;
@@ -86,7 +79,10 @@ describe("App update readiness", () => {
 	});
 	it("keeps manual recovery and retry available when startup verification is still blocked", async () => {
 		startup();
-		app.host.seedResponse("updates_status", { ...manual, phase: "recovery" });
+		app.host.seedResponse("updates_status", {
+			...NO_UPDATES,
+			phase: "recovery",
+		});
 		const initial = app.host.holdNextReply("updates_ready");
 		app.start();
 		await initial.entered;
@@ -158,7 +154,7 @@ describe("App update controls", () => {
 		"keeps window chrome quiet in %s state",
 		async (phase) => {
 			startup();
-			const status: UpdateStatus = { ...manual, phase };
+			const status: UpdateStatus = { ...NO_UPDATES, phase };
 			app.host.seedResponse("updates_status", status);
 			app.host.seedResponse("updates_ready", status);
 			app.start();
@@ -173,7 +169,7 @@ describe("App update controls", () => {
 	it("keeps an available update actionable without an open repository", async () => {
 		app = new StartupHarness([], "missing");
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			eligible: true,
@@ -201,7 +197,7 @@ describe("App update controls", () => {
 	it("downloads the icon's available version and displays the restart action", async () => {
 		startup();
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			eligible: true,
@@ -231,7 +227,7 @@ describe("App update controls", () => {
 	it("shows a returned download failure even when release notes are available", async () => {
 		startup();
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			notes: "Release changes",
@@ -266,7 +262,7 @@ describe("App update controls", () => {
 	it("keeps automatic check messages quiet", async () => {
 		startup();
 		const idle: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "idle",
 			eligible: true,
 			adopted: true,
@@ -290,7 +286,7 @@ describe("App update controls", () => {
 	it("prepares and installs the confirmed version with its preparation token", async () => {
 		startup();
 		const ready: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "ready",
 			version: "2.0.0",
 			eligible: true,
@@ -330,7 +326,7 @@ describe("App update controls", () => {
 		const closed = { id: "closed", repoPath: null, repoName: "close me" };
 		app = new StartupHarness([active, closed], active.id);
 		const ready: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "ready",
 			version: "2.0.0",
 			eligible: true,
@@ -392,7 +388,7 @@ describe("App update controls", () => {
 	describe("when work is running at the click", () => {
 		function seedReady() {
 			const ready: UpdateStatus = {
-				...manual,
+				...NO_UPDATES,
 				phase: "ready",
 				version: "2.0.0",
 				eligible: true,
@@ -625,7 +621,7 @@ describe("App update controls", () => {
 	it("keeps an available update in the title bar when the sidebar is collapsed", async () => {
 		startup();
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			eligible: true,
@@ -655,7 +651,7 @@ describe("App update controls", () => {
 			"active",
 		);
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			notes: "Changes",
@@ -682,7 +678,7 @@ describe("App update controls", () => {
 	it("dismisses the update panel before Escape closes the current diff", async () => {
 		startup();
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			notes: "Changes",
@@ -727,7 +723,7 @@ describe("App update controls", () => {
 	it("keeps the update panel attached when the sidebar switches to reviews", async () => {
 		startup();
 		const available: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "available",
 			version: "2.0.0",
 			notes: "Changes",
@@ -757,7 +753,7 @@ describe("App update controls", () => {
 	it("asks before restarting and cancels without preparing installation", async () => {
 		startup();
 		const ready = {
-			...manual,
+			...NO_UPDATES,
 			phase: "ready",
 			version: "2.0.0",
 			eligible: true,
@@ -787,7 +783,7 @@ describe("App update controls", () => {
 	it("invalidates restart confirmation when the downloaded version changes", async () => {
 		startup();
 		const ready: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "ready",
 			version: "2.0.0",
 			eligible: true,
@@ -818,7 +814,7 @@ describe("App update controls", () => {
 		startup().start();
 		await app.settle();
 		const ready: UpdateStatus = {
-			...manual,
+			...NO_UPDATES,
 			phase: "ready",
 			version: "2.0.0",
 			eligible: true,
@@ -856,7 +852,7 @@ describe("App update controls", () => {
 		async (phase) => {
 			startup();
 			const status: UpdateStatus = {
-				...manual,
+				...NO_UPDATES,
 				phase,
 				version: "2.0.0",
 				eligible: true,
@@ -879,7 +875,7 @@ describe("App update controls", () => {
 		async (phase) => {
 			startup();
 			const status = {
-				...manual,
+				...NO_UPDATES,
 				phase,
 				eligible: true,
 				adopted: true,
@@ -900,7 +896,12 @@ describe("App update controls", () => {
 	);
 	it("checks immediately from the native menu for an adopted installation", async () => {
 		startup();
-		const idle = { ...manual, phase: "idle", eligible: true, adopted: true };
+		const idle = {
+			...NO_UPDATES,
+			phase: "idle",
+			eligible: true,
+			adopted: true,
+		};
 		app.host.seedResponse("updates_status", idle);
 		app.host.seedResponse("updates_ready", idle);
 		app.host.seedResponse("updates_check", idle);

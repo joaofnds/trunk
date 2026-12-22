@@ -1,19 +1,18 @@
 <script lang="ts">
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { onDestroy, onMount, tick, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import RecentReposPicker from "./components/RecentReposPicker.svelte";
 import RepoView from "./components/RepoView.svelte";
 import SettingsDialog from "./components/SettingsDialog.svelte";
 import TabBar from "./components/TabBar.svelte";
+import TitleBarUpdates from "./components/TitleBarUpdates.svelte";
 import Toast from "./components/Toast.svelte";
 import Toolbar from "./components/Toolbar.svelte";
-import UpdateControl from "./components/UpdateControl.svelte";
-import UpdatePanel from "./components/UpdatePanel.svelte";
 import WelcomeScreen, { type Opening } from "./components/WelcomeScreen.svelte";
 import { onAppEvent } from "./lib/app-event.js";
+import { AppUpdates } from "./lib/app-updates.svelte.js";
 import { AutofetchScheduler } from "./lib/autofetch.js";
 import type { AutofetchReport } from "./lib/autofetch-status.js";
 import { copyText } from "./lib/clipboard.js";
@@ -22,13 +21,12 @@ import {
 	createCoalescedTask,
 } from "./lib/coalesced-task.js";
 import { installCodeCopy } from "./lib/code-copy.js";
-import type { UpdateStatus } from "./lib/command-replies.js";
 import { open } from "./lib/dialog.js";
 import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
 import { provideFileLabelStyle } from "./lib/file-label-style.svelte.js";
 import { loadFonts } from "./lib/font-settings.js";
-import { invokesSettled, safeInvoke, trackPending } from "./lib/invoke.js";
+import { safeInvoke, trackPending } from "./lib/invoke.js";
 import {
 	focusInEditable,
 	keyChord,
@@ -53,7 +51,6 @@ import {
 	mergeDraftBlocker,
 } from "./lib/merge-picks.js";
 import { popupMenu } from "./lib/native-menu.js";
-import { createOwnedTimer } from "./lib/owned-timer.js";
 import { installParagraphSelection } from "./lib/paragraph-selection.js";
 import { machineOf, repositoryName } from "./lib/path.js";
 import { perfEnabled, record } from "./lib/perf.js";
@@ -138,10 +135,7 @@ import { createTabId } from "./lib/tab-types.js";
 import { showToast } from "./lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "./lib/types.js";
 import Button from "./lib/ui/Button.svelte";
-import { releaseUrl, updates } from "./lib/updates.js";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
-import { setUpdateFrozen, UpdatePreparation } from "./lib/updates-lifecycle.js";
-import { UpdateCheckScheduler } from "./lib/updates-scheduler.js";
 import { type UncommittedCounts, uncommittedCount } from "./lib/wip-row.js";
 
 provideFileLabelStyle();
@@ -150,223 +144,32 @@ onMount(() => installCodeCopy(document));
 onMount(() => installSideLock(document));
 onMount(() => installParagraphSelection(document));
 
-let updateStatus = $state<UpdateStatus | null>(null);
-let updateOpen = $state(false);
 let settingsOpen = $state(false);
-let updateBusy = $state(false);
-let updateFrozen = $state(false);
-let restartWaiting = $state(false);
-let confirmUpdateVersion = $state<string | null>(null);
-let updateError = $state<string | null>(null);
-let updateRetry = $state<"status" | "readiness" | null>(null);
 let tabsRestored = $state(false);
-let updateReadinessSent = false;
 const recoveredRepositories = new SvelteMap<
 	string,
 	{ path: string; error: string | null }
 >();
-function acceptUpdateStatus(status: UpdateStatus | null | undefined): void {
-	if (!status) return;
 
-	updateStatus = status;
-
-	if (
-		confirmUpdateVersion &&
-		(status.phase !== "ready" || status.version !== confirmUpdateVersion)
-	)
-		confirmUpdateVersion = null;
-
-	if (status.phase === "recovery") {
-		updateOpen = true;
-	}
-}
-
-const updateClock = getScheduler();
-const updateChecks = new UpdateCheckScheduler(
-	createOwnedTimer({ background: true }),
-	() => updateClock.currentTimeMs(),
-	Math.random,
-	() => updateAction(updates.check, true),
-);
-onDestroy(() => updateChecks.update(false, false));
-const releaseChecksEnabled = $derived(updateStatus !== null);
-const preparation = new UpdatePreparation({
-	prepare: updates.prepare,
-	drained: updates.drained,
-	install: updates.install,
-	abort: async (token) => {
-		try {
-			updateStatus = await updates.abort(token);
-		} catch (error) {
-			const status = await updates.status();
-			updateStatus = status;
-			if (!["ready", "idle", "manual", "available"].includes(status.phase))
-				throw error;
-		}
-	},
-	freeze: (frozen) => {
-		updateFrozen = frozen;
-		if (frozen) updateOpen = true;
-		setUpdateFrozen(frozen);
-		updateChecks.update(releaseChecksEnabled, frozen || updateBusy);
-		if (!frozen)
-			void updates.resume().catch(() => {
-				updateError =
-					"Could not refresh repositories after preparing the update. Refresh before continuing.";
-			});
-	},
-	settle: () => invokesSettled(updateClock),
-	waiting: (waiting) => {
-		restartWaiting = waiting;
-	},
+const appUpdates = new AppUpdates({
+	startupReady: () =>
+		tabsRestored && viewSettingsLoaded && tabs.every(isRecovered),
 });
-provideUpdatePreparation(preparation);
-onDestroy(() => setUpdateFrozen(false));
+provideUpdatePreparation(appUpdates.preparation);
 
-async function updateAction(
-	action: () => Promise<UpdateStatus | undefined>,
-	automatic = false,
-): Promise<void> {
-	if (updateBusy) return;
-	if (!automatic) updateChecks.reset();
-	updateBusy = true;
-	updateError = null;
-	try {
-		const status = await action();
+/** Whether the repository a tab shows has read back what the last run left
+ *  unsaved in it. A tab not shown yet has nothing to read. */
+function isRecovered(tab: TabInfo): boolean {
+	if (!tab.repoPath) return true;
 
-		if (status) acceptUpdateStatus(status);
-		if (!automatic && status?.message) updateOpen = true;
-	} catch (error) {
-		updateError = errorMessage(
-			error,
-			"The update could not complete. Try again.",
-		);
-		if (automatic) throw error;
-		updateOpen = true;
-	} finally {
-		updateBusy = false;
-	}
+	const recovery = recoveredRepositories.get(tab.id);
+	if (recovery?.path === tab.repoPath) return recovery.error === null;
+
+	return tab.id !== activeTabId && !isRepoViewMounted(tab);
 }
 
-async function retryStartupUpdate(): Promise<void> {
-	const retry = updateRetry;
-	if (!retry) return;
-
-	await updateAction(async () => {
-		const status =
-			retry === "readiness" ? await updates.ready() : await updates.status();
-		updateRetry = null;
-		return status;
-	});
-}
-
-function downloadUpdate(version: string): void {
-	void updateAction(async () => {
-		if (updateStatus?.eligible && updateStatus.adopted)
-			return updates.download(version);
-
-		await openUrl(releaseUrl(version));
-
-		return undefined;
-	});
-}
-
-onAppEvent<UpdateStatus>("updates-changed", acceptUpdateStatus);
 onAppEvent("settings-open", () => {
 	if (!keyInDialog()) settingsOpen = true;
-});
-onAppEvent("updates-open", () => {
-	updateOpen = true;
-	void updateAction(async () => {
-		const status = await updates.status();
-		return ["manual", "idle", "available", "ready"].includes(status.phase)
-			? updates.check()
-			: status;
-	});
-});
-onMount(() => {
-	let disposed = false;
-	void updates
-		.status()
-		.then((status) => {
-			if (!disposed) acceptUpdateStatus(status);
-		})
-		.catch((error) => {
-			if (disposed) return;
-			updateError = errorMessage(error, "Could not read update status.");
-			updateRetry = "status";
-			updateOpen = true;
-		});
-	return () => {
-		disposed = true;
-	};
-});
-
-$effect(() => {
-	updateChecks.update(
-		releaseChecksEnabled,
-		updateFrozen ||
-			updateBusy ||
-			["downloading", "ready", "preparing", "installing", "recovery"].includes(
-				updateStatus?.phase ?? "",
-			),
-	);
-});
-
-$effect(() => {
-	if (
-		updateReadinessSent ||
-		!updateStatus ||
-		!tabsRestored ||
-		!viewSettingsLoaded
-	)
-		return;
-	for (const tab of tabs) {
-		if (!tab.repoPath) continue;
-		const recovery = recoveredRepositories.get(tab.id);
-		if (recovery?.path === tab.repoPath && recovery.error) return;
-		if (
-			(tab.id === activeTabId || isRepoViewMounted(tab)) &&
-			recovery?.path !== tab.repoPath
-		)
-			return;
-	}
-	updateReadinessSent = true;
-	untrack(() => {
-		void updates
-			.ready()
-			.then((status) => {
-				if (status) acceptUpdateStatus(status);
-			})
-			.catch((error) => {
-				updateError = errorMessage(
-					error,
-					"Could not verify startup after the update.",
-				);
-				updateRetry = "readiness";
-				updateOpen = true;
-			});
-	});
-});
-
-$effect(() => {
-	function preventFrozenInput(event: Event) {
-		if (
-			!updateFrozen ||
-			(event.target instanceof Element &&
-				event.target.closest("[data-update-panel]"))
-		)
-			return;
-		event.preventDefault();
-		event.stopImmediatePropagation();
-	}
-	const events = ["keydown", "beforeinput", "input", "click", "pointerdown"];
-	for (const event of events)
-		window.addEventListener(event, preventFrozenInput, true);
-	return () => {
-		for (const event of events)
-			window.removeEventListener(event, preventFrozenInput, true);
-	};
 });
 
 // Global layout state
@@ -546,7 +349,7 @@ $effect(() => {
 });
 
 async function runAutofetch(path: string, intervalMs: number): Promise<void> {
-	if (updateFrozen || restartWaiting) return;
+	if (appUpdates.frozen || appUpdates.waiting) return;
 	const tab = tabs.find((tab) => tab.repoPath === path);
 	const target = tab ? tabStates.get(tab.id)?.remoteState : undefined;
 	let report: AutofetchReport;
@@ -602,7 +405,7 @@ $effect(() => {
 	const manualBusy = [...tabStates.values()].some(
 		(state) => state.remoteState.isRunning,
 	);
-	const focused = windowFocused && !updateFrozen;
+	const focused = windowFocused && !appUpdates.frozen;
 	untrack(() => autofetch.update({ paths, activePath, focused, manualBusy }));
 });
 
@@ -713,14 +516,14 @@ let activeTab = $derived(tabs.find((t) => t.id === activeTabId));
 let tabBar: ReturnType<typeof TabBar> | undefined;
 
 function activateTab(id: string) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	if (id === activeTabId) tabBar?.revealActive();
 	activeTabId = id;
 	persistTabs();
 }
 
 function addNewTab() {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	if (!tabsRestored) {
 		newTabRequested = true;
 		return;
@@ -748,7 +551,7 @@ function openBlankTab(kind: "requested" | "fallback") {
 }
 
 function closeOtherTabs(keepTabId: string) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	const others = tabs.filter(({ id }) => id !== keepTabId);
 	finishClose(closeAsGroups(others), keepTabId, releaseTab);
 }
@@ -807,7 +610,7 @@ function releaseTab(tab: TabInfo) {
 }
 
 function closeGroupTabs(groupId: string) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	const group = strip.groups.find(({ id }) => id === groupId);
 	if (group === undefined) return;
 
@@ -839,7 +642,7 @@ function reopenClosedGroup(groupId: string) {
  *  its tabs, selecting none. A repository open in another tab moves that tab
  *  into the group, since a repository has one tab. */
 function reopenGroupTabs(groupId: string): TabInfo[] {
-	if (updateFrozen) return [];
+	if (appUpdates.frozen) return [];
 	const group = strip.closed.find(({ id }) => id === groupId);
 	if (group === undefined) return [];
 
@@ -893,14 +696,14 @@ const strip: TabStrip<TabInfo> = $derived(
 let editingGroup = $state<string | null>(null);
 
 function arrangeTabs(next: TabStrip<TabInfo>) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	machineMemory = noteArranged(machineMemory, strip, next);
 	showStrip(next);
 	persistTabs();
 }
 
 function ungroupTabs(groupId: string) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	machineMemory = noteUngrouped(machineMemory, groupId);
 	arrangeTabs(ungroup(strip, groupId));
 }
@@ -945,7 +748,7 @@ function groupTitle(group: TabGroup): string {
 let keptVisible: string | null = null;
 
 function foldGroup(groupId: string) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	const group = strip.groups.find(({ id }) => id === groupId);
 	if (!group) return;
 
@@ -969,7 +772,7 @@ $effect(() => {
 });
 
 function closeAllTabs() {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	finishClose(closeAsGroups(tabs), null, releaseTab);
 }
 
@@ -1092,7 +895,8 @@ async function openRepository(
 	fromPicker?: RepositoryPicker,
 ) {
 	const tab = tabs.find(({ id }) => id === tabId);
-	if (!tab || updateFrozen || (fromPicker && picker !== fromPicker)) return;
+	if (!tab || appUpdates.frozen || (fromPicker && picker !== fromPicker))
+		return;
 
 	const previous = pendingOpens.get(tabId);
 	previous?.cancel();
@@ -1247,7 +1051,7 @@ function closeTabInto(
 	next: TabStrip<TabInfo>,
 	release: (tab: TabInfo) => void = releaseTab,
 ) {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	if (!tabs.some(({ id }) => id === tabId)) return;
 
 	const nextActive =
@@ -1304,7 +1108,7 @@ function reportTabSaveFailure(error: unknown) {
 	);
 }
 
-preparation.register({
+appUpdates.preparation.register({
 	capture: () => {
 		const snapshot = tabSnapshot();
 		const session = tabSession;
@@ -1569,7 +1373,7 @@ function ctrlEditsText(chord: string): boolean {
 // Keyboard shortcuts
 $effect(() => {
 	function handleKeydown(e: KeyboardEvent) {
-		if (updateFrozen || e.defaultPrevented) return;
+		if (appUpdates.frozen || e.defaultPrevented) return;
 		const chord = keyChord(e);
 		if ((e.metaKey || e.ctrlKey) && keyInDialog(e)) {
 			if (chord === "Meta+w" || chord === "Meta+Shift+w") e.preventDefault();
@@ -1757,12 +1561,12 @@ onAppEvent<{ repo: string }>("watch-unavailable", ({ repo }) => {
 // Review mode is a window toggle. Each visited RepoView keeps the review it
 // opened until the window leaves review mode.
 onAppEvent("review-toggle", () => {
-	if (updateFrozen) return;
+	if (appUpdates.frozen) return;
 	reviewPanelOpen = !reviewPanelOpen;
 });
 </script>
 
-<div class="flex flex-col h-screen bg-bg" inert={updateFrozen}>
+<div class="flex flex-col h-screen bg-bg" inert={appUpdates.frozen}>
 	<!-- LAYOUT-02: unified title bar + toolbar -->
 	<header
 		data-tauri-drag-region
@@ -1809,84 +1613,7 @@ onAppEvent("review-toggle", () => {
 				onreviewthreadshiddenchange={handleReviewThreadsHiddenChange}
 			/>
 		{/if}
-		{#if updateOpen ||
-			updateFrozen ||
-			(updateStatus &&
-				["available", "downloading", "ready", "recovery"].includes(
-					updateStatus.phase,
-				))}
-			<div class="flex shrink-0 items-center border-l border-border pl-2 pr-3">
-				<UpdateControl
-					status={updateStatus}
-					busy={updateBusy}
-					frozen={updateFrozen}
-					waiting={restartWaiting}
-					bind:open={updateOpen}
-					onclose={() => (confirmUpdateVersion = null)}
-					oncheck={() => void updateAction(updates.check)}
-					ondownload={downloadUpdate}
-					onrestart={(version) => {
-						confirmUpdateVersion = version;
-						updateOpen = true;
-					}}
-				>
-					{#snippet children(closePanel)}
-						<UpdatePanel
-							status={updateStatus}
-							busy={updateBusy}
-							frozen={updateFrozen}
-							waiting={restartWaiting}
-							error={updateError}
-							confirmVersion={confirmUpdateVersion}
-							retry={updateRetry
-								? {
-										label:
-											updateRetry === "readiness"
-												? "Retry startup verification"
-												: "Retry update status",
-										run: () => void retryStartupUpdate(),
-									}
-								: undefined}
-							onclose={closePanel}
-							onenable={() => void updateAction(() => updates.enable(true))}
-							oncheck={() => void updateAction(updates.check)}
-							ondownload={downloadUpdate}
-							onrestart={(version) => {
-								confirmUpdateVersion = version;
-								updateOpen = true;
-							}}
-							onconfirmcancel={() => (confirmUpdateVersion = null)}
-							onwaitcancel={() => preparation.cancel()}
-							onconfirm={(version) => {
-								if (
-									version !== confirmUpdateVersion ||
-									updateStatus?.phase !== "ready" ||
-									updateStatus.version !== version
-								)
-									return;
-
-								confirmUpdateVersion = null;
-								updateOpen = true;
-								void updateAction(async () => {
-									await preparation.install(version);
-									return undefined;
-								});
-							}}
-							oncancel={() =>
-								void updates
-									.cancel()
-									.then(acceptUpdateStatus)
-									.catch((error) => {
-										updateError = errorMessage(
-											error,
-											"Download cancellation failed.",
-										);
-									})}
-						/>
-					{/snippet}
-				</UpdateControl>
-			</div>
-		{/if}
+		<TitleBarUpdates updates={appUpdates} />
 	</header>
 
 	<div class="flex-1 overflow-hidden relative">
@@ -1955,10 +1682,7 @@ onAppEvent("review-toggle", () => {
 											path: tab.repoPath,
 											error,
 										});
-									if (error) {
-										updateError = error;
-										updateOpen = true;
-									}
+									if (error) appUpdates.report(error);
 								}}
 								ondirtychange={(counts) => {
 									updateDirtyBadge(tab, counts);
