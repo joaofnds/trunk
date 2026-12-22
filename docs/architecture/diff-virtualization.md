@@ -95,11 +95,12 @@ shared offset:
 
 - Each `PairedRow` is **one row**, `position: sticky; left: 0; width: 100cqi`, so the
   compositor holds it against the pan with no per-frame JavaScript.
-- Inside sit two cells of `50cqi` with `overflow: clip`, so a cell never becomes a scroll
+- Inside sit two cells of `--split-half`, `50cqi` less half the blame column while it
+  shows between them, with `overflow: clip`, so a cell never becomes a scroll
   container and cannot steal a wheel.
 - Each cell holds a pinned line-number gutter and, beside it, a **clipped window**. The
   window carries `overflow: clip` and no transform; the content **inside** the window
-  carries `translateX(calc(-1 * min(var(--pan-x), max(0px, var(--max-l) - 50cqi))))`,
+  carries `translateX(calc(-1 * min(var(--pan-x), max(0px, var(--max-l) - var(--split-half)))))`,
   with `--max-r` on the right.
 - `ExactVirtualList` publishes `--pan-x` from its scroll handler on the rows container.
 
@@ -124,18 +125,18 @@ one frame behind by construction and the pinned gutter visibly wobbles. The pin 
 Nothing reserves scrollbar width anywhere: `::-webkit-scrollbar` is `display: none`
 app-wide and the themed thumb is a `position: fixed` overlay painted from `<body>`. So
 `100cqi`, resolved against the container context on `DiffViewer.svelte`, is exactly the
-width the reader sees, and a half is a plain `50cqi`. Do not reintroduce a measured
+width the reader sees, and a half is `50cqi` less half of what sits between the halves. Do not reintroduce a measured
 scrollbar-width correction; it compensates a reservation that no longer exists.
 
 Each side's pan ceiling is that side's **full** width, `(sideGutterChars + columns[n]) *
 charWidthPx + SPLIT_ROW_CHROME_PX`, where `sideGutterChars` is the line-number gutter
 plus the thread-marker column (`markerChars`), because both are pinned outside the
 translated window. A ceiling built from text columns alone stops short of the widest line's tail.
-While the blame column shows, both gutters also count its `BLAME_COLUMN_CHARS` columns of
-the row font. Each split half counts it, though only one half holds it, since a ceiling
-too wide only leaves room past the tail and one too narrow cuts the tail off.
-The list's content width is the widest side plus one half, since a half only ever shows
-`50cqi` of it.
+The list's content width is the widest side plus what of the pane one half leaves over.
+
+While the blame column shows, the inline gutter also counts its `BLAME_COLUMN_CHARS`
+columns of the row font. In the split layout it takes `SPLIT_BLAME_COLUMN_PX` from between
+the halves, which narrows each half by half of it and leaves the gutters alone.
 
 ## What this cost, and what it bought
 

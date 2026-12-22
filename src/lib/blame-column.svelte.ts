@@ -1,3 +1,4 @@
+import { authorColors } from "./author-colors.js";
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import {
@@ -35,6 +36,35 @@ export function inlineShownLines(
 			? { line: row.line, side: inlineSide(row.line) }
 			: null,
 	);
+}
+
+/** The lines of a file each row of the split layout shows, as the column between
+ *  the halves credits them: an unchanged line once, since both halves show the
+ *  same text, and a changed row's halves each on its own side. */
+export interface SplitShownLines {
+	readonly unchanged: (ShownLine | null)[];
+	readonly old: (ShownLine | null)[];
+	readonly new: (ShownLine | null)[];
+}
+
+/** The lines of the file at `path` each row of the split layout shows. */
+export function splitShownLines(
+	rows: readonly DiffRow[],
+	path: string,
+): SplitShownLines {
+	const shown: SplitShownLines = { unchanged: [], old: [], new: [] };
+	for (const row of rows) {
+		const pair = row.kind === "pair" && row.path === path ? row.row : null;
+		const before = pair?.left?.line;
+		const after = pair?.right?.line;
+		const unchanged = after?.origin === "Context";
+
+		shown.unchanged.push(unchanged ? { line: after, side: "new" } : null);
+		shown.old.push(before && !unchanged ? { line: before, side: "old" } : null);
+		shown.new.push(after && !unchanged ? { line: after, side: "new" } : null);
+	}
+
+	return shown;
 }
 
 /** What the blame column shows beside one row. The first row of a run of rows
@@ -85,6 +115,13 @@ export class BlameColumn {
 	#read = $state.raw<ReadonlyMap<string, VersionCredits> | null>(null);
 	#status = $state.raw<BlameColumnStatus>({ kind: "closed" });
 	#pointed = $state.raw<string | null>(null);
+	readonly #colors = $derived(
+		authorColors(
+			[...(this.#read?.values() ?? [])].flatMap(({ credits }) =>
+				credits.status === "credited" ? authorsOf(credits.changes) : [],
+			),
+		),
+	);
 	/** The read whose answer the column shows when it comes, if any. */
 	#reading: object | null = null;
 
@@ -104,13 +141,19 @@ export class BlameColumn {
 		return this.#status;
 	}
 
-	/** The commit of the run the pointer rests on, whose runs the column marks. */
+	/** The author of the run the pointer rests on, whose runs the column marks. */
 	get pointed(): string | null {
 		return this.#pointed;
 	}
 
-	point(commit: string | null): void {
-		this.#pointed = commit;
+	point(author: string | null): void {
+		this.#pointed = author;
+	}
+
+	/** The color that tells `author` from the file's other authors, as the number
+	 *  of its token. */
+	colorOf(author: string): number | undefined {
+		return this.#colors.get(author);
 	}
 
 	/** The file the column credits, or null while it is closed. */
@@ -201,6 +244,12 @@ export class BlameColumn {
 		const change = credits.changes[credited.line - version.first];
 		return change === undefined ? null : { kind: "change", change, side };
 	}
+}
+
+function authorsOf(changes: readonly LastChange[]): string[] {
+	return changes.flatMap((change) =>
+		change.commit === null ? [] : [change.name],
+	);
 }
 
 /** What the column names a row's line by, and the side of the diff it reads

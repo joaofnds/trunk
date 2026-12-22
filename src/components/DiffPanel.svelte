@@ -67,7 +67,6 @@ import { tallyBadgeThreads } from "../lib/review-filter.js";
 import { sameData } from "../lib/same-data.js";
 import {
 	type DiffSides,
-	type LineSide,
 	type ShownFile,
 	selectedLines,
 	shownFileOf,
@@ -483,7 +482,6 @@ const blame = $derived(
 		: null,
 );
 const offersBlame = $derived(blame !== null);
-let blameHalf = $state<LineSide>("new");
 
 $effect(() => {
 	void sourceSubject;
@@ -593,14 +591,6 @@ function openCredit(author: LineAuthor) {
 
 function openBefore(author: LineAuthor) {
 	if (shownFile !== null) onopenbefore?.(author, shownFile);
-}
-
-function changeBlame(open: boolean) {
-	const line = credit?.chosenLine;
-	if (open)
-		blameHalf =
-			line?.side ?? (blamedFile?.status === "Deleted" ? "old" : "new");
-	diffPreferences.changeBlameColumn(open);
 }
 
 function retryBlame() {
@@ -1241,7 +1231,7 @@ $effect(() => {
 			credit.clear();
 		} else if (blame?.file) {
 			e.preventDefault();
-			changeBlame(false);
+			diffPreferences.changeBlameColumn(false);
 		}
 	}
 
@@ -1781,7 +1771,7 @@ function extendDrag(e: MouseEvent) {
 		blameOpen={blame?.file != null}
 		blameBusy={blame?.status.kind === "loading"}
 		blameFailure={blame?.status.kind === "failed" ? blame.status : null}
-		onblamechange={changeBlame}
+		onblamechange={(open) => diffPreferences.changeBlameColumn(open)}
 		onblameretry={retryBlame}
 		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
 	/>
@@ -1854,7 +1844,6 @@ function extendDrag(e: MouseEvent) {
 		{credit}
 		onopencredit={openCredit}
 		{blame}
-		bind:blameHalf
 		onopenchange={openCredit}
 		onopenbefore={onopenbefore && openBefore}
 		{commitOid}

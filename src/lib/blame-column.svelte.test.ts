@@ -4,7 +4,12 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
-import { BlameColumn, inlineShownLines } from "./blame-column.svelte.js";
+import {
+	BlameColumn,
+	inlineShownLines,
+	splitShownLines,
+} from "./blame-column.svelte.js";
+import type { DiffRow } from "./diff-rows.js";
 import type { UncommittedChange } from "./line-author.js";
 import type { DiffSides } from "./shown-file.js";
 import type { DiffLine, FileDiff } from "./types.js";
@@ -346,7 +351,7 @@ describe("BlameColumn", () => {
 		});
 	});
 
-	describe("the commit the pointer rests on", () => {
+	describe("the author the pointer rests on", () => {
 		it("is none until the pointer rests on a run", async () => {
 			const column = blameColumn();
 
@@ -355,19 +360,19 @@ describe("BlameColumn", () => {
 			expect(column.pointed).toBeNull();
 		});
 
-		it("is the commit of the run the pointer rests on", async () => {
+		it("is the one who wrote the run the pointer rests on", async () => {
 			const column = blameColumn();
 			await column.open(FILE);
 
-			column.point(ANA.commit);
+			column.point(ANA.name);
 
-			expect(column.pointed).toBe(ANA.commit);
+			expect(column.pointed).toBe(ANA.name);
 		});
 
 		it("is none once the pointer leaves the runs", async () => {
 			const column = blameColumn();
 			await column.open(FILE);
-			column.point(ANA.commit);
+			column.point(ANA.name);
 
 			column.point(null);
 
@@ -377,11 +382,34 @@ describe("BlameColumn", () => {
 		it("is none once the column closes", async () => {
 			const column = blameColumn();
 			await column.open(FILE);
-			column.point(ANA.commit);
+			column.point(ANA.name);
 
 			column.close();
 
 			expect(column.pointed).toBeNull();
+		});
+	});
+
+	describe("an author's color", () => {
+		it("differs from the color of every other author of the file", async () => {
+			const column = blameColumn();
+
+			await column.open(FILE);
+
+			const colors = [ANA, BO, CY].map(({ name }) => column.colorOf(name));
+			expect(colors).not.toContain(undefined);
+			expect(new Set(colors).size).toBe(3);
+		});
+
+		it("holds from one file to the next", async () => {
+			const hunk = { ...FILE.hunks[0], lines: [ADDED] };
+			const column = blameColumn();
+			await column.open(FILE);
+			const amongOthers = column.colorOf(ANA.name);
+
+			await column.open({ ...FILE, hunks: [hunk] });
+
+			expect(column.colorOf(ANA.name)).toBe(amongOthers);
 		});
 	});
 
@@ -692,5 +720,60 @@ describe("inlineShownLines", () => {
 		const shown = inlineShownLines([header], FILE);
 
 		expect(shown).toEqual([null]);
+	});
+});
+
+describe("splitShownLines", () => {
+	const pair = (left: DiffLine | null, right: DiffLine | null): DiffRow => ({
+		kind: "pair",
+		path: FILE.path,
+		hunkIdx: 0,
+		row: {
+			left: left && { line: left, lineIdx: 0 },
+			right: right && { line: right, lineIdx: 0 },
+		},
+		leftColumns: 0,
+		rightColumns: 0,
+		markerLeft: null,
+		markerRight: null,
+	});
+
+	it("reads an unchanged line once, after the change", () => {
+		const shown = splitShownLines(
+			[pair(CONTEXT_BEFORE, CONTEXT_BEFORE)],
+			FILE.path,
+		);
+
+		expect(shown).toEqual({
+			unchanged: [{ line: CONTEXT_BEFORE, side: "new" }],
+			old: [null],
+			new: [null],
+		});
+	});
+
+	it("reads each half of a changed line on its own side", () => {
+		const shown = splitShownLines([pair(REMOVED, ADDED)], FILE.path);
+
+		expect(shown).toEqual({
+			unchanged: [null],
+			old: [{ line: REMOVED, side: "old" }],
+			new: [{ line: ADDED, side: "new" }],
+		});
+	});
+
+	it("reads only the half a line fills where the other holds none", () => {
+		const shown = splitShownLines([pair(null, ADDED_NEXT)], FILE.path);
+
+		expect(shown).toEqual({
+			unchanged: [null],
+			old: [null],
+			new: [{ line: ADDED_NEXT, side: "new" }],
+		});
+	});
+
+	it("holds no line for a row of another file", () => {
+		const shown = splitShownLines([pair(REMOVED, ADDED)], "src/other.ts");
+
+		expect(shown).toEqual({ unchanged: [null], old: [null], new: [null] });
 	});
 });

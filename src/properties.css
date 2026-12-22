@@ -88,6 +88,20 @@
 	initial-value: 0px;
 }
 
+/* ── Diff views: the width of the blame column between the split halves ── */
+@property --blame-between {
+	syntax: "*";
+	inherits: true;
+	initial-value: 0px;
+}
+
+/* ── Blame column: the color of the author a run names ── */
+@property --author {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
 /* ── Diff views: the blame column's width before each side's line numbers ── */
 @property --blame-inset-old {
 	syntax: "*";

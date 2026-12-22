@@ -7581,42 +7581,75 @@ describe("line credit", () => {
 		expect(reads).toEqual([...new Set(reads)]);
 	});
 
-	it("leaves the half of the split layout to the lines, with no Before or After control", async () => {
-		const preferences = DiffPreferences.defaults();
-		preferences.changeLayoutMode("split");
-		renderCommit({ diffPreferences: preferences });
-		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-		await screen.findAllByRole("button", { name: RUN });
+	describe("the blame column of the split layout", () => {
+		const ANY_RUN = /^Show where these lines last changed\. /;
 
-		expect(screen.queryByRole("button", { name: "Before" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "After" })).toBeNull();
-	});
+		/** Opens the column over lines Bo Chen wrote before the change and Ana
+		 *  Lima after it. */
+		async function openBetweenHalves() {
+			vi.mocked(safeInvoke).mockImplementation(
+				(command: string, args?: Record<string, unknown>) =>
+					command === "line_credits"
+						? Promise.resolve(creditsReply(args, authorAt(args?.side)))
+						: backendReply(command),
+			);
+			const diffPreferences = DiffPreferences.defaults();
+			diffPreferences.changeLayoutMode("split");
+			renderCommit({ diffPreferences });
+			await fireEvent.click(screen.getByRole("button", { name: BLAME }));
+			await screen.findAllByRole("button", { name: ANY_RUN });
+		}
 
-	it("credits the half of the split layout the reader clicks a line in, with line credit off", async () => {
-		const preferences = DiffPreferences.defaults();
-		preferences.changeLayoutMode("split");
-		preferences.changeLineCredit(false);
-		renderCommit({ diffPreferences: preferences });
-		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-		await screen.findAllByRole("button", { name: RUN });
+		function authorAt(side: unknown) {
+			return JSON.stringify(side).includes(nonMergeCommit.parent_oids[0])
+				? "Bo Chen"
+				: "Ana Lima";
+		}
 
-		await fireEvent.click(screen.getByText("const x = 1;"));
+		/** Who the column names on each row that shows a line, in order. */
+		function namedByRow(): string[][] {
+			return [...document.querySelectorAll<HTMLElement>(".split-row")].map(
+				(row) =>
+					within(row)
+						.queryAllByRole("button", { name: ANY_RUN })
+						.map(
+							(run) =>
+								run.getAttribute("aria-label")?.match(/\. (\w+ \w+),/)?.[1] ??
+								"",
+						),
+			);
+		}
 
-		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
-	});
+		const BETWEEN = [
+			["Ana Lima"],
+			["Bo Chen", "Ana Lima"],
+			["Ana Lima"],
+			["Ana Lima"],
+		];
 
-	it("credits the half of the split layout Left crosses to", async () => {
-		const preferences = DiffPreferences.defaults();
-		preferences.changeLayoutMode("split");
-		renderCommit({ diffPreferences: preferences });
-		await fireEvent.click(screen.getByRole("button", { name: BLAME }));
-		await screen.findAllByRole("button", { name: RUN });
+		it("names one author beside an unchanged line, and the old then the new beside a changed one", async () => {
+			await openBetweenHalves();
 
-		await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
-			key: "ArrowLeft",
+			expect(namedByRow()).toEqual(BETWEEN);
 		});
 
-		expect(screen.getAllByRole("button", { name: RUN })).toHaveLength(3);
+		it("stays as it is when the reader clicks a line of the other half", async () => {
+			await openBetweenHalves();
+
+			await fireEvent.click(screen.getByText("const x = 1;"));
+
+			expect(namedByRow()).toEqual(BETWEEN);
+		});
+
+		it("stays as it is when Left crosses to the other half", async () => {
+			await openBetweenHalves();
+
+			await fireEvent.keyDown(screen.getByRole("textbox", { name: "Code" }), {
+				key: "ArrowLeft",
+			});
+
+			expect(namedByRow()).toEqual(BETWEEN);
+		});
 	});
 
 	it("shows the file before the change its credit names", async () => {

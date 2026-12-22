@@ -37,7 +37,8 @@ selection on purpose stays available.
 A removed line is credited in the version before the change, at the first parent and
 the old path. An added line is credited in the selected commit at the new path. An
 unchanged line in the unified layout is credited after the change, and in the split
-layout it follows the side the reader clicked. A comparison blames its own base and
+layout it follows the side the reader clicked. The blame column between the split halves
+credits it once, after the change. A comparison blames its own base and
 target, which need not be parent and child. A root commit's removed side and an
 absent file have no earlier version, so nothing is credited there.
 
@@ -50,6 +51,18 @@ as they are, and it colors nothing by age. Closing it removes every mark. The
 column is one choice for every diff, so it stays open from file to file and in the
 versions a history opens until the reader closes it (João, 2026-12-22). Until then the
 next file opened without it.
+
+Each author's initials sit in a disc of their own color, and resting the pointer on one
+lights every line that person wrote in the file. João chose this on 2026-12-22 over
+tinting each author's lines and over coloring the names, because discs tell people apart
+and leave the code around them quiet. The initials say who it is where the colors look
+alike.
+
+In the split layout the column is a narrow one between the halves. An unchanged line
+shows one disc and its age, and a changed one the old text's author, then the new
+text's. João chose it the same day over a column in each half. Until then one wide column
+credited one half and jumped to the other when the reader clicked a line there, which
+shifted the code under the pointer.
 
 A line's history, and later a range's or a selected piece of text's, opens in the
 right pane where commit details show. It opens below the code instead when the right

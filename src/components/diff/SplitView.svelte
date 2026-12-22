@@ -1,14 +1,14 @@
 <script lang="ts">
-import type {
-	BlameColumn,
-	BlameCell as Cell,
+import {
+	type BlameColumn,
+	type BlameCell as Cell,
+	splitShownLines,
 } from "../../lib/blame-column.svelte.js";
 import { codeClicks } from "../../lib/code-click.js";
 import { type CodeText, codeText } from "../../lib/code-copy.js";
 import { codeHovers } from "../../lib/code-hover.js";
 import {
 	codeKeys,
-	type LineKeys,
 	type SideLine,
 	splitCreditKeys,
 } from "../../lib/code-keys.js";
@@ -99,12 +99,9 @@ interface Props {
 	credit: LineCredit | null;
 	onopencredit: (author: LineAuthor) => void;
 	onopenbefore?: (author: LineAuthor) => void;
-	/** Who last changed each line of one file, beside its line numbers, or
-	 *  null where the diff offers no column. */
+	/** Who last changed each line of one file, between the halves, or null
+	 *  where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** The half the blame column credits, before the change or after it. A
-	 *  click on a line, or Left and Right, moves it to that line's half. */
-	blameHalf?: LineSide;
 	/** Shows the change that last touched a run of the column's lines. */
 	onopenchange?: (author: LineAuthor) => void;
 	isMerge: boolean;
@@ -181,7 +178,6 @@ let {
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	blameHalf = $bindable("new"),
 	onopenchange = () => {},
 }: Props = $props();
 
@@ -243,8 +239,6 @@ const vd = createVirtualizedDiff({
 	list: () => list,
 	startAt: () => startAt,
 	content: () => contentMode,
-	// Both halves count the column. The half without it then pans a little
-	// further and wraps a little sooner than it needs, which clips no code.
 	blameColumn: () => blame?.file != null,
 });
 
@@ -252,18 +246,22 @@ type PairRow = Extract<DiffRow, { kind: "pair" }>;
 
 const NO_CELL: Cell = { kind: "none" };
 
-const blameCells = $derived.by((): Cell[] => {
+interface SplitCells {
+	readonly unchanged: Cell[];
+	readonly old: Cell[];
+	readonly new: Cell[];
+}
+
+const blameCells = $derived.by((): SplitCells => {
 	const path = blame?.file?.path;
-	if (!blame || path === undefined) return [];
+	if (!blame || path === undefined) return { unchanged: [], old: [], new: [] };
 
-	return blame.cells(
-		model.rows.map((row) => {
-			if (row.kind !== "pair" || row.path !== path) return null;
-
-			const half = blameHalf === "old" ? row.row.left : row.row.right;
-			return half && { line: half.line, side: blameHalf };
-		}),
-	);
+	const shown = splitShownLines(model.rows, path);
+	return {
+		unchanged: blame.cells(shown.unchanged),
+		old: blame.cells(shown.old),
+		new: blame.cells(shown.new),
+	};
 });
 const topRow = $derived(blame?.file ? (list?.firstWholeIndex() ?? 0) : 0);
 
@@ -291,20 +289,7 @@ function creditCell(row: number, cellSide: string) {
 	const at = lineAt(row, cellSide === "old" ? "old" : "new");
 	if (!at) return;
 
-	blameHalf = at.side;
 	void credit?.choose(at.file, at.line, at.side);
-}
-
-/** Moves the blame column to the half Left or Right crosses to, as a click on
- *  a line in that half does. */
-function blameFollows(keys: Required<LineKeys>): LineKeys {
-	return {
-		...keys,
-		toSide(side) {
-			blameHalf = side;
-			keys.toSide(side);
-		},
-	};
 }
 
 function pointAtCell(row: number, cellSide: string) {
@@ -401,36 +386,35 @@ function originClass(origin: string): string {
 	{/if}
 {/snippet}
 
-<!-- One half of a pair row. The blame column, on the half it credits, sits
-     outside the half's change rail, which stays against its number and code. -->
-{#snippet half(
-	side: LineSide,
-	item: PairRow,
-	index: number,
-	hunkKey: string,
-	heldOn: Side | null,
-	file: FileDiff | undefined,
-)}
-	{#if blame?.file && blameHalf === side}
-		<div class="split-half">
+<!-- Who last changed the row's line, once where both halves show the same
+     text, and otherwise the old text's author before the new text's. -->
+{#snippet blameBetween(column: BlameColumn, item: PairRow, index: number)}
+	{@const unchanged = item.row.right?.line.origin === "Context"}
+	<div class="blame-between">
+		{#if unchanged}
 			<BlameCell
-				column={blame}
-				cell={blameCells[index] ?? NO_CELL}
+				{column}
+				cell={blameCells.unchanged[index] ?? NO_CELL}
+				names="dated"
 				atTop={index === topRow}
 				width={vd.blameW}
 				onopen={onopenchange}
 				onbefore={onopenbefore}
-			/>{#if side === "old"}
-				{@render leftHalf(item, index, hunkKey, heldOn, file)}
-			{:else}
-				{@render rightHalf(item, index, hunkKey, heldOn, file)}
-			{/if}
-		</div>
-	{:else if side === "old"}
-		{@render leftHalf(item, index, hunkKey, heldOn, file)}
-	{:else}
-		{@render rightHalf(item, index, hunkKey, heldOn, file)}
-	{/if}
+			/>
+		{:else}
+			{#each [blameCells.old, blameCells.new] as cells, half (half)}
+				<BlameCell
+					{column}
+					cell={cells[index] ?? NO_CELL}
+					names="disc"
+					atTop={index === topRow}
+					width="calc({vd.blameW} / 2)"
+					onopen={onopenchange}
+					onbefore={onopenbefore}
+				/>
+			{/each}
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet leftHalf(
@@ -560,9 +544,11 @@ function originClass(origin: string): string {
 			class:holds-action={heldOn !== null}
 			class:run-flash={vd.flashLit(index)}
 		>
-			{@render half("old", item, index, hunkKey, heldOn, file)}
-
-			{@render half("new", item, index, hunkKey, heldOn, file)}
+			{@render leftHalf(item, index, hunkKey, heldOn, file)}
+			{#if blame?.file}
+				{@render blameBetween(blame, item, index)}
+			{/if}
+			{@render rightHalf(item, index, hunkKey, heldOn, file)}
 			{#if heldOn && selectionActions}
 				<!-- On the row rather than in its cell, since a cell clips what
 				     overflows it and the action straddles the line's bottom edge. -->
@@ -640,12 +626,7 @@ function originClass(origin: string): string {
 <div
 	class="split-view"
 	style:--diff-flash-duration={FLASH_DURATION}
-	style:--blame-inset-old={blame?.file && blameHalf === "old"
-		? vd.blameW
-		: "0px"}
-	style:--blame-inset-new={blame?.file && blameHalf === "new"
-		? vd.blameW
-		: "0px"}
+	style:--blame-between={vd.blameW}
 	style:--diff-file-header-height={FIXED_ROW_HEIGHT_VARS[
 		"--diff-file-header-height"
 	]}
@@ -667,16 +648,14 @@ function originClass(origin: string): string {
 	{@attach credit?.enabled && codeHovers(pointAtCell, scheduler)}
 	{@attach credit?.enabled &&
 		codeKeys(
-			blameFollows(
-				splitCreditKeys({
-					credit,
-					rowCount: () => model.rows.length,
-					lineAt,
-					topRow: () => list?.topIndex() ?? 0,
-					reveal: (row) => list?.revealIndex(row),
-					onopen: onopencredit,
-				}),
-			),
+			splitCreditKeys({
+				credit,
+				rowCount: () => model.rows.length,
+				lineAt,
+				topRow: () => list?.topIndex() ?? 0,
+				reveal: (row) => list?.revealIndex(row),
+				onopen: onopencredit,
+			}),
 		)}
 	bind:this={vd.pane}
 >
@@ -703,6 +682,7 @@ function originClass(origin: string): string {
 
 <style>
 .split-view {
+	--split-half: calc((100cqi - var(--blame-between)) / 2);
 	position: absolute;
 	inset: 0;
 }
@@ -710,13 +690,13 @@ function originClass(origin: string): string {
    A narrower pane shares its full width with both sides' threads. */
 @container (min-width: 640px) {
 	.split-view :global(.range-card) {
-		width: 50cqi;
+		width: var(--split-half);
 	}
 	.split-view :global(.range-card[data-range-side="New"]) {
-		margin-inline-start: 50cqi;
+		margin-inline-start: calc(100cqi - var(--split-half));
 	}
 	.split-view :global(.range-edge-pin[data-range-side="New"]) {
-		padding-inline-start: calc(50cqi + var(--space-2) + var(--blame-inset-new));
+		padding-inline-start: calc(100cqi - var(--split-half) + var(--space-2));
 	}
 }
 
@@ -744,7 +724,8 @@ function originClass(origin: string): string {
 	align-items: flex-start;
 	padding: 0 var(--space-2);
 	box-sizing: border-box;
-	width: 50cqi;
+	flex: none;
+	width: var(--split-half);
 	overflow: clip;
 }
 
@@ -765,11 +746,12 @@ function originClass(origin: string): string {
 	right: 0;
 	bottom: 0;
 	display: flex;
-	width: 50cqi;
+	width: var(--split-half);
 	height: 0;
 }
 .split-action-old {
-	right: 50%;
+	right: auto;
+	left: 0;
 	padding-inline: var(--space-4);
 }
 .split-window {
@@ -787,12 +769,18 @@ function originClass(origin: string): string {
      wrapping into the height `rowHeights` predicted for it. */
 .pan-left {
 	transform: translateX(
-		calc(-1 * min(var(--pan-x, 0px), max(0px, var(--max-l) - 50cqi)))
+		calc(
+			-1 *
+			min(var(--pan-x, 0px), max(0px, var(--max-l) - var(--split-half)))
+		)
 	);
 }
 .pan-right {
 	transform: translateX(
-		calc(-1 * min(var(--pan-x, 0px), max(0px, var(--max-r) - 50cqi)))
+		calc(
+			-1 *
+			min(var(--pan-x, 0px), max(0px, var(--max-r) - var(--split-half)))
+		)
 	);
 }
 
@@ -907,30 +895,21 @@ function originClass(origin: string): string {
 	box-sizing: border-box;
 }
 
-/* The half the blame column credits: the column, then the half's own cell in
-   the room left. */
-.split-half {
+.blame-between {
 	display: flex;
-	width: 50cqi;
-}
-.split-half > .split-cell {
-	flex: 1;
-	width: auto;
-	min-width: 0;
+	flex: none;
 }
 
-/* Over each half, and over the cell past the blame column in the half that
-   holds one, since the halves paint their own backgrounds above the row's. */
-.run-flash > :not(.split-half),
-.run-flash > .split-half > .split-cell {
+/* Over each half, since the halves paint their own backgrounds above the
+   row's. */
+.run-flash > .split-cell {
 	animation: run-flash var(--diff-flash-duration) ease-out;
 }
 /* Under reduced motion the flash holds its colour and clears at once, so the
    place a jump landed is still marked. */
 @media (prefers-reduced-motion: reduce) {
 	.hunk-highlight,
-	.run-flash > :not(.split-half),
-	.run-flash > .split-half > .split-cell {
+	.run-flash > .split-cell {
 		animation-timing-function: step-end;
 	}
 }

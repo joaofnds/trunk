@@ -5,13 +5,17 @@ interface Props {
 	name: string;
 	/** Diameter in px. */
 	size?: number;
+	/** `author` fills it with the color an ancestor hands it through
+	 *  `--author`, where the color tells one author from another. */
+	tone?: "neutral" | "author";
 }
 
-let { name, size = 18 }: Props = $props();
+let { name, size = 18, tone = "neutral" }: Props = $props();
 </script>
 
 <span
 	class="avatar"
+	class:colored={tone === "author"}
 	aria-hidden="true"
 	style:width="{size}px"
 	style:height="{size}px"
@@ -34,5 +38,10 @@ let { name, size = 18 }: Props = $props();
 	letter-spacing: var(--tracking-wide);
 	line-height: var(--leading-none);
 	user-select: none;
+}
+.colored {
+	background: var(--author);
+	color: var(--color-bg);
+	box-shadow: none;
 }
 </style>

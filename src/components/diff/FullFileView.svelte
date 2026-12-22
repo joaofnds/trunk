@@ -487,6 +487,7 @@ export function clearSelection() {
 				<BlameCell
 					column={blame}
 					cell={blameCells[index] ?? NO_CELL}
+					names="full"
 					atTop={index === topRow}
 					width={vd.blameW}
 					onopen={onopenchange}

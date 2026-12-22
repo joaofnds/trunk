@@ -17,7 +17,6 @@ import { type BlockSource, isMarkdownPath } from "../../lib/markdown.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
-import type { LineSide } from "../../lib/shown-file.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
 	CommitDetail,
@@ -140,8 +139,6 @@ interface Props {
 	/** Who last changed each line of one file, beside its line numbers, or
 	 *  null where the diff offers no column. */
 	blame?: BlameColumn | null;
-	/** The half the blame column credits in the split layout. */
-	blameHalf?: LineSide;
 	/** Shows the change that last touched a run of the column's lines. */
 	onopenchange?: (author: LineAuthor) => void;
 	fullFileView?: import("./FullFileView.svelte").default | null;
@@ -213,7 +210,6 @@ let {
 	onopencredit,
 	onopenbefore,
 	blame = null,
-	blameHalf = $bindable("new"),
 	onopenchange,
 	fullFileView = $bindable(null),
 	diffNav = $bindable(null),
@@ -582,7 +578,6 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{onopencredit}
 				{onopenbefore}
 				{blame}
-				bind:blameHalf
 				{onopenchange}
 				{repoPath}
 				{takesComments}

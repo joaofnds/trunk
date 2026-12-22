@@ -193,12 +193,26 @@ describe("createVirtualizedDiff", () => {
 			expect(vd.contentWidth).toBe(`${242 + 24 * 9}px`);
 		});
 
-		it("gives each split side the column before its code", () => {
+		it("takes the split column evenly from the two halves", () => {
 			const { vd } = mount({ layout: "split", blameColumn: true });
 
-			// Half the pane less 28px chrome, the column, one gutter and the
-			// marker column, at 9px.
-			expect(vd.availableColumns).toBe(16);
+			// Half of the 900px pane less the 64px column, less 28px chrome, one
+			// gutter and the marker column, at 9px.
+			expect(vd.availableColumns).toBe(37);
+		});
+
+		it("pans each split half as far as the column narrows it", () => {
+			const { vd } = mount({ layout: "split", blameColumn: true });
+
+			// The 208px the widest side takes, and the half of the column its half
+			// gives up.
+			expect(vd.contentWidth).toBe(`calc(${208 + 32}px + 50cqi)`);
+		});
+
+		it("reports the split column's width in pixels", () => {
+			const { vd } = mount({ layout: "split", blameColumn: true });
+
+			expect(vd.blameW).toBe("64px");
 		});
 
 		it("reports the column's width in pixels", () => {

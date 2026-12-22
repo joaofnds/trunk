@@ -421,15 +421,22 @@ the history of the file the reader was on, and differ only in the change they ma
 to diff returns to the diff the reader started from.
 
 **Blame column**: the blame of every line a diff shows, a commit's or the staged or
-unstaged changes, in a column before the line numbers. Adjacent lines one commit last
-changed on the same side of the change form a run, named once at its first line and
-again at the top of the view when the run starts above it. Pressing a run shows the
-version its commit left. Lines no commit holds yet form runs of their own, named
-Uncommitted, or Stashed in a comparison with a stash, with the staged or unstaged layer
-they sit in, and open nothing. A stash shown on its own has no column. The column
-credits one file, one half of it in the split layout, and reads it again when the diff
-reloads. It is one choice for every diff, so it stays open from file to file and in the
-versions of a history until the reader closes it.
+unstaged changes, in a column before the line numbers, or between the two halves of the
+split layout. Adjacent lines one commit last changed on the same side of the change form
+a run, named once at its first line and again at the top of the view when the run starts
+above it. Between the halves an unchanged line names its author once, and a changed one
+names who wrote the old text, then who wrote the new. Pressing a run shows the version
+its commit left. Lines no commit holds yet form runs of their own, named Uncommitted, or
+Stashed in a comparison with a stash, with the staged or unstaged layer they sit in, and
+open nothing. A stash shown on its own has no column. The column credits one file and
+reads it again when the diff reloads. It is one choice for every diff, so it stays open
+from file to file and in the versions of a history until the reader closes it.
+
+**Author color**: the color of an author's disc in the blame column, which tells them
+from the file's other authors at a glance. A name asks for the same color in every file,
+and where two of a file's authors ask for one, the second takes another, so two share a
+color only in a file with more than eight. Resting the pointer on a run lights every run
+its author wrote.
 
 **Line history**: every commit that changed a chosen range of lines, newest first,
 following the lines as they move inside the file and through its renames, each showing

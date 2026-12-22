@@ -439,6 +439,19 @@ for (let index = 0; index < 8; index++) {
 	}
 }
 
+section("Blame column: an author's disc, and their runs under the pointer (on the diff's --color-surface)");
+const blameCell = readFileSync(new URL("../../src/components/diff/BlameCell.svelte", import.meta.url), "utf8");
+const avatar = readFileSync(new URL("../../src/components/Avatar.svelte", import.meta.url), "utf8");
+const pointedRun = paintOf(blameCell, ".pointed", "background");
+const discInk = paintOf(avatar, ".colored", "color");
+for (let index = 0; index < 8; index++) {
+	const author = `var(--author-${index})`;
+	const layers = [pointedRun.replaceAll("var(--author)", author)];
+	check(`author ${index} initials on their disc`, discInk, author);
+	checkSurfaces(`author ${index} disc against the column`, PANEL, [author], [], 3);
+	check(`author ${index} name and age under the pointer`, "var(--color-text)", PANEL, { layers });
+}
+
 // WCAG 1.4.11: a mark that identifies a control or its state stands 3:1 off what
 // touches it. The off track stands 1.4:1 off the group, so the thumb is what
 // marks a switch and where it rests its state. A disabled switch is exempt.

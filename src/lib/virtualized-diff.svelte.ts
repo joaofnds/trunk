@@ -59,6 +59,10 @@ const SPLIT_ROW_CHROME_PX = 28;
 // and how long ago it changed the line.
 const BLAME_COLUMN_CHARS = 24;
 
+// The width of the split layout's blame column, between the halves: an author's
+// disc and how long ago they changed the line, or two discs side by side.
+const SPLIT_BLAME_COLUMN_PX = 64;
+
 export interface DiffListHandle {
 	isReady(): boolean;
 	readingThread(): ThreadReadingPosition | null;
@@ -91,7 +95,8 @@ export interface VirtualizedDiffDeps {
 	/** Whether the rows show hunks or the file whole, which decides what `]`
 	 *  and `[` step between. */
 	content: () => ContentMode;
-	/** Whether each row draws the blame column before its code. */
+	/** Whether each row draws the blame column, before its code or between the
+	 *  halves of the split layout. */
 	blameColumn: () => boolean;
 }
 
@@ -171,16 +176,19 @@ export function createVirtualizedDiff(
 	const numberColumns = $derived(
 		deps.layout === "inline" ? deps.numberColumns() : 1,
 	);
-	const blameChars = $derived(deps.blameColumn() ? BLAME_COLUMN_CHARS : 0);
+	const blameChars = $derived(
+		deps.blameColumn() && !split ? BLAME_COLUMN_CHARS : 0,
+	);
+	const splitBlamePx = $derived(
+		deps.blameColumn() && split ? SPLIT_BLAME_COLUMN_PX : 0,
+	);
 	const inlineGutterChars = $derived(
 		numberColumns * model.gutterChars + model.markerChars + blameChars,
 	);
 	const inlineChromePx = $derived(
 		ROW_CHROME_PX - (2 - numberColumns) * GUTTER_GAP_PX,
 	);
-	const sideGutterChars = $derived(
-		model.gutterChars + model.markerChars + blameChars,
-	);
+	const sideGutterChars = $derived(model.gutterChars + model.markerChars);
 
 	const availableColumns = $derived.by(() => {
 		const measured = state.metrics;
@@ -188,7 +196,7 @@ export function createVirtualizedDiff(
 
 		return split
 			? availableCharsFor(
-					state.paneWidthPx / 2,
+					(state.paneWidthPx - splitBlamePx) / 2,
 					sideGutterChars,
 					SPLIT_ROW_CHROME_PX,
 					measured,
@@ -240,15 +248,15 @@ export function createVirtualizedDiff(
 	// so measuring one would make the extent jump while scrolling (invariant 2).
 	// In pixels rather than `ch`, because the content div sits outside the rows
 	// and would resolve `ch` against the app font instead of the diff row's.
-	// Split is the widest side plus one half, so the pan reaches that side's
-	// last character: a half only ever shows 50cqi of it. A wrapped split view
-	// must not pan at all.
+	// Split is the widest side plus what of the pane one half leaves, so the pan
+	// reaches that side's last character. A wrapped split view must not pan at
+	// all.
 	const contentWidth = $derived.by(() => {
 		const measured = state.metrics;
 		if (wrapActive || !measured) return "100%";
 
 		return split
-			? `calc(${Math.max(maxLeftPx, maxRightPx)}px + 50cqi)`
+			? `calc(${Math.max(maxLeftPx, maxRightPx) + splitBlamePx / 2}px + 50cqi)`
 			: `${(inlineGutterChars + (model.columns[0] ?? 0)) * measured.charWidthPx + inlineChromePx}px`;
 	});
 
@@ -256,7 +264,9 @@ export function createVirtualizedDiff(
 	const gutterW = $derived(`${model.gutterChars}ch`);
 	const markerW = $derived(`${model.markerChars}ch`);
 	const blameW = $derived(
-		`${blameChars * (state.metrics?.charWidthPx ?? 0)}px`,
+		split
+			? `${splitBlamePx}px`
+			: `${blameChars * (state.metrics?.charWidthPx ?? 0)}px`,
 	);
 
 	/** Changes something the wrapped rows take their heights from, and holds the
