@@ -1,11 +1,12 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { fireEvent, render, screen } from "@testing-library/svelte";
-import { tick } from "svelte";
+import { type ComponentProps, tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
 import type { Anchor, FileDiff } from "../../lib/command-replies.js";
+import { buildDiffAnchor } from "../../lib/diff-anchor.js";
 import type { CommandName } from "../../lib/invoke.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
@@ -80,6 +81,10 @@ const modifiedFile: FileDiff = {
 	],
 };
 
+function onLines(...lines: number[]) {
+	return buildDiffAnchor("abc123", modifiedFile, 0, new Set(lines));
+}
+
 async function flush() {
 	await new Promise((r) => setTimeout(r, 0));
 	await tick();
@@ -114,11 +119,9 @@ describe("CommentComposer", () => {
 	) {
 		return render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1, 2]),
-				commitOid: "abc123",
+				captured: onLines(1, 2),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 				activeReview: opts.activeReview ?? null,
 				activeReviewId: opts.activeReviewId ?? opts.activeReview?.id ?? null,
@@ -206,8 +209,8 @@ describe("CommentComposer", () => {
 			render(CommentComposer, {
 				props: {
 					captured: { anchor: draftAnchor, cachedExcerpt: "", wholeFile: true },
-					commitOid: "abc123",
 					repoPath: "/repo",
+					composerSession: createReviewComposerSession(),
 					onclose: () => {},
 				},
 			});
@@ -238,11 +241,9 @@ describe("CommentComposer", () => {
 		// Selecting the two Add lines (indices 1,2) -> New side, new_lineno 11..12.
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1, 2]),
-				commitOid: "abc123",
+				captured: onLines(1, 2),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -253,11 +254,9 @@ describe("CommentComposer", () => {
 	it("names a single line in the singular", () => {
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -277,11 +276,9 @@ describe("CommentComposer", () => {
 	it("says a shift-click extends the range where the host lets it", () => {
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 				extendable: true,
 			},
@@ -402,11 +399,9 @@ describe("CommentComposer", () => {
 	])("Add comment is disabled for %s: %s", async (_name, value, disabled) => {
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -426,11 +421,9 @@ describe("CommentComposer", () => {
 		const onclose = vi.fn();
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose,
 				canSubmit: false,
 			},
@@ -452,11 +445,9 @@ describe("CommentComposer", () => {
 		const onclose = vi.fn();
 		const view = render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose,
 				activeReviewId: "review-a",
 				originatingReviewId: "review-a",
@@ -466,16 +457,7 @@ describe("CommentComposer", () => {
 		await fireEvent.input(screen.getByRole("textbox"), {
 			target: { value: "comment from review A" },
 		});
-		await view.rerender({
-			file: modifiedFile,
-			hunkIdx: 0,
-			selectedLineIndices: new Set([1]),
-			commitOid: "abc123",
-			repoPath: "/repo",
-			onclose,
-			activeReviewId: "review-b",
-			originatingReviewId: "review-a",
-		});
+		await view.rerender({ activeReviewId: "review-b" });
 
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		expect(submit).toBeDisabled();
@@ -491,11 +473,9 @@ describe("CommentComposer", () => {
 		vi.useFakeTimers();
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -600,11 +580,9 @@ describe("CommentComposer", () => {
 		const onclose = vi.fn();
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1, 2]),
-				commitOid: "abc123",
+				captured: onLines(1, 2),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -648,10 +626,7 @@ describe("CommentComposer", () => {
 		);
 		const session = createReviewComposerSession();
 		const props = {
-			file: modifiedFile,
-			hunkIdx: 0,
-			selectedLineIndices: new Set([1, 2]),
-			commitOid: "abc123",
+			captured: onLines(1, 2),
 			repoPath: "/repo",
 			onclose: () => {},
 			composerSession: session,
@@ -691,10 +666,7 @@ describe("CommentComposer", () => {
 		);
 		const session = createReviewComposerSession();
 		const props = {
-			file: modifiedFile,
-			hunkIdx: 0,
-			selectedLineIndices: new Set([1, 2]),
-			commitOid: "abc123",
+			captured: onLines(1, 2),
 			repoPath: "/repo",
 			onclose: () => {},
 			composerSession: session,
@@ -725,11 +697,9 @@ describe("CommentComposer", () => {
 		);
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -751,11 +721,9 @@ describe("CommentComposer", () => {
 		function renderComposer() {
 			return render(CommentComposer, {
 				props: {
-					file: modifiedFile,
-					hunkIdx: 0,
-					selectedLineIndices: new Set([1]),
-					commitOid: "abc123",
+					captured: onLines(1),
 					repoPath: "/repo",
+					composerSession: createReviewComposerSession(),
 					onclose: () => {},
 				},
 			});
@@ -888,11 +856,9 @@ describe("CommentComposer", () => {
 		const onclose = vi.fn();
 		render(CommentComposer, {
 			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				selectedLineIndices: new Set([1]),
-				commitOid: "abc123",
+				captured: onLines(1),
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -927,8 +893,8 @@ describe("CommentComposer", () => {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
 				},
-				commitOid: "abc123",
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -952,8 +918,8 @@ describe("CommentComposer", () => {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
 				},
-				commitOid: "abc123",
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -996,11 +962,16 @@ describe("CommentComposer", () => {
 			end_line: 3,
 		};
 
-		async function submitComment(props: Record<string, unknown>) {
+		async function submitComment(
+			props: Pick<
+				ComponentProps<typeof CommentComposer>,
+				"captured" | "currentFile"
+			>,
+		) {
 			render(CommentComposer, {
 				props: {
-					commitOid: "abc123",
 					repoPath: "/repo",
+					composerSession: createReviewComposerSession(),
 					onclose: () => {},
 					...props,
 				},
@@ -1063,8 +1034,8 @@ describe("CommentComposer", () => {
 					anchor: capturedAnchor,
 					cachedExcerpt: "line forty",
 				},
-				commitOid: "abc123",
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -1110,8 +1081,8 @@ describe("CommentComposer", () => {
 					cachedExcerpt: "",
 					wholeFile: true,
 				},
-				commitOid: "abc123",
 				repoPath: "/repo",
+				composerSession: createReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -1141,32 +1112,5 @@ describe("CommentComposer", () => {
 		expect(
 			mockedInvoke.mock.calls.filter((c) => c[0] === "save_draft"),
 		).toHaveLength(0);
-	});
-
-	it("produces a New-side anchor for a split/new-side (Add-only) selection", async () => {
-		render(CommentComposer, {
-			props: {
-				file: modifiedFile,
-				hunkIdx: 0,
-				// Split view only ever passes Add-origin indices (right column).
-				selectedLineIndices: new Set([1, 2]),
-				commitOid: "abc123",
-				repoPath: "/repo",
-				onclose: () => {},
-			},
-		});
-
-		const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
-		await fireEvent.input(textarea, { target: { value: "new side only" } });
-		await tick();
-		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await tick();
-
-		const addCalls = mockedInvoke.mock.calls.filter(
-			(c) => c[0] === "add_thread",
-		);
-		expect(addCalls).toHaveLength(1);
-		const args = addCalls[0][1] as { anchor: { side: string } };
-		expect(args.anchor.side).toBe("New");
 	});
 });

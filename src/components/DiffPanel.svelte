@@ -587,7 +587,6 @@ function changeLines(action: StagingAction, path: string, hunkIndex: number) {
 				composerSession={comments.session}
 				extendable={comments.stretches}
 				{currentFile}
-				commitOid={comments.commitOid}
 				resolveCommitOid={currentFile ? undefined : comments.resolveCommit}
 				{repoPath}
 				{activeReviewId}

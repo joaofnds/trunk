@@ -2,8 +2,7 @@
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
-import type { Anchor, FileDiff, Review } from "../../lib/command-replies.js";
-import { buildDiffAnchor } from "../../lib/diff-anchor.js";
+import type { Anchor, Review } from "../../lib/command-replies.js";
 import type { ComposerPlacement } from "../../lib/diff-rows.js";
 import { reportErrorToast } from "../../lib/error-report.js";
 import { safeInvoke } from "../../lib/invoke.js";
@@ -16,7 +15,7 @@ import {
 } from "../../lib/review-comment-actions.js";
 import {
 	type CommentAction,
-	createReviewComposerSession,
+	type ReviewComposerCapture,
 	type ReviewComposerSession,
 } from "../../lib/review-editors.svelte.js";
 import type { Delivery } from "../../lib/types.js";
@@ -24,39 +23,29 @@ import { registerUpdateBlocker } from "../../lib/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 
 interface Props {
-	// Diff path passes file/hunkIdx/selectedLineIndices and the composer derives
-	// the captured result via buildDiffAnchor. The full-file host instead injects
-	// a pre-built `captured` result (from buildFullFileAnchor) and omits the three
-	// diff-path props. Exactly one of the two contracts is satisfied by the caller.
-	captured?: { anchor: Anchor; cachedExcerpt: string; wholeFile?: boolean };
-	// The current-file contract, exclusive with the other two. A current-file
-	// thread pins the file's own content, so it carries no anchor and no commit
-	// oid: the backend reads the range out of the file at submit and stores the
-	// block it found. Sending a block from here would let the two disagree.
+	/** What the comment is about, taken once as the composer opens. */
+	captured: ReviewComposerCapture;
+	/** The lines of a file opened whole, in place of an anchor. The backend reads
+	 *  them out of the file at submit and stores the block it found, since a
+	 *  block sent from here could disagree with it. */
 	currentFile?: { filePath: string; startLine: number; endLine: number };
-	file?: FileDiff;
-	hunkIdx?: number;
-	selectedLineIndices?: Set<number>;
-	commitOid: string;
-	// Deferred commit_oid resolver, which fixed a lag. When present, submit calls it
-	// to get the anchor's real commit_oid — for the working tree this starts the
-	// session and creates/reuses the snapshot commit, work kept OFF the open path so
-	// the composer appears instantly. Returns null on failure (submit aborts, draft
-	// kept). When absent, the anchor's own commit_oid is used as-is.
+	/** Finds the commit the comment points at, at submit so that opening the
+	 *  composer waits for no snapshot. Null leaves the draft unsent. */
 	resolveCommitOid?: () => Promise<string | null>;
 	repoPath: string;
 	onclose: () => void;
 	/** Whether the host stretches the range on a shift-click on a line number. */
 	extendable?: boolean;
 	placement?: ComposerPlacement;
-	/** Whether the view behind the editor takes comments. A retained draft stays mounted where it does not, but cannot be submitted. */
+	/** Whether the view behind the editor takes comments. A draft kept from one
+	 *  that did stays, and cannot be submitted. */
 	canSubmit?: boolean;
 	/** The review active when this composer was opened. */
 	originatingReviewId?: string | null;
 	/** The review currently active in the host. */
 	activeReviewId?: string | null;
-	/** Repository-tab-owned submission latch that survives conditional mounts. */
-	composerSession?: ReviewComposerSession;
+	/** The draft and its submission, which outlive the composer. */
+	composerSession: ReviewComposerSession;
 	/** The active review's id, title and held count, null while the host has
 	 *  not read them. */
 	activeReview?: Pick<Review, "id" | "title" | "pending_count"> | null;
@@ -65,10 +54,6 @@ interface Props {
 let {
 	captured,
 	currentFile,
-	file,
-	hunkIdx,
-	selectedLineIndices,
-	commitOid,
 	resolveCommitOid,
 	repoPath,
 	onclose,
@@ -81,10 +66,8 @@ let {
 	placement = "row",
 }: Props = $props();
 
-const localSession = createReviewComposerSession();
-const activeSession = $derived(composerSession ?? localSession);
-const composerDraft = $derived(activeSession.draft);
-const submitting = $derived(activeSession.submitting);
+const composerDraft = $derived(composerSession.draft);
+const submitting = $derived(composerSession.submitting);
 
 function anchorsEqual(left: Anchor | null, right: Anchor | null): boolean {
 	return (
@@ -98,10 +81,10 @@ function anchorsEqual(left: Anchor | null, right: Anchor | null): boolean {
 }
 
 $effect(() => {
-	const session = activeSession;
+	const session = composerSession;
 	const path = repoPath;
 	untrack(async () => {
-		const anchor = capturedResult.anchor;
+		const anchor = captured.anchor;
 		const aboutWholeFile = wholeFile;
 		try {
 			await session.restoreDraft(async () => {
@@ -119,27 +102,7 @@ $effect(() => {
 const DRAFT_DEBOUNCE_MS = 300;
 const draftSave = createOwnedTimer();
 
-// The capture-time adapter is the single source of truth for both the persisted
-// range (start_line..end_line) and the excerpt. When the host injects a captured
-// result (full-file path) use it directly; otherwise derive it from the diff-path
-// props. The diff-path caller (DiffPanel.svelte) guards composerOpen &&
-// composerFile && composerHunkIdx !== null before mounting, so the three optional
-// props are always defined on that path; the throw branch documents the contract
-// rather than handling a reachable case.
-function deriveDiffCapture(): { anchor: Anchor; cachedExcerpt: string } {
-	if (
-		file === undefined ||
-		hunkIdx === undefined ||
-		selectedLineIndices === undefined
-	) {
-		throw new Error(
-			"CommentComposer: diff-path props missing, so the caller broke its contract",
-		);
-	}
-	return buildDiffAnchor(commitOid, file, hunkIdx, selectedLineIndices);
-}
-const capturedResult = $derived(captured ?? deriveDiffCapture());
-const wholeFile = $derived(captured?.wholeFile === true);
+const wholeFile = $derived(captured.wholeFile === true);
 
 const reviewMatches = $derived(originatingReviewId === activeReviewId);
 const batchHeld = $derived((activeReview?.pending_count ?? 0) > 0);
@@ -151,7 +114,7 @@ const submitDisabled = $derived(
 );
 
 function scheduleDraftSave() {
-	const session = activeSession;
+	const session = composerSession;
 	session.markAutosavePending();
 	armDraftSave(session);
 }
@@ -159,13 +122,13 @@ function scheduleDraftSave() {
 // Rendered Markdown can move the editor once its rows arrive. The session
 // carries the pending edit, and its next visible editor resumes the debounce.
 $effect(() => {
-	const session = activeSession;
+	const session = composerSession;
 	if (session.restoreSettled && session.autosavePending) armDraftSave(session);
 });
 
 function armDraftSave(session: ReviewComposerSession) {
 	draftSave.arm(() => {
-		if (session === activeSession) void persistDraft(session);
+		if (session === composerSession) void persistDraft(session);
 	}, DRAFT_DEBOUNCE_MS);
 }
 
@@ -176,7 +139,7 @@ function persistDraft(session: ReviewComposerSession) {
 
 	const path = repoPath;
 	const text = session.draft.text;
-	const { anchor } = capturedResult;
+	const { anchor } = captured;
 	const aboutWholeFile = wholeFile;
 	return session.writeAutosave(() =>
 		saveDraft(path, text, anchor, aboutWholeFile).catch((e) =>
@@ -203,11 +166,11 @@ async function handleSubmit(delivery: Delivery, action: CommentAction) {
 	const submittedDraft = composerDraft;
 	const submittedText = composerDraft.text;
 	const submittedRevision = submittedDraft.revision;
-	const submittedCaptured = capturedResult;
+	const submittedCaptured = captured;
 	const submittedWholeFile = wholeFile;
 	const submittedCurrentFile = currentFile;
 	const submittedResolveCommitOid = resolveCommitOid;
-	const submittedComposerSession = activeSession;
+	const submittedComposerSession = composerSession;
 	const submittedReviewId = originatingReviewId;
 	const submittedRepoPath = repoPath;
 	const submittedOnClose = onclose;
@@ -217,9 +180,6 @@ async function handleSubmit(delivery: Delivery, action: CommentAction) {
 	await settleDraftSave(submittedComposerSession);
 	try {
 		if (submittedReviewId !== activeReviewId) return;
-		// Resolve the anchor's commit_oid now (deferred from open): for the working
-		// tree this starts the session + creates/reuses the snapshot. Null = failure
-		// (a toast already fired); keep the composer + draft open so nothing is lost.
 		if (submittedCurrentFile) {
 			await safeInvoke("add_current_file_thread", {
 				path: submittedRepoPath,
@@ -263,7 +223,7 @@ async function handleSubmit(delivery: Delivery, action: CommentAction) {
 // composer reopens with text the user already chose to discard.
 async function handleCancel() {
 	if (submitting) return;
-	const session = activeSession;
+	const session = composerSession;
 	const draft = session.draft;
 	const revision = draft.revision;
 	const close = onclose;
@@ -285,12 +245,11 @@ function rangeHeading(start: number, end: number): string {
 		: `Comments on lines ${start}-${end}`;
 }
 
-// Instance method the host (DiffPanel) calls before switching the selection to a
-// new range. Confirms only when the draft is dirty (non-empty); an empty draft
-// switches silently. Mirrors DiffPanel.handleDiscardLines' confirm pattern.
+/** Asks before the host closes a comment with text in it, and discards the text
+ *  once the user agrees. */
 export async function confirmDiscardIfDirty(): Promise<boolean> {
 	if (submitting) return false;
-	const session = activeSession;
+	const session = composerSession;
 	const revision = session.draft.revision;
 	const path = repoPath;
 	if (!session.draft.valid) return true;
@@ -298,15 +257,16 @@ export async function confirmDiscardIfDirty(): Promise<boolean> {
 	const discard = await askToDiscardComment();
 	if (
 		!discard ||
-		session !== activeSession ||
+		session !== composerSession ||
 		session.draft.revision !== revision
 	)
 		return false;
 	await discardDraft(session, path);
-	return session === activeSession && session.draft.revision === revision;
+	return session === composerSession && session.draft.revision === revision;
 }
+
 registerUpdateBlocker(() =>
-	!activeSession.restoreSettled || submitting
+	!composerSession.restoreSettled || submitting
 		? "Wait for the comment draft to finish loading or saving."
 		: null,
 );
@@ -321,7 +281,7 @@ registerUpdateBlocker(() =>
 	editorVariant={placement === "row" ? "fill" : "footer"}
 	extendHint={placement === "row" && extendable}
 	bind:text={composerDraft.text}
-	busy={activeSession.busy}
+	busy={composerSession.busy}
 	submitLabel={batchHeld ? "Add to batch" : "Add comment"}
 	{submitDisabled}
 	onsubmit={() => void handleSubmit(batchHeld ? "hold" : "send", "submit")}
@@ -331,17 +291,13 @@ registerUpdateBlocker(() =>
 >
 	{#snippet heading()}
 		<MessageSquare size={12} class="shrink-0 text-accent" aria-hidden="true" />
-		{#if captured?.wholeFile}
+		{#if captured.wholeFile}
 			<span
-				title="Lines {capturedResult.anchor.start_line}-{capturedResult.anchor
-					.end_line}"
+				title="Lines {captured.anchor.start_line}-{captured.anchor.end_line}"
 				>Comment on this file</span
 			>
 		{:else}
-			{rangeHeading(
-				capturedResult.anchor.start_line,
-				capturedResult.anchor.end_line,
-			)}
+			{rangeHeading(captured.anchor.start_line, captured.anchor.end_line)}
 		{/if}
 	{/snippet}
 </ComposerFrame>

@@ -122,7 +122,6 @@ describe("composer operation lifetime", () => {
 	function props(session = createReviewComposerSession()) {
 		return {
 			captured: { anchor, cachedExcerpt: "+a" },
-			commitOid: "commit-a",
 			repoPath: "/repo",
 			composerSession: session,
 			onclose: () => session.close(),
