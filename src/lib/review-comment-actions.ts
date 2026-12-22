@@ -8,13 +8,6 @@ import type { Delivery } from "./types.js";
 // refetches the threads. Adding one creates the active review when the
 // repository has none, so no caller creates it first either.
 
-export function deleteThread(
-	repoPath: string,
-	commentId: string,
-): Promise<void> {
-	return safeInvoke("delete_thread", { path: repoPath, id: commentId });
-}
-
 /** Tells the user a write was refused, so its caller can leave the promise
  *  alone. Resolves to whether the write was saved. */
 async function reportRefusal(
@@ -28,6 +21,16 @@ async function reportRefusal(
 		reportErrorToast(e, fallback);
 		return false;
 	}
+}
+
+export async function deleteThread(
+	repoPath: string,
+	threadId: string,
+): Promise<void> {
+	await reportRefusal(
+		() => safeInvoke("delete_thread", { path: repoPath, id: threadId }),
+		"Failed to delete comment",
+	);
 }
 
 interface NewThread {

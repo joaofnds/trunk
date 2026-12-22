@@ -3,6 +3,7 @@ import { safeInvoke } from "./invoke.js";
 import {
 	addReply,
 	deleteReply,
+	deleteThread,
 	editReply,
 	editThread,
 	setThreadState,
@@ -50,6 +51,27 @@ describe("addReply", () => {
 		await expect(
 			addReply("/repo", "thread-1", "too late", "send"),
 		).resolves.toBe(false);
+		expect(errorMessages()).toEqual(["database is locked"]);
+	});
+});
+
+describe("deleteThread", () => {
+	it("sends the repo path and thread id to delete_thread", async () => {
+		await deleteThread("/repo", "thread-1");
+
+		expect(mockInvoke).toHaveBeenCalledWith("delete_thread", {
+			path: "/repo",
+			id: "thread-1",
+		});
+	});
+
+	it("raises a toast and resolves, rather than rejecting, when the backend refuses", async () => {
+		mockInvoke.mockRejectedValue({
+			code: "sqlite",
+			message: "database is locked",
+		});
+
+		await expect(deleteThread("/repo", "thread-1")).resolves.toBeUndefined();
 		expect(errorMessages()).toEqual(["database is locked"]);
 	});
 });

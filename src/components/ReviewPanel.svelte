@@ -3,7 +3,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { BAR_HEIGHT } from "../lib/chrome-heights.js";
 import type { Thread } from "../lib/command-replies.js";
 import { CommitNote } from "../lib/commit-note.svelte.js";
-import { errorMessage, reportErrorToast } from "../lib/error-report.js";
+import { errorMessage } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
 import { plural } from "../lib/plural.js";
@@ -244,14 +244,6 @@ async function copyThreads() {
 		showToast(`Failed to copy: ${errorMessage(e, "unknown error")}`, "error");
 	}
 }
-
-async function remove(id: string) {
-	try {
-		await deleteThread(repoPath, id);
-	} catch (e) {
-		reportErrorToast(e, "Failed to delete comment");
-	}
-}
 </script>
 
 {#snippet card(thread: Thread)}
@@ -260,7 +252,7 @@ async function remove(id: string) {
 		{thread}
 		{repoPath}
 		onedit={(id, text) => editThread(repoPath, id, text)}
-		ondelete={remove}
+		ondelete={(id) => deleteThread(repoPath, id)}
 		confirmDelete={true}
 		variant="panel"
 		bind:this={
