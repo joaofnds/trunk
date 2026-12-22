@@ -13,10 +13,7 @@ import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../lib/review-commit-links.svelte.js";
-import {
-	createThreadEditorSession,
-	type ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
+import { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import type { ReviewVisibility } from "../lib/review-visibility.svelte.js";
 import { threadTimeline } from "../lib/thread-timeline.js";
 import Row from "../lib/ui/Row.svelte";
@@ -33,10 +30,8 @@ interface Props {
 	searchQuery?: string;
 	history: readonly StateChange[];
 	follows: readonly ThreadFollow[];
-	// Awaited before the editor clears its draft, so a caller that reports its
-	// own refusal (review-comment-actions.ts) keeps the typed text on screen
-	// until the write settles.
-	onreplyedit: (id: string, text: string) => boolean | Promise<boolean>;
+	/** Resolves to whether the edit was saved, which ends the editing. */
+	onreplyedit: (id: string, text: string) => Promise<boolean>;
 	onreplydelete: (id: string) => void;
 	/** The thread is dismissed, so what its replies say recedes with it. */
 	dismissed: boolean;
@@ -61,12 +56,12 @@ let {
 	visibility,
 }: Props = $props();
 
-const fallbackEditorSession = createThreadEditorSession();
+const fallbackEditorSession = new ThreadEditorSession();
 const commitLinks = reviewCommitLinks();
 const editor = $derived(editorSession ?? fallbackEditorSession);
 const replyEditDraft = $derived(editor.replyEdit);
 const editingReplyId = $derived(editor.editingReplyId);
-const replyEditSaving = $derived(editor.replyEditSaving);
+const replyEditSaving = $derived(replyEditDraft.sending !== null);
 const timelineId = $props.id();
 
 const timeline = $derived(threadTimeline(replies, history, follows));
@@ -101,7 +96,7 @@ let expanded = $derived(
 
 function setExpanded(value: boolean) {
 	if (searchQuery) expanded = value;
-	else editor.setRepliesExpanded(value);
+	else editor.repliesExpanded = value;
 }
 const visibleEntries = $derived(
 	expanded ? timeline : timeline.slice(earlierCount),
@@ -177,10 +172,7 @@ async function backToRecent() {
 }
 
 async function openReplyEdit(replyId: string, text: string) {
-	if (replyEditSaving) return;
-
-	editor.setEditingReply(replyId);
-	replyEditDraft.open(text);
+	editor.editReply(replyId, text);
 	if (virtualized) {
 		await tick();
 		replyEditor?.focus();
@@ -188,34 +180,14 @@ async function openReplyEdit(replyId: string, text: string) {
 }
 
 function cancelReplyEdit() {
-	if (replyEditSaving) return;
-	editor.setEditingReply(null);
-	replyEditDraft.close();
+	if (!replyEditSaving) replyEditDraft.close();
 }
 
 async function saveReplyEdit() {
-	const submittedEditor = editor;
-	const submittedDraft = replyEditDraft;
-	const submittedReplyId = editingReplyId;
-	if (!submittedDraft.valid || submittedReplyId === null || replyEditSaving)
-		return;
+	const replyId = editingReplyId;
+	if (replyId === null) return;
 
-	const text = submittedDraft.text;
-	const submittedRevision = submittedDraft.revision;
-	submittedEditor.setReplyEditSaving(true);
-	try {
-		const saved = await onreplyedit(submittedReplyId, text);
-		if (
-			saved === true &&
-			submittedEditor.editingReplyId === submittedReplyId &&
-			submittedDraft.revision === submittedRevision
-		) {
-			submittedEditor.setEditingReply(null);
-			submittedDraft.close();
-		}
-	} finally {
-		submittedEditor.setReplyEditSaving(false);
-	}
+	await replyEditDraft.send("submit", (text) => onreplyedit(replyId, text));
 }
 </script>
 
@@ -295,7 +267,7 @@ async function saveReplyEdit() {
 								placeholder="Leave a reply"
 								submitLabel="Save"
 								submitDisabled={!replyEditDraft.valid || replyEditSaving}
-								busy={replyEditSaving ? "submit" : null}
+								busy={replyEditDraft.sending}
 								onsubmit={() => void saveReplyEdit()}
 								oncancel={cancelReplyEdit}
 								onescape={cancelReplyEdit}

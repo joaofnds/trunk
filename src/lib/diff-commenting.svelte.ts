@@ -20,15 +20,18 @@ import {
 	type LineSelection,
 	linesBetween,
 } from "./line-selection.svelte.js";
-import { askToDiscardComment, deleteDraft } from "./review-comment-actions.js";
 import {
-	createReviewComposerSession,
+	askToDiscardComment,
+	type CurrentFileLines,
+	deleteDraft,
+} from "./review-comment-actions.js";
+import {
 	type ReviewComposerCapture,
 	type ReviewComposerMode,
-	type ReviewComposerSession,
+	ReviewComposerSession,
 	type ReviewComposerTarget,
 	reviewComposerTargetsEqual,
-} from "./review-editors.svelte.js";
+} from "./review-composer.svelte.js";
 import { showToast } from "./toast.svelte.js";
 
 interface DiffCommentingView {
@@ -49,26 +52,17 @@ interface DiffCommentingView {
 	target(): ReviewComposerTarget | undefined;
 	/** The review a new comment lands in; null when submitting starts one. */
 	reviewId(): string | null;
-	/** The composer on the page, null while its row is outside the viewport. */
-	composer(): { confirmDiscardIfDirty(): Promise<boolean> } | null;
 	/** Reads the whole of a file, or null when it cannot be read. */
 	readWhole(path: string): Promise<FileDiff | null>;
 	/** Hears that the comment closed. */
 	onclosed(): void;
 }
 
-/** The lines of a file being commented in the working tree's current version. */
-interface CurrentFileLines {
-	readonly filePath: string;
-	readonly startLine: number;
-	readonly endLine: number;
-}
-
 /** The comment being written on a diff: what it is about, what opens it and
  *  what closes it. The lines are taken once as it opens, so a diff that
  *  reloads under it moves nothing. Construct during component initialisation. */
 export class DiffCommenting {
-	readonly #ownSession = createReviewComposerSession();
+	readonly #ownSession = new ReviewComposerSession();
 	/** The commit made of the working tree for a comment to point at. */
 	#snapshotOid = $state<string | null>(null);
 	#disposed = false;
@@ -328,42 +322,25 @@ export class DiffCommenting {
 		if (session.submitting) return false;
 		if (session.mode === null) return true;
 
-		const isCurrent = this.#watch();
-		const composer = this.view.composer();
-		if (composer) {
-			if (!(await composer.confirmDiscardIfDirty()) || !isCurrent())
-				return false;
-		} else if (
-			session.draft.valid &&
-			!(await this.#discardOffPage(session, isCurrent))
-		)
-			return false;
+		if (session.draft.valid && !(await this.#discard(session))) return false;
 
 		session.close();
-
 		return true;
 	}
 
-	/** Discards the text of a comment whose card is not on the page to ask for
-	 *  itself. */
-	async #discardOffPage(
-		session: ReviewComposerSession,
-		isCurrent: () => boolean,
-	): Promise<boolean> {
+	/** Asks whether to throw the comment away, and does once the user agrees.
+	 *  False when they keep it, or change it or what is on show meanwhile. */
+	async #discard(session: ReviewComposerSession): Promise<boolean> {
 		const { revision } = session.draft;
+		const isCurrent = this.#watch();
 		const path = this.view.repoPath();
-		const untouched = () => isCurrent() && session.draft.revision === revision;
 
-		if (!(await askToDiscardComment()) || !untouched()) return false;
+		const agreed = await askToDiscardComment();
+		if (!agreed || !isCurrent() || session.draft.revision !== revision)
+			return false;
 
-		await session.settleAutosave();
-		if (!untouched()) return false;
-
-		await deleteDraft(path).catch((error) =>
-			reportErrorToast(error, "Discard draft failed"),
-		);
-
-		return untouched();
+		const discarded = await session.discardSaved(() => deleteDraft(path));
+		return discarded && isCurrent();
 	}
 
 	#openWhole(

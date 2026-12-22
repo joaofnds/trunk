@@ -25,7 +25,7 @@ import type {
 	FileDiff,
 } from "../../lib/command-replies.js";
 import type { CommandName } from "../../lib/invoke.js";
-import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
+import { ReviewComposerSession } from "../../lib/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import CommentComposer from "./CommentComposer.svelte";
 
@@ -119,7 +119,7 @@ describe("composer operation lifetime", () => {
 		restoreLayout();
 	});
 
-	function props(session = createReviewComposerSession()) {
+	function props(session = new ReviewComposerSession()) {
 		return {
 			captured: { anchor, cachedExcerpt: "+a" },
 			repoPath: "/repo",
@@ -354,7 +354,7 @@ describe("composer operation lifetime", () => {
 			parent_oids: [],
 			is_stash: false,
 		};
-		const session = createReviewComposerSession();
+		const session = new ReviewComposerSession();
 		const p = {
 			...commentingDiff,
 			fileDiffs: [file],

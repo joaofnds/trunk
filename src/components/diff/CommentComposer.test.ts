@@ -9,14 +9,10 @@ import type { Anchor, FileDiff } from "../../lib/command-replies.js";
 import { buildDiffAnchor } from "../../lib/diff-anchor.js";
 import type { CommandName } from "../../lib/invoke.js";
 import { safeInvoke } from "../../lib/invoke.js";
-import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
+import { ReviewComposerSession } from "../../lib/review-composer.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
 import CommentComposer from "./CommentComposer.svelte";
-
-vi.mock("@tauri-apps/plugin-dialog", () => ({
-	ask: vi.fn().mockResolvedValue(false),
-}));
 
 vi.mock("../../lib/invoke.js", async (importActual) => ({
 	...(await importActual<typeof import("../../lib/invoke.js")>()),
@@ -90,11 +86,6 @@ async function flush() {
 	await tick();
 }
 
-async function getAskMock() {
-	const dialog = await import("@tauri-apps/plugin-dialog");
-	return vi.mocked(dialog.ask);
-}
-
 describe("CommentComposer", () => {
 	beforeEach(() => {
 		mockedInvoke.mockReset();
@@ -121,7 +112,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1, 2),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 				activeReview: opts.activeReview ?? null,
 				activeReviewId: opts.activeReviewId ?? opts.activeReview?.id ?? null,
@@ -210,7 +201,7 @@ describe("CommentComposer", () => {
 				props: {
 					captured: { anchor: draftAnchor, cachedExcerpt: "", wholeFile: true },
 					repoPath: "/repo",
-					composerSession: createReviewComposerSession(),
+					composerSession: new ReviewComposerSession(),
 					onclose: () => {},
 				},
 			});
@@ -243,7 +234,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1, 2),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -256,7 +247,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -278,7 +269,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 				extendable: true,
 			},
@@ -401,7 +392,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -423,7 +414,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose,
 				canSubmit: false,
 			},
@@ -447,7 +438,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose,
 				activeReviewId: "review-a",
 				originatingReviewId: "review-a",
@@ -475,7 +466,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -582,7 +573,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1, 2),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -593,7 +584,7 @@ describe("CommentComposer", () => {
 
 		const submit = screen.getByRole("button", { name: "Add comment" });
 		await fireEvent.click(submit);
-		await tick();
+		await flush();
 
 		const addCalls = mockedInvoke.mock.calls.filter(
 			(c) => c[0] === "add_thread",
@@ -624,7 +615,7 @@ describe("CommentComposer", () => {
 					})
 				: Promise.resolve(undefined),
 		);
-		const session = createReviewComposerSession();
+		const session = new ReviewComposerSession();
 		const props = {
 			captured: onLines(1, 2),
 			repoPath: "/repo",
@@ -664,7 +655,7 @@ describe("CommentComposer", () => {
 				? new Promise<void>(() => {})
 				: Promise.resolve(undefined),
 		);
-		const session = createReviewComposerSession();
+		const session = new ReviewComposerSession();
 		const props = {
 			captured: onLines(1, 2),
 			repoPath: "/repo",
@@ -699,7 +690,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -715,71 +706,6 @@ describe("CommentComposer", () => {
 			"true",
 		);
 		expect(screen.getByRole("button", { name: "Add comment" })).toBeDisabled();
-	});
-
-	describe("confirmDiscardIfDirty", () => {
-		function renderComposer() {
-			return render(CommentComposer, {
-				props: {
-					captured: onLines(1),
-					repoPath: "/repo",
-					composerSession: createReviewComposerSession(),
-					onclose: () => {},
-				},
-			});
-		}
-
-		async function dirtyTheDraft() {
-			await fireEvent.input(screen.getByRole("textbox"), {
-				target: { value: "unsaved" },
-			});
-			await tick();
-		}
-
-		it("allows the switch without asking when the draft is untouched", async () => {
-			const ask = await getAskMock();
-			const { component } = renderComposer();
-
-			const allowed = await component.confirmDiscardIfDirty();
-
-			expect(ask).not.toHaveBeenCalled();
-			expect(allowed).toBe(true);
-		});
-
-		it("blocks the switch when the operator declines the discard", async () => {
-			const ask = await getAskMock();
-			ask.mockResolvedValue(false);
-			const { component } = renderComposer();
-			await dirtyTheDraft();
-
-			const allowed = await component.confirmDiscardIfDirty();
-
-			expect(allowed).toBe(false);
-		});
-
-		it("allows the switch when the operator accepts the discard", async () => {
-			const ask = await getAskMock();
-			ask.mockResolvedValue(true);
-			const { component } = renderComposer();
-			await dirtyTheDraft();
-
-			const allowed = await component.confirmDiscardIfDirty();
-
-			expect(allowed).toBe(true);
-		});
-
-		it("deletes the draft row when the operator accepts the discard", async () => {
-			const ask = await getAskMock();
-			ask.mockResolvedValue(true);
-			const { component } = renderComposer();
-			await dirtyTheDraft();
-
-			await component.confirmDiscardIfDirty();
-
-			expect(mockedInvoke.mock.calls.map((c) => c[0])).toContain(
-				"delete_draft",
-			);
-		});
 	});
 
 	// The autosave is an IPC call with no cancel. A discard or submit issued while
@@ -858,7 +784,7 @@ describe("CommentComposer", () => {
 			props: {
 				captured: onLines(1),
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -894,7 +820,7 @@ describe("CommentComposer", () => {
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
 				},
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -919,7 +845,7 @@ describe("CommentComposer", () => {
 					cachedExcerpt: "line forty\nline forty-one\nline forty-two",
 				},
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose,
 			},
 		});
@@ -929,7 +855,7 @@ describe("CommentComposer", () => {
 		await tick();
 
 		await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
-		await tick();
+		await flush();
 
 		const addCalls = mockedInvoke.mock.calls.filter(
 			(c) => c[0] === "add_thread",
@@ -971,7 +897,7 @@ describe("CommentComposer", () => {
 			render(CommentComposer, {
 				props: {
 					repoPath: "/repo",
-					composerSession: createReviewComposerSession(),
+					composerSession: new ReviewComposerSession(),
 					onclose: () => {},
 					...props,
 				},
@@ -1035,7 +961,7 @@ describe("CommentComposer", () => {
 					cachedExcerpt: "line forty",
 				},
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});
@@ -1082,7 +1008,7 @@ describe("CommentComposer", () => {
 					wholeFile: true,
 				},
 				repoPath: "/repo",
-				composerSession: createReviewComposerSession(),
+				composerSession: new ReviewComposerSession(),
 				onclose: () => {},
 			},
 		});

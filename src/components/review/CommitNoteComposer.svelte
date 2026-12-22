@@ -23,9 +23,9 @@ const draft = $derived(note.session.draft);
 	oncopyreviewid={copyText}
 	placeholder="Whole-commit note… Markdown supported"
 	bind:text={draft.text}
-	busy={note.session.busy}
+	busy={draft.sending}
 	submitLabel={note.joinsBatch ? "Add to batch" : "Add note"}
-	submitDisabled={!draft.valid || note.session.saving}
+	submitDisabled={!draft.valid || draft.sending !== null}
 	onsubmit={() => void note.submit()}
 	onhold={note.joinsBatch ? undefined : () => void note.hold()}
 	oncancel={() => note.cancel()}

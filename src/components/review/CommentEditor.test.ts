@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aMarkup } from "../../__tests__/helpers/markup.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { Markup } from "../../lib/markup.js";
-import type { CommentAction } from "../../lib/review-editors.svelte.js";
+import type { CommentAction } from "../../lib/review-composer.svelte.js";
 import CommentEditor from "./CommentEditor.svelte";
 
 vi.mock("../../lib/invoke.js", async () => {

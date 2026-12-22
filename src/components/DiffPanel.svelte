@@ -37,8 +37,8 @@ import { afterRev, beforeRev } from "../lib/rev-spec.js";
 import type {
 	ReviewComposerSession,
 	ReviewComposerTarget,
-	ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
+} from "../lib/review-composer.svelte.js";
+import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { tallyBadgeThreads } from "../lib/review-filter.js";
 import {
 	type DiffSides,
@@ -178,7 +178,6 @@ let {
 }: Props = $props();
 let panel: HTMLDivElement;
 let find = $state<DiffFind | null>(null);
-let composer = $state<CommentComposer | null>(null);
 let diffNav = $state<DiffNav | null>(null);
 let renderedView = $state<RenderedDiff | null>(null);
 let fullFileView = $state<FullFileView | null>(null);
@@ -291,7 +290,6 @@ const comments: DiffCommenting = new DiffCommenting({
 	session: () => composerSession,
 	target: () => composerTarget,
 	reviewId: () => activeReviewId,
-	composer: () => composer,
 	readWhole,
 	onclosed: clearSelection,
 });
@@ -580,7 +578,6 @@ function changeLines(action: StagingAction, path: string, hunkIndex: number) {
 		{@const currentFile = comments.currentFileLines}
 		{#key comments.mode}
 			<CommentComposer
-				bind:this={composer}
 				captured={comments.captured}
 				{placement}
 				composerSession={comments.session}

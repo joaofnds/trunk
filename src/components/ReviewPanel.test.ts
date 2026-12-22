@@ -34,7 +34,7 @@ import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
 import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import type { ReviewReadState } from "../lib/review-comments.svelte.js";
-import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
 import { showToast } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
@@ -460,7 +460,7 @@ describe("ReviewPanel", () => {
 
 		it("keeps the note target and draft through a panel remount", async () => {
 			installReads({ commits, comments: [], resolutions: [] });
-			const editors = createReviewEditorStore();
+			const editors = new ReviewEditorStore();
 			const noteRequests: Array<[string | null, string]> = [];
 			const remountProps = panelProps({
 				editorNoteSessionFor: (reviewId: string | null, surface: string) => {
@@ -589,7 +589,7 @@ describe("ReviewPanel", () => {
 				comments: [comment],
 				resolutions: [resolvable("c1")],
 			});
-			const editors = createReviewEditorStore();
+			const editors = new ReviewEditorStore();
 			const props = panelProps({
 				editorSessionForThread: (thread: Thread) =>
 					editors.thread(ACTIVE_REVIEW, "review-panel", thread.id),
@@ -641,7 +641,7 @@ describe("ReviewPanel", () => {
 				comments: [comment],
 				resolutions: [resolvable("c1")],
 			});
-			const editors = createReviewEditorStore();
+			const editors = new ReviewEditorStore();
 			const props = panelProps({
 				editorSessionForThread: (thread: Thread) =>
 					editors.thread(ACTIVE_REVIEW, "review-panel", thread.id),

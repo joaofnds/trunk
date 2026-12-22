@@ -56,7 +56,7 @@ import {
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
-import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
 import type { ReviewFilter } from "../lib/types.js";
 
@@ -1239,7 +1239,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("blocks a retained composer after the active review changes", async () => {
-		const editorStore = createReviewEditorStore();
+		const editorStore = new ReviewEditorStore();
 		const composerSession = editorStore.composer();
 		const baseProps = {
 			...commentingDiff,
@@ -1287,7 +1287,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("blocks a retained full-file composer when comments are unavailable", async () => {
-		const editorStore = createReviewEditorStore();
+		const editorStore = new ReviewEditorStore();
 		const target = {
 			context: "normal" as const,
 			kind: "commit" as const,
@@ -1344,7 +1344,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("hides a retained composer after the diff target changes", async () => {
-		const editorStore = createReviewEditorStore();
+		const editorStore = new ReviewEditorStore();
 		const composerSession = editorStore.composer();
 		const baseProps = {
 			...commentingDiff,
@@ -1375,7 +1375,7 @@ describe("DiffPanel", () => {
 	});
 
 	it("does not close a replacement target when an older submit resolves", async () => {
-		const editorStore = createReviewEditorStore();
+		const editorStore = new ReviewEditorStore();
 		const targetA = {
 			context: "normal" as const,
 			kind: "commit" as const,
@@ -3293,6 +3293,34 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 		expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
 			"unsaved note",
 		);
+	});
+
+	it("deletes the saved draft of a comment the user discards for another range", async () => {
+		const { ask } = await import("@tauri-apps/plugin-dialog");
+		vi.mocked(ask).mockResolvedValueOnce(true);
+		render(DiffPanel, {
+			props: {
+				...commentingDiff,
+				fileDiffs: [testDiff],
+				commitDetail: nonMergeCommit,
+				onclose: vi.fn(),
+				diffKind: "commit",
+				repoPath: "/repo",
+			},
+		});
+		await flushPrefs();
+		await fireEvent.mouseDown(gutterOf("const x = 2;"));
+		await fireEvent.click(
+			screen.getByRole("button", { name: /^Comment Lines \(/ }),
+		);
+		await fireEvent.input(screen.getByRole("textbox"), {
+			target: { value: "unsaved note" },
+		});
+
+		await fireEvent.mouseDown(gutterOf("const y = 3;"));
+
+		await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+		expect(safeInvoke).toHaveBeenCalledWith("delete_draft", { path: "/repo" });
 	});
 
 	it("keeps an open comment's draft while review threads are hidden", async () => {

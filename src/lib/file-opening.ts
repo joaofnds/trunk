@@ -3,7 +3,7 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { LiveFileDiff } from "./live-file-diff.svelte.js";
 import type { ShownDiff } from "./open-diffs.svelte.js";
-import type { ReviewComposerTarget } from "./review-editors.svelte.js";
+import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import type { ReviewSessionManager } from "./review-session.svelte.js";
 import type { StagingSelection } from "./staging-selection.svelte.js";
 import type { CurrentFile, StagingFile } from "./working-tree-file.js";

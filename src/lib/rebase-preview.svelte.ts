@@ -8,7 +8,7 @@ import type {
 import { commentsForView } from "./comment-matching.js";
 import { reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
-import type { ReviewComposerTarget } from "./review-editors.svelte.js";
+import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,

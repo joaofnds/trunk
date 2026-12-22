@@ -13,8 +13,8 @@ import type { Anchor, Thread, ThreadState } from "../lib/command-replies.js";
 import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
-	createReviewEditorStore,
-	createThreadEditorSession,
+	ReviewEditorStore,
+	ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
 import ThreadCard from "./ThreadCard.svelte";
 
@@ -1275,7 +1275,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("can send two successive replies after returning to the same thread", async () => {
-		const editors = createReviewEditorStore();
+		const editors = new ReviewEditorStore();
 		const editorSessionForThread = (thread: Thread) =>
 			editors.thread(thread.review_id, "review-panel", thread.id);
 		const first = renderCard({ editorSessionForThread });
@@ -1308,7 +1308,7 @@ describe("ThreadCard", () => {
 	});
 
 	it("keeps root and reply drafts when the card remounts", async () => {
-		const editorSession = createThreadEditorSession();
+		const editorSession = new ThreadEditorSession();
 		const first = renderCard({ editorSession });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Edit comment" }));
@@ -1331,7 +1331,7 @@ describe("ThreadCard", () => {
 			...comment,
 			replies: [aReply({ id: "r1", text: "original", channel: "human" })],
 		};
-		const editorSession = createThreadEditorSession();
+		const editorSession = new ThreadEditorSession();
 		const first = renderCard({ thread: humanReply, editorSession });
 
 		await fireEvent.click(screen.getByRole("button", { name: "Edit reply" }));
@@ -1356,7 +1356,7 @@ describe("ThreadCard", () => {
 			};
 			const props = {
 				thread,
-				editorSession: createThreadEditorSession(),
+				editorSession: new ThreadEditorSession(),
 				variant: "inline" as const,
 				virtualized: true,
 			};
@@ -1631,8 +1631,8 @@ describe("ThreadCard", () => {
 				settleFirst = resolve;
 			}),
 		);
-		const firstSession = createThreadEditorSession();
-		const replacementSession = createThreadEditorSession();
+		const firstSession = new ThreadEditorSession();
+		const replacementSession = new ThreadEditorSession();
 		const view = renderCard({ editorSession: firstSession });
 
 		await fireEvent.input(screen.getByLabelText("Reply"), {

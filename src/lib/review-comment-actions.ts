@@ -4,18 +4,9 @@ import { reportErrorToast } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
 import type { Delivery } from "./types.js";
 
-// Thin wrappers over the review IPC commands so every inline host (diff views,
-// commit-detail) shares one source of the exact command names + arg shapes:
-//   edit_thread        { path, id, text }
-//   delete_thread      { path, id }
-//   add_commit_thread  { path, commitOid, text, delivery }
-//   add_reply          { path, threadId, text, delivery }
-//   edit_reply         { path, id, text }
-//   delete_reply       { path, id }
-//   set_thread_state   { path, id, next }
-// All seven emit `reviews-changed`, so callers do NOT refetch manually — the
-// rune's listener round-trips the update. `add_commit_thread` creates the active
-// review when the repo has none, so no caller has to establish one first.
+// The backend answers each of these writes with `reviews-changed`, so no caller
+// refetches the threads. Adding one creates the active review when the
+// repository has none, so no caller creates it first either.
 
 export function deleteThread(
 	repoPath: string,
@@ -24,26 +15,8 @@ export function deleteThread(
 	return safeInvoke("delete_thread", { path: repoPath, id: commentId });
 }
 
-export function addCommitThread(
-	repoPath: string,
-	commitOid: string,
-	text: string,
-	delivery: Delivery,
-): Promise<void> {
-	return safeInvoke("add_commit_thread", {
-		path: repoPath,
-		commitOid,
-		text,
-		delivery,
-	});
-}
-
-// Unlike the wrappers above, these five catch their own refusal instead of
-// rethrowing: their callers are bare arrow functions at five call sites
-// (ReviewPanel, CommitDetail, and the three diff hosts), none of which await
-// or catch the promise. A store failure, an agent-text edit, or an illegal
-// state transition would otherwise be an unhandled rejection the user
-// never sees.
+/** Tells the user a write was refused, so its caller can leave the promise
+ *  alone. Resolves to whether the write was saved. */
 async function reportRefusal(
 	action: () => Promise<void>,
 	fallback: string,
@@ -55,6 +28,64 @@ async function reportRefusal(
 		reportErrorToast(e, fallback);
 		return false;
 	}
+}
+
+interface NewThread {
+	readonly text: string;
+	readonly delivery: Delivery;
+	/** About the file rather than some of its lines. */
+	readonly wholeFile: boolean;
+}
+
+/** Comments on lines of a diff, storing the code they were read from. */
+export function addThread(
+	repoPath: string,
+	thread: NewThread & {
+		readonly anchor: Anchor;
+		readonly cachedExcerpt: string;
+	},
+): Promise<boolean> {
+	return reportRefusal(
+		() => safeInvoke("add_thread", { path: repoPath, ...thread }),
+		"Add comment failed",
+	);
+}
+
+/** Lines of a file opened whole. */
+export interface CurrentFileLines {
+	readonly filePath: string;
+	readonly startLine: number;
+	readonly endLine: number;
+}
+
+/** Comments on lines of a file as it is on disk. The backend reads the code
+ *  itself, since a block sent from here could disagree with the file. */
+export function addCurrentFileThread(
+	repoPath: string,
+	thread: NewThread & CurrentFileLines,
+): Promise<boolean> {
+	return reportRefusal(
+		() => safeInvoke("add_current_file_thread", { path: repoPath, ...thread }),
+		"Add comment failed",
+	);
+}
+
+export function addCommitThread(
+	repoPath: string,
+	commitOid: string,
+	text: string,
+	delivery: Delivery,
+): Promise<boolean> {
+	return reportRefusal(
+		() =>
+			safeInvoke("add_commit_thread", {
+				path: repoPath,
+				commitOid,
+				text,
+				delivery,
+			}),
+		"Failed to add note",
+	);
 }
 
 export function addReply(
@@ -121,17 +152,27 @@ export async function setThreadState(
 /// The draft the composer autosaves into. It has no review foreign key, so it
 /// survives a crash without stranding a review — and a cancelled composer has
 /// to clear it, or the next open reopens with text the user abandoned.
-export function saveDraft(
+export async function saveDraft(
 	repoPath: string,
 	text: string,
-	anchor: Anchor | null,
+	anchor: Anchor,
 	wholeFile: boolean,
 ): Promise<void> {
-	return safeInvoke("save_draft", { path: repoPath, text, anchor, wholeFile });
+	await reportRefusal(
+		() => safeInvoke("save_draft", { path: repoPath, text, anchor, wholeFile }),
+		"Save draft failed",
+	);
 }
 
 export function getDraft(repoPath: string): Promise<Draft | null> {
 	return safeInvoke("get_draft", { path: repoPath });
+}
+
+export async function deleteDraft(repoPath: string): Promise<void> {
+	await reportRefusal(
+		() => safeInvoke("delete_draft", { path: repoPath }),
+		"Discard draft failed",
+	);
 }
 
 /** Asks whether to throw away the comment being written. */
@@ -141,8 +182,4 @@ export async function askToDiscardComment(): Promise<boolean> {
 		kind: "warning",
 		okLabel: "Discard",
 	});
-}
-
-export function deleteDraft(repoPath: string): Promise<void> {
-	return safeInvoke("delete_draft", { path: repoPath });
 }

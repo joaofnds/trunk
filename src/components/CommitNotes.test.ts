@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
-import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../lib/review-filter.js";
 import { showToast } from "../lib/toast.svelte.js";
 import CommitNotes from "./CommitNotes.svelte";
@@ -257,6 +257,33 @@ describe("CommitNotes", () => {
 		expect(callCount("add_commit_thread")).toBe(1);
 	});
 
+	it("adds a note to another commit while the first note saves", async () => {
+		vi.mocked(safeInvoke).mockReturnValueOnce(new Promise<void>(() => {}));
+		const editors = new ReviewEditorStore();
+		const editorDraftFor = (
+			reviewId: string | null,
+			surface: string,
+			target: string,
+		) => editors.draft(reviewId, surface, target);
+		const view = renderNotes([], { editorDraftFor });
+		await fireEvent.click(screen.getByText("Add note"));
+		await fireEvent.input(
+			screen.getByPlaceholderText("Leave a note on this commit…"),
+			{ target: { value: "first note" } },
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+
+		await view.rerender({ commitOid: "different-commit" });
+		await fireEvent.click(screen.getByText("Add note"));
+		await fireEvent.input(
+			screen.getByPlaceholderText("Leave a note on this commit…"),
+			{ target: { value: "second note" } },
+		);
+		await fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+
+		expect(callCount("add_commit_thread")).toBe(2);
+	});
+
 	it("does not clear a replacement commit draft when the first save resolves", async () => {
 		let settleFirst!: () => void;
 		vi.mocked(safeInvoke).mockReturnValueOnce(
@@ -264,7 +291,7 @@ describe("CommitNotes", () => {
 				settleFirst = resolve;
 			}),
 		);
-		const editors = createReviewEditorStore();
+		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: string | null,
 			surface: string,
@@ -373,7 +400,7 @@ describe("CommitNotes", () => {
 	});
 
 	it("restores and saves an externally owned note after Hide all", async () => {
-		const editors = createReviewEditorStore();
+		const editors = new ReviewEditorStore();
 		const editorDraftFor = (
 			reviewId: string | null,
 			surface: string,

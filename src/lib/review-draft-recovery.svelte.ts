@@ -1,13 +1,12 @@
 import { tick } from "svelte";
-import type { Draft } from "./command-replies.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewCommentsManager } from "./review-comments.svelte.js";
-import type {
-	ReviewComposerTarget,
-	ReviewEditorStore,
-	ReviewUpdateComposer,
-} from "./review-editors.svelte.js";
+import {
+	isDraftOn,
+	type ReviewComposerTarget,
+} from "./review-composer.svelte.js";
+import type { ReviewEditorStore } from "./review-editors.svelte.js";
 import { clearReviewUpdateSnapshot, getReviewUpdateSnapshot } from "./store.js";
 import { restoreReviewUpdateComposer } from "./updates-review.js";
 
@@ -61,7 +60,12 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 	const saved = await getReviewUpdateSnapshot(repository);
 	if (saved === null || view.repository() === null) return;
 
-	if (!isSavedDraft(await getDraft(repository), saved))
+	const draft = await getDraft(repository);
+	if (
+		draft === null ||
+		draft.text !== saved.text ||
+		!isDraftOn(draft, saved.captured)
+	)
 		throw new Error(
 			"The saved update draft differs from the current draft. Both have been retained for recovery.",
 		);
@@ -82,23 +86,4 @@ async function recover(view: ReviewDraftRecoveryView): Promise<void> {
 		);
 
 	await clearReviewUpdateSnapshot(repository);
-}
-
-function isSavedDraft(
-	draft: Draft | null,
-	{ text, captured }: ReviewUpdateComposer,
-): boolean {
-	if (draft === null || draft.anchor === null) return false;
-
-	const { anchor } = draft;
-	return (
-		draft.text === text &&
-		draft.whole_file === (captured.wholeFile === true) &&
-		anchor.commit_oid === captured.anchor.commit_oid &&
-		anchor.file_path === captured.anchor.file_path &&
-		anchor.source === captured.anchor.source &&
-		anchor.side === captured.anchor.side &&
-		anchor.start_line === captured.anchor.start_line &&
-		anchor.end_line === captured.anchor.end_line
-	);
 }

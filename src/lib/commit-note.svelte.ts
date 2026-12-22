@@ -1,11 +1,7 @@
 import type { Review } from "./command-replies.js";
-import { errorMessage } from "./error-report.js";
+import type { SendAction } from "./draft.svelte.js";
 import { addCommitThread } from "./review-comment-actions.js";
-import type {
-	CommentAction,
-	ReviewNoteEditorSession,
-} from "./review-editors.svelte.js";
-import { showToast } from "./toast.svelte.js";
+import type { ReviewNoteEditorSession } from "./review-editors.svelte.js";
 
 interface CommitNoteView {
 	repoPath(): string;
@@ -34,11 +30,12 @@ export class CommitNote {
 	}
 
 	open(oid: string): void {
-		if (!this.session.saving) this.session.open(oid);
+		if (this.session.draft.sending === null) this.session.open(oid);
 	}
 
 	cancel(): void {
-		if (!this.session.saving) this.session.close();
+		const { draft } = this.session;
+		if (draft.sending === null) draft.close();
 	}
 
 	submit(): Promise<void> {
@@ -50,30 +47,18 @@ export class CommitNote {
 		return this.#save("hold");
 	}
 
-	async #save(
-		action: Extract<CommentAction, "submit" | "hold">,
-	): Promise<void> {
-		const { session } = this;
-		const { target, draft } = session;
-		if (target === null || !draft.valid || session.saving) return;
+	async #save(action: SendAction): Promise<void> {
+		const { target, draft } = this.session;
+		if (target === null) return;
 
-		const { revision, text } = draft;
 		const held = action === "hold" || this.joinsBatch;
-		session.setBusy(action);
-		try {
-			await addCommitThread(
+		await draft.send(action, (text) =>
+			addCommitThread(
 				this.view.repoPath(),
 				target,
 				text,
 				held ? "hold" : "send",
-			);
-			const unchanged =
-				session.target === target && draft.revision === revision;
-			if (unchanged) session.close();
-		} catch (error) {
-			showToast(errorMessage(error, "Failed to add note"), "error");
-		} finally {
-			session.setBusy(null);
-		}
+			),
+		);
 	}
 }

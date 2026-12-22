@@ -1,8 +1,8 @@
 import type {
 	ReviewComposerTarget,
-	ReviewEditorStore,
 	ReviewUpdateComposer,
-} from "./review-editors.svelte.js";
+} from "./review-composer.svelte.js";
+import type { ReviewEditorStore } from "./review-editors.svelte.js";
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

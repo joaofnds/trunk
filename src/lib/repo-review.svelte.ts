@@ -6,10 +6,10 @@ import {
 	createReviewComments,
 	type ReviewCommentsManager,
 } from "./review-comments.svelte.js";
+import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import {
-	createReviewEditorStore,
-	type ReviewComposerTarget,
 	type ReviewEditorHost,
+	ReviewEditorStore,
 } from "./review-editors.svelte.js";
 import { createReviewSession } from "./review-session.svelte.js";
 import { provideSigningReviewer } from "./reviewer.svelte.js";
@@ -33,7 +33,7 @@ export class RepoReview {
 	/** Every view of the tab reads its comments here, so one change reaches them
 	 *  all. */
 	readonly comments: ReviewCommentsManager;
-	readonly editors = createReviewEditorStore();
+	readonly editors = new ReviewEditorStore();
 	readonly panelEditor = this.#editorsIn("review-panel");
 	readonly commitNoteEditor = this.#editorsIn("commit-notes");
 	readonly diffEditor = this.#editorsIn("diff");

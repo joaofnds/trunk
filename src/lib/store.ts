@@ -17,6 +17,7 @@ import {
 } from "./machine-groups.js";
 import type { FontRole, PageFonts } from "./page-fonts.svelte.js";
 import { EVERYTHING_VISIBLE, type RefVisibility } from "./ref-visibility.js";
+import type { ReviewUpdateComposer } from "./review-composer.svelte.js";
 import { type ClosedGroup, isLaneColor, type TabGroup } from "./tab-groups.js";
 import type { PersistedTab } from "./tab-types.js";
 import type { ContentMode, LayoutMode, RenderMode } from "./types.js";
@@ -1085,7 +1086,7 @@ const reviewUpdateKey = (path: string) => `update_review_composer:${path}`;
 
 export async function getReviewUpdateSnapshot(
 	path: string,
-): Promise<import("./review-editors.svelte.js").ReviewUpdateComposer | null> {
+): Promise<ReviewUpdateComposer | null> {
 	return readReviewUpdateSnapshot(
 		await getPref<unknown>(reviewUpdateKey(path)),
 	);
@@ -1104,7 +1105,7 @@ export async function clearReviewUpdateSnapshot(
 
 export async function flushReviewComposerForUpdate(
 	path: string,
-	composer: import("./review-editors.svelte.js").ReviewUpdateComposer | null,
+	composer: ReviewUpdateComposer | null,
 	permit: string,
 ): Promise<void> {
 	if (composer) {

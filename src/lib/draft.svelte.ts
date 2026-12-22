@@ -1,56 +1,76 @@
+/** How the text leaves its editor: written at once, or added to a batch. */
+export type SendAction = "submit" | "hold";
+
 /**
- * Shared open/cancel/commit state machine for a single-field draft editor —
- * the trim-empty-disables-submit pattern behind every add-note, edit, and
- * reply composer in the review UI (root edit, reply edit, reply composer,
- * commit-note composers). `text` is a plain mutable property so
- * `bind:value={draft.text}` works directly; `valid` is derived.
+ * Text the user is writing in the review, kept until it is saved or abandoned.
  *
- * A host that never explicitly opens/closes (an always-visible composer)
- * simply ignores `editing`/`open`/`close` and drives `text`/`valid` directly,
- * calling `close()` only to clear the field after a successful submit.
+ * An editor that is always on screen ignores `editing` and `open`, and calls
+ * `close` to clear its field.
  */
-export interface Draft {
-	readonly editing: boolean;
-	/** Changes whenever this draft is opened, edited or closed. */
-	readonly revision: number;
-	text: string;
-	readonly valid: boolean;
-	/** Begins editing, seeding the text (defaults to empty). */
-	open(seed?: string): void;
-	/** Ends editing and clears the text — used for both cancel and the reset
-	    after a successful commit; the two share the same target state. */
-	close(): void;
-}
+export class Draft {
+	#editing = $state(false);
+	#text = $state("");
+	#revision = $state(0);
+	#sending = $state<SendAction | null>(null);
 
-export function createDraft(): Draft {
-	const state = $state({ editing: false, text: "", revision: 0 });
+	get editing(): boolean {
+		return this.#editing;
+	}
 
-	return {
-		get editing() {
-			return state.editing;
-		},
-		get revision() {
-			return state.revision;
-		},
-		get text() {
-			return state.text;
-		},
-		set text(value: string) {
-			state.text = value;
-			state.revision += 1;
-		},
-		get valid() {
-			return state.text.trim().length > 0;
-		},
-		open(seed = "") {
-			state.text = seed;
-			state.editing = true;
-			state.revision += 1;
-		},
-		close() {
-			state.editing = false;
-			state.text = "";
-			state.revision += 1;
-		},
-	};
+	/** Changes whenever the draft is opened, edited or closed. */
+	get revision(): number {
+		return this.#revision;
+	}
+
+	get text(): string {
+		return this.#text;
+	}
+
+	set text(value: string) {
+		this.#text = value;
+		this.#revision += 1;
+	}
+
+	get valid(): boolean {
+		return this.#text.trim().length > 0;
+	}
+
+	/** What the user pressed to send the text, until its write settles. */
+	get sending(): SendAction | null {
+		return this.#sending;
+	}
+
+	open(text = ""): void {
+		this.#editing = true;
+		this.text = text;
+	}
+
+	/** Ends the editing and clears the text. */
+	close(): void {
+		this.#editing = false;
+		this.text = "";
+	}
+
+	/**
+	 * Writes the text as it stands, and closes the draft once it is saved unless
+	 * the user has changed it since. Resolves to whether the draft closed.
+	 */
+	async send(
+		action: SendAction,
+		write: (text: string) => Promise<boolean>,
+	): Promise<boolean> {
+		if (!this.valid || this.#sending !== null) return false;
+
+		const revision = this.#revision;
+		this.#sending = action;
+		try {
+			const saved = await write(this.#text);
+			if (!saved || this.#revision !== revision) return false;
+
+			this.close();
+			return true;
+		} finally {
+			this.#sending = null;
+		}
+	}
 }

@@ -3,19 +3,15 @@ import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import { copyText } from "../lib/clipboard.js";
 import type { Thread } from "../lib/command-replies.js";
-import { createDraft, type Draft } from "../lib/draft.svelte.js";
-import { reportErrorToast } from "../lib/error-report.js";
+import { Draft, type SendAction } from "../lib/draft.svelte.js";
 import {
 	addCommitThread,
 	deleteThread,
 	editThread,
 } from "../lib/review-comment-actions.js";
-import type {
-	CommentAction,
-	ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
+import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { filterThreads, threadMatchesFilter } from "../lib/review-filter.js";
-import type { Delivery, ReviewFilter } from "../lib/types.js";
+import type { ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ComposerFrame from "./review/ComposerFrame.svelte";
 import ThreadCard from "./ThreadCard.svelte";
@@ -50,14 +46,10 @@ let {
 
 const visibleNotes = $derived(filterThreads(notes, reviewFilter));
 
-const localDraft = createDraft();
-let draft = $state<Draft>(localDraft);
-
-$effect(() => {
-	draft =
-		editorDraftFor?.(activeReviewId, "commit-note", commitOid) ?? localDraft;
-});
-let noteBusy = $state<CommentAction | null>(null);
+const localDraft = new Draft();
+const draft = $derived(
+	editorDraftFor?.(activeReviewId, "commit-note", commitOid) ?? localDraft,
+);
 
 function openAddNote() {
 	if (!draft.editing) draft.open();
@@ -67,24 +59,12 @@ function cancelAddNote() {
 	draft.close();
 }
 
-async function saveNote(delivery: Delivery, action: CommentAction) {
-	const submittedDraft = draft;
-	const submittedCommitOid = commitOid;
-	if (!submittedDraft.valid || noteBusy !== null) return;
-
-	const text = submittedDraft.text.trim();
-	const submittedRevision = submittedDraft.revision;
-	noteBusy = action;
-	try {
-		await addCommitThread(repoPath, submittedCommitOid, text, delivery);
-		if (submittedDraft.revision === submittedRevision) {
-			submittedDraft.close();
-		}
-	} catch (e) {
-		reportErrorToast(e, "Failed to add note");
-	} finally {
-		noteBusy = null;
-	}
+async function saveNote(action: SendAction) {
+	const oid = commitOid;
+	const held = action === "hold" || batchHeld;
+	await draft.send(action, (text) =>
+		addCommitThread(repoPath, oid, text.trim(), held ? "hold" : "send"),
+	);
 }
 </script>
 
@@ -118,11 +98,11 @@ async function saveNote(delivery: Delivery, action: CommentAction) {
 				oncopyreviewid={copyText}
 				placeholder="Leave a note on this commit…"
 				bind:text={draft.text}
-				busy={noteBusy}
+				busy={draft.sending}
 				submitLabel={batchHeld ? "Add to batch" : "Add note"}
-				submitDisabled={!draft.valid || noteBusy !== null}
-				onsubmit={() => void saveNote(batchHeld ? "hold" : "send", "submit")}
-				onhold={batchHeld ? undefined : () => void saveNote("hold", "hold")}
+				submitDisabled={!draft.valid || draft.sending !== null}
+				onsubmit={() => void saveNote("submit")}
+				onhold={batchHeld ? undefined : () => void saveNote("hold")}
 				oncancel={cancelAddNote}
 				onescape={cancelAddNote}
 			>

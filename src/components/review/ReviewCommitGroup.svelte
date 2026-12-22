@@ -122,7 +122,7 @@ const label = $derived.by(() => {
 						size="sm"
 						variant="ghost"
 						onclick={() => note.open(oid)}
-						disabled={note.session.saving}
+						disabled={note.session.draft.sending !== null}
 					>
 						<MessageSquareText size={12} />
 						<span>Add note</span>

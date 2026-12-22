@@ -18,6 +18,7 @@ import type {
 } from "../lib/command-replies.js";
 import { rangeOn } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
+import type { SendAction } from "../lib/draft.svelte.js";
 import { externalLinks } from "../lib/external-links.js";
 import { gapLength } from "../lib/full-file-anchor.js";
 import { markup } from "../lib/markup.js";
@@ -33,11 +34,7 @@ import {
 	linkCommitReferences,
 	reviewCommitLinks,
 } from "../lib/review-commit-links.svelte.js";
-import {
-	type CommentAction,
-	createThreadEditorSession,
-	type ThreadEditorSession,
-} from "../lib/review-editors.svelte.js";
+import { ThreadEditorSession } from "../lib/review-editors.svelte.js";
 import { isSettled } from "../lib/review-filter.js";
 import { REVIEW_KEYS } from "../lib/review-shortcuts.js";
 import { reviewVisibility } from "../lib/review-visibility.svelte.js";
@@ -45,7 +42,6 @@ import { singleClick } from "../lib/single-click.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { threadLocation } from "../lib/thread-location.js";
 import { CHANGE_TEXT } from "../lib/thread-timeline.js";
-import type { Delivery } from "../lib/types.js";
 import Button, { type ButtonVariant } from "../lib/ui/Button.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
@@ -123,7 +119,7 @@ const panelVisibility = reviewVisibility();
 const commitLinks = reviewCommitLinks();
 const visibility = $derived(variant === "panel" ? panelVisibility : undefined);
 
-const fallbackEditorSession = createThreadEditorSession();
+const fallbackEditorSession = new ThreadEditorSession();
 const editor = $derived(
 	editorSessionForThread?.(thread) ?? editorSession ?? fallbackEditorSession,
 );
@@ -145,9 +141,6 @@ const peek = $derived(
 const lastChange = $derived(thread.history.at(-1) ?? null);
 const draft = $derived(editor.rootEdit);
 const replyDraft = $derived(editor.reply);
-const rootEditSaving = $derived(editor.rootEditSaving);
-const replySaving = $derived(editor.replySaving);
-const replyBusy = $derived(editor.replyBusy);
 let rootEditor: ReturnType<typeof CommentEditor> | undefined = $state();
 
 let replyEditor: ReturnType<typeof CommentEditor> | undefined = $state();
@@ -417,42 +410,16 @@ function cancelEdit() {
 }
 
 async function saveEdit() {
-	const submittedEditor = editor;
-	const submittedDraft = draft;
-	if (!submittedDraft.valid) return;
-
-	const text = submittedDraft.text;
-	const submittedRevision = submittedDraft.revision;
-	submittedEditor.setRootEditSaving(true);
-	try {
-		const saved = await onedit(thread.id, text);
-		if (saved && submittedDraft.revision === submittedRevision) {
-			submittedDraft.close();
-		}
-	} finally {
-		submittedEditor.setRootEditSaving(false);
-	}
+	const { id } = thread;
+	await draft.send("submit", (text) => onedit(id, text));
 }
 
-async function submitReply(delivery: Delivery, action: CommentAction) {
-	const submittedEditor = editor;
-	const submittedDraft = replyDraft;
-	if (!submittedDraft.valid || replySaving) return;
-
-	const text = submittedDraft.text;
-	const submittedRevision = submittedDraft.revision;
-	submittedEditor.setReplyBusy(action);
-	// addReply reports its own refusal (review-comment-actions.ts) rather than
-	// rethrowing, but this still awaits it before clearing the draft so a
-	// refused reply keeps the typed text on screen until the write settles.
-	try {
-		const saved = await addReply(repoPath, thread.id, text, delivery);
-		if (saved && submittedDraft.revision === submittedRevision) {
-			submittedDraft.close();
-		}
-	} finally {
-		submittedEditor.setReplyBusy(null);
-	}
+async function submitReply(action: SendAction) {
+	const { id, batch_held } = thread;
+	const held = action === "hold" || batch_held;
+	await replyDraft.send(action, (text) =>
+		addReply(repoPath, id, text, held ? "hold" : "send"),
+	);
 }
 
 // The card owns only the wording per target state; which targets to offer, and
@@ -653,8 +620,8 @@ async function requestDeleteReply(replyId: string) {
 					label="Edit comment"
 					placeholder="Leave a comment"
 					submitLabel="Save"
-					submitDisabled={!draft.valid || rootEditSaving}
-					busy={rootEditSaving ? "submit" : null}
+					submitDisabled={!draft.valid || draft.sending !== null}
+					busy={draft.sending}
 					onsubmit={saveEdit}
 					oncancel={cancelEdit}
 					onescape={cancelEdit}
@@ -694,13 +661,12 @@ async function requestDeleteReply(replyId: string) {
 						fieldHint={shortcutHint("Write a reply", REVIEW_KEYS.reply)}
 						placeholder="Reply…"
 						submitLabel={thread.batch_held ? "Add to batch" : "Reply"}
-						submitDisabled={!replyDraft.valid || replySaving}
-						busy={replyBusy}
-						onsubmit={() =>
-							void submitReply(thread.batch_held ? "hold" : "send", "submit")}
+						submitDisabled={!replyDraft.valid || replyDraft.sending !== null}
+						busy={replyDraft.sending}
+						onsubmit={() => void submitReply("submit")}
 						onhold={thread.batch_held
 							? undefined
-							: () => void submitReply("hold", "hold")}
+							: () => void submitReply("hold")}
 						oncancel={() => replyDraft.close()}
 						focusOnMount={!virtualized}
 						collapsible

@@ -15,7 +15,7 @@ import {
 	wrapSelection,
 } from "../../lib/markdown-editing.js";
 import { type Markup, markup } from "../../lib/markup.js";
-import type { CommentAction } from "../../lib/review-editors.svelte.js";
+import type { CommentAction } from "../../lib/review-composer.svelte.js";
 import Button from "../../lib/ui/Button.svelte";
 import Keycap from "../../lib/ui/Keycap.svelte";
 import TextArea from "../../lib/ui/TextArea.svelte";

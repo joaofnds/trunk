@@ -4,7 +4,7 @@ import type { CommitSelection } from "./commit-selection.svelte.js";
 import type { SelectionState } from "./compare-select.js";
 import type { Comparison } from "./comparison.svelte.js";
 import type { LiveFileDiff } from "./live-file-diff.svelte.js";
-import type { ReviewComposerTarget } from "./review-editors.svelte.js";
+import type { ReviewComposerTarget } from "./review-composer.svelte.js";
 import type { ContentMode, DiffRequestOptions } from "./types.js";
 import type { CurrentFile, StagingFile } from "./working-tree-file.js";
 
