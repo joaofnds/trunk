@@ -12,7 +12,6 @@ import Rows2 from "@lucide/svelte/icons/rows-2";
 import UnfoldVertical from "@lucide/svelte/icons/unfold-vertical";
 import UsersRound from "@lucide/svelte/icons/users-round";
 import X from "@lucide/svelte/icons/x";
-import type { Snippet } from "svelte";
 import { fromAction } from "svelte/attachments";
 import type { BlameFailure } from "../../lib/blame-column.svelte.js";
 import { retryOffer } from "../../lib/blame-options.js";
@@ -78,8 +77,6 @@ interface Props {
 	/** Offers `toggles` and the blame options in the More menu below
 	 *  `anchor`, the button's box. */
 	onmore?: (anchor: DOMRect, toggles: ViewToggle[]) => void;
-	/** The credit of the reader's line, while its row has no room for it. */
-	credit?: Snippet | null;
 	onstagefile: () => void;
 	onunstagefile: () => void;
 	ondiscardfile: () => void;
@@ -125,7 +122,6 @@ let {
 	onblamechange = () => {},
 	onblameretry = () => {},
 	onmore = () => {},
-	credit = null,
 	onstagefile,
 	onunstagefile,
 	ondiscardfile,
@@ -253,9 +249,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 				{/if}
 				<CommentBadge count={commentCount} tally={commentTally} />
 			</span>
-			{#if credit}
-				<span class="line-credit">{@render credit()}</span>
-			{/if}
 			{#if position && position.total >= minimumStops}
 				<fieldset
 					class="pager inline-flex shrink-0 items-center"
@@ -589,19 +582,6 @@ const unit = $derived(contentMode === "hunk" ? "hunk" : "change");
 	font-size: var(--text-small);
 	color: var(--color-text);
 	text-align: left;
-}
-
-/* The reader's line and who last changed it, beside the path, which keeps at
-   least half the room. */
-.line-credit {
-	display: flex;
-	align-items: baseline;
-	gap: var(--space-1);
-	flex: 0 1 auto;
-	min-width: 0;
-	max-width: 50%;
-	font-size: var(--text-small);
-	white-space: nowrap;
 }
 
 .status-badge {

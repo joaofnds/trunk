@@ -91,7 +91,6 @@ import type {
 	Thread,
 } from "../lib/types.js";
 import CommentComposer from "./diff/CommentComposer.svelte";
-import CreditLink from "./diff/CreditLink.svelte";
 import DiffFind from "./diff/DiffFind.svelte";
 import DiffToolbar from "./diff/DiffToolbar.svelte";
 import DiffViewer from "./diff/DiffViewer.svelte";
@@ -474,12 +473,6 @@ const blame = $derived(
 );
 const offersBlame = $derived(blame !== null);
 let blameHalf = $state<LineSide>("new");
-const creditOutsideRow = $derived(
-	credit !== null &&
-		!credit.drawnInRow &&
-		credit.answer.status !== "none" &&
-		credit.answer.status !== "loading",
-);
 
 $effect(() => {
 	void sourceSubject;
@@ -1698,21 +1691,6 @@ function extendDrag(e: MouseEvent) {
 }
 </script>
 
-{#snippet toolbarCredit()}
-	{#if credit?.chosenLine}
-		<span class="text-text-subtle"
-			>{credit.chosenLine.side === "old" ? "Before" : "After"} · line
-			{credit.chosenLine.number}</span
-		>
-		<CreditLink
-			answer={credit.answer}
-			onopen={openCredit}
-			onbefore={onopenbefore}
-			onretry={() => credit?.retry()}
-		/>
-	{/if}
-{/snippet}
-
 {#snippet composerCard(placement: ComposerPlacement)}
 	{#if composerOpen && diffCaptured}
 		<CommentComposer
@@ -1797,7 +1775,6 @@ function extendDrag(e: MouseEvent) {
 		onblamechange={changeBlame}
 		onblameretry={retryBlame}
 		onmore={(anchor, toggles) => void showMore(anchor, toggles)}
-		credit={creditOutsideRow ? toolbarCredit : null}
 	/>
 	{#if credit}
 		<span class="sr-only" aria-live="polite">{credit.news}</span>

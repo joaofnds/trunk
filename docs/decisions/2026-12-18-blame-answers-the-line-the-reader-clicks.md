@@ -25,7 +25,9 @@ The current line gets one credit, the author's name and the relative author date
 space the line already has at the right edge. Its exact local time with offset, the
 commit's SHA and subject, and the path and line the text came from show on hover and
 focus. The credit never widens the scrollable area, changes a row's height or covers
-the line's text. Where the line leaves no room, the credit shows outside the row.
+the line's text. Where the line leaves no room, no credit shows, a screen reader
+still hears it, and the blame column names the author. The toolbar drew it in that
+case until 2026-12-22, when it was cut so a long line no longer changes the toolbar.
 
 A setting turns the credit off, and then no blame runs at all. Blaming a file or a
 selection on purpose stays available.

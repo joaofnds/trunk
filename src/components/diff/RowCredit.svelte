@@ -14,7 +14,6 @@ let { credit, onopen, onbefore }: Props = $props();
 let track = $state<HTMLElement | null>(null);
 let box = $state<HTMLElement | null>(null);
 let roomy = $state(false);
-const row = {};
 
 /** Whether any of the code beside the credit is drawn where the credit is. */
 function codeUnder(mark: HTMLElement, code: Element): boolean {
@@ -45,7 +44,6 @@ $effect(() => {
 		if (!shown || !code) return;
 
 		roomy = !codeUnder(shown, code);
-		credit.drawInRow(row, roomy);
 	}
 
 	// The split view pans its code after the scroll event, so measuring during
@@ -68,7 +66,6 @@ $effect(() => {
 		resized.disconnect();
 		window.removeEventListener("scroll", placeOnNextFrame, { capture: true });
 		cancelAnimationFrame(frame);
-		credit.drawInRow(row, false);
 	};
 });
 </script>

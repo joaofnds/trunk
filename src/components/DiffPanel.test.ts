@@ -7727,26 +7727,18 @@ describe("line credit", () => {
 		expect(news.closest("[aria-live=polite]")).not.toBeNull();
 	});
 
-	it("names the line in the toolbar where the code leaves the row no room", async () => {
+	it("names no line in the toolbar where the code leaves the row no room", async () => {
 		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 400 }]);
 		renderCommit();
 
 		await fireEvent.click(screen.getByText("const x = 2;"));
-		await screen.findByRole("button", { name: CREDIT });
 
-		expect(screen.getByText("After · line 2")).toBeInTheDocument();
-	});
-
-	it("shows the file before the change from the toolbar", async () => {
-		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 400 }]);
-		const shown: (FileAtCommit | null)[] = [];
-		renderCommit({ onopenbefore: (author) => shown.push(author.before) });
-		await fireEvent.click(screen.getByText("const x = 2;"));
-		await screen.findByText("After · line 2");
-
-		await fireEvent.click(screen.getByRole("button", { name: BEFORE }));
-
-		expect(shown).toEqual([{ commit: "fade", path: "src/main.ts" }]);
+		const news = await screen.findByText(
+			/^After, line 2, last changed by Ana Lima, /,
+		);
+		expect(news.closest("[aria-live=polite]")).not.toBeNull();
+		expect(screen.queryByText("After · line 2")).toBeNull();
+		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
 	});
 
 	it("lets the keys move the credit through a commit's code", () => {

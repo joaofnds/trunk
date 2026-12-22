@@ -858,7 +858,7 @@ describe("HunkView line credit", () => {
 		expect(screen.queryByRole("button", { name: BEFORE })).toBeNull();
 	});
 
-	it("leaves the credit to the toolbar where the code reaches under it", async () => {
+	it("draws no credit where the code reaches under it", async () => {
 		// The layout stub puts every box, the credit's included, at the top left.
 		drawTextAt([{ left: 0, right: 900, top: 0, bottom: 16 }]);
 		render(HunkView, { props: defaultProps({ credit }) });
@@ -867,16 +867,6 @@ describe("HunkView line credit", () => {
 		await vi.waitFor(() => expect(credit.answer.status).toBe("ready"));
 
 		expect(screen.queryByRole("button", { name: CREDIT })).toBeNull();
-		expect(credit.drawnInRow).toBe(false);
-	});
-
-	it("says it draws the credit beside the line where the code leaves room", async () => {
-		render(HunkView, { props: defaultProps({ credit }) });
-
-		await fireEvent.click(screen.getByText("added one"));
-		await screen.findByRole("button", { name: CREDIT });
-
-		expect(credit.drawnInRow).toBe(true);
 	});
 
 	it("draws the credit beside a short line though its break mark runs under it", async () => {

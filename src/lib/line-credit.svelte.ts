@@ -100,8 +100,6 @@ export class LineCredit {
 	/** How often it forgot what it read, so a read begun before it forgot keeps
 	 *  nothing it found. */
 	#forgotten = 0;
-	/** The row drawing the credit beside its line, if one has room for it. */
-	#drawingRow = $state.raw<object | null>(null);
 
 	constructor(props: {
 		authors: LineAuthors;
@@ -277,18 +275,6 @@ export class LineCredit {
 		this.#wanted = null;
 		this.#reads.clear();
 		this.#forgotten += 1;
-	}
-
-	/** Whether a row draws the credit beside its line, so nothing else should. */
-	get drawnInRow(): boolean {
-		return this.#drawingRow !== null;
-	}
-
-	/** Says whether `row` draws the credit beside its line. A row that lets go
-	 *  of it leaves alone a row that took it since. */
-	drawInRow(row: object, drawn: boolean): void {
-		if (drawn) this.#drawingRow = row;
-		else if (this.#drawingRow === row) this.#drawingRow = null;
 	}
 
 	/** Which read a line is, with the whitespace setting it is read under.
