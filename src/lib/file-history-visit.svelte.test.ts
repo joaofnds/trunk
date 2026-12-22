@@ -1090,21 +1090,7 @@ describe("FileHistoryVisit", () => {
 			ignoreWhitespace: false,
 		};
 		const LINES: PressTarget = { kind: "lines", shown: SHOWN };
-		const UNSTAGED: PressStep = {
-			change: "unstaged",
-			unlisted: false,
-			hunkCount: 1,
-			hunks: [
-				{
-					oldStart: 13,
-					oldLines: 0,
-					newStart: 13,
-					newLines: 1,
-					removed: [],
-					added: ["const jitter = 0.2;"],
-				},
-			],
-		};
+		const UNSTAGED: PressStep = { change: "unstaged" };
 		const AT_TIP: HistoryScope = {
 			...RETRY,
 			lines: { first: 12, last: 13 },

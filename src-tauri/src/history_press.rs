@@ -8,13 +8,12 @@ use std::path::Path;
 use git2::Oid;
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
-use trunk_git::line_origin::{OriginOptions, Refusal};
-use trunk_git::press::{Press, PressStart, PressStep, press};
+use trunk_git::line_origin::{OriginOptions, Refusal, UncommittedChange};
+use trunk_git::press::{Press, PressStart, press};
 use trunk_git::refs::branch_at;
 use trunk_git::repository::display_git_path;
 use trunk_git::shown_file::{ShownFile, commits_below, version_of};
 use trunk_git::staging::git_path;
-use trunk_git::status::{Listing, listing};
 
 use crate::boundary::Boundary;
 use crate::file_history::run_log;
@@ -61,19 +60,11 @@ fn named<T>(repo: &git2::Repository, commit: Oid, start: T) -> Named<T> {
     }
 }
 
-/// A change a press passed through, and whether the staging views leave it out, as
-/// they leave out an edit to a skip-worktree file and the text of a file git ignores.
+/// A change a press passed through. The view names it and lists none of its hunks,
+/// since the change's own diff shows them.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct ShownStep {
-    #[serde(flatten)]
-    pub step: PressStep,
-    pub unlisted: bool,
-}
-
-/// `step`, marked where `listed` says the staging views leave its change out.
-const fn shown_step(step: PressStep, listed: Listing) -> ShownStep {
-    let unlisted = listed.leaves_out(step.change);
-    ShownStep { step, unlisted }
+    pub change: UncommittedChange,
 }
 
 /// A run of a file's lines, numbered from 1, the first and the last included.
@@ -98,23 +89,21 @@ pub fn press_of(dir: &Path, query: &PressQuery) -> Result<HistoryPress, TrunkErr
     match shown.version(dir)? {
         Ok(version) => {
             let press = press(&version, query.lines.clone(), query.origin)?;
-            pressed(dir, query, press)
+            pressed(dir, press)
         }
         Err(reason) => Ok(HistoryPress::Refused { reason }),
     }
 }
 
-fn pressed(dir: &Path, query: &PressQuery, press: Press) -> Result<HistoryPress, TrunkError> {
+fn pressed(dir: &Path, press: Press) -> Result<HistoryPress, TrunkError> {
     let repo = git2::Repository::open(dir)?;
-    let listed = match query.shown {
-        ShownFile::WorkingTree | ShownFile::Index => listing(&repo, query.path.as_bytes())?,
-        _ => Listing::default(),
-    };
     Ok(HistoryPress::Pressed {
         steps: press
             .steps
             .into_iter()
-            .map(|step| shown_step(step, listed))
+            .map(|step| ShownStep {
+                change: step.change,
+            })
             .collect(),
         starts: press
             .starts
@@ -230,11 +219,8 @@ mod engine_tests {
     use super::*;
     use git2::build::CheckoutBuilder;
     use git2::{Repository, Signature, Time};
-    use trunk_git::line_origin::UncommittedChange;
     use trunk_git::repository::index_entry;
-    use trunk_git::test_repo::{
-        assume_unchanged, commit_files_as, fixture, head_commit, skip_worktree, stage, stage_move,
-    };
+    use trunk_git::test_repo::{commit_files_as, fixture, head_commit, stage, stage_move};
 
     fn by(name: &str, seconds: i64) -> Signature<'static> {
         Signature::new(
@@ -277,26 +263,8 @@ mod engine_tests {
         repo.head().unwrap().shorthand().unwrap().to_owned()
     }
 
-    /// A step's change and each hunk's removed and added lines.
-    type Change<'a> = (UncommittedChange, Vec<(Vec<&'a str>, Vec<&'a str>)>);
-
-    fn changes(steps: &[ShownStep]) -> Vec<Change<'_>> {
-        steps
-            .iter()
-            .map(|ShownStep { step, .. }| {
-                let hunks = step
-                    .hunks
-                    .iter()
-                    .map(|hunk| {
-                        (
-                            hunk.removed.iter().map(String::as_str).collect(),
-                            hunk.added.iter().map(String::as_str).collect(),
-                        )
-                    })
-                    .collect();
-                (step.change, hunks)
-            })
-            .collect()
+    fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
+        steps.iter().map(|step| step.change).collect()
     }
 
     fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> PressStart {
@@ -360,10 +328,7 @@ mod engine_tests {
 
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::WorkingTree, "a.txt", 2..=2));
 
-        assert_eq!(
-            changes(&steps),
-            [(UncommittedChange::Unstaged, vec![(vec![], vec!["new"])])]
-        );
+        assert_eq!(changes(&steps), [UncommittedChange::Unstaged]);
         assert_eq!(starts, [start(head, "a.txt", None)]);
     }
 
@@ -378,10 +343,7 @@ mod engine_tests {
 
         assert_eq!(
             changes(&steps),
-            [
-                (UncommittedChange::Unstaged, vec![(vec!["X"], vec!["b"])]),
-                (UncommittedChange::Staged, vec![(vec!["b"], vec!["X"])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
         assert_eq!(starts, [start(head, "a.txt", Some(2..=2))]);
     }
@@ -397,10 +359,7 @@ mod engine_tests {
 
         assert_eq!(
             changes(&steps),
-            [
-                (UncommittedChange::Unstaged, vec![(vec![], vec!["b"])]),
-                (UncommittedChange::Staged, vec![(vec!["b"], vec![])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
         assert_eq!(starts, [start(head, "a.txt", Some(2..=2))]);
     }
@@ -413,10 +372,7 @@ mod engine_tests {
 
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::WorkingTree, "a.txt", 1..=2));
 
-        assert_eq!(
-            changes(&steps),
-            [(UncommittedChange::Unstaged, vec![(vec!["b"], vec![])])]
-        );
+        assert_eq!(changes(&steps), [UncommittedChange::Unstaged]);
         assert_eq!(starts, [start(head, "a.txt", Some(1..=3))]);
     }
 
@@ -429,10 +385,7 @@ mod engine_tests {
 
         let (steps, starts) = pressed(dir.path(), &query(ShownFile::Stash(stash), "a.txt", 1..=2));
 
-        assert_eq!(
-            changes(&steps),
-            [(UncommittedChange::Stashed, vec![(vec!["b"], vec!["mine"])])]
-        );
+        assert_eq!(changes(&steps), [UncommittedChange::Stashed]);
         assert_eq!(starts, [start(base, "a.txt", Some(1..=2))]);
     }
 
@@ -453,13 +406,7 @@ mod engine_tests {
             &query(ShownFile::Snapshot(snapshot), "a.txt", 2..=2),
         );
 
-        assert_eq!(
-            changes(&steps),
-            [(
-                UncommittedChange::KeptByReview,
-                vec![(vec![], vec!["kept"])]
-            )]
-        );
+        assert_eq!(changes(&steps), [UncommittedChange::KeptByReview]);
         assert_eq!(starts, [start(parent, "a.txt", None)]);
     }
 
@@ -609,110 +556,8 @@ mod engine_tests {
         assert_eq!(error.code, "version_changed");
     }
 
-    /// Each step's change, and whether the staging views leave it out.
-    fn listings(steps: &[ShownStep]) -> Vec<(UncommittedChange, bool)> {
-        steps
-            .iter()
-            .map(|shown| (shown.step.change, shown.unlisted))
-            .collect()
-    }
-
     #[test]
-    fn marks_no_change_the_staging_views_list() {
-        let (dir, repo) = fixture();
-        committed(&repo, "a\nb\n");
-        stage(&repo, &[("a.txt", "a\nX\n")]);
-        write(dir.path(), "a.txt", "a\nX\nY\n");
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::WorkingTree, "a.txt", 2..=3));
-
-        assert_eq!(
-            listings(&steps),
-            [
-                (UncommittedChange::Unstaged, false),
-                (UncommittedChange::Staged, false)
-            ]
-        );
-    }
-
-    #[test]
-    fn marks_no_staged_change_on_the_index_the_staged_view_lists() {
-        let (dir, repo) = fixture();
-        committed(&repo, "a\n");
-        stage(&repo, &[("a.txt", "a\nb\n")]);
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::Index, "a.txt", 2..=2));
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Staged, false)]);
-    }
-
-    #[test]
-    fn marks_an_edit_to_a_skip_worktree_file_the_staging_views_leave_out() {
-        let (dir, repo) = fixture();
-        committed(&repo, "a\n");
-        skip_worktree(&repo, "a.txt");
-        write(dir.path(), "a.txt", "a\nb\n");
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::WorkingTree, "a.txt", 2..=2));
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Unstaged, true)]);
-    }
-
-    #[test]
-    fn marks_an_edit_to_a_file_git_assumes_unchanged_the_staging_views_leave_out() {
-        let (dir, repo) = fixture();
-        committed(&repo, "a\n");
-        assume_unchanged(&repo, "a.txt");
-        write(dir.path(), "a.txt", "a\nb\n");
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::WorkingTree, "a.txt", 2..=2));
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Unstaged, true)]);
-    }
-
-    #[test]
-    fn marks_no_file_git_does_not_track_yet() {
-        let (dir, _repo) = fixture();
-        write(dir.path(), "notes.txt", "a\n");
-
-        let (steps, _) = pressed(
-            dir.path(),
-            &query(ShownFile::WorkingTree, "notes.txt", 1..=1),
-        );
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Untracked, false)]);
-    }
-
-    #[test]
-    fn marks_the_text_of_an_ignored_file_the_staging_views_leave_out() {
-        let (dir, repo) = fixture();
-        commit_files_as(
-            &repo,
-            &[(".gitignore", Some(".env\n"))],
-            &by("Mia", 100),
-            "One",
-        );
-        write(dir.path(), ".env", "SECRET=1\n");
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::WorkingTree, ".env", 1..=1));
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Untracked, true)]);
-    }
-
-    #[test]
-    fn marks_no_stashed_change() {
-        let (dir, mut repo) = fixture();
-        committed(&repo, "a\n");
-        write(dir.path(), "a.txt", "a\nb\n");
-        let stash = repo.stash_save(&by("Mia", 300), "wip", None).unwrap();
-
-        let (steps, _) = pressed(dir.path(), &query(ShownFile::Stash(stash), "a.txt", 2..=2));
-
-        assert_eq!(listings(&steps), [(UncommittedChange::Stashed, false)]);
-    }
-
-    #[test]
-    fn serializes_steps_hunks_and_starts_for_the_view() {
+    fn serializes_steps_and_starts_for_the_view() {
         let (dir, repo) = fixture();
         let head = committed(&repo, "a\nb\n");
         write(dir.path(), "a.txt", "a\nnew\nb\n");
@@ -723,15 +568,7 @@ mod engine_tests {
             serde_json::to_value(&press).unwrap(),
             serde_json::json!({
                 "status": "pressed",
-                "steps": [{
-                    "change": "unstaged",
-                    "unlisted": false,
-                    "hunk_count": 1,
-                    "hunks": [{
-                        "old_start": 1, "old_lines": 0, "new_start": 2, "new_lines": 1,
-                        "removed": [], "added": ["new"],
-                    }],
-                }],
+                "steps": [{ "change": "unstaged" }],
                 "starts": [{
                     "commit": head.to_string(),
                     "path": "a.txt",

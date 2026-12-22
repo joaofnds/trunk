@@ -285,23 +285,7 @@ describe("GitFileHistories", () => {
 		it("names each uncommitted change it passed and each start below them", async () => {
 			vi.mocked(invoke).mockResolvedValueOnce({
 				status: "pressed",
-				steps: [
-					{
-						change: "unstaged",
-						unlisted: true,
-						hunk_count: 1,
-						hunks: [
-							{
-								old_start: 4,
-								old_lines: 1,
-								new_start: 4,
-								new_lines: 1,
-								removed: ["retry();"],
-								added: ["retry(jitter);"],
-							},
-						],
-					},
-				],
+				steps: [{ change: "unstaged" }],
 				starts: [
 					{
 						commit: TIP,
@@ -316,23 +300,7 @@ describe("GitFileHistories", () => {
 
 			expect(pressed).toEqual({
 				status: "pressed",
-				steps: [
-					{
-						change: "unstaged",
-						unlisted: true,
-						hunkCount: 1,
-						hunks: [
-							{
-								oldStart: 4,
-								oldLines: 1,
-								newStart: 4,
-								newLines: 1,
-								removed: ["retry();"],
-								added: ["retry(jitter);"],
-							},
-						],
-					},
-				],
+				steps: [{ change: "unstaged" }],
 				starts: [
 					{
 						commit: TIP,

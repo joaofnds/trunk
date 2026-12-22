@@ -13,7 +13,6 @@ const SHOW_HUNKS = 'button[title="Show hunks"]';
 const HUNK_TOOLBAR = ".hunk-toolbar";
 const FROM_DIFF = 'button[aria-label="File history"]';
 const DIFF_PATH = '[data-testid="diff-path"]';
-const UNLISTED_STEP = '[data-testid="unlisted-step"]';
 const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const LINE = ".diff-line";
 const LINE_CODE = ".diff-line-content";
@@ -402,26 +401,6 @@ export class FileHistoryDriver {
 			const said = textOf(shown(STATUS)[0] ?? null);
 			return said && !said.startsWith("Reading") ? said : null;
 		});
-	}
-
-	/** The uncommitted changes the history lists above the commits, newest
-	 *  first, by the name each change goes by. */
-	uncommittedChanges(): string[] {
-		const lists = shown<HTMLElement>(`${PANEL} ul[aria-labelledby]`).filter(
-			(list) =>
-				textOf(
-					document.getElementById(list.getAttribute("aria-labelledby") ?? ""),
-				) === "Not committed",
-		);
-		return lists.flatMap((list) =>
-			[...list.children].map((step) => textOf(step.firstElementChild) ?? ""),
-		);
-	}
-
-	/** What the history says of each uncommitted change the staging panel
-	 *  leaves out, newest first. */
-	unlistedNotes(): string[] {
-		return shown(`${PANEL} ${UNLISTED_STEP}`).map((note) => textOf(note) ?? "");
 	}
 
 	/** The path the header of the diff or version on screen names. */

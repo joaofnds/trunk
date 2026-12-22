@@ -104,29 +104,9 @@ export function changesMatching(
 	);
 }
 
-/** What an uncommitted change did where a press passed it: the lines it took
- *  out and put in, numbered from 1 in the versions below and above it. */
-export interface StepHunk {
-	readonly oldStart: number;
-	readonly oldLines: number;
-	readonly newStart: number;
-	readonly newLines: number;
-	/** The lines taken out, at most a cap of them where it took more. */
-	readonly removed: readonly string[];
-	/** The lines put in, capped as the removed ones are. */
-	readonly added: readonly string[];
-}
-
-/** One uncommitted change a press passed through on its way to the commits:
- *  its hunks there, the first of them where it made more than a cap, which
- *  `hunkCount` counts in full. */
+/** One uncommitted change a press passed through on its way to the commits. */
 export interface PressStep {
 	readonly change: UncommittedChangeKind;
-	/** Whether the staging panel leaves the change out, as it leaves out an
-	 *  edit to a file git skips and the text of a file git ignores. */
-	readonly unlisted: boolean;
-	readonly hunks: readonly StepHunk[];
-	readonly hunkCount: number;
 }
 
 /** A commit's file a press reached below every uncommitted change, with the
@@ -252,7 +232,7 @@ export class GitFileHistories implements FileHistories {
 
 		return {
 			status: "pressed",
-			steps: pressed.steps.map(pressStep),
+			steps: pressed.steps,
 			starts: pressed.starts,
 		};
 	}
@@ -276,22 +256,6 @@ export class GitFileHistories implements FileHistories {
 /** `file` with the branch whose tip it is, where one is. */
 export function named(file: FileAtCommit, branch: string | null): HistoryScope {
 	return branch === null ? file : { ...file, branch };
-}
-
-function pressStep(wire: WirePressStep): PressStep {
-	return {
-		change: wire.change,
-		unlisted: wire.unlisted,
-		hunkCount: wire.hunk_count,
-		hunks: wire.hunks.map((hunk) => ({
-			oldStart: hunk.old_start,
-			oldLines: hunk.old_lines,
-			newStart: hunk.new_start,
-			newLines: hunk.new_lines,
-			removed: hunk.removed,
-			added: hunk.added,
-		})),
-	};
 }
 
 function fileChange(wire: WireChange): FileChange {
@@ -340,24 +304,10 @@ function changeOf(wire: WireChange): Change {
 type WirePressed =
 	| {
 			status: "pressed";
-			steps: WirePressStep[];
+			steps: PressStep[];
 			starts: PressStart[];
 	  }
 	| { status: "refused"; reason: Refusal };
-
-interface WirePressStep {
-	change: UncommittedChangeKind;
-	unlisted: boolean;
-	hunk_count: number;
-	hunks: {
-		old_start: number;
-		old_lines: number;
-		new_start: number;
-		new_lines: number;
-		removed: string[];
-		added: string[];
-	}[];
-}
 
 /** What `file_history_starts` returns for each start. */
 interface WireFileStart {

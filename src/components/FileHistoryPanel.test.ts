@@ -774,23 +774,7 @@ describe("FileHistoryPanel", () => {
 			ignoreWhitespace: false,
 		};
 		const LINES: PressTarget = { kind: "lines", shown: SHOWN };
-		const UNSTAGED: PressStep = {
-			change: "unstaged",
-			unlisted: false,
-			hunkCount: 1,
-			hunks: [
-				{
-					oldStart: 13,
-					oldLines: 1,
-					newStart: 13,
-					newLines: 1,
-					removed: ["  return retry(delay);"],
-					added: ["  return retry(jitter(delay));"],
-				},
-			],
-		};
-		const UNLISTED =
-			"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
+		const UNSTAGED: PressStep = { change: "unstaged" };
 		const AT_TIP = { ...RETRY, lines: { first: 12, last: 13 } };
 		const MERGED = "5eed000000000000000000000000000000000000";
 		const AT_MERGED = {
@@ -826,106 +810,35 @@ describe("FileHistoryPanel", () => {
 			return visit;
 		}
 
-		function uncommitted(): HTMLElement {
-			return screen.getByRole("list", { name: "Not committed" });
-		}
-
 		function starts(): HTMLElement {
 			return screen.getByRole("tablist", { name: "Where the history starts" });
 		}
 
-		it("lists the changes the lines passed above the versions", async () => {
+		it("titles the versions as committed changes where the lines passed an uncommitted one", async () => {
 			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
 			histories.seed(AT_TIP, [NEWEST]);
 
 			await pressed(LINES);
 
-			const versions = screen.getByRole("listbox", {
-				name: "Versions of lines 12–13 of src/retry.ts",
-			});
-			expect(within(uncommitted()).getByRole("listitem")).toHaveTextContent(
-				"Unstaged −Removed return retry(delay);+Added return retry(jitter(delay));",
-			);
+			const pane = screen.getByRole("region", { name: "Line history" });
+			expect(pane).toHaveTextContent("Committed changes");
+			expect(pane).not.toHaveTextContent("Unstaged");
+		});
+
+		it("gives the versions no title where the lines passed no uncommitted change", async () => {
+			histories.seedPress(SHOWN, pressedTo([AT_TIP], []));
+			histories.seed(AT_TIP, [NEWEST]);
+
+			await pressed(LINES);
+
 			expect(
-				uncommitted().compareDocumentPosition(versions) &
-					Node.DOCUMENT_POSITION_FOLLOWING,
-			).toBeTruthy();
-		});
-
-		it("counts the lines of a hunk past those it shows", async () => {
-			const [hunk] = UNSTAGED.hunks;
-			histories.seedPress(
-				SHOWN,
-				pressedTo(
-					[],
-					[
-						{
-							...UNSTAGED,
-							hunks: [
-								{
-									...hunk,
-									oldLines: 250,
-									removed: Array.from({ length: 200 }, (_, at) => `line ${at}`),
-								},
-							],
-						},
-					],
-				),
-			);
-
-			await pressed(LINES);
-
-			expect(uncommitted()).toHaveTextContent("and 245 more lines");
-		});
-
-		it("says when the staging panel leaves out a change the lines passed", async () => {
-			histories.seedPress(
-				SHOWN,
-				pressedTo([AT_TIP], [{ ...UNSTAGED, unlisted: true }]),
-			);
-			histories.seed(AT_TIP, [NEWEST]);
-
-			await pressed(LINES);
-
-			expect(within(uncommitted()).getByRole("listitem")).toHaveTextContent(
-				UNLISTED,
-			);
-		});
-
-		it("says nothing of the staging panel for a change it lists", async () => {
-			histories.seedPress(SHOWN, pressedTo([AT_TIP]));
-			histories.seed(AT_TIP, [NEWEST]);
-
-			await pressed(LINES);
-
-			expect(uncommitted()).not.toHaveTextContent(UNLISTED);
-		});
-
-		it("counts one line past those it shows as one", async () => {
-			const [hunk] = UNSTAGED.hunks;
-			histories.seedPress(
-				SHOWN,
-				pressedTo([], [{ ...UNSTAGED, hunks: [{ ...hunk, oldLines: 2 }] }]),
-			);
-
-			await pressed(LINES);
-
-			expect(uncommitted()).toHaveTextContent("and 1 more line");
-		});
-
-		it("counts the hunks past those it shows", async () => {
-			const [hunk] = UNSTAGED.hunks;
-			histories.seedPress(
-				SHOWN,
-				pressedTo(
-					[],
-					[{ ...UNSTAGED, hunkCount: 5, hunks: [hunk, hunk, hunk, hunk] }],
-				),
-			);
-
-			await pressed(LINES);
-
-			expect(uncommitted()).toHaveTextContent("and 2 more hunks");
+				screen.getByRole("listbox", {
+					name: "Versions of lines 12–13 of src/retry.ts",
+				}),
+			).toBeInTheDocument();
+			expect(
+				screen.getByRole("region", { name: "Line history" }),
+			).not.toHaveTextContent("Committed changes");
 		});
 
 		it("offers each commit the lines came from during a merge", async () => {
@@ -1088,7 +1001,7 @@ describe("FileHistoryPanel", () => {
 			await fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
 			expect(
-				await screen.findByRole("list", { name: "Not committed" }),
+				await screen.findByText("No commit holds these lines yet."),
 			).toBeInTheDocument();
 		});
 

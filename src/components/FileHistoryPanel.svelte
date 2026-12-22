@@ -13,7 +13,6 @@ import {
 	type FileChange,
 	type HistoryScope,
 	type LineSpan,
-	type StepHunk,
 } from "../lib/file-history.js";
 import type {
 	FileHistoryVisit,
@@ -22,7 +21,7 @@ import type {
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath, fileKey } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
-import { refusalDetail, uncommittedLabel } from "../lib/line-author.js";
+import { refusalDetail } from "../lib/line-author.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
 import { createPathFilter } from "../lib/path-filter.js";
@@ -45,7 +44,6 @@ interface Props {
 }
 
 let { visit, onshowcommit }: Props = $props();
-const uid = $props.id();
 
 /** What a history follows: a whole file or a run of its lines. */
 type Followed = "file" | "lines";
@@ -176,11 +174,11 @@ const chosen = $derived(
 const choosingStart = $derived(
 	visit.starts.length > 1 && visit.chosenStart >= 0,
 );
-/** Whether anything is listed above the versions, which then take a title of
- *  their own. */
-const sectioned = $derived(visit.steps.length > 0);
+/** Whether the press passed changes no commit holds yet, which the list
+ *  leaves out, so its title says it lists committed changes. */
+const passedLocal = $derived(visit.steps.length > 0);
 /** Whether the status speaks with nothing listed around it. */
-const alone = $derived(!sectioned && visit.changes.length === 0);
+const alone = $derived(visit.changes.length === 0);
 /** Names the version the reader moved to, for a screen reader, which hears
  *  nothing else when the arrows step the list. */
 const news = $derived(
@@ -250,35 +248,6 @@ const STATUS = "px-3";
 /** The status with nothing listed around it, in the middle of the pane. */
 const STATUS_ALONE = "flex flex-1 items-center justify-center px-3 py-6";
 const SILENT = "contents";
-const CREDITS = "flex flex-col gap-1";
-const STEP = "flex min-w-0 flex-col gap-2 px-3";
-const STEP_LABEL = "text-callout text-text-strong";
-const HUNK = "flex min-w-0 flex-col";
-const STEP_LINE =
-	"overflow-hidden text-ellipsis whitespace-pre font-mono text-small";
-const STEP_MORE = "text-small text-text-muted";
-const STEP_NOTE = "text-callout text-text-muted";
-const UNLISTED =
-	"The staging panel does not list this change, because git ignores this file, skips it, or reads it as unchanged.";
-/** How many of an uncommitted change's hunks, and of each hunk's lines, the
- *  pane shows, so a change that rewrote a whole file stays an excerpt above
- *  the versions. */
-const EXCERPT_HUNKS = 3;
-const EXCERPT_LINES = 6;
-
-type Mark = "removed" | "added";
-
-/** How a line a hunk took out or put in is marked, by a sign a reader sees
- *  and a word a screen reader hears, neither copied with the line, and the
- *  color, which only repeats them. */
-const MARKS: Record<Mark, { sign: string; word: string; style: string }> = {
-	removed: {
-		sign: "−",
-		word: "Removed",
-		style: `${STEP_LINE} text-text-muted`,
-	},
-	added: { sign: "+", word: "Added", style: `${STEP_LINE} text-text` },
-};
 const CREDITS_TITLE = "px-3 text-small font-medium text-text-muted";
 const FOUND = "min-w-0 flex-1 truncate";
 const FOUND_BY = "shrink-0 text-small text-text-muted";
@@ -315,19 +284,6 @@ function renamedAt(start: HistoryScope): string | null {
 	if (pressed === undefined || start.path === pressed) return null;
 
 	return splitFilePath(displayPath(start.path)).name;
-}
-
-/** The first lines a hunk took out and put in, in order, and how many more it
- *  changed past them, counting those git left out of a long hunk. */
-function excerptOf(hunk: StepHunk): {
-	lines: { mark: Mark; text: string }[];
-	more: number;
-} {
-	const lines = [
-		...hunk.removed.map((text) => ({ mark: "removed" as const, text })),
-		...hunk.added.map((text) => ({ mark: "added" as const, text })),
-	].slice(0, EXCERPT_LINES);
-	return { lines, more: hunk.oldLines + hunk.newLines - lines.length };
 }
 
 /** What a start's history follows there, as its tab names it. */
@@ -603,58 +559,12 @@ function keyed(event: KeyboardEvent) {
 		</div>
 	{/if}
 	<div class={SCROLL}>
-		{#if visit.steps.length > 0}
-			<div class={SECTION}>
-				<span id="{uid}-steps" class={CREDITS_TITLE}>Not committed</span>
-				<ul aria-labelledby="{uid}-steps" class={CREDITS}>
-					{#each visit.steps as step, at (at)}
-						{@const hunks = step.hunks.slice(0, EXCERPT_HUNKS)}
-						{@const moreHunks = step.hunkCount - hunks.length}
-						<li class={STEP}>
-							<span class={STEP_LABEL}
-								>{uncommittedLabel({
-									commit: null,
-									change: step.change,
-								})}</span
-							>
-							{#if step.unlisted}
-								<span data-testid="unlisted-step" class={STEP_NOTE}
-									>{UNLISTED}</span
-								>
-							{/if}
-							{#each hunks as hunk, place (place)}
-								{@const excerpt = excerptOf(hunk)}
-								<span class={HUNK}>
-									{#each excerpt.lines as line, row (row)}
-										{@const mark = MARKS[line.mark]}
-										<span class={mark.style} title={line.text}
-											><span class="select-none" aria-hidden="true"
-												>{mark.sign}</span
-											><span class="sr-only select-none">{mark.word}</span>
-											{" "}{line.text}</span
-										>
-									{/each}
-									{#if excerpt.more > 0}
-										<span class={STEP_MORE}
-											>and {counted(excerpt.more, "more line")}</span
-										>
-									{/if}
-								</span>
-							{/each}
-							{#if moreHunks > 0}
-								<span class={STEP_MORE}
-									>and {counted(moreHunks, "more hunk")}</span
-								>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</div>
-		{/if}
 		{#if visit.file !== null}
 			<div class={SECTION}>
-				{#if sectioned && visit.changes.length > 0}
-					<span class={CREDITS_TITLE} aria-hidden="true">Versions</span>
+				{#if passedLocal && visit.changes.length > 0}
+					<span class={CREDITS_TITLE} aria-hidden="true"
+						>Committed changes</span
+					>
 				{/if}
 				<div
 					bind:this={list}

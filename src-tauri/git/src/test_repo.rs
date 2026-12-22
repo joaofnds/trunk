@@ -7,7 +7,7 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use git2::build::CheckoutBuilder;
-use git2::{IndexEntry, IndexEntryExtendedFlag, IndexEntryFlag, Oid, Repository, Signature, Time};
+use git2::{IndexEntry, IndexEntryExtendedFlag, Oid, Repository, Signature, Time};
 use tempfile::TempDir;
 
 use crate::status::{Change, ChangedFile};
@@ -155,18 +155,6 @@ pub fn stage_move(repo: &Repository, from: &str, to: &str) {
 pub fn skip_worktree(repo: &Repository, name: &str) {
     rewrite_entry(repo, name, |entry| {
         entry.flags_extended |= IndexEntryExtendedFlag::SKIP_WORKTREE.bits();
-    });
-}
-
-/// Marks the staged file `name` as `git update-index --assume-unchanged` does, so
-/// status passes over any edit to it in the working tree.
-///
-/// # Panics
-///
-/// When the index will not read or write, or holds no `name`.
-pub fn assume_unchanged(repo: &Repository, name: &str) {
-    rewrite_entry(repo, name, |entry| {
-        entry.flags |= IndexEntryFlag::VALID.bits();
     });
 }
 

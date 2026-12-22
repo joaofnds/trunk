@@ -13,12 +13,6 @@ use crate::line_origin::{
     hunks, line_origins,
 };
 
-/// The most lines a listed hunk carries on each side. Its counts stay true.
-pub const MAX_HUNK_LINES: usize = 200;
-
-/// The most hunks a step lists, the first ones in the file. Its count stays true.
-pub const MAX_STEP_HUNKS: usize = 100;
-
 /// The walk from shown lines down to the commits below them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Press {
@@ -29,26 +23,11 @@ pub struct Press {
     pub starts: Vec<PressStart>,
 }
 
+/// An uncommitted change the walk passed through: one that wrote a pressed line, or
+/// owns a hunk between two of them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PressStep {
     pub change: UncommittedChange,
-    /// The hunks the walk passed through, at most [`MAX_STEP_HUNKS`] of them.
-    pub hunks: Vec<StepHunk>,
-    /// How many hunks the walk passed through.
-    pub hunk_count: usize,
-}
-
-/// A hunk of the diff a view draws for a change, numbered as libgit2 numbers it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct StepHunk {
-    pub old_start: u32,
-    pub old_lines: u32,
-    pub new_start: u32,
-    pub new_lines: u32,
-    /// The removed lines, at most [`MAX_HUNK_LINES`] of them.
-    pub removed: Vec<String>,
-    /// The added lines, at most [`MAX_HUNK_LINES`] of them.
-    pub added: Vec<String>,
 }
 
 /// A commit's file the walk reached, with the lines of it the press follows.
@@ -283,8 +262,8 @@ impl Walk {
         // Each hunk of each diff whose replaced lines go below, carried once however
         // many lines it wrote, so a large hunk costs its size and not its size squared.
         let mut replacing = vec![BTreeSet::new(); diffs.len()];
-        let mut listed = BTreeSet::new();
         let mut wrote = false;
+        let mut owns_position = false;
 
         for &line in &carried.lines {
             if let Some(keeper) = diffs.iter().position(|diff| diff.adding(line).is_none()) {
@@ -296,18 +275,13 @@ impl Walk {
                 let Some(hunk) = diff.adding(line) else {
                     continue;
                 };
-                if index == 0 {
-                    listed.insert(hunk);
-                }
                 replacing[index].insert(hunk);
             }
         }
 
         for &position in &carried.positions {
             let owned = owned_at(&diffs, position);
-            if let Some(hunk) = owned {
-                listed.insert(hunk);
-            }
+            owns_position |= owned.is_some();
             for (index, diff) in diffs.iter().enumerate() {
                 match (diff.touching(position), owned) {
                     (Some(hunk), Some(_)) => {
@@ -327,19 +301,9 @@ impl Walk {
             }
         }
 
-        if wrote || !listed.is_empty() {
-            let old = version.below.first().map_or(&[][..], Version::text);
+        if wrote || owns_position {
             self.steps.push(PressStep {
                 change: version.change,
-                hunk_count: listed.len(),
-                hunks: {
-                    let (old, new) = (LineStarts::of(old), LineStarts::of(&version.text));
-                    listed
-                        .iter()
-                        .take(MAX_STEP_HUNKS)
-                        .map(|&hunk| step_hunk(&old, &new, &diffs[0].hunks[hunk]))
-                        .collect()
-                },
             });
         }
         for (version, carried) in version.below.iter().zip(below) {
@@ -459,66 +423,6 @@ const fn last_touched(hunk: &Hunk) -> u32 {
     }
 }
 
-fn step_hunk(old: &LineStarts, new: &LineStarts, hunk: &Hunk) -> StepHunk {
-    StepHunk {
-        old_start: hunk.old_start,
-        old_lines: hunk.old_lines,
-        new_start: hunk.new_start,
-        new_lines: hunk.new_lines,
-        removed: old.lines(hunk.old_first(), hunk.old_lines),
-        added: new.lines(hunk.new_first(), hunk.new_lines),
-    }
-}
-
-/// The first line of `text` as the views show it: the bytes up to its line break,
-/// without a carriage return right before the break, read as UTF-8 with each
-/// invalid sequence replaced.
-#[must_use]
-pub fn line_text(text: &[u8]) -> String {
-    let line = text
-        .iter()
-        .position(|byte| *byte == b'\n')
-        .map_or(text, |end| {
-            text[..end].strip_suffix(b"\r").unwrap_or(&text[..end])
-        });
-    String::from_utf8_lossy(line).into_owned()
-}
-
-/// A text with where each of its lines starts, so each listed hunk reads its lines
-/// without splitting the text again.
-struct LineStarts<'a> {
-    text: &'a [u8],
-    starts: Vec<usize>,
-}
-
-impl<'a> LineStarts<'a> {
-    fn of(text: &'a [u8]) -> Self {
-        let breaks = text
-            .iter()
-            .enumerate()
-            .filter(|&(_, byte)| *byte == b'\n')
-            .map(|(at, _)| at + 1);
-        Self {
-            text,
-            starts: std::iter::once(0).chain(breaks).collect(),
-        }
-    }
-
-    /// Up to [`MAX_HUNK_LINES`] of the `count` lines from line `first`.
-    fn lines(&self, first: u32, count: u32) -> Vec<String> {
-        (first..first + count)
-            .take(MAX_HUNK_LINES)
-            .map(|line| self.line(line))
-            .collect()
-    }
-
-    /// Line `line`, numbered from 1, as [`line_text`] reads it.
-    fn line(&self, line: u32) -> String {
-        let start = self.starts[line as usize - 1];
-        line_text(&self.text[start..])
-    }
-}
-
 /// The most ranges of lines one `git blame` run credits. Past it the ranges join into
 /// one, since crediting lines no one asked for costs less than an argument list too
 /// long to run.
@@ -551,7 +455,7 @@ mod tests {
 
     use git2::Oid;
 
-    use super::{Diff, MAX_HUNK_LINES, MAX_RANGES, MAX_STEP_HUNKS, Press, press, ranges};
+    use super::{Diff, MAX_RANGES, Press, press, ranges};
     use crate::line_origin::{
         HistoryStart, Hunk, OriginOptions, UncommittedChange, UncommittedVersion, Version, hunks,
     };
@@ -597,21 +501,8 @@ mod tests {
         uncommitted(UncommittedChange::Unstaged, text, below)
     }
 
-    type Step = (UncommittedChange, Vec<(Vec<String>, Vec<String>)>);
-
-    fn steps(press: &Press) -> Vec<Step> {
-        press
-            .steps
-            .iter()
-            .map(|step| {
-                let hunks = step
-                    .hunks
-                    .iter()
-                    .map(|hunk| (hunk.removed.clone(), hunk.added.clone()))
-                    .collect();
-                (step.change, hunks)
-            })
-            .collect()
+    fn steps(press: &Press) -> Vec<UncommittedChange> {
+        press.steps.iter().map(|step| step.change).collect()
     }
 
     fn starts(press: &Press) -> Vec<(String, Option<RangeInclusive<u32>>)> {
@@ -620,11 +511,6 @@ mod tests {
             .iter()
             .map(|start| (start.commit.to_string(), start.lines.clone()))
             .collect()
-    }
-
-    fn hunk(removed: &[&str], added: &[&str]) -> (Vec<String>, Vec<String>) {
-        let owned = |lines: &[&str]| lines.iter().map(|line| (*line).to_owned()).collect();
-        (owned(removed), owned(added))
     }
 
     /// The start at `commit` following each run of `lines`, first and last.
@@ -651,10 +537,7 @@ mod tests {
 
         let press = press(&shown, 2..=2, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Unstaged, vec![hunk(&[], &["new"])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Unstaged]);
         assert_eq!(starts(&press), [at(HEAD, None)]);
     }
 
@@ -667,10 +550,7 @@ mod tests {
 
         let press = press(&shown, 2..=2, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Staged, vec![hunk(&[], &["new"])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Staged]);
         assert_eq!(starts(&press), [at(HEAD, None)]);
     }
 
@@ -682,10 +562,7 @@ mod tests {
 
         assert_eq!(
             steps(&press),
-            [
-                (UncommittedChange::Unstaged, vec![hunk(&["A"], &["a"])]),
-                (UncommittedChange::Staged, vec![hunk(&["a"], &["A"])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
         assert_eq!(starts(&press), [at(HEAD, Some(1..=1))]);
     }
@@ -701,10 +578,7 @@ mod tests {
 
         assert_eq!(
             steps(&press),
-            [
-                (UncommittedChange::Unstaged, vec![hunk(&[], &["a"])]),
-                (UncommittedChange::Staged, vec![hunk(&["a"], &[])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
         assert_eq!(starts(&press), [at(HEAD, Some(2..=2))]);
     }
@@ -719,10 +593,7 @@ mod tests {
 
         let press = press(&shown, 2..=3, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Unstaged, vec![hunk(&["3"], &[])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Unstaged]);
         assert_eq!(starts(&press), [at(HEAD, Some(2..=4))]);
     }
 
@@ -766,10 +637,7 @@ mod tests {
 
         assert_eq!(
             steps(&press),
-            [
-                (UncommittedChange::Unstaged, vec![hunk(&["2", "4"], &["X"])]),
-                (UncommittedChange::Staged, vec![hunk(&["3"], &[])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
         assert_eq!(starts(&press), [at(HEAD, Some(2..=4))]);
     }
@@ -784,10 +652,7 @@ mod tests {
 
         let press = press(&shown, 2..=2, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Unstaged, vec![hunk(&["2", "3"], &["X"])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Unstaged]);
         assert_eq!(starts(&press), [at(HEAD, Some(2..=3))]);
     }
 
@@ -801,10 +666,7 @@ mod tests {
 
         let press = press(&shown, 2..=2, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Unstaged, vec![hunk(&["3", "4"], &["X"])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Unstaged]);
         assert_eq!(starts(&press), [at(HEAD, Some(3..=4))]);
     }
 
@@ -819,10 +681,7 @@ mod tests {
 
         assert_eq!(
             steps(&press),
-            [
-                (UncommittedChange::Unstaged, vec![hunk(&[], &["X"])]),
-                (UncommittedChange::Staged, vec![hunk(&[], &["B"])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
     }
 
@@ -837,10 +696,7 @@ mod tests {
 
         assert_eq!(
             steps(&press),
-            [
-                (UncommittedChange::Unstaged, vec![hunk(&[], &["X"])]),
-                (UncommittedChange::Staged, vec![hunk(&[], &["B"])]),
-            ]
+            [UncommittedChange::Unstaged, UncommittedChange::Staged]
         );
     }
 
@@ -853,10 +709,7 @@ mod tests {
 
         let press = press(&shown, 4..=4, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Unstaged, vec![hunk(&[], &["X"])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Unstaged]);
     }
 
     #[test]
@@ -865,20 +718,8 @@ mod tests {
 
         let press = press(&shown, 1..=2, EXACT).unwrap();
 
-        assert_eq!(steps(&press), [(UncommittedChange::Untracked, Vec::new())]);
+        assert_eq!(steps(&press), [UncommittedChange::Untracked]);
         assert_eq!(starts(&press), []);
-    }
-
-    #[test]
-    fn carries_at_most_the_capped_lines_of_a_hunk_with_its_true_counts() {
-        let typed: String = (0..=MAX_HUNK_LINES).map(|_| "x\n").collect();
-        let shown = working_tree(&typed, vec![head("")]);
-
-        let press = press(&shown, 1..=1, EXACT).unwrap();
-
-        let hunk = &press.steps[0].hunks[0];
-        assert_eq!(hunk.added.len(), MAX_HUNK_LINES);
-        assert_eq!(hunk.new_lines as usize, MAX_HUNK_LINES + 1);
     }
 
     #[test]
@@ -950,28 +791,6 @@ mod tests {
     }
 
     #[test]
-    fn lists_at_most_the_capped_hunks_of_a_step_and_counts_them_all() {
-        let old: Vec<String> = (0..300).map(|line| line.to_string()).collect();
-        let new: Vec<String> = (0..300)
-            .map(|line| {
-                if line % 2 == 0 {
-                    format!("changed {line}")
-                } else {
-                    line.to_string()
-                }
-            })
-            .collect();
-        let (old, new) = (old.join("\n") + "\n", new.join("\n") + "\n");
-        let shown = working_tree(&new, vec![head(&old)]);
-
-        let press = press(&shown, 1..=300, EXACT).unwrap();
-
-        assert_eq!(press.steps[0].hunk_count, 150);
-        assert_eq!(press.steps[0].hunks.len(), MAX_STEP_HUNKS);
-        assert_eq!(press.steps[0].hunks[0].added, ["changed 0"]);
-    }
-
-    #[test]
     fn refuses_lines_that_are_no_range_of_the_version() {
         let shown = working_tree("a\nb\n", vec![head("a\n")]);
 
@@ -1016,10 +835,7 @@ mod tests {
 
         let press = press(&merged, 2..=3, EXACT).unwrap();
 
-        assert_eq!(
-            steps(&press),
-            [(UncommittedChange::Stashed, vec![hunk(&["GONE"], &[])])]
-        );
+        assert_eq!(steps(&press), [UncommittedChange::Stashed]);
         assert_eq!(
             starts(&press),
             [at(HEAD, Some(3..=4)), at(MERGE_HEAD, Some(2..=2))]
@@ -1152,10 +968,7 @@ mod tests {
 
             let press = press(&shown, 1..=2, EXACT).unwrap();
 
-            assert_eq!(
-                steps(&press),
-                [(UncommittedChange::Staged, vec![hunk(&["b"], &[])])]
-            );
+            assert_eq!(steps(&press), [UncommittedChange::Staged]);
             assert_eq!(
                 starts(&press),
                 [at(HEAD, Some(1..=3)), at(MERGE_HEAD, Some(2..=2))]
@@ -1239,13 +1052,7 @@ mod tests {
 
             let press = press(&shown, 3..=3, EXACT).unwrap();
 
-            assert_eq!(
-                steps(&press),
-                [(
-                    UncommittedChange::Staged,
-                    vec![hunk(&["ours"], &["resolved"])]
-                )]
-            );
+            assert_eq!(steps(&press), [UncommittedChange::Staged]);
             assert_eq!(
                 starts(&press),
                 [at(HEAD, Some(3..=3)), at(MERGE_HEAD, Some(3..=3))]

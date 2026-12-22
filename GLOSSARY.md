@@ -399,8 +399,9 @@ its newest version can be older than the history start.
 history starts, named by where it is kept: Staged in the index, Unstaged in the working
 tree, Untracked for a file Git does not track, Stashed for a stash's saved work, read as
 one change, or Kept by a review for what a review's snapshot keeps. A line one wrote, or
-a block one moved, is credited to the change rather than to an author, and the line's
-history lists the change above the commits it came from.
+a block one moved, is credited to the change rather than to an author. A line's history
+lists only the commits below the change, titled Committed changes, since the change's
+own diff shows what it did.
 
 **Version** (of a file): the whole file as one commit in its history left it, with that
 commit's change marked and the text it replaced on the removed side. The reader steps
