@@ -3,7 +3,6 @@ use git2::{Config, Repository};
 use super::{fetch_error, unsupported};
 use crate::error::TrunkError;
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(super) fn validate_configuration(
     repo: &Repository,
     remote: &str,
@@ -19,7 +18,6 @@ pub(super) fn validate_configuration(
         .and_then(|mut live| live.snapshot())
         .map_err(fetch_error)?;
     let mut entries = config.entries(None).map_err(fetch_error)?;
-    let fetch_key = format!("remote.{remote}.fetch");
     let mut has_submodules = repo
         .workdir()
         .is_some_and(|workdir| workdir.join(".gitmodules").exists());
@@ -28,40 +26,7 @@ pub(super) fn validate_configuration(
         let name = entry.name().map_err(fetch_error)?;
         let value = entry.value().map_err(fetch_error)?;
         has_submodules |= name.starts_with("submodule.");
-        if name == fetch_key && value.starts_with('^') {
-            return Err(unsupported(
-                "negative fetch refspecs are not supported by the background transport",
-            ));
-        }
-        if name == fetch_key {
-            let value = value.strip_prefix('+').unwrap_or(value);
-            let (source, destination) = value.split_once(':').unwrap_or((value, ""));
-            if !destination.is_empty() && !destination.starts_with("refs/") {
-                return Err(unsupported(
-                    "fetch destinations outside refs/ require a manual fetch",
-                ));
-            }
-            if !source.starts_with("refs/")
-                && source != "HEAD"
-                && git2::Oid::from_str(source).is_err()
-            {
-                return Err(unsupported(
-                    "abbreviated fetch sources require a manual fetch",
-                ));
-            }
-        }
-        if name == "extensions.partialclone"
-            || (name == format!("remote.{remote}.promisor") && value == "true")
-        {
-            return Err(unsupported(
-                "partial-clone object filters require a manual fetch",
-            ));
-        }
-        if name == format!("remote.{remote}.uploadpack") && value != "git-upload-pack" {
-            return Err(unsupported(
-                "a custom upload-pack command requires a manual fetch",
-            ));
-        }
+        refuse_unsupported_setting(name, value, remote)?;
     }
     drop(entries);
     let recursive = config
@@ -77,6 +42,49 @@ pub(super) fn validate_configuration(
         ));
     }
     Ok(config)
+}
+
+fn refuse_unsupported_setting(name: &str, value: &str, remote: &str) -> Result<(), TrunkError> {
+    if name == format!("remote.{remote}.fetch") {
+        return refuse_unsupported_refspec(value);
+    }
+    if name == "extensions.partialclone"
+        || (name == format!("remote.{remote}.promisor") && value == "true")
+    {
+        return Err(unsupported(
+            "partial-clone object filters require a manual fetch",
+        ));
+    }
+    if name == format!("remote.{remote}.uploadpack") && value != "git-upload-pack" {
+        return Err(unsupported(
+            "a custom upload-pack command requires a manual fetch",
+        ));
+    }
+
+    Ok(())
+}
+
+fn refuse_unsupported_refspec(spec: &str) -> Result<(), TrunkError> {
+    if spec.starts_with('^') {
+        return Err(unsupported(
+            "negative fetch refspecs are not supported by the background transport",
+        ));
+    }
+
+    let spec = spec.strip_prefix('+').unwrap_or(spec);
+    let (source, destination) = spec.split_once(':').unwrap_or((spec, ""));
+    if !destination.is_empty() && !destination.starts_with("refs/") {
+        return Err(unsupported(
+            "fetch destinations outside refs/ require a manual fetch",
+        ));
+    }
+    if !source.starts_with("refs/") && source != "HEAD" && git2::Oid::from_str(source).is_err() {
+        return Err(unsupported(
+            "abbreviated fetch sources require a manual fetch",
+        ));
+    }
+
+    Ok(())
 }
 
 pub(super) fn validate_url(repo: &Repository, url: &str) -> Result<(), TrunkError> {

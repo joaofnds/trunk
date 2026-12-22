@@ -24,6 +24,19 @@ pub(super) fn append_fetch_head(gitdir: &Path, prefix: &[u8]) -> Result<(), Trun
     write_fetch_head(gitdir, &[prefix, &fetched].concat())
 }
 
+/// `update_tips` normally truncates this file. Removing old bytes first makes the metadata
+/// receipt unambiguous even if it fails before that truncation.
+pub(super) fn clear_fetch_head(gitdir: &Path) -> Result<(), TrunkError> {
+    match std::fs::remove_file(gitdir.join("FETCH_HEAD")) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(metadata_error()),
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn has_fetch_head(gitdir: &Path) -> bool {
+    std::fs::metadata(gitdir.join("FETCH_HEAD")).is_ok_and(|metadata| metadata.len() != 0)
+}
+
 fn write_fetch_head(gitdir: &Path, contents: &[u8]) -> Result<(), TrunkError> {
     let head = gitdir.join("FETCH_HEAD");
     let lock = gitdir.join("FETCH_HEAD.lock");
@@ -45,7 +58,6 @@ pub(super) fn metadata_error() -> TrunkError {
     TrunkError::new("fetch_metadata", "could not preserve fetch metadata")
 }
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub(super) fn normalize_fetch_head_merge(
     repo: &Repository,
     config: &Config,
@@ -69,31 +81,7 @@ pub(super) fn normalize_fetch_head_merge(
         let oid = fields.next().ok_or_else(metadata_error)?;
         fields.next().ok_or_else(metadata_error)?;
         let description = fields.next().ok_or_else(metadata_error)?;
-        let name = if let Some(description) = description.strip_prefix("branch '") {
-            format!(
-                "refs/heads/{}",
-                description
-                    .split_once("' of ")
-                    .ok_or_else(metadata_error)?
-                    .0
-            )
-        } else if let Some(description) = description.strip_prefix("tag '") {
-            format!(
-                "refs/tags/{}",
-                description
-                    .split_once("' of ")
-                    .ok_or_else(metadata_error)?
-                    .0
-            )
-        } else if let Some(description) = description.strip_prefix('\'') {
-            description
-                .split_once("' of ")
-                .ok_or_else(metadata_error)?
-                .0
-                .to_owned()
-        } else {
-            "HEAD".into()
-        };
+        let name = fetched_ref_name(description).ok_or_else(metadata_error)?;
         let merge = configured.refspecs().any(|spec| {
             spec.direction() == Direction::Fetch
                 && spec.src_matches(&name)
@@ -107,4 +95,19 @@ pub(super) fn normalize_fetch_head_merge(
         .map_err(|_| metadata_error())?;
     }
     write_fetch_head(repo.path(), &adjusted)
+}
+
+fn fetched_ref_name(description: &str) -> Option<String> {
+    for (opening, folder) in [
+        ("branch '", "refs/heads/"),
+        ("tag '", "refs/tags/"),
+        ("'", ""),
+    ] {
+        if let Some(rest) = description.strip_prefix(opening) {
+            let (name, _) = rest.split_once("' of ")?;
+            return Some(format!("{folder}{name}"));
+        }
+    }
+
+    Some("HEAD".to_owned())
 }

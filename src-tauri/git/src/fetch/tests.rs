@@ -855,7 +855,7 @@ fn reports_written_metadata_when_preserving_the_batch_prefix_fails() {
         assert_eq!(earlier, prefix);
         let written = std::fs::read_to_string(gitdir.join("FETCH_HEAD")).unwrap();
         assert!(written.contains(&advanced.to_string()));
-        Err(super::metadata_error())
+        Err(super::fetch_head::metadata_error())
     })
     .unwrap();
 
@@ -1465,7 +1465,7 @@ fn reports_scoped_http_tls_policy_as_an_unsupported_capability() {
         .set_bool("http.https://127.0.0.1:1/.sslVerify", false)
         .unwrap();
 
-    let error = super::validate_http_headers(
+    let error = super::http::validate_http_headers(
         &fixture.local.config().unwrap(),
         "https://127.0.0.1:1/repo.git",
     )
@@ -1484,7 +1484,7 @@ fn reports_scoped_http_headers_when_the_remote_has_a_username() {
         .set_str("http.https://127.0.0.1:1/.extraHeader", "X-Fixture: true")
         .unwrap();
 
-    let error = super::validate_http_headers(
+    let error = super::http::validate_http_headers(
         &fixture.local.config().unwrap(),
         "https://fetcher@127.0.0.1:1/repo.git",
     )

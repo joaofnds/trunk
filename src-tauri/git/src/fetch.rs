@@ -8,24 +8,26 @@ mod fetch_head;
 mod http;
 mod ref_updates;
 mod ssh;
+mod transport;
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 use crate::error::TrunkError;
-use configuration::{validate_configuration, validate_url};
-use credentials::credentials;
+use configuration::validate_configuration;
 use destinations::reject_checked_out_destinations;
 use fetch_head::{
-    append_fetch_head, fetch_head_prefix, metadata_error, normalize_fetch_head_merge,
+    append_fetch_head, clear_fetch_head, fetch_head_prefix, has_fetch_head,
+    normalize_fetch_head_merge,
 };
-use git2::{
-    AutotagOption, Direction, FetchOptions, FetchPrune, ProxyOptions, RemoteUpdateFlags, Repository,
+use git2::{AutotagOption, Config, Remote, RemoteUpdateFlags, Repository};
+use http::RemoteProxy;
+use ref_updates::{
+    RefUpdates, effective_refspecs, fetches_an_object_id, prune_guarded, record_remote_head,
+    ref_updates,
 };
-use http::{RemoteProxy, validate_http_headers, validate_http_proxy};
-use ref_updates::{effective_refspecs, prune_guarded, record_remote_head, ref_updates};
 use serde::{Deserialize, Serialize};
-use ssh::{SshAddress, resolve_ssh};
+use transport::{Downloads, Transport, unrewritten_remote};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct FetchRequest {
@@ -123,166 +125,136 @@ pub fn execute_with_receipt(request: &FetchRequest) -> FetchOutcome {
     }
 }
 
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 fn execute_repository(
     repo: &Repository,
     request: &FetchRequest,
     preserve_metadata: impl FnOnce(&Path, &[u8]) -> Result<(), TrunkError>,
 ) -> Result<FetchOutcome, TrunkError> {
     let config = validate_configuration(repo, &request.remote)?;
-    let configured = repo.find_remote(&request.remote).map_err(fetch_error)?;
-    let url = configured.url().map_err(fetch_error)?;
-    validate_http_headers(&config, url)?;
-    validate_http_proxy(&config, &request.remote, url)?;
-    validate_url(repo, url)?;
-    let ssh = SshAddress::parse(url)?
-        .map(|address| resolve_ssh(&config, &address))
-        .transpose()?;
-    let transport_url = match &ssh {
-        Some(ssh) => Some(ssh.url.clone()),
-        None if !url.contains("://") && Path::new(url).is_relative() => {
-            let path = repo.workdir().unwrap_or_else(|| repo.path()).join(url);
-            Some(
-                path.to_str()
-                    .ok_or_else(|| unsupported("local remote path is not UTF-8"))?
-                    .to_owned(),
-            )
-        }
-        None => None,
-    };
-    let mut remote = match &transport_url {
-        Some(url) => {
-            let remote = repo.remote_anonymous(url).map_err(fetch_error)?;
-            if remote.url().map_err(fetch_error)? != url {
-                return Err(unsupported("a chained URL rewrite requires a manual fetch"));
-            }
-            remote
-        }
-        None => repo.find_remote(&request.remote).map_err(fetch_error)?,
-    };
-    reject_checked_out_destinations(repo, &configured)?;
-    let refused_http_auth = Cell::new(false);
-    let mut options = FetchOptions::new();
-    options
-        .download_tags(AutotagOption::All)
-        .prune(FetchPrune::On)
-        .remote_callbacks(credentials(ssh.as_ref(), &refused_http_auth));
-    let mut proxy = ProxyOptions::new();
-    proxy.auto();
-    options.proxy_options(proxy);
-    let download_error = |error| {
-        if refused_http_auth.get() {
-            unsupported("authenticated HTTP remotes require a manual fetch")
-        } else {
-            fetch_error(error)
-        }
-    };
-    let (specs, adjusted) = effective_refspecs(&configured)?;
-    if transport_url.is_some() || adjusted {
-        remote
-            .download(&specs, Some(&mut options))
-            .map_err(download_error)?;
-    } else {
-        remote
-            .download(&[] as &[&str], Some(&mut options))
-            .map_err(download_error)?;
-    }
-    // Download only writes objects. A checkout or ref change while it was in
-    // progress must be considered before update_tips or prune touches any ref.
-    reject_checked_out_destinations(repo, &configured)?;
-    let mut updates = ref_updates(repo, &remote, &configured, false)?;
-    let mut filtered = if updates.refusal.is_some() {
-        let url = remote.url().map_err(fetch_error)?;
-        let mut selective = repo.remote_anonymous(url).map_err(fetch_error)?;
-        if selective.url().map_err(fetch_error)? != url {
-            return Err(unsupported("a chained URL rewrite requires a manual fetch"));
-        }
-        let mut proxy = ProxyOptions::new();
-        match RemoteProxy::of(&config, &request.remote) {
-            RemoteProxy::Through(url) => {
-                proxy.url(url);
-            }
-            RemoteProxy::Disabled => {}
-            RemoteProxy::Unset => {
-                proxy.auto();
-            }
-        }
-        options.proxy_options(proxy);
-        // The second advertisement may contain new refs or objects. Download
-        // the entire original scope before recomputing safe destinations.
-        selective
-            .download(&specs, Some(&mut options))
-            .map_err(download_error)?;
-        reject_checked_out_destinations(repo, &configured)?;
-        updates = ref_updates(repo, &selective, &configured, true)?;
-        options.download_tags(AutotagOption::None);
-        // This resets only the anonymous remote's active refspecs. Objects are
-        // already local; pinned mark_local skips negotiation and pack download.
-        selective
-            .download(
-                &updates.specs.iter().collect::<Vec<_>>(),
-                Some(&mut options),
-            )
-            .map_err(download_error)?;
-        reject_checked_out_destinations(repo, &configured)?;
-        Some(selective)
-    } else {
-        None
-    };
-    let prefix = fetch_head_prefix(repo.path(), request.append_fetch_head)?;
-    // update_tips normally truncates this file. Removing old bytes first makes
-    // the metadata receipt unambiguous even if it fails before that truncation.
-    match std::fs::remove_file(repo.path().join("FETCH_HEAD")) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(_) => return Err(metadata_error()),
-    }
-    let tags = if filtered.is_some() {
-        AutotagOption::None
-    } else {
-        AutotagOption::All
-    };
-    let tips = filtered.as_mut().unwrap_or(&mut remote);
-    let mut result = tips
-        .update_tips(None, RemoteUpdateFlags::UPDATE_FETCHHEAD, tags, None)
-        .map_err(fetch_error);
-    let metadata_written =
-        std::fs::metadata(repo.path().join("FETCH_HEAD")).is_ok_and(|metadata| metadata.len() != 0);
-    if filtered.is_some() && metadata_written {
-        let normalized = normalize_fetch_head_merge(repo, &config, &configured, &request.remote);
-        result = result.and(normalized);
-    }
-    let prune = if filtered.is_some()
-        || configured.refspecs().any(|spec| {
-            spec.direction() == Direction::Fetch
-                && spec
-                    .src()
-                    .is_ok_and(|source| git2::Oid::from_str(source).is_ok())
-        }) {
-        prune_guarded(
-            repo,
-            filtered.as_ref().unwrap_or(&remote),
-            &configured,
-            &updates.protected,
-        )
-    } else {
-        remote.prune(None).map_err(fetch_error)
-    };
-    let head = record_remote_head(
+    let attempt = Attempt {
         repo,
-        filtered.as_ref().unwrap_or(&remote),
-        &configured,
-        &request.remote,
-    );
-    result = result.and(prune).and(head);
+        name: &request.remote,
+        configured: repo.find_remote(&request.remote).map_err(fetch_error)?,
+        config,
+    };
+    let mut downloaded = attempt.download()?;
+
+    let earlier = fetch_head_prefix(repo.path(), request.append_fetch_head)?;
+    clear_fetch_head(repo.path())?;
+    let (updated, metadata_written) = attempt.update_refs(&mut downloaded);
     // Native update_tips truncates FETCH_HEAD even on the path where writing is
     // disabled. Keep ordinary writing and preserve earlier remotes on failure.
-    let result = preserve_metadata(repo.path(), &prefix)
-        .and_then(|()| result.and_then(|()| updates.refusal.map_or(Ok(()), Err)));
+    let preserved = preserve_metadata(repo.path(), &earlier);
+
+    let refused = downloaded.updates.refusal.map_or(Ok(()), Err);
     Ok(FetchOutcome {
-        result,
+        result: preserved.and(updated).and(refused),
         metadata_written,
     })
+}
+
+struct Attempt<'repo> {
+    repo: &'repo Repository,
+    name: &'repo str,
+    config: Config,
+    configured: Remote<'repo>,
+}
+
+struct Downloaded<'repo> {
+    remote: Remote<'repo>,
+    updates: RefUpdates,
+    /// `remote` fetches everything but the destinations that `updates` refuses.
+    narrowed: bool,
+}
+
+impl<'repo> Attempt<'repo> {
+    fn download(&self) -> Result<Downloaded<'repo>, TrunkError> {
+        let mut transport = Transport::open(self.repo, &self.config, &self.configured, self.name)?;
+        self.reject_checked_out_destinations()?;
+
+        let refused_http_auth = Cell::new(false);
+        let mut downloads = Downloads::new(transport.ssh.as_ref(), &refused_http_auth);
+        let (specs, adjusted) = effective_refspecs(&self.configured)?;
+        let named = if transport.readdressed || adjusted {
+            specs.as_slice()
+        } else {
+            &[]
+        };
+        downloads.fetch(&mut transport.remote, named)?;
+        // Download only writes objects. A checkout or ref change while it was in
+        // progress must be considered before update_tips or prune touches any ref.
+        self.reject_checked_out_destinations()?;
+        let updates = ref_updates(self.repo, &transport.remote, &self.configured)?;
+        if updates.refusal.is_some() {
+            return self.download_without_refused(&transport.remote, &mut downloads, &specs);
+        }
+
+        Ok(Downloaded {
+            remote: transport.remote,
+            updates,
+            narrowed: false,
+        })
+    }
+
+    fn download_without_refused(
+        &self,
+        refused: &Remote<'_>,
+        downloads: &mut Downloads<'_>,
+        specs: &[String],
+    ) -> Result<Downloaded<'repo>, TrunkError> {
+        let mut remote = unrewritten_remote(self.repo, refused.url().map_err(fetch_error)?)?;
+        downloads.route_through(&RemoteProxy::of(&self.config, self.name));
+        // The second advertisement may contain new refs or objects. Download
+        // the entire original scope before recomputing safe destinations.
+        downloads.fetch(&mut remote, specs)?;
+        self.reject_checked_out_destinations()?;
+        let updates = ref_updates(self.repo, &remote, &self.configured)?;
+        downloads.narrow_to(&mut remote, &updates.specs)?;
+        self.reject_checked_out_destinations()?;
+
+        Ok(Downloaded {
+            remote,
+            updates,
+            narrowed: true,
+        })
+    }
+
+    fn reject_checked_out_destinations(&self) -> Result<(), TrunkError> {
+        reject_checked_out_destinations(self.repo, &self.configured)
+    }
+
+    /// Runs every step whatever the ones before it answered, and reports the first failure
+    /// with whether `FETCH_HEAD` was written.
+    fn update_refs(&self, downloaded: &mut Downloaded<'_>) -> (Result<(), TrunkError>, bool) {
+        let Downloaded {
+            remote,
+            updates,
+            narrowed,
+        } = downloaded;
+        let tags = if *narrowed {
+            AutotagOption::None
+        } else {
+            AutotagOption::All
+        };
+        let updated = remote
+            .update_tips(None, RemoteUpdateFlags::UPDATE_FETCHHEAD, tags, None)
+            .map_err(fetch_error);
+        let metadata_written = has_fetch_head(self.repo.path());
+        let normalized = if *narrowed && metadata_written {
+            normalize_fetch_head_merge(self.repo, &self.config, &self.configured, self.name)
+        } else {
+            Ok(())
+        };
+        let pruned = if *narrowed || fetches_an_object_id(&self.configured) {
+            prune_guarded(self.repo, remote, &self.configured, &updates.protected)
+        } else {
+            remote.prune(None).map_err(fetch_error)
+        };
+        let recorded = record_remote_head(self.repo, remote, &self.configured, self.name);
+
+        let result = updated.and(normalized).and(pruned).and(recorded);
+        (result, metadata_written)
+    }
 }
 
 fn unsupported(message: &str) -> TrunkError {
