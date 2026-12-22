@@ -1,0 +1,15 @@
+use super::*;
+use serde_json::json;
+
+#[test]
+fn a_rejection_with_no_words_says_it_failed_without_saying_why() {
+    assert_eq!(
+        (said(&json!("")), said(&json!("  ")), said(&json!(7))),
+        (UNSAID.into(), UNSAID.into(), UNSAID.into())
+    );
+}
+
+#[test]
+fn an_error_with_no_message_says_it_failed_without_saying_why() {
+    assert_eq!(said(&json!(r#"{"code":"command_failed"}"#)), UNSAID);
+}
