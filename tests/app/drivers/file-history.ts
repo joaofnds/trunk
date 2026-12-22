@@ -17,8 +17,6 @@ const NEW_SIDE_LINE = ".diff-line:not(.diff-line-delete) .diff-line-content";
 const LINE = ".diff-line";
 const LINE_CODE = ".diff-line-content";
 const GRIP = "[data-gutter-grip]";
-const FIND_VERSION = `${PANEL} button[aria-label="Find a version"]`;
-const VERSION_SEARCH = '[aria-label="Search subjects, authors or SHA"]';
 const BEFORE_CHANGE = 'button[aria-label="Show the file before this change"]';
 const CREDIT = ".row-credit";
 const FIND_TRACKED_FILE =
@@ -341,30 +339,6 @@ export class FileHistoryDriver {
 		row.click();
 		await waitFor(`the version of ${path}`, () =>
 			this.shownPath() === path ? true : null,
-		);
-	}
-
-	/** Opens Find a version from the history's bar, types `query` into it,
-	 *  and presses Enter, which shows the first version it finds and closes
-	 *  the search. */
-	async findVersion(query: string): Promise<void> {
-		const find = await waitFor(
-			"the Find a version button",
-			() => shown<HTMLButtonElement>(FIND_VERSION)[0] ?? null,
-		);
-		find.click();
-
-		const field = await waitFor("the search of the file's versions", () =>
-			document.querySelector<HTMLInputElement>(VERSION_SEARCH),
-		);
-		field.value = query;
-		field.dispatchEvent(new Event("input", { bubbles: true }));
-		field.dispatchEvent(
-			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-		);
-
-		await waitFor("the search of the file's versions to close", () =>
-			document.querySelector(VERSION_SEARCH) === null ? true : null,
 		);
 	}
 

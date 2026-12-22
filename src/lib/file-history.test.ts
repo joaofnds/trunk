@@ -1,12 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { aFileChange } from "../__tests__/helpers/fake-file-histories.js";
 import { hunkOf } from "../__tests__/helpers/hunk-of.js";
-import {
-	changeEvent,
-	changesMatching,
-	GitFileHistories,
-} from "./file-history.js";
+import { changeEvent, GitFileHistories } from "./file-history.js";
 import { pathKey } from "./file-status.js";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
@@ -382,34 +377,5 @@ describe("changeEvent", () => {
 
 	it("names nothing for an edit, the change most commits make", () => {
 		expect(changeEvent({ kind: "edited" })).toBeNull();
-	});
-});
-
-describe("changesMatching", () => {
-	const JITTER = aFileChange(TIP, { summary: "Retry with jitter" });
-	const RENAME = aFileChange(CHANGED, {
-		summary: "Name the module for what it does",
-		authorName: "Bo Chen",
-	});
-	const CHANGES = [JITTER, RENAME];
-
-	it("keeps every change while the query is blank", () => {
-		expect(changesMatching("  ", CHANGES)).toEqual(CHANGES);
-	});
-
-	it.each([
-		["a word of its subject, in any case", "JITTER", [JITTER]],
-		["its author", "bo ch", [RENAME]],
-		["a part of its SHA", "5eed", [RENAME]],
-	])("finds a change by %s", (_, query, found) => {
-		expect(changesMatching(query, CHANGES)).toEqual(found);
-	});
-
-	it("ignores the spaces around the query", () => {
-		expect(changesMatching(" jitter ", CHANGES)).toEqual([JITTER]);
-	});
-
-	it("finds nothing where no subject, author or SHA holds the query", () => {
-		expect(changesMatching("deploy", CHANGES)).toEqual([]);
 	});
 });

@@ -1,12 +1,10 @@
 <script lang="ts">
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
-import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../lib/clipboard.js";
 import {
 	changeEvent,
-	changesMatching,
 	type FileChange,
 	type HistoryScope,
 	type LineSpan,
@@ -17,7 +15,6 @@ import type {
 } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
 import { displayPath } from "../lib/file-status.js";
-import { filterShortcut } from "../lib/filter-shortcut.js";
 import { refusalDetail } from "../lib/line-author.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
@@ -27,7 +24,6 @@ import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import Avatar from "./Avatar.svelte";
-import FindPalette from "./FindPalette.svelte";
 
 interface Props {
 	visit: FileHistoryVisit;
@@ -66,7 +62,6 @@ const WORDS: Record<
 };
 
 let list: HTMLDivElement | undefined = $state();
-let finding = $state(false);
 
 /** What the history follows: the history listed, or else what the reader
  *  pressed, as the side they pressed it on shows it. */
@@ -216,10 +211,6 @@ const STATUS = "px-3";
 const STATUS_ALONE = "flex flex-1 items-center justify-center px-3 py-6";
 const SILENT = "contents";
 const CREDITS_TITLE = "px-3 text-small font-medium text-text-muted";
-const FOUND = "min-w-0 flex-1 truncate";
-const FOUND_BY = "shrink-0 text-small text-text-muted";
-const FOUND_SHA = "shrink-0 font-mono text-small text-text-muted";
-const SEARCHED = "min-w-0 flex-1 truncate";
 
 /** Names a block of lines as a reader counts them, one line on its own. */
 function linesNamed(span: LineSpan, word: "line" | "Line"): string {
@@ -265,22 +256,6 @@ function versionsNamed(file: Named | null, path: string): string {
 	if (file?.lines !== undefined)
 		return `${linesNamed(file.lines, "line")} of ${path}`;
 	return path;
-}
-
-function described(change: FileChange): string {
-	return `${change.summary}, ${change.authorName}, ${change.commit.slice(0, 7)}`;
-}
-
-/** Reads the next older page, then hands the keys back to the search, since
- *  the button they were on goes once the oldest version is read. */
-async function searchOlder(focusSearch: () => void) {
-	await visit.loadOlder();
-	focusSearch();
-}
-
-function chose(change: FileChange) {
-	finding = false;
-	void visit.show(change);
 }
 
 /** What a row hides past its line: the whole subject, the exact time, and
@@ -357,11 +332,7 @@ function keyed(event: KeyboardEvent) {
 	change left it, the arrows step to the next version either way, and Back and
 	Forward, shown once there is somewhere to go, retrace the versions read.
 -->
-<section
-	aria-label={title}
-	class={PANEL}
-	use:filterShortcut={() => (finding = visit.file !== null)}
->
+<section aria-label={title} class={PANEL}>
 	<div class={BAR}>
 		<span class={TITLE}>{title}</span>
 		<span class={SUBJECT_LINE}>
@@ -410,18 +381,6 @@ function keyed(event: KeyboardEvent) {
 				>
 			{/if}
 			<span class={RULE} aria-hidden="true"></span>
-			<Button
-				icon
-				size="sm"
-				variant="ghost"
-				aria-label="Find a version"
-				aria-haspopup="dialog"
-				aria-keyshortcuts="/"
-				tooltip="Find a version (/)"
-				disabled={visit.file === null}
-				onclick={() => (finding = true)}
-				><Search size={14} aria-hidden="true" /></Button
-			>
 			<Button
 				icon
 				size="sm"
@@ -517,37 +476,6 @@ function keyed(event: KeyboardEvent) {
 	</div>
 	<span class="sr-only" aria-live="polite">{news}</span>
 </section>
-
-{#if finding}
-	<FindPalette
-		title="Find a version of {named.name}"
-		label="Search subjects, authors or SHA"
-		placeholder="Search subjects, authors or SHA…"
-		listLabel="Matching versions"
-		find={(query) => changesMatching(query, visit.changes)}
-		keyOf={(change) => change.commit}
-		empty={visit.more ? "No version read so far matches" : "No version matches"}
-		rowLabel={described}
-		footer={visit.more ? olderVersions : undefined}
-		onchoose={chose}
-		oncancel={() => (finding = false)}
-	>
-		{#snippet row(change)}
-			<span class={FOUND}>{change.summary}</span>
-			<span class={FOUND_BY}>{change.authorName}</span>
-			<span class={FOUND_SHA}>{change.commit.slice(0, 7)}</span>
-		{/snippet}
-	</FindPalette>
-{/if}
-
-{#snippet olderVersions(focusSearch: () => void)}
-	<span class={SEARCHED} role="status"
-		>{failure ?? `Searched the ${visit.changes.length} newest versions`}</span
-	>
-	<Button size="sm" busy={loading} onclick={() => void searchOlder(focusSearch)}
-		>Search older versions</Button
-	>
-{/snippet}
 
 {#snippet startSha()}
 	<span class={SHA}
