@@ -6,6 +6,7 @@
 //! `docs/decisions/2026-12-03-machines-reach-each-other-through-tailscale-serve.md`).
 
 pub mod accounts;
+mod arrivals;
 #[cfg(unix)]
 mod door;
 mod gate;

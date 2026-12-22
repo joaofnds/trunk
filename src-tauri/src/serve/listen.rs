@@ -26,6 +26,7 @@ use tokio_tungstenite::tungstenite::protocol::Role;
 
 use super::TIME_FOR_SESSIONS;
 use super::accounts::{Directory, OthersSignIn};
+use super::arrivals::Arrivals;
 use super::door::{self, Refused};
 use super::last_exit;
 use super::refusals::Refusals;
@@ -48,6 +49,10 @@ const TIME_FOR_TAILSCALE: Duration = Duration::from_secs(5);
 /// reads one file's metadata.
 const TIME_BETWEEN_LOOKS_FOR_AN_UPDATE: Duration = Duration::from_secs(2);
 
+/// How long the listener waits after it could not take a connection. What stops it,
+/// such as no file descriptor left, passes once a session ends rather than at once.
+const TIME_BEFORE_A_RETRY: Duration = Duration::from_secs(1);
+
 /// What the listener waits on with a bound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Deadline {
@@ -61,6 +66,8 @@ pub enum Deadline {
     Sessions,
     /// The next look whether the listener's Trunk was updated.
     Update,
+    /// The next try at taking a connection, after one that failed.
+    Retry,
 }
 
 impl Deadline {
@@ -71,6 +78,7 @@ impl Deadline {
             Self::Tailscale => TIME_FOR_TAILSCALE,
             Self::Sessions => TIME_FOR_SESSIONS,
             Self::Update => TIME_BETWEEN_LOOKS_FOR_AN_UPDATE,
+            Self::Retry => TIME_BEFORE_A_RETRY,
         }
     }
 }
@@ -198,7 +206,7 @@ mod told {
         const fn of(&self, deadline: Deadline) -> Option<&Semaphore> {
             match deadline {
                 Deadline::Head => Some(&self.head),
-                Deadline::Accounts => None,
+                Deadline::Accounts | Deadline::Retry => None,
                 Deadline::Tailscale => Some(&self.tailscale),
                 Deadline::Sessions => Some(&self.sessions),
                 Deadline::Update => Some(&self.update),
@@ -369,6 +377,11 @@ async fn listen(
 
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(&format!("listening on {}", listener.local_addr()?));
+    let mut arrivals = Arrivals::new(
+        async move || listener.accept().await.map(|(connection, _)| connection),
+        admission.deadlines.clone(),
+        Arc::clone(&admission.refusals),
+    );
     let sessions = Sessions::default();
     let admitting = Arc::new(Semaphore::new(ADMITTED_AT_ONCE));
     let (ends, mut ended_by) = tokio::sync::mpsc::unbounded_channel();
@@ -380,8 +393,7 @@ async fn listen(
 
     let ended = loop {
         tokio::select! {
-            accepted = listener.accept() => {
-                let Ok((connection, _)) = accepted else { continue };
+            connection = arrivals.next() => {
                 let Ok(place) = Arc::clone(&admitting).try_acquire_owned() else {
                     say(&format!("turned away a connection, as {ADMITTED_AT_ONCE} wait to be let in"));
                     continue;
@@ -408,7 +420,7 @@ async fn listen(
         }
     };
 
-    drop(listener);
+    drop(arrivals);
     sessions.end_each();
     let waited = async {
         if matches!(ended, Ended::Replaced) {

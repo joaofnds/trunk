@@ -45,7 +45,10 @@ per refusal after the Unix time, oldest first, and only the latest hundred lines
 line is `refused a connection, as ` followed by the reason the response stands for,
 and when Tailscale's status or this Mac's accounts could not be read, a colon and the
 error that says why. A line keeps at most 500 bytes of its reason, and each write
-replaces the file whole, so a listener ended mid-write leaves the log as it was. launchd sends the listener's standard
+replaces the file whole, so a listener ended mid-write leaves the log as it was. When
+macOS gives the listener no connection to refuse, the log takes one line for the whole
+run of failed tries, `could not take a connection: ` and macOS's error, and the
+listener tries again a second after each one. launchd sends the listener's standard
 error to `/dev/null`, so this file is where the sharing Mac keeps why another Mac was
 turned away, a `503` among them. Turn Off removes it with sharing's other files.
 
