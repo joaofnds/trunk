@@ -41,7 +41,6 @@
 		"src-tauri/fixtures/src/cases/snapshot_impostor.rs": 1,
 		"src-tauri/fixtures/src/cases/staging_ignore_ws.rs": 1,
 		"src-tauri/git/src/diff.rs": 2,
-		"src-tauri/review/src/doc.rs": 1,
 		"src-tauri/review/src/reviewdb/events.rs": 4,
 		"src-tauri/review/src/reviewdb/follow.rs": 1,
 		"src-tauri/review/src/reviewdb/minted.rs": 1,

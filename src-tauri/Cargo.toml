@@ -216,6 +216,10 @@ comparison_chain = "allow"
 # an enum changes the JSON both sides agree on, for no gain to either.
 struct_excessive_bools = "allow"
 
+# It asks for a plain `pub` on an item only this crate can reach. `pub(crate)` says so where
+# the item is declared, and lets the compiler report the item once nothing uses it.
+redundant_pub_crate = "allow"
+
 # On macOS rustc keeps a debug build's object files for their debug info, under new names at
 # every build, and deletes none, so a build with debug info grows the target without bound. A
 # panic still names its file and line. scripts/test_machine_hygiene.py holds every profile to it.
