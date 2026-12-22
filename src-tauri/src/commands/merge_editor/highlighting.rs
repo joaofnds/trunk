@@ -1,11 +1,27 @@
 //! Presentation spans for the exact lines shown in the merge editor.
 
+use super::on_repository;
 use crate::syntax;
 use crate::types::{LinePairing, MergeLineSpans, MergePartners, MergePresentation, WordSpan};
 use crate::word_spans;
 use std::time::Instant;
 use syntect::easy::HighlightLines;
 use trunk_git::conflicted_file::MergeRegion;
+
+/// Color the current editable result using the same bounded parser as its sources.
+/// The supplied path selects a grammar. This command does not read the file.
+///
+/// # Errors
+///
+/// Returns a spawn error if the highlighting task cannot be joined.
+#[tauri::command]
+pub async fn highlight_merge_output(
+    activity: crate::activity::Activity,
+    file_path: String,
+    text: String,
+) -> Result<Option<MergeLineSpans>, String> {
+    on_repository::blocking(&activity, move || Ok(syntax_for_text(&file_path, &text))).await
+}
 
 // Two side parsers run on the first read, and edits can request another parse
 // for Output. Bound each pane independently and stop at the first skipped line
@@ -63,7 +79,7 @@ impl Pane {
     }
 }
 
-pub(super) fn syntax_for_text(file_path: &str, text: &str) -> Option<MergeLineSpans> {
+fn syntax_for_text(file_path: &str, text: &str) -> Option<MergeLineSpans> {
     let mut pane = Pane::new(file_path);
     pane.parser.as_ref()?;
     for line in text.split('\n') {

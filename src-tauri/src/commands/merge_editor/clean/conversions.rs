@@ -1,9 +1,11 @@
-use super::{bounded_output, path_git, stage_error};
 use std::collections::{BTreeMap, HashMap, HashSet, hash_map::Entry};
 use std::io::{Seek, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
+
 use trunk_git::error::TrunkError;
+
+use super::{bounded_output, path_git, stage_error};
 
 const ATTRIBUTES: [&str; 6] = [
     "text",
@@ -83,64 +85,24 @@ impl CleanConversions {
         Ok(snapshot)
     }
 
-    #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
     fn read_git(repo: &git2::Repository, index: &Path, paths: &[&str]) -> Result<Self, TrunkError> {
         let deadline = Instant::now() + Duration::from_secs(30);
-        let mut names = tempfile::tempfile().map_err(stage_error)?;
-        for path in paths {
-            names
-                .write_all(path.as_bytes())
-                .and_then(|()| names.write_all(&[0]))
-                .map_err(stage_error)?;
-        }
-        names.rewind().map_err(stage_error)?;
-        let mut attrs = path_git(repo, index)?;
-        attrs
-            .args(["check-attr", "-z", "--all", "--stdin"])
-            .stdin(names.into());
-        let mut config = path_git(repo, index)?;
-        config.args(["config", "--null", "--get-regexp",
-            r"^(core\.(autocrlf|eol|safecrlf|checkroundtripencoding)|filter\..*\.(clean|process|required))$"]);
-        let (attrs, config) = tauri::async_runtime::block_on(async {
-            tokio::try_join!(bounded_output(attrs), bounded_output(config))
-        })
-        .map_err(stage_error)?;
-        if !attrs.status.success() {
-            return Err(stage_error("Git could not read the conversion attributes."));
-        }
-        // --get-regexp exits 1 when none of the keys are configured.
-        if !config.status.success() && config.status.code() != Some(1) {
-            return Err(stage_error("Git could not read the conversion settings."));
-        }
-        // NUL-terminated config records distinguish a missing value (implicit
-        // true) from an explicit empty value. The last entry wins for each key.
-        let settings: BTreeMap<_, _> = config
-            .stdout
-            .split(|&b| b == 0)
-            .filter(|entry| !entry.is_empty())
-            .map(|entry| (entry.split(|&b| b == b'\n').next().unwrap_or(entry), entry))
-            .collect();
-        let core = settings
-            .iter()
-            .filter(|(key, _)| key.starts_with(b"core."))
-            .map(|(_, entry)| entry.to_vec())
-            .collect();
+        let (attributes, config) = ask_git(repo, index, paths)?;
+        let settings = last_settings(&config);
         let mut snapshot = Self {
-            core,
+            core: settings
+                .iter()
+                .filter(|(key, _)| key.starts_with(b"core."))
+                .map(|(_, entry)| entry.to_vec())
+                .collect(),
             paths: paths
                 .iter()
-                .map(|p| (p.as_bytes().to_vec(), Vec::new()))
+                .map(|path| (path.as_bytes().to_vec(), Vec::new()))
                 .collect(),
         };
+
         let mut booleans = HashMap::new();
-        let mut entries = attrs.stdout.split(|&b| b == 0);
-        while let Some(path) = entries.next().filter(|path| !path.is_empty()) {
-            let name = entries
-                .next()
-                .ok_or_else(|| stage_error("Incomplete Git attributes."))?;
-            let value = entries
-                .next()
-                .ok_or_else(|| stage_error("Missing Git attribute value."))?;
+        for AttributeRecord { path, name, value } in attribute_records(&attributes)? {
             let Some(&attribute) = ATTRIBUTES.iter().find(|a| a.as_bytes() == name) else {
                 continue;
             };
@@ -158,18 +120,15 @@ impl CleanConversions {
             } else {
                 false
             };
+
             let rules = snapshot.paths.entry(path.to_vec()).or_default();
             let kind = if boolean { b':' } else { b'=' };
             rules.push([name, &[kind], value].concat());
             if name == b"filter" && !boolean {
-                for option in DRIVER {
-                    let key = [b"filter.", value, b".", option.as_bytes()].concat();
-                    if let Some(entry) = settings.get(key.as_slice()) {
-                        rules.push(entry.to_vec());
-                    }
-                }
+                rules.extend(driver_settings(&settings, value));
             }
         }
+
         // Git may enumerate attributes in a different order after an unrelated edit.
         for rules in snapshot.paths.values_mut() {
             rules.sort();
@@ -200,6 +159,84 @@ impl CleanConversions {
         }
         Ok(())
     }
+}
+
+/// Git's own attributes for `paths`, and the conversion settings it reads.
+fn ask_git(
+    repo: &git2::Repository,
+    index: &Path,
+    paths: &[&str],
+) -> Result<(Vec<u8>, Vec<u8>), TrunkError> {
+    let mut names = tempfile::tempfile().map_err(stage_error)?;
+    for path in paths {
+        names
+            .write_all(path.as_bytes())
+            .and_then(|()| names.write_all(&[0]))
+            .map_err(stage_error)?;
+    }
+    names.rewind().map_err(stage_error)?;
+    let mut attributes = path_git(repo, index)?;
+    attributes
+        .args(["check-attr", "-z", "--all", "--stdin"])
+        .stdin(names.into());
+    let mut config = path_git(repo, index)?;
+    config.args(["config", "--null", "--get-regexp",
+        r"^(core\.(autocrlf|eol|safecrlf|checkroundtripencoding)|filter\..*\.(clean|process|required))$"]);
+
+    let (attributes, config) = tauri::async_runtime::block_on(async {
+        tokio::try_join!(bounded_output(attributes), bounded_output(config))
+    })
+    .map_err(stage_error)?;
+    if !attributes.status.success() {
+        return Err(stage_error("Git could not read the conversion attributes."));
+    }
+    // --get-regexp exits 1 when none of the keys are configured.
+    if !config.status.success() && config.status.code() != Some(1) {
+        return Err(stage_error("Git could not read the conversion settings."));
+    }
+
+    Ok((attributes.stdout, config.stdout))
+}
+
+/// Each configured key's last entry, which is the one that wins. An entry keeps its key,
+/// so a key with no value, which means true, stays apart from one with an empty value.
+fn last_settings(config: &[u8]) -> BTreeMap<&[u8], &[u8]> {
+    config
+        .split(|&b| b == 0)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| (entry.split(|&b| b == b'\n').next().unwrap_or(entry), entry))
+        .collect()
+}
+
+struct AttributeRecord<'a> {
+    path: &'a [u8],
+    name: &'a [u8],
+    value: &'a [u8],
+}
+
+fn attribute_records(output: &[u8]) -> Result<Vec<AttributeRecord<'_>>, TrunkError> {
+    let mut fields = output.split(|&b| b == 0);
+    let mut records = Vec::new();
+    while let Some(path) = fields.next().filter(|path| !path.is_empty()) {
+        let name = fields
+            .next()
+            .ok_or_else(|| stage_error("Incomplete Git attributes."))?;
+        let value = fields
+            .next()
+            .ok_or_else(|| stage_error("Missing Git attribute value."))?;
+        records.push(AttributeRecord { path, name, value });
+    }
+    Ok(records)
+}
+
+fn driver_settings(settings: &BTreeMap<&[u8], &[u8]>, driver: &[u8]) -> Vec<Vec<u8>> {
+    DRIVER
+        .iter()
+        .filter_map(|option| {
+            let key = [b"filter.", driver, b".", option.as_bytes()].concat();
+            settings.get(key.as_slice()).map(|entry| entry.to_vec())
+        })
+        .collect()
 }
 
 fn boolean_conflicts(

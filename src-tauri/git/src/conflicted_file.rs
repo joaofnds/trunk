@@ -20,6 +20,24 @@ pub enum MergeRegion {
     },
 }
 
+impl MergeRegion {
+    /// What the current side holds here.
+    #[must_use]
+    pub fn ours(&self) -> &[String] {
+        match self {
+            Self::Merged { ours_lines, .. } | Self::Conflict { ours_lines, .. } => ours_lines,
+        }
+    }
+
+    /// What the incoming side holds here.
+    #[must_use]
+    pub fn theirs(&self) -> &[String] {
+        match self {
+            Self::Merged { theirs_lines, .. } | Self::Conflict { theirs_lines, .. } => theirs_lines,
+        }
+    }
+}
+
 /// The two versions a conflict is between, as the index holds them.
 #[derive(Clone, Copy)]
 pub struct Sides<'a> {

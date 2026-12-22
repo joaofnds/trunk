@@ -1,169 +1,165 @@
-use super::{
-    check_text_sides, conflict_marker_size, git_merges_text, merge_revision, sides_with_text,
-};
-use crate::user_git::{UserGit, refusal};
-use std::fs::File;
-use std::io::{self, Seek, Write};
 use std::path::Path;
+
+use tauri::{AppHandle, Runtime};
 use trunk_git::blob_reader::WorkingTreeEdit;
 use trunk_git::error::TrunkError;
 
-fn stage_error(error: impl std::fmt::Display) -> TrunkError {
-    TrunkError::new(
-        "stage_failed",
-        format!("Could not stage the resolution. {error}"),
-    )
+use super::clean::{CleanConversions, clean_blob};
+use super::conflict::{
+    check_text_sides, conflict_marker_size, git_merges_text, merge_revision, sides_with_text,
+};
+use super::index::{index_lock, index_workspace, stage_entry, stage_error, write_index};
+use super::on_repository;
+use crate::state::OpenRepos;
+
+/// # Errors
+///
+/// Answers a failure as the JSON the frontend parses.
+#[tauri::command]
+pub async fn save_merge_result<R: Runtime>(
+    activity: crate::activity::Activity,
+    path: String,
+    file_path: String,
+    content: String,
+    expected_revision: String,
+    app: AppHandle<R>,
+) -> Result<(), String> {
+    on_repository::change_files(&activity, &app, path, move |repos, path| {
+        save_merge_result_inner(path, &file_path, &content, &expected_revision, repos)
+    })
+    .await
 }
 
-mod conversion;
-pub(super) use conversion::CleanConversions;
-
-fn path_git(repo: &git2::Repository, index: &Path) -> Result<UserGit, TrunkError> {
-    let workdir = repo
-        .workdir()
-        .ok_or_else(|| TrunkError::new("no_workdir", "Bare repository"))?;
-    let mut git = UserGit::in_dir(workdir);
-    git.env("GIT_DIR", repo.path())
-        .env("GIT_WORK_TREE", workdir)
-        .env("GIT_INDEX_FILE", index);
-    Ok(git)
-}
-
-async fn bounded_output(git: UserGit) -> io::Result<std::process::Output> {
-    git.spawn()?
-        .wait_bounded(std::time::Duration::from_secs(30))
-        .await
-}
-
-/// Hold the actual Git lock before refreshing the index, including while a
-/// private libgit2 index is serialized. The lock file itself stays empty.
-pub(super) fn index_lock(
-    repo: &git2::Repository,
-    path: &Path,
-) -> Result<tempfile::TempPath, TrunkError> {
-    let mut lock_path = path.as_os_str().to_owned();
-    lock_path.push(".lock");
-    let mut options = File::options();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    options.open(&lock_path).map_err(|error| {
-        if error.kind() == io::ErrorKind::AlreadyExists {
-            stage_error("Another Git operation holds the index lock. Retry after it finishes.")
-        } else {
-            stage_error(error)
-        }
-    })?;
-    let lock = tempfile::TempPath::try_from_path(lock_path).map_err(stage_error)?;
-    repo.index()?.read(true)?;
-    Ok(lock)
-}
-
-/// Configured clean filters and working-tree encodings belong to the user's Git.
-pub(super) fn clean_blob(
-    repo: &git2::Repository,
-    index: &Path,
+/// Write the resolved content over the file and stage it, clearing the conflict.
+///
+/// # Errors
+///
+/// Returns `not_open` when `path` names no open repository, `no_workdir` for a
+/// bare repository, `not_conflicted` when the index holds no conflict for
+/// `file_path`, `delete_conflict` when a side deleted it, `link_conflict` when a side
+/// is a link or submodule, `write_error` when the file will not write or sits inside
+/// a linked directory, and the git error when the index will not stage.
+pub fn save_merge_result_inner(
     path: &str,
-    content: &[u8],
-) -> Result<git2::Oid, TrunkError> {
-    let mut input = tempfile::tempfile().map_err(stage_error)?;
-    input.write_all(content).map_err(stage_error)?;
-    input.rewind().map_err(stage_error)?;
-    let mut git = path_git(repo, index)?;
-    git.args(["hash-object", "-w", "--stdin", "--path", path])
-        .stdin(input.into());
-    let output = tauri::async_runtime::block_on(bounded_output(git)).map_err(stage_error)?;
-    if !output.status.success() {
-        return Err(stage_error(refusal(&output)));
-    }
-
-    let oid = git2::Oid::from_str(
-        std::str::from_utf8(&output.stdout)
-            .map_err(stage_error)?
-            .trim(),
-    )
-    .map_err(stage_error)?;
-    Ok(repo.find_blob(oid)?.id())
-}
-
-#[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
-pub(super) fn resolve(
-    repo: &git2::Repository,
-    path: &str,
+    file_path: &str,
     content: &str,
-    expected: &str,
+    expected_revision: &str,
+    state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
+    let repo = state_map.open(path)?;
     let workdir = repo
         .workdir()
         .ok_or_else(|| TrunkError::new("no_workdir", "Bare repository"))?;
-    let index_path = repo
-        .index()?
-        .path()
-        .ok_or_else(|| stage_error("The repository index has no path."))?
-        .to_owned();
-    if !index_path.exists() {
-        return Err(TrunkError::new(
-            "not_conflicted",
-            format!("File not in conflict: {path}"),
-        ));
-    }
+    let index_path = conflicted_index(&repo, file_path)?;
     let approved = content.as_bytes();
-    let (written, workspace) = trunk_git::write_gate::hold(repo, |repo| {
+
+    let (written, workspace) = trunk_git::write_gate::hold(&repo, |repo| {
         let _lock = index_lock(repo, &index_path)?;
-        let (working, conflict, revision) = snapshot(repo, path)?;
-        if revision != expected {
+        let (working, conflict, revision) = snapshot(repo, file_path)?;
+        if revision != expected_revision {
             return Err(WorkingTreeEdit::changed());
         }
 
         let workspace = index_workspace(&index_path)?;
         working.replace(repo, approved)?;
-        Ok((revision_of(repo, path, approved, &conflict)?, workspace))
+        Ok((
+            revision_of(repo, file_path, approved, &conflict)?,
+            workspace,
+        ))
     })?;
 
-    let stage = || {
-        let conversion = CleanConversions::read(repo, &index_path, [path])?;
-        let id = clean_blob(repo, &index_path, path, approved)?;
+    let file = WrittenFile {
+        path: file_path,
+        content: approved,
+        revision: &written,
+    };
+    file.stage(&repo, &index_path, workspace.as_ref())
+        .map_err(|error| file.explain(workdir, error))
+}
+
+fn conflicted_index(repo: &git2::Repository, path: &str) -> Result<std::path::PathBuf, TrunkError> {
+    let index = repo
+        .index()?
+        .path()
+        .ok_or_else(|| stage_error("The repository index has no path."))?
+        .to_owned();
+
+    if index.exists() {
+        Ok(index)
+    } else {
+        Err(TrunkError::new(
+            "not_conflicted",
+            format!("File not in conflict: {path}"),
+        ))
+    }
+}
+
+/// The resolution as it now stands in the working tree, still conflicted in the index.
+struct WrittenFile<'a> {
+    path: &'a str,
+    content: &'a [u8],
+    revision: &'a str,
+}
+
+impl WrittenFile<'_> {
+    fn stage(
+        &self,
+        repo: &git2::Repository,
+        index_path: &Path,
+        workspace: &Path,
+    ) -> Result<(), TrunkError> {
+        let conversions = CleanConversions::read(repo, index_path, [self.path])?;
+        let id = clean_blob(repo, index_path, self.path, self.content)?;
+
         trunk_git::write_gate::hold(repo, |repo| {
-            let _lock = index_lock(repo, &index_path)?;
-            conversion.validate(repo, &index_path, &[path])?;
-            let (working, conflict, revision) = snapshot(repo, path)?;
-            if revision != written {
+            let _lock = index_lock(repo, index_path)?;
+            conversions.validate(repo, index_path, &[self.path])?;
+            let (working, conflict, revision) = snapshot(repo, self.path)?;
+            if revision != self.revision {
                 return Err(WorkingTreeEdit::changed());
             }
 
-            let (ours, _) = sides_with_text(&conflict, path)?;
-            let mode = if repo.config()?.get_bool("core.filemode").unwrap_or(true) {
-                if working.executable() {
-                    0o100_755
-                } else {
-                    0o100_644
-                }
-            } else {
-                ours.mode
-            };
-            write_index(repo, &index_path, workspace.as_ref(), |index| {
-                stage_entry(index, path, Some((id, mode)))
+            let mode = mode_to_stage(repo, &working, &conflict, self.path)?;
+            write_index(repo, index_path, workspace, |index| {
+                stage_entry(index, self.path, Some((id, mode)))
             })
         })
-    };
-    stage().map_err(|mut error| {
+    }
+
+    /// Tells a retry apart from a file that moved on: `error` carries the revision on
+    /// disk while the file is still the one written here.
+    fn explain(&self, workdir: &Path, mut error: TrunkError) -> TrunkError {
         if error.code == "conflict_changed" || error.code == "not_conflicted" {
             return error;
         }
+
         let current = git2::Repository::open(workdir)
             .map_err(TrunkError::from)
-            .and_then(|current| snapshot(&current, path).map(|(_, _, revision)| revision));
+            .and_then(|repo| snapshot(&repo, self.path).map(|(_, _, revision)| revision));
         match current {
-            Ok(revision) if revision == written => {
-                error.working_revision = Some(written);
+            Ok(revision) if revision == self.revision => {
+                error.working_revision = Some(revision);
                 error
             }
             Ok(_) => WorkingTreeEdit::changed(),
             Err(current) => current,
         }
+    }
+}
+
+fn mode_to_stage(
+    repo: &git2::Repository,
+    working: &WorkingTreeEdit<'_>,
+    conflict: &git2::IndexConflict,
+    path: &str,
+) -> Result<u32, TrunkError> {
+    let (ours, _) = sides_with_text(conflict, path)?;
+    let tracks_executable_bit = repo.config()?.get_bool("core.filemode").unwrap_or(true);
+
+    Ok(match (tracks_executable_bit, working.executable()) {
+        (false, _) => ours.mode,
+        (true, true) => 0o100_755,
+        (true, false) => 0o100_644,
     })
 }
 
@@ -189,88 +185,4 @@ fn snapshot<'a>(
     let working = WorkingTreeEdit::open(repo, path).map_err(|_| WorkingTreeEdit::changed())?;
     let revision = revision_of(repo, path, working.bytes(), &conflict)?;
     Ok((working, conflict, revision))
-}
-
-#[cfg(target_os = "macos")]
-mod index_workspace;
-
-fn index_workspace(index_path: &Path) -> Result<impl AsRef<Path>, TrunkError> {
-    #[cfg(target_os = "macos")]
-    {
-        index_workspace::Workspace::new(index_path).map_err(stage_error)
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let mut builder = tempfile::Builder::new();
-        builder.prefix("trunk-merge-index-");
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            builder.permissions(std::fs::Permissions::from_mode(0o700));
-        }
-        let parent = index_path
-            .parent()
-            .ok_or_else(|| stage_error("Missing index directory."))?;
-        builder.tempdir_in(parent).map_err(stage_error)
-    }
-}
-
-pub(super) fn publish_index(
-    repo: &git2::Repository,
-    index_path: &Path,
-    update: impl FnOnce(&mut git2::Index) -> Result<(), TrunkError>,
-) -> Result<(), TrunkError> {
-    let workspace = index_workspace(index_path)?;
-    write_index(repo, index_path, workspace.as_ref(), update)
-}
-
-fn write_index(
-    repo: &git2::Repository,
-    index_path: &Path,
-    directory: &Path,
-    update: impl FnOnce(&mut git2::Index) -> Result<(), TrunkError>,
-) -> Result<(), TrunkError> {
-    let shadow = directory.join("index");
-    let mut source = File::open(index_path).map_err(stage_error)?;
-    let metadata = source.metadata().map_err(stage_error)?;
-    {
-        let mut copy = File::create_new(&shadow).map_err(stage_error)?;
-        io::copy(&mut source, &mut copy).map_err(stage_error)?;
-        copy.set_modified(metadata.modified().map_err(stage_error)?)
-            .map_err(stage_error)?;
-    }
-    let mut index = git2::Index::open(&shadow)?;
-    repo.set_index(&mut index)?;
-    update(&mut index)?;
-    index.write().map_err(stage_error)?;
-
-    #[cfg(target_os = "macos")]
-    {
-        // libgit2 replaces the shadow on write, so apply the original index access rules now.
-        let serialized = File::options()
-            .write(true)
-            .open(&shadow)
-            .map_err(stage_error)?;
-        trunk_git::macos_metadata::copy_file_access(&source, &serialized).map_err(stage_error)?;
-    }
-    #[cfg(not(target_os = "macos"))]
-    std::fs::set_permissions(&shadow, metadata.permissions()).map_err(stage_error)?;
-    std::fs::rename(shadow, index_path).map_err(stage_error)
-}
-
-pub(super) fn stage_entry(
-    index: &mut git2::Index,
-    path: &str,
-    object: Option<(git2::Oid, u32)>,
-) -> Result<(), TrunkError> {
-    index.remove_path(Path::new(path))?;
-    let Some((id, mode)) = object else {
-        return Ok(());
-    };
-    index.add(&trunk_git::repository::index_entry(
-        path.as_bytes(),
-        id,
-        mode,
-    ))?;
-    Ok(())
 }

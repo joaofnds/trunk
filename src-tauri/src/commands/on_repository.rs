@@ -49,6 +49,30 @@ pub(crate) async fn change<R: Runtime, T: Send + 'static>(
         .await
         .map_err(|e| e.to_json())?;
 
-    let _ = app.emit("repo-changed", RepoChanged::completed(path, &cache));
+    announce(app, path);
     Ok(value)
+}
+
+/// Runs `work`, which changes files or the index and no ref, then tells every window. The
+/// published graph still holds, and the windows hear of the change now instead of when the
+/// watcher sees it.
+pub(crate) async fn change_files<R: Runtime, T: Send + 'static>(
+    activity: &Activity,
+    app: &AppHandle<R>,
+    path: String,
+    work: impl FnOnce(&OpenRepos, &str) -> Result<T, TrunkError> + Send + 'static,
+) -> Result<T, String> {
+    let repo_path = path.clone();
+    let value = read(activity, &app.state::<RepoState>(), move |repos| {
+        work(repos, &repo_path)
+    })
+    .await?;
+
+    announce(app, path);
+    Ok(value)
+}
+
+fn announce<R: Runtime>(app: &AppHandle<R>, path: String) {
+    let changed = RepoChanged::completed(path, &app.state::<CommitCache>());
+    let _ = app.emit("repo-changed", changed);
 }
