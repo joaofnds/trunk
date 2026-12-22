@@ -136,11 +136,7 @@ interface Props {
 	charactersHistory?: CharactersHistory | null;
 	/** Asks for the actions on the source lines a block of a rendered document
 	 *  shows, from its context menu. */
-	onblockcontextmenu?: (
-		event: MouseEvent,
-		file: FileDiff,
-		source: BlockSource,
-	) => void;
+	onblockcontextmenu?: (event: MouseEvent, source: BlockSource) => void;
 	/** Who last changed the line the reader clicks, or null where the diff
 	 *  credits no line. */
 	credit: LineCredit | null;
@@ -421,9 +417,7 @@ function isLoaded(diff: FileDiff | undefined): boolean {
 				{wordWrap}
 				{refreshToken}
 				composer={composer ? { ...composer, footer: composerFooter } : null}
-				onblockcontextmenu={onblockcontextmenu &&
-					((event, source) =>
-						onblockcontextmenu(event, selectedFileDiff, source))}
+				{onblockcontextmenu}
 			/>
 		{:else if pane === "image" && selectedFileDiff}
 			<ImageDiff

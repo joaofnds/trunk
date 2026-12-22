@@ -939,31 +939,13 @@ function charactersHistory(
 }
 
 // The actions on the source lines a block of a rendered document shows: the
-// lines in the source, and their history from the revision their side holds
-// where the diff lists history.
-function showBlockMenu(event: MouseEvent, file: FileDiff, source: BlockSource) {
-	const list = onlinehistory;
+// lines in the source.
+function showBlockMenu(event: MouseEvent, source: BlockSource) {
 	event.preventDefault();
 	const side = source.side === "old" ? "Old" : "New";
 	const show = () => scrollToLine(shownLineOf(source, side), source.last, side);
-	const lines = { first: source.first, last: source.last };
-	const ignoreWhitespace = diffPreferences.ignoreWhitespace;
-	const shown = shownLinesOf(
-		diffSides(),
-		file,
-		source.side,
-		lines,
-		ignoreWhitespace,
-	);
 
 	showBlockSourceMenu({
-		history:
-			list === undefined || shown === null
-				? null
-				: () => {
-						show();
-						list({ kind: "lines", shown });
-					},
 		show,
 		copies: !(window.getSelection()?.isCollapsed ?? true),
 	}).catch((error) => reportErrorToast(error, "Could not show the menu"));

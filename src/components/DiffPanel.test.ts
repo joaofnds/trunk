@@ -4659,7 +4659,7 @@ describe("DiffPanel file history from the toolbar", () => {
 	});
 });
 
-describe("DiffPanel history of a rendered block", () => {
+describe("DiffPanel source menu of a rendered block", () => {
 	let asked: PressTarget[] = [];
 
 	beforeEach(() => {
@@ -4731,73 +4731,12 @@ describe("DiffPanel history of a rendered block", () => {
 		await tick();
 	}
 
-	function documentLines(
-		side: ShownFile["side"],
-		first: number,
-		last: number,
-	): PressTarget {
-		return {
-			kind: "lines",
-			shown: {
-				side,
-				path: "README.md",
-				lines: { first, last },
-				shownId: null,
-				ignoreWhitespace: false,
-			},
-		};
-	}
-
 	const added: MarkdownRow = {
 		kind: "added",
 		html: aMarkup("<p>new prose</p>"),
 		afterStart: 2,
 		afterEnd: 3,
 	};
-
-	it("presses the lines a block shows as the commit shown holds them", async () => {
-		renderedRows(added);
-		await renderDocument();
-		await openMenuOn("new prose");
-
-		await choose("Show history in source");
-
-		expect(asked).toEqual([
-			documentLines({ type: "commit", oid: nonMergeCommit.oid }, 2, 3),
-		]);
-	});
-
-	it("presses a block's lines as the diff drew them, by the version's id and ignoring whitespace where it does", async () => {
-		renderedRows(added);
-		await renderDocument({
-			fileDiffs: [{ ...testDiff, path: "README.md", new_id: "b10b" }],
-			diffPreferences: new DiffPreferences({
-				layoutMode: "inline",
-				renderMode: "rendered",
-				contextLines: 3,
-				ignoreWhitespace: true,
-				showInvisibles: false,
-				wordWrap: false,
-				lineCredit: true,
-				blameOptions: {},
-			}),
-		});
-		await openMenuOn("new prose");
-
-		await choose("Show history in source");
-
-		const lines = documentLines(
-			{ type: "commit", oid: nonMergeCommit.oid },
-			2,
-			3,
-		);
-		expect(asked).toEqual([
-			{
-				...lines,
-				shown: { ...lines.shown, shownId: "b10b", ignoreWhitespace: true },
-			},
-		]);
-	});
 
 	it("takes the place of the system's menu on a block", async () => {
 		renderedRows(added);
@@ -4810,54 +4749,14 @@ describe("DiffPanel history of a rendered block", () => {
 		expect(shown).toBe(false);
 	});
 
-	it("presses a staged block's lines as the index holds them", async () => {
+	it("offers the block's lines in the source and no history", async () => {
 		renderedRows(added);
-		await renderDocument({ diffKind: "staged", commitDetail: null });
+		await renderDocument();
 		await openMenuOn("new prose");
 
-		await choose("Show history in source");
-
-		expect(asked).toEqual([documentLines({ type: "index" }, 2, 3)]);
-	});
-
-	it("presses the lines a removed block held as the parent holds them", async () => {
-		renderedRows({
-			kind: "removed",
-			html: aMarkup("<p>gone prose</p>"),
-			beforeStart: 2,
-			beforeEnd: 2,
-			afterAnchor: 2,
-		});
-		await renderDocument();
-		await openMenuOn("gone prose");
-
-		await choose("Show history in source");
-
-		expect(asked).toEqual([
-			documentLines(
-				{ type: "commit", oid: nonMergeCommit.parent_oids[0] },
-				2,
-				2,
-			),
+		expect((await menuItems()).map((options) => options.text)).toEqual([
+			"Show in source",
 		]);
-	});
-
-	it("shows the source of the document beside the history", async () => {
-		renderedRows(added);
-		await renderDocument();
-		await openMenuOn("new prose");
-
-		await choose("Show history in source");
-
-		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
-		expect(screen.queryByText("new prose")).toBeNull();
-	});
-
-	it("shows the source alone where the reader asks for no history", async () => {
-		renderedRows(added);
-		await renderDocument();
-		await openMenuOn("new prose");
-
 		await choose("Show in source");
 
 		expect(await screen.findByText("const y = 3;")).toBeInTheDocument();
@@ -4892,20 +4791,6 @@ describe("DiffPanel history of a rendered block", () => {
 		expect(vi.mocked(PredefinedMenuItem.new)).not.toHaveBeenCalledWith({
 			item: "Copy",
 		});
-	});
-
-	it("offers the source alone where the diff lists no history", async () => {
-		renderedRows(added);
-		await renderDocument({ onlinehistory: undefined });
-
-		const shown = await fireEvent.contextMenu(
-			await screen.findByText("new prose"),
-		);
-
-		expect(shown).toBe(false);
-		expect((await menuItems()).map((options) => options.text)).toEqual([
-			"Show in source",
-		]);
 	});
 });
 

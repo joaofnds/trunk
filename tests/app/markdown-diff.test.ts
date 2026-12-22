@@ -683,35 +683,10 @@ describe("the rendered markdown diff", () => {
 	});
 });
 
-/** A paragraph a later commit wrote between lines the first commit wrote,
- *  then deleted in the working tree, so its history differs from every line
- *  around it. */
-const DOOMED_LATER: RepoSpec = {
-	steps: [
-		{
-			step: "file",
-			path: "doc.md",
-			content: "# Title\n\n## Section\n\nbody\n",
-		},
-		{ step: "commit", message: "base" },
-		{
-			step: "file",
-			path: "doc.md",
-			content: "# Title\n\ndoomed paragraph\n\n## Section\n\nbody\n",
-		},
-		{ step: "commit", message: "doom a paragraph" },
-		{
-			step: "file",
-			path: "doc.md",
-			content: "# Title\n\n## Section\n\nbody\n",
-		},
-	],
-};
-
-describe("the history of a rendered block", () => {
+describe("the source menu of a rendered block", () => {
 	afterEach(teardown);
 
-	it("lists the changes to the lines a block holds, beside its source", async () => {
+	it("shows the block's lines in the source and lists no history", async () => {
 		const app = await setup({ repo: TWO_MARKDOWN_COMMITS });
 		await app.repo.open();
 		await app.repo.selectCommit("edit the doc");
@@ -720,44 +695,12 @@ describe("the history of a rendered block", () => {
 		await app.diffPane.showRendered();
 		await app.diffPane.renderedBlockMenu("second paragraph");
 
-		app.contextMenu.choose("Show history in source");
+		expect(app.contextMenu.items().map((entry) => entry.label)).toEqual([
+			"Show in source",
+		]);
+		app.contextMenu.choose("Show in source");
 
-		expect(
-			(await app.fileHistory.changes()).map((change) => change.summary),
-		).toEqual(["edit the doc"]);
-		expect(app.diffPane.rendersMarkdown()).toBe(false);
-	});
-
-	it("lists the changes to the lines a removed block held from the version before", async () => {
-		const app = await setup({ repo: DOOMED_LATER });
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await app.settled();
-		await app.diffPane.showRendered();
-		await app.diffPane.renderedBlockMenu("doomed paragraph");
-
-		app.contextMenu.choose("Show history in source");
-
-		expect(
-			(await app.fileHistory.changes()).map((change) => change.summary),
-		).toEqual(["doom a paragraph"]);
-	});
-
-	it("lists the change that wrote a block only the working tree holds, above the file's history", async () => {
-		const app = await setup({ repo: EDITED_MARKDOWN });
-		await app.repo.open();
-		await app.staging.open();
-		await app.staging.openFile("doc.md");
-		await app.settled();
-		await app.diffPane.showRendered();
-		await app.diffPane.renderedBlockMenu("fresh paragraph");
-
-		app.contextMenu.choose("Show history in source");
-
-		expect(
-			(await app.fileHistory.changes()).map((change) => change.summary),
-		).toEqual(["base"]);
-		expect(app.fileHistory.uncommittedChanges()).toEqual(["Unstaged"]);
+		await expect.poll(() => app.diffPane.rendersMarkdown()).toBe(false);
+		expect(app.fileHistory.listed()).toBe(false);
 	});
 });
