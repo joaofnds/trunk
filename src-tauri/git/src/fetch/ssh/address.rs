@@ -20,17 +20,18 @@ impl SshAddress {
         else {
             return Ok(None);
         };
-        let (username, host) = match authority.rsplit_once('@') {
-            Some((username, host)) => (Some(username), host),
-            None => (None, authority),
-        };
+        if authority.contains('[') != authority.contains(']') {
+            return Err(unsupported("invalid SSH host syntax"));
+        }
+
+        let (username, host) = split_username(authority);
         if username.is_some_and(|username| username.contains([':', '%'])) {
             return Err(unsupported(
                 "SSH URLs with embedded passwords or escaped usernames require a manual fetch",
             ));
         }
 
-        let (hostname, port) = split_port(host)?;
+        let (hostname, port) = split_port(host);
         if hostname.is_empty()
             || hostname.starts_with('-')
             || hostname.chars().any(char::is_whitespace)
@@ -93,17 +94,37 @@ fn scp_separator(url: &str) -> Option<usize> {
     None
 }
 
-fn split_port(host: &str) -> Result<(&str, Option<&str>), TrunkError> {
-    if let Some(host) = host.strip_prefix('[') {
-        let (hostname, suffix) = host
-            .split_once(']')
-            .ok_or_else(|| unsupported("invalid SSH host syntax"))?;
-        return Ok((hostname, suffix.strip_prefix(':')));
+/// Reads `user@[host]` and `[user@host]` alike, returning the host without its opening
+/// bracket.
+fn split_username(authority: &str) -> (Option<&str>, &str) {
+    match authority.rsplit_once('@') {
+        Some((username, host)) => (Some(without_bracket(username)), without_bracket(host)),
+        None => (None, without_bracket(authority)),
+    }
+}
+
+fn without_bracket(text: &str) -> &str {
+    text.strip_prefix('[').unwrap_or(text)
+}
+
+/// A port follows the closing bracket in a URL, and sits inside the brackets in
+/// `[host:port]:path`.
+fn split_port(host: &str) -> (&str, Option<&str>) {
+    let Some((inside, after)) = host.split_once(']') else {
+        return match host.rsplit_once(':') {
+            Some((hostname, port)) => (hostname, Some(port)),
+            None => (host, None),
+        };
+    };
+
+    if let Some(port) = after.strip_prefix(':') {
+        return (inside, Some(port));
     }
 
-    Ok(host
-        .rsplit_once(':')
-        .map_or((host, None), |(hostname, port)| (hostname, Some(port))))
+    match inside.split_once(':') {
+        Some((hostname, port)) if port.parse::<u16>().is_ok() => (hostname, Some(port)),
+        _ => (inside, None),
+    }
 }
 
 #[cfg(test)]

@@ -56,6 +56,13 @@ reads! {
     a_scp_address: "git@host:team/repo.git" => address(Some("git"), "host", None, "team/repo.git", true),
     a_scp_address_with_an_absolute_path: "host:/srv/repo.git" => address(None, "host", None, "/srv/repo.git", true),
     a_scp_address_with_an_ipv6_host: "git@[::1]:repo.git" => address(Some("git"), "::1", None, "repo.git", true),
+    a_scp_address_with_a_port: "[host:2222]:repo.git" => address(None, "host", Some("2222"), "repo.git", true),
+    a_scp_address_with_a_username_before_its_brackets:
+        "git@[host:2222]:repo.git" => address(Some("git"), "host", Some("2222"), "repo.git", true),
+    a_scp_address_with_a_username_inside_its_brackets:
+        "[git@host:2222]:repo.git" => address(Some("git"), "host", Some("2222"), "repo.git", true),
+    a_scp_address_with_an_ipv6_host_and_a_username_in_brackets:
+        "[git@::1]:repo.git" => address(Some("git"), "::1", None, "repo.git", true),
 }
 
 is_not_ssh! {
