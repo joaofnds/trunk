@@ -1856,10 +1856,8 @@ describe("markup classes", () => {
 		// The graph's ref pill sets its label at the caption step and lays out
 		// its width from ICON_WIDTH in src/lib/graph-constants.ts, so its glyph
 		// moves with that layout, not with the scale.
-		"components/CommitGraph.svelte": [
-			"<RefIcon size={10}>",
-			"<HoverIcon size={10}>",
-		],
+		"components/RefPillFullName.svelte": ["<RefIcon size={10}>"],
+		"components/RefPillList.svelte": ["<RefIcon size={10}>"],
 	};
 
 	it.each(components)(

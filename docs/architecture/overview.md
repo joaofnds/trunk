@@ -142,7 +142,7 @@
 - Layer 3 (TS): `buildOverlayPaths()` in `src/lib/overlay-paths.ts` → SVG path strings; `wipMarkerPath()` there draws the WIP marker's ring
 - Culling (TS): `getVisibleOverlayElements()` in `src/lib/overlay-visible.ts` drops off-screen paths, dots and pills
 - Hover naming (TS): `laneRefForRow()` in `src/lib/lane-ref.ts` reads the hovered row's `lane_ref` — the ref that opened its lane, recorded by placement — drawn as a dimmed ref pill
-- Layer 4 (Svelte): `CommitGraph.svelte` renders SVG dots, paths, ref pills via `VirtualList.svelte`
+- Layer 4 (Svelte): `GraphOverlay.svelte` renders SVG dots, paths, ref pills, placed over the rows by `VirtualList.svelte`
 - Binding rules for this pipeline: `.claude/rules/commit-graph.md`
 
 **Tauri Command Layer:**
@@ -441,7 +441,7 @@ answers, each in the repository set or the app set.
 
 ### Fixing Graph Layers Cross-Layer
 
-**What happens:** Post-processing `buildGraphData()` output in `CommitGraph.svelte` to compensate for something `graph.rs` should have done (or vice versa).
+**What happens:** Post-processing `buildGraphData()` output in `GraphOverlay.svelte` to compensate for something `graph.rs` should have done (or vice versa).
 **Do this instead:** Fix the stage that owns the data. The prohibition and its reasoning are a binding rule in `.claude/rules/commit-graph.md`; `docs/architecture/commit-graph.md` has the stage ownership.
 
 ## Error Handling

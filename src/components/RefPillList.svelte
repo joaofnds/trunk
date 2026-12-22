@@ -1,0 +1,55 @@
+<script lang="ts">
+import { laneColor } from "../lib/lanes.js";
+import { REF_ICONS } from "../lib/ref-icons.js";
+import { checksOut, type RefPointer, refOfLabel } from "../lib/ref-menu.js";
+import type { RefLabel } from "../lib/types.js";
+import HitArea from "../lib/ui/HitArea.svelte";
+import Popover from "../lib/ui/Popover.svelte";
+
+interface Props {
+	refs: readonly RefLabel[];
+	pointer: RefPointer;
+	onenter: () => void;
+	onleave: () => void;
+}
+
+const { refs, pointer, onenter, onleave }: Props = $props();
+</script>
+
+<!-- Every ref of a commit whose pill has room for one. -->
+<Popover
+	role="menu"
+	tabindex={-1}
+	aria-label="Refs on this commit"
+	onfocusin={pointer.onfocus}
+	onmouseenter={onenter}
+	onmouseleave={onleave}
+>
+	<div class="px-2">
+		{#each refs as label}
+			{@const ref = refOfLabel(label)}
+			{@const isBranch = checksOut(ref.refType)}
+			{@const RefIcon = REF_ICONS[ref.refType]}
+			<div
+				class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
+				style:color={laneColor(label.color_index)}
+			>
+				<HitArea
+					role="menuitem"
+					aria-label={ref.shown}
+					shape="row"
+					cursor={isBranch ? "pointer" : "context-menu"}
+					oncontextmenu={(event) => pointer.openMenu(event, ref)}
+					ondblclick={isBranch
+						? (event: MouseEvent) => pointer.checkOut(event, ref)
+						: undefined}
+				>
+					<span class="flex items-center gap-1 px-1">
+						<RefIcon size={10} class="flex-shrink-0 opacity-85" />
+						{ref.shown}
+					</span>
+				</HitArea>
+			</div>
+		{/each}
+	</div>
+</Popover>

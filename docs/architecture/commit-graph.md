@@ -46,7 +46,7 @@ git repo
   │  Drops paths, dots and pills outside the scrolled viewport.
   │
   ▼
-[Svelte: CommitGraph.svelte]
+[Svelte: GraphOverlay.svelte]
    Renders SVG: dots, paths, pills, and the hovered row's lane name as a
    dimmed pill built through the same path.
 ```
@@ -445,7 +445,7 @@ one row apart, pull their ends past each other and the segment inverts. At `rowH
 that was 252 of 11200 downward cases, measured before every stash stopped rails short.
 `rowHeight` is a measured float from `VirtualList`, and neither sub-pixel snapping nor
 browser zoom takes it near 18; only a smaller `DEFAULT_GRAPH_SETTINGS.rowHeight` would.
-Constrain it where `svgSettings` is assembled in `CommitGraph.svelte`, not at a settings page.
+Constrain it where `settings` is assembled in `GraphOverlay.svelte`, not at a settings page.
 
 Every path also carries `minRow`/`maxRow`: the two rows in ascending order, never child
 then parent. `overlay-visible.ts` culls on that interval, and an inverted pair drops a
@@ -518,16 +518,19 @@ impossible to test in a harness where nothing scrolls.
 
 ---
 
-## Layer 4: Svelte — `CommitGraph.svelte`
+## Layer 4: Svelte — `GraphOverlay.svelte`
 
-Renders:
-- **Dots** (`overlay-dots`, one branch per kind): dashed hollow circle for WIP, a `<path>`
+`CommitGraph.svelte` hands the overlay its rows, and the virtual list places it over them.
+The overlay runs layers 2 and 3 and draws what they leave on screen:
+- **Dots** (`GraphDot.svelte`, one branch per kind): dashed hollow circle for WIP, a `<path>`
   of one arc per dash from `wipMarkerPath` (Layer 3); dashed hollow `<rect>` for a stash;
   solid-stroke hollow circle for a merge; filled circle otherwise. WIP sits at row 0 in the head-chain
   column, which is 0 in practice.
-- **Paths**: SVG `<path>` elements from `buildOverlayPaths()`, colored by
-  `laneColor(colorIndex)`, dashed via `stroke-dasharray`.
-- **Pills**: ref labels from `OverlayRefPill[]`.
+- **Paths** (`GraphLanes.svelte`): SVG `<path>` elements from `buildOverlayPaths()`, colored by
+  `laneColor(colorIndex)`, dashed via `stroke-dasharray`. Where lanes run past an edge of the column,
+  `graph-band.ts` holds the dots inside it and fades the rails out under them.
+- **Pills** (`RefPill.svelte`): ref labels from `OverlayRefPill[]`, and over a hovered one
+  its whole list of refs or the name its column cut short.
 
 ---
 
@@ -721,7 +724,11 @@ Key test cases to maintain (in `src-tauri/tests/test_graph.rs` unless a bullet n
 | `src/lib/lane-ref.ts` | `laneRefForRow()` — reads a row's `lane_ref`, the ref that opened its lane, for the hover pill |
 | `src/lib/ref-visibility.ts` | The frontend's `RefVisibility`, mirroring the Rust value object field for field; which refs the user hid, and the predicates the sidebar reads |
 | `src/lib/graph-constants.ts` | `DEFAULT_GRAPH_SETTINGS` (rowHeight, laneWidth, dotRadius, etc.) |
-| `src/components/CommitGraph.svelte` | SVG rendering, dot shapes, pill rendering, lane labels |
+| `src/lib/graph-band.ts` | Where dots are held and rails fade once lanes run past an edge of the Graph column |
+| `src/components/CommitGraph.svelte` | Reads the graph's pages, lays out the rows and places the overlay over them |
+| `src/components/GraphOverlay.svelte` | Runs layers 2 and 3 over the rows and draws what is on screen, the hovered row's lane label included |
+| `src/components/GraphLanes.svelte`, `src/components/GraphDot.svelte` | The rails and the dot shapes |
+| `src/components/RefPill.svelte` | A ref pill, its badge and its connector to the dot |
 | `src-tauri/tests/test_graph.rs` | Owns the named-rule layout assertions, read from `tests/rule-inputs/`; the set that still builds a repository is enumerated in `.claude/rules/commit-graph.md`, split into the tests bound to stay and the ones merely not yet migrated |
 | `src-tauri/tests/test_graph_capture.rs` | Captures every named-rule shape into `tests/rule-inputs/`, and holds the fidelity check `just graph-fidelity` runs |
 | `src-tauri/tests/common/graph_shapes.rs` | The one copy of each repository shape, shared by the capture binary and the repository tests that remain |

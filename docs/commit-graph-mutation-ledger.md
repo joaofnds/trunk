@@ -316,7 +316,7 @@ stops after the first failing binary, and a later suite's failure reads as a pas
 
 | Binding rule | Named test | Probing mutation | Outcome | Decision |
 |---|---|---|---|---|
-| Stash square, WIP circle, merge circle | four cases under `the node shape ladder`, `CommitGraph.render.test.ts` | render the stash branch as `<circle>` instead of `<rect>` in `CommitGraph.svelte` | `paints a stash as a dashed hollow square` red, plus 27 render goldens. The other three cases stayed green | keep |
+| Stash square, WIP circle, merge circle | four cases under `the node shape ladder`, `CommitGraph.render.test.ts` | render the stash branch as `<circle>` instead of `<rect>` in `GraphDot.svelte` | `paints a stash as a dashed hollow square` red, plus 27 render goldens. The other three cases stayed green | keep |
 | `can_inline`'s `!worktree_dirty` clause | `stash_branches_right_when_worktree_dirty`, `…_when_only_untracked`, `…_when_only_staged` | delete `&& !input.worktree_dirty` in `can_inline` (`placement.rs`) | all three red, plus seven others | keep all three |
 | `can_inline`'s extension clause (today `head_lane_ext.is_empty() \|\| ext_tip == parent_oid`; `head_lane_ext.is_empty()` alone when measured) | `stash_branches_right_when_the_head_lane_extends` | delete the extension clause in `can_inline` | red, plus the two golden tests | keep |
 | `head_lane_extension` filters stashes, revwalk arm | `a_stash_never_extends_the_head_lane`, `stash_inline_on_head_tip` | delete `.filter(\|o\| !input.stashes.contains(o))` in the revwalk arm | both red, plus eleven others | keep both |

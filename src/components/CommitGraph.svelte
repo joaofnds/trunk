@@ -1,103 +1,38 @@
 <script lang="ts">
-import Archive from "@lucide/svelte/icons/archive";
-import Clock from "@lucide/svelte/icons/clock";
-import FileDiff from "@lucide/svelte/icons/file-diff";
-import GitBranch from "@lucide/svelte/icons/git-branch";
-import Globe from "@lucide/svelte/icons/globe";
-import Hash from "@lucide/svelte/icons/hash";
-import Laptop from "@lucide/svelte/icons/laptop";
-import MessageSquare from "@lucide/svelte/icons/message-square";
-import Network from "@lucide/svelte/icons/network";
-import Tag from "@lucide/svelte/icons/tag";
-import User from "@lucide/svelte/icons/user";
-import { type Component, onDestroy, tick, untrack } from "svelte";
-import { buildGraphData } from "../lib/active-lanes.js";
+import { onDestroy, tick, untrack } from "svelte";
+import { ROW_HEIGHT } from "../lib/chrome-heights.js";
 import {
 	type CoalescedTask,
 	createCoalescedTask,
 } from "../lib/coalesced-task.js";
-import {
-	authorContentWidth,
-	authorShowsName,
-	columnFloors,
-	DEFAULT_WIDTHS,
-	dateContentWidth,
-	graphTargetWidth,
-	HEADER_ICON_WIDTH,
-	headerMinWidths,
-	MESSAGE_FLOOR,
-	messageFit,
-	messageReserve,
-	refContentWidth,
-	SIZED_COLUMNS,
-	shaContentWidth,
-	shareBudget,
-	showsHeaderLabel,
-	tableMinWidth,
-} from "../lib/column-widths.js";
+import { ColumnPans } from "../lib/column-pans.svelte.js";
+import { authorShowsName } from "../lib/column-widths.js";
 import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import { errorMessage, reportErrorToast } from "../lib/error-report.js";
 import type { FormRequest } from "../lib/form-request.js";
-import {
-	BADGE_FONT_SIZE,
-	BADGE_HEIGHT,
-	COLUMN_PADDING_X,
-	DASH,
-	DEFAULT_GRAPH_SETTINGS,
-	ICON_GAP,
-	ICON_WIDTH,
-	nextGraphInstanceId,
-	PILL_FONT_SIZE,
-	PILL_GAP,
-	PILL_HEIGHT,
-	PILL_PADDING_X,
-	TABLE_INSET_X,
-} from "../lib/graph-constants.js";
+import { GraphColumns } from "../lib/graph-columns.svelte.js";
+import { TABLE_INSET_X } from "../lib/graph-constants.js";
 import { graphKeyTarget, isGraphKey } from "../lib/graph-keys.js";
 import { centredRowTop, openingScrollTop } from "../lib/graph-scroll.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { focusInEditable, keyChord } from "../lib/keyboard.js";
-import { laneRefForRow } from "../lib/lane-ref.js";
 import { failedForNoConnection } from "../lib/machine-connections.svelte.js";
-import { popupMenu } from "../lib/native-menu.js";
-import {
-	buildOverlayPaths,
-	makePathContext,
-	wipMarkerPath,
-} from "../lib/overlay-paths.js";
-import { getVisibleOverlayElements } from "../lib/overlay-visible.js";
-import { createOwnedTimer } from "../lib/owned-timer.js";
-import { pageFonts } from "../lib/page-fonts.svelte.js";
 import {
 	checkOutRef,
-	checksOut,
 	type GraphRef,
-	refOfLabel,
-	refOfPill,
+	type RefPointer,
 	showRefMenu,
 } from "../lib/ref-menu.js";
-import { buildRefPillData, overflowBadgeWidth } from "../lib/ref-pill-data.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
-import { announcePan, type Pan } from "../lib/scrollbar-activity.js";
-import {
-	type ColumnWidths,
-	changeColumnVisibility,
-	columnVisibilityPreference,
-	loadUserWidths,
-	saveUserWidths,
-} from "../lib/store.js";
 import { measureTextWidth } from "../lib/text-measure.js";
-import { textOverrun } from "../lib/text-overrun.js";
-import { showToast } from "../lib/toast.svelte.js";
 import type {
 	DiffStat,
 	GraphCommit,
 	GraphResponse,
-	OverlayRefPill,
 	RebasePreviewTarget,
 	ReviewTally,
 	SearchResult,
@@ -105,12 +40,11 @@ import type {
 	WipStats,
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
-import HitArea from "../lib/ui/HitArea.svelte";
-import Popover from "../lib/ui/Popover.svelte";
-import Splitter from "../lib/ui/Splitter.svelte";
-import { isSideways } from "../lib/wheel.js";
 import { withWipRow } from "../lib/wip-row.js";
 import CommitRow from "./CommitRow.svelte";
+import GraphHeader from "./GraphHeader.svelte";
+import GraphOverlay from "./GraphOverlay.svelte";
+import GraphSkeleton from "./GraphSkeleton.svelte";
 import InputDialog from "./InputDialog.svelte";
 import SearchBar from "./SearchBar.svelte";
 import VirtualList from "./VirtualList.svelte";
@@ -229,17 +163,6 @@ const uncommittedChangesShown = $derived(
 	!navigationCommitOid && compareOids.size === 0,
 );
 
-/**
- * Every open repository keeps its CommitGraph mounted, hidden by visibility
- * rather than removed, so a clip path named the same in two of them is one id
- * twice in one document. The browser resolves such a reference to whichever
- * came first, which clipped a wide graph to a collapsed one in another tab.
- *
- * Counted rather than random so a render is reproducible: the goldens compare
- * the markup, and a random id would differ on every run.
- */
-const clipScope = `g${nextGraphInstanceId()}`;
-
 // Per-row comment badge count, from counts already built under the thread
 // filter, so hidden threads count nothing. The WIP row's oid is the literal
 // "__wip__" key the store folds snapshot counts into.
@@ -252,7 +175,10 @@ function commentTallyFor(oid: string): ReviewTally | null {
 }
 
 const BATCH = 200;
+/** Stand-ins for the rows of the first page, and under the loaded rows for the
+ *  ones of the next. */
 const SKELETON_COUNT = 10;
+const PAGE_SKELETON_COUNT = 3;
 /** How many times scrollToOid asks again for a page that did not land before it
  *  gives up. Above 1 so a page dropped by the stale-page guard is retried
  *  against the rebuilt graph, low enough that a persistent failure stops
@@ -269,24 +195,12 @@ interface PageRequest {
 /** Stands in for the session membership Set when no comments rune is supplied. */
 const EMPTY_OIDS: ReadonlySet<string> = new Set();
 
-/** Icon map for commit graph pills — matches sidebar BranchRow icon vocabulary */
-const PILL_ICONS: Record<string, typeof Laptop> = {
-	LocalBranch: Laptop,
-	RemoteBranch: Globe,
-	Tag: Tag,
-	Stash: Archive,
-};
-
-// Graph display settings — will be wired to user preferences in a future settings page.
-// Change values here (or load from store) to adjust layout without touching any other file.
-let displaySettings = $state({ ...DEFAULT_GRAPH_SETTINGS });
-
 // Measured row height from VirtualList. At non-100% browser zoom, sub-pixel
 // snapping makes the actual rendered row height differ slightly from the CSS
 // value (ROW_HEIGHT). Over thousands of rows, using the CSS constant for
 // SVG coordinates causes progressive drift. svgRowHeight tracks the real
 // measured height so the SVG overlay stays aligned with the DOM rows.
-let svgRowHeight = $state(displaySettings.rowHeight);
+let svgRowHeight = $state(ROW_HEIGHT);
 
 // Rows arrive laid out and are never edited in place, so each change replaces
 // the list. Deep state would wrap every row in a proxy, and each append re-reads
@@ -308,7 +222,7 @@ let listRef = $state<{
 } | null>(null);
 let scrolledToHead = false;
 let containerRef = $state<HTMLDivElement | null>(null);
-let headerRef = $state<HTMLDivElement | null>(null);
+let header = $state<GraphHeader | null>(null);
 
 /** The virtual list's scroller, or null while the list is not mounted. */
 function listViewport(): HTMLElement | null {
@@ -332,7 +246,7 @@ $effect(() => {
 
 // Diff column: per-oid stats for loaded history commits + the WIP row's stat.
 // Reassigned (never mutated) so the deeply-reactive Map drives re-render. All
-// fetches are gated on columnVisibility.diff so a hidden column does zero work.
+// fetches are gated on columns.visible.diff so a hidden column does zero work.
 let commitStats = $state<Map<string, DiffStat>>(new Map());
 let wipDiffStat = $state<DiffStat | undefined>(undefined);
 // Gate: columnVisibility starts at the optimistic default (diff: true) and is
@@ -340,7 +254,6 @@ let wipDiffStat = $state<DiffStat | undefined>(undefined);
 // don't know the real visibility, so no stat fetch fires — otherwise a user who
 // persisted diff:false pays a full page + WIP diff computation on every load for
 // a column they turned off.
-const columnVisibilityResolved = $derived($columnVisibilityPreference.resolved);
 let statsWereActive = false;
 let renderedStart = $state(0);
 let renderedEnd = $state(0);
@@ -370,236 +283,6 @@ function markGraphReady(response: GraphResponse): void {
  *  uncommitted changes row alone would read as a repository with no history. */
 const awaitingFirstGraph = $derived(!graphReady && error === null);
 
-let columnWidths = $state<ColumnWidths>({ ...DEFAULT_WIDTHS });
-const columnVisibility = $derived($columnVisibilityPreference.value);
-
-function restoreUserWidths(): Promise<boolean> {
-	return loadUserWidths(
-		repoPath,
-		untrack(() => floors),
-	).then(
-		(stored) => {
-			const restored = SIZED_COLUMNS.filter(
-				(column) => column in stored && !columnsSizedSinceMount.has(column),
-			);
-			const widths = { ...columnWidths };
-			for (const column of restored)
-				widths[column] = stored[column] ?? widths[column];
-
-			columnWidths = widths;
-			userSizedColumns = new Set([...userSizedColumns, ...restored]);
-			return true;
-		},
-		() => {
-			showToast("Could not load the graph's column widths", "error");
-			return false;
-		},
-	);
-}
-
-$effect(() => {
-	userWidthsRestored = restoreUserWidths();
-});
-
-// GRAPH-02: horizontal panning offset for the graph column.
-// When graphColWidth < naturalGraphWidth, graphScrollX tracks which portion of the
-// graph lanes are visible. Controlled by trackpad/wheel horizontal gestures.
-let graphScrollX = $state(0);
-
-// Derived: natural graph width based on actual lane count
-const naturalGraphWidth = $derived(
-	Math.max(maxColumns, 1) * displaySettings.laneWidth,
-);
-// Derived: maximum horizontal scroll within the graph column
-const maxGraphScrollX = $derived(
-	columnVisibility.graph
-		? Math.max(0, naturalGraphWidth - columnWidths.graph + 2 * COLUMN_PADDING_X)
-		: 0,
-);
-
-// Clamp graphScrollX when maxGraphScrollX shrinks (e.g. column widened or fewer lanes)
-$effect(() => {
-	if (graphScrollX > maxGraphScrollX) graphScrollX = maxGraphScrollX;
-});
-
-/** Where the Graph column starts in the table, before any sideways scroll. */
-const graphStart = $derived(columnVisibility.ref ? columnWidths.ref : 0);
-
-/** How wide the Graph column is laid out: nothing while it is hidden. */
-const graphWidth = $derived(columnVisibility.graph ? columnWidths.graph : 0);
-
-/** A column whose content pans sideways inside it, by an offset kept here. */
-interface ColumnPan extends Pan {
-	/** Whether a pointer this far into the table is over the column. */
-	holds(x: number): boolean;
-	offset(): number;
-	/** How far the content runs past the column. */
-	range(): number;
-}
-
-function columnPan(column: {
-	/** Where the column lies in the table, before any sideways scroll. */
-	band(): { start: number; width: number };
-	offset(): number;
-	range(): number;
-	scrollTo(offset: number): void;
-}): ColumnPan {
-	return {
-		offset: column.offset,
-		range: column.range,
-		scrollTo: column.scrollTo,
-		holds(x) {
-			const { start, width } = column.band();
-			return x >= start && x < start + width;
-		},
-		extent(viewport) {
-			const { start, width } = column.band();
-			const tableLeft =
-				viewport.getBoundingClientRect().left +
-				TABLE_INSET_X -
-				viewport.scrollLeft;
-
-			return {
-				trackStart: tableLeft + start,
-				trackLength: width,
-				offset: column.offset(),
-				scrollLength: width + column.range(),
-				clientLength: width,
-			};
-		},
-	};
-}
-
-const graphPan = columnPan({
-	band: () => ({ start: graphStart, width: graphWidth }),
-	offset: () => graphScrollX,
-	range: () => maxGraphScrollX,
-	scrollTo(offset) {
-		graphScrollX = offset;
-	},
-});
-
-let messageScrollX = $state(0);
-
-/** The summaries the list shows now, of all the rows it has mounted. */
-function summariesOnScreen(): HTMLElement[] {
-	const viewport = listViewport();
-	if (!viewport) return [];
-
-	const { top, bottom } = viewport.getBoundingClientRect();
-	const mounted = viewport.querySelectorAll<HTMLElement>(
-		"[data-message-summary]",
-	);
-	return [...mounted].filter((summary) => {
-		const row = summary.getBoundingClientRect();
-		return row.bottom > top && row.top < bottom;
-	});
-}
-
-/** How far the longest cut summary on screen runs past what its row shows. */
-function messageOverrun(): number {
-	let widest = 0;
-	for (const summary of summariesOnScreen()) {
-		widest = Math.max(widest, textOverrun(summary));
-	}
-
-	return Math.ceil(widest);
-}
-
-/** Message's header cell: the engine lays out the column's width there. */
-function messageHeader(): HTMLElement | null {
-	return (
-		containerRef?.querySelector<HTMLElement>(
-			"[data-testid=column-header] > [data-column=message]",
-		) ?? null
-	);
-}
-
-const messagePan = columnPan({
-	band: () => ({
-		start: graphStart + graphWidth,
-		width: messageHeader()?.getBoundingClientRect().width ?? 0,
-	}),
-	offset: () => messageScrollX,
-	range: messageOverrun,
-	scrollTo(offset) {
-		messageScrollX = offset;
-	},
-});
-
-// The pan's end is read from the summaries on screen, and a pan left past it
-// moves them out of their cells, so whatever changes those summaries pulls the
-// pan back to their end: a scroll, new rows, or a new width.
-function clampMessagePan() {
-	if (messageScrollX > 0) {
-		messageScrollX = Math.min(messageScrollX, messageOverrun());
-	}
-}
-
-$effect(() => {
-	if (!listRef) return;
-
-	const viewport = listViewport();
-	if (!viewport) return;
-
-	viewport.addEventListener("scroll", clampMessagePan);
-	return () => viewport.removeEventListener("scroll", clampMessagePan);
-});
-
-$effect(() => {
-	void displayItems;
-	void columnWidths;
-	void rowWidth;
-	void tick().then(clampMessagePan);
-});
-
-const columnPans: readonly ColumnPan[] = [graphPan, messagePan];
-
-// A sideways gesture over a column that pans, Graph or Message, moves its
-// content until that reaches its end in the gesture's direction, and from
-// there, or anywhere else, it scrolls the table. While the table can scroll
-// sideways the pan cancels the gesture, or the table would move under it too;
-// a table that fits leaves the gesture to the engine. A wheel event that is
-// not sideways is the engine's whole, since WebKit holds its own scrollers to
-// the swipe's main axis.
-function panColumn(event: WheelEvent & { currentTarget: HTMLElement }) {
-	if (!isSideways(event)) return;
-
-	const viewport = listViewport();
-	if (!viewport) return;
-
-	const rect = event.currentTarget.getBoundingClientRect();
-	const pointerX =
-		event.clientX - rect.left - TABLE_INSET_X + viewport.scrollLeft;
-	const column = columnPans.find((pan) => pan.holds(pointerX));
-	if (!column) return;
-
-	const panned = Math.max(
-		0,
-		Math.min(column.range(), column.offset() + event.deltaX),
-	);
-	if (panned === column.offset()) return;
-
-	if (viewport.scrollWidth > viewport.clientWidth) event.preventDefault();
-	column.scrollTo(panned);
-	announcePan(viewport, column);
-}
-
-const headerMins = $derived(headerMinWidths(measureTextWidth));
-const floors = $derived(columnFloors(measureTextWidth));
-
-// The columns whose width the user set, which no fit may change. Reassigned
-// rather than mutated, so the fits re-run when a column joins or leaves it.
-let userSizedColumns = $state<ReadonlySet<keyof ColumnWidths>>(new Set());
-// The graph mounts with its repository tab, so a drag or a double-click can come
-// before the stored widths are read. Saves wait for the restore so they carry
-// what it brings back, and the restore leaves the columns sized since alone. A
-// save replaces every stored width, so after a failed read it would erase the
-// widths that read could not bring back: the restore answers whether it read,
-// and a save after a failed one reads again.
-let userWidthsRestored: Promise<boolean> = Promise.resolve(true);
-const columnsSizedSinceMount = new Set<keyof ColumnWidths>();
-
 /** The width the rows lay their cells out in, 0 until the list is measured. */
 let rowWidth = $state(0);
 
@@ -615,82 +298,25 @@ $effect(() => {
 	return () => observer.disconnect();
 });
 
-// Max content widths for auto-fit (updated when commits load)
-let maxRefContentWidth = $state(0);
-let maxAuthorContentWidth = $state(0);
-let maxDateContentWidth = $state(0);
-let maxShaContentWidth = $state(0);
-
-function updateContentWidths(newCommits: GraphCommit[], reset = false) {
-	if (reset) {
-		maxRefContentWidth = 0;
-		maxAuthorContentWidth = 0;
-		maxDateContentWidth = 0;
-		maxShaContentWidth = 0;
-	}
-	const pageRefWidth = refContentWidth(
-		newCommits,
-		measureTextWidth,
-		displaySettings,
-	);
-	if (pageRefWidth > maxRefContentWidth) {
-		maxRefContentWidth = pageRefWidth;
-	}
-
-	const pageAuthorWidth = authorContentWidth(newCommits, measureTextWidth);
-	if (pageAuthorWidth > maxAuthorContentWidth) {
-		maxAuthorContentWidth = pageAuthorWidth;
-	}
-
-	if (newCommits.length > 0 && maxDateContentWidth === 0) {
-		maxDateContentWidth = dateContentWidth(measureTextWidth);
-	}
-	if (newCommits.length > 0 && maxShaContentWidth === 0) {
-		maxShaContentWidth = shaContentWidth(measureTextWidth);
-	}
-}
-
-$effect(() => {
-	pageFonts();
-	untrack(() => updateContentWidths(commits, true));
+const columns = new GraphColumns({
+	repository: () => repoPath,
+	commits: () => commits,
+	laneCount: () => maxColumns,
+	rowWidth: () => rowWidth,
 });
-
-const userSizedWidth = $derived(
-	[...userSizedColumns]
-		.filter((column) => columnVisibility[column])
-		.reduce((total, column) => total + columnWidths[column], 0),
-);
-
-// Every fit is laid out by one effect because they share one budget, which
-// separate writers of the same object cannot do. It writes columnWidths, so it
-// reads it untracked; the user widths it leaves room for arrive through
-// userSizedWidth, which changes only when those widths do. A user width is held
-// to its floor here too, since a font that widens raises the floor under it.
-$effect(() => {
-	const fitted = SIZED_COLUMNS.filter(
-		(column) => columnVisibility[column] && !userSizedColumns.has(column),
-	);
-	const fits = shareBudget({
-		wanted: {
-			ref: maxRefContentWidth || DEFAULT_WIDTHS.ref,
-			graph: graphTargetWidth(maxColumns, displaySettings.laneWidth),
-			diff: DEFAULT_WIDTHS.diff,
-			author: maxAuthorContentWidth || DEFAULT_WIDTHS.author,
-			date: maxDateContentWidth || DEFAULT_WIDTHS.date,
-			sha: maxShaContentWidth || DEFAULT_WIDTHS.sha,
-		},
-		fitted,
-		rowWidth,
-		reserved: userSizedWidth + messageReserve(columnVisibility),
-		messageFit: messageFit(columnVisibility),
-		floors,
-	});
-
-	const widths = { ...untrack(() => columnWidths), ...fits };
-	for (const column of userSizedColumns)
-		widths[column] = Math.max(floors[column], widths[column]);
-
-	columnWidths = widths;
+const pans = new ColumnPans({
+	columns,
+	laneCount: () => maxColumns,
+	viewport: () => (listRef ? listViewport() : null),
+	messageHeader: () =>
+		containerRef?.querySelector<HTMLElement>(
+			"[data-testid=column-header] > [data-column=message]",
+		) ?? null,
+	trackRows() {
+		void displayItems;
+		void columns.widths;
+		void rowWidth;
+	},
 });
 
 let stashOids = $state<Set<string>>(new Set());
@@ -772,161 +398,6 @@ async function loadStashMap() {
 
 const stashMapRefresh = createCoalescedTask(scheduler, loadStashMap);
 
-function resizeColumn(
-	column: keyof ColumnWidths,
-	requested: number,
-	ceiling = Number.POSITIVE_INFINITY,
-) {
-	const width = Math.max(floors[column], Math.min(ceiling, requested));
-	if (width === columnWidths[column]) return false;
-
-	if (!userSizedColumns.has(column))
-		userSizedColumns = new Set([...userSizedColumns, column]);
-	columnsSizedSinceMount.add(column);
-	columnWidths = { ...columnWidths, [column]: width };
-
-	return true;
-}
-
-function startColumnResize(
-	column: keyof ColumnWidths,
-	edge: ColumnEdge,
-	e: MouseEvent,
-) {
-	e.preventDefault();
-	const startX = e.clientX;
-	const startWidth = columnWidths[column];
-	const ceiling = columnCeiling(column, edge);
-	let moved = false;
-
-	function onMouseMove(ev: MouseEvent) {
-		const growth = EDGES[edge].growth * (ev.clientX - startX);
-		if (resizeColumn(column, startWidth + growth, ceiling)) moved = true;
-	}
-
-	function onMouseUp() {
-		window.removeEventListener("mousemove", onMouseMove);
-		window.removeEventListener("mouseup", onMouseUp);
-		if (!moved) return;
-
-		storeUserWidths();
-	}
-
-	window.addEventListener("mousemove", onMouseMove);
-	window.addEventListener("mouseup", onMouseUp);
-}
-
-function stepColumn(
-	column: keyof ColumnWidths,
-	edge: ColumnEdge,
-	delta: number,
-) {
-	const width = columnWidths[column] + EDGES[edge].growth * delta;
-	if (resizeColumn(column, width, columnCeiling(column, edge)))
-		storeUserWidths();
-}
-
-/**
- * The widest a drag or a key may make a column. One held to the row's end
- * widens at its leading edge into Message, and that edge stops where Message
- * reaches its floor: past it the fits would yield instead, and the column would
- * grow away from the pointer rather than under it. A column left of Message has
- * no ceiling, and neither has any column while the list is unmeasured.
- */
-function columnCeiling(
-	column: keyof ColumnWidths,
-	edge: ColumnEdge,
-): number | undefined {
-	if (edge === "trailing" || rowWidth <= 0) return undefined;
-
-	const messageRoom = rowWidth - tableMinWidth(columnWidths, columnVisibility);
-	return columnWidths[column] + Math.max(0, messageRoom);
-}
-
-function reportWidthsUnsaved() {
-	showToast("Could not save the graph's column widths", "error");
-}
-
-function storeUserWidths() {
-	userWidthsRestored = userWidthsRestored.then(
-		(read) => read || restoreUserWidths(),
-	);
-	void userWidthsRestored.then((read) => {
-		if (!read) {
-			reportWidthsUnsaved();
-			return;
-		}
-
-		const widths: Partial<ColumnWidths> = {};
-		for (const column of userSizedColumns)
-			widths[column] = columnWidths[column];
-
-		void saveUserWidths(repoPath, widths).catch(reportWidthsUnsaved);
-	});
-}
-
-/** Hands a column back to its fit, the one way out of a user width, and the
- *  Graph column's lanes back to their start. */
-function refitColumn(column: keyof ColumnWidths) {
-	const remaining = new Set(userSizedColumns);
-	remaining.delete(column);
-	userSizedColumns = remaining;
-	columnsSizedSinceMount.add(column);
-	storeUserWidths();
-
-	if (column === "graph") graphScrollX = 0;
-}
-
-/**
- * Message takes the space the sized columns leave, so the columns left of it
- * change width at their trailing edge and the ones right of it, held to the
- * row's end, at their leading edge. Each column's handle sits on the edge that
- * moves, and a drag or a key step along it widens the column by its distance
- * times `growth`.
- */
-const EDGES = {
-	trailing: { handle: "column", growth: 1 },
-	leading: { handle: "column-leading", growth: -1 },
-} as const;
-type ColumnEdge = keyof typeof EDGES;
-
-/**
- * Message has no entry in ColumnWidths and no resize handle of its own. The
- * union keeps that difference in the type rather than in a comparison against
- * the key.
- */
-type ColumnHeader =
-	| {
-			key: keyof ColumnWidths;
-			label: string;
-			icon: Component;
-			sized: true;
-			edge: ColumnEdge;
-	  }
-	| { key: "message"; label: string; icon: Component; sized: false };
-
-const columnLabels: ColumnHeader[] = [
-	{
-		key: "ref",
-		label: "Branch/Tag",
-		icon: GitBranch,
-		sized: true,
-		edge: "trailing",
-	},
-	{
-		key: "graph",
-		label: "Graph",
-		icon: Network,
-		sized: true,
-		edge: "trailing",
-	},
-	{ key: "message", label: "Message", icon: MessageSquare, sized: false },
-	{ key: "diff", label: "Diff", icon: FileDiff, sized: true, edge: "leading" },
-	{ key: "author", label: "Author", icon: User, sized: true, edge: "leading" },
-	{ key: "date", label: "Date", icon: Clock, sized: true, edge: "leading" },
-	{ key: "sha", label: "SHA", icon: Hash, sized: true, edge: "leading" },
-];
-
 let form = $state.raw<FormRequest | null>(null);
 
 const loadedHead = $derived(commits.find((c) => c.is_head));
@@ -985,6 +456,12 @@ function handleRefDoubleClick(e: MouseEvent, ref: GraphRef) {
 	void checkOutRef(repoPath, ref);
 }
 
+const refPointer: RefPointer = {
+	openMenu: handleRefContextMenu,
+	checkOut: handleRefDoubleClick,
+	onfocus: keepFocusOnList,
+};
+
 function openForm(request: FormRequest) {
 	form = request;
 }
@@ -992,36 +469,6 @@ function openForm(request: FormRequest) {
 function submitForm({ onsubmit }: FormRequest, values: Record<string, string>) {
 	form = null;
 	void onsubmit(values);
-}
-
-function openMenuIfOnHeader(e: MouseEvent) {
-	if (!(e.target instanceof Node) || !headerRef?.contains(e.target)) return;
-
-	void showHeaderContextMenu(e);
-}
-
-async function showColumn(key: ColumnHeader["key"], shown: boolean) {
-	if (!graphActive || key === "message") return;
-
-	try {
-		await changeColumnVisibility(key, shown);
-	} catch {
-		showToast("Could not save column visibility", "error");
-	}
-}
-
-async function showHeaderContextMenu(e: MouseEvent) {
-	e.preventDefault();
-	const visible = columnVisibility;
-	await popupMenu([
-		columnLabels.map(({ key, label }) => ({
-			text: label,
-			checked: visible[key],
-			enabled: key !== "message",
-			// What the menu shows can change while it is open.
-			action: () => showColumn(key, !visible[key]),
-		})),
-	]);
 }
 
 const displayItems = $derived(withWipRow(commits, wipCount, wipMessage));
@@ -1033,105 +480,9 @@ $effect(() => {
 	oncommitschange?.(displayItems, hasMore);
 });
 
-const laneColor = (idx: number) => `var(--lane-${idx % 8})`;
-/** A ghost pill's text fades through its colour, not an opacity: WebKit paints
- *  HTML that has a layer of its own inside a foreignObject without the page
- *  zoom, off its pill (src/markup-classes.test.ts guards it). */
-const pillTextColor = (pill: OverlayRefPill) =>
-	pill.isGhost
-		? `color-mix(in oklch, ${laneColor(pill.colorIndex)} 50%, transparent)`
-		: laneColor(pill.colorIndex);
-
-// SVG-specific display settings — identical to displaySettings except rowHeight
-// uses the measured value so that overlay paths, dots, and pills don't drift
-// from the DOM rows at non-100% browser zoom levels.
-const svgSettings = $derived({ ...displaySettings, rowHeight: svgRowHeight });
-const geometry = $derived(makePathContext(svgSettings));
-
-// A dot slides along its horizontal line to stay inside the panned viewport
-// (bead-on-a-string). `graphX` is the dot's unscrolled centre — from the node
-// for the dots layer, from the pill for its connector.
-function stickyDotX(graphX: number, colWidth: number, scroll: number): number {
-	const halfLane = displaySettings.laneWidth / 2;
-
-	return Math.max(
-		halfLane,
-		Math.min(colWidth - 2 * COLUMN_PADDING_X - halfLane, graphX - scroll),
-	);
-}
-
-const graphData = $derived.by(() => buildGraphData(displayItems, maxColumns));
-const paths = $derived.by(() => buildOverlayPaths(graphData, svgSettings));
-const pillData = $derived.by(() =>
-	buildRefPillData(
-		graphData.nodes,
-		displayItems,
-		columnWidths.ref,
-		measureTextWidth,
-		svgSettings,
-	),
-);
-
-let hoveredPill = $state<OverlayRefPill | null>(null);
-
 /** Row the pointer is over, for the lane's branch name. Naming a branch is a
  *  property of the hovered commit, so it needs no viewport state. */
 let hoveredRow = $state<number | null>(null);
-const hoveredLaneRef = $derived(
-	hoveredRow === null ? undefined : laneRefForRow(displayItems, hoveredRow),
-);
-
-/** The hovered row's lane name, as a real ref pill so it renders through the
- *  pill path rather than a second lookalike. Built from a copy of the hovered
- *  commit carrying that ref, which is what a pill is: a ref on a row. */
-const ghostPill = $derived.by(() => {
-	if (hoveredRow === null || !hoveredLaneRef) return undefined;
-
-	const commit = displayItems[hoveredRow];
-	if (!commit || commit.refs.length > 0) return undefined;
-
-	const node = graphData.nodes[hoveredRow];
-	if (!node) return undefined;
-
-	// buildRefPillData indexes commits by node.y, so both arrays have to stay in
-	// the row coordinates the rest of the pipeline uses. Passing one node and a
-	// one-element list looks equivalent and is not: the lookup misses and nothing
-	// is built. Give it the real list with only the hovered row carrying the ref.
-	const withLaneRef = displayItems.with(hoveredRow, {
-		...commit,
-		refs: [hoveredLaneRef],
-	});
-	const [pill] = buildRefPillData(
-		[node],
-		withLaneRef,
-		columnWidths.ref,
-		measureTextWidth,
-		svgSettings,
-	);
-	return pill ? { ...pill, rowIndex: hoveredRow, isGhost: true } : undefined;
-});
-const pillClose = createOwnedTimer();
-
-function pillMouseEnter(pill: OverlayRefPill) {
-	pillClose.cancel();
-	if (pill.overflowCount > 0 || pill.truncatedLabel !== pill.label) {
-		hoveredPill = pill;
-	}
-}
-
-function pillMouseLeave() {
-	pillClose.arm(() => {
-		hoveredPill = null;
-	}, 50);
-}
-
-function overlayMouseEnter() {
-	pillClose.cancel();
-}
-
-function overlayMouseLeave() {
-	hoveredPill = null;
-}
 
 // A press on a row, a pill or a ref of the hover list would leave focus there.
 // A row unmounts once it scrolls out of the rendered window, taking focus and the
@@ -1146,8 +497,8 @@ async function readVisibleStats() {
 	while (
 		graphActive &&
 		tabActive &&
-		columnVisibilityResolved &&
-		columnVisibility.diff
+		columns.visibilityResolved &&
+		columns.visible.diff
 	) {
 		const wipRows = wipCount > 0 ? 1 : 0;
 		const start = Math.max(0, renderedStart - wipRows);
@@ -1213,7 +564,7 @@ const visibleStatsRefresh = createCoalescedTask(scheduler, readVisibleStats);
 // the WIP row appears, its stat is already loaded.
 async function readWipStats() {
 	if (!graphActive || !tabActive) return;
-	if (!columnVisibilityResolved || !columnVisibility.diff) {
+	if (!columns.visibilityResolved || !columns.visible.diff) {
 		wipDiffStat = undefined;
 		return;
 	}
@@ -1224,7 +575,7 @@ async function readWipStats() {
 		// Drop the response if a newer fetch won (rapid working-tree edits) or the
 		// column was toggled off in flight — honor "hidden column does zero work",
 		// matching the visible history reader.
-		if (!graphActive || !columnVisibility.diff) return;
+		if (!graphActive || !columns.visible.diff) return;
 		wipDiffStat = stat;
 	} catch {
 		if (graphActive) wipDiffStat = undefined;
@@ -1297,7 +648,7 @@ async function fetchPage(through: string | undefined): Promise<PageResult> {
 		markGraphReady(response);
 		commits = commits.concat(response.commits);
 		maxColumns = response.max_columns;
-		updateContentWidths(response.commits);
+		columns.measure(response.commits);
 		offset += response.commits.length;
 		if (response.commits.length < BATCH) hasMore = false;
 		return "appended";
@@ -1473,7 +824,7 @@ function replaceGraph(response: GraphResponse, requestedDepth: number): void {
 	// Swap data atomically -- old data stays visible until this assignment
 	commits = response.commits;
 	maxColumns = response.max_columns;
-	updateContentWidths(response.commits, true);
+	columns.remeasure(response.commits);
 	offset = response.commits.length;
 	hasMore = response.commits.length >= Math.max(BATCH, requestedDepth);
 	error = null;
@@ -1600,8 +951,8 @@ $effect(() => {
 // Persisted visibility, activation, data and the virtual list's measured range
 // drive stats. Background tabs and hidden columns do not start requests.
 $effect(() => {
-	if (!columnVisibilityResolved) return;
-	const active = tabActive && columnVisibility.diff;
+	if (!columns.visibilityResolved) return;
+	const active = tabActive && columns.visible.diff;
 	void renderedStart;
 	void renderedEnd;
 	void commits.length;
@@ -1931,80 +1282,33 @@ $effect(() => {
 <div
 	class="keyed-list repo-rows h-full overflow-hidden flex flex-col bg-surface outline-none"
 	class:author-avatar-only={!authorShowsName(
-		columnWidths.author,
+		columns.widths.author,
 		measureTextWidth,
 	)}
-	style:--column-ref-width="{columnWidths.ref}px"
-	style:--column-graph-width="{columnWidths.graph}px"
-	style:--column-diff-width="{columnWidths.diff}px"
-	style:--column-author-width="{columnWidths.author}px"
-	style:--column-date-width="{columnWidths.date}px"
-	style:--column-sha-width="{columnWidths.sha}px"
+	style:--column-ref-width="{columns.widths.ref}px"
+	style:--column-graph-width="{columns.widths.graph}px"
+	style:--column-diff-width="{columns.widths.diff}px"
+	style:--column-author-width="{columns.widths.author}px"
+	style:--column-date-width="{columns.widths.date}px"
+	style:--column-sha-width="{columns.widths.sha}px"
 	tabindex="0"
 	role="listbox"
 	aria-multiselectable="true"
 	bind:this={containerRef}
 	onkeydown={handleKeydown}
-	oncontextmenu={openMenuIfOnHeader}
+	oncontextmenu={(e) => void header?.openMenu(e)}
 >
-	<!-- The header's inset surrounds its scroller. The rows carry their inset
-       inside their scrollable surface so their fills reach the pane edges. -->
-	<div
-		class="flex-shrink-0 h-bar bg-surface shadow-hairline text-callout font-semibold text-text"
-		style:padding="0 {TABLE_INSET_X}px"
-		bind:this={headerRef}
-	>
-		<div
-			data-testid="column-header"
-			class="flex items-center h-full overflow-hidden"
-			use:syncTableScroll
-		>
-			{#each columnLabels as col (col.key)}
-				{#if columnVisibility[col.key]}
-					{#if col.sized}
-						{@const width = columnWidths[col.key]}
-						<div
-							class="relative flex h-full flex-shrink-0 items-center whitespace-nowrap"
-							data-column={col.key}
-							style:padding="0 {COLUMN_PADDING_X}px"
-							title={col.label}
-						>
-							<span class="flex min-w-0 overflow-hidden">
-								{#if showsHeaderLabel(width, headerMins[col.key])}
-									{col.label}
-								{:else}
-									<col.icon size={HEADER_ICON_WIDTH} aria-hidden="true" />
-								{/if}
-							</span>
-							<Splitter
-								variant={EDGES[col.edge].handle}
-								aria-label="Resize {col.label} column"
-								value={width}
-								min={floors[col.key]}
-								max={columnCeiling(col.key, col.edge)}
-								onstep={(delta) => stepColumn(col.key, col.edge, delta)}
-								onmousedown={(e) => startColumnResize(col.key, col.edge, e)}
-								ondblclick={() => refitColumn(col.key)}
-							/>
-						</div>
-					{:else}
-						<div
-							class="relative flex-1 overflow-hidden whitespace-nowrap"
-							data-column={col.key}
-							style:padding="0 {COLUMN_PADDING_X}px"
-							style:min-width="{MESSAGE_FLOOR}px"
-							title={col.label}
-						>
-							{col.label}
-						</div>
-					{/if}
-				{/if}
-			{/each}
-		</div>
-	</div>
+	<GraphHeader
+		bind:this={header}
+		{columns}
+		syncScroll={syncTableScroll}
+		onrefit={(column) => {
+			if (column === "graph") pans.showGraphStart();
+		}}
+	/>
 
 	<!-- Content area (grows to fill remaining space) -->
-	<div class="flex-1 overflow-hidden relative" onwheel={panColumn}>
+	<div class="flex-1 overflow-hidden relative" onwheel={(e) => pans.pan(e)}>
 		{#if searchOpen}
 			<SearchBar
 				bind:this={searchBar}
@@ -2020,637 +1324,82 @@ $effect(() => {
 		{/if}
 
 		{#if commits.length === 0 && (loading || awaitingFirstGraph)}
-			<!-- Initial skeleton loading -->
-			{#each { length: SKELETON_COUNT } as _}
-				<div
-					class="flex items-center gap-2 px-3 animate-pulse"
-					style:height="{displaySettings.rowHeight}px"
-				>
-					<div
-						class="skeleton-ref rounded-full flex-shrink-0 bg-border h-3"
-					></div>
-					<div
-						class="skeleton-graph rounded flex-shrink-0 bg-border h-full"
-					></div>
-					<div class="rounded flex-1 bg-border h-3"></div>
-				</div>
-			{/each}
+			<GraphSkeleton rows={SKELETON_COUNT} inset />
 		{:else if commits.length === 0 && error}
 			<!-- Initial load error -->
 			<div class="error-banner m-4 rounded px-4 py-3 text-body">
 				{error}
 			</div>
 		{:else}
-			<!-- SVG overlay snippet - renders inside virtual list scroll container -->
-			{#snippet graphOverlay(
-				contentHeight: number,
-				visibleStart: number,
-				visibleEnd: number,
-			)}
-				{@const visible = getVisibleOverlayElements(
-					paths,
-					graphData.nodes,
-					visibleStart,
-					visibleEnd,
-					pillData,
-				)}
-				{@const graphColWidth = columnVisibility.graph
-					? columnWidths.graph
-					: naturalGraphWidth}
-				{@const scrollX = Math.min(graphScrollX, maxGraphScrollX)}
-				<svg
-					role="presentation"
-					class="absolute top-0 left-0 pointer-events-none z-1"
-					class:search-dim={searchDimmingActive}
-					width={graphStart + Math.max(graphColWidth, naturalGraphWidth)}
-					height={contentHeight}
-				>
-					<!-- Layers A and B live in the Graph column's band; with the column
-               hidden CommitRow drops that cell and the Message text slides into
-               the band, so anything painted here lands on top of it. -->
-					{#if columnVisibility.graph}
-						{@const railBandWidth = graphColWidth - 2 * COLUMN_PADDING_X}
-						<!-- A dot whose lane sits past an edge is clamped inward, away from
-               the lane its rail still runs down, so the rail shows past the dot
-               on the far side. The hug band hides the rails behind those dots.
-
-               It grows with the hug rather than appearing at full width: its
-               width is how far the lanes overrun the edge, so it arrives as the
-               first dot starts being pulled in and stops at a dot's width plus
-               padding, which is all a pile of hugged dots ever covers. Below
-               that the rails would be cut before the dots that hide them.
-
-               Measured from the column and the lane count, never from the dots
-               on screen: reading it from the rendered rows made it appear and
-               vanish as the list scrolled, and the rails were clipped to
-               whatever it happened to be at the time. -->
-						{@const hugMax = 2 * displaySettings.dotRadius + COLUMN_PADDING_X}
-						<!-- Where the fade reaches zero, measured in from the band's edge. A
-               hugged dot sits half a lane in, and the rail carries on half a
-               radius past its centre before it is gone: enough to read as the
-               line ending under the dot, not so much that it stops short of it
-               and leaves a gap. -->
-						{@const fadeEndInset =
-							displaySettings.laneWidth / 2 - displaySettings.dotRadius / 2}
-						{@const hugRight = Math.min(
-							hugMax,
-							Math.max(0, naturalGraphWidth - scrollX - railBandWidth),
-						)}
-						{@const hugLeft = Math.min(hugMax, Math.max(0, scrollX))}
-						<!-- Once the hug takes the whole band there is no stretch of rail left
-               to fade from, and a gradient across it leaves the rail opaque at
-               one edge: the faint line that still showed through a fully
-               collapsed column. Nothing is drawable there, so nothing is drawn. -->
-						{@const railsHidden = railBandWidth - hugLeft - hugRight <= 0}
-						<!-- GRAPH-02: clip graph content to column width -->
-						<defs>
-							<clipPath id="graph-clip-{clipScope}">
-								<rect
-									x={graphStart + COLUMN_PADDING_X}
-									y="0"
-									width={railBandWidth}
-									height={contentHeight}
-								/>
-							</clipPath>
-							<!-- A dot clamped to an edge is where its line ends, but the rail
-                 behind it keeps drawing and shows past the dot on the far side.
-                 Each lane colour gets a gradient that fades it out across the
-                 hug band, so the rail dies under the dots rather than stopping
-                 at a hard line short of them.
-
-                 Painted on each rail's own stroke. A mask over the layer would
-                 be rasterized at the full scroll height, which is the whole
-                 history rather than the rows on screen. -->
-							{#if hugRight > 0 || hugLeft > 0}
-								{#each { length: 8 } as _, lane}
-									<!-- Authored in the rails group's own space: userSpaceOnUse
-                     resolves against the element that references the gradient,
-                     and that group carries the column offset and the pan. Using
-                     absolute coordinates here put the fade a whole column to
-                     the right of the band, where it never touched a rail. -->
-									<linearGradient
-										id="rail-fade-{lane}-{clipScope}"
-										gradientUnits="userSpaceOnUse"
-										x1={scrollX}
-										x2={scrollX + railBandWidth}
-									>
-										{#if hugLeft > 0}
-											<stop
-												offset="0"
-												stop-color="var(--lane-{lane})"
-												stop-opacity="0"
-											/>
-											<stop
-												offset={fadeEndInset / railBandWidth}
-												stop-color="var(--lane-{lane})"
-												stop-opacity="0"
-											/>
-											<stop
-												offset={hugLeft / railBandWidth}
-												stop-color="var(--lane-{lane})"
-												stop-opacity="1"
-											/>
-										{/if}
-										{#if hugRight > 0}
-											<stop
-												offset={(railBandWidth - hugRight) / railBandWidth}
-												stop-color="var(--lane-{lane})"
-												stop-opacity="1"
-											/>
-											<stop
-												offset={(railBandWidth - fadeEndInset) / railBandWidth}
-												stop-color="var(--lane-{lane})"
-												stop-opacity="0"
-											/>
-											<stop
-												offset="1"
-												stop-color="var(--lane-{lane})"
-												stop-opacity="0"
-											/>
-										{/if}
-									</linearGradient>
-								{/each}
-							{/if}
-							<!-- The dots' own band. A dot is clamped to a lane centre, so half of
-                 it sits outside the rail band at either edge; cutting it there
-                 would slice every hugged dot in half. It is the rail band grown
-                 by a radius, which still ends inside the column's padding. -->
-							<clipPath id="graph-dot-clip-{clipScope}">
-								<rect
-									x={graphStart + COLUMN_PADDING_X - displaySettings.dotRadius}
-									y="0"
-									width={railBandWidth + 2 * displaySettings.dotRadius}
-									height={contentHeight}
-								/>
-							</clipPath>
-						</defs>
-						<!-- GRAPH-02: Layer A — rails + connections, scrolled and clipped.
-               Translated left by scrollX to pan through lanes. -->
-						<g clip-path="url(#graph-clip-{clipScope})">
-							<g
-								class="overlay-paths"
-								transform="translate({graphStart +
-									COLUMN_PADDING_X -
-									scrollX}, 0)"
-							>
-								{#each railsHidden ? [] : visible.paths as path}
-									<path
-										d={path.d}
-										fill="none"
-										stroke={hugRight > 0 || hugLeft > 0
-											? `url(#rail-fade-${path.colorIndex % 8}-${clipScope})`
-											: laneColor(path.colorIndex)}
-										stroke-width={displaySettings.edgeStroke}
-										stroke-linecap="round"
-										stroke-dasharray={path.dashed ? `${DASH} ${DASH}` : "none"}
-									/>
-								{/each}
-							</g>
-						</g>
-						<!-- GRAPH-02: Layer B — dots with "sticky" X clamping.
-               Dots slide along their horizontal line to stay visible in the viewport.
-               Viewport spans graph coordinates [scrollX, scrollX + graphColWidth].
-               Dots clamp to viewport edges (bead-on-a-string effect). -->
-						<g clip-path="url(#graph-dot-clip-{clipScope})">
-							<g
-								class="overlay-dots"
-								transform="translate({graphStart + COLUMN_PADDING_X}, 0)"
-							>
-								{#each visible.dots as node}
-									{@const clampedCx = stickyDotX(
-										geometry.cx(node.x),
-										graphColWidth,
-										scrollX,
-									)}
-									<!-- A stroke straddles the path it is drawn on, so half of it falls
-                   outside. Every stroked marker is inset by half its stroke, which
-                   makes all four kinds occupy the same width as the filled dot:
-                   without it a merge read 14px against a solid 12 and sat visibly
-                   off the line its lane shares. -->
-									{@const strokeInset = displaySettings.edgeStroke / 2}
-									{#if node.isWip}
-										<path
-											d={wipMarkerPath(
-												clampedCx,
-												geometry.cy(node.y),
-												displaySettings.dotRadius - strokeInset,
-											)}
-											fill="none"
-											stroke={laneColor(node.colorIndex)}
-											stroke-width={displaySettings.edgeStroke}
-										/>
-									{:else if node.isStash}
-										<rect
-											x={clampedCx - displaySettings.dotRadius + strokeInset}
-											y={geometry.cy(node.y) -
-												displaySettings.dotRadius +
-												strokeInset}
-											width={displaySettings.dotRadius * 2 -
-												displaySettings.edgeStroke}
-											height={displaySettings.dotRadius * 2 -
-												displaySettings.edgeStroke}
-											fill="none"
-											stroke={laneColor(node.colorIndex)}
-											stroke-width={displaySettings.edgeStroke}
-											stroke-dasharray="{DASH} {DASH}"
-										/>
-									{:else if node.isMerge}
-										<circle
-											cx={clampedCx}
-											cy={geometry.cy(node.y)}
-											r={displaySettings.dotRadius -
-												displaySettings.mergeStroke / 2}
-											fill="var(--color-surface)"
-											stroke={laneColor(node.colorIndex)}
-											stroke-width={displaySettings.mergeStroke}
-										/>
-									{:else}
-										<circle
-											cx={clampedCx}
-											cy={geometry.cy(node.y)}
-											r={displaySettings.dotRadius}
-											fill={laneColor(node.colorIndex)}
-										/>
-									{/if}
-								{/each}
-							</g>
-						</g>
-					{/if}
-					{#if columnVisibility.ref}
-						<g class="overlay-pills">
-							<clipPath id="ref-clip-{clipScope}">
-								<rect
-									x="0"
-									y="0"
-									width={Math.max(0, graphStart - COLUMN_PADDING_X)}
-									height={contentHeight}
-								/>
-							</clipPath>
-							{#each ghostPill
-								? [...visible.pills, ghostPill]
-								: visible.pills as pill}
-								{@const badgeWidth = overflowBadgeWidth(pill.overflowCount)}
-								{@const pillTop = pill.y - PILL_HEIGHT / 2}
-								{@const badgeX = pill.x + pill.width + PILL_GAP}
-								{@const badgeTop = pill.y - BADGE_HEIGHT / 2}
-								{@const pillGroupRightX =
-									pill.x +
-									pill.width +
-									(pill.overflowCount > 0 ? PILL_GAP + badgeWidth : 0)}
-								{@const pillIsBranch = checksOut(pill.refType)}
-								<!-- Connector from the pill group's right edge (past the +N badge) to the commit dot, plus a short stub linking the named pill to the badge. The badge sits between the two segments with no line behind it, so it reads as solid yet stays connected to the pill (uses sticky X position, scroll-adjusted) -->
-								{#if columnVisibility.graph}
-									{@const stickyDotCx = stickyDotX(
-										pill.dotCx,
-										graphColWidth,
-										scrollX,
-									)}
-									{@const connectorEndX =
-										graphStart +
-										COLUMN_PADDING_X +
-										stickyDotCx -
-										(pill.isHollow ? displaySettings.dotRadius : 0)}
-									<line
-										x1={pillGroupRightX}
-										y1={pill.y}
-										x2={connectorEndX}
-										y2={pill.dotCy}
-										stroke={laneColor(pill.commitColorIndex)}
-										stroke-width={pill.isHead
-											? displaySettings.pillStroke * 2
-											: displaySettings.pillStroke}
-										opacity={pill.isGhost ? 0.45 : pill.isRemoteOnly ? 0.67 : 1}
-										class:non-head={pill.isNonHead && !pill.isRemoteOnly}
-									/>
-									{#if pill.overflowCount > 0}
-										<!-- Stub linking the named pill to the +N badge, filling the gap so they read as one connected group. -->
-										<line
-											x1={pill.x + pill.width}
-											y1={pill.y}
-											x2={badgeX}
-											y2={pill.y}
-											stroke={laneColor(pill.commitColorIndex)}
-											stroke-width={pill.isHead
-												? displaySettings.pillStroke * 2
-												: displaySettings.pillStroke}
-											opacity={pill.isGhost
-												? 0.45
-												: pill.isRemoteOnly
-													? 0.67
-													: 1}
-											class:non-head={pill.isNonHead && !pill.isRemoteOnly}
-										/>
-									{/if}
-								{/if}
-
-								<!-- What the pill draws stays inside the Branch/Tag column; only its
-                     connector reaches the lanes. -->
-								<g clip-path="url(#ref-clip-{clipScope})">
-									<!-- Capsule rect -->
-									<rect
-										x={pill.x}
-										y={pillTop}
-										width={pill.width}
-										height={PILL_HEIGHT}
-										rx={PILL_HEIGHT / 2}
-										ry={PILL_HEIGHT / 2}
-										fill={laneColor(pill.colorIndex)}
-										fill-opacity={pill.isGhost
-											? 0.06
-											: pill.isRemoteOnly
-												? 0.1
-												: 0.14}
-										stroke={laneColor(pill.colorIndex)}
-										stroke-opacity={pill.isGhost ? 0.25 : 0.5}
-									/>
-
-									<!-- Icon rendered directly in SVG at a fixed position (no CSS layout) -->
-									{#if PILL_ICONS[pill.refType]}
-										{@const PillIcon = PILL_ICONS[pill.refType]}
-										<g
-											transform="translate({pill.x + PILL_PADDING_X}, {pill.y -
-												ICON_WIDTH / 2})"
-											opacity={pill.isGhost ? 0.45 : 0.9}
-										>
-											<PillIcon size={ICON_WIDTH} />
-										</g>
-									{/if}
-
-									<!-- Text in its own foreignObject sized to exactly the canvas-measured text width.
-                     No flex layout — icon is positioned separately so the text width is unambiguous. -->
-									<foreignObject
-										x={pill.x + PILL_PADDING_X + ICON_WIDTH + ICON_GAP}
-										y={pillTop}
-										width={Math.ceil(pill.textWidth)}
-										height={PILL_HEIGHT}
-									>
-										<span
-											class="block font-sans whitespace-nowrap overflow-hidden"
-											style:line-height="{PILL_HEIGHT}px"
-											style:color={pillTextColor(pill)}
-											style:font-size="{PILL_FONT_SIZE}px"
-											style:font-weight={pill.isHead ? 700 : 500}
-											>{pill.truncatedLabel}</span
-										>
-									</foreignObject>
-
-									<!-- Overflow +N badge -->
-									{#if pill.overflowCount > 0}
-										{@const badgeText = `+${pill.overflowCount}`}
-										<rect
-											x={badgeX}
-											y={badgeTop}
-											width={badgeWidth}
-											height={BADGE_HEIGHT}
-											rx={BADGE_HEIGHT / 2}
-											ry={BADGE_HEIGHT / 2}
-											fill={laneColor(pill.colorIndex)}
-											fill-opacity="0.14"
-											stroke={laneColor(pill.colorIndex)}
-											stroke-opacity={pill.isGhost ? 0.25 : 0.5}
-										/>
-										<foreignObject
-											x={badgeX}
-											y={badgeTop}
-											width={badgeWidth}
-											height={BADGE_HEIGHT}
-										>
-											<span
-												class="block text-center whitespace-nowrap font-sans font-medium"
-												style:color={pillTextColor(pill)}
-												style:font-size="{BADGE_FONT_SIZE}px"
-												style:line-height="{BADGE_HEIGHT}px"
-												>{badgeText}</span
-											>
-										</foreignObject>
-									{/if}
-
-									<!-- The pointer's targets, over everything the pill draws. A ghost
-                     pill has none, since it names a lane and not a ref on its row. -->
-									{#if !pill.isGhost}
-										<foreignObject
-											x={pill.x}
-											y={pillTop}
-											width={pill.width}
-											height={PILL_HEIGHT}
-										>
-											<HitArea
-												aria-label={pill.label}
-												shape="pill"
-												cursor={pillIsBranch ? "pointer" : "context-menu"}
-												onfocus={keepFocusOnList}
-												onmouseenter={() => pillMouseEnter(pill)}
-												onmouseleave={pillMouseLeave}
-												oncontextmenu={(e) =>
-													handleRefContextMenu(e, refOfPill(pill))}
-												ondblclick={pillIsBranch
-													? (e: MouseEvent) =>
-															handleRefDoubleClick(e, refOfPill(pill))
-													: undefined}
-											/>
-										</foreignObject>
-										{#if pill.overflowCount > 0}
-											<foreignObject
-												x={badgeX}
-												y={badgeTop}
-												width={badgeWidth}
-												height={BADGE_HEIGHT}
-											>
-												<HitArea
-													aria-label="{pill.label} and {pill.overflowCount} more"
-													shape="pill"
-													onfocus={keepFocusOnList}
-													onmouseenter={() => pillMouseEnter(pill)}
-													onmouseleave={pillMouseLeave}
-												/>
-											</foreignObject>
-										{/if}
-									{/if}
-								</g>
-							{/each}
-						</g>
-					{/if}
-				</svg>
-				{#if hoveredPill && columnVisibility.ref}
-					{#if hoveredPill.overflowCount > 0}
-						<!-- Multi-ref expansion: shows all refs vertically -->
-						<div
-							class="absolute z-50 pointer-events-auto"
-							style:left="{hoveredPill.x}px"
-							style:top="{hoveredPill.y - PILL_HEIGHT / 2}px"
-						>
-							<Popover
-								role="menu"
-								tabindex={-1}
-								aria-label="Refs on this commit"
-								onfocusin={keepFocusOnList}
-								onmouseenter={overlayMouseEnter}
-								onmouseleave={overlayMouseLeave}
-							>
-								<div class="px-2">
-									{#each hoveredPill.allRefs as ref}
-										{@const ri = refOfLabel(ref)}
-										{@const refIsBranch = checksOut(ri.refType)}
-										<div
-											class="rounded text-small font-medium whitespace-nowrap hover:bg-hover -mx-1 h-target"
-											style:color="var(--lane-{ref.color_index % 8})"
-										>
-											<HitArea
-												role="menuitem"
-												aria-label={ref.short_name}
-												shape="row"
-												cursor={refIsBranch ? "pointer" : "context-menu"}
-												oncontextmenu={(e) => handleRefContextMenu(e, ri)}
-												ondblclick={refIsBranch
-													? (e: MouseEvent) => handleRefDoubleClick(e, ri)
-													: undefined}
-											>
-												<span class="flex items-center gap-1 px-1">
-													{#if PILL_ICONS[ref.ref_type]}
-														{@const RefIcon = PILL_ICONS[ref.ref_type]}
-														<RefIcon
-															size={10}
-															class="flex-shrink-0 opacity-85"
-														/>
-													{/if}
-													{ref.short_name}
-												</span>
-											</HitArea>
-										</div>
-									{/each}
-								</div>
-							</Popover>
-						</div>
-					{:else}
-						{@const pill = hoveredPill}
-						{@const pillIsBranch = checksOut(pill.refType)}
-						<!-- Truncated single-ref: width-only expansion showing full label -->
-						<div
-							role="menu"
-							tabindex="-1"
-							aria-label="Full name of this ref"
-							class="absolute rounded-full flex items-center z-50 pointer-events-auto"
-							style:left="{pill.x}px"
-							style:top="{pill.y - PILL_HEIGHT / 2}px"
-							style:height="{PILL_HEIGHT}px"
-							style:background="color-mix(in oklch, var(--lane-{pill.colorIndex %
-								8}) 14%, var(--color-surface-raised))"
-							style:box-shadow="inset 0 0 0 1px color-mix(in oklch, var(--lane-{pill.colorIndex %
-								8}) 50%, transparent)"
-							onfocusin={keepFocusOnList}
-							onmouseenter={overlayMouseEnter}
-							onmouseleave={overlayMouseLeave}
-						>
-							<HitArea
-								role="menuitem"
-								aria-label={pill.label}
-								shape="pill"
-								cursor={pillIsBranch ? "pointer" : "context-menu"}
-								oncontextmenu={(e) => handleRefContextMenu(e, refOfPill(pill))}
-								ondblclick={pillIsBranch
-									? (e: MouseEvent) => handleRefDoubleClick(e, refOfPill(pill))
-									: undefined}
-							>
-								<span
-									class="flex items-center gap-1 text-small font-medium whitespace-nowrap"
-									style:font-weight={pill.isHead ? 700 : 500}
-									style:color="var(--lane-{pill.colorIndex % 8})"
-									style:padding="0 {PILL_PADDING_X}px"
-								>
-									{#if PILL_ICONS[pill.refType]}
-										{@const HoverIcon = PILL_ICONS[pill.refType]}
-										<HoverIcon size={10} class="flex-shrink-0 opacity-90" />
-									{/if}
-									{pill.label}
-								</span>
-							</HitArea>
-						</div>
-					{/if}
-				{/if}
+			{#snippet graphOverlay(height: number, firstRow: number, lastRow: number)}
+				<GraphOverlay
+					rows={displayItems}
+					laneCount={maxColumns}
+					{columns}
+					{pans}
+					rowHeight={svgRowHeight}
+					{height}
+					{firstRow}
+					{lastRow}
+					{hoveredRow}
+					dimmed={searchDimmingActive}
+					pointer={refPointer}
+				/>
 			{/snippet}
 
-			{#snippet insetGraphOverlay(
-				contentHeight: number,
-				visibleStart: number,
-				visibleEnd: number,
-			)}
-				<div
-					class="absolute inset-y-0 pointer-events-none"
-					style:inset-inline="{TABLE_INSET_X}px"
-				>
-					{@render graphOverlay(contentHeight, visibleStart, visibleEnd)}
-				</div>
-			{/snippet}
-
-			{#key displaySettings.rowHeight}
-				<VirtualList
-					bind:this={listRef}
-					items={displayItems}
-					defaultEstimatedItemHeight={displaySettings.rowHeight}
-					bind:measuredItemHeight={svgRowHeight}
-					onLoadMore={() => void loadNextPage()}
-					onrangechange={(start, end) => {
-						renderedStart = start;
-						renderedEnd = end;
-					}}
-					loadMoreThreshold={50}
-					{hasMore}
-					overlaySnippet={insetGraphOverlay}
-					minContentWidth={tableMinWidth(columnWidths, columnVisibility) +
-						2 * TABLE_INSET_X}
-				>
-					{#snippet renderItem(commit, index)}
-						<CommitRow
-							{commit}
-							onselect={handleRowSelect}
-							oncontextmenu={handleRowContextMenu}
-							onenter={() => (hoveredRow = index)}
-							onleave={() => (hoveredRow = null)}
-							onfocus={keepFocusOnList}
-							{columnVisibility}
-							selected={commit.oid === "__wip__"
-								? uncommittedChangesShown
-								: commit.oid === navigationCommitOid ||
-									compareOids.has(commit.oid)}
-							rowHeight={displaySettings.rowHeight}
-							isSearchMatch={searchMatchOids.has(commit.oid)}
-							isCurrentMatch={commit.oid === searchCurrentOid}
-							isSearchActive={searchDimmingActive}
-							inSession={reviewOids.has(commit.oid)}
-							isPendingBase={pendingBase === commit.oid}
-							commentCount={commentCountFor(commit.oid)}
-							commentTally={commentTallyFor(commit.oid)}
-							wipStats={commit.oid === "__wip__" ? wipStats : undefined}
-							onfocusdraftsummary={commit.oid === "__wip__"
-								? onFocusDraftSummary
-								: undefined}
-							draftSummaryFocused={commit.oid === "__wip__" &&
-								draftSummaryFocused}
-							diffStat={commit.oid === "__wip__"
-								? wipDiffStat
-								: commitStats.get(commit.oid)}
-							{messageScrollX}
-						/>
-					{/snippet}
-				</VirtualList>
-			{/key}
+			<VirtualList
+				bind:this={listRef}
+				items={displayItems}
+				defaultEstimatedItemHeight={ROW_HEIGHT}
+				bind:measuredItemHeight={svgRowHeight}
+				onLoadMore={() => void loadNextPage()}
+				onrangechange={(start, end) => {
+					renderedStart = start;
+					renderedEnd = end;
+				}}
+				loadMoreThreshold={50}
+				{hasMore}
+				overlaySnippet={graphOverlay}
+				minContentWidth={columns.tableMinWidth + 2 * TABLE_INSET_X}
+			>
+				{#snippet renderItem(commit, index)}
+					<CommitRow
+						{commit}
+						onselect={handleRowSelect}
+						oncontextmenu={handleRowContextMenu}
+						onenter={() => (hoveredRow = index)}
+						onleave={() => (hoveredRow = null)}
+						onfocus={keepFocusOnList}
+						columnVisibility={columns.visible}
+						selected={commit.oid === "__wip__"
+							? uncommittedChangesShown
+							: commit.oid === navigationCommitOid ||
+								compareOids.has(commit.oid)}
+						rowHeight={ROW_HEIGHT}
+						isSearchMatch={searchMatchOids.has(commit.oid)}
+						isCurrentMatch={commit.oid === searchCurrentOid}
+						isSearchActive={searchDimmingActive}
+						inSession={reviewOids.has(commit.oid)}
+						isPendingBase={pendingBase === commit.oid}
+						commentCount={commentCountFor(commit.oid)}
+						commentTally={commentTallyFor(commit.oid)}
+						wipStats={commit.oid === "__wip__" ? wipStats : undefined}
+						onfocusdraftsummary={commit.oid === "__wip__"
+							? onFocusDraftSummary
+							: undefined}
+						draftSummaryFocused={commit.oid === "__wip__" &&
+							draftSummaryFocused}
+						diffStat={commit.oid === "__wip__"
+							? wipDiffStat
+							: commitStats.get(commit.oid)}
+						messageScrollX={pans.messageOffset}
+					/>
+				{/snippet}
+			</VirtualList>
 
 			<!-- Mid-scroll skeleton (more commits loading) -->
 			{#if loading && commits.length > 0}
-				{#each { length: 3 } as _}
-					<div
-						class="flex items-center gap-2 animate-pulse"
-						style:height="{displaySettings.rowHeight}px"
-					>
-						<div
-							class="skeleton-ref rounded-full flex-shrink-0 bg-border h-3"
-						></div>
-						<div
-							class="skeleton-graph rounded flex-shrink-0 bg-border h-full"
-						></div>
-						<div class="rounded flex-1 bg-border h-3"></div>
-					</div>
-				{/each}
+				<GraphSkeleton rows={PAGE_SKELETON_COUNT} />
 			{/if}
 
 			<!-- Mid-scroll error + retry -->
@@ -2714,24 +1463,5 @@ $effect(() => {
 }
 .error-text {
 	color: var(--color-danger);
-}
-
-/* The overlay steps back while a search is open so the matched rows read first. */
-.search-dim {
-	opacity: var(--opacity-search-dim);
-}
-
-/* A connector to a branch that is not HEAD is drawn a shade darker than its
-   lane, so the checked-out branch's connector is the one that stands out. */
-.non-head {
-	filter: brightness(0.75);
-}
-
-/* The loading skeleton's stand-ins for a ref pill and a graph lane. */
-.skeleton-ref {
-	width: calc(16 * var(--u));
-}
-.skeleton-graph {
-	width: calc(8 * var(--u));
 }
 </style>

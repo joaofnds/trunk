@@ -33,6 +33,14 @@ export interface GraphRef extends MenuRef {
 	readonly isHead: boolean;
 }
 
+/** What the pointer does to a ref drawn in the graph. */
+export interface RefPointer {
+	readonly openMenu: (event: MouseEvent, ref: GraphRef) => void;
+	readonly checkOut: (event: MouseEvent, ref: GraphRef) => void;
+	/** Hands back the focus a press took, since the list holds the keys. */
+	readonly onfocus: () => void;
+}
+
 interface RefMenuView {
 	readonly repoPath: string;
 	/** The branch checked out, or undefined while HEAD is detached. */

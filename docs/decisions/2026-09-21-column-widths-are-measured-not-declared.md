@@ -298,7 +298,8 @@ list's root, `--column-<name>-width`: the root's `style:` directives in
 `CommitGraph.test.ts` sets the property on the root and expects a header cell and a
 row cell to follow, so a cell that takes a width of its own fails it.
 
-The widths themselves are the component's `columnWidths` state, and the properties
+The widths themselves are the state of `GraphColumns`
+(`src/lib/graph-columns.svelte.ts`), and the properties
 are how the cells receive it. Script reads the state directly wherever it needs a
 number: the graph overlay's geometry, the header's choice between its word and its
 icon, and the Graph and Message pans' hit tests; Message's own width is read from the
@@ -373,6 +374,6 @@ counts no floor for it, so the rows' right-hand columns are cut at the table's e
 rather than scrolled to (TRUNK-266).
 
 Widths are absolute pixels and carry no record of the lane pitch they were chosen
-under. Nothing writes `displaySettings` today, so a stored graph width cannot yet
-disagree with `laneWidth`. When a display-settings pref lands, a user-sized graph
+under. Nothing changes `LANE_WIDTH` today, so a stored graph width cannot yet
+disagree with it. When a display-settings pref lands, a user-sized graph
 width will keep its pixels while the lanes change pitch.
