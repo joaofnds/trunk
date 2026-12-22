@@ -672,5 +672,15 @@ export function expectMatchesGolden(name: string, markup: string): void {
 			`no render golden committed for ${name}.\n\n${ACCEPT_HINT}`,
 		);
 	}
-	expect(readFileSync(path, "utf8"), ACCEPT_HINT).toBe(markup);
+	const golden = readFileSync(path, "utf8");
+	expect(withoutStyleScopes(markup), ACCEPT_HINT).toBe(
+		withoutStyleScopes(golden),
+	);
+}
+
+/** Svelte scopes a component's styles with a class hashed from its file's path,
+ *  so with the class compared, a drawing moved unchanged into another file would
+ *  read as a different one. */
+function withoutStyleScopes(markup: string): string {
+	return markup.replace(/ ?\bsvelte-[a-z0-9]+\b/g, "");
 }
