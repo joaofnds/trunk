@@ -41,6 +41,7 @@ use crate::idle::Idle;
 use gate::{Gate, NotAdmitted, Place};
 use lines::{Line, Lines};
 use output::Output;
+use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use wire::{Refusal, Request};
 
@@ -137,10 +138,11 @@ impl Application {
     /// Trunk's repository commands and the requests about this machine, with the
     /// services a repository needs beside them.
     #[must_use]
-    pub fn repository() -> Self {
-        Self::new(registry::SERVED, || {
+    pub fn repository(environment: Environment) -> Self {
+        Self::new(registry::SERVED, move || {
             let backend = crate::backend(
                 headless::builder(),
+                environment,
                 crate::watcher::WatcherState::default(),
                 crate::state::TrafficLights::disabled(),
                 crate::background_fetch::BackgroundFetch::default(),
@@ -475,7 +477,7 @@ impl Mode {
 /// end, and return the process exit code.
 #[cfg(unix)]
 #[must_use]
-pub fn run(arguments: &[String]) -> i32 {
+pub fn run(arguments: &[String], environment: Environment) -> i32 {
     let Some(mode) = Mode::of(arguments) else {
         eprintln!("usage: trunk serve [--port <port>]");
         return 2;
@@ -485,16 +487,24 @@ pub fn run(arguments: &[String]) -> i32 {
         eprintln!("{refusal}");
         return 1;
     }
-    let Ok(home) = std::env::var("HOME") else {
+    let Some(home) = environment.text("HOME") else {
         eprintln!("trunk serve: HOME is not set to a path a message can carry");
         return 1;
     };
     if let Mode::Listen(port) = mode {
-        let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED);
-        let Some(tailscale) = crate::tailscale::Tailscale::from_environment(
-            |name| std::env::var(name).ok(),
-            std::path::Path::is_file,
-        ) else {
+        let data =
+            match trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, &environment)
+            {
+                Ok(data) => data,
+                Err(error) => {
+                    eprintln!("trunk serve: {}", error.message);
+                    return 1;
+                }
+            };
+        let variable = |name: &str| environment.text(name);
+        let Some(tailscale) =
+            crate::tailscale::Tailscale::from_environment(variable, std::path::Path::is_file)
+        else {
             let reason =
                 "Tailscale is not installed on this machine, and TRUNK_TAILSCALE names no client";
             eprintln!("trunk serve: {reason}");
@@ -503,7 +513,6 @@ pub fn run(arguments: &[String]) -> i32 {
             // again every ten seconds until Tailscale is installed.
             return 0;
         };
-        let variable = |name: &str| std::env::var(name).ok();
         let secret = secret::Secret::read(&secret::within(&data));
         if secret.is_none() {
             eprintln!(
@@ -521,7 +530,7 @@ pub fn run(arguments: &[String]) -> i32 {
         return listen::run(port, admission, &last_exit::within(&data));
     }
 
-    match serve_standard_streams(&home) {
+    match serve_standard_streams(&home, environment) {
         Ok(code) => code,
         Err(error) => {
             eprintln!("trunk serve: {error}");
@@ -531,7 +540,7 @@ pub fn run(arguments: &[String]) -> i32 {
 }
 
 #[cfg(unix)]
-fn serve_standard_streams(home: &str) -> std::io::Result<i32> {
+fn serve_standard_streams(home: &str, environment: Environment) -> std::io::Result<i32> {
     let (input, output) = keep_the_wire_from_children()?;
     let signals = signals::Signals::listen()?;
     let session = Arc::new(Session::start(
@@ -540,7 +549,7 @@ fn serve_standard_streams(home: &str) -> std::io::Result<i32> {
         home,
         &Limits::SHIPPED,
         Pace::every(Limits::SHIPPED.beat),
-        Application::repository(),
+        Application::repository(environment),
     )?);
     signals.end(Arc::clone(&session));
     let code = session.wait();
@@ -580,7 +589,7 @@ fn replace_descriptor(replaced: libc::c_int, with: libc::c_int) -> std::io::Resu
 /// The server ends on a signal, and that is not built for this platform.
 #[cfg(not(unix))]
 #[must_use]
-pub fn run(_arguments: &[String]) -> i32 {
+pub fn run(_arguments: &[String], _environment: Environment) -> i32 {
     eprintln!("trunk serve is not supported on this platform yet");
     1
 }

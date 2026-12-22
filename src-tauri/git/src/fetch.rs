@@ -489,6 +489,10 @@ fn validate_http_proxy(config: &Config, remote: &str, url: &str) -> Result<(), T
     Ok(())
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "libgit2 reads its proxy from the process, so nothing else can say what it will use"
+)]
 fn environment_http_proxy_applies(url: &str) -> bool {
     let proxy = std::env::var_os("http_proxy").or_else(|| std::env::var_os("HTTP_PROXY"));
     if proxy.is_none_or(|proxy| proxy.is_empty()) {
@@ -735,6 +739,10 @@ struct SshSettings {
     use_agent: bool,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the ssh started here reads these from the process, so nothing else can say what it sees"
+)]
 fn resolve_ssh(config: &Config, address: &SshAddress) -> Result<SshSettings, TrunkError> {
     if config.get_str("core.sshCommand").is_ok()
         || config.get_str("ssh.variant").is_ok()

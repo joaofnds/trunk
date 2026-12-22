@@ -30,6 +30,10 @@ impl RepoPaths {
 /// directory, resolved to the repo's workdir root through the same
 /// `std::fs::canonicalize` the app uses. A symlinked or subdirectory
 /// invocation must land on the app's exact key.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a command line means the repository of the folder it runs in"
+)]
 pub(crate) fn discover_repo(repo: Option<PathBuf>) -> Result<PathBuf, TrunkError> {
     let start = match repo {
         Some(path) => path,

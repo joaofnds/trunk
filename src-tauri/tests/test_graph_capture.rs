@@ -126,6 +126,10 @@ fn linear_300_commits_repo() -> TestContext {
     builder.build()
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "scripts/graph-accept.sh asks for new goldens through it"
+)]
 fn update_requested() -> bool {
     std::env::var_os(UPDATE_VAR).is_some()
 }

@@ -473,6 +473,10 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[tokio::test]
     async fn the_account_running_this_test_counts_on_this_mac() {
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "the account running this test is the one dscl has to know"
+        )]
         let me = std::env::var("USER").unwrap();
 
         let signs_in = Directory::Dscl

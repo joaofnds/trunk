@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
+use trunk_git::environment::Environment;
 use trunk_lib::headless::{self, Caller, Headless};
 use trunk_lib::state::TrafficLights;
 use trunk_lib::watcher::WatcherState;
@@ -12,6 +13,7 @@ use trunk_lib::watcher::WatcherState;
 /// What a test chooses about the application it boots. Everything else is as `run()`
 /// builds it.
 pub struct ApplicationHarness {
+    environment: Environment,
     watcher: WatcherState,
     releases: trunk_lib::ReleaseSource,
     fetch_worker: PathBuf,
@@ -22,8 +24,13 @@ impl ApplicationHarness {
     /// binary, which only a test crate can name (`env!("CARGO_BIN_EXE_trunk")`), and
     /// finds no release when it checks for one. A test that checks names the releases it
     /// is offered, so no test asks the network.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "Tauri finds the preferences through the process, so the review store has to as well"
+    )]
     pub fn setup(trunk: &str) -> Self {
         Self {
+            environment: Environment::of_this_process(),
             watcher: WatcherState::disabled(),
             releases: trunk_lib::ReleaseSource::new(|| async {
                 Err("the test offers no releases".to_owned())
@@ -50,6 +57,7 @@ impl ApplicationHarness {
     pub fn boot(self) -> Headless {
         let builder = trunk_lib::configure_with_fetch_worker(
             headless::builder(),
+            self.environment,
             self.watcher,
             TrafficLights::disabled(),
             trunk_lib::background_fetch::BackgroundFetch::new(self.fetch_worker),

@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use std::sync::mpsc;
 
 use crossterm::event::EventStream;
+use trunk_git::environment::Environment;
 use trunk_tui::app::App;
 use trunk_tui::event_loop::{self, Cause, Next, Screen};
 use trunk_tui::terminal_editor::{self, TerminalEditor};
@@ -23,14 +24,17 @@ fn main() -> ExitCode {
         }
     };
 
-    let (screen, editor) = match terminal_editor::start(repo.root().to_owned()) {
+    #[expect(clippy::disallowed_methods, reason = "the terminal app starts here")]
+    let environment = Environment::of_this_process();
+    let (screen, editor) = match terminal_editor::start(repo.root().to_owned(), environment.clone())
+    {
         Ok(started) => started,
         Err(error) => {
             eprintln!("trunk-tui: {error}");
             return ExitCode::FAILURE;
         }
     };
-    app.glyphs = terminal::detect();
+    app.glyphs = terminal::detect(&environment);
     let result = run(screen, editor, &mut app, &mut repo);
     ratatui::restore();
 

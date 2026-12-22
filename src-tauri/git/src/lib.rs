@@ -8,6 +8,7 @@ pub mod conflict_stop;
 pub mod conflicted_file;
 pub mod diff;
 pub mod editor;
+pub mod environment;
 pub mod error;
 pub mod fetch;
 mod filter_list;

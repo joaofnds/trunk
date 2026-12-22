@@ -5,6 +5,7 @@ mod common;
 
 use common::context::TestContext;
 use common::repository_manifest::repository_manifest;
+use trunk_git::environment::Environment;
 use trunk_lib::commands::review::{
     SubmitThreadRequest, list_threads_inner, set_active_review_inner, set_thread_state_inner,
     submit_thread_inner,
@@ -2761,6 +2762,7 @@ fn renders_a_stored_review() {
         ctx.path(),
         &review.id,
         &every_thread(&store, &review.id),
+        &Environment::default(),
     )
     .unwrap();
 
@@ -2797,6 +2799,7 @@ fn a_sent_reviews_doc_teaches_the_generating_binarys_own_path_and_verbs() {
         ctx.path(),
         &id,
         &every_thread(&store, &id),
+        &Environment::default(),
     )
     .unwrap();
 
@@ -2821,6 +2824,7 @@ fn an_archived_reviews_doc_omits_the_cli_the_agent_cannot_use_on_it() {
         ctx.path(),
         &id,
         &every_thread(&store, &id),
+        &Environment::default(),
     )
     .unwrap();
 
@@ -2846,6 +2850,7 @@ fn a_review_with_no_threads_refuses_to_render() {
         ctx.path(),
         &id,
         &every_thread(&store, &id),
+        &Environment::default(),
     )
     .unwrap_err();
 
@@ -2861,7 +2866,15 @@ fn a_doc_holds_only_the_threads_the_panel_shows() {
     submit_thread_inner(&store, &canonical, submission("filtered note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
-    let doc = generate_review_doc_inner(&store, &canonical, ctx.path(), &id, &[shown]).unwrap();
+    let doc = generate_review_doc_inner(
+        &store,
+        &canonical,
+        ctx.path(),
+        &id,
+        &[shown],
+        &Environment::default(),
+    )
+    .unwrap();
 
     assert!(doc.contains("shown note"));
     assert!(!doc.contains("filtered note"), "got: {doc}");
@@ -2875,7 +2888,15 @@ fn a_doc_with_none_of_its_threads_shown_refuses_to_render() {
     submit_thread_inner(&store, &canonical, submission("filtered note"), 1_000).unwrap();
     let id = only_review(&store, &canonical).id;
 
-    let err = generate_review_doc_inner(&store, &canonical, ctx.path(), &id, &[]).unwrap_err();
+    let err = generate_review_doc_inner(
+        &store,
+        &canonical,
+        ctx.path(),
+        &id,
+        &[],
+        &Environment::default(),
+    )
+    .unwrap_err();
 
     assert_eq!(err.code, "no_threads");
 }
@@ -2905,6 +2926,7 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
         ctx.path(),
         &first,
         &every_thread(&store, &first),
+        &Environment::default(),
     )
     .unwrap();
 
@@ -2928,7 +2950,8 @@ fn mutating_one_review_leaves_another_doc_byte_identical() {
             &canonical,
             ctx.path(),
             &first,
-            &every_thread(&store, &first)
+            &every_thread(&store, &first),
+            &Environment::default(),
         )
         .unwrap(),
         before,

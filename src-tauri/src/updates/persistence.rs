@@ -4,6 +4,7 @@ use std::path::{Component, Path};
 
 use serde::{Deserialize, Serialize};
 use tauri::utils::config::BundleType;
+use trunk_git::environment::Environment;
 
 const FILE_NAME: &str = "trunk-updater.json";
 const MAX_RECORD_BYTES: u64 = 8 * 1024;
@@ -64,7 +65,7 @@ pub(super) fn save(dir: &Path, record: &Record) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) fn installation() -> Option<(String, String)> {
+pub(super) fn installation(environment: &Environment) -> Option<(String, String)> {
     if cfg!(any(debug_assertions, feature = "drive")) {
         return None;
     }
@@ -86,9 +87,7 @@ pub(super) fn installation() -> Option<(String, String)> {
             (format!("windows-x86_64-{kind}"), executable)
         }
         ("linux", "x86_64", BundleType::AppImage) => {
-            let image = std::path::PathBuf::from(std::env::var_os("APPIMAGE")?)
-                .canonicalize()
-                .ok()?;
+            let image = environment.path("APPIMAGE")?.canonicalize().ok()?;
             if !image.is_file() || blocked_path(&image) {
                 return None;
             }
@@ -280,6 +279,6 @@ mod tests {
 
     #[test]
     fn a_development_executable_is_ineligible() {
-        assert_eq!(installation(), None);
+        assert_eq!(installation(&Environment::default()), None);
     }
 }

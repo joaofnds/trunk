@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::environment::Environment;
 
 use super::{Candidate, Phase, UpdateState, UpdateStatus, persistence};
 use crate::activity::{Activity, ActivityState};
@@ -167,7 +168,8 @@ pub fn ready<R: Runtime>(app: &AppHandle<R>) -> Result<UpdateStatus, String> {
         coordinator.emit(app);
         return Err(error);
     }
-    let actual_target = persistence::installation().map(|(target, _)| target);
+    let actual_target =
+        persistence::installation(&app.state::<Environment>()).map(|(target, _)| target);
     if !readiness_matches(
         &coordinator.status.current_version,
         actual_target.as_deref(),

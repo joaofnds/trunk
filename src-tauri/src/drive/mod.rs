@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Listener, Manager, Runtime};
+use trunk_git::environment::Environment;
 
 use crate::idle::Idle;
 
@@ -50,10 +51,11 @@ static DISCARD_AT_EXIT: AtomicBool = AtomicBool::new(false);
 pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("trunk-drive")
         .setup(|app, _api| {
-            let dir = instance_dir()?;
+            let environment = app.state::<Environment>();
+            let dir = instance_dir(&environment)?;
             // Without it the prefs and review store fall back to the app data dir
             // under HOME, which every drive instance would share.
-            if std::env::var_os("TRUNK_DATA_DIR").is_none() {
+            if environment.value("TRUNK_DATA_DIR").is_none() {
                 return Err(
                     "the drive build needs TRUNK_DATA_DIR, the instance's own data directory"
                         .into(),
@@ -201,9 +203,9 @@ impl Page {
 
 /// The instance's directory, refused unless the user owns it and nobody else
 /// can enter it, because whoever reaches the socket drives the app.
-fn instance_dir() -> Result<PathBuf, String> {
-    let dir = std::env::var_os("TRUNK_DRIVE_DIR")
-        .map(PathBuf::from)
+fn instance_dir(environment: &Environment) -> Result<PathBuf, String> {
+    let dir = environment
+        .path("TRUNK_DRIVE_DIR")
         .ok_or("the drive build needs TRUNK_DRIVE_DIR, the instance's private directory")?;
     let meta = std::fs::metadata(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
 

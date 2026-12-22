@@ -8,6 +8,8 @@
 use std::io::{IsTerminal, Write};
 use std::time::Duration;
 
+use trunk_git::environment::Environment;
+
 use crate::clock::{self, Stopwatch};
 use crate::rails::Glyphs;
 
@@ -60,8 +62,8 @@ pub fn from_xtversion(reply: &[u8]) -> Glyphs {
 /// its name. Call it in raw mode and before anything else reads input, since the answer
 /// arrives as input.
 #[must_use]
-pub fn detect() -> Glyphs {
-    if let Some(glyphs) = from_env(|name| std::env::var(name).ok()) {
+pub fn detect(environment: &Environment) -> Glyphs {
+    if let Some(glyphs) = from_env(|name| environment.text(name)) {
         return glyphs;
     }
 

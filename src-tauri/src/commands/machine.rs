@@ -4,6 +4,8 @@
 use std::path::{Component, Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use tauri::State;
+use trunk_git::environment::Environment;
 
 /// The repositories this machine's Trunk lists in its recent picker, as paths here,
 /// less the ones it opened on another machine.
@@ -16,13 +18,13 @@ use serde::{Deserialize, Serialize};
 #[tauri::command]
 pub async fn recent_repositories(
     activity: crate::activity::Activity,
+    environment: State<'_, Environment>,
 ) -> Result<Vec<String>, String> {
+    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, &environment)
+        .map_err(|error| error.message)?;
+
     activity
-        .spawn_blocking(|| {
-            recent_repositories_in(&trunk_review::reviewdb::data_dir_for(
-                crate::app_identity::RELEASED,
-            ))
-        })
+        .spawn_blocking(move || recent_repositories_in(&data))
         .await
         .map_err(|_| "Reading the recent repositories stopped unexpectedly".into())
 }
@@ -70,12 +72,14 @@ fn recent_repositories_in(data: &Path) -> Vec<String> {
 pub async fn folder_entries(
     activity: crate::activity::Activity,
     folder: Option<String>,
+    environment: State<'_, Environment>,
 ) -> Result<Folder, String> {
+    let home = environment
+        .path("HOME")
+        .ok_or("This Mac has no home folder")?;
+
     activity
-        .spawn_blocking(move || {
-            let home = std::env::var_os("HOME").ok_or("This Mac has no home folder")?;
-            folder_in(folder.as_deref(), Path::new(&home))
-        })
+        .spawn_blocking(move || folder_in(folder.as_deref(), &home))
         .await
         .map_err(|_| "Listing the folder stopped unexpectedly".to_string())?
 }

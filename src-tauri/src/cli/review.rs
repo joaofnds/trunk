@@ -11,6 +11,7 @@ use crate::cli::lookup::{RepoPaths, discover_repo, visible_review, visible_threa
 use clap::Subcommand;
 use std::io::Write;
 use std::path::PathBuf;
+use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_review::reviewdb::{self, reviews};
 use trunk_review::types::{Channel, Delivery, ThreadState};
@@ -142,16 +143,21 @@ impl ReplyText {
 ///
 /// Returns whatever opening the store, resolving the repository, or the command
 /// itself returns. Nothing is written on the error path.
-pub fn run(cmd: ReviewCmd, identifier: &str, out: &mut dyn Write) -> Result<(), TrunkError> {
+pub fn run(
+    cmd: ReviewCmd,
+    identifier: &str,
+    environment: &Environment,
+    out: &mut dyn Write,
+) -> Result<(), TrunkError> {
     // Only the verbs that read or write reviews open the store, because
     // printing the guide must never create or migrate one and needs no
     // repository.
-    let open = || reviewdb::open(&reviewdb::data_dir_for(identifier));
+    let open = || reviewdb::open(&reviewdb::data_dir_for(identifier, environment)?);
 
     match cmd {
-        ReviewCmd::Guide => guide(out),
+        ReviewCmd::Guide => guide(environment, out),
         ReviewCmd::List { repo } => list(&open()?, discover_repo(repo)?, out),
-        ReviewCmd::Show { id, repo } => show(&open()?, discover_repo(repo)?, &id, out),
+        ReviewCmd::Show { id, repo } => show(&open()?, discover_repo(repo)?, &id, environment, out),
         ReviewCmd::Reply {
             id,
             text,
@@ -180,9 +186,9 @@ pub fn run(cmd: ReviewCmd, identifier: &str, out: &mut dyn Write) -> Result<(), 
 }
 
 /// The agent guide, naming the binary that answers its commands.
-fn guide(out: &mut dyn Write) -> Result<(), TrunkError> {
-    let exe =
-        trunk_review::doc::answering_binary().map_err(|e| TrunkError::new("io", e.to_string()))?;
+fn guide(environment: &Environment, out: &mut dyn Write) -> Result<(), TrunkError> {
+    let exe = trunk_review::doc::answering_binary(environment)
+        .map_err(|e| TrunkError::new("io", e.to_string()))?;
 
     write!(out, "{}", trunk_review::guide::render(&exe))
         .map_err(|e| TrunkError::new("io", e.to_string()))
@@ -205,6 +211,7 @@ fn show(
     store: &reviewdb::Store,
     canonical: PathBuf,
     id: &str,
+    environment: &Environment,
     out: &mut dyn Write,
 ) -> Result<(), TrunkError> {
     let review = visible_review(store, &canonical, id)?;
@@ -218,6 +225,7 @@ fn show(
         &trunk_review::doc::Shown::Every,
         paths.workdir.as_deref(),
         &paths.repo_dir,
+        environment,
     )?;
     write!(out, "{doc}").map_err(|e| TrunkError::new("io", e.to_string()))
 }

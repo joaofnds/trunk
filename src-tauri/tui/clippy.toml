@@ -11,4 +11,13 @@ disallowed-methods = [
     { path = "git2::Repository::diff_tree_to_workdir", reason = "libgit2 maps the file it reads into memory, and ends the process when another program shortens it; go through trunk_git::working_tree_diff" },
     { path = "git2::Repository::diff_tree_to_workdir_with_index", reason = "libgit2 maps the file it reads into memory, and ends the process when another program shortens it; go through trunk_git::working_tree_diff" },
     { path = "ratatui_core::terminal::Terminal::clear", reason = "it asks the terminal for the cursor, which waits on crossterm's reader while the event stream holds it; resize the terminal to redraw it whole" },
+    { path = "std::env::var", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::var_os", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::vars", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::vars_os", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::home_dir", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::current_dir", reason = "read at the entry point into trunk_git::environment::Environment and pass that, so a caller that names its own folders gets those and not the shell's" },
+    { path = "std::env::set_var", reason = "a process has one environment, shared by every thread and test in it; give a child its own with Command::env" },
+    { path = "std::env::remove_var", reason = "a process has one environment, shared by every thread and test in it; give a child its own with Command::env" },
+    { path = "trunk_git::environment::Environment::of_this_process", reason = "only an entry point reads the process; take the Environment it read as an argument" },
 ]

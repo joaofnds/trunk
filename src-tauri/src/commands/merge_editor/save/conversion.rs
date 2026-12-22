@@ -258,6 +258,10 @@ fn append_config(
 // libgit2 uses its own global/system configuration lookup and supports only
 // gitdir, gitdir/i and onbranch includeIf conditions. Ask the installed Git
 // when a caller overrides its inputs or the repository uses another condition.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "libgit2 and the git started here read these from the process, so nothing else can say what they see"
+)]
 fn requires_user_git(config: &git2::Config) -> Result<bool, git2::Error> {
     if [
         "GIT_CONFIG",

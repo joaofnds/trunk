@@ -102,6 +102,10 @@ pub fn worker_path() -> String {
     resolve(Stopper::CallerGroup)
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "every git Trunk starts waits on this one lookup, from places that hold no environment"
+)]
 fn resolve(stopper: Stopper) -> String {
     let shell = std::env::var("SHELL").unwrap_or_default();
     if !shell.is_empty()

@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 
 /// Resolve `app_data_dir`, JSON-stringifying the error like the other commands.
@@ -8,8 +9,8 @@ use trunk_git::error::TrunkError;
 /// gives it, beside its review store, so parallel instances share nothing.
 pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
     #[cfg(feature = "drive")]
-    if let Some(dir) = std::env::var_os("TRUNK_DATA_DIR") {
-        return Ok(PathBuf::from(dir));
+    if let Some(dir) = app.state::<Environment>().path("TRUNK_DATA_DIR") {
+        return Ok(dir);
     }
 
     app.path()
@@ -22,8 +23,10 @@ pub(crate) fn resolve_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf
 /// must agree with Tauri's resolver — a disagreement means the app and the
 /// CLI would silently run two stores, so it is refused, never papered over.
 pub(crate) fn store_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, String> {
-    let derived = trunk_review::reviewdb::data_dir_for(&app.config().identifier);
-    if std::env::var_os("TRUNK_DATA_DIR").is_some() {
+    let environment = app.state::<Environment>();
+    let derived = trunk_review::reviewdb::data_dir_for(&app.config().identifier, &environment)
+        .map_err(|error| error.to_json())?;
+    if environment.value("TRUNK_DATA_DIR").is_some() {
         return Ok(derived);
     }
 

@@ -63,6 +63,7 @@ fn prepared_app() -> tauri::App<tauri::test::MockRuntime> {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(crate::activity::ActivityState::default())
         .manage(UpdateState::default())
+        .manage(Environment::default())
         .manage(crate::state::RepoState(Mutex::default()))
         .manage(crate::state::CommitCache::new(
             crate::state::GraphCache::default(),
@@ -305,6 +306,10 @@ impl PersistenceFixture {
         let app = tauri::test::mock_builder()
             .manage(crate::activity::ActivityState::default())
             .manage(UpdateState::default())
+            .manage(Environment::from_iter([
+                ("HOME", "/home"),
+                ("APPDATA", "/home"),
+            ]))
             .build(context)
             .unwrap();
         assert_eq!(

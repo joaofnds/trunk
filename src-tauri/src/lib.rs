@@ -53,6 +53,7 @@ use state::{
 use tauri::Emitter;
 use tauri::Manager;
 use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
+use trunk_git::environment::Environment;
 use watcher::WatcherState;
 
 /// Report the current webview zoom so the macOS traffic lights (fixed on-screen
@@ -137,12 +138,14 @@ pub fn run() {
     // git2's HTTPS initialization probes certificate locations and sets process
     // environment on Linux. Complete it before Tauri starts its worker threads.
     drop(git2::Config::new().expect("initialize libgit2 before starting the application"));
+    #[expect(clippy::disallowed_methods, reason = "the application starts here")]
+    let environment = Environment::of_this_process();
     let args: Vec<String> = std::env::args().collect();
 
     match launch::Launch::of(&args) {
-        launch::Launch::Cli(cli_args) => std::process::exit(cli::run(cli_args)),
-        launch::Launch::Serve(arguments) => std::process::exit(serve::run(arguments)),
-        launch::Launch::Gui => run_gui(),
+        launch::Launch::Cli(cli_args) => std::process::exit(cli::run(cli_args, &environment)),
+        launch::Launch::Serve(arguments) => std::process::exit(serve::run(arguments, environment)),
+        launch::Launch::Gui => run_gui(environment),
     }
 }
 
@@ -152,7 +155,7 @@ pub fn run() {
 /// # Panics
 ///
 /// Panics when the Tauri runtime cannot start.
-fn run_gui() {
+fn run_gui(environment: Environment) {
     let context = context();
     if let Err(refusal) = app_identity::refuse_unknown(&context.config().identifier) {
         eprintln!("{refusal}");
@@ -160,6 +163,7 @@ fn run_gui() {
     }
     let builder = configure(
         gui_builder(),
+        environment,
         WatcherState::default(),
         TrafficLights::default(),
         updates::ReleaseSource::default(),
@@ -264,6 +268,7 @@ const fn reposition_traffic_lights_on<R: tauri::Runtime>(
 /// a plugin fails to initialize.
 pub fn configure<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
+    environment: Environment,
     watcher: WatcherState,
     traffic_lights: TrafficLights,
     releases: updates::ReleaseSource,
@@ -271,6 +276,7 @@ pub fn configure<R: tauri::Runtime>(
 ) -> tauri::Builder<R> {
     configure_with_fetch_worker(
         builder,
+        environment,
         watcher,
         traffic_lights,
         background_fetch::BackgroundFetch::default(),
@@ -285,6 +291,7 @@ pub fn configure<R: tauri::Runtime>(
 /// Panics when a managed state is already registered or a plugin fails to initialize.
 pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
+    environment: Environment,
     watcher: WatcherState,
     traffic_lights: TrafficLights,
     worker: background_fetch::BackgroundFetch,
@@ -292,13 +299,20 @@ pub fn configure_with_fetch_worker<R: tauri::Runtime>(
     connecting: machines::Deadline,
 ) -> tauri::Builder<R> {
     let other_machines = machines::Settings::from_environment(
-        |name| std::env::var(name).ok(),
+        |name| environment.text(name),
         std::path::Path::is_file,
     );
 
-    backend(shell(builder), watcher, traffic_lights, worker, releases)
-        .manage(machines::Machines::new(other_machines, connecting))
-        .invoke_handler(commands::registry::handle)
+    backend(
+        shell(builder),
+        environment,
+        watcher,
+        traffic_lights,
+        worker,
+        releases,
+    )
+    .manage(machines::Machines::new(other_machines, connecting))
+    .invoke_handler(commands::registry::handle)
 }
 
 /// What the application is to the person at its window: the plugins, the asset
@@ -382,7 +396,10 @@ fn repair_sharing<R: tauri::Runtime>(app: &tauri::App<R>) {
     if !cfg!(target_os = "macos") {
         return;
     }
-    let (Ok(program), Ok(folders)) = (std::env::current_exe(), sharing::folders()) else {
+    let (Ok(program), Ok(folders)) = (
+        std::env::current_exe(),
+        sharing::folders(&app.state::<Environment>()),
+    ) else {
         return;
     };
     let places = sharing::places(&app.config().identifier, program, &folders);
@@ -540,12 +557,14 @@ fn start_review_poll<R: tauri::Runtime>(app: &tauri::App<R>) {
 /// be present in one and missing in another.
 fn backend<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
+    environment: Environment,
     watcher: WatcherState,
     traffic_lights: TrafficLights,
     worker: background_fetch::BackgroundFetch,
     releases: updates::ReleaseSource,
 ) -> tauri::Builder<R> {
     builder
+        .manage(environment)
         .manage(RepoState(Mutex::default()))
         .manage(CommitCache::new(GraphCache::default()))
         .manage(CommitStatsCache(Mutex::default()))

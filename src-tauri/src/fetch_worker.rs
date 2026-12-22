@@ -47,6 +47,10 @@ pub fn run_if_worker() -> bool {
     true
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the worker starts here, and libgit2 and ssh read what it sets from the process"
+)]
 fn configure_worker() -> Result<(), TrunkError> {
     let path =
         std::env::var(RESOLVED_PATH_VARIABLE).unwrap_or_else(|_| crate::shell_env::worker_path());

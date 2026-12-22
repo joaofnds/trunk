@@ -12,6 +12,7 @@ pub mod review;
 pub mod watch;
 
 use clap::{Parser, Subcommand};
+use trunk_git::environment::Environment;
 
 #[derive(Parser)]
 #[command(
@@ -39,7 +40,7 @@ enum Command {
 /// Output goes to stdout, errors to stderr with a nonzero exit and no partial write
 /// (§5.1). Usage mistakes exit 2, store and repo failures exit 1, help and version exit 0.
 #[must_use]
-pub fn run(args: &[String]) -> i32 {
+pub fn run(args: &[String], environment: &Environment) -> i32 {
     // The release binary is `windows_subsystem = "windows"` (main.rs): no
     // console is allocated, so `trunk.exe review list` typed into cmd.exe
     // would print nothing and exit, while a piped invocation still worked.
@@ -63,7 +64,7 @@ pub fn run(args: &[String]) -> i32 {
     let Command::Review { cmd } = cli.command;
 
     let identifier = crate::context::<tauri::Wry>().config().identifier.clone();
-    match review::run(cmd, &identifier, &mut std::io::stdout()) {
+    match review::run(cmd, &identifier, environment, &mut std::io::stdout()) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("{}: {}", e.code, e.message);

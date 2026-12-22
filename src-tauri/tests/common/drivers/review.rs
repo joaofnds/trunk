@@ -3,6 +3,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use tauri::test::MockRuntime;
 use tauri::{Listener, Manager};
+use trunk_git::environment::Environment;
 use trunk_lib::commands::review::{
     RenderedThread, add_reply, add_thread, follow_on_publication, follow_rewritten_commits,
     list_threads, mark_replies_seen, refresh_thread_ref_staleness, refresh_thread_staleness,
@@ -23,33 +24,17 @@ pub struct ReviewDriver<'a> {
     ctx: &'a TestContext,
     app: tauri::App<MockRuntime>,
     fired: Arc<Mutex<bool>>,
-    _data_dir_guard: DataDirGuard,
-}
-
-/// Clears `TRUNK_DATA_DIR` on drop, so a panic mid-test still leaves the env
-/// var unset for the next test in this binary.
-struct DataDirGuard;
-
-impl Drop for DataDirGuard {
-    fn drop(&mut self) {
-        // SAFETY: this project's gated runner (`just rust`/`just check`, cargo
-        // nextest) runs each #[test] fn in its own process, so no other thread
-        // in this process reads or writes the environment.
-        unsafe { std::env::remove_var("TRUNK_DATA_DIR") };
-    }
 }
 
 impl TestContext {
-    /// `store_data_dir` accepts `TRUNK_DATA_DIR` as authoritative and skips the
-    /// Tauri resolver `MockRuntime` cannot serve, so the driver sets it for the
-    /// lifetime of the returned value.
+    /// A `TRUNK_DATA_DIR` in the environment is the whole answer to where the store is,
+    /// so the driver never needs the Tauri resolver `MockRuntime` cannot serve.
     pub fn review(&self) -> ReviewDriver<'_> {
-        // SAFETY: this project's gated runner (`just rust`/`just check`, cargo
-        // nextest) runs each #[test] fn in its own process, so no other thread
-        // in this process reads or writes the environment.
-        unsafe { std::env::set_var("TRUNK_DATA_DIR", self.data_dir()) };
-
         let app = tauri::test::mock_app();
+        app.manage(Environment::from_iter([(
+            "TRUNK_DATA_DIR",
+            self.data_dir(),
+        )]));
         app.manage(trunk_lib::activity::ActivityState::default());
         app.manage(RepoState(Mutex::new(self.state_map().clone())));
         app.manage(ReviewStoreState(StoreSlot::default()));
@@ -68,7 +53,6 @@ impl TestContext {
             ctx: self,
             app,
             fired,
-            _data_dir_guard: DataDirGuard,
         }
     }
 }

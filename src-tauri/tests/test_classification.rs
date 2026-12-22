@@ -17,6 +17,7 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
 use syn::visit::Visit;
+use trunk_git::environment::Environment;
 use trunk_lib::activity::ActivityState;
 use trunk_lib::commands::registry;
 use trunk_lib::events;
@@ -515,8 +516,10 @@ fn repository_application_answer(command: &str, arguments: Value) -> Answer {
 
 /// The answer an application built as a server builds it gives `command`.
 fn served_application_answer(command: &str, arguments: Value) -> Answer {
+    let data = tempfile::tempdir().unwrap();
     let builder = headless::builder()
         .manage(ActivityState::default())
+        .manage(Environment::from_iter([("TRUNK_DATA_DIR", data.path())]))
         .invoke_handler(registry::served);
     let host = Headless::boot(builder).expect("boot the application on the mock runtime");
 

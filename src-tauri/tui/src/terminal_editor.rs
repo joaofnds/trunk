@@ -1,6 +1,5 @@
 //! The reader's editor, run on the app's terminal while the app waits for it.
 
-use std::env;
 use std::fs::File;
 use std::io::{self, Write};
 use std::os::fd::{AsFd, BorrowedFd};
@@ -18,6 +17,7 @@ use ratatui::DefaultTerminal;
 use ratatui::backend::{Backend, CrosstermBackend};
 use rustix::termios::{self, OptionalActions, Termios};
 use signal_hook::consts::{SIGINT, SIGQUIT};
+use trunk_git::environment::Environment;
 
 use crate::app::EditorFailure;
 use crate::editor::Settings;
@@ -27,6 +27,7 @@ use crate::event_loop::Editor;
 /// the terminal back with the settings the app found it in.
 pub struct TerminalEditor {
     root: PathBuf,
+    environment: Environment,
     found: Termios,
     /// Whether SIGINT and SIGQUIT end the app. They do but while an editor runs, as git
     /// ignores them while it waits for one, so a Ctrl-C meant for the editor leaves the
@@ -42,14 +43,17 @@ pub struct TerminalEditor {
 ///
 /// Returns the error when the terminal's settings would not read or the signals would
 /// not be handled, and then the terminal is left as it was.
-pub fn start(root: PathBuf) -> io::Result<(DefaultTerminal, TerminalEditor)> {
-    let editor = TerminalEditor::new(root)?;
+pub fn start(
+    root: PathBuf,
+    environment: Environment,
+) -> io::Result<(DefaultTerminal, TerminalEditor)> {
+    let editor = TerminalEditor::new(root, environment)?;
 
     Ok((ratatui::init(), editor))
 }
 
 impl TerminalEditor {
-    fn new(root: PathBuf) -> io::Result<Self> {
+    fn new(root: PathBuf, environment: Environment) -> io::Result<Self> {
         let found = on_the_terminal(|tty| Ok(termios::tcgetattr(tty)?))?;
         let interrupts_end_the_app = Arc::new(AtomicBool::new(true));
         for signal in [SIGINT, SIGQUIT] {
@@ -61,6 +65,7 @@ impl TerminalEditor {
 
         Ok(Self {
             root,
+            environment,
             found,
             interrupts_end_the_app,
         })
@@ -75,7 +80,7 @@ impl<W: Write> Editor<CrosstermBackend<W>> for TerminalEditor {
         line: Option<u32>,
     ) -> io::Result<Result<(), EditorFailure>> {
         let settings = Repository::open(&self.root)
-            .and_then(|repo| Settings::read(&repo, |name| env::var(name).ok()));
+            .and_then(|repo| Settings::read(&repo, |name| self.environment.text(name)));
         let mut command = match settings {
             Ok(settings) => settings.chosen().command(file, line),
             Err(error) => return Ok(Err(EditorFailure::Start(error.message().to_owned()))),

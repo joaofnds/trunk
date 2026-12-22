@@ -9,6 +9,10 @@ Investigate first. If the new layout is genuinely intended, accept it with \
 `just graph-accept \"<reason>\"`, which records the reason in docs/commit-graph-changelog.md. \
 Never set TRUNK_ACCEPT_GRAPH_GOLDENS by hand, and accept only at the user's explicit direction.";
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "scripts/graph-accept.sh asks for new goldens through it"
+)]
 pub fn update_requested() -> bool {
     std::env::var_os(UPDATE_VAR).is_some()
 }

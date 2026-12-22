@@ -23,6 +23,7 @@
 use crate::reviewdb::{Store, commits, replies, reviews, snapshots, threads};
 use crate::types::{Anchor, Channel, ContentPin, Side, Source, ThreadState};
 use std::path::{Path, PathBuf};
+use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 
 /// What the renderer needs from one review.
@@ -515,11 +516,11 @@ fn emit_verbatim_notice(out: &mut String) {
 /// # Errors
 ///
 /// When the running binary's own path cannot be read.
-pub fn answering_binary() -> std::io::Result<PathBuf> {
+pub fn answering_binary(environment: &Environment) -> std::io::Result<PathBuf> {
     let running = std::env::current_exe()?;
     let image = AppImage {
-        file: std::env::var_os("APPIMAGE").map(PathBuf::from),
-        mount: std::env::var_os("APPDIR").map(PathBuf::from),
+        file: environment.path("APPIMAGE"),
+        mount: environment.path("APPDIR"),
     };
 
     Ok(image.outer_file_of(&running).unwrap_or(running))
@@ -836,6 +837,7 @@ pub fn render_review_doc(
     shown: &Shown,
     workdir: Option<&Path>,
     repo_dir: &Path,
+    environment: &Environment,
 ) -> Result<String, TrunkError> {
     let input = store.read(|conn| {
         let review = reviews::get(conn, review_id)?.ok_or_else(|| {
@@ -852,7 +854,7 @@ pub fn render_review_doc(
             // their docs teach it (criterion 11). The binary at generation
             // time is §5.5's ruling: the doc names the binary that will answer.
             cli_binary: if review.visible_to_agent {
-                answering_binary().ok()
+                answering_binary(environment).ok()
             } else {
                 None
             },

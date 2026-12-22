@@ -14,6 +14,7 @@ use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_updater::{Update, UpdaterExt};
+use trunk_git::environment::Environment;
 use trunk_update_release::{MAX_ARTIFACT_BYTES, MAX_MANIFEST_BYTES, TargetRegistry};
 
 use network::Cancellation;
@@ -199,8 +200,8 @@ pub fn initialize<R: Runtime>(app: &AppHandle<R>) {
             .map_err(|_| "The installed update policy is invalid".to_string())?;
         let data_dir = crate::commands::resolve_data_dir(app)?;
         coordinator.record = persistence::load(&data_dir)?;
-        coordinator.installation =
-            persistence::installation().filter(|(target, _)| registry.targets.contains_key(target));
+        coordinator.installation = persistence::installation(&app.state::<Environment>())
+            .filter(|(target, _)| registry.targets.contains_key(target));
         coordinator.status.eligible = coordinator.installation.is_some();
         coordinator.status.adopted = coordinator
             .installation

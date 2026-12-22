@@ -23,6 +23,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Listener, Manager};
+use trunk_git::environment::Environment;
 use trunk_lib::headless::{self, Headless};
 use trunk_lib::state::TrafficLights;
 use trunk_lib::watcher::{RepoChanged, WatcherState, publish_worktree_change};
@@ -343,9 +344,11 @@ fn end_where_it_stands(why: &str) -> ! {
 /// unchanged while no filesystem watch is created (D2). A try at connecting to
 /// another machine is out of grace, and has had its time, and a link to one is cut
 /// for its silence, when `connecting` says so, and never by the clock.
+#[expect(clippy::disallowed_methods, reason = "the test host starts here")]
 fn boot(connecting: &Deadlines) -> Headless {
     let builder = trunk_lib::configure(
         headless::builder(),
+        Environment::of_this_process(),
         WatcherState::disabled(),
         TrafficLights::disabled(),
         trunk_lib::ReleaseSource::new(|| async {

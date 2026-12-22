@@ -11,6 +11,7 @@ use common::context::TestContext;
 use std::path::Path;
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
+use trunk_git::environment::Environment;
 use trunk_review::reviewdb::{self, reviews, threads};
 use trunk_review::types::{Channel, Delivery, ThreadState};
 
@@ -106,8 +107,12 @@ fn trunk_with_env(cwd: &Path, args: &[&str], data_dir: &Path, env: &[(&str, &Pat
 /// path resolver, the CLI derives it from the compiled-in identifier alone.
 /// The two must name the same directory or app and CLI silently run two
 /// stores. (`TRUNK_DATA_DIR` overrides both sides; the built-binary tests
-/// cover that per-process, since env mutation races parallel tests here.)
+/// cover that per-process.)
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "Tauri resolves its folder from the process, so the derivation has to read the same"
+)]
 fn data_dir_matches_the_app_handles() {
     use tauri::Manager;
     let app = tauri::test::mock_builder()
@@ -115,10 +120,11 @@ fn data_dir_matches_the_app_handles() {
         .unwrap();
     let identifier = app.config().identifier.clone();
 
-    let derived = trunk_review::reviewdb::data_dir_for(&identifier);
+    let derived =
+        trunk_review::reviewdb::data_dir_for(&identifier, &Environment::of_this_process());
 
     assert_eq!(
-        derived,
+        derived.unwrap(),
         app.path().app_data_dir().unwrap(),
         "the CLI's derivation must name the exact dir the app resolves",
     );

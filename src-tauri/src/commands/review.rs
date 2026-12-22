@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::commit::summary;
+use trunk_git::environment::Environment;
 use trunk_git::error::TrunkError;
 use trunk_review::range::{compute_range_oids, review_commits, validate_range};
 use trunk_review::resolution::{CommentResolution, resolve_all};
@@ -2292,6 +2293,7 @@ pub fn generate_review_doc_inner(
     repo_path: &str,
     review_id: &str,
     shown: &[String],
+    environment: &Environment,
 ) -> Result<String, TrunkError> {
     // The repository contributes two path facts and nothing else — content
     // (subjects, excerpts) is stored, which is what lets the CLI render the
@@ -2306,6 +2308,7 @@ pub fn generate_review_doc_inner(
         &trunk_review::doc::Shown::Only(shown),
         repo.workdir(),
         repo.path(),
+        environment,
     )
 }
 
@@ -2328,9 +2331,17 @@ pub async fn generate_review_doc<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<String, String> {
     let (canonical, store) = prepare(&activity, &path, &state, &store, &app).await?;
+    let environment = app.state::<Environment>().inner().clone();
 
     blocking_store(&activity, move || {
-        generate_review_doc_inner(&store, &canonical, &path, &review_id, &thread_ids)
+        generate_review_doc_inner(
+            &store,
+            &canonical,
+            &path,
+            &review_id,
+            &thread_ids,
+            &environment,
+        )
     })
     .await
 }

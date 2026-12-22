@@ -15,6 +15,7 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
+use trunk_git::environment::Environment;
 use trunk_tui::app::{Action, Motion};
 use trunk_tui::clock;
 use trunk_tui::rails::Glyphs;
@@ -40,7 +41,9 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    app.glyphs = terminal::from_env(|name| std::env::var(name).ok()).unwrap_or(Glyphs::Box);
+    #[expect(clippy::disallowed_methods, reason = "this example starts here")]
+    let environment = Environment::of_this_process();
+    app.glyphs = terminal::from_env(|name| environment.text(name)).unwrap_or(Glyphs::Box);
     let page = usize::from(height.saturating_sub(3));
     for key in keys.chars() {
         let action = match key {

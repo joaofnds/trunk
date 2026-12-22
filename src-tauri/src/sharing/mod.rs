@@ -10,6 +10,8 @@ pub mod agent;
 pub mod mac;
 pub mod state;
 
+use trunk_git::environment::Environment;
+
 use state::{Host, Places};
 
 /// The folders sharing keeps its files in, both absolute, since the plist hands the
@@ -40,20 +42,18 @@ impl Folders {
     }
 }
 
-/// The folders this process's environment names.
+/// The folders `environment` names.
 ///
 /// # Errors
 ///
 /// Returns why, in words a user is shown, when `HOME` or the data folder names no
 /// absolute folder.
-pub fn folders() -> Result<Folders, String> {
-    // `data_dir_for` panics when HOME is not set.
-    let home = std::env::var_os("HOME").ok_or_else(|| NO_HOME.to_owned())?;
+pub fn folders(environment: &Environment) -> Result<Folders, String> {
+    let home = environment.path("HOME").ok_or_else(|| NO_HOME.to_owned())?;
+    let data = trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED, environment)
+        .map_err(|error| error.message)?;
 
-    Folders::new(
-        home.into(),
-        trunk_review::reviewdb::data_dir_for(crate::app_identity::RELEASED),
-    )
+    Folders::new(home, data)
 }
 
 const NO_HOME: &str =
