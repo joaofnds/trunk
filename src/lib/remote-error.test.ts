@@ -112,6 +112,18 @@ describe("remoteErrorMessage", () => {
 		);
 	});
 
+	it("says a pull ran without its safety copy, and why", () => {
+		const finished: TrunkError = {
+			...err("pull_without_copy", "The pull finished."),
+			pull_safety_copy_refused:
+				"failed to lock file 'refs/stash.lock' for writing: ",
+		};
+
+		expect(remoteErrorMessage(finished, "pull")).toBe(
+			"The pull finished. Trunk could not save a copy of your changes before the pull: failed to lock file 'refs/stash.lock' for writing",
+		);
+	});
+
 	it("ends a sentence once before naming the copy", () => {
 		const finished: TrunkError = {
 			...err("pull_kept_copy", "The pull finished.\n"),

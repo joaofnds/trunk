@@ -283,7 +283,9 @@ holds. After git exits, on every path including cancel and while the reservation
 held, the copy is kept when a marker appeared that was not there before, and is otherwise
 dropped at the position its oid has at that moment. A kept copy travels on the error as
 `pull_safety_copy`, a pull git finished that still kept one returns `pull_kept_copy`, and
-`remoteErrorMessage` names it. The copy is taken before git's fetch, so an edit made while
+`remoteErrorMessage` names it. A copy that cannot be saved leaves the pull to run as git
+alone would run it, and the reason travels as `pull_safety_copy_refused`, on a
+`pull_without_copy` error when git finished. The copy is taken before git's fetch, so an edit made while
 the fetch runs is not in it.
 
 ### Background Periodic Fetch

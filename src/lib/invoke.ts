@@ -45,6 +45,8 @@ export interface TrunkError {
 	message: string;
 	/** The stash entry a failed pull kept of the changes it started with. */
 	pull_safety_copy?: string;
+	/** Why a pull ran without saving the changes it started with. */
+	pull_safety_copy_refused?: string;
 	/** The working copy written by a merge save whose index publication failed. */
 	working_revision?: string;
 }

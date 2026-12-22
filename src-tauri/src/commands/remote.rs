@@ -9,8 +9,11 @@ use crate::user_git::{UserConfig, UserGit, refusal};
 use crate::watcher::{RepoChanged, WatcherState};
 use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::TrunkError;
-use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::remote_tracking::Remotes;
+
+use safety_copy::Guard;
+
+mod safety_copy;
 
 /// git's own stderr lines, with the ones the remote wrote dropped. Scoping a phrase to
 /// these keeps a hook that prints it from deciding the classification: "permission
@@ -435,8 +438,8 @@ pub async fn git_pull<R: Runtime>(
 /// but restoring the autostash conflicted, `cancelled` when the repository closed while
 /// git ran, `auth_failure` when the remote refuses the credentials, and `remote_error`
 /// carrying git's own message otherwise. Each carries `pull_safety_copy` when the pull
-/// kept one, and a pull git finished that still kept one returns `pull_kept_copy`, so
-/// the copy is always named.
+/// kept one, or `pull_safety_copy_refused` when it could not save one. A pull git finished
+/// returns `pull_kept_copy` or `pull_without_copy` then, so the user always hears of it.
 pub async fn git_pull_inner<R: Runtime>(
     activity: &crate::activity::Activity,
     path: &str,
@@ -468,9 +471,9 @@ pub async fn git_pull_inner<R: Runtime>(
             return Err(remote_ops::operation_cancelled());
         }
     };
-    let copy = save_pull_safety_copy(activity, path_buf.clone()).await;
+    let guard = Guard::save(activity, path_buf.clone()).await;
     let ran = run_pull(activity, &args, &path_buf, &completion.reservation).await;
-    let kept = settle_pull_safety_copy(activity, copy, path_buf.clone()).await;
+    let left = guard.settle(activity, path_buf.clone()).await;
 
     let finished = finish_pull(
         activity,
@@ -484,17 +487,8 @@ pub async fn git_pull_inner<R: Runtime>(
         completion.session,
     )
     .await;
-    if !kept {
-        return finished;
-    }
 
-    let copy = Some(trunk_git::pull_safety::MESSAGE);
-    match finished {
-        Ok(()) => {
-            Err(TrunkError::new("pull_kept_copy", "The pull finished.").with_pull_safety_copy(copy))
-        }
-        Err(error) => Err(error.with_pull_safety_copy(copy)),
-    }
+    left.named_on(finished)
 }
 
 /// Runs the pull, and names a conflict stop it reaches, which the app has its own words
@@ -598,45 +592,6 @@ fn pull_args(strategy: Option<&str>, config: &PullConfig) -> Vec<&'static str> {
         _ => args.push("--ff"),
     }
     args
-}
-
-/// A copy that cannot be saved leaves the pull to run unguarded, as git alone would run
-/// it, so the failure is logged rather than returned.
-async fn save_pull_safety_copy(
-    activity: &crate::activity::Activity,
-    location: PathBuf,
-) -> Option<PullSafetyCopy> {
-    let saved = activity
-        .spawn_blocking(move || {
-            let mut repo = git2::Repository::open(location)?;
-            PullSafetyCopy::save(&mut repo)
-        })
-        .await
-        .map_err(|error| TrunkError::new("spawn_error", error.to_string()))
-        .flatten();
-
-    saved.unwrap_or_else(|error| {
-        eprintln!("pull safety copy not saved: {}", error.message);
-        None
-    })
-}
-
-/// A copy that cannot be settled stays in the stash list, and is reported as kept.
-async fn settle_pull_safety_copy(
-    activity: &crate::activity::Activity,
-    copy: Option<PullSafetyCopy>,
-    location: PathBuf,
-) -> bool {
-    let Some(copy) = copy else {
-        return false;
-    };
-
-    activity
-        .spawn_blocking(move || {
-            git2::Repository::open(location).map_or(true, |mut repo| copy.settle(&mut repo))
-        })
-        .await
-        .unwrap_or(true)
 }
 
 async fn finish_pull<R: Runtime>(

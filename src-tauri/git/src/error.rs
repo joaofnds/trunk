@@ -7,6 +7,9 @@ pub struct TrunkError {
     /// The message of the pull safety copy the failed pull kept in the stash list.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pull_safety_copy: Option<String>,
+    /// Why the pull ran without a pull safety copy of changes it had to guard.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pull_safety_copy_refused: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_revision: Option<String>,
 }
@@ -17,14 +20,23 @@ impl TrunkError {
             code: code.into(),
             message: message.into(),
             pull_safety_copy: None,
+            pull_safety_copy_refused: None,
             working_revision: None,
         }
     }
 
     #[must_use]
-    pub fn with_pull_safety_copy(self, copy: Option<&str>) -> Self {
+    pub fn with_pull_safety_copy(self, copy: impl Into<String>) -> Self {
         Self {
-            pull_safety_copy: copy.map(str::to_owned),
+            pull_safety_copy: Some(copy.into()),
+            ..self
+        }
+    }
+
+    #[must_use]
+    pub fn with_pull_safety_copy_refused(self, why: impl Into<String>) -> Self {
+        Self {
+            pull_safety_copy_refused: Some(why.into()),
             ..self
         }
     }
@@ -129,7 +141,7 @@ mod tests {
     #[test]
     fn names_the_pull_safety_copy_in_the_json_the_frontend_reads() {
         let error = TrunkError::new("rebase_conflict", "stopped")
-            .with_pull_safety_copy(Some("Trunk: changes before pull"));
+            .with_pull_safety_copy("Trunk: changes before pull");
 
         let json: serde_json::Value = serde_json::from_str(&error.to_json()).unwrap();
 

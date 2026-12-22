@@ -827,7 +827,8 @@ entry, save staged and unstaged changes alike.
 user's tracked changes, staged and unstaged, before git runs a pull on a dirty tree with no
 conflicted files. When the pull ends, Trunk drops it unless the pull left behind a rebase in
 progress, a merge in progress, git's held merge autostash, or conflicted files that were not
-there before, and the pull's message then names the copy it kept. A copy whose fate Trunk
+there before, and the pull's message then names the copy it kept. A pull still runs when
+the copy cannot be saved, and its message then says why. A copy whose fate Trunk
 cannot read is kept and named too, and one whose pull was interrupted by Trunk quitting
 stays without a message, so an entry with this name does not by itself mean a pull
 stranded work. It exists because a pull can leave uncommitted work where git alone does not

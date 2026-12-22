@@ -1586,6 +1586,48 @@ fn pull_that_finishes_clean_leaves_the_stash_list_as_it_was() {
     assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
 }
 
+/// Holds the lock git takes to write the stash list, so no entry can be saved.
+fn lock_the_stash_list(ctx: &TestContext) {
+    std::fs::write(ctx.repo_path().join(".git/refs/stash.lock"), "").unwrap();
+}
+
+#[test]
+fn pull_that_finishes_without_its_safety_copy_says_why_none_was_saved() {
+    let ctx = pushed("true");
+    upstream_changes_file_txt(&ctx);
+    write(&ctx, "notes.txt", "uncommitted notes");
+    lock_the_stash_list(&ctx);
+
+    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+
+    assert_eq!(err.code, "pull_without_copy");
+    let why = err.pull_safety_copy_refused.unwrap();
+    assert!(why.contains("stash"), "{why}");
+    assert_eq!(read(&ctx, "file.txt"), "remote content");
+    assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
+}
+
+#[test]
+fn pull_that_stops_on_a_conflict_without_its_safety_copy_says_so_beside_the_conflict() {
+    let ctx = diverged_on_file_txt("true");
+    write(&ctx, "notes.txt", "uncommitted notes");
+    lock_the_stash_list(&ctx);
+
+    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+
+    assert_eq!(err.code, "rebase_conflict");
+    assert!(err.pull_safety_copy_refused.is_some());
+}
+
+#[test]
+fn pull_with_nothing_uncommitted_needs_no_safety_copy() {
+    let ctx = pushed("true");
+    upstream_changes_file_txt(&ctx);
+    lock_the_stash_list(&ctx);
+
+    assert_eq!(ctx.remote().pull(Some("rebase")), Ok(()));
+}
+
 #[test]
 fn pull_that_git_refuses_on_a_dirty_tree_leaves_the_stash_list_and_the_tree_as_they_were() {
     let ctx = diverged_on_file_txt("false");
