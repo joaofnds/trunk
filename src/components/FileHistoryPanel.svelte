@@ -1,6 +1,4 @@
 <script lang="ts">
-import ChevronDown from "@lucide/svelte/icons/chevron-down";
-import ChevronUp from "@lucide/svelte/icons/chevron-up";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../lib/clipboard.js";
 import {
@@ -182,8 +180,6 @@ const SCOPE = "shrink-0 text-small tabular-nums text-text-muted";
 const FROM = "shrink-0 text-small text-text-muted";
 const FROM_START = "history-from flex shrink-0 items-center gap-2";
 const TOOLS = "flex shrink-0 items-center gap-1";
-const COUNT = "shrink-0 px-1 text-small tabular-nums text-text-muted";
-const RULE = "my-1 w-px self-stretch bg-border";
 const SCROLL = "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 py-2";
 const SECTION = "flex flex-col gap-1";
 const LIST = "keyed-list flex flex-col focus-visible:outline-hidden";
@@ -347,39 +343,6 @@ function keyed(event: KeyboardEvent) {
 			{/if}
 		</span>
 		<span class={TOOLS}>
-			{#if chosen != null}
-				<span class={COUNT}
-					><span aria-hidden="true">{visit.chosen + 1} / {total}</span
-					><span class="sr-only"
-						>Version {visit.chosen + 1} of {total}</span
-					></span
-				>
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Newer version"
-					tooltip="Newer version"
-					disabled={!visit.canStepNewer}
-					onclick={() => void visit.newer()}
-					><ChevronUp size={14} aria-hidden="true" /></Button
-				>
-				<Button
-					icon
-					size="sm"
-					variant="ghost"
-					aria-label="Older version"
-					tooltip="Older version"
-					disabled={!visit.canStepOlder}
-					onclick={() => void visit.older()}
-					><ChevronDown size={14} aria-hidden="true" /></Button
-				>
-			{:else if visit.changes.length > 0}
-				<span class={COUNT}
-					>{total} {total === "1" ? "version" : "versions"}</span
-				>
-			{/if}
-			<span class={RULE} aria-hidden="true"></span>
 			<Button
 				icon
 				size="sm"

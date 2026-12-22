@@ -267,15 +267,6 @@ export class FileHistoryVisit {
 		);
 	}
 
-	get canStepOlder(): boolean {
-		const chosen = this.chosen;
-		return chosen >= 0 && (chosen < this.#changes.length - 1 || this.#more);
-	}
-
-	get canStepNewer(): boolean {
-		return this.chosen > 0;
-	}
-
 	/** The files the commit of the version read changed, or null while the
 	 *  reader reads the diff they came from. */
 	get changedFiles(): FilesRead<FileDiff> | null {

@@ -1,5 +1,11 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { fireEvent, render, screen, within } from "@testing-library/svelte";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	aChangedFile,
@@ -103,21 +109,12 @@ describe("FileHistoryPanel", () => {
 		expect(vi.mocked(writeText)).toHaveBeenCalledWith(TIP);
 	});
 
-	it("counts the version the reader reads among those listed", async () => {
-		const visit = await opened();
-
-		visit.show(RENAME);
-
-		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
-	});
-
 	it("offers no Back or Forward between the versions read", async () => {
 		const visit = await opened();
-		visit.show(NEWEST);
+		await visit.show(NEWEST);
 
-		visit.show(RENAME);
+		await visit.show(RENAME);
 
-		expect(await screen.findByText("Version 2 of 3")).toBeInTheDocument();
 		for (const name of ["Back", "Forward"])
 			expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 	});
@@ -194,8 +191,11 @@ describe("FileHistoryPanel", () => {
 
 			await fireEvent.keyDown(changes(), { key: "ArrowDown" });
 
-			await screen.findByText("Version 2 of 3");
-			expect(revealed.at(-1)).toBe(within(changes()).getAllByRole("option")[1]);
+			await waitFor(() =>
+				expect(revealed.at(-1)).toBe(
+					within(changes()).getAllByRole("option")[1],
+				),
+			);
 		});
 
 		it("brings a version chosen elsewhere into view", async () => {
@@ -203,8 +203,11 @@ describe("FileHistoryPanel", () => {
 
 			await visit.show(OLDEST);
 
-			await screen.findByText("Version 3 of 3");
-			expect(revealed.at(-1)).toBe(within(changes()).getAllByRole("option")[2]);
+			await waitFor(() =>
+				expect(revealed.at(-1)).toBe(
+					within(changes()).getAllByRole("option")[2],
+				),
+			);
 		});
 	});
 

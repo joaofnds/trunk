@@ -335,7 +335,6 @@ describe("FileHistoryVisit", () => {
 			await visit.older();
 
 			expect(visit.version?.commit).toBe(OLDEST.commit);
-			expect(visit.canStepOlder).toBe(false);
 		});
 	});
 
@@ -358,7 +357,6 @@ describe("FileHistoryVisit", () => {
 			visit.newer();
 
 			expect(visit.version?.commit).toBe(NEWEST.commit);
-			expect(visit.canStepNewer).toBe(false);
 		});
 	});
 
