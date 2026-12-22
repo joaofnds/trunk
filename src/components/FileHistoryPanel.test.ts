@@ -29,7 +29,6 @@ import {
 	type PressTarget,
 } from "../lib/file-history-visit.svelte.js";
 import type { ShownLines } from "../lib/shown-file.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import FileHistoryPanel from "./FileHistoryPanel.svelte";
 
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
@@ -457,148 +456,13 @@ describe("FileHistoryPanel", () => {
 		});
 	});
 
-	describe("choosing another file", () => {
-		const README = { commit: TIP, path: "README.md" };
+	it("names the file with its whole path on hover, offering no other file", async () => {
+		await opened();
 
-		beforeEach(() => {
-			stubLayout({
-				height: 120,
-				measure: (el) =>
-					el.matches(".finder-row-probe") ? { height: 30 } : undefined,
-			});
-			histories.seed(README, [aFileChange(TIP, { path: README.path })]);
-			histories.seedFilesAt(TIP, [{ path: README.path }, { path: RETRY.path }]);
-		});
-
-		afterEach(() => {
-			restoreLayout();
-		});
-
-		async function choosing(): Promise<FileHistoryVisit> {
-			const visit = await opened();
-			await fireEvent.click(
-				screen.getByRole("button", {
-					name: "retry.ts, choose another file at c0ffee0",
-				}),
-			);
-			return visit;
-		}
-
-		function filter(): HTMLElement {
-			return screen.getByRole("combobox", {
-				name: "Filter files by name or path",
-			});
-		}
-
-		async function offered(): Promise<string[]> {
-			const files = await screen.findByRole("listbox", {
-				name: "Files at c0ffee0",
-			});
-			return within(files)
-				.getAllByRole("option")
-				.map((option) => option.getAttribute("aria-label") ?? "");
-		}
-
-		it("names the file's whole path over what its name does", async () => {
-			await opened();
-			vi.useFakeTimers();
-			try {
-				const name = screen.getByRole("button", {
-					name: "retry.ts, choose another file at c0ffee0",
-				});
-
-				name.dispatchEvent(new MouseEvent("mouseenter"));
-				vi.advanceTimersByTime(SHOW_DELAY_MS);
-
-				expect(document.querySelector(".tooltip-pop")?.textContent).toBe(
-					"src/retry.ts\nChoose another file at c0ffee0",
-				);
-			} finally {
-				document.querySelector(".tooltip-pop")?.remove();
-				vi.useRealTimers();
-			}
-		});
-
-		it("opens from the file's name, at the revision the history starts from", async () => {
-			await choosing();
-
-			expect(
-				screen.getByRole("dialog", { name: "File history from c0ffee0" }),
-			).toBeInTheDocument();
-		});
-
-		it("offers every file that revision holds, the listed one marked", async () => {
-			await choosing();
-
-			expect(await offered()).toEqual([
-				"README.md",
-				"src/retry.ts, current file",
-			]);
-		});
-
-		it("narrows the files to those whose path holds the query", async () => {
-			await choosing();
-			await offered();
-
-			await fireEvent.input(filter(), { target: { value: "readme" } });
-
-			expect(await offered()).toEqual(["README.md"]);
-		});
-
-		it("lists the history of the file chosen", async () => {
-			const visit = await choosing();
-			await offered();
-
-			await fireEvent.keyDown(filter(), { key: "Enter" });
-
-			await waitFor(() => expect(visit.file).toEqual(README));
-			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-		});
-
-		it("says it is reading the files", async () => {
-			histories.holdFilesAt();
-
-			await choosing();
-
-			expect(
-				within(
-					screen.getByRole("dialog", { name: "File history from c0ffee0" }),
-				).getByRole("status"),
-			).toHaveTextContent("Reading the files…");
-		});
-
-		describe("when the files cannot be read", () => {
-			beforeEach(() => {
-				histories.failFilesAt(TIP, "object not found");
-			});
-
-			function palette(): HTMLElement {
-				return screen.getByRole("dialog", {
-					name: "File history from c0ffee0",
-				});
-			}
-
-			it("says why", async () => {
-				await choosing();
-
-				expect(await within(palette()).findByRole("status")).toHaveTextContent(
-					"object not found",
-				);
-			});
-
-			it("reads them again on request", async () => {
-				await choosing();
-				const retry = await within(palette()).findByRole("button", {
-					name: "Retry",
-				});
-				histories.reset();
-				histories.seedFilesAt(TIP, [{ path: RETRY.path }]);
-
-				await fireEvent.click(retry);
-
-				expect(await offered()).toEqual(["src/retry.ts, current file"]);
-			});
-		});
+		expect(screen.getByTitle("src/retry.ts")).toHaveTextContent("retry.ts");
+		expect(
+			screen.queryByRole("button", { name: /^retry\.ts/ }),
+		).not.toBeInTheDocument();
 	});
 
 	describe("a history followed from another file", () => {
@@ -869,7 +733,7 @@ describe("FileHistoryPanel", () => {
 			expect(pane).not.toHaveTextContent("Lines 12–14");
 		});
 
-		it("names the file, unchosen, where the press reached no commit", async () => {
+		it("names the file where the press reached no commit", async () => {
 			histories.seedPress(SHOWN, pressedTo([]));
 
 			await pressed(LINES);
@@ -877,9 +741,6 @@ describe("FileHistoryPanel", () => {
 			const pane = screen.getByRole("region", { name: "Line history" });
 			expect(pane).toHaveTextContent("retry.ts");
 			expect(pane).toHaveTextContent("Lines 12–14");
-			expect(
-				screen.queryByRole("button", { name: /choose another file/ }),
-			).not.toBeInTheDocument();
 		});
 
 		it("lists no versions where the press reached no commit", async () => {

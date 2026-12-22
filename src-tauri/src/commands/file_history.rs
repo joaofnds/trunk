@@ -2,7 +2,6 @@ use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::RevSpec;
 use trunk_git::error::TrunkError;
 use trunk_git::line_origin::{OriginOptions, Refusal};
-use trunk_git::revision_files::{RevisionFile, files_at};
 
 use super::blame::{in_turn, shown_id_of, shown_of};
 use super::review::blocking_store;
@@ -200,35 +199,6 @@ fn followed(span: LineSpan) -> Result<std::ops::RangeInclusive<u32>, TrunkError>
         ));
     }
     Ok(span.first..=span.last)
-}
-
-/// Every file the tree of `commit` holds, for choosing which file's history to read
-/// from that commit back.
-///
-/// # Errors
-///
-/// Returns `invalid_oid` when `commit` is not an object id, `not_open` when `path`
-/// names no open repository, the git error when `commit` names no commit, and
-/// `spawn_error` when the blocking task cannot be joined.
-#[tauri::command]
-pub async fn list_revision_files(
-    activity: crate::activity::Activity,
-    path: String,
-    commit: String,
-    state: State<'_, RepoState>,
-) -> Result<Vec<RevisionFile>, String> {
-    let commit = git2::Oid::from_str(&commit)
-        .map_err(|e| TrunkError::new("invalid_oid", e.to_string()).to_json())?;
-    let state_map = state.snapshot();
-
-    activity
-        .spawn_blocking(move || {
-            let repo = state_map.open(&path)?;
-            files_at(&repo, commit)
-        })
-        .await
-        .map_err(|e| TrunkError::new("spawn_error", e.to_string()).to_json())?
-        .map_err(|e| e.to_json())
 }
 
 #[cfg(test)]

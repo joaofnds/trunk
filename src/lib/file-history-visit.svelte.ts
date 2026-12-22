@@ -13,7 +13,7 @@ import { fileKey } from "./file-status.js";
 import type { LineAuthor, Refusal } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
 import type { ShownFile, ShownLines } from "./shown-file.js";
-import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
+import type { DiffHunk, FileDiff } from "./types.js";
 
 /** Where the read of the listed history stands. */
 export type HistoryStatus =
@@ -95,7 +95,6 @@ export class FileHistoryVisit {
 	 *  the reader asked again over is dropped. */
 	#askedBefore = 0;
 	readonly #changedFiles: CommitFiles<FileDiff>;
-	readonly #filesAtStart: CommitFiles<RevisionFile>;
 	#pressed = $state.raw<Press | null>(null);
 	/** Counts the presses, so the answer to one the reader moved on from is dropped. */
 	#pressing = 0;
@@ -108,10 +107,6 @@ export class FileHistoryVisit {
 		this.#changedFiles = new CommitFiles({
 			read: (commit) => props.histories.filesOf(commit),
 			failure: "Could not list the commit's files",
-		});
-		this.#filesAtStart = new CommitFiles({
-			read: (commit) => props.histories.filesAt(commit),
-			failure: "Could not list the revision's files",
 		});
 	}
 
@@ -297,51 +292,6 @@ export class FileHistoryVisit {
 			return true;
 
 		return this.#changes[this.chosen]?.path === version.path;
-	}
-
-	/** Every file the revision the history starts from holds, or null until
-	 *  they are asked for. */
-	get filesAtStart(): FilesRead<RevisionFile> | null {
-		return this.#filesAtStart.state;
-	}
-
-	/** Reads the files the revision the history starts from holds, for the
-	 *  reader to choose another file's history from there. */
-	listFilesAtStart(): Promise<void> {
-		const file = this.#file;
-		if (file?.commit === undefined) return Promise.resolve();
-
-		return this.#filesAtStart.list(file.commit);
-	}
-
-	/** Reads them again, as after a read that failed. */
-	retryFilesAtStart(): Promise<void> {
-		const file = this.#file;
-		if (file?.commit === undefined) return Promise.resolve();
-
-		return this.#filesAtStart.retry(file.commit);
-	}
-
-	/** Lists the history of the file at `path` from the revision the listed
-	 *  one starts from, and shows its newest version. */
-	async chooseFile(path: string): Promise<void> {
-		const file = this.#file;
-		if (file?.commit === undefined || path === file.path) return;
-
-		if (this.#version === null)
-			this.#listedBefore = { file, pressed: this.#pressed };
-
-		const chosen = { commit: file.commit, path };
-		await this.#list(chosen);
-
-		const newest = this.#changes[0];
-		if (this.#file !== chosen || newest === undefined) return;
-
-		await this.#setVersion({
-			commit: newest.commit,
-			path: newest.path,
-			line: null,
-		});
 	}
 
 	/** Lists the changes `file` names from its commit back. */

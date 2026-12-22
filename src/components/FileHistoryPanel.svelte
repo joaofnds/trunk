@@ -1,8 +1,6 @@
 <script lang="ts">
-import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronUp from "@lucide/svelte/icons/chevron-up";
-import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import Search from "@lucide/svelte/icons/search";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../lib/clipboard.js";
@@ -18,20 +16,17 @@ import type {
 	PressTarget,
 } from "../lib/file-history-visit.svelte.js";
 import { splitFilePath } from "../lib/file-path.js";
-import { displayPath, fileKey } from "../lib/file-status.js";
+import { displayPath } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { refusalDetail } from "../lib/line-author.js";
 import { nativeMenu } from "../lib/native-menu.js";
 import { currentMinute } from "../lib/now.svelte.js";
-import { createPathFilter } from "../lib/path-filter.js";
 import { exactLabel, relativeLabel } from "../lib/relative-time.js";
-import type { RevisionFile } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Row from "../lib/ui/Row.svelte";
 import StatusLine from "../lib/ui/StatusLine.svelte";
 import Avatar from "./Avatar.svelte";
-import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";
 
 interface Props {
@@ -72,7 +67,6 @@ const WORDS: Record<
 
 let list: HTMLDivElement | undefined = $state();
 let finding = $state(false);
-let choosingFile = $state(false);
 
 /** What the history follows: the history listed, or else what the reader
  *  pressed, as the side they pressed it on shows it. */
@@ -104,19 +98,6 @@ const versionsOf = $derived(versionsNamed(followed, path));
 const named = $derived(splitFilePath(path));
 const start = $derived(visit.file?.commit ?? "");
 const startShort = $derived(start.slice(0, 7));
-const filesAtStart = $derived(visit.filesAtStart);
-const findFileAtStart = $derived(
-	createPathFilter(
-		filesAtStart?.status === "ready" ? [...filesAtStart.files] : [],
-	),
-);
-const noFileAtStart = $derived(
-	filesAtStart?.status === "failed"
-		? filesAtStart.message
-		: filesAtStart?.status === "ready"
-			? "No file matches"
-			: "Reading the files…",
-);
 const press = $derived(visit.pressed?.state);
 /** Whether the history waits on a press or on a page of its changes. */
 const loading = $derived(
@@ -201,8 +182,7 @@ const BAR =
 	"flex min-h-bar shrink-0 items-center gap-2 py-1 pl-3 pr-1 shadow-hairline";
 const TITLE = "history-title shrink-0 text-callout text-text-muted";
 const SUBJECT_LINE = "flex min-w-0 flex-1 items-center gap-2";
-const NAME = "history-name flex min-w-0";
-const NAME_TEXT = "min-w-0 truncate text-callout font-medium text-text-strong";
+const NAME = "min-w-0 truncate text-callout font-medium text-text-strong";
 const SCOPE = "shrink-0 text-small tabular-nums text-text-muted";
 const FROM = "shrink-0 text-small text-text-muted";
 const FROM_START = "history-from flex shrink-0 items-center gap-2";
@@ -303,30 +283,6 @@ function chose(change: FileChange) {
 	void visit.show(change);
 }
 
-function chooseAnotherFile() {
-	choosingFile = true;
-	void visit.listFilesAtStart();
-}
-
-function choseFile(file: RevisionFile) {
-	choosingFile = false;
-	void visit.chooseFile(fileKey(file));
-}
-
-function fileLabel(file: RevisionFile): string {
-	const key = fileKey(file);
-	if (key === visit.file?.path) return `${displayPath(key)}, current file`;
-
-	return displayPath(key);
-}
-
-/** Reads the files again and hands the keys back to the filter, since the
- *  button they were on goes while the files are read. */
-function retryFilesAtStart(focusSearch: () => void) {
-	void visit.retryFilesAtStart();
-	focusSearch();
-}
-
 /** What a row hides past its line: the whole subject, the exact time, and
  *  the path the file had in that change, which the row names only where a rename
  *  or a copy changed it, so the rows under a rename do not each repeat it. */
@@ -409,26 +365,7 @@ function keyed(event: KeyboardEvent) {
 	<div class={BAR}>
 		<span class={TITLE}>{title}</span>
 		<span class={SUBJECT_LINE}>
-			<span class={NAME}
-				>{#if visit.file?.commit !== undefined}
-					<Button
-						size="sm"
-						variant="ghost"
-						aria-haspopup="dialog"
-						aria-label="{named.name}, choose another file at {startShort}"
-						tooltip={`${path}\nChoose another file at ${startShort}`}
-						onclick={chooseAnotherFile}
-						><span class={NAME_TEXT}>{named.name}</span>
-						<ChevronsUpDown
-							size={14}
-							class="shrink-0"
-							aria-hidden="true"
-						/></Button
-					>
-				{:else}
-					<span class={NAME_TEXT} title={path}>{named.name}</span>
-				{/if}</span
-			>
+			<span class={NAME} title={path}>{named.name}</span>
 			{#if scope !== undefined}
 				<span class={SCOPE}>{scope}</span>
 			{/if}
@@ -612,35 +549,6 @@ function keyed(event: KeyboardEvent) {
 	>
 {/snippet}
 
-{#if choosingFile}
-	<FindPalette
-		title="File history from {startShort}"
-		label="Filter files by name or path"
-		placeholder="Filter files by name or path…"
-		listLabel="Files at {startShort}"
-		find={findFileAtStart}
-		keyOf={fileKey}
-		empty={noFileAtStart}
-		rowLabel={fileLabel}
-		footer={filesAtStart?.status === "failed" ? retryFiles : undefined}
-		onchoose={choseFile}
-		oncancel={() => (choosingFile = false)}
-	>
-		{#snippet row(file)}
-			<FilePathLabel path={file.path} match={file.match} />
-			{#if fileKey(file) === visit.file?.path}
-				<Check size={14} class="ml-auto shrink-0" aria-hidden="true" />
-			{/if}
-		{/snippet}
-	</FindPalette>
-{/if}
-
-{#snippet retryFiles(focusSearch: () => void)}
-	<Button size="sm" onclick={() => retryFilesAtStart(focusSearch)}
-		>Retry</Button
-	>
-{/snippet}
-
 {#snippet startSha()}
 	<span class={SHA}
 		><LinkButton
@@ -734,13 +642,6 @@ function keyed(event: KeyboardEvent) {
 <style>
 .history {
 	container: file-history / inline-size;
-}
-
-/* Without this the Button's shrink-0 pushes the scope and the tools out of
-   the bar on a long name. */
-.history-name > :global(button) {
-	min-width: 0;
-	flex-shrink: 1;
 }
 
 /* What each version changed takes the width, and who and when keep columns

@@ -2,7 +2,7 @@ import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
 import type { Refusal, UncommittedChangeKind } from "./line-author.js";
 import type { ShownFile, ShownLines } from "./shown-file.js";
-import type { DiffHunk, FileDiff, RevisionFile } from "./types.js";
+import type { DiffHunk, FileDiff } from "./types.js";
 
 /** A file as one commit holds it. */
 export interface FileAtCommit {
@@ -136,8 +136,6 @@ export interface FileHistories {
 	pageOf(scope: HistoryScope, skip: number): Promise<FileHistoryPage>;
 	/** The files `commit` changed against its first parent, with no content read. */
 	filesOf(commit: string): Promise<readonly FileDiff[]>;
-	/** Every file the tree of `commit` holds, sorted by path. */
-	filesAt(commit: string): Promise<readonly RevisionFile[]>;
 	/** The hunks that take the file from how `base` held it, under its path there,
 	 *  to `file`, read with no context lines. None where its text reads the same. */
 	hunksBetween(base: string, file: FileAtCommit): Promise<readonly DiffHunk[]>;
@@ -183,13 +181,6 @@ export class GitFileHistories implements FileHistories {
 		return safeInvoke<FileDiff[]>("list_commit_files", {
 			path: this.#repoPath,
 			oid: commit,
-		});
-	}
-
-	filesAt(commit: string): Promise<readonly RevisionFile[]> {
-		return safeInvoke<RevisionFile[]>("list_revision_files", {
-			path: this.#repoPath,
-			commit,
 		});
 	}
 

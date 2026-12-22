@@ -23,7 +23,6 @@ pub mod ref_state;
 pub mod refs;
 pub mod remote_tracking;
 pub mod repository;
-pub mod revision_files;
 pub mod search;
 pub mod shown_file;
 pub mod staging;

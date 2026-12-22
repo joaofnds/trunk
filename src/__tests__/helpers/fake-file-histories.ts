@@ -7,12 +7,7 @@ import type {
 	Pressed,
 } from "../../lib/file-history.js";
 import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
-import type {
-	DiffHunk,
-	DiffStatus,
-	FileDiff,
-	RevisionFile,
-} from "../../lib/types.js";
+import type { DiffHunk, DiffStatus, FileDiff } from "../../lib/types.js";
 
 interface Asked {
 	readonly file: HistoryScope;
@@ -32,7 +27,6 @@ interface Asked {
 export class FakeFileHistories implements FileHistories {
 	readonly asked: Asked[] = [];
 	readonly askedFiles: string[] = [];
-	readonly askedFilesAt: string[] = [];
 	pageSize = 100;
 	readonly #histories = new Map<string, readonly FileChange[]>();
 	readonly #failures = new Map<string, string>();
@@ -40,9 +34,6 @@ export class FakeFileHistories implements FileHistories {
 	readonly #files = new Map<string, readonly FileDiff[]>();
 	readonly #filesFailures = new Map<string, string>();
 	#heldFiles: (() => void)[] | null = null;
-	readonly #filesAt = new Map<string, readonly RevisionFile[]>();
-	readonly #filesAtFailures = new Map<string, string>();
-	#heldFilesAt: (() => void)[] | null = null;
 	readonly #hunks = new Map<string, readonly DiffHunk[]>();
 	readonly askedPresses: ShownLines[] = [];
 	readonly askedStarts: ShownFile[] = [];
@@ -117,26 +108,6 @@ export class FakeFileHistories implements FileHistories {
 		for (const answer of held.reverse()) answer();
 	}
 
-	seedFilesAt(commit: string, files: readonly RevisionFile[]): void {
-		this.#filesAt.set(commit, files);
-	}
-
-	failFilesAt(commit: string, message: string): void {
-		this.#filesAtFailures.set(commit, message);
-	}
-
-	/** Makes every read of a revision's files from now on wait for `releaseFilesAt`. */
-	holdFilesAt(): void {
-		this.#heldFilesAt ??= [];
-	}
-
-	/** Answers the held reads of a revision's files in the order they were asked. */
-	releaseFilesAt(): void {
-		const held = this.#heldFilesAt ?? [];
-		this.#heldFilesAt = null;
-		for (const answer of held) answer();
-	}
-
 	seedHunks(
 		base: string,
 		file: FileAtCommit,
@@ -155,10 +126,6 @@ export class FakeFileHistories implements FileHistories {
 		this.#files.clear();
 		this.#filesFailures.clear();
 		this.#heldFiles = null;
-		this.askedFilesAt.length = 0;
-		this.#filesAt.clear();
-		this.#filesAtFailures.clear();
-		this.#heldFilesAt = null;
 		this.#hunks.clear();
 		this.askedPresses.length = 0;
 		this.askedStarts.length = 0;
@@ -213,17 +180,6 @@ export class FakeFileHistories implements FileHistories {
 		if (failure !== undefined) throw new Error(failure);
 
 		return this.#files.get(commit) ?? [];
-	}
-
-	async filesAt(commit: string): Promise<readonly RevisionFile[]> {
-		this.askedFilesAt.push(commit);
-		const held = this.#heldFilesAt;
-		if (held !== null) await new Promise<void>((answer) => held.push(answer));
-
-		const failure = this.#filesAtFailures.get(commit);
-		if (failure !== undefined) throw new Error(failure);
-
-		return this.#filesAt.get(commit) ?? [];
 	}
 
 	async hunksBetween(
