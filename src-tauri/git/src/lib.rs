@@ -2,6 +2,7 @@
 //! pipeline with its DTOs. It depends on neither Tauri nor the review domain.
 
 pub mod blob_reader;
+pub mod branch_name;
 pub mod child;
 pub mod commit;
 pub mod commit_id;
@@ -25,6 +26,7 @@ pub mod press;
 pub mod pull_safety;
 pub mod ref_state;
 pub mod refs;
+pub mod remote_name;
 pub mod remote_tracking;
 pub mod renames;
 pub mod repository;
@@ -32,6 +34,7 @@ pub mod search;
 pub mod shown_file;
 pub mod staging;
 pub mod status;
+pub mod tag_name;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_repo;
 pub mod tracked_files;

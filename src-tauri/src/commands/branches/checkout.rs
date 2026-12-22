@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
@@ -11,7 +12,7 @@ use crate::state::OpenRepos;
 pub async fn checkout_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    branch_name: String,
+    branch_name: BranchName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
@@ -30,7 +31,7 @@ pub async fn checkout_branch<R: Runtime>(
 /// or HEAD will not move.
 pub fn checkout_branch_inner(
     path: &str,
-    branch_name: &str,
+    branch_name: &BranchName,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     check_out_local(&state_map.open(path)?, branch_name)
@@ -38,7 +39,7 @@ pub fn checkout_branch_inner(
 
 pub(super) fn check_out_local(
     repo: &git2::Repository,
-    branch_name: &str,
+    branch_name: &BranchName,
 ) -> Result<(), TrunkError> {
     // libgit2 writes the branch's files before set_head refuses a branch another
     // worktree holds, which would leave this one showing the difference as edits.
@@ -52,7 +53,7 @@ pub(super) fn check_out_local(
         ));
     }
 
-    let branch_ref = format!("refs/heads/{branch_name}");
+    let branch_ref = branch_name.ref_name();
     let (object, _reference) = repo.revparse_ext(&branch_ref)?;
     checkout_safely(repo, &object, || Ok(repo.set_head(&branch_ref)?))
 }

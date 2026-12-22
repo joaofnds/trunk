@@ -21,6 +21,8 @@ export type BranchInfo = { name: string, is_head: boolean, upstream: string | nu
  */
 remote: string | null, };
 
+export type BranchName = string;
+
 export type Channel = "human" | "agent";
 
 export type CommandError = { code: ErrorCode, message: string, 
@@ -68,7 +70,7 @@ source_path: string, source_path_bytes?: Array<number>, source_line: number, cre
  */
 before?: FileAtCommit, } | { "kind": "uncommitted", change: UncommittedChangeKind, });
 
-export type DeletedBranch = { deletion: number, name: string, tip: string, 
+export type DeletedBranch = { deletion: number, name: BranchName, tip: string, 
 /**
  * Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
  * delete back before a commit only while HEAD is still here.
@@ -362,7 +364,7 @@ export type OriginRefusal = "binary" | "submodule" | "symlink" | "pathNotUtf8" |
 
 export type OrphanReason = "CommitGone" | "FileGone" | "LineOutOfRange" | "ContentGone";
 
-export type PushTarget = { remote: string | null, branch: string | null, };
+export type PushTarget = { remote: RemoteName | null, branch: BranchName | null, };
 
 export type RangeLine = { text: string, 
 /**
@@ -391,6 +393,8 @@ export type RefType = "LocalBranch" | "RemoteBranch" | "Tag" | "Stash";
 export type RefsResponse = { local: Array<BranchInfo>, remote: Array<BranchInfo>, tags: Array<RefLabel>, stashes: Array<StashEntry>, };
 
 export type RemoteFetchOutcome = { remote: string, outcome: FetchOutcome, last_attempt_ms: number | null, last_success_ms: number | null, retry_at_ms: number | null, error_code: ErrorCode | null, error_message: string | null, metadata_error_code: ErrorCode | null, metadata_error_message: string | null, };
+
+export type RemoteName = string;
 
 export type RemovalRisk = { "kind": "changes" } | { "kind": "unchecked" } | { "kind": "locked", reason: string | null, } | { "kind": "submodules" };
 
@@ -609,7 +613,7 @@ export interface CommandReplies {
 	check_undo_available: boolean;
 	checkout_branch: void;
 	checkout_commit: void;
-	checkout_remote_branch: string;
+	checkout_remote_branch: BranchName;
 	cherry_pick: void;
 	cherry_pick_abort: void;
 	cherry_pick_continue: Conclusion;

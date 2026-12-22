@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
@@ -58,7 +59,7 @@ pub fn restore_branch_inner(
             "There is no deleted branch to put back",
         ));
     };
-    let name = deleted.name.as_str();
+    let name = &deleted.name;
 
     // Undo chose between this delete and a commit by where HEAD was, so a commit that
     // landed since is the latest thing and this is no longer what Undo meant.
@@ -68,7 +69,7 @@ pub fn restore_branch_inner(
             "HEAD has moved since Undo was pressed, so nothing was undone",
         ));
     }
-    if repo.find_branch(name, BranchType::Local).is_ok() {
+    if repo.find_branch(name.as_str(), BranchType::Local).is_ok() {
         return Err(name_taken(name));
     }
     let tip = match repo.find_commit(deleted.tip) {
@@ -85,7 +86,7 @@ pub fn restore_branch_inner(
     SettingsEdit::apply(&repo, |edit| {
         edit.clear(name)?;
         edit.add(name, &deleted.settings)?;
-        match repo.branch(name, &tip, false) {
+        match repo.branch(name.as_str(), &tip, false) {
             Err(error)
                 if matches!(
                     error.code(),
@@ -111,7 +112,7 @@ pub(super) fn head_target(repo: &git2::Repository) -> Result<Option<git2::Oid>, 
     }
 }
 
-fn name_taken(name: &str) -> TrunkError {
+fn name_taken(name: &BranchName) -> TrunkError {
     TrunkError::new(
         Code::BranchExists,
         format!(

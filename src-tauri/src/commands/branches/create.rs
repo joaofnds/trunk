@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 
@@ -54,7 +55,7 @@ pub fn create_branch_inner(
 
     create_and_check_out(
         &repo,
-        name,
+        &BranchName::for_a_new_branch(name)?,
         &target_commit,
         &from_oid.map_or_else(|| "HEAD".to_owned(), |from| from.to_string()),
     )
@@ -65,16 +66,10 @@ pub fn create_branch_inner(
 /// checked and its ref locked before the checkout, and the ref is written only after it.
 pub(super) fn create_and_check_out(
     repo: &git2::Repository,
-    name: &str,
+    name: &BranchName,
     target: &git2::Commit<'_>,
     start: &str,
 ) -> Result<(), TrunkError> {
-    if !git2::Branch::name_is_valid(name)? {
-        return Err(TrunkError::new(
-            Code::InvalidBranchName,
-            format!("'{name}' is not a valid branch name"),
-        ));
-    }
     if let Some(existing) = branch_in_the_path_of(repo, name)? {
         return Err(TrunkError::new(
             Code::BranchExists,
@@ -82,7 +77,7 @@ pub(super) fn create_and_check_out(
         ));
     }
 
-    let refname = format!("refs/heads/{name}");
+    let refname = name.ref_name();
     let mut transaction = repo.transaction()?;
     transaction.lock_ref(&refname)?;
     if repo.find_reference(&refname).is_ok() {
@@ -111,7 +106,7 @@ pub(super) fn create_and_check_out(
 /// `core.ignorecase` says the filesystem ignores case, `Feat/x` clashes with `feat` too.
 fn branch_in_the_path_of(
     repo: &git2::Repository,
-    name: &str,
+    name: &BranchName,
 ) -> Result<Option<String>, TrunkError> {
     let ignore_case = repo.config()?.get_bool("core.ignorecase").unwrap_or(false);
     let fold = |s: &str| {
@@ -121,7 +116,7 @@ fn branch_in_the_path_of(
             s.to_owned()
         }
     };
-    let name_key = fold(name);
+    let name_key = fold(name.as_str());
     for branch in repo.branches(Some(BranchType::Local))? {
         let (branch, _) = branch?;
         let Some(existing) = branch.name()? else {

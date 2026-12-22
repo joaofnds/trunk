@@ -1,4 +1,5 @@
 use tauri::State;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 use trunk_git::worktree::BranchHold;
 
@@ -12,7 +13,7 @@ use crate::state::{OpenRepos, RepoState};
 pub async fn branch_hold(
     activity: crate::activity::Activity,
     path: String,
-    branch_name: String,
+    branch_name: BranchName,
     state: State<'_, RepoState>,
 ) -> Result<BranchHold, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
@@ -29,7 +30,7 @@ pub async fn branch_hold(
 /// repository will not open or its worktrees will not list.
 pub fn branch_hold_inner(
     path: &str,
-    branch_name: &str,
+    branch_name: &BranchName,
     state_map: &OpenRepos,
 ) -> Result<BranchHold, TrunkError> {
     let repo = state_map.open(path)?;

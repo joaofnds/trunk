@@ -1041,6 +1041,16 @@ fn a_renamed_branch_keeps_its_settings() {
     assert_eq!(branch_config(&ctx, "feature"), []);
 }
 
+#[test]
+fn a_rename_to_a_name_git_makes_no_branch_with_is_refused() {
+    let ctx = branch_with_two_commits_of_its_own();
+
+    let error = ctx.rename_branch("feature", "-x").unwrap_err();
+
+    assert_eq!(error.code, Code::InvalidBranchName);
+    ctx.assert_branch_exists("feature");
+}
+
 mod creating_a_branch_over_uncommitted_changes {
     use super::*;
 
@@ -2206,8 +2216,12 @@ mod deleting_a_branch_a_linked_worktree_holds {
         set_admin_head(&ctx, "wt", "main");
         let from_third = git2::Repository::open(&third).unwrap();
 
-        let result =
-            trunk_git::worktree::remove(&from_third, "main", &removal("wt", &path, true), &[]);
+        let result = trunk_git::worktree::remove(
+            &from_third,
+            &"main".parse().unwrap(),
+            &removal("wt", &path, true),
+            &[],
+        );
 
         assert_eq!(result.unwrap_err().code, Code::WorktreeRefused);
         assert!(path.join("README.md").exists());
@@ -2541,7 +2555,7 @@ mod checking_out_a_remote_branch {
             .checkout_remote_branch("refs/remotes/my/fork/topic")
             .unwrap();
 
-        assert_eq!(name, "topic");
+        assert_eq!(name.as_str(), "topic");
         ctx.assert_head_at("topic");
         assert_eq!(upstream(&ctx, "topic").as_deref(), Some("my/fork/topic"));
     }
@@ -2584,7 +2598,7 @@ mod checking_out_a_remote_branch {
             .checkout_remote_branch("refs/remotes/origin/topic")
             .unwrap();
 
-        assert_eq!(name, "topic");
+        assert_eq!(name.as_str(), "topic");
         assert_eq!(merge_config(&ctx, "topic"), "refs/heads/team/topic");
         assert_eq!(upstream(&ctx, "topic").as_deref(), Some("origin/topic"));
     }
@@ -2601,7 +2615,7 @@ mod checking_out_a_remote_branch {
             .checkout_remote_branch("refs/remotes/upstream/topic")
             .unwrap();
 
-        assert_eq!(name, "topic");
+        assert_eq!(name.as_str(), "topic");
         ctx.assert_head_at("topic");
         assert_eq!(merge_config(&ctx, "topic"), "refs/heads/topic");
         assert_eq!(upstream(&ctx, "topic").as_deref(), Some("upstream/topic"));
@@ -2619,7 +2633,7 @@ mod checking_out_a_remote_branch {
             .checkout_remote_branch("refs/remotes/short/topic")
             .unwrap();
 
-        assert_eq!(name, "topic");
+        assert_eq!(name.as_str(), "topic");
         ctx.assert_head_at("topic");
         assert_eq!(merge_config(&ctx, "topic"), "refs/heads/topic");
         assert_eq!(upstream(&ctx, "topic").as_deref(), Some("short/topic"));

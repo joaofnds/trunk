@@ -14,7 +14,7 @@ impl TestContext {
         commit_actions::create_tag_inner(
             self.path(),
             oid.parse()?,
-            tag_name,
+            &tag_name.parse()?,
             message,
             self.state_map(),
         )
@@ -22,7 +22,7 @@ impl TestContext {
 
     /// Delete a tag by name
     pub fn delete_tag(&self, tag_name: &str) -> Result<(), TrunkError> {
-        commit_actions::delete_tag_inner(self.path(), tag_name, self.state_map())
+        commit_actions::delete_tag_inner(self.path(), &tag_name.parse()?, self.state_map())
     }
 
     /// Cherry-pick a commit by OID onto the current branch (shells out to git CLI)

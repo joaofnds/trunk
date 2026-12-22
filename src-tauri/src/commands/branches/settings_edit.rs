@@ -1,3 +1,4 @@
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 
 /// A branch's own settings, `branch.<name>.<variable>` in the repository's config, as
@@ -38,7 +39,7 @@ impl SettingsEdit {
     /// libgit2 matches a value pattern against a setting with no value by reading a
     /// null pointer, so a variable that appears once goes by its exact name, and a
     /// repeated one that has an entry with no value is refused before anything changes.
-    pub(super) fn clear(&mut self, name: &str) -> Result<Settings, TrunkError> {
+    pub(super) fn clear(&mut self, name: &BranchName) -> Result<Settings, TrunkError> {
         let prefix = format!("branch.{name}.");
         let variables = self.variables_under(&prefix)?;
         if let Some(variable) = variables.iter().find(|v| v.entries > 1 && v.valueless) {
@@ -108,7 +109,7 @@ impl SettingsEdit {
 
     /// Add each of `settings` under `branch.<name>.`. A pattern that matches only an
     /// empty value adds rather than replaces, so a repeated setting keeps every value.
-    pub(super) fn add(&mut self, name: &str, settings: &Settings) -> Result<(), TrunkError> {
+    pub(super) fn add(&mut self, name: &BranchName, settings: &Settings) -> Result<(), TrunkError> {
         let mut added: Vec<String> = Vec::new();
         let outcome =
             settings

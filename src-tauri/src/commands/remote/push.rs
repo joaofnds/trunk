@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 
 use super::command::RemoteCommand;
@@ -40,7 +41,7 @@ pub async fn git_push_inner<R: Runtime>(
 pub async fn push_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    branch: String,
+    branch: BranchName,
     publish: bool,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
@@ -62,14 +63,17 @@ pub async fn push_branch_inner<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &str,
-    branch: &str,
+    branch: &BranchName,
     publish: bool,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(activity, app, path)?;
-    let name = branch.to_owned();
+    let name = branch.clone();
     let (target, tracked) = command
         .read(move |repo| {
-            if repo.find_branch(&name, git2::BranchType::Local).is_err() {
+            if repo
+                .find_branch(name.as_str(), git2::BranchType::Local)
+                .is_err()
+            {
                 return Err(TrunkError::new(
                     Code::InvalidRef,
                     format!("There is no branch named {name} to push."),
@@ -78,7 +82,7 @@ pub async fn push_branch_inner<R: Runtime>(
             let config = push_config(repo)?;
             let tracked = config.is_set(&format!("branch.{name}.merge"));
 
-            Ok((push_target_of(&config, Some(name)), tracked))
+            Ok((push_target_of(&config, Some(name))?, tracked))
         })
         .await?;
     let Some(remote) = target.remote else {
@@ -94,13 +98,13 @@ pub async fn push_branch_inner<R: Runtime>(
         ));
     }
 
-    let destination = target.branch.as_deref().unwrap_or(branch);
-    let refspec = format!("refs/heads/{branch}:refs/heads/{destination}");
+    let destination = target.branch.as_ref().unwrap_or(branch);
+    let refspec = format!("{}:{}", branch.ref_name(), destination.ref_name());
     let mut args = vec!["push"];
     if !tracked {
         args.push("--set-upstream");
     }
-    args.extend(["--", &remote, &refspec]);
+    args.extend(["--", &remote.0, &refspec]);
 
     command.run(&args).await
 }

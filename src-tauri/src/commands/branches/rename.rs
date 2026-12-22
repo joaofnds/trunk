@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 
 use super::on_repository;
@@ -13,7 +14,7 @@ use crate::state::OpenRepos;
 pub async fn rename_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    old_name: String,
+    old_name: BranchName,
     new_name: String,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
@@ -27,29 +28,35 @@ pub async fn rename_branch<R: Runtime>(
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, and the git error when the
-/// branch is missing or `new_name` is already taken.
+/// Returns `not_open` when `path` names no open repository, `invalid_branch_name` when git
+/// would make no branch called `new_name`, `branch_exists` when it is already taken, and
+/// the git error when the branch is missing.
 pub fn rename_branch_inner(
     path: &str,
-    old_name: &str,
+    old_name: &BranchName,
     new_name: &str,
     state_map: &OpenRepos,
 ) -> Result<(), TrunkError> {
     let repo = state_map.open(path)?;
-    let mut branch = repo.find_branch(old_name, BranchType::Local)?;
+    let mut branch = repo.find_branch(old_name.as_str(), BranchType::Local)?;
 
-    rename_local(&repo, &mut branch, old_name, new_name)
+    rename_local(
+        &repo,
+        &mut branch,
+        old_name,
+        &BranchName::for_a_new_branch(new_name)?,
+    )
 }
 
 /// Rename `branch` from `old_name` to `new_name`, moving its settings with it.
 fn rename_local(
     repo: &git2::Repository,
     branch: &mut git2::Branch<'_>,
-    old_name: &str,
-    new_name: &str,
+    old_name: &BranchName,
+    new_name: &BranchName,
 ) -> Result<(), TrunkError> {
     let old_ref = branch.get().name()?.to_owned();
-    let new_ref = format!("refs/heads/{new_name}");
+    let new_ref = new_name.ref_name();
     if repo.find_reference(&new_ref).is_ok() {
         return Err(TrunkError::new(
             Code::BranchExists,

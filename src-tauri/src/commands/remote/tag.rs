@@ -1,5 +1,7 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_name::RemoteName;
+use trunk_git::tag_name::TagName;
 
 use super::command::RemoteCommand;
 use crate::activity::Activity;
@@ -11,8 +13,8 @@ use crate::activity::Activity;
 pub async fn push_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    remote: String,
-    tag_name: String,
+    remote: RemoteName,
+    tag_name: TagName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     let target = TagOnRemote {
@@ -30,8 +32,8 @@ pub async fn push_tag<R: Runtime>(
 pub async fn delete_remote_tag<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    remote: String,
-    tag_name: String,
+    remote: RemoteName,
+    tag_name: TagName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
     let target = TagOnRemote {
@@ -49,10 +51,10 @@ pub enum TagChange {
     Delete,
 }
 
-/// A tag, by its short name, and the configured remote a change to it goes to.
+/// A tag and the configured remote a change to it goes to.
 pub struct TagOnRemote<'a> {
-    pub remote: &'a str,
-    pub tag: &'a str,
+    pub remote: &'a RemoteName,
+    pub tag: &'a TagName,
 }
 
 /// Push a local tag to a remote, or delete a tag from one. Neither changes a ref
@@ -74,15 +76,15 @@ pub async fn change_remote_tag_inner<R: Runtime>(
     target: &TagOnRemote<'_>,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(activity, app, path)?;
-    let refname = format!("refs/tags/{}", target.tag);
-    let (remote, checked) = (target.remote.to_owned(), refname.clone());
+    let refname = target.tag.ref_name();
+    let (remote, checked) = (target.remote.clone(), refname.clone());
     command
         .read(move |repo| check_tag_change(repo, change, &remote, &checked))
         .await?;
 
     let args: &[&str] = match change {
-        TagChange::Push => &["push", "--", target.remote, &refname],
-        TagChange::Delete => &["push", "--delete", "--", target.remote, &refname],
+        TagChange::Push => &["push", "--", &target.remote.0, &refname],
+        TagChange::Delete => &["push", "--delete", "--", &target.remote.0, &refname],
     };
     command.run_in_slot(args).await?;
     Ok(())
@@ -91,24 +93,18 @@ pub async fn change_remote_tag_inner<R: Runtime>(
 fn check_tag_change(
     repo: &git2::Repository,
     change: TagChange,
-    remote: &str,
+    remote: &RemoteName,
     refname: &str,
 ) -> Result<(), TrunkError> {
     let configured = repo
         .remotes()?
         .iter()
         .flatten()
-        .any(|name| name == Some(remote));
+        .any(|name| name == Some(&remote.0));
     if !configured {
         return Err(TrunkError::new(
             Code::InvalidRef,
             format!("{remote} is not a remote of this repository"),
-        ));
-    }
-    if !git2::Reference::is_valid_name(refname) {
-        return Err(TrunkError::new(
-            Code::InvalidRef,
-            format!("{refname} is not a tag name git accepts"),
         ));
     }
     if matches!(change, TagChange::Push) && repo.find_reference(refname).is_err() {

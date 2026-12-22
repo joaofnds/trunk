@@ -4,6 +4,7 @@ use tauri::Manager;
 use tauri::test::MockRuntime;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
+use trunk_git::remote_name::RemoteName;
 use trunk_lib::activity::Activity;
 use trunk_lib::commands::remote::{self, PullStrategy};
 use trunk_lib::state::{
@@ -115,7 +116,7 @@ impl RemoteDriver<'_> {
             &activity(),
             self.app.handle(),
             self.ctx.path(),
-            branch,
+            &branch.parse()?,
             publish,
         ))
     }
@@ -139,7 +140,10 @@ impl RemoteDriver<'_> {
             self.app.handle(),
             self.ctx.path(),
             change,
-            &remote::TagOnRemote { remote, tag },
+            &remote::TagOnRemote {
+                remote: &RemoteName(remote.to_owned()),
+                tag: &tag.parse()?,
+            },
         ))
     }
 
@@ -148,7 +152,10 @@ impl RemoteDriver<'_> {
             &activity(),
             self.app.handle(),
             self.ctx.path(),
-            remote::ConfirmedPush { remote, branch },
+            remote::ConfirmedPush {
+                remote: RemoteName(remote.to_owned()),
+                branch: branch.parse()?,
+            },
         ))
     }
 
@@ -157,7 +164,10 @@ impl RemoteDriver<'_> {
             &activity(),
             self.app.handle(),
             self.ctx.path(),
-            remote::ConfirmedPush { remote, branch },
+            remote::ConfirmedPush {
+                remote: RemoteName(remote.to_owned()),
+                branch: branch.parse()?,
+            },
         ))
     }
 

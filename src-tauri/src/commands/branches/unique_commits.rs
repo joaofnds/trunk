@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::State;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 
 use super::on_repository;
@@ -12,7 +13,7 @@ use crate::state::{OpenRepos, RepoState};
 pub async fn commits_only_on_branch(
     activity: crate::activity::Activity,
     path: String,
-    branch_name: String,
+    branch_name: BranchName,
     state: State<'_, RepoState>,
 ) -> Result<usize, TrunkError> {
     on_repository::read(&activity, &state, move |repos| {
@@ -30,11 +31,11 @@ pub async fn commits_only_on_branch(
 /// branch is missing or the history will not walk.
 pub fn commits_only_on_branch_inner(
     path: &str,
-    branch_name: &str,
+    branch_name: &BranchName,
     state_map: &OpenRepos,
 ) -> Result<usize, TrunkError> {
     let repo = state_map.open(path)?;
-    let branch = repo.find_branch(branch_name, BranchType::Local)?;
+    let branch = repo.find_branch(branch_name.as_str(), BranchType::Local)?;
     let own_ref = branch.get().name_bytes().to_vec();
 
     let mut walk = repo.revwalk()?;

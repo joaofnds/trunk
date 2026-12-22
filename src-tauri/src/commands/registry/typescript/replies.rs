@@ -31,6 +31,7 @@ use crate::types::{
     OperationInfo, RefsResponse, StashEntry, UndoResult, WorkingTreeStatus,
 };
 use crate::updates::UpdateStatus;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 use trunk_git::search::SearchResult;
 use trunk_git::tracked_files::TrackedFile;
@@ -65,6 +66,7 @@ const STORED_JSON: &str = "Option<Value>";
 /// Every type a command a window can send answers with.
 const REPLIES: &[(&str, Add)] = by_signature![
         BranchHold,
+        BranchName,
         CommitDetail,
         Conclusion,
         DeletedBranch,

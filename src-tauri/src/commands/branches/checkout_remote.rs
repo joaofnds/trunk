@@ -1,4 +1,5 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::remote_tracking::spelled_by;
 
@@ -16,7 +17,7 @@ pub async fn checkout_remote_branch<R: Runtime>(
     path: String,
     remote_ref: String,
     app: AppHandle<R>,
-) -> Result<String, TrunkError> {
+) -> Result<BranchName, TrunkError> {
     on_repository::change(&activity, &app, path, move |repos, path| {
         checkout_remote_branch_inner(path, &remote_ref, repos)
     })
@@ -43,7 +44,7 @@ pub fn checkout_remote_branch_inner(
     path: &str,
     remote_ref: &str,
     state_map: &OpenRepos,
-) -> Result<String, TrunkError> {
+) -> Result<BranchName, TrunkError> {
     let repo = state_map.open(path)?;
 
     if !remote_ref.starts_with("refs/remotes/") {
@@ -55,11 +56,16 @@ pub fn checkout_remote_branch_inner(
     let tracking = Tracking::of(&repo, remote_ref)?;
     let name = tracking.name;
 
-    if repo.find_reference(&format!("refs/heads/{name}")).is_ok() {
+    if repo.find_reference(&name.ref_name()).is_ok() {
         check_out_local(&repo, &name)?;
     } else {
         let target = repo.find_reference(remote_ref)?.peel_to_commit()?;
-        create_and_check_out(&repo, &name, &target, remote_ref)?;
+        create_and_check_out(
+            &repo,
+            &BranchName::for_a_new_branch(name.as_str())?,
+            &target,
+            remote_ref,
+        )?;
         let mut config = repo.config()?;
         config.set_str(&format!("branch.{name}.remote"), &tracking.remote)?;
         config.set_str(&format!("branch.{name}.merge"), &tracking.merge)?;
@@ -74,7 +80,7 @@ struct Tracking {
     /// The remote that fetches into the ref.
     remote: String,
     /// The local branch name: the part of the ref the refspec's `*` matched.
-    name: String,
+    name: BranchName,
     /// The branch on the remote, which a renaming refspec makes differ from `name`.
     merge: String,
 }
@@ -104,7 +110,8 @@ impl Tracking {
                     format!("'{remote_ref}' names no branch of '{remote}'"),
                 )
             })?
-            .to_owned();
+            .parse()?;
+
         Ok(Self {
             remote,
             name,

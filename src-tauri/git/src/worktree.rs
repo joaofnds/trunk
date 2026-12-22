@@ -1,5 +1,6 @@
 //! Which worktree holds a branch, and what removing a linked one would lose.
 
+use crate::branch_name::BranchName;
 use crate::error::{Code, TrunkError};
 use git2::{Repository, StatusOptions, WorktreePruneOptions};
 use serde::{Deserialize, Serialize};
@@ -189,10 +190,10 @@ impl Worktree {
 /// Returns the git error when the repository's worktrees will not list.
 pub fn assess(
     repo: &Repository,
-    branch: &str,
+    branch: &BranchName,
     open_tabs: &[PathBuf],
 ) -> Result<BranchHold, TrunkError> {
-    let mut users = users(repo, &format!("refs/heads/{branch}"))?;
+    let mut users = users(repo, &branch.ref_name())?;
     if users.len() > 1 {
         let mut paths: Vec<String> = users
             .iter()
@@ -267,10 +268,13 @@ fn removable<'a>(user: &'a User, open_tabs: &[PathBuf]) -> Result<&'a LinkedWork
 /// # Errors
 ///
 /// Returns the git error when the repository's worktrees will not list.
-pub fn held_elsewhere(repo: &Repository, branch: &str) -> Result<Option<PathBuf>, TrunkError> {
+pub fn held_elsewhere(
+    repo: &Repository,
+    branch: &BranchName,
+) -> Result<Option<PathBuf>, TrunkError> {
     let own = repo.path().canonicalize().ok();
 
-    Ok(users(repo, &format!("refs/heads/{branch}"))?
+    Ok(users(repo, &branch.ref_name())?
         .into_iter()
         .find(|user| user.worktree.git_dir().canonicalize().ok() != own)
         .map(|user| user.worktree.root().to_path_buf()))
@@ -284,7 +288,7 @@ pub fn held_elsewhere(repo: &Repository, branch: &str) -> Result<Option<PathBuf>
 /// again, and the git error when the repository's worktrees will not list.
 pub fn ensure_not_held(
     repo: &Repository,
-    branch: &str,
+    branch: &BranchName,
     open_tabs: &[PathBuf],
 ) -> Result<(), TrunkError> {
     match assess(repo, branch, open_tabs)? {
@@ -309,7 +313,7 @@ pub fn ensure_not_held(
 #[expect(clippy::too_many_lines, reason = "predates the limit; split on edit")]
 pub fn remove(
     repo: &Repository,
-    branch: &str,
+    branch: &BranchName,
     removal: &WorktreeRemoval,
     open_tabs: &[PathBuf],
 ) -> Result<(), TrunkError> {

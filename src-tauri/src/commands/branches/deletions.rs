@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
+use trunk_git::branch_name::BranchName;
+
 use super::settings_edit::Settings;
 
 /// The branches deleted in this session, each under the number its delete was given.
@@ -46,7 +48,7 @@ struct DeletionLog {
 #[derive(Clone)]
 pub(super) struct Deletion {
     pub(super) path: String,
-    pub(super) name: String,
+    pub(super) name: BranchName,
     pub(super) tip: git2::Oid,
     pub(super) settings: Settings,
 }

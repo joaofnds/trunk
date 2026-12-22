@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use trunk_git::branch_name::BranchName;
 use trunk_git::diff::{Hunk, Origin};
 pub(crate) use trunk_git::repository::display_git_path;
 use trunk_git::types::RefLabel;
@@ -35,7 +36,7 @@ pub struct DiffStat {
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DeletedBranch {
     pub deletion: u64,
-    pub name: String,
+    pub name: BranchName,
     pub tip: String,
     /// Where HEAD was when the branch went, or None on an unborn HEAD. Undo takes the
     /// delete back before a commit only while HEAD is still here.

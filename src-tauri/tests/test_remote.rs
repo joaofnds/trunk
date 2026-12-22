@@ -2,8 +2,10 @@ mod common;
 
 use common::context::TestContext;
 use std::path::Path;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::Code;
 use trunk_git::pull_safety::PullSafetyCopy;
+use trunk_git::remote_name::RemoteName;
 use trunk_git::repository::has_unmerged_paths;
 use trunk_lib::commands::remote::{
     FORCE_PUSH_ARGS, PullStrategy, classify_git_error, get_push_target_inner, list_remotes_inner,
@@ -1243,6 +1245,14 @@ fn force_push_refuses_a_worktree_with_unresolved_conflicts() {
 }
 
 // --- resolve_push_target tests ---
+
+fn remote_named(name: &str) -> RemoteName {
+    RemoteName(name.to_owned())
+}
+
+fn branch_named(name: &str) -> BranchName {
+    name.parse().unwrap()
+}
 // The four-step chain git itself walks: branch.<n>.pushRemote -> remote.pushDefault
 // -> branch.<n>.remote -> origin-by-name.
 
@@ -1268,8 +1278,8 @@ fn push_target_prefers_the_branch_push_remote() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("mirror"));
-    assert_eq!(target.branch.as_deref(), Some("main"));
+    assert_eq!(target.remote, Some(remote_named("mirror")));
+    assert_eq!(target.branch, Some(branch_named("main")));
 }
 
 #[test]
@@ -1285,7 +1295,7 @@ fn push_target_falls_back_to_the_push_default() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("mirror"));
+    assert_eq!(target.remote, Some(remote_named("mirror")));
 }
 
 #[test]
@@ -1295,7 +1305,7 @@ fn push_target_falls_back_to_the_branch_remote() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("upstream"));
+    assert_eq!(target.remote, Some(remote_named("upstream")));
 }
 
 #[test]
@@ -1304,7 +1314,7 @@ fn push_target_falls_back_to_origin() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("origin"));
+    assert_eq!(target.remote, Some(remote_named("origin")));
 }
 
 #[test]
@@ -1336,7 +1346,7 @@ fn push_target_has_no_remote_when_none_is_named_origin() {
         target.remote, None,
         "a sole non-origin remote is not a target"
     );
-    assert_eq!(target.branch.as_deref(), Some("main"));
+    assert_eq!(target.branch, Some(branch_named("main")));
 }
 
 #[test]
@@ -1353,8 +1363,8 @@ fn push_target_names_the_upstream_branch_when_push_default_is_upstream() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("origin"));
-    assert_eq!(target.branch.as_deref(), Some("trunk"));
+    assert_eq!(target.remote, Some(remote_named("origin")));
+    assert_eq!(target.branch, Some(branch_named("trunk")));
 }
 
 #[test]
@@ -1372,8 +1382,8 @@ fn push_target_keeps_the_branch_name_when_pushing_to_a_remote_other_than_the_ups
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("mirror"));
-    assert_eq!(target.branch.as_deref(), Some("main"));
+    assert_eq!(target.remote, Some(remote_named("mirror")));
+    assert_eq!(target.branch, Some(branch_named("main")));
 }
 
 #[test]
@@ -1389,7 +1399,7 @@ fn push_target_keeps_the_branch_name_under_the_default_push_mode() {
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.branch.as_deref(), Some("main"));
+    assert_eq!(target.branch, Some(branch_named("main")));
 }
 
 #[test]
@@ -1417,8 +1427,8 @@ fn push_target_follows_settings_git_includes_only_where_a_remote_is_configured()
 
     let target = resolve_push_target(&ctx.repo()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("origin"));
-    assert_eq!(target.branch.as_deref(), Some("trunk"));
+    assert_eq!(target.remote, Some(remote_named("origin")));
+    assert_eq!(target.branch, Some(branch_named("trunk")));
 }
 
 // --- get_push_target tests ---
@@ -1429,8 +1439,8 @@ fn get_push_target_resolves_the_open_repo() {
 
     let target = get_push_target_inner(ctx.path(), ctx.state_map()).unwrap();
 
-    assert_eq!(target.remote.as_deref(), Some("origin"));
-    assert_eq!(target.branch.as_deref(), Some("main"));
+    assert_eq!(target.remote, Some(remote_named("origin")));
+    assert_eq!(target.branch, Some(branch_named("main")));
 }
 
 #[test]

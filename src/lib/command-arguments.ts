@@ -1,7 +1,7 @@
 // Written by `just command-types` from the parameters the Rust commands declare. Change
 // the Rust command and run it again.
 
-import type { Anchor, ConfirmedFile, LineSpan, RebaseSource, ThreadState } from "./command-replies.js";
+import type { Anchor, BranchName, ConfirmedFile, LineSpan, RebaseSource, RemoteName, ThreadState } from "./command-replies.js";
 
 export type CommitId = string;
 
@@ -57,6 +57,8 @@ export type RevSpec = { "type": "workingTree" } | { "type": "index" } | { "type"
 
 export type ShownHunk = { old_start: number, fingerprint: string, };
 
+export type TagName = string;
+
 export type WorktreeRemoval = { name: string, path: string, go_ahead: boolean, };
 
 export interface CommandArguments {
@@ -67,11 +69,11 @@ export interface CommandArguments {
 	add_thread: { path: string; text: string; anchor: Anchor; cachedExcerpt: string; delivery: Delivery; wholeFile: boolean };
 	amend_commit: { path: string; message?: NewMessage | null; expectedHeadOid: CommitId };
 	archive_review: { path: string; reviewId: string };
-	branch_hold: { path: string; branchName: string };
+	branch_hold: { path: string; branchName: BranchName };
 	cancel_remote_op: { path: string };
 	canonical_repo_path: { path: string };
 	check_undo_available: { path: string };
-	checkout_branch: { path: string; branchName: string };
+	checkout_branch: { path: string; branchName: BranchName };
 	checkout_commit: { path: string; oid: CommitId };
 	checkout_remote_branch: { path: string; remoteRef: string };
 	cherry_pick: { path: string; oid: CommitId };
@@ -79,19 +81,19 @@ export interface CommandArguments {
 	cherry_pick_continue: { path: string; message?: string | null };
 	close_repo: { path: string };
 	commit_stat: { path: string; oid: CommitId };
-	commits_only_on_branch: { path: string; branchName: string };
+	commits_only_on_branch: { path: string; branchName: BranchName };
 	compare_stat: { path: string; baseOid?: CommitId | null; targetOid: CommitId };
 	create_branch: { path: string; name: string; fromOid?: CommitId | null };
 	create_commit: { path: string; subject: string; body?: string | null };
 	create_review: { path: string; title?: string | null };
 	create_tag: { path: string; oid: CommitId; tagName: string; message: string };
-	delete_branch: { path: string; branchName: string; worktree?: WorktreeRemoval | null };
+	delete_branch: { path: string; branchName: BranchName; worktree?: WorktreeRemoval | null };
 	delete_draft: { path: string };
 	delete_remote_branch: { path: string; branchName: string };
-	delete_remote_tag: { path: string; remote: string; tagName: string };
+	delete_remote_tag: { path: string; remote: RemoteName; tagName: TagName };
 	delete_reply: { path: string; id: string };
 	delete_review: { path: string; reviewId: string };
-	delete_tag: { path: string; tagName: string };
+	delete_tag: { path: string; tagName: TagName };
 	delete_thread: { path: string; id: string };
 	diff_commit_file: { path: string; oid: CommitId; filePath: GitPath; options: DiffRequestOptions };
 	diff_compare_file: { path: string; baseOid?: CommitId | null; targetOid: CommitId; filePath: GitPath; options: DiffRequestOptions };
@@ -133,8 +135,8 @@ export interface CommandArguments {
 	git_fetch_background: { path: string; intervalMs?: number | null };
 	git_pull: { path: string; strategy?: PullStrategy | null };
 	git_push: { path: string };
-	git_push_force: { path: string; remote: string; branch: string };
-	git_push_publish: { path: string; remote: string; branch: string };
+	git_push_force: { path: string; remote: RemoteName; branch: BranchName };
+	git_push_publish: { path: string; remote: RemoteName; branch: BranchName };
 	head_oid: { path: string };
 	highlight_merge_output: { filePath: string; text: string };
 	history_press: { path: string; side: RevSpec; filePath: GitPath; first: number; last: number; ignoreWhitespace: boolean; shownId?: string | null };
@@ -163,20 +165,20 @@ export interface CommandArguments {
 	prefs_set: { key: string; value: unknown };
 	prefs_set_tabs: { writer: number, revision: number, tabs: unknown, tabGroups: unknown, activeTabId: string, };
 	prepare_mark_resolved: { path: string; filePaths: ReadonlyArray<string> };
-	push_branch: { path: string; branch: string; publish: boolean };
-	push_tag: { path: string; remote: string; tagName: string };
+	push_branch: { path: string; branch: BranchName; publish: boolean };
+	push_tag: { path: string; remote: RemoteName; tagName: TagName };
 	rebase_abort: { path: string };
 	rebase_branch: { path: string; ontoBranch: string };
 	rebase_continue: { path: string; message?: string | null };
 	rebase_skip: { path: string };
 	reconnect_machine: { machine: string };
-	redo_branch_delete: { path: string; branchName: string; expectedTip: CommitId };
+	redo_branch_delete: { path: string; branchName: BranchName; expectedTip: CommitId };
 	redo_commit: { path: string; undoneOid: CommitId; expectedHeadOid: CommitId; expectedRepoPath: string };
 	refresh_commit_graph: { path: string; loaded: number; shownRevision?: number | null };
 	refresh_thread_ref_staleness: { path: string };
 	refresh_thread_staleness: { path: string };
 	remove_review_commit: { path: string; oid: CommitId };
-	rename_branch: { path: string; oldName: string; newName: string };
+	rename_branch: { path: string; oldName: BranchName; newName: string };
 	rename_review: { path: string; reviewId: string; title: string };
 	render_comment_preview: { text: string };
 	render_markdown_diff: { path: string; assetRepo: string; filePath: string; oldPath?: string | null; beforeRev: RevSpec; afterRev: RevSpec; ignoreWhitespace: boolean; contextLines: number };

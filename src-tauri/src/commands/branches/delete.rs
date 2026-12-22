@@ -1,5 +1,6 @@
 use git2::BranchType;
 use tauri::{AppHandle, Manager, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::commit_id::CommitId;
 use trunk_git::error::{Code, TrunkError};
 use trunk_git::worktree::WorktreeRemoval;
@@ -19,7 +20,7 @@ use crate::types::DeletedBranch;
 pub async fn delete_branch<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    branch_name: String,
+    branch_name: BranchName,
     worktree: Option<WorktreeRemoval>,
     app: AppHandle<R>,
 ) -> Result<DeletedBranch, TrunkError> {
@@ -55,13 +56,13 @@ pub async fn delete_branch<R: Runtime>(
 /// worktree went but the branch would not.
 pub fn delete_branch_inner(
     path: &str,
-    branch_name: &str,
+    branch_name: &BranchName,
     worktree: Option<&WorktreeRemoval>,
     deletions: &Deletions,
     state_map: &OpenRepos,
 ) -> Result<DeletedBranch, TrunkError> {
     let repo = state_map.open(path)?;
-    let mut branch = repo.find_branch(branch_name, BranchType::Local)?;
+    let mut branch = repo.find_branch(branch_name.as_str(), BranchType::Local)?;
     delete_found(
         &repo,
         &mut branch,
@@ -80,7 +81,7 @@ pub fn delete_branch_inner(
 pub async fn redo_branch_delete<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    branch_name: String,
+    branch_name: BranchName,
     expected_tip: CommitId,
     app: AppHandle<R>,
 ) -> Result<DeletedBranch, TrunkError> {
@@ -111,7 +112,7 @@ pub async fn redo_branch_delete<R: Runtime>(
 /// delete never held, and every error `delete_branch_inner` names.
 pub fn redo_branch_delete_inner(
     path: &str,
-    branch_name: &str,
+    branch_name: &BranchName,
     expected_tip: CommitId,
     deletions: &Deletions,
     state_map: &OpenRepos,
@@ -123,7 +124,7 @@ pub fn redo_branch_delete_inner(
         )
     };
     let repo = state_map.open(path)?;
-    let mut branch = match repo.find_branch(branch_name, BranchType::Local) {
+    let mut branch = match repo.find_branch(branch_name.as_str(), BranchType::Local) {
         Ok(branch) => branch,
         Err(error) if error.code() == git2::ErrorCode::NotFound => {
             return Err(TrunkError::new(
@@ -157,7 +158,7 @@ pub fn redo_branch_delete_inner(
 fn delete_found(
     repo: &git2::Repository,
     branch: &mut git2::Branch<'_>,
-    branch_name: &str,
+    branch_name: &BranchName,
     worktree: Option<&WorktreeRemoval>,
     deletions: &Deletions,
     state_map: &OpenRepos,
@@ -167,7 +168,7 @@ fn delete_found(
         .head()
         .ok()
         .and_then(|h| h.shorthand().ok().map(str::to_owned));
-    if head_name.as_deref() == Some(branch_name) {
+    if head_name.as_deref() == Some(branch_name.as_str()) {
         return Err(TrunkError::new(
             Code::CannotDeleteHead,
             "Cannot delete the currently checked-out branch",
@@ -192,13 +193,13 @@ fn delete_found(
     };
     let deletion = deletions.keep(Deletion {
         path: path.to_owned(),
-        name: branch_name.to_owned(),
+        name: branch_name.clone(),
         tip,
         settings,
     });
     Ok(DeletedBranch {
         deletion,
-        name: branch_name.to_owned(),
+        name: branch_name.clone(),
         tip: tip.to_string(),
         head_oid: head.map(|oid| oid.to_string()),
     })
@@ -209,7 +210,7 @@ fn delete_found(
 fn delete_unused(
     repo: &git2::Repository,
     branch: &mut git2::Branch<'_>,
-    name: &str,
+    name: &BranchName,
     state_map: &OpenRepos,
 ) -> Result<Settings, TrunkError> {
     trunk_git::worktree::ensure_not_held(repo, name, &open_tabs(state_map))?;

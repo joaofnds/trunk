@@ -1,4 +1,5 @@
 use crate::common::context::TestContext;
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::TrunkError;
 use trunk_git::worktree::{BranchHold, WorktreeRemoval};
 use trunk_lib::commands::branches;
@@ -17,12 +18,18 @@ impl TestContext {
 
     /// Checkout a branch by name
     pub fn checkout_branch(&self, name: &str) -> Result<(), TrunkError> {
-        branches::checkout_branch_inner(&self.path, name, &self.state_map)
+        branches::checkout_branch_inner(&self.path, &name.parse()?, &self.state_map)
     }
 
     /// Delete a local branch
     pub fn delete_branch(&self, name: &str) -> Result<DeletedBranch, TrunkError> {
-        branches::delete_branch_inner(&self.path, name, None, &self.deletions, &self.state_map)
+        branches::delete_branch_inner(
+            &self.path,
+            &name.parse()?,
+            None,
+            &self.deletions,
+            &self.state_map,
+        )
     }
 
     /// Bring back a branch a delete took, as Undo does with HEAD where it is now
@@ -59,7 +66,7 @@ impl TestContext {
     pub fn redo_branch_delete(&self, name: &str, tip: &str) -> Result<DeletedBranch, TrunkError> {
         branches::redo_branch_delete_inner(
             &self.path,
-            name,
+            &name.parse()?,
             tip.parse()?,
             &self.deletions,
             &self.state_map,
@@ -68,7 +75,7 @@ impl TestContext {
 
     /// Which worktree holds `name`, and what removing it would lose
     pub fn branch_hold(&self, name: &str) -> Result<BranchHold, TrunkError> {
-        branches::branch_hold_inner(self.path(), name, self.state_map())
+        branches::branch_hold_inner(self.path(), &name.parse()?, self.state_map())
     }
 
     /// Which worktree holds `name`, asked from the worktree at `location`, opened in its own tab
@@ -78,12 +85,16 @@ impl TestContext {
         name: &str,
     ) -> Result<BranchHold, TrunkError> {
         self.open_in_tab(location);
-        branches::branch_hold_inner(&location.display().to_string(), name, self.state_map())
+        branches::branch_hold_inner(
+            &location.display().to_string(),
+            &name.parse()?,
+            self.state_map(),
+        )
     }
 
     /// How many commits deleting `name` would leave on no branch, tag or HEAD
     pub fn commits_only_on(&self, name: &str) -> Result<usize, TrunkError> {
-        branches::commits_only_on_branch_inner(self.path(), name, self.state_map())
+        branches::commits_only_on_branch_inner(self.path(), &name.parse()?, self.state_map())
     }
 
     /// Open `location` in a tab of its own, as the frontend does for another repository
@@ -101,7 +112,11 @@ impl TestContext {
         name: &str,
     ) -> Result<(), TrunkError> {
         self.open_in_tab(location);
-        branches::checkout_branch_inner(&location.display().to_string(), name, &self.state_map)
+        branches::checkout_branch_inner(
+            &location.display().to_string(),
+            &name.parse()?,
+            &self.state_map,
+        )
     }
 
     /// Delete a local branch from the worktree at `location`, opened in its own tab
@@ -113,7 +128,7 @@ impl TestContext {
         self.open_in_tab(location);
         branches::delete_branch_inner(
             &location.display().to_string(),
-            name,
+            &name.parse()?,
             None,
             &self.deletions,
             &self.state_map,
@@ -128,7 +143,7 @@ impl TestContext {
     ) -> Result<DeletedBranch, TrunkError> {
         branches::delete_branch_inner(
             &self.path,
-            name,
+            &name.parse()?,
             Some(worktree),
             &self.deletions,
             &self.state_map,
@@ -152,7 +167,7 @@ impl TestContext {
 
     /// Rename a local branch
     pub fn rename_branch(&self, old: &str, new: &str) -> Result<(), TrunkError> {
-        branches::rename_branch_inner(&self.path, old, new, &self.state_map)
+        branches::rename_branch_inner(&self.path, &old.parse()?, new, &self.state_map)
     }
 
     /// Fast-forward merge to a target OID
@@ -171,7 +186,7 @@ impl TestContext {
     }
 
     /// Check out remote-tracking ref `remote_ref` as a local branch, returning its name
-    pub fn checkout_remote_branch(&self, remote_ref: &str) -> Result<String, TrunkError> {
+    pub fn checkout_remote_branch(&self, remote_ref: &str) -> Result<BranchName, TrunkError> {
         branches::checkout_remote_branch_inner(&self.path, remote_ref, &self.state_map)
     }
 }

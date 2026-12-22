@@ -1,5 +1,7 @@
 use tauri::{AppHandle, Runtime};
+use trunk_git::branch_name::BranchName;
 use trunk_git::error::{Code, TrunkError};
+use trunk_git::remote_name::RemoteName;
 
 use super::command::RemoteCommand;
 use super::push_target::{PushTarget, resolve_push_target};
@@ -9,9 +11,9 @@ use crate::activity::Activity;
 ///
 /// The pair travels together because the check below is about the pair: a force push runs
 /// only while the repository is still on the branch the dialog named.
-pub struct ConfirmedPush<'a> {
-    pub remote: &'a str,
-    pub branch: &'a str,
+pub struct ConfirmedPush {
+    pub remote: RemoteName,
+    pub branch: BranchName,
 }
 
 /// # Errors
@@ -21,14 +23,11 @@ pub struct ConfirmedPush<'a> {
 pub async fn git_push_force<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    remote: String,
-    branch: String,
+    remote: RemoteName,
+    branch: BranchName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    let confirmed = ConfirmedPush {
-        remote: &remote,
-        branch: &branch,
-    };
+    let confirmed = ConfirmedPush { remote, branch };
 
     git_push_force_inner(&activity, &app, &path, confirmed).await
 }
@@ -45,7 +44,7 @@ pub async fn git_push_force_inner<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &str,
-    confirmed: ConfirmedPush<'_>,
+    confirmed: ConfirmedPush,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(activity, app, path)?;
     let target = command
@@ -75,9 +74,9 @@ pub async fn git_push_force_inner<R: Runtime>(
 
     // Naming the ref explicitly is what keeps the push to the branch the user
     // confirmed; a bare argv lets `push.default` / `remote.<name>.push` widen it.
-    let refspec = format!("HEAD:refs/heads/{}", confirmed.branch);
+    let refspec = format!("HEAD:{}", confirmed.branch.ref_name());
     let mut args = FORCE_PUSH_ARGS.to_vec();
-    args.extend(["--", confirmed.remote, &refspec]);
+    args.extend(["--", &confirmed.remote.0, &refspec]);
 
     command.run(&args).await
 }
@@ -96,14 +95,11 @@ pub const FORCE_PUSH_ARGS: [&str; 3] = ["push", "--force-with-lease", "--force-i
 pub async fn git_push_publish<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
-    remote: String,
-    branch: String,
+    remote: RemoteName,
+    branch: BranchName,
     app: AppHandle<R>,
 ) -> Result<(), TrunkError> {
-    let confirmed = ConfirmedPush {
-        remote: &remote,
-        branch: &branch,
-    };
+    let confirmed = ConfirmedPush { remote, branch };
 
     git_push_publish_inner(&activity, &app, &path, confirmed).await
 }
@@ -120,7 +116,7 @@ pub async fn git_push_publish_inner<R: Runtime>(
     activity: &Activity,
     app: &AppHandle<R>,
     path: &str,
-    confirmed: ConfirmedPush<'_>,
+    confirmed: ConfirmedPush,
 ) -> Result<(), TrunkError> {
     let command = RemoteCommand::on(activity, app, path)?;
     let PushTarget {
@@ -135,9 +131,15 @@ pub async fn git_push_publish_inner<R: Runtime>(
     };
     ensure_still_confirmed(&remote, &branch, &confirmed, "a push")?;
 
-    let refspec = format!("HEAD:refs/heads/{}", confirmed.branch);
+    let refspec = format!("HEAD:{}", confirmed.branch.ref_name());
     command
-        .run(&["push", "--set-upstream", "--", confirmed.remote, &refspec])
+        .run(&[
+            "push",
+            "--set-upstream",
+            "--",
+            &confirmed.remote.0,
+            &refspec,
+        ])
         .await
 }
 
@@ -145,16 +147,19 @@ pub async fn git_push_publish_inner<R: Runtime>(
 /// this the refspec would still name the confirmed ref, but Trunk would push onto it from a
 /// working tree that has since left it.
 fn ensure_still_confirmed(
-    remote: &str,
-    branch: &str,
-    confirmed: &ConfirmedPush<'_>,
+    remote: &RemoteName,
+    branch: &BranchName,
+    confirmed: &ConfirmedPush,
     push: &str,
 ) -> Result<(), TrunkError> {
-    if remote == confirmed.remote && branch == confirmed.branch {
+    if *remote == confirmed.remote && *branch == confirmed.branch {
         return Ok(());
     }
 
-    let (confirmed_remote, confirmed_branch) = (confirmed.remote, confirmed.branch);
+    let ConfirmedPush {
+        remote: confirmed_remote,
+        branch: confirmed_branch,
+    } = confirmed;
     Err(TrunkError::new(
         Code::PushTargetChanged,
         format!(
