@@ -1,5 +1,6 @@
+import type { FileDiff } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
-import type { DiffRequestOptions, FileDiff } from "./types.js";
+import type { DiffRequestOptions } from "./types.js";
 
 export type StagingSection = "unstaged" | "staged" | "conflicted";
 
@@ -26,7 +27,7 @@ export async function readStagingFileDiff(
 	{ path, kind }: StagingFile,
 	options: DiffRequestOptions,
 ): Promise<FileDiff[]> {
-	const files = await safeInvoke<FileDiff[]>(
+	const files = await safeInvoke(
 		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
 		{ path: repository, filePath: path, options },
 	);
@@ -48,7 +49,7 @@ export function readCurrentFile(
 	repository: string,
 	{ path }: CurrentFile,
 ): Promise<FileDiff[]> {
-	return safeInvoke<FileDiff[]>("open_current_file", {
+	return safeInvoke("open_current_file", {
 		path: repository,
 		filePath: path,
 	});

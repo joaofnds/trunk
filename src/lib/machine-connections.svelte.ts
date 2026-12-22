@@ -344,7 +344,7 @@ export const MACHINE_CONNECTIONS = Symbol("machine-connections");
  */
 export function provideMachineConnections(): void {
 	const connections = new MachineConnections(getScheduler(), (machine) =>
-		safeInvoke<void>("reconnect_machine", { machine }),
+		safeInvoke("reconnect_machine", { machine }),
 	);
 	setContext(MACHINE_CONNECTIONS, connections);
 

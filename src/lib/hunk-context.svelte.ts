@@ -1,5 +1,5 @@
+import type { DiffHunk, DiffLine, FileDiff } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
-import type { DiffHunk, DiffLine, FileDiff } from "./types.js";
 
 const PAGE = 20;
 
@@ -76,7 +76,7 @@ function prepend(hunk: DiffHunk, lines: DiffLine[]): DiffHunk {
 	if (!first) return hunk;
 
 	const shifted = hunk.lines.map((line) =>
-		line.pairing?.kind === "partner"
+		line.pairing.kind === "partner"
 			? {
 					...line,
 					pairing: { ...line.pairing, line: line.pairing.line + lines.length },

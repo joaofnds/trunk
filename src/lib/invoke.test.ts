@@ -23,7 +23,7 @@ describe("safeInvoke", () => {
 	});
 	it("returns resolved value on success", async () => {
 		mockInvoke.mockResolvedValueOnce({ data: 42 });
-		const result = await safeInvoke<{ data: number }>("list_refs");
+		const result = await safeInvoke("list_refs");
 		expect(result).toEqual({ data: 42 });
 	});
 

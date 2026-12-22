@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 use git2::Oid;
-use serde::{Serialize, Serializer};
 
 use crate::error::TrunkError;
 use crate::line_origin::{
@@ -25,50 +24,21 @@ pub struct Press {
 
 /// An uncommitted change the walk passed through: one that wrote a pressed line, or
 /// owns a hunk between two of them.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PressStep {
     pub change: UncommittedChange,
 }
 
 /// A commit's file the walk reached, with the lines of it the press follows.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PressStart {
-    #[serde(serialize_with = "full_id")]
     pub commit: Oid,
     pub path: String,
     /// The block of lines followed there, from the first line held or replaced to
     /// the last, so a selection is followed as one block, as it is outside a
     /// merge. None where the walk reached the start only between two lines, as
     /// for a line typed into an unchanged file.
-    #[serde(serialize_with = "span")]
     pub lines: Option<RangeInclusive<u32>>,
-}
-
-fn full_id<S: Serializer>(commit: &Oid, serializer: S) -> Result<S::Ok, S::Error> {
-    serializer.collect_str(commit)
-}
-
-/// The block as `{first, last}`, as the views send ranges of lines, or null.
-#[expect(
-    clippy::ref_option,
-    reason = "serde's serialize_with hands the field over by reference"
-)]
-fn span<S: Serializer>(
-    lines: &Option<RangeInclusive<u32>>,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    #[derive(Serialize)]
-    struct Span {
-        first: u32,
-        last: u32,
-    }
-    lines
-        .as_ref()
-        .map(|lines| Span {
-            first: *lines.start(),
-            last: *lines.end(),
-        })
-        .serialize(serializer)
 }
 
 /// The press on `lines` of `version`, numbered from 1.

@@ -1,12 +1,12 @@
-import type { LineSpan } from "./file-history.js";
-import { fileKey, pathKey } from "./file-status.js";
-import type { RevSpec } from "./rev-spec.js";
 import type {
 	DiffLine,
 	DiffStatus,
 	FileDiff,
 	FileStatusType,
-} from "./types.js";
+} from "./command-replies.js";
+import type { LineSpan } from "./file-history.js";
+import { fileKey, pathKey } from "./file-status.js";
+import type { RevSpec } from "./rev-spec.js";
 
 /** The file one side of a view shows, by its path key there. */
 export interface ShownFile {

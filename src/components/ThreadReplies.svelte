@@ -2,6 +2,11 @@
 import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { type Snippet, tick } from "svelte";
+import type {
+	Reply,
+	StateChange,
+	ThreadFollow,
+} from "../lib/command-replies.js";
 import { externalLinks } from "../lib/external-links.js";
 import { markup } from "../lib/markup.js";
 import {
@@ -14,7 +19,6 @@ import {
 } from "../lib/review-editors.svelte.js";
 import type { ReviewVisibility } from "../lib/review-visibility.svelte.js";
 import { threadTimeline } from "../lib/thread-timeline.js";
-import type { Reply, StateChange, ThreadFollow } from "../lib/types.js";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
 import { isUnseenAgentReply } from "../lib/unread.js";
@@ -27,8 +31,8 @@ import ThreadMessage from "./review/ThreadMessage.svelte";
 interface Props {
 	replies: readonly Reply[];
 	searchQuery?: string;
-	history?: readonly StateChange[];
-	follows?: readonly ThreadFollow[];
+	history: readonly StateChange[];
+	follows: readonly ThreadFollow[];
 	// Awaited before the editor clears its draft, so a caller that reports its
 	// own refusal (review-comment-actions.ts) keeps the typed text on screen
 	// until the write settles.
@@ -46,8 +50,8 @@ interface Props {
 let {
 	replies,
 	searchQuery = "",
-	history = [],
-	follows = [],
+	history,
+	follows,
 	onreplyedit,
 	onreplydelete,
 	dismissed,

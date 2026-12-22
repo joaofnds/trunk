@@ -5,15 +5,11 @@ import Share2 from "@lucide/svelte/icons/share-2";
 import Type from "@lucide/svelte/icons/type";
 import { onMount } from "svelte";
 import { copyText } from "../lib/clipboard.js";
+import type { SharingState } from "../lib/command-replies.js";
 import type { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { errorMessage } from "../lib/error-report.js";
 import { keyChord } from "../lib/keyboard.js";
-import {
-	type SharingState,
-	type SharingStep,
-	sharing,
-	type Trouble,
-} from "../lib/sharing.js";
+import { type SharingStep, sharing, type Trouble } from "../lib/sharing.js";
 import Dialog from "../lib/ui/Dialog.svelte";
 import SectionList from "../lib/ui/SectionList.svelte";
 import DiffSection from "./DiffSection.svelte";

@@ -6,7 +6,7 @@ import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { CommandName } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";

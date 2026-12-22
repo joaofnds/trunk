@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy, onMount, tick } from "svelte";
+import type { HeadCommitMessage } from "../lib/command-replies.js";
 import {
 	type CommitFormMode,
 	CommitFormSession,
@@ -15,7 +16,6 @@ import {
 } from "../lib/machine-connections.svelte.js";
 import { isStashing, saveStash } from "../lib/stash-actions.js";
 import { clearErrorToasts } from "../lib/toast.svelte.js";
-import type { HeadCommitMessage } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Tab from "../lib/ui/Tab.svelte";
 import TabStrip from "../lib/ui/TabStrip.svelte";
@@ -167,7 +167,7 @@ function amendUntouched() {
 // leaving Amend made this one moot.
 async function seedAmend(): Promise<HeadCommitMessage | null> {
 	const seeding = ++session.amendSeeding;
-	const head = await safeInvoke<HeadCommitMessage>("get_head_commit_message", {
+	const head = await safeInvoke("get_head_commit_message", {
 		path: repoPath,
 	});
 	if (seeding !== session.amendSeeding || session.mode !== "amend") return null;
@@ -269,10 +269,9 @@ async function handleSubmit() {
 async function amendTarget(): Promise<string | null> {
 	if (session.amendHeadOid !== null) return session.amendHeadOid;
 	try {
-		const head = await safeInvoke<HeadCommitMessage>(
-			"get_head_commit_message",
-			{ path: repoPath },
-		);
+		const head = await safeInvoke("get_head_commit_message", {
+			path: repoPath,
+		});
 		return head.oid;
 	} catch (e) {
 		reportErrorToast(e, "Amend failed");

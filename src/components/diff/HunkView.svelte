@@ -12,6 +12,7 @@ import {
 	inlineCreditKeys,
 	type RowLine,
 } from "../../lib/code-keys.js";
+import type { DiffLine, FileDiff, Thread } from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import {
@@ -32,12 +33,7 @@ import { FLASH_DURATION } from "../../lib/row-flash.svelte.js";
 import { DIFF_ROW_FONT } from "../../lib/row-metrics.js";
 import { inlineSide } from "../../lib/shown-file.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import type {
-	DiffLine,
-	FileDiff,
-	ReviewFilter,
-	Thread,
-} from "../../lib/types.js";
+import type { ReviewFilter } from "../../lib/types.js";
 import GutterGrip from "../../lib/ui/GutterGrip.svelte";
 import {
 	createVirtualizedDiff,

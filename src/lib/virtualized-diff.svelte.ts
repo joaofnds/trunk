@@ -10,6 +10,7 @@
  * component init. The view `bind:this`es the pane and metrics probe.
  */
 import { onMount, tick, untrack } from "svelte";
+import type { Side } from "./command-replies.js";
 import { type DiffNav, type StopJump, stopPosition } from "./diff-nav.js";
 import {
 	type ComposerPlace,
@@ -35,7 +36,7 @@ import {
 	type RowMetrics,
 } from "./row-metrics.js";
 import { getScheduler } from "./scheduler.js";
-import type { ContentMode, Side } from "./types.js";
+import type { ContentMode } from "./types.js";
 
 // Tailwind's preflight sets tab-size: 4 globally, so a tab advances four
 // columns — unless invisibles are on, where .invisible-char collapses it to one.

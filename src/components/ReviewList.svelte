@@ -9,6 +9,7 @@ import Archive from "@lucide/svelte/icons/archive";
 import Pencil from "@lucide/svelte/icons/pencil";
 import Plus from "@lucide/svelte/icons/plus";
 import Trash2 from "@lucide/svelte/icons/trash-2";
+import type { Review } from "../lib/command-replies.js";
 import { errorMessage } from "../lib/error-report.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
@@ -21,7 +22,6 @@ import { reviewTitle } from "../lib/review-title.js";
 import { selectOnOpen } from "../lib/select-on-open.js";
 import { singleClick } from "../lib/single-click.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type { Review } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import FoldChevron from "../lib/ui/FoldChevron.svelte";

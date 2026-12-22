@@ -27,7 +27,7 @@ export function provideReviewer(reviewer: Reviewer): void {
  */
 export function provideSigningReviewer(repository: string): void {
 	let name = $state<string | null>(null);
-	void safeInvoke<string | null>("get_user_name", { path: repository })
+	void safeInvoke("get_user_name", { path: repository })
 		.then((signing) => {
 			name = signing ?? null;
 		})

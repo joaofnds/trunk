@@ -6,6 +6,7 @@
 use std::ffi::OsString;
 use std::ops::RangeInclusive;
 use std::path::Path;
+use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
@@ -76,7 +77,7 @@ pub async fn line_history(
 }
 
 /// One page of a range's history.
-#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+#[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
 pub struct LineHistory {
     pub changes: Vec<LineChange>,
     /// Older changes stand behind the last one, for a later page to read.
@@ -84,7 +85,7 @@ pub struct LineHistory {
 }
 
 /// One commit's change to the lines.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct LineChange {
     #[serde(flatten)]
     pub file: FileChange,
@@ -95,7 +96,7 @@ pub struct LineChange {
 }
 
 /// A run of the followed lines in the file a commit left.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct LineRange {
     /// The number of the run's first line, from 1.
     pub start: u32,
@@ -103,7 +104,7 @@ pub struct LineRange {
 }
 
 /// One followed line as a commit left it.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct RangeLine {
     pub text: String,
     /// The commit wrote this line, where it left the others as they were.

@@ -1,3 +1,4 @@
+import type { GraphCommit, RefLabel } from "./command-replies.js";
 import {
 	BADGE_FONT_SIZE,
 	COLUMN_PADDING_X,
@@ -17,11 +18,9 @@ import {
 	truncateMiddle,
 } from "./text-measure.js";
 import type {
-	GraphCommit,
 	GraphDisplaySettings,
 	OverlayNode,
 	OverlayRefPill,
-	RefLabel,
 } from "./types.js";
 
 /** Type priority for sorting: lower = higher priority */

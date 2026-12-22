@@ -4,13 +4,14 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
+use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
 use super::{Answer, Name, Refused, Unreached};
 
 /// What a machine says of the repositories it lists as recent, as the window shows it.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Recent {
     /// It shares, and lists `repositories`, less `dropped` entries that were no path
@@ -30,7 +31,8 @@ pub enum Recent {
 }
 
 /// A repository a machine lists as recent.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "RepositoryThere")]
 pub struct Repository {
     /// The repository as the window names it, `tailnet://<machine><path>`.
     pub name: String,

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { buildGraphData } from "../lib/active-lanes.js";
 import type { ColumnPans } from "../lib/column-pans.svelte.js";
+import type { GraphCommit } from "../lib/command-replies.js";
 import { graphBand, heldDotX } from "../lib/graph-band.js";
 import type { GraphColumns } from "../lib/graph-columns.svelte.js";
 import {
@@ -17,7 +18,7 @@ import { createOwnedTimer } from "../lib/owned-timer.js";
 import type { RefPointer } from "../lib/ref-menu.js";
 import { buildRefPillData } from "../lib/ref-pill-data.js";
 import { measureTextWidth } from "../lib/text-measure.js";
-import type { GraphCommit, OverlayRefPill } from "../lib/types.js";
+import type { OverlayRefPill } from "../lib/types.js";
 import GraphLanes from "./GraphLanes.svelte";
 import RefPill from "./RefPill.svelte";
 import RefPillFullName from "./RefPillFullName.svelte";

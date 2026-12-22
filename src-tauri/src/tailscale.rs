@@ -8,6 +8,7 @@ use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
+use ts_rs::TS;
 
 use serde::Deserialize;
 
@@ -57,7 +58,7 @@ pub struct Status {
 }
 
 /// A Mac signed in with this machine's login, as the tailnet last saw it.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, TS)]
 pub struct Mac {
     /// Its short name, the one a tab and the dial use.
     pub name: String,

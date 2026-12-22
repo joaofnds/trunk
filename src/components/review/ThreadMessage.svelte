@@ -4,7 +4,7 @@
 // color, so a long thread still reads as who said what without the names.
 
 import type { Snippet } from "svelte";
-import type { Channel } from "../../lib/types.js";
+import type { Channel } from "../../lib/command-replies.js";
 import MessageAvatar from "./MessageAvatar.svelte";
 import StatePill from "./StatePill.svelte";
 import ThreadAuthor from "./ThreadAuthor.svelte";

@@ -1,6 +1,6 @@
 import { extendedMatch, Fzf, type FzfResultItem } from "fzf";
+import type { FileStatus } from "./command-replies.js";
 import { filePathText } from "./file-path.js";
-import type { FileStatus } from "./types.js";
 
 export interface PathMatch {
 	path: readonly number[];

@@ -1,4 +1,9 @@
 import type {
+	DiffHunk,
+	DiffStatus,
+	FileDiff,
+} from "../../lib/command-replies.js";
+import type {
 	FileAtCommit,
 	FileChange,
 	FileHistories,
@@ -8,7 +13,6 @@ import type {
 	Pressed,
 } from "../../lib/file-history.js";
 import type { ShownFile, ShownLines } from "../../lib/shown-file.js";
-import type { DiffHunk, DiffStatus, FileDiff } from "../../lib/types.js";
 
 interface Asked {
 	readonly file: HistoryScope;

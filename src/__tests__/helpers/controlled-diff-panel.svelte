@@ -1,8 +1,9 @@
 <script lang="ts">
 import type { ComponentProps } from "svelte";
 import DiffPanel from "../../components/DiffPanel.svelte";
+import type { Side, Thread } from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
-import type { ContentMode, Side, Thread } from "../../lib/types.js";
+import type { ContentMode } from "../../lib/types.js";
 
 type DiffPanelProps = ComponentProps<typeof DiffPanel>;
 type AppOwned = "contentMode" | "oncontentmodechange" | "diffPreferences";

@@ -1,11 +1,12 @@
 use std::fmt::Write as FmtWrite;
+use ts_rs::TS;
 
 use serde::Serialize;
 
 use super::block_diff::normalize_line_endings;
 
 /// How rendered source positions differ from Git's line numbers on one side.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",

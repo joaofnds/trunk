@@ -8,6 +8,7 @@
 import type { Snippet } from "svelte";
 import { binarySummary } from "./binary-file.js";
 import { BAR_HEIGHT, UNIT } from "./chrome-heights.js";
+import type { DiffLine, FileDiff, Side, Thread } from "./command-replies.js";
 import {
 	indexFileThreads,
 	rangeOn,
@@ -17,15 +18,7 @@ import { isChange, type PairedRow, pairLines } from "./diff-utils.js";
 import { displayColumns } from "./display-columns.js";
 import { mostUrgentTone } from "./review-filter.js";
 import { type RowMetrics, rowHeightFor } from "./row-metrics.js";
-import type {
-	ContentMode,
-	DiffLine,
-	FileDiff,
-	ReviewFilter,
-	ReviewTone,
-	Side,
-	Thread,
-} from "./types.js";
+import type { ContentMode, ReviewFilter, ReviewTone } from "./types.js";
 
 /** The gutter pill on a line where threads start: how many, in which state. */
 export interface LineMarker {

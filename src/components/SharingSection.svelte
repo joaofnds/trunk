@@ -1,9 +1,9 @@
 <script lang="ts">
+import type { SharingState } from "../lib/command-replies.js";
 import {
 	aboutSharing,
 	failed,
 	type SharingFix,
-	type SharingState,
 	type SharingStep,
 	type Standing,
 	standing,

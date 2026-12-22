@@ -1,7 +1,7 @@
 import { setImmediate } from "node:timers/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { columnFloors } from "./column-widths.js";
-import type { CommandName } from "./command-name.js";
+import type { CommandName } from "./invoke.js";
 import { type MachineMemory, NO_MACHINES } from "./machine-groups.js";
 import {
 	EVERYTHING_VISIBLE,

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import type {
+	FileDiff,
+	FileStatus,
+	WorkingTreeStatus,
+} from "./command-replies.js";
 import {
 	fileStatusOf,
 	listsSameFiles,
 	toFileStatusList,
 } from "./file-status.js";
-import type { FileDiff, FileStatus, WorkingTreeStatus } from "./types.js";
 
 function fd(path: string, status: FileDiff["status"] = "Modified"): FileDiff {
 	return {

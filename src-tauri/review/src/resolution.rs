@@ -10,12 +10,13 @@ use crate::types::Comment;
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::blob_reader::WorkingTreeFile;
+use ts_rs::TS;
 
 /// Why a comment no longer resolves against the repo.
 ///
 /// `PascalCase` strings, NO `rename_all`, as `Source` and `Side` have; the TS
 /// `OrphanReason` union mirrors these variant names string-for-string.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum OrphanReason {
     /// The anchor/comment's commit is unknown to the repo (or its oid is unparseable).
     CommitGone,
@@ -34,7 +35,7 @@ pub enum OrphanReason {
 /// Serialize, `snake_case` fields; `reason` is `None` (JSON `null`) when resolvable.
 /// Mirrors the TS `CommentResolution` interface — do NOT
 /// `skip_serializing_if` `reason`, the TS side expects the field present-and-null.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct CommentResolution {
     pub id: String,
     pub resolvable: bool,

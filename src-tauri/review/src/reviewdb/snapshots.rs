@@ -13,8 +13,10 @@ use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, Default)]
+#[derive(Debug, Serialize, Clone, Default, TS)]
+#[ts(rename = "ReviewSnapshots")]
 pub struct RepoSnapshots {
     pub working_tree_snapshot: Option<String>,
     pub index_snapshot: Option<String>,

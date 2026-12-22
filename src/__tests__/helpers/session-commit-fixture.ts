@@ -1,4 +1,4 @@
-import type { SessionCommit } from "../../lib/types.js";
+import type { SessionCommit } from "../../lib/command-replies.js";
 
 /**
  * A commit the graph does not draw, so a test states only what it is about:

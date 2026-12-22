@@ -1,4 +1,4 @@
-import type { DiffHunk } from "../../lib/types.js";
+import type { DiffHunk } from "../../lib/command-replies.js";
 
 /** A hunk with no lines, spanning what a header such as `@@ -5,2 +4,0 @@` says,
  *  where a count git leaves out is 1. */

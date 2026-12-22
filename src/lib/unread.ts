@@ -1,4 +1,4 @@
-import type { Reply, Thread } from "./types.js";
+import type { Reply, Thread } from "./command-replies.js";
 
 /** An agent reply the app has not yet shown the user. */
 export function isUnseenAgentReply(reply: Reply): boolean {

@@ -1,9 +1,10 @@
 <script lang="ts">
+import type { UpdateStatus } from "../lib/command-replies.js";
 import Button from "../lib/ui/Button.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 import Progress from "../lib/ui/Progress.svelte";
 import StatusDot from "../lib/ui/StatusDot.svelte";
-import { releaseUrl, type UpdateStatus } from "../lib/updates.js";
+import { releaseUrl } from "../lib/updates.js";
 
 interface Props {
 	status: UpdateStatus | null;

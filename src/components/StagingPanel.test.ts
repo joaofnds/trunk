@@ -27,7 +27,8 @@ import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comme
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { noReviewCounts } from "../__tests__/helpers/review-props.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { MergeSides } from "../lib/command-replies.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	DISCARD,
@@ -39,7 +40,7 @@ import {
 import { createMergePicks } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { MergeSides, ReviewTally } from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import StagingPanel from "./StagingPanel.svelte";
 
 vi.mock(

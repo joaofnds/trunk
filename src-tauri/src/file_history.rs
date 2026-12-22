@@ -4,6 +4,7 @@
 
 use std::path::Path;
 use std::time::Duration;
+use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::error::TrunkError;
@@ -134,7 +135,7 @@ pub fn read_fields(record: &[u8]) -> Result<(CommitFields<'_>, &[u8]), TrunkErro
 }
 
 /// One page of a file's history.
-#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+#[derive(Debug, Default, Serialize, PartialEq, Eq, TS)]
 pub struct FileHistory {
     pub changes: Vec<FileChange>,
     /// Older changes stand behind the last one, for a later page to read.
@@ -142,7 +143,7 @@ pub struct FileHistory {
 }
 
 /// One commit's change to the file.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct FileChange {
     pub commit: String,
     pub parents: Vec<String>,
@@ -156,13 +157,14 @@ pub struct FileChange {
     /// The file's path after the change, or the path a deletion removed.
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
     #[serde(flatten)]
     pub change: Change,
 }
 
 /// What the commit did to the file.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Change {
     Added,
@@ -175,6 +177,7 @@ pub enum Change {
     Renamed {
         old_path: String,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         old_path_bytes: Option<Vec<u8>>,
         edited: bool,
     },
@@ -182,6 +185,7 @@ pub enum Change {
     Copied {
         old_path: String,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         old_path_bytes: Option<Vec<u8>>,
         edited: bool,
     },

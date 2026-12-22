@@ -1,4 +1,3 @@
-import type { DiffRow } from "$lib/diff-rows";
 import type {
 	DiffLine,
 	FileStatus,
@@ -7,7 +6,8 @@ import type {
 	MergeRegion,
 	MergeSides,
 	RefLabel,
-} from "$lib/types";
+} from "$lib/command-replies";
+import type { DiffRow } from "$lib/diff-rows";
 
 export function makeCommit(
 	overrides: Partial<GraphCommit> & { oid: string },

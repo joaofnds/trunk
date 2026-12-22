@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { RefLabel, RefType } from "./command-replies.js";
 import {
 	EVERYTHING_VISIBLE,
 	type GroupState,
@@ -10,7 +11,6 @@ import {
 	toggleRef,
 	toggleStash,
 } from "./ref-visibility.js";
-import type { RefLabel, RefType } from "./types.js";
 
 function label(name: string, ref_type: RefType, is_head = false): RefLabel {
 	return {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import type { UpdateStatus } from "./lib/updates.js";
+import type { UpdateStatus } from "./lib/command-replies.js";
 
 let app: StartupHarness;
 afterEach(() => app?.teardown());

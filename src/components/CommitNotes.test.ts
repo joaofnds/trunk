@@ -3,7 +3,7 @@ import type { ComponentProps } from "svelte";
 import { tick } from "svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
 import { ALL_THREADS } from "../lib/review-filter.js";

@@ -8,6 +8,7 @@
 
 use std::fmt;
 use std::ops::Deref;
+use ts_rs::TS;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -52,7 +53,7 @@ pub const FOLD_NOTE_CLASS: &str = "rendered-fold-note";
 /// Rendered HTML, as the window is handed it: sanitized to what Trunk renders, and
 /// named as markup on the wire so a reply from another machine is sanitized again
 /// wherever in it markup sits.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 pub struct Markup {
     markup: String,
 }

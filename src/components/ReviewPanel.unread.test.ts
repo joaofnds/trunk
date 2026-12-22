@@ -8,11 +8,12 @@ import ReviewVisibilityHost from "../__tests__/helpers/review-visibility-host.sv
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { BAR_HEIGHT } from "../lib/chrome-heights.js";
+import type { Review, Thread } from "../lib/command-replies.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
 import { ReviewVisibility } from "../lib/review-visibility.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type { Review, Thread, ThreadFilter } from "../lib/types.js";
+import type { ThreadFilter } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 import "../__tests__/helpers/tauri-mock";

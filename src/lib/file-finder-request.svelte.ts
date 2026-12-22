@@ -1,8 +1,8 @@
 import { untrack } from "svelte";
+import type { TrackedFile } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FinderPurpose } from "./file-finder.js";
 import { safeInvoke } from "./invoke.js";
-import type { TrackedFile } from "./types.js";
 
 interface FinderReview {
 	readonly activeReviewId: string | null;
@@ -65,7 +65,7 @@ export class FileFinderRequest {
 			this.#request === request && this.#stillAsked(request);
 
 		try {
-			const files = await safeInvoke<TrackedFile[]>("list_tracked_files", {
+			const files = await safeInvoke("list_tracked_files", {
 				path: repository,
 			});
 			if (isCurrent()) this.#request = { ...request, files };

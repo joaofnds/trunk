@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_review::reviewdb::drafts::Draft;
 use trunk_review::reviewdb::{Store, drafts, now_secs};
 
 use super::repo_reviews::RepoReviews;
@@ -31,10 +32,7 @@ pub fn save_draft_inner(
 /// # Errors
 ///
 /// Returns whatever the store returns when the read fails.
-pub fn get_draft_inner(
-    store: &Store,
-    canonical: &Path,
-) -> Result<Option<drafts::Draft>, TrunkError> {
+pub fn get_draft_inner(store: &Store, canonical: &Path) -> Result<Option<Draft>, TrunkError> {
     store.read(|conn| drafts::get(conn, canonical))
 }
 
@@ -81,7 +79,7 @@ pub async fn get_draft<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<Option<drafts::Draft>, String> {
+) -> Result<Option<Draft>, String> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(get_draft_inner)

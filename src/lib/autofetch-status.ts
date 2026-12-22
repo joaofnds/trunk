@@ -1,35 +1,12 @@
-export type FetchOutcome =
-	| "changed"
-	| "unchanged"
-	| "skipped_fresh"
-	| "skipped_busy"
-	| "skipped_operation"
-	| "skipped_backoff"
-	| "failed"
-	| "unsupported"
-	| "cancelled"
-	| "timed_out";
+import type { FetchReport } from "./command-replies.js";
 
-export interface FetchReport {
-	outcome: FetchOutcome;
-	remotes: Array<{
-		remote: string;
-		outcome: FetchOutcome;
-		last_attempt_ms: number | null;
-		last_success_ms: number | null;
-		retry_at_ms: number | null;
-		error_code: string | null;
-		error_message: string | null;
-		readonly metadata_error_code: string | null;
-		readonly metadata_error_message: string | null;
-	}>;
-	graph_error: string | null;
-	graph_rebuilds: number;
-	job_error?: string;
+/** A fetch report, or what stands for one when the fetch never started. */
+export interface AutofetchReport extends FetchReport {
+	readonly job_error?: string;
 }
 
 /** Freshness stays available on demand, without a recurring notification. */
-export function autofetchSummary(report?: FetchReport): string {
+export function autofetchSummary(report?: AutofetchReport): string {
 	if (!report) return "Pull";
 	if (report.remotes.length === 0 && !report.job_error && !report.graph_error)
 		return "Pull";

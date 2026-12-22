@@ -1,4 +1,4 @@
-import type { Review } from "../../lib/types.js";
+import type { Review } from "../../lib/command-replies.js";
 
 /** The id of the review the fixtures belong to unless a test says otherwise. */
 export const FIXTURE_REVIEW_ID = "REVIEW01";

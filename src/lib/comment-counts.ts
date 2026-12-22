@@ -9,13 +9,9 @@
  * hand-buildable `Thread` fixtures.
  */
 
+import type { ReviewSnapshots, Thread } from "./command-replies.js";
 import { ALL_THREADS, badgeToneForThread, tallyWith } from "./review-filter.js";
-import type {
-	ReviewFilter,
-	ReviewSnapshots,
-	ReviewTally,
-	Thread,
-} from "./types.js";
+import type { ReviewFilter, ReviewTally } from "./types.js";
 
 /**
  * The synthetic graph row for uncommitted code has oid "__wip__" — not a

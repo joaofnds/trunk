@@ -12,6 +12,7 @@ import X from "@lucide/svelte/icons/x";
 import { onDestroy, tick, untrack } from "svelte";
 import { copyText } from "../lib/clipboard.js";
 import { type CodeText, codeText } from "../lib/code-copy.js";
+import type { MergedSpan, MergeSides } from "../lib/command-replies.js";
 import { ask } from "../lib/dialog.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { trailingWhitespaceStart } from "../lib/diff-utils.js";
@@ -62,7 +63,6 @@ import {
 } from "../lib/merge-side-rows.js";
 import { measureRowMetrics, type RowMetrics } from "../lib/row-metrics.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
-import type { MergedSpan, MergeSides } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
 import Chip from "../lib/ui/Chip.svelte";
@@ -233,7 +233,7 @@ async function showBase(row: FlatRow, opener: HTMLElement) {
 	const request = { number: row.conflictNum, opener };
 	baseView = request;
 	try {
-		const content = await safeInvoke<BaseView>("get_merge_base", {
+		const content = await safeInvoke("get_merge_base", {
 			path: displayed.repo,
 			filePath: displayed.path,
 			baseOid,
@@ -451,7 +451,7 @@ function loadSides({ repo, path }: { repo: string; path: string }) {
 	loading = true;
 	if (view?.repo !== repo) view = null;
 
-	safeInvoke<MergeSides>("get_merge_sides", { path: repo, filePath: path })
+	safeInvoke("get_merge_sides", { path: repo, filePath: path })
 		.then((result) => {
 			if (version !== loadVersion || path !== filePath || repo !== repoPath)
 				return;

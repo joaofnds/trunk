@@ -1,4 +1,4 @@
-import type { RefLabel } from "./types.js";
+import type { RefLabel } from "./command-replies.js";
 
 /**
  * Which refs the user has hidden from the graph.

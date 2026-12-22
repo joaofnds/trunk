@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { DiffOrigin } from "./command-replies.js";
 import { findDiffMatches } from "./diff-find.js";
 import type { DiffRow } from "./diff-rows.js";
 import { pairLines } from "./diff-utils.js";
-import type { DiffOrigin } from "./types.js";
 
 function inline(
 	content: string,
@@ -14,7 +14,14 @@ function inline(
 		hunkIdx: 0,
 		lineIdx: 0,
 		flatIdx: 0,
-		line: { content, origin, old_lineno: 1, new_lineno: 1, spans: [] },
+		line: {
+			content,
+			origin,
+			old_lineno: 1,
+			new_lineno: 1,
+			spans: [],
+			pairing: { kind: "unknown" },
+		},
 		columns: content.length,
 		marker: null,
 	};

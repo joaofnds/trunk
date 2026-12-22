@@ -1,7 +1,8 @@
 use std::io;
+use ts_rs::TS;
 
 /// What kept a machine from being reached, as the window tells one case from another.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Unreached {
     /// Nothing listens where Serve would, so Trunk there is not sharing.

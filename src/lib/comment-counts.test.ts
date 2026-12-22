@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeFile } from "../__tests__/helpers/factories.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { buildTree, tallyInSubtree } from "./build-tree.js";
+import type { Anchor, ReviewSnapshots, Thread } from "./command-replies.js";
 import {
 	buildCommentCounts,
 	commitOidForComment,
@@ -9,7 +10,6 @@ import {
 	fileCountsForOid,
 	fileTalliesForOid,
 } from "./comment-counts.js";
-import type { Anchor, ReviewSnapshots, Thread } from "./types.js";
 
 const EMPTY_SNAPSHOTS: ReviewSnapshots = {
 	working_tree_snapshot: null,

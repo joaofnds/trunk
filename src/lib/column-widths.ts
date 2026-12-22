@@ -1,3 +1,4 @@
+import type { GraphCommit } from "./command-replies.js";
 import {
 	COLUMN_PADDING_X,
 	DEFAULT_GRAPH_SETTINGS,
@@ -8,7 +9,7 @@ import { refRowChrome, rowPill } from "./ref-pill-data.js";
 import { WIDEST_LABELS } from "./relative-time.js";
 import type { ColumnVisibility } from "./store.js";
 import type { MeasureText, TextFont } from "./text-measure.js";
-import type { GraphCommit, GraphDisplaySettings } from "./types.js";
+import type { GraphDisplaySettings } from "./types.js";
 
 export interface ColumnWidths {
 	ref: number;

@@ -9,6 +9,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use ts_rs::TS;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -23,7 +24,8 @@ use persistence::Record;
 const FEED: &str = "https://github.com/joaofnds/trunk/releases/latest/download/latest.json";
 const MANUAL: &str = "Use the installer or package manager that installed Trunk. In-app updates are not enabled for this installation.";
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "UpdatePhase")]
 #[serde(rename_all = "snake_case")]
 enum Phase {
     #[default]
@@ -38,7 +40,7 @@ enum Phase {
     Recovery,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, TS)]
 pub struct UpdateStatus {
     phase: Phase,
     current_version: String,

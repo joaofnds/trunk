@@ -1,4 +1,3 @@
-import type { FetchReport } from "./autofetch-status.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
 import { remoteErrorMessage } from "./remote-error.js";
 import type { RemoteOpKind, RemoteState } from "./remote-state.svelte.js";
@@ -65,10 +64,10 @@ export async function runRemoteOp(
 		await whileRemoteRuns(remoteState, kind, async () => {
 			remoteState.error = null;
 			if (cmd === "git_fetch" || cmd === "git_pull") {
-				const report = await safeInvoke<FetchReport | null>(cmd, args);
+				const report = await safeInvoke(cmd, args);
 				if (report !== null) remoteState.autofetch = report;
 				if (cmd === "git_fetch") remoteState.fetchCompleted();
-			} else await safeInvoke<void>(cmd, args);
+			} else await safeInvoke(cmd, args);
 		});
 		if (remoteState.closedTabName === null) showToast(successMsg, "success");
 		else

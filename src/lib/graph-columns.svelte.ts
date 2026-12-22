@@ -16,6 +16,7 @@ import {
 	shareBudget,
 	tableMinWidth,
 } from "./column-widths.js";
+import type { GraphCommit } from "./command-replies.js";
 import { LANE_WIDTH } from "./graph-constants.js";
 import { pageFonts } from "./page-fonts.svelte.js";
 import {
@@ -25,7 +26,6 @@ import {
 } from "./store.js";
 import { measureTextWidth } from "./text-measure.js";
 import { showToast } from "./toast.svelte.js";
-import type { GraphCommit } from "./types.js";
 
 export type SizedColumn = keyof ColumnWidths;
 

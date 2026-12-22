@@ -4,6 +4,7 @@ use crate::error::TrunkError;
 use git2::{Repository, StatusOptions, WorktreePruneOptions};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use ts_rs::TS;
 
 /// The linked worktree the user agreed to remove so its branch can be deleted.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -14,7 +15,7 @@ pub struct WorktreeRemoval {
 }
 
 /// What deleting a local branch would have to do about the worktree holding it.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BranchHold {
     NotHeld,
@@ -34,7 +35,8 @@ pub enum BranchHold {
     },
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, TS)]
+#[ts(rename = "HoldRefusal")]
 #[serde(rename_all = "snake_case")]
 pub enum Refusal {
     /// The worktree's `.git` file does not point back at its admin entry, so the
@@ -55,7 +57,7 @@ pub enum Refusal {
 }
 
 /// Why removing a linked worktree may lose work.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RemovalRisk {
     /// Uncommitted, staged, conflicted or untracked changes.

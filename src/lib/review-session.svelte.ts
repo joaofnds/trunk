@@ -1,5 +1,5 @@
+import type { Side, Thread } from "./command-replies";
 import { safeInvoke } from "./invoke.js";
-import type { Side, Thread } from "./types";
 
 export type RightPaneMode = "panel" | "diff";
 
@@ -77,7 +77,7 @@ export function createReviewSession(): ReviewSessionManager {
 			reviewId: string,
 			threadIds: readonly string[],
 		): Promise<string> {
-			return await safeInvoke<string>("generate_review_doc", {
+			return await safeInvoke("generate_review_doc", {
 				path: repoPath,
 				reviewId,
 				threadIds,

@@ -1,9 +1,9 @@
 import { BAR_HEIGHT } from "./chrome-heights.js";
+import type { MergeRegion, MergeSides } from "./command-replies.js";
 import { pairedIndices } from "./diff-utils.js";
 import { columnsUpTo } from "./display-columns.js";
 import { pickedConflictLines, pickKey } from "./merge-parser.js";
 import { layoutFrom, mapOffset, regionAt } from "./merge-scroll.js";
-import type { MergeRegion, MergeSides } from "./types.js";
 import { buildOffsets, windowFor } from "./virtual-window.js";
 
 export const MERGE_LINE_HEIGHT = 18;

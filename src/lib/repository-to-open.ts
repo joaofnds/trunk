@@ -10,7 +10,7 @@ export async function repositoryToOpen(
 	folder: string,
 	isCurrent = () => true,
 ): Promise<string | null> {
-	const enclosing = await safeInvoke<string | null>("enclosing_repository", {
+	const enclosing = await safeInvoke("enclosing_repository", {
 		path: folder,
 	});
 	if (!isCurrent()) return null;

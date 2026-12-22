@@ -53,6 +53,7 @@ tauri-plugin-dialog = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 git2 = { workspace = true }
+ts-rs = { workspace = true }
 trunk-git = { path = "git" }
 trunk-review = { path = "review" }
 trunk-watch = { path = "watch" }
@@ -180,6 +181,7 @@ tempfile = "3"
 notify = "8.2"
 windows-sys = "0.61"
 rusqlite = { version = "0.41", features = ["bundled"] }
+ts-rs = "12"
 
 # Every clippy lint is denied except the ones listed below, and the exceptions
 # live here rather than as `#[allow]` in the source. An allow next to code reads

@@ -2,6 +2,15 @@
 import { flushSync, onDestroy, type Snippet, untrack } from "svelte";
 import { BlameColumn } from "../lib/blame-column.svelte.js";
 import { showBlockSourceMenu } from "../lib/block-source-menu.js";
+import type {
+	CommitDetail,
+	DiffLine,
+	DiffStatus,
+	FileDiff,
+	Review,
+	Side,
+	Thread,
+} from "../lib/command-replies.js";
 import type { PanelDiffKind } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import {
@@ -65,20 +74,12 @@ import {
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { showToast } from "../lib/toast.svelte.js";
 import type {
-	CommitDetail,
 	ContentMode,
-	DiffLine,
 	DiffRequestOptions,
-	DiffStatus,
-	FileDiff,
 	LayoutMode,
-	LineActionOutcome,
 	RenderMode,
-	Review,
 	ReviewFilter,
 	ShownHunk,
-	Side,
-	Thread,
 } from "../lib/types.js";
 import type {
 	StagingAction,
@@ -868,7 +869,7 @@ const resolveCommentCommitOid = $derived.by(() => {
 		if (target.kind === "commit") return target.commitOid ?? "";
 		const kind = target.kind === "staged" ? "index" : "workdir";
 		try {
-			const oid = await safeInvoke<string>("ensure_review_snapshot", {
+			const oid = await safeInvoke("ensure_review_snapshot", {
 				path,
 				kind,
 			});
@@ -1407,10 +1408,7 @@ async function changeStaging(
 		)
 			return;
 
-		const outcome = await safeInvoke<LineActionOutcome | undefined>(
-			`${action}_${unit}`,
-			args,
-		);
+		const outcome = await safeInvoke(`${action}_${unit}`, args);
 		if (action === "discard")
 			showToast(discardSuccess(filePath, unit, lineCount), "success");
 		if (unit === "lines") clearOriginalLines();

@@ -1,5 +1,5 @@
+import type { SessionCommit, Thread } from "./command-replies.js";
 import { commitOidForComment } from "./comment-counts.js";
-import type { SessionCommit, Thread } from "./types.js";
 
 export interface ReviewFile {
 	path: string;

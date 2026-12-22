@@ -14,16 +14,16 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import SidebarRefreshHarness from "../__tests__/helpers/sidebar-refresh-harness.svelte";
+import type {
+	BranchInfo,
+	GraphResponse,
+	RefsResponse,
+} from "../lib/command-replies.js";
 import { EVERYTHING_VISIBLE } from "../lib/ref-visibility.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { isStashing } from "../lib/stash-actions.js";
-import type {
-	BranchInfo,
-	GraphResponse,
-	RebasePreviewTarget,
-	RefsResponse,
-} from "../lib/types.js";
+import type { RebasePreviewTarget } from "../lib/types.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 
 let host: RepositoryReadHost;

@@ -2,10 +2,10 @@
 // One move of a thread's state, set between the replies it came between: who
 // moved it, to what, the commit the agent named as its fix, and how long ago.
 
+import type { StateChange } from "../../lib/command-replies.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
 import { CHANGE_TEXT } from "../../lib/thread-timeline.js";
-import type { StateChange } from "../../lib/types.js";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 import StateGlyph from "./StateGlyph.svelte";
 

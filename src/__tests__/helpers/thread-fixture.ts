@@ -1,4 +1,4 @@
-import type { Reply, StateChange, Thread } from "../../lib/types.js";
+import type { Reply, StateChange, Thread } from "../../lib/command-replies.js";
 import { aMarkup } from "./markup.js";
 import { FIXTURE_REVIEW_ID } from "./review-fixture.js";
 
@@ -12,9 +12,13 @@ export function aThread(overrides: Partial<Thread> = {}): Thread {
 		id: "thread-1",
 		review_id: FIXTURE_REVIEW_ID,
 		text: "",
+		text_html: aMarkup(overrides.text ?? ""),
 		anchor: null,
 		cached_excerpt: null,
+		excerpt_spans: [],
 		commit_oid: null,
+		content_pin: null,
+		resolved_start_line: null,
 		state: "open",
 		stale: false,
 		channel: "human",
@@ -25,6 +29,8 @@ export function aThread(overrides: Partial<Thread> = {}): Thread {
 		// `state` overrides this alongside it, as the backend would.
 		allowed_transitions: ["done", "dismissed"],
 		replies: [],
+		history: [],
+		follows: [],
 		created_at: 0,
 		...overrides,
 	};

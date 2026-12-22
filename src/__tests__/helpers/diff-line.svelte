@@ -1,6 +1,6 @@
 <script lang="ts">
 import { diffLineText } from "../../components/diff/DiffLineText.svelte";
-import type { DiffLine } from "../../lib/types.js";
+import type { DiffLine } from "../../lib/command-replies.js";
 
 let { line }: { line: DiffLine } = $props();
 </script>

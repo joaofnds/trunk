@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { GraphResponse } from "../../src/lib/types.js";
+import type { GraphResponse } from "../../src/lib/command-replies.js";
 import { HostClient, type SpecStep } from "./harness/host-client.js";
 
 /**

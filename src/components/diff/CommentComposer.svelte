@@ -2,6 +2,7 @@
 import MessageSquare from "@lucide/svelte/icons/message-square";
 import { untrack } from "svelte";
 import { copyText } from "../../lib/clipboard.js";
+import type { Anchor, FileDiff, Review } from "../../lib/command-replies.js";
 import { buildDiffAnchor } from "../../lib/diff-anchor.js";
 import type { ComposerPlacement } from "../../lib/diff-rows.js";
 import { reportErrorToast } from "../../lib/error-report.js";
@@ -18,7 +19,7 @@ import {
 	createReviewComposerSession,
 	type ReviewComposerSession,
 } from "../../lib/review-editors.svelte.js";
-import type { Anchor, Delivery, FileDiff, Review } from "../../lib/types.js";
+import type { Delivery } from "../../lib/types.js";
 import { registerUpdateBlocker } from "../../lib/updates-context.js";
 import ComposerFrame from "../review/ComposerFrame.svelte";
 

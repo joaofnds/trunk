@@ -1,10 +1,10 @@
 <script lang="ts">
+import type { FileDiff, Thread } from "../command-replies.js";
 // The pane and metrics probe around the model the diff views build. The
 // suite reads the factory's outputs through onready.
 import { buildInlineRows, buildSplitRows } from "../diff-rows.js";
 import { ALL_THREADS } from "../review-filter.js";
 import { DIFF_ROW_FONT } from "../row-metrics.js";
-import type { FileDiff, Thread } from "../types.js";
 import {
 	createVirtualizedDiff,
 	type DiffListHandle,

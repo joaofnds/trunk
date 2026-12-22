@@ -1,4 +1,4 @@
-import type { DiffHunk } from "./types.js";
+import type { DiffHunk } from "./command-replies.js";
 
 /** Where a line of a file stood before a change, from the change's hunks in file
  *  order, read with no context lines, since a context line inside a hunk would read

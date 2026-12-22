@@ -1,4 +1,4 @@
-import type { FetchReport } from "./autofetch-status.js";
+import type { AutofetchReport } from "./autofetch-status.js";
 import type { TrunkError } from "./invoke.js";
 
 export type RemoteOpKind = "push" | "pull" | "fetch";
@@ -12,7 +12,7 @@ export interface RemoteState {
 	/** The repository's name once the tab that showed this state has closed. */
 	closedTabName: string | null;
 	fetchCompleted(): void;
-	autofetch?: FetchReport;
+	autofetch?: AutofetchReport;
 }
 
 export function createRemoteState(

@@ -1,8 +1,8 @@
+import type { CommitDetail, DiffStat, FileDiff } from "./command-replies.js";
 import type { ComparePair } from "./compare-select.js";
 import { gitPathArgument } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
 import type { RevisionFileRequest } from "./revision-diff.svelte.js";
-import type { CommitDetail, DiffStat, FileDiff } from "./types.js";
 
 interface Revision {
 	readonly path: string;
@@ -27,11 +27,9 @@ export async function readCommitDetails(args: {
 	path: string;
 	oid: string;
 }): Promise<LoadedCommit> {
-	const files = safeInvoke<FileDiff[]>("list_commit_files", args);
-	const detail = safeInvoke<CommitDetail>("get_commit_detail", args);
-	const statistics = safeInvoke<DiffStat>("commit_stat", args).catch(
-		() => null,
-	);
+	const files = safeInvoke("list_commit_files", args);
+	const detail = safeInvoke("get_commit_detail", args);
+	const statistics = safeInvoke("commit_stat", args).catch(() => null);
 	const [listed, commit] = await Promise.all([files, detail]);
 
 	return {
@@ -49,7 +47,7 @@ export function readCommitFile({
 	path,
 	options,
 }: RevisionFileRequest<string>): Promise<FileDiff[]> {
-	return safeInvoke<FileDiff[]>("diff_commit_file", {
+	return safeInvoke("diff_commit_file", {
 		path: repository,
 		oid: source,
 		filePath: gitPathArgument(path),
@@ -64,11 +62,9 @@ export async function readComparison(
 	const { baseOid, targetOid } = pair;
 	const args = { path, baseOid, targetOid };
 	const [files, base, detail] = await Promise.all([
-		safeInvoke<FileDiff[]>("list_compare_files", args),
-		baseOid
-			? safeInvoke<CommitDetail>("get_commit_detail", { path, oid: baseOid })
-			: null,
-		safeInvoke<CommitDetail>("get_commit_detail", { path, oid: targetOid }),
+		safeInvoke("list_compare_files", args),
+		baseOid ? safeInvoke("get_commit_detail", { path, oid: baseOid }) : null,
+		safeInvoke("get_commit_detail", { path, oid: targetOid }),
 	]);
 
 	return { kind: "comparison", path, pair, files, base, detail };
@@ -80,7 +76,7 @@ function statisticsFor(revision: LoadedRevision) {
 	// A swap can still be waiting for the open file's reversed diff. Only
 	// start counting once the pair has actually made it onto the screen.
 	const { baseOid, targetOid } = revision.pair;
-	return safeInvoke<DiffStat>("compare_stat", {
+	return safeInvoke("compare_stat", {
 		path: revision.path,
 		baseOid,
 		targetOid,

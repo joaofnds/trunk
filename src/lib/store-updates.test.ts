@@ -118,7 +118,9 @@ describe("update draft persistence", () => {
 			title: "Discard All Changes",
 			kind: "warning",
 			okLabel: "Discard All",
-		}).then((yes) => yes && safeInvoke("discard_all"));
+		}).then(async (yes) => {
+			if (yes) await safeInvoke("discard_all");
+		});
 
 		const restart = preparation.install("2.0.0");
 		await look(clock, 2);

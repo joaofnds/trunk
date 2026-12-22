@@ -2,6 +2,7 @@ use tauri::State;
 use trunk_git::blob_reader::WorkingTreeFile;
 use trunk_git::conflicted_file;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
@@ -36,7 +37,7 @@ pub struct MergeBaseSelection {
     pub theirs: Vec<String>,
 }
 
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, TS)]
 #[serde(tag = "scope", content = "text", rename_all = "lowercase")]
 pub enum MergeBaseView {
     Empty,

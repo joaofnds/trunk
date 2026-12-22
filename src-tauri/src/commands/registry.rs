@@ -302,3 +302,6 @@ pub fn handle<R: Runtime>(invoke: Invoke<R>) -> bool {
     }
     true
 }
+
+#[cfg(test)]
+mod replies;

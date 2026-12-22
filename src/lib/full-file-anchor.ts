@@ -20,8 +20,8 @@
  * All functions are pure: no IPC, no mutation of inputs, no Svelte.
  */
 
+import type { Anchor, DiffLine, FileDiff } from "./command-replies.js";
 import { lineText, sourceLineRange } from "./diff-anchor.js";
-import type { Anchor, DiffLine, FileDiff } from "./types.js";
 
 export interface FullFileAnchorResult {
 	anchor: Anchor;

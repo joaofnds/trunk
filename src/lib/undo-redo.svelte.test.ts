@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { DeletedBranch } from "./types.js";
+import type { DeletedBranch } from "./command-replies.js";
 import {
 	_resetHistory,
 	deletionToUndo,

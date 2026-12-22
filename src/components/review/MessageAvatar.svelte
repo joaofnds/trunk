@@ -5,8 +5,8 @@
 // face is their initials once the repo names them, and a person glyph before.
 
 import User from "@lucide/svelte/icons/user";
+import type { Channel } from "../../lib/command-replies.js";
 import { reviewer } from "../../lib/reviewer.svelte.js";
-import type { Channel } from "../../lib/types.js";
 
 interface Props {
 	channel: Channel;

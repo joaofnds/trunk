@@ -1,11 +1,16 @@
 import { listen } from "@tauri-apps/api/event";
 import { createCoalescedTask } from "./coalesced-task.js";
+import type {
+	Review,
+	ReviewSnapshots,
+	SessionCommit,
+	Thread,
+} from "./command-replies";
 import { errorMessage } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
 import { failedForNoConnection } from "./machine-connections.svelte.js";
 import { subscribeToRepoChanges } from "./repo-change-subscription.js";
 import { realScheduler, type Scheduler } from "./scheduler.js";
-import type { Review, ReviewSnapshots, SessionCommit, Thread } from "./types";
 
 export type ReviewReadState = "ready" | "pending" | "failed";
 
@@ -222,9 +227,9 @@ export function createReviewComments(
 		const [[reviewsR, activeR, snapshotsR], [threadsR, commitsR]] =
 			await Promise.all([
 				Promise.allSettled([
-					safeInvoke<Review[]>("list_reviews", { path: repoPath }),
-					safeInvoke<string | null>("get_active_review", { path: repoPath }),
-					safeInvoke<ReviewSnapshots>("get_review_snapshots", {
+					safeInvoke("list_reviews", { path: repoPath }),
+					safeInvoke("get_active_review", { path: repoPath }),
+					safeInvoke("get_review_snapshots", {
 						path: repoPath,
 					}),
 				]),
@@ -339,8 +344,8 @@ export function createReviewComments(
 				? { path: repoPath }
 				: { path: repoPath, reviewId };
 		return Promise.allSettled([
-			safeInvoke<Thread[]>("list_threads", args),
-			safeInvoke<SessionCommit[]>("list_session_commits", args),
+			safeInvoke("list_threads", args),
+			safeInvoke("list_session_commits", args),
 		]);
 	}
 
@@ -525,7 +530,7 @@ export function createReviewComments(
 	async function learnCanonicalPath(): Promise<void> {
 		if (canonicalPath !== null) return;
 		try {
-			canonicalPath = await safeInvoke<string>("canonical_repo_path", {
+			canonicalPath = await safeInvoke("canonical_repo_path", {
 				path: repoPath,
 			});
 		} catch {

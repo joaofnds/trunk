@@ -1,8 +1,8 @@
 <script lang="ts">
+import type { RefLabel } from "../lib/command-replies.js";
 import { laneColor } from "../lib/lanes.js";
 import { REF_ICONS } from "../lib/ref-icons.js";
 import { checksOut, type RefPointer, refOfLabel } from "../lib/ref-menu.js";
-import type { RefLabel } from "../lib/types.js";
 import HitArea from "../lib/ui/HitArea.svelte";
 import Popover from "../lib/ui/Popover.svelte";
 

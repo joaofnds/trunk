@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { RefLabel, Thread } from "./command-replies.js";
 import { reviewSections } from "./review-sections.js";
-import type { RefLabel, Thread } from "./types.js";
 
 function branch(name: string, colorIndex: number, isHead = false): RefLabel {
 	return {

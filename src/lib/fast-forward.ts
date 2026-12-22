@@ -1,4 +1,4 @@
-import type { GraphCommit } from "./types.js";
+import type { GraphCommit } from "./command-replies.js";
 
 /** Whether the branch at `head` can fast-forward to `target`, which it can when
  *  `target` descends from `head` and is not `head` itself. The rows arrive newest

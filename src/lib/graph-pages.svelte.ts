@@ -1,11 +1,11 @@
 import { onDestroy } from "svelte";
 import type { CoalescedTask } from "./coalesced-task.js";
 import { createCoalescedTask } from "./coalesced-task.js";
+import type { GraphCommit, GraphResponse } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { failedForNoConnection } from "./machine-connections.svelte.js";
 import { getScheduler } from "./scheduler.js";
-import type { GraphCommit, GraphResponse } from "./types.js";
 
 const BATCH = 200;
 
@@ -190,7 +190,7 @@ export class GraphPages {
 	#askForPage(through: string | undefined): Promise<GraphResponse | null> {
 		const offset = this.#commits.length;
 
-		return safeInvoke<GraphResponse | null>("get_commit_graph", {
+		return safeInvoke("get_commit_graph", {
 			path: this.view.repository(),
 			offset,
 			...(offset > 0 ? { revision: this.#revision } : {}),
@@ -208,10 +208,11 @@ export class GraphPages {
 	async #readRefreshed(): Promise<void> {
 		const generation = this.view.notification();
 		const worktree = this.view.readWorktree();
-		const read = this.#replaceWith("refresh_commit_graph", {}, () =>
+		const read = this.#replaceWith(
+			(depth) => this.#refreshed(depth),
 			// The backend rejects retained captures. This success answers only the
 			// notification it started with, even if the graph has since unmounted.
-			this.view.notificationAnswered(generation),
+			() => this.view.notificationAnswered(generation),
 		);
 
 		try {
@@ -222,24 +223,38 @@ export class GraphPages {
 	}
 
 	#readCached(): Promise<void> {
-		return this.#replaceWith("get_commit_graph", { offset: 0 });
+		return this.#replaceWith((depth) => this.#cachedTo(depth));
+	}
+
+	#refreshed(loaded: number): Promise<GraphResponse> {
+		return safeInvoke("refresh_commit_graph", {
+			path: this.view.repository(),
+			loaded,
+		});
+	}
+
+	async #cachedTo(loaded: number): Promise<GraphResponse> {
+		const response = await safeInvoke("get_commit_graph", {
+			path: this.view.repository(),
+			offset: 0,
+			loaded,
+		});
+		if (response === null)
+			throw new Error("Only a page asked for through a commit can be missing");
+
+		return response;
 	}
 
 	/** Reads a whole graph as deep as the one on screen, which stays when the read
 	 *  fails. */
 	async #replaceWith(
-		command: "get_commit_graph" | "refresh_commit_graph",
-		args: Readonly<Record<string, unknown>>,
+		read: (depth: number) => Promise<GraphResponse>,
 		answered?: () => void,
 	): Promise<void> {
 		const sequence = ++this.#sequence;
 		const depth = this.#commits.length;
 		try {
-			const response = await safeInvoke<GraphResponse>(command, {
-				path: this.view.repository(),
-				loaded: depth,
-				...args,
-			});
+			const response = await read(depth);
 			answered?.();
 			await this.#adopt(response, depth, sequence);
 		} catch (error) {
@@ -298,11 +313,7 @@ export class GraphPages {
 			!this.#mounted || this.#recovery?.sequence !== sequence;
 		let expanded: GraphResponse;
 		try {
-			expanded = await safeInvoke<GraphResponse>("get_commit_graph", {
-				path: this.view.repository(),
-				offset: 0,
-				loaded: depth,
-			});
+			expanded = await this.#cachedTo(depth);
 		} catch (error) {
 			if (isStale()) return;
 

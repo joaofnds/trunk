@@ -28,20 +28,20 @@ import { aMarkup } from "./__tests__/helpers/markup.js";
 import { aSessionCommit } from "./__tests__/helpers/session-commit-fixture.js";
 import { aReply, aThread } from "./__tests__/helpers/thread-fixture.js";
 import App from "./App.svelte";
+import type {
+	CommitDetail,
+	FileDiff,
+	Review,
+	SessionCommit,
+	Thread,
+} from "./lib/command-replies.js";
 import { setPageFonts } from "./lib/page-fonts.svelte.js";
 import {
 	DEFAULT_LEFT_PANE_WIDTH,
 	DEFAULT_RIGHT_PANE_WIDTH,
 } from "./lib/store.js";
 import { _resetToasts } from "./lib/toast.svelte.js";
-import type {
-	CommitDetail,
-	DiffRequestOptions,
-	FileDiff,
-	Review,
-	SessionCommit,
-	Thread,
-} from "./lib/types.js";
+import type { DiffRequestOptions } from "./lib/types.js";
 
 if (typeof Element.prototype.scrollTo === "undefined") {
 	Element.prototype.scrollTo = () => {};
@@ -1490,6 +1490,7 @@ function fileDiff(path: string, content?: string): FileDiff {
 								old_lineno: null,
 								new_lineno: 1,
 								spans: [],
+								pairing: { kind: "unknown" },
 							},
 						],
 					},

@@ -1,4 +1,9 @@
-import type { Reply, StateChange, ThreadFollow, ThreadState } from "./types.js";
+import type {
+	Reply,
+	StateChange,
+	ThreadFollow,
+	ThreadState,
+} from "./command-replies.js";
 
 /** One entry under a thread's root comment: a reply, a move of its state, or
  *  its move onto the rewritten copy of its commit. */
@@ -37,7 +42,7 @@ const TIE_ORDER: Record<TimelineEntry["kind"], number> = {
 export function threadTimeline(
 	replies: readonly Reply[],
 	history: readonly StateChange[],
-	follows: readonly ThreadFollow[] = [],
+	follows: readonly ThreadFollow[],
 ): TimelineEntry[] {
 	const entries: TimelineEntry[] = [
 		...replies.map((reply) => ({

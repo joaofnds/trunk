@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import type { Side, Thread } from "./command-replies.js";
 import type { CommitNavigation } from "./commit-navigation.svelte.js";
 import type { CommitSelection } from "./commit-selection.svelte.js";
 import {
@@ -6,7 +7,6 @@ import {
 	type ReviewSessionManager,
 	reviewJumpFor,
 } from "./review-session.svelte.js";
-import type { Side, Thread } from "./types.js";
 
 interface JumpableDiff {
 	jumpToThread(

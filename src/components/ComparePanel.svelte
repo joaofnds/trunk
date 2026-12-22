@@ -3,15 +3,15 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUpDown from "@lucide/svelte/icons/arrow-up-down";
 import X from "@lucide/svelte/icons/x";
 import { copySha } from "../lib/clipboard.js";
-import { exactDate } from "../lib/exact-date.js";
-import { currentMinute } from "../lib/now.svelte.js";
-import { relativeLabel } from "../lib/relative-time.js";
 import type {
 	CommitDetail,
 	DiffStat,
 	FileDiff,
 	FileStatus,
-} from "../lib/types.js";
+} from "../lib/command-replies.js";
+import { exactDate } from "../lib/exact-date.js";
+import { currentMinute } from "../lib/now.svelte.js";
+import { relativeLabel } from "../lib/relative-time.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import Avatar from "./Avatar.svelte";

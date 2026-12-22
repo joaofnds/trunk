@@ -3,9 +3,9 @@
 // is "You" and the agent is "Agent", in its own color and named with the route
 // it wrote through.
 
+import type { Channel } from "../../lib/command-replies.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
-import type { Channel } from "../../lib/types.js";
 
 interface Props {
 	channel: Channel;

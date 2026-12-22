@@ -1,4 +1,4 @@
-import type { MergeRegion } from "./types.js";
+import type { MergeRegion } from "./command-replies.js";
 
 export function pickKey(
 	side: string,

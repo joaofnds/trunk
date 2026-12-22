@@ -25,7 +25,7 @@ fn query(shown: ShownFile, path: &str, lines: RangeInclusive<u32>) -> PressQuery
     }
 }
 
-fn pressed(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<PressStart>) {
+fn pressed(dir: &Path, query: &PressQuery) -> (Vec<ShownStep>, Vec<ShownStart>) {
     match press_of(dir, query).unwrap() {
         HistoryPress::Pressed { steps, starts, .. } => (steps, starts),
         HistoryPress::Refused { reason } => panic!("refused: {reason:?}"),
@@ -36,12 +36,12 @@ fn changes(steps: &[ShownStep]) -> Vec<UncommittedChange> {
     steps.iter().map(|step| step.change).collect()
 }
 
-fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> PressStart {
-    PressStart {
+fn start(commit: Oid, path: &str, lines: Option<RangeInclusive<u32>>) -> ShownStart {
+    ShownStart::from(PressStart {
         commit,
         path: path.to_owned(),
         lines,
-    }
+    })
 }
 
 fn file_start(commit: Oid, path: &str) -> FileStart {

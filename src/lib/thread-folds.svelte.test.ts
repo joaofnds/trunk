@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { aStateChange, aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { Thread, ThreadState } from "./command-replies.js";
 import { ThreadFolds } from "./thread-folds.svelte.js";
-import type { Thread, ThreadState } from "./types.js";
 
 function moved(thread: Thread, state: ThreadState): Thread {
 	return {
 		...thread,
 		state,
-		history: [
-			...(thread.history ?? []),
-			aStateChange({ state, channel: "human" }),
-		],
+		history: [...thread.history, aStateChange({ state, channel: "human" })],
 	};
 }
 
@@ -105,16 +102,6 @@ describe(ThreadFolds, () => {
 		folds.toggle(done);
 
 		expect(folds.isCollapsed(moved(done, "open"))).toBe(false);
-	});
-
-	it("opens a thread whose state moves with no history to count, though the reader had folded it", () => {
-		const folds = new ThreadFolds();
-		const open = aThread({ state: "open", history: undefined });
-		folds.toggle(open);
-
-		const claimed: Thread = { ...open, state: "addressed" };
-
-		expect(folds.isCollapsed(claimed)).toBe(false);
 	});
 
 	it("keeps a toggle through an edit that moves no state", () => {

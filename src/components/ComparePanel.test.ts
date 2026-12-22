@@ -2,9 +2,9 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
+import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
-import type { CommitDetail, FileDiff } from "../lib/types.js";
 import ComparePanel from "./ComparePanel.svelte";
 
 import "../__tests__/helpers/tauri-mock";

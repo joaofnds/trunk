@@ -10,8 +10,9 @@ use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ReviewState {
     /// A sent thread still waits on someone and points at code that is there.
@@ -22,7 +23,7 @@ pub enum ReviewState {
     Settled,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct Review {
     pub id: String,
     pub title: String,

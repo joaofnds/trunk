@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { TrackedFile } from "./command-replies.js";
 import { createFileFinder } from "./file-finder.js";
-import type { TrackedFile } from "./types.js";
 
 function tracked(path: string, changed = false): TrackedFile {
 	return { path, changed };

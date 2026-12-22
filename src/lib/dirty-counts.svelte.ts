@@ -52,7 +52,7 @@ export class DirtyCounts {
 
 		const generation = ++this.#generation;
 		try {
-			const counts = await safeInvoke<Counts>("get_dirty_counts", { path });
+			const counts = await safeInvoke("get_dirty_counts", { path });
 			if (generation !== this.#generation || path !== this.view.repository())
 				return;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listedFile } from "../__tests__/helpers/listed-file.js";
+import type { FileDiff } from "./command-replies.js";
 import { RevisionDiff } from "./revision-diff.svelte.js";
-import type { FileDiff } from "./types.js";
 
 const hunk = { contextLines: 3, ignoreWhitespace: false, showFullFile: false };
 const full = { ...hunk, showFullFile: true };

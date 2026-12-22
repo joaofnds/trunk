@@ -1,6 +1,6 @@
+import type { Anchor, Thread } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
 import { createDraft, type Draft } from "./draft.svelte.js";
-import type { Anchor, Thread } from "./types.js";
 
 /** What a comment editor's host has under way: sending or holding the
  *  comment from submit or Start a batch, or discarding it from Cancel. */

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeMergeSides } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
 import { REPO_CHANGE_DELAY_MS } from "./lib/coalesced-task.js";
-import type { UpdateStatus } from "./lib/updates.js";
+import type { UpdateStatus } from "./lib/command-replies.js";
 
 let app: StartupHarness;
 afterEach(() => app?.teardown());

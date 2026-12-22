@@ -15,13 +15,14 @@ import UpdateControl from "./components/UpdateControl.svelte";
 import UpdatePanel from "./components/UpdatePanel.svelte";
 import WelcomeScreen, { type Opening } from "./components/WelcomeScreen.svelte";
 import { AutofetchScheduler } from "./lib/autofetch.js";
-import type { FetchReport } from "./lib/autofetch-status.js";
+import type { AutofetchReport } from "./lib/autofetch-status.js";
 import { copyText } from "./lib/clipboard.js";
 import {
 	type CoalescedTask,
 	createCoalescedTask,
 } from "./lib/coalesced-task.js";
 import { installCodeCopy } from "./lib/code-copy.js";
+import type { UpdateStatus } from "./lib/command-replies.js";
 import { open } from "./lib/dialog.js";
 import { DiffPreferences } from "./lib/diff-preferences.svelte.js";
 import { errorMessage } from "./lib/error-report.js";
@@ -137,7 +138,7 @@ import { createTabId } from "./lib/tab-types.js";
 import { showToast } from "./lib/toast.svelte.js";
 import type { ContentMode, ReviewTone, ThreadFilter } from "./lib/types.js";
 import Button from "./lib/ui/Button.svelte";
-import { releaseUrl, type UpdateStatus, updates } from "./lib/updates.js";
+import { releaseUrl, updates } from "./lib/updates.js";
 import { provideUpdatePreparation } from "./lib/updates-context.js";
 import { setUpdateFrozen, UpdatePreparation } from "./lib/updates-lifecycle.js";
 import { UpdateCheckScheduler } from "./lib/updates-scheduler.js";
@@ -515,7 +516,7 @@ const repositories = new RepositoryTabs(scheduler, {
 	close: closeUnusedRepository,
 	loadUnvisitedBadge: async ({ id, repoPath: path }) => {
 		try {
-			const counts = await safeInvoke<UncommittedCounts>("get_dirty_counts", {
+			const counts = await safeInvoke("get_dirty_counts", {
 				path,
 			});
 			const tab = tabs.find((tab) => tab.id === id && tab.repoPath === path);
@@ -558,9 +559,9 @@ async function runAutofetch(path: string, intervalMs: number): Promise<void> {
 	if (updateFrozen || restartWaiting) return;
 	const tab = tabs.find((tab) => tab.repoPath === path);
 	const target = tab ? tabStates.get(tab.id)?.remoteState : undefined;
-	let report: FetchReport;
+	let report: AutofetchReport;
 	try {
-		report = await safeInvoke<FetchReport>("git_fetch_background", {
+		report = await safeInvoke("git_fetch_background", {
 			path,
 			intervalMs,
 		});
@@ -1673,7 +1674,7 @@ async function closeUnusedRepository(path: string): Promise<void> {
 async function openRepositoryBackend(path: string): Promise<void> {
 	const closing = closingRepositories.get(path);
 	if (closing) await closing;
-	await safeInvoke<void>("open_repo", { path });
+	await safeInvoke("open_repo", { path });
 }
 
 function closeRepositoryBackend(
@@ -1688,7 +1689,7 @@ function closeRepositoryBackend(
 		await tick();
 		await visibilityJobsSettled(path);
 		await refVisibilityWritesSettled(path);
-		await safeInvoke<void>(command, { path }).catch((error: unknown) =>
+		await safeInvoke(command, { path }).catch((error: unknown) =>
 			console.error("Closing the repository failed", error),
 		);
 	}
@@ -1733,7 +1734,7 @@ $effect(() => {
 			const tab = tabs.find((candidate) => candidate.repoPath === repoPath);
 			if (!tab) return;
 			try {
-				const counts = await safeInvoke<UncommittedCounts>("get_dirty_counts", {
+				const counts = await safeInvoke("get_dirty_counts", {
 					path: repoPath,
 				});
 				if (tabs.includes(tab) && !isRepoViewMounted(tab)) {

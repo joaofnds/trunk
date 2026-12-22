@@ -4,8 +4,8 @@ import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
 import { aThread } from "../__tests__/helpers/thread-fixture";
 import VirtualizedDiffHost from "./__tests__/VirtualizedDiffHost.svelte";
+import type { FileDiff, Thread } from "./command-replies.js";
 import { disablePerf, enablePerf, flushPerf, type PerfSink } from "./perf.js";
-import type { FileDiff, Thread } from "./types.js";
 import type {
 	DiffListHandle,
 	InlineVirtualizedDiff,
@@ -47,6 +47,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 10,
 					new_lineno: 10,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -54,6 +55,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: null,
 					new_lineno: 11,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Delete",
@@ -61,6 +63,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 11,
 					new_lineno: null,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Context",
@@ -68,6 +71,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 12,
 					new_lineno: 12,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Context",
@@ -75,6 +79,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 13,
 					new_lineno: 13,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -301,6 +306,7 @@ describe("createVirtualizedDiff", () => {
 							old_lineno: 1,
 							new_lineno: null,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 						{
 							origin: "Add",
@@ -308,6 +314,7 @@ describe("createVirtualizedDiff", () => {
 							old_lineno: null,
 							new_lineno: 1,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},

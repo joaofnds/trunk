@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RefsResponse } from "../../src/lib/types.js";
+import type { RefsResponse } from "../../src/lib/command-replies.js";
 import {
 	HostClient,
 	type RepoSpec,

@@ -15,6 +15,7 @@ import X from "@lucide/svelte/icons/x";
 import { fromAction } from "svelte/attachments";
 import type { BlameFailure } from "../../lib/blame-column.svelte.js";
 import { retryOffer } from "../../lib/blame-options.js";
+import type { DiffStatus } from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
 import { type ViewToggle, viewToggles } from "../../lib/diff-view-menu.js";
@@ -29,7 +30,6 @@ import {
 import { tooltip } from "../../lib/tooltip.js";
 import type {
 	ContentMode,
-	DiffStatus,
 	LayoutMode,
 	RenderMode,
 	ReviewTally,

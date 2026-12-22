@@ -2,6 +2,7 @@
 import GitCommitHorizontal from "@lucide/svelte/icons/git-commit-horizontal";
 import MessageSquarePlus from "@lucide/svelte/icons/message-square-plus";
 import { copyText } from "../lib/clipboard.js";
+import type { Thread } from "../lib/command-replies.js";
 import { createDraft, type Draft } from "../lib/draft.svelte.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import {
@@ -14,7 +15,7 @@ import type {
 	ThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
 import { filterThreads, threadMatchesFilter } from "../lib/review-filter.js";
-import type { Delivery, ReviewFilter, Thread } from "../lib/types.js";
+import type { Delivery, ReviewFilter } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ComposerFrame from "./review/ComposerFrame.svelte";
 import ThreadCard from "./ThreadCard.svelte";

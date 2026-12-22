@@ -9,13 +9,13 @@ import {
 	aThread,
 } from "../__tests__/helpers/thread-fixture.js";
 import { copiedCode } from "../lib/code-copy.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { Anchor, Thread, ThreadState } from "../lib/command-replies.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	createReviewEditorStore,
 	createThreadEditorSession,
 } from "../lib/review-editors.svelte.js";
-import type { Anchor, Thread, ThreadState } from "../lib/types.js";
 import ThreadCard from "./ThreadCard.svelte";
 
 // Shared Tauri mock (provides @tauri-apps/plugin-dialog `ask`, defaulting to false).
@@ -351,13 +351,6 @@ describe("ThreadCard", () => {
 		// select-text must stay INLINE on the wrapper (jsdom only reads inline
 		// styles; a scoped class wouldn't unit-assert).
 		expect(body).toHaveClass("select-text");
-	});
-
-	it("falls back to raw text when no rendered HTML is present", () => {
-		const { container } = renderCard();
-		const body = container.querySelector(".comment-card-text") as HTMLElement;
-		expect(body.tagName).toBe("SPAN");
-		expect(body.textContent).toBe(comment.text);
 	});
 
 	it("renders a reply with its attribution", () => {

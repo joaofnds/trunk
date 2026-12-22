@@ -4,8 +4,8 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
+import type { Conclusion, OperationInfo } from "../lib/command-replies";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { Conclusion, OperationInfo } from "../lib/types";
 import OperationBanner from "./OperationBanner.svelte";
 
 // Tauri mocks declared locally (not the shared side-effect helper) so vi.mock

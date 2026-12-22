@@ -1,4 +1,4 @@
-import type { Review } from "./types.js";
+import type { Review } from "./command-replies.js";
 
 // Reviews opened before 2026-10-07 were titled `Review <date> · <id>`. Every
 // place a title is drawn prints the id beside it, so the id is dropped from

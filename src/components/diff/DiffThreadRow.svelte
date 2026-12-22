@@ -1,8 +1,8 @@
 <script lang="ts">
+import type { Thread } from "../../lib/command-replies.js";
 import type { DiffRow } from "../../lib/diff-rows.js";
 import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import type { Thread } from "../../lib/types.js";
 import InlineThread from "./InlineThread.svelte";
 
 interface Props {

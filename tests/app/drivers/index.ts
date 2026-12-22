@@ -1,5 +1,5 @@
 import { tick } from "svelte";
-import type { UpdateStatus } from "../../../src/lib/updates.js";
+import type { UpdateStatus } from "../../../src/lib/command-replies.js";
 import type { FakeClipboard } from "../fakes/clipboard.js";
 import type { FakeDialog } from "../fakes/dialog.js";
 import type { FakeMenu } from "../fakes/menu.js";

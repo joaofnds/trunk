@@ -1,4 +1,5 @@
 import { authorColors } from "./author-colors.js";
+import type { DiffLine, FileDiff, OriginRefusal } from "./command-replies.js";
 import type { DiffRow } from "./diff-rows.js";
 import { errorMessage } from "./error-report.js";
 import {
@@ -6,7 +7,6 @@ import {
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthors,
-	type Refusal,
 } from "./line-author.js";
 import {
 	creditedLine,
@@ -17,7 +17,6 @@ import {
 	shownSpans,
 	versionKey,
 } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 /** A line as one row of a diff shows it, on the side that row reads it from. */
 export interface ShownLine {
@@ -76,7 +75,7 @@ export type BlameCell =
 	| { readonly kind: "continued"; readonly change: LastChange }
 	| {
 			readonly kind: "refused";
-			readonly reason: Refusal;
+			readonly reason: OriginRefusal;
 			readonly starts: boolean;
 	  }
 	| { readonly kind: "none" };
@@ -262,7 +261,7 @@ type Credit =
 	  }
 	| {
 			readonly kind: "refused";
-			readonly reason: Refusal;
+			readonly reason: OriginRefusal;
 			readonly side: LineSide;
 	  };
 

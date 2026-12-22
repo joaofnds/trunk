@@ -18,8 +18,9 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct StateChange {
     pub state: ThreadState,
     pub channel: Channel,

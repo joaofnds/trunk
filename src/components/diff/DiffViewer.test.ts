@@ -18,16 +18,16 @@ import {
 	forgetTextBoxes,
 } from "../../__tests__/helpers/text-layout.js";
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../../lib/command-name.js";
+import type { CommitDetail, FileDiff } from "../../lib/command-replies.js";
 import {
 	type ComposerPlacement,
 	FIXED_ROW_HEIGHTS,
 } from "../../lib/diff-rows.js";
+import type { CommandName } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import type { CommitDetail, FileDiff } from "../../lib/types.js";
 import DiffViewer from "./DiffViewer.svelte";
 
 // The rendered view fetches its rows through the shared IPC helper; keep the
@@ -78,6 +78,7 @@ const modifiedReadme: FileDiff = {
 					old_lineno: null,
 					new_lineno: 1,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -725,6 +726,7 @@ describe("DiffViewer's comment composer", () => {
 						old_lineno: 1,
 						new_lineno: 1,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 				],
 			},
@@ -822,6 +824,7 @@ describe("DiffViewer when the reader switches view", () => {
 			old_lineno: from + i,
 			new_lineno: from + i,
 			spans: [],
+			pairing: { kind: "unknown" as const },
 		}));
 	const hunkOf = (from: number, to: number, tail = "") => ({
 		header: `@@ -${from},${to - from + 1} +${from},${to - from + 1} @@`,

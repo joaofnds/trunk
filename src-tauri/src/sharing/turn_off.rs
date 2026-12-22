@@ -1,4 +1,5 @@
 use std::future::Future;
+use ts_rs::TS;
 
 use serde::Serialize;
 
@@ -10,7 +11,8 @@ use super::system::System;
 use super::waits::{Wait, Waits};
 
 /// What Turn Off did, and each piece it could not remove.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "SharingTurnedOff")]
 #[serde(rename_all = "camelCase")]
 pub struct TurnedOff {
     pub state: State,

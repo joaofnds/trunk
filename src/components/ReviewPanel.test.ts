@@ -23,22 +23,22 @@ import {
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../lib/command-name.js";
-import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
-import { safeInvoke } from "../lib/invoke.js";
-import type { ReviewReadState } from "../lib/review-comments.svelte.js";
-import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
-import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
-import { showToast } from "../lib/toast.svelte.js";
-import { SHOW_DELAY_MS } from "../lib/tooltip.js";
 import type {
 	CommentResolution,
 	RefLabel,
 	Review,
 	SessionCommit,
 	Thread,
-	ThreadFilter,
-} from "../lib/types.js";
+} from "../lib/command-replies.js";
+import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import type { CommandName } from "../lib/invoke.js";
+import { safeInvoke } from "../lib/invoke.js";
+import type { ReviewReadState } from "../lib/review-comments.svelte.js";
+import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
+import { ALL_THREADS, THREAD_PRESETS } from "../lib/review-filter.js";
+import { showToast } from "../lib/toast.svelte.js";
+import { SHOW_DELAY_MS } from "../lib/tooltip.js";
+import type { ThreadFilter } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 // Shared Tauri mock (provides @tauri-apps/plugin-dialog `ask` defaulting to false,

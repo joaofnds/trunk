@@ -16,6 +16,7 @@ import {
 	isCheckoutConflict,
 } from "../lib/checkout.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
+import type { DeletedBranch } from "../lib/command-replies.js";
 import { forDisplay, MAX_PATH_CHARS } from "../lib/display-text.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
@@ -26,7 +27,7 @@ import { subscribeToRepoChanges } from "../lib/repo-change-subscription.js";
 import { getScheduler } from "../lib/scheduler.js";
 import { isStashing, popStash, saveStash } from "../lib/stash-actions.js";
 import { clearErrorToasts, showToast } from "../lib/toast.svelte.js";
-import type { DeletedBranch, ReviewTone, StashEntry } from "../lib/types.js";
+import type { ReviewTone } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
 import {
@@ -146,8 +147,8 @@ function branchLabel(deleted: DeletedBranch): string {
 
 async function readUndoState(path: string) {
 	const [canUndoCommit, headOid] = await Promise.all([
-		safeInvoke<boolean>("check_undo_available", { path }).catch(() => false),
-		safeInvoke<string | null>("head_oid", { path }).catch(() => null),
+		safeInvoke("check_undo_available", { path }).catch(() => false),
+		safeInvoke("head_oid", { path }).catch(() => null),
 	]);
 	return { canUndoCommit, headOid };
 }
@@ -201,10 +202,7 @@ async function undoCommit(path: string, expectedHeadOid: string) {
 	try {
 		// The backend refuses once HEAD is not this commit, so a commit a pull or
 		// the terminal made, which the graph has not shown yet, is never taken back.
-		const result = await safeInvoke<{
-			head_oid: string;
-			undone_oid: string;
-		}>("undo_commit", { path, expectedHeadOid });
+		const result = await safeInvoke("undo_commit", { path, expectedHeadOid });
 		pushRedo({
 			kind: "commit",
 			undoneOid: result.undone_oid,
@@ -274,7 +272,7 @@ async function handleRedo() {
 
 async function redo(entry: RedoEntry) {
 	if (entry.kind === "delete") {
-		const deleted = await safeInvoke<DeletedBranch>("redo_branch_delete", {
+		const deleted = await safeInvoke("redo_branch_delete", {
 			path: entry.repoPath,
 			branchName: entry.deleted.name,
 			expectedTip: entry.deleted.tip,
@@ -337,7 +335,7 @@ async function handlePop() {
 
 	poppingIn.add(path);
 	try {
-		const stashes = await safeInvoke<StashEntry[]>("list_stashes", { path });
+		const stashes = await safeInvoke("list_stashes", { path });
 		const latest = stashes[0];
 		if (!latest) {
 			showToast("No stash to pop", "error");

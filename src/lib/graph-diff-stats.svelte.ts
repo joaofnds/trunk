@@ -1,11 +1,11 @@
 import { onDestroy, untrack } from "svelte";
 import type { CoalescedTask } from "./coalesced-task.js";
 import { createCoalescedTask } from "./coalesced-task.js";
+import type { DiffStat, GraphCommit } from "./command-replies.js";
 import type { GraphColumns } from "./graph-columns.svelte.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { getScheduler } from "./scheduler.js";
-import type { DiffStat, GraphCommit } from "./types.js";
 
 /** The most commits one read asks for. */
 const STATS_BATCH = 32;
@@ -112,15 +112,12 @@ export class GraphDiffStats {
 			for (const oid of batch.oids) this.#attempted.add(oid);
 			const revision = this.view.pages.revision;
 			try {
-				const stats = await safeInvoke<Record<string, DiffStat>>(
-					"get_commit_stats",
-					{
-						path: this.view.repository(),
-						offset: batch.offset,
-						count: batch.oids.length,
-						revision,
-					},
-				);
+				const stats = await safeInvoke("get_commit_stats", {
+					path: this.view.repository(),
+					offset: batch.offset,
+					count: batch.oids.length,
+					revision,
+				});
 				if (!this.#mounted || revision !== this.view.pages.revision) return;
 
 				this.#commits = new Map([...this.#commits, ...Object.entries(stats)]);
@@ -164,7 +161,7 @@ export class GraphDiffStats {
 		}
 
 		try {
-			const stat = await safeInvoke<DiffStat>("get_wip_diff_stats", {
+			const stat = await safeInvoke("get_wip_diff_stats", {
 				path: this.view.repository(),
 			});
 			if (!this.#mounted || !this.view.columns.visible.diff) return;

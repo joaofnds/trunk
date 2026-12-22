@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet, tick } from "svelte";
 import { describe, expect, it, onTestFinished } from "vitest";
-import type { UpdateStatus } from "../lib/updates.js";
+import type { UpdateStatus } from "../lib/command-replies.js";
 import UpdateControl from "./UpdateControl.svelte";
 
 const idle: UpdateStatus = {

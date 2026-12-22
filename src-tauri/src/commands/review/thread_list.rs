@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use serde::Serialize;
 use tauri::{AppHandle, Runtime, State};
@@ -10,7 +11,8 @@ use super::snapshot_pins::sweep_once;
 
 /// A stored reply plus its markdown body rendered to sanitized HTML, matching
 /// `RenderedThread`'s `text_html` treatment.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
+#[ts(rename = "Reply")]
 pub struct RenderedReply {
     pub id: String,
     pub text: String,
@@ -41,7 +43,8 @@ impl RenderedReply {
 /// The persisted body stays raw source (the composer round-trips it); `text_html` is
 /// derived at list time so the frontend can `{@html}` the body without a per-card
 /// render IPC.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
+#[ts(rename = "Thread")]
 pub struct RenderedThread {
     pub id: String,
     pub review_id: String,

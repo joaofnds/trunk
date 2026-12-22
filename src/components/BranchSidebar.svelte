@@ -15,6 +15,13 @@ import {
 	reportCheckoutFailure,
 } from "../lib/checkout.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
+import type {
+	BranchInfo,
+	GraphResponse,
+	RefLabel,
+	RefsResponse,
+	StashEntry,
+} from "../lib/command-replies.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import type { FormRequest } from "../lib/form-request.js";
@@ -59,14 +66,7 @@ import {
 	tagMenuEntriesOf,
 } from "../lib/tag-menu.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type {
-	BranchInfo,
-	GraphResponse,
-	RebasePreviewTarget,
-	RefLabel,
-	RefsResponse,
-	StashEntry,
-} from "../lib/types.js";
+import type { RebasePreviewTarget } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Row from "../lib/ui/Row.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
@@ -279,7 +279,7 @@ function toggleStashGroupVisibility(stashes: StashEntry[]) {
 }
 
 function pushVisibility(path: string, next: RefVisibility, loaded: number) {
-	return safeInvoke<GraphResponse>("set_ref_visibility", {
+	return safeInvoke("set_ref_visibility", {
 		path,
 		visibility: next,
 		loaded,
@@ -458,7 +458,7 @@ async function refreshRefs() {
 	const seq = ++loadSeq;
 	loading = true;
 	try {
-		const result = await safeInvoke<RefsResponse>("list_refs", { path });
+		const result = await safeInvoke("list_refs", { path });
 		if (sidebarActive && seq === loadSeq && path === refsPath) {
 			refs = result;
 			onrefschange?.(result);
@@ -489,7 +489,7 @@ async function handleCheckout(branchName: string) {
 	checkoutError = null;
 	checkingOutBranch = { kind: "local", name: branchName };
 	try {
-		await safeInvoke<void>("checkout_branch", { path: repoPath, branchName });
+		await safeInvoke("checkout_branch", { path: repoPath, branchName });
 		await loadRefs(repoPath);
 		onrefreshed?.();
 		showToast(checkedOutMessage(branchName), "success");
@@ -510,7 +510,7 @@ async function handleCheckoutRemoteBranch(name: string) {
 	checkoutError = null;
 	checkingOutBranch = { kind: "remote", name };
 	try {
-		const branch = await safeInvoke<string>("checkout_remote_branch", {
+		const branch = await safeInvoke("checkout_remote_branch", {
 			path: repoPath,
 			remoteRef: remoteRefName(name),
 		});
@@ -529,7 +529,7 @@ async function handleCreateBranch() {
 	if (!trimmed) return;
 
 	try {
-		await safeInvoke<void>("create_branch", { path: repoPath, name: trimmed });
+		await safeInvoke("create_branch", { path: repoPath, name: trimmed });
 		showCreateInput = false;
 		newBranchName = "";
 		await loadRefs(repoPath);

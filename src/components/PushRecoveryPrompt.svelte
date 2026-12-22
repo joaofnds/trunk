@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onDestroy } from "svelte";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
+import type { PushTarget } from "../lib/command-replies.js";
 import { ask } from "../lib/dialog.js";
 import { forDisplay } from "../lib/display-text.js";
 import { safeInvoke, type TrunkError } from "../lib/invoke.js";
@@ -8,7 +9,6 @@ import { remoteErrorMessage } from "../lib/remote-error.js";
 import { runRemoteOp } from "../lib/remote-op.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
 import { getScheduler } from "../lib/scheduler.js";
-import type { OperationInfo, PushTarget } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 
 interface Props {
@@ -58,7 +58,7 @@ $effect(() => {
 		return;
 	}
 	return settleIfCurrent(
-		safeInvoke<PushTarget>("get_push_target", { path: repoPath }),
+		safeInvoke("get_push_target", { path: repoPath }),
 		(target) => {
 			pushTarget = target;
 		},
@@ -84,7 +84,7 @@ async function readRepoOperation() {
 	const stoppedOp = reportsAStoppedOperation(error);
 
 	try {
-		const info = await safeInvoke<OperationInfo>("get_operation_state", {
+		const info = await safeInvoke("get_operation_state", {
 			path,
 		});
 		if (!active || repoPath !== path || remoteState.error !== error) return;

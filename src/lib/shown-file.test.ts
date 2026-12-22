@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DiffLine, FileDiff } from "./command-replies.js";
 import { pathKey } from "./file-status.js";
 import {
 	creditedLine,
@@ -7,7 +8,6 @@ import {
 	shownFileOf,
 	shownLinesOf,
 } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
@@ -49,7 +49,14 @@ function line(
 	old_lineno: number | null,
 	new_lineno: number | null,
 ): DiffLine {
-	return { origin, content: "retry(2500)", old_lineno, new_lineno, spans: [] };
+	return {
+		origin,
+		content: "retry(2500)",
+		old_lineno,
+		new_lineno,
+		spans: [],
+		pairing: { kind: "unknown" },
+	};
 }
 
 describe("creditedLine", () => {

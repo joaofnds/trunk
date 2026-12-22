@@ -65,7 +65,7 @@ export async function deleteTag(
 /** The repository's remotes. When they cannot be read, says so and answers none. */
 export async function listRemotes(repoPath: string): Promise<string[]> {
 	try {
-		return await safeInvoke<string[]>("list_remotes", { path: repoPath });
+		return await safeInvoke("list_remotes", { path: repoPath });
 	} catch (e) {
 		showToast(
 			`Could not read the remotes, so the menu leaves them out. ${errorMessage(e, "The repository did not answer")}`,

@@ -1,6 +1,6 @@
 import { buildTree } from "./build-tree.js";
+import type { FileDiff } from "./command-replies.js";
 import { fileKey, toFileStatusList } from "./file-status.js";
-import type { FileDiff } from "./types.js";
 
 export type DiffTarget = { kind: "file"; path: string } | { kind: "empty" };
 

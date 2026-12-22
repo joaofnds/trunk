@@ -7,9 +7,9 @@ import {
 	countFiles,
 	sumCommentsInSubtree,
 } from "./build-tree.js";
+import type { FileStatus } from "./command-replies.js";
 import { gitPathArgument } from "./file-status.js";
 import { createPathFilter, type FilteredFile } from "./path-filter.js";
-import type { FileStatus } from "./types.js";
 
 /** Extract names from a TreeNode[] for concise assertions */
 function getNames(nodes: TreeNode[]): string[] {

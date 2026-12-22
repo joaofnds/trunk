@@ -1,4 +1,5 @@
 use std::process::Output;
+use ts_rs::TS;
 
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
@@ -9,7 +10,7 @@ use crate::state::{OpenRepos, RepoState};
 use crate::user_git::{UserGit, refusal};
 
 /// How continuing a cherry-pick or revert ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Conclusion {
     /// The resolved changes were committed.

@@ -4,6 +4,12 @@ import Trash2 from "@lucide/svelte/icons/trash-2";
 import { onDestroy } from "svelte";
 import { buildTree, type TreeNode } from "../lib/build-tree.js";
 import { createCoalescedTask } from "../lib/coalesced-task.js";
+import type {
+	FileStatus,
+	FileStatusType,
+	OperationInfo,
+	WorkingTreeStatus,
+} from "../lib/command-replies.js";
 import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
 import { resolveViewOid } from "../lib/comment-matching.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
@@ -49,14 +55,7 @@ import {
 	shownFileOf,
 } from "../lib/shown-file.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type {
-	FileStatus,
-	FileStatusType,
-	MergeSides,
-	OperationInfo,
-	ReviewTally,
-	WorkingTreeStatus,
-} from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import FoldChevron from "../lib/ui/FoldChevron.svelte";
@@ -326,7 +325,7 @@ let bare = $state(false);
 let allResolved = $derived((status?.conflicted.length ?? 0) === 0);
 
 async function loadOperationState(path = repoPath) {
-	const result = await safeInvoke<OperationInfo>("get_operation_state", {
+	const result = await safeInvoke("get_operation_state", {
 		path,
 	});
 	if (!panelActive || path !== repoPath) return;
@@ -336,7 +335,7 @@ async function loadOperationState(path = repoPath) {
 /** The working tree's status, or null for a bare repository, which has none. */
 async function readStatus(path: string): Promise<WorkingTreeStatus | null> {
 	try {
-		return await safeInvoke<WorkingTreeStatus>("get_status", { path });
+		return await safeInvoke("get_status", { path });
 	} catch (e) {
 		if (isTrunkError(e) && e.code === "git_bare_repo") return null;
 		throw e;
@@ -459,7 +458,7 @@ async function readResolution(
 	failure: string,
 ): Promise<Resolution | null> {
 	try {
-		return await safeInvoke<Resolution>("prepare_mark_resolved", {
+		return await safeInvoke("prepare_mark_resolved", {
 			path: repo,
 			filePaths,
 		});
@@ -791,7 +790,7 @@ async function resolveConflictedFile(
 	if (!finish) return;
 	let submitted: { revision: string; content: string } | undefined;
 	try {
-		const sides = await safeInvoke<MergeSides>("get_merge_sides", {
+		const sides = await safeInvoke("get_merge_sides", {
 			purpose: "resolution",
 			path: repo,
 			filePath,
@@ -971,7 +970,7 @@ let mergeRunning = $state<"continue" | "abort" | null>(null);
 async function runMergeContinue() {
 	mergeRunning = "continue";
 	try {
-		const def = await safeInvoke<string | null>("get_merge_message", {
+		const def = await safeInvoke("get_merge_message", {
 			path: repoPath,
 		});
 		const msg = await onopenmessageeditor?.(def ?? "", "Merge commit message");

@@ -1,9 +1,10 @@
 <script lang="ts">
 import Check from "@lucide/svelte/icons/check";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
+import type { FontFamily } from "../lib/command-replies.js";
 import { createFontFinder, fontChoice } from "../lib/font-finder.js";
 import { chooseFont } from "../lib/font-settings.js";
-import { type FontFamily, listFonts } from "../lib/installed-fonts.js";
+import { listFonts } from "../lib/installed-fonts.js";
 import {
 	type FontRole,
 	fontStack,

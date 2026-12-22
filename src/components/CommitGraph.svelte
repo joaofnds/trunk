@@ -7,6 +7,7 @@ import {
 } from "../lib/coalesced-task.js";
 import { ColumnPans } from "../lib/column-pans.svelte.js";
 import { authorShowsName } from "../lib/column-widths.js";
+import type { GraphCommit, GraphResponse } from "../lib/command-replies.js";
 import { showCommitMenu, showStashMenu } from "../lib/commit-menu.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import type { FormRequest } from "../lib/form-request.js";
@@ -31,11 +32,8 @@ import { getScheduler } from "../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../lib/scroll-sync.js";
 import { measureTextWidth } from "../lib/text-measure.js";
 import type {
-	GraphCommit,
-	GraphResponse,
 	RebasePreviewTarget,
 	ReviewTally,
-	StashEntry,
 	WipStats,
 } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
@@ -218,13 +216,13 @@ function requestRead(task: CoalescedTask) {
 	} else task.request();
 }
 
-const pages = new GraphPages({
+const pages: GraphPages = new GraphPages({
 	repository: () => repoPath,
 	readable: () => pagesReadable,
 	request: requestRead,
 	notification: () => refreshSignal ?? 0,
 	notificationAnswered: (generation) => onrefreshconsumed?.(generation),
-	readWorktree: () =>
+	readWorktree: (): Promise<unknown> =>
 		Promise.all([stats.readWorktree(), stashMapRefresh.run()]),
 	appended: (commits) => columns.measure(commits),
 	replaced(commits) {
@@ -326,7 +324,7 @@ let pendingBase = $state<string | null>(null);
 async function loadStashMap() {
 	const path = repoPath;
 	try {
-		const stashes = await safeInvoke<StashEntry[]>("list_stashes", {
+		const stashes = await safeInvoke("list_stashes", {
 			path,
 		});
 		if (!mounted || path !== repoPath) return;

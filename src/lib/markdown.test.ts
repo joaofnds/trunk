@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
-import type { CommandName } from "./command-name.js";
+import type { CommandName } from "./invoke.js";
 import { isMarkdownPath, renderMarkdownDiff } from "./markdown.js";
 import { afterRev, beforeRev } from "./rev-spec.js";
 

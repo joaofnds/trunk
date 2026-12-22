@@ -1,12 +1,12 @@
 import { onDestroy, tick, untrack } from "svelte";
 import { ROW_HEIGHT } from "./chrome-heights.js";
+import type { GraphCommit } from "./command-replies.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 import {
 	centredRowTop,
 	openingScrollTop,
 	type RowGeometry,
 } from "./graph-scroll.js";
-import type { GraphCommit } from "./types.js";
 
 /** How many times a jump asks again for a page that did not land before it gives
  *  up. Above 1 so a page the stale-page guard dropped is asked for again against

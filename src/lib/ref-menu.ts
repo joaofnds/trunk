@@ -6,6 +6,7 @@ import {
 	type OpenMessageEditor,
 } from "./branch-menu.js";
 import { checkedOutMessage, reportCheckoutFailure } from "./checkout.js";
+import type { RefLabel, RefType } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FormRequest } from "./form-request.js";
 import { safeInvoke } from "./invoke.js";
@@ -20,12 +21,7 @@ import {
 import type { RemoteState } from "./remote-state.svelte.js";
 import { popupTagMenu, tagMenuEntriesOf } from "./tag-menu.js";
 import { showToast } from "./toast.svelte.js";
-import type {
-	OverlayRefPill,
-	RebasePreviewTarget,
-	RefLabel,
-	RefType,
-} from "./types.js";
+import type { OverlayRefPill, RebasePreviewTarget } from "./types.js";
 
 /** A ref drawn on a commit, as the actions on it need it. */
 export interface GraphRef extends MenuRef {
@@ -90,14 +86,14 @@ export async function checkOutRef(path: string, ref: GraphRef): Promise<void> {
 
 /** Answers the local branch that now follows the remote one. */
 function checkOutRemote(path: string, remoteRef: string): Promise<string> {
-	return safeInvoke<string>("checkout_remote_branch", { path, remoteRef });
+	return safeInvoke("checkout_remote_branch", { path, remoteRef });
 }
 
 async function checkOutLocal(
 	path: string,
 	branchName: string,
 ): Promise<string> {
-	await safeInvoke<void>("checkout_branch", { path, branchName });
+	await safeInvoke("checkout_branch", { path, branchName });
 
 	return branchName;
 }

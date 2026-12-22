@@ -22,8 +22,13 @@ import { aReview } from "../__tests__/helpers/review-fixture.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
-import type { CommandName } from "../lib/command-name.js";
+import type {
+	CommitDetail as CommitDetailType,
+	FileDiff,
+	ThreadState,
+} from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { CommandName } from "../lib/invoke.js";
 import {
 	disablePerf,
 	enablePerf,
@@ -36,12 +41,7 @@ import {
 } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type {
-	CommitDetail as CommitDetailType,
-	DiffRequestOptions,
-	FileDiff,
-	ThreadState,
-} from "../lib/types.js";
+import type { DiffRequestOptions } from "../lib/types.js";
 
 vi.mock(
 	"@tauri-apps/api/menu",
@@ -1163,6 +1163,7 @@ describe("RepoView", () => {
 								old_lineno: null,
 								new_lineno: 1,
 								spans: [],
+								pairing: { kind: "unknown" },
 							},
 						],
 					},
@@ -1759,6 +1760,7 @@ describe("RepoView", () => {
 								old_lineno: null,
 								new_lineno: 1,
 								spans: [],
+								pairing: { kind: "unknown" },
 							},
 						],
 					},
@@ -2639,6 +2641,7 @@ describe("RepoView", () => {
 								old_lineno: null,
 								new_lineno: 1,
 								spans: [],
+								pairing: { kind: "unknown" },
 							},
 						],
 					},
@@ -3474,6 +3477,7 @@ describe("RepoView", () => {
 								old_lineno: null,
 								new_lineno: 1,
 								spans: [],
+								pairing: { kind: "unknown" },
 							},
 						],
 					},

@@ -1,12 +1,13 @@
 use tauri::State;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
 use crate::user_git::UserConfig;
 
 /// Where a bare `git push` would send the current branch.
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, TS)]
 pub struct PushTarget {
     pub remote: Option<String>,
     pub branch: Option<String>,

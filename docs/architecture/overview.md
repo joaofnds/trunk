@@ -132,7 +132,7 @@
 **Frontend Library Layer:**
 - Purpose: Pure utilities, IPC wrapper, Svelte reactive stores
 - Location: `src/lib/`
-- Contains: `invoke.ts`, `store.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
+- Contains: `invoke.ts`, `command-replies.ts` (the type of every command's reply, written from Rust by `just command-replies`), `store.ts`, `toast.svelte.ts`, `remote-state.svelte.ts`, `undo-redo.svelte.ts`, `types.ts`, graph pipeline utilities
 - Depends on: `@tauri-apps/api/*` plugins
 - Used by: `src/components/`
 
@@ -375,7 +375,7 @@ store revision.
 **`GraphCommit` DTO:**
 - Purpose: Complete per-commit graph data crossing the IPC boundary
 - Rust: `src-tauri/git/src/types.rs`, `GraphCommit` — owned types only, no git2 lifetimes
-- TypeScript mirror: `src/lib/types.ts`, `GraphCommit`
+- TypeScript: `GraphCommit` in `src/lib/command-replies.ts`, which `just command-replies` writes
 - Contains: OID, summary, author, column assignment, color index, edges, ref labels, flags (is_head, is_merge, is_stash)
 
 **`CommitCache`:**
@@ -414,6 +414,12 @@ store revision.
 
 **Tauri command surface:** `src-tauri/src/commands/registry.rs` lists every command Trunk
 answers, each in the repository set or the app set.
+A command's reply is typed once, in Rust. Its type derives `ts_rs::TS` and is listed in
+`src-tauri/src/commands/registry/replies.rs`, and `just command-replies` writes what the
+frontend reads into `src/lib/command-replies.ts`. The Rust tests fail while the two disagree,
+and `safeInvoke` takes its reply type from that file, so a call names only the command.
+What the frontend sends to a command, and the events Trunk emits, are still typed by hand on
+each side.
 
 ## Architectural Constraints
 

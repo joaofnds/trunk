@@ -22,7 +22,7 @@ export async function startNewReview(
 	reviewComments: ReviewCommentsManager,
 ): Promise<void> {
 	try {
-		const id = await safeInvoke<string>("create_review", {
+		const id = await safeInvoke("create_review", {
 			path: repoPath,
 			title: null,
 		});

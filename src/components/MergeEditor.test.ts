@@ -27,10 +27,10 @@ import {
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn, isChosen } from "../__tests__/helpers/page-fonts.js";
+import type { MergeRegion, MergeSides } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { createMergePicks } from "../lib/merge-picks.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import type { MergeRegion, MergeSides } from "../lib/types.js";
 import MergeEditor from "./MergeEditor.svelte";
 
 // Shared Tauri mocks (event, store, dialog, path, menu, etc.)

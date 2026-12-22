@@ -2,6 +2,15 @@
 // stands, and the run of items the keys move through.
 
 import { Fzf, type FzfResultItem } from "fzf";
+import type {
+	EntryThere,
+	FolderThere,
+	Mac,
+	Macs,
+	Recent,
+	RepositoryThere,
+	Unreached,
+} from "./command-replies.js";
 import { isTrunkError } from "./invoke.js";
 import { folderName } from "./path.js";
 import { displayPositions } from "./path-filter.js";
@@ -9,81 +18,6 @@ import { matchRecents } from "./recent-filter.js";
 import { relativeLabel } from "./relative-time.js";
 import type { RecentRepo } from "./store.js";
 import type { StatusDotTone } from "./ui/StatusDot.svelte";
-
-/** A Mac signed in with this Mac's login, as `list_macs` answers it. */
-export interface Mac {
-	name: string;
-	online: boolean;
-	/** When the tailnet last saw it, as Tailscale writes the time, for a Mac
-	 *  that is offline. */
-	last_seen: string | null;
-}
-
-/** The user's other Macs, or why this Mac lists none. */
-export type Macs =
-	| { kind: "no_tailscale" }
-	| { kind: "off"; why: string }
-	| { kind: "tagged" }
-	| { kind: "no_magic_dns" }
-	| { kind: "listed"; macs: readonly Mac[]; https: boolean };
-
-/** What kept a Mac from being reached. */
-export type Unreached =
-	| "not_sharing"
-	| "no_answer"
-	| "other_version"
-	| "full"
-	| "busy"
-	| "not_serving"
-	| "broken_sharing"
-	| "other";
-
-/** A repository a Mac lists as recent: `name` is how the window opens it,
- *  `tailnet://<machine><path>`, and `path` is where it is on that Mac. */
-export interface RepositoryThere {
-	name: string;
-	path: string;
-}
-
-/** What `machine_recent_repositories` answers. */
-export type Recent =
-	| {
-			kind: "sharing";
-			repositories: readonly RepositoryThere[];
-			dropped: number;
-	  }
-	| { kind: "not_connected" }
-	| { kind: "unavailable" }
-	| { kind: "unreached"; reason: Unreached; why: string }
-	| { kind: "failed"; why: string };
-
-/** A subfolder of a folder on a Mac: `name` is how the window opens it,
- *  `tailnet://<machine><path>`, and `modified` when it last changed, in seconds
- *  since the Unix epoch. */
-export interface EntryThere {
-	name: string;
-	path: string;
-	repository: boolean;
-	/** Whether Finder hides it there. */
-	hidden: boolean;
-	modified: number;
-}
-
-/** What `machine_folder` answers: the folder at `path`, named `name` as the
- *  window opens it when it is a `repository`, with its subfolders newest first. */
-export type FolderThere =
-	| {
-			kind: "listed";
-			name: string;
-			path: string;
-			repository: boolean;
-			entries: readonly EntryThere[];
-			dropped: number;
-	  }
-	| { kind: "not_connected" }
-	| { kind: "unavailable" }
-	| { kind: "unreached"; reason: Unreached; why: string }
-	| { kind: "failed"; why: string };
 
 /** How a Mac stands, as its row shows it. */
 export interface Standing {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type {
+	DiffHunk,
+	DiffLine,
+	DiffStatus,
+	FileDiff,
+} from "./command-replies.js";
 import { buildDiffAnchor, hunkSelectableIndices } from "./diff-anchor.js";
-import type { DiffHunk, DiffLine, DiffStatus, FileDiff } from "./types.js";
 
 function addLine(newLineno: number, content: string): DiffLine {
 	return {
@@ -9,6 +14,7 @@ function addLine(newLineno: number, content: string): DiffLine {
 		old_lineno: null,
 		new_lineno: newLineno,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 
@@ -19,6 +25,7 @@ function deleteLine(oldLineno: number, content: string): DiffLine {
 		old_lineno: oldLineno,
 		new_lineno: null,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 
@@ -33,6 +40,7 @@ function contextLine(
 		old_lineno: oldLineno,
 		new_lineno: newLineno,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 

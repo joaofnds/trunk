@@ -5,6 +5,7 @@ import Search from "@lucide/svelte/icons/search";
 import Sortable from "sortablejs";
 import { copySha } from "../lib/clipboard.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
+import type { RebaseTodoItem } from "../lib/command-replies.js";
 import { exactDate } from "../lib/exact-date.js";
 import { findScope } from "../lib/find-scope.js";
 import { COLUMN_PADDING_X } from "../lib/graph-constants.js";
@@ -29,7 +30,7 @@ import {
 } from "../lib/store.js";
 import { measureTextWidth, type TextFont } from "../lib/text-measure.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
+import type { RebaseBase } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import Chip from "../lib/ui/Chip.svelte";
 import Dialog from "../lib/ui/Dialog.svelte";
@@ -530,10 +531,7 @@ function joinMessage(summary: string, body: string): string {
 }
 
 async function fullMessage(oid: string): Promise<string> {
-	const detail = await safeInvoke<{ summary: string; body: string | null }>(
-		"get_commit_detail",
-		{ path: repoPath, oid },
-	);
+	const detail = await safeInvoke("get_commit_detail", { path: repoPath, oid });
 	return joinMessage(detail.summary, detail.body ?? "");
 }
 

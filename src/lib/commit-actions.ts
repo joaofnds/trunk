@@ -6,13 +6,13 @@ import {
 	reportCheckoutFailure,
 } from "./checkout.js";
 import { copyText } from "./clipboard.js";
+import type { GraphCommit } from "./command-replies.js";
 import { ask } from "./dialog.js";
 import { forDisplay } from "./display-text.js";
 import { reportErrorToast } from "./error-report.js";
 import type { FormRequest } from "./form-request.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { showToast } from "./toast.svelte.js";
-import type { CommitDetail, Conclusion, GraphCommit } from "./types.js";
 
 type Commit = Pick<GraphCommit, "oid" | "short_oid" | "summary">;
 
@@ -96,17 +96,17 @@ export async function revertCommit(
 	openMessageEditor: OpenMessageEditor | undefined,
 ): Promise<void> {
 	try {
-		const begun = await safeInvoke<{ message: string | null }>(
-			"revert_commit_begin",
-			{ path, oid: commit.oid },
-		);
+		const begun = await safeInvoke("revert_commit_begin", {
+			path,
+			oid: commit.oid,
+		});
 		const message = await openMessageEditor?.(
 			begun.message ?? "",
 			"Revert commit message",
 		);
 		if (message == null) return;
 
-		const conclusion = await safeInvoke<Conclusion>("revert_continue", {
+		const conclusion = await safeInvoke("revert_continue", {
 			path,
 			message,
 		});
@@ -186,7 +186,7 @@ export async function copyMessage(
 	{ oid, summary }: Commit,
 ): Promise<void> {
 	try {
-		const { message } = await safeInvoke<CommitDetail>("get_commit_detail", {
+		const { message } = await safeInvoke("get_commit_detail", {
 			path,
 			oid,
 		});

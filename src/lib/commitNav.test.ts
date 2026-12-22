@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { GraphCommit } from "./command-replies.js";
 import { computeCommitNav } from "./commitNav.js";
-import type { GraphCommit } from "./types.js";
 
 function commit(oid: string, parentOids: string[] = []): GraphCommit {
 	return {

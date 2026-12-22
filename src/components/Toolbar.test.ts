@@ -4,7 +4,8 @@ import { tick } from "svelte";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { DeletedBranch } from "../lib/command-replies.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	createRemoteState,
@@ -14,7 +15,6 @@ import { SCHEDULER } from "../lib/scheduler.js";
 import { saveStash } from "../lib/stash-actions.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
-import type { DeletedBranch } from "../lib/types.js";
 import {
 	_resetHistory,
 	lastDeletion,

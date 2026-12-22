@@ -1,4 +1,5 @@
-import type { FileStatusType, WipStats } from "./types.js";
+import type { FileStatusType } from "./command-replies.js";
+import type { WipStats } from "./types.js";
 
 export interface StatusBadge {
 	letter: string;

@@ -3,13 +3,14 @@ use sha2::{Digest, Sha256};
 use trunk_git::diff::{Hunk, Origin};
 pub(crate) use trunk_git::repository::display_git_path;
 use trunk_git::types::RefLabel;
+use ts_rs::TS;
 
 // CRITICAL: All fields use owned types (String, Vec, i64, u32, usize, bool, Option<T>).
 // NO git2 types (Commit<'repo>, Diff<'repo>, etc.), because those carry lifetimes and cannot
 // be stored.
 // Every git2 access converts immediately into one of these before it leaves a command.
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct StashEntry {
     pub index: usize,
     pub name: String,
@@ -22,7 +23,7 @@ pub struct StashEntry {
 // in the graph's Diff column. Write-only DTO (Serialize, no Deserialize) like
 // GraphCommit. Snake_case field names serialize as-is (no rename_all) to match the
 // frontend DiffStat interface.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffStat {
     pub insertions: usize,
     pub deletions: usize,
@@ -31,7 +32,7 @@ pub struct DiffStat {
 
 /// A local branch as its delete found it. An undo names the delete by `deletion`, and
 /// the backend puts the branch back with the settings it kept under that number.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub struct DeletedBranch {
     pub deletion: u64,
     pub name: String,
@@ -41,7 +42,7 @@ pub struct DeletedBranch {
     pub head_oid: Option<String>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct BranchInfo {
     pub name: String,
     pub is_head: bool,
@@ -54,7 +55,7 @@ pub struct BranchInfo {
     pub remote: Option<String>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct RefsResponse {
     pub local: Vec<BranchInfo>,
     pub remote: Vec<BranchInfo>,
@@ -62,7 +63,7 @@ pub struct RefsResponse {
     pub stashes: Vec<StashEntry>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub enum FileStatusType {
     New,
     Modified,
@@ -75,28 +76,31 @@ pub enum FileStatusType {
 /// One file in the working-tree status. `old_path` names where a renamed file
 /// came from and is `None` for every other status, mirroring `FileDiff` — the
 /// file lists render both from the same shape.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct FileStatus {
     pub path: String,
     pub old_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub old_path_bytes: Option<Vec<u8>>,
     pub status: FileStatusType,
     pub is_binary: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub can_take_sides: Option<bool>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct WorkingTreeStatus {
     pub unstaged: Vec<FileStatus>,
     pub staged: Vec<FileStatus>,
     pub conflicted: Vec<FileStatus>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum DiffOrigin {
     Context,
     Add,
@@ -132,7 +136,7 @@ pub struct SyntaxToken {
     pub scope: &'static str,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq, Eq, TS)]
 pub struct MergedSpan {
     pub start: u32,
     pub end: u32,
@@ -147,7 +151,7 @@ pub struct MergedSpan {
 /// a line the word diff decided has no counterpart; `Unknown` means no word diff ran
 /// over the line's run. The verdict is per run: a run the word diff skipped is all
 /// `Unknown` and the view pairs it positionally, as before the word diff existed.
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LinePairing {
     Partner {
@@ -158,7 +162,7 @@ pub enum LinePairing {
     Unknown,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffLine {
     pub origin: DiffOrigin,
     pub content: String,
@@ -172,7 +176,7 @@ pub struct DiffLine {
     pub pairing: LinePairing,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct DiffHunk {
     pub header: String,
     pub old_start: u32,
@@ -181,6 +185,7 @@ pub struct DiffHunk {
     pub new_lines: u32,
     /// Present on the staged and unstaged hunks the user can act on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub fingerprint: Option<String>,
     pub lines: Vec<DiffLine>,
 }
@@ -229,7 +234,7 @@ pub(crate) fn hunk_fingerprint(hunk: &Hunk) -> String {
     format!("{:x}", hash.finalize())
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum DiffStatus {
     Added,
     Deleted,
@@ -262,14 +267,16 @@ impl AsRef<[u8]> for GitPath {
 /// `path` is the new-side path, and for a delta libgit2's rename detection paired,
 /// `old_path` names where the content came from; every other status leaves it `None`,
 /// so a `Some` is the file list's signal to render one entry naming both paths.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct FileDiff {
     pub path: String,
     pub old_path: Option<String>,
     /// Populated only when a displayed name needs byte escapes.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub old_path_bytes: Option<Vec<u8>>,
     pub status: DiffStatus,
     pub is_binary: bool,
@@ -286,7 +293,7 @@ pub struct FileDiff {
     pub hunks: Vec<DiffHunk>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
 pub struct HeadCommitMessage {
     /// The commit the message belongs to. An amend names it, so that the commit
     /// replaced is the one the user was shown, not one that landed meanwhile.
@@ -295,7 +302,7 @@ pub struct HeadCommitMessage {
     pub body: Option<String>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct UndoResult {
     /// Where the undo left HEAD. A redo restores the undone commit onto this
     /// position and nowhere else: replayed after a checkout, a reset or a new
@@ -307,7 +314,7 @@ pub struct UndoResult {
     pub undone_oid: String,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct CommitDetail {
     pub oid: String,
     pub short_oid: String,
@@ -327,7 +334,7 @@ pub struct CommitDetail {
     pub is_stash: bool,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub enum OperationType {
     None,
     Merge,
@@ -336,7 +343,7 @@ pub enum OperationType {
     Revert,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct OperationInfo {
     pub op_type: OperationType,
     pub source_branch: Option<String>,
@@ -350,7 +357,7 @@ pub struct OperationInfo {
 }
 
 /// A commit an operation in progress is applying, as its banner names it.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct OperationCommit {
     pub oid: String,
     pub summary: String,
@@ -362,17 +369,20 @@ pub type MergeLineSpans = std::collections::BTreeMap<usize, Vec<MergedSpan>>;
 /// For each refined conflict, the Incoming partner of each Current line.
 pub type MergePartners = std::collections::BTreeMap<usize, Vec<Option<usize>>>;
 
-#[derive(Debug, Default, Serialize, Clone)]
+#[derive(Debug, Default, Serialize, Clone, TS)]
 pub struct MergePresentation {
     #[serde(skip_serializing_if = "MergePartners::is_empty")]
+    #[ts(optional, as = "Option<_>")]
     pub conflict_partners: MergePartners,
     #[serde(skip_serializing_if = "MergeLineSpans::is_empty")]
+    #[ts(optional, as = "Option<_>")]
     pub ours_spans: MergeLineSpans,
     #[serde(skip_serializing_if = "MergeLineSpans::is_empty")]
+    #[ts(optional, as = "Option<_>")]
     pub theirs_spans: MergeLineSpans,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct MergeSides {
     #[serde(flatten)]
     pub presentation: MergePresentation,
@@ -383,7 +393,7 @@ pub struct MergeSides {
     pub regions: Vec<trunk_git::conflicted_file::MergeRegion>,
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct RebaseTodoItem {
     pub oid: String,
     pub short_oid: String,

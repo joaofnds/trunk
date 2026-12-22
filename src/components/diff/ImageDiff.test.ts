@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import type { FileDiff } from "../../lib/types.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import ImageDiff from "./ImageDiff.svelte";
 
 const PARENT = { type: "commit", oid: "aaa" } as const;

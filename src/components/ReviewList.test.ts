@@ -6,9 +6,9 @@ import {
 	aReview,
 	FIXTURE_REVIEW_ID,
 } from "../__tests__/helpers/review-fixture.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { Review } from "../lib/command-replies.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { Review } from "../lib/types.js";
 import ReviewList from "./ReviewList.svelte";
 
 import "../__tests__/helpers/tauri-mock";

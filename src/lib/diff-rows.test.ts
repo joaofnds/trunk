@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
+import type {
+	DiffHunk,
+	DiffLine,
+	DiffOrigin,
+	FileDiff,
+	Side,
+	Thread,
+} from "./command-replies.js";
 import {
 	attachRanges,
 	type BuildOptions,
@@ -17,14 +25,6 @@ import {
 } from "./diff-rows.js";
 import { displayColumns } from "./display-columns.js";
 import { ALL_THREADS } from "./review-filter.js";
-import type {
-	DiffHunk,
-	DiffLine,
-	DiffOrigin,
-	FileDiff,
-	Side,
-	Thread,
-} from "./types.js";
 
 function line(
 	origin: DiffOrigin,
@@ -38,6 +38,7 @@ function line(
 		old_lineno: oldNo,
 		new_lineno: newNo,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 

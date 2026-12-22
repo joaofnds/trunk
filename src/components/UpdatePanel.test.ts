@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import type { UpdateStatus } from "../lib/updates.js";
+import type { UpdateStatus } from "../lib/command-replies.js";
 import UpdatePanel from "./UpdatePanel.svelte";
 
 const ready: UpdateStatus = {

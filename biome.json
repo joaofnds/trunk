@@ -13,6 +13,7 @@
 			"!!backlog",
 			"!.delta",
 			"!!src-tauri/target",
+			"!src/lib/command-replies.ts",
 			"!!node_modules",
 			"!!**/.git"
 		]

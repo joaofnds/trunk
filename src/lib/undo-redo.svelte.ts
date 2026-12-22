@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import type { DeletedBranch } from "./types.js";
+import type { DeletedBranch } from "./command-replies.js";
 
 /**
  * A step Redo can take again. `headOid` is where HEAD was once Undo finished, or

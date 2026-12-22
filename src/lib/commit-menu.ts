@@ -1,5 +1,6 @@
 import { integrationEntries, type OpenMessageEditor } from "./branch-menu.js";
 import { copySha } from "./clipboard.js";
+import type { GraphCommit } from "./command-replies.js";
 import {
 	checkOutCommit,
 	cherryPick,
@@ -17,7 +18,7 @@ import type { FormRequest } from "./form-request.js";
 import { safeInvoke } from "./invoke.js";
 import { type MenuGroup, popupMenu } from "./native-menu.js";
 import { applyStash, dropStash, popStash } from "./stash-actions.js";
-import type { GraphCommit, RebasePreviewTarget } from "./types.js";
+import type { RebasePreviewTarget } from "./types.js";
 
 /** The base of the range of commits the user is choosing for the review. */
 export interface RangeBase {

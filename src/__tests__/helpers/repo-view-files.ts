@@ -3,11 +3,11 @@ import { expect, vi } from "vitest";
 import type { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { REPO_CHANGE_DELAY_MS } from "../../lib/coalesced-task.js";
 import type {
-	ContentMode,
 	FileDiff,
 	FileStatus,
 	WorkingTreeStatus,
-} from "../../lib/types.js";
+} from "../../lib/command-replies.js";
+import type { ContentMode } from "../../lib/types.js";
 import { makeFile, makeMergeSides } from "./factories.js";
 import {
 	drainReplies,

@@ -2,6 +2,7 @@ use std::path::Path;
 
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use trunk_review::reviewdb::snapshots::RepoSnapshots;
 use trunk_review::reviewdb::{Store, minted, now_secs, pins, snapshots, threads};
 
 use super::repo_reviews::RepoReviews;
@@ -176,10 +177,7 @@ pub fn sweep_unanchored_pins(
 /// # Errors
 ///
 /// Returns whatever the store returns when the read fails.
-pub fn read_snapshots_inner(
-    store: &Store,
-    canonical: &Path,
-) -> Result<snapshots::RepoSnapshots, TrunkError> {
+pub fn read_snapshots_inner(store: &Store, canonical: &Path) -> Result<RepoSnapshots, TrunkError> {
     store.read(|conn| snapshots::get(conn, canonical))
 }
 
@@ -220,7 +218,7 @@ pub async fn get_review_snapshots<R: Runtime>(
     activity: crate::activity::Activity,
     path: String,
     app: AppHandle<R>,
-) -> Result<snapshots::RepoSnapshots, String> {
+) -> Result<RepoSnapshots, String> {
     RepoReviews::open(&activity, &app, &path)
         .await?
         .run(read_snapshots_inner)

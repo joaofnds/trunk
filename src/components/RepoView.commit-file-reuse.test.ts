@@ -13,6 +13,7 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { makeCommit } from "../__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
+import type { CommitDetail, FileDiff } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import {
 	disablePerf,
@@ -22,7 +23,6 @@ import {
 } from "../lib/perf.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import type { CommitDetail, FileDiff } from "../lib/types.js";
 import RepoView from "./RepoView.svelte";
 
 let host: RepositoryReadHost;
@@ -54,6 +54,7 @@ function file(path: string, content?: string): FileDiff {
 									old_lineno: null,
 									new_lineno: 1,
 									spans: [],
+									pairing: { kind: "unknown" },
 								},
 							],
 						},

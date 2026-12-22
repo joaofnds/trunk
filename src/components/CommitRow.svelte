@@ -3,6 +3,7 @@ import MessageSquare from "@lucide/svelte/icons/message-square";
 import Pencil from "@lucide/svelte/icons/pencil";
 import { copySha } from "../lib/clipboard.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
+import type { DiffStat, GraphCommit } from "../lib/command-replies.js";
 import { parseSummary, prefixToneVar } from "../lib/commit-prefix.js";
 import type { SelectModifiers } from "../lib/compare-select.js";
 import { diffBarFractions } from "../lib/diff-stat.js";
@@ -13,12 +14,7 @@ import { relativeLabel } from "../lib/relative-time.js";
 import { STATUS_BADGES, WIP_BADGE_ORDER } from "../lib/status-badges.js";
 import type { ColumnVisibility } from "../lib/store.js";
 import { cutTooltip, tooltip } from "../lib/tooltip.js";
-import type {
-	DiffStat,
-	GraphCommit,
-	ReviewTally,
-	WipStats,
-} from "../lib/types.js";
+import type { ReviewTally, WipStats } from "../lib/types.js";
 import HitArea from "../lib/ui/HitArea.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import Avatar from "./Avatar.svelte";

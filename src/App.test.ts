@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { BackendCall } from "./__tests__/helpers/backend-call.js";
 import { makeCommit } from "./__tests__/helpers/factories";
 import App from "./App.svelte";
-import type { CommandName } from "./lib/command-name.js";
+import type { CommandName } from "./lib/invoke.js";
 
 vi.mock(
 	"@tauri-apps/api/menu",

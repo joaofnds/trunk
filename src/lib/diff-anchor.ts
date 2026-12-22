@@ -21,7 +21,7 @@ import type {
 	DiffStatus,
 	FileDiff,
 	Side,
-} from "./types.js";
+} from "./command-replies.js";
 
 export interface DiffAnchorResult {
 	anchor: Anchor;

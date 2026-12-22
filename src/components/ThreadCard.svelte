@@ -10,6 +10,12 @@ import Pencil from "@lucide/svelte/icons/pencil";
 import Trash2 from "@lucide/svelte/icons/trash-2";
 import { flushSync, tick } from "svelte";
 import { type CodeText, codeText } from "../lib/code-copy.js";
+import type {
+	MergedSpan,
+	Side,
+	Thread,
+	ThreadState,
+} from "../lib/command-replies.js";
 import { rangeOn } from "../lib/comment-matching.js";
 import { ask } from "../lib/dialog.js";
 import { externalLinks } from "../lib/external-links.js";
@@ -38,13 +44,7 @@ import { reviewVisibility } from "../lib/review-visibility.svelte.js";
 import { singleClick } from "../lib/single-click.js";
 import { ThreadFolds } from "../lib/thread-folds.svelte.js";
 import { CHANGE_TEXT } from "../lib/thread-timeline.js";
-import type {
-	Delivery,
-	MergedSpan,
-	Side,
-	Thread,
-	ThreadState,
-} from "../lib/types.js";
+import type { Delivery } from "../lib/types.js";
 import Button, { type ButtonVariant } from "../lib/ui/Button.svelte";
 import LinkButton from "../lib/ui/LinkButton.svelte";
 import RowAction from "../lib/ui/RowAction.svelte";
@@ -141,7 +141,7 @@ const peek = $derived(
 );
 // The header names the thread's latest move, so a collapsed card still says
 // whether the agent claimed it.
-const lastChange = $derived(thread.history?.at(-1) ?? null);
+const lastChange = $derived(thread.history.at(-1) ?? null);
 const draft = $derived(editor.rootEdit);
 const replyDraft = $derived(editor.reply);
 const rootEditSaving = $derived(editor.rootEditSaving);
@@ -381,7 +381,7 @@ const excerptLines = $derived(
 					parseExcerpt(
 						thread.cached_excerpt,
 						excerptSource,
-						thread.excerpt_spans ?? [],
+						thread.excerpt_spans,
 					),
 					thread.anchor?.side ?? "New",
 					location,
@@ -681,7 +681,7 @@ async function requestDeleteReply(replyId: string) {
 					oncancel={cancelEdit}
 					onescape={cancelEdit}
 				/>
-			{:else if thread.text_html !== undefined}
+			{:else}
 				<div
 					class="comment-card-text markdown-body select-text"
 					data-thread-root-body
@@ -689,16 +689,6 @@ async function requestDeleteReply(replyId: string) {
 					{@attach linkCommitReferences(commitLinks, markup(thread.text_html))}
 					>{@html markup(thread.text_html)}</div
 				>
-			{:else}
-				{#key thread.text}
-					<span
-						class="comment-card-text select-text"
-						data-thread-root-body
-						data-prose-selection
-						{@attach linkCommitReferences(commitLinks, thread.text)}
-						>{thread.text}</span
-					>
-				{/key}
 			{/if}
 		</ThreadMessage>
 

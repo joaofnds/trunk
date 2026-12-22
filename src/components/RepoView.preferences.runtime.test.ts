@@ -15,8 +15,8 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { makeCommit, makeFile } from "../__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
-import type { CommandName } from "../lib/command-name.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
+import type { CommandName } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts } from "../lib/toast.svelte.js";

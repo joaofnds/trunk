@@ -1,8 +1,14 @@
+import type {
+	DiffHunk,
+	FileDiff,
+	OriginRefusal,
+	UncommittedChangeKind,
+	FileChange as WireChange,
+	LineChange as WireLineChange,
+} from "./command-replies.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { Refusal, UncommittedChangeKind } from "./line-author.js";
 import type { ShownFile, ShownLines } from "./shown-file.js";
-import type { DiffHunk, FileDiff } from "./types.js";
 
 /** A file as one commit holds it. */
 export interface FileAtCommit {
@@ -113,7 +119,7 @@ export type Pressed =
 			readonly steps: readonly PressStep[];
 			readonly starts: readonly PressStart[];
 	  }
-	| { readonly status: "refused"; readonly reason: Refusal };
+	| { readonly status: "refused"; readonly reason: OriginRefusal };
 
 /** A run of a file's changes, newest first, and whether older ones follow it. */
 export interface FileHistoryPage {
@@ -154,14 +160,14 @@ export class GitFileHistories implements FileHistories {
 		};
 		const lines = scope.lines;
 		if (lines === undefined) {
-			const page = await safeInvoke<WirePage>("file_history", {
+			const page = await safeInvoke("file_history", {
 				...file,
 				skip,
 			});
 			return { changes: page.changes.map(fileChange), more: page.more };
 		}
 
-		const page = await safeInvoke<WireLinePage>("line_history", {
+		const page = await safeInvoke("line_history", {
 			...file,
 			lines,
 			skip,
@@ -170,7 +176,7 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	filesOf(commit: string): Promise<readonly FileDiff[]> {
-		return safeInvoke<FileDiff[]>("list_commit_files", {
+		return safeInvoke("list_commit_files", {
 			path: this.#repoPath,
 			oid: commit,
 		});
@@ -180,7 +186,7 @@ export class GitFileHistories implements FileHistories {
 		base: string,
 		file: FileAtCommit,
 	): Promise<readonly DiffHunk[]> {
-		const [diff] = await safeInvoke<FileDiff[]>("diff_compare_file", {
+		const [diff] = await safeInvoke("diff_compare_file", {
 			path: this.#repoPath,
 			baseOid: base,
 			targetOid: file.commit,
@@ -196,7 +202,7 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	async press(shown: ShownLines): Promise<Pressed> {
-		const pressed = await safeInvoke<WirePressed>("history_press", {
+		const pressed = await safeInvoke("history_press", {
 			path: this.#repoPath,
 			side: shown.side,
 			filePath: gitPathArgument(shown.path),
@@ -215,7 +221,7 @@ export class GitFileHistories implements FileHistories {
 	}
 
 	async fileStarts(shown: ShownFile): Promise<readonly FileStart[]> {
-		const starts = await safeInvoke<WireFileStart[]>("file_history_starts", {
+		const starts = await safeInvoke("file_history_starts", {
 			path: this.#repoPath,
 			side: shown.side,
 			filePath: gitPathArgument(shown.path),
@@ -268,65 +274,4 @@ function changeOf(wire: WireChange): Change {
 		default:
 			return { kind: wire.kind };
 	}
-}
-
-/** What `history_press` returns. A start's path is the text the line origin
- *  walked, which holds no path git keeps as bytes. */
-type WirePressed =
-	| {
-			status: "pressed";
-			steps: PressStep[];
-			starts: PressStart[];
-	  }
-	| { status: "refused"; reason: Refusal };
-
-/** What `file_history_starts` returns for each start. */
-interface WireFileStart {
-	commit: string;
-	path: string;
-	path_bytes?: number[];
-	change: string | null;
-}
-
-/** What `file_history` returns. */
-interface WirePage {
-	changes: WireChange[];
-	more: boolean;
-}
-
-/** What `line_history` returns. */
-interface WireLinePage {
-	changes: WireLineChange[];
-	more: boolean;
-}
-
-type WireLineChange = WireChange & {
-	ranges: { start: number; lines: { text: string; changed: boolean }[] }[];
-};
-
-type WireChange = WireCommit &
-	(
-		| {
-				kind: "added" | "edited" | "mode_changed" | "deleted" | "type_changed";
-		  }
-		| {
-				kind: "renamed" | "copied";
-				old_path: string;
-				old_path_bytes?: number[];
-				edited: boolean;
-		  }
-	);
-
-interface WireCommit {
-	commit: string;
-	parents: string[];
-	summary: string;
-	author_name: string;
-	author_email: string;
-	author_timestamp: number;
-	committer_name: string;
-	committer_email: string;
-	committer_timestamp: number;
-	path: string;
-	path_bytes?: number[];
 }

@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import type { Draft } from "./command-replies.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import { getDraft } from "./review-comment-actions.js";
 import type { ReviewCommentsManager } from "./review-comments.svelte.js";
@@ -8,7 +9,6 @@ import type {
 	ReviewUpdateComposer,
 } from "./review-editors.svelte.js";
 import { clearReviewUpdateSnapshot, getReviewUpdateSnapshot } from "./store.js";
-import type { Draft } from "./types.js";
 import { restoreReviewUpdateComposer } from "./updates-review.js";
 
 interface ReviewDraftRecoveryView {

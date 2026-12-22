@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 /// The thread state matrix's closed set (spec §2).
 ///
@@ -10,7 +11,7 @@ use trunk_git::error::TrunkError;
 /// via `Channel::Agent`; `done`/`dismissed` are the user's resolutions. Serializes
 /// lowercase, matching the shipped TS union and the store's CHECK constraint, unlike
 /// `Side`/`Source` below, which carry no `rename_all` and must not gain one.
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum ThreadState {
     Open,
@@ -101,7 +102,7 @@ impl std::str::FromStr for ThreadState {
 
 /// Who wrote a thread or reply: a UI write records `Human`, a CLI write records
 /// `Agent` — attribution by channel, not by identity (spec §2).
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
     Human,
@@ -149,7 +150,7 @@ pub enum Delivery {
 /// a membership set by the graph.
 ///
 /// Serialize-default `snake_case` matches `GraphCommit`, whose fields it copies 1:1.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct SessionCommit {
     pub oid: String,
     pub short_oid: String,
@@ -182,19 +183,19 @@ pub struct SessionCommit {
 // The Anchor NEVER carries hunk_index/line_index/context_lines/ignore_whitespace.
 // It stores source coordinates only, never diff-array positions.
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum Source {
     Diff,
     FullFile,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub enum Side {
     Old,
     New,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
 pub struct Anchor {
     pub commit_oid: String,
     pub file_path: String,
@@ -215,7 +216,7 @@ pub struct Anchor {
 /// against. Staleness is block presence alone, so keying it on the ordinal
 /// would mark a thread stale when an EARLIER twin is deleted, which the
 /// ratified rule forbids.
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, TS)]
 pub struct ContentPin {
     pub file_path: String,
     pub block: String,

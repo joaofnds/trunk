@@ -1,4 +1,4 @@
-import type { EdgeType, GraphCommit } from "./types.js";
+import type { EdgeType, GraphCommit } from "./command-replies.js";
 
 /** A repository's uncommitted paths, by the part of the status they sit in. */
 export interface UncommittedCounts {

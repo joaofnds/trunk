@@ -1,4 +1,5 @@
-import type { CommitNav, GraphCommit } from "./types.js";
+import type { GraphCommit } from "./command-replies.js";
+import type { CommitNav } from "./types.js";
 
 // Sentinel oid of the synthetic working-tree row prepended to the graph list.
 // Mirrors the value CommitGraph uses; excluded from every nav computation.

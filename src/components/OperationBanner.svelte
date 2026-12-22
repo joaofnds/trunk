@@ -1,11 +1,11 @@
 <script lang="ts">
 import GitBranch from "@lucide/svelte/icons/git-branch";
 import GitMerge from "@lucide/svelte/icons/git-merge";
+import type { OperationInfo } from "../lib/command-replies.js";
 import { ask } from "../lib/dialog.js";
 import { reportErrorToast } from "../lib/error-report.js";
 import { isTrunkError, safeInvoke } from "../lib/invoke.js";
 import { showToast } from "../lib/toast.svelte.js";
-import type { Conclusion, OperationInfo } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import BranchChip from "./BranchChip.svelte";
 import CommitChip from "./CommitChip.svelte";
@@ -54,17 +54,17 @@ async function continueOperation(continuation: Continuation) {
 	const { command, noun, completed, editorTitle } = continuation;
 	running = "continue";
 	try {
-		let conclusion = await safeInvoke<Conclusion>(command, {
+		let conclusion = await safeInvoke(command, {
 			path: repoPath,
 			message: null,
 		});
 		if (conclusion === "needs_message") {
-			const def = await safeInvoke<string | null>("get_merge_message", {
+			const def = await safeInvoke("get_merge_message", {
 				path: repoPath,
 			});
 			const msg = await onopenmessageeditor?.(def ?? "", editorTitle);
 			if (msg == null) return;
-			conclusion = await safeInvoke<Conclusion>(command, {
+			conclusion = await safeInvoke(command, {
 				path: repoPath,
 				message: msg,
 			});

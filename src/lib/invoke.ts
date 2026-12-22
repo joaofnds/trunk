@@ -1,8 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CommandName } from "./command-name.js";
+import type { CommandReplies } from "./command-replies.js";
 import { span } from "./perf.js";
 import type { Scheduler } from "./scheduler.js";
 import { isUpdateFrozen } from "./updates-lifecycle.js";
+
+/** Every command a window can send. */
+export type CommandName = keyof CommandReplies;
 
 const pendingWork = new Set<Promise<unknown>>();
 const UPDATE_FLUSH_COMMANDS = new Set<CommandName>([
@@ -68,10 +71,10 @@ export function isTrunkError(e: unknown): e is TrunkError {
 
 // Every frontend->backend operation goes through here, so timing this one
 // function covers all of them without touching a call site.
-export async function safeInvoke<T>(
-	cmd: CommandName,
+export async function safeInvoke<Command extends CommandName>(
+	cmd: Command,
 	args?: Record<string, unknown>,
-): Promise<T> {
+): Promise<CommandReplies[Command]> {
 	if (
 		isUpdateFrozen() &&
 		!isUpdateCommand(cmd) &&
@@ -88,7 +91,7 @@ export async function safeInvoke<T>(
 
 	const pending = span(`invoke:${cmd}`, async () => {
 		try {
-			return await invoke<T>(cmd, args);
+			return await invoke<CommandReplies[Command]>(cmd, args);
 		} catch (e: unknown) {
 			throw asTrunkError(e);
 		}

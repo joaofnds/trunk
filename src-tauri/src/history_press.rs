@@ -4,6 +4,7 @@
 
 use std::ops::RangeInclusive;
 use std::path::Path;
+use ts_rs::TS;
 
 use git2::Oid;
 use serde::{Deserialize, Serialize};
@@ -31,12 +32,12 @@ pub struct PressQuery {
 }
 
 /// What a press follows, or why the file's lines have no origin Trunk can name.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum HistoryPress {
     Pressed {
         steps: Vec<ShownStep>,
-        starts: Vec<PressStart>,
+        starts: Vec<ShownStart>,
     },
     Refused {
         reason: Refusal,
@@ -45,13 +46,35 @@ pub enum HistoryPress {
 
 /// A change a press passed through. The view names it and lists none of its hunks,
 /// since the change's own diff shows them.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct ShownStep {
     pub change: UncommittedChange,
 }
 
+/// A commit's file a press reached, with the block of its lines the press follows, or
+/// none where it was reached only between two lines.
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
+pub struct ShownStart {
+    pub commit: String,
+    pub path: String,
+    pub lines: Option<LineSpan>,
+}
+
+impl From<PressStart> for ShownStart {
+    fn from(start: PressStart) -> Self {
+        Self {
+            commit: start.commit.to_string(),
+            path: start.path,
+            lines: start.lines.map(|lines| LineSpan {
+                first: *lines.start(),
+                last: *lines.end(),
+            }),
+        }
+    }
+}
+
 /// A run of a file's lines, numbered from 1, the first and the last included.
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, TS)]
 pub struct LineSpan {
     pub first: u32,
     pub last: u32,
@@ -87,17 +110,18 @@ fn pressed(press: Press) -> HistoryPress {
                 change: step.change,
             })
             .collect(),
-        starts: press.starts,
+        starts: press.starts.into_iter().map(Into::into).collect(),
     }
 }
 
 /// A commit's file File history reads from.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct FileStart {
     pub commit: String,
     pub path: String,
     /// The path as git holds it, where it is not UTF-8.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
     /// The change of that history the shown commit made, or the newest one below a
     /// commit that left the file alone. None where the side shows no commit's file.

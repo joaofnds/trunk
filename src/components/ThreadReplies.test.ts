@@ -14,6 +14,8 @@ describe("ThreadReplies", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
 				replies: [reply],
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: true,
@@ -29,6 +31,8 @@ describe("ThreadReplies", () => {
 		const { container } = render(ThreadReplies, {
 			props: {
 				replies: [reply],
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -59,6 +63,7 @@ describe("ThreadReplies", () => {
 						created_at: 200,
 					}),
 				],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -91,6 +96,7 @@ describe("ThreadReplies", () => {
 						created_at: 200,
 					},
 				],
+				history: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -116,6 +122,7 @@ describe("ThreadReplies", () => {
 					}),
 				],
 				history: [aStateChange({ created_at: 100 })],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -155,6 +162,7 @@ describe("ThreadReplies", () => {
 			props: {
 				replies: [],
 				history: [aStateChange({ state: "open", channel: "human" })],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -173,6 +181,7 @@ describe("ThreadReplies", () => {
 					aReply({ id, created_at: n + 1 }),
 				),
 				history: [aStateChange({ created_at: 0 })],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -191,6 +200,7 @@ describe("ThreadReplies", () => {
 					aReply({ id: text, text_html: aMarkup(text), created_at }),
 				),
 				history: [3, 4, 5].map((created_at) => aStateChange({ created_at })),
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -205,6 +215,8 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: ["r1", "r2", "r3", "r4"].map((id) => aReply({ id })),
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -220,6 +232,8 @@ describe("ThreadReplies", () => {
 			render(ThreadReplies, {
 				props: {
 					replies: [reply],
+					history: [],
+					follows: [],
 					onreplyedit: () => true,
 					onreplydelete: () => {},
 					dismissed: false,
@@ -242,6 +256,8 @@ describe("ThreadReplies", () => {
 					aReply({ id: "r4" }),
 					aReply({ id: "r5" }),
 				],
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -264,6 +280,8 @@ describe("ThreadReplies", () => {
 						text_html: aMarkup(`reply ${number}`),
 					}),
 				),
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -297,6 +315,8 @@ describe("ThreadReplies", () => {
 		const editorSession = createThreadEditorSession();
 		const props = {
 			replies,
+			history: [],
+			follows: [],
 			onreplyedit: () => true,
 			onreplydelete: () => {},
 			dismissed: false,
@@ -322,6 +342,8 @@ describe("ThreadReplies", () => {
 		);
 		const props = {
 			replies,
+			history: [],
+			follows: [],
 			onreplyedit: () => true,
 			onreplydelete: () => {},
 			dismissed: false,
@@ -356,6 +378,8 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: [reply],
+				history: [],
+				follows: [],
 				onreplyedit: () => true,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -384,6 +408,8 @@ describe("ThreadReplies", () => {
 		render(ThreadReplies, {
 			props: {
 				replies: [reply],
+				history: [],
+				follows: [],
 				onreplyedit,
 				onreplydelete: () => {},
 				dismissed: false,
@@ -413,6 +439,8 @@ describe("ThreadReplies", () => {
 		const replacementSession = createThreadEditorSession();
 		const props = {
 			replies: [reply],
+			history: [],
+			follows: [],
 			onreplyedit,
 			onreplydelete: () => {},
 			dismissed: false,
@@ -456,6 +484,8 @@ describe("ThreadReplies", () => {
 		const editorSession = createThreadEditorSession();
 		const props = {
 			replies,
+			history: [],
+			follows: [],
 			onreplyedit: () => true,
 			onreplydelete: () => {},
 			dismissed: false,
@@ -494,6 +524,8 @@ describe("ThreadReplies", () => {
 					replies: [
 						aReply({ id: "r1", text_html: arrived as unknown as Markup }),
 					],
+					history: [],
+					follows: [],
 					onreplyedit: () => true,
 					onreplydelete: () => {},
 					dismissed: false,

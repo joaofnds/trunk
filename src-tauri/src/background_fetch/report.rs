@@ -1,6 +1,8 @@
 use serde::Serialize;
+use ts_rs::TS;
 
-#[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq, TS)]
+#[ts(rename = "FetchOutcome")]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {
     Changed,
@@ -16,7 +18,8 @@ pub enum Outcome {
     TimedOut,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, TS)]
+#[ts(rename = "RemoteFetchOutcome")]
 pub struct RemoteOutcome {
     pub remote: String,
     pub outcome: Outcome,
@@ -29,7 +32,7 @@ pub struct RemoteOutcome {
     pub metadata_error_message: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 pub struct FetchReport {
     pub outcome: Outcome,
     pub remotes: Vec<RemoteOutcome>,

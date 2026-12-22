@@ -1,5 +1,5 @@
+import type { GraphCommit } from "./command-replies.js";
 import type {
-	GraphCommit,
 	OverlayConnection,
 	OverlayGraphData,
 	OverlayNode,

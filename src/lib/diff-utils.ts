@@ -1,5 +1,5 @@
+import type { DiffLine, DiffOrigin, Side } from "./command-replies.js";
 import type { PanelDiffKind } from "./comment-matching.js";
-import type { DiffLine, DiffOrigin, Side } from "./types.js";
 
 /**
  * Represents a paired row for split (side-by-side) diff display.
@@ -94,7 +94,7 @@ type Seat = { line: DiffLine; lineIdx: number };
 
 function blockHasPairingInfo(deletes: Seat[], adds: Seat[]): boolean {
 	return [...deletes, ...adds].some(
-		(seat) => seat.line.pairing && seat.line.pairing.kind !== "unknown",
+		(seat) => seat.line.pairing.kind !== "unknown",
 	);
 }
 
@@ -118,7 +118,7 @@ export function* pairedIndices(
 
 function pairByPartner(deletes: Seat[], adds: Seat[], rows: PairedRow[]): void {
 	const partners = deletes.map(({ line }) =>
-		line.pairing?.kind === "partner"
+		line.pairing.kind === "partner"
 			? line.pairing.line - adds[0].lineIdx
 			: null,
 	);

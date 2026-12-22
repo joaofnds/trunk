@@ -1,4 +1,5 @@
 use std::cell::OnceCell;
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -98,7 +99,7 @@ pub enum RebasePreviewTarget {
 ///
 /// `base_oid` is `None` when the clicked commit is the repository root, which rebases
 /// from `--root`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 pub struct RebaseTodo {
     pub source: RebaseSource,
     pub base_oid: Option<String>,

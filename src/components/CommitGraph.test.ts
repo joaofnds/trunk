@@ -32,22 +32,19 @@ import {
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
 import { CHECKOUT_CONFLICT_MESSAGE } from "../lib/checkout.js";
 import { MESSAGE_FLOOR } from "../lib/column-widths.js";
-import type { CommandName } from "../lib/command-name.js";
+import type { GraphCommit } from "../lib/command-replies.js";
 import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
 	TABLE_INSET_X,
 } from "../lib/graph-constants.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
 import { THUMB_CLASS, trackScrollActivity } from "../lib/scrollbar-activity.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type {
-	GraphCommit,
-	RebasePreviewTarget,
-	ReviewTally,
-} from "../lib/types.js";
+import type { RebasePreviewTarget, ReviewTally } from "../lib/types.js";
 import CommitGraph from "./CommitGraph.svelte";
 
 vi.mock(

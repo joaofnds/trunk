@@ -18,10 +18,15 @@ import {
 	stubLayout,
 } from "../../__tests__/helpers/layout-stub.js";
 import { commentingDiff } from "../../__tests__/helpers/review-props.js";
-import type { CommandName } from "../../lib/command-name.js";
+import type {
+	Anchor,
+	CommitDetail,
+	Draft,
+	FileDiff,
+} from "../../lib/command-replies.js";
+import type { CommandName } from "../../lib/invoke.js";
 import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
-import type { Anchor, CommitDetail, Draft, FileDiff } from "../../lib/types.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 async function flushTransport() {
@@ -329,6 +334,7 @@ describe("composer operation lifetime", () => {
 							old_lineno: null,
 							new_lineno: 1,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},

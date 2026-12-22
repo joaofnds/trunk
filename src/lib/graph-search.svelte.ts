@@ -1,8 +1,8 @@
 import { onDestroy, untrack } from "svelte";
+import type { SearchResult } from "./command-replies.js";
 import { reportErrorToast } from "./error-report.js";
 import type { GraphPages } from "./graph-pages.svelte.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
-import type { SearchResult } from "./types.js";
 
 /** How long typing pauses before the search runs. */
 const TYPING_PAUSE_MS = 200;
@@ -183,7 +183,7 @@ export class GraphSearch {
 	async #ask(read: SearchRead): Promise<void> {
 		let results: readonly SearchResult[];
 		try {
-			results = await safeInvoke<readonly SearchResult[]>("search_commits", {
+			results = await safeInvoke("search_commits", {
 				path: read.query.path,
 				query: read.query.text,
 				revision: read.revision,

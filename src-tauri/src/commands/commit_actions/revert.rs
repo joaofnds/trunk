@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime};
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 use super::on_repository;
 use super::sequencer::{
@@ -11,7 +12,7 @@ use crate::user_git::UserGit;
 
 /// A revert staged without conflicts, whose editor opens on `message`. A conflicted
 /// revert is refused as `conflict_state` instead.
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, TS)]
 pub struct RevertBeginResult {
     pub message: Option<String>,
 }

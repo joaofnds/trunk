@@ -4,9 +4,9 @@
 // long ago. The app moved it, so no author leads it.
 
 import GitCommitVertical from "@lucide/svelte/icons/git-commit-vertical";
+import type { ThreadFollow } from "../../lib/command-replies.js";
 import { currentMinute } from "../../lib/now.svelte.js";
 import { compactLabel, exactLabel } from "../../lib/relative-time.js";
-import type { ThreadFollow } from "../../lib/types.js";
 import ReviewCommitBadge from "./ReviewCommitBadge.svelte";
 
 interface Props {

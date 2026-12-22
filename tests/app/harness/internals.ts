@@ -1,5 +1,5 @@
-import type { CommandName } from "../../../src/lib/command-name.js";
-import type { GraphResponse } from "../../../src/lib/types.js";
+import type { GraphResponse } from "../../../src/lib/command-replies.js";
+import type { CommandName } from "../../../src/lib/invoke.js";
 import type { TauriFake } from "../fakes/index.js";
 import type { EventHandler } from "./host-client.js";
 

@@ -1,4 +1,4 @@
-import type { GraphCommit, RefLabel } from "./types.js";
+import type { GraphCommit, RefLabel } from "./command-replies.js";
 
 /**
  * The ref naming the lane a row sits in: the one on the commit that opened that lane.

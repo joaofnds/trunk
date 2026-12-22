@@ -3,6 +3,7 @@ import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../__tests__/helpers/tauri-mock";
 import { FakeScheduler } from "../../tests/app/fakes/scheduler.js";
+import type { HeadCommitMessage } from "../lib/command-replies.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
@@ -13,7 +14,6 @@ import {
 } from "../lib/machine-connections.svelte.js";
 import { saveStash } from "../lib/stash-actions.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { HeadCommitMessage } from "../lib/types.js";
 import CommitForm from "./CommitForm.svelte";
 
 // Mock safeInvoke at the wrapper layer so tests dispatch by command name.

@@ -2,24 +2,23 @@
 import { onDestroy, type Snippet, untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { createCoalescedTask } from "../../lib/coalesced-task.js";
+import type {
+	CommitDetail,
+	DiffRow,
+	MarkdownDiff,
+	SourceLineRewrite,
+} from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import { adjacentStop, type StopJump } from "../../lib/diff-nav.js";
 import type { DiffComposer } from "../../lib/diff-rows.js";
 import { externalLinks } from "../../lib/external-links.js";
 import { isTrunkError } from "../../lib/invoke.js";
-import {
-	type BlockSource,
-	type DiffRow,
-	type MarkdownDiff,
-	renderMarkdownDiff,
-	type SourceLineRewrite,
-} from "../../lib/markdown.js";
+import { type BlockSource, renderMarkdownDiff } from "../../lib/markdown.js";
 import { type Markup, markup } from "../../lib/markup.js";
 import { afterRev, beforeRev } from "../../lib/rev-spec.js";
 import { FLASH_DURATION, RowFlash } from "../../lib/row-flash.svelte.js";
 import { getScheduler } from "../../lib/scheduler.js";
 import { createHorizontalScrollSync } from "../../lib/scroll-sync.js";
-import type { CommitDetail } from "../../lib/types.js";
 
 // All split columns pan as one under wrap-off (Source's splitColSync model):
 // scrolling any column mirrors its scrollLeft to every other.

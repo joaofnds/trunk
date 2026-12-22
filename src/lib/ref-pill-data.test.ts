@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GraphCommit, RefLabel } from "./command-replies.js";
 import {
 	COLUMN_PADDING_X,
 	DOT_RADIUS,
@@ -10,7 +11,7 @@ import {
 	ROW_HEIGHT,
 } from "./graph-constants.js";
 import { buildRefPillData, sortRefs } from "./ref-pill-data.js";
-import type { GraphCommit, OverlayNode, RefLabel } from "./types.js";
+import type { OverlayNode } from "./types.js";
 
 /** Mock measure: each char = 7px */
 const mockMeasure = (text: string): number => text.length * 7;

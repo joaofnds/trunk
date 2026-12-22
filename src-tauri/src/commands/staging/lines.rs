@@ -2,6 +2,7 @@ use tauri::State;
 use trunk_git::diff::{DiffRequestOptions, head_tree, new_diff_options, unstaged_view_diff};
 use trunk_git::error::TrunkError;
 use trunk_git::staging::LineSelection;
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::state::{OpenRepos, RepoState};
@@ -176,7 +177,7 @@ pub fn discard_lines_inner(
 }
 
 /// What a hunk or line action leaves of the file on the side it acted on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 pub struct LineActionOutcome {
     /// Whether the file still differs on that side, counting the whitespace and mode
     /// changes the view can hide, so the view moves on only from a file that is done.

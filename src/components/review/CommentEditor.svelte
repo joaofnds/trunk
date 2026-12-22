@@ -147,7 +147,7 @@ async function togglePreview() {
 	preview = request;
 	if (request.text.trim() === "") return;
 	try {
-		const html = await safeInvoke<Markup>("render_comment_preview", {
+		const html = await safeInvoke("render_comment_preview", {
 			text: request.text,
 		});
 		if (preview === request) preview = { text: request.text, html };

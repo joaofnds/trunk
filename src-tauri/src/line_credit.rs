@@ -9,6 +9,7 @@ use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
+use ts_rs::TS;
 
 use git2::Oid;
 use serde::Serialize;
@@ -44,7 +45,7 @@ pub struct CreditQuery {
 }
 
 /// Who wrote each asked line, or why no line of the file can be credited.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum LineCredits {
     Credited {
@@ -58,7 +59,7 @@ pub enum LineCredits {
 }
 
 /// Consecutive shown lines one source wrote.
-#[derive(Debug, Serialize, PartialEq, Eq)]
+#[derive(Debug, Serialize, PartialEq, Eq, TS)]
 pub struct CreditRun {
     /// The run's first line in the shown file, numbered from 1.
     pub line: u32,
@@ -69,7 +70,7 @@ pub struct CreditRun {
 
 /// What wrote a run: a commit, where the lines stood together, or an uncommitted
 /// change.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RunSource {
     Committed {
@@ -77,11 +78,13 @@ pub enum RunSource {
         /// Where the run's first line stood in that commit.
         source_path: String,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         source_path_bytes: Option<Vec<u8>>,
         source_line: u32,
         credit: Credit,
         /// The file as it stood in the parent the commit changed it from.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         before: Option<FileAtCommit>,
     },
     Uncommitted {

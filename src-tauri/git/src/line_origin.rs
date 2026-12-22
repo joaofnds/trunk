@@ -1,12 +1,14 @@
 //! Where each line of a shown file comes from, above the newest commit.
 
 use git2::Oid;
+use ts_rs::TS;
 
 use crate::diff::new_diff_options;
 use crate::error::TrunkError;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(rename = "UncommittedChangeKind")]
 pub enum UncommittedChange {
     Staged,
     Unstaged,
@@ -37,7 +39,8 @@ pub enum Version {
 }
 
 /// Why a shown file's lines have no origin Trunk can name, said instead of a guess.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, TS)]
+#[ts(rename = "OriginRefusal")]
 #[serde(rename_all = "camelCase")]
 pub enum Refusal {
     /// Binary by the rule the diff views follow: libgit2's content check, or the

@@ -9,10 +9,10 @@ import {
 	inlineShownLines,
 	splitShownLines,
 } from "./blame-column.svelte.js";
+import type { DiffLine, FileDiff } from "./command-replies.js";
 import type { DiffRow } from "./diff-rows.js";
 import type { UncommittedChange } from "./line-author.js";
 import type { DiffSides } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
@@ -27,6 +27,7 @@ const CONTEXT_BEFORE: DiffLine = {
 	old_lineno: 10,
 	new_lineno: 10,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const REMOVED: DiffLine = {
 	origin: "Delete",
@@ -34,6 +35,7 @@ const REMOVED: DiffLine = {
 	old_lineno: 11,
 	new_lineno: null,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const ADDED: DiffLine = {
 	origin: "Add",
@@ -41,6 +43,7 @@ const ADDED: DiffLine = {
 	old_lineno: null,
 	new_lineno: 11,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const ADDED_NEXT: DiffLine = {
 	origin: "Add",
@@ -48,6 +51,7 @@ const ADDED_NEXT: DiffLine = {
 	old_lineno: null,
 	new_lineno: 12,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const CONTEXT_AFTER: DiffLine = {
 	origin: "Context",
@@ -55,6 +59,7 @@ const CONTEXT_AFTER: DiffLine = {
 	old_lineno: 12,
 	new_lineno: 13,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const CONTEXT_FURTHER_ON: DiffLine = {
 	origin: "Context",
@@ -62,6 +67,7 @@ const CONTEXT_FURTHER_ON: DiffLine = {
 	old_lineno: 40,
 	new_lineno: 41,
 	spans: [],
+	pairing: { kind: "unknown" },
 };
 const FILE: FileDiff = {
 	path: "src/backoff.ts",
@@ -612,6 +618,7 @@ describe("BlameColumn", () => {
 				old_lineno: line,
 				new_lineno: line,
 				spans: [],
+				pairing: { kind: "unknown" },
 			};
 		}
 

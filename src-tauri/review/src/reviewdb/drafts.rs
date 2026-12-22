@@ -11,8 +11,9 @@ use rusqlite::Connection;
 use serde::Serialize;
 use std::path::Path;
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct Draft {
     pub text: String,
     pub anchor: Option<Anchor>,

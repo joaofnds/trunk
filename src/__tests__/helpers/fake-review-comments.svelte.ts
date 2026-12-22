@@ -1,13 +1,13 @@
 import type {
-	ReviewCommentsManager,
-	ReviewReadState,
-} from "../../lib/review-comments.svelte.js";
-import type {
 	Review,
 	ReviewSnapshots,
 	SessionCommit,
 	Thread,
-} from "../../lib/types.js";
+} from "../../lib/command-replies.js";
+import type {
+	ReviewCommentsManager,
+	ReviewReadState,
+} from "../../lib/review-comments.svelte.js";
 
 interface Store {
 	threads: Thread[];

@@ -6,6 +6,7 @@ import {
 	type DirectoryNode,
 } from "../lib/build-tree.js";
 import { ROW_HEIGHT } from "../lib/chrome-heights.js";
+import type { FileStatus } from "../lib/command-replies.js";
 import { fileKey } from "../lib/file-status.js";
 import {
 	type DirectoryExpansion,
@@ -19,7 +20,7 @@ import {
 	flattenTree,
 } from "../lib/flatten-tree.js";
 import type { FilteredFile } from "../lib/path-filter.js";
-import type { FileStatus, ReviewTally } from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import { buildOffsets, windowFor } from "../lib/virtual-window.js";
 import DirectoryRow from "./DirectoryRow.svelte";
 import FileRow from "./FileRow.svelte";

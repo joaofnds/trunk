@@ -2,8 +2,9 @@
 //! merge editor shows: what git merged, and each conflict with both sides' lines.
 
 use serde::Serialize;
+use ts_rs::TS;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum MergeRegion {
     /// Lines git merged without a conflict, beside what each side holds there.

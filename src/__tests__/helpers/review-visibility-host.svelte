@@ -3,11 +3,11 @@
 // test can tell which variants of the card the context watches.
 import { untrack } from "svelte";
 import ThreadCard from "../../components/ThreadCard.svelte";
+import type { Thread } from "../../lib/command-replies.js";
 import {
 	provideReviewVisibility,
 	type ReviewVisibility,
 } from "../../lib/review-visibility.svelte.js";
-import type { Thread } from "../../lib/types.js";
 
 interface Props {
 	visibility: ReviewVisibility;

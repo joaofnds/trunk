@@ -3,6 +3,7 @@ use tauri::State;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
 use trunk_git::types::GraphCommit;
+use ts_rs::TS;
 
 use crate::state::{CommitCache, GraphVersion, OpenRepos, RepoState};
 
@@ -122,7 +123,7 @@ pub async fn set_ref_visibility(
         .map_err(|e| e.to_json())
 }
 
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct GraphResponse {
     pub commits: Vec<GraphCommit>,
     pub max_columns: usize,

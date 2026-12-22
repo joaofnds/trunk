@@ -1,3 +1,4 @@
+import type { FileDiff } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import { fileKey } from "./file-status.js";
 import {
@@ -9,7 +10,7 @@ import {
 	withLoadedDiff,
 } from "./loaded-diffs.js";
 import { sameData } from "./same-data.js";
-import type { DiffRequestOptions, FileDiff } from "./types.js";
+import type { DiffRequestOptions } from "./types.js";
 
 interface RevisionFile<Source> {
 	readonly source: Source;

@@ -1,9 +1,8 @@
 import { SvelteMap } from "svelte/reactivity";
+import type { Thread } from "./command-replies.js";
 import { isSettled } from "./review-filter.js";
-import type { Thread, ThreadState } from "./types.js";
 
 interface Toggle {
-	readonly state: ThreadState;
 	readonly changeCount: number;
 	readonly collapsed: boolean;
 }
@@ -20,7 +19,7 @@ export class ThreadFolds {
 
 	isCollapsed(thread: Thread): boolean {
 		const toggle = this.#toggles.get(thread.id);
-		if (toggle !== undefined && holds(toggle, thread)) return toggle.collapsed;
+		if (toggle?.changeCount === thread.history.length) return toggle.collapsed;
 
 		return isSettled(thread.state);
 	}
@@ -35,20 +34,8 @@ export class ThreadFolds {
 
 	#hold(thread: Thread, collapsed: boolean) {
 		this.#toggles.set(thread.id, {
-			state: thread.state,
-			changeCount: changeCountOf(thread),
+			changeCount: thread.history.length,
 			collapsed,
 		});
 	}
-}
-
-function holds(toggle: Toggle, thread: Thread): boolean {
-	return (
-		toggle.state === thread.state &&
-		toggle.changeCount === changeCountOf(thread)
-	);
-}
-
-function changeCountOf(thread: Thread): number {
-	return thread.history?.length ?? 0;
 }

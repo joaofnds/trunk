@@ -1,4 +1,10 @@
 import { untrack } from "svelte";
+import type {
+	CommitDetail,
+	RebaseTodo,
+	ReviewSnapshots,
+	Thread,
+} from "./command-replies.js";
 import { commentsForView } from "./comment-matching.js";
 import { reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
@@ -11,13 +17,9 @@ import {
 import { RevisionDiff } from "./revision-diff.svelte.js";
 import { showToast } from "./toast.svelte.js";
 import type {
-	CommitDetail,
 	DiffRequestOptions,
 	RebaseBase,
 	RebasePreviewTarget,
-	RebaseTodo,
-	ReviewSnapshots,
-	Thread,
 } from "./types.js";
 
 interface PreviewedRebase {
@@ -104,7 +106,7 @@ export class RebasePreview {
 		const isCurrent = () =>
 			path === this.view.repository() && generation === this.#openGeneration;
 		try {
-			const todo = await safeInvoke<RebaseTodo>("get_rebase_todo", {
+			const todo = await safeInvoke("get_rebase_todo", {
 				path,
 				target,
 			});
@@ -182,15 +184,12 @@ export class RebasePreview {
 		const isCurrent = () =>
 			path === this.view.repository() && previewed === this.#previewed;
 		try {
-			const { kind } = await safeInvoke<{ kind: "completed" | "stopped" }>(
-				"start_interactive_rebase",
-				{
-					path,
-					source: previewed.todo.source,
-					baseOid: previewed.todo.base_oid,
-					todoItems,
-				},
-			);
+			const { kind } = await safeInvoke("start_interactive_rebase", {
+				path,
+				source: previewed.todo.source,
+				baseOid: previewed.todo.base_oid,
+				todoItems,
+			});
 			if (!isCurrent()) return;
 
 			this.close();

@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 use super::on_repository;
 use crate::commands::commit::conclude_with_message;
@@ -24,7 +25,7 @@ pub async fn merge_branch_begin<R: Runtime>(
 
 /// What `merge_branch_begin` did, which the frontend tells apart by `kind`. Each has
 /// changed the repository by the time the editor opens.
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MergeBeginResult {
     /// The branch moved forward, with no merge commit and no message to write.

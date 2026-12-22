@@ -1,6 +1,6 @@
+import type { FileDiff } from "./command-replies.js";
 import IMAGE_TYPES from "./image-types.json";
 import type { RevSpec } from "./rev-spec.js";
-import type { FileDiff } from "./types.js";
 
 const SIZE_UNITS = ["KB", "MB", "GB", "TB"];
 

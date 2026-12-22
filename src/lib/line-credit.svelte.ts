@@ -1,11 +1,11 @@
 import { SvelteMap } from "svelte/reactivity";
+import type { DiffLine, FileDiff, OriginRefusal } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import {
 	IgnoreListRefused,
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
-	type Refusal,
 	refusalDetail,
 	uncommittedLabel,
 } from "./line-author.js";
@@ -19,14 +19,13 @@ import {
 	shownSpans,
 	versionKey,
 } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 /** What reading a line's author found: its last change, or why no line of its
  *  file can be credited. A read fails with git's message, and says whether git
  *  refused an ignore list, which a blame without the lists gets past. */
 type Found =
 	| { readonly status: "ready"; readonly change: LastChange }
-	| { readonly status: "refused"; readonly reason: Refusal }
+	| { readonly status: "refused"; readonly reason: OriginRefusal }
 	| {
 			readonly status: "failed";
 			readonly message: string;
@@ -43,7 +42,7 @@ type VersionRead =
 			readonly last: number;
 			readonly changes: readonly LastChange[];
 	  }
-	| { readonly status: "refused"; readonly reason: Refusal }
+	| { readonly status: "refused"; readonly reason: OriginRefusal }
 	| {
 			readonly status: "failed";
 			readonly first: number;

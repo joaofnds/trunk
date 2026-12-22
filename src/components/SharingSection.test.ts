@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
+import type { SharingState } from "../lib/command-replies.js";
 import {
-	type SharingState,
 	type SharingStep,
 	type Trouble,
 	UNMAP_COMMAND,
@@ -221,14 +221,14 @@ describe("SharingSection", () => {
 	});
 
 	describe("when this Mac cannot share", () => {
-		const unavailable = {
+		const unavailable: Partial<SharingState> = {
 			kind: "unavailable",
 			reasons: [
 				"more than one account can sign in to this Mac: ada, eve",
 				"MagicDNS is off for this tailnet",
 			],
 			canTurnOn: false,
-		} as const;
+		};
 
 		it("says so", () => {
 			shown(aSharingState(unavailable));

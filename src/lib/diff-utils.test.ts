@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { DiffLine } from "./command-replies.js";
 import {
 	codeLine,
 	gripLabel,
 	pairLines,
 	takesNewComment,
 } from "./diff-utils.js";
-import type { DiffLine } from "./types.js";
 
 function line(
 	origin: DiffLine["origin"],
@@ -19,6 +19,7 @@ function line(
 		old_lineno: oldLineno,
 		new_lineno: newLineno,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 

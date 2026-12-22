@@ -1,3 +1,4 @@
+import type { GraphCommit } from "./command-replies.js";
 import type {
 	CommitOpening,
 	CommitSelection,
@@ -14,7 +15,7 @@ import {
 import type { Comparison } from "./comparison.svelte.js";
 import { atEitherPath, fileKey } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type { CommitNav, DiffRequestOptions, GraphCommit } from "./types.js";
+import type { CommitNav, DiffRequestOptions } from "./types.js";
 
 interface CommitGraphView {
 	scrollToOid(oid: string, isStillRequested?: () => boolean): Promise<void>;
@@ -125,7 +126,7 @@ export class CommitNavigation {
 		const isCurrent = this.intent();
 		const oid = FULL_OID.test(name)
 			? name
-			: await safeInvoke<string>("resolve_ref", { path, refName: name }).catch(
+			: await safeInvoke("resolve_ref", { path, refName: name }).catch(
 					() => null,
 				);
 		if (oid === null || !isCurrent()) return;

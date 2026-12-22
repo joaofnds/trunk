@@ -21,11 +21,12 @@ import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { nativeMenus } from "../__tests__/helpers/native-menu-fake.js";
 import { drawPageIn } from "../__tests__/helpers/page-fonts.js";
 import { INSTALLED_FAMILY } from "../__tests__/helpers/text-canvas.js";
+import type { RebaseTodoItem } from "../lib/command-replies.js";
 import type { RebaseStep } from "../lib/rebase-preview.svelte.js";
 import { exactLabel } from "../lib/relative-time.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
 import { SHOW_DELAY_MS } from "../lib/tooltip.js";
-import type { RebaseBase, RebaseTodoItem } from "../lib/types.js";
+import type { RebaseBase } from "../lib/types.js";
 import RebaseEditor from "./RebaseEditor.svelte";
 
 vi.mock(

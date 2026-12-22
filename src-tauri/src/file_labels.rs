@@ -14,10 +14,12 @@ use tauri::{
     menu::{CheckMenuItem, CheckMenuItemBuilder, Submenu, SubmenuBuilder},
 };
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 const KEY: &str = "file_label_style";
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "FileLabelStyle")]
 #[serde(rename_all = "kebab-case")]
 pub enum Style {
     #[default]

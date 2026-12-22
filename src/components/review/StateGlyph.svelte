@@ -8,7 +8,7 @@
 import Clock from "@lucide/svelte/icons/clock";
 import History from "@lucide/svelte/icons/history";
 import Unlink from "@lucide/svelte/icons/unlink";
-import type { ThreadState } from "../../lib/types.js";
+import type { ThreadState } from "../../lib/command-replies.js";
 
 interface Props {
 	state: ThreadState | "stale" | "orphaned" | "pending";

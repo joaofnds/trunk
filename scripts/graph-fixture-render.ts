@@ -16,6 +16,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildGraphData } from "../src/lib/active-lanes.js";
+import type { GraphCommit, GraphResponse } from "../src/lib/command-replies.js";
 import {
 	DASH,
 	DOT_RADIUS,
@@ -25,11 +26,7 @@ import {
 	ROW_HEIGHT,
 } from "../src/lib/graph-constants.js";
 import { buildOverlayPaths, wipMarkerPath } from "../src/lib/overlay-paths.js";
-import type {
-	GraphCommit,
-	GraphResponse,
-	OverlayNode,
-} from "../src/lib/types.js";
+import type { OverlayNode } from "../src/lib/types.js";
 import { withWipRow } from "../src/lib/wip-row.js";
 import { TOKENS } from "./graph-connector-render.js";
 

@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import type { Thread } from "../../src/lib/types.js";
+import type { Thread } from "../../src/lib/command-replies.js";
 import { type ProseSelection, selectProse } from "./prose-selection.js";
 
 const MARKDOWN = ".rendered-diff";

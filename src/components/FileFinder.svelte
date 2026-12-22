@@ -6,9 +6,10 @@
 // ignored files cannot appear here at all. The finder never reads the filesystem
 // itself; picking a row reports the path and the host opens it.
 
+import type { TrackedFile } from "../lib/command-replies.js";
 import { createFileFinder, type FinderPurpose } from "../lib/file-finder.js";
 import { tallyBreakdown, tallyEntries } from "../lib/review-filter.js";
-import type { ReviewTally, TrackedFile } from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import CommentBadge from "./CommentBadge.svelte";
 import FilePathLabel from "./FilePathLabel.svelte";
 import FindPalette from "./FindPalette.svelte";

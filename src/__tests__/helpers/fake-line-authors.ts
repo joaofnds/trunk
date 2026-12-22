@@ -1,3 +1,4 @@
+import type { OriginRefusal } from "../../lib/command-replies.js";
 import type { FileAtCommit } from "../../lib/file-history.js";
 import {
 	type Credits,
@@ -5,7 +6,6 @@ import {
 	type LastChange,
 	type LineAuthor,
 	type LineAuthors,
-	type Refusal,
 } from "../../lib/line-author.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
 import type { ShownLines } from "../../lib/shown-file.js";
@@ -19,7 +19,7 @@ export class FakeLineAuthors implements LineAuthors {
 	readonly asked: ShownLines[] = [];
 	readonly #authors = new Map<number, LastChange>();
 	readonly #authorsAt = new Map<string, LastChange>();
-	readonly #refusals = new Map<string, Refusal>();
+	readonly #refusals = new Map<string, OriginRefusal>();
 	readonly #failures = new Map<number, Error>();
 	#held: (() => void)[] | null = null;
 
@@ -35,7 +35,7 @@ export class FakeLineAuthors implements LineAuthors {
 	}
 
 	/** Refuses every line of the file as `side` shows it, for `reason`. */
-	refuse(side: RevSpec, reason: Refusal): void {
+	refuse(side: RevSpec, reason: OriginRefusal): void {
 		this.#refusals.set(JSON.stringify(side), reason);
 	}
 

@@ -1,5 +1,12 @@
 <script lang="ts">
 import Search from "@lucide/svelte/icons/search";
+import type {
+	CommitDetail,
+	DiffStat,
+	FileDiff,
+	FileStatus,
+	Thread,
+} from "../lib/command-replies.js";
 import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
 import {
 	type MessageMatch,
@@ -10,16 +17,7 @@ import { findScope } from "../lib/find-scope.js";
 import { onMac } from "../lib/keyboard.js";
 import type { ReviewCommentsManager } from "../lib/review-comments.svelte.js";
 import type { ThreadEditorSession } from "../lib/review-editors.svelte.js";
-import type {
-	CommitDetail,
-	CommitNav,
-	DiffStat,
-	FileDiff,
-	FileStatus,
-	ReviewFilter,
-	ReviewTally,
-	Thread,
-} from "../lib/types.js";
+import type { CommitNav, ReviewFilter, ReviewTally } from "../lib/types.js";
 import Button from "../lib/ui/Button.svelte";
 import ChangedFileList from "./ChangedFileList.svelte";
 import CommitAuthor from "./CommitAuthor.svelte";

@@ -20,6 +20,13 @@ import { fromAction } from "svelte/attachments";
 import { SvelteSet } from "svelte/reactivity";
 import { BAR_HEIGHT } from "../lib/chrome-heights.js";
 import { copySha, copyText } from "../lib/clipboard.js";
+import type {
+	CommentResolution,
+	OrphanReason,
+	Review,
+	Thread,
+	ThreadState,
+} from "../lib/command-replies.js";
 import { errorMessage } from "../lib/error-report.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { safeInvoke } from "../lib/invoke.js";
@@ -69,15 +76,7 @@ import { selectOnOpen } from "../lib/select-on-open.js";
 import { singleClick } from "../lib/single-click.js";
 import { showToast } from "../lib/toast.svelte.js";
 import { tooltip } from "../lib/tooltip.js";
-import type {
-	CommentResolution,
-	Delivery,
-	OrphanReason,
-	Review,
-	Thread,
-	ThreadFilter,
-	ThreadState,
-} from "../lib/types.js";
+import type { Delivery, ThreadFilter } from "../lib/types.js";
 import Badge from "../lib/ui/Badge.svelte";
 import Button from "../lib/ui/Button.svelte";
 import ButtonGroup from "../lib/ui/ButtonGroup.svelte";
@@ -423,7 +422,7 @@ function orphanLabel(c: Thread): string | null {
 // A resolvable comment on lines, of a commit or of a file as it stands, is
 // jumpable; commit-level and orphaned comments are not.
 function isJumpable(c: Thread): boolean {
-	return (c.anchor !== null || c.content_pin != null) && !isOrphan(c);
+	return (c.anchor !== null || c.content_pin !== null) && !isOrphan(c);
 }
 
 const threadCards = new Map<string, ReturnType<typeof ThreadCard>>();
@@ -731,7 +730,7 @@ async function loadResolutions(reviewId: string | null) {
 	fullResolutionPending = true;
 
 	try {
-		const next = await safeInvoke<CommentResolution[]>("resolve_threads", {
+		const next = await safeInvoke("resolve_threads", {
 			path: repoPath,
 			reviewId,
 		});
@@ -771,7 +770,7 @@ async function loadRefResolutions(reviewId: string | null) {
 	refsResolutionPending = false;
 	const seq = ++loadSeq;
 	try {
-		const next = await safeInvoke<CommentResolution[]>("resolve_thread_refs", {
+		const next = await safeInvoke("resolve_thread_refs", {
 			path: repoPath,
 			reviewId,
 		});

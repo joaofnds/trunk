@@ -1,6 +1,7 @@
 //! The user's other Macs, as the window lists them to open a repository on one.
 
 use std::io;
+use ts_rs::TS;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -9,7 +10,7 @@ use super::Machines;
 use crate::tailscale::{Mac, Status};
 
 /// The user's other Macs, or why this Mac lists none.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Macs {
     /// No Tailscale client is installed here.

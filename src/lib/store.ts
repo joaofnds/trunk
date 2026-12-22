@@ -32,10 +32,12 @@ export interface RecentRepo {
 // Prefs live in a Rust-side map backed by trunk-prefs.json; every set
 // rewrites the file atomically in one prefs_set call.
 async function getPref<T>(key: string, permit?: string): Promise<T | null> {
-	return await safeInvoke<T | null>("prefs_get", {
+	const stored = await safeInvoke("prefs_get", {
 		key,
 		...(permit === undefined ? {} : { __updatePermit: permit }),
 	});
+
+	return stored as T | null;
 }
 
 const pendingPreferences = new Set<Promise<void>>();
@@ -51,7 +53,7 @@ async function setPref(
 ): Promise<void> {
 	requestedPreferences.set(key, value);
 	preferenceRevision += 1;
-	const write = safeInvoke<void>("prefs_set", {
+	const write = safeInvoke("prefs_set", {
 		key,
 		value,
 		...(permit === undefined ? {} : { __updatePermit: permit }),
@@ -610,12 +612,8 @@ function readBesideGroups(value: unknown): Record<string, unknown> {
 export async function openTabSession(): Promise<TabSession> {
 	// A remount can start while the previous App still has a save crossing IPC.
 	if (pendingTabSaves.size > 0) await Promise.allSettled(pendingTabSaves);
-	const { writer, tabs, tabGroups, activeTabId } = await safeInvoke<{
-		writer: number;
-		tabs: unknown;
-		tabGroups: unknown;
-		activeTabId: unknown;
-	}>("prefs_open_tabs");
+	const { writer, tabs, tabGroups, activeTabId } =
+		await safeInvoke("prefs_open_tabs");
 	const besideGroups = readBesideGroups(tabGroups);
 	const groups = readSavedGroups(tabGroups);
 	let revision = 0;
@@ -626,7 +624,7 @@ export async function openTabSession(): Promise<TabSession> {
 		machines: readSavedMachines(tabGroups),
 		activeTabId: typeof activeTabId === "string" ? activeTabId : null,
 		async save({ tabs, groups, closed, machines, activeTabId }, permit) {
-			const write = safeInvoke<void>("prefs_set_tabs", {
+			const write = safeInvoke("prefs_set_tabs", {
 				writer,
 				revision: ++revision,
 				tabs,

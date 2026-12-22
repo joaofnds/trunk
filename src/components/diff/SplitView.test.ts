@@ -26,13 +26,13 @@ import {
 import { aThread } from "../../__tests__/helpers/thread-fixture.js";
 import { describeThreadedCommentActions } from "../../__tests__/helpers/threaded-comment-actions.js";
 import { CONTROL_SM_HEIGHT } from "../../lib/chrome-heights.js";
+import type { DiffLine, FileDiff } from "../../lib/command-replies.js";
 import { FIXED_ROW_HEIGHTS } from "../../lib/diff-rows.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import type { LineAuthor } from "../../lib/line-author.js";
 import { LineCredit } from "../../lib/line-credit.svelte.js";
 import type { DiffSides } from "../../lib/shown-file.js";
 import { ThreadFolds } from "../../lib/thread-folds.svelte.js";
-import type { DiffLine, FileDiff } from "../../lib/types.js";
 import SplitView from "./SplitView.svelte";
 
 // Command-aware safeInvoke dispatcher, matching ReviewPanel.test.ts's pattern:
@@ -58,6 +58,7 @@ function contextLines(count: number, from = 1): DiffLine[] {
 		old_lineno: from + index,
 		new_lineno: from + index,
 		spans: [],
+		pairing: { kind: "unknown" },
 	}));
 }
 
@@ -93,6 +94,7 @@ const lopsided = fileOf("src/main.ts", [
 		old_lineno: 10,
 		new_lineno: 10,
 		spans: [],
+		pairing: { kind: "unknown" },
 	},
 	{
 		origin: "Delete",
@@ -100,6 +102,7 @@ const lopsided = fileOf("src/main.ts", [
 		old_lineno: 11,
 		new_lineno: null,
 		spans: [],
+		pairing: { kind: "unknown" },
 	},
 	{
 		origin: "Delete",
@@ -107,6 +110,7 @@ const lopsided = fileOf("src/main.ts", [
 		old_lineno: 12,
 		new_lineno: null,
 		spans: [],
+		pairing: { kind: "unknown" },
 	},
 	{
 		origin: "Add",
@@ -114,6 +118,7 @@ const lopsided = fileOf("src/main.ts", [
 		old_lineno: null,
 		new_lineno: 11,
 		spans: [],
+		pairing: { kind: "unknown" },
 	},
 ]);
 

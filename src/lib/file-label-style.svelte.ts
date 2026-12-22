@@ -1,9 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { getContext, onMount, setContext } from "svelte";
+import type { FileLabelStyle } from "./command-replies.js";
 import { safeInvoke } from "./invoke.js";
 import { showToast } from "./toast.svelte.js";
-
-type FileLabelStyle = "filename-first" | "full-path";
 
 function isFileLabelStyle(value: unknown): value is FileLabelStyle {
 	return value === "filename-first" || value === "full-path";
@@ -60,7 +59,7 @@ export function provideFileLabelStyle(): void {
 			.catch(reportLoadError)
 			.then(async () => {
 				if (disposed || chosen) return;
-				const saved = await safeInvoke<unknown>("get_file_label_style");
+				const saved = await safeInvoke("get_file_label_style");
 				if (!disposed && !chosen && isFileLabelStyle(saved)) current = saved;
 			})
 			.catch(() => {

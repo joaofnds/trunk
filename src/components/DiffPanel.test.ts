@@ -27,7 +27,14 @@ import {
 	forgetTextBoxes,
 } from "../__tests__/helpers/text-layout.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../lib/command-name.js";
+import type {
+	CommitDetail,
+	DiffLine,
+	FileDiff,
+	DiffRow as MarkdownRow,
+	Thread,
+	UncommittedChangeKind,
+} from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { FIXED_ROW_HEIGHTS } from "../lib/diff-rows.js";
 import {
@@ -38,8 +45,9 @@ import {
 import type { FileAtCommit } from "../lib/file-history.js";
 import type { PressTarget } from "../lib/file-history-visit.svelte.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
+import type { CommandName } from "../lib/invoke.js";
 import { safeInvoke } from "../lib/invoke.js";
-import type { LineAuthor, UncommittedChangeKind } from "../lib/line-author.js";
+import type { LineAuthor } from "../lib/line-author.js";
 import {
 	DISCARD,
 	MACHINE_CONNECTIONS,
@@ -47,17 +55,10 @@ import {
 	STAGING,
 	UNSTAGING,
 } from "../lib/machine-connections.svelte.js";
-import type { DiffRow as MarkdownRow } from "../lib/markdown.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { createReviewEditorStore } from "../lib/review-editors.svelte.js";
 import type { ShownFile } from "../lib/shown-file.js";
-import type {
-	CommitDetail,
-	DiffLine,
-	FileDiff,
-	ReviewFilter,
-	Thread,
-} from "../lib/types.js";
+import type { ReviewFilter } from "../lib/types.js";
 
 // Shared Tauri mock
 import "../__tests__/helpers/tauri-mock";
@@ -240,6 +241,7 @@ const testDiff: FileDiff = {
 					old_lineno: 1,
 					new_lineno: 1,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Delete",
@@ -247,6 +249,7 @@ const testDiff: FileDiff = {
 					old_lineno: 2,
 					new_lineno: null,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -254,6 +257,7 @@ const testDiff: FileDiff = {
 					old_lineno: null,
 					new_lineno: 2,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -261,6 +265,7 @@ const testDiff: FileDiff = {
 					old_lineno: null,
 					new_lineno: 3,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Context",
@@ -268,6 +273,7 @@ const testDiff: FileDiff = {
 					old_lineno: 3,
 					new_lineno: 4,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -295,6 +301,7 @@ const testFileShownWhole: FileDiff = {
 				old_lineno: index + 1,
 				new_lineno: index + 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			})),
 		},
 	],
@@ -351,6 +358,7 @@ const untrackedDiff: FileDiff = {
 					old_lineno: null,
 					new_lineno: 1,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -388,6 +396,7 @@ const testDiffWithMergedSpans: FileDiff = {
 						},
 						{ start: 6, end: 11, syntax_class: "syn-string", emphasized: true },
 					],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -403,6 +412,7 @@ const testDiffWithMergedSpans: FileDiff = {
 						},
 						{ start: 6, end: 10, syntax_class: "syn-string", emphasized: true },
 					],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -426,6 +436,7 @@ describe("unchanged lines above a hunk", () => {
 						new_lineno: 1,
 						content: "first",
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 					{
 						origin: "Context",
@@ -433,6 +444,7 @@ describe("unchanged lines above a hunk", () => {
 						new_lineno: 2,
 						content: "second",
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 					...file.hunks[0].lines,
 				],
@@ -498,6 +510,7 @@ describe("unchanged lines above a hunk", () => {
 			new_lineno: i + 5,
 			content: `gap ${i + 1}`,
 			spans: [],
+			pairing: { kind: "unknown" as const },
 		}));
 		const second = {
 			header: "@@ -25 +26,2 @@",
@@ -1916,6 +1929,7 @@ describe("VIEW-04: a large full-file payload", () => {
 						old_lineno: index + 1,
 						new_lineno: index + 1,
 						spans: [],
+						pairing: { kind: "unknown" as const },
 					})),
 				},
 			],
@@ -2058,6 +2072,7 @@ describe("pairLines", () => {
 				old_lineno: 1,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2074,6 +2089,7 @@ describe("pairLines", () => {
 				old_lineno: 1,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2081,6 +2097,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2097,6 +2114,7 @@ describe("pairLines", () => {
 				old_lineno: 1,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Delete",
@@ -2104,6 +2122,7 @@ describe("pairLines", () => {
 				old_lineno: 2,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2111,6 +2130,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2129,6 +2149,7 @@ describe("pairLines", () => {
 				old_lineno: 1,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2136,6 +2157,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2143,6 +2165,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 2,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2161,6 +2184,7 @@ describe("pairLines", () => {
 				old_lineno: 1,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Delete",
@@ -2168,6 +2192,7 @@ describe("pairLines", () => {
 				old_lineno: 2,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2175,6 +2200,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 2,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2191,6 +2217,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 1,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 			{
 				origin: "Add",
@@ -2198,6 +2225,7 @@ describe("pairLines", () => {
 				old_lineno: null,
 				new_lineno: 2,
 				spans: [],
+				pairing: { kind: "unknown" },
 			},
 		];
 		const rows = pairLines(lines);
@@ -2740,6 +2768,7 @@ const addedFileDiff: FileDiff = {
 					old_lineno: null,
 					new_lineno: 1,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -2747,6 +2776,7 @@ const addedFileDiff: FileDiff = {
 					old_lineno: null,
 					new_lineno: 2,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -2776,6 +2806,7 @@ const hunksOfDifferentLengths: FileDiff = {
 					old_lineno: null,
 					new_lineno: 1,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -2783,6 +2814,7 @@ const hunksOfDifferentLengths: FileDiff = {
 					old_lineno: null,
 					new_lineno: 2,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -2799,6 +2831,7 @@ const hunksOfDifferentLengths: FileDiff = {
 					old_lineno: 20,
 					new_lineno: 22,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -2806,6 +2839,7 @@ const hunksOfDifferentLengths: FileDiff = {
 					old_lineno: null,
 					new_lineno: 23,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},
@@ -3015,6 +3049,7 @@ describe("DiffPanel drag-to-select", () => {
 			old_lineno: null,
 			new_lineno: index + 1,
 			spans: [],
+			pairing: { kind: "unknown" as const },
 		}));
 		const long: FileDiff = {
 			path: "src/long.ts",
@@ -3777,6 +3812,7 @@ describe("DiffPanel comment affordance (commit diffs)", () => {
 							old_lineno: null,
 							new_lineno: null,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 						hunk.lines[2],
 					],
@@ -5031,6 +5067,7 @@ describe("Discard File button", () => {
 							old_lineno: null,
 							new_lineno: 1,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},
@@ -5048,6 +5085,7 @@ describe("Discard File button", () => {
 							old_lineno: null,
 							new_lineno: 20,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},
@@ -5195,6 +5233,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 				old_lineno: 20,
 				new_lineno: null,
 				spans: [],
+				pairing: { kind: "unknown" as const },
 			},
 			{
 				origin: "Add" as const,
@@ -5202,6 +5241,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 				old_lineno: null,
 				new_lineno: 20,
 				spans: [],
+				pairing: { kind: "unknown" as const },
 			},
 		],
 	};
@@ -5234,6 +5274,7 @@ describe("DiffPanel hunk actions on a changed file", () => {
 						old_lineno: null,
 						new_lineno: 1,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 				],
 			},
@@ -5659,6 +5700,7 @@ describe("DiffPanel hunk navigation", () => {
 						old_lineno: 1,
 						new_lineno: 1,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 					{
 						origin: "Context",
@@ -5666,6 +5708,7 @@ describe("DiffPanel hunk navigation", () => {
 						old_lineno: 2,
 						new_lineno: 2,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 				],
 			},
@@ -5684,6 +5727,7 @@ describe("DiffPanel hunk navigation", () => {
 						old_lineno: 10,
 						new_lineno: 10,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 					{
 						origin: "Delete",
@@ -5691,6 +5735,7 @@ describe("DiffPanel hunk navigation", () => {
 						old_lineno: 11,
 						new_lineno: null,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 					{
 						origin: "Add",
@@ -5698,6 +5743,7 @@ describe("DiffPanel hunk navigation", () => {
 						old_lineno: null,
 						new_lineno: 11,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 				],
 			},
@@ -6015,6 +6061,7 @@ describe("DiffPanel hunk navigation", () => {
 			old_lineno: lineno,
 			new_lineno: lineno,
 			spans: [],
+			pairing: { kind: "unknown" as const },
 		});
 		const refetched: FileDiff = {
 			...navDiff,
@@ -7766,6 +7813,7 @@ describe("line credit", () => {
 						old_lineno: index + 1,
 						new_lineno: index + 1,
 						spans: [],
+						pairing: { kind: "unknown" },
 					})),
 				},
 			],
@@ -7788,6 +7836,7 @@ describe("line credit", () => {
 							old_lineno: null,
 							new_lineno: 1,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},

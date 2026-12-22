@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GraphResponse } from "../../lib/types.js";
+import type { GraphResponse } from "../../lib/command-replies.js";
 import { makeCommit } from "./factories.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
 

@@ -1,5 +1,5 @@
 import { fireEvent, screen } from "@testing-library/svelte";
-import type { FileDiff } from "../../lib/types.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import { hunkless, RepoViewHost } from "./repo-view-host.js";
 
 export class RepoViewComparisons extends RepoViewHost {

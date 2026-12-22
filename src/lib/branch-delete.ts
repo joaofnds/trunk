@@ -1,3 +1,8 @@
+import type {
+	BranchHold,
+	DeletedBranch,
+	RemovalRisk,
+} from "./command-replies.js";
 import { ask } from "./dialog.js";
 import {
 	forDisplay,
@@ -5,12 +10,7 @@ import {
 	MAX_PATH_CHARS,
 } from "./display-text.js";
 import { isTrunkError, safeInvoke, type TrunkError } from "./invoke.js";
-import type {
-	BranchHold,
-	DeletedBranch,
-	RemovalRisk,
-	WorktreeRemoval,
-} from "./types.js";
+import type { WorktreeRemoval } from "./types.js";
 import { recordDeletion } from "./undo-redo.svelte.js";
 
 export type DeletePrompt =
@@ -55,8 +55,8 @@ async function askThenDelete(
 	branchName: string,
 ): Promise<DeleteOutcome> {
 	const [hold, lost] = await Promise.all([
-		safeInvoke<BranchHold>("branch_hold", { path: repoPath, branchName }),
-		safeInvoke<number>("commits_only_on_branch", {
+		safeInvoke("branch_hold", { path: repoPath, branchName }),
+		safeInvoke("commits_only_on_branch", {
 			path: repoPath,
 			branchName,
 		}).catch(() => null),
@@ -80,7 +80,7 @@ async function askThenDelete(
 
 	let deleted: DeletedBranch;
 	try {
-		deleted = await safeInvoke<DeletedBranch>("delete_branch", {
+		deleted = await safeInvoke("delete_branch", {
 			path: repoPath,
 			branchName,
 			worktree: prompt.kind === "remove" ? prompt.removal : null,

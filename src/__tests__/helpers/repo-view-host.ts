@@ -15,6 +15,11 @@ import {
 } from "../../../tests/app/harness/dom.js";
 import RepoView from "../../components/RepoView.svelte";
 import { repoPanels } from "../../components/repo-panels.js";
+import type {
+	CommitDetail,
+	FileDiff,
+	GraphCommit,
+} from "../../lib/command-replies.js";
 import { DiffPreferences } from "../../lib/diff-preferences.svelte.js";
 import {
 	MACHINE_CONNECTIONS,
@@ -23,12 +28,7 @@ import {
 import { createRemoteState } from "../../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts } from "../../lib/toast.svelte.js";
-import type {
-	CommitDetail,
-	ContentMode,
-	FileDiff,
-	GraphCommit,
-} from "../../lib/types.js";
+import type { ContentMode } from "../../lib/types.js";
 import { makeCommit } from "./factories.js";
 import { listedFile } from "./listed-file.js";
 import { RepositoryReadHost } from "./repository-read-host.js";
@@ -223,6 +223,7 @@ export function loadedFile(name: string, content: string): FileDiff {
 						old_lineno: null,
 						new_lineno: 1,
 						spans: [],
+						pairing: { kind: "unknown" },
 					},
 				],
 			},

@@ -4,13 +4,15 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use tauri::{AppHandle, Runtime};
+use ts_rs::TS;
 
 use super::answer::{NOT_UNDERSTOOD, said};
 use super::window::{ENDED_UNANSWERED, asked_and_answered};
 use super::{Answer, Name, Refused, Unreached};
 
 /// What a machine says of one of its folders, as the window shows it.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "FolderThere")]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Folder {
     /// The folder at `path`, named `name` as the window opens it when it is a
@@ -34,7 +36,8 @@ pub enum Folder {
 }
 
 /// A subfolder of a folder on a machine.
-#[derive(Debug, PartialEq, Eq, Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "EntryThere")]
 pub struct Entry {
     /// The subfolder as the window names it, `tailnet://<machine><path>`.
     pub name: String,

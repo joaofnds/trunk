@@ -1,7 +1,8 @@
+import type { Anchor, Draft, ThreadState } from "./command-replies.js";
 import { ask } from "./dialog.js";
 import { reportErrorToast } from "./error-report.js";
 import { safeInvoke } from "./invoke.js";
-import type { Anchor, Delivery, Draft, ThreadState } from "./types.js";
+import type { Delivery } from "./types.js";
 
 // Thin wrappers over the review IPC commands so every inline host (diff views,
 // commit-detail) shares one source of the exact command names + arg shapes:

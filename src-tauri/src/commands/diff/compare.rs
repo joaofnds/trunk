@@ -6,7 +6,7 @@ use trunk_git::renames::{Sides, paired_diff};
 
 use super::file_diff::{DiffSource, diff_one_file, file_metadata_list};
 use crate::state::{OpenRepos, RepoState};
-use crate::types::{FileDiff, GitPath};
+use crate::types::{DiffStat, FileDiff, GitPath};
 
 /// Resolve a commit OID to its tree for a compare side; `None` is the empty
 /// tree, which the range gesture needs when its oldest commit is a root.
@@ -94,11 +94,11 @@ pub fn compare_stat_inner(
     base_oid: Option<&str>,
     target_oid: &str,
     state_map: &OpenRepos,
-) -> Result<crate::types::DiffStat, TrunkError> {
+) -> Result<DiffStat, TrunkError> {
     let repo = state_map.open(path)?;
     let diff = compare_diff(&repo, base_oid, target_oid, &DiffRequestOptions::default())?;
     let stats = diff.stats()?;
-    Ok(crate::types::DiffStat {
+    Ok(DiffStat {
         insertions: stats.insertions(),
         deletions: stats.deletions(),
         files_changed: stats.files_changed(),
@@ -158,7 +158,7 @@ pub async fn compare_stat(
     base_oid: Option<String>,
     target_oid: String,
     state: State<'_, RepoState>,
-) -> Result<crate::types::DiffStat, String> {
+) -> Result<DiffStat, String> {
     on_repository::read(&activity, &state, move |repos| {
         compare_stat_inner(&path, base_oid.as_deref(), &target_oid, repos)
     })

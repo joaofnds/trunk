@@ -7,7 +7,7 @@ import {
 	restoreDomPolyfills,
 } from "../../../tests/app/harness/dom.js";
 import App from "../../App.svelte";
-import type { CommandName } from "../../lib/command-name.js";
+import type { CommandName } from "../../lib/invoke.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import type { PersistedTab } from "../../lib/tab-types.js";
 import { makeCommit } from "./factories.js";

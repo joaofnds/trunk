@@ -1,6 +1,6 @@
+import type { Side } from "./command-replies.js";
 import type { DiffRow, ReadingLine } from "./diff-rows.js";
 import type { ThreadReadingPosition } from "./diff-thread-position.js";
-import type { Side } from "./types.js";
 
 /**
  * What a virtualized diff view publishes so the host can jump around it.

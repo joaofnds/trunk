@@ -2,6 +2,7 @@
 //! message, the name of a ref on it, or its author's name, whatever their case.
 
 use std::fmt;
+use ts_rs::TS;
 
 use serde::Serialize;
 
@@ -9,7 +10,7 @@ use crate::graph_input::GraphSnapshot;
 use crate::types::{GraphCommit, RefLabel};
 
 /// The part of a commit a query matched.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
 pub enum MatchType {
     Sha,
     Message,
@@ -18,7 +19,7 @@ pub enum MatchType {
 }
 
 /// A commit a query matched, with every part of it that matched.
-#[derive(Debug, Serialize, Clone)]
+#[derive(Debug, Serialize, Clone, TS)]
 pub struct SearchResult {
     pub oid: String,
     pub match_types: Vec<MatchType>,

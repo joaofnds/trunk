@@ -7,20 +7,22 @@ import EyeOff from "@lucide/svelte/icons/eye-off";
 import FolderIcon from "@lucide/svelte/icons/folder";
 import FolderGit from "@lucide/svelte/icons/folder-git-2";
 import { tick, untrack } from "svelte";
+import type {
+	FolderThere,
+	Macs,
+	Recent,
+	RepositoryThere,
+} from "../lib/command-replies.js";
 import { safeInvoke } from "../lib/invoke.js";
 import {
 	completion,
-	type FolderThere,
 	failedWith,
 	fieldItems,
 	fieldPath,
 	fieldValueFor,
 	folderFailure,
 	type Item,
-	type Macs,
 	pickerItems,
-	type Recent,
-	type RepositoryThere,
 	shownPath,
 	standingOf,
 	type View,
@@ -139,7 +141,7 @@ $effect(() => {
 });
 
 async function listMacs(thisOpening: number) {
-	const listed = await safeInvoke<Macs>("list_macs").catch(() => null);
+	const listed = await safeInvoke("list_macs").catch(() => null);
 	if (thisOpening !== opening) return;
 
 	macs = listed;
@@ -150,7 +152,7 @@ async function listMacs(thisOpening: number) {
 }
 
 async function ask(machine: string, thisOpening: number) {
-	const answer = await safeInvoke<Recent>("machine_recent_repositories", {
+	const answer = await safeInvoke("machine_recent_repositories", {
 		machine,
 	}).catch(failedWith);
 	if (thisOpening !== opening) return;
@@ -162,9 +164,7 @@ async function reconnect(machine: string) {
 	const thisOpening = opening;
 	delete asked[machine];
 
-	await Promise.allSettled([
-		safeInvoke<void>("reconnect_machine", { machine }),
-	]);
+	await Promise.allSettled([safeInvoke("reconnect_machine", { machine })]);
 	if (thisOpening !== opening) return;
 
 	ask(machine, thisOpening);
@@ -205,7 +205,7 @@ async function list(machine: string, named: string) {
 	const thisView = viewing;
 	folder = undefined;
 
-	const answer = await safeInvoke<FolderThere>("machine_folder", {
+	const answer = await safeInvoke("machine_folder", {
 		machine,
 		folder: named,
 	}).catch(failedWith);

@@ -1,3 +1,4 @@
+import type { DiffHunk, FileDiff, OriginRefusal } from "./command-replies.js";
 import { CommitFiles, type FilesRead } from "./commit-files.svelte.js";
 import { errorMessage, reportErrorToast } from "./error-report.js";
 import type {
@@ -11,10 +12,9 @@ import type {
 	PressStep,
 } from "./file-history.js";
 import { fileKey } from "./file-status.js";
-import type { LineAuthor, Refusal } from "./line-author.js";
+import type { LineAuthor } from "./line-author.js";
 import { lineBeforeChange } from "./line-before-change.js";
 import type { ShownFile, ShownLines } from "./shown-file.js";
-import type { DiffHunk, FileDiff } from "./types.js";
 
 /** Where the read of the listed history stands. */
 export type HistoryStatus =
@@ -44,7 +44,7 @@ export type PressTarget =
 export type PressState =
 	| { readonly status: "pressing" }
 	| { readonly status: "failed"; readonly message: string }
-	| { readonly status: "refused"; readonly reason: Refusal }
+	| { readonly status: "refused"; readonly reason: OriginRefusal }
 	| {
 			readonly status: "pressed";
 			readonly steps: readonly PressStep[];

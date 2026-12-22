@@ -1,9 +1,10 @@
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 /// The source ref and tip captured when reading the plan. The ref is the full
 /// branch name, or `HEAD` when detached.
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize, TS)]
 pub struct RebaseSource {
     pub ref_name: String,
     pub tip_oid: String,

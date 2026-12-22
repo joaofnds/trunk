@@ -1,12 +1,12 @@
-import { threadMatchesFilter } from "./review-filter.js";
 import type {
 	DiffHunk,
 	DiffLine,
-	ReviewFilter,
 	ReviewSnapshots,
 	Side,
 	Thread,
-} from "./types.js";
+} from "./command-replies.js";
+import { threadMatchesFilter } from "./review-filter.js";
+import type { ReviewFilter } from "./types.js";
 
 export type DiffKind =
 	| "commit"

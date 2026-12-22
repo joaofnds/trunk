@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { RefLabel } from "./command-replies.js";
 import { buildOverlayPaths } from "./overlay-paths.js";
 import { getVisibleOverlayElements } from "./overlay-visible.js";
 import type {
@@ -6,7 +7,6 @@ import type {
 	OverlayNode,
 	OverlayPath,
 	OverlayRefPill,
-	RefLabel,
 } from "./types.js";
 
 /** Factory: minimal OverlayPath with minRow/maxRow */

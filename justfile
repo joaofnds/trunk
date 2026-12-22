@@ -306,6 +306,10 @@ clippy: target-sweep
 clippy-shipped: target-sweep
     cargo clippy --workspace --manifest-path {{manifest}} --lib --bins -- -D warnings
 
+# Write the reply type of every command the frontend sends, from the Rust types (src/lib/command-replies.ts)
+command-replies:
+    TRUNK_WRITE_COMMAND_REPLIES=1 cargo nextest run --workspace --manifest-path {{manifest}} -E 'test(/^commands::registry::replies::/)'
+
 # Run Rust tests (nextest, pinned in mise.toml). nextest runs every test
 # binary in parallel where `cargo test` runs them serially — measured 7.2s
 # against 17s on the same suites (TRUNK-67).

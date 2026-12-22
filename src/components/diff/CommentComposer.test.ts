@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeClipboard } from "../../../tests/app/fakes/clipboard.js";
 import { FakeScheduler } from "../../../tests/app/fakes/scheduler.js";
 import { aReview } from "../../__tests__/helpers/review-fixture.js";
-import type { CommandName } from "../../lib/command-name.js";
+import type { Anchor, FileDiff } from "../../lib/command-replies.js";
+import type { CommandName } from "../../lib/invoke.js";
 import { safeInvoke } from "../../lib/invoke.js";
 import { createReviewComposerSession } from "../../lib/review-editors.svelte.js";
 import { SCHEDULER } from "../../lib/scheduler.js";
 import { _resetToasts, toasts } from "../../lib/toast.svelte.js";
-import type { Anchor, FileDiff } from "../../lib/types.js";
 import CommentComposer from "./CommentComposer.svelte";
 
 vi.mock("@tauri-apps/plugin-dialog", () => ({
@@ -49,6 +49,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 10,
 					new_lineno: 10,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -56,6 +57,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: null,
 					new_lineno: 11,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Add",
@@ -63,6 +65,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: null,
 					new_lineno: 12,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 				{
 					origin: "Delete",
@@ -70,6 +73,7 @@ const modifiedFile: FileDiff = {
 					old_lineno: 11,
 					new_lineno: null,
 					spans: [],
+					pairing: { kind: "unknown" },
 				},
 			],
 		},

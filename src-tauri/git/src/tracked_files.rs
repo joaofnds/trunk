@@ -14,9 +14,10 @@ use crate::error::TrunkError;
 use crate::status::{DIRTY_BITS, dirty_status_options};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use ts_rs::TS;
 
 /// One row of the finder's source list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct TrackedFile {
     pub path: String,
     /// Whether a staged or unstaged change touches this file.

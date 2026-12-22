@@ -1,7 +1,7 @@
 <script lang="ts">
 import { assetUrl } from "../../lib/binary-file.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 import type { RevSpec } from "../../lib/rev-spec.js";
-import type { FileDiff } from "../../lib/types.js";
 import ImageSide from "./ImageSide.svelte";
 
 interface Props {

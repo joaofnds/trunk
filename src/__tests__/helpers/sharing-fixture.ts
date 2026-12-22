@@ -1,4 +1,4 @@
-import type { SharingState } from "../../lib/sharing.js";
+import type { SharingState } from "../../lib/command-replies.js";
 
 /**
  * How sharing stands on a Mac that can share and has it off, named `delta` on

@@ -25,6 +25,7 @@ use std::path::Path;
 use std::sync::Arc;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::CommitFacts;
+use ts_rs::TS;
 
 /// Move every reference `repo_path`'s reviews make to a commit that has left the
 /// graph onto the commit that replaced it, returning how many moved.
@@ -665,7 +666,8 @@ fn apply(conn: &Connection, moves: &[Move], now: i64) -> Result<usize, TrunkErro
 
 /// One follow as a thread's timeline shows it: the commit it left, the copy it
 /// moved to, and when.
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, TS)]
+#[ts(rename = "ThreadFollow")]
 pub struct Followed {
     pub from: String,
     pub to: String,

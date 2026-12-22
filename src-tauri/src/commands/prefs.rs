@@ -35,6 +35,7 @@ use std::sync::Mutex;
 use tauri::ipc::{Invoke, InvokeBody, InvokeError};
 use tauri::{AppHandle, Manager, Runtime};
 use trunk_git::error::TrunkError;
+use ts_rs::TS;
 
 pub(crate) const PREFS_FILE: &str = "trunk-prefs.json";
 const OPEN_TABS: &str = "open_tabs";
@@ -51,12 +52,15 @@ struct Preferences {
     last_tab_save: (u64, u64),
 }
 
-#[derive(serde::Serialize)]
+#[derive(serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TabSession {
     writer: u64,
+    #[ts(type = "unknown")]
     tabs: Option<Value>,
+    #[ts(type = "unknown")]
     tab_groups: Option<Value>,
+    #[ts(type = "unknown")]
     active_tab_id: Option<Value>,
 }
 

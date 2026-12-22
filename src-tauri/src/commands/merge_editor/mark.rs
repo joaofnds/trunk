@@ -1,4 +1,5 @@
 use std::path::Path;
+use ts_rs::TS;
 
 use tauri::{AppHandle, Runtime, State};
 use trunk_git::blob_reader::{self, ResolutionFile};
@@ -27,13 +28,13 @@ pub async fn prepare_mark_resolved(
     .await
 }
 
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, serde::Serialize, serde::Deserialize, TS)]
 pub struct ConfirmedFile {
     pub path: String,
     pub revision: String,
 }
 
-#[derive(Debug, serde::Serialize)]
+#[derive(Debug, serde::Serialize, TS)]
 pub struct MarkConfirmation {
     pub files: Vec<ConfirmedFile>,
     pub marked: Vec<String>,

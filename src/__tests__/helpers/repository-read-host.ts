@@ -11,11 +11,14 @@ import {
 	type SentCommand,
 	TauriInternals,
 } from "../../../tests/app/harness/internals.js";
-import type { Macs } from "../../lib/machines-picker.js";
+import type {
+	GraphResponse,
+	Macs,
+	PushTarget,
+	SharingState,
+	UpdateStatus,
+} from "../../lib/command-replies.js";
 import type { RepoChanged } from "../../lib/repo-change-subscription.js";
-import type { SharingState } from "../../lib/sharing.js";
-import type { GraphResponse, PushTarget } from "../../lib/types.js";
-import type { UpdateStatus } from "../../lib/updates.js";
 import { creditsReply } from "./credits-reply.js";
 
 const GRAPH_PAGE = 200;

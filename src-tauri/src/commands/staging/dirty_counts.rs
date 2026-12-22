@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use ts_rs::TS;
 
 use tauri::State;
 use trunk_git::error::TrunkError;
@@ -37,7 +38,7 @@ pub fn get_dirty_counts_inner(
     Ok(DirtyCounts::of(&working_tree(&repo)?))
 }
 
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, TS)]
 pub struct DirtyCounts {
     pub staged: usize,
     pub unstaged: usize,

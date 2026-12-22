@@ -31,6 +31,7 @@ describe("DiffLineText", () => {
 					{ start: 6, end: 12, syntax_class: "syn-variable", emphasized: true },
 					{ start: 12, end: 13, syntax_class: "", emphasized: true },
 				],
+				pairing: { kind: "unknown" as const },
 			};
 
 			const { container } = render(DiffLine, { props: { line } });

@@ -11,6 +11,7 @@ import { reviewPanelProps } from "../__tests__/helpers/review-props.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
 import { REPO_CHANGE_DELAY_MS } from "../lib/coalesced-task.js";
+import type { CommentResolution, Review } from "../lib/command-replies.js";
 import { invokesSettled } from "../lib/invoke.js";
 import {
 	createReviewComments,
@@ -18,7 +19,6 @@ import {
 } from "../lib/review-comments.svelte.js";
 import { realScheduler, SCHEDULER } from "../lib/scheduler.js";
 import { _resetToasts, toasts } from "../lib/toast.svelte.js";
-import type { CommentResolution, Review } from "../lib/types.js";
 import ReviewPanel from "./ReviewPanel.svelte";
 
 const anchor = aThread({

@@ -5,16 +5,16 @@ import { reportWidthOf } from "../__tests__/helpers/fake-resize-observer.js";
 import { createFakeReviewComments } from "../__tests__/helpers/fake-review-comments.svelte.js";
 import { aMarkup } from "../__tests__/helpers/markup.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "../lib/command-name.js";
-import { BODY_CLAMP_LINES } from "../lib/commit-body-clamp.js";
-import { safeInvoke } from "../lib/invoke.js";
 import type {
 	CommitDetail,
 	DiffStat,
 	FileDiff,
-	ReviewTally,
 	Thread,
-} from "../lib/types.js";
+} from "../lib/command-replies.js";
+import { BODY_CLAMP_LINES } from "../lib/commit-body-clamp.js";
+import type { CommandName } from "../lib/invoke.js";
+import { safeInvoke } from "../lib/invoke.js";
+import type { ReviewTally } from "../lib/types.js";
 import CommitDetailComponent from "./CommitDetail.svelte";
 
 // Shared Tauri mock
@@ -523,6 +523,7 @@ describe("CommitDetail", () => {
 									old_lineno: null,
 									new_lineno: 2,
 									spans: [],
+									pairing: { kind: "unknown" },
 								},
 							],
 						},

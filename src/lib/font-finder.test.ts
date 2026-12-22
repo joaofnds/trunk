@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { FontFamily } from "./command-replies.js";
 import { createFontFinder } from "./font-finder.js";
-import type { FontFamily } from "./installed-fonts.js";
 
 const INSTALLED: readonly FontFamily[] = [
 	{ name: "Berkeley Mono", monospace: true },

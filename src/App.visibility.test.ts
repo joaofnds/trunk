@@ -2,8 +2,7 @@ import { fireEvent, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { StartupHarness } from "./__tests__/helpers/startup-harness.js";
-import type { RefsResponse } from "./lib/types.js";
-import type { UpdateStatus } from "./lib/updates.js";
+import type { RefsResponse, UpdateStatus } from "./lib/command-replies.js";
 
 const first = { id: "first", repoPath: "/first", repoName: "first" };
 const second = { id: "second", repoPath: "/second", repoName: "second" };

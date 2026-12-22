@@ -1,13 +1,16 @@
+import type {
+	BlameCommit,
+	FileAtCommit as CommitFile,
+	Credit,
+	CreditRun,
+	OriginRefusal,
+	UncommittedChangeKind,
+} from "./command-replies.js";
 import type { FileAtCommit } from "./file-history.js";
 import { displayPath, gitPathArgument, pathKey } from "./file-status.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
 import { exactLabel, relativeLabel } from "./relative-time.js";
 import type { ShownLines } from "./shown-file.js";
-
-/** Why a commit holds a line's credit: it changed the line, the credit passed back
- *  over a later commit the repository's ignore list names, or the ignore list names
- *  this commit and no earlier one holds the line. */
-export type BlameCredit = "changed" | "passed_over_ignored" | "unblamable";
 
 /** The commit that last changed one line, who wrote it and when, and where the
  *  line's text stood in that commit. */
@@ -20,7 +23,7 @@ export interface LineAuthor {
 	/** The path key the file had in that commit. */
 	readonly sourcePath: string;
 	readonly sourceLine: number;
-	readonly credit: BlameCredit;
+	readonly credit: Credit;
 	/** History ends at this commit, as at a shallow clone's edge, so the line may
 	 *  be older than it. */
 	readonly boundary: boolean;
@@ -28,16 +31,6 @@ export interface LineAuthor {
 	 *  the commit added the file or has no parent. */
 	readonly before: FileAtCommit | null;
 }
-
-/** The uncommitted change that wrote a line, which no commit holds: staged
- *  in the index, unstaged in the working tree, a file Git does not track, a
- *  stash's saved work, or what a review's snapshot keeps. */
-export type UncommittedChangeKind =
-	| "staged"
-	| "unstaged"
-	| "untracked"
-	| "stashed"
-	| "keptByReview";
 
 /** A line an uncommitted change wrote. */
 export interface UncommittedChange {
@@ -70,7 +63,7 @@ export function creditLabel(change: LastChange, nowMinute: number): string {
 	return `${change.name}, ${relativeLabel(change.time, nowMinute)}`;
 }
 
-const WHY_CREDITED: Record<BlameCredit, string | null> = {
+const WHY_CREDITED: Record<Credit, string | null> = {
 	changed: null,
 	passed_over_ignored:
 		"Passed back over a later commit the repository's ignore list names.",
@@ -125,20 +118,7 @@ export interface BlameOptions {
  *  without the lists. */
 export class IgnoreListRefused extends Error {}
 
-/** Why no line of a file shown can be credited, said instead of a guess. */
-export type Refusal =
-	| "binary"
-	| "submodule"
-	| "symlink"
-	| "pathNotUtf8"
-	| "tooLarge"
-	| "conflicted"
-	| "filterDriver"
-	| "workingTreeEncoding"
-	| "identCleanedDifferently"
-	| "checkoutLinesDiffer";
-
-const REFUSALS: Record<Refusal, { label: string; detail: string }> = {
+const REFUSALS: Record<OriginRefusal, { label: string; detail: string }> = {
 	binary: {
 		label: "Binary file",
 		detail: "This file is binary, so it has no lines to credit.",
@@ -189,12 +169,12 @@ const REFUSALS: Record<Refusal, { label: string; detail: string }> = {
 };
 
 /** Why no line of a file can be credited, in a few words. */
-export function refusalLabel(reason: Refusal): string {
+export function refusalLabel(reason: OriginRefusal): string {
 	return REFUSALS[reason].label;
 }
 
 /** Why no line of a file can be credited, in a sentence. */
-export function refusalDetail(reason: Refusal): string {
+export function refusalDetail(reason: OriginRefusal): string {
 	return REFUSALS[reason].detail;
 }
 
@@ -202,7 +182,7 @@ export function refusalDetail(reason: Refusal): string {
  *  its file can be credited. */
 export type Credits =
 	| { readonly status: "credited"; readonly changes: readonly LastChange[] }
-	| { readonly status: "refused"; readonly reason: Refusal };
+	| { readonly status: "refused"; readonly reason: OriginRefusal };
 
 /** Where the authors of lines are looked up. */
 export interface LineAuthors {
@@ -222,7 +202,7 @@ export class GitLineAuthors implements LineAuthors {
 
 	async creditsOf(shown: ShownLines): Promise<Credits> {
 		const { ignoreLists, detection } = this.#options();
-		const credits = await safeInvoke<WireCredits>("line_credits", {
+		const credits = await safeInvoke("line_credits", {
 			path: this.#repoPath,
 			side: shown.side,
 			filePath: gitPathArgument(shown.path),
@@ -249,8 +229,8 @@ export class GitLineAuthors implements LineAuthors {
 /** The last change to each line of `run`, whose text stood on consecutive
  *  lines. */
 function linesOf(
-	run: WireRun,
-	commits: Record<string, WireCommit>,
+	run: CreditRun,
+	commits: Readonly<Record<string, BlameCommit>>,
 ): LastChange[] {
 	if (run.kind === "uncommitted") {
 		const change: UncommittedChange = { commit: null, change: run.change };
@@ -274,56 +254,11 @@ function linesOf(
 	}));
 }
 
-function fileBefore(before: FileBefore | undefined): FileAtCommit | null {
+function fileBefore(before: CommitFile | undefined): FileAtCommit | null {
 	if (before === undefined) return null;
 
 	return {
 		commit: before.commit,
 		path: pathKey(before.path, before.path_bytes),
 	};
-}
-
-/** What `line_credits` returns. */
-type WireCredits =
-	| {
-			status: "credited";
-			runs: WireRun[];
-			commits: Record<string, WireCommit>;
-	  }
-	| { status: "refused"; reason: Refusal };
-
-type WireRun =
-	| {
-			line: number;
-			count: number;
-			kind: "committed";
-			commit: string;
-			source_path: string;
-			source_path_bytes?: number[];
-			source_line: number;
-			credit: BlameCredit;
-			before?: FileBefore;
-	  }
-	| {
-			line: number;
-			count: number;
-			kind: "uncommitted";
-			change: UncommittedChangeKind;
-	  };
-
-interface FileBefore {
-	commit: string;
-	path: string;
-	path_bytes?: number[];
-}
-
-interface WireCommit {
-	summary: string;
-	author_name: string;
-	author_email: string;
-	author_timestamp: number;
-	committer_name: string;
-	committer_email: string;
-	committer_timestamp: number;
-	boundary: boolean;
 }

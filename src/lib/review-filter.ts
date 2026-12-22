@@ -1,10 +1,9 @@
+import type { Thread, ThreadState } from "./command-replies.js";
 import type {
 	ReviewFilter,
 	ReviewTally,
 	ReviewTone,
-	Thread,
 	ThreadFilter,
-	ThreadState,
 } from "./types.js";
 
 export const THREAD_STATES: readonly ThreadState[] = [

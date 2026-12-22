@@ -3,9 +3,9 @@ import {
 	aLineAuthor,
 	FakeLineAuthors,
 } from "../__tests__/helpers/fake-line-authors.js";
+import type { DiffLine, FileDiff } from "./command-replies.js";
 import { LineCredit } from "./line-credit.svelte.js";
 import type { DiffSides } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 const SHOWN = "c0ffee0000000000000000000000000000000000";
 const PARENT = "decade0000000000000000000000000000000000";
@@ -36,6 +36,7 @@ function added(line: number): DiffLine {
 		old_lineno: null,
 		new_lineno: line,
 		spans: [],
+		pairing: { kind: "unknown" },
 	};
 }
 
@@ -709,6 +710,7 @@ describe("LineCredit", () => {
 				old_lineno: line,
 				new_lineno: line,
 				spans: [],
+				pairing: { kind: "unknown" },
 			};
 		}
 
@@ -751,6 +753,7 @@ describe("LineCredit", () => {
 			old_lineno: 4,
 			new_lineno: 6,
 			spans: [],
+			pairing: { kind: "unknown" },
 		};
 
 		beforeEach(() => {
@@ -874,6 +877,7 @@ describe("LineCredit", () => {
 			old_lineno: null,
 			new_lineno: null,
 			spans: [],
+			pairing: { kind: "unknown" },
 		};
 		await credit.choose(FILE, line, "new");
 
@@ -921,6 +925,7 @@ describe("LineCredit", () => {
 			old_lineno: 4,
 			new_lineno: 5,
 			spans: [],
+			pairing: { kind: "unknown" },
 		};
 
 		await credit.choose(FILE, unchanged, "new");

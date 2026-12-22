@@ -2,6 +2,12 @@
 import { type Snippet, untrack } from "svelte";
 import { isImagePath } from "../../lib/binary-file.js";
 import type { BlameColumn } from "../../lib/blame-column.svelte.js";
+import type {
+	CommitDetail,
+	DiffLine,
+	FileDiff,
+	Thread,
+} from "../../lib/command-replies.js";
 import type { PanelDiffKind } from "../../lib/comment-matching.js";
 import type { DiffMatch } from "../../lib/diff-find.js";
 import type { DiffNav } from "../../lib/diff-nav.js";
@@ -19,14 +25,10 @@ import type { ThreadEditorSession } from "../../lib/review-editors.svelte.js";
 import { filterThreads } from "../../lib/review-filter.js";
 import type { ThreadFolds } from "../../lib/thread-folds.svelte.js";
 import type {
-	CommitDetail,
 	ContentMode,
-	DiffLine,
-	FileDiff,
 	LayoutMode,
 	RenderMode,
 	ReviewFilter,
-	Thread,
 } from "../../lib/types.js";
 import Button from "../../lib/ui/Button.svelte";
 import type { ReadingAnchor } from "../../lib/virtualized-diff.svelte.js";

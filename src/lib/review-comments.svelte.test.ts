@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BackendCall } from "../__tests__/helpers/backend-call.js";
 import { aSessionCommit } from "../__tests__/helpers/session-commit-fixture.js";
 import { aThread } from "../__tests__/helpers/thread-fixture.js";
-import type { CommandName } from "./command-name.js";
+import type { Review, SessionCommit, Thread } from "./command-replies";
+import type { CommandName } from "./invoke.js";
 import {
 	createReviewComments,
 	type ReviewCommentsManager,
 } from "./review-comments.svelte.js";
 import type { Scheduler } from "./scheduler.js";
-import type { Review, SessionCommit, Thread } from "./types";
 
 // safeInvoke is a thin wrapper around @tauri-apps/api/core::invoke
 // (src/lib/invoke.ts). Mock the underlying invoke (not safeInvoke) so the

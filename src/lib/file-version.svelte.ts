@@ -1,13 +1,9 @@
+import type { CommitDetail, FileDiff } from "./command-replies.js";
 import { errorMessage } from "./error-report.js";
 import type { FileAtCommit } from "./file-history.js";
 import { gitPathArgument } from "./file-status.js";
 import { safeInvoke } from "./invoke.js";
-import type {
-	CommitDetail,
-	ContentMode,
-	DiffRequestOptions,
-	FileDiff,
-} from "./types.js";
+import type { ContentMode, DiffRequestOptions } from "./types.js";
 
 /** A commit, and what it did to one file against its first parent, with every
  *  line of the file where a full-file read finds no line changed. */
@@ -36,11 +32,11 @@ export class GitFileVersions implements FileVersions {
 		options: DiffRequestOptions,
 	): Promise<VersionContent> {
 		const [detail, files] = await Promise.all([
-			safeInvoke<CommitDetail>("get_commit_detail", {
+			safeInvoke("get_commit_detail", {
 				path: this.#repoPath,
 				oid: file.commit,
 			}),
-			safeInvoke<FileDiff[]>("file_version", {
+			safeInvoke("file_version", {
 				path: this.#repoPath,
 				oid: file.commit,
 				filePath: gitPathArgument(file.path),

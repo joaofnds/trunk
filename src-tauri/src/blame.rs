@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+use ts_rs::TS;
 
 use serde::{Deserialize, Serialize};
 use trunk_git::error::TrunkError;
@@ -231,16 +232,17 @@ impl BlameRun {
 }
 
 /// A file as one commit holds it.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 pub struct FileAtCommit {
     pub commit: String,
     pub path: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub path_bytes: Option<Vec<u8>>,
 }
 
 /// Why the run's commit holds the credit.
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, TS)]
 #[serde(rename_all = "snake_case")]
 pub enum Credit {
     /// The commit changed these lines.
@@ -252,7 +254,7 @@ pub enum Credit {
     Unblamable,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, TS)]
 pub struct BlameCommit {
     pub summary: String,
     pub author_name: String,

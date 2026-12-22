@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { aPinnedThread, aThread } from "../__tests__/helpers/thread-fixture.js";
+import type {
+	Anchor,
+	ReviewSnapshots,
+	Side,
+	Thread,
+} from "./command-replies.js";
 import {
 	commentsForView,
 	indexFileThreads,
 	resolveViewOid,
 	type ViewDescriptor,
 } from "./comment-matching.js";
-import type { Anchor, ReviewSnapshots, Side, Thread } from "./types.js";
 
 const EMPTY_SNAPSHOTS: ReviewSnapshots = {
 	working_tree_snapshot: null,

@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use ts_rs::TS;
 
 use serde::Serialize;
 use trunk_git::blob_reader::RevSpec;
@@ -21,7 +22,7 @@ use crate::markup::Markup;
 /// Spans live on the AFTER axis; `Removed` has no after side, so it carries its
 /// before span plus `after_anchor` — the after-side line the deletion sits at —
 /// keeping all context math on one axis.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(
     tag = "kind",
     rename_all = "camelCase",
@@ -59,6 +60,7 @@ pub enum DiffRow {
         /// dense rewrites, structural failures — and the merged view falls
         /// back to the before/after pair.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         merged_html: Option<Markup>,
         /// Whether the fragments already point at what changed, so the frontend
         /// can drop the block-level wash and let the tinted leaf carry the
@@ -66,6 +68,7 @@ pub enum DiffRow {
         /// at — code blocks, guard-rejected rewrites, a markup-only container
         /// edit — which must keep the wash or render as two identical copies.
         #[serde(skip_serializing_if = "is_false")]
+        #[ts(optional, as = "Option<_>")]
         has_tints: bool,
         /// Whether the two sides render to the same visible text. A rewrap
         /// changes the source lines but not one rendered word, so the row is
@@ -73,6 +76,7 @@ pub enum DiffRow {
         /// untinted paragraph the reader cannot tell from an unchanged one.
         /// The frontend says so instead of showing an unexplained block.
         #[serde(skip_serializing_if = "is_false")]
+        #[ts(optional, as = "Option<_>")]
         renders_identically: bool,
         /// The hunk-mode copy of a changed CONTAINER: `merged_html` with every
         /// run of unchanged leaves outside the context window removed, so a
@@ -81,12 +85,15 @@ pub enum DiffRow {
         /// fold, and whenever nothing was dropped — the frontend then renders
         /// `merged_html` in both modes.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         hunk_merged_html: Option<Markup>,
         /// The same fold applied to the two split-column fragments. Absent
         /// under the same conditions as `hunk_merged_html`.
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         hunk_before_html: Option<Markup>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         hunk_after_html: Option<Markup>,
         after_start: u32,
         after_end: u32,
@@ -104,7 +111,7 @@ const fn is_false(b: &bool) -> bool {
 /// `Unchanged` yet the sources differ.
 ///
 /// The frontend then explains the untinted state instead of claiming "No changes".
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct MarkdownDiff {
     pub rows: Vec<DiffRow>,
@@ -114,8 +121,10 @@ pub struct MarkdownDiff {
     /// lines directly, rather than to a changed row's whole span.
     pub changed_lines: Vec<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub(super) before_line_rewrite: Option<SourceLineRewrite>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
     pub(super) after_line_rewrite: Option<SourceLineRewrite>,
 }
 

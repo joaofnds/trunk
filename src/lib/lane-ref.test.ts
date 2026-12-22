@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { GraphCommit, RefLabel } from "./command-replies.js";
 import { laneRefForRow } from "./lane-ref.js";
-import type { GraphCommit, RefLabel } from "./types.js";
 
 function makeRef(o: Partial<RefLabel> = {}): RefLabel {
 	return {

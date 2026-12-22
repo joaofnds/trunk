@@ -6,9 +6,10 @@ import {
 	setLayout,
 	stubLayout,
 } from "../__tests__/helpers/layout-stub.js";
+import type { TrackedFile } from "../lib/command-replies.js";
 import type { FinderPurpose } from "../lib/file-finder.js";
 import { FILE_LABEL_STYLE } from "../lib/file-label-style.svelte.js";
-import type { ReviewTally, TrackedFile } from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import FileFinder from "./FileFinder.svelte";
 
 const FILES: TrackedFile[] = [

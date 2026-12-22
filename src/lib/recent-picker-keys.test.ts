@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { EntryThere, FieldPath, Item } from "./machines-picker.js";
+import type { EntryThere } from "./command-replies.js";
+import type { FieldPath, Item } from "./machines-picker.js";
 import {
 	clampHighlightedIdx,
 	folderKeys,

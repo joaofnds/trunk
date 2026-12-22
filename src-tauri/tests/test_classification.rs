@@ -7,12 +7,12 @@
 
 #[path = "common/calls.rs"]
 mod calls;
-#[path = "common/sources.rs"]
-mod sources;
+#[path = "common/commands.rs"]
+mod commands;
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::collections::BTreeMap;
 
+use commands::{Declared, command_sites, declared_commands, mentions, sources, tokens_of};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use serde_json::{Value, json};
 use syn::punctuated::Punctuated;
@@ -36,160 +36,6 @@ const EVENT_SETS: [(&str, &[&str]); 2] = [("repository", events::REPOSITORY), ("
 fn sets_naming(name: &str, sets: &[(&'static str, &[&str])]) -> Vec<&'static str> {
     sets.iter()
         .flat_map(|(set, names)| names.iter().filter(|named| **named == name).map(|_| *set))
-        .collect()
-}
-
-/// The application's own sources, each as its path under `src` and its text.
-fn sources() -> Vec<(String, String)> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    sources::rust_sources(&root)
-        .into_iter()
-        .map(|path| {
-            let file: Vec<_> = path
-                .strip_prefix(&root)
-                .unwrap()
-                .iter()
-                .map(|part| part.to_string_lossy())
-                .collect();
-            (file.join("/"), std::fs::read_to_string(&path).unwrap())
-        })
-        .collect()
-}
-
-fn tokens_of(source: &str) -> TokenStream {
-    source.parse().expect("the guard must lex every source")
-}
-
-/// A function carrying `#[tauri::command]`.
-#[derive(Debug, PartialEq, Eq)]
-struct Declared {
-    name: String,
-    is_async: bool,
-    /// What it names each parameter, the ones Tauri fills in included.
-    parameters: Vec<String>,
-}
-
-/// Every `#[tauri::command]` in a source. One the sets cannot name carries what is
-/// wrong with it: the attribute is not on a function, or it renames the command, and a
-/// set names a command by its function.
-fn declared_commands(source: &str) -> Vec<Result<Declared, String>> {
-    let mut found = Vec::new();
-    collect_commands(tokens_of(source), &mut found);
-    found
-}
-
-fn collect_commands(stream: TokenStream, found: &mut Vec<Result<Declared, String>>) {
-    let tokens: Vec<TokenTree> = stream.into_iter().collect();
-    for (index, token) in tokens.iter().enumerate() {
-        let TokenTree::Group(group) = token else {
-            continue;
-        };
-        collect_commands(group.stream(), found);
-
-        let is_attribute = group.delimiter() == Delimiter::Bracket
-            && index
-                .checked_sub(1)
-                .is_some_and(|before| tokens[before].to_string() == "#");
-        if !is_attribute {
-            continue;
-        }
-
-        let path: String = group
-            .stream()
-            .into_iter()
-            .take_while(|token| !matches!(token, TokenTree::Group(_)))
-            .map(|token| token.to_string())
-            .collect();
-        let renamed = mentions(group.stream(), "rename") > 0;
-        let after = &tokens[index + 1..];
-        match (path.as_str(), function_after(after)) {
-            ("tauri::command" | "command", Some(declared)) if renamed => {
-                found.push(Err(format!(
-                    "answers `{}` under another name",
-                    declared.name
-                )));
-            }
-            ("tauri::command" | "command", Some(declared)) => found.push(Ok(declared)),
-            ("tauri::command", None) => {
-                let written: Vec<String> = after.iter().take(6).map(ToString::to_string).collect();
-                found.push(Err(format!("is on `{}`", written.join(" "))));
-            }
-            // clap's `#[command(..)]` sits on a type or a field, never on a function.
-            _ => {}
-        }
-    }
-}
-
-/// The function an attribute sits on, past the other attributes and the visibility.
-fn function_after(tokens: &[TokenTree]) -> Option<Declared> {
-    let mut words = tokens
-        .iter()
-        .enumerate()
-        .filter_map(|(index, token)| match token {
-            TokenTree::Ident(word) => Some((index, word.to_string())),
-            _ => None,
-        })
-        .skip_while(|(_, word)| word == "pub")
-        .peekable();
-    let is_async = words.next_if(|(_, word)| word == "async").is_some();
-    if words.next()?.1 != "fn" {
-        return None;
-    }
-    let (at, name) = words.next()?;
-
-    Some(Declared {
-        name,
-        is_async,
-        parameters: parameters_after(&tokens[at..]),
-    })
-}
-
-/// What the first parameter list in `tokens` names each parameter.
-fn parameters_after(tokens: &[TokenTree]) -> Vec<String> {
-    let listed = tokens.iter().find_map(|token| match token {
-        TokenTree::Group(group) if group.delimiter() == Delimiter::Parenthesis => {
-            Some(group.stream())
-        }
-        _ => None,
-    });
-    let parsed = listed.and_then(|listed| {
-        syn::parse::Parser::parse2(
-            Punctuated::<syn::FnArg, syn::Token![,]>::parse_terminated,
-            listed,
-        )
-        .ok()
-    });
-
-    parsed
-        .iter()
-        .flatten()
-        .filter_map(|parameter| match parameter {
-            syn::FnArg::Typed(typed) => match typed.pat.as_ref() {
-                syn::Pat::Ident(named) => Some(named.ident.to_string()),
-                _ => None,
-            },
-            syn::FnArg::Receiver(_) => None,
-        })
-        .collect()
-}
-
-/// One `#[tauri::command]` in the application's sources.
-struct CommandSite {
-    file: String,
-    declared: Result<Declared, String>,
-}
-
-fn command_sites() -> Vec<CommandSite> {
-    sources()
-        .into_iter()
-        .flat_map(|(file, source)| {
-            declared_commands(&source)
-                .into_iter()
-                .map(move |declared| CommandSite {
-                    file: file.clone(),
-                    declared,
-                })
-        })
         .collect()
 }
 
@@ -461,18 +307,6 @@ impl<'ast> Visit<'ast> for StringConstants {
     }
 }
 
-/// How many times a source names `word`, at any depth.
-fn mentions(stream: TokenStream, word: &str) -> usize {
-    stream
-        .into_iter()
-        .map(|token| match token {
-            TokenTree::Ident(named) => usize::from(named == word),
-            TokenTree::Group(group) => mentions(group.stream(), word),
-            _ => 0,
-        })
-        .sum()
-}
-
 /// What every call of `function` in a source is given, as written without spaces.
 fn given_to(function: &str, source: &str) -> Vec<String> {
     let mut found = Vec::new();
@@ -636,41 +470,6 @@ fn no_two_commands_share_a_name() {
     );
 }
 
-/// The names the frontend's `CommandName` lists.
-fn commands_the_frontend_names() -> BTreeSet<String> {
-    let declaration = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/command-name.ts"),
-    )
-    .unwrap();
-
-    declaration
-        .lines()
-        .filter_map(|line| {
-            let name = line.trim().strip_prefix("| \"")?;
-            Some(name.trim_end_matches(';').trim_end_matches('"').to_owned())
-        })
-        .collect()
-}
-
-#[test]
-fn the_frontend_names_every_command_a_window_can_send_and_no_other() {
-    let named = commands_the_frontend_names();
-    let registered: BTreeSet<String> = [registry::repository::NAMES, registry::app::NAMES]
-        .concat()
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-
-    let unnamed: Vec<&String> = registered.difference(&named).collect();
-    let unregistered: Vec<&String> = named.difference(&registered).collect();
-
-    assert_eq!(
-        (unnamed, unregistered),
-        (vec![], vec![]),
-        "src/lib/command-name.ts leaves out the first and names the second, which no command answers"
-    );
-}
-
 #[test]
 fn every_repository_command_is_async() {
     let declared: Vec<Declared> = command_sites()
@@ -716,6 +515,7 @@ fn a_repository_command_without_a_path_is_left_unrouted() {
         name: "render".into(),
         is_async: true,
         parameters: vec!["file_path".into(), "state".into()],
+        reply: "()".into(),
     };
 
     assert_eq!(left_unrouted(&command), ["render takes no `path`"]);
@@ -733,6 +533,7 @@ fn a_repository_command_that_names_a_place_the_routing_does_not_read_is_left_unr
             "asset_repo".into(),
             "other_repo".into(),
         ],
+        reply: "()".into(),
     };
 
     assert_eq!(left_unrouted(&command), ["render takes `other_repo`"]);
@@ -837,6 +638,7 @@ fn the_command_scan_reads_a_command_past_its_other_attributes_and_its_visibility
             name: name.into(),
             is_async,
             parameters: parameters.iter().map(ToString::to_string).collect(),
+            reply: "()".into(),
         })
     };
     assert_eq!(
@@ -870,6 +672,31 @@ fn the_command_scan_reads_what_a_command_names_its_parameters() {
     assert_eq!(
         command.parameters,
         ["activity", "path", "file_paths", "state", "app"]
+    );
+}
+
+#[test]
+fn the_command_scan_reads_what_a_command_answers_with() {
+    let source = r"
+        #[tauri::command]
+        pub async fn nothing(path: String) {}
+
+        #[tauri::command]
+        pub fn infallible() -> crate::fonts::Font { todo!() }
+
+        #[tauri::command]
+        pub async fn fallible() -> Result<HashMap<String, Font>, String> { todo!() }
+    ";
+
+    let found = declared_commands(source);
+
+    let replies: Vec<&str> = found
+        .iter()
+        .map(|command| command.as_ref().unwrap().reply.as_str())
+        .collect();
+    assert_eq!(
+        replies,
+        ["()", "crate::fonts::Font", "HashMap<String,Font>"]
     );
 }
 

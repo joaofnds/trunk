@@ -10,8 +10,8 @@ import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { expect, vi } from "vitest";
 import { ROW_HEIGHT } from "../../lib/chrome-heights.js";
+import type { GraphResponse } from "../../lib/command-replies.js";
 import { safeInvoke } from "../../lib/invoke.js";
-import type { GraphResponse } from "../../lib/types.js";
 import {
 	stubVirtualListLayout,
 	UNSCROLLED_VIEWPORT_HEIGHT,

@@ -1,7 +1,9 @@
 import { fireEvent, render, within } from "@testing-library/svelte";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { CommandName } from "../../lib/command-name.js";
-import type { safeInvoke as SafeInvoke } from "../../lib/invoke.js";
+import type {
+	CommandName,
+	safeInvoke as SafeInvoke,
+} from "../../lib/invoke.js";
 import { aMarkup } from "./markup.js";
 import { aThread } from "./thread-fixture.js";
 

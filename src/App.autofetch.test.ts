@@ -17,7 +17,7 @@ import {
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
-import type { FetchReport } from "./lib/autofetch-status.js";
+import type { FetchReport } from "./lib/command-replies.js";
 import { SCHEDULER } from "./lib/scheduler.js";
 import { setFetchIntervalMs } from "./lib/store.js";
 import { _resetToasts } from "./lib/toast.svelte.js";

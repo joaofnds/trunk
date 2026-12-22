@@ -5,6 +5,7 @@ import {
 	type CoalescedTask,
 	createCoalescedTask,
 } from "../lib/coalesced-task.js";
+import type { GraphResponse, Side, Thread } from "../lib/command-replies.js";
 import { buildCommentCounts } from "../lib/comment-counts.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { CommitNavigation } from "../lib/commit-navigation.svelte.js";
@@ -81,11 +82,8 @@ import { clearErrorsSaying, showToast } from "../lib/toast.svelte.js";
 import type {
 	ContentMode,
 	DiffRequestOptions,
-	GraphResponse,
 	ReviewFilter,
 	ReviewTone,
-	Side,
-	Thread,
 	ThreadFilter,
 } from "../lib/types.js";
 import Splitter from "../lib/ui/Splitter.svelte";
@@ -317,7 +315,7 @@ const resolveReviewHashes = $derived.by(() => {
 	void signals.graphRevision;
 	const path = repoPath;
 	return batchCommitHashLookups((hashes) =>
-		safeInvoke<Record<string, string>>("resolve_commit_hashes", {
+		safeInvoke("resolve_commit_hashes", {
 			path,
 			hashes,
 		}),

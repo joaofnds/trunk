@@ -1,4 +1,4 @@
-import type { FileDiff } from "../../lib/types.js";
+import type { FileDiff } from "../../lib/command-replies.js";
 
 export function listedFile(path: string, pathBytes?: number[]): FileDiff {
 	return {

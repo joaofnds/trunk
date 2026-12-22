@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { aReply, aThread } from "../__tests__/helpers/thread-fixture.js";
+import type { Anchor } from "./command-replies.js";
 import {
 	createReviewComposerSession,
 	createReviewEditorStore,
 	type ReviewComposerTarget,
 } from "./review-editors.svelte.js";
-import type { Anchor } from "./types.js";
 
 describe("review editor store", () => {
 	const diffTarget = {

@@ -20,6 +20,7 @@ import {
 	showsHeaderLabel,
 	tableMinWidth,
 } from "./column-widths.js";
+import type { GraphCommit } from "./command-replies.js";
 import {
 	COLUMN_PADDING_X,
 	LANE_WIDTH,
@@ -28,7 +29,6 @@ import {
 import { buildRefPillData } from "./ref-pill-data.js";
 import { relativeLabel } from "./relative-time.js";
 import type { TextFont } from "./text-measure.js";
-import type { GraphCommit } from "./types.js";
 
 // A proportional font, faked: digits and round glyphs are wider than the rest,
 // so two strings of equal length can still measure differently — as they do on

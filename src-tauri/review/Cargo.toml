@@ -23,6 +23,7 @@ test-util = []
 trunk-git = { path = "../git" }
 git2 = { workspace = true }
 serde = { workspace = true }
+ts-rs = { workspace = true }
 libc = { workspace = true }
 rusqlite = { workspace = true }
 # Already compiled in the tree (three versions resolve today); declaring it adds

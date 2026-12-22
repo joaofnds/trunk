@@ -9,10 +9,10 @@ import {
 } from "../../tests/app/harness/dom.js";
 import { RepositoryReadHost } from "../__tests__/helpers/repository-read-host.js";
 import RepoView from "../__tests__/helpers/update-repo-view-harness.svelte";
-import type { CommandName } from "../lib/command-name.js";
+import type { Anchor, Draft, FileDiff } from "../lib/command-replies.js";
+import type { CommandName } from "../lib/invoke.js";
 import { createRemoteState } from "../lib/remote-state.svelte.js";
 import { SCHEDULER } from "../lib/scheduler.js";
-import type { Anchor, Draft, FileDiff } from "../lib/types.js";
 import {
 	setUpdateFrozen,
 	UpdatePreparation,
@@ -154,6 +154,7 @@ class UpdateRepositoryHarness {
 							old_lineno: null,
 							new_lineno: 1,
 							spans: [],
+							pairing: { kind: "unknown" },
 						},
 					],
 				},

@@ -1,15 +1,11 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import type { DiffStat, FileDiff, FileStatus } from "../lib/command-replies.js";
 import { showFilePathMenu } from "../lib/file-menu.js";
 import { toFileStatusList } from "../lib/file-status.js";
 import { filterShortcut } from "../lib/filter-shortcut.js";
 import { createPathFilter } from "../lib/path-filter.js";
-import type {
-	DiffStat,
-	FileDiff,
-	FileStatus,
-	ReviewTally,
-} from "../lib/types.js";
+import type { ReviewTally } from "../lib/types.js";
 import FileViewControls from "./FileViewControls.svelte";
 import ListFilter from "./ListFilter.svelte";
 import TreeFileList from "./TreeFileList.svelte";

@@ -1,9 +1,9 @@
 import type { Attachment } from "svelte/attachments";
+import type { DiffLine, FileDiff } from "./command-replies.js";
 import { keyChord } from "./keyboard.js";
 import type { LineAuthor } from "./line-author.js";
 import type { LineCredit } from "./line-credit.svelte.js";
 import { inlineSide, type LineSide } from "./shown-file.js";
-import type { DiffLine, FileDiff } from "./types.js";
 
 export interface LineKeys {
 	/** Moves the reader's line to the next line below (1) or above (-1). */

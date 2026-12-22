@@ -1,6 +1,7 @@
 //! How sharing stands on this Mac, and everything the Sharing section shows of it.
 
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::host::{Host, Places};
 use super::look::look;
@@ -48,7 +49,8 @@ async fn read_mac(system: &impl System, places: &Places) -> State {
 }
 
 /// How sharing stands, with everything the Sharing section shows of it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "SharingState")]
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub kind: Kind,
@@ -69,7 +71,8 @@ pub struct State {
 }
 
 /// How sharing stands.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "SharingKind")]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     /// Trunk runs on a system other than macOS, where sharing is not built.
@@ -91,7 +94,8 @@ pub enum Kind {
 }
 
 /// This Mac, as the Sharing section names it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[ts(rename = "SharingMachine")]
 #[serde(rename_all = "camelCase")]
 pub struct Machine {
     /// The first label of its name on the tailnet, or its host name off a tailnet.

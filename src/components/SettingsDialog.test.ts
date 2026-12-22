@@ -2,12 +2,9 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
 import { aSharingState } from "../__tests__/helpers/sharing-fixture.js";
+import type { SharingState, SharingTurnedOff } from "../lib/command-replies.js";
 import { safeInvoke } from "../lib/invoke.js";
-import {
-	type SharingState,
-	type TurnedOff,
-	UNMAP_COMMAND,
-} from "../lib/sharing.js";
+import { UNMAP_COMMAND } from "../lib/sharing.js";
 import SettingsDialog from "./SettingsDialog.svelte";
 
 vi.mock("../lib/invoke.js", async () => {
@@ -36,7 +33,7 @@ function sharingAs(kind: SharingState["kind"]): SharingState {
 function backend(answers: {
 	state: () => SharingState;
 	turnOn?: () => SharingState;
-	turnOff?: () => TurnedOff | Promise<TurnedOff>;
+	turnOff?: () => SharingTurnedOff | Promise<SharingTurnedOff>;
 	openLoginItems?: () => void;
 }) {
 	vi.mocked(safeInvoke).mockImplementation(async (command) => {
@@ -172,7 +169,7 @@ describe("SettingsDialog", () => {
 	it("says sharing is turning off while Turn Off runs", async () => {
 		backend({
 			state: () => sharingAs("on"),
-			turnOff: () => new Promise<TurnedOff>(() => undefined),
+			turnOff: () => new Promise<SharingTurnedOff>(() => undefined),
 		});
 		render(SettingsDialog, { props: { focused: true, onclose: vi.fn() } });
 

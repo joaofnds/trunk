@@ -15,7 +15,7 @@ import {
 import { makeCommit } from "./__tests__/helpers/factories.js";
 import { RepositoryReadHost } from "./__tests__/helpers/repository-read-host.js";
 import App from "./App.svelte";
-import type { CommandName } from "./lib/command-name.js";
+import type { CommandName } from "./lib/invoke.js";
 import { SCHEDULER } from "./lib/scheduler.js";
 import { _resetToasts, toasts } from "./lib/toast.svelte.js";
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAIN_DETECTION } from "./blame-options.js";
-import type { CommandName } from "./command-name.js";
+import type { CommandName } from "./invoke.js";
 import type { Detection } from "./line-author.js";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());

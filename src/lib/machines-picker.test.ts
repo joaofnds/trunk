@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
+import type {
+	EntryThere,
+	FolderThere,
+	Mac,
+	Macs,
+	Recent,
+} from "./command-replies.js";
 import {
 	completion,
-	type EntryThere,
 	type FieldPath,
-	type FolderThere,
 	failedWith,
 	fieldItems,
 	fieldPath,
 	fieldValueFor,
 	folderFailure,
-	type Mac,
 	macsNotice,
 	pickerItems,
-	type Recent,
 	shownPath,
 	standingOf,
 	viewLabels,
@@ -186,7 +189,7 @@ describe("what the picker lists", () => {
 	});
 
 	it("lists the Macs below the recent repositories", () => {
-		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
+		const macs: Macs = { kind: "listed", macs: [m5p, uscca], https: true };
 
 		expect(
 			pickerItems({ kind: "all" }, "", recents, asSaved, macs, {}),
@@ -221,7 +224,7 @@ describe("what the picker lists", () => {
 	});
 
 	it("filters the Macs by the search as it filters the repositories", () => {
-		const macs = { kind: "listed", macs: [m5p, uscca], https: true } as const;
+		const macs: Macs = { kind: "listed", macs: [m5p, uscca], https: true };
 
 		expect(
 			pickerItems({ kind: "all" }, "usc", recents, asSaved, macs, {}),

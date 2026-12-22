@@ -1,4 +1,4 @@
-import type { UncommittedChangeKind } from "../../lib/line-author.js";
+import type { UncommittedChangeKind } from "../../lib/command-replies.js";
 
 /** What the backend answers to a read of the lines `args` names, first to
  *  last: one run over all of them, made by a commit `author` wrote, or written

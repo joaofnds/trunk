@@ -4,9 +4,9 @@ import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 import RotateCw from "@lucide/svelte/icons/rotate-cw";
 import { type Snippet, tick } from "svelte";
+import type { UpdateStatus } from "../lib/command-replies.js";
 import Button from "../lib/ui/Button.svelte";
 import Progress from "../lib/ui/Progress.svelte";
-import type { UpdateStatus } from "../lib/updates.js";
 
 interface Props {
 	status: UpdateStatus | null;

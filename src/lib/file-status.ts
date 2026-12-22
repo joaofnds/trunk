@@ -4,7 +4,7 @@ import type {
 	FileStatus,
 	FileStatusType,
 	WorkingTreeStatus,
-} from "./types.js";
+} from "./command-replies.js";
 
 // Diff deltas speak git2's vocabulary; the file lists speak the staging
 // panel's. One mapping, shared by every changed-file list.

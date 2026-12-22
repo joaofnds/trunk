@@ -11,10 +11,10 @@ import {
 } from "../__tests__/helpers/fake-file-versions.js";
 import { aLineAuthor } from "../__tests__/helpers/fake-line-authors.js";
 import { restoreLayout, stubLayout } from "../__tests__/helpers/layout-stub";
+import type { DiffLine } from "../lib/command-replies.js";
 import { DiffPreferences } from "../lib/diff-preferences.svelte.js";
 import { FileHistoryVisit } from "../lib/file-history-visit.svelte.js";
 import { VersionRead } from "../lib/file-version.svelte.js";
-import type { DiffLine } from "../lib/types.js";
 import FileVersionView from "./FileVersionView.svelte";
 
 import "../__tests__/helpers/tauri-mock";
@@ -73,6 +73,7 @@ function aTableOf(rows: number) {
 		old_lineno: null,
 		new_lineno: i + 1,
 		spans: [],
+		pairing: { kind: "unknown" },
 	}));
 	const [file] = content.files;
 	const hunk = {
