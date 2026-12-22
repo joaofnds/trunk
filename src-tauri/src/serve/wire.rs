@@ -123,15 +123,15 @@ pub enum Refusal<'a> {
 }
 
 impl Refusal<'_> {
-    const fn code(&self) -> &'static str {
+    const fn code(&self) -> RefusalCode {
         match self {
-            Self::UnknownCommand(_) => "unknown_command",
-            Self::Busy { .. } => "busy",
-            Self::Ending => "ending",
-            Self::Malformed(_) => "malformed",
-            Self::Oversized { .. } => "oversized",
-            Self::Panicked => "panicked",
-            Self::Unavailable => "unavailable",
+            Self::UnknownCommand(_) => RefusalCode::UnknownCommand,
+            Self::Busy { .. } => RefusalCode::Busy,
+            Self::Ending => RefusalCode::Ending,
+            Self::Malformed(_) => RefusalCode::Malformed,
+            Self::Oversized { .. } => RefusalCode::Oversized,
+            Self::Panicked => RefusalCode::Panicked,
+            Self::Unavailable => RefusalCode::Unavailable,
         }
     }
 
@@ -148,16 +148,29 @@ impl Refusal<'_> {
     }
 }
 
-#[derive(Serialize)]
-struct Refused<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<u64>,
-    refused: Reason<'a>,
+/// A refusal as both ends of the wire name it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalCode {
+    UnknownCommand,
+    Busy,
+    Ending,
+    Malformed,
+    Oversized,
+    Panicked,
+    Unavailable,
 }
 
 #[derive(Serialize)]
-struct Reason<'a> {
-    code: &'a str,
+struct Refused {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<u64>,
+    refused: Reason,
+}
+
+#[derive(Serialize)]
+struct Reason {
+    code: RefusalCode,
     message: String,
 }
 

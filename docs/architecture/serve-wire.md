@@ -132,6 +132,11 @@ A refusal is not a command error, and a viewer must not show it as one:
 | `ending` | The server was told to end and takes no more requests. |
 | `unavailable` | The server could not build the application that answers requests. It reads nothing more and exits 1, with the reason on standard error. |
 
+The viewer rejects the command with a message of its own for each code. All of them say
+the command did not run except `panicked`, which says it stopped partway and may have
+changed something. Both ends share one list of codes, so a code the viewer has no message
+for does not compile.
+
 ## Listening
 
 `trunk serve --port <port>` is what Tailscale Serve forwards to. Trunk's Serve mapping
@@ -700,10 +705,9 @@ The viewing side does not yet do the rest of this page. The ten seconds of a try
 with the first message, so a server that writes it and then goes on beating without
 answering keeps the try waiting for the answers to the commands that open its
 repositories again, and a command sent on a connection that still beats waits for its
-answer without limit. The viewer shows a refusal as a command error. It also
-bounds neither the length of a line it reads nor the number
-of bytes in a raw reply it was waiting for, which need one limit between them, as a file
-read on the viewing machine has none either.
+answer without limit. It also bounds neither the length of a line it reads nor the
+number of bytes in a raw reply it was waiting for, which need one limit between them, as
+a file read on the viewing machine has none either.
 
 ## Trying it
 

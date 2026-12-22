@@ -16,7 +16,7 @@ use trunk_git::error::TrunkError;
 use super::reach::{Carrier, Unreached, needing_a_change_as};
 use super::{Answer, Deadline, GiveUp, Heard, Listened, OutOfGrace, Settings, Timed};
 use crate::markup;
-use crate::serve::wire;
+use crate::serve::wire::{self, RefusalCode};
 use crate::watcher::RepoChanged;
 
 /// What a command's answer is handed to.
@@ -266,7 +266,7 @@ impl Connection {
 
         if encoded.len() > self.max_request_bytes {
             drop(link);
-            waiting.answer(Err(refused()));
+            waiting.answer(Err(refused(RefusalCode::Oversized)));
             return;
         }
 
@@ -424,7 +424,10 @@ fn deliver(
                 }
             }
             Line::Failure { id, err } => answer(link, id, Err(err)),
-            Line::Refused { id: Some(id), .. } => answer(link, id, Err(refused())),
+            Line::Refused {
+                id: Some(id),
+                refused: reason,
+            } => answer(link, id, Err(refused(reason.code))),
             Line::Raw { id, bytes, .. } => {
                 if !is_waited_for(link, id) {
                     break;
@@ -469,8 +472,7 @@ enum Line {
     /// The server turned a request away, or a line it could read no id from.
     Refused {
         id: Option<u64>,
-        #[serde(rename = "refused")]
-        _refused: Value,
+        refused: Reason,
     },
     Event {
         event: String,
@@ -480,6 +482,12 @@ enum Line {
         #[serde(rename = "beat")]
         _beat: u64,
     },
+}
+
+/// Why the server turned a request away.
+#[derive(Deserialize)]
+struct Reason {
+    code: RefusalCode,
 }
 
 /// The next line as the message it is, or `InvalidData` for a line that is none.
@@ -543,11 +551,35 @@ fn end(link: &Mutex<Link>, rejection: &Value) {
 }
 
 /// What a request is rejected with when its server turned it away.
-fn refused() -> Value {
-    rejection(
-        "machine_refused",
-        "The other machine did not run the command.",
-    )
+fn refused(reason: RefusalCode) -> Value {
+    let message = match reason {
+        RefusalCode::UnknownCommand => {
+            "The other machine does not know this command, so it did not run."
+        }
+        RefusalCode::Busy => {
+            "The other machine is busy with other commands, so this one did not run. Try again in a moment."
+        }
+        RefusalCode::Ending => {
+            "Trunk is shutting down on the other machine, so the command did not run."
+        }
+        RefusalCode::Malformed => {
+            "The other machine could not read the command, so it did not run."
+        }
+        RefusalCode::Oversized => {
+            "The command is larger than the other machine accepts, so it did not run."
+        }
+        RefusalCode::Unavailable => {
+            "Trunk could not start on the other machine, so the command did not run."
+        }
+        RefusalCode::Panicked => {
+            return rejection(
+                "machine_stopped_partway",
+                "The command stopped partway on the other machine and may have changed something. Check before you run it again.",
+            );
+        }
+    };
+
+    rejection("machine_refused", message)
 }
 
 /// What a server reports unasked.
@@ -949,19 +981,46 @@ mod tests {
         markup_that_holds_null_rejects_its_request => Value::Null;
     }
 
-    #[test]
-    fn a_refusal_rejects_its_request() {
+    /// What the request waiting in a link is rejected with when its server refuses it.
+    fn rejected_with(refusal: &wire::Refusal<'_>) -> Value {
         let (link, _bytes, answers) = waiting_for_an_asset_then_a_command();
-        let refusal = wire::refused(Some(2), &wire::Refusal::Busy { bound: 64 });
 
         deliver(
-            format!("{refusal}\n").as_bytes(),
+            format!("{}\n", wire::refused(Some(2), refusal)).as_bytes(),
             &link,
             |_| {},
             &Heard::default(),
         );
 
-        assert_eq!(code_of(answers.recv().unwrap()), "machine_refused");
+        answers.recv().unwrap().unwrap_err()
+    }
+
+    macro_rules! refusals {
+        ($($name:ident: $refusal:expr => $code:literal, $message:literal;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    assert_eq!(rejected_with(&$refusal), rejection($code, $message));
+                }
+            )*
+        };
+    }
+
+    refusals! {
+        a_command_the_server_does_not_know_says_so: wire::Refusal::UnknownCommand("prefs_get")
+            => "machine_refused", "The other machine does not know this command, so it did not run.";
+        a_busy_server_asks_for_another_try: wire::Refusal::Busy { bound: 64 }
+            => "machine_refused", "The other machine is busy with other commands, so this one did not run. Try again in a moment.";
+        a_server_that_is_ending_says_so: wire::Refusal::Ending
+            => "machine_refused", "Trunk is shutting down on the other machine, so the command did not run.";
+        a_command_the_server_could_not_read_says_so: wire::Refusal::Malformed("no id".into())
+            => "machine_refused", "The other machine could not read the command, so it did not run.";
+        a_command_over_the_servers_limit_says_so: wire::Refusal::Oversized { limit: 8 }
+            => "machine_refused", "The command is larger than the other machine accepts, so it did not run.";
+        a_server_that_could_not_start_says_so: wire::Refusal::Unavailable
+            => "machine_refused", "Trunk could not start on the other machine, so the command did not run.";
+        a_command_that_panicked_may_have_run: wire::Refusal::Panicked
+            => "machine_stopped_partway", "The command stopped partway on the other machine and may have changed something. Check before you run it again.";
     }
 
     #[test]
