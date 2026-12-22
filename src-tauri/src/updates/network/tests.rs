@@ -76,16 +76,19 @@ impl FakeNetwork {
 }
 
 impl Network for FakeNetwork {
-    fn resolve(&self, host: &str) -> impl Future<Output = Result<Vec<SocketAddr>, String>> + Send {
+    fn resolve(
+        &self,
+        host: &str,
+    ) -> impl Future<Output = Result<Vec<SocketAddr>, TrunkError>> + Send {
         std::future::ready(
             self.resolutions
                 .get(host)
                 .cloned()
-                .ok_or_else(|| "Unknown fixture host".into()),
+                .ok_or_else(|| undelivered("Unknown fixture host")),
         )
     }
 
-    async fn get(&self, url: &Url, addresses: &[SocketAddr]) -> Result<Response, String> {
+    async fn get(&self, url: &Url, addresses: &[SocketAddr]) -> Result<Response, TrunkError> {
         self.connections
             .lock()
             .unwrap()
@@ -93,7 +96,7 @@ impl Network for FakeNetwork {
         let destination = self
             .routes
             .get(url.as_str())
-            .ok_or_else(|| "Unknown fixture route".to_string())?;
+            .ok_or_else(|| undelivered("Unknown fixture route"))?;
         Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -102,7 +105,7 @@ impl Network for FakeNetwork {
             .get(destination)
             .send()
             .await
-            .map_err(|_| "Fixture connection failed".into())
+            .map_err(|_| undelivered("Fixture connection failed"))
     }
 }
 
@@ -136,7 +139,7 @@ async fn release_metadata_rejects_private_dns_answers() {
 
     assert_eq!(
         result,
-        Err("Update service resolved to a non-public address".into())
+        Err(untrusted("Update service resolved to a non-public address"))
     );
     assert!(network.connections.lock().unwrap().is_empty());
 }
@@ -155,7 +158,9 @@ async fn release_metadata_does_not_follow_redirects() {
 
     assert_eq!(
         result,
-        Err("Update service returned an unsuccessful response".into())
+        Err(undelivered(
+            "Update service returned an unsuccessful response"
+        ))
     );
     assert_eq!(network.connections.lock().unwrap().len(), 1);
     fixture.close().await;
@@ -211,7 +216,9 @@ async fn download_rejects_an_insecure_redirect_before_connecting_again() {
 
     assert_eq!(
         result,
-        Err("Update URL is outside the trusted release service".into())
+        Err(untrusted(
+            "Update URL is outside the trusted release service"
+        ))
     );
     assert_eq!(network.connections.lock().unwrap().len(), 1);
     first.close().await;
@@ -232,7 +239,7 @@ async fn download_rejects_private_dns_answers_on_the_redirected_host() {
 
     assert_eq!(
         result,
-        Err("Update service resolved to a non-public address".into())
+        Err(untrusted("Update service resolved to a non-public address"))
     );
     assert_eq!(network.connections.lock().unwrap().len(), 1);
     first.close().await;
@@ -262,7 +269,10 @@ async fn oversized_content_length_fails_before_waiting_for_body() {
 
     let result = read_body(fixture.response().await, 5, &|_, _| {}).await;
 
-    assert_eq!(result, Err("Update download exceeds its size limit".into()));
+    assert_eq!(
+        result,
+        Err(untrusted("Update download exceeds its size limit"))
+    );
     fixture.close().await;
 }
 
@@ -275,7 +285,10 @@ async fn chunked_body_cannot_exceed_the_limit_without_content_length() {
 
     let result = read_body(fixture.response().await, 5, &|_, _| {}).await;
 
-    assert_eq!(result, Err("Update download exceeds its size limit".into()));
+    assert_eq!(
+        result,
+        Err(untrusted("Update download exceeds its size limit"))
+    );
     fixture.close().await;
 }
 
@@ -287,7 +300,9 @@ async fn failed_http_status_hides_urls_and_private_tokens() {
 
     assert_eq!(
         result,
-        Err("Update service returned an unsuccessful response".into())
+        Err(undelivered(
+            "Update service returned an unsuccessful response"
+        ))
     );
     fixture.close().await;
 }
@@ -307,7 +322,7 @@ async fn cancellation_releases_a_stalled_response() {
         cancellation.cancel();
     });
 
-    assert_eq!(result, Err("Update download cancelled".into()));
+    assert_eq!(result, Err(cancelled()));
     fixture.close().await;
 }
 
@@ -321,7 +336,7 @@ async fn cancellation_wins_when_the_operation_completes_in_the_same_poll() {
 
     let result = bounded(operation, cancellation.clone(), Duration::from_secs(30)).await;
 
-    assert_eq!(result, Err("Update download cancelled".into()));
+    assert_eq!(result, Err(cancelled()));
 }
 
 #[tokio::test]
@@ -332,7 +347,7 @@ async fn truncated_body_returns_a_sanitized_transport_error() {
 
     let result = read_body(response, 10, &|_, _| {}).await;
 
-    assert_eq!(result, Err("Update download was interrupted".into()));
+    assert_eq!(result, Err(undelivered("Update download was interrupted")));
 }
 
 #[tokio::test]
@@ -348,17 +363,17 @@ async fn cancellation_before_registration_is_not_lost() {
     )
     .await;
 
-    assert_eq!(result, Err("Update download cancelled".into()));
+    assert_eq!(result, Err(cancelled()));
 }
 
 #[tokio::test(start_paused = true)]
 async fn total_budget_includes_an_operation_that_never_returns() {
-    let operation = std::future::pending::<Result<(), String>>();
+    let operation = std::future::pending::<Result<(), TrunkError>>();
     let cancellation = Cancellation::default();
 
     let result = bounded(operation, cancellation, Duration::from_secs(30)).await;
 
-    assert_eq!(result, Err("Update download timed out".into()));
+    assert_eq!(result, Err(undelivered("Update download timed out")));
 }
 
 #[test]

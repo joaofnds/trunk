@@ -30,6 +30,12 @@ impl ActivityError {
     }
 }
 
+impl From<ActivityError> for TrunkError {
+    fn from(ActivityError { code, message }: ActivityError) -> Self {
+        Self::new(code, message)
+    }
+}
+
 #[derive(Debug, Default)]
 enum Phase {
     #[default]
