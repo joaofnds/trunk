@@ -26,6 +26,22 @@ const DRAFTED: RepoSpec = {
 	],
 };
 
+/** A file moved after its first commit, edited in the working tree. */
+const MOVED: RepoSpec = {
+	steps: [
+		{
+			step: "file",
+			path: "src/backoff.ts",
+			content: "export const step = 0;\n",
+		},
+		{ step: "commit", message: "Add retry" },
+		{ step: "removeFile", path: "src/backoff.ts" },
+		{ step: "file", path: FILE, content: "export const step = 0;\n" },
+		{ step: "commit", message: "Move the retries to their file" },
+		{ step: "file", path: FILE, content: "export const step = 1;\n" },
+	],
+};
+
 describe("file history listed in the sidebar's place", () => {
 	const suite = new SuiteHarness();
 	let harness: VisualHarness;
@@ -65,7 +81,43 @@ describe("file history listed in the sidebar's place", () => {
 			],
 		});
 	});
+
+	test("leaves a renamed version's subject whole, over the name it had", async (context) => {
+		const subject = await harness.inspectFileHistory(
+			MOVED,
+			FILE,
+			{ width: 1440, height: 900 },
+			context,
+			measureRenamed,
+		);
+
+		expect(subject).toEqual({
+			text: "Move the retries to their file",
+			hidden: 0,
+			eventUnder: true,
+		});
+	});
 });
+
+/** The renamed version's subject, how much of it is cut off, and whether the
+ *  rename is named under it. */
+function measureRenamed(history: Element) {
+	const event = [
+		...history.querySelectorAll('[data-testid="file-change-event"]'),
+	].find((found) => found.textContent?.startsWith("Renamed"));
+	const subject = event?.parentElement?.querySelector(
+		'[data-testid="file-change-summary"]',
+	);
+	if (!event || !subject) throw new Error("Missing the renamed version");
+
+	return {
+		text: subject.textContent,
+		hidden: subject.scrollWidth - subject.clientWidth,
+		eventUnder:
+			event.getBoundingClientRect().top >=
+			subject.getBoundingClientRect().bottom - 1,
+	};
+}
 
 /** How far right of the history's right edge the diff's header starts, which
  *  is negative where the history lies over or beside the diff's right. */

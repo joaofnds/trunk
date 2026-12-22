@@ -192,9 +192,9 @@ const AUTHOR = "truncate text-callout text-text-muted";
 const WHEN = "whitespace-nowrap text-small tabular-nums text-text-muted";
 const SHA = "text-small";
 const WHAT = "flex min-w-0 flex-col";
-const LEAD = "flex min-w-0 items-baseline gap-2";
+const LEAD = "history-lead flex min-w-0 items-baseline gap-x-2";
 const SUBJECT = "min-w-0 truncate text-callout text-text";
-const EVENT = "shrink-0 text-small text-text-muted";
+const EVENT = "min-w-0 truncate text-small text-text-muted";
 const CODE_LEAD = "flex min-w-0 items-baseline gap-2";
 const LINE_NUMBER = "shrink-0 text-small tabular-nums text-text-muted";
 const EXCERPT = "min-w-0 truncate font-mono text-callout";
@@ -541,6 +541,15 @@ function keyed(event: KeyboardEvent) {
 	}
 	.history-entry > :first-child {
 		grid-column: 1 / -1;
+	}
+	/* An event as short as Added sits beside the subject. A rename names the
+	   whole path it left, so it takes a line of its own where the subject would
+	   keep less than most of the width beside it. */
+	.history-lead {
+		flex-wrap: wrap;
+	}
+	.history-lead > :first-child {
+		flex: 1 1 60%;
 	}
 }
 </style>
