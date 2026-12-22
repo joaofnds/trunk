@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { withoutDevelopersGit } from "./harness/git-environment.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -56,8 +57,7 @@ function stopMidRebase(repoPath: string, branch: string): string {
 	execFileSync("git", ["rebase", "-i", "HEAD~1"], {
 		cwd: worktree,
 		env: {
-			...process.env,
-			GIT_CONFIG_GLOBAL: "/dev/null",
+			...withoutDevelopersGit(),
 			GIT_SEQUENCE_EDITOR: "sed -i.bak s/^pick/edit/",
 		},
 	});

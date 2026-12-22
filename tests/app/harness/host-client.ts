@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import { writeAccounts } from "./accounts.js";
+import { withoutDevelopersGit } from "./git-environment.js";
 import { descendantsOf } from "./processes.js";
 import { removeStaleStallReports, stallReportPath } from "./stall-reports.js";
 import { type ReachedAs, Tailnet } from "./tailnet.js";
@@ -715,16 +716,15 @@ function accountsEnvironment(
 }
 
 /**
- * The host's environment is constructed, never inherited. `HOME` is a fresh
+ * The host's environment, which holds nothing of the developer's git. `HOME` is a fresh
  * tempdir, and `XDG_DATA_HOME` is dropped so Linux resolves under it too, so
  * `app_data_dir()` cannot reach the installed app's store. `TRUNK_DATA_DIR`
  * names the review store inside it for the host and the CLI alike, so neither
  * follows one exported in the shell, and a `target/debug/trunk` last built by a
  * dev-config recipe (`just dev`, `dev-app`), which derives the dev identifier,
- * still writes the store the host reads. The editor
- * variables and the global git config are scrubbed exactly as `justfile:8` does
- * for the Rust suite, or the rebase editor-pin guards pass with the production
- * fix reverted; and `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
+ * still writes the store the host reads. The editor variables are dropped too,
+ * or the rebase editor-pin guards pass with the production fix reverted, and
+ * `SHELL` is emptied so no host spawns `$SHELL -l -i -c`.
  * `TRUNK_TAILSCALE` names a client that is not there, so a host finds this
  * machine's own Tailscale and its real machines only if a `Tailnet` stand-in
  * says otherwise. `TRUNK_LAUNCHD` keeps the Sharing section's reads off this
@@ -733,18 +733,15 @@ function accountsEnvironment(
  */
 function hostEnvironment(home: string): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = {
-		...process.env,
+		...withoutDevelopersGit(),
 		HOME: home,
 		TRUNK_DATA_DIR: join(home, "review-store"),
 		SHELL: "",
-		GIT_CONFIG_GLOBAL: "/dev/null",
 		TRUNK_TAILSCALE: join(home, "no-tailscale"),
 		TRUNK_LAUNCHD: "absent",
 	};
 	delete env.XDG_DATA_HOME;
-	delete env.GIT_EDITOR;
-	delete env.EDITOR;
-	delete env.VISUAL;
+
 	return env;
 }
 

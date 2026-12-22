@@ -1,8 +1,18 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
+import { waitFor } from "./harness/wait.js";
 
 /** Everything a second runner would have to load to drive the application. */
 const HARNESS_ROOTS = [
@@ -59,6 +69,39 @@ describe("each test", () => {
 		expect(app.repo.commitRows()).toEqual(["First"]);
 		expect(app.repo.path).not.toBe(previous.repo);
 		expect(existsSync(previous.home)).toBe(false);
+	});
+});
+
+describe("a developer whose git ignores every file", () => {
+	let developer: string;
+
+	beforeEach(() => {
+		developer = mkdtempSync(join(tmpdir(), "trunk-developer-"));
+		mkdirSync(join(developer, "git"), { recursive: true });
+		writeFileSync(join(developer, "git/ignore"), "*\n");
+		vi.stubEnv("XDG_CONFIG_HOME", developer);
+	});
+
+	afterEach(async () => {
+		vi.unstubAllEnvs();
+		await teardown();
+		rmSync(developer, { recursive: true, force: true });
+	});
+
+	it("still sees the test's new file as a change", async () => {
+		const app = await setup({ repo: ONE_COMMIT });
+		await app.repo.open();
+		writeFileSync(join(app.repo.path, "b.txt"), "b");
+		await app.events.externalChange(app.repo.path);
+		app.elapse();
+		await app.staging.open();
+
+		await expect(
+			waitFor(
+				"the new file's row",
+				() => app.staging.unstagedFiles().at(0) ?? null,
+			),
+		).resolves.toBe("A b.txt");
 	});
 });
 

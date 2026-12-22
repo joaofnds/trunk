@@ -86,7 +86,7 @@ printf 'captured %d fixture inputs into %s\n' "$written" "${OUT#"$ROOT"/}"
 # The named-rule shapes are built by `TestContext::builder` and raw git2, not by a fixture
 # case, so a test binary writes them: `tests/common` is not part of the library an example
 # links against.
-"${SCRUB[@]}" TRUNK_CAPTURE_GRAPH_INPUTS=1 cargo test --quiet \
+TRUNK_CAPTURE_GRAPH_INPUTS=1 cargo test --quiet \
 	--workspace --manifest-path "$MANIFEST" --test test_graph_capture -- --ignored >/dev/null
 
 printf 'captured the named-rule inputs into %s\n' "src-tauri/tests/rule-inputs"

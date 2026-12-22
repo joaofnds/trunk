@@ -4,3 +4,6 @@
 # dev-app` and any other build recompiles the C dependencies and everything built on
 # them (docs/build-environment.md). `just toolchain-parity` checks that they agree.
 MACOSX_DEPLOYMENT_TARGET = "13.3"
+
+[target.'cfg(unix)']
+runner = "scripts/cargo-runner.sh"

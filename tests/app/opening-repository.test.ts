@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
 import { pressButton } from "./drivers/dom.js";
 import type { AppDriver } from "./drivers/index.js";
+import { withoutDevelopersGit } from "./harness/git-environment.js";
 import type { RepoSpec } from "./harness/host-client.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
@@ -26,7 +27,7 @@ const MADE_ELSEWHERE = "Made elsewhere";
 function commitElsewhere(repoPath: string): void {
 	execFileSync("git", ["commit", "--allow-empty", "-m", MADE_ELSEWHERE], {
 		cwd: repoPath,
-		env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+		env: withoutDevelopersGit(),
 	});
 }
 

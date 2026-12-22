@@ -240,3 +240,6 @@ impl Drop for HeldMode<'_> {
         fs::set_permissions(self.path, fs::Permissions::from_mode(self.restored)).unwrap();
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;

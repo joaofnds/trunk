@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
+import { withoutDevelopersGit } from "./harness/git-environment.js";
 import { type RepoSpec, setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
@@ -132,7 +133,7 @@ describe("interactive rebase preview", () => {
 		const git = (...args: string[]) =>
 			execFileSync("git", ["-C", app.repo.path, ...args], {
 				encoding: "utf8",
-				env: { ...process.env, HOME: app.home, GIT_CONFIG_NOSYSTEM: "1" },
+				env: withoutDevelopersGit(),
 			}).trim();
 		const tip = git("rev-parse", "HEAD");
 

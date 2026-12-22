@@ -270,10 +270,9 @@ MUTATIONS = [
      "            &commit_parents[..commit_parents.len().min(2)]"),
 ]
 
-# The four graph suites, under the env scrub `just` applies. Never `just check`: ~24s against
+# The four graph suites. Never `just check`: ~24s against
 # ~4 minutes, and no other suite asserts a placement.
 TEST_CMD = [
-    "env", "-u", "GIT_EDITOR", "-u", "EDITOR", "-u", "VISUAL", "GIT_CONFIG_GLOBAL=/dev/null",
     "cargo", "test", "--quiet", "--no-fail-fast", "--workspace",
     "--manifest-path", str(ROOT / "src-tauri" / "Cargo.toml"),
     "--test", "test_graph",

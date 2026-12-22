@@ -15,21 +15,6 @@ workspace := "--workspace --manifest-path " + manifest
 # Cargo's output root, honouring CARGO_TARGET_DIR the way cargo itself does.
 target := env("CARGO_TARGET_DIR", justfile_directory() / "src-tauri/target")
 
-# The Rust suite drives real `git` subprocesses. Without this the developer's
-# editor vars and global git config decide which path a test takes, and the
-# rebase editor-pin guards pass with the production fix reverted. A system
-# config that sets commit.gpgsign or core.hooksPath would do the same to the
-# commit tests.
-scrubbed_env := "env -u GIT_EDITOR -u EDITOR -u VISUAL GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1"
-
-# libgit2 ignores both GIT_CONFIG variables above and finds the global configuration
-# through HOME and XDG_CONFIG_HOME, so an excludes file or a core.editor there changes
-# what the in-process reads see. The test processes run with no XDG_CONFIG_HOME and
-# with HOME at a path that does not exist, as Debian's nobody account has it, where
-# libgit2 finds no configuration and a test writing into its home fails rather than
-# writes into the developer's. Cargo keeps both, for its own configuration.
-tests_without_home := "--config \"target.'cfg(all())'.runner = ['env', '-u', 'XDG_CONFIG_HOME', 'HOME=/nonexistent']\""
-
 # The tests that start a watch and wait on its file events: the Rust ones as a
 # nextest filter, and the application harness files whose other machine runs a real
 # watch, since the harness fakes the app's own. `just check` leaves them to
@@ -330,11 +315,11 @@ clippy-shipped: target-sweep
 #
 # The tests that wait on file events are `cargo-test-file-events`, apart.
 cargo-test: target-sweep
-    {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}} -E 'not ({{file_event_tests}})'
+    cargo nextest run --workspace --manifest-path {{manifest}} -E 'not ({{file_event_tests}})'
 
 # The Rust tests that wait on file events (`file_event_tests`), which CI's macOS job runs before the rest
 cargo-test-file-events: target-sweep
-    {{scrubbed_env}} cargo nextest run {{tests_without_home}} --workspace --manifest-path {{manifest}} -E '{{file_event_tests}}'
+    cargo nextest run --workspace --manifest-path {{manifest}} -E '{{file_event_tests}}'
 
 # Every test that waits on file events, which `just check` leaves out. Run it with the machine otherwise quiet (about 40 s once built)
 file-events: cargo-test-file-events app-test-file-events
@@ -342,7 +327,7 @@ file-events: cargo-test-file-events app-test-file-events
 # Run Rust tests with coverage. Through nextest for the same reason as
 # `cargo-test`; coverage is identical either way.
 cargo-test-cov:
-    {{scrubbed_env}} cargo llvm-cov nextest {{tests_without_home}} --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
+    cargo llvm-cov nextest --workspace --manifest-path {{manifest}} --html --output-dir rust-coverage-html --fail-under-lines 65
 
 # Run frontend tests
 vitest:
@@ -400,9 +385,10 @@ audit:
     cargo audit --file src-tauri/Cargo.lock
     bun audit
 
+# cargo-mutants builds a copy of src-tauri alone, outside the reach of .cargo/config.toml, so it is named.
 # Report which mutations the Rust tests miss (slow; needs: cargo install cargo-mutants)
 mutants *args:
-    cargo mutants --manifest-path {{manifest}} -p trunk -p trunk-git -p trunk-review -p trunk-watch {{args}}
+    cargo mutants --cargo-arg=--config={{justfile_directory()}}/.cargo/config.toml --manifest-path {{manifest}} -p trunk -p trunk-git -p trunk-review -p trunk-watch {{args}}
 
 # ── Commit graph goldens ─────────────────────────────
 
@@ -416,7 +402,7 @@ graph-capture:
 
 # Prove every captured rule input still equals a fresh capture of its repository (slow)
 graph-fidelity:
-    {{scrubbed_env}} GIT_CONFIG_SYSTEM=/dev/null cargo test {{tests_without_home}} {{workspace}} --test test_graph_capture -- --ignored
+    GIT_CONFIG_SYSTEM=/dev/null cargo test {{workspace}} --test test_graph_capture -- --ignored
 
 # Verify every recorded mutation anchor still matches its source exactly once (milliseconds)
 graph-sweep-check:

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, expect, it } from "vitest";
+import { withoutDevelopersGit } from "./harness/git-environment.js";
 import { setup, teardown } from "./harness/index.js";
 import { waitFor } from "./harness/wait.js";
 
@@ -64,11 +65,7 @@ it("keeps the file open across keyboard history selection and commit paging", as
 	).resolves.toBe(true);
 });
 
-const gitEnv = {
-	...process.env,
-	GIT_CONFIG_GLOBAL: "/dev/null",
-	GIT_CONFIG_NOSYSTEM: "1",
-};
+const gitEnv = withoutDevelopersGit();
 
 function commit(repo: string, subject: string) {
 	execFileSync("git", ["commit", "-qm", subject], { cwd: repo, env: gitEnv });
