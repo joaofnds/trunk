@@ -58,7 +58,8 @@ import {
 	keyInDialog,
 	onMac,
 } from "../lib/keyboard.js";
-import { type LoadedDiff, modeFor } from "../lib/loaded-diffs.js";
+import { LiveFileDiff } from "../lib/live-file-diff.svelte.js";
+import type { LoadedDiff } from "../lib/loaded-diffs.js";
 import {
 	failedForNoConnection,
 	machineConnections,
@@ -106,7 +107,6 @@ import {
 	readCommitDetails,
 } from "../lib/revision-details.svelte.js";
 import {
-	fileFromCurrentRead,
 	RevisionDiff,
 	type RevisionFileRequest,
 } from "../lib/revision-diff.svelte.js";
@@ -163,6 +163,13 @@ import { registerUpdateParticipant } from "../lib/updates-context.js";
 import { isUpdateFrozen } from "../lib/updates-lifecycle.js";
 import { restoreReviewUpdateComposer } from "../lib/updates-review.js";
 import { type UncommittedCounts, uncommittedCount } from "../lib/wip-row.js";
+import {
+	type CurrentFile,
+	readCurrentFile,
+	readStagingFileDiff,
+	type StagingFile,
+	type StagingSection,
+} from "../lib/working-tree-file.js";
 import BranchSidebar from "./BranchSidebar.svelte";
 import type CommitDetail from "./CommitDetail.svelte";
 import CommitDetailLoading from "./CommitDetailLoading.svelte";
@@ -283,6 +290,7 @@ const reviewFilter = $derived<ReviewFilter>(
 
 const scheduler = getScheduler();
 let repoViewActive = true;
+const activeRepository = () => (repoViewActive ? repoPath : null);
 
 const repoNotification = createCoalescedTask(scheduler, async () => {
 	handleRefresh();
@@ -524,39 +532,17 @@ let draftSummaryFocused = $state(false);
 let draftLoaded = $state(false);
 const treeViewEnabled = $derived($treeViewPreference.value);
 
-// Staging file selection (from StagingPanel)
-interface StagingFileSelection {
-	path: string;
-	kind: "unstaged" | "staged" | "conflicted";
-}
-
-let selectedFile = $state<StagingFileSelection | null>(null);
-// Replace this array wholesale: $state.raw ignores an in-place mutation, so a
-// push here updates nothing on screen.
-let stagingDiffFiles = $state.raw<FileDiff[]>([]);
-let stagingDiffLoading = $state(false);
-let stagingDiffError = $state<string | null>(null);
-let stagingDiffMode = $state<ContentMode | null>(null);
-let selectGeneration = 0;
-
-/** Why a pane is read: the user opened what it shows, something the user did
- *  reads it again, or the repository changed under it, which nobody asked for. */
-type ReadCause = "opened" | "reloaded" | "repository changed";
-
-interface SelectedDiffLoad {
-	path: string;
-	kind: "unstaged" | "staged";
-	options: DiffRequestOptions;
-	generation: number;
-	cause: ReadCause;
-	mode: ContentMode;
-}
-
-let pendingSelectedDiff: SelectedDiffLoad | null = null;
-const selectedDiffRefresh = createCoalescedTask(
+// The file open from the staging panel. The merge editor reads a conflicted one.
+const stagingDiff = new LiveFileDiff<StagingFile>({
 	scheduler,
-	readSelectedFileDiff,
-);
+	repository: activeRepository,
+	options: buildDiffOptions,
+	read: readStagingFileDiff,
+	reads: (file) => file.kind !== "conflicted",
+	couldNotOpen: () => "Failed to load diff",
+	keepsLinesOnFailure: true,
+});
+const selectedFile = $derived(stagingDiff.selected);
 // Bumped on every coalesced repo-changed notification so the rendered-markdown preview
 // refetches alongside Source's fileDiffs (the fs watcher only reaches Source's
 // data path; the preview holds its own fetch).
@@ -581,28 +567,19 @@ interface FileFinderReview {
 
 let finder = $state.raw<FileFinderRequest | null>(null);
 let finderReview = $state.raw<FileFinderReview | null>(null);
-let selectedCurrentFile = $state<string | null>(null);
-let currentFileDiffs = $state.raw<FileDiff[]>([]);
-let currentFileLoading = $state(false);
-let currentFileError = $state<string | null>(null);
 
-// The open current file is read by two callers — the finder's pick and every
-// repository change under it — through one coalesced owner, so a burst of
-// events cannot put two reads of the same file in flight. `generation` is the
-// selection's lifetime: closing the view, picking another file and teardown all
-// advance it, so a read in flight when the user leaves is dropped rather than
-// painted over whatever they left for. Leaving a file and returning to it lands
-// on a new generation, so the earlier response stays rejected even though the
-// path matches again.
-interface CurrentFileLoad {
-	path: string;
-	generation: number;
-	cause: ReadCause;
-}
-
-let currentFileGeneration = 0;
-let pendingCurrentFile: CurrentFileLoad | null = null;
-const currentFileRefresh = createCoalescedTask(scheduler, readCurrentFile);
+// The file the finder opened. One that has gone, or has stopped being readable,
+// drops its lines, which stops the user selecting lines no longer in the file.
+const currentFileDiff = new LiveFileDiff<CurrentFile>({
+	scheduler,
+	repository: activeRepository,
+	options: buildDiffOptions,
+	read: readCurrentFile,
+	reads: () => true,
+	couldNotOpen: ({ path }) => `Could not open ${path}`,
+	keepsLinesOnFailure: false,
+});
+const selectedCurrentFile = $derived(currentFileDiff.selected?.path ?? null);
 
 function restoredFinderReview(): FileFinderReview | null {
 	if (reviewComments.revision === 0) return null;
@@ -658,85 +635,22 @@ async function openFileFinder(purpose: FinderPurpose) {
 	}
 }
 
-/** Reads the file the current-file selection names, for whichever caller asked
- *  last. Navigation belongs to the explicit open below, never to this: a
- *  refresh that cleared selections or re-showed the diff would move the user
- *  off whatever they had picked since. */
-async function readCurrentFile(): Promise<void> {
-	const load = pendingCurrentFile;
-	if (!load) return;
-	const repo = repoPath;
-	const loadIsCurrent = () =>
-		repoViewActive &&
-		repo === repoPath &&
-		load.generation === currentFileGeneration &&
-		selectedCurrentFile === load.path;
-
-	try {
-		const result = await safeInvoke<FileDiff[]>("open_current_file", {
-			path: repo,
-			filePath: load.path,
-		});
-		if (!loadIsCurrent()) return;
-		// A fresh array, even of identical data, resets the pane's selection and
-		// folds. Every index write re-reads the open file, so only a real change
-		// may replace it.
-		if (!sameData(currentFileDiffs, result)) currentFileDiffs = result;
-		currentFileError = null;
-	} catch (error) {
-		if (!loadIsCurrent()) return;
-		if (load.cause === "repository changed" && failedForNoConnection(error))
-			return;
-
-		if (load.cause === "opened")
-			reportErrorToast(error, `Could not open ${load.path}`);
-		// A file that has gone, or has stopped being readable, keeps its selected
-		// path and shows the pane's error with a retry. Dropping the payload is
-		// what stops the user selecting lines that are no longer in the file.
-		currentFileDiffs = [];
-		currentFileError = loadErrorMessage(error);
-	} finally {
-		if (loadIsCurrent()) currentFileLoading = false;
-	}
-}
-
-function prepareCurrentFileRead(path: string, cause: ReadCause): void {
-	pendingCurrentFile = {
-		path,
-		generation: currentFileGeneration,
-		cause,
-	};
-	currentFileLoading = true;
-	if (cause !== "repository changed") currentFileError = null;
-}
-
 function openFoundFile(path: string, purpose: FinderPurpose) {
 	if (purpose === "history")
 		pressFileHistory({ side: { type: "workingTree" }, path });
 	void openCurrentFile(path);
 }
 
-async function openCurrentFile(filePath: string) {
+async function openCurrentFile(path: string) {
 	cancelPendingCommitSelection();
 	closeFileFinder();
-	currentFileGeneration += 1;
-	currentFileDiffs = [];
-	prepareCurrentFileRead(filePath, "opened");
-	selectedCurrentFile = filePath;
-	setStagingSelection(null);
+	const read = currentFileDiff.open({ path });
+	stagingDiff.close();
 	clearCommitFileDiff();
 	compareDiff.close();
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
-	await currentFileRefresh.run();
-}
 
-function closeCurrentFile() {
-	currentFileGeneration += 1;
-	pendingCurrentFile = null;
-	selectedCurrentFile = null;
-	currentFileDiffs = [];
-	currentFileLoading = false;
-	currentFileError = null;
+	await read;
 }
 
 // Commit selection (from CommitGraph)
@@ -864,7 +778,7 @@ type ShownDiff =
 			readonly path: string;
 	  }
 	| { readonly kind: "commit"; readonly commit: string; readonly path: string }
-	| { readonly kind: "working tree"; readonly selection: StagingFileSelection }
+	| { readonly kind: "working tree"; readonly selection: StagingFile }
 	| { readonly kind: "current file"; readonly path: string };
 
 const shownDiff = $derived.by((): ShownDiff | null => {
@@ -884,7 +798,7 @@ const shownDiff = $derived.by((): ShownDiff | null => {
 	if (selectedFile !== null)
 		return {
 			kind: "working tree",
-			selection: { path: selectedFile.path, kind: selectedFile.kind },
+			selection: selectedFile,
 		};
 	if (selectedCurrentFile !== null)
 		return { kind: "current file", path: selectedCurrentFile };
@@ -951,7 +865,6 @@ const commitDetail = $derived(historyDetails.detail);
 // one thing to wait for and one sign to wait behind.
 let CommitDetailView = $state.raw<typeof CommitDetail | null>(null);
 const commitFileDiffs = $derived(historyDetails.files);
-const activeRepository = () => (repoViewActive ? repoPath : null);
 const commitDiff = new RevisionDiff({
 	repository: activeRepository,
 	source: () => selectedCommitOid,
@@ -1293,8 +1206,8 @@ const currentDiffFiles = $derived.by(() => {
 	if (shownRevisionDiff) return shownRevisionDiff.shown;
 
 	return !selectedFile && selectedCurrentFile
-		? currentFileDiffs
-		: stagingDiffFiles;
+		? currentFileDiff.files
+		: stagingDiff.files;
 });
 
 // The current file while it is the one on screen: every other selection
@@ -1324,25 +1237,25 @@ const currentSourceMode = $derived(
 	shownRevisionDiff
 		? shownRevisionDiff.mode
 		: selectedFile
-			? stagingDiffMode
+			? stagingDiff.mode
 			: null,
 );
 const currentSourceError = $derived(
 	shownRevisionDiff
 		? shownRevisionDiff.error
 		: selectedFile
-			? stagingDiffError
+			? stagingDiff.error
 			: selectedCurrentFile
-				? currentFileError
+				? currentFileDiff.error
 				: null,
 );
 const currentSourceLoading = $derived(
 	shownRevisionDiff
 		? shownRevisionDiff.loading
 		: selectedFile
-			? stagingDiffLoading
+			? stagingDiff.loading
 			: selectedCurrentFile
-				? currentFileLoading
+				? currentFileDiff.loading
 				: false,
 );
 
@@ -1549,12 +1462,11 @@ const dirtyCountsRefresh = createCoalescedTask(scheduler, loadDirtyCounts);
 
 onDestroy(() => {
 	repoViewActive = false;
-	currentFileGeneration += 1;
 	repoNotification.dispose();
 	displayedDiffNotification.dispose();
 	dirtyCountsRefresh.dispose();
-	selectedDiffRefresh.dispose();
-	currentFileRefresh.dispose();
+	stagingDiff.dispose();
+	currentFileDiff.dispose();
 });
 
 function handleRefresh() {
@@ -1562,16 +1474,6 @@ function handleRefresh() {
 	refreshSignal += 1;
 	graphRefreshSignal += 1;
 	sidebarRefreshSignal += 1;
-}
-
-function setStagingSelection(selection: StagingFileSelection | null) {
-	selectGeneration += 1;
-	pendingSelectedDiff = null;
-	selectedFile = selection;
-	stagingDiffFiles = [];
-	stagingDiffLoading = false;
-	stagingDiffError = null;
-	stagingDiffMode = null;
 }
 
 // A bulk action, a commit or a terminal can move the open file out of the list it
@@ -1591,18 +1493,18 @@ function keepSelectionListed(s: WorkingTreeStatus) {
 			mergePicks.isSaving(repoPath, selected.path)
 		)
 			return;
-		setStagingSelection(null);
+		stagingDiff.close();
 		return;
 	}
 
 	const other = selected.kind === "unstaged" ? "staged" : "unstaged";
 	if (!listed(other)) {
-		setStagingSelection(null);
+		stagingDiff.close();
 		return;
 	}
 
-	setStagingSelection({ path: selected.path, kind: other });
-	void refetchFileDiff(selected.path, other);
+	stagingDiff.select({ path: selected.path, kind: other });
+	void stagingDiff.reload();
 }
 
 // Every status refresh passes through here, the ones that follow an abort, a
@@ -1682,24 +1584,6 @@ function concernsOpenFiles(changed: readonly string[]): boolean {
 	);
 }
 
-async function requestStagingFileDiff(
-	repo: string,
-	kind: "unstaged" | "staged",
-	filePath: string,
-	options: DiffRequestOptions,
-): Promise<FileDiff[]> {
-	const files = await safeInvoke<FileDiff[]>(
-		kind === "unstaged" ? "diff_unstaged" : "diff_staged",
-		{ path: repo, filePath, options },
-	);
-	// A new rename can land under an already-open ordinary filename.
-	if (files.some((file) => file.path_bytes || file.old_path_bytes))
-		throw new Error(
-			"Working-tree previews require UTF-8 filenames. Use the file list for whole-file changes.",
-		);
-	return files;
-}
-
 function requestCommitFileDiff({
 	repository,
 	source,
@@ -1726,31 +1610,9 @@ async function loadFullFileForComment(
 		return commitDiff.fullFile(filePath, options);
 	}
 
-	if (selectedFile?.path === filePath && selectedFile.kind !== "conflicted") {
-		const fireRepo = repoPath;
-		const kind = selectedFile.kind;
-		const generation = selectGeneration;
-
-		return await fileFromCurrentRead(
-			requestStagingFileDiff(fireRepo, kind, filePath, {
-				...options,
-				showFullFile: true,
-			}),
-			filePath,
-			() =>
-				repoViewActive &&
-				repoPath === fireRepo &&
-				selectGeneration === generation &&
-				selectedFile?.path === filePath &&
-				selectedFile.kind === kind,
-		);
-	}
+	if (selectedFile?.path === filePath) return stagingDiff.fullFile(options);
 
 	return null;
-}
-
-function loadErrorMessage(error: unknown): string {
-	return errorMessage(error, "Failed to load diff");
 }
 
 /** WIP row clicked -- switch to staging view and auto-open right pane if collapsed. */
@@ -1780,17 +1642,14 @@ function handleDiffClose() {
 
 	if (shownRevisionDiff === compareDiff) compareDiff.close();
 	else if (shownRevisionDiff === commitDiff) clearCommitFileDiff();
-	else if (selectedFile) setStagingSelection(null);
-	else if (selectedCurrentFile) closeCurrentFile();
+	else if (selectedFile) stagingDiff.close();
+	else if (selectedCurrentFile) currentFileDiff.close();
 	else clearCommitFileDiff();
 }
 
-function advanceToNextFile(
-	currentPath: string,
-	section: "unstaged" | "staged" | "conflicted",
-) {
+function advanceToNextFile(currentPath: string, section: StagingSection) {
 	if (!cachedStatus) {
-		setStagingSelection(null);
+		stagingDiff.close();
 		return;
 	}
 	const rawFiles =
@@ -1808,7 +1667,7 @@ function advanceToNextFile(
 	if (nextPath) {
 		handleFileSelect(nextPath, section);
 	} else if (section === "conflicted") {
-		setStagingSelection(null);
+		stagingDiff.close();
 	}
 }
 
@@ -1842,7 +1701,7 @@ function beginStagingAction(filePath: string, side: StagingSide) {
 			let diff: Promise<void> | undefined;
 			if (!advance && open?.path === filePath && open.kind !== "conflicted") {
 				diffRefreshToken += 1;
-				diff = refetchFileDiff(open.path, open.kind);
+				diff = stagingDiff.reload();
 			}
 			const status = panel
 				? panel.refreshStatusOrReport()
@@ -1857,14 +1716,11 @@ function handleFileResolved() {
 	if (selectedFile) {
 		advanceToNextFile(selectedFile.path, "conflicted");
 	} else {
-		setStagingSelection(null);
+		stagingDiff.close();
 	}
 }
 
-async function handleFileSelect(
-	path: string,
-	kind: "unstaged" | "staged" | "conflicted",
-) {
+async function handleFileSelect(path: string, kind: StagingSection) {
 	if (
 		displayPath(path) !== path ||
 		cachedStatus?.[kind].find((file) => fileKey(file) === path)?.old_path_bytes
@@ -1883,10 +1739,7 @@ async function handleFileSelect(
 	if (reviewSession.state.reviewActive) reviewSession.showDiff();
 	if (selectedFile?.path === path && selectedFile?.kind === kind) return;
 
-	setStagingSelection({ path, kind });
-	if (!repoPath || kind === "conflicted") return;
-
-	await loadSelectedFileDiff(path, kind, undefined, "opened");
+	await stagingDiff.open({ path, kind });
 }
 
 async function selectCommitIdempotent(oid: string, file?: CommitFileRequest) {
@@ -1991,7 +1844,7 @@ async function readCommit({
 				: null;
 		if (!isCurrent()) return;
 
-		setStagingSelection(null);
+		stagingDiff.close();
 		commitDiff.close();
 		commitEmpty = false;
 		selectedCommitOid = oid;
@@ -2209,7 +2062,7 @@ async function reloadCommitFile(path: string, options: DiffRequestOptions) {
 }
 
 async function selectCommitFileIdempotent(path: string) {
-	if (selectedCurrentFile !== null) closeCurrentFile();
+	if (selectedCurrentFile !== null) currentFileDiff.close();
 
 	commitEmpty = false;
 	diffInViewPath = path;
@@ -2227,92 +2080,6 @@ async function selectCommitFileIdempotent(path: string) {
 async function handleCommitFileSelect(path: string) {
 	cancelPendingCommitSelection();
 	await selectCommitFileIdempotent(path);
-}
-
-async function readSelectedFileDiff(): Promise<void> {
-	const load = pendingSelectedDiff;
-	if (!load) return;
-	const repo = repoPath;
-	try {
-		const reloadOptions = load.options;
-		const result = await requestStagingFileDiff(
-			repo,
-			load.kind,
-			load.path,
-			reloadOptions,
-		);
-		if (
-			!repoViewActive ||
-			repo !== repoPath ||
-			load.generation !== selectGeneration ||
-			selectedFile?.path !== load.path ||
-			selectedFile.kind !== load.kind
-		)
-			return;
-		// A fresh array, even of identical data, resets the pane's selection and
-		// folds. Every index write re-reads the open file, so only a real change
-		// may replace it.
-		if (!sameData(stagingDiffFiles, result)) stagingDiffFiles = result;
-		stagingDiffMode = load.mode;
-		stagingDiffError = null;
-	} catch (error) {
-		if (
-			!repoViewActive ||
-			repo !== repoPath ||
-			load.generation !== selectGeneration ||
-			selectedFile?.path !== load.path ||
-			selectedFile.kind !== load.kind
-		)
-			return;
-		if (load.cause === "repository changed" && failedForNoConnection(error))
-			return;
-
-		if (load.cause === "opened") reportErrorToast(error, "Failed to load diff");
-		stagingDiffError = loadErrorMessage(error);
-	} finally {
-		if (repoViewActive && load.generation === selectGeneration) {
-			stagingDiffLoading = false;
-		}
-	}
-}
-
-function prepareSelectedFileDiff(
-	path: string,
-	kind: "unstaged" | "staged",
-	options: DiffRequestOptions | undefined,
-	cause: ReadCause,
-): void {
-	if (cause !== "repository changed") selectGeneration += 1;
-	const requestOptions = options ?? buildDiffOptions();
-	pendingSelectedDiff = {
-		path,
-		kind,
-		options: requestOptions,
-		generation: selectGeneration,
-		cause,
-		mode: modeFor(requestOptions),
-	};
-	stagingDiffLoading = true;
-	if (cause !== "repository changed") stagingDiffError = null;
-}
-
-async function loadSelectedFileDiff(
-	path: string,
-	kind: "unstaged" | "staged",
-	options: DiffRequestOptions | undefined,
-	cause: ReadCause,
-): Promise<void> {
-	prepareSelectedFileDiff(path, kind, options, cause);
-	await selectedDiffRefresh.run();
-}
-
-async function refetchFileDiff(
-	path: string,
-	kind: "unstaged" | "staged" | "conflicted",
-	options?: DiffRequestOptions,
-): Promise<void> {
-	if (!repoPath || kind === "conflicted") return;
-	await loadSelectedFileDiff(path, kind, options, "reloaded");
 }
 
 function handleTreeViewToggle() {
@@ -2531,20 +2298,9 @@ $effect(() => {
 
 			notify(displayedDiffNotification);
 
-			const selected = selectedFile;
-			if (selected && selected.kind !== "conflicted") {
-				prepareSelectedFileDiff(
-					selected.path,
-					selected.kind,
-					undefined,
-					"repository changed",
-				);
-				notify(selectedDiffRefresh);
-			}
-			const currentFile = selectedCurrentFile;
-			if (currentFile !== null) {
-				prepareCurrentFileRead(currentFile, "repository changed");
-				notify(currentFileRefresh);
+			for (const diff of [stagingDiff, currentFileDiff]) {
+				const read = diff.readAfterChange();
+				if (read !== null) notify(read);
 			}
 		},
 	});
@@ -2753,9 +2509,7 @@ function reloadOpenDiffs(options: DiffRequestOptions) {
 		if (diff.path) void diff.reload(diff.path, options);
 	}
 
-	if (selectedFile) {
-		void refetchFileDiff(selectedFile.path, selectedFile.kind, options);
-	}
+	void stagingDiff.reload(options);
 }
 
 // The content mode and the diff settings are shared by every tab, so a change
@@ -2772,18 +2526,10 @@ $effect(() => {
  *  view carries no request options, which is why it is not reached through the
  *  options reload above: the shared options have nothing to change about it. */
 async function retryVisibleDiff(): Promise<void> {
-	const currentFile = shownCurrentFile;
-	if (currentFile !== null) {
-		prepareCurrentFileRead(currentFile, "reloaded");
-		await currentFileRefresh.run();
-		return;
-	}
-
-	if (shownRevisionDiff?.path) {
+	if (shownCurrentFile !== null) await currentFileDiff.reload();
+	else if (shownRevisionDiff?.path)
 		await shownRevisionDiff.reload(shownRevisionDiff.path, buildDiffOptions());
-	} else if (selectedFile) {
-		await refetchFileDiff(selectedFile.path, selectedFile.kind);
-	}
+	else await stagingDiff.reload();
 }
 
 async function handleRebaseStart(
@@ -2812,7 +2558,7 @@ async function handleRebaseStart(
 		if (!isCurrent()) return;
 		handleRebaseEditorClose();
 		// The rebase rewrites the commits a selection or an open diff names.
-		setStagingSelection(null);
+		stagingDiff.close();
 		clearCommit();
 		if (result.kind === "stopped") {
 			showToast("Rebase stopped. Resolve it in the staging panel", "error");

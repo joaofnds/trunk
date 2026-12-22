@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 
-/** The `repo-changed` payload the backend emits (`src-tauri/src/watcher.rs`). */
+/** The `repo-changed` payload the backend emits (`src-tauri/src/watcher/repo_changed.rs`). */
 export interface RepoChanged {
 	repo: string;
 	/** Paths relative to the repository root. Empty denotes an unscoped change;
