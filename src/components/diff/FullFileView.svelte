@@ -538,7 +538,8 @@ export function clearSelection() {
 		data-code-selection
 		{@attach codeText(codeOf)}
 		{@attach codeClicks(creditRow)}
-		{@attach credit?.enabled && codeHovers(pointAtRow)}
+		{@attach credit?.enabled &&
+			codeHovers(pointAtRow, () => credit.chosenLine !== null)}
 		{@attach credit?.enabled &&
 			codeKeys(
 				inlineCreditKeys({

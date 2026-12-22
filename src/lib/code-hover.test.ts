@@ -13,15 +13,16 @@ interface Pointed {
 const SPLIT_ROW = `<div><span id="before" data-code-line="old" data-row="2">a</span><span id="after" data-code-line="new" data-row="2">b</span></div>`;
 const TWO_LINES = `<div><span id="first" data-code-line data-row="0">one</span></div><div><span id="second" data-code-line data-row="1">two</span></div><span id="grip">1</span>`;
 
-function surface(markup: string) {
+function surface(markup: string, hasLine = () => true) {
 	document.body.innerHTML = `<div data-code-selection>${markup}</div>`;
 	const element = document.querySelector<HTMLElement>("[data-code-selection]");
 	if (!element) throw new Error("Missing surface fixture");
 
 	const pointed: Pointed[] = [];
-	const detach = codeHovers((row, side) => pointed.push({ row, side }))(
-		element,
-	);
+	const detach = codeHovers(
+		(row, side) => pointed.push({ row, side }),
+		hasLine,
+	)(element);
 	return { element, pointed, detach };
 }
 
@@ -82,6 +83,18 @@ describe(codeHovers, () => {
 		element("[data-code-selection]").dispatchEvent(
 			new MouseEvent("mouseleave"),
 		);
+		move("#first", { clientX: 2 });
+
+		expect(pointed).toEqual([
+			{ row: 0, side: "" },
+			{ row: 0, side: "" },
+		]);
+	});
+
+	it("hands over a line again where another file left the reader with no line", () => {
+		const { pointed } = surface(TWO_LINES, () => false);
+		move("#first", { clientX: 1 });
+
 		move("#first", { clientX: 2 });
 
 		expect(pointed).toEqual([

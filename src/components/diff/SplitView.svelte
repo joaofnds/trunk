@@ -642,7 +642,8 @@ function originClass(origin: string): string {
 	data-code-selection
 	{@attach codeText(codeOf)}
 	{@attach codeClicks(creditCell)}
-	{@attach credit?.enabled && codeHovers(pointAtCell)}
+	{@attach credit?.enabled &&
+		codeHovers(pointAtCell, () => credit.chosenLine !== null)}
 	{@attach credit?.enabled &&
 		codeKeys(
 			splitCreditKeys({

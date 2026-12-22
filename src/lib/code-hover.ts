@@ -3,10 +3,12 @@ import { CELL, rowOf } from "./code-copy.js";
 import { forgetKeys } from "./code-keys.js";
 
 /** Hands `onpoint` the row and side of each line of code the pointer moves onto,
- *  once until it leaves that line. A move with a button held hands over nothing,
- *  so selecting text never points at a line. */
+ *  once until it leaves that line or `hasLine` says the reader has no line, as
+ *  once another file took the place of the one under the pointer. A move with a
+ *  button held hands over nothing, so selecting text never points at a line. */
 export function codeHovers(
 	onpoint: (row: number, side: string) => void,
+	hasLine: () => boolean,
 ): Attachment<HTMLElement> {
 	return (surface) => {
 		let under: string | null = null;
@@ -25,7 +27,7 @@ export function codeHovers(
 			const row = cell === null ? null : rowOf(cell);
 			const side = cell?.dataset.codeLine ?? "";
 			const key = row === null ? null : `${row} ${side}`;
-			if (key === under) return;
+			if (key === under && hasLine()) return;
 
 			under = key;
 			if (row === null) return;
