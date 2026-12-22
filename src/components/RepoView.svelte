@@ -7,11 +7,6 @@ import {
 	createCoalescedTask,
 } from "../lib/coalesced-task.js";
 import { buildCommentCounts } from "../lib/comment-counts.js";
-import {
-	commentsForView,
-	type PanelDiffKind,
-	type ViewDescriptor,
-} from "../lib/comment-matching.js";
 import { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import {
 	type CommitOpening,
@@ -62,6 +57,7 @@ import {
 	type MergePicksStore,
 	mergeDraftBlocker,
 } from "../lib/merge-picks.js";
+import { OpenDiffs, type ShownDiff } from "../lib/open-diffs.svelte.js";
 import { RebasePreview } from "../lib/rebase-preview.svelte.js";
 import { RefreshSignals } from "../lib/refresh-signals.svelte.js";
 import type { RemoteState } from "../lib/remote-state.svelte.js";
@@ -370,7 +366,7 @@ $effect(() => {
 	if (!jump) return;
 
 	const { path, startLine, endLine, side } = jump.target;
-	if (!showDiff || !jump.isCurrent() || path !== selectedDiffPath) {
+	if (!diffs.open || !jump.isCurrent() || path !== diffs.path) {
 		pendingReviewJump = null;
 		return;
 	}
@@ -552,7 +548,7 @@ async function openCurrentFile(path: string) {
 const fileHistory = $derived(
 	new FileHistoryVisit({
 		histories: new GitFileHistories(repoPath),
-		diff: () => diffName,
+		diff: () => diffs.name,
 	}),
 );
 const fileVersions = $derived(new GitFileVersions(repoPath));
@@ -609,13 +605,13 @@ function toggleShownFileHistory(shown: ShownFile) {
 
 const leftHistory = new LeftHistory({
 	history: () => fileHistory,
-	diff: () => diffName,
+	diff: () => diffs.name,
 	versionLine: () => fileVersionView?.readingLine() ?? null,
 	diffLine: () => diffPanelRef?.readingLine() ?? null,
 });
 
 function showVersionInGraph(commit: string) {
-	const diff = shownDiff;
+	const diff = diffs.shown;
 	leftHistory.leave(() =>
 		diff === null ? Promise.resolve() : reopenDiff(diff),
 	);
@@ -623,53 +619,6 @@ function showVersionInGraph(commit: string) {
 	if (reviewMode) void handleReviewJumpToCommit(commit);
 	else void navigateToCommit(commit);
 }
-
-/** A diff the center shows, by what opens it again. */
-type ShownDiff =
-	| {
-			readonly kind: "comparison";
-			readonly selection: SelectionState;
-			readonly path: string;
-	  }
-	| { readonly kind: "commit"; readonly commit: string; readonly path: string }
-	| { readonly kind: "working tree"; readonly selection: StagingFile }
-	| { readonly kind: "current file"; readonly path: string };
-
-const shownDiff = $derived.by((): ShownDiff | null => {
-	if (selectedCompareFile !== null && requestedCompare !== null) {
-		const selection = {
-			selectedOid: requestedCommitOid,
-			compare: requestedCompare,
-		};
-		return { kind: "comparison", selection, path: selectedCompareFile };
-	}
-	if (selectedCommitFile !== null && selectedCommitOid !== null)
-		return {
-			kind: "commit",
-			commit: selectedCommitOid,
-			path: selectedCommitFile,
-		};
-	if (selectedFile !== null)
-		return {
-			kind: "working tree",
-			selection: selectedFile,
-		};
-	if (selectedCurrentFile !== null)
-		return { kind: "current file", path: selectedCurrentFile };
-
-	return null;
-});
-const diffName = $derived(
-	shownDiff === null ? null : JSON.stringify(shownDiff),
-);
-/** What the diff on show holds that no commit does, as its history names it. */
-const uncommittedLabel = $derived.by((): string | null => {
-	if (shownDiff?.kind === "working tree") return "Uncommitted changes";
-	if (shownDiff?.kind === "current file") return "Current file";
-	if (shownDiff?.kind === "commit" && commitDetail?.is_stash)
-		return "Stashed changes";
-	return null;
-});
 
 async function reopenDiff(diff: ShownDiff): Promise<void> {
 	switch (diff.kind) {
@@ -801,16 +750,14 @@ const showRebaseEditor = $derived(rebase.previewed !== null);
 let repoRoot: HTMLDivElement;
 let rebaseView = $state<InteractiveRebase | null>(null);
 
-// Center pane: show DiffPanel when a file is selected (from either source),
-// or diff-in-view navigation is active (keeps the pane up during the load gap
-// and for the empty-commit placeholder).
-let showDiff = $derived(
-	selectedFile !== null ||
-		selectedCommitFile !== null ||
-		commitSelection.fileInView !== null ||
-		selectedCompareFile !== null ||
-		selectedCurrentFile !== null,
-);
+const diffs = new OpenDiffs({
+	comparison,
+	commit: commitSelection,
+	staging: stagingDiff,
+	current: currentFileDiff,
+	contentMode: () => contentMode,
+	options: buildDiffOptions,
+});
 
 // Review mode holds the window: the reviews in the left pane, the shown review
 // or one of its diffs in the center, and no right pane.
@@ -842,7 +789,7 @@ let reviewListPane = $state<HTMLDivElement | null>(null);
 
 // The review panel claims the center pane until a selection swaps it for the diff.
 const reviewPanelShown = $derived(
-	reviewMode && !(reviewSession.state.rightPaneMode === "diff" && showDiff),
+	reviewMode && !(reviewSession.state.rightPaneMode === "diff" && diffs.open),
 );
 const reviewPanelVisible = $derived(
 	tabActive && reviewPanelShown && !showRebaseEditor,
@@ -857,7 +804,7 @@ let showMergeEditor = $derived(selectedFile?.kind === "conflicted");
 // tab stays mounted under the active one, so closing a diff returns to the rows
 // and scroll position the user left rather than to the top of a fresh first page.
 const graphCovered = $derived(
-	reviewPanelShown || showDiff || showRebaseEditor || versionShown,
+	reviewPanelShown || diffs.open || showRebaseEditor || versionShown,
 );
 
 // A file's history takes the sidebar's place, so the code and the commit or
@@ -898,98 +845,6 @@ onMenuCommand("file-history-find", "File History", () => {
 	void finder.open("history");
 });
 
-const shownRevisionDiff = $derived(
-	selectedCompareFile ? compareDiff : selectedCommitFile ? commitDiff : null,
-);
-const currentDiffFiles = $derived.by(() => {
-	if (shownRevisionDiff) return shownRevisionDiff.shown;
-
-	return !selectedFile && selectedCurrentFile
-		? currentFileDiff.files
-		: stagingDiff.files;
-});
-
-// The current file while it is the one on screen: every other selection
-// supersedes it in `currentDiffFiles` above, and the rebase editor covers the
-// pane while it is open.
-const shownCurrentFile = $derived(
-	!showRebaseEditor && !shownRevisionDiff && selectedFile === null
-		? selectedCurrentFile
-		: null,
-);
-
-const diffKind = $derived.by<PanelDiffKind>(() => {
-	if (shownRevisionDiff || selectedFile?.kind === "conflicted") return "commit";
-	if (selectedFile) return selectedFile.kind;
-
-	return selectedCurrentFile ? "current_file" : "commit";
-});
-
-// The new-side path of the file shown in DiffPanel. FileDiff carries only a
-// single (current) path — no old/new pair — so Old-side rename comments match
-// by this new path and otherwise fall to panel-only.
-let selectedDiffPath = $derived(
-	selectedCommitFile ?? selectedFile?.path ?? selectedCurrentFile ?? null,
-);
-
-const currentSourceMode = $derived(
-	shownRevisionDiff
-		? shownRevisionDiff.mode
-		: selectedFile
-			? stagingDiff.mode
-			: null,
-);
-const currentSourceError = $derived(
-	shownRevisionDiff
-		? shownRevisionDiff.error
-		: selectedFile
-			? stagingDiff.error
-			: selectedCurrentFile
-				? currentFileDiff.error
-				: null,
-);
-const currentSourceLoading = $derived(
-	shownRevisionDiff
-		? shownRevisionDiff.loading
-		: selectedFile
-			? stagingDiff.loading
-			: selectedCurrentFile
-				? currentFileDiff.loading
-				: false,
-);
-
-// The payload on screen answers a different content mode than the one asked
-// for, so it is the wrong shape rather than merely old: the viewer hides it
-// instead of keeping it up through the fetch.
-//
-// Adding the current-file selection here would read a view that is forced to
-// full-file content as one still waiting for the global mode's payload.
-let currentSourcePayloadStale = $derived(
-	Boolean(shownRevisionDiff || selectedFile) &&
-		!currentSourceError &&
-		currentSourceMode !== contentMode,
-);
-
-// The pane shows the commit selected before a press whose read has gone on for
-// long enough that the details pane says it is loading the pressed commit. The
-// two panes then speak of one commit, so the diff says it is loading as well. A
-// comparison's file is not that commit's, and it supersedes one here as it does
-// in currentDiffFiles.
-let currentSourceSuperseded = $derived(
-	loadingCommitOid !== null &&
-		selectedCompareFile === null &&
-		(selectedCommitFile !== null || commitSelection.empty),
-);
-
-// ViewDescriptor for the current diff. resolveViewOid handles per-kind OID
-// selection (commit→commitOid, unstaged/staged→snapshots, conflicted→null), so
-// we only supply the commit oid + the session's current snapshot OIDs.
-let viewDescriptor = $derived<ViewDescriptor>({
-	kind: diffKind,
-	commitOid: commitDetail?.oid ?? null,
-	snapshots: reviewComments.snapshots,
-});
-
 // The pick of a shown review outlives review mode, so reading
 // reviewComments.diffThreads outside it would hide the active review's
 // threads, and every new comment, from each ordinary diff.
@@ -997,61 +852,14 @@ let diffThreads = $derived(
 	reviewMode ? reviewComments.diffThreads : reviewComments.threads,
 );
 
-// Comments matching the file currently shown in DiffPanel. Empty when no file
-// is selected.
-let viewComments = $derived(
-	selectedDiffPath && !selectedCompareFile
-		? commentsForView(diffThreads, viewDescriptor, selectedDiffPath)
-		: [],
+const viewComments = $derived(
+	diffs.commentsIn(diffThreads, reviewComments.snapshots),
 );
-
-// Rebase owns a separate focused commit/file pair while its takeover is open.
-// Give that pair the same raw-thread matcher as the normal diff so review badges
-// and comment cards follow the commit the rebase editor is actually showing.
 const rebaseViewComments = $derived(
-	rebase.diff.path
-		? commentsForView(
-				reviewComments.threads,
-				{
-					kind: "commit",
-					commitOid: rebase.details.detail?.oid ?? null,
-					snapshots: reviewComments.snapshots,
-				},
-				rebase.diff.path,
-			)
-		: [],
+	rebase.commentsIn(reviewComments.threads, reviewComments.snapshots),
 );
-
-const diffComposerTarget = $derived.by((): ReviewComposerTarget => {
-	if (showRebaseEditor)
-		return {
-			context: "rebase",
-			kind: "commit",
-			commitOid: rebase.details.detail?.oid ?? null,
-			compareBaseOid: null,
-			filePath: rebase.diff.path,
-		};
-	if (diffKind === "commit")
-		return {
-			context: "normal",
-			kind: "commit",
-			commitOid: selectedCompareFile
-				? (compare?.targetOid ?? null)
-				: (selectedCommitOid ?? null),
-			compareBaseOid: selectedCompareFile ? (compare?.baseOid ?? null) : null,
-			filePath: selectedCompareFile ?? selectedDiffPath,
-		};
-	return {
-		context: "normal",
-		kind: diffKind,
-		commitOid: null,
-		compareBaseOid: null,
-		filePath: selectedDiffPath,
-	};
-});
-const diffComposerSession = $derived(
-	reviewEditors.composer(diffComposerTarget, reviewComments.activeReviewId),
-);
+const composerFor = (target: ReviewComposerTarget) =>
+	reviewEditors.composer(target, reviewComments.activeReviewId);
 
 // One presentation projection feeds every count surface. The manager remains
 // raw so lifecycle actions, copy/end, and review inventory never lose settled
@@ -1080,8 +888,6 @@ const diffContext = $derived({
 	activeReviewId: reviewComments.activeReviewId,
 	activeReview: reviewComments.activeReview,
 	editorSessionForThread: editorSessionForDiffThread,
-	composerSession: diffComposerSession,
-	composerTarget: diffComposerTarget,
 });
 // What the details of every commit in the window take from it.
 const detailContext = $derived({
@@ -1105,7 +911,7 @@ let currentViewComments = $derived.by<Thread[]>(() => {
 		if (rebase.diff.path) return rebaseViewComments;
 		return rebase.shownDetail ? notesOn(rebase.shownDetail.oid) : [];
 	}
-	if (showDiff && selectedDiffPath) return viewComments;
+	if (diffs.path !== null) return viewComments;
 	if (selectedCommitOid && commitDetail) return notesOn(commitDetail.oid);
 	return [];
 });
@@ -1236,23 +1042,6 @@ function openFileReads(): CoalescedTask[] {
 	].filter((read) => read !== null);
 }
 
-async function loadFullFileForComment(
-	filePath: string,
-): Promise<FileDiff | null> {
-	const options = buildDiffOptions();
-	if (selectedCompareFile === filePath && compare) {
-		return compareDiff.fullFile(filePath, options);
-	}
-
-	if (selectedCommitFile === filePath && selectedCommitOid) {
-		return commitDiff.fullFile(filePath, options);
-	}
-
-	if (selectedFile?.path === filePath) return stagingDiff.fullFile(options);
-
-	return null;
-}
-
 /** WIP row clicked -- switch to staging view and auto-open right pane if collapsed. */
 function handleWipClick() {
 	if (requestedCompare !== null) comparison.close();
@@ -1278,11 +1067,7 @@ function closeDiff() {
 function handleDiffClose() {
 	cancelPendingCommitSelection();
 
-	if (shownRevisionDiff === compareDiff) compareDiff.close();
-	else if (shownRevisionDiff === commitDiff) commitSelection.closeFile();
-	else if (selectedFile) stagingDiff.close();
-	else if (selectedCurrentFile) currentFileDiff.close();
-	else commitSelection.closeFile();
+	diffs.close();
 }
 
 function advanceToNextFile(currentPath: string, section: StagingSection) {
@@ -1554,9 +1339,10 @@ const reviewDraft = createReviewDraftRecovery({
 	editors: reviewEditors,
 	open: openCommentedFile,
 	shows: (target, reviewId) =>
-		diffComposerSession === reviewEditors.composer(target, reviewId) &&
-		showDiff &&
-		!currentSourceError,
+		composerFor(diffs.composerTarget) ===
+			reviewEditors.composer(target, reviewId) &&
+		diffs.open &&
+		!diffs.error,
 });
 
 async function openCommentedFile(target: ReviewComposerTarget) {
@@ -1622,7 +1408,7 @@ function closedByEscape(): (() => void) | null {
 	// closes the diff open over it.
 	if (showRebaseEditor)
 		return rebase.diff.path === null ? null : () => rebase.diff.close();
-	if (showDiff || showMergeEditor) return closeDiff;
+	if (diffs.open) return closeDiff;
 	if (requestedCompare !== null) return handleCompareClose;
 
 	return requestedCommitOid === null ? null : clearCommit;
@@ -1678,16 +1464,6 @@ async function handleOpenMessageEditor(
 	return (await messageEditorRef?.open(defaultValue)) ?? null;
 }
 
-// Closing a comparison or rebase reveals the file underneath without another
-// selection, so that file needs the new options too.
-function reloadOpenDiffs(options: DiffRequestOptions) {
-	for (const diff of [compareDiff, commitDiff, rebase.diff]) {
-		if (diff.path) void diff.reload(diff.path, options);
-	}
-
-	void stagingDiff.reload(options);
-}
-
 // The content mode and the diff settings are shared by every tab, so a change
 // made in any tab reloads the diff each mounted tab shows, hidden ones too.
 let observedOptions = untrack(buildDiffOptions);
@@ -1695,18 +1471,9 @@ $effect(() => {
 	const options = buildDiffOptions();
 	if (sameData(options, observedOptions)) return;
 	observedOptions = options;
-	reloadOpenDiffs(options);
+	diffs.reloadAll(options);
+	if (rebase.diff.path) void rebase.diff.reload(rebase.diff.path, options);
 });
-
-/** The pane's Retry, which re-reads whatever the pane is showing. A current-file
- *  view carries no request options, which is why it is not reached through the
- *  options reload above: the shared options have nothing to change about it. */
-async function retryVisibleDiff(): Promise<void> {
-	if (shownCurrentFile !== null) await currentFileDiff.reload();
-	else if (shownRevisionDiff?.path)
-		await shownRevisionDiff.reload(shownRevisionDiff.path, buildDiffOptions());
-	else await stagingDiff.reload();
-}
 </script>
 
 <svelte:window onkeydown={handleKeydown} onmouseup={handleMouseup} />
@@ -1785,7 +1552,7 @@ async function retryVisibleDiff(): Promise<void> {
 				>
 					<FileHistoryPanel
 						visit={fileHistory}
-						{uncommittedLabel}
+						uncommittedLabel={diffs.uncommittedLabel}
 						onshowcommit={showVersionInGraph}
 					/>
 				</div>
@@ -1891,7 +1658,7 @@ async function retryVisibleDiff(): Promise<void> {
 									{/snippet}
 								</LazyView>
 							</div>
-						{:else if showDiff}
+						{:else if diffs.open}
 							<!-- Single DiffPanel mount, shared by normal and review mode. In review mode
 		             rightPaneMode==='diff' routes here; bind:this exposes the
 		             jump-to-comment scroll seam, and onclose returns to the review panel.
@@ -1917,31 +1684,27 @@ async function retryVisibleDiff(): Promise<void> {
 												!showRebaseEditor &&
 												!reviewPanelShown &&
 												!versionShown}
-											fileDiffs={currentDiffFiles}
-											commitDetail={selectedCompareFile
-												? comparison.details.detail
-												: commitDetail}
-											compareBaseOid={selectedCompareFile
-												? compare?.baseOid
-												: undefined}
-											selectedPath={selectedCompareFile ?? selectedDiffPath}
-											{diffKind}
+											fileDiffs={diffs.files}
+											commitDetail={diffs.commitDetail}
+											compareBaseOid={diffs.compareBaseOid}
+											selectedPath={diffs.path}
+											diffKind={diffs.kind}
+											composerSession={composerFor(diffs.composerTarget)}
+											composerTarget={diffs.composerTarget}
 											emptyCommit={commitSelection.empty}
 											takesComments={diffTakesComments({
-												compare: selectedCompareFile !== null,
+												compare: diffs.compared,
 												reviewMode,
 												threadsHidden: reviewThreadsHidden,
 											})}
 											{viewComments}
 											refreshToken={diffRefreshToken}
-											loading={currentSourceLoading}
-											payloadStale={currentSourcePayloadStale}
-											superseded={currentSourceSuperseded}
-											loadError={currentSourceError}
-											onloadfullfile={loadFullFileForComment}
-											onretry={() => {
-												void retryVisibleDiff();
-											}}
+											loading={diffs.loading}
+											payloadStale={diffs.payloadStale}
+											superseded={diffs.superseded}
+											loadError={diffs.error}
+											onloadfullfile={(path) => diffs.fullFile(path)}
+											onretry={() => void diffs.retry()}
 											onstagingaction={beginStagingAction}
 											onclose={reviewSession.state.reviewActive
 												? () => {
@@ -2181,6 +1944,8 @@ async function retryVisibleDiff(): Promise<void> {
 						threadsHidden: reviewThreadsHidden,
 					}),
 					viewComments: rebaseViewComments,
+					composerSession: composerFor(rebase.composerTarget),
+					composerTarget: rebase.composerTarget,
 				}}
 				{detailContext}
 				{onready}

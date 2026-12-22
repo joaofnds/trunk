@@ -1,6 +1,8 @@
 import { untrack } from "svelte";
+import { commentsForView } from "./comment-matching.js";
 import { reportErrorToast } from "./error-report.js";
 import { isTrunkError, safeInvoke } from "./invoke.js";
+import type { ReviewComposerTarget } from "./review-editors.svelte.js";
 import {
 	RevisionDetails,
 	readCommitDetails,
@@ -14,6 +16,8 @@ import type {
 	RebaseBase,
 	RebasePreviewTarget,
 	RebaseTodo,
+	ReviewSnapshots,
+	Thread,
 } from "./types.js";
 
 interface PreviewedRebase {
@@ -65,6 +69,31 @@ export class RebasePreview {
 	/** The focused commit, unless the user closed its details. */
 	get shownDetail(): CommitDetail | null {
 		return this.#detailDismissed ? null : this.details.detail;
+	}
+
+	get composerTarget(): ReviewComposerTarget {
+		return {
+			context: "rebase",
+			kind: "commit",
+			commitOid: this.details.detail?.oid ?? null,
+			compareBaseOid: null,
+			filePath: this.diff.path,
+		};
+	}
+
+	/** The comments of `threads` on the file on show. */
+	commentsIn(threads: Thread[], snapshots: ReviewSnapshots): Thread[] {
+		if (this.diff.path === null) return [];
+
+		return commentsForView(
+			threads,
+			{
+				kind: "commit",
+				commitOid: this.details.detail?.oid ?? null,
+				snapshots,
+			},
+			this.diff.path,
+		);
 	}
 
 	async open(target: RebasePreviewTarget) {
