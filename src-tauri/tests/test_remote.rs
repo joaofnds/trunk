@@ -1439,21 +1439,6 @@ fn get_push_target_reports_not_open_for_an_unregistered_repo() {
     assert_eq!(err.code, "not_open");
 }
 
-/// A pull with rebase that stops on a conflict is an expected outcome, not a
-/// remote failure. Falling through to `remote_error` puts git's whole stderr,
-/// hints included, on screen as the message.
-#[test]
-fn classify_a_pull_that_stopped_on_a_conflict() {
-    let err = classify_git_error(
-        "Rebasing (1/1)\nerror: could not apply a3d06e5... Mine\n\
-         hint: Resolve all conflicts manually, mark them as resolved with\n\
-         hint: \"git add/rm <conflicted_files>\", then run \"git rebase --continue\".\n\
-         Could not apply a3d06e5... Mine",
-    );
-
-    assert_eq!(err.code, "rebase_conflict");
-}
-
 const COPY: Option<&str> = Some("Trunk: changes before pull");
 
 /// The tree of the stash entry whose message names the pull safety copy, if one exists.
@@ -2195,4 +2180,25 @@ mod when_another_writer_runs_meanwhile {
         assert_eq!(stashes_at_release.recv().unwrap(), Vec::<String>::new());
         assert_eq!(read(&ctx, "notes.txt"), "uncommitted notes");
     }
+}
+
+#[test]
+fn a_rebasing_pull_that_conflicts_is_named_when_git_gives_no_conflict_advice() {
+    let ctx = diverged_on_file_txt("false");
+    set_config(&ctx, &[("advice.mergeConflict", "false")]);
+
+    let err = ctx.remote().pull(Some("rebase")).unwrap_err();
+
+    assert_eq!(err.code, "rebase_conflict");
+}
+
+#[test]
+fn a_pull_refused_while_a_merge_is_stopped_on_a_conflict_is_no_new_conflict() {
+    let ctx = diverged_on_file_txt("false");
+    set_config(&ctx, &[("pull.rebase", "false")]);
+    ctx.remote().pull(None).unwrap_err();
+
+    let err = ctx.remote().pull(None).unwrap_err();
+
+    assert_eq!(err.code, "remote_error");
 }

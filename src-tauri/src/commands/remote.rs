@@ -7,6 +7,7 @@ use crate::remote_ops::{self, RemoteProcess, RemoteReservation, RemoteTarget};
 use crate::state::{CommitCache, OpenRepos, RemoteOps, RepoState, RunningOp};
 use crate::user_git::{UserConfig, UserGit, refusal};
 use crate::watcher::{RepoChanged, WatcherState};
+use trunk_git::conflict_stop::{ConflictStop, StoppedOperation};
 use trunk_git::error::TrunkError;
 use trunk_git::pull_safety::PullSafetyCopy;
 use trunk_git::remote_tracking::Remotes;
@@ -47,12 +48,6 @@ pub fn classify_git_error(stderr: &str) -> TrunkError {
         TrunkError::new("tag_exists", stderr)
     } else if lower.contains("no upstream") || lower.contains("has no upstream branch") {
         TrunkError::new("no_upstream", stderr)
-    } else if lower.contains("could not apply") && lower.contains("rebase --continue") {
-        // A pull with rebase that stopped on a conflict. Left to the fallback it
-        // reaches the user as git's whole stderr, hints and all; it is an expected
-        // outcome of pulling, and the app has its own words and its own controls
-        // for it.
-        TrunkError::new("rebase_conflict", stderr)
     } else {
         TrunkError::new("remote_error", stderr)
     }
@@ -145,12 +140,6 @@ async fn run_reserved(
 
     if !output.status.success() {
         let mut refused = classify_git_error(&String::from_utf8_lossy(&output.stderr));
-        // The merge a pull runs reports its conflicts on stdout, not stderr.
-        if refused.code == "remote_error"
-            && String::from_utf8_lossy(&output.stdout).contains("Automatic merge failed")
-        {
-            refused.code = "merge_conflict".into();
-        }
         refused.message = what_git_said(&output);
         return Err(refused);
     }
@@ -480,7 +469,7 @@ pub async fn git_pull_inner<R: Runtime>(
         }
     };
     let copy = save_pull_safety_copy(activity, path_buf.clone()).await;
-    let ran = run_reserved(&args, &path_buf, &completion.reservation).await;
+    let ran = run_pull(activity, &args, &path_buf, &completion.reservation).await;
     let kept = settle_pull_safety_copy(activity, copy, path_buf.clone()).await;
 
     let finished = finish_pull(
@@ -506,6 +495,45 @@ pub async fn git_pull_inner<R: Runtime>(
         }
         Err(error) => Err(error.with_pull_safety_copy(copy)),
     }
+}
+
+/// Runs the pull, and names a conflict stop it reaches, which the app has its own words
+/// and controls for.
+async fn run_pull(
+    activity: &crate::activity::Activity,
+    args: &[&str],
+    location: &std::path::Path,
+    reservation: &RemoteReservation<'_>,
+) -> Result<(), TrunkError> {
+    let before = read_conflict_stop(activity, location).await?;
+
+    let Err(mut refused) = run_reserved(args, location, reservation).await else {
+        return Ok(());
+    };
+    if reservation.cancelled() {
+        return Err(refused);
+    }
+
+    let after = read_conflict_stop(activity, location).await?;
+    if let Some(stop) = after.filter(|stop| Some(stop) != before.as_ref()) {
+        refused.code = match stop.operation {
+            StoppedOperation::Merge => "merge_conflict",
+            StoppedOperation::Rebase => "rebase_conflict",
+        }
+        .into();
+    }
+    Err(refused)
+}
+
+async fn read_conflict_stop(
+    activity: &crate::activity::Activity,
+    location: &std::path::Path,
+) -> Result<Option<ConflictStop>, TrunkError> {
+    let location = location.to_path_buf();
+    activity
+        .spawn_blocking(move || ConflictStop::read(&git2::Repository::open(location)?))
+        .await
+        .map_err(|error| TrunkError::new("spawn_error", error.to_string()))?
 }
 
 /// Wait, off the async runtime, until no other writer in the app holds the repository.

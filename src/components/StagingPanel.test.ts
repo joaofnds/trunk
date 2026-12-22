@@ -2190,6 +2190,29 @@ describe("StagingPanel rebase form", () => {
 		expect(screen.getByRole("button", { name: "Abort" })).toBeEnabled();
 	});
 
+	it("reports a continue git refused in git's own words, even when they name a conflict", async () => {
+		_resetToasts();
+		const refusal =
+			"error: Your local changes to the following files would be overwritten by merge:\n\tsrc/conflict.rs";
+		const answer = mockInvoke.getMockImplementation();
+		mockInvoke.mockImplementation((command: string, args) =>
+			command === "rebase_continue"
+				? Promise.reject({ code: "rebase_error", message: refusal })
+				: (answer?.(command, args) ?? Promise.resolve(undefined)),
+		);
+		await renderRebaseForm();
+
+		await fireEvent.click(
+			screen.getByRole("button", { name: "Continue Rebase" }),
+		);
+
+		await waitFor(() =>
+			expect(toasts.items).toEqual([
+				{ id: expect.any(Number), message: refusal, kind: "error" },
+			]),
+		);
+	});
+
 	describe.each([
 		{ running: "Continue Rebase", cmd: "rebase_continue" },
 		{ running: "Skip", cmd: "rebase_skip" },

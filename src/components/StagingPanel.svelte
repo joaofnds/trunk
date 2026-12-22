@@ -9,7 +9,7 @@ import { fileCountsForOid, fileTalliesForOid } from "../lib/comment-counts.js";
 import { resolveViewOid } from "../lib/comment-matching.js";
 import type { CommitFormSession } from "../lib/commit-form-session.svelte.js";
 import { ask } from "../lib/dialog.js";
-import { errorMessage, reportErrorToast } from "../lib/error-report.js";
+import { reportErrorToast } from "../lib/error-report.js";
 import { fileMenuPosition, pathMenuEntriesOf } from "../lib/file-menu.js";
 import { displayPath, fileKey, gitPathArgument } from "../lib/file-status.js";
 import {
@@ -1103,15 +1103,7 @@ async function continueRebase() {
 			message: msg || null,
 		});
 	} catch (e) {
-		const msg = errorMessage(e, "");
-		if (
-			msg.toLowerCase().includes("conflict") ||
-			msg.toLowerCase().includes("resolve")
-		) {
-			showToast("Resolve all conflicts before continuing", "error");
-		} else {
-			showToast(msg || "Rebase continue failed", "error");
-		}
+		reportErrorToast(e, "Rebase continue failed");
 	} finally {
 		rebaseRunning = null;
 		await loadStatus();

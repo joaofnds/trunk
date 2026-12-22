@@ -5,8 +5,10 @@ use crate::user_git::{UserGit, refusal};
 use crate::watcher::RepoChanged;
 use tauri::{AppHandle, Emitter, Runtime, State};
 use trunk_git::commit::summary;
+use trunk_git::conflict_stop::ConflictStop;
 use trunk_git::error::TrunkError;
 use trunk_git::graph_input::GraphSnapshot;
+use trunk_git::repository::has_unmerged_paths;
 
 /// Outcome of a two-step merge begin.
 ///
@@ -277,12 +279,33 @@ fn rebase_command(dir: &std::path::Path, step: &str) -> UserGit {
     cmd
 }
 
+/// Runs a git command that starts or resumes a rebase. A conflict stop it reaches is a
+/// pause the user works through, not a failure.
+fn run_rebase(repo: &git2::Repository, rebase: &mut UserGit) -> Result<(), TrunkError> {
+    let before = ConflictStop::read(repo)?;
+
+    let output = rebase
+        .output()
+        .map_err(|e| TrunkError::new("rebase_error", e.to_string()))?;
+    if output.status.success() {
+        return Ok(());
+    }
+
+    let after = ConflictStop::read(repo)?;
+    if after.is_some() && after != before {
+        return Ok(());
+    }
+
+    Err(TrunkError::new("rebase_error", refusal(&output)))
+}
+
 /// Continue a paused rebase past the conflict just resolved.
 ///
 /// # Errors
 ///
-/// Returns `not_open` when `path` names no open repository, and `rebase_error` carrying git's
-/// own message when `git` will not run or the step fails.
+/// Returns `not_open` when `path` names no open repository, `unresolved_conflicts` when a
+/// file is still conflicted, and `rebase_error` carrying git's own message when `git` will
+/// not run or the step fails.
 pub fn rebase_continue_inner(
     path: &str,
     message: Option<&str>,
@@ -290,6 +313,13 @@ pub fn rebase_continue_inner(
 ) -> Result<crate::state::GraphRead, TrunkError> {
     let path_buf = state_map.path_for(path)?;
     state_map.hold_for_git(path, |repo| {
+        if has_unmerged_paths(repo)? {
+            return Err(TrunkError::new(
+                "unresolved_conflicts",
+                "Resolve all conflicts before continuing",
+            ));
+        }
+
         // Write edited message to .git/rebase-merge/message before continuing
         if let Some(msg) = message {
             let git_dir = repo.path();
@@ -306,19 +336,10 @@ pub fn rebase_continue_inner(
         }
 
         let editor = trunk_git::editor::keyed_rebase_editor()?;
-        let output = rebase_command(path_buf, "--continue")
-            .env("GIT_EDITOR", editor.script_path())
-            .output()
-            .map_err(|e| TrunkError::new("rebase_error", e.to_string()))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr).to_lowercase();
-            // The next commit hit a conflict, so the rebase paused there. Not an error.
-            if !stderr.contains("conflict") && !stderr.contains("could not apply") {
-                return Err(TrunkError::new("rebase_error", refusal(&output)));
-            }
-        }
-
-        Ok(())
+        run_rebase(
+            repo,
+            rebase_command(path_buf, "--continue").env("GIT_EDITOR", editor.script_path()),
+        )
     })?;
 
     state_map.read_graph(path)
@@ -335,11 +356,12 @@ pub fn rebase_skip_inner(
     state_map: &OpenRepos,
 ) -> Result<crate::state::GraphRead, TrunkError> {
     let path_buf = state_map.path_for(path)?;
-    state_map.hold_for_git(path, |_| {
+    state_map.hold_for_git(path, |repo| {
         let editor = trunk_git::editor::keyed_rebase_editor()?;
-        rebase_command(path_buf, "--skip")
-            .env("GIT_EDITOR", editor.script_path())
-            .run("rebase_error")
+        run_rebase(
+            repo,
+            rebase_command(path_buf, "--skip").env("GIT_EDITOR", editor.script_path()),
+        )
     })?;
 
     state_map.read_graph(path)
@@ -452,6 +474,8 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
         return Ok(MergeBeginOutcome::FastForwarded);
     }
 
+    let already_merging = repo.state() == git2::RepositoryState::Merge;
+
     // 2. Non-ff: branches are now provably divergent (the ff probe left the tree
     //    clean), so --no-commit creates a real merge. --no-ff is unnecessary.
     let output = UserGit::in_dir(work_tree)
@@ -460,15 +484,10 @@ fn start_merge(repo: &git2::Repository, branch: &str) -> Result<MergeBeginOutcom
         .map_err(|e| TrunkError::new("merge_error", e.to_string()))?;
 
     if !output.status.success() {
-        // `git merge` writes the CONFLICT notice to stdout, not stderr — check
-        // both so a conflicted merge is never misclassified as an error.
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let is_conflict = stdout.to_lowercase().contains("conflict")
-            || stderr.to_lowercase().contains("conflict");
-        if is_conflict {
-            // Conflicts: the merge-continue UI picks up the state from the graph.
-            // NOT an error, NOT an editor: the message isn't ready yet.
+        // A merge under --no-commit that started and still failed met a conflict. Its
+        // index can hold none, when rerere.autoupdate staged the resolutions it knew.
+        let started = !already_merging && repo.state() == git2::RepositoryState::Merge;
+        if started {
             return Ok(MergeBeginOutcome::Conflicts);
         }
         return Err(TrunkError::new("merge_error", refusal(&output)));
@@ -492,17 +511,11 @@ pub fn rebase_branch_inner(
     state_map: &OpenRepos,
 ) -> Result<crate::state::GraphRead, TrunkError> {
     let path_buf = state_map.path_for(path)?;
-    state_map.hold_for_git(path, |_| {
-        let output = UserGit::in_dir(path_buf)
-            .args(["rebase", "--", onto_branch])
-            .output()
-            .map_err(|e| TrunkError::new("rebase_error", e.to_string()))?;
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        if !output.status.success() && !stderr.to_lowercase().contains("conflict") {
-            return Err(TrunkError::new("rebase_error", refusal(&output)));
-        }
-
-        Ok(())
+    state_map.hold_for_git(path, |repo| {
+        run_rebase(
+            repo,
+            UserGit::in_dir(path_buf).args(["rebase", "--", onto_branch]),
+        )
     })?;
 
     state_map.read_graph(path)

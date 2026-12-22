@@ -1,4 +1,8 @@
 mod common;
+#[path = "common/sources.rs"]
+mod sources;
+
+use std::path::Path;
 
 use common::context::TestContext;
 use trunk_lib::commands::operation_state::{
@@ -205,8 +209,7 @@ fn merge_branch_begin_fast_forward_when_linear() {
 #[test]
 fn merge_branch_begin_with_conflict_returns_conflicts() {
     // A conflicting non-ff merge returns the Conflicts variant (NOT an Err) and
-    // leaves MERGE_HEAD set for the continue UI. git writes CONFLICT to stdout,
-    // which merge_branch_begin_inner now scans alongside stderr.
+    // leaves MERGE_HEAD set for the continue UI.
     let ctx = TestContext::builder()
         .with_file("file.txt", "hello")
         .with_commit("Initial commit")
@@ -543,6 +546,204 @@ fn a_paused_rebase_onto_a_tip_two_branches_share_names_the_commit_not_a_guess() 
     assert_eq!(info.onto_oid, Some(onto.to_string()));
 }
 
+mod a_failed_merge_or_rebase {
+    use super::*;
+
+    const BLOCKED: &str = "src/conflict.rs";
+
+    fn set_config(ctx: &TestContext, name: &str, value: &str) {
+        let mut config = ctx.repo().config().unwrap();
+        config.set_str(name, value).unwrap();
+    }
+
+    fn write(ctx: &TestContext, file: &str, content: &str) {
+        let path = ctx.repo_path().join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, content).unwrap();
+    }
+
+    /// `main` adds a file that `feature` has only as an untracked file, so git refuses to
+    /// write over it. `feature` is checked out.
+    fn an_untracked_file_in_the_way() -> TestContext {
+        let ctx = TestContext::builder()
+            .with_file("file.txt", "hello")
+            .with_commit("Initial commit")
+            .with_branch("feature")
+            .with_file(BLOCKED, "theirs")
+            .with_commit("Main commit")
+            .checkout("feature")
+            .with_file("feature.txt", "feature")
+            .with_commit("Feature commit")
+            .build();
+        write(&ctx, BLOCKED, "mine");
+        ctx
+    }
+
+    /// Two commits on `feature` that each conflict with `main`, checked out on `feature`.
+    fn two_conflicting_commits() -> TestContext {
+        TestContext::builder()
+            .with_file("file.txt", "hello")
+            .with_commit("Initial commit")
+            .with_branch("feature")
+            .checkout("feature")
+            .with_file("file.txt", "first")
+            .with_commit("First")
+            .with_file("file.txt", "second")
+            .with_commit("Second")
+            .checkout("main")
+            .with_file("file.txt", "main content")
+            .with_commit("Main commit")
+            .checkout("feature")
+            .build()
+    }
+
+    fn stopped_commit(ctx: &TestContext) -> Option<String> {
+        let repo = ctx.repo();
+        let stopped = repo.revparse_single("REBASE_HEAD").ok()?;
+        let commit = stopped.peel_to_commit().ok()?;
+        commit.summary().ok().flatten().map(str::to_owned)
+    }
+
+    #[test]
+    fn reports_a_refused_merge_over_an_untracked_file_named_conflict() {
+        let ctx = an_untracked_file_in_the_way();
+
+        let err = ctx.merge_branch_begin("main").unwrap_err();
+
+        assert_eq!(err.code, "merge_error");
+        assert!(err.message.contains(BLOCKED), "{}", err.message);
+    }
+
+    #[test]
+    fn reports_a_second_merge_refused_while_one_is_stopped_on_a_conflict() {
+        let ctx = diverged_on_one_file();
+        ctx.merge_branch_begin("main").unwrap();
+
+        let err = ctx.merge_branch_begin("main").unwrap_err();
+
+        assert_eq!(err.code, "merge_error");
+    }
+
+    #[test]
+    fn hands_over_a_merge_whose_conflicts_git_resolved_from_memory() {
+        let ctx = diverged_on_one_file();
+        set_config(&ctx, "rerere.enabled", "true");
+        set_config(&ctx, "rerere.autoupdate", "true");
+        ctx.merge_branch_begin("main").unwrap();
+        write(&ctx, "file.txt", "resolved");
+        ctx.mark_resolved("file.txt").unwrap();
+        ctx.merge_continue(Some("Merge main")).unwrap();
+        let repo = ctx.repo();
+        let before_merge = repo.revparse_single("HEAD~1").unwrap();
+        repo.reset(&before_merge, git2::ResetType::Hard, None)
+            .unwrap();
+
+        let result = ctx.merge_branch_begin("main").unwrap();
+
+        assert!(matches!(result, MergeBeginResult::Conflicts { .. }));
+    }
+
+    #[test]
+    fn reports_a_refused_rebase_over_an_untracked_file_named_conflict() {
+        let ctx = an_untracked_file_in_the_way();
+
+        let err = ctx.rebase_branch("main").unwrap_err();
+
+        assert_eq!(err.code, "rebase_error");
+        assert!(err.message.contains(BLOCKED), "{}", err.message);
+    }
+
+    #[test]
+    fn stops_a_rebase_on_a_conflict_when_git_gives_no_conflict_advice() {
+        let ctx = diverged_on_one_file();
+        set_config(&ctx, "advice.mergeConflict", "false");
+
+        ctx.rebase_branch("main").unwrap();
+
+        assert_eq!(stopped_commit(&ctx).as_deref(), Some("Feature commit"));
+    }
+
+    #[test]
+    fn stops_a_rebase_on_a_conflict_under_the_apply_backend() {
+        let ctx = diverged_on_one_file();
+        set_config(&ctx, "rebase.backend", "apply");
+
+        ctx.rebase_branch("main").unwrap();
+
+        assert_eq!(stopped_commit(&ctx).as_deref(), Some("Feature commit"));
+    }
+
+    #[test]
+    fn stops_a_skip_on_the_next_conflict() {
+        let ctx = two_conflicting_commits();
+        ctx.rebase_branch("main").unwrap();
+
+        ctx.rebase_skip().unwrap();
+
+        assert_eq!(stopped_commit(&ctx).as_deref(), Some("Second"));
+    }
+
+    #[test]
+    fn reports_a_skip_git_could_not_carry_out() {
+        let ctx = two_conflicting_commits();
+        ctx.rebase_branch("main").unwrap();
+        std::fs::write(ctx.repo().path().join("index.lock"), "").unwrap();
+
+        let err = ctx.rebase_skip().unwrap_err();
+
+        assert_eq!(err.code, "rebase_error");
+    }
+
+    #[test]
+    fn stops_a_continue_on_the_next_conflict() {
+        let ctx = two_conflicting_commits();
+        ctx.rebase_branch("main").unwrap();
+        write(&ctx, "file.txt", "resolved");
+        ctx.mark_resolved("file.txt").unwrap();
+
+        ctx.rebase_continue(None).unwrap();
+
+        assert_eq!(stopped_commit(&ctx).as_deref(), Some("Second"));
+    }
+
+    #[test]
+    fn refuses_to_continue_a_rebase_with_conflicts_left() {
+        let ctx = two_conflicting_commits();
+        ctx.rebase_branch("main").unwrap();
+
+        let err = ctx.rebase_continue(None).unwrap_err();
+
+        assert_eq!(err.code, "unresolved_conflicts");
+    }
+
+    #[test]
+    fn reports_a_commit_that_cannot_be_applied_over_an_untracked_file() {
+        let ctx = TestContext::builder()
+            .with_file("file.txt", "hello")
+            .with_commit("Initial commit")
+            .with_branch("feature")
+            .checkout("feature")
+            .with_file("file.txt", "feature content")
+            .with_commit("Feature commit")
+            .with_file(BLOCKED, "theirs")
+            .with_commit("Adds the file")
+            .checkout("main")
+            .with_file("file.txt", "main content")
+            .with_commit("Main commit")
+            .checkout("feature")
+            .build();
+        ctx.rebase_branch("main").unwrap();
+        write(&ctx, "file.txt", "resolved");
+        ctx.mark_resolved("file.txt").unwrap();
+        write(&ctx, BLOCKED, "mine");
+
+        let err = ctx.rebase_continue(None).unwrap_err();
+
+        assert_eq!(err.code, "rebase_error");
+        assert!(err.message.contains(BLOCKED), "{}", err.message);
+    }
+}
+
 /// Each merge and rebase step run while another writer holds the repository: that
 /// writer read before the step started, and writes once the step waits for it.
 mod when_another_writer_runs_meanwhile {
@@ -705,4 +906,56 @@ mod when_another_writer_runs_meanwhile {
         assert!(!ctx.repo().path().join("MERGE_HEAD").exists());
         assert_eq!(ctx.paths_staged_over_head(), ["a.txt"]);
     }
+}
+
+/// The lines before a source's tests that search a text for the words git reports a
+/// conflict in.
+fn searches_for_a_conflict_in_text(source: &str) -> Vec<&str> {
+    let production = source.split("#[cfg(test)]").next().unwrap();
+    production
+        .lines()
+        .filter(|line| {
+            let line = line.to_lowercase();
+            let searches = line.contains("contains(\"") || line.contains("includes(\"");
+            searches
+                && ["conflict", "could not apply", "automatic merge failed"]
+                    .iter()
+                    .any(|words| line.contains(words))
+        })
+        .collect()
+}
+
+#[test]
+fn a_search_for_a_conflict_in_text_is_found() {
+    let source = r#"
+        let paused = stderr.to_lowercase().contains("conflict");
+        let status = status.contains(Status::CONFLICTED);
+        if (msg.includes("could not apply")) {
+    "#;
+
+    assert_eq!(searches_for_a_conflict_in_text(source).len(), 2);
+}
+
+#[test]
+fn no_command_learns_of_a_conflict_from_gits_words() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = sources::rust_sources(&root.join("src/commands"));
+    files.push(root.join("../src/components/StagingPanel.svelte"));
+
+    let searching: Vec<String> = files
+        .iter()
+        .flat_map(|file| {
+            let source = std::fs::read_to_string(file).unwrap();
+            searches_for_a_conflict_in_text(&source)
+                .into_iter()
+                .map(|line| format!("{}: {}", file.display(), line.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+
+    assert_eq!(
+        searching,
+        Vec::<String>::new(),
+        "read trunk_git::conflict_stop instead"
+    );
 }

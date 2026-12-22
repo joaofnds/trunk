@@ -796,6 +796,11 @@ The `conflict-marker-size` attribute sets the run's length, 7 by default. Everyt
 the markers is text git merged on its own. That text can be the work of a merge driver, a
 rename or the histogram diff, and a second merge of the three versions does not reproduce it.
 
+**Conflict stop**: git halting a merge, rebase or pick at a commit whose changes conflict,
+and leaving the user to resolve the conflicted files and continue, skip or abort. It is an
+expected outcome and not a failure. A command git refuses to start is a refusal, even when
+its message says "conflict".
+
 **Current and incoming**: the two sides of a conflict as the merge editor names them, ours
 and theirs in git's terms. In a rebase or cherry-pick, ours is the commit being built on and
 theirs is the commit being replayed.
