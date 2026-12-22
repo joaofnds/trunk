@@ -68,7 +68,7 @@
 	"clock-reads": {
 		"src-tauri/review/src/reviewdb/mod.rs": 1,
 		"src-tauri/review/src/reviewdb/poll.rs": 1,
-		"src-tauri/src/background_fetch.rs": 2,
+		"src-tauri/src/background_fetch/clock.rs": 2,
 		"src-tauri/src/commands/merge_editor/highlighting.rs": 1,
 		"src-tauri/src/commands/merge_editor/save/conversion.rs": 2,
 		"src-tauri/src/drive/mod.rs": 4,

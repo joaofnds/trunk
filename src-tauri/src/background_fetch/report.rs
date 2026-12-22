@@ -1,0 +1,81 @@
+use serde::Serialize;
+
+#[derive(Clone, Copy, Debug, Default, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    Changed,
+    #[default]
+    Unchanged,
+    SkippedFresh,
+    SkippedBusy,
+    SkippedOperation,
+    SkippedBackoff,
+    Failed,
+    Unsupported,
+    Cancelled,
+    TimedOut,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct RemoteOutcome {
+    pub remote: String,
+    pub outcome: Outcome,
+    pub last_attempt_ms: Option<u64>,
+    pub last_success_ms: Option<u64>,
+    pub retry_at_ms: Option<u64>,
+    pub error_code: Option<String>,
+    pub error_message: Option<String>,
+    pub metadata_error_code: Option<String>,
+    pub metadata_error_message: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FetchReport {
+    pub outcome: Outcome,
+    pub remotes: Vec<RemoteOutcome>,
+    pub graph_error: Option<String>,
+    pub graph_rebuilds: u32,
+}
+
+impl FetchReport {
+    pub(super) const fn skipped(outcome: Outcome) -> Self {
+        Self {
+            outcome,
+            remotes: Vec::new(),
+            graph_error: None,
+            graph_rebuilds: 0,
+        }
+    }
+
+    pub(super) fn of(remotes: Vec<RemoteOutcome>) -> Self {
+        Self {
+            outcome: combined_outcome(&remotes),
+            remotes,
+            graph_error: None,
+            graph_rebuilds: 0,
+        }
+    }
+
+    pub(super) fn count_rebuild(&mut self) {
+        self.graph_rebuilds += 1;
+        if self.outcome == Outcome::Unchanged {
+            self.outcome = Outcome::Changed;
+        }
+    }
+}
+
+fn combined_outcome(remotes: &[RemoteOutcome]) -> Outcome {
+    [
+        Outcome::Cancelled,
+        Outcome::TimedOut,
+        Outcome::Failed,
+        Outcome::Unsupported,
+        Outcome::Changed,
+        Outcome::Unchanged,
+        Outcome::SkippedBackoff,
+        Outcome::SkippedFresh,
+    ]
+    .into_iter()
+    .find(|outcome| remotes.iter().any(|remote| remote.outcome == *outcome))
+    .unwrap_or(Outcome::Unchanged)
+}
